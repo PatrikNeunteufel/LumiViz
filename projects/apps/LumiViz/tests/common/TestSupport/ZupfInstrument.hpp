@@ -74,11 +74,11 @@ inline lumi::core_models::pluck::PluckPerformance spielMitTafel(const std::strin
     REQUIRE(v != nullptr);
     kz::PluckPerformance s = v->performance;
     s.roundTrip = kz::roundTripTableEntries(
-        lumi::loop::werteAusJson(tafelDerListe(), instrumente.value(QString::fromStdString(koerper)).toObject()).list(kz::kRoundTripTable));
+        lumi::loop::valuesFromJson(tafelDerListe(), instrumente.value(QString::fromStdString(koerper)).toObject()).list(kz::kRoundTripTable));
     // S304 (RG1 a): die Tafel des 4' steht in der Datei als eigenes Instrument
     if (const QString vier = QString::fromStdString(koerper) + QStringLiteral("_four_foot"); s.hasRegisters && instrumente.contains(vier))
         s.fourRoundTrip = kz::roundTripTableEntries(
-            lumi::loop::werteAusJson(tafelDerListe(), instrumente.value(vier).toObject()).list(kz::kRoundTripTable));
+            lumi::loop::valuesFromJson(tafelDerListe(), instrumente.value(vier).toObject()).list(kz::kRoundTripTable));
     return s;
 }
 
@@ -88,15 +88,15 @@ inline lumi::loop::Instrument zupfInstrument(const std::string& name, const QJso
 {
     namespace kz = lumi::core_models::pluck;
     lumi::loop::Instrument i;
-    i.schichten.resize(1);
-    lumi::loop::Schicht& s = i.schichten.front();
-    s.kernName = QStringLiteral("pluckedString");
+    i.layers.resize(1);
+    lumi::loop::Layer& s = i.layers.front();
+    s.coreName = QStringLiteral("pluckedString");
     kz::PluckPerformance spiel = spielMitTafel(name, inst);
     const lumi::core_models::Values w = kz::valuesFrom(spiel);
     spiel.outputReference = lumi::core_models::normalizeByTable(lumi::core_models::cores(), "pluckedString", w);
-    s.kernWerte = kz::valuesFrom(spiel);
-    s.koerper = koerper;
-    lumi::loop::richteSchicht(s);
+    s.coreValues = kz::valuesFrom(spiel);
+    s.bodyRef = koerper;
+    lumi::loop::sanitizeLayer(s);
     return i;
 }
 

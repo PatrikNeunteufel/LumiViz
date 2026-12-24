@@ -36,36 +36,36 @@ namespace lumi::loop::midi
 {
 
 /// Ticks je Viertel der geschriebenen Datei (ME3 a).
-inline constexpr int kExportTicksJeViertel = 960;
+inline constexpr int kExportTicksPerQuarter = 960;
 
 /// Was der Export weglaesst (ME3 a). 0 = nichts davon.
-struct MidiExportMeldungen
+struct MidiExportMessages
 {
     int waveClips = 0;          ///< Wave-Clips: MIDI traegt keinen Ton
-    int effekte = 0;            ///< Clips mit wirkenden Effekten: ohne sie
-    int artikulationen = 0;     ///< Noten mit Artikulationen (Strum-Richtung, Palm mute, Harmonic …): ohne sie
-    int saitenBend = 0;         ///< Noten mit Bend einer Saite (`Note::bend`): ohne ihn
-    int andereSpuren = 0;       ///< Muster mit Spuren, die MIDI nicht traegt (Vibrato, weitere Schalter, Linien, Atem)
-    int geteilteKanaele = 0;    ///< Kanaele ueber 15 mit Noten: sie teilen sich einen MIDI-Kanal mit einem anderen
+    int effects = 0;            ///< Clips mit wirkenden Effekten: ohne sie
+    int articulations = 0;     ///< Noten mit Artikulationen (Strum-Richtung, Palm mute, Harmonic …): ohne sie
+    int stringBend = 0;         ///< Noten mit Bend einer Saite (`Note::bend`): ohne ihn
+    int otherLanes = 0;       ///< Muster mit Spuren, die MIDI nicht traegt (Vibrato, weitere Schalter, Linien, Atem)
+    int sharedChannels = 0;    ///< Kanaele ueber 15 mit Noten: sie teilen sich einen MIDI-Kanal mit einem anderen
 
-    [[nodiscard]] bool operator==(const MidiExportMeldungen&) const = default;
+    [[nodiscard]] bool operator==(const MidiExportMessages&) const = default;
 };
 
 struct MidiExport
 {
-    MidiDatei datei;
-    MidiExportMeldungen meldungen;
+    MidiFile file;
+    MidiExportMessages messages;
 };
 
 /// Der Loop als MIDI-Datei; mit `nurKanal` nur dieser Kanal (er fehlt auch dann nicht, wenn er ausgeschaltet ist).
 /// `titel` gilt, wenn die Tags keinen tragen.
-[[nodiscard]] MidiExport alsMidi(const Loop& loop, const QString& titel = {}, std::optional<int> nurKanal = std::nullopt);
+[[nodiscard]] MidiExport alsMidi(const Loop& loop, const QString& title = {}, std::optional<int> onlyChannel = std::nullopt);
 
 /// Das Programm nach General MIDI fuer ein Instrument (ME4 a): das erste der Tabelle `instrumentFuerProgramm`, das zu ihm
 /// fuehrt; sonst nach seiner Art (`Instrument::art`); sonst 0.
-[[nodiscard]] int programmFuer(const QString& instrument);
+[[nodiscard]] int programFor(const QString& instrument);
 
 /// Die Meldungen als Saetze fuer den Dialog (englisch, wie die Oberflaeche).
-[[nodiscard]] QStringList exportTexte(const MidiExportMeldungen& meldungen);
+[[nodiscard]] QStringList exportTexts(const MidiExportMessages& messages);
 
 }  // namespace lumi::loop::midi

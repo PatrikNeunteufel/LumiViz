@@ -76,14 +76,14 @@ QString koerperVon(const pluck::Preset& v)
 
 /// Ohne Pedale: das Cembalo hat Daempfer ohne Pedal, die Harfe keine Daempfer; den Umfang traegt die Tafel (KL4 a), die
 /// Pedale der Harfe die Gruppe *Pedals* der Tafel (PD1 a).
-Tastatur tastaturVon(const pluck::PluckPerformance& s)
+Keyboard tastaturVon(const pluck::PluckPerformance& s)
 {
-    Tastatur t;
-    t.links = PedalArt::Keins;
-    t.mitte = PedalArt::Keins;
-    t.rechts = PedalArt::Keins;
-    t.bassSustainBis = s.noteMin;
-    richteTastatur(t);
+    Keyboard t;
+    t.left = PedalArt::None;
+    t.center = PedalArt::None;
+    t.right = PedalArt::None;
+    t.bassSustainTo = s.noteMin;
+    sanitizeKeyboard(t);
     return t;
 }
 
@@ -92,19 +92,19 @@ Tastatur tastaturVon(const pluck::PluckPerformance& s)
 Instrument zumSchreiben(const pluck::Preset& v)
 {
     Instrument i;
-    i.titel = QString::fromStdString(v.title);
-    Schicht s;
-    s.name = i.titel;
-    s.kernName = QString::fromUtf8(pluck::kCoreName.data(), static_cast<qsizetype>(pluck::kCoreName.size()));
-    s.kernWerte = pluck::valuesOf(v);  // mit den Quellen der Vorlage (QM1 a)
-    s.koerper = koerperVon(v);
+    i.title = QString::fromStdString(v.title);
+    Layer s;
+    s.name = i.title;
+    s.coreName = QString::fromUtf8(pluck::kCoreName.data(), static_cast<qsizetype>(pluck::kCoreName.size()));
+    s.coreValues = pluck::valuesOf(v);  // mit den Quellen der Vorlage (QM1 a)
+    s.bodyRef = koerperVon(v);
     std::vector<std::string> fehler;
-    richteSchicht(s, &fehler);  // meldet die leere Tafel — die stimmt das Werkzeug
-    i.schichten[0] = s;
+    sanitizeLayer(s, &fehler);  // meldet die leere Tafel — die stimmt das Werkzeug
+    i.layers[0] = s;
     if (v.performance.perString())
-        uebernimmKernSaiten(i);  // der Satz des Kerns; die Datei traegt nur Capo, Saitenwahl, Strum (34k-8e)
+        adoptCoreStrings(i);  // der Satz des Kerns; die Datei traegt nur Capo, Saitenwahl, Strum (34k-8e)
     else
-        i.tastatur = tastaturVon(v.performance);
+        i.keyboard = tastaturVon(v.performance);
     return i;
 }
 
@@ -114,7 +114,7 @@ Instrument liesDatei(const pluck::Preset& v)
     QFile datei(dateiVon(v));
     Instrument i;
     REQUIRE_MESSAGE(datei.open(QIODevice::ReadOnly), v.name << " nicht gefunden — LUMIVIZ_ZUPF_INSTRUMENTE_SCHREIBEN=1, dann InstrumentTuneTool");
-    REQUIRE_MESSAGE(ausJson(QJsonDocument::fromJson(datei.readAll()).object(), i),
+    REQUIRE_MESSAGE(fromJson(QJsonDocument::fromJson(datei.readAll()).object(), i),
                     v.name << " nicht lesbar (nicht gestimmt?) — InstrumentTuneTool <datei> --all --reference");
     i.name = QString::fromStdString(v.name);
     return i;
@@ -146,7 +146,7 @@ Instrument liesMitgeliefert(const QString& name)
     QFile datei(QStringLiteral("asset/loop/instruments/") + name + QStringLiteral(".lvinst"));
     Instrument i;
     REQUIRE_MESSAGE(datei.open(QIODevice::ReadOnly), name.toStdString());
-    REQUIRE(ausJson(QJsonDocument::fromJson(datei.readAll()).object(), i));
+    REQUIRE(fromJson(QJsonDocument::fromJson(datei.readAll()).object(), i));
     i.name = name;
     return i;
 }
@@ -154,58 +154,58 @@ Instrument liesMitgeliefert(const QString& name)
 /// Die Saite fuer einen Einzelton: die hoechste, auf der er greifbar ist (der tiefste Bund); −1 ohne Saitensatz.
 int saiteFuer(const Instrument& inst, int hoehe)
 {
-    for (int s = static_cast<int>(inst.saiten.leer.size()) - 1; s >= 0; --s)
-        if (greifbarAuf(inst.saiten, s, hoehe)) return s;
+    for (int s = static_cast<int>(inst.strings.openNote.size()) - 1; s >= 0; --s)
+        if (grabbableOn(inst.strings, s, hoehe)) return s;
     return -1;
 }
 
 /// Ein gehaltener Einzelton wie eine Note im Loop: angeschlagen, `dauerMs` gehalten, am Ende abgedaempft.
-TonAngabe gehalten(const Instrument& inst, int hoehe, int dauerMs, int stufe)
+ToneSpec gehalten(const Instrument& inst, int hoehe, int dauerMs, int stufe)
 {
-    TonAngabe t;
+    ToneSpec t;
     t.instrument = inst.name;
-    t.hoehe = hoehe;
-    t.dauerMs = dauerMs;
-    t.endeMs = dauerMs;
-    t.anschlagStufe = stufe;
-    t.saite = saiteFuer(inst, hoehe);
+    t.height = hoehe;
+    t.durationMs = dauerMs;
+    t.endMs = dauerMs;
+    t.velocityLevel = stufe;
+    t.stringIndex = saiteFuer(inst, hoehe);
     return t;
 }
 
 /// Einen Wert der Kern-Schicht setzen.
 void setzeKernWert(Instrument& inst, const char* name, const core_models::Value& wert)
 {
-    core_models::Value* w = inst.schichten[0].kernWerte.find(name);
+    core_models::Value* w = inst.layers[0].coreValues.find(name);
     REQUIRE_MESSAGE(w != nullptr, name);
     *w = wert;
 }
 
 /// Ein Akkord (ein Takt, 90 BPM, eine halbe Note) ueber Planung und Rechenkern, wie im Programm: (Hoehe, Saite) je Note,
 /// der Anschlag Down oder Up. Das Instrument kommt ueber die Auskunft aus `asset/loop/instruments`.
-std::vector<float> akkordWieImProgramm(const QString& instrument, const std::vector<std::pair<int, int>>& griff, Anschlagart art)
+std::vector<float> akkordWieImProgramm(const QString& instrument, const std::vector<std::pair<int, int>>& griff, StrokeKind art)
 {
     Loop loop;
     loop.bpm = 90.0;
-    Muster m;
+    Pattern m;
     m.name = QStringLiteral("Chord");
-    m.art = MusterArt::Instrument;
+    m.art = PatternKind::Instrument;
     m.instrument = instrument;
-    m.takte = 1;
+    m.bars = 1;
     for (const auto& [hoehe, saite] : griff)
     {
         Note n{0, 8, hoehe};
-        n.laut = 0.8;
-        n.saite = saite;
-        m.noten.push_back(n);
+        n.loudness = 0.8;
+        n.stringIndex = saite;
+        m.notes.push_back(n);
     }
-    m.anschlaege = {Anschlag{0, art, -1.0}};
-    loop.muster.push_back(m);
-    loop.kanaele = {{m.name, true, {{m.name, 0, 1}}}};
-    loop.richte();
-    const Ablauf ablauf = plane(loop, kRate, instrumentAuskunft());
-    const Klaenge klaenge = looptest::klaengeOhneEngine(ablauf);
-    std::vector<float> aus(static_cast<std::size_t>(2 * ablauf.durchlaufFrames), 0.0f);
-    rechne(ablauf, klaenge, 0, static_cast<int>(ablauf.durchlaufFrames), aus.data());
+    m.strokes = {Stroke{0, art, -1.0}};
+    loop.pattern.push_back(m);
+    loop.channels = {{m.name, true, {{m.name, 0, 1}}}};
+    loop.sanitize();
+    const Procedure ablauf = plane(loop, kRate, instrumentInfo());
+    const Sounds klaenge = looptest::klaengeOhneEngine(ablauf);
+    std::vector<float> aus(static_cast<std::size_t>(2 * ablauf.passFrames), 0.0f);
+    compute(ablauf, klaenge, 0, static_cast<int>(ablauf.passFrames), aus.data());
     return aus;
 }
 
@@ -236,38 +236,38 @@ TEST_CASE("Loop Zupf 34k-9 die mitgelieferten Zupfinstrumente tragen ihre Vorlag
         if (!v.shipped) continue;
         CAPTURE(v.name);
         const Instrument ist = liesDatei(v);
-        REQUIRE(ist.schichten.size() == 1);
-        const Schicht& s = ist.schichten[0];
-        REQUIRE(istKernSchicht(s));
-        CHECK(s.kernName == QStringLiteral("pluckedString"));
-        CHECK(s.koerper == koerperVon(v));
+        REQUIRE(ist.layers.size() == 1);
+        const Layer& s = ist.layers[0];
+        REQUIRE(isCoreLayer(s));
+        CHECK(s.coreName == QStringLiteral("pluckedString"));
+        CHECK(s.bodyRef == koerperVon(v));
         if (v.performance.perString())
         {
-            CHECK_FALSE(ist.tastatur.has_value());
+            CHECK_FALSE(ist.keyboard.has_value());
             Instrument satz = ist;
-            uebernimmKernSaiten(satz);
-            CHECK(satz.saiten == ist.saiten);  // geladen mit dem Satz des Kerns
-            CHECK(ist.saiten.istSaiteninstrument());
+            adoptCoreStrings(satz);
+            CHECK(satz.strings == ist.strings);  // geladen mit dem Satz des Kerns
+            CHECK(ist.strings.isStringInstrument());
         }
         else
         {
-            REQUIRE(ist.tastatur.has_value());
-            CHECK(*ist.tastatur == tastaturVon(v.performance));
-            CHECK_FALSE(ist.saiten.istSaiteninstrument());
+            REQUIRE(ist.keyboard.has_value());
+            CHECK(*ist.keyboard == tastaturVon(v.performance));
+            CHECK_FALSE(ist.strings.isStringInstrument());
         }
-        core_models::Values gerichtet = s.kernWerte;
+        core_models::Values gerichtet = s.coreValues;
         CHECK(core_models::sanitizeValues(tafel, gerichtet).empty());               // vollstaendig gestimmt, mit Bezug
-        CHECK_MESSAGE(core_models::staleTunedValues(tafel, s.kernWerte).empty(), "veraltet — InstrumentTuneTool <datei> --all --reference");
+        CHECK_MESSAGE(core_models::staleTunedValues(tafel, s.coreValues).empty(), "veraltet — InstrumentTuneTool <datei> --all --reference");
         ++geprueft;
 
         // jeder Wert gleich dem des Instruments der Tests (Vorlage, Tafel aus werte/zupf_umlauf.json, Bezug nach der Tafel)
         const Instrument soll = zupftest::zupfInstrument(v.name, gestimmt, koerperVon(v));
-        const core_models::Values& w = soll.schichten.front().kernWerte;
+        const core_models::Values& w = soll.layers.front().coreValues;
         for (const core_models::ParameterSpec& a : tafel.values)
         {
             CAPTURE(a.name);
             const core_models::Value* ws = w.find(a.name);
-            const core_models::Value* wi = s.kernWerte.find(a.name);
+            const core_models::Value* wi = s.coreValues.find(a.name);
             REQUIRE(ws != nullptr);
             REQUIRE(wi != nullptr);
             if (a.name == pluck::kRoundTripTable || a.name == pluck::kFourFootTable)
@@ -279,7 +279,7 @@ TEST_CASE("Loop Zupf 34k-9 die mitgelieferten Zupfinstrumente tragen ihre Vorlag
         }
         // der Ton ueber den Kern aus den Werten der Datei wie aus denen der Tests
         const int mitte = (v.performance.noteMin + v.performance.noteMax) / 2;
-        CHECK(core_models::fingerprint(tonVon(s.kernWerte, mitte)) == core_models::fingerprint(tonVon(w, mitte)));
+        CHECK(core_models::fingerprint(tonVon(s.coreValues, mitte)) == core_models::fingerprint(tonVon(w, mitte)));
     }
     CHECK(geprueft == 6);  // GS-4-1 a (S261): dazu die Gitarre in D
 }
@@ -327,15 +327,15 @@ TEST_CASE("Loop Zupf 34k-10 Hoerproben (LUMIVIZ_34K_WAV) — Liste fuer HoerTest
                                                                                       {QStringLiteral("einheit"), QStringLiteral("LUFS")}}}}});
     };
     const auto achsenVon = [](const Instrument& inst, int hoehe, const QString& staerke, const QString& spielweise) {
-        QJsonObject a{{QStringLiteral("instrument"), inst.titel}, {QStringLiteral("taste"), hoehe}, {QStringLiteral("ton"), tonName(hoehe)},
+        QJsonObject a{{QStringLiteral("instrument"), inst.title}, {QStringLiteral("taste"), hoehe}, {QStringLiteral("ton"), toneName(hoehe)},
                       {QStringLiteral("staerke"), staerke}};
         if (!spielweise.isEmpty()) a[QStringLiteral("spielweise")] = spielweise;
         return a;
     };
-    const auto ablegen = [&](const Instrument& inst, const TonAngabe& t, const QString& staerke, const QString& fassung, const QString& spielweise = {}) {
-        const QString id = inst.name + QStringLiteral("_") + QString::number(t.hoehe) + QStringLiteral("_") + staerke +
+    const auto ablegen = [&](const Instrument& inst, const ToneSpec& t, const QString& staerke, const QString& fassung, const QString& spielweise = {}) {
+        const QString id = inst.name + QStringLiteral("_") + QString::number(t.height) + QStringLiteral("_") + staerke +
                            (spielweise.isEmpty() ? QString() : QStringLiteral("_") + spielweise);
-        eintragen(id, rendereTon(inst, t, kRate).daten, achsenVon(inst, t.hoehe, staerke, spielweise), fassung);
+        eintragen(id, renderTone(inst, t, kRate).data, achsenVon(inst, t.height, staerke, spielweise), fassung);
         return id;
     };
     const auto punktId = [&] { return QStringLiteral("p%1").arg(punkte.size() + 1, 3, 10, QLatin1Char('0')); };
@@ -370,7 +370,7 @@ TEST_CASE("Loop Zupf 34k-10 Hoerproben (LUMIVIZ_34K_WAV) — Liste fuer HoerTest
         for (const int hoehe : {s.noteMin + 5, (s.noteMin + s.noteMax) / 2, s.noteMax - 5})
             for (const Staerke& st : staerken)
                 einzel(ablegen(i, gehalten(i, hoehe, kHaltenMs, st.stufe), QString::fromLatin1(st.name), QStringLiteral("vorgabe")),
-                       QStringLiteral("Klingt es nach %1 (ungemessen)? Farbe ueber die Staerke glaubhaft?").arg(i.titel));
+                       QStringLiteral("Klingt es nach %1 (ungemessen)? Farbe ueber die Staerke glaubhaft?").arg(i.title));
     }
     // (B) das Cembalo: Lautenzug an gegen aus, Tastenstoss gegen ohne
     {
@@ -392,10 +392,10 @@ TEST_CASE("Loop Zupf 34k-10 Hoerproben (LUMIVIZ_34K_WAV) — Liste fuer HoerTest
     {
         const Instrument& i = inst.at(n);
         const pluck::PluckPerformance& s = vorlageVon(n).performance;
-        TonAngabe t = gehalten(i, (s.noteMin + s.noteMax) / 2, 300, -9);
-        t.endeMs = 0;
+        ToneSpec t = gehalten(i, (s.noteMin + s.noteMax) / 2, 300, -9);
+        t.endMs = 0;
         einzel(ablegen(i, t, QStringLiteral("a-9"), QStringLiteral("vorgabe"), QStringLiteral("laissez_vibrer")),
-               QStringLiteral("Klingt der freie Ausklang von %1 glaubhaft (Dauer, Farbe am Ende)?").arg(i.titel));
+               QStringLiteral("Klingt der freie Ausklang von %1 glaubhaft (Dauer, Farbe am Ende)?").arg(i.title));
     }
     // (D) Mitschwingen an gegen aus (Gitarre, Harfe). Die Auswahl der Harfe (PD2 a) gegen alle 46 Saiten steht nicht in der
     // Liste (HA1 a, S244): der Kern kennt kein „alle Saiten“, der Vergleich ist gemessen (proben/2026-11-30_S228_harfe_pedale.txt:
@@ -413,7 +413,7 @@ TEST_CASE("Loop Zupf 34k-10 Hoerproben (LUMIVIZ_34K_WAV) — Liste fuer HoerTest
     {
         const Instrument& l = inst.at("lute");
         Instrument eine = mitName(l, "_single_course");
-        core_models::Value* w = eine.schichten[0].kernWerte.find("stringSet");
+        core_models::Value* w = eine.layers[0].coreValues.find("stringSet");
         REQUIRE(w != nullptr);
         auto* liste = std::get_if<core_models::List>(w);
         REQUIRE(liste != nullptr);
@@ -431,7 +431,7 @@ TEST_CASE("Loop Zupf 34k-10 Hoerproben (LUMIVIZ_34K_WAV) — Liste fuer HoerTest
             return true;
         });
         REQUIRE(liste->entries.size() == vorher - 1);
-        uebernimmKernSaiten(eine);
+        adoptCoreStrings(eine);
         paar(ablegen(l, gehalten(l, 57, kHaltenMs, -9), QStringLiteral("a-9"), QStringLiteral("vorgabe"), QStringLiteral("doppelchor")),
              ablegen(eine, gehalten(eine, 57, kHaltenMs, -9), QStringLiteral("a-9"), QStringLiteral("eine_saite"), QStringLiteral("eine_saite")),
              QStringLiteral("Welcher klingt mehr nach einer Laute (Doppelchor: zwei Saiten im Einklang, leicht schwebend)?"));
@@ -443,9 +443,9 @@ TEST_CASE("Loop Zupf 34k-10 Hoerproben (LUMIVIZ_34K_WAV) — Liste fuer HoerTest
         const Instrument& i = inst.at(n);
         const QString name = QString::fromStdString(n);
         const QString ab = name + QStringLiteral("_Am_strum_down"), auf = name + QStringLiteral("_Am_strum_up");
-        eintragen(ab, akkordWieImProgramm(name, *griff, Anschlagart::Ab), achsenVon(i, griff->front().first, QStringLiteral("loop"), QStringLiteral("strum_down")),
+        eintragen(ab, akkordWieImProgramm(name, *griff, StrokeKind::Ab), achsenVon(i, griff->front().first, QStringLiteral("loop"), QStringLiteral("strum_down")),
                   QStringLiteral("vorgabe"));
-        eintragen(auf, akkordWieImProgramm(name, *griff, Anschlagart::Auf), achsenVon(i, griff->front().first, QStringLiteral("loop"), QStringLiteral("strum_up")),
+        eintragen(auf, akkordWieImProgramm(name, *griff, StrokeKind::Up), achsenVon(i, griff->front().first, QStringLiteral("loop"), QStringLiteral("strum_up")),
                   QStringLiteral("vorgabe"));
         paar(ab, auf, QStringLiteral("Klingen Down und Up glaubhaft verschieden (Up: hohe Saite zuerst, heller)? Welcher klingt natuerlicher?"));
     }
@@ -454,21 +454,21 @@ TEST_CASE("Loop Zupf 34k-10 Hoerproben (LUMIVIZ_34K_WAV) — Liste fuer HoerTest
                                          std::tuple<std::string, int, int>{"oud", 4, 55}})
     {
         const Instrument& i = inst.at(n);
-        TonAngabe pm = gehalten(i, leer + 5, 800, -9);
-        pm.saite = saite;
-        pm.artikulationen = kPalmMute;
+        ToneSpec pm = gehalten(i, leer + 5, 800, -9);
+        pm.stringIndex = saite;
+        pm.articulations = kPalmMute;
         einzel(ablegen(i, pm, QStringLiteral("a-9"), QStringLiteral("vorgabe"), QStringLiteral("palm_mute")),
-               QStringLiteral("Klingt Palm mute an %1 glaubhaft (gedaempft am Steg, kurz)?").arg(i.titel));
-        TonAngabe fl = gehalten(i, leer + 12, kHaltenMs, -9);
-        fl.saite = saite;
-        fl.teilton = 2;
+               QStringLiteral("Klingt Palm mute an %1 glaubhaft (gedaempft am Steg, kurz)?").arg(i.title));
+        ToneSpec fl = gehalten(i, leer + 12, kHaltenMs, -9);
+        fl.stringIndex = saite;
+        fl.partial = 2;
         einzel(ablegen(i, fl, QStringLiteral("a-9"), QStringLiteral("vorgabe"), QStringLiteral("flageolett")),
-               QStringLiteral("Klingt das Flageolett am 12. Bund von %1 glaubhaft (glockig, ohne Grundton)?").arg(i.titel));
-        TonAngabe bend = gehalten(i, leer + 5, kHaltenMs, -9);
-        bend.saite = saite;
-        bend.biegung = {{0, 0}, {300, 4}};  // die Vorlage *Bend*: ein Ganzton im ersten Drittel
+               QStringLiteral("Klingt das Flageolett am 12. Bund von %1 glaubhaft (glockig, ohne Grundton)?").arg(i.title));
+        ToneSpec bend = gehalten(i, leer + 5, kHaltenMs, -9);
+        bend.stringIndex = saite;
+        bend.bend = {{0, 0}, {300, 4}};  // die Vorlage *Bend*: ein Ganzton im ersten Drittel
         einzel(ablegen(i, bend, QStringLiteral("a-9"), QStringLiteral("vorgabe"), QStringLiteral("bend")),
-               QStringLiteral("Klingt der Bend um einen Ganzton an %1 glaubhaft?").arg(i.titel));
+               QStringLiteral("Klingt der Bend um einen Ganzton an %1 glaubhaft?").arg(i.title));
     }
     // (H) classical_guitar (Kern) gegen nylon_guitar (Saite der App)
     {
@@ -476,7 +476,7 @@ TEST_CASE("Loop Zupf 34k-10 Hoerproben (LUMIVIZ_34K_WAV) — Liste fuer HoerTest
         const Instrument nylon = liesMitgeliefert(QStringLiteral("nylon_guitar"));
         for (const int hoehe : {50, 57, 69})  // A2 (45) steht schon in (A)
         {
-            TonAngabe tn = gehalten(nylon, hoehe, kHaltenMs, 0);
+            ToneSpec tn = gehalten(nylon, hoehe, kHaltenMs, 0);
             paar(ablegen(g, gehalten(g, hoehe, kHaltenMs, -9), QStringLiteral("a-9"), QStringLiteral("vorgabe")),
                  ablegen(nylon, tn, QStringLiteral("app"), QStringLiteral("nylon_guitar")),
                  QStringLiteral("Welche klingt mehr nach einer klassischen Gitarre?"));
@@ -555,13 +555,13 @@ TEST_CASE("Loop Zupf 34k-10 Rechenzeit: Harfe mit Mitschwingen, Gitarren-Akkord 
     };
     const Instrument harfe = liesDatei(vorlageVon("concert_harp"));
     std::vector<float> letzt;
-    const TonAngabe t = gehalten(harfe, 60, 2000, 0);
-    const double hx = anteil([&] { letzt = rendereTon(harfe, t, kRate).daten; }, 2.0);
+    const ToneSpec t = gehalten(harfe, 60, 2000, 0);
+    const double hx = anteil([&] { letzt = renderTone(harfe, t, kRate).data; }, 2.0);
     const double hs = static_cast<double>(letzt.size() / 2) / kRate;
     MESSAGE("Harfe C4 mit Mitschwingen, 2 s gehalten (Ton " << hs << " s): " << 100.0 * hx << " % von 2 s");
-    const double gx = anteil([&] { letzt = akkordWieImProgramm(QStringLiteral("classical_guitar"), kEGitarre, Anschlagart::Ab); }, 4.0 * 60.0 / 90.0);
+    const double gx = anteil([&] { letzt = akkordWieImProgramm(QStringLiteral("classical_guitar"), kEGitarre, StrokeKind::Ab); }, 4.0 * 60.0 / 90.0);
     MESSAGE("Gitarre E-Dur, sechs Noten, Strum Down, ein Takt bei 90 BPM: " << 100.0 * gx << " % der Echtzeit");
-    const double lx = anteil([&] { letzt = akkordWieImProgramm(QStringLiteral("lute"), kAmLaute, Anschlagart::Ab); }, 4.0 * 60.0 / 90.0);
+    const double lx = anteil([&] { letzt = akkordWieImProgramm(QStringLiteral("lute"), kAmLaute, StrokeKind::Ab); }, 4.0 * 60.0 / 90.0);
     MESSAGE("Laute Am, fuenf Choere, Strum Down, ein Takt bei 90 BPM: " << 100.0 * lx << " % der Echtzeit");
     CHECK(hx > 0.0);
     CHECK(gx > 0.0);

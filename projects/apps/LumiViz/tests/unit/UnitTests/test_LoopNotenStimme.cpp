@@ -47,33 +47,33 @@ constexpr int kRate = 48000;  // bei 120 BPM, 4 Schritten je Schlag: 6000 Abtast
 Loop instrumentLoop(std::vector<Note> noten, QStringList stimmen = {})
 {
     Loop loop;
-    Muster m;
+    Pattern m;
     m.name = QStringLiteral("P");
-    m.art = MusterArt::Instrument;
-    m.takte = 1;
+    m.art = PatternKind::Instrument;
+    m.bars = 1;
     m.instrument = QStringLiteral("piano");
-    m.noten = std::move(noten);
-    m.stimmen = std::move(stimmen);
-    loop.muster = {m};
-    loop.kanaele = {Kanal{QStringLiteral("K"), true, {LoopClip(QStringLiteral("P"), 0, 1)}}};
-    loop.richte();
+    m.notes = std::move(noten);
+    m.voices = std::move(stimmen);
+    loop.pattern = {m};
+    loop.channels = {Channel{QStringLiteral("K"), true, {LoopClip(QStringLiteral("P"), 0, 1)}}};
+    loop.sanitize();
     return loop;
 }
 
 Note mitVersatz(int schritt, int laenge, int hoehe, double anfang, double ende, int stimme = 0)
 {
     Note note{schritt, laenge, hoehe};
-    note.versatzAnfang = anfang;
-    note.versatzEnde = ende;
-    note.stimme = stimme;
+    note.startOffset = anfang;
+    note.endOffset = ende;
+    note.voice = stimme;
     return note;
 }
 
-std::vector<std::int64_t> anschlaege(const Ablauf& ablauf)
+std::vector<std::int64_t> anschlaege(const Procedure& ablauf)
 {
     std::vector<std::int64_t> frames;
-    for (const Stimme& stimme : ablauf.stimmen)
-        for (const Schlag& schlag : stimme.schlaege) frames.push_back(schlag.frame);
+    for (const Voice& stimme : ablauf.voices)
+        for (const Strike& schlag : stimme.strikes) frames.push_back(schlag.frame);
     std::sort(frames.begin(), frames.end());
     return frames;
 }
@@ -85,7 +85,7 @@ TEST_CASE("Loop Noten 31d-9 Stimme und Versatz in der Datei (Fassung 14)")
     const Loop loop = instrumentLoop({Note{0, 4, 60}, mitVersatz(4, 2, 64, 0.25, -0.5, 2)},
                                      {QStringLiteral("Left hand"), QStringLiteral("Right hand")});
     const QJsonObject json = alsJson(loop);
-    CHECK(json.value(QStringLiteral("version")).toInt() == kLoopFassung);
+    CHECK(json.value(QStringLiteral("version")).toInt() == kLoopFormatVersion);
     const QJsonObject muster = json.value(QStringLiteral("patterns")).toArray().first().toObject();
     CHECK(muster.value(QStringLiteral("voices")).toArray() ==
           QJsonArray{QStringLiteral("Left hand"), QStringLiteral("Right hand")});
@@ -102,7 +102,7 @@ TEST_CASE("Loop Noten 31d-9 Stimme und Versatz in der Datei (Fassung 14)")
     CHECK(zweite[9].toDouble() == -0.5);
 
     Loop gelesen;
-    REQUIRE(ausJson(json, gelesen));
+    REQUIRE(fromJson(json, gelesen));
     CHECK(gelesen == loop);
 
     // ohne Stimmen: `voices` steht trotzdem da (leer)
@@ -123,13 +123,13 @@ TEST_CASE("Loop Noten 31d-9 Stimme und Versatz in der Datei (Fassung 14)")
     alt[QStringLiteral("patterns")] = muster13;
     alt[QStringLiteral("version")] = 13;
     Loop dreizehn;
-    REQUIRE(ausJson(alt, dreizehn));
-    REQUIRE(dreizehn.muster.front().noten.size() == 1);
-    const Note& n = dreizehn.muster.front().noten.front();
-    CHECK(n.stimme == 0);
-    CHECK(n.versatzAnfang == 0.0);
-    CHECK(n.versatzEnde == 0.0);
-    CHECK(dreizehn.muster.front().stimmen.isEmpty());
+    REQUIRE(fromJson(alt, dreizehn));
+    REQUIRE(dreizehn.pattern.front().notes.size() == 1);
+    const Note& n = dreizehn.pattern.front().notes.front();
+    CHECK(n.voice == 0);
+    CHECK(n.startOffset == 0.0);
+    CHECK(n.endOffset == 0.0);
+    CHECK(dreizehn.pattern.front().voices.isEmpty());
 }
 
 TEST_CASE("Loop Noten 31d-9 Stimme und Versatz gerichtet")
@@ -143,57 +143,57 @@ TEST_CASE("Loop Noten 31d-9 Stimme und Versatz gerichtet")
                                       mitVersatz(8, 1, 67, 0.0, 0.0),         // … mit verschiedenem Versatz
                                       mitVersatz(8, 1, 67, 0.0, 0.0)},        // derselbe Anfang: faellt weg
                                      viele);
-    const Muster& m = loop.muster.front();
-    CHECK(m.stimmen.size() == kStimmenMax);
-    REQUIRE(m.noten.size() == 5);
-    CHECK(m.noten[0].stimme == kStimmenMax);
-    CHECK(m.noten[0].versatzAnfang == kVersatzHoechstens);
-    CHECK(m.noten[0].versatzEnde == 0.0);
-    CHECK(m.noten[1].stimme == 0);
-    CHECK(m.noten[1].versatzAnfang == 0.0);
-    CHECK(m.noten[1].versatzEnde == -kVersatzHoechstens);
-    CHECK(notenDauer(m.noten[1]) > 0.0);
+    const Pattern& m = loop.pattern.front();
+    CHECK(m.voices.size() == kVoicesMax);
+    REQUIRE(m.notes.size() == 5);
+    CHECK(m.notes[0].voice == kVoicesMax);
+    CHECK(m.notes[0].startOffset == kOffsetMax);
+    CHECK(m.notes[0].endOffset == 0.0);
+    CHECK(m.notes[1].voice == 0);
+    CHECK(m.notes[1].startOffset == 0.0);
+    CHECK(m.notes[1].endOffset == -kOffsetMax);
+    CHECK(noteDuration(m.notes[1]) > 0.0);
     // Schritt 8: nach dem Versatz sortiert, beide da
-    CHECK(m.noten[2].schritt == 8);
-    CHECK(m.noten[2].versatzAnfang == 0.0);
-    CHECK(m.noten[3].schritt == 8);
-    CHECK(m.noten[3].versatzAnfang == 0.5);
+    CHECK(m.notes[2].step == 8);
+    CHECK(m.notes[2].startOffset == 0.0);
+    CHECK(m.notes[3].step == 8);
+    CHECK(m.notes[3].startOffset == 0.5);
     // die letzte endet am Ende des Musters, nicht dahinter
-    CHECK(m.noten[4].schritt == 15);
-    CHECK(notenAnfang(m.noten[4]) + notenDauer(m.noten[4]) == doctest::Approx(16.0));
+    CHECK(m.notes[4].step == 15);
+    CHECK(noteStart(m.notes[4]) + noteDuration(m.notes[4]) == doctest::Approx(16.0));
 }
 
 TEST_CASE("Loop Noten 31d-9 Versatz in der Planung: Anschlag und Dauer")
 {
     // ohne Versatz: auf dem Raster, Dauer in ganzen Schritten — wie bis Fassung 13
     const Loop ohne = instrumentLoop({Note{2, 2, 60}, Note{8, 4, 62}});
-    const Ablauf a = plane(ohne, kRate);
-    CHECK(a.schrittFrames == 6000.0);
+    const Procedure a = plane(ohne, kRate);
+    CHECK(a.stepFrames == 6000.0);
     CHECK(anschlaege(a) == std::vector<std::int64_t>{12000, 48000});
-    CHECK(ohne.notenMs(ohne.muster.front().noten[0]) == 250);
-    CHECK(a.klangNamen.contains(tonKlang(QStringLiteral("piano"), 60, 250)));
+    CHECK(ohne.noteMs(ohne.pattern.front().notes[0]) == 250);
+    CHECK(a.soundNames.contains(toneSound(QStringLiteral("piano"), 60, 250)));
 
     // mit Versatz: ein halber Schritt spaeter, ein halber Schritt kuerzer
     const Loop mit = instrumentLoop({mitVersatz(2, 2, 60, 0.5, -0.5), Note{8, 4, 62}});
-    const Ablauf b = plane(mit, kRate);
+    const Procedure b = plane(mit, kRate);
     CHECK(anschlaege(b) == std::vector<std::int64_t>{15000, 48000});
-    CHECK(mit.notenMs(mit.muster.front().noten[0]) == 188);  // 1,5 Schritte = 187,5 ms
-    CHECK(b.klangNamen.contains(tonKlang(QStringLiteral("piano"), 60, 188)));
+    CHECK(mit.noteMs(mit.pattern.front().notes[0]) == 188);  // 1,5 Schritte = 187,5 ms
+    CHECK(b.soundNames.contains(toneSound(QStringLiteral("piano"), 60, 188)));
 
     // ein Vorschlag kuerzer als ein Schritt: 0,3 bis 0,8
     const Loop vorschlag = instrumentLoop({mitVersatz(4, 1, 65, 0.3, -0.5)});
     CHECK(anschlaege(plane(vorschlag, kRate)) == std::vector<std::int64_t>{25800});
-    CHECK(vorschlag.notenMs(vorschlag.muster.front().noten[0]) == 63);  // 0,5 Schritte = 62,5 ms
+    CHECK(vorschlag.noteMs(vorschlag.pattern.front().notes[0]) == 63);  // 0,5 Schritte = 62,5 ms
 }
 
 TEST_CASE("Loop Noten 31d-9 Versatz im Pedalplan: derselbe Ton schlaegt mit Versatz neu an")
 {
     Loop loop = instrumentLoop({Note{0, 1, 60}, mitVersatz(2, 1, 60, 0.5, 0.0)});
-    loop.muster.front().zeitspuren.von(Steuerspur::Sustain) = {SpurPunkt{0.0, 1.0}};
-    loop.richte();
-    const Muster& m = loop.muster.front();
-    REQUIRE(m.noten.size() == 2);
+    loop.pattern.front().timeLanes.from(ControlLane::Sustain) = {LanePoint{0.0, 1.0}};
+    loop.sanitize();
+    const Pattern& m = loop.pattern.front();
+    REQUIRE(m.notes.size() == 2);
     // das Pedal haelt die erste bis zum neuen Anschlag desselben Tons bei 2,5
-    CHECK(gehaltenBis(loop, m, 1, 0, 0) == doctest::Approx(2.5));
-    CHECK(gehaltenMs(loop, m, 1, 0, 0) == 313);  // 2,5 Schritte = 312,5 ms
+    CHECK(heldUntil(loop, m, 1, 0, 0) == doctest::Approx(2.5));
+    CHECK(heldMs(loop, m, 1, 0, 0) == 313);  // 2,5 Schritte = 312,5 ms
 }

@@ -398,7 +398,7 @@ static int writeRandomTextures()
             const lumi::randomness::Rauschbild& b = images[static_cast<size_t>(i)];
             const int n = b.size;
             // RGBA (LumiViz, byte 0 = R) -> A8R8G8B8 in memory: B, G, R, A
-            const auto kopiere = [&](unsigned char* dst, const unsigned char* src,
+            const auto copy = [&](unsigned char* dst, const unsigned char* src,
                                      int pixel) {
                 for (int p = 0; p < pixel; ++p)
                 {
@@ -414,7 +414,7 @@ static int writeRandomTextures()
                 D3DLOCKED_RECT r;
                 if (tex->LockRect(0, &r, nullptr, D3DLOCK_DISCARD) != D3D_OK) continue;
                 for (int y = 0; y < n; ++y)
-                    kopiere(static_cast<unsigned char*>(r.pBits) + y * r.Pitch,
+                    copy(static_cast<unsigned char*>(r.pBits) + y * r.Pitch,
                             b.rgba.data() + static_cast<size_t>(y) * n * 4, n);
                 tex->UnlockRect(0);
                 tex->GenerateMipSubLevels();
@@ -426,7 +426,7 @@ static int writeRandomTextures()
                 if (vol->LockBox(0, &box, nullptr, D3DLOCK_DISCARD) != D3D_OK) continue;
                 for (int z = 0; z < n; ++z)
                     for (int y = 0; y < n; ++y)
-                        kopiere(static_cast<unsigned char*>(box.pBits) + z * box.SlicePitch +
+                        copy(static_cast<unsigned char*>(box.pBits) + z * box.SlicePitch +
                                     y * box.RowPitch,
                                 b.rgba.data() + (static_cast<size_t>(z) * n + y) * n * 4, n);
                 vol->UnlockBox(0);

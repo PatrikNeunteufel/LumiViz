@@ -528,7 +528,7 @@ TEST_CASE("Loop Koerper 31c-4 Eigen Messung Steinway D")
         return;
     }
     kp::BuildPlan plan;
-    REQUIRE_MESSAGE(ladeBauplan(QStringLiteral("asset/loop/instrument_bodies/steinway_d") + QLatin1String(kBauplanEndung), plan),
+    REQUIRE_MESSAGE(loadBuildPlan(QStringLiteral("asset/loop/instrument_bodies/steinway_d") + QLatin1String(kBuildPlanExtension), plan),
                     "die Test-Exe aus dem Projekt-Root starten");
     const kp::Mesh netz = kp::MeshProviderCdt().createMesh(kp::meshJob(plan, 5000.0));
     REQUIRE(netz.errorText.empty());

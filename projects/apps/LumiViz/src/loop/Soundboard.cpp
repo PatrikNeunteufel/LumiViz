@@ -24,49 +24,49 @@
 namespace lumi::loop
 {
 
-std::vector<body::ModeInBody> alleModen(const body::Body& koerper)
+std::vector<body::ModeInBody> allModes(const body::Body& body)
 {
-    std::vector<body::ModeInBody> alle = koerper.modes;
-    for (body::ModeInBody& m : body::drawModes(koerper.statistics, koerper.mainPoints())) alle.push_back(std::move(m));
-    return alle;
+    std::vector<body::ModeInBody> all = body.modes;
+    for (body::ModeInBody& m : body::drawModes(body.statistics, body.mainPoints())) all.push_back(std::move(m));
+    return all;
 }
 
-int stegpunktVon(const body::Body& koerper, int taste, int steg)
+int bridgePointOf(const body::Body& body, int key, int bridge)
 {
-    for (std::size_t j = 0; j < koerper.bridgeKeys.size(); ++j)
-        if (koerper.bridgeKeys[j] == taste && koerper.bridgeOf(j) == steg) return static_cast<int>(j);
+    for (std::size_t j = 0; j < body.bridgeKeys.size(); ++j)
+        if (body.bridgeKeys[j] == key && body.bridgeOf(j) == bridge) return static_cast<int>(j);
     return -1;
 }
 
-std::size_t bodenVorlauf(int rate)
+std::size_t soundboardPreRoll(int rate)
 {
-    return static_cast<std::size_t>(std::llround(kBodenVorlaufS * rate));
+    return static_cast<std::size_t>(std::llround(kSoundboardPreRollS * rate));
 }
 
-std::vector<double> bodenAntwort(const std::vector<body::ModeInBody>& moden, std::size_t stegpunkt,
-                                 std::size_t hoerort, int rate, double laengeS, const core_models::Fft& umsetzung)
+std::vector<double> soundboardResponse(const std::vector<body::ModeInBody>& modes, std::size_t bridgePoint,
+                                 std::size_t listeningPoint, int rate, double lengthS, const core_models::Fft& implementation)
 {
-    const auto frames = static_cast<std::size_t>(std::ceil(laengeS * rate));
+    const auto frames = static_cast<std::size_t>(std::ceil(lengthS * rate));
     if (frames == 0) return {};
-    const std::size_t vor = bodenVorlauf(rate);
-    const std::size_t n = core_models::powerOfTwoFrom(frames + vor);
-    const std::vector<std::complex<double>> h = body::responseSpectrum(moden, stegpunkt, hoerort, rate, n);
-    std::vector<double> zeit(n);
-    umsetzung.backward(h, zeit);
+    const std::size_t before = soundboardPreRoll(rate);
+    const std::size_t n = core_models::powerOfTwoFrom(frames + before);
+    const std::vector<std::complex<double>> h = body::responseSpectrum(modes, bridgePoint, listeningPoint, rate, n);
+    std::vector<double> time(n);
+    implementation.backward(h, time);
     // die periodische Antwort: was vor t = 0 liegt, steht an ihrem Ende (VB1 a)
-    std::vector<double> antwort(vor + frames);
-    std::copy(zeit.end() - static_cast<std::ptrdiff_t>(vor), zeit.end(), antwort.begin());
-    std::copy_n(zeit.begin(), frames, antwort.begin() + static_cast<std::ptrdiff_t>(vor));
-    return antwort;
+    std::vector<double> response(before + frames);
+    std::copy(time.end() - static_cast<std::ptrdiff_t>(before), time.end(), response.begin());
+    std::copy_n(time.begin(), frames, response.begin() + static_cast<std::ptrdiff_t>(before));
+    return response;
 }
 
-std::vector<double> schalldruck(std::span<const float> kraft, std::span<const double> antwort, int rate, const core_models::Fft& umsetzung)
+std::vector<double> soundPressure(std::span<const float> force, std::span<const double> response, int rate, const core_models::Fft& implementation)
 {
-    std::vector<double> f(kraft.size());
-    for (std::size_t i = 0; i < kraft.size(); ++i) f[i] = static_cast<double>(kraft[i]) * core_models::hammer::kHammerForceReference;
-    std::vector<double> p = core_models::convolve(umsetzung, f, antwort);
-    const std::size_t vor = std::min(bodenVorlauf(rate), p.size());
-    p.erase(p.begin(), p.begin() + static_cast<std::ptrdiff_t>(vor));
+    std::vector<double> f(force.size());
+    for (std::size_t i = 0; i < force.size(); ++i) f[i] = static_cast<double>(force[i]) * core_models::hammer::kHammerForceReference;
+    std::vector<double> p = core_models::convolve(implementation, f, response);
+    const std::size_t before = std::min(soundboardPreRoll(rate), p.size());
+    p.erase(p.begin(), p.begin() + static_cast<std::ptrdiff_t>(before));
     return p;
 }
 
@@ -74,126 +74,126 @@ namespace
 {
 
 /// Der Hoerort dieses Namens, sonst `ersatz` (in den Grenzen der vorhandenen).
-int hoerortNamens(const body::Body& koerper, const char* name, int ersatz)
+int listeningPointNamed(const body::Body& body, const char* name, int fallback)
 {
-    for (std::size_t h = 0; h < koerper.listeningPoints.size(); ++h)
-        if (koerper.listeningPoints[h] == name) return static_cast<int>(h);
-    return std::min(ersatz, static_cast<int>(koerper.listeningPoints.size()) - 1);
+    for (std::size_t h = 0; h < body.listeningPoints.size(); ++h)
+        if (body.listeningPoints[h] == name) return static_cast<int>(h);
+    return std::min(fallback, static_cast<int>(body.listeningPoints.size()) - 1);
 }
 
-std::shared_ptr<const BodenImKlang> ladeBoden(const QString& pfad)
+std::shared_ptr<const SoundboardInSound> loadSoundboard(const QString& filePath)
 {
-    QFile datei(pfad);
-    if (!datei.open(QIODevice::ReadOnly)) return nullptr;
-    const QByteArray inhalt = datei.readAll();
-    QJsonParseError fehler;
-    const QJsonDocument doc = QJsonDocument::fromJson(inhalt, &fehler);
-    if (fehler.error != QJsonParseError::NoError || !doc.isObject()) return nullptr;
-    auto boden = std::make_shared<BodenImKlang>();
-    if (!ausJson(doc.object(), boden->koerper) || boden->koerper.listeningPoints.empty()) return nullptr;
-    boden->moden = alleModen(boden->koerper);
-    boden->laengeS = body::responseLengthS(boden->moden);
-    boden->abdruck = QString::fromLatin1(QCryptographicHash::hash(inhalt, QCryptographicHash::Sha256).toHex());
-    boden->links = hoerortNamens(boden->koerper, "left", 0);
-    boden->rechts = hoerortNamens(boden->koerper, "right", 1);
-    boden->steg = std::make_shared<const core_models::Bridge>(body::bridgeFrom(boden->koerper));
-    return boden;
+    QFile file(filePath);
+    if (!file.open(QIODevice::ReadOnly)) return nullptr;
+    const QByteArray content = file.readAll();
+    QJsonParseError errorText;
+    const QJsonDocument doc = QJsonDocument::fromJson(content, &errorText);
+    if (errorText.error != QJsonParseError::NoError || !doc.isObject()) return nullptr;
+    auto noiseFloor = std::make_shared<SoundboardInSound>();
+    if (!fromJson(doc.object(), noiseFloor->body) || noiseFloor->body.listeningPoints.empty()) return nullptr;
+    noiseFloor->modes = allModes(noiseFloor->body);
+    noiseFloor->lengthS = body::responseLengthS(noiseFloor->modes);
+    noiseFloor->fingerprint = QString::fromLatin1(QCryptographicHash::hash(content, QCryptographicHash::Sha256).toHex());
+    noiseFloor->left = listeningPointNamed(noiseFloor->body, "left", 0);
+    noiseFloor->right = listeningPointNamed(noiseFloor->body, "right", 1);
+    noiseFloor->bridge = std::make_shared<const core_models::Bridge>(body::bridgeFrom(noiseFloor->body));
+    return noiseFloor;
 }
 
 }  // namespace
 
-QString bodenDatei(const QString& verweis)
+QString soundboardFile(const QString& link)
 {
-    static const QString kVorsatz = QStringLiteral("lib:");
-    if (!verweis.startsWith(kVorsatz) || verweis.size() == kVorsatz.size()) return {};
-    const QString ordner = mitgelieferterKoerperOrdner();
-    if (ordner.isEmpty()) return {};
-    return ordner + QLatin1Char('/') + verweis.mid(kVorsatz.size()) + QStringLiteral(".lvinstbody");
+    static const QString kPrefix = QStringLiteral("lib:");
+    if (!link.startsWith(kPrefix) || link.size() == kPrefix.size()) return {};
+    const QString folder = bundledBodyFolder();
+    if (folder.isEmpty()) return {};
+    return folder + QLatin1Char('/') + link.mid(kPrefix.size()) + QStringLiteral(".lvinstbody");
 }
 
-std::shared_ptr<const BodenImKlang> bodenVon(const QString& verweis)
+std::shared_ptr<const SoundboardInSound> soundboardOf(const QString& link)
 {
-    const QString pfad = bodenDatei(verweis);
-    if (pfad.isEmpty()) return nullptr;
+    const QString filePath = soundboardFile(link);
+    if (filePath.isEmpty()) return nullptr;
 
-    static EinmalJe<QString, BodenImKlang> gemerkt;
-    return gemerkt.hole(pfad, [&]() -> std::shared_ptr<const BodenImKlang> { return ladeBoden(pfad); });  // rund 0,1 s
+    static OncePer<QString, SoundboardInSound> remembered;
+    return remembered.hole(filePath, [&]() -> std::shared_ptr<const SoundboardInSound> { return loadSoundboard(filePath); });  // rund 0,1 s
 }
 
-std::shared_ptr<const BodenImKlang> bodenFuer(const Schicht& schicht)
+std::shared_ptr<const SoundboardInSound> soundboardFor(const Layer& layer)
 {
-    const std::shared_ptr<const BodenImKlang> blank = bodenVon(schicht.koerper);
-    const core_models::CoreType* typ = blank ? core_models::cores().type(schicht.kernName.toStdString()) : nullptr;
-    if (typ == nullptr || !typ->stringLoadFrom) return blank;
-    const std::vector<core_models::StringLoad> last = typ->stringLoadFrom(schicht.kernWerte);
+    const std::shared_ptr<const SoundboardInSound> blank = soundboardOf(layer.bodyRef);
+    const core_models::CoreType* type = blank ? core_models::cores().type(layer.coreName.toStdString()) : nullptr;
+    if (type == nullptr || !type->stringLoadFrom) return blank;
+    const std::vector<core_models::StringLoad> last = type->stringLoadFrom(layer.coreValues);
     QCryptographicHash hash(QCryptographicHash::Sha256);
-    hash.addData(blank->abdruck.toLatin1());
+    hash.addData(blank->fingerprint.toLatin1());
     for (const core_models::StringLoad& s : last) hash.addData(QByteArray::number(s.key) + ':' + QByteArray::number(s.impedance, 'g', 17) + ' ');
-    const QString abdruck = QString::fromLatin1(hash.result().toHex());
-    static EinmalJe<QString, BodenImKlang> gemerkt(16);
-    return gemerkt.hole(abdruck, [&]() -> std::shared_ptr<const BodenImKlang> {
-        auto boden = std::make_shared<BodenImKlang>(*blank);
-        body::stringUp(boden->koerper, last);
-        boden->moden = alleModen(boden->koerper);
-        boden->laengeS = body::responseLengthS(boden->moden);
-        boden->steg = std::make_shared<const core_models::Bridge>(body::bridgeFrom(boden->koerper));
-        boden->abdruck = abdruck;
-        return boden;
+    const QString fingerprint = QString::fromLatin1(hash.result().toHex());
+    static OncePer<QString, SoundboardInSound> remembered(16);
+    return remembered.hole(fingerprint, [&]() -> std::shared_ptr<const SoundboardInSound> {
+        auto noiseFloor = std::make_shared<SoundboardInSound>(*blank);
+        body::stringUp(noiseFloor->body, last);
+        noiseFloor->modes = allModes(noiseFloor->body);
+        noiseFloor->lengthS = body::responseLengthS(noiseFloor->modes);
+        noiseFloor->bridge = std::make_shared<const core_models::Bridge>(body::bridgeFrom(noiseFloor->body));
+        noiseFloor->fingerprint = fingerprint;
+        return noiseFloor;
     });
 }
 
-std::shared_ptr<const Klang> bodenAntwortFuer(const BodenImKlang& boden, int taste, int rate, int steg)
+std::shared_ptr<const Sound> soundboardResponseFor(const SoundboardInSound& noiseFloor, int key, int rate, int bridge)
 {
-    const int j = stegpunktVon(boden.koerper, taste, steg);
+    const int j = bridgePointOf(noiseFloor.body, key, bridge);
     if (j < 0) return nullptr;
-    const QString schluessel = QStringLiteral("body:%1:%2:%3").arg(boden.abdruck).arg(taste).arg(rate) + (steg > 0 ? QStringLiteral(":b%1").arg(steg) : QString());
-    if (std::shared_ptr<const Klang> da = tonspeicher().hole(schluessel)) return da;
+    const QString fileKey = QStringLiteral("body:%1:%2:%3").arg(noiseFloor.fingerprint).arg(key).arg(rate) + (bridge > 0 ? QStringLiteral(":b%1").arg(bridge) : QString());
+    if (std::shared_ptr<const Sound> da = toneCache().hole(fileKey)) return da;
     const auto start = std::chrono::steady_clock::now();
-    const std::vector<double> links = bodenAntwort(boden.moden, static_cast<std::size_t>(j), static_cast<std::size_t>(boden.links), rate, boden.laengeS);
-    const std::vector<double> rechts = bodenAntwort(boden.moden, static_cast<std::size_t>(j), static_cast<std::size_t>(boden.rechts), rate, boden.laengeS);
-    auto klang = std::make_shared<Klang>();
-    klang->daten.resize(2 * links.size());
-    for (std::size_t i = 0; i < links.size(); ++i)
+    const std::vector<double> left = soundboardResponse(noiseFloor.modes, static_cast<std::size_t>(j), static_cast<std::size_t>(noiseFloor.left), rate, noiseFloor.lengthS);
+    const std::vector<double> right = soundboardResponse(noiseFloor.modes, static_cast<std::size_t>(j), static_cast<std::size_t>(noiseFloor.right), rate, noiseFloor.lengthS);
+    auto sound = std::make_shared<Sound>();
+    sound->data.resize(2 * left.size());
+    for (std::size_t i = 0; i < left.size(); ++i)
     {
-        klang->daten[2 * i] = static_cast<float>(links[i]);
-        klang->daten[2 * i + 1] = static_cast<float>(rechts[i]);
+        sound->data[2 * i] = static_cast<float>(left[i]);
+        sound->data[2 * i + 1] = static_cast<float>(right[i]);
     }
     const double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count();
-    tonspeicher().lege(schluessel, klang, ms);
-    return klang;
+    toneCache().store(fileKey, sound, ms);
+    return sound;
 }
 
-std::int64_t bodenAusklang(const Klang& antwort, int rate)
+std::int64_t soundboardReleaseTail(const Sound& response, int rate)
 {
-    return std::max<std::int64_t>(0, antwort.frames() - 1 - static_cast<std::int64_t>(bodenVorlauf(rate)));
+    return std::max<std::int64_t>(0, response.frames() - 1 - static_cast<std::int64_t>(soundboardPreRoll(rate)));
 }
 
-void falteMitBoden(std::span<const float> kraft, const Klang& antwort, int rate, std::vector<float>& stereo, const core_models::Fft& umsetzung)
+void convolveWithSoundboard(std::span<const float> force, const Sound& response, int rate, std::vector<float>& stereo, const core_models::Fft& implementation)
 {
-    const auto lang = static_cast<std::size_t>(antwort.frames());
-    const std::size_t vor = bodenVorlauf(rate);
-    if (kraft.empty() || lang <= vor)
+    const auto longFrames = static_cast<std::size_t>(response.frames());
+    const std::size_t before = soundboardPreRoll(rate);
+    if (force.empty() || longFrames <= before)
     {
         stereo.clear();
         return;
     }
-    const std::size_t laenge = kraft.size() + lang - 1;  // die ganze Faltung, ab dem Vorlauf der Antwort
-    const std::size_t n = core_models::powerOfTwoFrom(laenge);
+    const std::size_t length = force.size() + longFrames - 1;  // die ganze Faltung, ab dem Vorlauf der Antwort
+    const std::size_t n = core_models::powerOfTwoFrom(length);
     // die Kraft einmal ins Spektrum, je Seite die Antwort (FT1 a)
-    std::vector<double> zeit(n, 0.0);
-    for (std::size_t i = 0; i < kraft.size(); ++i) zeit[i] = static_cast<double>(kraft[i]) * core_models::hammer::kHammerForceReference;
+    std::vector<double> time(n, 0.0);
+    for (std::size_t i = 0; i < force.size(); ++i) time[i] = static_cast<double>(force[i]) * core_models::hammer::kHammerForceReference;
     std::vector<std::complex<double>> f(n / 2 + 1), h(n / 2 + 1);
-    umsetzung.forward(zeit, f);
-    const std::size_t aus = laenge - vor;  // ab dem Beginn des Tons (VB1 a)
-    stereo.assign(2 * aus, 0.0f);
-    for (std::size_t seite = 0; seite < 2; ++seite)
+    implementation.forward(time, f);
+    const std::size_t out = length - before;  // ab dem Beginn des Tons (VB1 a)
+    stereo.assign(2 * out, 0.0f);
+    for (std::size_t side = 0; side < 2; ++side)
     {
-        std::fill(zeit.begin(), zeit.end(), 0.0);
-        for (std::size_t i = 0; i < lang; ++i) zeit[i] = antwort.daten[2 * i + seite];
-        umsetzung.forward(zeit, h);
+        std::fill(time.begin(), time.end(), 0.0);
+        for (std::size_t i = 0; i < longFrames; ++i) time[i] = response.data[2 * i + side];
+        implementation.forward(time, h);
         for (std::size_t k = 0; k < h.size(); ++k) h[k] *= f[k];
-        umsetzung.backward(h, zeit);
-        for (std::size_t i = 0; i < aus; ++i) stereo[2 * i + seite] = static_cast<float>(zeit[vor + i] / core_models::hammer::kSoundPressureReference);
+        implementation.backward(h, time);
+        for (std::size_t i = 0; i < out; ++i) stereo[2 * i + side] = static_cast<float>(time[before + i] / core_models::hammer::kSoundPressureReference);
     }
 }
 

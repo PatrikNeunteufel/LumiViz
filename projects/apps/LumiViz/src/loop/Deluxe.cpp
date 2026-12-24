@@ -20,9 +20,9 @@ QString alsQString(std::string_view s)
 }
 }  // namespace
 
-const std::vector<DeluxeVerfahren>& deluxeVerfahren()
+const std::vector<DeluxeMethod>& deluxeMethods()
 {
-    static const std::vector<DeluxeVerfahren> verfahren = {
+    static const std::vector<DeluxeMethod> method = {
         {alsQString(core_models::hammer::kCoreName),
          QStringLiteral("Every note is computed from a physical model: a felt hammer strikes the strings of the key, and "
                         "their force goes through the soundboard"),
@@ -35,31 +35,31 @@ const std::vector<DeluxeVerfahren>& deluxeVerfahren()
                         "other strings ringing along, and their force goes through the body"),
          QStringLiteral("The strings and the ringing of the body are computed for each note, string and strength")},
     };
-    return verfahren;
+    return method;
 }
 
-const DeluxeVerfahren* deluxeVon(const Instrument& instrument)
+const DeluxeMethod* deluxeOf(const Instrument& instrument)
 {
-    const std::vector<DeluxeVerfahren>& verfahren = deluxeVerfahren();
-    for (const Schicht& schicht : instrument.schichten)
+    const std::vector<DeluxeMethod>& method = deluxeMethods();
+    for (const Layer& layer : instrument.layers)
     {
-        if (!schicht.an || !istKernSchicht(schicht) || schicht.koerper.isEmpty()) continue;
-        const auto treffer = std::find_if(verfahren.begin(), verfahren.end(),
-                                          [&schicht](const DeluxeVerfahren& v) { return v.kern == schicht.kernName; });
-        if (treffer != verfahren.end()) return &*treffer;
+        if (!layer.an || !isCoreLayer(layer) || layer.bodyRef.isEmpty()) continue;
+        const auto matches = std::find_if(method.begin(), method.end(),
+                                          [&layer](const DeluxeMethod& v) { return v.core == layer.coreName; });
+        if (matches != method.end()) return &*matches;
     }
     return nullptr;
 }
 
-QString deluxeTitel()
+QString deluxeTitle()
 {
     return QStringLiteral("Deluxe");
 }
 
-QString deluxeHinweis(const DeluxeVerfahren& verfahren)
+QString deluxeHint(const DeluxeMethod& method)
 {
     return QStringLiteral("%1. %2, so a loop takes longer to start; tones already computed play at once.")
-        .arg(verfahren.was, verfahren.zeit);
+        .arg(method.was, method.time);
 }
 
 }  // namespace lumi::loop

@@ -725,11 +725,11 @@ TEST_CASE("Loop Salamander 31d-3 Modell (LUMIVIZ_31D3_MODELL)")
     const std::vector<KeyValues> salamander = keyValuesFrom(*gelesen);
     REQUIRE(salamander.size() == 30);
 
-    lumi::loop::tonspeicher().leere();
+    lumi::loop::toneCache().clear();
     const lumi::loop::Instrument holz = modelltest::fluegel(QStringLiteral("lib:steinway_d"));
     const lumi::loop::Instrument glas = modelltest::fluegel(QStringLiteral("lib:steinway_d_glass"));
-    REQUIRE_MESSAGE(lumi::loop::bodenVon(QStringLiteral("lib:steinway_d")), "steinway_d nicht gefunden — aus dem Projekt-Root starten");
-    REQUIRE(lumi::loop::bodenVon(QStringLiteral("lib:steinway_d_glass")));
+    REQUIRE_MESSAGE(lumi::loop::soundboardOf(QStringLiteral("lib:steinway_d")), "steinway_d nicht gefunden — aus dem Projekt-Root starten");
+    REQUIRE(lumi::loop::soundboardOf(QStringLiteral("lib:steinway_d_glass")));
 
     const int rate = modelltest::kRate;
     const std::vector<SalamanderKey> tasten = salamanderKeys();
@@ -828,9 +828,9 @@ TEST_CASE("Loop Salamander 31d-3 Modell (LUMIVIZ_31D3_MODELL)")
     for (const int midi : {36, 39, 60, 84, 108})
         for (const int stufe : {-30, -8, 0})
         {
-            const lumi::loop::Klang k = modelltest::ton(holz, midi, stufe);
+            const lumi::loop::Sound k = modelltest::ton(holz, midi, stufe);
             const std::filesystem::path wav = ziel / ("modell_" + std::to_string(midi) + "_" + std::to_string(stufe) + ".wav");
-            CHECK(lumi::audio::writeWav(QString::fromStdU16String(wav.u16string()), k.daten, rate, lumi::audio::WavDepth::Float32)
+            CHECK(lumi::audio::writeWav(QString::fromStdU16String(wav.u16string()), k.data, rate, lumi::audio::WavDepth::Float32)
                       .written);
         }
     for (const KeyValues& w : modell)
@@ -952,8 +952,8 @@ TEST_CASE("Loop Salamander 31d-7 Bilder der Huellkurven (LUMIVIZ_31D7_BILD)")
     const std::filesystem::path ziel = variable.toStdU16String();
     std::filesystem::create_directories(ziel);
     const std::filesystem::path ordner = salamanderOrdner.toStdU16String();
-    lumi::loop::tonspeicher().leere();
-    REQUIRE_MESSAGE(lumi::loop::bodenVon(QStringLiteral("lib:steinway_d")), "steinway_d nicht gefunden — aus dem Projekt-Root starten");
+    lumi::loop::toneCache().clear();
+    REQUIRE_MESSAGE(lumi::loop::soundboardOf(QStringLiteral("lib:steinway_d")), "steinway_d nicht gefunden — aus dem Projekt-Root starten");
 
     struct Einstellung
     {
@@ -981,8 +981,8 @@ TEST_CASE("Loop Salamander 31d-7 Bilder der Huellkurven (LUMIVIZ_31D7_BILD)")
             saite.polarizationAngleDegrees = {{{lumi::core_models::hammer::kKeyMin, e.gammaGrad}, {lumi::core_models::hammer::kKeyMax, e.gammaGrad}}, {}};
             saite.polarizationCent = {{{lumi::core_models::hammer::kKeyMin, e.deltaCent}, {lumi::core_models::hammer::kKeyMax, e.deltaCent}}, {}};
             const lumi::loop::Instrument instrument = modelltest::fluegel(QStringLiteral("lib:steinway_d"), &saite);
-            const lumi::loop::Klang klang = modelltest::ton(instrument, midi, modelltest::stufeVonEbene(kEbene));
-            kurven.push_back({e.name, e.farbe, linksGemessen(klang.daten, modelltest::kRate, midi)});
+            const lumi::loop::Sound klang = modelltest::ton(instrument, midi, modelltest::stufeVonEbene(kEbene));
+            kurven.push_back({e.name, e.farbe, linksGemessen(klang.data, modelltest::kRate, midi)});
         }
         for (const BildKurve& k : kurven) CHECK(k.messung.detected);
         const QImage bild = huellkurvenBild(midi, kurven, midi <= 72 ? 11.0 : 7.0);
@@ -1050,7 +1050,7 @@ TEST_CASE("Loop Salamander 31d-7 was die Tiefe im Chor bestimmt (LUMIVIZ_31D7_TI
     const std::filesystem::path ziel = variable.toStdU16String();
     std::filesystem::create_directories(ziel);
     const std::filesystem::path ordner = salamanderOrdner.toStdU16String();
-    REQUIRE_MESSAGE(lumi::loop::bodenVon(QStringLiteral("lib:steinway_d")), "steinway_d nicht gefunden — aus dem Projekt-Root starten");
+    REQUIRE_MESSAGE(lumi::loop::soundboardOf(QStringLiteral("lib:steinway_d")), "steinway_d nicht gefunden — aus dem Projekt-Root starten");
     const std::optional<SalamanderValues> gelesen = readValues(kWerteDatei);
     REQUIRE(gelesen.has_value());
     const std::vector<KeyValues> salamander = keyValuesFrom(*gelesen);
@@ -1121,8 +1121,8 @@ TEST_CASE("Loop Salamander 31d-7 was die Tiefe im Chor bestimmt (LUMIVIZ_31D7_TI
             saite.impulseSoft = ueberall(f.stoss);
             saite.impulseLoud = ueberall(f.stoss);
             const lumi::loop::Instrument instrument = modelltest::fluegel(QStringLiteral("lib:steinway_d"), &saite);
-            const lumi::loop::Klang klang = modelltest::ton(instrument, midi, modelltest::stufeVonEbene(kEbene));
-            const BildKurve kurve{f.name, f.farbe, linksGemessen(klang.daten, modelltest::kRate, midi)};
+            const lumi::loop::Sound klang = modelltest::ton(instrument, midi, modelltest::stufeVonEbene(kEbene));
+            const BildKurve kurve{f.name, f.farbe, linksGemessen(klang.data, modelltest::kRate, midi)};
             CHECK(kurve.messung.detected);
             bericht << "  " << f.name.toStdString() << ": " << text(tiefen(kurve.messung)) << '\n';
             if (f.bild == 2)
@@ -1157,7 +1157,7 @@ TEST_CASE("Loop Salamander 31d-7 Raster aus Stoss und γ (LUMIVIZ_31D7_RASTER)")
     }
     const std::filesystem::path ziel = variable.toStdU16String();
     std::filesystem::create_directories(ziel);
-    REQUIRE_MESSAGE(lumi::loop::bodenVon(QStringLiteral("lib:steinway_d")), "steinway_d nicht gefunden — aus dem Projekt-Root starten");
+    REQUIRE_MESSAGE(lumi::loop::soundboardOf(QStringLiteral("lib:steinway_d")), "steinway_d nicht gefunden — aus dem Projekt-Root starten");
     const std::optional<SalamanderValues> gelesen = readValues(kWerteDatei);
     REQUIRE(gelesen.has_value());
     const std::vector<KeyValues> salamander = keyValuesFrom(*gelesen);
@@ -1187,7 +1187,7 @@ TEST_CASE("Loop Salamander 31d-7 Raster aus Stoss und γ (LUMIVIZ_31D7_RASTER)")
             saite.impulseLoud = ueberall(u);
             const std::vector<KeyValues> m =
                 modelltest::verdichteAlle(tasten, modelltest::messeTasten(modelltest::fluegel(QStringLiteral("lib:steinway_d"), &saite), tasten));
-            lumi::loop::tonspeicher().leere();
+            lumi::loop::toneCache().clear();
             for (const KeyValues& w : m)
                 bericht << w.midi << " | " << u << " | " << gammaGrad << " | " << w.kinkS.value << " (" << w.twoStageShare.value << ") | "
                         << w.t60Early.value << " / " << w.t60Late.value << " | " << w.depthDb.value << " (" << w.depthDb.count << ") | "
@@ -1218,7 +1218,7 @@ TEST_CASE("Loop Salamander 31d-7 B die zweite Stufe im Diskant (LUMIVIZ_31D7_DIS
     const std::filesystem::path ziel = variable.toStdU16String();
     std::filesystem::create_directories(ziel);
     const std::filesystem::path ordner = salamanderOrdner.toStdU16String();
-    REQUIRE_MESSAGE(lumi::loop::bodenVon(QStringLiteral("lib:steinway_d")), "steinway_d nicht gefunden — aus dem Projekt-Root starten");
+    REQUIRE_MESSAGE(lumi::loop::soundboardOf(QStringLiteral("lib:steinway_d")), "steinway_d nicht gefunden — aus dem Projekt-Root starten");
     const std::optional<SalamanderValues> gelesen = readValues(kWerteDatei);
     REQUIRE(gelesen.has_value());
     const std::vector<KeyValues> salamander = keyValuesFrom(*gelesen);
@@ -1290,8 +1290,8 @@ TEST_CASE("Loop Salamander 31d-7 B die zweite Stufe im Diskant (LUMIVIZ_31D7_DIS
             saite.detuneCent.deviations = {{midi, f.verstimmungWieSchwebung ? sw->beatingCent.value : cent * f.verstimmungFaktor}};
             bericht << "    (" << f.name.toStdString() << ": Verstimmung " << saite.detuneCent.deviations.front().value << " Cent)\n";
             const lumi::loop::Instrument instrument = modelltest::fluegel(QStringLiteral("lib:steinway_d"), &saite);
-            const lumi::loop::Klang klang = modelltest::ton(instrument, midi, modelltest::stufeVonEbene(kEbene));
-            kurven.push_back({f.name, f.farbe, linksGemessen(klang.daten, modelltest::kRate, midi)});
+            const lumi::loop::Sound klang = modelltest::ton(instrument, midi, modelltest::stufeVonEbene(kEbene));
+            kurven.push_back({f.name, f.farbe, linksGemessen(klang.data, modelltest::kRate, midi)});
             CHECK(kurven.back().messung.detected);
             zeile(f.name, kurven.back().messung);
         }
@@ -1322,7 +1322,7 @@ TEST_CASE("Loop Salamander 31d-7 B Blindanteil am Steg aus dem Koerper (LUMIVIZ_
 
     const std::filesystem::path ziel = variable.toStdU16String();
     std::filesystem::create_directories(ziel);
-    const std::shared_ptr<const lumi::loop::BodenImKlang> boden = lumi::loop::bodenVon(QStringLiteral("lib:steinway_d"));
+    const std::shared_ptr<const lumi::loop::SoundboardInSound> boden = lumi::loop::soundboardOf(QStringLiteral("lib:steinway_d"));
     REQUIRE_MESSAGE(boden, "steinway_d nicht gefunden — aus dem Projekt-Root starten");
     const std::optional<SalamanderValues> gelesen = readValues(kWerteDatei);
     REQUIRE(gelesen.has_value());
@@ -1333,10 +1333,10 @@ TEST_CASE("Loop Salamander 31d-7 B Blindanteil am Steg aus dem Koerper (LUMIVIZ_
     std::map<int, std::array<std::complex<double>, kTeiltoene>> y;      // je Taste
     std::map<int, std::array<std::complex<double>, kTeiltoene>> terz;   // Mittel von Y ueber das Terzband um den Teilton
     double hoechsteMode = 0.0;
-    for (const lumi::body::ModeInBody& m : boden->moden) hoechsteMode = std::max(hoechsteMode, m.frequencyHz);
+    for (const lumi::body::ModeInBody& m : boden->modes) hoechsteMode = std::max(hoechsteMode, m.frequencyHz);
     for (int midi = lumi::core_models::hammer::kKeyMin; midi <= lumi::core_models::hammer::kKeyMax; ++midi)
     {
-        const int stegpunkt = lumi::loop::stegpunktVon(boden->koerper, midi);
+        const int stegpunkt = lumi::loop::bridgePointOf(boden->body, midi);
         if (stegpunkt < 0) continue;
         const double b = lumi::core_models::valueAtNote(vorgabe.inharmonicity, midi, lumi::core_models::Scale::Logarithmic);
         const double f0 = keyFrequency(midi) / std::sqrt(1.0 + b);
@@ -1345,11 +1345,11 @@ TEST_CASE("Loop Salamander 31d-7 B Blindanteil am Steg aus dem Koerper (LUMIVIZ_
         for (int k = 1; k <= kTeiltoene; ++k)
         {
             const double fk = k * f0 * std::sqrt(1.0 + b * k * k);
-            werte[static_cast<std::size_t>(k - 1)] = lumi::body::mobility(boden->moden, static_cast<std::size_t>(stegpunkt), fk);
+            werte[static_cast<std::size_t>(k - 1)] = lumi::body::mobility(boden->modes, static_cast<std::size_t>(stegpunkt), fk);
             // komplexes Mittel ueber das Terzband (Grenzen fk · 10^(±1/20)), 200 Punkte gleich im Logarithmus
             std::complex<double> summe{0.0, 0.0};
             for (int i = 0; i < 200; ++i)
-                summe += lumi::body::mobility(boden->moden, static_cast<std::size_t>(stegpunkt),
+                summe += lumi::body::mobility(boden->modes, static_cast<std::size_t>(stegpunkt),
                                                    fk * std::pow(10.0, (-0.05 + 0.1 * (i + 0.5) / 200.0)));
             band[static_cast<std::size_t>(k - 1)] = summe / 200.0;
         }
@@ -1448,7 +1448,7 @@ TEST_CASE("Loop Salamander 31d-7 B Moden gegen Ton (LUMIVIZ_31D7_MODEN)")
     }
     const std::filesystem::path ziel = variable.toStdU16String();
     std::filesystem::create_directories(ziel);
-    REQUIRE_MESSAGE(lumi::loop::bodenVon(QStringLiteral("lib:steinway_d")), "steinway_d nicht gefunden — aus dem Projekt-Root starten");
+    REQUIRE_MESSAGE(lumi::loop::soundboardOf(QStringLiteral("lib:steinway_d")), "steinway_d nicht gefunden — aus dem Projekt-Root starten");
     const std::optional<SalamanderValues> gelesen = readValues(kWerteDatei);
     REQUIRE(gelesen.has_value());
     const std::vector<KeyValues> salamander = keyValuesFrom(*gelesen);
@@ -1498,8 +1498,8 @@ TEST_CASE("Loop Salamander 31d-7 B Moden gegen Ton (LUMIVIZ_31D7_MODEN)")
             const std::vector<double> summe = modelltest::modenTon(saite, midi, kStufe, dauerS, 12);
             const Result ausModen = miss(summe, modelltest::kRate, keyFrequency(midi), lumi::core_models::fft());
             const lumi::loop::Instrument instrument = modelltest::fluegel(QStringLiteral("lib:steinway_d"), &saite);
-            const lumi::loop::Klang klang = modelltest::ton(instrument, midi, kStufe);
-            const Result ausTon = linksGemessen(klang.daten, modelltest::kRate, midi);
+            const lumi::loop::Sound klang = modelltest::ton(instrument, midi, kStufe);
+            const Result ausTon = linksGemessen(klang.data, modelltest::kRate, midi);
             CHECK(ausModen.detected);
             CHECK(ausTon.detected);
             bericht << "MIDI " << midi << (nahe ? " nahe Salamander" : " Vorgabe") << '\n';

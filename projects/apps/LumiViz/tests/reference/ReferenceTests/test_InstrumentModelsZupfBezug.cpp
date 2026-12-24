@@ -393,7 +393,7 @@ TEST_CASE("InstrumentModels 34k-7d-3 Tafel des Umlauf-Filters als Liste: hin und
     CHECK(lumi::core_models::sanitizeValues(t, w).empty());
     CHECK(kz::roundTripTableEntries(w.list(kz::kRoundTripTable)) == eintraege);
     // durch `coreParams` der .lvinst und zurueck
-    const Values z = lumi::loop::werteAusJson(t, lumi::loop::werteAlsJson(t, w));
+    const Values z = lumi::loop::valuesFromJson(t, lumi::loop::valuesToJson(t, w));
     CHECK(z.fields == w.fields);
     // je Taste: der Kern stimmt das Glied aus der Liste — es haelt UL2 a wie im Entwurf
     for (std::size_t i = 0; i < 2; ++i)
@@ -470,7 +470,7 @@ TEST_CASE("InstrumentModels 34k-7d-3 Schreiber der Tafel (LUMIVIZ_ZUPF_UMLAUF_SC
         std::vector<kz::RoundTripEntry> eintraege;
         const QString schluessel = QString::fromStdString(instrument);
         if (inst.contains(schluessel))
-            eintraege = kz::roundTripTableEntries(lumi::loop::werteAusJson(t, inst.value(schluessel).toObject()).list(kz::kRoundTripTable));
+            eintraege = kz::roundTripTableEntries(lumi::loop::valuesFromJson(t, inst.value(schluessel).toObject()).list(kz::kRoundTripTable));
         for (const kz::RoundTripEntry& u : neu)
         {
             std::erase_if(eintraege, [&](const kz::RoundTripEntry& x) { return x.key == u.key && x.stringKey == u.stringKey && x.course == u.course && x.string == u.string; });
@@ -479,7 +479,7 @@ TEST_CASE("InstrumentModels 34k-7d-3 Schreiber der Tafel (LUMIVIZ_ZUPF_UMLAUF_SC
         Values w;  // umlaufTafelListe ordnet nach Taste, Saitentaste, Chor, Saite (S244)
         w.set(std::string(kz::kRoundTripTable), kz::roundTripTableList(eintraege));
         REQUIRE(lumi::core_models::sanitizeValues(t, w).empty());
-        inst.insert(schluessel, lumi::loop::werteAlsJson(t, w));
+        inst.insert(schluessel, lumi::loop::valuesToJson(t, w));
         alle.insert(QStringLiteral("format"), 2);  // VF1 a (S225): der Verlust als Abschnitte bzw. Reihen
         alle.insert(QStringLiteral("written by"),
                     QStringLiteral("test_InstrumentModelsZupfBezug.cpp, LUMIVIZ_ZUPF_UMLAUF_SCHREIBEN (34k-7d-3) - do not edit by hand"));
@@ -546,7 +546,7 @@ TEST_CASE("InstrumentModels 34k-7d-3 Tafel aus werte/zupf_umlauf.json: jede Stel
             MESSAGE(i.name << ": noch nicht in der Datei");
             continue;
         }
-        const Values w = lumi::loop::werteAusJson(t, inst.value(QString::fromStdString(i.name)).toObject());
+        const Values w = lumi::loop::valuesFromJson(t, inst.value(QString::fromStdString(i.name)).toObject());
         const std::vector<kz::RoundTripEntry> eintraege = kz::roundTripTableEntries(w.list(kz::kRoundTripTable));
         int stellen = 0;
         if (!i.satz)
@@ -661,7 +661,7 @@ std::string koerperName(const std::string& instrument)
 lumi::body::Body ladeKoerperDatei(const std::string& name)
 {
     lumi::body::Body k;
-    REQUIRE(lumi::loop::ladeKoerper(QString::fromStdString((repoWurzel() / "asset" / "loop" / "instrument_bodies" / (name + ".lvinstbody")).string()), k));
+    REQUIRE(lumi::loop::loadBody(QString::fromStdString((repoWurzel() / "asset" / "loop" / "instrument_bodies" / (name + ".lvinstbody")).string()), k));
     return k;
 }
 
@@ -1101,7 +1101,7 @@ TEST_CASE("InstrumentModels 34k-7d-4 Hoerort und Lautheit gegen den Bezug")
             Koerperteile t;
             t.koerper = ladeKoerperDatei(name);
             t.steg = std::make_shared<const lumi::core_models::Bridge>(lumi::body::bridgeFrom(t.koerper));
-            t.moden = lumi::loop::alleModen(t.koerper);
+            t.moden = lumi::loop::allModes(t.koerper);
             t.laengeS = lumi::body::responseLengthS(t.moden);
             kz::PluckPerformance spiel = spielMitTafel(name, inst);
             spiel.sympatheticResonance = kz::SympatheticResonance::None;  // der Bezug dieser Faelle rechnet die gespielte(n) Saite(n) allein
@@ -1122,7 +1122,7 @@ TEST_CASE("InstrumentModels 34k-7d-4 Hoerort und Lautheit gegen den Bezug")
         std::vector<lumi::core_models::BridgeForce> kraefte;
         t.kern->computeAtBridge(auftrag, kraefte, nullptr);
         REQUIRE(kraefte.size() == 1);
-        const int punkt = lumi::loop::stegpunktVon(t.koerper, kraefte.front().key);
+        const int punkt = lumi::loop::bridgePointOf(t.koerper, kraefte.front().key);
         REQUIRE(punkt >= 0);
         CHECK(kraefte.front().key == f.stegpunkt);
         std::vector<double> kraft(kraefte.front().force.size());
@@ -1133,9 +1133,9 @@ TEST_CASE("InstrumentModels 34k-7d-4 Hoerort und Lautheit gegen den Bezug")
         for (std::size_t h = 0; h < t.koerper.listeningPoints.size(); ++h)
         {
             // die Antwort mit ihrem Vorlauf (VB1 a): die Faltung ab dem Beginn der Kraft
-            const std::vector<double> antwort = lumi::loop::bodenAntwort(t.moden, static_cast<std::size_t>(punkt), h, static_cast<int>(kFs), t.laengeS);
+            const std::vector<double> antwort = lumi::loop::soundboardResponse(t.moden, static_cast<std::size_t>(punkt), h, static_cast<int>(kFs), t.laengeS);
             std::vector<double> p = lumi::core_models::convolve(lumi::core_models::fft(), kraft, antwort);
-            p.erase(p.begin(), p.begin() + static_cast<std::ptrdiff_t>(lumi::loop::bodenVorlauf(static_cast<int>(kFs))));
+            p.erase(p.begin(), p.begin() + static_cast<std::ptrdiff_t>(lumi::loop::soundboardPreRoll(static_cast<int>(kFs))));
             p.resize(kFrames);
             druck.push_back(std::move(p));
         }
@@ -1357,7 +1357,7 @@ TEST_CASE("InstrumentModels 34k-7d-5 Mitschwingen gegen den Bezug")
         const std::string name = koerperName(f.instrument);
         const lumi::body::Body koerper = ladeKoerperDatei(name);
         const auto steg = std::make_shared<const lumi::core_models::Bridge>(lumi::body::bridgeFrom(koerper));
-        const std::vector<lumi::body::ModeInBody> moden = lumi::loop::alleModen(koerper);
+        const std::vector<lumi::body::ModeInBody> moden = lumi::loop::allModes(koerper);
         kz::PluckPerformance spiel = spielMitTafel(name, inst);
         spiel.pedals = f.pedale;
         const kz::PluckCore kern(spiel);
@@ -1467,7 +1467,7 @@ TEST_CASE("InstrumentModels 34k-7d-5 Mitschwingen gegen den Bezug")
         };
         for (std::size_t p = 0; p < kraft.size(); ++p)
         {
-            const int punkt = lumi::loop::stegpunktVon(koerper, kraefte[p].key);
+            const int punkt = lumi::loop::bridgePointOf(koerper, kraefte[p].key);
             REQUIRE(punkt >= 0);
             std::vector<double> x(N, 0.0);
             for (std::size_t i = 0; i < kraft[p].size() && i < N; ++i) x[i] = kraft[p][i] * std::exp(-s0 * static_cast<double>(i) / kFs);
@@ -1771,7 +1771,7 @@ TEST_CASE("InstrumentModels 34k-7d-6 Tastenstoss gegen den Bezug")
     const QJsonObject inst = QJsonDocument::fromJson(datei.readAll()).object().value(QStringLiteral("instruments")).toObject();
     const lumi::body::Body koerper = ladeKoerperDatei("harpsichord");
     const auto steg = std::make_shared<const lumi::core_models::Bridge>(lumi::body::bridgeFrom(koerper));
-    const std::vector<lumi::body::ModeInBody> moden = lumi::loop::alleModen(koerper);
+    const std::vector<lumi::body::ModeInBody> moden = lumi::loop::allModes(koerper);
     const kz::PluckPerformance spiel = spielWieBezug("harpsichord", inst);
     kz::PluckPerformance still = spiel;
     still.impulseMomentum = 0.0;
@@ -1827,7 +1827,7 @@ TEST_CASE("InstrumentModels 34k-7d-6 Tastenstoss gegen den Bezug")
         // der Druck auf ω − i s₀, genau (nur Meldung) und geglaettet
         constexpr std::size_t N = 192000;
         const double s0 = 2.0;
-        const int punkt = lumi::loop::stegpunktVon(koerper, a.front().key);
+        const int punkt = lumi::loop::bridgePointOf(koerper, a.front().key);
         REQUIRE(punkt >= 0);
         std::vector<double> x(N, 0.0);
         for (std::size_t i = 0; i < kFrames; ++i) x[i] = kraft[i] * std::exp(-s0 * static_cast<double>(i) / kFs);
@@ -2005,7 +2005,7 @@ TEST_CASE("InstrumentModels 34k-7d-6 Lautenzug gegen den Bezug")
     const QJsonObject inst = QJsonDocument::fromJson(datei.readAll()).object().value(QStringLiteral("instruments")).toObject();
     const lumi::body::Body koerper = ladeKoerperDatei("harpsichord");
     const auto steg = std::make_shared<const lumi::core_models::Bridge>(lumi::body::bridgeFrom(koerper));
-    const std::vector<lumi::body::ModeInBody> moden = lumi::loop::alleModen(koerper);
+    const std::vector<lumi::body::ModeInBody> moden = lumi::loop::allModes(koerper);
     kz::PluckPerformance spiel = spielWieBezug("harpsichord", inst);
     CHECK_FALSE(spiel.buffStop);  // aus, bis er gezogen ist
     spiel.impulseMomentum = 0.0;
@@ -2055,7 +2055,7 @@ TEST_CASE("InstrumentModels 34k-7d-6 Lautenzug gegen den Bezug")
         }
 
         // der Druck mit geglaetteter Abstrahlung (GH1 a)
-        const int punkt = lumi::loop::stegpunktVon(koerper, k.front().key);
+        const int punkt = lumi::loop::bridgePointOf(koerper, k.front().key);
         REQUIRE(punkt >= 0);
         const std::vector<std::vector<double>> glatt = glatterHoerort(kraft, moden, punkt, orte);
         const double dLufs = momentaryMaxWieBezug(glatt) - f.glatt[0];
@@ -2195,9 +2195,9 @@ TEST_CASE("InstrumentModels S304 Register des Cembalos am Hoerort gegen den Prue
     REQUIRE(datei.open(QIODevice::ReadOnly));
     const QJsonObject inst = QJsonDocument::fromJson(datei.readAll()).object().value(QStringLiteral("instruments")).toObject();
     datei.close();
-    const std::shared_ptr<const lumi::loop::BodenImKlang> boden = lumi::loop::bodenVon(QStringLiteral("lib:harpsichord"));
+    const std::shared_ptr<const lumi::loop::SoundboardInSound> boden = lumi::loop::soundboardOf(QStringLiteral("lib:harpsichord"));
     REQUIRE(boden != nullptr);
-    REQUIRE(boden->steg != nullptr);
+    REQUIRE(boden->bridge != nullptr);
     kz::PluckPerformance spiel = spielWieBezug("harpsichord", inst);
     spiel.fourForceDb = -4.9;
     kz::PluckPerformance mitSpiel = spiel;
@@ -2215,9 +2215,9 @@ TEST_CASE("InstrumentModels S304 Register des Cembalos am Hoerort gegen den Prue
     {
         const auto lautheit = [&](const kz::PluckCore& k, const std::vector<const char*>& an) {
             lumi::core_models::ToneJob a = lumi::core_models::singleNote(z.taste, 440.0 * std::exp2((z.taste - 69) / 12.0), 0, 144000, 0, kFs);
-            a.bridge = boden->steg;
+            a.bridge = boden->bridge;
             for (const char* n : an) a.lanes.push_back({n, {{0, 1.0}}});
-            const lumi::loop::StegTon t = lumi::loop::rechneStegTon(k, a, *boden, 144000, true);
+            const lumi::loop::BridgeTone t = lumi::loop::computeBridgeTone(k, a, *boden, 144000, true);
             std::vector<std::vector<double>> kanaele(2);
             for (std::size_t i = 0; i + 1 < t.stereo.size(); i += 2)
                 for (std::size_t c = 0; c < 2; ++c) kanaele[c].push_back(static_cast<double>(t.stereo[i + c]));
@@ -2259,7 +2259,7 @@ TEST_CASE("InstrumentModels 34k-7d-4 Vorlauf der Note (VL1 a)")
     {
         CAPTURE(v.name);
         kz::PluckPerformance s = v.performance;
-        s.roundTrip = kz::roundTripTableEntries(lumi::loop::werteAusJson(tafelDerListe(), inst.value(QString::fromStdString(v.name)).toObject()).list(kz::kRoundTripTable));
+        s.roundTrip = kz::roundTripTableEntries(lumi::loop::valuesFromJson(tafelDerListe(), inst.value(QString::fromStdString(v.name)).toObject()).list(kz::kRoundTripTable));
         for (const int wunsch : {s.noteMin, (s.noteMin + s.noteMax) / 2, s.noteMax})
             for (const int stufe : {0, lumi::core_models::kVelocityLevelMin})
             {
@@ -2357,7 +2357,7 @@ TEST_CASE("InstrumentModels 34k-7d-4 Note laenger als die Quelle (VL3 a)")
     {
         CAPTURE(v.name);
         kz::PluckPerformance s = v.performance;
-        s.roundTrip = kz::roundTripTableEntries(lumi::loop::werteAusJson(tafelDerListe(), inst.value(QString::fromStdString(v.name)).toObject()).list(kz::kRoundTripTable));
+        s.roundTrip = kz::roundTripTableEntries(lumi::loop::valuesFromJson(tafelDerListe(), inst.value(QString::fromStdString(v.name)).toObject()).list(kz::kRoundTripTable));
         const lumi::core_models::Bridge steg = lumi::body::bridgeFrom(ladeKoerperDatei(v.body.empty() ? v.name : v.body));  // GS-4-2 a
         for (const int stufe : {0, lumi::core_models::kVelocityLevelMin})
         {
@@ -2595,28 +2595,28 @@ TEST_CASE("Loop 34k-7e der Ton am Steg: Faltung je Stegpunkt, Ende am Druck (NK1
     for (const auto& [name, note] : {std::pair<const char*, int>{"concert_harp", 60}, {"classical_guitar", 57}, {"harpsichord", 60}})
     {
         CAPTURE(name);
-        const std::shared_ptr<const lumi::loop::BodenImKlang> boden = lumi::loop::bodenVon(QStringLiteral("lib:") + QString::fromLatin1(name));
+        const std::shared_ptr<const lumi::loop::SoundboardInSound> boden = lumi::loop::soundboardOf(QStringLiteral("lib:") + QString::fromLatin1(name));
         REQUIRE(boden != nullptr);
-        REQUIRE(boden->steg != nullptr);
+        REQUIRE(boden->bridge != nullptr);
         const kz::PluckCore kern(spielMitTafel(name, inst));
         lumi::core_models::ToneJob a = lumi::core_models::singleNote(note, 440.0 * std::exp2((note - 69) / 12.0), 0, 24000, 0, kFs);
-        a.bridge = boden->steg;
+        a.bridge = boden->bridge;
         // bis zur Grenze: wie die Kraft am Stueck, je Punkt mit `falteMitBoden` und summiert (dort ab dem Anfang, ohne Blende)
         constexpr std::int64_t kGrenze = 60000;
-        const lumi::loop::StegTon ganz = lumi::loop::rechneStegTon(kern, a, *boden, kGrenze, true);
+        const lumi::loop::BridgeTone ganz = lumi::loop::computeBridgeTone(kern, a, *boden, kGrenze, true);
         REQUIRE(ganz.stereo.size() == static_cast<std::size_t>(2 * kGrenze));
         CHECK_FALSE(ganz.still);
         a.frames = kGrenze + 4800;
         std::vector<lumi::core_models::BridgeForce> kraefte;
         kern.computeAtBridge(a, kraefte);
-        CHECK(ganz.punkte == static_cast<int>(kraefte.size()));
+        CHECK(ganz.points == static_cast<int>(kraefte.size()));
         std::vector<double> soll(ganz.stereo.size(), 0.0);
         for (const lumi::core_models::BridgeForce& k : kraefte)
         {
-            const std::shared_ptr<const lumi::loop::Klang> antwort = lumi::loop::bodenAntwortFuer(*boden, k.key, 48000, k.bridge);
+            const std::shared_ptr<const lumi::loop::Sound> antwort = lumi::loop::soundboardResponseFor(*boden, k.key, 48000, k.bridge);
             REQUIRE(antwort != nullptr);
             std::vector<float> stereo;
-            lumi::loop::falteMitBoden(k.force, *antwort, 48000, stereo);
+            lumi::loop::convolveWithSoundboard(k.force, *antwort, 48000, stereo);
             for (std::size_t i = 0; i < soll.size() && i < stereo.size(); ++i) soll[i] += static_cast<double>(stereo[i]);
         }
         double diff = 0.0, spitze = 0.0;
@@ -2631,11 +2631,11 @@ TEST_CASE("Loop 34k-7e der Ton am Steg: Faltung je Stegpunkt, Ende am Druck (NK1
 
         // das Ende am Druck: gegen denselben Ton bis zur Grenze — bis zur Blende gleich, und was wegfaellt, ist leise
         constexpr std::int64_t kLang = 30 * 48000;
-        const lumi::loop::StegTon ton = lumi::loop::rechneStegTon(kern, a, *boden, kLang);
+        const lumi::loop::BridgeTone ton = lumi::loop::computeBridgeTone(kern, a, *boden, kLang);
         CHECK(ton.still);
         const auto frames = static_cast<std::int64_t>(ton.stereo.size() / 2);
         REQUIRE(frames < kLang);
-        const lumi::loop::StegTon voll = lumi::loop::rechneStegTon(kern, a, *boden, std::min<std::int64_t>(kLang, frames + 6 * 48000), true);
+        const lumi::loop::BridgeTone voll = lumi::loop::computeBridgeTone(kern, a, *boden, std::min<std::int64_t>(kLang, frames + 6 * 48000), true);
         bool gleich = true;
         for (std::int64_t i = 0; i < 2 * (frames - 2400) - 2; ++i) gleich = gleich && ton.stereo[static_cast<std::size_t>(i)] == voll.stereo[static_cast<std::size_t>(i)];
         CHECK(gleich);
@@ -2651,7 +2651,7 @@ TEST_CASE("Loop 34k-7e der Ton am Steg: Faltung je Stegpunkt, Ende am Druck (NK1
             (static_cast<std::int64_t>(i) < frames ? oben : danach) = std::max(static_cast<std::int64_t>(i) < frames ? oben : danach, fenster(voll.stereo, i));
         const double rest = 10.0 * std::log10(danach / oben + 1e-30);
         CHECK(rest <= -50.0);
-        MESSAGE(std::string(name) << " " << note << ": " << ganz.punkte << " Punkte, gegen falteMitBoden " << 20.0 * std::log10(diff / spitze + 1e-30)
+        MESSAGE(std::string(name) << " " << note << ": " << ganz.points << " Punkte, gegen falteMitBoden " << 20.0 * std::log10(diff / spitze + 1e-30)
                      << " dB, Spitze " << spitze << "; Ende nach " << static_cast<double>(frames) / 48000.0 << " s, danach hoechstens " << rest << " dB");
     }
 }
@@ -2661,51 +2661,51 @@ TEST_CASE("Loop 34k-7e ein Instrument mit pluckedString klingt bei jeder Rate (R
     QFile datei(QString::fromStdString(umlaufDatei().string()));
     REQUIRE(datei.open(QIODevice::ReadOnly));
     const QJsonObject inst = QJsonDocument::fromJson(datei.readAll()).object().value(QStringLiteral("instruments")).toObject();
-    using lumi::loop::Klang;
+    using lumi::loop::Sound;
     const lumi::loop::Instrument gitarre = zupfInstrument("classical_guitar", inst, QStringLiteral("lib:classical_guitar"));
-    const Klang a = lumi::loop::rendereTon(gitarre, 57, 500.0, 48000), b = lumi::loop::rendereTon(gitarre, 57, 500.0, 44100);
+    const Sound a = lumi::loop::renderTone(gitarre, 57, 500.0, 48000), b = lumi::loop::renderTone(gitarre, 57, 500.0, 44100);
     REQUIRE(a.frames() > 24000);
     CHECK(static_cast<double>(b.frames()) == doctest::Approx(static_cast<double>(a.frames()) * 44100.0 / 48000.0).epsilon(1e-3));
-    const auto spitze = [](const Klang& k) {
+    const auto spitze = [](const Sound& k) {
         double s = 0.0;
-        for (const float v : k.daten) s = std::max(s, std::abs(static_cast<double>(v)));
+        for (const float v : k.data) s = std::max(s, std::abs(static_cast<double>(v)));
         return s;
     };
-    const auto leistung = [](const Klang& k, int rate) {
+    const auto leistung = [](const Sound& k, int rate) {
         double s = 0.0;
-        for (const float v : k.daten) s += static_cast<double>(v) * static_cast<double>(v);
+        for (const float v : k.data) s += static_cast<double>(v) * static_cast<double>(v);
         return 10.0 * std::log10(s / rate + 1e-300);
     };
     REQUIRE(spitze(a) > 1e-4);
     CHECK(leistung(b, 44100) == doctest::Approx(leistung(a, 48000)).epsilon(0.002));
-    CHECK(a.daten.back() == 0.0f);
+    CHECK(a.data.back() == 0.0f);
     // derselbe Ton bei 44,1 kHz ist der umgesetzte
-    const std::vector<float> um = lumi::core_models::resample(a.daten, 2, 48000, 44100);
+    const std::vector<float> um = lumi::core_models::resample(a.data, 2, 48000, 44100);
     double diff = 0.0;
-    for (std::size_t i = 0; i < std::min(um.size(), b.daten.size()) - 2 * 4410; ++i)
-        diff = std::max(diff, std::abs(static_cast<double>(um[i]) - static_cast<double>(b.daten[i])));
+    for (std::size_t i = 0; i < std::min(um.size(), b.data.size()) - 2 * 4410; ++i)
+        diff = std::max(diff, std::abs(static_cast<double>(um[i]) - static_cast<double>(b.data[i])));
     CHECK(20.0 * std::log10(diff / spitze(a) + 1e-30) <= -100.0);
 
     // ohne Koerper: der Ton des Kerns, beide Seiten gleich; ein Koerper, den es nicht gibt, klingt so
-    const Klang trocken = lumi::loop::rendereTon(zupfInstrument("classical_guitar", inst, {}), 57, 500.0, 44100);
+    const Sound trocken = lumi::loop::renderTone(zupfInstrument("classical_guitar", inst, {}), 57, 500.0, 44100);
     REQUIRE(spitze(trocken) > 0.05);
     bool gleich = true;
-    for (std::size_t i = 0; i + 1 < trocken.daten.size(); i += 2) gleich = gleich && trocken.daten[i] == trocken.daten[i + 1];
+    for (std::size_t i = 0; i + 1 < trocken.data.size(); i += 2) gleich = gleich && trocken.data[i] == trocken.data[i + 1];
     CHECK(gleich);
-    CHECK(lumi::loop::rendereTon(zupfInstrument("classical_guitar", inst, QStringLiteral("lib:gibt_es_nicht")), 57, 500.0, 44100).daten == trocken.daten);
+    CHECK(lumi::loop::renderTone(zupfInstrument("classical_guitar", inst, QStringLiteral("lib:gibt_es_nicht")), 57, 500.0, 44100).data == trocken.data);
 
     // eine Note von 40 s bleibt in der Grenze eines Tons
-    CHECK(lumi::loop::rendereTon(gitarre, 57, 40000.0, 8000).frames() <= static_cast<std::int64_t>(lumi::loop::kTonMaxSekunden * 8000));
+    CHECK(lumi::loop::renderTone(gitarre, 57, 40000.0, 8000).frames() <= static_cast<std::int64_t>(lumi::loop::kToneMaxSeconds * 8000));
 
     // der Abdruck traegt den Inhalt des Koerpers: derselbe Verweis, andere Datei, andere Abdruecke — hier an zwei Koerpern
-    const QByteArray mitGitarre = lumi::loop::instrumentAbdruck(gitarre);
-    CHECK(mitGitarre == lumi::loop::instrumentAbdruck(zupfInstrument("classical_guitar", inst, QStringLiteral("lib:classical_guitar"))));
-    CHECK(mitGitarre != lumi::loop::instrumentAbdruck(zupfInstrument("classical_guitar", inst, QStringLiteral("lib:lute"))));
+    const QByteArray mitGitarre = lumi::loop::instrumentFingerprint(gitarre);
+    CHECK(mitGitarre == lumi::loop::instrumentFingerprint(zupfInstrument("classical_guitar", inst, QStringLiteral("lib:classical_guitar"))));
+    CHECK(mitGitarre != lumi::loop::instrumentFingerprint(zupfInstrument("classical_guitar", inst, QStringLiteral("lib:lute"))));
 
     MESSAGE("Gitarre 57: " << static_cast<double>(a.frames()) / 48000.0 << " s, Spitze " << spitze(a) << " mit Koerper, " << spitze(trocken) << " ohne");
     for (const auto& [name, note] : {std::pair<const char*, int>{"concert_harp", 36}, {"concert_harp", 60}, {"harpsichord", 60}, {"lute", 50}, {"oud", 45}})
     {
-        const Klang k = lumi::loop::rendereTon(zupfInstrument(name, inst, QStringLiteral("lib:") + QString::fromLatin1(name)), note, 500.0, 44100);
+        const Sound k = lumi::loop::renderTone(zupfInstrument(name, inst, QStringLiteral("lib:") + QString::fromLatin1(name)), note, 500.0, 44100);
         CHECK(spitze(k) > 1e-5);
         MESSAGE(std::string(name) << " " << note << ": " << static_cast<double>(k.frames()) / 44100.0 << " s, Spitze " << spitze(k));
     }
@@ -2730,7 +2730,7 @@ TEST_CASE("InstrumentModels HM2 a Messfall Harfe: Abklingen am Ton, Nachklang, R
     const kz::PluckCore kern(spielMitTafel("concert_harp", inst));
     const lumi::body::Body koerper = ladeKoerperDatei("concert_harp");
     const auto steg = std::make_shared<const lumi::core_models::Bridge>(lumi::body::bridgeFrom(koerper));
-    const std::vector<lumi::body::ModeInBody> moden = lumi::loop::alleModen(koerper);
+    const std::vector<lumi::body::ModeInBody> moden = lumi::loop::allModes(koerper);
     const double laenge = lumi::body::responseLengthS(moden);
     constexpr lumi::core_models::Frames kToene = 12 * 48000;
     for (const int taste : {28, 31, 33, 35, 36, 38, 40, 41})
@@ -2744,10 +2744,10 @@ TEST_CASE("InstrumentModels HM2 a Messfall Harfe: Abklingen am Ton, Nachklang, R
         std::vector<double> druck(static_cast<std::size_t>(kToene), 0.0);
         for (const lumi::core_models::BridgeForce& k : kraefte)
         {
-            const int punkt = lumi::loop::stegpunktVon(koerper, k.key);
+            const int punkt = lumi::loop::bridgePointOf(koerper, k.key);
             REQUIRE(punkt >= 0);
-            const std::vector<double> h = lumi::loop::bodenAntwort(moden, static_cast<std::size_t>(punkt), 0, 48000, laenge);
-            const std::vector<double> p = lumi::loop::schalldruck(k.force, h, 48000);
+            const std::vector<double> h = lumi::loop::soundboardResponse(moden, static_cast<std::size_t>(punkt), 0, 48000, laenge);
+            const std::vector<double> p = lumi::loop::soundPressure(k.force, h, 48000);
             for (std::size_t i = 0; i < druck.size() && i < p.size(); ++i) druck[i] += p[i];
         }
         std::ofstream o(std::filesystem::path(ordner) / ("harfe_" + std::to_string(taste) + ".f32"), std::ios::binary);
@@ -2776,8 +2776,8 @@ TEST_CASE("InstrumentModels HM2 a Messfall Harfe: Abklingen am Ton, Nachklang, R
         std::vector<double> druck(static_cast<std::size_t>(kLang), 0.0), kraftLeistung(static_cast<std::size_t>(kLang), 0.0);
         for (const lumi::core_models::BridgeForce& k : kraefte)
         {
-            const std::vector<double> h = lumi::loop::bodenAntwort(moden, static_cast<std::size_t>(lumi::loop::stegpunktVon(koerper, k.key)), 0, 48000, laenge);
-            const std::vector<double> p = lumi::loop::schalldruck(k.force, h, 48000);
+            const std::vector<double> h = lumi::loop::soundboardResponse(moden, static_cast<std::size_t>(lumi::loop::bridgePointOf(koerper, k.key)), 0, 48000, laenge);
+            const std::vector<double> p = lumi::loop::soundPressure(k.force, h, 48000);
             for (std::size_t i = 0; i < druck.size() && i < p.size(); ++i) druck[i] += p[i];
             for (std::size_t i = 0; i < kraftLeistung.size(); ++i) kraftLeistung[i] += static_cast<double>(k.force[i]) * k.force[i];
         }
@@ -2868,10 +2868,10 @@ TEST_CASE("InstrumentModels 34k-7f Messfall: Tonhoehe, Lautheit, Abklingen, Rech
         lumi::body::Body koerper;
         bool pruefkoerper = false;
         if (const auto p = std::filesystem::path(ordner) / (name + ".lvinstbody"); !ordner.empty() && std::filesystem::exists(p))
-            pruefkoerper = lumi::loop::ladeKoerper(QString::fromStdString(p.string()), koerper);
+            pruefkoerper = lumi::loop::loadBody(QString::fromStdString(p.string()), koerper);
         if (!pruefkoerper) koerper = ladeKoerperDatei(name);
         const auto steg = std::make_shared<const lumi::core_models::Bridge>(lumi::body::bridgeFrom(koerper));
-        const std::vector<lumi::body::ModeInBody> moden = lumi::loop::alleModen(koerper);
+        const std::vector<lumi::body::ModeInBody> moden = lumi::loop::allModes(koerper);
         const double laengeS = lumi::body::responseLengthS(moden);
         const kz::PluckPerformance spiel = spielMitTafel(name, inst);
         const kz::PluckCore kern(spiel);
@@ -2937,7 +2937,7 @@ TEST_CASE("InstrumentModels 34k-7f Messfall: Tonhoehe, Lautheit, Abklingen, Rech
                     y.teile = 0.5 * (oben[(oben.size() - 1) / 2] + oben[oben.size() / 2]);
                     y.grund = d.front() - y.teile;
                 }
-                const int punkt = lumi::loop::stegpunktVon(koerper, k.key);
+                const int punkt = lumi::loop::bridgePointOf(koerper, k.key);
                 if (punkt < 0)
                 {
                     y.fehler = "ohne Stegpunkt";
@@ -2945,9 +2945,9 @@ TEST_CASE("InstrumentModels 34k-7f Messfall: Tonhoehe, Lautheit, Abklingen, Rech
                 }
                 for (std::size_t h = 0; h < orte; ++h)
                 {
-                    const std::vector<double> antwort = lumi::loop::bodenAntwort(moden, static_cast<std::size_t>(punkt), h, static_cast<int>(kFs), laengeS);
+                    const std::vector<double> antwort = lumi::loop::soundboardResponse(moden, static_cast<std::size_t>(punkt), h, static_cast<int>(kFs), laengeS);
                     const std::vector<double> p = lumi::core_models::convolve(lumi::core_models::fft(), kraft, antwort);
-                    const std::size_t vor = lumi::loop::bodenVorlauf(static_cast<int>(kFs));
+                    const std::size_t vor = lumi::loop::soundboardPreRoll(static_cast<int>(kFs));
                     for (std::size_t j = 0; j < kFrames && vor + j < p.size(); ++j) druck[h][j] += p[vor + j];
                 }
             }
@@ -2972,14 +2972,14 @@ TEST_CASE("InstrumentModels 34k-7f Messfall: Tonhoehe, Lautheit, Abklingen, Rech
         });
         // die Rechenzeit, allein auf einem Thread
         std::ostringstream zeiten;
-        std::shared_ptr<const lumi::loop::BodenImKlang> boden = lumi::loop::bodenVon(QStringLiteral("lib:") + QString::fromStdString(name));
+        std::shared_ptr<const lumi::loop::SoundboardInSound> boden = lumi::loop::soundboardOf(QStringLiteral("lib:") + QString::fromStdString(name));
         REQUIRE(boden != nullptr);
         for (int q = 0; q < 5; ++q)
         {
             const int note = spiel.noteMin + (spiel.noteMax - spiel.noteMin) * q / 4;
             lumi::core_models::ToneJob a = lumi::core_models::singleNote(note, 440.0 * std::exp2((note - 69) / 12.0), 0, static_cast<lumi::core_models::Frames>(kFrames),
                                                              static_cast<lumi::core_models::Frames>(kFrames), kFs);
-            a.bridge = boden->steg;
+            a.bridge = boden->bridge;
             double lang = 1e9, kurz = 1e9, kurzS = 0.0;
             for (int mal = 0; mal < 3; ++mal)
             {
@@ -2988,9 +2988,9 @@ TEST_CASE("InstrumentModels 34k-7f Messfall: Tonhoehe, Lautheit, Abklingen, Rech
                 kern.computeAtBridge(a, kraefte);
                 lang = std::min(lang, std::chrono::duration<double>(std::chrono::steady_clock::now() - s).count());
                 lumi::core_models::ToneJob b = lumi::core_models::singleNote(note, a.notes.front().hz, 0, 24000, 0, kFs);
-                b.bridge = boden->steg;
+                b.bridge = boden->bridge;
                 s = std::chrono::steady_clock::now();
-                const lumi::loop::StegTon ton = lumi::loop::rechneStegTon(kern, b, *boden, 30 * 48000);
+                const lumi::loop::BridgeTone ton = lumi::loop::computeBridgeTone(kern, b, *boden, 30 * 48000);
                 kurz = std::min(kurz, std::chrono::duration<double>(std::chrono::steady_clock::now() - s).count());
                 kurzS = static_cast<double>(ton.stereo.size() / 2) / kFs;
             }
@@ -3329,7 +3329,7 @@ TEST_CASE("InstrumentModels VL7 a Wellenzahl kausal gegen den Bezug")
         QFile datei(QString::fromStdString(umlaufDatei().string()));
         REQUIRE(datei.open(QIODevice::ReadOnly));
         const QJsonObject inst = QJsonDocument::fromJson(datei.readAll()).object().value(QStringLiteral("instruments")).toObject();
-        spiel.roundTrip = kz::roundTripTableEntries(lumi::loop::werteAusJson(tafelDerListe(), inst.value(QStringLiteral("lute")).toObject()).list(kz::kRoundTripTable));
+        spiel.roundTrip = kz::roundTripTableEntries(lumi::loop::valuesFromJson(tafelDerListe(), inst.value(QStringLiteral("lute")).toObject()).list(kz::kRoundTripTable));
     }
     const kz::PluckNote note = kz::pluckNote(spiel, 38, -1, 0, 48000, 48000.0);
     REQUIRE_MESSAGE(note.errorText.empty(), note.errorText);
@@ -3460,7 +3460,7 @@ void pruefeGegenBezug(const ArtikulationsFall& f, const std::vector<lumi::core_m
         if (stark) cent = std::max(cent, dc);
         frueh = std::max(frueh, df);
     }
-    const int punkt = lumi::loop::stegpunktVon(koerper, k.front().key);
+    const int punkt = lumi::loop::bridgePointOf(koerper, k.front().key);
     REQUIRE(punkt >= 0);
     const std::vector<std::vector<double>> glatt = glatterHoerort(kraft, moden, punkt, koerper.listeningPoints.size());
     const double dLufs = momentaryMaxWieBezug(glatt) - f.glatt[0];
@@ -3488,7 +3488,7 @@ TEST_CASE("InstrumentModels 34k-8d-1 Palm mute gegen den Bezug (ZG7 a)")
     const QJsonObject inst = umlaufInstrumente();
     const lumi::body::Body koerper = ladeKoerperDatei("classical_guitar");
     const auto steg = std::make_shared<const lumi::core_models::Bridge>(lumi::body::bridgeFrom(koerper));
-    const std::vector<lumi::body::ModeInBody> moden = lumi::loop::alleModen(koerper);
+    const std::vector<lumi::body::ModeInBody> moden = lumi::loop::allModes(koerper);
     const kz::PluckPerformance spiel = spielMitTafel("classical_guitar", inst);
     const double bezug = spiel.outputReference > 0.0 ? spiel.outputReference : 1.0;
     const auto versatz = static_cast<lumi::core_models::Frames>(std::llround((kVorlauf - kz::kPreRoll) * kFs));
@@ -3685,7 +3685,7 @@ TEST_CASE("InstrumentModels 34k-8d-2 Flageolett gegen den Bezug (ZG5 a)")
     const QJsonObject inst = umlaufInstrumente();
     const lumi::body::Body koerper = ladeKoerperDatei("classical_guitar");
     const auto steg = std::make_shared<const lumi::core_models::Bridge>(lumi::body::bridgeFrom(koerper));
-    const std::vector<lumi::body::ModeInBody> moden = lumi::loop::alleModen(koerper);
+    const std::vector<lumi::body::ModeInBody> moden = lumi::loop::allModes(koerper);
     kz::PluckPerformance spiel = spielMitTafel("classical_guitar", inst);
     spiel.sympatheticResonance = kz::SympatheticResonance::None;  // der Bezug rechnet die gespielte Saite allein
     const kz::PluckCore kern(spiel);
@@ -3853,7 +3853,7 @@ TEST_CASE("InstrumentModels 34k-8d-3 Tapping und Pull-off gegen den Bezug (ZG8 a
     const QJsonObject inst = umlaufInstrumente();
     const lumi::body::Body koerper = ladeKoerperDatei("classical_guitar");
     const auto steg = std::make_shared<const lumi::core_models::Bridge>(lumi::body::bridgeFrom(koerper));
-    const std::vector<lumi::body::ModeInBody> moden = lumi::loop::alleModen(koerper);
+    const std::vector<lumi::body::ModeInBody> moden = lumi::loop::allModes(koerper);
     kz::PluckPerformance spiel = spielMitTafel("classical_guitar", inst);
     spiel.sympatheticResonance = kz::SympatheticResonance::None;
     const kz::PluckCore kern(spiel);
@@ -4402,7 +4402,7 @@ TEST_CASE("InstrumentModels 34k-8d-5 Up gegen den Bezug (ZG6 a, UD1 a)")
             Teile t;
             t.koerper = ladeKoerperDatei(name);
             t.steg = std::make_shared<const lumi::core_models::Bridge>(lumi::body::bridgeFrom(t.koerper));
-            t.moden = lumi::loop::alleModen(t.koerper);
+            t.moden = lumi::loop::allModes(t.koerper);
             t.spiel = spielMitTafel(name, inst);
             t.spiel.sympatheticResonance = kz::SympatheticResonance::None;
             teile.emplace(name, std::move(t));
@@ -4571,7 +4571,7 @@ TEST_CASE("InstrumentModels 34k-8d-6 Messfall: Artikulationen mit Koerper, Lauth
         CAPTURE(name);
         const lumi::body::Body koerper = ladeKoerperDatei(name);
         const auto steg = std::make_shared<const lumi::core_models::Bridge>(lumi::body::bridgeFrom(koerper));
-        const std::vector<lumi::body::ModeInBody> moden = lumi::loop::alleModen(koerper);
+        const std::vector<lumi::body::ModeInBody> moden = lumi::loop::allModes(koerper);
         const double laengeS = lumi::body::responseLengthS(moden);
         const kz::PluckPerformance spiel = spielMitTafel(name, inst);
         kz::PluckPerformance leiser = spiel;
@@ -4583,16 +4583,16 @@ TEST_CASE("InstrumentModels 34k-8d-6 Messfall: Artikulationen mit Koerper, Lauth
             std::vector<std::vector<double>> druck(orte, std::vector<double>(kFrames, 0.0));
             for (const lumi::core_models::BridgeForce& k : kraefte)
             {
-                const int punkt = lumi::loop::stegpunktVon(koerper, k.key);
+                const int punkt = lumi::loop::bridgePointOf(koerper, k.key);
                 REQUIRE(punkt >= 0);
                 std::vector<double> kraft(k.force.begin(), k.force.end());
                 for (double& w : kraft) w *= spiel.outputReference;
                 for (std::size_t h = 0; h < orte; ++h)
                 {
                     auto& a = antworten[{punkt, h}];
-                    if (a.empty()) a = lumi::loop::bodenAntwort(moden, static_cast<std::size_t>(punkt), h, static_cast<int>(kFs), laengeS);
+                    if (a.empty()) a = lumi::loop::soundboardResponse(moden, static_cast<std::size_t>(punkt), h, static_cast<int>(kFs), laengeS);
                     const std::vector<double> p = lumi::core_models::convolve(lumi::core_models::fft(), kraft, a);
-                    const std::size_t vor = lumi::loop::bodenVorlauf(static_cast<int>(kFs));
+                    const std::size_t vor = lumi::loop::soundboardPreRoll(static_cast<int>(kFs));
                     for (std::size_t j = 0; j < kFrames && vor + j < p.size(); ++j) druck[h][j] += p[vor + j];
                 }
             }
@@ -4732,7 +4732,7 @@ TEST_CASE("InstrumentModels 34k-8d-6 linke Hand je Instrument gegen S136 (LUMIVI
     {
         const lumi::body::Body koerper = ladeKoerperDatei(name);
         const auto steg = std::make_shared<const lumi::core_models::Bridge>(lumi::body::bridgeFrom(koerper));
-        const std::vector<lumi::body::ModeInBody> moden = lumi::loop::alleModen(koerper);
+        const std::vector<lumi::body::ModeInBody> moden = lumi::loop::allModes(koerper);
         kz::PluckPerformance basis = spielMitTafel(name, inst);
         basis.sympatheticResonance = kz::SympatheticResonance::None;
         const std::size_t C = basis.stringSet.courses.size();
@@ -4742,7 +4742,7 @@ TEST_CASE("InstrumentModels 34k-8d-6 linke Hand je Instrument gegen S136 (LUMIVI
             kern.computeAtBridge(a, k);
             REQUIRE_FALSE(k.empty());
             std::vector<double> kraft(k.front().force.begin(), k.front().force.end());
-            return glatterHoerort(kraft, moden, lumi::loop::stegpunktVon(koerper, k.front().key), koerper.listeningPoints.size());
+            return glatterHoerort(kraft, moden, lumi::loop::bridgePointOf(koerper, k.front().key), koerper.listeningPoints.size());
         };
         const auto auftrag = [&](std::size_t c, std::vector<std::pair<int, lumi::core_models::Slur>> buende, int stufe, bool getippt) {
             lumi::core_models::ToneJob a;
@@ -4873,7 +4873,7 @@ TEST_CASE("InstrumentModels 34k-8d-6 linke Hand zerlegt je Saite (LUMIVIZ_LI1_ME
     {
         const lumi::body::Body koerper = ladeKoerperDatei(name);
         const auto steg = std::make_shared<const lumi::core_models::Bridge>(lumi::body::bridgeFrom(koerper));
-        const std::vector<lumi::body::ModeInBody> moden = lumi::loop::alleModen(koerper);
+        const std::vector<lumi::body::ModeInBody> moden = lumi::loop::allModes(koerper);
         kz::PluckPerformance basis = spielMitTafel(name, inst);
         basis.sympatheticResonance = kz::SympatheticResonance::None;
         const std::size_t C = basis.stringSet.courses.size();
@@ -4883,7 +4883,7 @@ TEST_CASE("InstrumentModels 34k-8d-6 linke Hand zerlegt je Saite (LUMIVIZ_LI1_ME
             kern.computeAtBridge(a, k);
             REQUIRE_FALSE(k.empty());
             std::vector<double> kraft(k.front().force.begin(), k.front().force.end());
-            return glatterHoerort(kraft, moden, lumi::loop::stegpunktVon(koerper, k.front().key), koerper.listeningPoints.size());
+            return glatterHoerort(kraft, moden, lumi::loop::bridgePointOf(koerper, k.front().key), koerper.listeningPoints.size());
         };
         const auto auftrag = [&](std::size_t c, std::vector<std::pair<int, lumi::core_models::Slur>> buende, int stufe, bool getippt) {
             lumi::core_models::ToneJob a;
@@ -4975,7 +4975,7 @@ TEST_CASE("InstrumentModels 34k-8d-6 linke Hand zerlegt je Saite (LUMIVIZ_LI1_ME
                         {
                             int taste = 0;
                             const std::vector<double> kraft = kraftVon(auftrag(c, {{von, lumi::core_models::Slur::New}, {nach, lumi::core_models::Slur::Legato}}, stufe, false), taste);
-                            const int punkt = lumi::loop::stegpunktVon(koerper, taste);
+                            const int punkt = lumi::loop::bridgePointOf(koerper, taste);
                             const auto genau = glatterHoerort(kraft, moden, punkt, koerper.listeningPoints.size(), false);
                             const auto glatt = glatterHoerort(kraft, moden, punkt, koerper.listeningPoints.size());
                             auto& z = x[nach > von ? 0 : 1];
@@ -4991,7 +4991,7 @@ TEST_CASE("InstrumentModels 34k-8d-6 linke Hand zerlegt je Saite (LUMIVIZ_LI1_ME
                         int taste = 0;
                         const std::vector<double> tap = kraftVon(auftrag(c, {{5, lumi::core_models::Slur::New}}, 0, true), taste);
                         const std::vector<double> zupf = kraftVon(auftrag(c, {{5, lumi::core_models::Slur::New}}, 0, false), taste);
-                        const int punkt = lumi::loop::stegpunktVon(koerper, taste);
+                        const int punkt = lumi::loop::bridgePointOf(koerper, taste);
                         const std::size_t orte = koerper.listeningPoints.size();
                         tapping << "Tapping am 5. Bund, Saite " << c + 1 << " (" << s.stringSet.courses[c].openNote << "), " << was << ": Stegkraft 0-0,4 s "
                                 << zahl(bandDb(tap, t0, t0 + 0.4) - bandDb(zupf, t0, t0 + 0.4), 1) << " dB, genau "
@@ -5315,7 +5315,7 @@ TEST_CASE("InstrumentModels LS3 Messfall: Wege zur Rechenzeit der Harfe (LUMIVIZ
     CAPTURE(name);
     const lumi::body::Body koerper = ladeKoerperDatei(name);
     const auto steg = std::make_shared<const lumi::core_models::Bridge>(lumi::body::bridgeFrom(koerper));
-    const std::vector<lumi::body::ModeInBody> moden = lumi::loop::alleModen(koerper);
+    const std::vector<lumi::body::ModeInBody> moden = lumi::loop::allModes(koerper);
     // S254 (LS3-2-2 a): „heute“ = alle Moden; „gebaut“ = die Grenze der Vorlage, gemessen (nicht geschaetzt)
     kz::PluckPerformance spiel = spielMitTafel(name, inst);
     const kz::PluckPerformance gebautSpiel = spiel;
@@ -5355,7 +5355,7 @@ TEST_CASE("InstrumentModels LS3 Messfall: Wege zur Rechenzeit der Harfe (LUMIVIZ
         std::vector<std::complex<double>> X(Q);
         for (const lumi::core_models::BridgeForce& k : kraefte)
         {
-            const int punkt = lumi::loop::stegpunktVon(koerper, k.key);
+            const int punkt = lumi::loop::bridgePointOf(koerper, k.key);
             if (punkt < 0) continue;
             std::fill(x.begin(), x.end(), 0.0);
             for (std::size_t i = 0; i < std::min(kFrames, k.force.size()); ++i)

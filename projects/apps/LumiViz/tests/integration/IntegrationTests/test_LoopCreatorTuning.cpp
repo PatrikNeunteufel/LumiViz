@@ -47,9 +47,9 @@ struct Anwendung
 
 int platzVon(const char* schluessel)
 {
-    const std::vector<Stimmungsvorlage>& vorlagen = stimmungsvorlagen();
+    const std::vector<TuningTemplate>& vorlagen = tuningTemplates();
     for (std::size_t i = 0; i < vorlagen.size(); ++i)
-        if (QLatin1String(vorlagen[i].schluessel) == QLatin1String(schluessel)) return static_cast<int>(i);
+        if (QLatin1String(vorlagen[i].key) == QLatin1String(schluessel)) return static_cast<int>(i);
     return -99;
 }
 
@@ -57,29 +57,29 @@ int platzVon(const char* schluessel)
 
 TEST_CASE("Loop Instrument Creator Tuning: ein Tonfeld liest Namen und Zahlen")
 {
-    CHECK(TonFeld::hoeheAus(QStringLiteral("E2")) == 40);
-    CHECK(TonFeld::hoeheAus(QStringLiteral("C4")) == 60);
-    CHECK(TonFeld::hoeheAus(QStringLiteral("C#4")) == 61);
-    CHECK(TonFeld::hoeheAus(QStringLiteral("Bb3")) == 58);
-    CHECK(TonFeld::hoeheAus(QStringLiteral("eb3")) == 51);
-    CHECK(TonFeld::hoeheAus(QStringLiteral("g4")) == 67);
-    CHECK(TonFeld::hoeheAus(QStringLiteral("C-1")) == 0);
-    CHECK(TonFeld::hoeheAus(QStringLiteral(" A4 ")) == 69);
-    CHECK(TonFeld::hoeheAus(QStringLiteral("64")) == 64);
-    CHECK(TonFeld::hoeheAus(QStringLiteral("H2")) == -1);
-    CHECK(TonFeld::hoeheAus(QStringLiteral("E")) == -1);
-    CHECK(TonFeld::hoeheAus(QStringLiteral("G9")) == 127);  // der hoechste
-    CHECK(TonFeld::hoeheAus(QStringLiteral("G#9")) == -1);  // 128
-    CHECK(TonFeld::hoeheAus(QStringLiteral("200")) == -1);
+    CHECK(ToneField::pitchFrom(QStringLiteral("E2")) == 40);
+    CHECK(ToneField::pitchFrom(QStringLiteral("C4")) == 60);
+    CHECK(ToneField::pitchFrom(QStringLiteral("C#4")) == 61);
+    CHECK(ToneField::pitchFrom(QStringLiteral("Bb3")) == 58);
+    CHECK(ToneField::pitchFrom(QStringLiteral("eb3")) == 51);
+    CHECK(ToneField::pitchFrom(QStringLiteral("g4")) == 67);
+    CHECK(ToneField::pitchFrom(QStringLiteral("C-1")) == 0);
+    CHECK(ToneField::pitchFrom(QStringLiteral(" A4 ")) == 69);
+    CHECK(ToneField::pitchFrom(QStringLiteral("64")) == 64);
+    CHECK(ToneField::pitchFrom(QStringLiteral("H2")) == -1);
+    CHECK(ToneField::pitchFrom(QStringLiteral("E")) == -1);
+    CHECK(ToneField::pitchFrom(QStringLiteral("G9")) == 127);  // der hoechste
+    CHECK(ToneField::pitchFrom(QStringLiteral("G#9")) == -1);  // 128
+    CHECK(ToneField::pitchFrom(QStringLiteral("200")) == -1);
 }
 
 TEST_CASE("Loop Instrument Creator Tuning: die Zeile — None, Vorlage, Custom, Strings, Capo, Scale, String choice")
 {
     Anwendung anwendung;
-    SaitenZeile zeile;
+    StringRow zeile;
     int meldungen = 0;
-    Saitensatz zuletzt;
-    QObject::connect(&zeile, &SaitenZeile::geaendert, [&](const Saitensatz& s) {
+    StringSet zuletzt;
+    QObject::connect(&zeile, &StringRow::changed, [&](const StringSet& s) {
         ++meldungen;
         zuletzt = s;
     });
@@ -88,8 +88,8 @@ TEST_CASE("Loop Instrument Creator Tuning: die Zeile — None, Vorlage, Custom, 
     auto* capo = zeile.findChild<QSpinBox*>(QStringLiteral("creatorCapo"));
     auto* mensur = zeile.findChild<QDoubleSpinBox*>(QStringLiteral("creatorScale"));
     auto* wahl = zeile.findChild<QComboBox*>(QStringLiteral("creatorStringChoice"));
-    auto* erste = zeile.findChild<TonFeld*>(QStringLiteral("creatorString1"));
-    auto* siebte = zeile.findChild<TonFeld*>(QStringLiteral("creatorString7"));
+    auto* erste = zeile.findChild<ToneField*>(QStringLiteral("creatorString1"));
+    auto* siebte = zeile.findChild<ToneField*>(QStringLiteral("creatorString7"));
     REQUIRE(tuning != nullptr);
     REQUIRE(anzahl != nullptr);
     REQUIRE(capo != nullptr);
@@ -99,50 +99,50 @@ TEST_CASE("Loop Instrument Creator Tuning: die Zeile — None, Vorlage, Custom, 
     REQUIRE(siebte != nullptr);
 
     // None: kein Saiteninstrument, nur die Auswahl
-    CHECK(zeile.vorlagePlatz() == SaitenZeile::kKeine);
+    CHECK(zeile.templateSlot() == StringRow::kNone);
     CHECK(tuning->currentText() == QStringLiteral("None"));
     CHECK(anzahl->parentWidget()->isHidden());
     CHECK(erste->isHidden());
     CHECK(capo->parentWidget()->isHidden());
     CHECK(wahl->parentWidget()->isHidden());
     // was es ohne Saiten nicht gibt, aendert nichts
-    zeile.setzeCapo(3);
-    zeile.setzeAnzahl(4);
+    zeile.setCapo(3);
+    zeile.setCount(4);
     CHECK(meldungen == 0);
     // die Auswahl: None, die sechs Vorlagen, Custom (nicht waehlbar)
-    CHECK(tuning->count() == static_cast<int>(stimmungsvorlagen().size()) + 2);
+    CHECK(tuning->count() == static_cast<int>(tuningTemplates().size()) + 2);
     CHECK(tuning->itemText(tuning->count() - 1) == QStringLiteral("Custom"));
 
     // Guitar standard: sechs Saiten, die Mensur der Vorlage
-    zeile.waehleVorlage(platzVon("guitar"));
+    zeile.selectTemplate(platzVon("guitar"));
     CHECK(meldungen == 1);
-    CHECK(zuletzt.leer == std::vector<int>{40, 45, 50, 55, 59, 64});
-    CHECK(zuletzt.mensurMm == 648.0);
+    CHECK(zuletzt.openNote == std::vector<int>{40, 45, 50, 55, 59, 64});
+    CHECK(zuletzt.scaleLengthMm == 648.0);
     CHECK(tuning->currentText() == QStringLiteral("Guitar standard"));
     CHECK(anzahl->value() == 6);
     CHECK_FALSE(anzahl->parentWidget()->isHidden());
     CHECK(erste->text() == QStringLiteral("E2"));
-    CHECK_FALSE(zeile.findChild<TonFeld*>(QStringLiteral("creatorString6"))->isHidden());
+    CHECK_FALSE(zeile.findChild<ToneField*>(QStringLiteral("creatorString6"))->isHidden());
     CHECK(siebte->isHidden());
     CHECK(mensur->value() == 648.0);
 
     // ein Ton anders: die Vorlage ist dann Custom
     erste->setValue(38);  // wie ein Klick auf den Pfeil hinunter, zweimal
-    CHECK(zuletzt.leer.front() == 38);
-    CHECK(zeile.vorlagePlatz() == platzVon("dropD"));  // D2 A2 D3 G3 B3 E4 ist Drop D
+    CHECK(zuletzt.openNote.front() == 38);
+    CHECK(zeile.templateSlot() == platzVon("dropD"));  // D2 A2 D3 G3 B3 E4 ist Drop D
     CHECK(tuning->currentText() == QStringLiteral("Drop D"));
-    zeile.setzeTon(5, 63);
-    CHECK(zeile.vorlagePlatz() == SaitenZeile::kEigene);
+    zeile.setTone(5, 63);
+    CHECK(zeile.templateSlot() == StringRow::kOwn);
     CHECK(tuning->currentText() == QStringLiteral("Custom"));
 
     // Strings: mehr = eine Quarte ueber der hoechsten, weniger = die obersten fallen weg
     anzahl->setValue(7);
-    CHECK(zuletzt.anzahl() == 7);
-    CHECK(zuletzt.leer.back() == 68);  // 63 + 5
+    CHECK(zuletzt.count() == 7);
+    CHECK(zuletzt.openNote.back() == 68);  // 63 + 5
     CHECK_FALSE(siebte->isHidden());
     CHECK(siebte->text() == QStringLiteral("G#4"));
     anzahl->setValue(4);
-    CHECK(zuletzt.leer == std::vector<int>{38, 45, 50, 55});
+    CHECK(zuletzt.openNote == std::vector<int>{38, 45, 50, 55});
     CHECK(siebte->isHidden());
 
     // Capo, Scale, String choice
@@ -151,33 +151,33 @@ TEST_CASE("Loop Instrument Creator Tuning: die Zeile — None, Vorlage, Custom, 
     capo->setValue(99);
     CHECK(zuletzt.capo == kCapoMax);
     mensur->setValue(864.0);
-    CHECK(zuletzt.mensurMm == 864.0);
-    zeile.setzeWahl(Saitenwahl::Hand);
-    CHECK(zuletzt.wahl == Saitenwahl::Hand);
+    CHECK(zuletzt.scaleLengthMm == 864.0);
+    zeile.setChoice(StringChoice::Hand);
+    CHECK(zuletzt.choice == StringChoice::Hand);
     CHECK(wahl->currentText() == QStringLiteral("Follow hand"));
 
     // eine andere Vorlage: ihre Toene und ihre Mensur, Capo und String choice bleiben
-    zeile.waehleVorlage(platzVon("ukulele"));
-    CHECK(zuletzt.leer == std::vector<int>{67, 60, 64, 69});
-    CHECK(zuletzt.mensurMm == 381.0);
+    zeile.selectTemplate(platzVon("ukulele"));
+    CHECK(zuletzt.openNote == std::vector<int>{67, 60, 64, 69});
+    CHECK(zuletzt.scaleLengthMm == 381.0);
     CHECK(zuletzt.capo == kCapoMax);
-    CHECK(zuletzt.wahl == Saitenwahl::Hand);
+    CHECK(zuletzt.choice == StringChoice::Hand);
     // Custom laesst sich nicht waehlen
     const int vorher = meldungen;
-    zeile.waehleVorlage(SaitenZeile::kEigene);
+    zeile.selectTemplate(StringRow::kOwn);
     CHECK(meldungen == vorher);
 
     // zeige: ohne Meldung
-    Saitensatz bass;
-    bass.leer = {28, 33, 38, 43};
-    zeile.zeige(bass);
+    StringSet bass;
+    bass.openNote = {28, 33, 38, 43};
+    zeile.showState(bass);
     CHECK(meldungen == vorher);
     CHECK(tuning->currentText() == QStringLiteral("Bass 4"));
-    CHECK(mensur->value() == kMensurVorgabeMm);  // keine gesetzt: die Vorgabe
+    CHECK(mensur->value() == kScaleLengthDefaultMm);  // keine gesetzt: die Vorgabe
 
     // None: keine Saiten mehr
-    zeile.waehleVorlage(SaitenZeile::kKeine);
-    CHECK_FALSE(zuletzt.istSaiteninstrument());
+    zeile.selectTemplate(StringRow::kNone);
+    CHECK_FALSE(zuletzt.isStringInstrument());
     CHECK(erste->isHidden());
 }
 
@@ -185,39 +185,39 @@ TEST_CASE("Loop Instrument Creator Tuning: im Creator — die Saiten gehoeren de
 {
     Anwendung anwendung;
     InstrumentCreator creator;  // nicht gezeigt: kein Fenster
-    REQUIRE(creator.saitenZeile() != nullptr);
+    REQUIRE(creator.stringRow() != nullptr);
 
     Instrument ohne;
-    ohne.titel = QStringLiteral("Plain");
-    creator.oeffne(ohne);
-    CHECK(creator.saitenZeile()->vorlagePlatz() == SaitenZeile::kKeine);
-    CHECK_FALSE(creator.geaendert());
+    ohne.title = QStringLiteral("Plain");
+    creator.openInstrument(ohne);
+    CHECK(creator.stringRow()->templateSlot() == StringRow::kNone);
+    CHECK_FALSE(creator.changed());
 
-    creator.saitenZeile()->waehleVorlage(platzVon("guitar"));
-    CHECK(creator.instrument().saiten.leer == std::vector<int>{40, 45, 50, 55, 59, 64});
-    CHECK(creator.instrument().saiten.mensurMm == 648.0);
-    CHECK(creator.geaendert());
+    creator.stringRow()->selectTemplate(platzVon("guitar"));
+    CHECK(creator.instrument().strings.openNote == std::vector<int>{40, 45, 50, 55, 59, 64});
+    CHECK(creator.instrument().strings.scaleLengthMm == 648.0);
+    CHECK(creator.changed());
     // Reset: zurueck ohne Saiten, die Zeile zieht nach
-    creator.setzeZurueck();
-    CHECK_FALSE(creator.instrument().saiten.istSaiteninstrument());
-    CHECK(creator.saitenZeile()->vorlagePlatz() == SaitenZeile::kKeine);
+    creator.reset();
+    CHECK_FALSE(creator.instrument().strings.isStringInstrument());
+    CHECK(creator.stringRow()->templateSlot() == StringRow::kNone);
 
     // ein Instrument mit Saiten: die Zeile zeigt sie
     Instrument violine;
-    violine.titel = QStringLiteral("Fiddle");
-    violine.saiten = Saitensatz{{55, 62, 69, 76}, 0, Saitenwahl::JeKlang, 327.0};
-    creator.oeffne(violine);
-    CHECK(creator.saitenZeile()->vorlagePlatz() == platzVon("violin"));
-    CHECK(creator.saitenZeile()->saiten() == violine.saiten);
-    CHECK_FALSE(creator.geaendert());
+    violine.title = QStringLiteral("Fiddle");
+    violine.strings = StringSet{{55, 62, 69, 76}, 0, StringChoice::PerSound, 327.0};
+    creator.openInstrument(violine);
+    CHECK(creator.stringRow()->templateSlot() == platzVon("violin"));
+    CHECK(creator.stringRow()->strings() == violine.strings);
+    CHECK_FALSE(creator.changed());
 
     // der Umbruch: schmal braucht die Zeile mehr Hoehe als breit
-    creator.oeffne([] {
+    creator.openInstrument([] {
         Instrument zwoelf;
-        zwoelf.saiten.leer = {40, 52, 45, 57, 50, 62, 55, 67, 59, 59, 64, 64};
+        zwoelf.strings.openNote = {40, 52, 45, 57, 50, 62, 55, 67, 59, 59, 64, 64};
         return zwoelf;
     }());
-    SaitenZeile* zeile = creator.saitenZeile();
+    StringRow* zeile = creator.stringRow();
     REQUIRE(zeile->hasHeightForWidth());
     const int breit = zeile->heightForWidth(2400);
     const int schmal = zeile->heightForWidth(420);
@@ -228,19 +228,19 @@ TEST_CASE("Loop Instrument Creator Tuning: im Creator — die Saiten gehoeren de
     {
         InstrumentCreator gezeigt;
         Instrument gitarre;
-        gitarre.titel = QStringLiteral("Nylon");
-        gitarre.saiten = Saitensatz{{40, 45, 50, 55, 59, 64}, 0, Saitenwahl::JeKlang, 650.0};
-        gezeigt.oeffne(gitarre);
+        gitarre.title = QStringLiteral("Nylon");
+        gitarre.strings = StringSet{{40, 45, 50, 55, 59, 64}, 0, StringChoice::PerSound, 650.0};
+        gezeigt.openInstrument(gitarre);
         gezeigt.setAttribute(Qt::WA_DontShowOnScreen);
         gezeigt.resize(1280, 820);
         gezeigt.show();  // das Layout steht erst nach dem Zeigen; auf den Bildschirm kommt nichts
         QCoreApplication::processEvents();
         CHECK(gezeigt.grab().save(ziel));
         // schmal: die Zeile allein, zwoelf Saiten, umgebrochen
-        SaitenZeile allein;
-        Saitensatz zwoelf;
-        zwoelf.leer = {40, 52, 45, 57, 50, 62, 55, 67, 59, 59, 64, 64};
-        allein.zeige(zwoelf);
+        StringRow allein;
+        StringSet zwoelf;
+        zwoelf.openNote = {40, 52, 45, 57, 50, 62, 55, 67, 59, 59, 64, 64};
+        allein.showState(zwoelf);
         allein.setAttribute(Qt::WA_DontShowOnScreen);
         allein.resize(420, allein.heightForWidth(420));
         allein.show();

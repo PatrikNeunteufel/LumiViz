@@ -51,32 +51,32 @@ namespace
 {
 
 constexpr double kPi = 3.14159265358979323846;
-constexpr int kTafel = 2048;        ///< Abtastwerte eines Wellenzugs
-constexpr int kTeiltoeneMax = 512;  ///< mehr traegt die Tafel nicht sauber
-constexpr double kPegel = 0.5;      ///< Luft nach oben: ein Akkord addiert sich (Entscheid L6 a)
+constexpr int kTableSize = 2048;        ///< Abtastwerte eines Wellenzugs
+constexpr int kPartialsMax = 512;  ///< mehr traegt die Tafel nicht sauber
+constexpr double kLevel = 0.5;      ///< Luft nach oben: ein Akkord addiert sich (Entscheid L6 a)
 /// Die hoechste Spitze eines Saitentons bei Lautstaerke 1, vor dem Signal path —
 /// die Grenze der Bemessung eines magnetischen Tonabnehmers (Entscheid S-K11 a).
-constexpr double kSpitzeSaiteMax = 0.9;
+constexpr double kStringPeakMax = 0.9;
 
 /// Der Anteil des k-ten Teiltons (k ab 1) an der Schwingung.
-double teilton(const Schicht& schicht, int k)
+double partial(const Layer& layer, int k)
 {
-    switch (schicht.schwingung)
+    switch (layer.oscillation)
     {
-    case Schwingung::Sinus:
+    case Oscillation::Sinus:
         if (k == 1) return 1.0;
-        return k - 2 < static_cast<int>(schicht.obertoene.size()) ? schicht.obertoene[static_cast<std::size_t>(k - 2)]
+        return k - 2 < static_cast<int>(layer.overtones.size()) ? layer.overtones[static_cast<std::size_t>(k - 2)]
                                                                      : 0.0;
-    case Schwingung::Dreieck:
+    case Oscillation::Triangle:
         return k % 2 == 1 ? ((k / 2) % 2 == 0 ? 1.0 : -1.0) / (static_cast<double>(k) * k) : 0.0;
-    case Schwingung::Saege:
+    case Oscillation::Sawtooth:
         return 1.0 / k;
-    case Schwingung::Rechteck:
+    case Oscillation::Square:
         return k % 2 == 1 ? 1.0 / k : 0.0;
-    case Schwingung::Saite:
-    case Schwingung::Sample:
-    case Schwingung::Rauschen:
-    case Schwingung::Form:
+    case Oscillation::String:
+    case Oscillation::Sample:
+    case Oscillation::WhiteNoise:
+    case Oscillation::Form:
         break;  // kein Wellenzug: die Saite, die Aufnahme, das Rauschen und die Form rechnen eigens
     }
     return 0.0;
@@ -84,75 +84,75 @@ double teilton(const Schicht& schicht, int k)
 
 /// Ein Wellenzug der Schwingung, ohne Teiltoene ueber `hoechsterTeilton`, auf
 /// den Betrag 1 gebracht. Ein Wert mehr als `kTafel`: der erste noch einmal.
-std::vector<float> wellenzug(const Schicht& schicht, int hoechsterTeilton)
+std::vector<float> waveTrain(const Layer& layer, int highestPartial)
 {
-    std::vector<double> summe(kTafel, 0.0);
-    for (int k = 1; k <= hoechsterTeilton; ++k)
+    std::vector<double> sum(kTableSize, 0.0);
+    for (int k = 1; k <= highestPartial; ++k)
     {
-        const double anteil = teilton(schicht, k);
-        if (anteil == 0.0) continue;
-        for (int i = 0; i < kTafel; ++i) summe[static_cast<std::size_t>(i)] += anteil * std::sin(2.0 * kPi * k * i / kTafel);
+        const double share = partial(layer, k);
+        if (share == 0.0) continue;
+        for (int i = 0; i < kTableSize; ++i) sum[static_cast<std::size_t>(i)] += share * std::sin(2.0 * kPi * k * i / kTableSize);
     }
-    double spitze = 0.0;
-    for (const double wert : summe) spitze = std::max(spitze, std::abs(wert));
-    std::vector<float> tafel(kTafel + 1, 0.0f);
-    if (spitze > 0.0)
-        for (int i = 0; i < kTafel; ++i) tafel[static_cast<std::size_t>(i)] = static_cast<float>(summe[static_cast<std::size_t>(i)] / spitze);
-    tafel[kTafel] = tafel[0];
-    return tafel;
+    double peak = 0.0;
+    for (const double value : sum) peak = std::max(peak, std::abs(value));
+    std::vector<float> table(kTableSize + 1, 0.0f);
+    if (peak > 0.0)
+        for (int i = 0; i < kTableSize; ++i) table[static_cast<std::size_t>(i)] = static_cast<float>(sum[static_cast<std::size_t>(i)] / peak);
+    table[kTableSize] = table[0];
+    return table;
 }
 
 /// Die Huellkurve: Anstieg, Abfall auf `halten`, nach dem Ende der Note der
 /// Ausklang — der am letzten Abtastwert bei null ankommt.
-struct Huelle
+struct Envelope
 {
-    double anstieg = 1.0;   ///< in Abtastwerten
-    double abfall = 1.0;    ///< Zeitkonstante des Abfalls
-    double halten = 1.0;
-    std::int64_t ende = 0;  ///< hier endet die Note
-    std::int64_t aus = 1;   ///< so lang ist der Ausklang
-    double ausklang = 1.0;  ///< seine Zeitkonstante
+    double rise = 1.0;   ///< in Abtastwerten
+    double falloff = 1.0;    ///< Zeitkonstante des Abfalls
+    double hold = 1.0;
+    std::int64_t end = 0;  ///< hier endet die Note
+    std::int64_t out = 1;   ///< so lang ist der Ausklang
+    double releaseTail = 1.0;  ///< seine Zeitkonstante
 
-    [[nodiscard]] double gehalten(std::int64_t t) const
+    [[nodiscard]] double held(std::int64_t t) const
     {
-        if (t < anstieg) return static_cast<double>(t) / anstieg;
-        return halten + (1.0 - halten) * std::exp(-(static_cast<double>(t) - anstieg) / abfall);
+        if (t < rise) return static_cast<double>(t) / rise;
+        return hold + (1.0 - hold) * std::exp(-(static_cast<double>(t) - rise) / falloff);
     }
-    [[nodiscard]] double bei(std::int64_t t) const
+    [[nodiscard]] double at(std::int64_t t) const
     {
-        if (t < ende) return gehalten(t);
-        const double nach = static_cast<double>(t - ende);
-        if (nach >= static_cast<double>(aus)) return 0.0;
-        return gehalten(ende) * std::exp(-nach / ausklang) * (1.0 - nach / static_cast<double>(aus));
+        if (t < end) return held(t);
+        const double to = static_cast<double>(t - end);
+        if (to >= static_cast<double>(out)) return 0.0;
+        return held(end) * std::exp(-to / releaseTail) * (1.0 - to / static_cast<double>(out));
     }
 };
 
-Huelle huelleFuer(const Schicht& schicht, double dauerMs, int rate)
+Envelope envelopeFor(const Layer& layer, double durationMs, int rate)
 {
     const double jeMs = rate / 1000.0;
-    Huelle h;
-    h.anstieg = std::max(1.0, schicht.anstiegMs * jeMs);
-    h.abfall = std::max(1.0, schicht.abfallMs * jeMs / 3.0);
-    h.halten = std::clamp(schicht.halten, 0.0, 1.0);
-    h.ende = std::max<std::int64_t>(1, std::llround(dauerMs * jeMs));
-    h.aus = std::max<std::int64_t>(1, std::llround(std::max(5.0, schicht.ausklangMs) * jeMs));
-    h.ausklang = std::max(1.0, static_cast<double>(h.aus) / 4.0);
+    Envelope h;
+    h.rise = std::max(1.0, layer.attackMs * jeMs);
+    h.falloff = std::max(1.0, layer.decayMs * jeMs / 3.0);
+    h.hold = std::clamp(layer.hold, 0.0, 1.0);
+    h.end = std::max<std::int64_t>(1, std::llround(durationMs * jeMs));
+    h.out = std::max<std::int64_t>(1, std::llround(std::max(5.0, layer.releaseMs) * jeMs));
+    h.releaseTail = std::max(1.0, static_cast<double>(h.out) / 4.0);
     return h;
 }
 
 /// Der Verzerrer: formt den Augenblickswert um, ohne Gedaechtnis. Der Betrag
 /// bleibt bei hoechstens 1; mit `staerke` gegen 0 geht er in nichts ueber.
-struct Verzerrer
+struct Distortion
 {
-    double staerke = 0.0;  ///< 0 = aus
+    double strength = 0.0;  ///< 0 = aus
     double norm = 1.0;
 
-    explicit Verzerrer(double verzerrung)
+    explicit Distortion(double distortion)
     {
-        staerke = 8.0 * std::clamp(verzerrung, 0.0, 1.0);
-        if (staerke > 0.0) norm = 1.0 / std::tanh(staerke);
+        strength = 8.0 * std::clamp(distortion, 0.0, 1.0);
+        if (strength > 0.0) norm = 1.0 / std::tanh(strength);
     }
-    [[nodiscard]] double bei(double wert) const { return staerke > 0.0 ? std::tanh(staerke * wert) * norm : wert; }
+    [[nodiscard]] double at(double value) const { return strength > 0.0 ? std::tanh(strength * value) * norm : value; }
 };
 
 /// Der Filter einer Schicht fuer eine Seite des Tons (Stufe 11e).
@@ -166,40 +166,40 @@ struct Verzerrer
 /// leiser gestellt, damit die Spitze an der Grenze nicht davonlaeuft.
 struct Filter
 {
-    Filter(const SchichtFilter& werte, int rate) : m_art(werte.art), m_rate(rate), m_an(werte.teilton > 0.0)
+    Filter(const LayerFilter& values, int rate) : m_art(values.art), m_rate(rate), m_an(values.partial > 0.0)
     {
-        const double resonanz = std::isfinite(werte.resonanz) ? std::clamp(werte.resonanz, 0.0, 1.0) : 0.0;
-        m_alt = m_art == FilterArt::Tiefpass && resonanz <= 0.0;
-        m_guete = kGueteOhne * std::exp2(4.0 * resonanz);
-        if (m_art != FilterArt::Bandpass) m_laut = 1.0 / std::sqrt(m_guete / kGueteOhne);
+        const double resonance = std::isfinite(values.resonance) ? std::clamp(values.resonance, 0.0, 1.0) : 0.0;
+        m_old = m_art == FilterArt::LowPass && resonance <= 0.0;
+        m_qFactor = kNeutralQFactor * std::exp2(4.0 * resonance);
+        if (m_art != FilterArt::Bandpass) m_loudness = 1.0 / std::sqrt(m_qFactor / kNeutralQFactor);
     }
     [[nodiscard]] bool an() const { return m_an; }
     /// Ein Abtastwert durch den Filter; `grenzeHz` darf sich von Wert zu Wert aendern.
-    [[nodiscard]] double bei(double wert, double grenzeHz)
+    [[nodiscard]] double at(double value, double limitHz)
     {
-        if (m_alt)
+        if (m_old)
         {
-            const double a = 1.0 - std::exp(-2.0 * kPi * grenzeHz / m_rate);
-            m_f1 += a * (wert - m_f1);
+            const double a = 1.0 - std::exp(-2.0 * kPi * limitHz / m_rate);
+            m_f1 += a * (value - m_f1);
             m_f2 += a * (m_f1 - m_f2);
             return m_f2;
         }
-        if (grenzeHz != m_grenze)
+        if (limitHz != m_limit)
         {
             // nur neu rechnen, wenn die Grenze sich bewegt hat (Envelope)
-            m_grenze = grenzeHz;
-            const double w = 2.0 * kPi * grenzeHz / m_rate;
-            const double alpha = std::sin(w) / (2.0 * m_guete);
+            m_limit = limitHz;
+            const double w = 2.0 * kPi * limitHz / m_rate;
+            const double alpha = std::sin(w) / (2.0 * m_qFactor);
             const double c = std::cos(w);
             const double a0 = 1.0 + alpha;
             switch (m_art)
             {
-            case FilterArt::Tiefpass:
+            case FilterArt::LowPass:
                 m_b0 = (1.0 - c) / 2.0 / a0;
                 m_b1 = (1.0 - c) / a0;
                 m_b2 = m_b0;
                 break;
-            case FilterArt::Hochpass:
+            case FilterArt::HighPass:
                 m_b0 = (1.0 + c) / 2.0 / a0;
                 m_b1 = -(1.0 + c) / a0;
                 m_b2 = m_b0;
@@ -213,25 +213,25 @@ struct Filter
             m_a1 = -2.0 * c / a0;
             m_a2 = (1.0 - alpha) / a0;
         }
-        const double aus = m_b0 * wert + m_b1 * m_x1 + m_b2 * m_x2 - m_a1 * m_y1 - m_a2 * m_y2;
+        const double out = m_b0 * value + m_b1 * m_x1 + m_b2 * m_x2 - m_a1 * m_y1 - m_a2 * m_y2;
         m_x2 = m_x1;
-        m_x1 = wert;
+        m_x1 = value;
         m_y2 = m_y1;
-        m_y1 = aus;
-        return aus * m_laut;
+        m_y1 = out;
+        return out * m_loudness;
     }
 
 private:
-    static constexpr double kGueteOhne = 0.70710678118654752;
+    static constexpr double kNeutralQFactor = 0.70710678118654752;
     FilterArt m_art;
     int m_rate;
     bool m_an;
-    bool m_alt = true;
-    double m_guete = kGueteOhne;
-    double m_laut = 1.0;
+    bool m_old = true;
+    double m_qFactor = kNeutralQFactor;
+    double m_loudness = 1.0;
     double m_f1 = 0.0;
     double m_f2 = 0.0;
-    double m_grenze = -1.0;
+    double m_limit = -1.0;
     double m_b0 = 0.0;
     double m_b1 = 0.0;
     double m_b2 = 0.0;
@@ -247,43 +247,43 @@ private:
 /// Abtastwert. Die Frequenz laeuft von ihrem Start auf die der Note zu —
 /// `f = ziel + (start − ziel) · e^(−t/τ)`, wie der Gleitton des Kits
 /// (`asset/loop/kit/make_kit.py`); τ ist ein Drittel der Zeit, wie bei Decay.
-struct Tonweg
+struct TonePath
 {
-    double mehr = 0.0;  ///< um so viel liegt der Start ueber der Note, als Anteil; 0 = aus
+    double more = 0.0;  ///< um so viel liegt der Start ueber der Note, als Anteil; 0 = aus
     double tau = 1.0;   ///< in Abtastwerten
 
-    Tonweg(const Schicht& schicht, int rate)
+    TonePath(const Layer& layer, int rate)
     {
-        const double start = inBereich(schicht.tonhoeheStartHt, kTonhoeheStartMin, kTonhoeheStartMax);
-        const double zeitMs = inBereich(schicht.tonhoeheZeitMs, 0.0, kTonhoeheZeitMaxMs);
-        if (start == 0.0 || zeitMs <= 0.0) return;
-        mehr = std::exp2(start / 12.0) - 1.0;
-        tau = std::max(1.0, zeitMs * rate / 1000.0 / 3.0);
+        const double start = inRange(layer.pitchStartHt, kPitchStartMin, kPitchStartMax);
+        const double timeMs = inRange(layer.pitchTimeMs, 0.0, kPitchTimeMaxMs);
+        if (start == 0.0 || timeMs <= 0.0) return;
+        more = std::exp2(start / 12.0) - 1.0;
+        tau = std::max(1.0, timeMs * rate / 1000.0 / 3.0);
     }
-    [[nodiscard]] double bei(std::int64_t t) const
+    [[nodiscard]] double at(std::int64_t t) const
     {
-        return mehr == 0.0 ? 1.0 : 1.0 + mehr * std::exp(-static_cast<double>(t) / tau);
+        return more == 0.0 ? 1.0 : 1.0 + more * std::exp(-static_cast<double>(t) / tau);
     }
     /// Das groesste Verhaeltnis, das vorkommt (am Anfang einer fallenden Note).
-    [[nodiscard]] double hoechstes() const { return std::max(1.0, 1.0 + mehr); }
+    [[nodiscard]] double highest() const { return std::max(1.0, 1.0 + more); }
 
 private:
-    static double inBereich(double wert, double von, double bis) { return std::isfinite(wert) ? std::clamp(wert, von, bis) : 0.0; }
+    static double inRange(double value, double from, double to) { return std::isfinite(value) ? std::clamp(value, from, to) : 0.0; }
 };
 
 /// Der Weg der Tonhoehe eines Tons mit Verlauf oder Bend (Stufe 25c; seit 25c-4 aus
 /// der `Bahn` geloest, damit jede Schicht mit *Follow string* ihm folgt; seit 34k-8c,
 /// ZG3 b, in `InstrumentCore` als `kern::Handweg` — hier nur die Umrechnung der
 /// Millisekunden in Frames, wie vorher mit `llround(ms · rate / 1000)`, Bit fuer Bit).
-class Handweg : public core_models::HandPath
+class HandPath : public core_models::HandPath
 {
 public:
     /// `kopfTon` ist die Tonhoehe am Anschlag, `versatz` kommt auf jede Hoehe des
     /// Verlaufs dazu (Transpose der Schicht).
-    Handweg(int rate, int kopfTon, int versatz, const std::vector<TonWechsel>& verlauf,
-            const std::vector<TonBiegung>& biegung, bool bundlos, double msJeHalbton)
-        : core_models::HandPath(static_cast<double>(rate), kopfTon, wechselAus(rate, versatz, verlauf), biegungAus(rate, biegung), bundlos,
-                        msJeHalbton)
+    HandPath(int rate, int headTone, int offset, const std::vector<ToneChange>& contour,
+            const std::vector<ToneBend>& bend, bool fretless, double msPerSemitone)
+        : core_models::HandPath(static_cast<double>(rate), headTone, changesFrom(rate, offset, contour), bendFrom(rate, bend), fretless,
+                        msPerSemitone)
     {
     }
 
@@ -291,31 +291,31 @@ public:
     /// gekappt auf −`untenHt` … +`obenHt` Halbtoene (*Pitch range*, SK3 a; an der Saite
     /// der Vibratohebel, SK11 a), und die Tiefe des Vibratos in Cent mit `vibratoHz` und
     /// dem Einsatz der Schicht (SF4 a, SK10 a).
-    void setzeSpuren(int rate, const std::vector<TonPunkt>& tonhoehe, double untenHt, double obenHt,
-                     const std::vector<TonPunkt>& vibrato, double vibratoHz, double einsatzMs)
+    void setLanes(int rate, const std::vector<TonePoint>& pitch, double bottomHt, double topHt,
+                     const std::vector<TonePoint>& vibrato, double vibratoHz, double onsetMs)
     {
-        const double unten = std::clamp(untenHt, 0.0, kPitchRangeMax);
-        const double oben = std::clamp(obenHt, 0.0, kPitchRangeMax);
-        std::vector<std::pair<std::int64_t, double>> ton, tiefe;
-        for (const TonPunkt& p : tonhoehe)
-            ton.push_back({std::llround(p.ms * static_cast<double>(rate) / 1000.0), std::clamp(p.cent / 100.0, -unten, oben)});
-        for (const TonPunkt& p : vibrato)
-            tiefe.push_back({std::llround(p.ms * static_cast<double>(rate) / 1000.0), p.cent * 1.0});
-        core_models::HandPath::setLanes(static_cast<double>(rate), std::move(ton), tiefe, vibratoHz, einsatzMs);
+        const double bottom = std::clamp(bottomHt, 0.0, kPitchRangeMax);
+        const double top = std::clamp(topHt, 0.0, kPitchRangeMax);
+        std::vector<std::pair<std::int64_t, double>> tone, depth;
+        for (const TonePoint& p : pitch)
+            tone.push_back({std::llround(p.ms * static_cast<double>(rate) / 1000.0), std::clamp(p.cent / 100.0, -bottom, top)});
+        for (const TonePoint& p : vibrato)
+            depth.push_back({std::llround(p.ms * static_cast<double>(rate) / 1000.0), p.cent * 1.0});
+        core_models::HandPath::setLanes(static_cast<double>(rate), std::move(tone), depth, vibratoHz, onsetMs);
     }
 
 private:
-    static std::vector<core_models::HandChange> wechselAus(int rate, int versatz, const std::vector<TonWechsel>& verlauf)
+    static std::vector<core_models::HandChange> changesFrom(int rate, int offset, const std::vector<ToneChange>& contour)
     {
         std::vector<core_models::HandChange> w;
-        for (const TonWechsel& v : verlauf)
-            w.push_back({std::llround(v.ms * static_cast<double>(rate) / 1000.0), v.hoehe + versatz, v.gleitet});
+        for (const ToneChange& v : contour)
+            w.push_back({std::llround(v.ms * static_cast<double>(rate) / 1000.0), v.height + offset, v.glides});
         return w;
     }
-    static std::vector<std::pair<std::int64_t, double>> biegungAus(int rate, const std::vector<TonBiegung>& biegung)
+    static std::vector<std::pair<std::int64_t, double>> bendFrom(int rate, const std::vector<ToneBend>& bend)
     {
         std::vector<std::pair<std::int64_t, double>> b;
-        for (const TonBiegung& p : biegung) b.push_back({std::llround(p.ms * static_cast<double>(rate) / 1000.0), 0.25 * p.viertel});
+        for (const ToneBend& p : bend) b.push_back({std::llround(p.ms * static_cast<double>(rate) / 1000.0), 0.25 * p.quarter});
         return b;
     }
 };
@@ -326,53 +326,53 @@ private:
 /// den Ton formt. Ein offener Filter (Cutoff 0) und ein Drive mit 0 tun nichts
 /// und kommen nicht vor. Fuer die Reihe Filter, Drive, Envelope ergibt das Wert
 /// fuer Wert, was bis Stufe 16a fest gerechnet wurde.
-class Reihe
+class FilterChain
 {
 public:
     /// `mitFilter` = false: die Saite klingt von selbst aus und hatte nie einen
     /// Filter — sie ueberspringt die Filter der Reihe weiter.
-    Reihe(const Schicht& schicht, int rate, bool mitFilter = true) : m_grenzeMax(rate * 0.45)
+    FilterChain(const Layer& layer, int rate, bool withFilter = true) : m_limitMax(rate * 0.45)
     {
-        bool huelle = false;
-        for (const SchichtBaustein& baustein : schicht.reihe)
+        bool envelope = false;
+        for (const LayerEffectBlock& effectBlock : layer.series)
         {
-            if (const auto* filter = std::get_if<SchichtFilter>(&baustein))
+            if (const auto* filter = std::get_if<LayerFilter>(&effectBlock))
             {
-                if (mitFilter && filter->teilton > 0.0) m_stufen.push_back(Stufe{Art::Filter, Filter(*filter, rate), Verzerrer(0.0), filter->teilton, filter->huelle});
+                if (withFilter && filter->partial > 0.0) m_steps.push_back(VelocityLevel{Art::Filter, Filter(*filter, rate), Distortion(0.0), filter->partial, filter->envelope});
             }
-            else if (const auto* drive = std::get_if<SchichtDrive>(&baustein))
+            else if (const auto* drive = std::get_if<LayerDrive>(&effectBlock))
             {
-                if (drive->wert > 0.0) m_stufen.push_back(Stufe{Art::Drive, Filter(SchichtFilter{}, rate), Verzerrer(drive->wert), 0.0, 0.0});
+                if (drive->value > 0.0) m_steps.push_back(VelocityLevel{Art::Drive, Filter(LayerFilter{}, rate), Distortion(drive->value), 0.0, 0.0});
             }
-            else if (!huelle)
+            else if (!envelope)
             {
-                huelle = true;
-                m_stufen.push_back(Stufe{Art::Huelle, Filter(SchichtFilter{}, rate), Verzerrer(0.0), 0.0, 0.0});
+                envelope = true;
+                m_steps.push_back(VelocityLevel{Art::Envelope, Filter(LayerFilter{}, rate), Distortion(0.0), 0.0, 0.0});
             }
         }
         // eine Reihe ohne Envelope gibt es nach `richteReihe` nicht — sonst formt sie am Ende
-        if (!huelle) m_stufen.push_back(Stufe{Art::Huelle, Filter(SchichtFilter{}, rate), Verzerrer(0.0), 0.0, 0.0});
+        if (!envelope) m_steps.push_back(VelocityLevel{Art::Envelope, Filter(LayerFilter{}, rate), Distortion(0.0), 0.0, 0.0});
     }
     /// Ein Abtastwert durch die Reihe. `h` ist die Huellkurve an dieser Stelle (sie oeffnet
     /// auch jeden Filter, gleich wo er steht), `hz` die Tonhoehe, der die Filter folgen.
-    [[nodiscard]] double bei(double wert, double h, double hz)
+    [[nodiscard]] double at(double value, double h, double hz)
     {
-        for (Stufe& stufe : m_stufen)
+        for (VelocityLevel& velocityLevel : m_steps)
         {
-            switch (stufe.art)
+            switch (velocityLevel.art)
             {
             case Art::Filter:
-                wert = stufe.filter.bei(wert, std::clamp(hz * (stufe.teilton + stufe.huelle * h), 40.0, m_grenzeMax));
+                value = velocityLevel.filter.at(value, std::clamp(hz * (velocityLevel.partial + velocityLevel.envelope * h), 40.0, m_limitMax));
                 break;
             case Art::Drive:
-                wert = stufe.verzerrer.bei(wert);
+                value = velocityLevel.distortion.at(value);
                 break;
-            case Art::Huelle:
-                wert *= h;
+            case Art::Envelope:
+                value *= h;
                 break;
             }
         }
-        return wert;
+        return value;
     }
 
 private:
@@ -380,202 +380,202 @@ private:
     {
         Filter,
         Drive,
-        Huelle,
+        Envelope,
     };
-    struct Stufe
+    struct VelocityLevel
     {
         Art art;
         Filter filter;
-        Verzerrer verzerrer;
-        double teilton;  ///< nur Filter: Cutoff
-        double huelle;   ///< nur Filter: Filter envelope
+        Distortion distortion;
+        double partial;  ///< nur Filter: Cutoff
+        double envelope;   ///< nur Filter: Filter envelope
     };
-    double m_grenzeMax;
-    std::vector<Stufe> m_stufen;
+    double m_limitMax;
+    std::vector<VelocityLevel> m_steps;
 };
 
 /// Steht in der Reihe ein Filter, der rechnet, hinter der Envelope? Dann schwingt er nach,
 /// wenn die Huellkurve schon bei null ist — der Ton endete nicht mehr bei null.
-bool filterHinterHuelle(const Schicht& schicht)
+bool filterAfterEnvelope(const Layer& layer)
 {
-    bool huelle = false;
-    for (const SchichtBaustein& baustein : schicht.reihe)
+    bool envelope = false;
+    for (const LayerEffectBlock& effectBlock : layer.series)
     {
-        if (std::holds_alternative<SchichtHuelle>(baustein))
-            huelle = true;
-        else if (const auto* filter = std::get_if<SchichtFilter>(&baustein); huelle && filter != nullptr && filter->teilton > 0.0)
+        if (std::holds_alternative<LayerEnvelope>(effectBlock))
+            envelope = true;
+        else if (const auto* filter = std::get_if<LayerFilter>(&effectBlock); envelope && filter != nullptr && filter->partial > 0.0)
             return true;
     }
     return false;
 }
 
 /// Die letzten Millisekunden eines Tons geradlinig auf null fuehren.
-void blendeAus(std::vector<float>& daten, int rate)
+void fadeOut(std::vector<float>& data, int rate)
 {
-    const auto frames = static_cast<std::int64_t>(daten.size() / 2);
-    const std::int64_t strecke = std::min<std::int64_t>(frames, std::max(1, rate / 200));  // 5 ms
-    for (std::int64_t i = 0; i < strecke; ++i)
+    const auto frames = static_cast<std::int64_t>(data.size() / 2);
+    const std::int64_t stretch = std::min<std::int64_t>(frames, std::max(1, rate / 200));  // 5 ms
+    for (std::int64_t i = 0; i < stretch; ++i)
     {
-        const auto anteil = static_cast<float>(i) / static_cast<float>(strecke);
+        const auto share = static_cast<float>(i) / static_cast<float>(stretch);
         const auto t = static_cast<std::size_t>(frames - 1 - i);
-        daten[2 * t] *= anteil;
-        daten[2 * t + 1] *= anteil;
+        data[2 * t] *= share;
+        data[2 * t + 1] *= share;
     }
 }
 
 /// `hand` (Stufe 25c-4): die Tonhoehe folgt der Saite (*Follow string*); nullptr = sie
 /// bleibt, Bit fuer Bit wie bisher. Dasselbe bei den anderen Schwingungsarten.
-void rechneSchwingung(const Schicht& schicht, double hz, const Huelle& huelle, int rate, std::vector<float>& daten,
-                      const Handweg* hand = nullptr)
+void computeOscillation(const Layer& layer, double hz, const Envelope& envelope, int rate, std::vector<float>& data,
+                      const HandPath* hand = nullptr)
 {
-    const auto frames = static_cast<std::int64_t>(daten.size() / 2);
-    const Tonweg weg(schicht, rate);
+    const auto frames = static_cast<std::int64_t>(data.size() / 2);
+    const TonePath path(layer, rate);
     // Vibrato und Verstimmung heben den Ton leicht: etwas Abstand zur halben Abtastrate.
     // Eine fallende Note beginnt hoeher: die Tafel traegt nur, was auch dort darunter bleibt.
     // Folgt sie der Saite, auch was der hoechste Griff und der Bend erreichen.
-    const double handHoechstes = hand != nullptr ? hand->highest() : 1.0;
-    const int hoechster = std::clamp(static_cast<int>(rate / 2.0 / (hz * 1.06 * weg.hoechstes() * handHoechstes)), 1, kTeiltoeneMax);
-    const std::vector<float> tafel = wellenzug(schicht, hoechster);
-    const int stimmen = std::clamp(schicht.stimmen, 1, 3);
-    std::array<double, 3> verhaeltnis = {1.0, 1.0, 1.0};
+    const double handHighest = hand != nullptr ? hand->highest() : 1.0;
+    const int highest = std::clamp(static_cast<int>(rate / 2.0 / (hz * 1.06 * path.highest() * handHighest)), 1, kPartialsMax);
+    const std::vector<float> table = waveTrain(layer, highest);
+    const int voices = std::clamp(layer.voices, 1, 3);
+    std::array<double, 3> ratio = {1.0, 1.0, 1.0};
     std::array<double, 3> phase = {0.0, 0.33, 0.67};  // fest: derselbe Ton ergibt dieselben Werte
-    if (stimmen == 2) verhaeltnis = {std::exp2(-schicht.verstimmungCent / 1200.0), std::exp2(schicht.verstimmungCent / 1200.0), 1.0};
-    if (stimmen == 3) verhaeltnis = {1.0, std::exp2(-schicht.verstimmungCent / 1200.0), std::exp2(schicht.verstimmungCent / 1200.0)};
-    const double jeStimme = 1.0 / std::sqrt(static_cast<double>(stimmen));
+    if (voices == 2) ratio = {std::exp2(-layer.detuneCent / 1200.0), std::exp2(layer.detuneCent / 1200.0), 1.0};
+    if (voices == 3) ratio = {1.0, std::exp2(-layer.detuneCent / 1200.0), std::exp2(layer.detuneCent / 1200.0)};
+    const double perVoice = 1.0 / std::sqrt(static_cast<double>(voices));
 
-    const double einsatz = std::max(1.0, schicht.vibratoEinsatzMs * rate / 1000.0);
+    const double onset = std::max(1.0, layer.vibratoOnsetMs * rate / 1000.0);
     // fuehrt die Spur Vibrato (Stufe 28c-1b), schweigt das der Schicht: die Spur setzt die Tiefe
-    const bool vibrato = schicht.vibratoHz > 0.0 && schicht.vibratoCent > 0.0 && (hand == nullptr || !hand->drivesVibrato());
-    Reihe reihe(schicht, rate);
-    const double pegel = kPegel * schicht.laut;
+    const bool vibrato = layer.vibratoHz > 0.0 && layer.vibratoCent > 0.0 && (hand == nullptr || !hand->drivesVibrato());
+    FilterChain series(layer, rate);
+    const double level = kLevel * layer.loudness;
 
     for (std::int64_t t = 0; t < frames; ++t)
     {
-        const double h = huelle.bei(t);
-        const double klingtHz = hand != nullptr ? hz * hand->ratio(t) : hz;
-        double schritt = klingtHz / rate * weg.bei(t);
+        const double h = envelope.at(t);
+        const double soundingHz = hand != nullptr ? hz * hand->ratio(t) : hz;
+        double step = soundingHz / rate * path.at(t);
         if (vibrato)
         {
-            const double tiefe = schicht.vibratoCent * std::min(1.0, static_cast<double>(t) / einsatz);
-            schritt *= std::exp2(tiefe * std::sin(2.0 * kPi * schicht.vibratoHz * static_cast<double>(t) / rate) / 1200.0);
+            const double depth = layer.vibratoCent * std::min(1.0, static_cast<double>(t) / onset);
+            step *= std::exp2(depth * std::sin(2.0 * kPi * layer.vibratoHz * static_cast<double>(t) / rate) / 1200.0);
         }
-        double wert = 0.0;
-        for (int s = 0; s < stimmen; ++s)
+        double value = 0.0;
+        for (int s = 0; s < voices; ++s)
         {
             double& p = phase[static_cast<std::size_t>(s)];
-            const double ort = p * kTafel;
-            const auto i = static_cast<std::size_t>(ort);
-            const double rest = ort - static_cast<double>(i);
-            wert += tafel[i] + (tafel[i + 1] - tafel[i]) * rest;
-            p += schritt * verhaeltnis[static_cast<std::size_t>(s)];
+            const double place = p * kTableSize;
+            const auto i = static_cast<std::size_t>(place);
+            const double rest = place - static_cast<double>(i);
+            value += table[i] + (table[i + 1] - table[i]) * rest;
+            p += step * ratio[static_cast<std::size_t>(s)];
             p -= std::floor(p);
         }
-        wert *= jeStimme;
-        const auto aus = static_cast<float>(reihe.bei(wert, h, klingtHz) * pegel);
-        daten[static_cast<std::size_t>(2 * t)] = aus;
-        daten[static_cast<std::size_t>(2 * t + 1)] = aus;
+        value *= perVoice;
+        const auto out = static_cast<float>(series.at(value, h, soundingHz) * level);
+        data[static_cast<std::size_t>(2 * t)] = out;
+        data[static_cast<std::size_t>(2 * t + 1)] = out;
     }
 }
 
 /// Den Ring fuer eine `Bahn` (Stufe 25c) oder eine folgende Saite *Classic* (25c-4)
 /// vergroessern: jeder Wert behaelt sein Alter — was q Abtastwerte zurueck lag,
 /// liegt danach ebenso weit zurueck.
-std::vector<double> vergroessereRing(const std::vector<double>& ring, std::size_t neueGroesse)
+std::vector<double> enlargeRing(const std::vector<double>& ring, std::size_t newSize)
 {
-    const std::size_t alt = ring.size();
-    if (neueGroesse <= alt) return ring;
-    std::vector<double> neu(neueGroesse, 0.0);
-    for (std::size_t q = 0; q < alt; ++q) neu[(neueGroesse - q) % neueGroesse] = ring[(alt - q) % alt];
-    return neu;
+    const std::size_t old = ring.size();
+    if (newSize <= old) return ring;
+    std::vector<double> fresh(newSize, 0.0);
+    for (std::size_t q = 0; q < old; ++q) fresh[(newSize - q) % newSize] = ring[(old - q) % old];
+    return fresh;
 }
 
 /// Die gezupfte Saite (Karplus-Strong): ein Stoss Rauschen laeuft durch eine
 /// Verzoegerung von einer Schwingung Laenge und wird bei jedem Umlauf weicher
 /// und leiser. Folgt sie der Saite (`hand`, Stufe 25c-4), aendert sich die Laenge des Umlaufs mit der
 /// Tonhoehe, der Verlust je Umlauf mit ihr; der Stoss bleibt derselbe.
-void rechneSaite(const Schicht& schicht, int hoehe, double hz, const Huelle& huelle, int rate,
-                 std::vector<float>& daten, const Handweg* hand = nullptr)
+void computeString(const Layer& layer, int height, double hz, const Envelope& envelope, int rate,
+                 std::vector<float>& data, const HandPath* hand = nullptr)
 {
-    const auto frames = static_cast<std::int64_t>(daten.size() / 2);
-    Reihe reihe(schicht, rate, false);  // ohne die Filter: die Saite hatte nie einen
+    const auto frames = static_cast<std::int64_t>(data.size() / 2);
+    FilterChain series(layer, rate, false);  // ohne die Filter: die Saite hatte nie einen
     // das Mitteln zweier Werte verzoegert um einen halben Abtastwert
-    const double verzug = std::max(2.0, rate / hz - 0.5);
-    std::size_t groesse = static_cast<std::size_t>(verzug) + 4;
-    std::vector<double> ring(groesse, 0.0);
+    const double delay = std::max(2.0, rate / hz - 0.5);
+    std::size_t size = static_cast<std::size_t>(delay) + 4;
+    std::vector<double> ring(size, 0.0);
     // der Stoss: Rauschen aus einer festen Folge je Tonhoehe
-    std::uint32_t folge = 12345u + static_cast<std::uint32_t>(hoehe) * 7919u;
-    double davorRauschen = 0.0;
-    for (double& wert : ring)
+    std::uint32_t sequence = 12345u + static_cast<std::uint32_t>(height) * 7919u;
+    double whiteNoiseBefore = 0.0;
+    for (double& value : ring)
     {
-        folge = folge * 1664525u + 1013904223u;
-        const double rauschen = static_cast<double>(folge >> 8) / 8388608.0 - 1.0;
-        wert = 0.5 * (rauschen + davorRauschen);
-        davorRauschen = rauschen;
+        sequence = sequence * 1664525u + 1013904223u;
+        const double whiteNoise = static_cast<double>(sequence >> 8) / 8388608.0 - 1.0;
+        value = 0.5 * (whiteNoise + whiteNoiseBefore);
+        whiteNoiseBefore = whiteNoise;
     }
     // der Verlust je Umlauf so, dass alle Tonhoehen aehnlich lang klingen
     // (`saiteDaempfung` gilt bei 220 Hz)
-    const double daempfung = std::clamp(schicht.saiteDaempfung, 0.9, 0.9999);
-    const double jeUmlauf = std::exp(std::log(daempfung) * 220.0 / hz);
-    const double pegel = kPegel * schicht.laut;
-    const double anstieg = std::max(1.0, schicht.anstiegMs * rate / 1000.0);
+    const double damping = std::clamp(layer.stringDamping, 0.9, 0.9999);
+    const double perRoundTrip = std::exp(std::log(damping) * 220.0 / hz);
+    const double level = kLevel * layer.loudness;
+    const double rise = std::max(1.0, layer.attackMs * rate / 1000.0);
     // der laengste Umlauf, der vorkommt: der Ring waechst, jeder Wert behaelt sein Alter
     if (hand != nullptr)
     {
-        groesse = std::max(groesse, static_cast<std::size_t>(std::max(2.0, rate / (hz * hand->lowest()) - 0.5)) + 4);
-        ring = vergroessereRing(ring, groesse);
+        size = std::max(size, static_cast<std::size_t>(std::max(2.0, rate / (hz * hand->lowest()) - 0.5)) + 4);
+        ring = enlargeRing(ring, size);
     }
 
-    std::size_t schreib = 0;
-    double davor = 0.0;
+    std::size_t writeIndex = 0;
+    double before = 0.0;
     for (std::int64_t t = 0; t < frames; ++t)
     {
-        double jetztVerzug = verzug;
-        double jetztUmlauf = jeUmlauf;
-        double klingtHz = hz;
+        double delayNow = delay;
+        double roundTripNow = perRoundTrip;
+        double soundingHz = hz;
         if (hand != nullptr)
         {
-            klingtHz = hz * hand->ratio(t);
-            jetztVerzug = std::max(2.0, rate / klingtHz - 0.5);
-            jetztUmlauf = std::exp(std::log(daempfung) * 220.0 / klingtHz);
+            soundingHz = hz * hand->ratio(t);
+            delayNow = std::max(2.0, rate / soundingHz - 0.5);
+            roundTripNow = std::exp(std::log(damping) * 220.0 / soundingHz);
         }
-        double lese = static_cast<double>(schreib) - jetztVerzug;
-        while (lese < 0.0) lese += static_cast<double>(groesse);
-        const auto i = static_cast<std::size_t>(lese);
-        const double rest = lese - static_cast<double>(i);
-        const double y = ring[i % groesse] + (ring[(i + 1) % groesse] - ring[i % groesse]) * rest;
-        ring[schreib] = 0.5 * (y + davor) * jetztUmlauf;
-        davor = y;
-        schreib = (schreib + 1) % groesse;
+        double read = static_cast<double>(writeIndex) - delayNow;
+        while (read < 0.0) read += static_cast<double>(size);
+        const auto i = static_cast<std::size_t>(read);
+        const double rest = read - static_cast<double>(i);
+        const double y = ring[i % size] + (ring[(i + 1) % size] - ring[i % size]) * rest;
+        ring[writeIndex] = 0.5 * (y + before) * roundTripNow;
+        before = y;
+        writeIndex = (writeIndex + 1) % size;
 
         // die Saite klingt von selbst aus; die Huelle nimmt nur Einsatz und Ende
-        double h = std::min(1.0, static_cast<double>(t) / anstieg);
-        if (t >= huelle.ende)
+        double h = std::min(1.0, static_cast<double>(t) / rise);
+        if (t >= envelope.end)
         {
-            const double nach = static_cast<double>(t - huelle.ende);
-            h *= std::exp(-nach / huelle.ausklang) * std::max(0.0, 1.0 - nach / static_cast<double>(huelle.aus));
+            const double to = static_cast<double>(t - envelope.end);
+            h *= std::exp(-to / envelope.releaseTail) * std::max(0.0, 1.0 - to / static_cast<double>(envelope.out));
         }
-        const auto aus = static_cast<float>(reihe.bei(y, h, klingtHz) * pegel);
-        daten[static_cast<std::size_t>(2 * t)] = aus;
-        daten[static_cast<std::size_t>(2 * t + 1)] = aus;
+        const auto out = static_cast<float>(series.at(y, h, soundingHz) * level);
+        data[static_cast<std::size_t>(2 * t)] = out;
+        data[static_cast<std::size_t>(2 * t + 1)] = out;
     }
 }
 
 /// Wie weit ein Filter mit dem Frequenzgang `h` (bei der Kreisfrequenz `w`, je
 /// Abtastwert) den Ton verzoegert, in Abtastwerten.
-double laufzeit(std::complex<double> h, double w)
+double phaseDelay(std::complex<double> h, double w)
 {
     return -std::arg(h) / w;
 }
 
 /// Ein Tiefpass erster Ordnung (1 + a) / (1 + a z^-1), a in (−1, 0]: bei 0
 /// laesst er alles, je kleiner a, desto mehr nimmt er den Hoehen. Bei DC 1.
-std::complex<double> tiefpassEins(double a, double w)
+std::complex<double> firstOrderLowPass(double a, double w)
 {
     return (1.0 + a) / (1.0 + a * std::polar(1.0, -w));
 }
 
 /// Ein Allpass erster Ordnung (a + z^-1) / (1 + a z^-1).
-std::complex<double> allpassEins(double a, double w)
+std::complex<double> firstOrderAllpass(double a, double w)
 {
     const std::complex<double> z1 = std::polar(1.0, -w);
     return (a + z1) / (1.0 + a * z1);
@@ -595,99 +595,99 @@ std::complex<double> allpassEins(double a, double w)
 /// Die Verzoegerung ist um die Laufzeit der Filter beim Grundton kuerzer — so
 /// stimmt die Tonhoehe. Bei keiner Frequenz waechst der Ton im Umlauf.
 /// `dicke`, 0 … 1 (String variation): macht die Saite dunkler und steifer.
-struct Umlauf
+struct RoundTrip
 {
-    static constexpr int kAllpaesse = 8;
+    static constexpr int kAllPasses = 8;
     double a = 0.0;             ///< Tiefpass des Verlusts
-    double verstaerkung = 1.0;  ///< je Umlauf
-    double grundJeUmlauf = 1.0; ///< so viel bleibt dem Grundton je Umlauf (das Ziel aus Ring time)
+    double gain = 1.0;  ///< je Umlauf
+    double fundamentalPerRoundTrip = 1.0; ///< so viel bleibt dem Grundton je Umlauf (das Ziel aus Ring time)
     double c = 0.0;             ///< Allpaesse der Steifheit; 0 = keine
-    double verzug = 2.0;        ///< Laenge der Verzoegerung, in Abtastwerten
-    std::size_t groesse = 6;    ///< Platz im Ring
-    [[nodiscard]] bool mitAllpass() const { return c != 0.0; }
+    double delay = 2.0;        ///< Laenge der Verzoegerung, in Abtastwerten
+    std::size_t size = 6;    ///< Platz im Ring
+    [[nodiscard]] bool withAllpass() const { return c != 0.0; }
 };
 
-Umlauf entwerfeUmlauf(const Schicht& schicht, double hz, int rate, double dicke)
+RoundTrip designRoundTrip(const Layer& layer, double hz, int rate, double thickness)
 {
-    Umlauf u;
-    const double periode = rate / hz;
+    RoundTrip u;
+    const double period = rate / hz;
     const double w0 = 2.0 * kPi * hz / rate;
 
     // --- Verlust: Ziel je Umlauf beim Grundton und bei 2 kHz (hoeher, wenn der Ton es ist)
-    const double sekunden = std::clamp(schicht.klingSekunden, kKlingSekundenMin, kKlingSekundenMax);
-    const double hoehen = std::clamp(schicht.hoehenDaempfung + 0.4 * dicke, 0.0, 1.0);
-    const double zielGrund = std::pow(10.0, -3.0 / (hz * sekunden));
-    u.grundJeUmlauf = zielGrund;
-    const double hzHoch = std::min(0.45 * rate, std::max(2000.0, 1.5 * hz));
-    const double wHoch = 2.0 * kPi * hzHoch / rate;
-    const double zielHoch = std::pow(10.0, -3.0 / (hz * sekunden * std::pow(10.0, -2.0 * hoehen)));
+    const double seconds = std::clamp(layer.ringSeconds, kRingSecondsMin, kRingSecondsMax);
+    const double treble = std::clamp(layer.highDamping + 0.4 * thickness, 0.0, 1.0);
+    const double targetFundamental = std::pow(10.0, -3.0 / (hz * seconds));
+    u.fundamentalPerRoundTrip = targetFundamental;
+    const double highHz = std::min(0.45 * rate, std::max(2000.0, 1.5 * hz));
+    const double highW = 2.0 * kPi * highHz / rate;
+    const double targetHigh = std::pow(10.0, -3.0 / (hz * seconds * std::pow(10.0, -2.0 * treble)));
     // a so, dass der Tiefpass bei 2 kHz gegen den Grundton um zielHoch / zielGrund faellt
-    const double verhaeltnis = zielHoch / zielGrund;
-    const auto faellt = [&](double a) { return std::abs(tiefpassEins(a, wHoch)) / std::abs(tiefpassEins(a, w0)); };
-    if (verhaeltnis < 1.0)
+    const double ratio = targetHigh / targetFundamental;
+    const auto falls = [&](double a) { return std::abs(firstOrderLowPass(a, highW)) / std::abs(firstOrderLowPass(a, w0)); };
+    if (ratio < 1.0)
     {
-        double flach = 0.0;
-        double steil = -0.999;
-        if (faellt(steil) >= verhaeltnis)
-            u.a = steil;
+        double flat = 0.0;
+        double steep = -0.999;
+        if (falls(steep) >= ratio)
+            u.a = steep;
         else
         {
             for (int i = 0; i < 60; ++i)
             {
-                const double mitte = 0.5 * (flach + steil);
-                (faellt(mitte) > verhaeltnis ? flach : steil) = mitte;
+                const double center = 0.5 * (flat + steep);
+                (falls(center) > ratio ? flat : steep) = center;
             }
-            u.a = 0.5 * (flach + steil);
+            u.a = 0.5 * (flat + steep);
         }
     }
     const double a = u.a;
     // die Verstaerkung: der Grundton trifft sein Ziel — hoechstens knapp unter 1, auch bei DC
-    u.verstaerkung = std::min(0.99995, zielGrund / std::abs(tiefpassEins(a, w0)));
+    u.gain = std::min(0.99995, targetFundamental / std::abs(firstOrderLowPass(a, w0)));
 
     // --- Steifheit: acht Allpaesse mit gleichem c; der Bezugsteilton liegt unter der Bandgrenze
-    const double steif = std::clamp(schicht.steifheit + 0.4 * dicke, 0.0, 1.0);
-    const double inharmonisch = 0.001 * steif * steif;
-    const int bezug = std::min(8, static_cast<int>(0.45 * kPi / w0));
+    const double stiffness = std::clamp(layer.stiffness + 0.4 * thickness, 0.0, 1.0);
+    const double inharmonic = 0.001 * stiffness * stiffness;
+    const int reference = std::min(8, static_cast<int>(0.45 * kPi / w0));
     // die Laufzeit der Filter beim Grundton, und daraus die Laenge der Verzoegerung
-    const auto filterLaufzeit = [&](double koeffizient, double w) {
-        return laufzeit(tiefpassEins(a, w), w) + Umlauf::kAllpaesse * laufzeit(allpassEins(koeffizient, w), w);
+    const auto filterPhaseDelay = [&](double coefficient, double w) {
+        return phaseDelay(firstOrderLowPass(a, w), w) + RoundTrip::kAllPasses * phaseDelay(firstOrderAllpass(coefficient, w), w);
     };
-    const auto verzugFuer = [&](double koeffizient) { return periode - filterLaufzeit(koeffizient, w0); };
-    if (inharmonisch > 0.0 && bezug >= 2)
+    const auto delayFor = [&](double coefficient) { return period - filterPhaseDelay(coefficient, w0); };
+    if (inharmonic > 0.0 && reference >= 2)
     {
         // die Phase eines Umlaufs: Verzoegerung plus Filter; ein Teilton liegt, wo sie 2 pi n ist
-        const auto teiltonW = [&](double koeffizient, int n) {
-            const double verzug = verzugFuer(koeffizient);
-            const auto phase = [&](double w) { return w * verzug + w * filterLaufzeit(koeffizient, w); };
-            double unten = (n - 0.5) * w0;
-            double oben = std::min(kPi * 0.999, (n + 1.5) * w0);
+        const auto partialW = [&](double coefficient, int n) {
+            const double delay = delayFor(coefficient);
+            const auto phase = [&](double w) { return w * delay + w * filterPhaseDelay(coefficient, w); };
+            double bottom = (n - 0.5) * w0;
+            double top = std::min(kPi * 0.999, (n + 1.5) * w0);
             for (int i = 0; i < 60; ++i)
             {
-                const double mitte = 0.5 * (unten + oben);
-                (phase(mitte) < 2.0 * kPi * n ? unten : oben) = mitte;
+                const double center = 0.5 * (bottom + top);
+                (phase(center) < 2.0 * kPi * n ? bottom : top) = center;
             }
-            return 0.5 * (unten + oben);
+            return 0.5 * (bottom + top);
         };
-        const double zielVerhaeltnis =
-            bezug * std::sqrt(1.0 + inharmonisch * bezug * bezug) / std::sqrt(1.0 + inharmonisch);
-        double ohne = 0.0;
-        double mit = -0.95;
+        const double targetRatio =
+            reference * std::sqrt(1.0 + inharmonic * reference * reference) / std::sqrt(1.0 + inharmonic);
+        double without = 0.0;
+        double with = -0.95;
         // die Verzoegerung darf nicht unter zwei Abtastwerte fallen: so weit geht c hoechstens
-        while (verzugFuer(mit) < 2.0 && mit < -1e-4) mit *= 0.5;
-        if (teiltonW(mit, bezug) / w0 <= zielVerhaeltnis)
-            u.c = mit;
+        while (delayFor(with) < 2.0 && with < -1e-4) with *= 0.5;
+        if (partialW(with, reference) / w0 <= targetRatio)
+            u.c = with;
         else
         {
             for (int i = 0; i < 50; ++i)
             {
-                const double mitte = 0.5 * (ohne + mit);
-                (teiltonW(mitte, bezug) / w0 < zielVerhaeltnis ? ohne : mit) = mitte;
+                const double center = 0.5 * (without + with);
+                (partialW(center, reference) / w0 < targetRatio ? without : with) = center;
             }
-            u.c = 0.5 * (ohne + mit);
+            u.c = 0.5 * (without + with);
         }
     }
-    u.verzug = std::max(2.0, u.mitAllpass() ? verzugFuer(u.c) : periode - laufzeit(tiefpassEins(a, w0), w0));
-    u.groesse = static_cast<std::size_t>(u.verzug) + 4;
+    u.delay = std::max(2.0, u.withAllpass() ? delayFor(u.c) : period - phaseDelay(firstOrderLowPass(a, w0), w0));
+    u.size = static_cast<std::size_t>(u.delay) + 4;
     return u;
 }
 
@@ -695,34 +695,34 @@ Umlauf entwerfeUmlauf(const Schicht& schicht, double hz, int rate, double dicke)
 /// rund 0,5 ms auf den Bund — ein Tiefpass bei 1/(pi · 0,5 ms) ≈ 640 Hz
 /// (abgeleitet von Claude, S134: Saitenlage 1,5 mm und 3 m/s Fingertempo nach der
 /// Simulation von Bilbao und Torin, DAFx-14, S. 7 — keine Messung).
-inline constexpr double kTappingGlaettenHz = 640.0;
+inline constexpr double kTappingSmoothingHz = 640.0;
 
 /// Zweimal ein Tiefpass erster Ordnung mit der Grenze nach der Haerte des
 /// Anschlags (Pluck): vom Doppelten bis zum Achtzigfachen des Grundtons; beim
 /// *Tapping* `kTappingGlaettenHz`. 0 = er laesst alles (die Grenze liegt ueber
 /// der Bandgrenze).
-double glaettenFuer(const Schicht& schicht, double hz, int rate, bool tapping = false)
+double smoothingFor(const Layer& layer, double hz, int rate, bool tapping = false)
 {
-    const double haerte = std::clamp(schicht.anschlagHaerte, 0.0, 1.0);
-    const double grenzeHz = tapping ? kTappingGlaettenHz : hz * 2.0 * std::pow(40.0, haerte);
-    return grenzeHz >= 0.45 * rate ? 0.0 : std::exp(-2.0 * kPi * grenzeHz / rate);
+    const double hardness = std::clamp(layer.pluckHardness, 0.0, 1.0);
+    const double limitHz = tapping ? kTappingSmoothingHz : hz * 2.0 * std::pow(40.0, hardness);
+    return limitHz >= 0.45 * rate ? 0.0 : std::exp(-2.0 * kPi * limitHz / rate);
 }
 
 /// Ohne Gleichanteil und gleich laut wie der Stoss von Classic (Effektivwert 1/sqrt(6)).
-void normiereStoss(std::vector<double>& ring)
+void normalizeImpulse(std::vector<double>& ring)
 {
-    double mittel = 0.0;
-    for (const double wert : ring) mittel += wert;
-    mittel /= static_cast<double>(ring.size());
-    double quadrate = 0.0;
-    for (double& wert : ring)
+    double mean = 0.0;
+    for (const double value : ring) mean += value;
+    mean /= static_cast<double>(ring.size());
+    double squares = 0.0;
+    for (double& value : ring)
     {
-        wert -= mittel;
-        quadrate += wert * wert;
+        value -= mean;
+        squares += value * value;
     }
-    const double effektiv = std::sqrt(quadrate / static_cast<double>(ring.size()));
-    if (effektiv > 0.0)
-        for (double& wert : ring) wert *= (1.0 / std::sqrt(6.0)) / effektiv;
+    const double effective = std::sqrt(squares / static_cast<double>(ring.size()));
+    if (effective > 0.0)
+        for (double& value : ring) value *= (1.0 / std::sqrt(6.0)) / effective;
 }
 
 /// Ein Daempfer an einem Punkt der Saite (Stufe 24c, S-W6 a): der Handballen
@@ -730,9 +730,9 @@ void normiereStoss(std::vector<double>& ring)
 /// (EUSIPCO 2005, Gl. 2 und 3: ein Widerstand R an einem Serienknoten zweier
 /// gleicher Saitenstuecke Z0): durch geht 2/(2 + rho), zurueck kommt
 /// −rho/(2 + rho), rho = R/Z0.
-struct PunktDaempfer
+struct PointDamper
 {
-    double ort = 0.5;  ///< Anteil der schwingenden Saite vom Steg aus
+    double place = 0.5;  ///< Anteil der schwingenden Saite vom Steg aus
     double rho = 0.0;  ///< R/Z0
 };
 
@@ -749,206 +749,206 @@ struct PunktDaempfer
 /// - **Faktor beim Schreiben (S-L8 a):** fuer Auslenkungswellen g = 1 bei Laenge und
 ///   Sprung, beim Bend die Amplitude mit √(Verzoegerung); im Slide der Mehrverlust
 ///   `kSlideVerlustDb` ueber die Gleitdauer.
-class Bahn
+class Trajectory
 {
 public:
     /// Wo ein Legato die Saite neu anregt (S-L11 a).
-    struct Anregung
+    struct Excitation
     {
         std::int64_t frame = 0;
         bool hammer = true;  ///< Hammer-on (hoeher); sonst Pull-off
         double beta = 0.0;   ///< Anteil der neuen Laenge vom Sattel her
     };
-    struct Stand
+    struct Revision
     {
-        double verzug = 2.0;
+        double delay = 2.0;
         double a = 0.0;
-        double verstaerkung = 1.0;
+        double gain = 1.0;
         double c = 0.0;
-        double schreibFaktor = 1.0;
+        double writeFactor = 1.0;
     };
     /// Der Mehrverlust eines Slide (S-L8 a; IDMT-SMT-Guitar, Median, Recherche 25 §3).
-    static constexpr double kSlideVerlustDb = 2.0;
+    static constexpr double kSlideLossDb = 2.0;
     /// So lange gleiten die Filter nach einem Sprung zum neuen Satz (von Claude gesetzt).
-    static constexpr double kWechselMs = 1.0;
+    static constexpr double kChangeMs = 1.0;
 
-    Bahn(const Schicht& schicht, int rate, double dicke, int kopfTon, int versatz, const std::vector<TonWechsel>& verlauf,
-         const std::vector<TonBiegung>& biegung, bool bundlos)
-        : m_rate(rate), m_weg(rate, kopfTon, versatz, verlauf, biegung, bundlos, schicht.gleitMsJeHalbton)
+    Trajectory(const Layer& layer, int rate, double thickness, int headTone, int offset, const std::vector<ToneChange>& contour,
+         const std::vector<ToneBend>& bend, bool fretless)
+        : m_rate(rate), m_path(rate, headTone, offset, contour, bend, fretless, layer.glideMsPerSemitone)
     {
-        const auto neuerTon = [&](int ton) {
-            const double hz = tonHz(ton);
-            const Umlauf u = entwerfeUmlauf(schicht, hz, rate, dicke);
-            m_umlaeufe.push_back(u);
-            m_filterVerzug.push_back(rate / hz - u.verzug);  // die Laufzeit der Filter beim Grundton
-            m_groesse = std::max(m_groesse, u.groesse + 8);
+        const auto newTone = [&](int tone) {
+            const double hz = toneHz(tone);
+            const RoundTrip u = designRoundTrip(layer, hz, rate, thickness);
+            m_roundTrips.push_back(u);
+            m_filterDelay.push_back(rate / hz - u.delay);  // die Laufzeit der Filter beim Grundton
+            m_size = std::max(m_size, u.size + 8);
         };
-        neuerTon(kopfTon);
-        for (const Handweg::Section& ab : m_weg.sections())
+        newTone(headTone);
+        for (const HandPath::Section& ab : m_path.sections())
         {
-            neuerTon(ab.to);
+            newTone(ab.to);
             if (!ab.glides && ab.to != ab.from)
-                m_anregungen.push_back({ab.arrival, ab.to > ab.from, ab.to > ab.from ? kAnschlagOrtMin
+                m_excitations.push_back({ab.arrival, ab.to > ab.from, ab.to > ab.from ? kPluckPositionMin
                                                                                        : std::clamp(1.0 - std::exp2(-std::abs(ab.to - ab.from) / 12.0),
-                                                                                                    kAnschlagOrtMin, kAnschlagOrtMax)});
+                                                                                                    kPluckPositionMin, kPluckPositionMax)});
         }
     }
 
     /// Stufe 28c-2a: die Spuren Pitch (nur mit Vibratohebel, gekappt auf seine Grenzen) und
     /// Vibrato ueber die Spannung. Ein Hebel senkt den Ton unter alles, was die Noten
     /// greifen: der Ring waechst mit dem tiefsten Stand.
-    void setzeSpuren(int rate, const std::vector<TonPunkt>& tonhoehe, double untenHt, double obenHt,
-                     const std::vector<TonPunkt>& vibrato, double vibratoHz, double einsatzMs)
+    void setLanes(int rate, const std::vector<TonePoint>& pitch, double bottomHt, double topHt,
+                     const std::vector<TonePoint>& vibrato, double vibratoHz, double onsetMs)
     {
-        m_weg.setzeSpuren(rate, tonhoehe, untenHt, obenHt, vibrato, vibratoHz, einsatzMs);
-        m_groesse = std::max(m_groesse, static_cast<std::size_t>(std::ceil(static_cast<double>(m_groesse) / m_weg.lowest())) + 8);
+        m_path.setLanes(rate, pitch, bottomHt, topHt, vibrato, vibratoHz, onsetMs);
+        m_size = std::max(m_size, static_cast<std::size_t>(std::ceil(static_cast<double>(m_size) / m_path.lowest())) + 8);
     }
 
-    [[nodiscard]] std::size_t groesse() const { return m_groesse; }
-    [[nodiscard]] const std::vector<Anregung>& anregungen() const { return m_anregungen; }
+    [[nodiscard]] std::size_t size() const { return m_size; }
+    [[nodiscard]] const std::vector<Excitation>& excitations() const { return m_excitations; }
 
-    [[nodiscard]] Stand stand(std::int64_t t) const
+    [[nodiscard]] Revision status(std::int64_t t) const
     {
-        const Lage jetzt = lage(t);
-        Stand s;
-        const Umlauf& u0 = m_umlaeufe[jetzt.filterVon];
-        const Umlauf& u1 = m_umlaeufe[jetzt.filterNach];
-        const double w = jetzt.filterMisch;
+        const Placement now = placement(t);
+        Revision s;
+        const RoundTrip& u0 = m_roundTrips[now.filterFrom];
+        const RoundTrip& u1 = m_roundTrips[now.filterTo];
+        const double w = now.filterMix;
         s.a = u0.a + (u1.a - u0.a) * w;
-        s.verstaerkung = u0.verstaerkung + (u1.verstaerkung - u0.verstaerkung) * w;
+        s.gain = u0.gain + (u1.gain - u0.gain) * w;
         s.c = u0.c + (u1.c - u0.c) * w;
-        s.verzug = jetzt.verzug;
+        s.delay = now.delay;
         // der Bend (S-L14 a): es gilt der Verlust der gebogenen Hoehe — der Gewinn beim Grundton
         // mit dem Verhaeltnis der Perioden, g0^(P/P0); so klingt er wie gegriffen auf dieser Hoehe
-        if (jetzt.bend != 0.0)
+        if (now.bend != 0.0)
         {
-            const double grund = u0.grundJeUmlauf + (u1.grundJeUmlauf - u0.grundJeUmlauf) * w;
-            s.verstaerkung *= std::pow(grund, std::exp2(-jetzt.bend / 12.0) - 1.0);
+            const double reason = u0.fundamentalPerRoundTrip + (u1.fundamentalPerRoundTrip - u0.fundamentalPerRoundTrip) * w;
+            s.gain *= std::pow(reason, std::exp2(-now.bend / 12.0) - 1.0);
         }
         // der Bend: die Amplitude der Auslenkung mit √(Verzoegerung) — je Umlauf der Faktor
         // aus dem Verhaeltnis zum Stand einen Umlauf frueher
-        const Lage frueher = lage(t - static_cast<std::int64_t>(jetzt.verzug));
-        if (frueher.bendVerhaeltnis > 0.0) s.schreibFaktor = std::sqrt(jetzt.bendVerhaeltnis / frueher.bendVerhaeltnis);
-        if (jetzt.gleitFrames > 0.0)
-            s.schreibFaktor *= std::pow(10.0, -kSlideVerlustDb / 20.0 * jetzt.verzug / jetzt.gleitFrames);
+        const Placement earlier = placement(t - static_cast<std::int64_t>(now.delay));
+        if (earlier.bendRatio > 0.0) s.writeFactor = std::sqrt(now.bendRatio / earlier.bendRatio);
+        if (now.glideFrames > 0.0)
+            s.writeFactor *= std::pow(10.0, -kSlideLossDb / 20.0 * now.delay / now.glideFrames);
         return s;
     }
 
 private:
-    struct Lage
+    struct Placement
     {
-        double verzug = 2.0;
-        double bendVerhaeltnis = 1.0;  ///< Verzoegerung mit Bend durch die ohne
+        double delay = 2.0;
+        double bendRatio = 1.0;  ///< Verzoegerung mit Bend durch die ohne
         double bend = 0.0;             ///< die Biegung, in Halbtoenen
-        std::size_t filterVon = 0;
-        std::size_t filterNach = 0;
-        double filterMisch = 0.0;
-        double gleitFrames = 0.0;  ///< > 0: mitten in einem Slide, so lang ist er
+        std::size_t filterFrom = 0;
+        std::size_t filterTo = 0;
+        double filterMix = 0.0;
+        double glideFrames = 0.0;  ///< > 0: mitten in einem Slide, so lang ist er
     };
 
-    [[nodiscard]] Lage lage(std::int64_t t) const
+    [[nodiscard]] Placement placement(std::int64_t t) const
     {
-        Lage l;
-        double ton = m_weg.headPitch();
-        const std::size_t k = m_weg.begun(t);  // der zuletzt erreichte Abschnitt + 1 (0 = noch der Kopf)
-        double filterVerzug = m_filterVerzug[0];
-        if (k == 0) l.filterVon = l.filterNach = 0;
+        Placement l;
+        double tone = m_path.headPitch();
+        const std::size_t k = m_path.begun(t);  // der zuletzt erreichte Abschnitt + 1 (0 = noch der Kopf)
+        double filterDelay = m_filterDelay[0];
+        if (k == 0) l.filterFrom = l.filterTo = 0;
         else
         {
-            const Handweg::Section& ab = m_weg.sections()[k - 1];
-            const std::size_t von = k - 1;  // die Umlaeufe: 0 der Kopf, k der k-te Wechsel
-            const std::size_t nach = k;
+            const HandPath::Section& ab = m_path.sections()[k - 1];
+            const std::size_t from = k - 1;  // die Umlaeufe: 0 der Kopf, k der k-te Wechsel
+            const std::size_t to = k;
             if (t < ab.arrival)
             {
                 // mitten im Slide
-                const double w = Handweg::share(ab, t);
-                ton = m_weg.glide(ab.from, ab.to, w);
-                l.filterVon = von;
-                l.filterNach = nach;
-                l.filterMisch = w;
-                l.gleitFrames = static_cast<double>(ab.arrival - ab.start);
+                const double w = HandPath::share(ab, t);
+                tone = m_path.glide(ab.from, ab.to, w);
+                l.filterFrom = from;
+                l.filterTo = to;
+                l.filterMix = w;
+                l.glideFrames = static_cast<double>(ab.arrival - ab.start);
             }
             else
             {
-                ton = ab.to;
-                const double wechsel = kWechselMs * m_rate / 1000.0;
-                const double seit = static_cast<double>(t - ab.arrival);
-                l.filterVon = ab.glides || seit >= wechsel ? nach : von;
-                l.filterNach = nach;
-                l.filterMisch = ab.glides || seit >= wechsel ? 0.0 : seit / wechsel;
+                tone = ab.to;
+                const double changes = kChangeMs * m_rate / 1000.0;
+                const double since = static_cast<double>(t - ab.arrival);
+                l.filterFrom = ab.glides || since >= changes ? to : from;
+                l.filterTo = to;
+                l.filterMix = ab.glides || since >= changes ? 0.0 : since / changes;
             }
-            filterVerzug = m_filterVerzug[l.filterVon] + (m_filterVerzug[l.filterNach] - m_filterVerzug[l.filterVon]) * l.filterMisch;
+            filterDelay = m_filterDelay[l.filterFrom] + (m_filterDelay[l.filterTo] - m_filterDelay[l.filterFrom]) * l.filterMix;
         }
-        const double ohneBend = m_rate / (440.0 * std::exp2((ton - 69.0) / 12.0)) - filterVerzug;
+        const double withoutBend = m_rate / (440.0 * std::exp2((tone - 69.0) / 12.0)) - filterDelay;
         // Stufe 28c-2a: Vibrato und Vibratohebel aendern die Spannung wie der Bend
-        l.bend = m_weg.bendAt(t) + m_weg.laneAt(t);
-        const double mitBend = m_rate / (440.0 * std::exp2((ton + l.bend - 69.0) / 12.0)) - filterVerzug;
-        l.verzug = std::max(2.0, mitBend);
-        l.bendVerhaeltnis = ohneBend > 0.0 ? l.verzug / ohneBend : 1.0;
+        l.bend = m_path.bendAt(t) + m_path.laneAt(t);
+        const double withBend = m_rate / (440.0 * std::exp2((tone + l.bend - 69.0) / 12.0)) - filterDelay;
+        l.delay = std::max(2.0, withBend);
+        l.bendRatio = withoutBend > 0.0 ? l.delay / withoutBend : 1.0;
         return l;
     }
 
     int m_rate = 44100;
-    Handweg m_weg;
-    std::size_t m_groesse = 6;
-    std::vector<Umlauf> m_umlaeufe;
-    std::vector<double> m_filterVerzug;
-    std::vector<Anregung> m_anregungen;
+    HandPath m_path;
+    std::size_t m_size = 6;
+    std::vector<RoundTrip> m_roundTrips;
+    std::vector<double> m_filterDelay;
+    std::vector<Excitation> m_excitations;
 };
 
 /// Die Expression eines Tons (Stufe 28c-2b; SF6 a, SF7 a, SK9 a, SK12 a): die Spur des
 /// Musters und die Kurve am Clip in Abtastwerten ab dem Anschlag. Gelesen wird je Schicht
 /// mit eigenen Lesern (`pegel`); der Pegel ist e², e das Produkt beider.
-class Ausdrucksweg
+class ExpressionPath
 {
 public:
-    Ausdrucksweg(int rate, const std::vector<PegelPunkt>& muster, const std::vector<PegelPunkt>& clip)
-        : m_muster(stuecke(rate, muster)), m_clip(stuecke(rate, clip))
+    ExpressionPath(int rate, const std::vector<LevelPoint>& pattern, const std::vector<LevelPoint>& clip)
+        : m_pattern(pieces(rate, pattern)), m_clip(pieces(rate, clip))
     {
     }
     /// Ein Leser des Pegels, vorwaerts: `bei(t)` mit `t` in Abtastwerten ab dem Anschlag.
-    class Leser
+    class Reader
     {
     public:
-        explicit Leser(const Ausdrucksweg& weg) : m_muster(weg.m_muster), m_clip(weg.m_clip) {}
-        double pegel(std::int64_t t)
+        explicit Reader(const ExpressionPath& path) : m_pattern(path.m_pattern), m_clip(path.m_clip) {}
+        double level(std::int64_t t)
         {
-            const double e = m_muster.bei(t) * m_clip.bei(t);
+            const double e = m_pattern.at(t) * m_clip.at(t);
             return e * e;
         }
 
     private:
-        StueckLeser m_muster;
-        StueckLeser m_clip;
+        PieceReader m_pattern;
+        PieceReader m_clip;
     };
 
 private:
-    static Stuecke stuecke(int rate, const std::vector<PegelPunkt>& punkte)
+    static Pieces pieces(int rate, const std::vector<LevelPoint>& points)
     {
-        Stuecke s;
-        for (const PegelPunkt& p : punkte)
-            s.emplace_back(std::llround(p.ms * static_cast<double>(rate) / 1000.0), p.tausendstel / 1000.0);
+        Pieces s;
+        for (const LevelPoint& p : points)
+            s.emplace_back(std::llround(p.ms * static_cast<double>(rate) / 1000.0), p.thousandths / 1000.0);
         return s;
     }
-    Stuecke m_muster;
-    Stuecke m_clip;
+    Pieces m_pattern;
+    Pieces m_clip;
 };
 
 /// Wie die Saite gespielt wird (Stufe 24c): ohne Daempfer und ohne Tapping
 /// rechnet sie Bit fuer Bit wie bis Stufe 24b.
-struct Spielart
+struct PlayingStyle
 {
-    std::vector<PunktDaempfer> daempfer;
+    std::vector<PointDamper> damper;
     bool tapping = false;  ///< am Bund angeschlagen, weich (statt an der Anschlagstelle)
     /// Stufe 25c: Legato, Slide, Bend — nullptr = eine Laenge, wie bisher.
-    const Bahn* bahn = nullptr;
+    const Trajectory* trajectory = nullptr;
     /// Stufe 25c (S-L11 a): wie fest Hammer-on und Pull-off neu anregen.
-    double legatoLaut = 0.0;
+    double legatoLevel = 0.0;
     /// Stufe 28c-2b (SK12 a): die Expression — sie wirkt nur hinter einem Tonabnehmer, vor
     /// der Reihe der Schicht; nullptr = keine. `ausdruckAb`: so viele Abtastwerte nach dem
     /// Anschlag setzt die Schicht ein.
-    const Ausdrucksweg* ausdruck = nullptr;
-    std::int64_t ausdruckAb = 0;
+    const ExpressionPath* expression = nullptr;
+    std::int64_t expressionFrom = 0;
 };
 
 /// Wo der Handballen bei *Palm mute* liegt, in mm vom Steg (Stufe 24c):
@@ -956,7 +956,7 @@ struct Spielart
 /// in IDMT-SMT-Guitar (Datensatz 2, drei Gitarren, ≈ 40 mm, Spanne 5–96 mm);
 /// passt zu Biral et al. (ICMC 2014, S. 1485: „the first few centimeters of each
 /// string").
-inline constexpr double kHandVomStegMm = 40.0;
+inline constexpr double kHandFromBridgeMm = 40.0;
 
 /// Einen Wert `d` Abtastwerte zurueck aus dem Ring lesen, mit Lagrange 5. Ordnung
 /// (Stufe 25c, S-L7 a, nach PPV08 S. 46): sechs Abgriffe so gelegt, dass die
@@ -964,33 +964,33 @@ inline constexpr double kHandVomStegMm = 40.0;
 /// nahezu flach und bleibt passiv. `ring[(jetzt − q) mod groesse]` liegt q zurueck;
 /// `abQ` ist der juengste Abgriff, der schon gilt (1 vor dem Schreiben des Takts,
 /// sonst 0). Fuer sehr kleine `d` rueckt das Fenster an `abQ` heran.
-double leseLagrange(const std::vector<double>& ring, std::size_t jetzt, double d, int abQ)
+double readLagrange(const std::vector<double>& ring, std::size_t now, double d, int abQ)
 {
-    const std::size_t groesse = ring.size();
+    const std::size_t size = ring.size();
     const auto m = static_cast<int>(std::floor(d));
-    const int erster = std::max(abQ, m - 2);
-    const double lage = d - erster;  // die Verzoegerung im Fenster, sonst 2 … 3
-    double summe = 0.0;
+    const int first = std::max(abQ, m - 2);
+    const double placement = d - first;  // die Verzoegerung im Fenster, sonst 2 … 3
+    double sum = 0.0;
     for (int k = 0; k < 6; ++k)
     {
         double h = 1.0;
         for (int j = 0; j < 6; ++j)
-            if (j != k) h *= (lage - j) / static_cast<double>(k - j);
-        const auto q = static_cast<std::size_t>(erster + k) % groesse;
-        summe += h * ring[(jetzt + groesse - q) % groesse];
+            if (j != k) h *= (placement - j) / static_cast<double>(k - j);
+        const auto q = static_cast<std::size_t>(first + k) % size;
+        sum += h * ring[(now + size - q) % size];
     }
-    return summe;
+    return sum;
 }
 
 /// Was `abnahme` zum Lesen bekommt: `lese(d)` die Welle, die vor `d` Abtastwerten
 /// den Steg verliess, und `verzug`, wie lang der Umlauf gerade ist (Stufe 25c:
 /// bei Legato, Slide und Bend aendert er sich — ein Tonabnehmer bleibt am Ort).
-struct Leser
+struct Reader
 {
     const std::vector<double>& ring;
-    const std::size_t& schreib;
-    double verzug = 2.0;
-    double operator()(double d) const { return leseLagrange(ring, schreib, d, 0); }
+    const std::size_t& writeIndex;
+    double delay = 2.0;
+    double operator()(double d) const { return readLagrange(ring, writeIndex, d, 0); }
 };
 
 /// Den Umlauf rechnen: lesen, Verlust und Steifheit, zurueckschreiben. Was in
@@ -1001,117 +1001,117 @@ struct Leser
 /// Sattel umgedreht) bei (2 − x) · L/2 — dort greifen die Daempfer an. Mit einer
 /// `Bahn` (Stufe 25c) aendern sich Laenge, Filter und Faktor je Abtastwert, und
 /// `anregen(ring, schreib, verzug, anregung)` setzt die Anregungen eines Legato.
-template <class Abnahme, class Anregen>
-void laufeUm(const Schicht& schicht, double hz, const Huelle& huelle, int rate, const Umlauf& u, std::vector<double> ring,
-             std::vector<float>& daten, const Spielart& spiel, Abnahme abnahme, Anregen anregen)
+template <class PickupPoint, class Excite>
+void runRoundTrips(const Layer& layer, double hz, const Envelope& envelope, int rate, const RoundTrip& u, std::vector<double> ring,
+             std::vector<float>& data, const PlayingStyle& performance, PickupPoint pickupPoint, Excite excite)
 {
-    struct Knoten
+    struct Node
     {
         double x = 0.5;        ///< Anteil der Saite vom Steg
-        std::size_t hin = 0;   ///< so weit vom eben geschriebenen Wert: die Welle zum Sattel
+        std::size_t forwardOffset = 0;   ///< so weit vom eben geschriebenen Wert: die Welle zum Sattel
         std::size_t her = 0;   ///< die Welle zurueck zum Steg
-        double anteil = 0.0;   ///< rho/(2 + rho)
+        double share = 0.0;   ///< rho/(2 + rho)
     };
-    const std::size_t groesse = ring.size();
-    const auto lege = [groesse](Knoten& k, double verzug) {
-        k.hin = static_cast<std::size_t>(std::max(1.0, std::round(k.x * 0.5 * verzug)));
-        k.her = static_cast<std::size_t>(std::max(1.0, std::round((2.0 - k.x) * 0.5 * verzug)));
-        return k.her < groesse && k.hin < k.her;
+    const std::size_t size = ring.size();
+    const auto place = [size](Node& k, double delay) {
+        k.forwardOffset = static_cast<std::size_t>(std::max(1.0, std::round(k.x * 0.5 * delay)));
+        k.her = static_cast<std::size_t>(std::max(1.0, std::round((2.0 - k.x) * 0.5 * delay)));
+        return k.her < size && k.forwardOffset < k.her;
     };
-    std::vector<Knoten> knoten;
-    for (const PunktDaempfer& d : spiel.daempfer)
+    std::vector<Node> nodes;
+    for (const PointDamper& d : performance.damper)
     {
         if (d.rho <= 0.0) continue;
-        Knoten k{std::clamp(d.ort, 0.005, 0.995), 0, 0, d.rho / (2.0 + d.rho)};
-        if (lege(k, u.verzug)) knoten.push_back(k);
+        Node k{std::clamp(d.place, 0.005, 0.995), 0, 0, d.rho / (2.0 + d.rho)};
+        if (place(k, u.delay)) nodes.push_back(k);
     }
-    const auto frames = static_cast<std::int64_t>(daten.size() / 2);
-    Reihe reihe(schicht, rate, false);  // die Saite ueberspringt die Filter wie Classic
-    const double pegel = kPegel * schicht.laut;
-    const double anstieg = std::max(1.0, schicht.anstiegMs * rate / 1000.0);
-    std::array<double, Umlauf::kAllpaesse> apEin{};
-    std::array<double, Umlauf::kAllpaesse> apAus{};
-    std::size_t schreib = 0;
-    double tief = 0.0;  // das Gedaechtnis des Tiefpasses
+    const auto frames = static_cast<std::int64_t>(data.size() / 2);
+    FilterChain series(layer, rate, false);  // die Saite ueberspringt die Filter wie Classic
+    const double level = kLevel * layer.loudness;
+    const double rise = std::max(1.0, layer.attackMs * rate / 1000.0);
+    std::array<double, RoundTrip::kAllPasses> apIn{};
+    std::array<double, RoundTrip::kAllPasses> apOut{};
+    std::size_t writeIndex = 0;
+    double low = 0.0;  // das Gedaechtnis des Tiefpasses
     // Lagrange 5. Ordnung (S-L7 a, bis Stufe 25b linear): nach dem Schreiben gilt der eben
     // geschriebene Wert (d = 0)
-    Leser lese{ring, schreib, u.verzug};
-    std::size_t naechsteAnregung = 0;
+    Reader read{ring, writeIndex, u.delay};
+    std::size_t nextExcitation = 0;
     for (std::int64_t t = 0; t < frames; ++t)
     {
         // ohne Bahn: der feste Umlauf, Bit fuer Bit wie bis Stufe 25b
-        Bahn::Stand st{u.verzug, u.a, u.verstaerkung, u.c, 1.0};
-        if (spiel.bahn != nullptr)
+        Trajectory::Revision st{u.delay, u.a, u.gain, u.c, 1.0};
+        if (performance.trajectory != nullptr)
         {
-            st = spiel.bahn->stand(t);
-            lese.verzug = st.verzug;
-            for (Knoten& k : knoten) (void)lege(k, st.verzug);
+            st = performance.trajectory->status(t);
+            read.delay = st.delay;
+            for (Node& k : nodes) (void)place(k, st.delay);
         }
         // vor dem Schreiben: am Platz `schreib` steht noch der aelteste Wert
-        const double y = leseLagrange(ring, schreib, st.verzug, 1);
+        const double y = readLagrange(ring, writeIndex, st.delay, 1);
         // Verlust: y_n = g (1 + a) x_n − a y_(n−1)
-        tief = st.verstaerkung * (1.0 + st.a) * y - st.a * tief;
-        double v = tief;
+        low = st.gain * (1.0 + st.a) * y - st.a * low;
+        double v = low;
         if (st.c != 0.0)
-            for (std::size_t k = 0; k < static_cast<std::size_t>(Umlauf::kAllpaesse); ++k)
+            for (std::size_t k = 0; k < static_cast<std::size_t>(RoundTrip::kAllPasses); ++k)
             {
-                const double aus = st.c * v + apEin[k] - st.c * apAus[k];
-                apEin[k] = v;
-                apAus[k] = aus;
-                v = aus;
+                const double out = st.c * v + apIn[k] - st.c * apOut[k];
+                apIn[k] = v;
+                apOut[k] = out;
+                v = out;
             }
-        ring[schreib] = spiel.bahn != nullptr ? v * st.schreibFaktor : v;
+        ring[writeIndex] = performance.trajectory != nullptr ? v * st.writeFactor : v;
         // Stufe 25c: ein Legato regt die Saite an seinem Schritt neu an (S-L11 a)
-        if (spiel.bahn != nullptr)
-            for (const auto& anregungen = spiel.bahn->anregungen();
-                 naechsteAnregung < anregungen.size() && anregungen[naechsteAnregung].frame <= t; ++naechsteAnregung)
-                anregen(ring, schreib, st.verzug, anregungen[naechsteAnregung]);
+        if (performance.trajectory != nullptr)
+            for (const auto& excitations = performance.trajectory->excitations();
+                 nextExcitation < excitations.size() && excitations[nextExcitation].frame <= t; ++nextExcitation)
+                excite(ring, writeIndex, st.delay, excitations[nextExcitation]);
         // die Daempfer: beide Wellen am Punkt geben denselben Anteil ihrer Summe ab (die Welle
         // zurueck steht im Umlauf mit umgedrehtem Vorzeichen)
-        for (const Knoten& k : knoten)
+        for (const Node& k : nodes)
         {
-            if (k.her >= groesse || k.hin >= k.her) continue;
-            double& hin = ring[(schreib + groesse - k.hin) % groesse];
-            double& her = ring[(schreib + groesse - k.her) % groesse];
-            const double ab = k.anteil * (hin - her);
-            hin -= ab;
+            if (k.her >= size || k.forwardOffset >= k.her) continue;
+            double& forwardOffset = ring[(writeIndex + size - k.forwardOffset) % size];
+            double& her = ring[(writeIndex + size - k.her) % size];
+            const double ab = k.share * (forwardOffset - her);
+            forwardOffset -= ab;
             her += ab;
         }
-        const double ton = abnahme(y, lese);
-        schreib = (schreib + 1) % groesse;
+        const double tone = pickupPoint(y, read);
+        writeIndex = (writeIndex + 1) % size;
 
         // die Saite klingt von selbst aus; die Huelle nimmt nur Einsatz und Ende (wie Classic)
-        double h = std::min(1.0, static_cast<double>(t) / anstieg);
-        if (t >= huelle.ende)
+        double h = std::min(1.0, static_cast<double>(t) / rise);
+        if (t >= envelope.end)
         {
-            const double nach = static_cast<double>(t - huelle.ende);
-            h *= std::exp(-nach / huelle.ausklang) * std::max(0.0, 1.0 - nach / static_cast<double>(huelle.aus));
+            const double to = static_cast<double>(t - envelope.end);
+            h *= std::exp(-to / envelope.releaseTail) * std::max(0.0, 1.0 - to / static_cast<double>(envelope.out));
         }
-        const auto aus = static_cast<float>(reihe.bei(ton, h, hz) * pegel);
-        daten[static_cast<std::size_t>(2 * t)] = aus;
-        daten[static_cast<std::size_t>(2 * t + 1)] = aus;
+        const auto out = static_cast<float>(series.at(tone, h, hz) * level);
+        data[static_cast<std::size_t>(2 * t)] = out;
+        data[static_cast<std::size_t>(2 * t + 1)] = out;
     }
 }
 
 /// Ein Schwinger des Korpus: eine Mode von Decke oder Boden, oder die Luft im
 /// Schallloch — ein Kolben mit wirksamer Masse und Flaeche (Wright 1996,
 /// Gl. A.20–A.24, fuer beliebig viele Kolben).
-struct KorpusKolben
+struct BodyPiston
 {
-    double masse = 1.0;      ///< wirksame Masse, kg
-    double steife = 0.0;     ///< Steife ohne die Luft im Korpus, N/m
-    double daempfung = 0.0;  ///< R, Ns/m
-    double flaeche = 0.0;    ///< wirksame Flaeche, m^2; nach aussen positiv
-    bool getrieben = false;  ///< die Kraft am Steg greift an (Decke) — nicht am Boden, nicht an der Luft
+    double mass = 1.0;      ///< wirksame Masse, kg
+    double stiffness = 0.0;     ///< Steife ohne die Luft im Korpus, N/m
+    double damping = 0.0;  ///< R, Ns/m
+    double area = 0.0;    ///< wirksame Flaeche, m^2; nach aussen positiv
+    bool driven = false;  ///< die Kraft am Steg greift an (Decke) — nicht am Boden, nicht an der Luft
 };
 
 /// Ein Kolben aus den entkoppelten Werten einer Mode, wie Wright sie angibt:
 /// die Frequenz bei geschlossenem Schallloch — die Luft im Korpus federt mit
 /// alpha A^2 (Gl. A.12, A.28) —, die wirksame Masse und Flaeche, die Guete.
-KorpusKolben kolbenAusMode(double hz, double masse, double flaeche, double guete, bool getrieben, double alpha)
+BodyPiston pistonFromMode(double hz, double mass, double area, double qFactor, bool driven, double alpha)
 {
     const double w = 2.0 * kPi * hz;
-    return {masse, masse * w * w - alpha * flaeche * flaeche, masse * w / guete, flaeche, getrieben};
+    return {mass, mass * w * w - alpha * area * area, mass * w / qFactor, area, driven};
 }
 
 /// Der Korpus (Stufe 23d, S-K8 a; Classical S-K10 a): Decke, Boden und Luft
@@ -1130,107 +1130,107 @@ KorpusKolben kolbenAusMode(double hz, double masse, double flaeche, double guete
 /// Gerechnet mit der Trapezregel — stabil, und bei 900 Hz an 44,1 kHz kaum
 /// verschoben. Weil alle Kolben nur ueber den einen Druck P gekoppelt sind,
 /// loest sich der Schritt je Kolben, und P ergibt sich aus einer Gleichung.
-class Korpus
+class Body
 {
 public:
-    Korpus(KorpusArt art, int rate)
+    Body(BodyKind art, int rate)
     {
         if (rate <= 0) return;
-        if (art == KorpusArt::Parlor)
-            setzeParlor();
-        else if (art == KorpusArt::Klassik)
-            setzeKlassik();
+        if (art == BodyKind::Parlor)
+            setParlor();
+        else if (art == BodyKind::Classical)
+            setClassical();
         else
             return;
         m_an = true;
         const double h = 1.0 / rate;
-        const double nennerSumme = [&] {
-            double summe = 0.0;
-            for (Zustand& z : m_kolben)
+        const double denominatorSum = [&] {
+            double sum = 0.0;
+            for (State& z : m_pistons)
             {
-                const KorpusKolben& k = z.kolben;
-                const double traege = 4.0 * k.masse / (h * h) + 2.0 * k.daempfung / h;
-                z.g = 1.0 / (traege + k.steife);
-                z.vorher = traege - k.steife;
-                z.v4 = 4.0 * k.masse / h;
-                summe += k.flaeche * k.flaeche * z.g;
+                const BodyPiston& k = z.piston;
+                const double inertia = 4.0 * k.mass / (h * h) + 2.0 * k.damping / h;
+                z.g = 1.0 / (inertia + k.stiffness);
+                z.previous = inertia - k.stiffness;
+                z.v4 = 4.0 * k.mass / h;
+                sum += k.area * k.area * z.g;
             }
-            return summe;
+            return sum;
         }();
-        m_nenner = 1.0 + m_alpha * nennerSumme;
+        m_denominator = 1.0 + m_alpha * denominatorSum;
         m_h = h;
     }
     [[nodiscard]] bool an() const { return m_an; }
     /// Ein Abtastwert: die Kraft am Steg hinein, der abgestrahlte Schall heraus.
-    [[nodiscard]] double schritt(double kraft)
+    [[nodiscard]] double step(double force)
     {
         if (!m_an) return 0.0;
         // der Druck im Korpus jetzt, und der Schall jetzt: die Aenderung des Volumenflusses
-        double volumen = 0.0;
-        for (const Zustand& z : m_kolben) volumen += z.kolben.flaeche * z.x;
-        const double druck = -m_alpha * volumen;
-        double schall = 0.0;
+        double volumeM3 = 0.0;
+        for (const State& z : m_pistons) volumeM3 += z.piston.area * z.x;
+        const double pressure = -m_alpha * volumeM3;
+        double speedOfSound = 0.0;
         // weiter zum naechsten Abtastwert: die Trapezregel nimmt diese Kraft und die davor
         // (die naechste ist noch unbekannt — der Korpus hoert die Saite einen Abtastwert spaeter)
-        double summe = 0.0;
-        for (Zustand& z : m_kolben)
+        double sum = 0.0;
+        for (State& z : m_pistons)
         {
-            const KorpusKolben& k = z.kolben;
-            const double jetzt = (k.getrieben ? kraft : 0.0) + k.flaeche * druck;
-            schall += k.flaeche * (jetzt - k.steife * z.x - k.daempfung * z.v) / k.masse;
-            const double davor = (k.getrieben ? m_davor : 0.0) + k.flaeche * druck;
-            z.basis = z.g * (davor + z.vorher * z.x + z.v4 * z.v) + (k.getrieben ? z.g * kraft : 0.0);
-            summe += k.flaeche * z.basis;
+            const BodyPiston& k = z.piston;
+            const double now = (k.driven ? force : 0.0) + k.area * pressure;
+            speedOfSound += k.area * (now - k.stiffness * z.x - k.damping * z.v) / k.mass;
+            const double before = (k.driven ? m_before : 0.0) + k.area * pressure;
+            z.basis = z.g * (before + z.previous * z.x + z.v4 * z.v) + (k.driven ? z.g * force : 0.0);
+            sum += k.area * z.basis;
         }
-        const double druckNeu = -m_alpha * summe / m_nenner;
-        for (Zustand& z : m_kolben)
+        const double newPressure = -m_alpha * sum / m_denominator;
+        for (State& z : m_pistons)
         {
-            const double x = z.basis + z.g * z.kolben.flaeche * druckNeu;
+            const double x = z.basis + z.g * z.piston.area * newPressure;
             z.v = 2.0 * (x - z.x) / m_h - z.v;
             z.x = x;
         }
-        m_davor = kraft;
-        return schall;
+        m_before = force;
+        return speedOfSound;
     }
 
 private:
-    struct Zustand
+    struct State
     {
-        KorpusKolben kolben;
+        BodyPiston piston;
         double g = 0.0;       // x_n+1 = basis + g u_n+1
-        double vorher = 0.0;  // 4m/h² + 2R/h − k
+        double previous = 0.0;  // 4m/h² + 2R/h − k
         double v4 = 0.0;      // 4m/h
         double basis = 0.0;
         double x = 0.0;
         double v = 0.0;
     };
 
-    void setzeParlor()
+    void setParlor()
     {
         // Hess, Tab. 1
         constexpr double c = 343.0;          // Schallgeschwindigkeit, m/s
         constexpr double rho = 1.205;        // Dichte der Luft, kg/m^3
-        constexpr double volumen = 0.01183;  // Korpus, m^3
-        m_alpha = rho * c * c / volumen;
+        constexpr double volumeM3 = 0.01183;  // Korpus, m^3
+        m_alpha = rho * c * c / volumeM3;
         // Decke: Masse, Steife, Daempfung, wirksame Flaeche
-        m_kolben.push_back({KorpusKolben{0.06653, 9.995e4, 8.994, 0.03747, true}});
+        m_pistons.push_back({BodyPiston{0.06653, 9.995e4, 8.994, 0.03747, true}});
         // Luft im Schallloch: Masse, Daempfung, Flaeche des Schalllochs
-        m_kolben.push_back({KorpusKolben{0.001182, 0.0, 0.03803, 0.008107, false}});
+        m_pistons.push_back({BodyPiston{0.001182, 0.0, 0.03803, 0.008107, false}});
     }
 
-    void setzeKlassik()
+    void setClassical()
     {
         // Wright, S. 138: A_h und V; die Luft wie beim Parlor (Wright nennt rho und c nicht)
         constexpr double c = 343.0;
         constexpr double rho = 1.205;
-        constexpr double volumen = 14e-3;     // m^3
-        constexpr double schallloch = 5.7e-3;  // m^2
-        m_alpha = rho * c * c / volumen;
+        constexpr double volumeM3 = 14e-3;     // m^3
+        constexpr double soundHole = 5.7e-3;  // m^2
+        m_alpha = rho * c * c / volumeM3;
         // Tab. 7.1: Frequenz (entkoppelt), wirksame Masse, wirksame Flaeche, Guete
         struct Mode
         {
-            double hz, masse, flaeche, guete;
-            bool decke;
+            double hz, mass, area, qFactor;
+            bool topPlate;
         };
         constexpr std::array<Mode, 11> top26 = {{
             {185.0, 0.080, 0.0381, 20.0, true},     // T(1,1)
@@ -1246,19 +1246,19 @@ private:
             {908.0, 0.437, 0.0017, 40.0, true},     // T(5,1)2
         }};
         for (const Mode& m : top26)
-            m_kolben.push_back({kolbenAusMode(m.hz, m.masse, m.flaeche, m.guete, m.decke, m_alpha)});
+            m_pistons.push_back({pistonFromMode(m.hz, m.mass, m.area, m.qFactor, m.topPlate, m_alpha)});
         // die Luft: f_h = 133 Hz, Q_h = 30 (Tab. 7.1); aus omega_h² = alpha A_h² / m_h (Gl. A.14)
         const double wh = 2.0 * kPi * 133.0;
-        const double mh = m_alpha * schallloch * schallloch / (wh * wh);
-        m_kolben.push_back({KorpusKolben{mh, 0.0, mh * wh / 30.0, schallloch, false}});
+        const double mh = m_alpha * soundHole * soundHole / (wh * wh);
+        m_pistons.push_back({BodyPiston{mh, 0.0, mh * wh / 30.0, soundHole, false}});
     }
 
     bool m_an = false;
-    std::vector<Zustand> m_kolben;
+    std::vector<State> m_pistons;
     double m_alpha = 0.0;
-    double m_nenner = 1.0;
+    double m_denominator = 1.0;
     double m_h = 0.0;
-    double m_davor = 0.0;
+    double m_before = 0.0;
 };
 
 /// Den Umlauf rechnen, mit Korpus (`amSteg`: der Ton wird am Steg abgenommen —
@@ -1266,36 +1266,36 @@ private:
 /// einer Sekunde so laut ist wie die Saite allein (Effektivwert, der Anfang
 /// einmal vorab gerechnet); Body amount mischt beide. `fabrik()` gibt je Lauf
 /// eine frische Abnahme (mit eigenem Gedaechtnis).
-template <class Fabrik, class Anregen>
-void laufeMitKorpus(const Schicht& schicht, double hz, const Huelle& huelle, int rate, const Umlauf& u,
-                    std::vector<double> ring, std::vector<float>& daten, const Spielart& spiel, Fabrik fabrik,
-                    bool amSteg, Anregen anregen)
+template <class Factory, class Excite>
+void runWithBody(const Layer& layer, double hz, const Envelope& envelope, int rate, const RoundTrip& u,
+                    std::vector<double> ring, std::vector<float>& data, const PlayingStyle& performance, Factory factory,
+                    bool atBridge, Excite excite)
 {
-    const double anteil = std::clamp(schicht.korpusAnteil, 0.0, 1.0);
-    if (schicht.korpus == KorpusArt::Keiner || !amSteg || anteil <= 0.0)
+    const double share = std::clamp(layer.bodyAmount, 0.0, 1.0);
+    if (layer.body == BodyKind::None || !atBridge || share <= 0.0)
     {
-        laufeUm(schicht, hz, huelle, rate, u, std::move(ring), daten, spiel, fabrik(), anregen);
+        runRoundTrips(layer, hz, envelope, rate, u, std::move(ring), data, performance, factory(), excite);
         return;
     }
-    std::vector<float> anfang(static_cast<std::size_t>(2 * std::max(1, rate / 10)), 0.0f);
-    Korpus probe(schicht.korpus, rate);
-    auto probeAbnahme = fabrik();
-    double quadrateSaite = 0.0;
-    double quadrateKorpus = 0.0;
-    laufeUm(schicht, hz, huelle, rate, u, ring, anfang, spiel, [&](double y, const auto& lese) {
-        const double saite = probeAbnahme(y, lese);
-        const double schall = probe.schritt(saite);
-        quadrateSaite += saite * saite;
-        quadrateKorpus += schall * schall;
-        return saite;
-    }, anregen);
-    const double faktor = quadrateKorpus > 0.0 ? std::sqrt(quadrateSaite / quadrateKorpus) : 0.0;
-    Korpus korpus(schicht.korpus, rate);
-    auto abnahme = fabrik();
-    laufeUm(schicht, hz, huelle, rate, u, std::move(ring), daten, spiel, [&](double y, const auto& lese) {
-        const double saite = abnahme(y, lese);
-        return (1.0 - anteil) * saite + anteil * faktor * korpus.schritt(saite);
-    }, anregen);
+    std::vector<float> start(static_cast<std::size_t>(2 * std::max(1, rate / 10)), 0.0f);
+    Body probe(layer.body, rate);
+    auto probePickupPoint = factory();
+    double stringSquares = 0.0;
+    double bodySquares = 0.0;
+    runRoundTrips(layer, hz, envelope, rate, u, ring, start, performance, [&](double y, const auto& read) {
+        const double stringIndex = probePickupPoint(y, read);
+        const double speedOfSound = probe.step(stringIndex);
+        stringSquares += stringIndex * stringIndex;
+        bodySquares += speedOfSound * speedOfSound;
+        return stringIndex;
+    }, excite);
+    const double factor = bodySquares > 0.0 ? std::sqrt(stringSquares / bodySquares) : 0.0;
+    Body body(layer.body, rate);
+    auto pickupPoint = factory();
+    runRoundTrips(layer, hz, envelope, rate, u, std::move(ring), data, performance, [&](double y, const auto& read) {
+        const double stringIndex = pickupPoint(y, read);
+        return (1.0 - share) * stringIndex + share * factor * body.step(stringIndex);
+    }, excite);
 }
 
 /// Die Saite *Extended KS* (Stufe 23c; S-K1 b, S-K3 a): das erweiterte
@@ -1304,70 +1304,70 @@ void laufeMitKorpus(const Schicht& schicht, double hz, const Huelle& huelle, int
 /// Teiltoene mit einem Knoten dort fehlen) — laeuft durch den Umlauf
 /// (`entwerfeUmlauf`). Der Ton ist die Welle, die am Steg ankommt. Beim
 /// *Tapping* (Stufe 24c) liegt die Anschlagstelle am Bund, der Stoss ist weich.
-void rechneSaiteKs(const Schicht& schicht, int hoehe, double hz, const Huelle& huelle, int rate, double dicke,
-                   const Spielart& spiel, std::vector<float>& daten)
+void computeStringKs(const Layer& layer, int height, double hz, const Envelope& envelope, int rate, double thickness,
+                   const PlayingStyle& performance, std::vector<float>& data)
 {
-    const Umlauf u = entwerfeUmlauf(schicht, hz, rate, dicke);
-    const double periode = rate / hz;
-    const std::size_t groesse = u.groesse;
-    std::vector<double> ring(groesse, 0.0);
+    const RoundTrip u = designRoundTrip(layer, hz, rate, thickness);
+    const double period = rate / hz;
+    const std::size_t size = u.size;
+    std::vector<double> ring(size, 0.0);
 
     // --- der Stoss: dieselbe feste Folge je Tonhoehe wie Classic, durch die Haerte gefiltert
-    std::uint32_t folge = 12345u + static_cast<std::uint32_t>(hoehe) * 7919u;
-    const double glaetten = glaettenFuer(schicht, hz, rate, spiel.tapping);
-    std::vector<double> stoss(groesse, 0.0);
-    double eins = 0.0;
-    double zwei = 0.0;
-    for (double& wert : stoss)
+    std::uint32_t sequence = 12345u + static_cast<std::uint32_t>(height) * 7919u;
+    const double smooth = smoothingFor(layer, hz, rate, performance.tapping);
+    std::vector<double> impulse(size, 0.0);
+    double one = 0.0;
+    double two = 0.0;
+    for (double& value : impulse)
     {
-        folge = folge * 1664525u + 1013904223u;
-        const double rauschen = static_cast<double>(folge >> 8) / 8388608.0 - 1.0;
-        eins = (1.0 - glaetten) * rauschen + glaetten * eins;
-        zwei = (1.0 - glaetten) * eins + glaetten * zwei;
-        wert = zwei;
+        sequence = sequence * 1664525u + 1013904223u;
+        const double whiteNoise = static_cast<double>(sequence >> 8) / 8388608.0 - 1.0;
+        one = (1.0 - smooth) * whiteNoise + smooth * one;
+        two = (1.0 - smooth) * one + smooth * two;
+        value = two;
     }
     // an der Anschlagstelle gekaemmt: (1 - z^-M), M = Anteil mal Periode, im Umlauf gezaehlt
-    const double anschlagOrt = spiel.tapping ? kAnschlagOrtMin : std::clamp(schicht.anschlagOrt, kAnschlagOrtMin, kAnschlagOrtMax);
-    const auto kamm = static_cast<std::size_t>(std::max<long long>(1, std::llround(anschlagOrt * periode)));
-    for (std::size_t i = 0; i < groesse; ++i) ring[i] = stoss[i] - stoss[(i + groesse - kamm % groesse) % groesse];
-    normiereStoss(ring);
-    if (spiel.bahn != nullptr) ring = vergroessereRing(ring, spiel.bahn->groesse());
+    const double pluckPosition = performance.tapping ? kPluckPositionMin : std::clamp(layer.pluckPosition, kPluckPositionMin, kPluckPositionMax);
+    const auto comb = static_cast<std::size_t>(std::max<long long>(1, std::llround(pluckPosition * period)));
+    for (std::size_t i = 0; i < size; ++i) ring[i] = impulse[i] - impulse[(i + size - comb % size) % size];
+    normalizeImpulse(ring);
+    if (performance.trajectory != nullptr) ring = enlargeRing(ring, performance.trajectory->size());
 
     // Stufe 25c (S-L11 a): ein Legato regt neu an — ein Stoss wie der Anschlag, gekaemmt an der
     // Stelle des Fingers (vom Sattel her gezaehlt; der Kamm ist von beiden Enden gleich), beim
     // Pull-off weich wie ein Finger, beim Hammer-on hart (von Claude gesetzt)
-    const auto anregen = [&schicht, &spiel, rate, hoehe](std::vector<double>& r, std::size_t schreib, double verzug,
-                                                         const Bahn::Anregung& a) {
-        const auto laenge = static_cast<std::size_t>(std::max(2.0, std::floor(verzug)));
-        std::uint32_t f = 7777u + static_cast<std::uint32_t>(hoehe) * 7919u + static_cast<std::uint32_t>(a.frame);
-        const double weich = a.hammer ? 0.0 : glaettenFuer(schicht, rate / verzug, rate, true);
-        std::vector<double> neu(laenge, 0.0);
+    const auto excite = [&layer, &performance, rate, height](std::vector<double>& r, std::size_t writeIndex, double delay,
+                                                         const Trajectory::Excitation& a) {
+        const auto length = static_cast<std::size_t>(std::max(2.0, std::floor(delay)));
+        std::uint32_t f = 7777u + static_cast<std::uint32_t>(height) * 7919u + static_cast<std::uint32_t>(a.frame);
+        const double soft = a.hammer ? 0.0 : smoothingFor(layer, rate / delay, rate, true);
+        std::vector<double> fresh(length, 0.0);
         double e1 = 0.0;
         double e2 = 0.0;
-        for (double& wert : neu)
+        for (double& value : fresh)
         {
             f = f * 1664525u + 1013904223u;
-            const double rauschen = static_cast<double>(f >> 8) / 8388608.0 - 1.0;
-            e1 = (1.0 - weich) * rauschen + weich * e1;
-            e2 = (1.0 - weich) * e1 + weich * e2;
-            wert = e2;
+            const double whiteNoise = static_cast<double>(f >> 8) / 8388608.0 - 1.0;
+            e1 = (1.0 - soft) * whiteNoise + soft * e1;
+            e2 = (1.0 - soft) * e1 + soft * e2;
+            value = e2;
         }
-        const auto k = static_cast<std::size_t>(std::max<long long>(1, std::llround(a.beta * verzug)));
-        std::vector<double> gekaemmt(laenge, 0.0);
-        for (std::size_t i = 0; i < laenge; ++i) gekaemmt[i] = neu[i] - neu[(i + laenge - k % laenge) % laenge];
-        normiereStoss(gekaemmt);
+        const auto k = static_cast<std::size_t>(std::max<long long>(1, std::llround(a.beta * delay)));
+        std::vector<double> combed(length, 0.0);
+        for (std::size_t i = 0; i < length; ++i) combed[i] = fresh[i] - fresh[(i + length - k % length) % length];
+        normalizeImpulse(combed);
         const std::size_t g = r.size();
-        for (std::size_t q = 0; q < laenge; ++q) r[(schreib + g - q) % g] += spiel.legatoLaut * gekaemmt[q];
+        for (std::size_t q = 0; q < length; ++q) r[(writeIndex + g - q) % g] += performance.legatoLevel * combed[q];
     };
-    laufeMitKorpus(
-        schicht, hz, huelle, rate, u, std::move(ring), daten, spiel,
-        [] { return [](double y, const auto&) { return y; }; }, true, anregen);
+    runWithBody(
+        layer, hz, envelope, rate, u, std::move(ring), data, performance,
+        [] { return [](double y, const auto&) { return y; }; }, true, excite);
 }
 
 /// Der Hochpass eines Piezo-Tonabnehmers (S-K5 a): eine kapazitive Quelle an
 /// einem Widerstand, f = 1 / (2 pi R C) — mit 1,5 nF und 1 MOhm 106 Hz
 /// (Zollner, *Physics of the Electric Guitar* 6.2).
-inline constexpr double kPiezoHochpassHz = 106.0;
+inline constexpr double kPiezoHighPassHz = 106.0;
 
 /// Die Saite *Waveguide* (Stufe 23d; S-K1 a, S-K5 a, S-U3 a): die Saite als
 /// zwei gegenlaeufige Wellen zwischen Steg und Sattel. Gerechnet wird ein
@@ -1392,90 +1392,90 @@ inline constexpr double kPiezoHochpassHz = 106.0;
 /// - **Spielart** (Stufe 24c): beim *Tapping* die Spitze des Dreiecks am Bund
 ///   (am sattelseitigen Ende, gerechnet als die gleichwertige Stelle
 ///   `kAnschlagOrtMin`), weich; die Daempfer greifen im Umlauf an (`laufeUm`).
-void rechneSaiteWg(const Schicht& schicht, double hz, const Huelle& huelle, int rate, double dicke, double mensurMm,
-                   const Spielart& spiel, std::vector<float>& daten)
+void computeStringWg(const Layer& layer, double hz, const Envelope& envelope, int rate, double thickness, double scaleLengthMm,
+                   const PlayingStyle& performance, std::vector<float>& data)
 {
-    const Umlauf u = entwerfeUmlauf(schicht, hz, rate, dicke);
-    const double laenge = u.verzug;  // der Umlauf: zweimal die Saite
-    const std::size_t groesse = u.groesse;
+    const RoundTrip u = designRoundTrip(layer, hz, rate, thickness);
+    const double length = u.delay;  // der Umlauf: zweimal die Saite
+    const std::size_t size = u.size;
 
     // --- der Anschlag: ein Dreieck mit der Spitze an der Anschlagstelle, die Spitze durch die Haerte gerundet
-    const double ort = spiel.tapping ? kAnschlagOrtMin : std::clamp(schicht.anschlagOrt, kAnschlagOrtMin, kAnschlagOrtMax);
-    const auto dreieck = [ort](double x) { return x <= ort ? x / ort : (1.0 - x) / (1.0 - ort); };
-    std::vector<double> ring(groesse, 0.0);
-    for (std::size_t alter = 0; alter < groesse; ++alter)
+    const double place = performance.tapping ? kPluckPositionMin : std::clamp(layer.pluckPosition, kPluckPositionMin, kPluckPositionMax);
+    const auto triangle = [place](double x) { return x <= place ? x / place : (1.0 - x) / (1.0 - place); };
+    std::vector<double> ring(size, 0.0);
+    for (std::size_t alter = 0; alter < size; ++alter)
     {
-        const double k = std::min(static_cast<double>(alter), laenge);
+        const double k = std::min(static_cast<double>(alter), length);
         // bis zur halben Laenge die Welle zum Sattel hin, danach die zurueck (am Sattel umgedreht)
-        const double wert = k <= 0.5 * laenge ? 0.5 * dreieck(2.0 * k / laenge) : -0.5 * dreieck(2.0 - 2.0 * k / laenge);
-        ring[(groesse - alter) % groesse] = wert;
+        const double value = k <= 0.5 * length ? 0.5 * triangle(2.0 * k / length) : -0.5 * triangle(2.0 - 2.0 * k / length);
+        ring[(size - alter) % size] = value;
     }
-    if (const double glaetten = glaettenFuer(schicht, hz, rate, spiel.tapping); glaetten > 0.0)
+    if (const double smooth = smoothingFor(layer, hz, rate, performance.tapping); smooth > 0.0)
     {
         // im Kreis geglaettet: zwei Runden, damit der Anfang nicht anders ist als das Ende
-        double eins = 0.0;
-        double zwei = 0.0;
-        for (int runde = 0; runde < 2; ++runde)
-            for (std::size_t i = 0; i < groesse; ++i)
+        double one = 0.0;
+        double two = 0.0;
+        for (int round = 0; round < 2; ++round)
+            for (std::size_t i = 0; i < size; ++i)
             {
-                eins = (1.0 - glaetten) * ring[i] + glaetten * eins;
-                zwei = (1.0 - glaetten) * eins + glaetten * zwei;
-                if (runde == 1) ring[i] = zwei;
+                one = (1.0 - smooth) * ring[i] + smooth * one;
+                two = (1.0 - smooth) * one + smooth * two;
+                if (round == 1) ring[i] = two;
             }
     }
-    normiereStoss(ring);
-    if (spiel.bahn != nullptr) ring = vergroessereRing(ring, spiel.bahn->groesse());
+    normalizeImpulse(ring);
+    if (performance.trajectory != nullptr) ring = enlargeRing(ring, performance.trajectory->size());
 
     // Stufe 25c (S-L11 a): ein Legato regt neu an — ein Dreieck der Auslenkung mit der Spitze am
     // Finger, vom Sattel her gezaehlt: beim Hammer-on hart am neuen Bund, beim Pull-off an der
     // alten Bundstelle, weich wie ein Finger (von Claude gesetzt)
-    const auto anregen = [&schicht, &spiel, rate](std::vector<double>& r, std::size_t schreib, double verzug,
-                                                  const Bahn::Anregung& a) {
-        const double spitze = std::clamp(1.0 - a.beta, kAnschlagOrtMin, 1.0 - kAnschlagOrtMin);
-        const auto form = [spitze](double x) { return x <= spitze ? x / spitze : (1.0 - x) / (1.0 - spitze); };
-        const auto laenge = static_cast<std::size_t>(std::max(2.0, std::floor(verzug)));
-        std::vector<double> neu(laenge, 0.0);
-        for (std::size_t alter = 0; alter < laenge; ++alter)
+    const auto excite = [&layer, &performance, rate](std::vector<double>& r, std::size_t writeIndex, double delay,
+                                                  const Trajectory::Excitation& a) {
+        const double peak = std::clamp(1.0 - a.beta, kPluckPositionMin, 1.0 - kPluckPositionMin);
+        const auto form = [peak](double x) { return x <= peak ? x / peak : (1.0 - x) / (1.0 - peak); };
+        const auto length = static_cast<std::size_t>(std::max(2.0, std::floor(delay)));
+        std::vector<double> fresh(length, 0.0);
+        for (std::size_t alter = 0; alter < length; ++alter)
         {
             const double k = static_cast<double>(alter);
-            neu[alter] = k <= 0.5 * verzug ? 0.5 * form(2.0 * k / verzug) : -0.5 * form(2.0 - 2.0 * k / verzug);
+            fresh[alter] = k <= 0.5 * delay ? 0.5 * form(2.0 * k / delay) : -0.5 * form(2.0 - 2.0 * k / delay);
         }
         if (!a.hammer)
-            if (const double weich = glaettenFuer(schicht, rate / verzug, rate, true); weich > 0.0)
+            if (const double soft = smoothingFor(layer, rate / delay, rate, true); soft > 0.0)
             {
                 double e1 = 0.0;
                 double e2 = 0.0;
-                for (double& wert : neu)
+                for (double& value : fresh)
                 {
-                    e1 = (1.0 - weich) * wert + weich * e1;
-                    e2 = (1.0 - weich) * e1 + weich * e2;
-                    wert = e2;
+                    e1 = (1.0 - soft) * value + soft * e1;
+                    e2 = (1.0 - soft) * e1 + soft * e2;
+                    value = e2;
                 }
             }
-        normiereStoss(neu);
+        normalizeImpulse(fresh);
         const std::size_t g = r.size();
-        for (std::size_t alter = 0; alter < laenge; ++alter) r[(schreib + g - alter) % g] += spiel.legatoLaut * neu[alter];
+        for (std::size_t alter = 0; alter < length; ++alter) r[(writeIndex + g - alter) % g] += performance.legatoLevel * fresh[alter];
     };
 
     // --- die Abnahme
-    const double mensur = mensurMm > 0.0 ? mensurMm : kMensurVorgabeMm;
-    struct Stelle
+    const double scaleLength = scaleLengthMm > 0.0 ? scaleLengthMm : kScaleLengthDefaultMm;
+    struct Position
     {
         double x = 0.0;      ///< Anteil vom Steg
-        double davor = 0.0;  ///< die Auslenkung im Abtastwert davor
-        bool erster = true;  ///< noch kein Abtastwert: die Saite ruht beim Loslassen (Geschwindigkeit 0)
+        double before = 0.0;  ///< die Auslenkung im Abtastwert davor
+        bool first = true;  ///< noch kein Abtastwert: die Saite ruht beim Loslassen (Geschwindigkeit 0)
     };
-    struct Platz
+    struct Slot
     {
-        AbnehmerArt art = AbnehmerArt::Keiner;
-        std::array<Stelle, 2> stellen{};
-        double piezoDavorEin = 0.0;
-        double piezoDavorAus = 0.0;
-        double faktor = 1.0;  ///< die Bemessung eines magnetischen Tonabnehmers
+        PickupKind art = PickupKind::None;
+        std::array<Position, 2> positions{};
+        double piezoInputBefore = 0.0;
+        double piezoOutputBefore = 0.0;
+        double factor = 1.0;  ///< die Bemessung eines magnetischen Tonabnehmers
         // die Resonanz mit Kabel und Last: ein Tiefpass zweiter Ordnung (RBJ), normiert auf a0
         double b0 = 1.0, b1 = 0.0, b2 = 0.0, a1 = 0.0, a2 = 0.0;
         double x1 = 0.0, x2 = 0.0, y1 = 0.0, y2 = 0.0;
-        [[nodiscard]] double resonanz(double x)
+        [[nodiscard]] double resonance(double x)
         {
             const double y = b0 * x + b1 * x1 + b2 * x2 - a1 * y1 - a2 * y2;
             x2 = x1;
@@ -1485,16 +1485,16 @@ void rechneSaiteWg(const Schicht& schicht, double hz, const Huelle& huelle, int 
             return y;
         }
     };
-    const auto platz = [&](const Abnehmer& a) {
-        Platz p;
+    const auto slot = [&](const Pickup& a) {
+        Slot p;
         p.art = a.art;
-        const double x = std::clamp(a.mmVomSteg / mensur, 0.002, 0.998);
-        p.stellen[0].x = x;
-        p.stellen[1].x = std::clamp(x + kHumbuckerAbstandMm / mensur, 0.002, 0.998);
-        if (const Resonanz r = abnehmerResonanz(a.art, schicht.kabelPf); r.hz > 0.0)
+        const double x = std::clamp(a.mmFromBridge / scaleLength, 0.002, 0.998);
+        p.positions[0].x = x;
+        p.positions[1].x = std::clamp(x + kHumbuckerDistanceMm / scaleLength, 0.002, 0.998);
+        if (const Resonance r = pickupResonance(a.art, layer.cablePf); r.hz > 0.0)
         {
             const double w = 2.0 * kPi * std::min(r.hz, 0.45 * rate) / rate;
-            const double alpha = std::sin(w) / (2.0 * r.guete);
+            const double alpha = std::sin(w) / (2.0 * r.qFactor);
             const double a0 = 1.0 + alpha;
             p.b0 = 0.5 * (1.0 - std::cos(w)) / a0;
             p.b1 = (1.0 - std::cos(w)) / a0;
@@ -1504,88 +1504,88 @@ void rechneSaiteWg(const Schicht& schicht, double hz, const Huelle& huelle, int 
         }
         return p;
     };
-    const bool hals = schicht.abnehmerHals.art != AbnehmerArt::Keiner;
-    const bool steg = schicht.abnehmerSteg.art != AbnehmerArt::Keiner;
-    const bool nimmHals = hals && (schicht.abnehmerWahl != AbnehmerWahl::Steg || !steg);
-    const bool nimmSteg = steg && (schicht.abnehmerWahl != AbnehmerWahl::Hals || !hals);
-    const double piezo = 1.0 / (1.0 + 2.0 * kPi * kPiezoHochpassHz / rate);
+    const bool neck = layer.pickupNeck.art != PickupKind::None;
+    const bool bridge = layer.pickupBridge.art != PickupKind::None;
+    const bool takeNeck = neck && (layer.pickupSelection != PickupSelection::Bridge || !bridge);
+    const bool takeBridge = bridge && (layer.pickupSelection != PickupSelection::Neck || !neck);
+    const double piezo = 1.0 / (1.0 + 2.0 * kPi * kPiezoHighPassHz / rate);
 
     // ein Tonabnehmer an seinem Platz: was er bei jedem Abtastwert abgibt (`y` die Welle am Steg)
-    const auto signal = [&](Platz& p, double y, const auto& lese) {
-        if (p.art == AbnehmerArt::Piezo)
+    const auto signal = [&](Slot& p, double y, const auto& read) {
+        if (p.art == PickupKind::Piezo)
         {
             // die Kraft am Steg, durch den Hochpass
-            const double aus = piezo * (p.piezoDavorAus + y - p.piezoDavorEin);
-            p.piezoDavorEin = y;
-            p.piezoDavorAus = aus;
-            return aus;
+            const double out = piezo * (p.piezoOutputBefore + y - p.piezoInputBefore);
+            p.piezoInputBefore = y;
+            p.piezoOutputBefore = out;
+            return out;
         }
         // magnetisch: die Geschwindigkeit der Saite an der Stelle (bei zwei Spulen je zur Haelfte)
-        const int spulen = p.art == AbnehmerArt::Humbucker ? 2 : 1;
-        double summe = 0.0;
-        for (int s = 0; s < spulen; ++s)
+        const int coils = p.art == PickupKind::Humbucker ? 2 : 1;
+        double sum = 0.0;
+        for (int s = 0; s < coils; ++s)
         {
-            Stelle& stelle = p.stellen[static_cast<std::size_t>(s)];
+            Position& position = p.positions[static_cast<std::size_t>(s)];
             // die Laenge des Umlaufs, wie sie gerade ist (Stufe 25c: Legato, Slide, Bend)
-            const double jetzt = lese(stelle.x * 0.5 * lese.verzug) - lese((2.0 - stelle.x) * 0.5 * lese.verzug);
-            if (stelle.erster)
+            const double now = read(position.x * 0.5 * read.delay) - read((2.0 - position.x) * 0.5 * read.delay);
+            if (position.first)
             {
                 // die Saite ist ausgelenkt, aber in Ruhe — ohne das waere der erste Abtastwert ein
                 // Sprung um die ganze Auslenkung, und die Bemessung richtete sich nach ihm
-                stelle.davor = jetzt;
-                stelle.erster = false;
+                position.before = now;
+                position.first = false;
             }
-            summe += jetzt - stelle.davor;
-            stelle.davor = jetzt;
+            sum += now - position.before;
+            position.before = now;
         }
-        return p.faktor * p.resonanz(summe / spulen);
+        return p.factor * p.resonance(sum / coils);
     };
 
-    std::array<Platz, 2> plaetze = {platz(schicht.abnehmerHals), platz(schicht.abnehmerSteg)};
-    if ((nimmHals && plaetze[0].art != AbnehmerArt::Piezo) || (nimmSteg && plaetze[1].art != AbnehmerArt::Piezo))
+    std::array<Slot, 2> slotList = {slot(layer.pickupNeck), slot(layer.pickupBridge)};
+    if ((takeNeck && slotList[0].art != PickupKind::Piezo) || (takeBridge && slotList[1].art != PickupKind::Piezo))
     {
         // die Bemessung: ein magnetischer Tonabnehmer ist im ersten Zehntel einer Sekunde so laut
         // wie die Saite am Steg (im Effektivwert) — dafuer wird der Anfang einmal vorab gerechnet
-        std::vector<float> anfang(static_cast<std::size_t>(2 * std::max(1, rate / 10)), 0.0f);
-        std::array<Platz, 2> probe = plaetze;
-        std::array<double, 2> quadrate{};
-        std::array<double, 2> spitzen{};
-        double quadrateSteg = 0.0;
-        laufeUm(schicht, hz, huelle, rate, u, ring, anfang, spiel, [&](double y, const auto& lese) {
-            quadrateSteg += y * y;
+        std::vector<float> start(static_cast<std::size_t>(2 * std::max(1, rate / 10)), 0.0f);
+        std::array<Slot, 2> probe = slotList;
+        std::array<double, 2> squares{};
+        std::array<double, 2> peaks{};
+        double bridgeSquares = 0.0;
+        runRoundTrips(layer, hz, envelope, rate, u, ring, start, performance, [&](double y, const auto& read) {
+            bridgeSquares += y * y;
             for (std::size_t k = 0; k < 2; ++k)
-                if (probe[k].art != AbnehmerArt::Keiner)
+                if (probe[k].art != PickupKind::None)
                 {
-                    const double s = signal(probe[k], y, lese);
-                    quadrate[k] += s * s;
-                    spitzen[k] = std::max(spitzen[k], std::abs(s));
+                    const double s = signal(probe[k], y, read);
+                    squares[k] += s * s;
+                    peaks[k] = std::max(peaks[k], std::abs(s));
                 }
             return y;
-        }, anregen);
+        }, excite);
         // so laut wie am Steg (S-K11 a) — die Spitze darf ueber der am Steg liegen (die
         // Geschwindigkeit hebt jeden Teilton an, ein tiefer Ton nah am Steg hat Hunderte), der
         // fertige Ton aber hoechstens bei kSpitzeSaiteMax
         for (std::size_t k = 0; k < 2; ++k)
-            if (plaetze[k].art != AbnehmerArt::Keiner && plaetze[k].art != AbnehmerArt::Piezo && quadrate[k] > 0.0)
-                plaetze[k].faktor = std::min(std::sqrt(quadrateSteg / quadrate[k]), kSpitzeSaiteMax / kPegel / spitzen[k]);
+            if (slotList[k].art != PickupKind::None && slotList[k].art != PickupKind::Piezo && squares[k] > 0.0)
+                slotList[k].factor = std::min(std::sqrt(bridgeSquares / squares[k]), kStringPeakMax / kLevel / peaks[k]);
     }
 
     // je Lauf eine frische Abnahme mit eigenem Gedaechtnis der Tonabnehmer
     // Stufe 28c-2b (SK12 a): die Expression direkt hinter dem Tonabnehmer, wie der Knopf am
     // Instrument — vor der Reihe der Schicht (ein leiserer Ton zerrt weniger)
-    const auto fabrik = [&] {
-        std::optional<Ausdrucksweg::Leser> ausdruck;
-        if (spiel.ausdruck != nullptr) ausdruck.emplace(*spiel.ausdruck);
-        return [&signal, nimmHals, nimmSteg, eigene = plaetze, ausdruck, t = spiel.ausdruckAb](double y,
-                                                                                                const auto& lese) mutable {
-            if (!nimmHals && !nimmSteg) return y;  // akustisch: die Welle am Steg
-            const double vomHals = nimmHals ? signal(eigene[0], y, lese) : 0.0;
-            const double vomSteg = nimmSteg ? signal(eigene[1], y, lese) : 0.0;
-            const double aus = nimmHals && nimmSteg ? 0.5 * (vomHals + vomSteg) : vomHals + vomSteg;
-            return ausdruck ? aus * ausdruck->pegel(t++) : aus;
+    const auto factory = [&] {
+        std::optional<ExpressionPath::Reader> expression;
+        if (performance.expression != nullptr) expression.emplace(*performance.expression);
+        return [&signal, takeNeck, takeBridge, own = slotList, expression, t = performance.expressionFrom](double y,
+                                                                                                const auto& read) mutable {
+            if (!takeNeck && !takeBridge) return y;  // akustisch: die Welle am Steg
+            const double fromNeck = takeNeck ? signal(own[0], y, read) : 0.0;
+            const double fromBridge = takeBridge ? signal(own[1], y, read) : 0.0;
+            const double out = takeNeck && takeBridge ? 0.5 * (fromNeck + fromBridge) : fromNeck + fromBridge;
+            return expression ? out * expression->level(t++) : out;
         };
     };
-    laufeMitKorpus(schicht, hz, huelle, rate, u, std::move(ring), daten, spiel, fabrik, !nimmHals && !nimmSteg, anregen);
+    runWithBody(layer, hz, envelope, rate, u, std::move(ring), data, performance, factory, !takeNeck && !takeBridge, excite);
 }
 
 /// Das Rauschen (Stufe 11d): gleichverteilt, aus einem festen Zaehlwerk —
@@ -1593,27 +1593,27 @@ void rechneSaiteWg(const Schicht& schicht, double hz, const Huelle& huelle, int 
 /// dieselbe Folge: derselbe Ton ergibt dieselben Werte. Es hat keine
 /// Tonhoehe; die Note (mit Transpose) bewegt nur den Filter, der ihr folgt.
 /// Zwei Rauschen-Schichten eines Instruments tragen dieselbe Folge.
-void rechneRauschen(const Schicht& schicht, double hz, const Huelle& huelle, int rate, std::vector<float>& daten,
-                    const Handweg* hand = nullptr)
+void computeWhiteNoise(const Layer& layer, double hz, const Envelope& envelope, int rate, std::vector<float>& data,
+                    const HandPath* hand = nullptr)
 {
-    const auto frames = static_cast<std::int64_t>(daten.size() / 2);
-    Reihe reihe(schicht, rate);
-    const double pegel = kPegel * schicht.laut;
-    std::uint32_t folge = 22222u;
+    const auto frames = static_cast<std::int64_t>(data.size() / 2);
+    FilterChain series(layer, rate);
+    const double level = kLevel * layer.loudness;
+    std::uint32_t sequence = 22222u;
     for (std::int64_t t = 0; t < frames; ++t)
     {
-        const double h = huelle.bei(t);
-        folge = folge * 1664525u + 1013904223u;
-        const double wert = static_cast<double>(folge >> 8) / 8388608.0 - 1.0;
-        const double klingtHz = hand != nullptr ? hz * hand->ratio(t) : hz;  // der Filter folgt
-        const auto aus = static_cast<float>(reihe.bei(wert, h, klingtHz) * pegel);
-        daten[static_cast<std::size_t>(2 * t)] = aus;
-        daten[static_cast<std::size_t>(2 * t + 1)] = aus;
+        const double h = envelope.at(t);
+        sequence = sequence * 1664525u + 1013904223u;
+        const double value = static_cast<double>(sequence >> 8) / 8388608.0 - 1.0;
+        const double soundingHz = hand != nullptr ? hz * hand->ratio(t) : hz;  // der Filter folgt
+        const auto out = static_cast<float>(series.at(value, h, soundingHz) * level);
+        data[static_cast<std::size_t>(2 * t)] = out;
+        data[static_cast<std::size_t>(2 * t + 1)] = out;
     }
 }
 
 /// So lang blendet ein Sustain loop an seiner Naht hoechstens ueber.
-constexpr double kNahtMs = 10.0;
+constexpr double kSeamMs = 10.0;
 
 /// Eine Aufnahme, je Note schneller oder langsamer abgespielt (Stufe 11a):
 /// der Abstand zum Grundton bestimmt das Tempo, zwischen den Abtastwerten
@@ -1624,61 +1624,61 @@ constexpr double kNahtMs = 10.0;
 /// Die Aufnahme spielt so laut, wie sie ist — ohne die Luft nach oben, die eine
 /// gerechnete Schwingung bekommt (`kPegel`): bei der Note ihres Grundtons
 /// klingt sie wie die Datei (seit Stufe 11c; davor halb so laut).
-void rechneSample(const Schicht& schicht, int hoehe, double hz, const Huelle& huelle, int rate, std::vector<float>& daten,
-                  const Handweg* hand = nullptr)
+void computeSample(const Layer& layer, int height, double hz, const Envelope& envelope, int rate, std::vector<float>& data,
+                  const HandPath* hand = nullptr)
 {
-    const std::shared_ptr<const SampleDaten> quelle = sampleDaten(schicht.sample);
-    if (quelle == nullptr || quelle->rate <= 0 || quelle->klang.frames() < 2) return;
-    const std::vector<float>& roh = quelle->klang.daten;
-    const auto laenge = static_cast<double>(quelle->klang.frames());
-    const auto frames = static_cast<std::int64_t>(daten.size() / 2);
-    const double jeMs = quelle->rate / 1000.0;
+    const std::shared_ptr<const SampleData> source = sampleData(layer.sample);
+    if (source == nullptr || source->rate <= 0 || source->sound.frames() < 2) return;
+    const std::vector<float>& raw = source->sound.data;
+    const auto length = static_cast<double>(source->sound.frames());
+    const auto frames = static_cast<std::int64_t>(data.size() / 2);
+    const double jeMs = source->rate / 1000.0;
 
-    const double abstand = (hoehe - std::clamp(schicht.grundton, 0, 127)) / 12.0 -
-                           std::clamp(schicht.feinCent, -100.0, 100.0) / 1200.0;
-    const double schritt = std::exp2(abstand) * quelle->rate / rate;
-    double ort = std::clamp(schicht.sampleStartMs * jeMs, 0.0, laenge - 1.0);
+    const double distance = (height - std::clamp(layer.rootNote, 0, 127)) / 12.0 -
+                           std::clamp(layer.fineCent, -100.0, 100.0) / 1200.0;
+    const double step = std::exp2(distance) * source->rate / rate;
+    double place = std::clamp(layer.sampleStartMs * jeMs, 0.0, length - 1.0);
 
-    const double von = std::clamp(schicht.schleifeVonMs * jeMs, 0.0, laenge - 1.0);
-    const double bis = std::clamp(schicht.schleifeBisMs * jeMs, 0.0, laenge - 1.0);
-    const bool schleife = schicht.schleife && bis - von >= 2.0;
-    const double naht = schleife ? std::min({kNahtMs * jeMs, (bis - von) / 4.0, von}) : 0.0;
+    const double from = std::clamp(layer.loopFromMs * jeMs, 0.0, length - 1.0);
+    const double to = std::clamp(layer.loopToMs * jeMs, 0.0, length - 1.0);
+    const bool loop = layer.loop && to - from >= 2.0;
+    const double seam = loop ? std::min({kSeamMs * jeMs, (to - from) / 4.0, from}) : 0.0;
 
-    const auto lies = [&roh, laenge](double p, std::size_t seite) {
-        if (p < 0.0 || p >= laenge - 1.0) return 0.0;
+    const auto read = [&raw, length](double p, std::size_t side) {
+        if (p < 0.0 || p >= length - 1.0) return 0.0;
         const auto i = static_cast<std::size_t>(p);
         const double rest = p - static_cast<double>(i);
-        const double a = roh[2 * i + seite];
-        const double b = roh[2 * i + 2 + seite];
+        const double a = raw[2 * i + side];
+        const double b = raw[2 * i + 2 + side];
         return a + (b - a) * rest;
     };
 
-    std::array<Reihe, 2> reihen = {Reihe(schicht, rate), Reihe(schicht, rate)};  // je Seite einer: jeder Filter hat sein Gedaechtnis  // je Seite einer
-    const double pegel = schicht.laut;
+    std::array<FilterChain, 2> series = {FilterChain(layer, rate), FilterChain(layer, rate)};  // je Seite einer: jeder Filter hat sein Gedaechtnis  // je Seite einer
+    const double level = layer.loudness;
     // Pitch sweep (N2 a): die Aufnahme laeuft am Anfang schneller (oder langsamer) und kommt
     // auf ihr Tempo — der Sustain loop rechnet mit jedem Schritt
-    const Tonweg weg(schicht, rate);
+    const TonePath path(layer, rate);
 
     for (std::int64_t t = 0; t < frames; ++t)
     {
-        if (ort >= laenge - 1.0) break;  // die Aufnahme ist zu Ende: der Rest bleibt still
-        const double h = huelle.bei(t);
-        const double folgt = hand != nullptr ? hand->ratio(t) : 1.0;
-        const double klingtHz = hand != nullptr ? hz * folgt : hz;
-        const bool gehalten = schleife && t < huelle.ende;
+        if (place >= length - 1.0) break;  // die Aufnahme ist zu Ende: der Rest bleibt still
+        const double h = envelope.at(t);
+        const double follows = hand != nullptr ? hand->ratio(t) : 1.0;
+        const double soundingHz = hand != nullptr ? hz * follows : hz;
+        const bool held = loop && t < envelope.end;
         // an der Naht: was gleich wieder beginnt, kommt schon dazu
-        const double blende = gehalten && naht > 0.0 && ort > bis - naht ? (ort - (bis - naht)) / naht : 0.0;
-        for (std::size_t seite = 0; seite < 2; ++seite)
+        const double fade = held && seam > 0.0 && place > to - seam ? (place - (to - seam)) / seam : 0.0;
+        for (std::size_t side = 0; side < 2; ++side)
         {
-            double wert = lies(ort, seite);
-            if (blende > 0.0) wert = wert * (1.0 - blende) + lies(ort - (bis - von), seite) * blende;
-            daten[static_cast<std::size_t>(2 * t) + seite] = static_cast<float>(reihen[seite].bei(wert, h, klingtHz) * pegel);
+            double value = read(place, side);
+            if (fade > 0.0) value = value * (1.0 - fade) + read(place - (to - from), side) * fade;
+            data[static_cast<std::size_t>(2 * t) + side] = static_cast<float>(series[side].at(value, h, soundingHz) * level);
         }
         if (hand != nullptr)
-            ort += schritt * weg.bei(t) * folgt;
+            place += step * path.at(t) * follows;
         else
-            ort += schritt * weg.bei(t);
-        if (gehalten && ort >= bis) ort -= bis - von;
+            place += step * path.at(t);
+        if (held && place >= to) place -= to - from;
     }
 }
 
@@ -1687,64 +1687,64 @@ void rechneSample(const Schicht& schicht, int hoehe, double hz, const Huelle& hu
 /// Abtastwert die Reihe selbst — Harmonics darf sich mit der Huellkurve von
 /// Wert zu Wert aendern, ohne dass etwas springt (Z4 a). Stimmen, Verstimmung,
 /// Vibrato und Pitch sweep wie bei `rechneSchwingung`.
-void rechneForm(const Schicht& schicht, double hz, const Huelle& huelle, int rate, std::vector<float>& daten,
-                const Handweg* hand = nullptr)
+void computeShape(const Layer& layer, double hz, const Envelope& envelope, int rate, std::vector<float>& data,
+                const HandPath* hand = nullptr)
 {
-    const std::shared_ptr<const shape::ToneShape> form = shape::toneShapeFor(schicht.form, schicht.formKontur);
+    const std::shared_ptr<const shape::ToneShape> form = shape::toneShapeFor(layer.form, layer.shapeContour);
     if (form == nullptr || form->empty()) return;  // keine Form: die Schicht schweigt
-    const auto frames = static_cast<std::int64_t>(daten.size() / 2);
-    const Tonweg weg(schicht, rate);
+    const auto frames = static_cast<std::int64_t>(data.size() / 2);
+    const TonePath path(layer, rate);
     // Die Bandgrenze je Note: kein Teilton ueber 0,45 der Abtastrate. Vibrato und Verstimmung
     // heben den Ton leicht, eine fallende Note beginnt hoeher (wie bei den anderen Schwingungen).
-    const double handHoechstes = hand != nullptr ? hand->highest() : 1.0;
-    const double hoechste = std::max(1.0, 0.45 * rate / (hz * 1.06 * weg.hoechstes() * handHoechstes));
-    const int stimmen = std::clamp(schicht.stimmen, 1, 3);
-    std::array<double, 3> verhaeltnis = {1.0, 1.0, 1.0};
+    const double handHighest = hand != nullptr ? hand->highest() : 1.0;
+    const double highest = std::max(1.0, 0.45 * rate / (hz * 1.06 * path.highest() * handHighest));
+    const int voices = std::clamp(layer.voices, 1, 3);
+    std::array<double, 3> ratio = {1.0, 1.0, 1.0};
     std::array<double, 3> phase = {0.0, 0.33, 0.67};  // fest: derselbe Ton ergibt dieselben Werte
-    if (stimmen == 2) verhaeltnis = {std::exp2(-schicht.verstimmungCent / 1200.0), std::exp2(schicht.verstimmungCent / 1200.0), 1.0};
-    if (stimmen == 3) verhaeltnis = {1.0, std::exp2(-schicht.verstimmungCent / 1200.0), std::exp2(schicht.verstimmungCent / 1200.0)};
-    const double jeStimme = 1.0 / std::sqrt(static_cast<double>(stimmen));
+    if (voices == 2) ratio = {std::exp2(-layer.detuneCent / 1200.0), std::exp2(layer.detuneCent / 1200.0), 1.0};
+    if (voices == 3) ratio = {1.0, std::exp2(-layer.detuneCent / 1200.0), std::exp2(layer.detuneCent / 1200.0)};
+    const double perVoice = 1.0 / std::sqrt(static_cast<double>(voices));
 
-    const double einsatz = std::max(1.0, schicht.vibratoEinsatzMs * rate / 1000.0);
+    const double onset = std::max(1.0, layer.vibratoOnsetMs * rate / 1000.0);
     // fuehrt die Spur Vibrato (Stufe 28c-1b), schweigt das der Schicht
-    const bool vibrato = schicht.vibratoHz > 0.0 && schicht.vibratoCent > 0.0 && (hand == nullptr || !hand->drivesVibrato());
-    const auto inBereich = [](double wert, double von, double bis, double ersatz) {
-        return std::isfinite(wert) ? std::clamp(wert, von, bis) : ersatz;
+    const bool vibrato = layer.vibratoHz > 0.0 && layer.vibratoCent > 0.0 && (hand == nullptr || !hand->drivesVibrato());
+    const auto inRange = [](double value, double from, double to, double fallback) {
+        return std::isfinite(value) ? std::clamp(value, from, to) : fallback;
     };
-    const double harmonische = inBereich(schicht.harmonische, 1.0, kFormHarmonischeMax, 1.0);
-    const double mitHuelle = inBereich(schicht.harmonischeHuelle, -kFormHuelleMax, kFormHuelleMax, 0.0);
+    const double harmonics = inRange(layer.harmonics, 1.0, kShapeHarmonicsMax, 1.0);
+    const double withEnvelope = inRange(layer.harmonicsEnvelope, -kShapeEnvelopeMax, kShapeEnvelopeMax, 0.0);
     // Angle: z' = e^(−i·θ)·z; Start: ein anderer Anfang im Umlauf; Reverse: andersherum
-    const shape::Point dreh = std::polar(1.0, -inBereich(schicht.winkelGrad, 0.0, 360.0, 0.0) * kPi / 180.0);
-    const double start = inBereich(schicht.formStartProzent, 0.0, 100.0, 0.0) / 100.0;
-    const double richtung = schicht.rueckwaerts ? -1.0 : 1.0;
-    std::array<Reihe, 2> reihen = {Reihe(schicht, rate), Reihe(schicht, rate)};  // je Seite einer: jeder Filter hat sein Gedaechtnis
-    const double pegel = kPegel * schicht.laut;
+    const shape::Point rotate = std::polar(1.0, -inRange(layer.angleDegrees, 0.0, 360.0, 0.0) * kPi / 180.0);
+    const double start = inRange(layer.shapeStartPercent, 0.0, 100.0, 0.0) / 100.0;
+    const double direction = layer.backward ? -1.0 : 1.0;
+    std::array<FilterChain, 2> series = {FilterChain(layer, rate), FilterChain(layer, rate)};  // je Seite einer: jeder Filter hat sein Gedaechtnis
+    const double level = kLevel * layer.loudness;
 
     for (std::int64_t t = 0; t < frames; ++t)
     {
-        const double h = huelle.bei(t);
-        const double klingtHz = hand != nullptr ? hz * hand->ratio(t) : hz;
-        double schritt = klingtHz / rate * weg.bei(t);
+        const double h = envelope.at(t);
+        const double soundingHz = hand != nullptr ? hz * hand->ratio(t) : hz;
+        double step = soundingHz / rate * path.at(t);
         if (vibrato)
         {
-            const double tiefe = schicht.vibratoCent * std::min(1.0, static_cast<double>(t) / einsatz);
-            schritt *= std::exp2(tiefe * std::sin(2.0 * kPi * schicht.vibratoHz * static_cast<double>(t) / rate) / 1200.0);
+            const double depth = layer.vibratoCent * std::min(1.0, static_cast<double>(t) / onset);
+            step *= std::exp2(depth * std::sin(2.0 * kPi * layer.vibratoHz * static_cast<double>(t) / rate) / 1200.0);
         }
-        const double teiltoene = std::clamp(harmonische + mitHuelle * h, 1.0, kFormHarmonischeMax);
+        const double partials = std::clamp(harmonics + withEnvelope * h, 1.0, kShapeHarmonicsMax);
         shape::Point z{0.0, 0.0};
-        for (int s = 0; s < stimmen; ++s)
+        for (int s = 0; s < voices; ++s)
         {
             double& p = phase[static_cast<std::size_t>(s)];
-            z += shape::toneValue(*form, start + richtung * p, teiltoene, hoechste / verhaeltnis[static_cast<std::size_t>(s)]);
-            p += schritt * verhaeltnis[static_cast<std::size_t>(s)];
+            z += shape::toneValue(*form, start + direction * p, partials, highest / ratio[static_cast<std::size_t>(s)]);
+            p += step * ratio[static_cast<std::size_t>(s)];
             p -= std::floor(p);
         }
-        z *= jeStimme;
-        z *= dreh;
-        const auto links = static_cast<float>(reihen[0].bei(z.real(), h, klingtHz) * pegel);
-        daten[static_cast<std::size_t>(2 * t)] = links;
-        daten[static_cast<std::size_t>(2 * t + 1)] =
-            schicht.stereoXY ? static_cast<float>(reihen[1].bei(z.imag(), h, klingtHz) * pegel) : links;
+        z *= perVoice;
+        z *= rotate;
+        const auto left = static_cast<float>(series[0].at(z.real(), h, soundingHz) * level);
+        data[static_cast<std::size_t>(2 * t)] = left;
+        data[static_cast<std::size_t>(2 * t + 1)] =
+            layer.stereoXY ? static_cast<float>(series[1].at(z.imag(), h, soundingHz) * level) : left;
     }
 }
 
@@ -1759,30 +1759,30 @@ namespace
 
 const QString kFormat = QStringLiteral("lumiviz-instrument");
 
-struct Wellenname
+struct WaveName
 {
-    Schwingung schwingung;
+    Oscillation oscillation;
     const char* name;
 };
-constexpr std::array<Wellenname, 8> kWellen = {{{Schwingung::Sinus, "sine"},
-                                                {Schwingung::Dreieck, "triangle"},
-                                                {Schwingung::Saege, "saw"},
-                                                {Schwingung::Rechteck, "square"},
-                                                {Schwingung::Saite, "string"},
-                                                {Schwingung::Sample, "sample"},
-                                                {Schwingung::Rauschen, "noise"},
-                                                {Schwingung::Form, "shape"}}};
+constexpr std::array<WaveName, 8> kWaves = {{{Oscillation::Sinus, "sine"},
+                                                {Oscillation::Triangle, "triangle"},
+                                                {Oscillation::Sawtooth, "saw"},
+                                                {Oscillation::Square, "square"},
+                                                {Oscillation::String, "string"},
+                                                {Oscillation::Sample, "sample"},
+                                                {Oscillation::WhiteNoise, "noise"},
+                                                {Oscillation::Form, "shape"}}};
 
-double inGrenzen(double wert, double von, double bis, double ersatz)
+double inLimits(double value, double from, double to, double fallback)
 {
-    return std::isfinite(wert) ? std::clamp(wert, von, bis) : ersatz;
+    return std::isfinite(value) ? std::clamp(value, from, to) : fallback;
 }
 
 /// Atomar (Stufe 29a): Toene werden im Hintergrund gerechnet, die Fassung liest jeder Thread.
-std::atomic<std::uint64_t>& fassung()
+std::atomic<std::uint64_t>& version()
 {
-    static std::atomic<std::uint64_t> eine{0};
-    return eine;
+    static std::atomic<std::uint64_t> one{0};
+    return one;
 }
 
 }  // namespace
@@ -1790,308 +1790,308 @@ std::atomic<std::uint64_t>& fassung()
 namespace
 {
 
-const QString kBausteinFilter = QStringLiteral("filter");
-const QString kBausteinDrive = QStringLiteral("drive");
-const QString kBausteinHuelle = QStringLiteral("envelope");
+const QString kEffectBlockFilter = QStringLiteral("filter");
+const QString kEffectBlockDrive = QStringLiteral("drive");
+const QString kEffectBlockEnvelope = QStringLiteral("envelope");
 
 /// Ein Baustein der Reihe als Eintrag von `path`.
-struct BausteinAlsJson
+struct EffectBlockToJson
 {
-    QJsonObject operator()(const SchichtFilter& filter) const
+    QJsonObject operator()(const LayerFilter& filter) const
     {
         QJsonObject b;
-        b[QStringLiteral("type")] = kBausteinFilter;
+        b[QStringLiteral("type")] = kEffectBlockFilter;
         b[QStringLiteral("filterType")] = filterArtName(filter.art);
-        b[QStringLiteral("cutoff")] = filter.teilton;
-        b[QStringLiteral("envelope")] = filter.huelle;
-        b[QStringLiteral("resonance")] = filter.resonanz;
+        b[QStringLiteral("cutoff")] = filter.partial;
+        b[QStringLiteral("envelope")] = filter.envelope;
+        b[QStringLiteral("resonance")] = filter.resonance;
         return b;
     }
-    QJsonObject operator()(const SchichtDrive& drive) const
+    QJsonObject operator()(const LayerDrive& drive) const
     {
         QJsonObject b;
-        b[QStringLiteral("type")] = kBausteinDrive;
-        b[QStringLiteral("amount")] = drive.wert;
+        b[QStringLiteral("type")] = kEffectBlockDrive;
+        b[QStringLiteral("amount")] = drive.value;
         return b;
     }
-    QJsonObject operator()(const SchichtHuelle&) const
+    QJsonObject operator()(const LayerEnvelope&) const
     {
         QJsonObject b;
-        b[QStringLiteral("type")] = kBausteinHuelle;
+        b[QStringLiteral("type")] = kEffectBlockEnvelope;
         return b;
     }
 };
 
 /// Die Werte eines Bausteins in ihre Grenzen.
-struct RichteBaustein
+struct SanitizeEffectBlock
 {
-    void operator()(SchichtFilter& filter) const
+    void operator()(LayerFilter& filter) const
     {
-        if (filter.art < FilterArt::Tiefpass || filter.art > FilterArt::Bandpass) filter.art = FilterArt::Tiefpass;
-        filter.teilton = inGrenzen(filter.teilton, 0.0, 64.0, 0.0);
-        filter.huelle = inGrenzen(filter.huelle, 0.0, 64.0, 0.0);
-        filter.resonanz = inGrenzen(filter.resonanz, 0.0, 1.0, 0.0);
+        if (filter.art < FilterArt::LowPass || filter.art > FilterArt::Bandpass) filter.art = FilterArt::LowPass;
+        filter.partial = inLimits(filter.partial, 0.0, 64.0, 0.0);
+        filter.envelope = inLimits(filter.envelope, 0.0, 64.0, 0.0);
+        filter.resonance = inLimits(filter.resonance, 0.0, 1.0, 0.0);
     }
-    void operator()(SchichtDrive& drive) const { drive.wert = inGrenzen(drive.wert, 0.0, 1.0, 0.0); }
-    void operator()(SchichtHuelle&) const {}
+    void operator()(LayerDrive& drive) const { drive.value = inLimits(drive.value, 0.0, 1.0, 0.0); }
+    void operator()(LayerEnvelope&) const {}
 };
 
-QJsonObject schichtAlsJson(const Schicht& schicht)
+QJsonObject layerToJson(const Layer& layer)
 {
     QJsonObject o;
-    o[QStringLiteral("name")] = schicht.name;
-    o[QStringLiteral("on")] = schicht.an;
-    o[QStringLiteral("transpose")] = schicht.versatzHalbtoene;
-    o[QStringLiteral("startOffset")] = schicht.einsatzMs;
+    o[QStringLiteral("name")] = layer.name;
+    o[QStringLiteral("on")] = layer.an;
+    o[QStringLiteral("transpose")] = layer.offsetSemitones;
+    o[QStringLiteral("startOffset")] = layer.onsetMs;
     // Stufe 25c-4 (S-L12 a): immer, ausser an der Saite, die ohnehin folgt
-    if (!istSaitenSchicht(schicht))
-        o[QStringLiteral("inALegato")] = schicht.folgtSaite ? QStringLiteral("followString") : QStringLiteral("ownNote");
-    for (const Wellenname& welle : kWellen)
-        if (welle.schwingung == schicht.schwingung) o[QStringLiteral("waveform")] = QLatin1String(welle.name);
-    QJsonArray obertoene;
-    for (const double anteil : schicht.obertoene) obertoene.append(anteil);
-    o[QStringLiteral("harmonics")] = obertoene;
-    o[QStringLiteral("voices")] = schicht.stimmen;
-    o[QStringLiteral("detune")] = schicht.verstimmungCent;
-    o[QStringLiteral("attack")] = schicht.anstiegMs;
-    o[QStringLiteral("decay")] = schicht.abfallMs;
-    o[QStringLiteral("sustain")] = schicht.halten;
-    o[QStringLiteral("release")] = schicht.ausklangMs;
-    o[QStringLiteral("vibratoRate")] = schicht.vibratoHz;
-    o[QStringLiteral("vibratoDepth")] = schicht.vibratoCent;
-    o[QStringLiteral("vibratoDelay")] = schicht.vibratoEinsatzMs;
-    o[QStringLiteral("pitchRange")] = schicht.pitchRangeHt;  // seit Fassung 14, immer
-    o[QStringLiteral("damping")] = schicht.saiteDaempfung;
-    o[QStringLiteral("level")] = schicht.laut;
-    o[QStringLiteral("pan")] = schicht.pan;  // seit Fassung 8
+    if (!isStringLayer(layer))
+        o[QStringLiteral("inALegato")] = layer.followsString ? QStringLiteral("followString") : QStringLiteral("ownNote");
+    for (const WaveName& waveform : kWaves)
+        if (waveform.oscillation == layer.oscillation) o[QStringLiteral("waveform")] = QLatin1String(waveform.name);
+    QJsonArray overtones;
+    for (const double share : layer.overtones) overtones.append(share);
+    o[QStringLiteral("harmonics")] = overtones;
+    o[QStringLiteral("voices")] = layer.voices;
+    o[QStringLiteral("detune")] = layer.detuneCent;
+    o[QStringLiteral("attack")] = layer.attackMs;
+    o[QStringLiteral("decay")] = layer.decayMs;
+    o[QStringLiteral("sustain")] = layer.hold;
+    o[QStringLiteral("release")] = layer.releaseMs;
+    o[QStringLiteral("vibratoRate")] = layer.vibratoHz;
+    o[QStringLiteral("vibratoDepth")] = layer.vibratoCent;
+    o[QStringLiteral("vibratoDelay")] = layer.vibratoOnsetMs;
+    o[QStringLiteral("pitchRange")] = layer.pitchRangeHt;  // seit Fassung 14, immer
+    o[QStringLiteral("damping")] = layer.stringDamping;
+    o[QStringLiteral("level")] = layer.loudness;
+    o[QStringLiteral("pan")] = layer.pan;  // seit Fassung 8
     // seit Fassung 5 (Pitch sweep): Halbtoene neben der Note, und die Zeit des Wegs
-    o[QStringLiteral("pitchStart")] = schicht.tonhoeheStartHt;
-    o[QStringLiteral("pitchTime")] = schicht.tonhoeheZeitMs;
+    o[QStringLiteral("pitchStart")] = layer.pitchStartHt;
+    o[QStringLiteral("pitchTime")] = layer.pitchTimeMs;
     // seit Fassung 7: der Weg des Tons als Reihe, von vorn nach hinten
-    QJsonArray reihe;
-    for (const SchichtBaustein& baustein : schicht.reihe) reihe.append(std::visit(BausteinAlsJson{}, baustein));
-    o[QStringLiteral("path")] = reihe;
-    if (schicht.schwingung == Schwingung::Sample)
+    QJsonArray series;
+    for (const LayerEffectBlock& effectBlock : layer.series) series.append(std::visit(EffectBlockToJson{}, effectBlock));
+    o[QStringLiteral("path")] = series;
+    if (layer.oscillation == Oscillation::Sample)
     {
         // seit Fassung 4; nur eine Sample-Schicht traegt sie
-        o[QStringLiteral("sample")] = schicht.sample;
-        o[QStringLiteral("rootNote")] = schicht.grundton;
-        o[QStringLiteral("fineTune")] = schicht.feinCent;
-        o[QStringLiteral("sampleStart")] = schicht.sampleStartMs;
-        o[QStringLiteral("sustainLoop")] = schicht.schleife;
-        o[QStringLiteral("loopFrom")] = schicht.schleifeVonMs;
-        o[QStringLiteral("loopTo")] = schicht.schleifeBisMs;
+        o[QStringLiteral("sample")] = layer.sample;
+        o[QStringLiteral("rootNote")] = layer.rootNote;
+        o[QStringLiteral("fineTune")] = layer.fineCent;
+        o[QStringLiteral("sampleStart")] = layer.sampleStartMs;
+        o[QStringLiteral("sustainLoop")] = layer.loop;
+        o[QStringLiteral("loopFrom")] = layer.loopFromMs;
+        o[QStringLiteral("loopTo")] = layer.loopToMs;
     }
-    if (schicht.schwingung == Schwingung::Form)
+    if (layer.oscillation == Oscillation::Form)
     {
         // seit Fassung 9; nur eine Shape-Schicht traegt sie
-        o[QStringLiteral("shape")] = schicht.form;
-        o[QStringLiteral("shapeContour")] = schicht.formKontur;
-        o[QStringLiteral("shapeHarmonics")] = schicht.harmonische;
-        o[QStringLiteral("shapeHarmonicsEnvelope")] = schicht.harmonischeHuelle;
-        o[QStringLiteral("shapeAngle")] = schicht.winkelGrad;
-        o[QStringLiteral("shapeStart")] = schicht.formStartProzent;
-        o[QStringLiteral("shapeStereoXY")] = schicht.stereoXY;
-        o[QStringLiteral("shapeReverse")] = schicht.rueckwaerts;
+        o[QStringLiteral("shape")] = layer.form;
+        o[QStringLiteral("shapeContour")] = layer.shapeContour;
+        o[QStringLiteral("shapeHarmonics")] = layer.harmonics;
+        o[QStringLiteral("shapeHarmonicsEnvelope")] = layer.harmonicsEnvelope;
+        o[QStringLiteral("shapeAngle")] = layer.angleDegrees;
+        o[QStringLiteral("shapeStart")] = layer.shapeStartPercent;
+        o[QStringLiteral("shapeStereoXY")] = layer.stereoXY;
+        o[QStringLiteral("shapeReverse")] = layer.backward;
     }
-    if (istSaitenSchicht(schicht))
+    if (isStringLayer(layer))
     {
         // seit Fassung 10 (Stufe 23c); eine Saite Classic traegt sie nicht — sie bleibt, wie sie war
-        const bool wellenleiter = schicht.saitenModell == SaitenModell::Wellenleiter;
-        o[QStringLiteral("stringModel")] = wellenleiter ? QStringLiteral("waveguide") : QStringLiteral("extendedKS");
+        const bool waveguide = layer.stringModel == StringModel::Waveguide;
+        o[QStringLiteral("stringModel")] = waveguide ? QStringLiteral("waveguide") : QStringLiteral("extendedKS");
         o[QStringLiteral("excitation")] = QStringLiteral("pluck");  // seit Fassung 16 (HA2 a), immer
-        if (wellenleiter)
+        if (waveguide)
         {
             // Stufe 23d: die Tonabnehmer, nur am Waveguide
-            const auto abnehmer = [](const Abnehmer& a) {
-                return QJsonObject{{QStringLiteral("type"), abnehmerArtName(a.art)},
-                                   {QStringLiteral("position"), a.mmVomSteg}};
+            const auto pickup = [](const Pickup& a) {
+                return QJsonObject{{QStringLiteral("type"), pickupKindName(a.art)},
+                                   {QStringLiteral("position"), a.mmFromBridge}};
             };
-            o[QStringLiteral("pickupNeck")] = abnehmer(schicht.abnehmerHals);
-            o[QStringLiteral("pickupBridge")] = abnehmer(schicht.abnehmerSteg);
-            o[QStringLiteral("cable")] = schicht.kabelPf;
-            o[QStringLiteral("pickupSelect")] = schicht.abnehmerWahl == AbnehmerWahl::Hals   ? QStringLiteral("neck")
-                                                : schicht.abnehmerWahl == AbnehmerWahl::Steg ? QStringLiteral("bridge")
+            o[QStringLiteral("pickupNeck")] = pickup(layer.pickupNeck);
+            o[QStringLiteral("pickupBridge")] = pickup(layer.pickupBridge);
+            o[QStringLiteral("cable")] = layer.cablePf;
+            o[QStringLiteral("pickupSelect")] = layer.pickupSelection == PickupSelection::Neck   ? QStringLiteral("neck")
+                                                : layer.pickupSelection == PickupSelection::Bridge ? QStringLiteral("bridge")
                                                                                              : QStringLiteral("both");
         }
-        o[QStringLiteral("pluckPosition")] = schicht.anschlagOrt;
-        o[QStringLiteral("pluck")] = schicht.anschlagHaerte;
-        o[QStringLiteral("ringTime")] = schicht.klingSekunden;
-        o[QStringLiteral("highDamping")] = schicht.hoehenDaempfung;
-        o[QStringLiteral("stiffness")] = schicht.steifheit;
-        o[QStringLiteral("stringVariation")] = schicht.saitenUnterschied;
-        o[QStringLiteral("body")] = schicht.korpus == KorpusArt::Parlor    ? QStringLiteral("parlor")
-                                    : schicht.korpus == KorpusArt::Klassik ? QStringLiteral("classical")
+        o[QStringLiteral("pluckPosition")] = layer.pluckPosition;
+        o[QStringLiteral("pluck")] = layer.pluckHardness;
+        o[QStringLiteral("ringTime")] = layer.ringSeconds;
+        o[QStringLiteral("highDamping")] = layer.highDamping;
+        o[QStringLiteral("stiffness")] = layer.stiffness;
+        o[QStringLiteral("stringVariation")] = layer.stringVariation;
+        o[QStringLiteral("body")] = layer.body == BodyKind::Parlor    ? QStringLiteral("parlor")
+                                    : layer.body == BodyKind::Classical ? QStringLiteral("classical")
                                                                            : QStringLiteral("none");
-        o[QStringLiteral("bodyAmount")] = schicht.korpusAnteil;
+        o[QStringLiteral("bodyAmount")] = layer.bodyAmount;
         // seit Fassung 11 (Stufe 24a): die Spielweisen
-        o[QStringLiteral("playing")] = QJsonObject{{QStringLiteral("upLevel"), schicht.aufschlagLaut},
-                                                   {QStringLiteral("mute"), schicht.handDaempfung},
-                                                   {QStringLiteral("tapLevel"), schicht.tappingLaut},
-                                                   {QStringLiteral("touch"), schicht.knotenDruck},
+        o[QStringLiteral("playing")] = QJsonObject{{QStringLiteral("upLevel"), layer.upstrokeLevel},
+                                                   {QStringLiteral("mute"), layer.handDamping},
+                                                   {QStringLiteral("tapLevel"), layer.tappingLevel},
+                                                   {QStringLiteral("touch"), layer.nodePressure},
                                                    // seit Fassung 12 (S-L10 a, S-L11 a)
-                                                   {QStringLiteral("slideTime"), schicht.gleitMsJeHalbton},
-                                                   {QStringLiteral("legatoLevel"), schicht.legatoLaut}};
+                                                   {QStringLiteral("slideTime"), layer.glideMsPerSemitone},
+                                                   {QStringLiteral("legatoLevel"), layer.legatoLevel}};
     }
-    if (istKernSchicht(schicht))
+    if (isCoreLayer(layer))
     {
         // seit Fassung 21 (Stufe 34d, IK2-4 a, FU1 a): der Kern, seine Werte nach der Tafel und der Koerper, immer
-        o[QStringLiteral("core")] = schicht.kernName;
-        if (const core_models::CoreType* typ = core_models::cores().type(schicht.kernName.toStdString()))
+        o[QStringLiteral("core")] = layer.coreName;
+        if (const core_models::CoreType* type = core_models::cores().type(layer.coreName.toStdString()))
         {
-            o[QStringLiteral("coreParams")] = werteAlsJson(typ->table, schicht.kernWerte);
+            o[QStringLiteral("coreParams")] = valuesToJson(type->table, layer.coreValues);
             // seit Fassung 23 (QM1 a): die Quellen je Wert ohne Kurve, immer
-            o[QStringLiteral("coreSources")] = quellenAlsJson(typ->table, schicht.kernWerte);
+            o[QStringLiteral("coreSources")] = sourcesToJson(type->table, layer.coreValues);
         }
-        o[QStringLiteral("body")] = schicht.koerper;
+        o[QStringLiteral("body")] = layer.bodyRef;
     }
     // die eigene Farbe (F1 a, Stufe 20d); ohne sie die abgeleitete
-    if (!schicht.farbe.isEmpty()) o[QStringLiteral("color")] = schicht.farbe;
+    if (!layer.color.isEmpty()) o[QStringLiteral("color")] = layer.color;
     return o;
 }
 
 /// Eine Schicht lesen: aus einem Eintrag von `layers` — oder aus der Wurzel
 /// einer Datei der Fassung 1, die dieselben Felder flach traegt. Was an einer
 /// Kern-Schicht nicht stimmt, kommt nach `fehler` (34d).
-Schicht schichtAusJson(const QJsonObject& wurzel, std::vector<std::string>* fehler)
+Layer layerFromJson(const QJsonObject& root, std::vector<std::string>* errorText)
 {
-    const Schicht vorgabe;
-    Schicht neu;
-    neu.name = wurzel.value(QStringLiteral("name")).toString();
-    neu.an = wurzel.value(QStringLiteral("on")).toBool(true);
-    neu.versatzHalbtoene = std::clamp(wurzel.value(QStringLiteral("transpose")).toInt(0), -24, 24);
-    const QString wellenName = wurzel.value(QStringLiteral("waveform")).toString();
-    for (const Wellenname& welle : kWellen)
-        if (wellenName == QLatin1String(welle.name)) neu.schwingung = welle.schwingung;
-    for (const QJsonValue& anteil : wurzel.value(QStringLiteral("harmonics")).toArray())
+    const Layer defaultValue;
+    Layer fresh;
+    fresh.name = root.value(QStringLiteral("name")).toString();
+    fresh.an = root.value(QStringLiteral("on")).toBool(true);
+    fresh.offsetSemitones = std::clamp(root.value(QStringLiteral("transpose")).toInt(0), -24, 24);
+    const QString waveName = root.value(QStringLiteral("waveform")).toString();
+    for (const WaveName& waveform : kWaves)
+        if (waveName == QLatin1String(waveform.name)) fresh.oscillation = waveform.oscillation;
+    for (const QJsonValue& share : root.value(QStringLiteral("harmonics")).toArray())
     {
-        if (neu.obertoene.size() >= static_cast<std::size_t>(kObertoeneMax)) break;
-        neu.obertoene.push_back(inGrenzen(anteil.toDouble(), -1.0, 1.0, 0.0));
+        if (fresh.overtones.size() >= static_cast<std::size_t>(kOvertonesMax)) break;
+        fresh.overtones.push_back(inLimits(share.toDouble(), -1.0, 1.0, 0.0));
     }
-    const auto zahl = [&wurzel](const char* schluessel, double ersatz, double von, double bis) {
-        return inGrenzen(wurzel.value(QLatin1String(schluessel)).toDouble(ersatz), von, bis, ersatz);
+    const auto number = [&root](const char* key, double fallback, double from, double to) {
+        return inLimits(root.value(QLatin1String(key)).toDouble(fallback), from, to, fallback);
     };
-    neu.stimmen = std::clamp(wurzel.value(QStringLiteral("voices")).toInt(vorgabe.stimmen), 1, 3);
-    neu.verstimmungCent = zahl("detune", vorgabe.verstimmungCent, 0.0, 100.0);
-    neu.anstiegMs = zahl("attack", vorgabe.anstiegMs, 0.0, 5000.0);
-    neu.abfallMs = zahl("decay", vorgabe.abfallMs, 0.0, 10000.0);
-    neu.halten = zahl("sustain", vorgabe.halten, 0.0, 1.0);
-    neu.ausklangMs = zahl("release", vorgabe.ausklangMs, 0.0, 5000.0);
-    neu.vibratoHz = zahl("vibratoRate", vorgabe.vibratoHz, 0.0, 20.0);
-    neu.vibratoCent = zahl("vibratoDepth", vorgabe.vibratoCent, 0.0, 100.0);
-    neu.vibratoEinsatzMs = zahl("vibratoDelay", vorgabe.vibratoEinsatzMs, 0.0, 5000.0);
-    neu.pitchRangeHt = zahl("pitchRange", vorgabe.pitchRangeHt, 0.0, kPitchRangeMax);  // seit Fassung 14
-    neu.saiteDaempfung = zahl("damping", vorgabe.saiteDaempfung, 0.9, 0.9999);
-    neu.laut = zahl("level", vorgabe.laut, 0.0, 1.0);
-    neu.pan = zahl("pan", vorgabe.pan, -1.0, 1.0);  // seit Fassung 8; fehlt es, steht die Schicht in der Mitte
-    neu.einsatzMs = zahl("startOffset", vorgabe.einsatzMs, 0.0, 1000.0);
+    fresh.voices = std::clamp(root.value(QStringLiteral("voices")).toInt(defaultValue.voices), 1, 3);
+    fresh.detuneCent = number("detune", defaultValue.detuneCent, 0.0, 100.0);
+    fresh.attackMs = number("attack", defaultValue.attackMs, 0.0, 5000.0);
+    fresh.decayMs = number("decay", defaultValue.decayMs, 0.0, 10000.0);
+    fresh.hold = number("sustain", defaultValue.hold, 0.0, 1.0);
+    fresh.releaseMs = number("release", defaultValue.releaseMs, 0.0, 5000.0);
+    fresh.vibratoHz = number("vibratoRate", defaultValue.vibratoHz, 0.0, 20.0);
+    fresh.vibratoCent = number("vibratoDepth", defaultValue.vibratoCent, 0.0, 100.0);
+    fresh.vibratoOnsetMs = number("vibratoDelay", defaultValue.vibratoOnsetMs, 0.0, 5000.0);
+    fresh.pitchRangeHt = number("pitchRange", defaultValue.pitchRangeHt, 0.0, kPitchRangeMax);  // seit Fassung 14
+    fresh.stringDamping = number("damping", defaultValue.stringDamping, 0.9, 0.9999);
+    fresh.loudness = number("level", defaultValue.loudness, 0.0, 1.0);
+    fresh.pan = number("pan", defaultValue.pan, -1.0, 1.0);  // seit Fassung 8; fehlt es, steht die Schicht in der Mitte
+    fresh.onsetMs = number("startOffset", defaultValue.onsetMs, 0.0, 1000.0);
     // Stufe 25c-4 (S-L12 a); fehlt es oder ist es unbekannt: Own note
-    neu.folgtSaite = wurzel.value(QStringLiteral("inALegato")).toString() == QLatin1String("followString");
+    fresh.followsString = root.value(QStringLiteral("inALegato")).toString() == QLatin1String("followString");
     // seit Fassung 4; in einer aelteren Datei und an anderen Schichten fehlen sie
-    const double laengsteMs = kKlangMaxSekunden * 1000.0;
-    neu.sample = wurzel.value(QStringLiteral("sample")).toString();
-    neu.grundton = std::clamp(wurzel.value(QStringLiteral("rootNote")).toInt(vorgabe.grundton), 0, 127);
-    neu.feinCent = zahl("fineTune", vorgabe.feinCent, -100.0, 100.0);
-    neu.sampleStartMs = zahl("sampleStart", vorgabe.sampleStartMs, 0.0, laengsteMs);
-    neu.schleife = wurzel.value(QStringLiteral("sustainLoop")).toBool(false);
-    neu.schleifeVonMs = zahl("loopFrom", vorgabe.schleifeVonMs, 0.0, laengsteMs);
-    neu.schleifeBisMs = zahl("loopTo", vorgabe.schleifeBisMs, 0.0, laengsteMs);
+    const double longestMs = kSoundMaxSeconds * 1000.0;
+    fresh.sample = root.value(QStringLiteral("sample")).toString();
+    fresh.rootNote = std::clamp(root.value(QStringLiteral("rootNote")).toInt(defaultValue.rootNote), 0, 127);
+    fresh.fineCent = number("fineTune", defaultValue.fineCent, -100.0, 100.0);
+    fresh.sampleStartMs = number("sampleStart", defaultValue.sampleStartMs, 0.0, longestMs);
+    fresh.loop = root.value(QStringLiteral("sustainLoop")).toBool(false);
+    fresh.loopFromMs = number("loopFrom", defaultValue.loopFromMs, 0.0, longestMs);
+    fresh.loopToMs = number("loopTo", defaultValue.loopToMs, 0.0, longestMs);
     // seit Fassung 5; in einer aelteren Datei fehlen sie — dann kein Pitch sweep
-    neu.tonhoeheStartHt = zahl("pitchStart", vorgabe.tonhoeheStartHt, kTonhoeheStartMin, kTonhoeheStartMax);
-    neu.tonhoeheZeitMs = zahl("pitchTime", vorgabe.tonhoeheZeitMs, 0.0, kTonhoeheZeitMaxMs);
+    fresh.pitchStartHt = number("pitchStart", defaultValue.pitchStartHt, kPitchStartMin, kPitchStartMax);
+    fresh.pitchTimeMs = number("pitchTime", defaultValue.pitchTimeMs, 0.0, kPitchTimeMaxMs);
     // seit Fassung 9; in einer aelteren Datei und an anderen Schichten fehlen sie
-    neu.form = wurzel.value(QStringLiteral("shape")).toString();
-    neu.formKontur = std::max(0, wurzel.value(QStringLiteral("shapeContour")).toInt(vorgabe.formKontur));
-    neu.harmonische = zahl("shapeHarmonics", vorgabe.harmonische, 1.0, kFormHarmonischeMax);
-    neu.harmonischeHuelle = zahl("shapeHarmonicsEnvelope", vorgabe.harmonischeHuelle, -kFormHuelleMax, kFormHuelleMax);
-    neu.winkelGrad = zahl("shapeAngle", vorgabe.winkelGrad, 0.0, 360.0);
-    neu.formStartProzent = zahl("shapeStart", vorgabe.formStartProzent, 0.0, 100.0);
-    neu.stereoXY = wurzel.value(QStringLiteral("shapeStereoXY")).toBool(false);
-    neu.rueckwaerts = wurzel.value(QStringLiteral("shapeReverse")).toBool(false);
+    fresh.form = root.value(QStringLiteral("shape")).toString();
+    fresh.shapeContour = std::max(0, root.value(QStringLiteral("shapeContour")).toInt(defaultValue.shapeContour));
+    fresh.harmonics = number("shapeHarmonics", defaultValue.harmonics, 1.0, kShapeHarmonicsMax);
+    fresh.harmonicsEnvelope = number("shapeHarmonicsEnvelope", defaultValue.harmonicsEnvelope, -kShapeEnvelopeMax, kShapeEnvelopeMax);
+    fresh.angleDegrees = number("shapeAngle", defaultValue.angleDegrees, 0.0, 360.0);
+    fresh.shapeStartPercent = number("shapeStart", defaultValue.shapeStartPercent, 0.0, 100.0);
+    fresh.stereoXY = root.value(QStringLiteral("shapeStereoXY")).toBool(false);
+    fresh.backward = root.value(QStringLiteral("shapeReverse")).toBool(false);
     // seit Fassung 10 (Stufe 23c); fehlt `stringModel` oder ist es unbekannt: Classic
-    const QString modell = wurzel.value(QStringLiteral("stringModel")).toString();
+    const QString model = root.value(QStringLiteral("stringModel")).toString();
     // `modal` (Fassung 16–20) ist seit Fassung 21 der Kern `hammerString` und wird nicht mehr gelesen (Classic)
-    neu.saitenModell = modell == QLatin1String("extendedKS")  ? SaitenModell::ErweiterterKs
-                       : modell == QLatin1String("waveguide") ? SaitenModell::Wellenleiter
-                                                              : SaitenModell::Klassisch;
+    fresh.stringModel = model == QLatin1String("extendedKS")  ? StringModel::ExtendedKs
+                       : model == QLatin1String("waveguide") ? StringModel::Waveguide
+                                                              : StringModel::Classic;
     // seit Fassung 21 (Stufe 34d, IK2-4 a, FU1 a): eine Kern-Schicht — der Kern, seine Werte nach der Tafel, der Koerper
-    neu.kernName = wurzel.value(QStringLiteral("core")).toString();
-    if (!neu.kernName.isEmpty())
+    fresh.coreName = root.value(QStringLiteral("core")).toString();
+    if (!fresh.coreName.isEmpty())
     {
-        if (const core_models::CoreType* typ = core_models::cores().type(neu.kernName.toStdString()))
+        if (const core_models::CoreType* type = core_models::cores().type(fresh.coreName.toStdString()))
         {
-            neu.kernWerte = werteAusJson(typ->table, wurzel.value(QStringLiteral("coreParams")).toObject());
+            fresh.coreValues = valuesFromJson(type->table, root.value(QStringLiteral("coreParams")).toObject());
             // seit Fassung 23 (QM1 a); fehlen sie, setzt `richteWerte` die der Tafel
-            quellenAusJson(typ->table, wurzel.value(QStringLiteral("coreSources")).toObject(), neu.kernWerte);
+            sourcesFromJson(type->table, root.value(QStringLiteral("coreSources")).toObject(), fresh.coreValues);
         }
-        neu.koerper = wurzel.value(QStringLiteral("body")).toString();
+        fresh.bodyRef = root.value(QStringLiteral("body")).toString();
     }
     // Stufe 23d: die Tonabnehmer; fehlen sie, gelten die Vorgaben
-    const auto abnehmer = [&](const char* schluessel, const Abnehmer& vorgabeAbnehmer) {
-        const QJsonObject o = wurzel.value(QLatin1String(schluessel)).toObject();
-        Abnehmer a;
-        a.art = abnehmerArtAusName(o.value(QStringLiteral("type")).toString());
-        a.mmVomSteg = inGrenzen(o.value(QStringLiteral("position")).toDouble(vorgabeAbnehmer.mmVomSteg), 0.0,
-                                kMensurMaxMm, vorgabeAbnehmer.mmVomSteg);
+    const auto pickup = [&](const char* key, const Pickup& defaultPickup) {
+        const QJsonObject o = root.value(QLatin1String(key)).toObject();
+        Pickup a;
+        a.art = pickupKindFromName(o.value(QStringLiteral("type")).toString());
+        a.mmFromBridge = inLimits(o.value(QStringLiteral("position")).toDouble(defaultPickup.mmFromBridge), 0.0,
+                                kScaleLengthMaxMm, defaultPickup.mmFromBridge);
         return a;
     };
-    neu.abnehmerHals = abnehmer("pickupNeck", vorgabe.abnehmerHals);
-    neu.abnehmerSteg = abnehmer("pickupBridge", vorgabe.abnehmerSteg);
-    neu.kabelPf = zahl("cable", vorgabe.kabelPf, kKabelMinPf, kKabelMaxPf);
+    fresh.pickupNeck = pickup("pickupNeck", defaultValue.pickupNeck);
+    fresh.pickupBridge = pickup("pickupBridge", defaultValue.pickupBridge);
+    fresh.cablePf = number("cable", defaultValue.cablePf, kCableMinPf, kCableMaxPf);
     // ein Korpus, den dieses Programm nicht kennt: keiner
-    const QString korpus = wurzel.value(QStringLiteral("body")).toString();
-    neu.korpus = korpus == QLatin1String("parlor")      ? KorpusArt::Parlor
-                 : korpus == QLatin1String("classical") ? KorpusArt::Klassik
-                                                        : KorpusArt::Keiner;
-    neu.korpusAnteil = zahl("bodyAmount", vorgabe.korpusAnteil, 0.0, 1.0);
-    const QString wahl = wurzel.value(QStringLiteral("pickupSelect")).toString();
-    neu.abnehmerWahl = wahl == QLatin1String("neck")     ? AbnehmerWahl::Hals
-                       : wahl == QLatin1String("bridge") ? AbnehmerWahl::Steg
-                                                         : AbnehmerWahl::Beide;
-    neu.anschlagOrt = zahl("pluckPosition", vorgabe.anschlagOrt, kAnschlagOrtMin, kAnschlagOrtMax);
-    neu.anschlagHaerte = zahl("pluck", vorgabe.anschlagHaerte, 0.0, 1.0);
-    neu.klingSekunden = zahl("ringTime", vorgabe.klingSekunden, kKlingSekundenMin, kKlingSekundenMax);
-    neu.hoehenDaempfung = zahl("highDamping", vorgabe.hoehenDaempfung, 0.0, 1.0);
-    neu.steifheit = zahl("stiffness", vorgabe.steifheit, 0.0, 1.0);
-    neu.saitenUnterschied = zahl("stringVariation", vorgabe.saitenUnterschied, 0.0, 1.0);
+    const QString body = root.value(QStringLiteral("body")).toString();
+    fresh.body = body == QLatin1String("parlor")      ? BodyKind::Parlor
+                 : body == QLatin1String("classical") ? BodyKind::Classical
+                                                        : BodyKind::None;
+    fresh.bodyAmount = number("bodyAmount", defaultValue.bodyAmount, 0.0, 1.0);
+    const QString choice = root.value(QStringLiteral("pickupSelect")).toString();
+    fresh.pickupSelection = choice == QLatin1String("neck")     ? PickupSelection::Neck
+                       : choice == QLatin1String("bridge") ? PickupSelection::Bridge
+                                                         : PickupSelection::Both;
+    fresh.pluckPosition = number("pluckPosition", defaultValue.pluckPosition, kPluckPositionMin, kPluckPositionMax);
+    fresh.pluckHardness = number("pluck", defaultValue.pluckHardness, 0.0, 1.0);
+    fresh.ringSeconds = number("ringTime", defaultValue.ringSeconds, kRingSecondsMin, kRingSecondsMax);
+    fresh.highDamping = number("highDamping", defaultValue.highDamping, 0.0, 1.0);
+    fresh.stiffness = number("stiffness", defaultValue.stiffness, 0.0, 1.0);
+    fresh.stringVariation = number("stringVariation", defaultValue.stringVariation, 0.0, 1.0);
     // seit Fassung 11 (Stufe 24a); fehlen sie, gelten die Vorgaben
-    const QJsonObject spiel = wurzel.value(QStringLiteral("playing")).toObject();
-    const auto spielZahl = [&spiel](const char* schluessel, double ersatz) {
-        return inGrenzen(spiel.value(QLatin1String(schluessel)).toDouble(ersatz), 0.0, 1.0, ersatz);
+    const QJsonObject performance = root.value(QStringLiteral("playing")).toObject();
+    const auto performanceNumber = [&performance](const char* key, double fallback) {
+        return inLimits(performance.value(QLatin1String(key)).toDouble(fallback), 0.0, 1.0, fallback);
     };
-    neu.aufschlagLaut = spielZahl("upLevel", vorgabe.aufschlagLaut);
-    neu.handDaempfung = spielZahl("mute", vorgabe.handDaempfung);
-    neu.tappingLaut = spielZahl("tapLevel", vorgabe.tappingLaut);
-    neu.knotenDruck = spielZahl("touch", vorgabe.knotenDruck);
+    fresh.upstrokeLevel = performanceNumber("upLevel", defaultValue.upstrokeLevel);
+    fresh.handDamping = performanceNumber("mute", defaultValue.handDamping);
+    fresh.tappingLevel = performanceNumber("tapLevel", defaultValue.tappingLevel);
+    fresh.nodePressure = performanceNumber("touch", defaultValue.nodePressure);
     // seit Fassung 12 (S-L10 a, S-L11 a)
-    neu.gleitMsJeHalbton = inGrenzen(spiel.value(QLatin1String("slideTime")).toDouble(vorgabe.gleitMsJeHalbton), kGleitMsMin,
-                                     kGleitMsMax, vorgabe.gleitMsJeHalbton);
-    neu.legatoLaut = spielZahl("legatoLevel", vorgabe.legatoLaut);
+    fresh.glideMsPerSemitone = inLimits(performance.value(QLatin1String("slideTime")).toDouble(defaultValue.glideMsPerSemitone), kGlideMsMin,
+                                     kGlideMsMax, defaultValue.glideMsPerSemitone);
+    fresh.legatoLevel = performanceNumber("legatoLevel", defaultValue.legatoLevel);
     // die eigene Farbe (Stufe 20d); fehlt sie oder ist sie keine, gilt die abgeleitete
-    if (const QColor farbe(wurzel.value(QStringLiteral("color")).toString()); farbe.isValid())
-        neu.farbe = farbe.name(QColor::HexRgb);
-    neu.reihe.clear();
-    if (const QJsonValue reihe = wurzel.value(QStringLiteral("path")); reihe.isArray())
+    if (const QColor color(root.value(QStringLiteral("color")).toString()); color.isValid())
+        fresh.color = color.name(QColor::HexRgb);
+    fresh.series.clear();
+    if (const QJsonValue series = root.value(QStringLiteral("path")); series.isArray())
     {
         // seit Fassung 7: die Reihe steht in der Datei. Einen Baustein, den dieses Programm
         // nicht kennt, laesst es weg.
-        for (const QJsonValue& eintrag : reihe.toArray())
+        for (const QJsonValue& entry : series.toArray())
         {
-            const QJsonObject b = eintrag.toObject();
+            const QJsonObject b = entry.toObject();
             const QString art = b.value(QStringLiteral("type")).toString();
-            if (art == kBausteinFilter)
+            if (art == kEffectBlockFilter)
             {
-                SchichtFilter filter;
-                filter.art = filterArtAus(b.value(QStringLiteral("filterType")).toString());
-                filter.teilton = b.value(QStringLiteral("cutoff")).toDouble(filter.teilton);
-                filter.huelle = b.value(QStringLiteral("envelope")).toDouble(filter.huelle);
-                filter.resonanz = b.value(QStringLiteral("resonance")).toDouble(filter.resonanz);
-                neu.reihe.emplace_back(filter);
+                LayerFilter filter;
+                filter.art = filterKindFrom(b.value(QStringLiteral("filterType")).toString());
+                filter.partial = b.value(QStringLiteral("cutoff")).toDouble(filter.partial);
+                filter.envelope = b.value(QStringLiteral("envelope")).toDouble(filter.envelope);
+                filter.resonance = b.value(QStringLiteral("resonance")).toDouble(filter.resonance);
+                fresh.series.emplace_back(filter);
             }
-            else if (art == kBausteinDrive)
-                neu.reihe.emplace_back(SchichtDrive{b.value(QStringLiteral("amount")).toDouble(0.0)});
-            else if (art == kBausteinHuelle)
-                neu.reihe.emplace_back(SchichtHuelle{});
+            else if (art == kEffectBlockDrive)
+                fresh.series.emplace_back(LayerDrive{b.value(QStringLiteral("amount")).toDouble(0.0)});
+            else if (art == kEffectBlockEnvelope)
+                fresh.series.emplace_back(LayerEnvelope{});
         }
     }
     else
@@ -2100,144 +2100,144 @@ Schicht schichtAusJson(const QJsonObject& wurzel, std::vector<std::string>* fehl
         // mit Cutoff 0 und ein Drive mit 0 taten nichts — sie werden kein Baustein (K2 a).
         // `filterType` und `filterResonance` gibt es seit Fassung 6; fehlt die Art oder ist sie
         // unbekannt, gilt der Tiefpass.
-        SchichtFilter filter;
-        filter.teilton = wurzel.value(QStringLiteral("filterCutoff")).toDouble(0.0);
-        filter.huelle = wurzel.value(QStringLiteral("filterEnvelope")).toDouble(0.0);
-        filter.art = filterArtAus(wurzel.value(QStringLiteral("filterType")).toString());
-        filter.resonanz = wurzel.value(QStringLiteral("filterResonance")).toDouble(0.0);
-        if (std::isfinite(filter.teilton) && filter.teilton > 0.0) neu.reihe.emplace_back(filter);
-        const double drive = wurzel.value(QStringLiteral("drive")).toDouble(0.0);
-        if (std::isfinite(drive) && drive > 0.0) neu.reihe.emplace_back(SchichtDrive{drive});
-        neu.reihe.emplace_back(SchichtHuelle{});
+        LayerFilter filter;
+        filter.partial = root.value(QStringLiteral("filterCutoff")).toDouble(0.0);
+        filter.envelope = root.value(QStringLiteral("filterEnvelope")).toDouble(0.0);
+        filter.art = filterKindFrom(root.value(QStringLiteral("filterType")).toString());
+        filter.resonance = root.value(QStringLiteral("filterResonance")).toDouble(0.0);
+        if (std::isfinite(filter.partial) && filter.partial > 0.0) fresh.series.emplace_back(filter);
+        const double drive = root.value(QStringLiteral("drive")).toDouble(0.0);
+        if (std::isfinite(drive) && drive > 0.0) fresh.series.emplace_back(LayerDrive{drive});
+        fresh.series.emplace_back(LayerEnvelope{});
     }
-    richteReihe(neu.reihe);
-    richteSchicht(neu, fehler);
-    return neu;
+    sanitizeChain(fresh.series);
+    sanitizeLayer(fresh, errorText);
+    return fresh;
 }
 
 }  // namespace
 
-void richteSchicht(Schicht& schicht, std::vector<std::string>* fehler)
+void sanitizeLayer(Layer& layer, std::vector<std::string>* errorText)
 {
-    if (schicht.saitenModell < SaitenModell::Klassisch || schicht.saitenModell > SaitenModell::Wellenleiter)
-        schicht.saitenModell = SaitenModell::Klassisch;
-    if (!istKernSchicht(schicht)) return;
-    schicht.koerper = schicht.koerper.trimmed();
-    const core_models::CoreType* typ = core_models::cores().type(schicht.kernName.toStdString());
-    if (typ == nullptr)
+    if (layer.stringModel < StringModel::Classic || layer.stringModel > StringModel::Waveguide)
+        layer.stringModel = StringModel::Classic;
+    if (!isCoreLayer(layer)) return;
+    layer.bodyRef = layer.bodyRef.trimmed();
+    const core_models::CoreType* type = core_models::cores().type(layer.coreName.toStdString());
+    if (type == nullptr)
     {
-        if (fehler != nullptr) fehler->push_back("unknown core: " + schicht.kernName.toStdString());
+        if (errorText != nullptr) errorText->push_back("unknown core: " + layer.coreName.toStdString());
         return;
     }
     // die Werte nach der Tafel (IK2-4 a): Grenzen, Reihenfolge; was fehlt oder nicht passt, wird gemeldet, nicht ersetzt
-    const std::vector<std::string> f = core_models::sanitizeValues(typ->table, schicht.kernWerte);
-    if (fehler != nullptr) fehler->insert(fehler->end(), f.begin(), f.end());
+    const std::vector<std::string> f = core_models::sanitizeValues(type->table, layer.coreValues);
+    if (errorText != nullptr) errorText->insert(errorText->end(), f.begin(), f.end());
 }
 
-bool stufeImNamen(const Instrument& instrument)
+bool velocityLevelInName(const Instrument& instrument)
 {
-    return std::any_of(instrument.schichten.begin(), instrument.schichten.end(), [](const Schicht& s) {
-        if (!s.an || !istKernSchicht(s)) return false;
-        const core_models::CoreType* typ = core_models::cores().type(s.kernName.toStdString());
-        return typ != nullptr && typ->info.velocityLevelInName;
+    return std::any_of(instrument.layers.begin(), instrument.layers.end(), [](const Layer& s) {
+        if (!s.an || !isCoreLayer(s)) return false;
+        const core_models::CoreType* type = core_models::cores().type(s.coreName.toStdString());
+        return type != nullptr && type->info.velocityLevelInName;
     });
 }
 
-core_models::CoreStringSet kernSaitensatz(const Instrument& instrument)
+core_models::CoreStringSet coreStringSet(const Instrument& instrument)
 {
-    for (const Schicht& s : instrument.schichten)
+    for (const Layer& s : instrument.layers)
     {
-        if (!istKernSchicht(s)) continue;
-        const core_models::CoreType* typ = core_models::cores().type(s.kernName.toStdString());
-        if (typ == nullptr || !typ->info.stringSet || !typ->stringSetFrom) continue;
-        core_models::CoreStringSet satz = typ->stringSetFrom(s.kernWerte);
-        if (satz.isStringSet()) return satz;
+        if (!isCoreLayer(s)) continue;
+        const core_models::CoreType* type = core_models::cores().type(s.coreName.toStdString());
+        if (type == nullptr || !type->info.stringSet || !type->stringSetFrom) continue;
+        core_models::CoreStringSet set = type->stringSetFrom(s.coreValues);
+        if (set.isStringSet()) return set;
     }
     return {};
 }
 
-std::vector<core_models::PlayableKey> kernSpielbareTasten(const Instrument& instrument)
+std::vector<core_models::PlayableKey> corePlayableKeys(const Instrument& instrument)
 {
-    std::vector<core_models::PlayableKey> tasten;
-    bool einerNennt = false;
-    for (const Schicht& s : instrument.schichten)
+    std::vector<core_models::PlayableKey> keys;
+    bool anyNames = false;
+    for (const Layer& s : instrument.layers)
     {
         if (!s.an) continue;
-        if (!istKernSchicht(s)) return {};  // eine andere Schicht klingt auf jeder Taste
-        const core_models::CoreType* typ = core_models::cores().type(s.kernName.toStdString());
-        if (typ == nullptr) continue;
-        if (typ->playableKeysFrom && !typ->playableKeysFrom(s.kernWerte).empty()) einerNennt = true;
-        for (core_models::PlayableKey t : core_models::playableKeys(*typ, s.kernWerte))
+        if (!isCoreLayer(s)) return {};  // eine andere Schicht klingt auf jeder Taste
+        const core_models::CoreType* type = core_models::cores().type(s.coreName.toStdString());
+        if (type == nullptr) continue;
+        if (type->playableKeysFrom && !type->playableKeysFrom(s.coreValues).empty()) anyNames = true;
+        for (core_models::PlayableKey t : core_models::playableKeys(*type, s.coreValues))
         {
-            t.note -= s.versatzHalbtoene;  // die Schicht spielt Note + Versatz: diese Note klingt
-            const auto da = std::find_if(tasten.begin(), tasten.end(), [&](const core_models::PlayableKey& x) { return x.note == t.note; });
-            if (da == tasten.end()) tasten.push_back(t);
+            t.note -= s.offsetSemitones;  // die Schicht spielt Note + Versatz: diese Note klingt
+            const auto da = std::find_if(keys.begin(), keys.end(), [&](const core_models::PlayableKey& x) { return x.note == t.note; });
+            if (da == keys.end()) keys.push_back(t);
         }
     }
-    if (!einerNennt) return {};
-    std::sort(tasten.begin(), tasten.end(), [](const core_models::PlayableKey& a, const core_models::PlayableKey& b) { return a.note < b.note; });
-    return tasten;
+    if (!anyNames) return {};
+    std::sort(keys.begin(), keys.end(), [](const core_models::PlayableKey& a, const core_models::PlayableKey& b) { return a.note < b.note; });
+    return keys;
 }
 
-bool tasteKlingt(const std::vector<core_models::PlayableKey>& tasten, int note)
+bool keyIsSounding(const std::vector<core_models::PlayableKey>& keys, int note)
 {
-    return tasten.empty() ||
-           std::any_of(tasten.begin(), tasten.end(), [note](const core_models::PlayableKey& t) { return t.note == note; });
+    return keys.empty() ||
+           std::any_of(keys.begin(), keys.end(), [note](const core_models::PlayableKey& t) { return t.note == note; });
 }
 
-bool kernSpieltSaiten(const Schicht& schicht)
+bool corePlaysStrings(const Layer& layer)
 {
-    if (!istKernSchicht(schicht)) return false;
-    const core_models::CoreType* typ = core_models::cores().type(schicht.kernName.toStdString());
-    return typ != nullptr && typ->info.stringSet && typ->info.computePath == core_models::ComputePath::Chain && typ->stringSetFrom &&
-           typ->stringSetFrom(schicht.kernWerte).isStringSet();
+    if (!isCoreLayer(layer)) return false;
+    const core_models::CoreType* type = core_models::cores().type(layer.coreName.toStdString());
+    return type != nullptr && type->info.stringSet && type->info.computePath == core_models::ComputePath::Chain && type->stringSetFrom &&
+           type->stringSetFrom(layer.coreValues).isStringSet();
 }
 
-bool kernLiestSpur(const Schicht& schicht, std::string_view spur)
+bool coreReadsLane(const Layer& layer, std::string_view lane)
 {
-    if (!istKernSchicht(schicht)) return false;
-    const core_models::CoreType* typ = core_models::cores().type(schicht.kernName.toStdString());
-    if (typ == nullptr) return false;
-    const std::vector<std::string>& liest = typ->info.lanes;
-    return std::find(liest.begin(), liest.end(), spur) != liest.end();
+    if (!isCoreLayer(layer)) return false;
+    const core_models::CoreType* type = core_models::cores().type(layer.coreName.toStdString());
+    if (type == nullptr) return false;
+    const std::vector<std::string>& reads = type->info.lanes;
+    return std::find(reads.begin(), reads.end(), lane) != reads.end();
 }
 
-bool saitenVomKern(const Instrument& instrument)
+bool stringsFromCore(const Instrument& instrument)
 {
-    return kernSaitensatz(instrument).isStringSet();
+    return coreStringSet(instrument).isStringSet();
 }
 
-void uebernimmKernSaiten(Instrument& instrument)
+void adoptCoreStrings(Instrument& instrument)
 {
-    const core_models::CoreStringSet satz = kernSaitensatz(instrument);
-    Saitensatz& saiten = instrument.saiten;
-    if (!satz.isStringSet())
+    const core_models::CoreStringSet set = coreStringSet(instrument);
+    StringSet& strings = instrument.strings;
+    if (!set.isStringSet())
     {
-        saiten.buende = 0;  // 34k-8f: ohne Kern keine Grenze des Instruments (die Kern-Schicht ist weg)
+        strings.frets = 0;  // 34k-8f: ohne Kern keine Grenze des Instruments (die Kern-Schicht ist weg)
         return;
     }
-    saiten.leer = satz.openStrings;
-    saiten.mensurMm = satz.scaleLength * 1000.0;
-    saiten.bundlos = satz.fretless;
-    saiten.buende = satz.frets;
-    saiten.hebelRunterHt = 0.0;  // ZG2 a: der Kern hat keinen Hebel
-    saiten.hebelHochHt = 0.0;
-    richteSaiten(saiten);
+    strings.openNote = set.openStrings;
+    strings.scaleLengthMm = set.scaleLength * 1000.0;
+    strings.fretless = set.fretless;
+    strings.frets = set.frets;
+    strings.tremoloArmDownHt = 0.0;  // ZG2 a: der Kern hat keinen Hebel
+    strings.tremoloArmUpHt = 0.0;
+    sanitizeStrings(strings);
 }
 
-bool anregungDauernd(const Schicht& schicht)
+bool continuousExcitation(const Layer& layer)
 {
-    if (!istKernSchicht(schicht)) return false;
-    const core_models::CoreType* typ = core_models::cores().type(schicht.kernName.toStdString());
-    return typ != nullptr && typ->info.continuousExcitation;
+    if (!isCoreLayer(layer)) return false;
+    const core_models::CoreType* type = core_models::cores().type(layer.coreName.toStdString());
+    return type != nullptr && type->info.continuousExcitation;
 }
 
-bool bindetGeblasen(const Schicht& schicht)
+bool slursBlown(const Layer& layer)
 {
-    if (!istKernSchicht(schicht)) return false;
-    const core_models::CoreType* typ = core_models::cores().type(schicht.kernName.toStdString());
-    return typ != nullptr && typ->info.computePath == core_models::ComputePath::Chain && typ->info.continuousExcitation &&
-           typ->info.blownArticulation;
+    if (!isCoreLayer(layer)) return false;
+    const core_models::CoreType* type = core_models::cores().type(layer.coreName.toStdString());
+    return type != nullptr && type->info.computePath == core_models::ComputePath::Chain && type->info.continuousExcitation &&
+           type->info.blownArticulation;
 }
 
 namespace
@@ -2245,324 +2245,324 @@ namespace
 
 /// Punkte in ms ab dem Anschlag als Spurpunkte in Frames ab dem Einsatz der Schicht.
 template <typename P, typename W>
-std::vector<core_models::LanePoint> spurPunkte(const std::vector<P>& punkte, W wert, int rate, std::int64_t einsatz)
+std::vector<core_models::LanePoint> lanePoints(const std::vector<P>& points, W value, int rate, std::int64_t onset)
 {
     std::vector<core_models::LanePoint> s;
-    s.reserve(punkte.size());
-    for (const P& p : punkte) s.push_back({std::llround(p.ms * static_cast<double>(rate) / 1000.0) - einsatz, wert(p)});
+    s.reserve(points.size());
+    for (const P& p : points) s.push_back({std::llround(p.ms * static_cast<double>(rate) / 1000.0) - onset, value(p)});
     return s;
 }
 
 }  // namespace
 
-std::vector<TonPunkt> vibratoMitSchicht(const std::vector<TonPunkt>& vibrato, double schichtCent)
+std::vector<TonePoint> vibratoWithLayer(const std::vector<TonePoint>& vibrato, double layerCent)
 {
-    std::vector<TonPunkt> v = vibrato;
-    const int tiefe = static_cast<int>(std::lround(std::max(0.0, schichtCent)));
-    for (TonPunkt& p : v)
-        if (p.cent < 0) p.cent = tiefe;  // `kVibratoDerSchicht`: vor dem ersten Punkt der Spur (SV1 a)
+    std::vector<TonePoint> v = vibrato;
+    const int depth = static_cast<int>(std::lround(std::max(0.0, layerCent)));
+    for (TonePoint& p : v)
+        if (p.cent < 0) p.cent = depth;  // `kVibratoDerSchicht`: vor dem ersten Punkt der Spur (SV1 a)
     return v;
 }
 
-void haengeDaempferAn(const TonAngabe& ton, const std::string& daempferSpur, int rate, std::int64_t einsatz, core_models::ToneJob& auftrag)
+void appendDamper(const ToneSpec& tone, const std::string& damperLane, int rate, std::int64_t onset, core_models::ToneJob& job)
 {
-    if (daempferSpur.empty()) return;
-    const QString name = QString::fromStdString(daempferSpur);
-    for (const SchalterVerlauf& v : ton.schalterVerlauf)
+    if (damperLane.empty()) return;
+    const QString name = QString::fromStdString(damperLane);
+    for (const SwitchContour& v : tone.switchContour)
         if (v.name == name)
-            auftrag.lanes.push_back({daempferSpur, spurPunkte(v.punkte, [](const SchalterPunkt& p) { return p.wert; }, rate, einsatz)});
+            job.lanes.push_back({damperLane, lanePoints(v.points, [](const SwitchPoint& p) { return p.value; }, rate, onset)});
 }
 
-void haengeVerlaeufeAn(const TonAngabe& ton, int rate, std::int64_t einsatz, core_models::ToneJob& auftrag, double vibratoDerSchicht)
+void appendContours(const ToneSpec& tone, int rate, std::int64_t onset, core_models::ToneJob& job, double layerVibrato)
 {
-    const auto tausendstel = [](const PegelPunkt& p) { return p.tausendstel / 1000.0; };
-    const auto cent = [](const TonPunkt& p) { return static_cast<double>(p.cent); };
+    const auto thousandths = [](const LevelPoint& p) { return p.thousandths / 1000.0; };
+    const auto cent = [](const TonePoint& p) { return static_cast<double>(p.cent); };
     // die Expression: Muster mal Clip (SK4 a). Ist eine leer, die andere wie sie ist; sonst das Produkt an jedem Punkt
     // beider und dazwischen je Millisekunde (zwei lineare Stuecke ergeben eine Parabel)
-    if (!ton.ausdruckMuster.empty() || !ton.ausdruckClip.empty())
+    if (!tone.patternExpression.empty() || !tone.clipExpression.empty())
     {
         core_models::Lane e{std::string(core_models::lane::kExpression), {}};
-        if (ton.ausdruckClip.empty())
-            e.points = spurPunkte(ton.ausdruckMuster, tausendstel, rate, einsatz);
-        else if (ton.ausdruckMuster.empty())
-            e.points = spurPunkte(ton.ausdruckClip, tausendstel, rate, einsatz);
+        if (tone.clipExpression.empty())
+            e.points = lanePoints(tone.patternExpression, thousandths, rate, onset);
+        else if (tone.patternExpression.empty())
+            e.points = lanePoints(tone.clipExpression, thousandths, rate, onset);
         else
         {
-            const core_models::Lane m{"", spurPunkte(ton.ausdruckMuster, tausendstel, rate, einsatz)};
-            const core_models::Lane c{"", spurPunkte(ton.ausdruckClip, tausendstel, rate, einsatz)};
-            std::vector<core_models::Frames> stellen;
-            for (const core_models::LanePoint& p : m.points) stellen.push_back(p.frame);
-            for (const core_models::LanePoint& p : c.points) stellen.push_back(p.frame);
-            std::sort(stellen.begin(), stellen.end());
-            stellen.erase(std::unique(stellen.begin(), stellen.end()), stellen.end());
+            const core_models::Lane m{"", lanePoints(tone.patternExpression, thousandths, rate, onset)};
+            const core_models::Lane c{"", lanePoints(tone.clipExpression, thousandths, rate, onset)};
+            std::vector<core_models::Frames> positions;
+            for (const core_models::LanePoint& p : m.points) positions.push_back(p.frame);
+            for (const core_models::LanePoint& p : c.points) positions.push_back(p.frame);
+            std::sort(positions.begin(), positions.end());
+            positions.erase(std::unique(positions.begin(), positions.end()), positions.end());
             const core_models::Frames ms = std::max<core_models::Frames>(1, rate / 1000);
-            const auto bei = [&](core_models::Frames f) { return core_models::laneValue(m, f, 1.0) * core_models::laneValue(c, f, 1.0); };
+            const auto at = [&](core_models::Frames f) { return core_models::laneValue(m, f, 1.0) * core_models::laneValue(c, f, 1.0); };
             // an einem Sprung (zwei Punkte an derselben Stelle) der Wert davor und danach
-            const auto davor = [&](core_models::Frames f) { return core_models::laneValue(m, f - 1, 1.0) * core_models::laneValue(c, f - 1, 1.0); };
-            for (std::size_t i = 0; i < stellen.size(); ++i)
+            const auto before = [&](core_models::Frames f) { return core_models::laneValue(m, f - 1, 1.0) * core_models::laneValue(c, f - 1, 1.0); };
+            for (std::size_t i = 0; i < positions.size(); ++i)
             {
-                const core_models::Frames f = stellen[i];
+                const core_models::Frames f = positions[i];
                 if (i > 0)
-                    for (core_models::Frames g = stellen[i - 1] + ms; g < f; g += ms) e.points.push_back({g, bei(g)});
-                if (i > 0 && davor(f) != bei(f) && f - 1 > e.points.back().frame) e.points.push_back({f - 1, davor(f)});
-                e.points.push_back({f, bei(f)});
+                    for (core_models::Frames g = positions[i - 1] + ms; g < f; g += ms) e.points.push_back({g, at(g)});
+                if (i > 0 && before(f) != at(f) && f - 1 > e.points.back().frame) e.points.push_back({f - 1, before(f)});
+                e.points.push_back({f, at(f)});
             }
         }
-        auftrag.lanes.push_back(std::move(e));
+        job.lanes.push_back(std::move(e));
     }
-    if (!ton.tonhoehe.empty()) auftrag.lanes.push_back({std::string(core_models::lane::kPitch), spurPunkte(ton.tonhoehe, cent, rate, einsatz)});
+    if (!tone.pitch.empty()) job.lanes.push_back({std::string(core_models::lane::kPitch), lanePoints(tone.pitch, cent, rate, onset)});
     // 34m-8 (BW5 a): Schalter-Spuren ueber die Zeit (die Stufen wie gezeichnet; vor dem ersten Punkt nimmt der Kern seine Vorgabe)
-    for (const SchalterVerlauf& v : ton.schalterVerlauf)
-        auftrag.lanes.push_back({v.name.toStdString(), spurPunkte(v.punkte, [](const SchalterPunkt& p) { return p.wert; }, rate, einsatz)});
-    if (!ton.vibrato.empty())
-        auftrag.lanes.push_back(
-            {std::string(core_models::lane::kVibrato), spurPunkte(vibratoMitSchicht(ton.vibrato, vibratoDerSchicht), cent, rate, einsatz)});
+    for (const SwitchContour& v : tone.switchContour)
+        job.lanes.push_back({v.name.toStdString(), lanePoints(v.points, [](const SwitchPoint& p) { return p.value; }, rate, onset)});
+    if (!tone.vibrato.empty())
+        job.lanes.push_back(
+            {std::string(core_models::lane::kVibrato), lanePoints(vibratoWithLayer(tone.vibrato, layerVibrato), cent, rate, onset)});
 }
 
-std::shared_ptr<const core_models::ToneCore> tonkernFuer(const Schicht& schicht)
+std::shared_ptr<const core_models::ToneCore> toneCoreFor(const Layer& layer)
 {
-    if (!istKernSchicht(schicht)) return nullptr;
+    if (!isCoreLayer(layer)) return nullptr;
     // gemerkt unter dem Abdruck von Kern und Werten (IK2-3 a); die Vorbereitung rechnet je Abdruck einmal, auch wenn viele
     // Threads sie zugleich verlangen (S304: das Alphorn 2,6 s, vorher 15-mal nebeneinander 16,5 s)
     core_models::Sha256 sha;
-    sha.add(schicht.kernName.toStdString() + "\n");
-    for (const auto& [name, wert] : schicht.kernWerte.fields) sha.add(name + " " + core_models::valueAsText(wert) + "\n");
-    const std::string abdruck = sha.finish();
-    static EinmalJe<std::string, core_models::ToneCore> gemerkt(256);  // eine Suche (31d) rechnet tausende Saiten nacheinander
-    return gemerkt.hole(abdruck, [&]() -> std::shared_ptr<const core_models::ToneCore> {
-        return core_models::cores().create(schicht.kernName.toStdString(), schicht.kernWerte);
+    sha.add(layer.coreName.toStdString() + "\n");
+    for (const auto& [name, value] : layer.coreValues.fields) sha.add(name + " " + core_models::valueAsText(value) + "\n");
+    const std::string fingerprint = sha.finish();
+    static OncePer<std::string, core_models::ToneCore> remembered(256);  // eine Suche (31d) rechnet tausende Saiten nacheinander
+    return remembered.hole(fingerprint, [&]() -> std::shared_ptr<const core_models::ToneCore> {
+        return core_models::cores().create(layer.coreName.toStdString(), layer.coreValues);
     });
 }
 
-void richteReihe(std::vector<SchichtBaustein>& reihe)
+void sanitizeChain(std::vector<LayerEffectBlock>& series)
 {
-    const auto istHuelle = [](const SchichtBaustein& baustein) { return std::holds_alternative<SchichtHuelle>(baustein); };
+    const auto isEnvelope = [](const LayerEffectBlock& effectBlock) { return std::holds_alternative<LayerEnvelope>(effectBlock); };
     // genau eine Envelope: von mehreren bleibt die erste
-    auto erste = std::find_if(reihe.begin(), reihe.end(), istHuelle);
-    if (erste != reihe.end()) reihe.erase(std::remove_if(erste + 1, reihe.end(), istHuelle), reihe.end());
-    const auto grenze = static_cast<std::size_t>(kBausteineMax);
-    if (reihe.size() > grenze) reihe.erase(reihe.begin() + kBausteineMax, reihe.end());
-    if (std::none_of(reihe.begin(), reihe.end(), istHuelle))
+    auto first = std::find_if(series.begin(), series.end(), isEnvelope);
+    if (first != series.end()) series.erase(std::remove_if(first + 1, series.end(), isEnvelope), series.end());
+    const auto limit = static_cast<std::size_t>(kEffectBlocksMax);
+    if (series.size() > limit) series.erase(series.begin() + kEffectBlocksMax, series.end());
+    if (std::none_of(series.begin(), series.end(), isEnvelope))
     {
         // sie fehlte — oder stand hinter dem achten: sie kommt ans Ende, der letzte weicht ihr
-        if (reihe.size() == grenze) reihe.pop_back();
-        reihe.emplace_back(SchichtHuelle{});
+        if (series.size() == limit) series.pop_back();
+        series.emplace_back(LayerEnvelope{});
     }
-    for (SchichtBaustein& baustein : reihe) std::visit(RichteBaustein{}, baustein);
+    for (LayerEffectBlock& effectBlock : series) std::visit(SanitizeEffectBlock{}, effectBlock);
 }
 
-SchichtFilter Schicht::filter() const
+LayerFilter Layer::filter() const
 {
-    for (const SchichtBaustein& baustein : reihe)
-        if (const auto* werte = std::get_if<SchichtFilter>(&baustein)) return *werte;
+    for (const LayerEffectBlock& effectBlock : series)
+        if (const auto* values = std::get_if<LayerFilter>(&effectBlock)) return *values;
     return {};
 }
 
-SchichtDrive Schicht::drive() const
+LayerDrive Layer::drive() const
 {
-    for (const SchichtBaustein& baustein : reihe)
-        if (const auto* werte = std::get_if<SchichtDrive>(&baustein)) return *werte;
+    for (const LayerEffectBlock& effectBlock : series)
+        if (const auto* values = std::get_if<LayerDrive>(&effectBlock)) return *values;
     return {};
 }
 
-SchichtFilter& Schicht::holeFilter()
+LayerFilter& Layer::holeFilter()
 {
-    for (SchichtBaustein& baustein : reihe)
-        if (auto* werte = std::get_if<SchichtFilter>(&baustein)) return *werte;
-    return std::get<SchichtFilter>(*reihe.insert(reihe.begin(), SchichtFilter{}));
+    for (LayerEffectBlock& effectBlock : series)
+        if (auto* values = std::get_if<LayerFilter>(&effectBlock)) return *values;
+    return std::get<LayerFilter>(*series.insert(series.begin(), LayerFilter{}));
 }
 
-SchichtDrive& Schicht::holeDrive()
+LayerDrive& Layer::holeDrive()
 {
-    for (SchichtBaustein& baustein : reihe)
-        if (auto* werte = std::get_if<SchichtDrive>(&baustein)) return *werte;
-    const auto huelle = std::find_if(reihe.begin(), reihe.end(), [](const SchichtBaustein& baustein) {
-        return std::holds_alternative<SchichtHuelle>(baustein);
+    for (LayerEffectBlock& effectBlock : series)
+        if (auto* values = std::get_if<LayerDrive>(&effectBlock)) return *values;
+    const auto envelope = std::find_if(series.begin(), series.end(), [](const LayerEffectBlock& effectBlock) {
+        return std::holds_alternative<LayerEnvelope>(effectBlock);
     });
-    return std::get<SchichtDrive>(*reihe.insert(huelle, SchichtDrive{}));
+    return std::get<LayerDrive>(*series.insert(envelope, LayerDrive{}));
 }
 
 QJsonObject alsJson(const Instrument& instrument)
 {
     QJsonObject o;
     o[QStringLiteral("format")] = kFormat;
-    o[QStringLiteral("version")] = kInstrumentFassung;
-    o[QStringLiteral("title")] = instrument.titel;
+    o[QStringLiteral("version")] = kInstrumentFormatVersion;
+    o[QStringLiteral("title")] = instrument.title;
     o[QStringLiteral("category")] = instrument.art;
     o[QStringLiteral("genres")] = QJsonArray::fromStringList(instrument.genres);
-    o[QStringLiteral("description")] = instrument.beschreibung;
-    o[QStringLiteral("level")] = instrument.laut;
-    QJsonArray schichten;
-    for (const Schicht& schicht : instrument.schichten) schichten.append(schichtAlsJson(schicht));
-    o[QStringLiteral("layers")] = schichten;
+    o[QStringLiteral("description")] = instrument.description;
+    o[QStringLiteral("level")] = instrument.loudness;
+    QJsonArray layers;
+    for (const Layer& layer : instrument.layers) layers.append(layerToJson(layer));
+    o[QStringLiteral("layers")] = layers;
     // seit Fassung 10: die Saiten gehoeren dem Instrument (S-M1 a); seit 34k-8e (ZG2 a) traegt ein Instrument mit dem
     // Saitensatz seines Kerns nur die Felder der Planung (Capo, Saitenwahl, Strum) — den Satz gibt der Kern
-    if (const bool vomKern = saitenVomKern(instrument); vomKern || instrument.saiten.istSaiteninstrument())
+    if (const bool fromCore = stringsFromCore(instrument); fromCore || instrument.strings.isStringInstrument())
     {
-        QJsonObject saiten;
-        if (!vomKern)
+        QJsonObject strings;
+        if (!fromCore)
         {
-            QJsonArray leer;
-            for (const int ton : instrument.saiten.leer) leer.append(ton);
-            saiten[QStringLiteral("open")] = leer;
+            QJsonArray empty;
+            for (const int tone : instrument.strings.openNote) empty.append(tone);
+            strings[QStringLiteral("open")] = empty;
         }
-        saiten[QStringLiteral("capo")] = instrument.saiten.capo;
-        saiten[QStringLiteral("stringChoice")] = saitenwahlName(instrument.saiten.wahl);
-        if (!vomKern && instrument.saiten.mensurMm > 0.0) saiten[QStringLiteral("scale")] = instrument.saiten.mensurMm;  // Stufe 23d
+        strings[QStringLiteral("capo")] = instrument.strings.capo;
+        strings[QStringLiteral("stringChoice")] = stringChoiceName(instrument.strings.choice);
+        if (!fromCore && instrument.strings.scaleLengthMm > 0.0) strings[QStringLiteral("scale")] = instrument.strings.scaleLengthMm;  // Stufe 23d
         // seit Fassung 11 (Stufe 24a): die Vorgabe fuer neue Muster — immer (S-W11 a)
-        saiten[QStringLiteral("strum")] = strumAlsJson(instrument.saiten.strum);
-        if (!vomKern)
+        strings[QStringLiteral("strum")] = strumAlsJson(instrument.strings.strum);
+        if (!fromCore)
         {
-            saiten[QStringLiteral("fretless")] = instrument.saiten.bundlos;  // seit Fassung 12 (S-L9 a), immer
+            strings[QStringLiteral("fretless")] = instrument.strings.fretless;  // seit Fassung 12 (S-L9 a), immer
             // seit Fassung 15 (Stufe 28c-2a, SK11 a): der Vibratohebel, immer
-            saiten[QStringLiteral("tremoloDown")] = instrument.saiten.hebelRunterHt;
-            saiten[QStringLiteral("tremoloUp")] = instrument.saiten.hebelHochHt;
+            strings[QStringLiteral("tremoloDown")] = instrument.strings.tremoloArmDownHt;
+            strings[QStringLiteral("tremoloUp")] = instrument.strings.tremoloArmUpHt;
         }
-        o[QStringLiteral("strings")] = saiten;
+        o[QStringLiteral("strings")] = strings;
     }
     // seit Fassung 16 (Stufe 31a, HA4 a): die Tastatur, wenn das Instrument eine hat
-    if (instrument.tastatur) o[QStringLiteral("keyboard")] = tastaturAlsJson(*instrument.tastatur);
+    if (instrument.keyboard) o[QStringLiteral("keyboard")] = keyboardToJson(*instrument.keyboard);
     return o;
 }
 
-bool ausJson(const QJsonObject& wurzel, Instrument& instrument, bool* zuNeu)
+bool fromJson(const QJsonObject& root, Instrument& instrument, bool* tooNew)
 {
-    if (zuNeu != nullptr) *zuNeu = false;
-    if (wurzel.value(QStringLiteral("format")).toString() != kFormat) return false;
-    const int fassung = wurzel.value(QStringLiteral("version")).toInt(1);
-    if (fassung > kInstrumentFassung)
+    if (tooNew != nullptr) *tooNew = false;
+    if (root.value(QStringLiteral("format")).toString() != kFormat) return false;
+    const int version = root.value(QStringLiteral("version")).toInt(1);
+    if (version > kInstrumentFormatVersion)
     {
         // eine Fassung von morgen: lieber schweigen als etwas anderes spielen
-        if (zuNeu != nullptr) *zuNeu = true;
+        if (tooNew != nullptr) *tooNew = true;
         return false;
     }
-    Instrument neu;
-    neu.name = instrument.name;
-    neu.titel = wurzel.value(QStringLiteral("title")).toString();
+    Instrument fresh;
+    fresh.name = instrument.name;
+    fresh.title = root.value(QStringLiteral("title")).toString();
     // seit Fassung 3; in einer aelteren Datei fehlen sie einfach
-    neu.art = wurzel.value(QStringLiteral("category")).toString().trimmed();
-    for (const QJsonValue& genre : wurzel.value(QStringLiteral("genres")).toArray())
+    fresh.art = root.value(QStringLiteral("category")).toString().trimmed();
+    for (const QJsonValue& genre : root.value(QStringLiteral("genres")).toArray())
     {
         const QString text = genre.toString().trimmed();
-        if (!text.isEmpty() && !neu.genres.contains(text, Qt::CaseInsensitive)) neu.genres << text;
+        if (!text.isEmpty() && !fresh.genres.contains(text, Qt::CaseInsensitive)) fresh.genres << text;
     }
-    neu.beschreibung = wurzel.value(QStringLiteral("description")).toString().trimmed();
-    neu.schichten.clear();
+    fresh.description = root.value(QStringLiteral("description")).toString().trimmed();
+    fresh.layers.clear();
     // was an einer Kern-Schicht nicht stimmt (34d): die Datei gilt als nicht lesbar — kein stiller Ersatz (IK2-11 a)
-    std::vector<std::string> fehler;
-    if (fassung < 2)
+    std::vector<std::string> errorText;
+    if (version < 2)
     {
         // Fassung 1 ist flach: eine Schicht, `level` ist ihre Lautstaerke
-        neu.schichten.push_back(schichtAusJson(wurzel, &fehler));
+        fresh.layers.push_back(layerFromJson(root, &errorText));
     }
     else
     {
         // seit Fassung 13 auch ueber 1 (LL6 a); aeltere trugen nie mehr als 1
-        neu.laut = inGrenzen(wurzel.value(QStringLiteral("level")).toDouble(1.0), 0.0, kInstrumentLautMax, 1.0);
-        for (const QJsonValue& schicht : wurzel.value(QStringLiteral("layers")).toArray())
+        fresh.loudness = inLimits(root.value(QStringLiteral("level")).toDouble(1.0), 0.0, kInstrumentLoudnessMax, 1.0);
+        for (const QJsonValue& layer : root.value(QStringLiteral("layers")).toArray())
         {
-            if (neu.schichten.size() >= static_cast<std::size_t>(kSchichtenMax)) break;
-            neu.schichten.push_back(schichtAusJson(schicht.toObject(), &fehler));
+            if (fresh.layers.size() >= static_cast<std::size_t>(kLayersMax)) break;
+            fresh.layers.push_back(layerFromJson(layer.toObject(), &errorText));
         }
     }
-    if (!fehler.empty()) return false;
-    if (neu.schichten.empty()) neu.schichten.push_back(Schicht{});
+    if (!errorText.empty()) return false;
+    if (fresh.layers.empty()) fresh.layers.push_back(Layer{});
     // seit Fassung 10; fehlt der Block, ist es kein Saiteninstrument
-    const QJsonObject saiten = wurzel.value(QStringLiteral("strings")).toObject();
-    for (const QJsonValue& ton : saiten.value(QStringLiteral("open")).toArray())
-        if (ton.isDouble()) neu.saiten.leer.push_back(ton.toInt());
-    neu.saiten.capo = saiten.value(QStringLiteral("capo")).toInt(0);
-    neu.saiten.wahl = saitenwahlAusName(saiten.value(QStringLiteral("stringChoice")).toString());
-    neu.saiten.mensurMm = saiten.value(QStringLiteral("scale")).toDouble(0.0);
-    neu.saiten.strum = strumAusJson(saiten.value(QStringLiteral("strum")).toObject());  // seit Fassung 11
-    neu.saiten.bundlos = saiten.value(QStringLiteral("fretless")).toBool(false);       // seit Fassung 12
-    neu.saiten.hebelRunterHt = saiten.value(QStringLiteral("tremoloDown")).toDouble(0.0);  // seit Fassung 15
-    neu.saiten.hebelHochHt = saiten.value(QStringLiteral("tremoloUp")).toDouble(0.0);
-    richteSaiten(neu.saiten);
-    uebernimmKernSaiten(neu);  // 34k-8e (ZG2 a): der Saitensatz eines Kerns geht vor, was die Datei nennt
+    const QJsonObject strings = root.value(QStringLiteral("strings")).toObject();
+    for (const QJsonValue& tone : strings.value(QStringLiteral("open")).toArray())
+        if (tone.isDouble()) fresh.strings.openNote.push_back(tone.toInt());
+    fresh.strings.capo = strings.value(QStringLiteral("capo")).toInt(0);
+    fresh.strings.choice = stringChoiceFromName(strings.value(QStringLiteral("stringChoice")).toString());
+    fresh.strings.scaleLengthMm = strings.value(QStringLiteral("scale")).toDouble(0.0);
+    fresh.strings.strum = strumFromJson(strings.value(QStringLiteral("strum")).toObject());  // seit Fassung 11
+    fresh.strings.fretless = strings.value(QStringLiteral("fretless")).toBool(false);       // seit Fassung 12
+    fresh.strings.tremoloArmDownHt = strings.value(QStringLiteral("tremoloDown")).toDouble(0.0);  // seit Fassung 15
+    fresh.strings.tremoloArmUpHt = strings.value(QStringLiteral("tremoloUp")).toDouble(0.0);
+    sanitizeStrings(fresh.strings);
+    adoptCoreStrings(fresh);  // 34k-8e (ZG2 a): der Saitensatz eines Kerns geht vor, was die Datei nennt
     // seit Fassung 16; fehlt der Block, hat das Instrument keine Tastatur
-    if (const QJsonValue tastatur = wurzel.value(QStringLiteral("keyboard")); tastatur.isObject())
-        neu.tastatur = tastaturAusJson(tastatur.toObject());
-    instrument = std::move(neu);
+    if (const QJsonValue keyboard = root.value(QStringLiteral("keyboard")); keyboard.isObject())
+        fresh.keyboard = keyboardFromJson(keyboard.toObject());
+    instrument = std::move(fresh);
     return true;
 }
 
-bool speichereInstrument(const Instrument& instrument, const QString& pfad)
+bool saveInstrument(const Instrument& instrument, const QString& filePath)
 {
-    QSaveFile datei(pfad);
-    if (!datei.open(QIODevice::WriteOnly)) return false;
-    if (datei.write(QJsonDocument(alsJson(instrument)).toJson(QJsonDocument::Indented)) < 0 || !datei.commit())
+    QSaveFile file(filePath);
+    if (!file.open(QIODevice::WriteOnly)) return false;
+    if (file.write(QJsonDocument(alsJson(instrument)).toJson(QJsonDocument::Indented)) < 0 || !file.commit())
         return false;
-    ++fassung();  // wer Toene dieses Instruments gerechnet hat, rechnet neu
+    ++version();  // wer Toene dieses Instruments gerechnet hat, rechnet neu
     return true;
 }
 
-bool ladeInstrument(const QString& pfad, Instrument& instrument, bool* zuNeu)
+bool loadInstrument(const QString& filePath, Instrument& instrument, bool* tooNew)
 {
-    if (zuNeu != nullptr) *zuNeu = false;
-    QFile datei(pfad);
-    if (!datei.open(QIODevice::ReadOnly)) return false;
-    QJsonParseError fehler;
-    const QJsonDocument doc = QJsonDocument::fromJson(datei.readAll(), &fehler);
-    if (fehler.error != QJsonParseError::NoError || !doc.isObject()) return false;
-    Instrument neu;
-    if (!ausJson(doc.object(), neu, zuNeu)) return false;
-    neu.name = pfad;
-    if (neu.titel.isEmpty()) neu.titel = QFileInfo(pfad).completeBaseName();
-    instrument = std::move(neu);
+    if (tooNew != nullptr) *tooNew = false;
+    QFile file(filePath);
+    if (!file.open(QIODevice::ReadOnly)) return false;
+    QJsonParseError errorText;
+    const QJsonDocument doc = QJsonDocument::fromJson(file.readAll(), &errorText);
+    if (errorText.error != QJsonParseError::NoError || !doc.isObject()) return false;
+    Instrument fresh;
+    if (!fromJson(doc.object(), fresh, tooNew)) return false;
+    fresh.name = filePath;
+    if (fresh.title.isEmpty()) fresh.title = QFileInfo(filePath).completeBaseName();
+    instrument = std::move(fresh);
     return true;
 }
 
-void zaehleInstrumentFassung()
+void countInstrumentRevision()
 {
-    ++fassung();
+    ++version();
 }
 
-std::uint64_t instrumentFassung()
+std::uint64_t instrumentRevision()
 {
-    return fassung();
+    return version();
 }
 
-QString instrumentOrdner()
+QString instrumentFolder()
 {
-    const QString kit = kitOrdner();
+    const QString kit = kitFolder();
     return kit.isEmpty() ? QString() : QDir::cleanPath(kit + QStringLiteral("/../instruments"));
 }
 
-const std::vector<Instrument>& instrumente()
+const std::vector<Instrument>& instruments()
 {
     // einmal gelesen und gemerkt — aber nur, wenn der Ordner da war. Seit Stufe 29a von jedem
     // Thread aus: `alle` wird genau einmal gesetzt, unter der Sperre, und danach nie mehr
     // veraendert; leer zurueckgegeben wird eine eigene Liste, die niemand fuellt.
-    static const std::vector<Instrument> kKeine;
-    static std::mutex sperre;
-    static std::vector<Instrument> alle;
-    const std::lock_guard<std::mutex> halt(sperre);
-    if (!alle.empty()) return alle;
-    const QString ordner = instrumentOrdner();
-    if (ordner.isEmpty()) return kKeine;
-    std::vector<Instrument> gelesen;
-    const QStringList dateien = QDir(ordner).entryList({QStringLiteral("*.lvinst")}, QDir::Files, QDir::Name);
-    for (const QString& datei : dateien)
+    static const std::vector<Instrument> kNone;
+    static std::mutex lock;
+    static std::vector<Instrument> all;
+    const std::lock_guard<std::mutex> support(lock);
+    if (!all.empty()) return all;
+    const QString folder = instrumentFolder();
+    if (folder.isEmpty()) return kNone;
+    std::vector<Instrument> loaded;
+    const QStringList files = QDir(folder).entryList({QStringLiteral("*.lvinst")}, QDir::Files, QDir::Name);
+    for (const QString& file : files)
     {
         Instrument instrument;
-        if (!ladeInstrument(QDir(ordner).filePath(datei), instrument)) continue;
-        instrument.name = QFileInfo(datei).completeBaseName();  // ein mitgeliefertes heisst wie seine Datei
-        gelesen.push_back(std::move(instrument));
+        if (!loadInstrument(QDir(folder).filePath(file), instrument)) continue;
+        instrument.name = QFileInfo(file).completeBaseName();  // ein mitgeliefertes heisst wie seine Datei
+        loaded.push_back(std::move(instrument));
     }
-    if (gelesen.empty()) return kKeine;
-    std::stable_sort(gelesen.begin(), gelesen.end(), [](const Instrument& a, const Instrument& b) {
-        return a.titel.compare(b.titel, Qt::CaseInsensitive) < 0;
+    if (loaded.empty()) return kNone;
+    std::stable_sort(loaded.begin(), loaded.end(), [](const Instrument& a, const Instrument& b) {
+        return a.title.compare(b.title, Qt::CaseInsensitive) < 0;
     });
-    alle = std::move(gelesen);
-    return alle;
+    all = std::move(loaded);
+    return all;
 }
 
 // --- die Arten ---------------------------------------------------------------
 
-const std::vector<InstrumentArt>& instrumentArten()
+const std::vector<InstrumentArt>& instrumentKinds()
 {
-    static const std::vector<InstrumentArt> kArten = {
+    static const std::vector<InstrumentArt> kKinds = {
         {"keys", "Keys"},
         {"bass", "Bass"},
         {"lead", "Lead"},
@@ -2573,22 +2573,22 @@ const std::vector<InstrumentArt>& instrumentArten()
         {"drums", "Drums"},  // seit S115 (Entscheid K3 a): Schlaege fuer eine Drum-Spur
         {"unusual", "Unusual"},
     };
-    return kArten;
+    return kKinds;
 }
 
-QString gueltigeArt(const QString& art)
+QString validKind(const QString& art)
 {
-    for (const InstrumentArt& eine : instrumentArten())
-        if (art.compare(QLatin1String(eine.schluessel), Qt::CaseInsensitive) == 0)
-            return QLatin1String(eine.schluessel);
-    return QLatin1String(instrumentArten().back().schluessel);
+    for (const InstrumentArt& one : instrumentKinds())
+        if (art.compare(QLatin1String(one.key), Qt::CaseInsensitive) == 0)
+            return QLatin1String(one.key);
+    return QLatin1String(instrumentKinds().back().key);
 }
 
-QString artTitel(const QString& art)
+QString kindTitle(const QString& art)
 {
-    const QString schluessel = gueltigeArt(art);
-    for (const InstrumentArt& eine : instrumentArten())
-        if (schluessel == QLatin1String(eine.schluessel)) return QLatin1String(eine.titel);
+    const QString key = validKind(art);
+    for (const InstrumentArt& one : instrumentKinds())
+        if (key == QLatin1String(one.key)) return QLatin1String(one.title);
     return {};
 }
 
@@ -2596,38 +2596,38 @@ QString artTitel(const QString& art)
 
 namespace
 {
-QString& eigenerOrdnerImTest()
+QString& ownFolderInTest()
 {
-    static QString ordner;
-    return ordner;
+    static QString folder;
+    return folder;
 }
 }  // namespace
 
-bool istEigenesInstrument(const QString& nennung)
+bool isOwnInstrument(const QString& soundRef)
 {
-    return nennung.startsWith(QLatin1String(kEigenVorsatz));
+    return soundRef.startsWith(QLatin1String(kOwnPrefix));
 }
 
-QString eigenerInstrumentOrdner()
+QString ownInstrumentFolder()
 {
-    if (!eigenerOrdnerImTest().isEmpty()) return eigenerOrdnerImTest();
+    if (!ownFolderInTest().isEmpty()) return ownFolderInTest();
     const QString basis = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
     return basis.isEmpty() ? QString() : QDir(basis).filePath(QStringLiteral("instruments"));
 }
 
-void setzeEigenenInstrumentOrdnerFuerTests(const QString& ordner)
+void setOwnInstrumentFolderForTests(const QString& folder)
 {
-    eigenerOrdnerImTest() = ordner;
+    ownFolderInTest() = folder;
 }
 
-QString eigenerName(const QString& titel)
+QString ownName(const QString& title)
 {
     QString name;
-    for (const QChar zeichen : titel.trimmed().toLower())
+    for (const QChar character : title.trimmed().toLower())
     {
-        if ((zeichen >= QLatin1Char('a') && zeichen <= QLatin1Char('z')) ||
-            (zeichen >= QLatin1Char('0') && zeichen <= QLatin1Char('9')))
-            name.append(zeichen);
+        if ((character >= QLatin1Char('a') && character <= QLatin1Char('z')) ||
+            (character >= QLatin1Char('0') && character <= QLatin1Char('9')))
+            name.append(character);
         else if (!name.isEmpty() && !name.endsWith(QLatin1Char('_')))
             name.append(QLatin1Char('_'));  // alles andere wird ein Trenner, nie zwei hintereinander
     }
@@ -2635,246 +2635,246 @@ QString eigenerName(const QString& titel)
     return name.left(64);
 }
 
-bool istEigenerName(const QString& name)
+bool isOwnName(const QString& name)
 {
-    return !name.isEmpty() && eigenerName(name) == name;
+    return !name.isEmpty() && ownName(name) == name;
 }
 
-QString eigeneDatei(const QString& name)
+QString ownFile(const QString& name)
 {
-    const QString ordner = eigenerInstrumentOrdner();
-    if (ordner.isEmpty() || !istEigenerName(name)) return {};
-    return QDir(ordner).filePath(name + QStringLiteral(".lvinst"));
+    const QString folder = ownInstrumentFolder();
+    if (folder.isEmpty() || !isOwnName(name)) return {};
+    return QDir(folder).filePath(name + QStringLiteral(".lvinst"));
 }
 
-std::vector<Instrument> eigeneInstrumente()
+std::vector<Instrument> ownInstruments()
 {
-    std::vector<Instrument> alle;
-    const QString ordner = eigenerInstrumentOrdner();
-    if (ordner.isEmpty() || !QFileInfo(ordner).isDir()) return alle;
-    const QStringList dateien = QDir(ordner).entryList({QStringLiteral("*.lvinst")}, QDir::Files, QDir::Name);
-    for (const QString& datei : dateien)
+    std::vector<Instrument> all;
+    const QString folder = ownInstrumentFolder();
+    if (folder.isEmpty() || !QFileInfo(folder).isDir()) return all;
+    const QStringList files = QDir(folder).entryList({QStringLiteral("*.lvinst")}, QDir::Files, QDir::Name);
+    for (const QString& file : files)
     {
-        const QString name = QFileInfo(datei).completeBaseName();
-        if (!istEigenerName(name)) continue;  // von Hand hineingelegt, mit einem Namen, den kein Muster nennen kann
+        const QString name = QFileInfo(file).completeBaseName();
+        if (!isOwnName(name)) continue;  // von Hand hineingelegt, mit einem Namen, den kein Muster nennen kann
         Instrument instrument;
-        if (!ladeInstrument(QDir(ordner).filePath(datei), instrument)) continue;
-        instrument.name = QLatin1String(kEigenVorsatz) + name;
-        alle.push_back(std::move(instrument));
+        if (!loadInstrument(QDir(folder).filePath(file), instrument)) continue;
+        instrument.name = QLatin1String(kOwnPrefix) + name;
+        all.push_back(std::move(instrument));
     }
-    std::stable_sort(alle.begin(), alle.end(), [](const Instrument& a, const Instrument& b) {
-        return a.titel.compare(b.titel, Qt::CaseInsensitive) < 0;
+    std::stable_sort(all.begin(), all.end(), [](const Instrument& a, const Instrument& b) {
+        return a.title.compare(b.title, Qt::CaseInsensitive) < 0;
     });
-    return alle;
+    return all;
 }
 
-QStringList eigeneInstrumenteMitSample(const QString& nennung)
+QStringList ownInstrumentsWithSample(const QString& soundRef)
 {
-    QStringList titel;
-    if (nennung.isEmpty()) return titel;
-    for (const Instrument& instrument : eigeneInstrumente())
+    QStringList title;
+    if (soundRef.isEmpty()) return title;
+    for (const Instrument& instrument : ownInstruments())
     {
-        const bool spieltEs = std::any_of(instrument.schichten.begin(), instrument.schichten.end(), [&nennung](const Schicht& s) {
-            return s.schwingung == Schwingung::Sample && s.sample == nennung;
+        const bool playsIt = std::any_of(instrument.layers.begin(), instrument.layers.end(), [&soundRef](const Layer& s) {
+            return s.oscillation == Oscillation::Sample && s.sample == soundRef;
         });
-        if (spieltEs) titel << instrument.titel;
+        if (playsIt) title << instrument.title;
     }
-    return titel;
+    return title;
 }
 
-QStringList eigeneInstrumenteMitForm(const QString& nennung)
+QStringList ownInstrumentsWithShape(const QString& soundRef)
 {
-    QStringList titel;
-    if (nennung.isEmpty()) return titel;
-    for (const Instrument& instrument : eigeneInstrumente())
+    QStringList title;
+    if (soundRef.isEmpty()) return title;
+    for (const Instrument& instrument : ownInstruments())
     {
-        const bool spieltEs = std::any_of(instrument.schichten.begin(), instrument.schichten.end(), [&nennung](const Schicht& s) {
-            return s.schwingung == Schwingung::Form && s.form == nennung;
+        const bool playsIt = std::any_of(instrument.layers.begin(), instrument.layers.end(), [&soundRef](const Layer& s) {
+            return s.oscillation == Oscillation::Form && s.form == soundRef;
         });
-        if (spieltEs) titel << instrument.titel;
+        if (playsIt) title << instrument.title;
     }
-    return titel;
+    return title;
 }
 
 namespace
 {
 
 /// Vier Abstufungen je Familie (F1 a): die n-te Schicht derselben Art bekommt die n-te.
-struct Familie
+struct Family
 {
-    Schwingung schwingung;
-    std::array<const char*, 4> farben;
+    Oscillation oscillation;
+    std::array<const char*, 4> colors;
 };
-constexpr std::array<Familie, 7> kFamilien = {{
-    {Schwingung::Sinus, {"#3b7be0", "#7aa9f0", "#2556a8", "#a9c8f7"}},
-    {Schwingung::Dreieck, {"#2fa356", "#6ccb88", "#1d7039", "#a3e0b4"}},
-    {Schwingung::Saege, {"#d93f3f", "#ef7a7a", "#9c2626", "#f6aeae"}},
-    {Schwingung::Rechteck, {"#e5801f", "#f3a85f", "#a85a10", "#f8cb98"}},
-    {Schwingung::Saite, {"#c9a227", "#e2c55e", "#8d7116", "#efdc9c"}},
-    {Schwingung::Rauschen, {"#8c8c8c", "#b3b3b3", "#5f5f5f", "#d2d2d2"}},
-    {Schwingung::Sample, {"#9160d9", "#b590f0", "#653ba3", "#d2bdf6"}},
+constexpr std::array<Family, 7> kFamilies = {{
+    {Oscillation::Sinus, {"#3b7be0", "#7aa9f0", "#2556a8", "#a9c8f7"}},
+    {Oscillation::Triangle, {"#2fa356", "#6ccb88", "#1d7039", "#a3e0b4"}},
+    {Oscillation::Sawtooth, {"#d93f3f", "#ef7a7a", "#9c2626", "#f6aeae"}},
+    {Oscillation::Square, {"#e5801f", "#f3a85f", "#a85a10", "#f8cb98"}},
+    {Oscillation::String, {"#c9a227", "#e2c55e", "#8d7116", "#efdc9c"}},
+    {Oscillation::WhiteNoise, {"#8c8c8c", "#b3b3b3", "#5f5f5f", "#d2d2d2"}},
+    {Oscillation::Sample, {"#9160d9", "#b590f0", "#653ba3", "#d2bdf6"}},
 }};
 
 /// Die Farbe einer Kontur in einer Form — gelesen einmal je Nennung und Fassung der Zeichnungen.
-QColor konturFarbeIn(const QString& nennung, int kontur)
+QColor contourColorIn(const QString& soundRef, int contour)
 {
-    struct Gelesen
+    struct ReadResult
     {
-        std::uint64_t fassung = 0;
-        bool gefunden = false;
-        shape::Drawing zeichnung;
+        std::uint64_t version = 0;
+        bool found = false;
+        shape::Drawing drawing;
     };
-    static std::mutex sperre;
-    static std::map<QString, Gelesen> gemerkt;
-    const std::uint64_t fassung = shape::drawingVersion();
-    shape::Drawing zeichnung;
+    static std::mutex lock;
+    static std::map<QString, ReadResult> remembered;
+    const std::uint64_t version = shape::drawingVersion();
+    shape::Drawing drawing;
     {
-        const std::lock_guard<std::mutex> halt(sperre);
-        auto it = gemerkt.find(nennung);
-        if (it == gemerkt.end() || it->second.fassung != fassung)
+        const std::lock_guard<std::mutex> support(lock);
+        auto it = remembered.find(soundRef);
+        if (it == remembered.end() || it->second.version != version)
         {
-            Gelesen neu;
-            neu.fassung = fassung;
-            neu.gefunden = shape::getDrawing(nennung, neu.zeichnung);
-            it = gemerkt.insert_or_assign(nennung, std::move(neu)).first;
+            ReadResult fresh;
+            fresh.version = version;
+            fresh.found = shape::getDrawing(soundRef, fresh.drawing);
+            it = remembered.insert_or_assign(soundRef, std::move(fresh)).first;
         }
-        if (!it->second.gefunden) return QColor(0x8c, 0x8c, 0x8c);  // nicht gefunden: grau wie eine stumme Schicht
-        zeichnung = it->second.zeichnung;
+        if (!it->second.found) return QColor(0x8c, 0x8c, 0x8c);  // nicht gefunden: grau wie eine stumme Schicht
+        drawing = it->second.drawing;
     }
-    for (const shape::Contour& k : zeichnung.contours)
-        if (kontur == 0 ? k.selected : k.id == kontur) return QColor(k.color);
+    for (const shape::Contour& k : drawing.contours)
+        if (contour == 0 ? k.selected : k.id == contour) return QColor(k.color);
     return QColor(0x8c, 0x8c, 0x8c);
 }
 
 }  // namespace
 
-QColor abgeleiteteSchichtFarbe(const Instrument& instrument, int platz)
+QColor derivedLayerColor(const Instrument& instrument, int slot)
 {
-    if (platz < 0 || platz >= static_cast<int>(instrument.schichten.size())) return {};
-    const Schicht& schicht = instrument.schichten[static_cast<std::size_t>(platz)];
-    if (schicht.schwingung == Schwingung::Form) return konturFarbeIn(schicht.form, schicht.formKontur);
-    int davor = 0;
-    for (int i = 0; i < platz; ++i) davor += instrument.schichten[static_cast<std::size_t>(i)].schwingung == schicht.schwingung ? 1 : 0;
-    for (const Familie& f : kFamilien)
-        if (f.schwingung == schicht.schwingung) return QColor(QLatin1String(f.farben[static_cast<std::size_t>(davor) % f.farben.size()]));
+    if (slot < 0 || slot >= static_cast<int>(instrument.layers.size())) return {};
+    const Layer& layer = instrument.layers[static_cast<std::size_t>(slot)];
+    if (layer.oscillation == Oscillation::Form) return contourColorIn(layer.form, layer.shapeContour);
+    int before = 0;
+    for (int i = 0; i < slot; ++i) before += instrument.layers[static_cast<std::size_t>(i)].oscillation == layer.oscillation ? 1 : 0;
+    for (const Family& f : kFamilies)
+        if (f.oscillation == layer.oscillation) return QColor(QLatin1String(f.colors[static_cast<std::size_t>(before) % f.colors.size()]));
     return QColor(0x8c, 0x8c, 0x8c);
 }
 
-QColor schichtFarbe(const Instrument& instrument, int platz)
+QColor layerColor(const Instrument& instrument, int slot)
 {
-    if (platz < 0 || platz >= static_cast<int>(instrument.schichten.size())) return {};
-    const QString& eigene = instrument.schichten[static_cast<std::size_t>(platz)].farbe;
-    if (const QColor farbe(eigene); !eigene.isEmpty() && farbe.isValid()) return farbe;
-    return abgeleiteteSchichtFarbe(instrument, platz);
+    if (slot < 0 || slot >= static_cast<int>(instrument.layers.size())) return {};
+    const QString& own = instrument.layers[static_cast<std::size_t>(slot)].color;
+    if (const QColor color(own); !own.isEmpty() && color.isValid()) return color;
+    return derivedLayerColor(instrument, slot);
 }
 
-bool speichereEigenes(Instrument& instrument, const QString& name)
+bool saveOwn(Instrument& instrument, const QString& name)
 {
-    const QString pfad = eigeneDatei(name);
-    if (pfad.isEmpty() || !QDir().mkpath(QFileInfo(pfad).absolutePath())) return false;
-    if (!speichereInstrument(instrument, pfad)) return false;
-    instrument.name = QLatin1String(kEigenVorsatz) + name;
+    const QString filePath = ownFile(name);
+    if (filePath.isEmpty() || !QDir().mkpath(QFileInfo(filePath).absolutePath())) return false;
+    if (!saveInstrument(instrument, filePath)) return false;
+    instrument.name = QLatin1String(kOwnPrefix) + name;
     return true;
 }
 
-bool loescheEigenes(const QString& name)
+bool deleteOwn(const QString& name)
 {
-    const QString pfad = eigeneDatei(name);
-    if (pfad.isEmpty() || !QFile::remove(pfad)) return false;
-    ++fassung();  // wer Toene dieses Instruments gerechnet hat, rechnet neu
+    const QString filePath = ownFile(name);
+    if (filePath.isEmpty() || !QFile::remove(filePath)) return false;
+    ++version();  // wer Toene dieses Instruments gerechnet hat, rechnet neu
     return true;
 }
 
-QString nimmZuEigenenInstrumenten(const QString& quelle)
+QString addToOwnInstruments(const QString& source)
 {
-    const QFileInfo info(quelle);
-    const QString ordner = eigenerInstrumentOrdner();
+    const QFileInfo info(source);
+    const QString folder = ownInstrumentFolder();
     Instrument instrument;
-    if (!info.isFile() || ordner.isEmpty() || !ladeInstrument(quelle, instrument)) return {};
+    if (!info.isFile() || folder.isEmpty() || !loadInstrument(source, instrument)) return {};
     // der Name der Datei — und wenn daraus keiner wird, der Titel des Instruments
-    QString grund = eigenerName(info.completeBaseName());
-    if (grund.isEmpty()) grund = eigenerName(instrument.titel);
-    if (grund.isEmpty()) return {};
-    const auto inhaltVon = [](const QString& pfad) {
-        QFile datei(pfad);
-        return datei.open(QIODevice::ReadOnly) ? datei.readAll() : QByteArray();
+    QString reason = ownName(info.completeBaseName());
+    if (reason.isEmpty()) reason = ownName(instrument.title);
+    if (reason.isEmpty()) return {};
+    const auto contentOf = [](const QString& filePath) {
+        QFile file(filePath);
+        return file.open(QIODevice::ReadOnly) ? file.readAll() : QByteArray();
     };
-    const QByteArray inhalt = inhaltVon(quelle);
-    if (inhalt.isEmpty() || !QDir().mkpath(ordner)) return {};
+    const QByteArray content = contentOf(source);
+    if (content.isEmpty() || !QDir().mkpath(folder)) return {};
 
-    for (int zahl = 1; zahl < 1000; ++zahl)
+    for (int number = 1; number < 1000; ++number)
     {
-        const QString name = zahl == 1 ? grund : grund.left(60) + QLatin1Char('_') + QString::number(zahl);
-        const QString ziel = eigeneDatei(name);
-        if (ziel.isEmpty()) return {};
-        if (!QFileInfo::exists(ziel))
+        const QString name = number == 1 ? reason : reason.left(60) + QLatin1Char('_') + QString::number(number);
+        const QString target = ownFile(name);
+        if (target.isEmpty()) return {};
+        if (!QFileInfo::exists(target))
         {
-            if (!QFile::copy(quelle, ziel)) return {};
-            ++fassung();  // ein eigenes ist dazugekommen
-            return QLatin1String(kEigenVorsatz) + name;
+            if (!QFile::copy(source, target)) return {};
+            ++version();  // ein eigenes ist dazugekommen
+            return QLatin1String(kOwnPrefix) + name;
         }
         // dieselbe Datei liegt schon da (auch: sie wurde aus dem Ordner selbst gewaehlt)
-        if (inhaltVon(ziel) == inhalt) return QLatin1String(kEigenVorsatz) + name;
+        if (contentOf(target) == content) return QLatin1String(kOwnPrefix) + name;
     }
     return {};
 }
 
-QStringList bekannteGenres()
+QStringList knownGenres()
 {
-    QStringList alle;
-    const auto nimm = [&alle](const Instrument& instrument) {
+    QStringList all;
+    const auto take = [&all](const Instrument& instrument) {
         for (const QString& genre : instrument.genres)
-            if (!alle.contains(genre, Qt::CaseInsensitive)) alle << genre;
+            if (!all.contains(genre, Qt::CaseInsensitive)) all << genre;
     };
-    for (const Instrument& instrument : instrumente()) nimm(instrument);
-    for (const Instrument& instrument : eigeneInstrumente()) nimm(instrument);
-    alle.sort(Qt::CaseInsensitive);
-    return alle;
+    for (const Instrument& instrument : instruments()) take(instrument);
+    for (const Instrument& instrument : ownInstruments()) take(instrument);
+    all.sort(Qt::CaseInsensitive);
+    return all;
 }
 
-bool holeInstrument(const QString& nennung, Instrument& instrument, bool* zuNeu)
+bool holeInstrument(const QString& soundRef, Instrument& instrument, bool* tooNew)
 {
-    if (zuNeu != nullptr) *zuNeu = false;
-    if (istEigenesInstrument(nennung))
+    if (tooNew != nullptr) *tooNew = false;
+    if (isOwnInstrument(soundRef))
     {
-        const QString pfad = eigeneDatei(nennung.mid(static_cast<int>(qstrlen(kEigenVorsatz))));
-        Instrument eigenes;
-        if (pfad.isEmpty() || !ladeInstrument(pfad, eigenes, zuNeu)) return false;
-        eigenes.name = nennung;
-        instrument = std::move(eigenes);
+        const QString filePath = ownFile(soundRef.mid(static_cast<int>(qstrlen(kOwnPrefix))));
+        Instrument own;
+        if (filePath.isEmpty() || !loadInstrument(filePath, own, tooNew)) return false;
+        own.name = soundRef;
+        instrument = std::move(own);
         return true;
     }
-    if (istInstrumentDatei(nennung)) return ladeInstrument(nennung, instrument, zuNeu);
-    const Instrument* gefunden = findeInstrument(nennung);
-    if (gefunden == nullptr) return false;
-    instrument = *gefunden;
+    if (isInstrumentFile(soundRef)) return loadInstrument(soundRef, instrument, tooNew);
+    const Instrument* found = findInstrument(soundRef);
+    if (found == nullptr) return false;
+    instrument = *found;
     return true;
 }
 
-const Instrument* findeInstrument(const QString& name)
+const Instrument* findInstrument(const QString& name)
 {
-    const std::vector<Instrument>& alle = instrumente();
-    const auto it = std::find_if(alle.begin(), alle.end(), [&name](const Instrument& i) { return i.name == name; });
-    return it == alle.end() ? nullptr : &*it;
+    const std::vector<Instrument>& all = instruments();
+    const auto it = std::find_if(all.begin(), all.end(), [&name](const Instrument& i) { return i.name == name; });
+    return it == all.end() ? nullptr : &*it;
 }
 
-double tonHz(int hoehe)
+double toneHz(int height)
 {
-    return 440.0 * std::exp2((hoehe - 69) / 12.0);
+    return 440.0 * std::exp2((height - 69) / 12.0);
 }
 
-double tappingFaktor(double tapLevel, double saiteHz)
+double tappingFactor(double tapLevel, double stringHz)
 {
-    const double bezug = std::sqrt(kTappingBezugHz / std::max(saiteHz, 1.0));
-    return std::min(std::clamp(tapLevel, 0.0, 1.0) * bezug, kTappingFaktorMax);
+    const double reference = std::sqrt(kTappingReferenceHz / std::max(stringHz, 1.0));
+    return std::min(std::clamp(tapLevel, 0.0, 1.0) * reference, kTappingFactorMax);
 }
 
-QString tonName(int hoehe)
+QString toneName(int height)
 {
-    static const std::array<const char*, 12> kNamen = {"C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"};
-    const int stufe = ((hoehe % 12) + 12) % 12;
-    const int oktave = (hoehe - stufe) / 12 - 1;
-    return QString::fromLatin1(kNamen[static_cast<std::size_t>(stufe)]) + QString::number(oktave);
+    static const std::array<const char*, 12> kNames = {"C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"};
+    const int velocityLevel = ((height % 12) + 12) % 12;
+    const int octave = (height - velocityLevel) / 12 - 1;
+    return QString::fromLatin1(kNames[static_cast<std::size_t>(velocityLevel)]) + QString::number(octave);
 }
 
 namespace
@@ -2883,132 +2883,132 @@ namespace
 /// Wie dick eine Saite gegen die duennste des Instruments ist, mal String
 /// variation der Schicht (Stufe 23c): 0 bei der hoechsten leeren Saite, 1 bei
 /// der tiefsten; ohne Saite oder mit nur einer 0.
-double saitenDicke(const Saitensatz& saiten, int saite)
+double stringThickness(const StringSet& strings, int stringIndex)
 {
-    if (saite < 0 || saite >= saiten.anzahl() || saiten.anzahl() < 2) return 0.0;
-    const auto [tief, hoch] = std::minmax_element(saiten.leer.begin(), saiten.leer.end());
-    if (*hoch == *tief) return 0.0;
-    return static_cast<double>(*hoch - saiten.leer[static_cast<std::size_t>(saite)]) / static_cast<double>(*hoch - *tief);
+    if (stringIndex < 0 || stringIndex >= strings.count() || strings.count() < 2) return 0.0;
+    const auto [low, high] = std::minmax_element(strings.openNote.begin(), strings.openNote.end());
+    if (*high == *low) return 0.0;
+    return static_cast<double>(*high - strings.openNote[static_cast<std::size_t>(stringIndex)]) / static_cast<double>(*high - *low);
 }
 
 /// Wie eine Saiten-Schicht *Extended KS* oder *Waveguide* einen Ton spielt
 /// (Stufe 24c, S-W6 a, S-W7 a, S-W8 a): ihr Grundton, die Spielart, der
 /// Faktor auf den fertigen Ton. Ohne Spielweise: der Ton, keine Spielart, 1.
-struct SaitenSpiel
+struct StringPerformance
 {
-    int ton = 60;          ///< die Tonhoehe der schwingenden Saite (bei einem Flageolett tiefer als die klingende)
-    Spielart art;
-    double faktor = 1.0;   ///< Up: −Up level (das Vorzeichen dreht sich um); Tapping: Tap level
+    int tone = 60;          ///< die Tonhoehe der schwingenden Saite (bei einem Flageolett tiefer als die klingende)
+    PlayingStyle art;
+    double factor = 1.0;   ///< Up: −Up level (das Vorzeichen dreht sich um); Tapping: Tap level
 };
 
-SaitenSpiel saitenSpielFuer(const Instrument& instrument, const Schicht& schicht, int ton, const TonAngabe* angabe)
+StringPerformance stringPerformanceFor(const Instrument& instrument, const Layer& layer, int tone, const ToneSpec* spec)
 {
-    SaitenSpiel spiel;
-    spiel.ton = ton;
-    if (angabe == nullptr) return spiel;
-    const int teilton = std::clamp(angabe->teilton, 1, kFlageolettTeiltonMax);
-    spiel.ton = ton - teiltonHalbtoene(teilton);
+    StringPerformance performance;
+    performance.tone = tone;
+    if (spec == nullptr) return performance;
+    const int partial = std::clamp(spec->partial, 1, kFlageoletPartialMax);
+    performance.tone = tone - partialSemitones(partial);
     // die schwingende Laenge: von der Stelle, an der die Saite gegriffen ist, bis zum Steg
-    const Saitensatz& saiten = instrument.saiten;
-    int ueberLeer = 0;
-    if (angabe->saite >= 0 && angabe->saite < saiten.anzahl())
-        ueberLeer = std::max(0, angabe->hoehe - teiltonHalbtoene(teilton) - saiten.leer[static_cast<std::size_t>(angabe->saite)]);
-    const double schwingendMm = mensurVon(saiten) * std::exp2(-ueberLeer / 12.0);
+    const StringSet& strings = instrument.strings;
+    int aboveOpen = 0;
+    if (spec->stringIndex >= 0 && spec->stringIndex < strings.count())
+        aboveOpen = std::max(0, spec->height - partialSemitones(partial) - strings.openNote[static_cast<std::size_t>(spec->stringIndex)]);
+    const double vibratingMm = scaleLengthOf(strings) * std::exp2(-aboveOpen / 12.0);
     // Palm mute: der Handballen bei kHandVomStegMm, rho = Mute² (die gemessenen Stufen liegen so
     // gleichmaessig ueber dem Regler — von Claude gesetzt nach der Messung, S134)
-    if ((angabe->artikulationen & kPalmMute) != 0 && schicht.handDaempfung > 0.0)
+    if ((spec->articulations & kPalmMute) != 0 && layer.handDamping > 0.0)
     {
-        const double m = std::clamp(schicht.handDaempfung, 0.0, 1.0);
-        spiel.art.daempfer.push_back({std::min(0.5, kHandVomStegMm / schwingendMm), m * m});
+        const double m = std::clamp(layer.handDamping, 0.0, 1.0);
+        performance.art.damper.push_back({std::min(0.5, kHandFromBridgeMm / vibratingMm), m * m});
     }
     // Harmonic: der Finger auf dem Knoten 1/n vom Sattel (ueber dem Griffbrett), rho = Touch; er
     // bleibt die ganze Note liegen (die Moden mit Knoten dort beruehrt er nicht)
-    if (teilton > 1 && schicht.knotenDruck > 0.0)
-        spiel.art.daempfer.push_back({1.0 - 1.0 / teilton, std::clamp(schicht.knotenDruck, 0.0, 1.0)});
-    spiel.art.tapping = (angabe->artikulationen & kTapping) != 0;
-    if (spiel.art.tapping)  // ein getippter Ton hat keine Richtung
-        spiel.faktor = tappingFaktor(schicht.tappingLaut, tonHz(spiel.ton));
-    else if (angabe->richtung == Richtung::Auf)
-        spiel.faktor = -std::clamp(schicht.aufschlagLaut, 0.0, 1.0);
-    return spiel;
+    if (partial > 1 && layer.nodePressure > 0.0)
+        performance.art.damper.push_back({1.0 - 1.0 / partial, std::clamp(layer.nodePressure, 0.0, 1.0)});
+    performance.art.tapping = (spec->articulations & kTapping) != 0;
+    if (performance.art.tapping)  // ein getippter Ton hat keine Richtung
+        performance.factor = tappingFactor(layer.tappingLevel, toneHz(performance.tone));
+    else if (spec->direction == Direction::Up)
+        performance.factor = -std::clamp(layer.upstrokeLevel, 0.0, 1.0);
+    return performance;
 }
 
 /// Ein Kern, der den Koerper am Steg in seiner Schleife rechnet (34k-7e)?
-bool stegImAuftrag(const Schicht& schicht)
+bool bridgeInJob(const Layer& layer)
 {
-    if (!istKernSchicht(schicht)) return false;
-    const core_models::CoreType* typ = core_models::cores().type(schicht.kernName.toStdString());
-    return typ != nullptr && typ->info.bridgeInJob;
+    if (!isCoreLayer(layer)) return false;
+    const core_models::CoreType* type = core_models::cores().type(layer.coreName.toStdString());
+    return type != nullptr && type->info.bridgeInJob;
 }
 
 }  // namespace
 
-core_models::ToneJob auftragAmSteg(const Instrument& instrument, const Schicht& schicht, int ton, double hz, const TonAngabe* angabe,
-                               std::int64_t ende, std::int64_t einsatz, int rate, int kernRate)
+core_models::ToneJob jobAtBridge(const Instrument& instrument, const Layer& layer, int tone, double hz, const ToneSpec* spec,
+                               std::int64_t end, std::int64_t onset, int rate, int coreRate)
 {
-    const auto imKern = [&](std::int64_t frames) { return frames * kernRate / rate; };
-    core_models::ToneJob auftrag = core_models::singleNote(ton, hz, angabe != nullptr ? angabe->anschlagStufe : 0, std::max<std::int64_t>(1, imKern(ende)), 0, kernRate);
-    if (angabe == nullptr) return auftrag;
-    auftrag.seed = angabe->saat;  // 34m-10d-1 (SA1 a): je Vorkommen
-    for (const KernSpurWert& w : angabe->kernSpuren)
-        auftrag.lanes.push_back(core_models::Lane{w.name.toStdString(), {core_models::LanePoint{0, w.wert}}});
+    const auto inCore = [&](std::int64_t frames) { return frames * coreRate / rate; };
+    core_models::ToneJob job = core_models::singleNote(tone, hz, spec != nullptr ? spec->velocityLevel : 0, std::max<std::int64_t>(1, inCore(end)), 0, coreRate);
+    if (spec == nullptr) return job;
+    job.seed = spec->seed;  // 34m-10d-1 (SA1 a): je Vorkommen
+    for (const CoreLaneValue& w : spec->coreTracks)
+        job.lanes.push_back(core_models::Lane{w.name.toStdString(), {core_models::LanePoint{0, w.value}}});
     // ZK2 a: Saite und Bund aus der Saitenwahl — nur fuer die Note selbst (eine versetzte Schicht liegt woanders). Seit 34k-8e
     // zaehlt der Bund eines Flageoletts die gegriffene Stelle (die Note ist die klingende Hoehe, KettenNote::teilton)
-    const Saitensatz& saiten = instrument.saiten;
-    const bool dieNote = ton == angabe->hoehe;
-    const bool aufSaite = dieNote && angabe->saite >= 0 && angabe->saite < saiten.anzahl();
-    const int teilton = std::clamp(angabe->teilton, 1, core_models::kFlageoletPartialMax);
+    const StringSet& strings = instrument.strings;
+    const bool thisNote = tone == spec->height;
+    const bool onString = thisNote && spec->stringIndex >= 0 && spec->stringIndex < strings.count();
+    const int partial = std::clamp(spec->partial, 1, core_models::kFlageoletPartialMax);
     // nur ein greifbarer Bund (seit 34k-8e: bis zur Grenze des Instruments) — sonst waehlt der Kern selbst
-    const auto greifbar = [&](int bund) { return bund >= 0 && bund <= hoechsterBund(saiten) ? bund : -1; };
-    const auto bundVon = [&](int klingend, int n) {
-        return aufSaite ? greifbar(bundAuf(saiten, angabe->saite, klingend - teiltonHalbtoene(n))) : -1;
+    const auto playable = [&](int fret) { return fret >= 0 && fret <= highestFret(strings) ? fret : -1; };
+    const auto fretOf = [&](int sounding, int n) {
+        return onString ? playable(fretOn(strings, spec->stringIndex, sounding - partialSemitones(n))) : -1;
     };
-    core_models::ChainNote& kopf = auftrag.notes.front();
-    if (const int bund = bundVon(ton, teilton); bund >= 0)
+    core_models::ChainNote& header = job.notes.front();
+    if (const int fret = fretOf(tone, partial); fret >= 0)
     {
-        kopf.stringIndex = angabe->saite;
-        kopf.fret = bund;
+        header.stringIndex = spec->stringIndex;
+        header.fret = fret;
     }
     // GS-5-4 (GS13 a): an der Harfe das Flageolett der Note selbst (die Planung setzt den Teilton nur dort, der Kern prueft es)
-    if (dieNote) kopf.partial = teilton;
-    if ((angabe->artikulationen & kOberesManual) != 0) kopf.manual = core_models::Manual::Top;  // S304 (RG2 a)
-    if (!kernSpieltSaiten(schicht)) return auftrag;  // die Harfe, das Cembalo: Saite, Bund und Teilton, sonst nichts
+    if (thisNote) header.partial = partial;
+    if ((spec->articulations & kUpperManual) != 0) header.manual = core_models::Manual::Top;  // S304 (RG2 a)
+    if (!corePlaysStrings(layer)) return job;  // die Harfe, das Cembalo: Saite, Bund und Teilton, sonst nichts
 
     // 34k-8e (ZG1 a, GZ1-1 a): die Spielweise der Note — der Kern rechnet sie selbst (34k-8d)
-    kopf.direction = angabe->richtung == Richtung::Auf ? core_models::StrokeDirection::Up : core_models::StrokeDirection::Ab;
-    kopf.damped = (angabe->artikulationen & kPalmMute) != 0;
-    kopf.tapped = (angabe->artikulationen & kTapping) != 0;
-    kopf.partial = teilton;
+    header.direction = spec->direction == Direction::Up ? core_models::StrokeDirection::Up : core_models::StrokeDirection::Ab;
+    header.damped = (spec->articulations & kPalmMute) != 0;
+    header.tapped = (spec->articulations & kTapping) != 0;
+    header.partial = partial;
     // die Kette (ZG3 b): je Wechsel eine gebundene Note auf derselben Saite; die vorige endet, wo die naechste beginnt
-    const std::int64_t ab = imKern(einsatz);
-    const auto frameVon = [&](int ms) { return std::llround(ms * static_cast<double>(kernRate) / 1000.0) - ab; };
-    const int versatz = ton - angabe->hoehe;
-    for (const TonWechsel& w : angabe->verlauf)
+    const std::int64_t ab = inCore(onset);
+    const auto frameOf = [&](int ms) { return std::llround(ms * static_cast<double>(coreRate) / 1000.0) - ab; };
+    const int offset = tone - spec->height;
+    for (const ToneChange& w : spec->contour)
     {
-        core_models::ChainNote& vorige = auftrag.notes.back();
-        const core_models::Frames beginn = std::max<core_models::Frames>(frameVon(w.ms), vorige.start + 1);
-        if (beginn >= vorige.end) break;  // nach dem Ende der Note: kein Glied mehr
-        core_models::ChainNote glied = vorige;
-        glied.start = beginn;
-        glied.note = std::clamp(w.hoehe + versatz, 0, 127);
-        glied.hz = tonHz(glied.note);
-        glied.slur = w.gleitet ? core_models::Slur::Slide : core_models::Slur::Legato;
-        glied.fret = vorige.stringIndex >= 0 ? greifbar(bundAuf(saiten, vorige.stringIndex, glied.note)) : -1;
-        if (glied.fret < 0) glied.stringIndex = -1;
-        glied.tapped = false;  // die Hand bindet, sie schlaegt nicht an
-        glied.partial = 1;
-        vorige.end = beginn;
-        auftrag.notes.push_back(glied);
+        core_models::ChainNote& previous = job.notes.back();
+        const core_models::Frames start = std::max<core_models::Frames>(frameOf(w.ms), previous.start + 1);
+        if (start >= previous.end) break;  // nach dem Ende der Note: kein Glied mehr
+        core_models::ChainNote link = previous;
+        link.start = start;
+        link.note = std::clamp(w.height + offset, 0, 127);
+        link.hz = toneHz(link.note);
+        link.slur = w.glides ? core_models::Slur::Slide : core_models::Slur::Legato;
+        link.fret = previous.stringIndex >= 0 ? playable(fretOn(strings, previous.stringIndex, link.note)) : -1;
+        if (link.fret < 0) link.stringIndex = -1;
+        link.tapped = false;  // die Hand bindet, sie schlaegt nicht an
+        link.partial = 1;
+        previous.end = start;
+        job.notes.push_back(link);
     }
     // Bend und Vibrato als Spuren, wenn der Kern sie liest (Pitch nicht: der Kern hat keinen Hebel, ZG2 a)
-    if (!angabe->biegung.empty() && kernLiestSpur(schicht, core_models::lane::kBend))
-        auftrag.lanes.push_back({std::string(core_models::lane::kBend),
-                                  spurPunkte(angabe->biegung, [](const TonBiegung& b) { return 50.0 * b.viertel; }, kernRate, ab)});
-    if (!angabe->vibrato.empty() && kernLiestSpur(schicht, core_models::lane::kVibrato))
-        auftrag.lanes.push_back({std::string(core_models::lane::kVibrato),
-                                  spurPunkte(vibratoMitSchicht(angabe->vibrato, schicht.vibratoCent),
-                                             [](const TonPunkt& p) { return static_cast<double>(p.cent); }, kernRate, ab)});
-    return auftrag;
+    if (!spec->bend.empty() && coreReadsLane(layer, core_models::lane::kBend))
+        job.lanes.push_back({std::string(core_models::lane::kBend),
+                                  lanePoints(spec->bend, [](const ToneBend& b) { return 50.0 * b.quarter; }, coreRate, ab)});
+    if (!spec->vibrato.empty() && coreReadsLane(layer, core_models::lane::kVibrato))
+        job.lanes.push_back({std::string(core_models::lane::kVibrato),
+                                  lanePoints(vibratoWithLayer(spec->vibrato, layer.vibratoCent),
+                                             [](const TonePoint& p) { return static_cast<double>(p.cent); }, coreRate, ab)});
+    return job;
 }
 
 namespace
@@ -3017,33 +3017,33 @@ namespace
 /// Der Ton eines solchen Kerns, stereo verschraenkt bei `rate`: gerechnet bei der Rate des Kerns (RU1 a) und einmal umgesetzt,
 /// hoechstens `hoechstens` Frames; `ende` ist das Ende der Note und `einsatz` der Einsatz der Schicht in Frames bei `rate` (der
 /// Auftrag aus `auftragAmSteg`). Ohne Koerper der Ton des Kerns (starrer Steg), auf beiden Seiten gleich.
-std::vector<float> rechneAmSteg(const Instrument& instrument, const Schicht& schicht, const core_models::ToneCore& tonkern, int ton, double hz,
-                                const TonAngabe* angabe, std::int64_t ende, std::int64_t einsatz, std::int64_t hoechstens, int rate)
+std::vector<float> computeAtBridge(const Instrument& instrument, const Layer& layer, const core_models::ToneCore& toneCore, int tone, double hz,
+                                const ToneSpec* spec, std::int64_t end, std::int64_t onset, std::int64_t maximum, int rate)
 {
-    const double fest = core_models::cores().type(schicht.kernName.toStdString())->info.fixedRate;
-    const int kernRate = fest > 0.0 ? static_cast<int>(fest) : rate;
-    const auto imKern = [&](std::int64_t frames) { return frames * kernRate / rate; };
-    core_models::ToneJob auftrag = auftragAmSteg(instrument, schicht, ton, hz, angabe, ende, einsatz, rate, kernRate);
-    const std::int64_t grenze = std::max<std::int64_t>(1, imKern(hoechstens));
+    const double fixed = core_models::cores().type(layer.coreName.toStdString())->info.fixedRate;
+    const int coreRate = fixed > 0.0 ? static_cast<int>(fixed) : rate;
+    const auto inCore = [&](std::int64_t frames) { return frames * coreRate / rate; };
+    core_models::ToneJob job = jobAtBridge(instrument, layer, tone, hz, spec, end, onset, rate, coreRate);
+    const std::int64_t limit = std::max<std::int64_t>(1, inCore(maximum));
     std::vector<float> stereo;
-    const std::shared_ptr<const BodenImKlang> boden = schicht.koerper.isEmpty() ? nullptr : bodenVon(schicht.koerper);
-    if (boden)
+    const std::shared_ptr<const SoundboardInSound> noiseFloor = layer.bodyRef.isEmpty() ? nullptr : soundboardOf(layer.bodyRef);
+    if (noiseFloor)
     {
-        auftrag.bridge = boden->steg;
-        stereo = rechneStegTon(tonkern, auftrag, *boden, grenze).stereo;
-        if (tonAbgebrochen()) return {};  // LS1 a: der Auftrag ist abgebrochen — nicht noch ohne Koerper rechnen
+        job.bridge = noiseFloor->bridge;
+        stereo = computeBridgeTone(toneCore, job, *noiseFloor, limit).stereo;
+        if (toneCancelled()) return {};  // LS1 a: der Auftrag ist abgebrochen — nicht noch ohne Koerper rechnen
     }
     if (stereo.empty())
     {
-        auftrag.bridge = nullptr;
-        auftrag.frames = std::min<std::int64_t>(grenze, auftrag.notes.back().end + tonkern.tail(auftrag, grenze));
+        job.bridge = nullptr;
+        job.frames = std::min<std::int64_t>(limit, job.notes.back().end + toneCore.tail(job, limit));
         std::vector<float> mono;
-        tonkern.compute(auftrag, mono);
+        toneCore.compute(job, mono);
         stereo.resize(2 * mono.size());
         for (std::size_t i = 0; i < mono.size(); ++i) stereo[2 * i] = stereo[2 * i + 1] = mono[i];
     }
-    stereo = core_models::resample(stereo, 2, kernRate, rate);
-    if (static_cast<std::int64_t>(stereo.size() / 2) > hoechstens) stereo.resize(static_cast<std::size_t>(2 * hoechstens));
+    stereo = core_models::resample(stereo, 2, coreRate, rate);
+    if (static_cast<std::int64_t>(stereo.size() / 2) > maximum) stereo.resize(static_cast<std::size_t>(2 * maximum));
     return stereo;
 }
 
@@ -3051,631 +3051,631 @@ std::vector<float> rechneAmSteg(const Instrument& instrument, const Schicht& sch
 /// einer Saite *Extended KS* ihre Dicke (String variation). `angabe` (seit
 /// Stufe 24c) traegt die Spielweise — sie wirkt nur auf Saiten *Extended KS*
 /// und *Waveguide*; jede andere Schicht spielt die klingende Tonhoehe wie immer.
-Klang rendereTonAufSaite(const Instrument& instrument, int hoehe, double dauerMs, int rate, int saite,
-                         const TonAngabe* angabe = nullptr)
+Sound renderToneOnString(const Instrument& instrument, int height, double durationMs, int rate, int stringIndex,
+                         const ToneSpec* spec = nullptr)
 {
-    Klang klang;
-    if (rate <= 0 || dauerMs <= 0.0) return klang;
-    const double dicke = saitenDicke(instrument.saiten, saite);
-    const auto hoechstens = static_cast<std::int64_t>(kTonMaxSekunden * rate);
-    std::vector<float> eine;
-    bool erste = true;
+    Sound sound;
+    if (rate <= 0 || durationMs <= 0.0) return sound;
+    const double thickness = stringThickness(instrument.strings, stringIndex);
+    const auto maximum = static_cast<std::int64_t>(kToneMaxSeconds * rate);
+    std::vector<float> one;
+    bool first = true;
     // Stufe 25c-4 (S-L12 a): was der Saite folgt, gleitet so schnell wie sie — mit Slide time
     // der ersten Saiten-Schicht
-    const bool mitVerlauf = angabe != nullptr && (!angabe->verlauf.empty() || !angabe->biegung.empty());
-    double gleitMs = kGleitMsVorgabe;
+    const bool withContour = spec != nullptr && (!spec->contour.empty() || !spec->bend.empty());
+    double glideMs = kGlideMsDefault;
     // Stufe 28c-2a: das Vibrato der Saite (Rate und Einsatz der ersten Saiten-Schicht, ohne
     // Rate die Vorgabe, SK10 a) — was ihr folgt, schwingt mit ihr
-    double saiteVibratoHz = kVibratoHzVorgabe;
-    double saiteVibratoEinsatzMs = 0.0;
-    for (const Schicht& schicht : instrument.schichten)
-        if (schicht.an && istSaitenSchicht(schicht))
+    double stringVibratoHz = kVibratoHzDefault;
+    double stringVibratoOnsetMs = 0.0;
+    for (const Layer& layer : instrument.layers)
+        if (layer.an && isStringLayer(layer))
         {
-            gleitMs = schicht.gleitMsJeHalbton;
-            if (schicht.vibratoHz > 0.0)
+            glideMs = layer.glideMsPerSemitone;
+            if (layer.vibratoHz > 0.0)
             {
-                saiteVibratoHz = schicht.vibratoHz;
-                saiteVibratoEinsatzMs = schicht.vibratoEinsatzMs;
+                stringVibratoHz = layer.vibratoHz;
+                stringVibratoOnsetMs = layer.vibratoOnsetMs;
             }
             break;
         }
-        else if (schicht.an && kernSpieltSaiten(schicht))
+        else if (layer.an && corePlaysStrings(layer))
         {
             // 34k-8e: ist ein Kern die Saite, gleitet und schwingt, was ihr folgt, mit seinen Werten (ZG3 b: Werte des Kerns)
-            const auto zahl = [&](std::string_view name, double ohne) {
-                const core_models::Value* w = schicht.kernWerte.find(name);
+            const auto number = [&](std::string_view name, double without) {
+                const core_models::Value* w = layer.coreValues.find(name);
                 const double* d = w != nullptr ? std::get_if<double>(w) : nullptr;
-                return d != nullptr ? *d : ohne;
+                return d != nullptr ? *d : without;
             };
-            gleitMs = zahl("slideTime", gleitMs);
-            saiteVibratoHz = zahl("vibratoRate", saiteVibratoHz);
-            saiteVibratoEinsatzMs = zahl("vibratoOnset", saiteVibratoEinsatzMs);
+            glideMs = number("slideTime", glideMs);
+            stringVibratoHz = number("vibratoRate", stringVibratoHz);
+            stringVibratoOnsetMs = number("vibratoOnset", stringVibratoOnsetMs);
             break;
         }
-    const bool mitSpuren = angabe != nullptr && (!angabe->tonhoehe.empty() || !angabe->vibrato.empty());
-    const bool hebel = instrument.saiten.hatHebel();
+    const bool withLanes = spec != nullptr && (!spec->pitch.empty() || !spec->vibrato.empty());
+    const bool lever = instrument.strings.hasTremoloArm();
     // Stufe 28c-2b (SF6 a, SF7 a, SK12 a): Expression — an der Saite nur mit Tonabnehmer, an
     // jeder anderen Schicht immer
-    std::optional<Ausdrucksweg> ausdruck;
-    if (angabe != nullptr && (!angabe->ausdruckMuster.empty() || !angabe->ausdruckClip.empty()))
-        ausdruck.emplace(rate, angabe->ausdruckMuster, angabe->ausdruckClip);
+    std::optional<ExpressionPath> expression;
+    if (spec != nullptr && (!spec->patternExpression.empty() || !spec->clipExpression.empty()))
+        expression.emplace(rate, spec->patternExpression, spec->clipExpression);
     // 31e-2: die Schicht, deren Kraft das Mitschwingen braucht (nur fuer einen Ton aus der Planung, mit Angabe)
-    const int mitschwingPlatz = angabe != nullptr ? mitschwingSchicht(instrument) : -1;
-    for (const Schicht& schicht : instrument.schichten)
+    const int sympatheticSlot = spec != nullptr ? sympatheticLayer(instrument) : -1;
+    for (const Layer& layer : instrument.layers)
     {
-        if (!schicht.an) continue;
+        if (!layer.an) continue;
         // Stufe 25c (S-L12 a): in einer Kette rechnet der Ton der Saite die Saite und was ihr
         // folgt, die Toene der Noten die Schichten mit Own note
-        if (angabe != nullptr && angabe->teil != TonTeil::Alle &&
-            (folgtDerSaite(schicht) || bindetGeblasen(schicht)) != (angabe->teil == TonTeil::Folgend))
+        if (spec != nullptr && spec->part != TonePart::All &&
+            (layerFollowsString(layer) || slursBlown(layer)) != (spec->part == TonePart::Following))
             continue;
         // die Schicht setzt spaeter ein und endet mit der Note; ist die Note
         // kuerzer als der Einsatz, bleibt ein kurzer Anschlag
-        const double einsatzMs = std::clamp(schicht.einsatzMs, 0.0, 1000.0);
-        const auto einsatz = std::min<std::int64_t>(std::llround(einsatzMs * rate / 1000.0), hoechstens - 2);
-        const int ton = hoehe + std::clamp(schicht.versatzHalbtoene, -24, 24);
-        const double hz = tonHz(ton);
-        Huelle huelle = huelleFuer(schicht, std::max(1.0, dauerMs - einsatzMs), rate);
+        const double onsetMs = std::clamp(layer.onsetMs, 0.0, 1000.0);
+        const auto onset = std::min<std::int64_t>(std::llround(onsetMs * rate / 1000.0), maximum - 2);
+        const int tone = height + std::clamp(layer.offsetSemitones, -24, 24);
+        const double hz = toneHz(tone);
+        Envelope envelope = envelopeFor(layer, std::max(1.0, durationMs - onsetMs), rate);
         // Stufe 34d (IK2-3 a): eine Kern-Schicht rechnet ihren Ton im Kern — eine Note mit Stufe,
         // gehalten bis zum Ende der Huelle; sie klingt danach so lange, wie der Kern es sagt
         // (die Hammer-Saite: Daempfer und Saite, nicht Release)
-        const std::shared_ptr<const core_models::ToneCore> tonkern = tonkernFuer(schicht);
-        core_models::ToneJob auftrag;
+        const std::shared_ptr<const core_models::ToneCore> toneCore = toneCoreFor(layer);
+        core_models::ToneJob job;
         // Stufe 31c-7 (AW1 a, FT1 a): mit Koerper klingt der Ton durch seine Antwort — er wird
         // um ihre Laenge laenger
-        std::shared_ptr<const Klang> bodenKlang;
-        std::int64_t nachBoden = 0;
+        std::shared_ptr<const Sound> soundboardSound;
+        std::int64_t afterSoundboard = 0;
         // Stufe 34k-7e: ein Kern mit dem Koerper am Steg rechnet seinen Ton gleich hier — sein Ende ergibt sich am Druck (NK1 a)
-        std::vector<float> amSteg;
-        if (tonkern && stegImAuftrag(schicht))
+        std::vector<float> atBridge;
+        if (toneCore && bridgeInJob(layer))
         {
-            std::int64_t platz = hoechstens - einsatz;
+            std::int64_t slot = maximum - onset;
             // RA1 a (S241): endet der Ton am Abdaempfen (`endeMs`), rechnet der Kern nur bis dorthin und eine Reserve — der Rest fiele
             // in `rendereTon` ohnehin weg. Die Reserve deckt die Blende von `rechneStegTon` und die Breite des Umsetzers, so bleibt
             // jeder behaltene Wert Bit fuer Bit wie mit der Grenze `kTonMaxSekunden`.
-            if (angabe != nullptr && angabe->endeMs > 0)
+            if (spec != nullptr && spec->endMs > 0)
             {
-                const std::int64_t bisEnde = std::llround(angabe->endeMs * static_cast<double>(rate) / 1000.0) - einsatz +
-                                             std::llround(kGrenzeNachEndeS * rate);
-                platz = std::clamp<std::int64_t>(bisEnde, 2, platz);
+                const std::int64_t toEnd = std::llround(spec->endMs * static_cast<double>(rate) / 1000.0) - onset +
+                                             std::llround(kLimitAfterEndS * rate);
+                slot = std::clamp<std::int64_t>(toEnd, 2, slot);
             }
-            huelle.ende = std::clamp<std::int64_t>(huelle.ende, 1, std::max<std::int64_t>(1, platz - 1));
-            amSteg = rechneAmSteg(instrument, schicht, *tonkern, ton, hz, angabe, huelle.ende, einsatz, platz, rate);
-            const auto klingt = static_cast<std::int64_t>(amSteg.size() / 2);
-            huelle.ende = std::min(huelle.ende, std::max<std::int64_t>(1, klingt));
-            huelle.aus = std::max<std::int64_t>(0, klingt - huelle.ende);
+            envelope.end = std::clamp<std::int64_t>(envelope.end, 1, std::max<std::int64_t>(1, slot - 1));
+            atBridge = computeAtBridge(instrument, layer, *toneCore, tone, hz, spec, envelope.end, onset, slot, rate);
+            const auto soundingFrames = static_cast<std::int64_t>(atBridge.size() / 2);
+            envelope.end = std::min(envelope.end, std::max<std::int64_t>(1, soundingFrames));
+            envelope.out = std::max<std::int64_t>(0, soundingFrames - envelope.end);
         }
-        else if (tonkern)
+        else if (toneCore)
         {
-            auftrag = core_models::singleNote(ton, hz, angabe != nullptr ? angabe->anschlagStufe : 0, huelle.ende, 0, rate);
+            job = core_models::singleNote(tone, hz, spec != nullptr ? spec->velocityLevel : 0, envelope.end, 0, rate);
             // 34m-8 (BW1 a, BW2 a): Fall, Doit und Growl der Note (nur ein Kern mit `geblaseneSpielweise` liest sie)
-            if (angabe != nullptr)
+            if (spec != nullptr)
             {
-                auftrag.seed = angabe->saat;  // 34m-10d-1 (SA1 a): je Vorkommen
-                core_models::ChainNote& n = auftrag.notes.front();
-                n.endGesture = (angabe->artikulationen & kFall) != 0   ? core_models::EndGesture::Fall
-                             : (angabe->artikulationen & kDoit) != 0 ? core_models::EndGesture::Doit
+                job.seed = spec->seed;  // 34m-10d-1 (SA1 a): je Vorkommen
+                core_models::ChainNote& n = job.notes.front();
+                n.endGesture = (spec->articulations & kFall) != 0   ? core_models::EndGesture::Fall
+                             : (spec->articulations & kDoit) != 0 ? core_models::EndGesture::Doit
                                                                      : core_models::EndGesture::None;
-                n.growl = (angabe->artikulationen & kGrowl) != 0;
+                n.growl = (spec->articulations & kGrowl) != 0;
                 // 34m-10h-3 (BH1 a): die gebundenen Noten als Glieder derselben Kette — die Endgeste gehoert der letzten
-                if (bindetGeblasen(schicht))
-                    for (const TonWechsel& w : angabe->verlauf)
+                if (slursBlown(layer))
+                    for (const ToneChange& w : spec->contour)
                     {
-                        core_models::ChainNote& vorige = auftrag.notes.back();
-                        const core_models::Frames beginn =
-                            std::max<core_models::Frames>(std::llround(w.ms * static_cast<double>(rate) / 1000.0) - einsatz, vorige.start + 1);
-                        if (beginn >= vorige.end) break;  // nach dem Ende des Tons: kein Glied mehr
-                        core_models::ChainNote glied;
-                        glied.start = beginn;
-                        glied.end = vorige.end;
-                        glied.note = std::clamp(w.hoehe + ton - hoehe, 0, 127);
-                        glied.hz = tonHz(glied.note);
-                        glied.slur = w.gleitet ? core_models::Slur::Slide : w.weich ? core_models::Slur::Soft : core_models::Slur::Legato;
-                        glied.velocityLevel = w.stufe;
-                        glied.growl = w.growl;
-                        glied.endGesture = std::exchange(vorige.endGesture, core_models::EndGesture::None);
-                        vorige.end = beginn;
-                        auftrag.notes.push_back(glied);
+                        core_models::ChainNote& previous = job.notes.back();
+                        const core_models::Frames start =
+                            std::max<core_models::Frames>(std::llround(w.ms * static_cast<double>(rate) / 1000.0) - onset, previous.start + 1);
+                        if (start >= previous.end) break;  // nach dem Ende des Tons: kein Glied mehr
+                        core_models::ChainNote link;
+                        link.start = start;
+                        link.end = previous.end;
+                        link.note = std::clamp(w.height + tone - height, 0, 127);
+                        link.hz = toneHz(link.note);
+                        link.slur = w.glides ? core_models::Slur::Slide : w.soft ? core_models::Slur::Soft : core_models::Slur::Legato;
+                        link.velocityLevel = w.velocityLevel;
+                        link.growl = w.growl;
+                        link.endGesture = std::exchange(previous.endGesture, core_models::EndGesture::None);
+                        previous.end = start;
+                        job.notes.push_back(link);
                     }
             }
             // Stufe 34h-5 (TM2 a): die festen Werte der Spuren des Kerns am Beginn des Tons (Spielweise einer Drum-Spur
             // oder Kit-Rolle) — vor dem Nachklang, ein Wirbel verlaengert ihn
-            if (angabe != nullptr)
-                for (const KernSpurWert& w : angabe->kernSpuren)
-                    auftrag.lanes.push_back(core_models::Lane{w.name.toStdString(), {core_models::LanePoint{0, w.wert}}});
+            if (spec != nullptr)
+                for (const CoreLaneValue& w : spec->coreTracks)
+                    job.lanes.push_back(core_models::Lane{w.name.toStdString(), {core_models::LanePoint{0, w.value}}});
             // Stufe 34j-7 (ZV3 a): ein Kern mit dauernder Anregung liest Expression, Pitch und Vibrato ueber die Zeit
-            if (angabe != nullptr && anregungDauernd(schicht))
-                haengeVerlaeufeAn(*angabe, rate, einsatz, auftrag, schicht.vibratoCent);
-            else if (const core_models::CoreType* typ = angabe != nullptr ? core_models::cores().type(schicht.kernName.toStdString()) : nullptr; typ != nullptr)
-                haengeDaempferAn(*angabe, typ->info.damperLane, rate, einsatz, auftrag);  // S306 (HP7-3 a)
-            if (!schicht.koerper.isEmpty())
-                if (const std::shared_ptr<const BodenImKlang> boden = bodenFuer(schicht))
+            if (spec != nullptr && continuousExcitation(layer))
+                appendContours(*spec, rate, onset, job, layer.vibratoCent);
+            else if (const core_models::CoreType* type = spec != nullptr ? core_models::cores().type(layer.coreName.toStdString()) : nullptr; type != nullptr)
+                appendDamper(*spec, type->info.damperLane, rate, onset, job);  // S306 (HP7-3 a)
+            if (!layer.bodyRef.isEmpty())
+                if (const std::shared_ptr<const SoundboardInSound> noiseFloor = soundboardFor(layer))
                 {
-                    bodenKlang = bodenAntwortFuer(*boden, ton, rate);
+                    soundboardSound = soundboardResponseFor(*noiseFloor, tone, rate);
                     // 31i-8 (LT2 a): der Boden bremst die Saite
-                    if (bodenKlang && core_models::cores().type(schicht.kernName.toStdString())->stringLoadFrom) auftrag.bridge = boden->steg;
+                    if (soundboardSound && core_models::cores().type(layer.coreName.toStdString())->stringLoadFrom) job.bridge = noiseFloor->bridge;
                 }
-            if (bodenKlang) nachBoden = bodenAusklang(*bodenKlang, rate);
-            huelle.aus = tonkern->tail(auftrag, hoechstens) + nachBoden;
+            if (soundboardSound) afterSoundboard = soundboardReleaseTail(*soundboardSound, rate);
+            envelope.out = toneCore->tail(job, maximum) + afterSoundboard;
         }
-        huelle.aus = std::min<std::int64_t>(huelle.aus, hoechstens - einsatz - 1);
-        if (einsatz + huelle.ende + huelle.aus > hoechstens)
-            huelle.ende = std::max<std::int64_t>(1, hoechstens - einsatz - huelle.aus);
-        const std::int64_t frames = huelle.ende + huelle.aus;
-        eine.assign(static_cast<std::size_t>(2 * frames), 0.0f);
-        if (istSaitenSchicht(schicht))
+        envelope.out = std::min<std::int64_t>(envelope.out, maximum - onset - 1);
+        if (onset + envelope.end + envelope.out > maximum)
+            envelope.end = std::max<std::int64_t>(1, maximum - onset - envelope.out);
+        const std::int64_t frames = envelope.end + envelope.out;
+        one.assign(static_cast<std::size_t>(2 * frames), 0.0f);
+        if (isStringLayer(layer))
         {
-            SaitenSpiel spiel = saitenSpielFuer(instrument, schicht, ton, angabe);
-            const double saiteHz = spiel.ton == ton ? hz : tonHz(spiel.ton);
-            const double schichtDicke = std::clamp(schicht.saitenUnterschied, 0.0, 1.0) * dicke;
+            StringPerformance performance = stringPerformanceFor(instrument, layer, tone, spec);
+            const double stringHz = performance.tone == tone ? hz : toneHz(performance.tone);
+            const double layerThickness = std::clamp(layer.stringVariation, 0.0, 1.0) * thickness;
             // Stufe 25c: ein Ton mit Verlauf oder Bend laeuft auf einer Bahn (Legato, Slide, Bend)
-            std::optional<Bahn> bahn;
+            std::optional<Trajectory> trajectory;
             // Stufe 28c-2a (SF6 a): Vibrato hat jede Saite (der Finger), Pitch nur mit Vibratohebel
-            static const std::vector<TonPunkt> kKeine;
-            const std::vector<TonPunkt>& saitePitch = angabe != nullptr && hebel ? angabe->tonhoehe : kKeine;
-            const bool saiteSpuren = angabe != nullptr && (!saitePitch.empty() || !angabe->vibrato.empty());
-            if (angabe != nullptr && (!angabe->verlauf.empty() || !angabe->biegung.empty() || saiteSpuren))
+            static const std::vector<TonePoint> kNone;
+            const std::vector<TonePoint>& stringPitch = spec != nullptr && lever ? spec->pitch : kNone;
+            const bool stringLanes = spec != nullptr && (!stringPitch.empty() || !spec->vibrato.empty());
+            if (spec != nullptr && (!spec->contour.empty() || !spec->bend.empty() || stringLanes))
             {
-                bahn.emplace(schicht, rate, schichtDicke, spiel.ton, std::clamp(schicht.versatzHalbtoene, -24, 24),
-                             angabe->verlauf, angabe->biegung, instrument.saiten.bundlos);
-                if (saiteSpuren)
-                    bahn->setzeSpuren(rate, saitePitch, instrument.saiten.hebelRunterHt, instrument.saiten.hebelHochHt,
-                                      vibratoMitSchicht(angabe->vibrato, schicht.vibratoCent), saiteVibratoHz,
-                                      saiteVibratoEinsatzMs);
-                spiel.art.bahn = &*bahn;
-                spiel.art.legatoLaut = std::clamp(schicht.legatoLaut, 0.0, 1.0);
+                trajectory.emplace(layer, rate, layerThickness, performance.tone, std::clamp(layer.offsetSemitones, -24, 24),
+                             spec->contour, spec->bend, instrument.strings.fretless);
+                if (stringLanes)
+                    trajectory->setLanes(rate, stringPitch, instrument.strings.tremoloArmDownHt, instrument.strings.tremoloArmUpHt,
+                                      vibratoWithLayer(spec->vibrato, layer.vibratoCent), stringVibratoHz,
+                                      stringVibratoOnsetMs);
+                performance.art.trajectory = &*trajectory;
+                performance.art.legatoLevel = std::clamp(layer.legatoLevel, 0.0, 1.0);
             }
-            if (ausdruck)
+            if (expression)
             {
-                spiel.art.ausdruck = &*ausdruck;
-                spiel.art.ausdruckAb = einsatz;
+                performance.art.expression = &*expression;
+                performance.art.expressionFrom = onset;
             }
-            if (schicht.saitenModell == SaitenModell::ErweiterterKs)
-                rechneSaiteKs(schicht, spiel.ton, saiteHz, huelle, rate, schichtDicke, spiel.art, eine);
+            if (layer.stringModel == StringModel::ExtendedKs)
+                computeStringKs(layer, performance.tone, stringHz, envelope, rate, layerThickness, performance.art, one);
             else
-                rechneSaiteWg(schicht, saiteHz, huelle, rate, schichtDicke, instrument.saiten.mensurMm, spiel.art, eine);
-            if (spiel.faktor != 1.0)
-                for (float& wert : eine) wert = static_cast<float>(wert * spiel.faktor);
+                computeStringWg(layer, stringHz, envelope, rate, layerThickness, instrument.strings.scaleLengthMm, performance.art, one);
+            if (performance.factor != 1.0)
+                for (float& value : one) value = static_cast<float>(value * performance.factor);
         }
         else
         {
             // Stufe 25c-4: Follow string — die Tonhoehe geht den Weg der Hand mit; Own note
             // spielt die Note, wie sie ist (auch beim Bend)
-            std::optional<Handweg> hand;
-            if (mitVerlauf && schicht.folgtSaite)
-                hand.emplace(rate, ton, std::clamp(schicht.versatzHalbtoene, -24, 24), angabe->verlauf, angabe->biegung,
-                             instrument.saiten.bundlos, gleitMs);
+            std::optional<HandPath> hand;
+            if (withContour && layer.followsString)
+                hand.emplace(rate, tone, std::clamp(layer.offsetSemitones, -24, 24), spec->contour, spec->bend,
+                             instrument.strings.fretless, glideMs);
             // Stufe 28c-1b: die Spuren Pitch und Vibrato des Musters — die Tonhoehe bis
             // *Pitch range*, das Vibrato mit Rate und Einsatz der Schicht, ohne Rate 5,5 Hz
             // ohne Einsatz (SK10 a)
-            if (mitSpuren)
+            if (withLanes)
             {
-                if (!hand) hand.emplace(rate, ton, 0, std::vector<TonWechsel>{}, std::vector<TonBiegung>{}, true, gleitMs);
+                if (!hand) hand.emplace(rate, tone, 0, std::vector<ToneChange>{}, std::vector<ToneBend>{}, true, glideMs);
                 // Stufe 28c-2a (SF7 a): eine Schicht mit Follow string folgt der Saite, wo die Saite
                 // die Spur traegt — dem Vibrato immer, Pitch mit Vibratohebel in seinen Grenzen;
                 // ohne Hebel rechnet sie Pitch selbst, mit ihrer Pitch range
-                const bool folgt = schicht.folgtSaite && instrument.saiten.istSaiteninstrument();
-                const bool eigeneRate = schicht.vibratoHz > 0.0;
-                const double unten = folgt && hebel ? instrument.saiten.hebelRunterHt : schicht.pitchRangeHt;
-                const double oben = folgt && hebel ? instrument.saiten.hebelHochHt : schicht.pitchRangeHt;
-                const double hz = folgt ? saiteVibratoHz : eigeneRate ? schicht.vibratoHz : kVibratoHzVorgabe;
-                const double einsatzVibrato = folgt ? saiteVibratoEinsatzMs : eigeneRate ? schicht.vibratoEinsatzMs : 0.0;
-                hand->setzeSpuren(rate, angabe->tonhoehe, unten, oben, vibratoMitSchicht(angabe->vibrato, schicht.vibratoCent),
-                                  hz, einsatzVibrato);
+                const bool follows = layer.followsString && instrument.strings.isStringInstrument();
+                const bool ownRate = layer.vibratoHz > 0.0;
+                const double bottom = follows && lever ? instrument.strings.tremoloArmDownHt : layer.pitchRangeHt;
+                const double top = follows && lever ? instrument.strings.tremoloArmUpHt : layer.pitchRangeHt;
+                const double hz = follows ? stringVibratoHz : ownRate ? layer.vibratoHz : kVibratoHzDefault;
+                const double vibratoOnset = follows ? stringVibratoOnsetMs : ownRate ? layer.vibratoOnsetMs : 0.0;
+                hand->setLanes(rate, spec->pitch, bottom, top, vibratoWithLayer(spec->vibrato, layer.vibratoCent),
+                                  hz, vibratoOnset);
             }
-            const Handweg* weg = hand ? &*hand : nullptr;
-            if (tonkern && stegImAuftrag(schicht))
-                std::copy_n(amSteg.begin(), std::min(amSteg.size(), eine.size()), eine.begin());
-            else if (tonkern)
+            const HandPath* path = hand ? &*hand : nullptr;
+            if (toneCore && bridgeInJob(layer))
+                std::copy_n(atBridge.begin(), std::min(atBridge.size(), one.size()), one.begin());
+            else if (toneCore)
             {
                 // Stufe 34d: der Kern (der Fluegel: `kern::hammer::HammerKern`) — ohne Koerper der Ton auf
                 // beiden Seiten gleich, mit Koerper (31c-7) gefaltet mit seiner Antwort je Hoerort
-                auftrag.notes.front().end = huelle.ende;
-                auftrag.frames = std::max<std::int64_t>(1, frames - nachBoden);
+                job.notes.front().end = envelope.end;
+                job.frames = std::max<std::int64_t>(1, frames - afterSoundboard);
                 std::vector<float> mono;
-                tonkern->compute(auftrag, mono);
+                toneCore->compute(job, mono);
                 // 31e-2 (MS1 a): die Kraft der Schicht, die mitschwingen laesst, fuer die Fenster des Mitschwingens ablegen
-                if (bodenKlang && angabe != nullptr && mitschwingPlatz >= 0 &&
-                    &schicht == &instrument.schichten[static_cast<std::size_t>(mitschwingPlatz)])
-                    legeKraftAb(instrument, *angabe, rate, mono, einsatz);
-                if (bodenKlang)
+                if (soundboardSound && spec != nullptr && sympatheticSlot >= 0 &&
+                    &layer == &instrument.layers[static_cast<std::size_t>(sympatheticSlot)])
+                    storeForce(instrument, *spec, rate, mono, onset);
+                if (soundboardSound)
                 {
                     std::vector<float> stereo;
-                    falteMitBoden(mono, *bodenKlang, rate, stereo);
-                    std::copy_n(stereo.begin(), std::min(stereo.size(), eine.size()), eine.begin());
+                    convolveWithSoundboard(mono, *soundboardSound, rate, stereo);
+                    std::copy_n(stereo.begin(), std::min(stereo.size(), one.size()), one.begin());
                 }
                 else
-                    for (std::size_t i = 0; i < mono.size(); ++i) eine[2 * i] = eine[2 * i + 1] = mono[i];
+                    for (std::size_t i = 0; i < mono.size(); ++i) one[2 * i] = one[2 * i + 1] = mono[i];
             }
-            else if (schicht.schwingung == Schwingung::Saite)
-                rechneSaite(schicht, ton, hz, huelle, rate, eine, weg);  // Classic (S-K2 b)
-            else if (schicht.schwingung == Schwingung::Sample)
-                rechneSample(schicht, ton, hz, huelle, rate, eine, weg);
-            else if (schicht.schwingung == Schwingung::Rauschen)
-                rechneRauschen(schicht, hz, huelle, rate, eine, weg);
-            else if (schicht.schwingung == Schwingung::Form)
-                rechneForm(schicht, hz, huelle, rate, eine, weg);
+            else if (layer.oscillation == Oscillation::String)
+                computeString(layer, tone, hz, envelope, rate, one, path);  // Classic (S-K2 b)
+            else if (layer.oscillation == Oscillation::Sample)
+                computeSample(layer, tone, hz, envelope, rate, one, path);
+            else if (layer.oscillation == Oscillation::WhiteNoise)
+                computeWhiteNoise(layer, hz, envelope, rate, one, path);
+            else if (layer.oscillation == Oscillation::Form)
+                computeShape(layer, hz, envelope, rate, one, path);
             else
-                rechneSchwingung(schicht, hz, huelle, rate, eine, weg);
+                computeOscillation(layer, hz, envelope, rate, one, path);
             // Stufe 28c-2b (SK12 a): eine Schicht ohne Saite nimmt die Expression am Ende — ausser ein Kern mit dauernder
             // Anregung (34j-7, SK4 a): dort ist sie der Wind und steht schon im Auftrag
             // seit 34k-8e (EX1 a): ein Kern, der die Saiten spielt, nimmt sie nur, wenn er die Spur liest — wie eine Saite ohne
             // Tonabnehmer (SF6 a)
-            if (ausdruck && !(tonkern && anregungDauernd(schicht)) &&
-                !(kernSpieltSaiten(schicht) && !kernLiestSpur(schicht, core_models::lane::kExpression)))
+            if (expression && !(toneCore && continuousExcitation(layer)) &&
+                !(corePlaysStrings(layer) && !coreReadsLane(layer, core_models::lane::kExpression)))
             {
-                Ausdrucksweg::Leser leser(*ausdruck);
-                for (std::size_t i = 0; i + 1 < eine.size(); i += 2)
+                ExpressionPath::Reader reader(*expression);
+                for (std::size_t i = 0; i + 1 < one.size(); i += 2)
                 {
-                    const auto pegel = static_cast<float>(leser.pegel(einsatz + static_cast<std::int64_t>(i / 2)));
-                    eine[i] *= pegel;
-                    eine[i + 1] *= pegel;
+                    const auto level = static_cast<float>(reader.level(onset + static_cast<std::int64_t>(i / 2)));
+                    one[i] *= level;
+                    one[i + 1] *= level;
                 }
             }
         }
         // der Klang endet bei null — auch wenn hinter der Envelope ein Filter nachschwingt
         // (die Saite und eine Kern-Schicht enden von selbst; bis 34d war der Fluegel eine Saite)
-        if (!istKernSchicht(schicht) && schicht.schwingung != Schwingung::Saite && filterHinterHuelle(schicht))
-            blendeAus(eine, rate);
+        if (!isCoreLayer(layer) && layer.oscillation != Oscillation::String && filterAfterEnvelope(layer))
+            fadeOut(one, rate);
         // Pan (Stufe 18): das Gesetz von Spur und Muster. In der Mitte bleibt jeder Wert,
         // wie er ist — alte Instrumente rechnen Bit fuer Bit wie vorher.
-        if (const double pan = std::clamp(schicht.pan, -1.0, 1.0); pan != 0.0)
+        if (const double pan = std::clamp(layer.pan, -1.0, 1.0); pan != 0.0)
         {
-            const auto links = static_cast<float>(std::min(1.0, 1.0 - pan));
-            const auto rechts = static_cast<float>(std::min(1.0, 1.0 + pan));
-            for (std::size_t i = 0; i + 1 < eine.size(); i += 2)
+            const auto left = static_cast<float>(std::min(1.0, 1.0 - pan));
+            const auto right = static_cast<float>(std::min(1.0, 1.0 + pan));
+            for (std::size_t i = 0; i + 1 < one.size(); i += 2)
             {
-                eine[i] *= links;
-                eine[i + 1] *= rechts;
+                one[i] *= left;
+                one[i + 1] *= right;
             }
         }
-        if (erste && einsatz == 0)
+        if (first && onset == 0)
         {
-            klang.daten.swap(eine);  // eine Schicht allein: ihre Werte, unveraendert
-            erste = false;
+            sound.data.swap(one);  // eine Schicht allein: ihre Werte, unveraendert
+            first = false;
             continue;
         }
-        erste = false;
-        const auto ab = static_cast<std::size_t>(2 * einsatz);
-        if (klang.daten.size() < ab + eine.size()) klang.daten.resize(ab + eine.size(), 0.0f);
-        for (std::size_t i = 0; i < eine.size(); ++i) klang.daten[ab + i] += eine[i];
+        first = false;
+        const auto ab = static_cast<std::size_t>(2 * onset);
+        if (sound.data.size() < ab + one.size()) sound.data.resize(ab + one.size(), 0.0f);
+        for (std::size_t i = 0; i < one.size(); ++i) sound.data[ab + i] += one[i];
     }
-    if (klang.daten.empty())
+    if (sound.data.empty())
     {
         // keine Schicht an: so lang wie die Note, still
-        const std::int64_t frames = std::min<std::int64_t>(std::max<std::int64_t>(1, std::llround(dauerMs * rate / 1000.0)), hoechstens);
-        klang.daten.assign(static_cast<std::size_t>(2 * frames), 0.0f);
+        const std::int64_t frames = std::min<std::int64_t>(std::max<std::int64_t>(1, std::llround(durationMs * rate / 1000.0)), maximum);
+        sound.data.assign(static_cast<std::size_t>(2 * frames), 0.0f);
     }
-    if (instrument.laut != 1.0)
+    if (instrument.loudness != 1.0)
     {
-        const auto laut = static_cast<float>(std::clamp(instrument.laut, 0.0, kInstrumentLautMax));
-        for (float& wert : klang.daten) wert *= laut;
+        const auto loudness = static_cast<float>(std::clamp(instrument.loudness, 0.0, kInstrumentLoudnessMax));
+        for (float& value : sound.data) value *= loudness;
     }
-    return klang;
+    return sound;
 }
 
 }  // namespace
 
-Klang rendereTon(const Instrument& instrument, int hoehe, double dauerMs, int rate)
+Sound renderTone(const Instrument& instrument, int height, double durationMs, int rate)
 {
-    return rendereTonAufSaite(instrument, hoehe, dauerMs, rate, -1);
+    return renderToneOnString(instrument, height, durationMs, rate, -1);
 }
 
-bool traegtSpur(const Instrument& instrument, Steuerspur spur)
+bool carriesLane(const Instrument& instrument, ControlLane lane)
 {
-    const bool mitSaiten = instrument.saiten.istSaiteninstrument();
-    const auto irgendeine = [&](const auto& traegt) {
-        return std::any_of(instrument.schichten.begin(), instrument.schichten.end(),
-                           [&](const Schicht& s) { return s.an && traegt(s); });
+    const bool withStrings = instrument.strings.isStringInstrument();
+    const auto anyLayer = [&](const auto& carries) {
+        return std::any_of(instrument.layers.begin(), instrument.layers.end(),
+                           [&](const Layer& s) { return s.an && carries(s); });
     };
-    switch (spur)
+    switch (lane)
     {
-        case Steuerspur::Sustain:
-        case Steuerspur::Sostenuto:
+        case ControlLane::Sustain:
+        case ControlLane::Sostenuto:
             // Stufe 28b: mit Saiten halten die Pedale nur die Schichten mit Own note
-            return irgendeine([&](const Schicht& s) { return !mitSaiten || !folgtDerSaite(s); });
-        case Steuerspur::Expression:
+            return anyLayer([&](const Layer& s) { return !withStrings || !layerFollowsString(s); });
+        case ControlLane::Expression:
             // Stufe 28c-2b: an der Saite nur mit Tonabnehmer; seit 34k-8e (EX1 a) an einem Kern, der die Saiten spielt, nur
             // wenn er die Spur liest (die akustische Saite des Kerns hat keinen Tonabnehmer, SF6 a)
-            return irgendeine([&](const Schicht& s) {
-                if (kernSpieltSaiten(s)) return kernLiestSpur(s, core_models::lane::kExpression);
-                return !mitSaiten || !istSaitenSchicht(s) || hatAbnehmer(s);
+            return anyLayer([&](const Layer& s) {
+                if (corePlaysStrings(s)) return coreReadsLane(s, core_models::lane::kExpression);
+                return !withStrings || !isStringLayer(s) || hasPickup(s);
             });
-        case Steuerspur::Vibrato:
-            return irgendeine([](const Schicht& s) { return !kernSpieltSaiten(s) || kernLiestSpur(s, core_models::lane::kVibrato); });
-        case Steuerspur::Pitch:
+        case ControlLane::Vibrato:
+            return anyLayer([](const Layer& s) { return !corePlaysStrings(s) || coreReadsLane(s, core_models::lane::kVibrato); });
+        case ControlLane::Pitch:
             // Stufe 28c-2a: an der Saite nur mit Vibratohebel; seit 34k-8e an einem Kern, der die Saiten spielt, nur wenn er
             // die Spur liest (ZG2 a: kein Hebel)
-            return irgendeine([&](const Schicht& s) {
-                if (kernSpieltSaiten(s)) return kernLiestSpur(s, core_models::lane::kPitch);
-                return !istSaitenSchicht(s) || instrument.saiten.hatHebel();
+            return anyLayer([&](const Layer& s) {
+                if (corePlaysStrings(s)) return coreReadsLane(s, core_models::lane::kPitch);
+                return !isStringLayer(s) || instrument.strings.hasTremoloArm();
             });
     }
     return false;
 }
 
-double pitchBereichHt(const Instrument& instrument)
+double instrumentPitchRangeHt(const Instrument& instrument)
 {
-    double bereich = 0.0;
-    for (const Schicht& s : instrument.schichten)
+    double range = 0.0;
+    for (const Layer& s : instrument.layers)
     {
         if (!s.an) continue;
-        if (!istSaitenSchicht(s))
-            bereich = std::max(bereich, std::clamp(s.pitchRangeHt, 0.0, kPitchRangeMax));
-        else if (instrument.saiten.hatHebel())
-            bereich = std::max({bereich, instrument.saiten.hebelRunterHt, instrument.saiten.hebelHochHt});
+        if (!isStringLayer(s))
+            range = std::max(range, std::clamp(s.pitchRangeHt, 0.0, kPitchRangeMax));
+        else if (instrument.strings.hasTremoloArm())
+            range = std::max({range, instrument.strings.tremoloArmDownHt, instrument.strings.tremoloArmUpHt});
     }
-    return std::min(bereich, kPitchHalbtoeneMax);
+    return std::min(range, kPitchSemitonesMax);
 }
 
-std::vector<double> korpusImpulsantwort(KorpusArt art, int rate, int frames)
+std::vector<double> bodyImpulseResponse(BodyKind art, int rate, int frames)
 {
-    Korpus korpus(art, rate);
-    if (!korpus.an() || frames <= 0) return {};
-    std::vector<double> antwort(static_cast<std::size_t>(frames), 0.0);
-    double groesster = 0.0;
-    for (std::size_t n = 0; n < antwort.size(); ++n)
+    Body body(art, rate);
+    if (!body.an() || frames <= 0) return {};
+    std::vector<double> response(static_cast<std::size_t>(frames), 0.0);
+    double largest = 0.0;
+    for (std::size_t n = 0; n < response.size(); ++n)
     {
-        antwort[n] = korpus.schritt(n == 0 ? 1.0 : 0.0);
-        groesster = std::max(groesster, std::abs(antwort[n]));
+        response[n] = body.step(n == 0 ? 1.0 : 0.0);
+        largest = std::max(largest, std::abs(response[n]));
     }
-    if (groesster > 0.0)
-        for (double& wert : antwort) wert /= groesster;
-    return antwort;
+    if (largest > 0.0)
+        for (double& value : response) value /= largest;
+    return response;
 }
 
-Resonanz abnehmerResonanz(AbnehmerArt art, double kabelPf)
+Resonance pickupResonance(PickupKind art, double cablePf)
 {
     // je Bauart: Bezugsfrequenz, Bezugskapazitaet, Guete (Belege in Instrument.hpp)
-    double bezugHz = 0.0;
-    double bezugPf = 0.0;
-    double guete = 0.0;
-    if (art == AbnehmerArt::SingleCoil)
+    double referenceHz = 0.0;
+    double referencePf = 0.0;
+    double qFactor = 0.0;
+    if (art == PickupKind::SingleCoil)
     {
-        bezugHz = 3500.0;
-        bezugPf = 600.0;
-        guete = std::pow(10.0, 4.0 / 20.0);  // +4 dB Ueberhoehung, 20 lg Q
+        referenceHz = 3500.0;
+        referencePf = 600.0;
+        qFactor = std::pow(10.0, 4.0 / 20.0);  // +4 dB Ueberhoehung, 20 lg Q
     }
-    else if (art == AbnehmerArt::Humbucker)
+    else if (art == PickupKind::Humbucker)
     {
-        bezugHz = 3000.0;
-        bezugPf = 450.0;
-        guete = 1.83;
+        referenceHz = 3000.0;
+        referencePf = 450.0;
+        qFactor = 1.83;
     }
     else
         return {};
-    const double kabel = std::isfinite(kabelPf) ? std::clamp(kabelPf, kKabelMinPf, kKabelMaxPf) : kKabelVorgabePf;
-    return {bezugHz * std::sqrt(bezugPf / kabel), guete};
+    const double cable = std::isfinite(cablePf) ? std::clamp(cablePf, kCableMinPf, kCableMaxPf) : kCableDefaultPf;
+    return {referenceHz * std::sqrt(referencePf / cable), qFactor};
 }
 
-Klang rendereTon(const Instrument& instrument, const TonAngabe& ton, int rate)
+Sound renderTone(const Instrument& instrument, const ToneSpec& tone, int rate)
 {
-    Klang klang = rendereTonAufSaite(instrument, ton.hoehe, ton.dauerMs, rate, ton.saite, &ton);
-    if (ton.endeMs <= 0 || rate <= 0) return klang;
+    Sound sound = renderToneOnString(instrument, tone.height, tone.durationMs, rate, tone.stringIndex, &tone);
+    if (tone.endMs <= 0 || rate <= 0) return sound;
     // abdaempfen (S-M3 a): bis zum Ende still, die letzten Millisekunden ausgeblendet
-    const std::int64_t ende = std::max<std::int64_t>(1, std::llround(ton.endeMs * static_cast<double>(rate) / 1000.0));
-    if (klang.frames() <= ende) return klang;  // er endet von selbst vorher
-    const std::int64_t blende = std::min<std::int64_t>(ende, std::max<std::int64_t>(1, std::llround(kAbdaempfenMs * rate / 1000.0)));
-    const std::int64_t ab = ende - blende;
-    for (std::int64_t f = ab; f < ende; ++f)
+    const std::int64_t end = std::max<std::int64_t>(1, std::llround(tone.endMs * static_cast<double>(rate) / 1000.0));
+    if (sound.frames() <= end) return sound;  // er endet von selbst vorher
+    const std::int64_t fade = std::min<std::int64_t>(end, std::max<std::int64_t>(1, std::llround(kDampOutMs * rate / 1000.0)));
+    const std::int64_t ab = end - fade;
+    for (std::int64_t f = ab; f < end; ++f)
     {
-        const auto faktor = static_cast<float>(static_cast<double>(ende - f) / static_cast<double>(blende + 1));
-        klang.daten[static_cast<std::size_t>(2 * f)] *= faktor;
-        klang.daten[static_cast<std::size_t>(2 * f + 1)] *= faktor;
+        const auto factor = static_cast<float>(static_cast<double>(end - f) / static_cast<double>(fade + 1));
+        sound.data[static_cast<std::size_t>(2 * f)] *= factor;
+        sound.data[static_cast<std::size_t>(2 * f + 1)] *= factor;
     }
-    klang.daten.resize(static_cast<std::size_t>(2 * ende));
-    return klang;
+    sound.data.resize(static_cast<std::size_t>(2 * end));
+    return sound;
 }
 
-std::vector<KernSchalter> kernSchalter(const Instrument& instrument)
+std::vector<CoreSwitch> coreSwitches(const Instrument& instrument)
 {
     // GS-5-1 (GS12 a): die Spuren der eingeschalteten Kern-Schichten ohne die Steuer-Spuren; der Bereich aus der Angabe
     // gleichen Namens in der Tafel (Ganzzahl oder Zahl), sonst ein Schalter 0 … 1
-    static const std::vector<std::string_view> steuer = {core_models::lane::kExpression, core_models::lane::kPitch, core_models::lane::kVibrato,
+    static const std::vector<std::string_view> controller = {core_models::lane::kExpression, core_models::lane::kPitch, core_models::lane::kVibrato,
                                                          core_models::lane::kBend};
     // 31f/31g (UF12 a, SF6 a): ein Pedal der Tastatur nur, wo die Ausstattung es traegt — der Fluegel Una corda, das Upright
     // Soft und Practice
-    const auto fehlendesPedal = [&](const std::string& name) {
-        const PedalArt art = pedalAusName(QString::fromStdString(name));
-        if (art != PedalArt::UnaCorda && art != PedalArt::Leise && art != PedalArt::Moderator) return false;
-        if (!instrument.tastatur) return false;  // ohne Angabe zur Tastatur wie bisher
-        const Tastatur& t = *instrument.tastatur;
-        return t.links != art && t.mitte != art && t.rechts != art;
+    const auto missingPedal = [&](const std::string& name) {
+        const PedalArt art = pedalFromName(QString::fromStdString(name));
+        if (art != PedalArt::UnaCorda && art != PedalArt::Soft && art != PedalArt::Moderator) return false;
+        if (!instrument.keyboard) return false;  // ohne Angabe zur Tastatur wie bisher
+        const Keyboard& t = *instrument.keyboard;
+        return t.left != art && t.center != art && t.right != art;
     };
-    std::vector<KernSchalter> schalter;
-    for (const Schicht& s : instrument.schichten)
+    std::vector<CoreSwitch> switchControl;
+    for (const Layer& s : instrument.layers)
     {
-        if (!s.an || !istKernSchicht(s)) continue;
-        const core_models::CoreType* typ = core_models::cores().type(s.kernName.toStdString());
-        if (typ == nullptr) continue;
-        for (const std::string& name : typ->info.lanes)
+        if (!s.an || !isCoreLayer(s)) continue;
+        const core_models::CoreType* type = core_models::cores().type(s.coreName.toStdString());
+        if (type == nullptr) continue;
+        for (const std::string& name : type->info.lanes)
         {
-            if (std::find(steuer.begin(), steuer.end(), name) != steuer.end()) continue;
-            if (fehlendesPedal(name)) continue;
-            if (typ->readsLane && !typ->readsLane(s.kernWerte, name)) continue;  // S304 (RG1 a): Register nur am Cembalo
+            if (std::find(controller.begin(), controller.end(), name) != controller.end()) continue;
+            if (missingPedal(name)) continue;
+            if (type->readsLane && !type->readsLane(s.coreValues, name)) continue;  // S304 (RG1 a): Register nur am Cembalo
             // 34m-10e (AT3-1 a): eine Linie ist kein Schalter
-            if (std::any_of(typ->info.lines.begin(), typ->info.lines.end(), [&](const core_models::CoreLine& l) { return l.name == name; }))
+            if (std::any_of(type->info.lines.begin(), type->info.lines.end(), [&](const core_models::CoreLine& l) { return l.name == name; }))
                 continue;
-            KernSchalter k{QString::fromStdString(name)};
-            if (const core_models::ParameterSpec* a = core_models::findSpec(typ->table, name);
+            CoreSwitch k{QString::fromStdString(name)};
+            if (const core_models::ParameterSpec* a = core_models::findSpec(type->table, name);
                 a != nullptr && (a->art == core_models::ValueKind::Integer || a->art == core_models::ValueKind::Number))
             {
-                k.von = a->from;
-                k.bis = a->to;
-                k.ganzzahl = a->art == core_models::ValueKind::Integer;
+                k.from = a->from;
+                k.to = a->to;
+                k.integer = a->art == core_models::ValueKind::Integer;
                 // 34m-8 (BW5 a): der Wert ohne Spur — der des Instruments, sonst die Vorgabe der Tafel
-                const auto zahlVon = [](const core_models::Value& w, double sonst) {
+                const auto numberOf = [](const core_models::Value& w, double fallback) {
                     if (const auto* d = std::get_if<double>(&w)) return *d;
                     if (const auto* i = std::get_if<std::int64_t>(&w)) return static_cast<double>(*i);
-                    return sonst;
+                    return fallback;
                 };
-                k.vorgabe = zahlVon(a->defaultValue, 0.0);
-                if (const core_models::Value* w = s.kernWerte.find(name)) k.vorgabe = zahlVon(*w, k.vorgabe);
+                k.defaultValue = numberOf(a->defaultValue, 0.0);
+                if (const core_models::Value* w = s.coreValues.find(name)) k.defaultValue = numberOf(*w, k.defaultValue);
             }
             // S304 (RG1 a): der Lautenzug steht in der Tafel als Wahl off / on
             else if (a != nullptr && a->art == core_models::ValueKind::Choice && a->choices == std::vector<std::string>{"off", "on"})
             {
-                const core_models::Value* w = s.kernWerte.find(name);
+                const core_models::Value* w = s.coreValues.find(name);
                 const auto* text = std::get_if<std::string>(w != nullptr ? w : &a->defaultValue);
-                k.ganzzahl = true;
-                k.vorgabe = text != nullptr && *text == "on" ? 1.0 : 0.0;
+                k.integer = true;
+                k.defaultValue = text != nullptr && *text == "on" ? 1.0 : 0.0;
             }
             // 34m-8 (Skizze S271): die Namen der Stufen aus den Werten des Instruments (mute: open und die Art je Daempfer)
-            if (typ->stepNames)
-                for (const std::string& n : typ->stepNames(s.kernWerte, name)) k.stufen.push_back(QString::fromStdString(n));
-            if (!k.stufen.empty()) k.bis = std::min(k.bis, static_cast<double>(k.stufen.size() - 1));
-            if (std::none_of(schalter.begin(), schalter.end(), [&](const KernSchalter& x) { return x.name == k.name; }))
-                schalter.push_back(std::move(k));
+            if (type->stepNames)
+                for (const std::string& n : type->stepNames(s.coreValues, name)) k.steps.push_back(QString::fromStdString(n));
+            if (!k.steps.empty()) k.to = std::min(k.to, static_cast<double>(k.steps.size() - 1));
+            if (std::none_of(switchControl.begin(), switchControl.end(), [&](const CoreSwitch& x) { return x.name == k.name; }))
+                switchControl.push_back(std::move(k));
         }
     }
-    std::sort(schalter.begin(), schalter.end(), [](const KernSchalter& a, const KernSchalter& b) { return a.name < b.name; });
-    return schalter;
+    std::sort(switchControl.begin(), switchControl.end(), [](const CoreSwitch& a, const CoreSwitch& b) { return a.name < b.name; });
+    return switchControl;
 }
 
-std::vector<KernLinieAngabe> kernLinien(const Instrument& instrument)
+std::vector<CoreLineSpec> coreLines(const Instrument& instrument)
 {
     // 34m-10e (AT3-1 a): die Linien der eingeschalteten Kern-Schichten, je Name die erste
-    std::vector<KernLinieAngabe> linien;
-    for (const Schicht& s : instrument.schichten)
+    std::vector<CoreLineSpec> lines;
+    for (const Layer& s : instrument.layers)
     {
-        if (!s.an || !istKernSchicht(s)) continue;
-        const core_models::CoreType* typ = core_models::cores().type(s.kernName.toStdString());
-        if (typ == nullptr) continue;
-        for (const core_models::CoreLine& l : typ->info.lines)
+        if (!s.an || !isCoreLayer(s)) continue;
+        const core_models::CoreType* type = core_models::cores().type(s.coreName.toStdString());
+        if (type == nullptr) continue;
+        for (const core_models::CoreLine& l : type->info.lines)
         {
-            KernLinieAngabe k{QString::fromStdString(l.name), l.from, l.to, l.defaultValue, QString::fromStdString(l.unit)};
-            if (std::none_of(linien.begin(), linien.end(), [&](const KernLinieAngabe& x) { return x.name == k.name; }))
-                linien.push_back(std::move(k));
+            CoreLineSpec k{QString::fromStdString(l.name), l.from, l.to, l.defaultValue, QString::fromStdString(l.unit)};
+            if (std::none_of(lines.begin(), lines.end(), [&](const CoreLineSpec& x) { return x.name == k.name; }))
+                lines.push_back(std::move(k));
         }
     }
-    std::sort(linien.begin(), linien.end(), [](const KernLinieAngabe& a, const KernLinieAngabe& b) { return a.name < b.name; });
-    return linien;
+    std::sort(lines.begin(), lines.end(), [](const CoreLineSpec& a, const CoreLineSpec& b) { return a.name < b.name; });
+    return lines;
 }
 
-std::optional<HarfenAuskunft> harfeVon(const Instrument& instrument)
+std::optional<HarpInfo> harpOf(const Instrument& instrument)
 {
-    static constexpr std::array<std::string_view, 7> kNamen = {"pedalC", "pedalD", "pedalE", "pedalF", "pedalG", "pedalA", "pedalB"};
-    for (const Schicht& s : instrument.schichten)
+    static constexpr std::array<std::string_view, 7> kNames = {"pedalC", "pedalD", "pedalE", "pedalF", "pedalG", "pedalA", "pedalB"};
+    for (const Layer& s : instrument.layers)
     {
-        if (!s.an || !istKernSchicht(s)) continue;
-        const core_models::Value* mechanik = s.kernWerte.find("pedalMechanism");
-        const auto* wahl = mechanik != nullptr ? std::get_if<std::string>(mechanik) : nullptr;
-        if (wahl == nullptr || *wahl != "harp" || !kernLiestSpur(s, kNamen.front())) continue;
-        HarfenAuskunft harfe;
-        for (std::size_t i = 0; i < kNamen.size(); ++i)
-            if (const core_models::Value* w = s.kernWerte.find(kNamen[i]))
-                if (const auto* g = std::get_if<std::int64_t>(w)) harfe.tafel[i] = std::clamp(static_cast<int>(*g), -1, 1);
-        const auto ganz = [&](std::string_view name, int vorgabe) {
-            const core_models::Value* w = s.kernWerte.find(name);
+        if (!s.an || !isCoreLayer(s)) continue;
+        const core_models::Value* mechanism = s.coreValues.find("pedalMechanism");
+        const auto* choice = mechanism != nullptr ? std::get_if<std::string>(mechanism) : nullptr;
+        if (choice == nullptr || *choice != "harp" || !coreReadsLane(s, kNames.front())) continue;
+        HarpInfo harp;
+        for (std::size_t i = 0; i < kNames.size(); ++i)
+            if (const core_models::Value* w = s.coreValues.find(kNames[i]))
+                if (const auto* g = std::get_if<std::int64_t>(w)) harp.table[i] = std::clamp(static_cast<int>(*g), -1, 1);
+        const auto whole = [&](std::string_view name, int defaultValue) {
+            const core_models::Value* w = s.coreValues.find(name);
             const auto* g = w != nullptr ? std::get_if<std::int64_t>(w) : nullptr;
-            return g != nullptr ? static_cast<int>(*g) : vorgabe;
+            return g != nullptr ? static_cast<int>(*g) : defaultValue;
         };
-        harfe.noteMin = ganz("noteMin", 0);
-        harfe.noteMax = ganz("noteMax", 127);
-        return harfe;
+        harp.noteMin = whole("noteMin", 0);
+        harp.noteMax = whole("noteMax", 127);
+        return harp;
     }
     return std::nullopt;
 }
 
-std::optional<std::array<int, 7>> harfenPedale(const Instrument& instrument)
+std::optional<std::array<int, 7>> harpPedals(const Instrument& instrument)
 {
-    const std::optional<HarfenAuskunft> harfe = harfeVon(instrument);
-    return harfe ? std::optional<std::array<int, 7>>(harfe->tafel) : std::nullopt;
+    const std::optional<HarpInfo> harp = harpOf(instrument);
+    return harp ? std::optional<std::array<int, 7>>(harp->table) : std::nullopt;
 }
 
-InstrumentAuskunft auskunftVon(const Instrument& instrument)
+InstrumentInfo infoOf(const Instrument& instrument)
 {
-    InstrumentAuskunft auskunft(instrument.saiten, stufeImNamen(instrument));
-    auskunft.schalter = kernSchalter(instrument);
-    auskunft.linien = kernLinien(instrument);  // 34m-10e (AT3-1 a)
-    auskunft.schalterUeberDieZeit = std::any_of(instrument.schichten.begin(), instrument.schichten.end(),
-                                                [](const Schicht& s) { return s.an && anregungDauernd(s); });  // 34m-8 (BW5 a)
-    auskunft.geblasen = std::any_of(instrument.schichten.begin(), instrument.schichten.end(), [](const Schicht& s) {
-        if (!s.an || !istKernSchicht(s)) return false;
-        const core_models::CoreType* typ = core_models::cores().type(s.kernName.toStdString());
-        return typ != nullptr && typ->info.blownArticulation;
+    InstrumentInfo info(instrument.strings, velocityLevelInName(instrument));
+    info.switches = coreSwitches(instrument);
+    info.lines = coreLines(instrument);  // 34m-10e (AT3-1 a)
+    info.switchesOverTime = std::any_of(instrument.layers.begin(), instrument.layers.end(),
+                                                [](const Layer& s) { return s.an && continuousExcitation(s); });  // 34m-8 (BW5 a)
+    info.blown = std::any_of(instrument.layers.begin(), instrument.layers.end(), [](const Layer& s) {
+        if (!s.an || !isCoreLayer(s)) return false;
+        const core_models::CoreType* type = core_models::cores().type(s.coreName.toStdString());
+        return type != nullptr && type->info.blownArticulation;
     });  // 34m-8 (BW1 a, BW2 a)
     // 34m-10h-3 (BH1 a): bindet eine Schicht geblasene Noten, welche klingen neben ihr, und welche Tasten klingen
-    auskunft.bindet = !instrument.saiten.istSaiteninstrument() &&
-                      std::any_of(instrument.schichten.begin(), instrument.schichten.end(), [](const Schicht& s) { return s.an && bindetGeblasen(s); });
-    if (auskunft.bindet)
+    info.slurs = !instrument.strings.isStringInstrument() &&
+                      std::any_of(instrument.layers.begin(), instrument.layers.end(), [](const Layer& s) { return s.an && slursBlown(s); });
+    if (info.slurs)
     {
-        auskunft.eigeneSchichten = std::any_of(instrument.schichten.begin(), instrument.schichten.end(),
-                                               [](const Schicht& s) { return s.an && !bindetGeblasen(s) && !folgtDerSaite(s); });
-        for (const core_models::PlayableKey& t : kernSpielbareTasten(instrument)) auskunft.klingendeTasten.push_back(t.note);
+        info.ownLayers = std::any_of(instrument.layers.begin(), instrument.layers.end(),
+                                               [](const Layer& s) { return s.an && !slursBlown(s) && !layerFollowsString(s); });
+        for (const core_models::PlayableKey& t : corePlayableKeys(instrument)) info.soundingKeys.push_back(t.note);
     }
-    auskunft.harfe = harfeVon(instrument);  // GS-5-4, GS-5-5 (GS13 a, GS14 a)
-    auskunft.mitschwingen = mitschwingAuskunft(instrument);  // 31e-2 (UF8 a, MS1 a)
-    auskunft.geraeusche = geraeuschAuskunft(instrument);  // S303 (GR2 a)
-    auskunft.zufallJeVorkommen = std::any_of(instrument.schichten.begin(), instrument.schichten.end(), [](const Schicht& s) {
-        if (!s.an || !istKernSchicht(s)) return false;
-        const core_models::CoreType* typ = core_models::cores().type(s.kernName.toStdString());
-        return typ != nullptr && typ->randomPerOccurrenceFrom && typ->randomPerOccurrenceFrom(s.kernWerte);
+    info.harp = harpOf(instrument);  // GS-5-4, GS-5-5 (GS13 a, GS14 a)
+    info.sympatheticResonance = sympatheticInfo(instrument);  // 31e-2 (UF8 a, MS1 a)
+    info.noises = noiseInfo(instrument);  // S303 (GR2 a)
+    info.randomPerOccurrence = std::any_of(instrument.layers.begin(), instrument.layers.end(), [](const Layer& s) {
+        if (!s.an || !isCoreLayer(s)) return false;
+        const core_models::CoreType* type = core_models::cores().type(s.coreName.toStdString());
+        return type != nullptr && type->randomPerOccurrenceFrom && type->randomPerOccurrenceFrom(s.coreValues);
     });  // 34m-10d-1 (SA1 a)
     // 34m-10f-3: das Flussgesetz der ersten eingeschalteten Kern-Schicht, die eines hat
-    for (const Schicht& s : instrument.schichten)
+    for (const Layer& s : instrument.layers)
     {
-        if (!s.an || !istKernSchicht(s)) continue;
-        const core_models::CoreType* typ = core_models::cores().type(s.kernName.toStdString());
-        if (typ == nullptr || !typ->flowLawFrom) continue;
-        core_models::FlowLaw gesetz = typ->flowLawFrom(s.kernWerte);
-        if (!gesetz) continue;
-        auskunft.fluss = FlussAuskunft{std::make_shared<const core_models::FlowLaw>(std::move(gesetz)),
-                                       QString::fromStdString(typ->info.breathLine)};
+        if (!s.an || !isCoreLayer(s)) continue;
+        const core_models::CoreType* type = core_models::cores().type(s.coreName.toStdString());
+        if (type == nullptr || !type->flowLawFrom) continue;
+        core_models::FlowLaw law = type->flowLawFrom(s.coreValues);
+        if (!law) continue;
+        info.flow = FlowInfo{std::make_shared<const core_models::FlowLaw>(std::move(law)),
+                                       QString::fromStdString(type->info.breathLine)};
         break;
     }
     // 34m-10f-5 (ST1 a): die Streuung der Intonation der ersten eingeschalteten Kern-Schicht, die eine hat — nur mit einer Linie
-    for (const Schicht& s : instrument.schichten)
+    for (const Layer& s : instrument.layers)
     {
-        if (!s.an || !istKernSchicht(s)) continue;
-        const core_models::CoreType* typ = core_models::cores().type(s.kernName.toStdString());
-        if (typ == nullptr || !typ->spreadLawFrom || typ->info.spreadLine.empty()) continue;
-        core_models::SpreadLaw gesetz = typ->spreadLawFrom(s.kernWerte);
-        if (!gesetz) continue;
-        auskunft.streuung = StreuAuskunft{std::make_shared<const core_models::SpreadLaw>(std::move(gesetz)),
-                                          QString::fromStdString(typ->info.spreadLine)};
+        if (!s.an || !isCoreLayer(s)) continue;
+        const core_models::CoreType* type = core_models::cores().type(s.coreName.toStdString());
+        if (type == nullptr || !type->spreadLawFrom || type->info.spreadLine.empty()) continue;
+        core_models::SpreadLaw law = type->spreadLawFrom(s.coreValues);
+        if (!law) continue;
+        info.spread = SpreadInfo{std::make_shared<const core_models::SpreadLaw>(std::move(law)),
+                                          QString::fromStdString(type->info.spreadLine)};
         break;
     }
     // S306 (HP7-3 a): die Schichten, deren Daempfer der Spur *Sustain* folgt
-    std::vector<std::pair<int, core_models::DamperLaw>> daempfer;  // Versatz der Schicht, Gesetz
-    bool andere = false;
-    QString daempferSpur;
-    for (const Schicht& s : instrument.schichten)
+    std::vector<std::pair<int, core_models::DamperLaw>> damper;  // Versatz der Schicht, Gesetz
+    bool other = false;
+    QString damperLane;
+    for (const Layer& s : instrument.layers)
     {
         if (!s.an) continue;
-        const core_models::CoreType* typ = istKernSchicht(s) ? core_models::cores().type(s.kernName.toStdString()) : nullptr;
-        core_models::DamperLaw gesetz = typ != nullptr && typ->damperLawFrom && !typ->info.damperLane.empty() ? typ->damperLawFrom(s.kernWerte) : nullptr;
-        if (!gesetz)
+        const core_models::CoreType* type = isCoreLayer(s) ? core_models::cores().type(s.coreName.toStdString()) : nullptr;
+        core_models::DamperLaw law = type != nullptr && type->damperLawFrom && !type->info.damperLane.empty() ? type->damperLawFrom(s.coreValues) : nullptr;
+        if (!law)
         {
-            andere = true;
+            other = true;
             continue;
         }
-        daempferSpur = QString::fromStdString(typ->info.damperLane);
-        daempfer.emplace_back(std::clamp(s.versatzHalbtoene, -24, 24), std::move(gesetz));
+        damperLane = QString::fromStdString(type->info.damperLane);
+        damper.emplace_back(std::clamp(s.offsetSemitones, -24, 24), std::move(law));
     }
-    if (!daempfer.empty())
-        auskunft.daempfer = DaempferAuskunft{std::make_shared<const core_models::DamperLaw>([daempfer = std::move(daempfer)](int hoehe, int stufe) {
+    if (!damper.empty())
+        info.damper = DamperInfo{std::make_shared<const core_models::DamperLaw>([damper = std::move(damper)](int height, int velocityLevel) {
                                                  double s = 0.0;
-                                                 for (const auto& [versatz, gesetz] : daempfer) s = std::max(s, gesetz(hoehe + versatz, stufe));
+                                                 for (const auto& [offset, law] : damper) s = std::max(s, law(height + offset, velocityLevel));
                                                  return s;
                                              }),
-                                             daempferSpur, andere};
-    return auskunft;
+                                             damperLane, other};
+    return info;
 }
 
-InstrumentVon instrumentAuskunft()
+InstrumentLookup instrumentInfo()
 {
-    auto gemerkt = std::make_shared<std::map<QString, InstrumentAuskunft>>();
-    return [gemerkt](const QString& nennung) {
-        auto ort = gemerkt->find(nennung);
-        if (ort == gemerkt->end())
+    auto remembered = std::make_shared<std::map<QString, InstrumentInfo>>();
+    return [remembered](const QString& soundRef) {
+        auto place = remembered->find(soundRef);
+        if (place == remembered->end())
         {
             Instrument instrument;
-            InstrumentAuskunft auskunft;
-            if (holeInstrument(nennung, instrument)) auskunft = auskunftVon(instrument);
-            ort = gemerkt->emplace(nennung, std::move(auskunft)).first;
+            InstrumentInfo info;
+            if (holeInstrument(soundRef, instrument)) info = infoOf(instrument);
+            place = remembered->emplace(soundRef, std::move(info)).first;
         }
-        return ort->second;
+        return place->second;
     };
 }
 

@@ -70,135 +70,135 @@ public:
     /// Wie weit ein eigenes Instrument vom Bezug abweicht (Stufe 27f, LL14 a), in dB;
     /// leer = es weicht nicht mehr als `kBezugToleranzDb` ab, ist nicht zu messen, kein
     /// eigenes — oder noch nicht gemessen (`misstNoch`).
-    [[nodiscard]] std::optional<double> abstandVon(const QString& nennung) const;
+    [[nodiscard]] std::optional<double> distanceOf(const QString& soundRef) const;
     /// Ob der Thread noch Abweichungen misst (IP1 a).
-    [[nodiscard]] bool misstNoch() const { return m_messung != nullptr; }
+    [[nodiscard]] bool isStillMeasuring() const { return m_measurement != nullptr; }
     /// Warten, bis die Messung fertig ist, und ihre Werte zeigen (fuer Tests).
-    void warteAufAbstaende();
+    void waitForDistances();
 
     /// Fuer welches Muster das Fenster gerade waehlt; leer = es ist kein
     /// Instrument-Muster offen, **Use** ist dann aus. Waehlt das Fenster fuer
     /// eine Spur eines Drum-Musters (Stufe 11c), nennt `spur` sie: die Zeile
     /// heisst dann „For track: <Spur> (<Muster>)".
-    void setzeZiel(const QString& muster, const QString& spur = {});
-    [[nodiscard]] const QString& ziel() const { return m_ziel; }
+    void setTarget(const QString& pattern, const QString& lane = {});
+    [[nodiscard]] const QString& target() const { return m_target; }
     /// Die Instrumente neu lesen — die eigenen aendern sich, waehrend das
     /// Programm laeuft (Save im Creator, ein Import). Auch Favoriten und
     /// „Recently used" kommen neu aus den Einstellungen. Was an Abweichungen
     /// nicht gemerkt ist, misst danach der Thread.
-    void liesNeu();
+    void reread();
     /// Oeffnen bzw. nach vorn holen, die Schreibmarke in der Suche.
-    void zeigeVorn();
+    void showInFront();
 
     // --- was die Bedienelemente ausloesen (auch fuer Tests) -------------------
-    void setzeSuche(const QString& text);
+    void setSearch(const QString& text);
     /// Leer = „All".
-    void setzeGenre(const QString& genre);
+    void setGenre(const QString& genre);
     /// Ein Instrument waehlen, ohne es anzuspielen. false = es steht nicht im
     /// Fenster (oder ist gerade weggefiltert).
-    bool waehle(const QString& nennung);
+    bool select(const QString& soundRef);
     /// Das Fenster auf eine Art stellen (Entscheid K3 a: aus einer Drum-Spur
     /// geoeffnet steht es auf „Drums"): ihr Kopf ist aufgeklappt und steht
     /// oben im Baum; die anderen Arten bleiben, wo sie sind. false = unter
     /// dieser Art steht gerade nichts (der Kopf fehlt dann).
-    bool zeigeArt(const QString& art);
+    bool showKind(const QString& art);
     /// Das gewaehlte Instrument, wie ein Muster es nennt; leer = keins.
-    [[nodiscard]] QString gewaehlt() const;
+    [[nodiscard]] QString selected() const;
     /// Die Tonhoehe, mit der angespielt wird.
-    [[nodiscard]] int vorhoerHoehe() const;
-    void setzeVorhoerHoehe(int hoehe);
+    [[nodiscard]] int previewPitch() const;
+    void setPreviewPitch(int height);
     /// Das gewaehlte anspielen. false = keins gewaehlt.
-    bool spieleAn();
+    bool audition();
     /// Das gewaehlte ins Muster setzen und unter „Recently used" merken.
     /// false = keins gewaehlt oder kein Muster offen.
-    bool verwende();
-    void setzeFavorit(bool an);
-    [[nodiscard]] bool istFavorit(const QString& nennung) const;
+    bool useSelected();
+    void setFavorite(bool an);
+    [[nodiscard]] bool isFavorite(const QString& soundRef) const;
     /// Das gewaehlte eigene Instrument loeschen (ohne Rueckfrage — die stellt
     /// das Menue). false = es ist kein eigenes.
-    bool loescheGewaehltes();
+    bool deleteSelected();
     /// Ctrl+Z bzw. Ctrl+Y im Fenster (Entscheid Z1 a, Patrik S115): den
     /// letzten Schritt am Loop zuruecknehmen bzw. wiederherstellen. Das Fenster
     /// bittet nur (`rueckgaengigVerlangt`) — Undo selbst fuehrt das Panel aus.
     /// In der Suche gehoeren die Tasten weiter dem getippten Text.
-    void nimmZurueck();
-    void stelleWiederHer();
+    void undo();
+    void redo();
 
     /// Was der Baum gerade zeigt, von oben nach unten: je Zeile die Nennung;
     /// die Koepfe als `[Favorites]`, `[Keys]`, … Was der Filter verbirgt, fehlt.
-    [[nodiscard]] QStringList zeilen() const;
+    [[nodiscard]] QStringList rows() const;
     /// Die Instrumente unter einem Kopf, wie sie gerade zu sehen sind.
-    [[nodiscard]] QStringList unter(const QString& kopf) const;
-    [[nodiscard]] QStringList favoriten() const { return m_favoriten; }
-    [[nodiscard]] QStringList zuletzt() const { return m_zuletzt; }
+    [[nodiscard]] QStringList below(const QString& header) const;
+    [[nodiscard]] QStringList favorites() const { return m_favorites; }
+    [[nodiscard]] QStringList mostRecent() const { return m_mostRecent; }
 
     /// Die Tonhoehe, mit der ein Instrument dieser Art zuerst angespielt wird:
     /// ein Bass tief (C2), alles andere C4.
-    [[nodiscard]] static int hoeheFuerArt(const QString& art);
+    [[nodiscard]] static int pitchForKind(const QString& art);
     /// So viele stehen hoechstens unter „Recently used".
-    static constexpr int kZuletztMax = 8;
+    static constexpr int kMostRecentMax = 8;
 
 Q_SIGNALS:
     /// Dieses Instrument ins Muster setzen.
-    void verwenden(const QString& nennung);
+    void useRequested(const QString& soundRef);
     /// Einen Ton dieses Instruments anspielen.
-    void tonVerlangt(const QString& nennung, int hoehe);
+    void toneRequested(const QString& soundRef, int height);
     /// Den letzten Schritt am Loop zuruecknehmen (false) oder wiederherstellen (true).
-    void rueckgaengigVerlangt(bool wiederholen);
+    void undoRequested(bool repeat);
 
 protected:
     void hideEvent(QHideEvent* event) override;
-    bool eventFilter(QObject* objekt, QEvent* ereignis) override;
+    bool eventFilter(QObject* object, QEvent* event) override;
 
 private:
     /// Die Messung der Abweichungen auf ihrem Thread (IP1 a). Der Thread schreibt
     /// `ergebnis` und setzt danach `fertig`; gelesen wird erst nach `fertig`.
-    struct Messung
+    struct Measurement
     {
-        std::thread faden;
-        std::atomic<bool> abbruch{false};
-        std::atomic<bool> fertig{false};
-        std::vector<std::pair<QString, std::optional<double>>> ergebnis;  ///< Nennung -> Abstand
+        std::thread thread;
+        std::atomic<bool> cancel{false};
+        std::atomic<bool> done{false};
+        std::vector<std::pair<QString, std::optional<double>>> result;  ///< Nennung -> Abstand
     };
 
     /// Lesen; mit `messen` startet danach die Messung, was nicht gemerkt ist.
-    void lies(bool messen);
-    void starteMessung(std::vector<Instrument> offen);
+    void read(bool measure);
+    void startMeasurement(std::vector<Instrument> open);
     /// Abbrechen und auf den Thread warten (hoechstens ein Instrument).
-    void beendeMessung();
+    void finishMeasurement();
     /// Den fertigen Thread einsammeln und seine Werte zeigen.
-    void uebernimmMessung();
-    void merkeAbstand(const QString& nennung, const std::optional<double>& abstand);
+    void applyMeasurement();
+    void rememberDistance(const QString& soundRef, const std::optional<double>& distance);
     /// Die zweite Spalte: *Deluxe* und die Abweichung.
-    void zeigeAbstand(QTreeWidgetItem* eintrag, const QString& nennung);
-    void zeigeAbstaende();
-    void baueBaum();
-    void filtere();
-    void zeigeDetail();
-    void zeigeMenue(QPoint ort);
-    [[nodiscard]] const Instrument* finde(const QString& nennung) const;
-    [[nodiscard]] bool passt(const Instrument& instrument) const;
-    QTreeWidgetItem* blatt(QTreeWidgetItem* kopf, const Instrument& instrument);
-    void merke() const;
+    void showDistance(QTreeWidgetItem* entry, const QString& soundRef);
+    void showDistances();
+    void buildTree();
+    void applyFilter();
+    void showDetail();
+    void showMenu(QPoint place);
+    [[nodiscard]] const Instrument* findInstrument(const QString& soundRef) const;
+    [[nodiscard]] bool fits(const Instrument& instrument) const;
+    QTreeWidgetItem* leaf(QTreeWidgetItem* header, const Instrument& instrument);
+    void remember() const;
 
-    QString m_ziel;
-    std::vector<Instrument> m_alle;  ///< mitgelieferte, dann eigene
+    QString m_target;
+    std::vector<Instrument> m_all;  ///< mitgelieferte, dann eigene
     /// Eigene, die mehr als `kBezugToleranzDb` vom Bezug abweichen (27f): Nennung -> dB.
-    std::map<QString, double> m_abstaende;
-    std::unique_ptr<Messung> m_messung;  ///< nullptr = es wird nicht gemessen
-    QTimer* m_messTakt = nullptr;        ///< sieht nach, ob die Messung fertig ist
-    QStringList m_favoriten;         ///< Nennungen
-    QStringList m_zuletzt;           ///< juengstes zuerst
+    std::map<QString, double> m_distances;
+    std::unique_ptr<Measurement> m_measurement;  ///< nullptr = es wird nicht gemessen
+    QTimer* m_measurementTimer = nullptr;        ///< sieht nach, ob die Messung fertig ist
+    QStringList m_favorites;         ///< Nennungen
+    QStringList m_mostRecent;           ///< juengstes zuerst
 
-    QLineEdit* m_suche = nullptr;
+    QLineEdit* m_search = nullptr;
     QComboBox* m_genre = nullptr;
-    QLabel* m_zielZeile = nullptr;
-    QTreeWidget* m_baum = nullptr;
-    QLabel* m_titel = nullptr;
-    QLabel* m_satz = nullptr;
-    QComboBox* m_hoehe = nullptr;
+    QLabel* m_targetRow = nullptr;
+    QTreeWidget* m_tree = nullptr;
+    QLabel* m_title = nullptr;
+    QLabel* m_sentence = nullptr;
+    QComboBox* m_pitch = nullptr;
     QPushButton* m_play = nullptr;
-    QToolButton* m_favorit = nullptr;
+    QToolButton* m_favorite = nullptr;
     QPushButton* m_use = nullptr;
 };
 

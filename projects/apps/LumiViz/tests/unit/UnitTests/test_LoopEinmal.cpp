@@ -17,13 +17,13 @@
 #include <thread>
 #include <vector>
 
-using lumi::loop::EinmalJe;
+using lumi::loop::OncePer;
 
 TEST_SUITE("LoopEinmal")
 {
     TEST_CASE("Loop Einmal S304: viele Threads zugleich — einer rechnet, alle bekommen dasselbe")
     {
-        EinmalJe<std::string, int> je;
+        OncePer<std::string, int> je;
         std::atomic<int> gerechnet{0};
         std::vector<std::shared_ptr<const int>> ergebnis(12);
         std::vector<std::thread> threads;
@@ -48,7 +48,7 @@ TEST_SUITE("LoopEinmal")
 
     TEST_CASE("Loop Einmal S304: leer und Ausnahme bleiben nicht gemerkt, die Grenze wirft Fertiges weg")
     {
-        EinmalJe<int, int> je(2);
+        OncePer<int, int> je(2);
         CHECK(je.hole(1, [] { return std::shared_ptr<const int>(); }) == nullptr);
         CHECK(*je.hole(1, [] { return std::make_shared<const int>(1); }) == 1);
         CHECK_THROWS_AS((void)je.hole(2, []() -> std::shared_ptr<const int> { throw std::runtime_error("nein"); }), std::runtime_error);

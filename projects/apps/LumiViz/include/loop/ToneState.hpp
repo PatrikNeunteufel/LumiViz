@@ -19,28 +19,28 @@ namespace lumi::loop
 {
 
 /// Der Stand eines Tons — der Auftrag liest ihn aus einem anderen Thread.
-struct Tonstand
+struct ToneState
 {
-    std::atomic<double> anteil{0.0};      ///< 0 … 1, soweit der Ton es meldet
-    const std::atomic<bool>* abbruch = nullptr;  ///< der Abbruch des Auftrags; nullptr = nie
+    std::atomic<double> share{0.0};      ///< 0 … 1, soweit der Ton es meldet
+    const std::atomic<bool>* cancel = nullptr;  ///< der Abbruch des Auftrags; nullptr = nie
 };
 
 /// Haengt `stand` fuer seine Lebensdauer an den rufenden Thread (und den vorigen danach wieder an).
-class TonstandAmThread
+class ToneStateOnThread
 {
 public:
-    explicit TonstandAmThread(Tonstand* stand);
-    ~TonstandAmThread();
-    TonstandAmThread(const TonstandAmThread&) = delete;
-    TonstandAmThread& operator=(const TonstandAmThread&) = delete;
+    explicit ToneStateOnThread(ToneState* status);
+    ~ToneStateOnThread();
+    ToneStateOnThread(const ToneStateOnThread&) = delete;
+    ToneStateOnThread& operator=(const ToneStateOnThread&) = delete;
 
 private:
-    Tonstand* m_vorher;
+    ToneState* m_before;
 };
 
 /// Den Anteil des Tons am rufenden Thread melden (0 … 1).
-void meldeTonAnteil(double anteil);
+void reportToneShare(double share);
 /// Ist der Auftrag des Tons am rufenden Thread abgebrochen? Dann darf der Ton aufhoeren; sein Ergebnis gilt nicht.
-[[nodiscard]] bool tonAbgebrochen();
+[[nodiscard]] bool toneCancelled();
 
 }  // namespace lumi::loop

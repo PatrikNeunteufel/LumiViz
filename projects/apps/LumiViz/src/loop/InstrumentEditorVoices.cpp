@@ -16,223 +16,223 @@
 namespace lumi::loop
 {
 
-void NotenRaster::beginneStimmen()
+void NoteGrid::beginVoices()
 {
-    m_stimmeSichtbar.fill(true);
-    m_stimmenAn = stimmenZahl(m_muster) > 0;
-    m_aktiveStimme = m_stimmenAn ? 1 : 0;
-    stimmenAnsichtGeaendert();
+    m_voiceVisible.fill(true);
+    m_voicesOn = voiceCount(m_pattern) > 0;
+    m_activeVoice = m_voicesOn ? 1 : 0;
+    voiceViewChanged();
 }
 
-void NotenRaster::stimmenAnsichtGeaendert()
+void NoteGrid::voiceViewChanged()
 {
-    richteMarken();  // ausgeblendete Noten sind nicht markiert
+    alignMarkers();  // ausgeblendete Noten sind nicht markiert
     update();
-    Q_EMIT stimmenGeaendert();
-    Q_EMIT auswahlGeaendert();
+    Q_EMIT voicesChanged();
+    Q_EMIT selectionChanged();
 }
 
-void NotenRaster::setzeStimmenAn(bool an)
+void NoteGrid::setVoicesOn(bool an)
 {
-    if (an == m_stimmenAn) return;
-    m_stimmenAn = an;
-    stimmenAnsichtGeaendert();
+    if (an == m_voicesOn) return;
+    m_voicesOn = an;
+    voiceViewChanged();
 }
 
-bool NotenRaster::stimmenFarbig() const
+bool NoteGrid::voicesColored() const
 {
-    return m_stimmenAn && stimmenZahl(m_muster) > 0;
+    return m_voicesOn && voiceCount(m_pattern) > 0;
 }
 
-bool NotenRaster::verdeckt(const Note& note) const
+bool NoteGrid::covered(const Note& note) const
 {
-    return m_stimmenAn && !m_stimmeSichtbar[static_cast<std::size_t>(std::clamp(note.stimme, 0, kStimmenMax))];
+    return m_voicesOn && !m_voiceVisible[static_cast<std::size_t>(std::clamp(note.voice, 0, kVoicesMax))];
 }
 
-bool NotenRaster::verdeckteBleiben(const Muster& vorher, const Muster& neu) const
+bool NoteGrid::hiddenStay(const Pattern& previous, const Pattern& fresh) const
 {
-    for (const Note& note : vorher.noten)
+    for (const Note& note : previous.notes)
     {
-        if (!verdeckt(note)) continue;
-        const int platz = findeNote(neu, {note.schritt, note.hoehe});
-        if (platz < 0 || !(neu.noten[static_cast<std::size_t>(platz)] == note)) return false;
+        if (!covered(note)) continue;
+        const int slot = findNote(fresh, {note.step, note.height});
+        if (slot < 0 || !(fresh.notes[static_cast<std::size_t>(slot)] == note)) return false;
     }
     return true;
 }
 
-void NotenRaster::meldeVerdeckt()
+void NoteGrid::reportHidden()
 {
-    m_meldung = tr("A hidden note is in the way — show its voice first");
-    Q_EMIT auswahlGeaendert();
+    m_message = tr("A hidden note is in the way — show its voice first");
+    Q_EMIT selectionChanged();
 }
 
-void NotenRaster::setzeStimmeSichtbar(int nr, bool sichtbar)
+void NoteGrid::setVoiceVisible(int nr, bool visible)
 {
-    if (nr < 0 || nr > kStimmenMax || m_stimmeSichtbar[static_cast<std::size_t>(nr)] == sichtbar) return;
-    m_stimmeSichtbar[static_cast<std::size_t>(nr)] = sichtbar;
+    if (nr < 0 || nr > kVoicesMax || m_voiceVisible[static_cast<std::size_t>(nr)] == visible) return;
+    m_voiceVisible[static_cast<std::size_t>(nr)] = visible;
     // in eine ausgeblendete Stimme kommt keine neue Note
-    if (!sichtbar && nr == m_aktiveStimme) m_aktiveStimme = 0;
-    stimmenAnsichtGeaendert();
+    if (!visible && nr == m_activeVoice) m_activeVoice = 0;
+    voiceViewChanged();
 }
 
-void NotenRaster::zeigeNurStimme(int nr)
+void NoteGrid::showOnlyVoice(int nr)
 {
-    if (nr < 0 || nr > kStimmenMax) return;
-    m_stimmeSichtbar.fill(false);
-    m_stimmeSichtbar[static_cast<std::size_t>(nr)] = true;
-    m_aktiveStimme = nr;
-    stimmenAnsichtGeaendert();
+    if (nr < 0 || nr > kVoicesMax) return;
+    m_voiceVisible.fill(false);
+    m_voiceVisible[static_cast<std::size_t>(nr)] = true;
+    m_activeVoice = nr;
+    voiceViewChanged();
 }
 
-void NotenRaster::zeigeAlleStimmen()
+void NoteGrid::showAllVoices()
 {
-    m_stimmeSichtbar.fill(true);
-    stimmenAnsichtGeaendert();
+    m_voiceVisible.fill(true);
+    voiceViewChanged();
 }
 
-void NotenRaster::setzeAktiveStimme(int nr)
+void NoteGrid::setActiveVoice(int nr)
 {
-    if (nr < 0 || nr > stimmenZahl(m_muster)) return;
-    m_aktiveStimme = nr;
-    m_stimmeSichtbar[static_cast<std::size_t>(nr)] = true;
-    stimmenAnsichtGeaendert();
+    if (nr < 0 || nr > voiceCount(m_pattern)) return;
+    m_activeVoice = nr;
+    m_voiceVisible[static_cast<std::size_t>(nr)] = true;
+    voiceViewChanged();
 }
 
-int NotenRaster::stimmeFuerNeue()
+int NoteGrid::voiceForNew()
 {
-    if (!m_stimmenAn) return 0;
+    if (!m_voicesOn) return 0;
     // was man zeichnet, sieht man: auch „keine Stimme" kann ausgeblendet sein
-    bool& sichtbar = m_stimmeSichtbar[static_cast<std::size_t>(m_aktiveStimme)];
-    if (!sichtbar)
+    bool& visible = m_voiceVisible[static_cast<std::size_t>(m_activeVoice)];
+    if (!visible)
     {
-        sichtbar = true;
-        Q_EMIT stimmenGeaendert();
+        visible = true;
+        Q_EMIT voicesChanged();
     }
-    return m_aktiveStimme;
+    return m_activeVoice;
 }
 
-void NotenRaster::markiereStimme(int nr)
+void NoteGrid::markVoice(int nr)
 {
-    if (nr < 0 || nr > kStimmenMax) return;
-    m_stimmeSichtbar[static_cast<std::size_t>(nr)] = true;
-    std::vector<NotenOrt> orte;
-    for (const Note& note : m_muster.noten)
-        if (note.stimme == nr) orte.push_back({note.schritt, note.hoehe});
-    markiere(orte);
-    stimmenAnsichtGeaendert();
+    if (nr < 0 || nr > kVoicesMax) return;
+    m_voiceVisible[static_cast<std::size_t>(nr)] = true;
+    std::vector<NotePlace> places;
+    for (const Note& note : m_pattern.notes)
+        if (note.voice == nr) places.push_back({note.step, note.height});
+    mark(places);
+    voiceViewChanged();
 }
 
-void NotenRaster::uebernimmStimmen(const Muster& neu, const QString& was)
+void NoteGrid::applyVoices(const Pattern& fresh, const QString& was)
 {
-    if (neu == m_muster) return;
-    m_muster = neu;
-    m_aktiveStimme = std::min(m_aktiveStimme, stimmenZahl(m_muster));
-    stimmenAnsichtGeaendert();
-    Q_EMIT geaendert(m_muster, was);
+    if (fresh == m_pattern) return;
+    m_pattern = fresh;
+    m_activeVoice = std::min(m_activeVoice, voiceCount(m_pattern));
+    voiceViewChanged();
+    Q_EMIT changed(m_pattern, was);
 }
 
-bool NotenRaster::setzeStimme(int nr)
+bool NoteGrid::setVoice(int nr)
 {
-    if (m_marken.empty() || nr < 0 || nr > stimmenZahl(m_muster)) return false;
-    Muster neu = m_muster;
-    for (Note& note : neu.noten)
-        if (istMarkiert(note)) note.stimme = nr;
-    if (neu.noten == m_muster.noten) return false;
-    m_stimmenAn = true;
-    const QString was = nr == 0 ? tr("No voice") : tr("Voice: %1").arg(stimmenName(m_muster, nr));
-    uebernimmStimmen(neu, was);
+    if (m_markers.empty() || nr < 0 || nr > voiceCount(m_pattern)) return false;
+    Pattern fresh = m_pattern;
+    for (Note& note : fresh.notes)
+        if (isMarked(note)) note.voice = nr;
+    if (fresh.notes == m_pattern.notes) return false;
+    m_voicesOn = true;
+    const QString was = nr == 0 ? tr("No voice") : tr("Voice: %1").arg(voiceName(m_pattern, nr));
+    applyVoices(fresh, was);
     return true;
 }
 
-int NotenRaster::neueStimme(const QString& name, bool mitMarkierten)
+int NoteGrid::newVoice(const QString& name, bool withMarked)
 {
-    Muster neu = m_muster;
-    const int nr = legeStimmeAn(neu, name);
+    Pattern fresh = m_pattern;
+    const int nr = createVoice(fresh, name);
     if (nr == 0) return 0;
-    if (mitMarkierten)
-        for (Note& note : neu.noten)
-            if (istMarkiert(note)) note.stimme = nr;
-    m_stimmenAn = true;
-    m_stimmeSichtbar[static_cast<std::size_t>(nr)] = true;
-    m_aktiveStimme = nr;
-    uebernimmStimmen(neu, tr("Add voice"));
+    if (withMarked)
+        for (Note& note : fresh.notes)
+            if (isMarked(note)) note.voice = nr;
+    m_voicesOn = true;
+    m_voiceVisible[static_cast<std::size_t>(nr)] = true;
+    m_activeVoice = nr;
+    applyVoices(fresh, tr("Add voice"));
     return nr;
 }
 
-bool NotenRaster::benenneStimme(int nr, const QString& name)
+bool NoteGrid::renameVoice(int nr, const QString& name)
 {
-    Muster neu = m_muster;
-    if (!lumi::loop::benenneStimme(neu, nr, name) || neu == m_muster) return false;
-    uebernimmStimmen(neu, tr("Rename voice"));
+    Pattern fresh = m_pattern;
+    if (!lumi::loop::renameVoice(fresh, nr, name) || fresh == m_pattern) return false;
+    applyVoices(fresh, tr("Rename voice"));
     return true;
 }
 
-bool NotenRaster::entferneStimme(int nr)
+bool NoteGrid::removeVoice(int nr)
 {
-    Muster neu = m_muster;
-    if (!lumi::loop::entferneStimme(neu, nr)) return false;
+    Pattern fresh = m_pattern;
+    if (!lumi::loop::removeVoice(fresh, nr)) return false;
     // die Ansicht rueckt mit den Nummern nach; was keine Stimme mehr traegt, ist zu sehen
-    std::move(m_stimmeSichtbar.begin() + nr + 1, m_stimmeSichtbar.end(), m_stimmeSichtbar.begin() + nr);
-    m_stimmeSichtbar.back() = true;
-    m_stimmeSichtbar.front() = true;
-    if (m_aktiveStimme == nr)
-        m_aktiveStimme = 0;
-    else if (m_aktiveStimme > nr)
-        --m_aktiveStimme;
-    uebernimmStimmen(neu, tr("Remove voice"));
+    std::move(m_voiceVisible.begin() + nr + 1, m_voiceVisible.end(), m_voiceVisible.begin() + nr);
+    m_voiceVisible.back() = true;
+    m_voiceVisible.front() = true;
+    if (m_activeVoice == nr)
+        m_activeVoice = 0;
+    else if (m_activeVoice > nr)
+        --m_activeVoice;
+    applyVoices(fresh, tr("Remove voice"));
     return true;
 }
 
-void NotenRaster::frageStimmenName(int nr, bool mitMarkierten)
+void NoteGrid::askVoiceName(int nr, bool withMarked)
 {
-    const bool neu = nr == 0;
+    const bool fresh = nr == 0;
     bool ok = false;
-    const QString vorgabe = stimmenName(m_muster, neu ? stimmenZahl(m_muster) + 1 : nr);
-    const QString name = lumi::ui::frageText(this, neu ? tr("New voice") : tr("Rename voice"),
-                                             tr("Name of the voice:"), vorgabe, &ok)
+    const QString defaultValue = voiceName(m_pattern, fresh ? voiceCount(m_pattern) + 1 : nr);
+    const QString name = lumi::ui::frageText(this, fresh ? tr("New voice") : tr("Rename voice"),
+                                             tr("Name of the voice:"), defaultValue, &ok)
                              .trimmed();
     if (!ok || name.isEmpty()) return;
-    if (neu)
-        (void)neueStimme(name, mitMarkierten);
+    if (fresh)
+        (void)newVoice(name, withMarked);
     else
-        (void)benenneStimme(nr, name);
+        (void)renameVoice(nr, name);
 }
 
-void NotenRaster::ergaenzeStimmenMenue(QMenu& menue)
+void NoteGrid::addVoiceMenu(QMenu& menu)
 {
-    QMenu* stimme = menue.addMenu(tr("Voice"));
-    stimme->setObjectName(QStringLiteral("instrumentVoiceMenu"));
-    stimme->setEnabled(!m_marken.empty());
+    QMenu* voice = menu.addMenu(tr("Voice"));
+    voice->setObjectName(QStringLiteral("instrumentVoiceMenu"));
+    voice->setEnabled(!m_markers.empty());
     // die gemeinsame Stimme der markierten; -1 = verschieden, -2 = nichts markiert
-    int gemeinsam = -2;
-    for (const Note& note : m_muster.noten)
-        if (istMarkiert(note)) gemeinsam = gemeinsam == -2 || gemeinsam == note.stimme ? note.stimme : -1;
-    const int zahl = stimmenZahl(m_muster);
-    for (int nr = 0; nr <= zahl; ++nr)
+    int shared = -2;
+    for (const Note& note : m_pattern.notes)
+        if (isMarked(note)) shared = shared == -2 || shared == note.voice ? note.voice : -1;
+    const int number = voiceCount(m_pattern);
+    for (int nr = 0; nr <= number; ++nr)
     {
-        QString text = nr == 0 ? tr("None") : QString::number(nr) + QLatin1Char(' ') + stimmenName(m_muster, nr);
+        QString text = nr == 0 ? tr("None") : QString::number(nr) + QLatin1Char(' ') + voiceName(m_pattern, nr);
         text.replace(QLatin1Char('&'), QStringLiteral("&&"));
-        QAction* wahl = stimme->addAction(text, this, [this, nr] { (void)setzeStimme(nr); });
-        wahl->setCheckable(true);
-        wahl->setChecked(gemeinsam == nr);
+        QAction* choice = voice->addAction(text, this, [this, nr] { (void)setVoice(nr); });
+        choice->setCheckable(true);
+        choice->setChecked(shared == nr);
     }
-    stimme->addSeparator();
-    stimme->addAction(tr("New voice..."), this, [this] { frageStimmenName(0, true); })->setEnabled(zahl < kStimmenMax);
+    voice->addSeparator();
+    voice->addAction(tr("New voice..."), this, [this] { askVoiceName(0, true); })->setEnabled(number < kVoicesMax);
 }
 
-void NotenRaster::zeichneVerdeckte(QPainter& p)
+void NoteGrid::drawHidden(QPainter& p)
 {
     // gestrichelter Umriss in ihrer Farbe, unter allen anderen
     p.setBrush(Qt::NoBrush);
-    for (const Note& note : m_muster.noten)
+    for (const Note& note : m_pattern.notes)
     {
-        if (!verdeckt(note)) continue;
-        QColor farbe = stimmenFarbe(note.stimme);
-        farbe.setAlpha(140);
-        p.setPen(QPen(farbe, 1.0, Qt::DashLine));
-        const double x = xVonSchritt(note.schritt);
-        p.drawRoundedRect(QRectF(x + 1, yVonHoehe(note.hoehe) + 1, std::max(1.0, note.laenge * schrittBreite() - 2.0),
-                                 zeilenHoehe() - 3.0),
+        if (!covered(note)) continue;
+        QColor color = voiceColor(note.voice);
+        color.setAlpha(140);
+        p.setPen(QPen(color, 1.0, Qt::DashLine));
+        const double x = xFromStep(note.step);
+        p.drawRoundedRect(QRectF(x + 1, yOfPitch(note.height) + 1, std::max(1.0, note.length * stepWidth() - 2.0),
+                                 rowHeight() - 3.0),
                           2, 2);
     }
 }

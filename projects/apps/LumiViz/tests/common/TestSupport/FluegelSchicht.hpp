@@ -24,47 +24,47 @@ using lumi::core_models::hammer::HammerString;
 using lumi::core_models::hammer::PedalValues;
 
 /// Die Pedalwerte einer Kern-Schicht des Fluegels (Vorgaben, wenn ein Wert fehlt).
-inline PedalValues pedaleVon(const lumi::loop::Schicht& s)
+inline PedalValues pedaleVon(const lumi::loop::Layer& s)
 {
-    return lumi::core_models::hammer::pedalValuesFrom(s.kernWerte);
+    return lumi::core_models::hammer::pedalValuesFrom(s.coreValues);
 }
 
 /// Die Hammer-Saite einer Kern-Schicht des Fluegels.
-inline HammerString saiteVon(const lumi::loop::Schicht& s)
+inline HammerString saiteVon(const lumi::loop::Layer& s)
 {
-    return lumi::core_models::hammer::stringFrom(s.kernWerte);
+    return lumi::core_models::hammer::stringFrom(s.coreValues);
 }
 
 /// Die Hammer-Saite in die Schicht schreiben (die Pedalwerte bleiben), gerichtet.
-inline void setzeSaite(lumi::loop::Schicht& s, const HammerString& saite)
+inline void setzeSaite(lumi::loop::Layer& s, const HammerString& saite)
 {
-    s.kernName = QString::fromUtf8(lumi::core_models::hammer::kCoreName.data(), static_cast<qsizetype>(lumi::core_models::hammer::kCoreName.size()));
-    s.kernWerte = lumi::core_models::hammer::valuesFrom(saite, pedaleVon(s));
-    lumi::loop::richteSchicht(s);
+    s.coreName = QString::fromUtf8(lumi::core_models::hammer::kCoreName.data(), static_cast<qsizetype>(lumi::core_models::hammer::kCoreName.size()));
+    s.coreValues = lumi::core_models::hammer::valuesFrom(saite, pedaleVon(s));
+    lumi::loop::sanitizeLayer(s);
 }
 
 /// Die erste Taste ohne Daempfer setzen (bis 34d `Tastatur::ungedaempftAb`, seit FU2 a in der Tafel).
-inline void setzeUngedaempftAb(lumi::loop::Schicht& s, int taste)
+inline void setzeUngedaempftAb(lumi::loop::Layer& s, int taste)
 {
     PedalValues p = pedaleVon(s);
     p.undampedFrom = taste;
-    s.kernWerte = lumi::core_models::hammer::valuesFrom(saiteVon(s), p);
-    lumi::loop::richteSchicht(s);
+    s.coreValues = lumi::core_models::hammer::valuesFrom(saiteVon(s), p);
+    lumi::loop::sanitizeLayer(s);
 }
 
 /// Eine Kern-Schicht des Fluegels: die Saite (Vorgabe ohne Angabe), der Koerper (leer = ohne), die erste Taste ohne
 /// Daempfer.
-inline lumi::loop::Schicht fluegelSchicht(const HammerString& saite = lumi::core_models::hammer::defaultHammerString(),
+inline lumi::loop::Layer fluegelSchicht(const HammerString& saite = lumi::core_models::hammer::defaultHammerString(),
                                           const QString& koerper = {},
                                           int ungedaempftAb = lumi::core_models::hammer::kDefaultUndampedFrom)
 {
-    lumi::loop::Schicht s;
-    s.koerper = koerper;
+    lumi::loop::Layer s;
+    s.bodyRef = koerper;
     PedalValues p;
     p.undampedFrom = ungedaempftAb;
-    s.kernName = QString::fromUtf8(lumi::core_models::hammer::kCoreName.data(), static_cast<qsizetype>(lumi::core_models::hammer::kCoreName.size()));
-    s.kernWerte = lumi::core_models::hammer::valuesFrom(saite, p);
-    lumi::loop::richteSchicht(s);
+    s.coreName = QString::fromUtf8(lumi::core_models::hammer::kCoreName.data(), static_cast<qsizetype>(lumi::core_models::hammer::kCoreName.size()));
+    s.coreValues = lumi::core_models::hammer::valuesFrom(saite, p);
+    lumi::loop::sanitizeLayer(s);
     return s;
 }
 

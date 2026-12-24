@@ -26,7 +26,7 @@ class IAudioEngine;
 
 namespace lumi::loop
 {
-struct Programm;
+struct Program;
 }
 
 namespace lumi::composer
@@ -43,14 +43,14 @@ using MessFortschritt = std::function<bool(double anteil)>;
 /// Einen Loop zum Messen vorbereiten: die Fassung, die das Loop-Panel offen
 /// hat, sonst die Datei; mit seinen Klaengen in `rate`. nullptr = kein Loop
 /// oder nichts zu spielen. **Nur im Thread der Oberflaeche.**
-[[nodiscard]] std::shared_ptr<const loop::Programm> bereiteLoopVor(const QString& datei, IAudioEngine& engine,
+[[nodiscard]] std::shared_ptr<const loop::Program> bereiteLoopVor(const QString& datei, IAudioEngine& engine,
                                                                    int rate);
 
 /// Einen vorbereiteten Loop messen: zwei Durchlaeufe, gemessen der zweite.
 /// Ohne Engine; darf in einem eigenen Thread laufen. Ein Programm aus
 /// `bereiteLoopVor` misst **einmal** — das Gedaechtnis seiner Effekte gehoert
 /// dieser Messung; fuer eine neue Messung neu vorbereiten.
-[[nodiscard]] std::optional<audio::Loudness> messeLoop(const std::shared_ptr<const loop::Programm>& programm, int rate,
+[[nodiscard]] std::optional<audio::Loudness> messeLoop(const std::shared_ptr<const loop::Program>& programm, int rate,
                                                 const MessFortschritt& fortschritt);
 
 /// Gemessene Songs, gemerkt in einer Datei (G5-3 a) — auch ueber einen

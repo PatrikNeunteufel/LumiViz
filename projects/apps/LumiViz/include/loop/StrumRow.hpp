@@ -32,7 +32,7 @@ class QToolButton;
 namespace lumi::loop
 {
 
-class StrumZeile : public QWidget
+class StrumRow : public QWidget
 {
     Q_OBJECT
 
@@ -40,49 +40,49 @@ public:
     /// `kennung`: der Vorsatz der Objektnamen (`creatorStrum`, `editorStrum`) —
     /// die Teile heissen `<kennung>Spread`, `<kennung>Hand`, `<kennung>Cell1` …,
     /// `<kennung>Alternate`, `<kennung>Hint`.
-    explicit StrumZeile(const QString& kennung, QWidget* parent = nullptr);
+    explicit StrumRow(const QString& id, QWidget* parent = nullptr);
 
     /// Diesen Strum zeigen — ohne `geaendert`.
-    void zeige(const Strum& strum);
+    void showState(const Strum& strum);
     [[nodiscard]] const Strum& strum() const { return m_strum; }
     /// Das Raster des Loops: so viele Stellen hat ein Takt im Raster der Hand
     /// (`handStellen`). Ohne Loop (im Creator) gilt 4/4 mit 4 Schritten je Schlag.
-    void setzeRaster(int schlaegeJeTakt, int schritteJeSchlag);
+    void setGrid(int beatsPerBar, int stepsPerBeat);
     /// Der Text hinter Alternate (im Creator: „default for new patterns").
-    void setzeHinweis(const QString& text);
+    void setHint(const QString& text);
 
     /// So viele Felder stehen da.
-    [[nodiscard]] int stellen() const;
+    [[nodiscard]] int positions() const;
     /// Das Feld einer Stelle (fuer Tests); nullptr = keine.
-    [[nodiscard]] QToolButton* feld(int stelle) const;
+    [[nodiscard]] QToolButton* field(int position) const;
     /// Weicht die Stelle vom Wechsel ab (das Feld ist hinterlegt)?
-    [[nodiscard]] bool weichtAb(int stelle) const;
+    [[nodiscard]] bool deviates(int position) const;
 
     // --- was die Bedienelemente ausloesen (auch fuer Tests) -------------------
-    void setzeSpread(double ms);
-    void setzeHandRaster(HandRaster raster);
+    void setSpread(double ms);
+    void setHandGrid(HandGrid grid);
     /// Ein Klick auf ein Feld: die Richtung an dieser Stelle umdrehen.
-    void dreheStelle(int stelle);
+    void flipPosition(int position);
     /// **Alternate:** alle Stellen zurueck auf den Wechsel.
-    void abwechselnd();
+    void setAlternating();
 
 Q_SIGNALS:
-    void geaendert(const Strum& strum);
+    void changed(const Strum& strum);
 
 private:
-    void zeigeFelder();
-    void melde();
+    void showFields();
+    void notify();
 
-    QString m_kennung;
+    QString m_id;
     Strum m_strum;
-    int m_schlaege = 4;
-    int m_schritte = 4;
+    int m_beats = 4;
+    int m_steps = 4;
     QDoubleSpinBox* m_spread = nullptr;
-    QComboBox* m_raster = nullptr;
-    QHBoxLayout* m_feldReihe = nullptr;
-    std::vector<QToolButton*> m_felder;
-    QPushButton* m_abwechselnd = nullptr;
-    QLabel* m_hinweis = nullptr;
+    QComboBox* m_grid = nullptr;
+    QHBoxLayout* m_fieldRow = nullptr;
+    std::vector<QToolButton*> m_fields;
+    QPushButton* m_alternating = nullptr;
+    QLabel* m_hint = nullptr;
 };
 
 }  // namespace lumi::loop

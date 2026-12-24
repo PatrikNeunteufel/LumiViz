@@ -60,12 +60,12 @@ struct EigeneOrdner
     {
         REQUIRE(tmp.isValid());
         shape::setOwnContourFolderForTests(QDir(tmp.path()).filePath(QStringLiteral("contours")));
-        setzeEigenenInstrumentOrdnerFuerTests(QDir(tmp.path()).filePath(QStringLiteral("instruments")));
+        setOwnInstrumentFolderForTests(QDir(tmp.path()).filePath(QStringLiteral("instruments")));
     }
     ~EigeneOrdner()
     {
         shape::setOwnContourFolderForTests(QString());
-        setzeEigenenInstrumentOrdnerFuerTests(QString());
+        setOwnInstrumentFolderForTests(QString());
     }
 };
 
@@ -156,12 +156,12 @@ TEST_CASE("Shape Spruenge im Fenster: Bridge mit der Maus, Ring abgewiesen, entf
     char* argv[2] = {arg0, nullptr};
     QApplication app{argc, argv};
 
-    FormFenster fenster;
-    fenster.flaeche()->resize(400, 400);  // die leere Ansicht 0 … 200: ein Bildpunkt ist eine halbe Einheit
-    const int a = fenster.fuegeKonturHinzu(quadrat(10.0, 10.0));
-    const int b = fenster.fuegeKonturHinzu(quadrat(60.0, 10.0));
-    const int c = fenster.fuegeKonturHinzu(quadrat(110.0, 10.0));
-    const shape::Drawing& z = fenster.zeichnung();
+    ShapeWindow fenster;
+    fenster.area()->resize(400, 400);  // die leere Ansicht 0 … 200: ein Bildpunkt ist eine halbe Einheit
+    const int a = fenster.addContour(quadrat(10.0, 10.0));
+    const int b = fenster.addContour(quadrat(60.0, 10.0));
+    const int c = fenster.addContour(quadrat(110.0, 10.0));
+    const shape::Drawing& z = fenster.drawing();
     auto* layers = fenster.findChild<QRadioButton*>(QStringLiteral("shapeUseAsLayers"));
     auto* zahlen = fenster.findChild<QLabel*>(QStringLiteral("shapeUseAsCount"));
     REQUIRE(layers != nullptr);
@@ -170,70 +170,70 @@ TEST_CASE("Shape Spruenge im Fenster: Bridge mit der Maus, Ring abgewiesen, entf
     CHECK(zahlen->text() == QStringLiteral("3 ticked contours · one layer each"));
 
     // --- One path, in Reihenfolge der Liste: drei Spruenge
-    fenster.setzeNutzung(shape::Usage::OnePath);
+    fenster.setUsage(shape::Usage::OnePath);
     CHECK(z.usage == shape::Usage::OnePath);
-    CHECK(fenster.zahlenZeile() == QStringLiteral("3 contours · 3 jumps"));
-    fenster.setzeSpruenge(shape::Jumps::ByHand);
-    CHECK(fenster.zahlenZeile().contains(QStringLiteral("No bridges yet")));
+    CHECK(fenster.numbersLine() == QStringLiteral("3 contours · 3 jumps"));
+    fenster.setJumps(shape::Jumps::ByHand);
+    CHECK(fenster.numbersLine().contains(QStringLiteral("No bridges yet")));
 
     // --- Bridge: ein Punkt auf A, einer auf B
-    fenster.setzeWerkzeug(FormFlaeche::Werkzeug::Bruecke);
-    fenster.brueckeKlick(QPointF(30.0, 20.0));  // die rechte Kante von A
-    CHECK(fenster.brueckenMeldung().contains(QStringLiteral("another contour")));
-    fenster.brueckeKlick(QPointF(28.0, 20.0));  // noch einmal A: eine Bruecke verbindet zwei verschiedene
-    CHECK(fenster.brueckenMeldung().contains(QStringLiteral("two different contours")));
-    fenster.brueckeKlick(QPointF(60.0, 20.0));  // die linke Kante von B
+    fenster.setTool(ShapeCanvas::Tool::Bridging);
+    fenster.bridgingClick(QPointF(30.0, 20.0));  // die rechte Kante von A
+    CHECK(fenster.bridgingMessage().contains(QStringLiteral("another contour")));
+    fenster.bridgingClick(QPointF(28.0, 20.0));  // noch einmal A: eine Bruecke verbindet zwei verschiedene
+    CHECK(fenster.bridgingMessage().contains(QStringLiteral("two different contours")));
+    fenster.bridgingClick(QPointF(60.0, 20.0));  // die linke Kante von B
     REQUIRE(z.bridgings.size() == 1);
     CHECK(z.bridgings[0].from == a);
     CHECK(z.bridgings[0].to == b);
     CHECK(QLineF(z.bridgings[0].fromPoint, QPointF(30.0, 20.0)).length() < 1.0);
-    CHECK(fenster.zahlenZeile() == QStringLiteral("3 contours · 3 jumps\n1 not reached by a bridge — added in list order"));
+    CHECK(fenster.numbersLine() == QStringLiteral("3 contours · 3 jumps\n1 not reached by a bridge — added in list order"));
     // daneben ins Leere
-    fenster.brueckeKlick(QPointF(45.0, 150.0));
-    CHECK(fenster.brueckenMeldung() == QStringLiteral("Click on a contour"));
+    fenster.bridgingClick(QPointF(45.0, 150.0));
+    CHECK(fenster.bridgingMessage() == QStringLiteral("Click on a contour"));
 
     // --- B — C, dann A — C: ein Ring, nicht genommen
-    fenster.brueckeKlick(QPointF(80.0, 20.0));
-    fenster.brueckeKlick(QPointF(110.0, 20.0));
+    fenster.bridgingClick(QPointF(80.0, 20.0));
+    fenster.bridgingClick(QPointF(110.0, 20.0));
     REQUIRE(z.bridgings.size() == 2);
-    CHECK(fenster.zahlenZeile() == QStringLiteral("3 contours · 4 jumps"));
-    fenster.brueckeKlick(QPointF(20.0, 30.0));   // die untere Kante von A
-    fenster.brueckeKlick(QPointF(120.0, 30.0));  // die untere Kante von C
+    CHECK(fenster.numbersLine() == QStringLiteral("3 contours · 4 jumps"));
+    fenster.bridgingClick(QPointF(20.0, 30.0));   // die untere Kante von A
+    fenster.bridgingClick(QPointF(120.0, 30.0));  // die untere Kante von C
     CHECK(z.bridgings.size() == 2);
-    CHECK(fenster.brueckenMeldung().contains(QStringLiteral("close a ring")));
+    CHECK(fenster.bridgingMessage().contains(QStringLiteral("close a ring")));
 
     // --- ein Klick auf die Mitte einer Bruecke entfernt sie; Undo bringt sie wieder
-    fenster.brueckeKlick(QPointF(45.0, 20.0));
+    fenster.bridgingClick(QPointF(45.0, 20.0));
     CHECK(z.bridgings.size() == 1);
-    CHECK(fenster.brueckenMeldung() == QStringLiteral("Bridge removed"));
-    REQUIRE(fenster.rueckgaengig());
+    CHECK(fenster.bridgingMessage() == QStringLiteral("Bridge removed"));
+    REQUIRE(fenster.undo());
     CHECK(z.bridgings.size() == 2);
 
     // --- per Aufruf: setzt One path und Drawn by hand; Remove einer Kontur nimmt ihre Bruecken mit
-    fenster.setzeNutzung(shape::Usage::Layers);
-    CHECK_FALSE(fenster.setzeBruecke(a, QPointF(), c, QPointF()));  // Ring
-    REQUIRE(fenster.entferne(b));
+    fenster.setUsage(shape::Usage::Layers);
+    CHECK_FALSE(fenster.setBridging(a, QPointF(), c, QPointF()));  // Ring
+    REQUIRE(fenster.remove(b));
     CHECK(z.bridgings.empty());
-    REQUIRE(fenster.setzeBruecke(a, QPointF(30.0, 20.0), c, QPointF(110.0, 20.0)));
+    REQUIRE(fenster.setBridging(a, QPointF(30.0, 20.0), c, QPointF(110.0, 20.0)));
     CHECK(z.usage == shape::Usage::OnePath);
     CHECK(z.jumps == shape::Jumps::ByHand);
     CHECK(fenster.findChild<QRadioButton*>(QStringLiteral("shapeUseAsOnePath"))->isChecked());
     CHECK_FALSE(layers->isChecked());
-    CHECK_FALSE(fenster.entferneBruecke(5));
+    CHECK_FALSE(fenster.removeBridging(5));
 
     if (const QString ziel = qEnvironmentVariable("LUMIVIZ_SHAPE_SPRUENGE_BILD"); !ziel.isEmpty())
     {
-        FormFenster gezeigt;
+        ShapeWindow gezeigt;
         gezeigt.setAttribute(Qt::WA_DontShowOnScreen);
         gezeigt.show();
         QCoreApplication::processEvents();
-        const int ga = gezeigt.fuegeKonturHinzu(quadrat(20.0, 40.0, 40.0));
-        const int gb = gezeigt.fuegeKonturHinzu(quadrat(80.0, 40.0, 30.0));
-        const int gc = gezeigt.fuegeKonturHinzu(quadrat(130.0, 40.0, 40.0));
-        (void)gezeigt.fuegeKonturHinzu(quadrat(60.0, 120.0, 40.0));
-        REQUIRE(gezeigt.setzeBruecke(ga, QPointF(60.0, 60.0), gb, QPointF(80.0, 55.0)));
-        REQUIRE(gezeigt.setzeBruecke(gb, QPointF(110.0, 55.0), gc, QPointF(130.0, 60.0)));
-        gezeigt.setzeWerkzeug(FormFlaeche::Werkzeug::Bruecke);
+        const int ga = gezeigt.addContour(quadrat(20.0, 40.0, 40.0));
+        const int gb = gezeigt.addContour(quadrat(80.0, 40.0, 30.0));
+        const int gc = gezeigt.addContour(quadrat(130.0, 40.0, 40.0));
+        (void)gezeigt.addContour(quadrat(60.0, 120.0, 40.0));
+        REQUIRE(gezeigt.setBridging(ga, QPointF(60.0, 60.0), gb, QPointF(80.0, 55.0)));
+        REQUIRE(gezeigt.setBridging(gb, QPointF(110.0, 55.0), gc, QPointF(130.0, 60.0)));
+        gezeigt.setTool(ShapeCanvas::Tool::Bridging);
         QCoreApplication::processEvents();
         CHECK(gezeigt.grab().save(ziel));
         gezeigt.hide();
@@ -250,35 +250,35 @@ TEST_CASE("Shape Spruenge im Creator: Save mit Layers legt Kopien an, bis acht �
 
     // --- die Farben (F1 a): Familien je Waveform, die n-te derselben Art die n-te Abstufung
     Instrument i;
-    i.schichten.assign(5, Schicht{});
-    i.schichten[1].schwingung = Schwingung::Saege;
-    i.schichten[3].schwingung = Schwingung::Saege;
-    const QColor sinus1 = schichtFarbe(i, 0);
-    const QColor sinus2 = schichtFarbe(i, 2);
-    const QColor saege1 = schichtFarbe(i, 1);
+    i.layers.assign(5, Layer{});
+    i.layers[1].oscillation = Oscillation::Sawtooth;
+    i.layers[3].oscillation = Oscillation::Sawtooth;
+    const QColor sinus1 = layerColor(i, 0);
+    const QColor sinus2 = layerColor(i, 2);
+    const QColor saege1 = layerColor(i, 1);
     CHECK(sinus1.isValid());
     CHECK(sinus1 != sinus2);
     CHECK(sinus1.blue() > sinus1.red());  // Sine: Blau
     CHECK(saege1.red() > saege1.blue());  // Saw: Rot
-    CHECK(schichtFarbe(i, 3) != saege1);
-    CHECK(schichtFarbe(i, 4) == QColor(QStringLiteral("#2556a8")));  // die dritte Sine-Schicht: die dritte Abstufung
-    CHECK_FALSE(schichtFarbe(i, 9).isValid());
+    CHECK(layerColor(i, 3) != saege1);
+    CHECK(layerColor(i, 4) == QColor(QStringLiteral("#2556a8")));  // die dritte Sine-Schicht: die dritte Abstufung
+    CHECK_FALSE(layerColor(i, 9).isValid());
     // eine eigene Farbe gilt statt der abgeleiteten — und steht in der Datei
-    i.schichten[0].farbe = QStringLiteral("#123456");
-    CHECK(schichtFarbe(i, 0) == QColor(QStringLiteral("#123456")));
-    CHECK(abgeleiteteSchichtFarbe(i, 0) == sinus1);
+    i.layers[0].color = QStringLiteral("#123456");
+    CHECK(layerColor(i, 0) == QColor(QStringLiteral("#123456")));
+    CHECK(derivedLayerColor(i, 0) == sinus1);
     Instrument gelesen;
-    REQUIRE(ausJson(alsJson(i), gelesen));
-    CHECK(gelesen.schichten[0].farbe == QStringLiteral("#123456"));
-    CHECK(gelesen.schichten[1].farbe.isEmpty());
+    REQUIRE(fromJson(alsJson(i), gelesen));
+    CHECK(gelesen.layers[0].color == QStringLiteral("#123456"));
+    CHECK(gelesen.layers[1].color.isEmpty());
     QJsonObject kaputt = alsJson(i);
     QJsonArray schichten = kaputt.value(QStringLiteral("layers")).toArray();
     QJsonObject erste = schichten[0].toObject();
     erste[QStringLiteral("color")] = QStringLiteral("keine farbe");
     schichten[0] = erste;
     kaputt[QStringLiteral("layers")] = schichten;
-    REQUIRE(ausJson(kaputt, gelesen));
-    CHECK(gelesen.schichten[0].farbe.isEmpty());  // keine Farbe: die abgeleitete
+    REQUIRE(fromJson(kaputt, gelesen));
+    CHECK(gelesen.layers[0].color.isEmpty());  // keine Farbe: die abgeleitete
 
     // --- eine Form mit drei Konturen in eigenen Farben; Shape-Schichten tragen die Farbe ihrer Kontur
     shape::Drawing drei;
@@ -290,76 +290,76 @@ TEST_CASE("Shape Spruenge im Creator: Save mit Layers legt Kopien an, bis acht �
 
     InstrumentCreator creator;  // nicht gezeigt
     Instrument neu;
-    neu.titel = QStringLiteral("Drei Schichten");
-    neu.schichten[0].schwingung = Schwingung::Form;
-    neu.schichten[0].form = QStringLiteral("user:drei");
-    neu.schichten[0].name = QStringLiteral("Pad");
-    neu.schichten[0].laut = 0.5;
-    neu.schichten[0].farbe = QStringLiteral("#abcdef");
-    creator.oeffne(neu);
+    neu.title = QStringLiteral("Drei Schichten");
+    neu.layers[0].oscillation = Oscillation::Form;
+    neu.layers[0].form = QStringLiteral("user:drei");
+    neu.layers[0].name = QStringLiteral("Pad");
+    neu.layers[0].loudness = 0.5;
+    neu.layers[0].color = QStringLiteral("#abcdef");
+    creator.openInstrument(neu);
 
     // --- Save mit Layers: die offene Schicht die erste, je weitere eine Kopie dahinter
-    REQUIRE(creator.oeffneFormBearbeiten(false));
-    REQUIRE(creator.formFenster()->speichere() == QStringLiteral("user:drei"));
-    const auto& s = creator.instrument().schichten;
+    REQUIRE(creator.openShapeEditing(false));
+    REQUIRE(creator.shapeWindow()->save() == QStringLiteral("user:drei"));
+    const auto& s = creator.instrument().layers;
     REQUIRE(s.size() == 3);
-    CHECK(s[0].formKontur == k1);
-    CHECK(s[1].formKontur == k2);
-    CHECK(s[2].formKontur == k3);
+    CHECK(s[0].shapeContour == k1);
+    CHECK(s[1].shapeContour == k2);
+    CHECK(s[2].shapeContour == k3);
     CHECK(s[1].name == QStringLiteral("Pad · Mitte"));
     CHECK(s[2].name == QStringLiteral("Pad · Contour"));
-    CHECK(s[2].laut == doctest::Approx(0.5));  // eine Kopie der offenen Schicht
-    CHECK(s[0].farbe == QStringLiteral("#abcdef"));  // die offene behaelt ihre eigene Farbe
-    CHECK(s[1].farbe.isEmpty());                     // die Kopien tragen die ihrer Kontur
-    CHECK(schichtFarbe(creator.instrument(), 1) == QColor(QStringLiteral("#00ff00")));
-    CHECK(schichtFarbe(creator.instrument(), 2) == QColor(QStringLiteral("#0000ff")));
-    CHECK(creator.formMeldung().isEmpty());
+    CHECK(s[2].loudness == doctest::Approx(0.5));  // eine Kopie der offenen Schicht
+    CHECK(s[0].color == QStringLiteral("#abcdef"));  // die offene behaelt ihre eigene Farbe
+    CHECK(s[1].color.isEmpty());                     // die Kopien tragen die ihrer Kontur
+    CHECK(layerColor(creator.instrument(), 1) == QColor(QStringLiteral("#00ff00")));
+    CHECK(layerColor(creator.instrument(), 2) == QColor(QStringLiteral("#0000ff")));
+    CHECK(creator.shapeMessage().isEmpty());
     // in der Liste der Schichten: der Farbpunkt
     auto* liste = creator.findChild<QListWidget*>(QStringLiteral("creatorLayers"));
     REQUIRE(liste != nullptr);
     CHECK(liste->item(1)->data(Qt::UserRole).toString() == QStringLiteral("#00ff00"));
     CHECK_FALSE(liste->item(1)->icon().isNull());
     // die eigene Farbe einer Schicht, und Automatic
-    creator.setzeSchichtFarbe(2, QStringLiteral("#ffff00"));
+    creator.setLayerColor(2, QStringLiteral("#ffff00"));
     CHECK(liste->item(2)->data(Qt::UserRole).toString() == QStringLiteral("#ffff00"));
-    creator.setzeSchichtFarbe(2, QString());
+    creator.setLayerColor(2, QString());
     CHECK(liste->item(2)->data(Qt::UserRole).toString() == QStringLiteral("#0000ff"));
 
     // --- One path: die offene Schicht spielt alle als einen Pfad
-    REQUIRE(creator.oeffneFormBearbeiten(false));
-    creator.formFenster()->setzeNutzung(shape::Usage::OnePath);
-    REQUIRE(creator.formFenster()->speichere() == QStringLiteral("user:drei"));
-    CHECK(creator.schicht().formKontur == 0);
-    CHECK(creator.instrument().schichten.size() == 3);
+    REQUIRE(creator.openShapeEditing(false));
+    creator.shapeWindow()->setUsage(shape::Usage::OnePath);
+    REQUIRE(creator.shapeWindow()->save() == QStringLiteral("user:drei"));
+    CHECK(creator.layer().shapeContour == 0);
+    CHECK(creator.instrument().layers.size() == 3);
 
     // --- bis acht: mehr Konturen, als Platz ist — so viele, wie passen, und die Meldung
     shape::Drawing zehn;
     zehn.title = QStringLiteral("Zehn");
     for (int n = 0; n < 10; ++n) (void)zehn.newContour(quadrat(n * 30.0, 0.0));
     REQUIRE(shape::saveOwnDrawing(zehn, QStringLiteral("zehn")));
-    creator.waehle(0);
-    REQUIRE(creator.schicht().schwingung == Schwingung::Form);
-    creator.setzeForm(QStringLiteral("user:zehn"));
-    REQUIRE(creator.oeffneFormBearbeiten(false));
-    REQUIRE(creator.formFenster()->speichere() == QStringLiteral("user:zehn"));
-    CHECK(creator.instrument().schichten.size() == static_cast<std::size_t>(kSchichtenMax));
+    creator.select(0);
+    REQUIRE(creator.layer().oscillation == Oscillation::Form);
+    creator.setShape(QStringLiteral("user:zehn"));
+    REQUIRE(creator.openShapeEditing(false));
+    REQUIRE(creator.shapeWindow()->save() == QStringLiteral("user:zehn"));
+    CHECK(creator.instrument().layers.size() == static_cast<std::size_t>(kLayersMax));
     // drei waren da (eine davon die offene, sie spielt die erste), fuenf kamen dazu, vier der neun weiteren passten nicht
-    CHECK(creator.formMeldung() == QStringLiteral("4 ticked contours did not fit — an instrument holds 8 layers"));
+    CHECK(creator.shapeMessage() == QStringLiteral("4 ticked contours did not fit — an instrument holds 8 layers"));
 
     if (const QString ziel = qEnvironmentVariable("LUMIVIZ_SHAPE_SPRUENGE_BILD"); !ziel.isEmpty())
     {
         InstrumentCreator gezeigt;
         Instrument bunt;
-        bunt.titel = QStringLiteral("Colours");
-        bunt.schichten.assign(6, Schicht{});
-        bunt.schichten[1].schwingung = Schwingung::Saege;
-        bunt.schichten[2].schwingung = Schwingung::Saege;
-        bunt.schichten[3].schwingung = Schwingung::Rechteck;
-        bunt.schichten[4].schwingung = Schwingung::Form;
-        bunt.schichten[4].form = QStringLiteral("user:drei");
-        bunt.schichten[4].formKontur = k2;
-        bunt.schichten[5].farbe = QStringLiteral("#ff00ff");
-        gezeigt.oeffne(bunt);
+        bunt.title = QStringLiteral("Colours");
+        bunt.layers.assign(6, Layer{});
+        bunt.layers[1].oscillation = Oscillation::Sawtooth;
+        bunt.layers[2].oscillation = Oscillation::Sawtooth;
+        bunt.layers[3].oscillation = Oscillation::Square;
+        bunt.layers[4].oscillation = Oscillation::Form;
+        bunt.layers[4].form = QStringLiteral("user:drei");
+        bunt.layers[4].shapeContour = k2;
+        bunt.layers[5].color = QStringLiteral("#ff00ff");
+        gezeigt.openInstrument(bunt);
         gezeigt.setAttribute(Qt::WA_DontShowOnScreen);
         gezeigt.show();
         QCoreApplication::processEvents();

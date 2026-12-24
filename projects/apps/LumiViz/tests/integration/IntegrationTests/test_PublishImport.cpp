@@ -96,18 +96,18 @@ TEST_SUITE("Publish")
 
         // der Loop nennt nur noch eigene Dinge des Empfaengers — und die gibt es
         lp::Loop loop;
-        REQUIRE(lp::ladeLoop(loopZiel, loop));
-        CHECK(loop.muster.at(0).kit == QStringLiteral("user:mein"));
-        CHECK(loop.muster.at(0).spuren.at(1).instrument == QStringLiteral("user:pump_bass"));
-        CHECK(loop.muster.at(2).instrument == QStringLiteral("user:bass"));
+        REQUIRE(lp::loadLoop(loopZiel, loop));
+        CHECK(loop.pattern.at(0).kit == QStringLiteral("user:mein"));
+        CHECK(loop.pattern.at(0).lanes.at(1).instrument == QStringLiteral("user:pump_bass"));
+        CHECK(loop.pattern.at(2).instrument == QStringLiteral("user:bass"));
         lp::Instrument pumpInstrument;
         REQUIRE(lp::holeInstrument(QStringLiteral("user:pump_bass"), pumpInstrument));
-        CHECK(pumpInstrument.schichten.at(0).sample == QStringLiteral("user:snare_hit"));
-        CHECK(liesBytes(lp::sampleDatei(QStringLiteral("user:snare_hit"))) == "snare");
-        CHECK(liesBytes(lp::sampleDatei(QStringLiteral("user:kick_2"))) == "ein anderer kick");
+        CHECK(pumpInstrument.layers.at(0).sample == QStringLiteral("user:snare_hit"));
+        CHECK(liesBytes(lp::sampleFile(QStringLiteral("user:snare_hit"))) == "snare");
+        CHECK(liesBytes(lp::sampleFile(QStringLiteral("user:kick_2"))) == "ein anderer kick");
         lp::DrumKit kit;
         REQUIRE(lp::holeKit(QStringLiteral("user:mein"), kit));
-        CHECK(kit.klaenge.at(1).instrument == QStringLiteral("user:bass"));
+        CHECK(kit.sounds.at(1).instrument == QStringLiteral("user:bass"));
         lumi::shape::Drawing herz;
         CHECK(lumi::shape::getDrawing(QStringLiteral("user:herz"), herz));
 
@@ -129,8 +129,8 @@ TEST_SUITE("Publish")
         const Empfaenger e(b.tmp.path());
         // beim Empfaenger: ein anderer bass, derselbe kick, eine andere snare_hit unter anderer Endung
         lp::Instrument seiner;
-        seiner.titel = QStringLiteral("Empfaenger Bass");
-        REQUIRE(lp::speichereInstrument(seiner, QDir(e.instrumente).filePath(QStringLiteral("bass.lvinst"))));
+        seiner.title = QStringLiteral("Empfaenger Bass");
+        REQUIRE(lp::saveInstrument(seiner, QDir(e.instrumente).filePath(QStringLiteral("bass.lvinst"))));
         lege(QDir(e.samples).filePath(QStringLiteral("kick.wav")), "eigener kick");
         lege(QDir(e.samples).filePath(QStringLiteral("snare_hit.flac")), "andere snare");
 
@@ -155,23 +155,23 @@ TEST_SUITE("Publish")
 
             lp::Instrument eigener;
             REQUIRE(lp::holeInstrument(QStringLiteral("user:bass"), eigener));
-            CHECK(eigener.titel == QStringLiteral("Empfaenger Bass"));  // die eigene bleibt
+            CHECK(eigener.title == QStringLiteral("Empfaenger Bass"));  // die eigene bleibt
             lp::Instrument mitgebracht;
             REQUIRE(lp::holeInstrument(QStringLiteral("user:bass_2"), mitgebracht));
-            CHECK(mitgebracht.titel == QStringLiteral("Mein Bass"));
-            CHECK(mitgebracht.schichten.at(0).sample == QStringLiteral("user:kick"));  // gleich: die eigene
+            CHECK(mitgebracht.title == QStringLiteral("Mein Bass"));
+            CHECK(mitgebracht.layers.at(0).sample == QStringLiteral("user:kick"));  // gleich: die eigene
 
             lp::Loop loop;
-            REQUIRE(lp::ladeLoop(loopZiel, loop));
-            CHECK(loop.muster.at(2).instrument == QStringLiteral("user:bass_2"));
+            REQUIRE(lp::loadLoop(loopZiel, loop));
+            CHECK(loop.pattern.at(2).instrument == QStringLiteral("user:bass_2"));
             lp::DrumKit kit;
             REQUIRE(lp::holeKit(QStringLiteral("user:mein"), kit));
-            CHECK(kit.klaenge.at(1).instrument == QStringLiteral("user:bass_2"));
+            CHECK(kit.sounds.at(1).instrument == QStringLiteral("user:bass_2"));
             lp::Instrument pump;
             REQUIRE(lp::holeInstrument(QStringLiteral("user:pump_bass"), pump));
-            CHECK(pump.schichten.at(0).sample == QStringLiteral("user:snare_hit_2"));
+            CHECK(pump.layers.at(0).sample == QStringLiteral("user:snare_hit_2"));
             CHECK(liesBytes(QDir(e.samples).filePath(QStringLiteral("snare_hit.flac"))) == "andere snare");
-            CHECK(liesBytes(lp::sampleDatei(QStringLiteral("user:snare_hit_2"))) == "snare");
+            CHECK(liesBytes(lp::sampleFile(QStringLiteral("user:snare_hit_2"))) == "snare");
         }
         SUBCASE("Use mine fuer bass, Replace mine fuer snare_hit")
         {
@@ -185,13 +185,13 @@ TEST_SUITE("Publish")
             CHECK(ergebnis.renamed == 0);
 
             lp::Loop loop;
-            REQUIRE(lp::ladeLoop(loopZiel, loop));
-            CHECK(loop.muster.at(2).instrument == QStringLiteral("user:bass"));
+            REQUIRE(lp::loadLoop(loopZiel, loop));
+            CHECK(loop.pattern.at(2).instrument == QStringLiteral("user:bass"));
             lp::Instrument eigener;
             REQUIRE(lp::holeInstrument(QStringLiteral("user:bass"), eigener));
-            CHECK(eigener.titel == QStringLiteral("Empfaenger Bass"));
+            CHECK(eigener.title == QStringLiteral("Empfaenger Bass"));
             CHECK_FALSE(QFileInfo::exists(QDir(e.samples).filePath(QStringLiteral("snare_hit.flac"))));
-            CHECK(liesBytes(lp::sampleDatei(QStringLiteral("user:snare_hit"))) == "snare");
+            CHECK(liesBytes(lp::sampleFile(QStringLiteral("user:snare_hit"))) == "snare");
         }
     }
 

@@ -15,7 +15,7 @@
 namespace lumi::loop
 {
 
-namespace sichttestaktion
+namespace sichttestaction
 {
 
 using lumi::sichttest::Result;
@@ -23,88 +23,88 @@ using lumi::sichttest::errorText;
 using lumi::sichttest::ok;
 using lumi::sichttest::invalid;
 
-Result loopLaden(LoopPanel& panel, const QString& root, const QJsonObject& argumente)
+Result loadLoop(LoopPanel& panel, const QString& root, const QJsonObject& arguments)
 {
-    const QString angabe = lumi::sichttest::argument(argumente, QStringLiteral("datei"));
-    if (angabe.isEmpty()) return invalid(QStringLiteral("Argument datei=<path> is missing."));
-    const QString datei = lumi::sichttest::resolve(angabe, root);
-    if (datei.isEmpty())
+    const QString spec = lumi::sichttest::argument(arguments, QStringLiteral("datei"));
+    if (spec.isEmpty()) return invalid(QStringLiteral("Argument datei=<path> is missing."));
+    const QString file = lumi::sichttest::resolve(spec, root);
+    if (file.isEmpty())
         return invalid(QStringLiteral("File not found: %1 (relative paths start at %2)")
-                             .arg(QDir::toNativeSeparators(angabe), QDir::toNativeSeparators(root)));
-    panel.halte();  // jeder Abschnitt beginnt im selben Zustand: nichts spielt
-    if (!panel.lade(datei))
-        return errorText(QStringLiteral("Not a loop file: %1").arg(QDir::toNativeSeparators(datei)));
+                             .arg(QDir::toNativeSeparators(spec), QDir::toNativeSeparators(root)));
+    panel.stop();  // jeder Abschnitt beginnt im selben Zustand: nichts spielt
+    if (!panel.load(file))
+        return errorText(QStringLiteral("Not a loop file: %1").arg(QDir::toNativeSeparators(file)));
     return ok();
 }
 
-Result wiedergabe(LoopPanel& panel, const QJsonObject& argumente)
+Result playback(LoopPanel& panel, const QJsonObject& arguments)
 {
-    const QString was = lumi::sichttest::argument(argumente, QStringLiteral("wert")).toLower();
+    const QString was = lumi::sichttest::argument(arguments, QStringLiteral("wert")).toLower();
     if (was == QLatin1String("start"))
     {
-        if (!panel.geladen()) return errorText(QStringLiteral("No loop is loaded."));
-        if (composerFuehrtTon())
+        if (!panel.loaded()) return errorText(QStringLiteral("No loop is loaded."));
+        if (composerLeadsAudio())
             return errorText(QStringLiteral("The Composer has the sound; the Loop panel cannot play."));
-        if (!panel.spiele()) return errorText(QStringLiteral("The loop could not start (no audio engine or no mixer)."));
+        if (!panel.play()) return errorText(QStringLiteral("The loop could not start (no audio engine or no mixer)."));
         return ok();
     }
     if (was == QLatin1String("stopp") || was == QLatin1String("stop"))
     {
-        panel.halte();
+        panel.stop();
         return ok();
     }
     return invalid(QStringLiteral("Expected: loop_wiedergabe start|stopp"));
 }
 
-Result editor(LoopPanel& panel, const QJsonObject& argumente, bool zeigen)
+Result editor(LoopPanel& panel, const QJsonObject& arguments, bool showWindow)
 {
-    const QString basis = lumi::sichttest::argument(argumente, QStringLiteral("basis"));
+    const QString basis = lumi::sichttest::argument(arguments, QStringLiteral("basis"));
     if (basis.isEmpty()) return invalid(QStringLiteral("Expected: loop_editor basis=<name>"));
-    if (!panel.geladen()) return errorText(QStringLiteral("No loop is loaded."));
-    if (panel.oeffneEditor(basis, zeigen)) return ok();
-    QStringList namen;
-    for (const Muster& muster : panel.loop().muster) namen << muster.name;
-    return errorText(QStringLiteral("No base named '%1'. Known: %2").arg(basis, namen.join(QStringLiteral(", "))));
+    if (!panel.loaded()) return errorText(QStringLiteral("No loop is loaded."));
+    if (panel.openEditor(basis, showWindow)) return ok();
+    QStringList names;
+    for (const Pattern& pattern : panel.loop().pattern) names << pattern.name;
+    return errorText(QStringLiteral("No base named '%1'. Known: %2").arg(basis, names.join(QStringLiteral(", "))));
 }
 
 LoopPanel* panel()
 {
-    const QWidgetList alle = QApplication::topLevelWidgets();
-    for (QWidget* oben : alle)
+    const QWidgetList all = QApplication::topLevelWidgets();
+    for (QWidget* top : all)
     {
-        if (auto* selbst = qobject_cast<LoopPanel*>(oben)) return selbst;
-        if (auto* innen = oben->findChild<LoopPanel*>()) return innen;
+        if (auto* self = qobject_cast<LoopPanel*>(top)) return self;
+        if (auto* inner = top->findChild<LoopPanel*>()) return inner;
     }
     return nullptr;
 }
 
 }  // namespace sichttestaktion
 
-void meldeSichttestAktionen(lumi::sichttest::Connector& anbindung)
+void registerSichttestActions(lumi::sichttest::Connector& connector)
 {
     using lumi::sichttest::Result;
-    const QString root = anbindung.root();
+    const QString root = connector.root();
     // das Panel wird bei jedem Aufruf gesucht: es kann spaeter entstehen als die Anmeldung
-    const auto mitPanel = [](const auto& tu) -> Result {
-        LoopPanel* panel = sichttestaktion::panel();
+    const auto withPanel = [](const auto& tu) -> Result {
+        LoopPanel* panel = sichttestaction::panel();
         return panel != nullptr ? tu(*panel) : lumi::sichttest::errorText(QStringLiteral("There is no Loop panel."));
     };
 
-    anbindung.action(
+    connector.action(
         QStringLiteral("loop_laden"),
         QStringLiteral("Loads a loop (.lvloop) into the Loop panel and stops it, without asking about unsaved changes"),
         QStringLiteral("datei=<path>"),
-        [root, mitPanel](const QJsonObject& argumente) -> Result {
-            return mitPanel([&](LoopPanel& panel) { return sichttestaktion::loopLaden(panel, root, argumente); });
+        [root, withPanel](const QJsonObject& arguments) -> Result {
+            return withPanel([&](LoopPanel& panel) { return sichttestaction::loadLoop(panel, root, arguments); });
         },
         lumi::sichttest::AsksFirst);
-    anbindung.action(QStringLiteral("loop_wiedergabe"), QStringLiteral("Play and Stop of the Loop panel"),
-                     QStringLiteral("start|stopp"), [mitPanel](const QJsonObject& argumente) -> Result {
-                         return mitPanel([&](LoopPanel& panel) { return sichttestaktion::wiedergabe(panel, argumente); });
+    connector.action(QStringLiteral("loop_wiedergabe"), QStringLiteral("Play and Stop of the Loop panel"),
+                     QStringLiteral("start|stopp"), [withPanel](const QJsonObject& arguments) -> Result {
+                         return withPanel([&](LoopPanel& panel) { return sichttestaction::playback(panel, arguments); });
                      });
-    anbindung.action(QStringLiteral("loop_editor"), QStringLiteral("Opens the editor of a base of the loaded loop (drum editor or instrument editor)"),
-                     QStringLiteral("basis=<name>"), [mitPanel](const QJsonObject& argumente) -> Result {
-                         return mitPanel([&](LoopPanel& panel) { return sichttestaktion::editor(panel, argumente); });
+    connector.action(QStringLiteral("loop_editor"), QStringLiteral("Opens the editor of a base of the loaded loop (drum editor or instrument editor)"),
+                     QStringLiteral("basis=<name>"), [withPanel](const QJsonObject& arguments) -> Result {
+                         return withPanel([&](LoopPanel& panel) { return sichttestaction::editor(panel, arguments); });
                      });
 }
 

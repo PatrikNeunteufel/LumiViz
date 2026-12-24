@@ -17,55 +17,55 @@ namespace lumi::loop
 namespace
 {
 
-struct Ablage
+struct Store
 {
-    QString datei;
+    QString file;
     Loop loop;
-    std::uint64_t fassung = 0;
+    std::uint64_t version = 0;
 };
 
-Ablage& ablage()
+Store& store()
 {
-    static Ablage eine;
-    return eine;
+    static Store one;
+    return one;
 }
 
 }  // namespace
 
-void meldeOffen(const QString& datei, const Loop& loop)
+void reportOpen(const QString& file, const Loop& loop)
 {
-    Ablage& a = ablage();
-    a.datei = datei;
+    Store& a = store();
+    a.file = file;
     a.loop = loop;
-    ++a.fassung;
+    ++a.version;
 }
 
-std::uint64_t offenFassung()
+std::uint64_t openVersion()
 {
-    return ablage().fassung;
+    return store().version;
 }
 
-bool offenerLoop(const QString& datei, Loop& loop)
+bool getOpenLoop(const QString& file, Loop& loop)
 {
-    const Ablage& a = ablage();
+    const Store& a = store();
     // dieselbe Datei, gleich wie der Pfad geschrieben ist
-    if (a.datei.isEmpty() || datei.isEmpty() || QFileInfo(a.datei) != QFileInfo(datei)) return false;
+    if (a.file.isEmpty() || file.isEmpty() || QFileInfo(a.file) != QFileInfo(file)) return false;
     loop = a.loop;
     return true;
 }
 
-TrackInfo loopAlsSong(const Loop& loop, const QString& datei, int rate)
+TrackInfo loopAlsSong(const Loop& loop, const QString& file, int rate)
 {
     TrackInfo song;
-    song.filePath = datei;
-    song.title = loop.tags.titel.isEmpty() ? QFileInfo(datei).completeBaseName() : loop.tags.titel;
-    song.artist = loop.tags.kuenstler;
+    song.filePath = file;
+    song.title = loop.tags.title.isEmpty() ? QFileInfo(file).completeBaseName() : loop.tags.title;
+    song.artist = loop.tags.artist;
     song.album = loop.tags.album;
-    song.year = loop.tags.jahr;
+    song.year = loop.tags.year;
     song.genre = loop.tags.genre;
-    song.trackNumber = loop.tags.nummer;
+    song.trackNumber = loop.tags.trackNumber;
     song.lyricsPlain = loop.tags.text;
-    song.durationMs = static_cast<int>(std::lround(loop.durchlaufMs()));
+    song.durationMs = static_cast<int>(std::lround(loop.passMs()));
     song.sampleRate = rate;
     song.channels = 2;
     return song;
@@ -73,57 +73,57 @@ TrackInfo loopAlsSong(const Loop& loop, const QString& datei, int rate)
 
 namespace
 {
-std::optional<TrackInfo>& laufender()
+std::optional<TrackInfo>& runningTitle()
 {
-    static std::optional<TrackInfo> einer;
-    return einer;
+    static std::optional<TrackInfo> single;
+    return single;
 }
 }  // namespace
 
-void meldeLaufendenLoop(const TrackInfo* song)
+void reportRunningLoop(const TrackInfo* song)
 {
     if (song != nullptr)
-        laufender() = *song;
+        runningTitle() = *song;
     else
-        laufender().reset();
+        runningTitle().reset();
 }
 
-const TrackInfo* laufenderLoop()
+const TrackInfo* runningLoop()
 {
-    return laufender().has_value() ? &*laufender() : nullptr;
+    return runningTitle().has_value() ? &*runningTitle() : nullptr;
 }
 
 namespace
 {
 
-struct BeendenFrage
+struct QuitPrompt
 {
-    const void* wer = nullptr;
-    std::function<bool(const QString&)> frage;
+    const void* who = nullptr;
+    std::function<bool(const QString&)> prompt;
 };
 
-BeendenFrage& beendenFrage()
+QuitPrompt& quitPrompt()
 {
-    static BeendenFrage eine;
-    return eine;
+    static QuitPrompt one;
+    return one;
 }
 
 }  // namespace
 
-void meldeBeendenFrage(const void* wer, std::function<bool(const QString& titel)> frage)
+void registerQuitPrompt(const void* who, std::function<bool(const QString& title)> prompt)
 {
-    beendenFrage() = {wer, std::move(frage)};
+    quitPrompt() = {who, std::move(prompt)};
 }
 
-void vergissBeendenFrage(const void* wer)
+void forgetQuitPrompt(const void* who)
 {
-    if (beendenFrage().wer == wer) beendenFrage() = {};
+    if (quitPrompt().who == who) quitPrompt() = {};
 }
 
-bool darfBeenden(const QString& titel)
+bool mayQuit(const QString& title)
 {
-    const BeendenFrage& b = beendenFrage();
-    return !b.frage || b.frage(titel);
+    const QuitPrompt& b = quitPrompt();
+    return !b.prompt || b.prompt(title);
 }
 
 }  // namespace lumi::loop

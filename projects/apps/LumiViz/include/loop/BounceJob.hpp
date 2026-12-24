@@ -28,41 +28,41 @@
 namespace lumi::loop
 {
 
-class BounceAuftrag
+class BounceJob
 {
 public:
     /// Beginnt sofort. `loop` gerichtet; `ort` der Drum- oder Instrument-Clip darin.
-    BounceAuftrag(Loop loop, ClipOrt ort, int rate, Dekodierer dekodierer);
-    ~BounceAuftrag();
-    BounceAuftrag(const BounceAuftrag&) = delete;
-    BounceAuftrag& operator=(const BounceAuftrag&) = delete;
+    BounceJob(Loop loop, ClipPlace place, int rate, Decoder decoder);
+    ~BounceJob();
+    BounceJob(const BounceJob&) = delete;
+    BounceJob& operator=(const BounceJob&) = delete;
 
-    void brichAb();
-    void warte();
-    [[nodiscard]] bool beendet() const { return m_beendet.load(); }
+    void abort();
+    void wait();
+    [[nodiscard]] bool finished() const { return m_finished.load(); }
     /// 0 … 1: Toene bis 0,5, Rechnen bis 1.
-    [[nodiscard]] double anteil() const;
+    [[nodiscard]] double share() const;
     /// Erst, wenn `beendet`: die Wellenform; leer = nicht gelungen oder abgebrochen.
-    [[nodiscard]] std::optional<Wellenform> welle() const;
-    [[nodiscard]] QStringList bericht() const;
+    [[nodiscard]] std::optional<Waveform> waveform() const;
+    [[nodiscard]] QStringList report() const;
     /// Der Loop, in dem gerechnet wurde, und der Clip darin.
     [[nodiscard]] const Loop& loop() const { return m_loop; }
-    [[nodiscard]] ClipOrt ort() const { return m_ort; }
+    [[nodiscard]] ClipPlace place() const { return m_place; }
 
 private:
-    void arbeite();
+    void work();
 
     Loop m_loop;
-    ClipOrt m_ort;
+    ClipPlace m_place;
     int m_rate = 0;
-    Dekodierer m_dekodierer;
-    std::atomic<bool> m_abbruch{false};
-    std::atomic<bool> m_beendet{false};
-    std::atomic<double> m_anteil{0.0};
-    mutable std::mutex m_sperre;  ///< fuer Ergebnis, Bericht und den Tonauftrag
-    std::optional<Wellenform> m_welle;
-    QStringList m_bericht;
-    Tonauftrag* m_toene = nullptr;  ///< solange er laedt (unter der Sperre)
+    Decoder m_decoder;
+    std::atomic<bool> m_cancel{false};
+    std::atomic<bool> m_finished{false};
+    std::atomic<double> m_share{0.0};
+    mutable std::mutex m_lock;  ///< fuer Ergebnis, Bericht und den Tonauftrag
+    std::optional<Waveform> m_waveform;
+    QStringList m_report;
+    ToneJob* m_tones = nullptr;  ///< solange er laedt (unter der Sperre)
     std::thread m_thread;
 };
 

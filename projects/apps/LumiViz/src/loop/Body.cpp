@@ -39,39 +39,39 @@ std::string text(const QJsonValue& v)
     return v.toString().toStdString();
 }
 
-QJsonArray zahlenAlsJson(const std::vector<double>& zahlen)
+QJsonArray numbersToJson(const std::vector<double>& numbers)
 {
     QJsonArray a;
-    for (const double z : zahlen) a.append(z);
+    for (const double z : numbers) a.append(z);
     return a;
 }
 
-bool zahlenAusJson(const QJsonValue& v, std::vector<double>& zahlen)
+bool numbersFromJson(const QJsonValue& v, std::vector<double>& numbers)
 {
-    zahlen.clear();
+    numbers.clear();
     for (const QJsonValue& e : v.toArray())
     {
         if (!e.isDouble()) return false;
-        zahlen.push_back(e.toDouble());
+        numbers.push_back(e.toDouble());
     }
     return true;
 }
 
-QJsonArray komplexAlsJson(const std::vector<std::complex<double>>& zahlen)
+QJsonArray complexToJson(const std::vector<std::complex<double>>& numbers)
 {
     QJsonArray a;
-    for (const auto& z : zahlen) a.append(QJsonArray{z.real(), z.imag()});
+    for (const auto& z : numbers) a.append(QJsonArray{z.real(), z.imag()});
     return a;
 }
 
-bool komplexAusJson(const QJsonValue& v, std::vector<std::complex<double>>& zahlen)
+bool complexFromJson(const QJsonValue& v, std::vector<std::complex<double>>& numbers)
 {
-    zahlen.clear();
+    numbers.clear();
     for (const QJsonValue& e : v.toArray())
     {
         const QJsonArray p = e.toArray();
         if (p.size() != 2 || !p[0].isDouble() || !p[1].isDouble()) return false;
-        zahlen.emplace_back(p[0].toDouble(), p[1].toDouble());
+        numbers.emplace_back(p[0].toDouble(), p[1].toDouble());
     }
     return true;
 }
@@ -80,36 +80,36 @@ bool komplexAusJson(const QJsonValue& v, std::vector<std::complex<double>>& zahl
 
 QJsonObject alsJson(const Body& k)
 {
-    QJsonArray tasten;
-    for (const int t : k.bridgeKeys) tasten.append(t);
-    QJsonArray stege;
-    for (std::size_t p = 0; p < k.bridgeKeys.size(); ++p) stege.append(k.bridgeOf(p));
-    QJsonArray orte;
-    for (const std::string& o : k.listeningPoints) orte.append(text(o));
-    QJsonArray moden;
+    QJsonArray keys;
+    for (const int t : k.bridgeKeys) keys.append(t);
+    QJsonArray bridges;
+    for (std::size_t p = 0; p < k.bridgeKeys.size(); ++p) bridges.append(k.bridgeOf(p));
+    QJsonArray places;
+    for (const std::string& o : k.listeningPoints) places.append(text(o));
+    QJsonArray modes;
     for (const ModeInBody& m : k.modes)
     {
-        moden.append(QJsonObject{
+        modes.append(QJsonObject{
             {QStringLiteral("f"), m.frequencyHz},
             {QStringLiteral("eta"), m.lossFactor},
             {QStringLiteral("airShare"), m.airShare},
             {QStringLiteral("springShare"), m.springShare},  // KQ53 a (Fassung 6): immer geschrieben
             {QStringLiteral("tubeShare"), m.tubeShare},     // KQ59 a, KQ63 a (Fassung 7): immer geschrieben
             {QStringLiteral("airLoss"), m.airLoss},      // KQ71 a (Fassung 8): immer geschrieben
-            {QStringLiteral("materialShares"), zahlenAlsJson(m.materialShare)},
-            {QStringLiteral("bridge"), zahlenAlsJson(m.atBridgePoint)},
+            {QStringLiteral("materialShares"), numbersToJson(m.materialShare)},
+            {QStringLiteral("bridge"), numbersToJson(m.atBridgePoint)},
             {QStringLiteral("bridgeAngle"), m.bridgeAngleDegrees},  // KQ35-2 a (Fassung 5): immer geschrieben
-            {QStringLiteral("radiation"), komplexAlsJson(m.radiation)},
+            {QStringLiteral("radiation"), complexToJson(m.radiation)},
         });
     }
-    QJsonArray werkstoffe;
+    QJsonArray materialNames;
     for (std::size_t w = 0; w < k.materialNames.size(); ++w)
-        werkstoffe.append(QJsonObject{{QStringLiteral("name"), text(k.materialNames[w])},
+        materialNames.append(QJsonObject{{QStringLiteral("name"), text(k.materialNames[w])},
                                       {QStringLiteral("lossFactor"), w < k.materialLoss.size() ? k.materialLoss[w] : 0.0}});
     const StatisticalPart& s = k.statistics;
     const body::Calculation& r = k.calculation;
     return QJsonObject{
-        {QStringLiteral("format"), QLatin1String(kKoerperFormat)},
+        {QStringLiteral("format"), QLatin1String(kBodyFormat)},
         {QStringLiteral("version"), body::kBodyVersion},
         {QStringLiteral("title"), text(k.title)},
         {QStringLiteral("description"), text(k.description)},
@@ -146,9 +146,9 @@ QJsonObject alsJson(const Body& k)
              {QStringLiteral("unknowns"), r.freeQuantities},
              {QStringLiteral("seconds"), r.seconds},
          }},
-        {QStringLiteral("bridgePoints"), tasten},
-        {QStringLiteral("bridgePointBridges"), stege},  // GZ12 a (Fassung 9): immer geschrieben
-        {QStringLiteral("listeningPoints"), orte},
+        {QStringLiteral("bridgePoints"), keys},
+        {QStringLiteral("bridgePointBridges"), bridges},  // GZ12 a (Fassung 9): immer geschrieben
+        {QStringLiteral("listeningPoints"), places},
         {QStringLiteral("air"),
          QJsonObject{{QStringLiteral("density"), k.air.density}, {QStringLiteral("speedOfSound"), k.air.speedOfSound}}},
         {QStringLiteral("damping"),
@@ -162,85 +162,85 @@ QJsonObject alsJson(const Body& k)
               QStringLiteral("eta = law + sum over materials with lossFactor > 0 of share * (lossFactor - law); share = strain "
                              "energy of the mode in that material / total (DM1 a, S149)")},
          }},
-        {QStringLiteral("materials"), werkstoffe},
-        {QStringLiteral("modes"), moden},
+        {QStringLiteral("materials"), materialNames},
+        {QStringLiteral("modes"), modes},
         {QStringLiteral("statistical"),
          QJsonObject{
              {QStringLiteral("fromHz"), s.fromHz},
              {QStringLiteral("toHz"), s.toHz},
              {QStringLiteral("density"), s.density},
              {QStringLiteral("rise"), s.rise},
-             {QStringLiteral("bridgeSpread"), zahlenAlsJson(s.bridgeSpread)},
+             {QStringLiteral("bridgeSpread"), numbersToJson(s.bridgeSpread)},
              // KQ35-2 a, KQ35-1 a (Fassung 5): beides immer geschrieben
              {QStringLiteral("bridgeAngle"), s.bridgeAngleDegrees},
              {QStringLiteral("parallelFactor"), s.parallelShare},
-             {QStringLiteral("radiation"), zahlenAlsJson(s.listeningMagnitude)},
+             {QStringLiteral("radiation"), numbersToJson(s.listeningMagnitude)},
              {QStringLiteral("seed"), QString::number(s.seed)},
              {QStringLiteral("bandFromHz"), s.bandFromHz},
              {QStringLiteral("bandToHz"), s.bandToHz},
              {QStringLiteral("bandModes"), s.bandModes},
-             {QStringLiteral("materialShares"), zahlenAlsJson(s.materialShare)},
+             {QStringLiteral("materialShares"), numbersToJson(s.materialShare)},
              {QStringLiteral("damping"),
               QJsonObject{{QStringLiteral("a"), s.damping.a}, {QStringLiteral("b"), s.damping.b}, {QStringLiteral("c"), s.damping.c}}},
          }},
     };
 }
 
-bool ausJson(const QJsonObject& wurzel, Body& koerper, bool* zuNeu)
+bool fromJson(const QJsonObject& root, Body& body, bool* tooNew)
 {
-    if (zuNeu != nullptr) *zuNeu = false;
-    if (wurzel.value(QStringLiteral("format")).toString() != QLatin1String(kKoerperFormat)) return false;
-    if (wurzel.value(QStringLiteral("version")).toInt() > body::kBodyVersion)
+    if (tooNew != nullptr) *tooNew = false;
+    if (root.value(QStringLiteral("format")).toString() != QLatin1String(kBodyFormat)) return false;
+    if (root.value(QStringLiteral("version")).toInt() > body::kBodyVersion)
     {
-        if (zuNeu != nullptr) *zuNeu = true;
+        if (tooNew != nullptr) *tooNew = true;
         return false;
     }
-    Body neu;
-    neu.title = text(wurzel.value(QStringLiteral("title")));
-    neu.description = text(wurzel.value(QStringLiteral("description")));
-    const QJsonObject plan = wurzel.value(QStringLiteral("plan")).toObject();
-    neu.buildPlan = text(plan.value(QStringLiteral("file")));
-    neu.buildPlanFingerprint = text(plan.value(QStringLiteral("fingerprint")));
+    Body fresh;
+    fresh.title = text(root.value(QStringLiteral("title")));
+    fresh.description = text(root.value(QStringLiteral("description")));
+    const QJsonObject plan = root.value(QStringLiteral("plan")).toObject();
+    fresh.buildPlan = text(plan.value(QStringLiteral("file")));
+    fresh.buildPlanFingerprint = text(plan.value(QStringLiteral("fingerprint")));
     // seit Fassung 4 (KQ25 a); davor immer aus einem Bauplan. Eine unbekannte Herkunft macht die Datei unlesbar.
-    const QString herkunft = wurzel.value(QStringLiteral("origin")).toString(QStringLiteral("plan"));
-    if (herkunft == QLatin1String("measurement"))
-        neu.origin = body::Origin::Measurement;
-    else if (herkunft != QLatin1String("plan"))
+    const QString origin = root.value(QStringLiteral("origin")).toString(QStringLiteral("plan"));
+    if (origin == QLatin1String("measurement"))
+        fresh.origin = body::Origin::Measurement;
+    else if (origin != QLatin1String("plan"))
         return false;
-    const QJsonObject messung = wurzel.value(QStringLiteral("measurement")).toObject();
-    neu.measurement = text(messung.value(QStringLiteral("file")));
-    neu.measurementFingerprint = text(messung.value(QStringLiteral("fingerprint")));
-    neu.fitVersion = messung.value(QStringLiteral("fitVersion")).toInt();
-    const QJsonObject r = wurzel.value(QStringLiteral("computation")).toObject();
-    neu.calculation.version = r.value(QStringLiteral("version")).toInt();
-    neu.calculation.meshProvider = text(r.value(QStringLiteral("mesher")));
-    neu.calculation.solver = text(r.value(QStringLiteral("solver")));
-    neu.calculation.order = r.value(QStringLiteral("order")).toInt();
-    neu.calculation.meshForHz = r.value(QStringLiteral("meshForHz")).toDouble();
-    neu.calculation.fromHz = r.value(QStringLiteral("fromHz")).toDouble();
-    neu.calculation.toHz = r.value(QStringLiteral("toHz")).toDouble();
-    neu.calculation.freeQuantities = r.value(QStringLiteral("unknowns")).toInt();
-    neu.calculation.seconds = r.value(QStringLiteral("seconds")).toDouble();
-    for (const QJsonValue& e : wurzel.value(QStringLiteral("bridgePoints")).toArray()) neu.bridgeKeys.push_back(e.toInt());
+    const QJsonObject measurement = root.value(QStringLiteral("measurement")).toObject();
+    fresh.measurement = text(measurement.value(QStringLiteral("file")));
+    fresh.measurementFingerprint = text(measurement.value(QStringLiteral("fingerprint")));
+    fresh.fitVersion = measurement.value(QStringLiteral("fitVersion")).toInt();
+    const QJsonObject r = root.value(QStringLiteral("computation")).toObject();
+    fresh.calculation.version = r.value(QStringLiteral("version")).toInt();
+    fresh.calculation.meshProvider = text(r.value(QStringLiteral("mesher")));
+    fresh.calculation.solver = text(r.value(QStringLiteral("solver")));
+    fresh.calculation.order = r.value(QStringLiteral("order")).toInt();
+    fresh.calculation.meshForHz = r.value(QStringLiteral("meshForHz")).toDouble();
+    fresh.calculation.fromHz = r.value(QStringLiteral("fromHz")).toDouble();
+    fresh.calculation.toHz = r.value(QStringLiteral("toHz")).toDouble();
+    fresh.calculation.freeQuantities = r.value(QStringLiteral("unknowns")).toInt();
+    fresh.calculation.seconds = r.value(QStringLiteral("seconds")).toDouble();
+    for (const QJsonValue& e : root.value(QStringLiteral("bridgePoints")).toArray()) fresh.bridgeKeys.push_back(e.toInt());
     // seit Fassung 9 (GZ12 a); davor liegt jeder Punkt auf dem Hauptsteg. Nur 0 heisst leer — so liest sich eine alte Datei gleich
-    for (const QJsonValue& e : wurzel.value(QStringLiteral("bridgePointBridges")).toArray()) neu.bridgeIndices.push_back(e.toInt());
-    if (!neu.bridgeIndices.empty() && neu.bridgeIndices.size() != neu.bridgeKeys.size()) return false;
-    if (std::all_of(neu.bridgeIndices.begin(), neu.bridgeIndices.end(), [](int s) { return s == 0; })) neu.bridgeIndices.clear();
-    for (const QJsonValue& e : wurzel.value(QStringLiteral("listeningPoints")).toArray()) neu.listeningPoints.push_back(text(e));
-    const QJsonObject luft = wurzel.value(QStringLiteral("air")).toObject();
-    neu.air.density = luft.value(QStringLiteral("density")).toDouble();
-    neu.air.speedOfSound = luft.value(QStringLiteral("speedOfSound")).toDouble();
-    const QJsonObject d = wurzel.value(QStringLiteral("damping")).toObject();
-    neu.damping = {d.value(QStringLiteral("a")).toDouble(), d.value(QStringLiteral("b")).toDouble(),
+    for (const QJsonValue& e : root.value(QStringLiteral("bridgePointBridges")).toArray()) fresh.bridgeIndices.push_back(e.toInt());
+    if (!fresh.bridgeIndices.empty() && fresh.bridgeIndices.size() != fresh.bridgeKeys.size()) return false;
+    if (std::all_of(fresh.bridgeIndices.begin(), fresh.bridgeIndices.end(), [](int s) { return s == 0; })) fresh.bridgeIndices.clear();
+    for (const QJsonValue& e : root.value(QStringLiteral("listeningPoints")).toArray()) fresh.listeningPoints.push_back(text(e));
+    const QJsonObject air = root.value(QStringLiteral("air")).toObject();
+    fresh.air.density = air.value(QStringLiteral("density")).toDouble();
+    fresh.air.speedOfSound = air.value(QStringLiteral("speedOfSound")).toDouble();
+    const QJsonObject d = root.value(QStringLiteral("damping")).toObject();
+    fresh.damping = {d.value(QStringLiteral("a")).toDouble(), d.value(QStringLiteral("b")).toDouble(),
                      d.value(QStringLiteral("c")).toDouble(), text(d.value(QStringLiteral("source")))};
     // seit Fassung 2 (DM1 a); Fassung 1 hat keine — dann leer
-    for (const QJsonValue& e : wurzel.value(QStringLiteral("materials")).toArray())
+    for (const QJsonValue& e : root.value(QStringLiteral("materials")).toArray())
     {
         const QJsonObject o = e.toObject();
-        neu.materialNames.push_back(text(o.value(QStringLiteral("name"))));
-        neu.materialLoss.push_back(o.value(QStringLiteral("lossFactor")).toDouble());
+        fresh.materialNames.push_back(text(o.value(QStringLiteral("name"))));
+        fresh.materialLoss.push_back(o.value(QStringLiteral("lossFactor")).toDouble());
     }
-    for (const QJsonValue& e : wurzel.value(QStringLiteral("modes")).toArray())
+    for (const QJsonValue& e : root.value(QStringLiteral("modes")).toArray())
     {
         const QJsonObject o = e.toObject();
         ModeInBody m;
@@ -253,90 +253,90 @@ bool ausJson(const QJsonObject& wurzel, Body& koerper, bool* zuNeu)
         if (!(m.tubeShare >= 0.0 && m.tubeShare <= m.airShare + 1e-12)) return false;
         m.airLoss = o.value(QStringLiteral("airLoss")).toDouble();  // seit Fassung 8 (KQ71 a); davor 0
         if (!(m.airLoss >= 0.0)) return false;
-        if (!zahlenAusJson(o.value(QStringLiteral("materialShares")), m.materialShare)) return false;
-        if (!zahlenAusJson(o.value(QStringLiteral("bridge")), m.atBridgePoint)) return false;
+        if (!numbersFromJson(o.value(QStringLiteral("materialShares")), m.materialShare)) return false;
+        if (!numbersFromJson(o.value(QStringLiteral("bridge")), m.atBridgePoint)) return false;
         m.bridgeAngleDegrees = o.value(QStringLiteral("bridgeAngle")).toDouble();  // seit Fassung 5 (KQ35-2 a); davor 0
         if (!(std::abs(m.bridgeAngleDegrees) <= 90.0)) return false;
-        if (!komplexAusJson(o.value(QStringLiteral("radiation")), m.radiation)) return false;
+        if (!complexFromJson(o.value(QStringLiteral("radiation")), m.radiation)) return false;
         // je Mode so viele Werte, wie es Stegpunkte und Hoerorte gibt — und Werkstoffe, wenn sie Anteile traegt
-        if (m.atBridgePoint.size() != neu.bridgeKeys.size() || m.radiation.size() != neu.listeningPoints.size()) return false;
-        if (!m.materialShare.empty() && m.materialShare.size() != neu.materialNames.size()) return false;
-        neu.modes.push_back(std::move(m));
+        if (m.atBridgePoint.size() != fresh.bridgeKeys.size() || m.radiation.size() != fresh.listeningPoints.size()) return false;
+        if (!m.materialShare.empty() && m.materialShare.size() != fresh.materialNames.size()) return false;
+        fresh.modes.push_back(std::move(m));
     }
-    const QJsonObject s = wurzel.value(QStringLiteral("statistical")).toObject();
-    StatisticalPart& st = neu.statistics;
+    const QJsonObject s = root.value(QStringLiteral("statistical")).toObject();
+    StatisticalPart& st = fresh.statistics;
     st.fromHz = s.value(QStringLiteral("fromHz")).toDouble();
     st.toHz = s.value(QStringLiteral("toHz")).toDouble();
     st.density = s.value(QStringLiteral("density")).toDouble();
     st.rise = s.value(QStringLiteral("rise")).toDouble();
-    if (!zahlenAusJson(s.value(QStringLiteral("bridgeSpread")), st.bridgeSpread)) return false;
-    if (!zahlenAusJson(s.value(QStringLiteral("radiation")), st.listeningMagnitude)) return false;
+    if (!numbersFromJson(s.value(QStringLiteral("bridgeSpread")), st.bridgeSpread)) return false;
+    if (!numbersFromJson(s.value(QStringLiteral("radiation")), st.listeningMagnitude)) return false;
     // seit Fassung 5 (KQ35-2 a, KQ35-1 a); davor 0
     st.bridgeAngleDegrees = s.value(QStringLiteral("bridgeAngle")).toDouble();
     st.parallelShare = s.value(QStringLiteral("parallelFactor")).toDouble();
     if (!(st.bridgeAngleDegrees >= 0.0 && st.bridgeAngleDegrees < 90.0) || !(st.parallelShare >= 0.0)) return false;
-    bool samenGut = false;
-    st.seed = s.value(QStringLiteral("seed")).toString().toULongLong(&samenGut);
-    if (!samenGut && st.density > 0.0) return false;
+    bool seedOk = false;
+    st.seed = s.value(QStringLiteral("seed")).toString().toULongLong(&seedOk);
+    if (!seedOk && st.density > 0.0) return false;
     st.bandFromHz = s.value(QStringLiteral("bandFromHz")).toDouble();
     st.bandToHz = s.value(QStringLiteral("bandToHz")).toDouble();
     st.bandModes = s.value(QStringLiteral("bandModes")).toInt();
     const QJsonObject sd = s.value(QStringLiteral("damping")).toObject();
     st.damping = {sd.value(QStringLiteral("a")).toDouble(), sd.value(QStringLiteral("b")).toDouble(),
                     sd.value(QStringLiteral("c")).toDouble(), {}};
-    if (!zahlenAusJson(s.value(QStringLiteral("materialShares")), st.materialShare)) return false;
-    if (!st.materialShare.empty() && st.materialShare.size() != neu.materialNames.size()) return false;
-    st.materialLoss = neu.materialLoss;
-    koerper = std::move(neu);
+    if (!numbersFromJson(s.value(QStringLiteral("materialShares")), st.materialShare)) return false;
+    if (!st.materialShare.empty() && st.materialShare.size() != fresh.materialNames.size()) return false;
+    st.materialLoss = fresh.materialLoss;
+    body = std::move(fresh);
     return true;
 }
 
-bool speichereKoerper(const Body& koerper, const QString& pfad)
+bool saveBody(const Body& body, const QString& filePath)
 {
-    if (!QDir().mkpath(QFileInfo(pfad).absolutePath())) return false;
-    QSaveFile datei(pfad);
-    if (!datei.open(QIODevice::WriteOnly)) return false;
-    const QJsonDocument doc(alsJson(koerper));
-    return datei.write(doc.toJson(QJsonDocument::Indented)) >= 0 && datei.commit();
+    if (!QDir().mkpath(QFileInfo(filePath).absolutePath())) return false;
+    QSaveFile file(filePath);
+    if (!file.open(QIODevice::WriteOnly)) return false;
+    const QJsonDocument doc(alsJson(body));
+    return file.write(doc.toJson(QJsonDocument::Indented)) >= 0 && file.commit();
 }
 
-bool ladeKoerper(const QString& pfad, Body& koerper, bool* zuNeu)
+bool loadBody(const QString& filePath, Body& body, bool* tooNew)
 {
-    if (zuNeu != nullptr) *zuNeu = false;
-    QFile datei(pfad);
-    if (!datei.open(QIODevice::ReadOnly)) return false;
-    QJsonParseError fehler;
-    const QJsonDocument doc = QJsonDocument::fromJson(datei.readAll(), &fehler);
-    if (fehler.error != QJsonParseError::NoError || !doc.isObject()) return false;
-    return ausJson(doc.object(), koerper, zuNeu);
+    if (tooNew != nullptr) *tooNew = false;
+    QFile file(filePath);
+    if (!file.open(QIODevice::ReadOnly)) return false;
+    QJsonParseError errorText;
+    const QJsonDocument doc = QJsonDocument::fromJson(file.readAll(), &errorText);
+    if (errorText.error != QJsonParseError::NoError || !doc.isObject()) return false;
+    return fromJson(doc.object(), body, tooNew);
 }
 
-QString messungAbdruck(const QByteArray& inhalt)
+QString measurementFingerprint(const QByteArray& content)
 {
     // ohne Wagenruecklauf: der Abdruck haengt nicht daran, mit welchen Zeilenenden Git die Datei auscheckt
-    QByteArray ohne = inhalt;
-    ohne.replace('\r', "");
-    return QString::fromLatin1(QCryptographicHash::hash(ohne, QCryptographicHash::Sha256).toHex());
+    QByteArray without = content;
+    without.replace('\r', "");
+    return QString::fromLatin1(QCryptographicHash::hash(without, QCryptographicHash::Sha256).toHex());
 }
 
-QString bauplanAbdruck(const body::BuildPlan& plan)
+QString buildPlanFingerprint(const body::BuildPlan& plan)
 {
     // Fassung 12 (GZ12 a) gibt jedem Stegpunkt nur dazu, auf welchem Steg er liegt — die Rechnung liest das nicht. Liegt alles auf
     // dem Hauptsteg, ist der Abdruck deshalb der der Fassung 11: die Koerper aus diesen Bauplaenen gelten weiter.
-    QJsonObject inhalt = alsJson(plan);
+    QJsonObject content = alsJson(plan);
     if (std::all_of(plan.bridgePoints.begin(), plan.bridgePoints.end(), [](const body::BridgePoint& s) { return s.bridge == 0; }))
     {
-        QJsonArray punkte = inhalt.value(QStringLiteral("bridgePoints")).toArray();
-        for (QJsonValueRef p : punkte)
+        QJsonArray points = content.value(QStringLiteral("bridgePoints")).toArray();
+        for (QJsonValueRef p : points)
         {
             QJsonObject o = p.toObject();
             o.remove(QStringLiteral("bridge"));
             p = o;
         }
-        inhalt.insert(QStringLiteral("bridgePoints"), punkte);
-        if (body::kBuildPlanVersion == 12) inhalt.insert(QStringLiteral("version"), 11);
+        content.insert(QStringLiteral("bridgePoints"), points);
+        if (body::kBuildPlanVersion == 12) content.insert(QStringLiteral("version"), 11);
     }
-    const QByteArray json = QJsonDocument(inhalt).toJson(QJsonDocument::Compact);
+    const QByteArray json = QJsonDocument(content).toJson(QJsonDocument::Compact);
     return QString::fromLatin1(QCryptographicHash::hash(json, QCryptographicHash::Sha256).toHex());
 }
 

@@ -32,121 +32,121 @@ namespace lumi::loop
 // --- Schritte eines Drumkit-Musters ------------------------------------------
 
 /// Ein Schritt einer Spur.
-struct SchrittOrt
+struct StepPlace
 {
-    int spur = 0;
-    int schritt = 0;
+    int lane = 0;
+    int step = 0;
 
-    [[nodiscard]] bool operator==(const SchrittOrt&) const = default;
+    [[nodiscard]] bool operator==(const StepPlace&) const = default;
 };
 
 /// Kopierte Schritte: jeder mit seiner Lage zum ersten (kleinste Spur,
 /// kleinster Schritt der Auswahl) und seiner Lautstaerke — 0 = ein leerer
 /// Schritt, der mitkopiert wurde.
-struct SchrittKopie
+struct StepCopy
 {
-    struct Teil
+    struct Part
     {
-        int spur = 0;     ///< Spuren unter der obersten der Auswahl
-        int schritt = 0;  ///< Schritte hinter dem ersten der Auswahl
-        double wert = 0.0;
+        int lane = 0;     ///< Spuren unter der obersten der Auswahl
+        int step = 0;  ///< Schritte hinter dem ersten der Auswahl
+        double value = 0.0;
 
-        [[nodiscard]] bool operator==(const Teil&) const = default;
+        [[nodiscard]] bool operator==(const Part&) const = default;
     };
-    std::vector<Teil> teile;
-    int spuren = 0;    ///< so viele Spuren ueberspannt die Kopie
-    int schritte = 0;  ///< und so viele Schritte
+    std::vector<Part> parts;
+    int lanes = 0;    ///< so viele Spuren ueberspannt die Kopie
+    int steps = 0;  ///< und so viele Schritte
 
-    [[nodiscard]] bool leer() const { return teile.empty(); }
-    [[nodiscard]] bool operator==(const SchrittKopie&) const = default;
+    [[nodiscard]] bool empty() const { return parts.empty(); }
+    [[nodiscard]] bool operator==(const StepCopy&) const = default;
 };
 
 /// Die oberste Spur und der erste Schritt der Auswahl — die Stelle, an der sie
 /// „beginnt". Ohne Auswahl {0, 0}.
-[[nodiscard]] SchrittOrt anfangVon(const std::vector<SchrittOrt>& orte);
+[[nodiscard]] StepPlace startOf(const std::vector<StepPlace>& places);
 /// Die genannten Schritte kopieren. Orte, die es im Muster nicht gibt, zaehlen nicht.
-[[nodiscard]] SchrittKopie kopiereSchritte(const Muster& muster, const std::vector<SchrittOrt>& orte);
+[[nodiscard]] StepCopy copySteps(const Pattern& pattern, const std::vector<StepPlace>& places);
 /// Die Kopie so einfuegen, dass ihr erster Teil auf `ziel` liegt. `ersetzen`
 /// true (V1 a): jede Stelle der Kopie wird geschrieben, auch die leeren;
 /// false: nur gesetzte Schritte, und nur wo das Ziel leer ist. Gibt zurueck,
 /// wie viele **gesetzte** Schritte der Kopie keinen Platz hatten (ueber das
 /// Ende des Musters oder unter der letzten Spur). `eingefuegt` nennt die
 /// Stellen, die die Kopie am Ziel belegt.
-int fuegeSchritteEin(Muster& muster, const SchrittKopie& kopie, SchrittOrt ziel, bool ersetzen,
-                     std::vector<SchrittOrt>* eingefuegt = nullptr);
+int insertSteps(Pattern& pattern, const StepCopy& copy, StepPlace target, bool replace,
+                     std::vector<StepPlace>* inserted = nullptr);
 /// Die genannten Schritte ausschalten. false = es war keiner gesetzt.
-bool leereSchritte(Muster& muster, const std::vector<SchrittOrt>& orte);
+bool clearSteps(Pattern& pattern, const std::vector<StepPlace>& places);
 /// Die genannten Schritte um Spuren und Schritte versetzen: sie werden
 /// herausgenommen und an der neuen Stelle geschrieben (was dort stand, ist
 /// ersetzt). Stoesst einer an einen Rand, geschieht nichts (V3 a). true =
 /// versetzt, `orte` nennt die neuen Stellen.
-bool versetzeSchritte(Muster& muster, std::vector<SchrittOrt>& orte, int spurVersatz, int schrittVersatz);
+bool shiftSteps(Pattern& pattern, std::vector<StepPlace>& places, int trackOffset, int stepOffset);
 /// Die genannten Schritte in der Zeit **im Kreis** versetzen (Wunsch Patrik
 /// S113, neben V3 a als eigener Handgriff): was hinten ueber das Ende des
 /// Musters geht, kommt vorn wieder herein. `schritteImMuster` ist die Laenge
 /// des Musters. true = gedreht, `orte` nennt die neuen Stellen.
-bool dreheSchritte(Muster& muster, std::vector<SchrittOrt>& orte, int schrittVersatz, int schritteImMuster);
+bool rotateSteps(Pattern& pattern, std::vector<StepPlace>& places, int stepOffset, int stepsInPattern);
 
 // --- Noten eines Instrument-Musters ------------------------------------------
 
 /// Eine Note, benannt nach Schritt und Tonhoehe — je Muster eindeutig.
-struct NotenOrt
+struct NotePlace
 {
-    int schritt = 0;
-    int hoehe = 60;
+    int step = 0;
+    int height = 60;
 
-    [[nodiscard]] bool operator==(const NotenOrt&) const = default;
+    [[nodiscard]] bool operator==(const NotePlace&) const = default;
 };
 
 /// Kopierte Noten: der Schritt jeder Note zaehlt ab dem ersten der Auswahl,
 /// die Tonhoehe bleibt, wie sie war.
-struct NotenKopie
+struct NoteCopy
 {
-    std::vector<Note> noten;
-    int schritte = 0;  ///< vom ersten Einsatz bis zum letzten Ende
+    std::vector<Note> notes;
+    int steps = 0;  ///< vom ersten Einsatz bis zum letzten Ende
     /// Die Abweichungen der Akkorde, an deren Schritt eine kopierte Note
     /// anschlaegt (Stufe 24a, S-W4 a) — Schritte wie bei `noten` ab dem Anfang
     /// der Kopie.
-    std::vector<Anschlag> anschlaege;
+    std::vector<Stroke> strokes;
 
-    [[nodiscard]] bool leer() const { return noten.empty(); }
-    [[nodiscard]] bool operator==(const NotenKopie&) const = default;
+    [[nodiscard]] bool empty() const { return notes.empty(); }
+    [[nodiscard]] bool operator==(const NoteCopy&) const = default;
 };
 
 /// Was beim Einfuegen von Noten nicht ganz passte.
-struct NotenRest
+struct NoteRemainder
 {
-    int weg = 0;       ///< Noten, die hinter dem Ende des Musters begonnen haetten
-    int gekuerzt = 0;  ///< Noten, die am Ende des Musters abgeschnitten wurden
+    int path = 0;       ///< Noten, die hinter dem Ende des Musters begonnen haetten
+    int shortened = 0;  ///< Noten, die am Ende des Musters abgeschnitten wurden
 };
 
 /// Der Platz der Note im Muster; -1 = es gibt sie nicht.
-[[nodiscard]] int findeNote(const Muster& muster, NotenOrt ort);
+[[nodiscard]] int findNote(const Pattern& pattern, NotePlace place);
 /// Ohne `zeitraum` reicht die Kopie von der ersten Note bis zum Ende der
 /// letzten. Mit `zeitraum` (von, bis in Schritten — der Rahmen, Entscheid
 /// Patrik B3 a, S124) beginnt sie bei `von` und reicht bis `bis`, auch wenn dort
 /// keine Note liegt; eine Note, die vor `von` beginnt oder ueber `bis` reicht,
 /// weitet die Kopie.
-[[nodiscard]] NotenKopie kopiereNoten(const Muster& muster, const std::vector<NotenOrt>& orte,
-                                      std::optional<std::pair<int, int>> zeitraum = std::nullopt);
+[[nodiscard]] NoteCopy copyNotes(const Pattern& pattern, const std::vector<NotePlace>& places,
+                                      std::optional<std::pair<int, int>> timeSpan = std::nullopt);
 /// Die Kopie ab `schritt` einfuegen, in ihren Tonhoehen. Eine Note des
 /// Musters auf demselben Schritt und derselben Tonhoehe wird ersetzt, alle
 /// anderen bleiben. `schritteImMuster` ist die Laenge des Musters.
-NotenRest fuegeNotenEin(Muster& muster, const NotenKopie& kopie, int schritt, int schritteImMuster,
-                        std::vector<NotenOrt>* eingefuegt = nullptr);
-bool loescheNoten(Muster& muster, const std::vector<NotenOrt>& orte);
+NoteRemainder insertNotes(Pattern& pattern, const NoteCopy& copy, int step, int stepsInPattern,
+                        std::vector<NotePlace>* inserted = nullptr);
+bool deleteNotes(Pattern& pattern, const std::vector<NotePlace>& places);
 /// Die genannten Noten in Zeit und Tonhoehe versetzen. Stoesst eine an einen
 /// Rand — Anfang oder Ende des Musters, `kHoeheMin`, `kHoeheMax` —, geschieht
 /// nichts (V3 a). Eine nicht markierte Note auf demselben Schritt und
 /// derselben Tonhoehe wird ersetzt.
-bool versetzeNoten(Muster& muster, std::vector<NotenOrt>& orte, int schrittVersatz, int hoeheVersatz,
-                   int schritteImMuster);
+bool shiftNotes(Pattern& pattern, std::vector<NotePlace>& places, int stepOffset, int pitchOffset,
+                   int stepsInPattern);
 /// Die genannten Noten in der Zeit im Kreis versetzen, wie `dreheSchritte`.
 /// Eine Note, die danach ueber das Ende des Musters reichte, wird dort
 /// gekuerzt (eine Note endet spaetestens mit ihrem Muster); `gekuerzt` zaehlt
 /// sie. true = gedreht.
-bool dreheNoten(Muster& muster, std::vector<NotenOrt>& orte, int schrittVersatz, int schritteImMuster,
-                int* gekuerzt = nullptr);
+bool rotateNotes(Pattern& pattern, std::vector<NotePlace>& places, int stepOffset, int stepsInPattern,
+                int* shortened = nullptr);
 /// Die Abweichungen der Akkorde (`Muster::anschlaege`, S-W4 a) folgen
 /// bewegten Noten: `wege` nennt je bewegter Note ihren Ort in `vorher` und
 /// ihren neuen Schritt. Ein Eintrag bleibt an seinem Schritt, solange dort
@@ -154,6 +154,6 @@ bool dreheNoten(Muster& muster, std::vector<NotenOrt>& orte, int schrittVersatz,
 /// an den neuen und ersetzt einen, der dort stand. Danach `richteAnschlaege`.
 /// Das Versetzen und Drehen tun es selbst; der Editor ruft es beim Ziehen einer
 /// einzelnen Note.
-void nimmAnschlaegeMit(Muster& muster, const Muster& vorher, const std::vector<std::pair<NotenOrt, int>>& wege);
+void carryStrokesAlong(Pattern& pattern, const Pattern& previous, const std::vector<std::pair<NotePlace, int>>& moves);
 
 }  // namespace lumi::loop

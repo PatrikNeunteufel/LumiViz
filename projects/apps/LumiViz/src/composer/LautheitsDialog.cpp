@@ -580,7 +580,7 @@ void LautheitsDialog::misseNaechste()
             continue;
         }
         // ein Loop: im Thread der Oberflaeche vorbereiten, im eigenen Thread rechnen
-        std::shared_ptr<const loop::Programm> programm;
+        std::shared_ptr<const loop::Program> programm;
         if (was.loop)
         {
             programm = bereiteLoopVor(was.datei, *m_engine, m_rate);

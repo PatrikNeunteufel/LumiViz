@@ -25,134 +25,134 @@ namespace
 
 /// Ein Layout, das seine Teile nebeneinander legt und umbricht, wenn die
 /// Breite nicht reicht — die Hoehe folgt der Zahl der Zeilen.
-class Fliesslage : public QLayout
+class FlowLayout : public QLayout
 {
 public:
-    explicit Fliesslage(QWidget* eltern) : QLayout(eltern) { setContentsMargins(0, 0, 0, 0); }
-    ~Fliesslage() override
+    explicit FlowLayout(QWidget* parent) : QLayout(parent) { setContentsMargins(0, 0, 0, 0); }
+    ~FlowLayout() override
     {
-        while (QLayoutItem* teil = takeAt(0)) delete teil;
+        while (QLayoutItem* part = takeAt(0)) delete part;
     }
-    void addItem(QLayoutItem* teil) override { m_teile.push_back(teil); }
-    [[nodiscard]] int count() const override { return static_cast<int>(m_teile.size()); }
-    [[nodiscard]] QLayoutItem* itemAt(int platz) const override
+    void addItem(QLayoutItem* part) override { m_parts.push_back(part); }
+    [[nodiscard]] int count() const override { return static_cast<int>(m_parts.size()); }
+    [[nodiscard]] QLayoutItem* itemAt(int slot) const override
     {
-        return platz >= 0 && platz < count() ? m_teile[static_cast<std::size_t>(platz)] : nullptr;
+        return slot >= 0 && slot < count() ? m_parts[static_cast<std::size_t>(slot)] : nullptr;
     }
-    QLayoutItem* takeAt(int platz) override
+    QLayoutItem* takeAt(int slot) override
     {
-        if (platz < 0 || platz >= count()) return nullptr;
-        QLayoutItem* teil = m_teile[static_cast<std::size_t>(platz)];
-        m_teile.erase(m_teile.begin() + platz);
-        return teil;
+        if (slot < 0 || slot >= count()) return nullptr;
+        QLayoutItem* part = m_parts[static_cast<std::size_t>(slot)];
+        m_parts.erase(m_parts.begin() + slot);
+        return part;
     }
     [[nodiscard]] Qt::Orientations expandingDirections() const override { return {}; }
     [[nodiscard]] bool hasHeightForWidth() const override { return true; }
-    [[nodiscard]] int heightForWidth(int breite) const override { return lege(QRect(0, 0, breite, 0), false); }
+    [[nodiscard]] int heightForWidth(int width) const override { return place(QRect(0, 0, width, 0), false); }
     void setGeometry(const QRect& frame) override
     {
         QLayout::setGeometry(frame);
-        lege(frame, true);
+        place(frame, true);
     }
     [[nodiscard]] QSize sizeHint() const override { return minimumSize(); }
     [[nodiscard]] QSize minimumSize() const override
     {
-        QSize groesse;
-        for (const QLayoutItem* teil : m_teile)
-            if (!teil->isEmpty()) groesse = groesse.expandedTo(teil->minimumSize());
-        return groesse;
+        QSize size;
+        for (const QLayoutItem* part : m_parts)
+            if (!part->isEmpty()) size = size.expandedTo(part->minimumSize());
+        return size;
     }
 
 private:
     /// Die Teile in den Rahmen legen (`setzen`) oder nur die Hoehe ausrechnen.
-    int lege(const QRect& rahmen, bool setzen) const
+    int place(const QRect& frame, bool isSetting) const
     {
-        const int abstand = spacing() >= 0 ? spacing() : 6;
-        int x = rahmen.x();
-        int y = rahmen.y();
-        int zeilenHoehe = 0;
-        for (QLayoutItem* teil : m_teile)
+        const int distance = spacing() >= 0 ? spacing() : 6;
+        int x = frame.x();
+        int y = frame.y();
+        int rowHeight = 0;
+        for (QLayoutItem* part : m_parts)
         {
-            if (teil->isEmpty()) continue;  // ausgeblendet
-            const QSize groesse = teil->sizeHint();
-            if (x > rahmen.x() && x + groesse.width() > rahmen.right() + 1)
+            if (part->isEmpty()) continue;  // ausgeblendet
+            const QSize size = part->sizeHint();
+            if (x > frame.x() && x + size.width() > frame.right() + 1)
             {
-                x = rahmen.x();
-                y += zeilenHoehe + abstand;
-                zeilenHoehe = 0;
+                x = frame.x();
+                y += rowHeight + distance;
+                rowHeight = 0;
             }
-            if (setzen) teil->setGeometry(QRect(QPoint(x, y), groesse));
-            x += groesse.width() + abstand;
-            zeilenHoehe = std::max(zeilenHoehe, groesse.height());
+            if (isSetting) part->setGeometry(QRect(QPoint(x, y), size));
+            x += size.width() + distance;
+            rowHeight = std::max(rowHeight, size.height());
         }
-        return y + zeilenHoehe - rahmen.y();
+        return y + rowHeight - frame.y();
     }
 
-    std::vector<QLayoutItem*> m_teile;
+    std::vector<QLayoutItem*> m_parts;
 };
 
 /// Ein Name und sein Feld, die beim Umbruch zusammenbleiben.
-QWidget* paar(QWidget* eltern, QLabel* name, QWidget* feld)
+QWidget* pair(QWidget* parent, QLabel* name, QWidget* field)
 {
-    auto* beide = new QWidget(eltern);
-    auto* reihe = new QHBoxLayout(beide);
-    reihe->setContentsMargins(0, 0, 0, 0);
-    reihe->addWidget(name);
-    reihe->addWidget(feld);
-    return beide;
+    auto* both = new QWidget(parent);
+    auto* series = new QHBoxLayout(both);
+    series->setContentsMargins(0, 0, 0, 0);
+    series->addWidget(name);
+    series->addWidget(field);
+    return both;
 }
 
 }  // namespace
 
 // --- TonFeld --------------------------------------------------------------
 
-TonFeld::TonFeld(QWidget* parent) : QSpinBox(parent)
+ToneField::ToneField(QWidget* parent) : QSpinBox(parent)
 {
     setRange(0, 127);
 }
 
-int TonFeld::hoeheAus(const QString& text)
+int ToneField::pitchFrom(const QString& text)
 {
     const QString t = text.trimmed();
     if (t.isEmpty()) return -1;
-    bool zahl = false;
-    if (const int wert = t.toInt(&zahl); zahl) return wert >= 0 && wert <= 127 ? wert : -1;
-    static constexpr int kStufe[7] = {9, 11, 0, 2, 4, 5, 7};  // A B C D E F G
-    const QChar buchstabe = t.at(0).toUpper();
-    if (buchstabe < QLatin1Char('A') || buchstabe > QLatin1Char('G')) return -1;
-    int stufe = kStufe[buchstabe.unicode() - 'A'];
+    bool number = false;
+    if (const int value = t.toInt(&number); number) return value >= 0 && value <= 127 ? value : -1;
+    static constexpr int kLetterSemitones[7] = {9, 11, 0, 2, 4, 5, 7};  // A B C D E F G
+    const QChar letter = t.at(0).toUpper();
+    if (letter < QLatin1Char('A') || letter > QLatin1Char('G')) return -1;
+    int velocityLevel = kLetterSemitones[letter.unicode() - 'A'];
     qsizetype i = 1;
     if (i < t.size() && t.at(i) == QLatin1Char('#'))
     {
-        ++stufe;
+        ++velocityLevel;
         ++i;
     }
     else if (i < t.size() && t.at(i) == QLatin1Char('b'))
     {
-        --stufe;
+        --velocityLevel;
         ++i;
     }
     bool ok = false;
-    const int oktave = t.mid(i).toInt(&ok);
+    const int octave = t.mid(i).toInt(&ok);
     if (!ok) return -1;
-    const int hoehe = (oktave + 1) * 12 + stufe;
-    return hoehe >= 0 && hoehe <= 127 ? hoehe : -1;
+    const int height = (octave + 1) * 12 + velocityLevel;
+    return height >= 0 && height <= 127 ? height : -1;
 }
 
-QString TonFeld::textFromValue(int wert) const
+QString ToneField::textFromValue(int value) const
 {
-    return tonName(wert);
+    return toneName(value);
 }
 
-int TonFeld::valueFromText(const QString& text) const
+int ToneField::valueFromText(const QString& text) const
 {
-    const int hoehe = hoeheAus(text);
-    return hoehe >= 0 ? hoehe : value();
+    const int height = pitchFrom(text);
+    return height >= 0 ? height : value();
 }
 
-QValidator::State TonFeld::validate(QString& text, int& /*pos*/) const
+QValidator::State ToneField::validate(QString& text, int& /*pos*/) const
 {
-    if (hoeheAus(text) >= 0) return QValidator::Acceptable;
+    if (pitchFrom(text) >= 0) return QValidator::Acceptable;
     // was beim Tippen auf dem Weg zu einem Namen liegt: „C", „C#", „Eb", „-"
     const QString t = text.trimmed();
     if (t.isEmpty() || t.size() <= 3) return QValidator::Intermediate;
@@ -161,51 +161,51 @@ QValidator::State TonFeld::validate(QString& text, int& /*pos*/) const
 
 // --- SaitenZeile ----------------------------------------------------------
 
-SaitenZeile::SaitenZeile(QWidget* parent) : QWidget(parent)
+StringRow::StringRow(QWidget* parent) : QWidget(parent)
 {
     setObjectName(QStringLiteral("creatorTuningRow"));
-    auto* lage = new Fliesslage(this);
-    lage->setSpacing(6);
+    auto* placement = new FlowLayout(this);
+    placement->setSpacing(6);
 
-    m_vorlage = new QComboBox(this);
-    m_vorlage->setObjectName(QStringLiteral("creatorTuning"));
-    m_vorlage->setToolTip(tr("A string instrument: its tuning. None = the instrument has no strings"));
-    m_vorlage->addItem(tr("None"), kKeine);
-    const std::vector<Stimmungsvorlage>& vorlagen = stimmungsvorlagen();
-    for (std::size_t i = 0; i < vorlagen.size(); ++i) m_vorlage->addItem(QLatin1String(vorlagen[i].titel), static_cast<int>(i));
-    m_vorlage->addItem(tr("Custom"), kEigene);
+    m_template = new QComboBox(this);
+    m_template->setObjectName(QStringLiteral("creatorTuning"));
+    m_template->setToolTip(tr("A string instrument: its tuning. None = the instrument has no strings"));
+    m_template->addItem(tr("None"), kNone);
+    const std::vector<TuningTemplate>& templates = tuningTemplates();
+    for (std::size_t i = 0; i < templates.size(); ++i) m_template->addItem(QLatin1String(templates[i].title), static_cast<int>(i));
+    m_template->addItem(tr("Custom"), kOwn);
     // Custom waehlt man nicht: es steht da, wenn die Toene zu keiner Vorlage passen
-    if (auto* modell = qobject_cast<QStandardItemModel*>(m_vorlage->model()))
-        modell->item(m_vorlage->count() - 1)->setEnabled(false);
-    lage->addWidget(paar(this, new QLabel(tr("Tuning"), this), m_vorlage));
+    if (auto* model = qobject_cast<QStandardItemModel*>(m_template->model()))
+        model->item(m_template->count() - 1)->setEnabled(false);
+    placement->addWidget(pair(this, new QLabel(tr("Tuning"), this), m_template));
     // 34k-8f: steht der Satz im Kern, nennt die Zeile ihn hier statt der Auswahl
-    m_kernFeld = new QLabel(this);
-    m_kernFeld->setObjectName(QStringLiteral("creatorTuningCore"));
-    m_kernFeld->setEnabled(false);
-    m_kernFeld->setStyleSheet(QStringLiteral("QLabel { border: 1px solid palette(mid); border-radius: 3px; padding: 1px 6px; }"));
-    lage->addWidget(m_kernFeld);
+    m_coreField = new QLabel(this);
+    m_coreField->setObjectName(QStringLiteral("creatorTuningCore"));
+    m_coreField->setEnabled(false);
+    m_coreField->setStyleSheet(QStringLiteral("QLabel { border: 1px solid palette(mid); border-radius: 3px; padding: 1px 6px; }"));
+    placement->addWidget(m_coreField);
 
-    m_anzahlName = new QLabel(tr("Strings"), this);
-    m_anzahl = new QSpinBox(this);
-    m_anzahl->setObjectName(QStringLiteral("creatorStringCount"));
-    m_anzahl->setRange(1, kSaitenMax);
-    m_anzahl->setToolTip(tr("How many strings (up to %1)").arg(kSaitenMax));
+    m_countName = new QLabel(tr("Strings"), this);
+    m_count = new QSpinBox(this);
+    m_count->setObjectName(QStringLiteral("creatorStringCount"));
+    m_count->setRange(1, kStringsMax);
+    m_count->setToolTip(tr("How many strings (up to %1)").arg(kStringsMax));
     // so breit wie der Inhalt und die Pfeile — sonst bricht die Zeile schon bei 1280 px um
-    const auto passend = [](QAbstractSpinBox* feld, const QString& laengster, int rand = 40) {
-        feld->setFixedWidth(feld->fontMetrics().horizontalAdvance(laengster) + rand);
+    const auto fitting = [](QAbstractSpinBox* field, const QString& longest, int rim = 40) {
+        field->setFixedWidth(field->fontMetrics().horizontalAdvance(longest) + rim);
     };
-    passend(m_anzahl, QStringLiteral("12"));
-    lage->addWidget(paar(this, m_anzahlName, m_anzahl));
+    fitting(m_count, QStringLiteral("12"));
+    placement->addWidget(pair(this, m_countName, m_count));
 
-    for (int i = 0; i < kSaitenMax; ++i)
+    for (int i = 0; i < kStringsMax; ++i)
     {
-        auto* feld = new TonFeld(this);
-        feld->setObjectName(QStringLiteral("creatorString%1").arg(i + 1));
-        feld->setButtonSymbols(QAbstractSpinBox::UpDownArrows);
-        passend(feld, QStringLiteral("C#-1"), 34);
-        lage->addWidget(feld);
-        m_toene.push_back(feld);
-        connect(feld, &QSpinBox::valueChanged, this, [this, i](int hoehe) { setzeTon(i, hoehe); });
+        auto* field = new ToneField(this);
+        field->setObjectName(QStringLiteral("creatorString%1").arg(i + 1));
+        field->setButtonSymbols(QAbstractSpinBox::UpDownArrows);
+        fitting(field, QStringLiteral("C#-1"), 34);
+        placement->addWidget(field);
+        m_tones.push_back(field);
+        connect(field, &QSpinBox::valueChanged, this, [this, i](int height) { setTone(i, height); });
     }
 
     m_capoName = new QLabel(tr("Capo"), this);
@@ -213,290 +213,290 @@ SaitenZeile::SaitenZeile(QWidget* parent) : QWidget(parent)
     m_capo->setObjectName(QStringLiteral("creatorCapo"));
     m_capo->setRange(0, kCapoMax);
     m_capo->setToolTip(tr("Every open string sounds this many frets higher"));
-    passend(m_capo, QStringLiteral("12"));
-    lage->addWidget(paar(this, m_capoName, m_capo));
+    fitting(m_capo, QStringLiteral("12"));
+    placement->addWidget(pair(this, m_capoName, m_capo));
 
-    m_mensurName = new QLabel(tr("Scale"), this);
-    m_mensur = new QDoubleSpinBox(this);
-    m_mensur->setObjectName(QStringLiteral("creatorScale"));
-    m_mensur->setRange(kMensurMinMm, kMensurMaxMm);
-    m_mensur->setDecimals(0);
-    m_mensur->setSuffix(tr(" mm"));
-    passend(m_mensur, QStringLiteral("1200 mm"));
-    m_mensur->setToolTip(tr("Scale length: the vibrating length from nut to bridge — pickup positions are measured from the bridge"));
-    lage->addWidget(paar(this, m_mensurName, m_mensur));
+    m_scaleLengthName = new QLabel(tr("Scale"), this);
+    m_scaleLength = new QDoubleSpinBox(this);
+    m_scaleLength->setObjectName(QStringLiteral("creatorScale"));
+    m_scaleLength->setRange(kScaleLengthMinMm, kScaleLengthMaxMm);
+    m_scaleLength->setDecimals(0);
+    m_scaleLength->setSuffix(tr(" mm"));
+    fitting(m_scaleLength, QStringLiteral("1200 mm"));
+    m_scaleLength->setToolTip(tr("Scale length: the vibrating length from nut to bridge — pickup positions are measured from the bridge"));
+    placement->addWidget(pair(this, m_scaleLengthName, m_scaleLength));
 
     // 34k-8f: die Grenze der Buende eines Instruments des Kerns — nur angezeigt
-    m_buendeName = new QLabel(tr("Frets"), this);
-    m_buende = new QSpinBox(this);
-    m_buende->setObjectName(QStringLiteral("creatorFrets"));
-    m_buende->setRange(0, kBuendeMax + kCapoMax);
-    m_buende->setButtonSymbols(QAbstractSpinBox::NoButtons);
-    m_buende->setEnabled(false);
-    passend(m_buende, QStringLiteral("24"), 16);
-    lage->addWidget(paar(this, m_buendeName, m_buende));
+    m_fretsName = new QLabel(tr("Frets"), this);
+    m_frets = new QSpinBox(this);
+    m_frets->setObjectName(QStringLiteral("creatorFrets"));
+    m_frets->setRange(0, kFretsMax + kCapoMax);
+    m_frets->setButtonSymbols(QAbstractSpinBox::NoButtons);
+    m_frets->setEnabled(false);
+    fitting(m_frets, QStringLiteral("24"), 16);
+    placement->addWidget(pair(this, m_fretsName, m_frets));
 
-    m_wahlName = new QLabel(tr("String choice"), this);
-    m_wahl = new QComboBox(this);
-    m_wahl->setObjectName(QStringLiteral("creatorStringChoice"));
-    m_wahl->addItem(tr("Per chord"), static_cast<int>(Saitenwahl::JeKlang));
-    m_wahl->addItem(tr("Follow hand"), static_cast<int>(Saitenwahl::Hand));
-    m_wahl->setToolTip(tr("How a note without its own string finds one — the default for new patterns.\n"
+    m_choiceName = new QLabel(tr("String choice"), this);
+    m_selection = new QComboBox(this);
+    m_selection->setObjectName(QStringLiteral("creatorStringChoice"));
+    m_selection->addItem(tr("Per chord"), static_cast<int>(StringChoice::PerSound));
+    m_selection->addItem(tr("Follow hand"), static_cast<int>(StringChoice::Hand));
+    m_selection->setToolTip(tr("How a note without its own string finds one — the default for new patterns.\n"
                           "Per chord: notes sounding together on different strings, frets close together.\n"
                           "Follow hand: the same, but staying near where the hand was."));
-    lage->addWidget(paar(this, m_wahlName, m_wahl));
+    placement->addWidget(pair(this, m_choiceName, m_selection));
 
     // Stufe 25c (S-L9 a): ohne Buende gleitet ein Slide stetig
-    m_bundlos = new QCheckBox(tr("Fretless"), this);
-    m_bundlos->setObjectName(QStringLiteral("creatorFretless"));
-    m_bundlos->setToolTip(tr("No frets (upright bass, violin): a slide glides smoothly instead of stepping from fret to fret"));
-    lage->addWidget(m_bundlos);
-    connect(m_bundlos, &QCheckBox::toggled, this, [this](bool an) { setzeBundlos(an); });
+    m_fretless = new QCheckBox(tr("Fretless"), this);
+    m_fretless->setObjectName(QStringLiteral("creatorFretless"));
+    m_fretless->setToolTip(tr("No frets (upright bass, violin): a slide glides smoothly instead of stepping from fret to fret"));
+    placement->addWidget(m_fretless);
+    connect(m_fretless, &QCheckBox::toggled, this, [this](bool an) { setFretless(an); });
 
     // Stufe 28c-2a (SK11 a): der Vibratohebel — wie weit er senkt und hebt
-    m_hebel = new QCheckBox(tr("Tremolo arm"), this);
-    m_hebel->setObjectName(QStringLiteral("creatorTremoloArm"));
-    m_hebel->setToolTip(tr("A tremolo arm (whammy bar): the Pitch lane of a pattern bends the strings within its range.\n"
+    m_tremoloArm = new QCheckBox(tr("Tremolo arm"), this);
+    m_tremoloArm->setObjectName(QStringLiteral("creatorTremoloArm"));
+    m_tremoloArm->setToolTip(tr("A tremolo arm (whammy bar): the Pitch lane of a pattern bends the strings within its range.\n"
                            "Without it the strings ignore the Pitch lane"));
-    lage->addWidget(m_hebel);
-    const auto hebelFeld = [this](const char* name, const QString& vorsatz, const QString& tipp) {
-        auto* feld = new QDoubleSpinBox(this);
-        feld->setObjectName(QLatin1String(name));
-        feld->setRange(0.0, kHebelMaxHt);
-        feld->setDecimals(1);
-        feld->setSingleStep(0.5);
-        feld->setPrefix(vorsatz);
-        feld->setSuffix(tr(" st"));
-        feld->setToolTip(tipp);
-        return feld;
+    placement->addWidget(m_tremoloArm);
+    const auto tremoloArmField = [this](const char* name, const QString& prefix, const QString& tip) {
+        auto* field = new QDoubleSpinBox(this);
+        field->setObjectName(QLatin1String(name));
+        field->setRange(0.0, kTremoloArmMaxHt);
+        field->setDecimals(1);
+        field->setSingleStep(0.5);
+        field->setPrefix(prefix);
+        field->setSuffix(tr(" st"));
+        field->setToolTip(tip);
+        return field;
     };
-    m_hebelRunter = hebelFeld("creatorTremoloDown", QStringLiteral("↓ "), tr("How far the arm lowers the pitch, in semitones"));
-    m_hebelHoch = hebelFeld("creatorTremoloUp", QStringLiteral("↑ "), tr("How far the arm raises the pitch, in semitones (0 = it only lowers)"));
-    lage->addWidget(m_hebelRunter);
-    lage->addWidget(m_hebelHoch);
-    connect(m_hebel, &QCheckBox::toggled, this, [this](bool an) { setzeHebel(an); });
-    connect(m_hebelRunter, &QDoubleSpinBox::valueChanged, this, [this](double ht) { setzeHebelRunter(ht); });
-    connect(m_hebelHoch, &QDoubleSpinBox::valueChanged, this, [this](double ht) { setzeHebelHoch(ht); });
+    m_tremoloArmDown = tremoloArmField("creatorTremoloDown", QStringLiteral("↓ "), tr("How far the arm lowers the pitch, in semitones"));
+    m_tremoloArmUp = tremoloArmField("creatorTremoloUp", QStringLiteral("↑ "), tr("How far the arm raises the pitch, in semitones (0 = it only lowers)"));
+    placement->addWidget(m_tremoloArmDown);
+    placement->addWidget(m_tremoloArmUp);
+    connect(m_tremoloArm, &QCheckBox::toggled, this, [this](bool an) { setTremoloArm(an); });
+    connect(m_tremoloArmDown, &QDoubleSpinBox::valueChanged, this, [this](double ht) { setTremoloArmDown(ht); });
+    connect(m_tremoloArmUp, &QDoubleSpinBox::valueChanged, this, [this](double ht) { setTremoloArmUp(ht); });
 
-    connect(m_vorlage, &QComboBox::activated, this, [this](int index) { waehleVorlage(m_vorlage->itemData(index).toInt()); });
-    connect(m_anzahl, &QSpinBox::valueChanged, this, [this](int anzahl) { setzeAnzahl(anzahl); });
-    connect(m_capo, &QSpinBox::valueChanged, this, [this](int capo) { setzeCapo(capo); });
-    connect(m_mensur, &QDoubleSpinBox::valueChanged, this, [this](double mm) { setzeMensur(mm); });
-    connect(m_wahl, &QComboBox::activated, this,
-            [this](int index) { setzeWahl(static_cast<Saitenwahl>(m_wahl->itemData(index).toInt())); });
+    connect(m_template, &QComboBox::activated, this, [this](int index) { selectTemplate(m_template->itemData(index).toInt()); });
+    connect(m_count, &QSpinBox::valueChanged, this, [this](int count) { setCount(count); });
+    connect(m_capo, &QSpinBox::valueChanged, this, [this](int capo) { setCapo(capo); });
+    connect(m_scaleLength, &QDoubleSpinBox::valueChanged, this, [this](double mm) { setScaleLength(mm); });
+    connect(m_selection, &QComboBox::activated, this,
+            [this](int index) { setChoice(static_cast<StringChoice>(m_selection->itemData(index).toInt())); });
 
     setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Preferred);
-    zeigeFelder();
+    showFields();
 }
 
-void SaitenZeile::setzeVomKern(const QString& kern)
+void StringRow::setFromCore(const QString& core)
 {
-    if (kern == m_vomKern) return;
-    m_vomKern = kern;
-    zeigeFelder();
+    if (core == m_fromCore) return;
+    m_fromCore = core;
+    showFields();
 }
 
-void SaitenZeile::zeige(const Saitensatz& saiten)
+void StringRow::showState(const StringSet& strings)
 {
-    if (saiten == m_saiten) return;
-    m_saiten = saiten;
-    zeigeFelder();
+    if (strings == m_strings) return;
+    m_strings = strings;
+    showFields();
 }
 
-int SaitenZeile::vorlagePlatz() const
+int StringRow::templateSlot() const
 {
-    if (!m_saiten.istSaiteninstrument()) return kKeine;
-    const Stimmungsvorlage* vorlage = vorlageVon(m_saiten);
-    if (vorlage == nullptr) return kEigene;
-    const std::vector<Stimmungsvorlage>& vorlagen = stimmungsvorlagen();
-    return static_cast<int>(vorlage - vorlagen.data());
+    if (!m_strings.isStringInstrument()) return kNone;
+    const TuningTemplate* templateValue = templateOf(m_strings);
+    if (templateValue == nullptr) return kOwn;
+    const std::vector<TuningTemplate>& templates = tuningTemplates();
+    return static_cast<int>(templateValue - templates.data());
 }
 
-void SaitenZeile::waehleVorlage(int platz)
+void StringRow::selectTemplate(int slot)
 {
-    if (vomKern()) return;  // 34k-8f: die Stimmung gibt der Kern
-    const std::vector<Stimmungsvorlage>& vorlagen = stimmungsvorlagen();
-    if (platz == kKeine)
-        m_saiten.leer.clear();
-    else if (platz >= 0 && platz < static_cast<int>(vorlagen.size()))
+    if (fromCore()) return;  // 34k-8f: die Stimmung gibt der Kern
+    const std::vector<TuningTemplate>& templates = tuningTemplates();
+    if (slot == kNone)
+        m_strings.openNote.clear();
+    else if (slot >= 0 && slot < static_cast<int>(templates.size()))
     {
-        m_saiten.leer = vorlagen[static_cast<std::size_t>(platz)].leer;
-        m_saiten.mensurMm = vorlagen[static_cast<std::size_t>(platz)].mensurMm;
-        m_saiten.bundlos = vorlagen[static_cast<std::size_t>(platz)].bundlos;
+        m_strings.openNote = templates[static_cast<std::size_t>(slot)].openNote;
+        m_strings.scaleLengthMm = templates[static_cast<std::size_t>(slot)].scaleLengthMm;
+        m_strings.fretless = templates[static_cast<std::size_t>(slot)].fretless;
     }
     else
         return;  // Custom waehlt man nicht
-    melde();
+    notify();
 }
 
-void SaitenZeile::setzeAnzahl(int anzahl)
+void StringRow::setCount(int count)
 {
-    if (!m_saiten.istSaiteninstrument() || vomKern()) return;
-    anzahl = std::clamp(anzahl, 1, kSaitenMax);
-    if (anzahl == m_saiten.anzahl()) return;
-    while (m_saiten.anzahl() < anzahl)
+    if (!m_strings.isStringInstrument() || fromCore()) return;
+    count = std::clamp(count, 1, kStringsMax);
+    if (count == m_strings.count()) return;
+    while (m_strings.count() < count)
     {
-        const int hoechste = *std::max_element(m_saiten.leer.begin(), m_saiten.leer.end());
-        m_saiten.leer.push_back(std::min(127, hoechste + 5));
+        const int highest = *std::max_element(m_strings.openNote.begin(), m_strings.openNote.end());
+        m_strings.openNote.push_back(std::min(127, highest + 5));
     }
-    m_saiten.leer.resize(static_cast<std::size_t>(anzahl));
-    melde();
+    m_strings.openNote.resize(static_cast<std::size_t>(count));
+    notify();
 }
 
-void SaitenZeile::setzeTon(int saite, int hoehe)
+void StringRow::setTone(int stringIndex, int height)
 {
-    if (saite < 0 || saite >= m_saiten.anzahl() || vomKern()) return;
-    hoehe = std::clamp(hoehe, 0, 127);
-    if (m_saiten.leer[static_cast<std::size_t>(saite)] == hoehe) return;
-    m_saiten.leer[static_cast<std::size_t>(saite)] = hoehe;
-    melde();
+    if (stringIndex < 0 || stringIndex >= m_strings.count() || fromCore()) return;
+    height = std::clamp(height, 0, 127);
+    if (m_strings.openNote[static_cast<std::size_t>(stringIndex)] == height) return;
+    m_strings.openNote[static_cast<std::size_t>(stringIndex)] = height;
+    notify();
 }
 
-void SaitenZeile::setzeCapo(int capo)
+void StringRow::setCapo(int capo)
 {
     // 34k-8f: an einem Instrument mit eigener Grenze nicht hoeher als seine Buende
-    capo = std::clamp(capo, 0, m_saiten.buende > 0 ? std::min(kCapoMax, m_saiten.buende) : kCapoMax);
-    if (!m_saiten.istSaiteninstrument() || capo == m_saiten.capo) return;
-    m_saiten.capo = capo;
-    melde();
+    capo = std::clamp(capo, 0, m_strings.frets > 0 ? std::min(kCapoMax, m_strings.frets) : kCapoMax);
+    if (!m_strings.isStringInstrument() || capo == m_strings.capo) return;
+    m_strings.capo = capo;
+    notify();
 }
 
-void SaitenZeile::setzeMensur(double mm)
+void StringRow::setScaleLength(double mm)
 {
-    mm = std::clamp(std::round(mm), kMensurMinMm, kMensurMaxMm);
-    if (!m_saiten.istSaiteninstrument() || vomKern() || mm == mensurVon(m_saiten)) return;
-    m_saiten.mensurMm = mm;
-    melde();
+    mm = std::clamp(std::round(mm), kScaleLengthMinMm, kScaleLengthMaxMm);
+    if (!m_strings.isStringInstrument() || fromCore() || mm == scaleLengthOf(m_strings)) return;
+    m_strings.scaleLengthMm = mm;
+    notify();
 }
 
-void SaitenZeile::setzeWahl(Saitenwahl wahl)
+void StringRow::setChoice(StringChoice choice)
 {
-    if (!m_saiten.istSaiteninstrument() || wahl == m_saiten.wahl) return;
-    m_saiten.wahl = wahl;
-    melde();
+    if (!m_strings.isStringInstrument() || choice == m_strings.choice) return;
+    m_strings.choice = choice;
+    notify();
 }
 
-void SaitenZeile::setzeBundlos(bool bundlos)
+void StringRow::setFretless(bool fretless)
 {
-    if (!m_saiten.istSaiteninstrument() || vomKern() || bundlos == m_saiten.bundlos) return;
-    m_saiten.bundlos = bundlos;
-    melde();
+    if (!m_strings.isStringInstrument() || fromCore() || fretless == m_strings.fretless) return;
+    m_strings.fretless = fretless;
+    notify();
 }
 
-void SaitenZeile::setzeHebel(bool an)
+void StringRow::setTremoloArm(bool an)
 {
-    if (!m_saiten.istSaiteninstrument() || vomKern() || an == m_saiten.hatHebel()) return;
-    m_saiten.hebelRunterHt = an ? kHebelRunterVorgabe : 0.0;
-    m_saiten.hebelHochHt = an ? kHebelHochVorgabe : 0.0;
-    melde();
+    if (!m_strings.isStringInstrument() || fromCore() || an == m_strings.hasTremoloArm()) return;
+    m_strings.tremoloArmDownHt = an ? kTremoloArmDownDefault : 0.0;
+    m_strings.tremoloArmUpHt = an ? kTremoloArmUpDefault : 0.0;
+    notify();
 }
 
-void SaitenZeile::setzeHebelRunter(double ht)
+void StringRow::setTremoloArmDown(double ht)
 {
-    if (!m_saiten.istSaiteninstrument() || vomKern() || ht == m_saiten.hebelRunterHt) return;
-    m_saiten.hebelRunterHt = ht;
-    melde();
+    if (!m_strings.isStringInstrument() || fromCore() || ht == m_strings.tremoloArmDownHt) return;
+    m_strings.tremoloArmDownHt = ht;
+    notify();
 }
 
-void SaitenZeile::setzeHebelHoch(double ht)
+void StringRow::setTremoloArmUp(double ht)
 {
-    if (!m_saiten.istSaiteninstrument() || vomKern() || ht == m_saiten.hebelHochHt) return;
-    m_saiten.hebelHochHt = ht;
-    melde();
+    if (!m_strings.isStringInstrument() || fromCore() || ht == m_strings.tremoloArmUpHt) return;
+    m_strings.tremoloArmUpHt = ht;
+    notify();
 }
 
-void SaitenZeile::melde()
+void StringRow::notify()
 {
-    richteSaiten(m_saiten);
-    zeigeFelder();
-    Q_EMIT geaendert(m_saiten);
+    sanitizeStrings(m_strings);
+    showFields();
+    Q_EMIT changed(m_strings);
 }
 
-void SaitenZeile::zeigeFelder()
+void StringRow::showFields()
 {
-    const bool saiten = m_saiten.istSaiteninstrument();
-    const bool kern = vomKern() && saiten;
+    const bool strings = m_strings.isStringInstrument();
+    const bool core = fromCore() && strings;
     {
-        const QSignalBlocker ruhe(m_vorlage);
-        m_vorlage->setCurrentIndex(m_vorlage->findData(vorlagePlatz()));
+        const QSignalBlocker rest(m_template);
+        m_template->setCurrentIndex(m_template->findData(templateSlot()));
     }
     // 34k-8f (Skizze gebilligt S240): der Satz des Kerns gesperrt, Capo und String choice frei, kein Hebel
-    const QString vomKernTipp = tr("Set by the core %1: tuning, scale and frets come from its strings. Capo and String choice stay yours.")
-                                    .arg(m_vomKern);
-    m_vorlage->setVisible(!kern);
-    m_kernFeld->setVisible(kern);
-    m_kernFeld->setText(tr("From core: %1").arg(m_vomKern));
-    m_kernFeld->setToolTip(vomKernTipp);
-    m_buendeName->parentWidget()->setVisible(kern);
+    const QString fromCoreTip = tr("Set by the core %1: tuning, scale and frets come from its strings. Capo and String choice stay yours.")
+                                    .arg(m_fromCore);
+    m_template->setVisible(!core);
+    m_coreField->setVisible(core);
+    m_coreField->setText(tr("From core: %1").arg(m_fromCore));
+    m_coreField->setToolTip(fromCoreTip);
+    m_fretsName->parentWidget()->setVisible(core);
     {
-        const QSignalBlocker ruhe(m_buende);
-        m_buende->setValue(m_saiten.buende);
+        const QSignalBlocker rest(m_frets);
+        m_frets->setValue(m_strings.frets);
     }
-    m_buende->setToolTip(vomKernTipp);
-    for (QWidget* gesperrt : {static_cast<QWidget*>(m_anzahl), static_cast<QWidget*>(m_mensur), static_cast<QWidget*>(m_bundlos)})
+    m_frets->setToolTip(fromCoreTip);
+    for (QWidget* locked : {static_cast<QWidget*>(m_count), static_cast<QWidget*>(m_scaleLength), static_cast<QWidget*>(m_fretless)})
     {
-        gesperrt->setEnabled(!kern);
-        if (kern) gesperrt->setToolTip(vomKernTipp);
+        locked->setEnabled(!core);
+        if (core) locked->setToolTip(fromCoreTip);
     }
-    if (!kern)
+    if (!core)
     {
-        m_anzahl->setToolTip(tr("How many strings (up to %1)").arg(kSaitenMax));
-        m_mensur->setToolTip(tr("Scale length: the vibrating length from nut to bridge — pickup positions are measured from the bridge"));
-        m_bundlos->setToolTip(tr("No frets (upright bass, violin): a slide glides smoothly instead of stepping from fret to fret"));
+        m_count->setToolTip(tr("How many strings (up to %1)").arg(kStringsMax));
+        m_scaleLength->setToolTip(tr("Scale length: the vibrating length from nut to bridge — pickup positions are measured from the bridge"));
+        m_fretless->setToolTip(tr("No frets (upright bass, violin): a slide glides smoothly instead of stepping from fret to fret"));
     }
     {
-        const QSignalBlocker ruhe(m_capo);
-        m_capo->setMaximum(m_saiten.buende > 0 ? std::min(kCapoMax, m_saiten.buende) : kCapoMax);
+        const QSignalBlocker rest(m_capo);
+        m_capo->setMaximum(m_strings.frets > 0 ? std::min(kCapoMax, m_strings.frets) : kCapoMax);
     }
-    for (QWidget* teil : {static_cast<QWidget*>(m_anzahlName), static_cast<QWidget*>(m_capoName),
-                          static_cast<QWidget*>(m_mensurName), static_cast<QWidget*>(m_wahlName)})
-        teil->parentWidget()->setVisible(saiten);
-    m_bundlos->setVisible(saiten);
+    for (QWidget* part : {static_cast<QWidget*>(m_countName), static_cast<QWidget*>(m_capoName),
+                          static_cast<QWidget*>(m_scaleLengthName), static_cast<QWidget*>(m_choiceName)})
+        part->parentWidget()->setVisible(strings);
+    m_fretless->setVisible(strings);
     {
-        const QSignalBlocker ruhe(m_bundlos);
-        m_bundlos->setChecked(m_saiten.bundlos);
+        const QSignalBlocker rest(m_fretless);
+        m_fretless->setChecked(m_strings.fretless);
     }
     // Stufe 28c-2a: die Grenzen des Hebels nur, wenn es einen gibt
-    m_hebel->setVisible(saiten && !kern);
-    m_hebelRunter->setVisible(saiten && !kern && m_saiten.hatHebel());
-    m_hebelHoch->setVisible(saiten && !kern && m_saiten.hatHebel());
+    m_tremoloArm->setVisible(strings && !core);
+    m_tremoloArmDown->setVisible(strings && !core && m_strings.hasTremoloArm());
+    m_tremoloArmUp->setVisible(strings && !core && m_strings.hasTremoloArm());
     {
-        const QSignalBlocker ruhe(m_hebel);
-        const QSignalBlocker ruheRunter(m_hebelRunter);
-        const QSignalBlocker ruheHoch(m_hebelHoch);
-        m_hebel->setChecked(m_saiten.hatHebel());
-        m_hebelRunter->setValue(m_saiten.hebelRunterHt);
-        m_hebelHoch->setValue(m_saiten.hebelHochHt);
+        const QSignalBlocker rest(m_tremoloArm);
+        const QSignalBlocker downBlocker(m_tremoloArmDown);
+        const QSignalBlocker upBlocker(m_tremoloArmUp);
+        m_tremoloArm->setChecked(m_strings.hasTremoloArm());
+        m_tremoloArmDown->setValue(m_strings.tremoloArmDownHt);
+        m_tremoloArmUp->setValue(m_strings.tremoloArmUpHt);
     }
     {
-        const QSignalBlocker ruhe(m_anzahl);
-        m_anzahl->setValue(std::max(1, m_saiten.anzahl()));
+        const QSignalBlocker rest(m_count);
+        m_count->setValue(std::max(1, m_strings.count()));
     }
-    for (int i = 0; i < kSaitenMax; ++i)
+    for (int i = 0; i < kStringsMax; ++i)
     {
-        TonFeld* feld = m_toene[static_cast<std::size_t>(i)];
-        const bool da = i < m_saiten.anzahl();
-        feld->setVisible(da);
+        ToneField* field = m_tones[static_cast<std::size_t>(i)];
+        const bool da = i < m_strings.count();
+        field->setVisible(da);
         if (!da) continue;
-        feld->setEnabled(!kern);
+        field->setEnabled(!core);
         // gezaehlt wie am Instrument (S-U2b a): die letzte der Liste ist 1
-        feld->setToolTip(kern ? vomKernTipp
+        field->setToolTip(core ? fromCoreTip
                               : tr("String %1 — pitch of the open string: type a name (E2, C#4, Bb3) or use the arrows")
-                                    .arg(m_saiten.anzahl() - i));
-        const QSignalBlocker ruhe(feld);
-        feld->setValue(m_saiten.leer[static_cast<std::size_t>(i)]);
+                                    .arg(m_strings.count() - i));
+        const QSignalBlocker rest(field);
+        field->setValue(m_strings.openNote[static_cast<std::size_t>(i)]);
     }
     {
-        const QSignalBlocker ruhe(m_capo);
-        m_capo->setValue(m_saiten.capo);
+        const QSignalBlocker rest(m_capo);
+        m_capo->setValue(m_strings.capo);
     }
     {
-        const QSignalBlocker ruhe(m_mensur);
-        m_mensur->setValue(mensurVon(m_saiten));
+        const QSignalBlocker rest(m_scaleLength);
+        m_scaleLength->setValue(scaleLengthOf(m_strings));
     }
     {
-        const QSignalBlocker ruhe(m_wahl);
-        m_wahl->setCurrentIndex(m_wahl->findData(static_cast<int>(m_saiten.wahl)));
+        const QSignalBlocker rest(m_selection);
+        m_selection->setCurrentIndex(m_selection->findData(static_cast<int>(m_strings.choice)));
     }
     updateGeometry();
 }

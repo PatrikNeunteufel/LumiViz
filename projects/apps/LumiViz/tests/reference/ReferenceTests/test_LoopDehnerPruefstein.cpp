@@ -94,7 +94,7 @@ const std::array<Stimme, 8> kStimmen{{
 /// Der Anteil der Rahmen, die pYIN gesungen findet (die Stimme singt durchgehend).
 double gesungenProzent(const std::vector<float>& d)
 {
-    const Tonhoehenverlauf v = messeTonhoehenverlauf(d, kRate);
+    const PitchContour v = measurePitchContour(d, kRate);
     std::size_t gesungen = 0;
     for (const float f : v.hz) gesungen += f > 0.0f ? 1 : 0;
     return v.hz.empty() ? 0.0 : 100.0 * static_cast<double>(gesungen) / static_cast<double>(v.hz.size());
@@ -373,13 +373,13 @@ struct Messung
 };
 
 /// Eine Stimme durch eine Umsetzung, `ht` Halbtoene, Laenge mal `dehnung`; gemessen in der Mitte.
-Messung miss(const Dehner& u, const Stimme& s, const std::vector<float>& ein, double ht, double dehnung,
+Messung miss(const TimeStretcher& u, const Stimme& s, const std::vector<float>& ein, double ht, double dehnung,
              std::vector<float>* ausgabe = nullptr)
 {
     const auto n = static_cast<std::int64_t>(ein.size() / 2);
     const auto ausN = static_cast<std::int64_t>(std::llround(static_cast<double>(n) * dehnung));
     const auto anfang = std::chrono::steady_clock::now();
-    std::vector<float> aus = u.rechne(ein, kRate, ausN, [ht](std::int64_t) { return ht; });
+    std::vector<float> aus = u.compute(ein, kRate, ausN, [ht](std::int64_t) { return ht; });
     Messung m;
     m.ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - anfang).count();
     const double beta = std::pow(2.0, ht / 12.0);
@@ -413,10 +413,10 @@ Messung miss(const Dehner& u, const Stimme& s, const std::vector<float>& ein, do
 }
 
 /// Kurzname einer Umsetzung fuer Dateien und Tabellen.
-std::string kurz(const Dehner& u)
+std::string kurz(const TimeStretcher& u)
 {
     if (u.name().rfind("TD-PSOLA", 0) == 0) return "psola";
-    return u.behaeltFormanten() ? "signalsmith_formants" : "signalsmith";
+    return u.keepsFormants() ? "signalsmith_formants" : "signalsmith";
 }
 
 QString zahl(double w, int stellen = 1)
@@ -434,28 +434,28 @@ TEST_SUITE("LoopDehnerPruefstein")
         const std::vector<float> ein = stimme(s, 2 * kRate);
         std::vector<double> mono(ein.size() / 2);
         for (std::size_t i = 0; i < mono.size(); ++i) mono[i] = ein[2 * i];
-        const std::vector<PsolaMarke> marken = psolaMarken(mono, kRate, messeTonhoehenverlauf(ein, kRate));
+        const std::vector<PsolaMarker> marken = psolaMarkers(mono, kRate, measurePitchContour(ein, kRate));
         // in der Mitte gesungen, Abstand eine Periode (auf 3 %) bei 95 % der Marken
         int gut = 0;
         int alle = 0;
         for (std::size_t i = 1; i < marken.size(); ++i)
         {
-            if (marken[i].stelle < kRate / 2 || marken[i].stelle > 3 * kRate / 2) continue;
+            if (marken[i].position < kRate / 2 || marken[i].position > 3 * kRate / 2) continue;
             ++alle;
-            CHECK(marken[i].gesungen);
-            const double abstand = static_cast<double>(marken[i].stelle - marken[i - 1].stelle);
+            CHECK(marken[i].sung);
+            const double abstand = static_cast<double>(marken[i].position - marken[i - 1].position);
             if (std::abs(abstand / (kRate / s.f0) - 1.0) < 0.03) ++gut;
         }
         CHECK(alle == doctest::Approx(s.f0).epsilon(0.02));
         CHECK(gut >= 0.95 * alle);
         // Stille hat Marken alle 5 ms und ist nicht gesungen
         const std::vector<double> still(static_cast<std::size_t>(kRate / 10), 0.0);
-        const std::vector<PsolaMarke> leer = psolaMarken(still, kRate, messeTonhoehenverlauf(std::vector<float>(kRate / 5, 0.0f), kRate));
+        const std::vector<PsolaMarker> leer = psolaMarkers(still, kRate, measurePitchContour(std::vector<float>(kRate / 5, 0.0f), kRate));
         REQUIRE(leer.size() == 20);
-        CHECK(leer[1] == PsolaMarke{240, false});
+        CHECK(leer[1] == PsolaMarker{240, false});
 
         // ohne Aenderung: die Koerner ergeben den Klang wieder (zwischen der ersten und letzten Marke)
-        const std::vector<float> aus = dehnerPsola()->rechne(ein, kRate, 2 * kRate, {});
+        const std::vector<float> aus = timeStretcherPsola()->compute(ein, kRate, 2 * kRate, {});
         double groesste = 0.0;
         for (std::int64_t i = kRate / 10; i < 2 * kRate - kRate / 10; ++i)
             groesste = std::max(groesste, static_cast<double>(std::abs(aus[static_cast<std::size_t>(2 * i)] - ein[static_cast<std::size_t>(2 * i)])));
@@ -464,8 +464,8 @@ TEST_SUITE("LoopDehnerPruefstein")
 
     TEST_CASE("Loop Dehner 15h Pruefstein: PSOLA haelt Formanten und trifft die Tonhoehe")
     {
-        const std::unique_ptr<Dehner> psola = dehnerPsola();
-        const std::unique_ptr<Dehner> signalsmith = std::move(dehnerUmsetzungen().front());
+        const std::unique_ptr<TimeStretcher> psola = timeStretcherPsola();
+        const std::unique_ptr<TimeStretcher> signalsmith = std::move(timeStretcherImplementations().front());
         for (const Stimme* s : {&kStimmen[0], &kStimmen[2]})
         {
             const std::string name = s->name;
@@ -498,9 +498,9 @@ TEST_SUITE("LoopDehnerPruefstein")
             return;
         }
         REQUIRE(QDir().mkpath(ordner));
-        std::vector<std::unique_ptr<Dehner>> alle = dehnerUmsetzungen();
+        std::vector<std::unique_ptr<TimeStretcher>> alle = timeStretcherImplementations();
         // zum Vergleich: Signalsmith mit Formanterhalt (der Gegenkandidat)
-        alle.insert(alle.begin() + 1, dehnerSignalsmithFormanten());
+        alle.insert(alle.begin() + 1, timeStretcherSignalsmithFormants());
         const std::array<double, 6> tonhoehen{-12.0, -7.0, -3.0, 3.0, 7.0, 12.0};
         QString text;
         QTextStream t(&text);
@@ -514,7 +514,7 @@ TEST_SUITE("LoopDehnerPruefstein")
         for (const Stimme& s : kStimmen)
         {
             const std::vector<float> ein = stimme(s, 3 * kRate);
-            REQUIRE(schreibeWav(QDir(ordner).filePath(QString::fromLatin1(s.name) + QStringLiteral("_0.wav")), ein, kRate));
+            REQUIRE(writeWav(QDir(ordner).filePath(QString::fromLatin1(s.name) + QStringLiteral("_0.wav")), ein, kRate));
             t << "## " << s.name << " (F " << s.formanten[0] << ", " << s.formanten[1] << ", " << s.formanten[2] << " Hz"
               << (s.vibratoCent > 0.0 ? ", Vibrato ±40 Cent" : "") << ")\n\n"
               << "pYIN findet am Klang " << zahl(gesungenProzent(ein)) << " % der Rahmen gesungen (PSOLA verschiebt nur, wo "
@@ -542,7 +542,7 @@ TEST_SUITE("LoopDehnerPruefstein")
                                               .arg(ht > 0.0 ? QStringLiteral("+") : QString())
                                               .arg(dehnung == 1.0 ? QString::number(ht) : QStringLiteral("stretch125"))
                                               .arg(QString::fromStdString(kurz(*u)));
-                    REQUIRE(schreibeWav(QDir(ordner).filePath(datei), aus, kRate));
+                    REQUIRE(writeWav(QDir(ordner).filePath(datei), aus, kRate));
                 }
             t << "\n";
         }
@@ -559,18 +559,18 @@ TEST_SUITE("LoopDehnerPruefstein")
                 std::vector<float> ein = inhalt->stereo;
                 ein.resize(std::min<std::size_t>(ein.size(), static_cast<std::size_t>(2 * 8 * inhalt->rate)));
                 const QString name = QStringLiteral("vocadito_%1").arg(nr);
-                REQUIRE(schreibeWav(QDir(ordner).filePath(name + QStringLiteral("_0.wav")), ein, inhalt->rate));
+                REQUIRE(writeWav(QDir(ordner).filePath(name + QStringLiteral("_0.wav")), ein, inhalt->rate));
                 for (const double ht : {-7.0, -3.0, 3.0, 7.0})
                     for (const auto& u : alle)
                     {
-                        const std::vector<float> aus = u->rechne(ein, inhalt->rate, static_cast<std::int64_t>(ein.size() / 2),
+                        const std::vector<float> aus = u->compute(ein, inhalt->rate, static_cast<std::int64_t>(ein.size() / 2),
                                                                  [ht](std::int64_t) { return ht; });
                         const QString probe = QStringLiteral("%1_%2%3_%4.wav")
                                                   .arg(name)
                                                   .arg(ht > 0.0 ? QStringLiteral("+") : QString())
                                                   .arg(ht)
                                                   .arg(QString::fromStdString(kurz(*u)));
-                        REQUIRE(schreibeWav(QDir(ordner).filePath(probe), aus, inhalt->rate));
+                        REQUIRE(writeWav(QDir(ordner).filePath(probe), aus, inhalt->rate));
                     }
             }
 

@@ -45,26 +45,26 @@ namespace
 Loop instrumentLoop(int takte = 1, int start = 0, int mal = 1)
 {
     Loop loop;
-    Muster m;
+    Pattern m;
     m.name = QStringLiteral("P");
-    m.art = MusterArt::Instrument;
-    m.takte = takte;
+    m.art = PatternKind::Instrument;
+    m.bars = takte;
     m.instrument = QStringLiteral("piano");
-    m.noten = {Note{0, 4, 60}};
-    loop.muster = {m};
-    loop.kanaele = {Kanal{QStringLiteral("K"), true, {LoopClip(QStringLiteral("P"), start, mal)}}};
-    loop.richte();
+    m.notes = {Note{0, 4, 60}};
+    loop.pattern = {m};
+    loop.channels = {Channel{QStringLiteral("K"), true, {LoopClip(QStringLiteral("P"), start, mal)}}};
+    loop.sanitize();
     return loop;
 }
 
-Muster& muster(Loop& loop)
+Pattern& muster(Loop& loop)
 {
-    return loop.muster.front();
+    return loop.pattern.front();
 }
 
 LoopClip& clip(Loop& loop)
 {
-    return loop.kanaele.front().clips.front();
+    return loop.channels.front().clips.front();
 }
 
 }  // namespace
@@ -73,150 +73,150 @@ TEST_SUITE("LoopZeitspur")
 {
     TEST_CASE("Loop Zeitspur 28a: richten — Grenzen, Reihenfolge, je Stelle ein Punkt, Ende des Musters, Schalter")
     {
-        Zeitspuren s;
-        s.von(Steuerspur::Sustain) = {{8.0, 1.0}, {2.5, 0.5}, {20.0, 1.0}, {2.5, 2.0}, {-1.0, 1.0}};
-        s.von(Steuerspur::Expression) = {{0.0, -0.3}, {4.0, 0.7}};
-        s.von(Steuerspur::Vibrato) = {{0.0, 250.0}};
-        s.von(Steuerspur::Pitch) = {{0.0, -30.0}, {1.0, 30.0}, {2.0, 0.5}};
-        s.schalter = {SchalterSpur{QStringLiteral("unaCorda"), {{4.0, 0.7}, {0.0, 0.2}}},
-                      SchalterSpur{QStringLiteral("  "), {{0.0, 1.0}}},
-                      SchalterSpur{QStringLiteral("leslie"), {{1.0, 1.0}}},
-                      SchalterSpur{QStringLiteral("unaCorda"), {{9.0, 1.0}}},
-                      SchalterSpur{QStringLiteral("pedalD"), {{0.0, -0.8}, {2.0, -3.0}, {4.0, 0.4}}}};
-        richteZeitspuren(s, 16.0);
+        TimeLanes s;
+        s.from(ControlLane::Sustain) = {{8.0, 1.0}, {2.5, 0.5}, {20.0, 1.0}, {2.5, 2.0}, {-1.0, 1.0}};
+        s.from(ControlLane::Expression) = {{0.0, -0.3}, {4.0, 0.7}};
+        s.from(ControlLane::Vibrato) = {{0.0, 250.0}};
+        s.from(ControlLane::Pitch) = {{0.0, -30.0}, {1.0, 30.0}, {2.0, 0.5}};
+        s.switchControl = {SwitchLane{QStringLiteral("unaCorda"), {{4.0, 0.7}, {0.0, 0.2}}},
+                      SwitchLane{QStringLiteral("  "), {{0.0, 1.0}}},
+                      SwitchLane{QStringLiteral("leslie"), {{1.0, 1.0}}},
+                      SwitchLane{QStringLiteral("unaCorda"), {{9.0, 1.0}}},
+                      SwitchLane{QStringLiteral("pedalD"), {{0.0, -0.8}, {2.0, -3.0}, {4.0, 0.4}}}};
+        sanitizeTimeLanes(s, 16.0);
 
         // 0 … 1, sortiert; an derselben Stelle ein Sprung vom ersten zum letzten (SV2 a, SPT-1); vor 0 auf 0, ab dem
         // Ende weg
-        const std::vector<SpurPunkt> sustain{{0.0, 1.0}, {2.5, 0.5}, {2.5, 1.0}, {8.0, 1.0}};
-        CHECK(s.von(Steuerspur::Sustain) == sustain);
-        CHECK(s.von(Steuerspur::Expression) == std::vector<SpurPunkt>{{0.0, 0.0}, {4.0, 0.7}});
-        CHECK(s.von(Steuerspur::Vibrato) == std::vector<SpurPunkt>{{0.0, kVibratoCentMax}});
-        CHECK(s.von(Steuerspur::Pitch) ==
-              std::vector<SpurPunkt>{{0.0, -kPitchHalbtoeneMax}, {1.0, kPitchHalbtoeneMax}, {2.0, 0.5}});
-        CHECK(s.von(Steuerspur::Sostenuto).empty());
+        const std::vector<LanePoint> sustain{{0.0, 1.0}, {2.5, 0.5}, {2.5, 1.0}, {8.0, 1.0}};
+        CHECK(s.from(ControlLane::Sustain) == sustain);
+        CHECK(s.from(ControlLane::Expression) == std::vector<LanePoint>{{0.0, 0.0}, {4.0, 0.7}});
+        CHECK(s.from(ControlLane::Vibrato) == std::vector<LanePoint>{{0.0, kVibratoCentMax}});
+        CHECK(s.from(ControlLane::Pitch) ==
+              std::vector<LanePoint>{{0.0, -kPitchSemitonesMax}, {1.0, kPitchSemitonesMax}, {2.0, 0.5}});
+        CHECK(s.from(ControlLane::Sostenuto).empty());
 
         // Schalter: ohne Namen weg, je Name der erste, nach dem Namen sortiert; der Wert bleibt (SR2 a, S273 — gerundet und
         // geklemmt wird beim Lesen nach dem Kern), nur ueber kSchalterMin … kSchalterMax nicht
-        REQUIRE(s.schalter.size() == 3);
-        CHECK(s.schalter[0].art == QStringLiteral("leslie"));
-        CHECK(s.schalter[1].art == QStringLiteral("pedalD"));
-        CHECK(s.schalter[1].punkte == std::vector<SpurPunkt>{{0.0, -0.8}, {2.0, -3.0}, {4.0, 0.4}});
-        CHECK(s.schalter[2].art == QStringLiteral("unaCorda"));
-        CHECK(s.schalter[2].punkte == std::vector<SpurPunkt>{{0.0, 0.2}, {4.0, 0.7}});
-        Zeitspuren weit;
-        weit.schalter = {SchalterSpur{QStringLiteral("mute"), {{0.0, 40.0}, {2.0, -40.0}}}};
-        richteZeitspuren(weit, 16.0);
-        CHECK(weit.schalter.front().punkte == std::vector<SpurPunkt>{{0.0, kSchalterMax}, {2.0, kSchalterMin}});
+        REQUIRE(s.switchControl.size() == 3);
+        CHECK(s.switchControl[0].art == QStringLiteral("leslie"));
+        CHECK(s.switchControl[1].art == QStringLiteral("pedalD"));
+        CHECK(s.switchControl[1].points == std::vector<LanePoint>{{0.0, -0.8}, {2.0, -3.0}, {4.0, 0.4}});
+        CHECK(s.switchControl[2].art == QStringLiteral("unaCorda"));
+        CHECK(s.switchControl[2].points == std::vector<LanePoint>{{0.0, 0.2}, {4.0, 0.7}});
+        TimeLanes weit;
+        weit.switchControl = {SwitchLane{QStringLiteral("mute"), {{0.0, 40.0}, {2.0, -40.0}}}};
+        sanitizeTimeLanes(weit, 16.0);
+        CHECK(weit.switchControl.front().points == std::vector<LanePoint>{{0.0, kSwitchMax}, {2.0, kSwitchMin}});
 
         // hoechstens kZeitspurPunkteMax
-        std::vector<SpurPunkt> viele;
-        for (int i = 0; i < kZeitspurPunkteMax + 10; ++i) viele.push_back({i * 0.01, 0.5});
-        richtePunkte(viele, 0.0, 1.0, 1000.0);
-        CHECK(viele.size() == static_cast<std::size_t>(kZeitspurPunkteMax));
+        std::vector<LanePoint> viele;
+        for (int i = 0; i < kTimeLanePointsMax + 10; ++i) viele.push_back({i * 0.01, 0.5});
+        sanitizePoints(viele, 0.0, 1.0, 1000.0);
+        CHECK(viele.size() == static_cast<std::size_t>(kTimeLanePointsMax));
 
-        CHECK(Zeitspuren{}.leer());
-        CHECK_FALSE(s.leer());
-        CHECK(spurMin(Steuerspur::Pitch) == -kPitchHalbtoeneMax);
+        CHECK(TimeLanes{}.empty());
+        CHECK_FALSE(s.empty());
+        CHECK(laneMin(ControlLane::Pitch) == -kPitchSemitonesMax);
         // die Vorgaben (SV1 a): Pedale oben, Expression voll, Pitch 0, Vibrato wie die Schicht
-        CHECK(spurVorgabe(Steuerspur::Sostenuto) == 0.0);
-        CHECK(spurVorgabe(Steuerspur::Expression) == 1.0);
-        CHECK(spurVorgabe(Steuerspur::Pitch) == 0.0);
-        CHECK(spurVorgabe(Steuerspur::Vibrato) == kVibratoDerSchicht);
+        CHECK(laneDefault(ControlLane::Sostenuto) == 0.0);
+        CHECK(laneDefault(ControlLane::Expression) == 1.0);
+        CHECK(laneDefault(ControlLane::Pitch) == 0.0);
+        CHECK(laneDefault(ControlLane::Vibrato) == kVibratoOfLayer);
     }
 
     TEST_CASE("Loop Zeitspur SPT-1: richten — hoechstens zwei Punkte je Stelle, gleiche Werte einer, Schalter einer")
     {
-        std::vector<SpurPunkt> linie{{4.0, 0.2}, {4.0, 0.5}, {4.0, 0.9}, {6.0, 0.3}, {6.0, 0.3}};
-        richtePunkte(linie, 0.0, 1.0, 16.0);
-        CHECK(linie == std::vector<SpurPunkt>{{4.0, 0.2}, {4.0, 0.9}, {6.0, 0.3}});  // drei an 4: der erste und der letzte
-        std::vector<SpurPunkt> stufe{{4.0, 0.0}, {4.0, 1.0}};
-        richtePunkte(stufe, -1.0, 1.0, 16.0, SpurArt::Stufe);
-        CHECK(stufe == std::vector<SpurPunkt>{{4.0, 1.0}});  // SPT1-1 a: ein Schalter kennt keinen Sprung, der spaetere gilt
+        std::vector<LanePoint> linie{{4.0, 0.2}, {4.0, 0.5}, {4.0, 0.9}, {6.0, 0.3}, {6.0, 0.3}};
+        sanitizePoints(linie, 0.0, 1.0, 16.0);
+        CHECK(linie == std::vector<LanePoint>{{4.0, 0.2}, {4.0, 0.9}, {6.0, 0.3}});  // drei an 4: der erste und der letzte
+        std::vector<LanePoint> stufe{{4.0, 0.0}, {4.0, 1.0}};
+        sanitizePoints(stufe, -1.0, 1.0, 16.0, LaneKind::Step);
+        CHECK(stufe == std::vector<LanePoint>{{4.0, 1.0}});  // SPT1-1 a: ein Schalter kennt keinen Sprung, der spaetere gilt
     }
 
     TEST_CASE("Loop Zeitspur 28a: lesen — Stufen halten, Kurven linear, leer ist die Vorgabe")
     {
-        const std::vector<SpurPunkt> pedal{{2.0, 1.0}, {6.0, 0.5}, {10.0, 0.0}};
-        CHECK(stufeBei(pedal, 0.0) == 0.0);  // vor dem ersten: oben
-        CHECK(stufeBei(pedal, 2.0) == 1.0);
-        CHECK(stufeBei(pedal, 5.99) == 1.0);
-        CHECK(stufeBei(pedal, 6.0) == 0.5);  // das halbe Pedal
-        CHECK(stufeBei(pedal, 12.0) == 0.0);
-        CHECK(stufeBei({}, 3.0) == 0.0);
+        const std::vector<LanePoint> pedal{{2.0, 1.0}, {6.0, 0.5}, {10.0, 0.0}};
+        CHECK(levelAt(pedal, 0.0) == 0.0);  // vor dem ersten: oben
+        CHECK(levelAt(pedal, 2.0) == 1.0);
+        CHECK(levelAt(pedal, 5.99) == 1.0);
+        CHECK(levelAt(pedal, 6.0) == 0.5);  // das halbe Pedal
+        CHECK(levelAt(pedal, 12.0) == 0.0);
+        CHECK(levelAt({}, 3.0) == 0.0);
 
-        const std::vector<SpurPunkt> kurve{{4.0, 0.2}, {8.0, 0.6}};
-        CHECK(kurveBei(kurve, 0.0, 1.0) == 1.0);  // vor dem ersten: die Vorgabe (SV1 a, SPT-1)
-        CHECK(kurveBei(kurve, 3.99, 1.0) == 1.0);
-        CHECK(kurveBei(kurve, 4.0, 1.0) == doctest::Approx(0.2));
-        CHECK(kurveBei(kurve, 6.0, 1.0) == doctest::Approx(0.4));
-        CHECK(kurveBei(kurve, 20.0, 1.0) == doctest::Approx(0.6));
-        CHECK(kurveBei({}, 3.0, 1.0) == 1.0);  // leer: die Vorgabe
+        const std::vector<LanePoint> kurve{{4.0, 0.2}, {8.0, 0.6}};
+        CHECK(curveAt(kurve, 0.0, 1.0) == 1.0);  // vor dem ersten: die Vorgabe (SV1 a, SPT-1)
+        CHECK(curveAt(kurve, 3.99, 1.0) == 1.0);
+        CHECK(curveAt(kurve, 4.0, 1.0) == doctest::Approx(0.2));
+        CHECK(curveAt(kurve, 6.0, 1.0) == doctest::Approx(0.4));
+        CHECK(curveAt(kurve, 20.0, 1.0) == doctest::Approx(0.6));
+        CHECK(curveAt({}, 3.0, 1.0) == 1.0);  // leer: die Vorgabe
 
         // ein Sprung (SV2 a): davor der erste Wert, an der Stelle und danach der zweite
-        const std::vector<SpurPunkt> sprung{{0.0, 0.0}, {4.0, 0.4}, {4.0, 1.0}, {8.0, 0.0}};
-        CHECK(kurveBei(sprung, 2.0, 1.0) == doctest::Approx(0.2));
-        CHECK(kurveBei(sprung, std::nextafter(4.0, 0.0), 1.0) == doctest::Approx(0.4));
-        CHECK(kurveBei(sprung, 4.0, 1.0) == doctest::Approx(1.0));
-        CHECK(kurveBei(sprung, 6.0, 1.0) == doctest::Approx(0.5));
+        const std::vector<LanePoint> sprung{{0.0, 0.0}, {4.0, 0.4}, {4.0, 1.0}, {8.0, 0.0}};
+        CHECK(curveAt(sprung, 2.0, 1.0) == doctest::Approx(0.2));
+        CHECK(curveAt(sprung, std::nextafter(4.0, 0.0), 1.0) == doctest::Approx(0.4));
+        CHECK(curveAt(sprung, 4.0, 1.0) == doctest::Approx(1.0));
+        CHECK(curveAt(sprung, 6.0, 1.0) == doctest::Approx(0.5));
     }
 
     TEST_CASE("Loop Zeitspur SPT-1: Dateien vor Fassung 19 klingen gleich — Pedale als Spruenge, Kurven mit Anfang")
     {
         // so lag es in Fassung 18: Pedale als Stufen, Kurven mit dem ersten Wert davor
         Loop alt = instrumentLoop(2, 0, 2);
-        Zeitspuren& z = muster(alt).zeitspuren;
-        z.von(Steuerspur::Sustain) = {{2.0, 1.0}, {10.0, 0.0}, {14.0, 0.0}, {20.0, 1.0}};
-        z.von(Steuerspur::Sostenuto) = {{0.0, 1.0}, {8.0, 0.4}};
-        z.von(Steuerspur::Expression) = {{4.0, 0.5}, {12.0, 0.9}};
-        z.von(Steuerspur::Vibrato) = {{6.0, 20.0}};
-        z.von(Steuerspur::Pitch) = {{0.0, 1.0}, {16.0, -2.0}};
-        z.schalter = {SchalterSpur{QStringLiteral("unaCorda"), {{3.0, 1.0}, {9.0, 0.0}}}};
+        TimeLanes& z = muster(alt).timeLanes;
+        z.from(ControlLane::Sustain) = {{2.0, 1.0}, {10.0, 0.0}, {14.0, 0.0}, {20.0, 1.0}};
+        z.from(ControlLane::Sostenuto) = {{0.0, 1.0}, {8.0, 0.4}};
+        z.from(ControlLane::Expression) = {{4.0, 0.5}, {12.0, 0.9}};
+        z.from(ControlLane::Vibrato) = {{6.0, 20.0}};
+        z.from(ControlLane::Pitch) = {{0.0, 1.0}, {16.0, -2.0}};
+        z.switchControl = {SwitchLane{QStringLiteral("unaCorda"), {{3.0, 1.0}, {9.0, 0.0}}}};
         clip(alt).expression = {{1.0, 0.25}, {3.0, 0.75}};
-        const Zeitspuren vorher = z;
-        const std::vector<SpurPunkt> clipVorher = clip(alt).expression;
+        const TimeLanes vorher = z;
+        const std::vector<LanePoint> clipVorher = clip(alt).expression;
         QJsonObject json = alsJson(alt);
         json[QStringLiteral("version")] = 18;
         Loop neu;
-        REQUIRE(ausJson(json, neu));
-        const Zeitspuren& n = muster(neu).zeitspuren;
+        REQUIRE(fromJson(json, neu));
+        const TimeLanes& n = muster(neu).timeLanes;
 
         // Pedale: an jedem Wechsel ein Sprung; derselbe Wert an jeder Stelle (bis 18 eine Stufe mit 0 davor)
-        CHECK(n.von(Steuerspur::Sustain) ==
-              std::vector<SpurPunkt>{{2.0, 1.0}, {10.0, 1.0}, {10.0, 0.0}, {14.0, 0.0}, {20.0, 0.0}, {20.0, 1.0}});
-        for (const Steuerspur pedal : {Steuerspur::Sustain, Steuerspur::Sostenuto})
+        CHECK(n.from(ControlLane::Sustain) ==
+              std::vector<LanePoint>{{2.0, 1.0}, {10.0, 1.0}, {10.0, 0.0}, {14.0, 0.0}, {20.0, 0.0}, {20.0, 1.0}});
+        for (const ControlLane pedal : {ControlLane::Sustain, ControlLane::Sostenuto})
             for (double x = 0.0; x < 32.0; x += 0.25)
             {
                 CAPTURE(x);
-                CHECK(kurveBei(n.von(pedal), x, 0.0) == stufeBei(vorher.von(pedal), x));
+                CHECK(curveAt(n.from(pedal), x, 0.0) == levelAt(vorher.from(pedal), x));
             }
         // Kurven: ein Punkt am Anfang mit dem ersten Wert; bis 18 galt dort der erste Wert
-        CHECK(n.von(Steuerspur::Expression).front() == SpurPunkt{0.0, 0.5});
-        CHECK(n.von(Steuerspur::Vibrato) == std::vector<SpurPunkt>{{0.0, 20.0}, {6.0, 20.0}});
-        CHECK(n.von(Steuerspur::Pitch) == vorher.von(Steuerspur::Pitch));  // der erste lag schon am Anfang
-        CHECK(clip(neu).expression == std::vector<SpurPunkt>{{0.0, 0.25}, {1.0, 0.25}, {3.0, 0.75}});
+        CHECK(n.from(ControlLane::Expression).front() == LanePoint{0.0, 0.5});
+        CHECK(n.from(ControlLane::Vibrato) == std::vector<LanePoint>{{0.0, 20.0}, {6.0, 20.0}});
+        CHECK(n.from(ControlLane::Pitch) == vorher.from(ControlLane::Pitch));  // der erste lag schon am Anfang
+        CHECK(clip(neu).expression == std::vector<LanePoint>{{0.0, 0.25}, {1.0, 0.25}, {3.0, 0.75}});
         for (double x = 0.0; x < 32.0; x += 0.25)
         {
             CAPTURE(x);
-            const auto alterWert = [](const std::vector<SpurPunkt>& p, double s) { return s < p.front().stelle ? p.front().wert : kurveBei(p, s, 0.0); };
-            CHECK(kurveBei(n.von(Steuerspur::Expression), x, 1.0) == doctest::Approx(alterWert(vorher.von(Steuerspur::Expression), x)));
-            CHECK(kurveBei(n.von(Steuerspur::Vibrato), x, kVibratoDerSchicht) == doctest::Approx(alterWert(vorher.von(Steuerspur::Vibrato), x)));
-            CHECK(kurveBei(clip(neu).expression, x / 16.0, 1.0) == doctest::Approx(alterWert(clipVorher, x / 16.0)));
+            const auto alterWert = [](const std::vector<LanePoint>& p, double s) { return s < p.front().position ? p.front().value : curveAt(p, s, 0.0); };
+            CHECK(curveAt(n.from(ControlLane::Expression), x, 1.0) == doctest::Approx(alterWert(vorher.from(ControlLane::Expression), x)));
+            CHECK(curveAt(n.from(ControlLane::Vibrato), x, kVibratoOfLayer) == doctest::Approx(alterWert(vorher.from(ControlLane::Vibrato), x)));
+            CHECK(curveAt(clip(neu).expression, x / 16.0, 1.0) == doctest::Approx(alterWert(clipVorher, x / 16.0)));
         }
         // Schalter bleiben Stufen (SPT1-1 a)
-        CHECK(n.schalter == vorher.schalter);
+        CHECK(n.switchControl == vorher.switchControl);
 
         // eine Datei der Fassung 19 wird nicht umgestellt: vor dem ersten Punkt gilt die Vorgabe
         Loop jetzt;
-        REQUIRE(ausJson(alsJson(alt), jetzt));
-        CHECK(muster(jetzt).zeitspuren == vorher);
-        CHECK(alsJson(jetzt).value(QStringLiteral("version")).toInt() == kLoopFassung);
+        REQUIRE(fromJson(alsJson(alt), jetzt));
+        CHECK(muster(jetzt).timeLanes == vorher);
+        CHECK(alsJson(jetzt).value(QStringLiteral("version")).toInt() == kLoopFormatVersion);
     }
 
     TEST_CASE("Loop Zeitspur 28a: die Datei — lanes und expression immer, Fassung 12, alte Dateien, fremde Schalter")
     {
         // leer: die Felder stehen trotzdem da (Memory „Datei-Felder immer schreiben")
         const QJsonObject leer = alsJson(instrumentLoop());
-        CHECK(leer.value(QStringLiteral("version")).toInt() == kLoopFassung);  // seit S265: 19 (Linien mit Spruengen)
+        CHECK(leer.value(QStringLiteral("version")).toInt() == kLoopFormatVersion);  // seit S265: 19 (Linien mit Spruengen)
         const QJsonObject lanes =
             leer.value(QStringLiteral("patterns")).toArray().at(0).toObject().value(QStringLiteral("lanes")).toObject();
         for (const char* name : {"sustain", "sostenuto", "expression", "vibrato", "pitch"})
@@ -232,21 +232,21 @@ TEST_SUITE("LoopZeitspur")
 
         // hin und zurueck, mit Bruchteilen, einem fremden Schalter und Punkten hinter dem Clip
         Loop voll = instrumentLoop(2, 0, 2);
-        Zeitspuren& z = muster(voll).zeitspuren;
-        z.von(Steuerspur::Sustain) = {{0.25, 1.0}, {15.5, 0.0}, {16.25, 0.5}};
-        z.von(Steuerspur::Sostenuto) = {{4.0, 1.0}};
-        z.von(Steuerspur::Expression) = {{0.0, 0.3}, {31.0, 1.0}};
-        z.von(Steuerspur::Vibrato) = {{8.0, 0.0}, {12.0, 35.0}};
-        z.von(Steuerspur::Pitch) = {{28.0, 0.0}, {31.75, -12.5}};
-        z.schalter = {SchalterSpur{QStringLiteral("someFutureSwitch"), {{2.0, 1.0}}}};
+        TimeLanes& z = muster(voll).timeLanes;
+        z.from(ControlLane::Sustain) = {{0.25, 1.0}, {15.5, 0.0}, {16.25, 0.5}};
+        z.from(ControlLane::Sostenuto) = {{4.0, 1.0}};
+        z.from(ControlLane::Expression) = {{0.0, 0.3}, {31.0, 1.0}};
+        z.from(ControlLane::Vibrato) = {{8.0, 0.0}, {12.0, 35.0}};
+        z.from(ControlLane::Pitch) = {{28.0, 0.0}, {31.75, -12.5}};
+        z.switchControl = {SwitchLane{QStringLiteral("someFutureSwitch"), {{2.0, 1.0}}}};
         clip(voll).expression = {{-1.0, 0.1}, {0.0, 0.2}, {3.5, 1.0}, {9.0, 0.4}};  // der Clip ist 4 Takte lang
-        voll.richte();
+        voll.sanitize();
         Loop gelesen;
-        REQUIRE(ausJson(alsJson(voll), gelesen));
+        REQUIRE(fromJson(alsJson(voll), gelesen));
         CHECK(gelesen == voll);
         CHECK(clip(gelesen).expression.size() == 4);  // vor dem Anfang und hinter dem Ende bleiben
-        REQUIRE(muster(gelesen).zeitspuren.schalter.size() == 1);
-        CHECK(muster(gelesen).zeitspuren.schalter.front().art == QStringLiteral("someFutureSwitch"));
+        REQUIRE(muster(gelesen).timeLanes.switchControl.size() == 1);
+        CHECK(muster(gelesen).timeLanes.switchControl.front().art == QStringLiteral("someFutureSwitch"));
 
         // eine Datei der Fassung 11 (ohne die Felder) liest sich als leer
         QJsonObject alt = alsJson(voll);
@@ -266,20 +266,20 @@ TEST_SUITE("LoopZeitspur")
         kanaele11[0] = k11;
         alt[QStringLiteral("channels")] = kanaele11;
         Loop alter;
-        REQUIRE(ausJson(alt, alter));
-        CHECK(muster(alter).zeitspuren.leer());
+        REQUIRE(fromJson(alt, alter));
+        CHECK(muster(alter).timeLanes.empty());
         CHECK(clip(alter).expression.empty());
 
         // ein Drumkit-Muster traegt keine Spuren — auch wenn jemand sie setzt
         Loop drums;
-        Muster d;
+        Pattern d;
         d.name = QStringLiteral("D");
-        d.takte = 1;
-        d.spuren = {Spur(QStringLiteral("Kick"), QStringLiteral("kit:kick"))};
-        d.zeitspuren.von(Steuerspur::Sustain) = {{0.0, 1.0}};
-        drums.muster = {d};
-        drums.richte();
-        CHECK(drums.muster.front().zeitspuren.leer());
+        d.bars = 1;
+        d.lanes = {Track(QStringLiteral("Kick"), QStringLiteral("kit:kick"))};
+        d.timeLanes.from(ControlLane::Sustain) = {{0.0, 1.0}};
+        drums.pattern = {d};
+        drums.sanitize();
+        CHECK(drums.pattern.front().timeLanes.empty());
         CHECK_FALSE(alsJson(drums).value(QStringLiteral("patterns")).toArray().at(0).toObject().contains(QStringLiteral("lanes")));
     }
 
@@ -287,46 +287,46 @@ TEST_SUITE("LoopZeitspur")
     {
         // aus einem Takt zwei: die Spuren wiederholen sich mit den Noten
         Loop loop = instrumentLoop(1);
-        muster(loop).zeitspuren.von(Steuerspur::Sustain) = {{0.5, 1.0}, {12.0, 0.0}};
-        muster(loop).zeitspuren.schalter = {SchalterSpur{QStringLiteral("unaCorda"), {{4.0, 1.0}}}};
-        loop.richte();
-        REQUIRE(setzeMusterTakte(loop, QStringLiteral("P"), 2, true));
-        CHECK(muster(loop).zeitspuren.von(Steuerspur::Sustain) ==
-              std::vector<SpurPunkt>{{0.5, 1.0}, {12.0, 0.0}, {16.5, 1.0}, {28.0, 0.0}});
-        CHECK(muster(loop).zeitspuren.schalter.front().punkte == std::vector<SpurPunkt>{{4.0, 1.0}, {20.0, 1.0}});
-        CHECK(muster(loop).noten.size() == 2);
+        muster(loop).timeLanes.from(ControlLane::Sustain) = {{0.5, 1.0}, {12.0, 0.0}};
+        muster(loop).timeLanes.switchControl = {SwitchLane{QStringLiteral("unaCorda"), {{4.0, 1.0}}}};
+        loop.sanitize();
+        REQUIRE(setPatternBars(loop, QStringLiteral("P"), 2, true));
+        CHECK(muster(loop).timeLanes.from(ControlLane::Sustain) ==
+              std::vector<LanePoint>{{0.5, 1.0}, {12.0, 0.0}, {16.5, 1.0}, {28.0, 0.0}});
+        CHECK(muster(loop).timeLanes.switchControl.front().points == std::vector<LanePoint>{{4.0, 1.0}, {20.0, 1.0}});
+        CHECK(muster(loop).notes.size() == 2);
 
         // ohne Wiederholen bleiben die neuen Takte leer; kuerzer schneidet ab
         Loop ohne = instrumentLoop(1);
-        muster(ohne).zeitspuren.von(Steuerspur::Expression) = {{2.0, 0.5}};
-        ohne.richte();
-        REQUIRE(setzeMusterTakte(ohne, QStringLiteral("P"), 2, false));
-        CHECK(muster(ohne).zeitspuren.von(Steuerspur::Expression) == std::vector<SpurPunkt>{{2.0, 0.5}});
-        REQUIRE(setzeMusterTakte(loop, QStringLiteral("P"), 1, false));
-        CHECK(muster(loop).zeitspuren.von(Steuerspur::Sustain) == std::vector<SpurPunkt>{{0.5, 1.0}, {12.0, 0.0}});
+        muster(ohne).timeLanes.from(ControlLane::Expression) = {{2.0, 0.5}};
+        ohne.sanitize();
+        REQUIRE(setPatternBars(ohne, QStringLiteral("P"), 2, false));
+        CHECK(muster(ohne).timeLanes.from(ControlLane::Expression) == std::vector<LanePoint>{{2.0, 0.5}});
+        REQUIRE(setPatternBars(loop, QStringLiteral("P"), 1, false));
+        CHECK(muster(loop).timeLanes.from(ControlLane::Sustain) == std::vector<LanePoint>{{0.5, 1.0}, {12.0, 0.0}});
 
         // ein neues Raster: 4 Schritte je Schlag -> 3; die Stelle im Schlag bleibt, auch zwischen Schritten
         Loop raster = instrumentLoop(1);
-        muster(raster).zeitspuren.von(Steuerspur::Pitch) = {{2.0, 1.0}, {5.0, 2.0}, {14.0, 3.0}};
-        raster.richte();
-        REQUIRE(setzeRaster(raster, 4, 3));
-        CHECK(muster(raster).zeitspuren.von(Steuerspur::Pitch) ==
-              std::vector<SpurPunkt>{{1.5, 1.0}, {3.75, 2.0}, {10.5, 3.0}});
+        muster(raster).timeLanes.from(ControlLane::Pitch) = {{2.0, 1.0}, {5.0, 2.0}, {14.0, 3.0}};
+        raster.sanitize();
+        REQUIRE(setGrid(raster, 4, 3));
+        CHECK(muster(raster).timeLanes.from(ControlLane::Pitch) ==
+              std::vector<LanePoint>{{1.5, 1.0}, {3.75, 2.0}, {10.5, 3.0}});
         // 4/4 -> 3/4: ein Punkt im vierten Schlag geht
-        REQUIRE(setzeRaster(raster, 3, 3));
-        CHECK(muster(raster).zeitspuren.von(Steuerspur::Pitch) == std::vector<SpurPunkt>{{1.5, 1.0}, {3.75, 2.0}});
+        REQUIRE(setGrid(raster, 3, 3));
+        CHECK(muster(raster).timeLanes.from(ControlLane::Pitch) == std::vector<LanePoint>{{1.5, 1.0}, {3.75, 2.0}});
 
         // die linke Kante eines Clips: die Kurve bleibt an ihrer Stelle im Arrangement
         Loop kante = instrumentLoop(1, 4, 2);  // Takt 4 bis 6
         clip(kante).expression = {{0.0, 0.2}, {2.0, 1.0}};
-        kante.richte();
-        REQUIRE(setzeAnfang(kante, 0, 0, 2) == 0);  // jetzt Takt 2 bis 6
-        CHECK(clip(kante).startTakt == 2);
-        CHECK(clip(kante).expression == std::vector<SpurPunkt>{{2.0, 0.2}, {4.0, 1.0}});
-        REQUIRE(setzeAnfang(kante, 0, 0, 5) == 0);  // jetzt Takt 5 bis 6
-        CHECK(clip(kante).startTakt == 5);
-        CHECK(clip(kante).expression == std::vector<SpurPunkt>{{-1.0, 0.2}, {1.0, 1.0}});  // davor bleibt
-        kante.richte();
+        kante.sanitize();
+        REQUIRE(setStart(kante, 0, 0, 2) == 0);  // jetzt Takt 2 bis 6
+        CHECK(clip(kante).startBar == 2);
+        CHECK(clip(kante).expression == std::vector<LanePoint>{{2.0, 0.2}, {4.0, 1.0}});
+        REQUIRE(setStart(kante, 0, 0, 5) == 0);  // jetzt Takt 5 bis 6
+        CHECK(clip(kante).startBar == 5);
+        CHECK(clip(kante).expression == std::vector<LanePoint>{{-1.0, 0.2}, {1.0, 1.0}});  // davor bleibt
+        kante.sanitize();
         CHECK(clip(kante).expression.size() == 2);
     }
 }

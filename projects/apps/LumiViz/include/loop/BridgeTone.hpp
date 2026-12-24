@@ -20,25 +20,25 @@ namespace lumi::loop
 {
 
 /// Das Ende des Tons (NK1 a): so viel unter dem lautesten Fenster, ueber so lange.
-inline constexpr double kStegTonTiefDb = 60.0;
-inline constexpr double kStegTonFensterS = 0.4;
+inline constexpr double kBridgeToneDepthDb = 60.0;
+inline constexpr double kBridgeToneWindowS = 0.4;
 /// Am Ende blendet der Ton so lange aus.
-inline constexpr double kStegTonBlendeS = 0.05;
+inline constexpr double kBridgeToneFadeS = 0.05;
 /// So lang ist ein Block.
-inline constexpr double kStegTonBlockS = 0.5;
+inline constexpr double kBridgeToneBlockS = 0.5;
 
 /// Ein gerechneter Ton.
-struct StegTon
+struct BridgeTone
 {
     std::vector<float> stereo;  ///< verschraenkt, bei `auftrag.rate`, wie `falteMitBoden` (Einheiten von `kSchalldruckBezug`)
     bool still = false;         ///< endete am Druck (sonst an der Grenze)
-    int punkte = 0;             ///< so viele Stegpunkte
+    int points = 0;             ///< so viele Stegpunkte
 };
 
 /// Rechnet die Note des Auftrags (Rate des Kerns; `noten.front().ende` ihr Ende, `steg` der Koerper) mit `boden`, hoechstens
 /// `hoechstens` Frames. Kann der Kern nicht in Stuecken (`beginneAmSteg` leer), rechnet er am Stueck bis zur Grenze.
 /// `bisZurGrenze` schaltet das Ende am Druck ab (fuer Tests).
-[[nodiscard]] StegTon rechneStegTon(const core_models::ToneCore& kern, core_models::ToneJob auftrag, const BodenImKlang& boden, std::int64_t hoechstens,
-                                    bool bisZurGrenze = false);
+[[nodiscard]] BridgeTone computeBridgeTone(const core_models::ToneCore& core, core_models::ToneJob job, const SoundboardInSound& noiseFloor, std::int64_t maximum,
+                                    bool upToLimit = false);
 
 }  // namespace lumi::loop

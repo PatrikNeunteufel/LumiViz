@@ -31,59 +31,59 @@
 namespace lumi::loop
 {
 
-struct FreezeStand
+struct FreezeStatus
 {
     int clip = 0;          ///< der wievielte gerade dran ist, ab 0
     int clips = 0;         ///< so viele sind es
-    double anteil = 0.0;   ///< am laufenden Clip: Toene bis 0,5, Rechnen bis 1
-    bool beendet = false;
+    double share = 0.0;   ///< am laufenden Clip: Toene bis 0,5, Rechnen bis 1
+    bool finished = false;
 };
 
-struct FreezeErgebnis
+struct FreezeResult
 {
-    bool abgebrochen = false;
-    std::vector<ClipOrt> gelegt;     ///< Clips, deren Wellenform jetzt vorliegt (auch die schon da war)
-    std::vector<ClipOrt> fehlgeschlagen;
-    QStringList bericht;             ///< Klaenge, die nicht zu laden waren; was nicht gelang
+    bool cancelled = false;
+    std::vector<ClipPlace> stored;     ///< Clips, deren Wellenform jetzt vorliegt (auch die schon da war)
+    std::vector<ClipPlace> failed;
+    QStringList report;             ///< Klaenge, die nicht zu laden waren; was nicht gelang
 };
 
-class FreezeAuftrag
+class FreezeJob
 {
 public:
     /// Beginnt sofort, auf einem eigenen Thread. `loop` gerichtet.
-    FreezeAuftrag(Loop loop, std::vector<ClipOrt> orte, int rate, Dekodierer dekodierer);
-    ~FreezeAuftrag();
-    FreezeAuftrag(const FreezeAuftrag&) = delete;
-    FreezeAuftrag& operator=(const FreezeAuftrag&) = delete;
+    FreezeJob(Loop loop, std::vector<ClipPlace> places, int rate, Decoder decoder);
+    ~FreezeJob();
+    FreezeJob(const FreezeJob&) = delete;
+    FreezeJob& operator=(const FreezeJob&) = delete;
 
     /// Anhalten; wartet nicht. Was schon abgelegt ist, bleibt.
-    void brichAb();
+    void abort();
     /// Warten, bis der Thread fertig ist (fuer Tests).
-    void warte();
+    void wait();
 
-    [[nodiscard]] FreezeStand stand() const;
-    [[nodiscard]] bool beendet() const { return m_beendet.load(); }
+    [[nodiscard]] FreezeStatus status() const;
+    [[nodiscard]] bool finished() const { return m_finished.load(); }
     /// Erst, wenn `beendet`.
-    [[nodiscard]] std::optional<FreezeErgebnis> ergebnis() const;
+    [[nodiscard]] std::optional<FreezeResult> result() const;
     /// Die Clips des Auftrags (fuer die Marke „computing…“).
-    [[nodiscard]] const std::vector<ClipOrt>& orte() const { return m_orte; }
+    [[nodiscard]] const std::vector<ClipPlace>& places() const { return m_places; }
 
 private:
-    void arbeite();
+    void work();
     /// Einen Clip; false = abgebrochen.
-    bool friere(const ClipOrt& ort, FreezeErgebnis& ergebnis);
+    bool freeze(const ClipPlace& place, FreezeResult& result);
 
     Loop m_loop;
-    std::vector<ClipOrt> m_orte;
+    std::vector<ClipPlace> m_places;
     int m_rate = 0;
-    Dekodierer m_dekodierer;
-    std::atomic<bool> m_abbruch{false};
-    std::atomic<bool> m_beendet{false};
+    Decoder m_decoder;
+    std::atomic<bool> m_cancel{false};
+    std::atomic<bool> m_finished{false};
     std::atomic<int> m_clip{0};
-    std::atomic<double> m_anteil{0.0};
-    mutable std::mutex m_sperre;           ///< fuer das Ergebnis und den Tonauftrag
-    std::optional<FreezeErgebnis> m_ergebnis;
-    Tonauftrag* m_toene = nullptr;         ///< solange er laedt (unter der Sperre)
+    std::atomic<double> m_share{0.0};
+    mutable std::mutex m_lock;           ///< fuer das Ergebnis und den Tonauftrag
+    std::optional<FreezeResult> m_result;
+    ToneJob* m_tones = nullptr;         ///< solange er laedt (unter der Sperre)
     std::thread m_thread;
 };
 

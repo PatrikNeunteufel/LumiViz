@@ -17,186 +17,186 @@
 namespace lumi::loop
 {
 
-GriffbildFenster griffbildFenster(const Akkord& akkord)
+ChordDiagramWindow chordDiagramWindow(const Chord& chord)
 {
-    int tief = kBuendeMax + 1;
-    int hoch = 0;
-    for (const int bund : akkord.buende)
-        if (bund > 0)
+    int low = kFretsMax + 1;
+    int high = 0;
+    for (const int fret : chord.frets)
+        if (fret > 0)
         {
-            tief = std::min(tief, bund);
-            hoch = std::max(hoch, bund);
+            low = std::min(low, fret);
+            high = std::max(high, fret);
         }
-    if (hoch <= 4) return {1, 4};  // passt an den Sattel (auch: nichts gegriffen)
-    return {tief, std::max(4, hoch - tief + 1)};
+    if (high <= 4) return {1, 4};  // passt an den Sattel (auch: nichts gegriffen)
+    return {low, std::max(4, high - low + 1)};
 }
 
-GriffbildLage::GriffbildLage(const QRectF& feld, int saiten, GriffbildFenster fenster)
-    : m_brett(feld), m_saiten(std::max(1, saiten)), m_fenster(fenster)
+ChordDiagramPlacement::ChordDiagramPlacement(const QRectF& field, int strings, ChordDiagramWindow fretWindow)
+    : m_brett(field), m_strings(std::max(1, strings)), m_window(fretWindow)
 {
-    m_fenster.anzahl = std::max(1, m_fenster.anzahl);
-    m_fenster.erster = std::max(1, m_fenster.erster);
-    m_obenHoehe = std::max(6.0, feld.height() / (m_fenster.anzahl + 1.6) * 0.8);
+    m_window.count = std::max(1, m_window.count);
+    m_window.first = std::max(1, m_window.first);
+    m_topHeight = std::max(6.0, field.height() / (m_window.count + 1.6) * 0.8);
 }
 
-double GriffbildLage::xSaite(int saite) const
+double ChordDiagramPlacement::xOfString(int stringIndex) const
 {
-    if (m_saiten < 2) return m_brett.center().x();
-    return m_brett.left() + saite * m_brett.width() / (m_saiten - 1);
+    if (m_strings < 2) return m_brett.center().x();
+    return m_brett.left() + stringIndex * m_brett.width() / (m_strings - 1);
 }
 
-double GriffbildLage::yLinie(int bund) const
+double ChordDiagramPlacement::yOfLine(int fret) const
 {
-    return m_brett.top() + (bund - (m_fenster.erster - 1)) * m_brett.height() / m_fenster.anzahl;
+    return m_brett.top() + (fret - (m_window.first - 1)) * m_brett.height() / m_window.count;
 }
 
-QPointF GriffbildLage::punkt(int saite, int bund) const
+QPointF ChordDiagramPlacement::point(int stringIndex, int fret) const
 {
-    return {xSaite(saite), (yLinie(bund - 1) + yLinie(bund)) / 2.0};
+    return {xOfString(stringIndex), (yOfLine(fret - 1) + yOfLine(fret)) / 2.0};
 }
 
-QPointF GriffbildLage::oben(int saite) const
+QPointF ChordDiagramPlacement::top(int stringIndex) const
 {
-    return {xSaite(saite), m_brett.top() - m_obenHoehe / 2.0};
+    return {xOfString(stringIndex), m_brett.top() - m_topHeight / 2.0};
 }
 
-std::optional<GriffbildLage::Treffer> GriffbildLage::trifft(QPointF ort) const
+std::optional<ChordDiagramPlacement::Match> ChordDiagramPlacement::hits(QPointF place) const
 {
-    const double abstand = m_saiten < 2 ? m_brett.width() + 20.0 : m_brett.width() / (m_saiten - 1);
-    const int saite = m_saiten < 2 ? 0 : static_cast<int>(std::lround((ort.x() - m_brett.left()) / abstand));
-    if (saite < 0 || saite >= m_saiten || std::abs(ort.x() - xSaite(saite)) > abstand / 2.0) return std::nullopt;
-    if (ort.y() < m_brett.top() - m_obenHoehe || ort.y() > m_brett.bottom()) return std::nullopt;
-    if (ort.y() < m_brett.top()) return Treffer{saite, 0};
-    const double hoehe = m_brett.height() / m_fenster.anzahl;
-    const int innen = std::clamp(static_cast<int>(std::floor((ort.y() - m_brett.top()) / hoehe)), 0, m_fenster.anzahl - 1);
-    return Treffer{saite, m_fenster.erster + innen};
+    const double distance = m_strings < 2 ? m_brett.width() + 20.0 : m_brett.width() / (m_strings - 1);
+    const int stringIndex = m_strings < 2 ? 0 : static_cast<int>(std::lround((place.x() - m_brett.left()) / distance));
+    if (stringIndex < 0 || stringIndex >= m_strings || std::abs(place.x() - xOfString(stringIndex)) > distance / 2.0) return std::nullopt;
+    if (place.y() < m_brett.top() - m_topHeight || place.y() > m_brett.bottom()) return std::nullopt;
+    if (place.y() < m_brett.top()) return Match{stringIndex, 0};
+    const double height = m_brett.height() / m_window.count;
+    const int inner = std::clamp(static_cast<int>(std::floor((place.y() - m_brett.top()) / height)), 0, m_window.count - 1);
+    return Match{stringIndex, m_window.first + inner};
 }
 
-double GriffbildLage::halbmesser() const
+double ChordDiagramPlacement::radius() const
 {
-    const double breit = m_saiten < 2 ? m_brett.width() : m_brett.width() / (m_saiten - 1);
-    return std::max(1.5, std::min(breit, m_brett.height() / m_fenster.anzahl) * 0.36);
+    const double fretboardWidth = m_strings < 2 ? m_brett.width() : m_brett.width() / (m_strings - 1);
+    return std::max(1.5, std::min(fretboardWidth, m_brett.height() / m_window.count) * 0.36);
 }
 
-GriffbildLage griffbildLageIn(const QRectF& aussen, const Akkord& akkord, GriffbildGroesse groesse,
-                              std::optional<GriffbildFenster> fenster)
+ChordDiagramPlacement chordDiagramPlacementIn(const QRectF& outer, const Chord& chord, ChordDiagramSize size,
+                              std::optional<ChordDiagramWindow> fretWindow)
 {
-    const GriffbildFenster f = fenster ? *fenster : griffbildFenster(akkord);
-    const int saiten = std::max(1, static_cast<int>(akkord.leer.size()));
+    const ChordDiagramWindow f = fretWindow ? *fretWindow : chordDiagramWindow(chord);
+    const int strings = std::max(1, static_cast<int>(chord.emptyStrings.size()));
     // Raender (von Claude gesetzt): links Platz fuer die Bundzahl, oben fuer × / ○
-    const double links = aussen.width() * (groesse == GriffbildGroesse::Klein ? 0.22 : 0.2);
-    const double rechts = aussen.width() * 0.08;
-    const double oben = aussen.height() * (groesse == GriffbildGroesse::Klein ? 0.16 : 0.12);
-    const double unten = aussen.height() * 0.04;
-    const QRectF brett(aussen.left() + links, aussen.top() + oben, aussen.width() - links - rechts,
-                       aussen.height() - oben - unten);
-    return GriffbildLage(brett, saiten, f);
+    const double left = outer.width() * (size == ChordDiagramSize::Small ? 0.22 : 0.2);
+    const double right = outer.width() * 0.08;
+    const double top = outer.height() * (size == ChordDiagramSize::Small ? 0.16 : 0.12);
+    const double bottom = outer.height() * 0.04;
+    const QRectF brett(outer.left() + left, outer.top() + top, outer.width() - left - right,
+                       outer.height() - top - bottom);
+    return ChordDiagramPlacement(brett, strings, f);
 }
 
-void zeichneGriffbild(QPainter& p, const QRectF& aussen, const Akkord& akkord, GriffbildGroesse groesse,
-                      const QPalette& palette, std::optional<GriffbildFenster> fenster)
+void drawChordDiagram(QPainter& p, const QRectF& outer, const Chord& chord, ChordDiagramSize size,
+                      const QPalette& palette, std::optional<ChordDiagramWindow> fretWindow)
 {
-    if (!akkord.istGriffbild()) return;
-    const GriffbildLage lage = griffbildLageIn(aussen, akkord, groesse, fenster);
-    const GriffbildFenster& f = lage.fenster();
-    const QRectF& brett = lage.griffbrett();
-    const int saiten = static_cast<int>(akkord.leer.size());
-    const bool gross = groesse == GriffbildGroesse::Gross;
+    if (!chord.isChordDiagram()) return;
+    const ChordDiagramPlacement placement = chordDiagramPlacementIn(outer, chord, size, fretWindow);
+    const ChordDiagramWindow& f = placement.fretWindow();
+    const QRectF& brett = placement.fretboard();
+    const int strings = static_cast<int>(chord.emptyStrings.size());
+    const bool large = size == ChordDiagramSize::Large;
     p.save();
     p.setRenderHint(QPainter::Antialiasing);
-    QColor linie = palette.color(QPalette::Text);
-    linie.setAlpha(150);
-    const QColor punkt = palette.color(QPalette::Highlight);
-    const QColor aufPunkt = palette.color(QPalette::HighlightedText);
+    QColor line = palette.color(QPalette::Text);
+    line.setAlpha(150);
+    const QColor point = palette.color(QPalette::Highlight);
+    const QColor onPoint = palette.color(QPalette::HighlightedText);
 
     // Saiten und Buende; am Sattel die erste Linie dick
-    p.setPen(QPen(linie, 1.0));
-    for (int s = 0; s < saiten; ++s) p.drawLine(QPointF(lage.xSaite(s), brett.top()), QPointF(lage.xSaite(s), brett.bottom()));
-    for (int b = f.erster; b <= f.erster - 1 + f.anzahl; ++b)
-        p.drawLine(QPointF(brett.left(), lage.yLinie(b)), QPointF(brett.right(), lage.yLinie(b)));
-    if (f.amSattel())
+    p.setPen(QPen(line, 1.0));
+    for (int s = 0; s < strings; ++s) p.drawLine(QPointF(placement.xOfString(s), brett.top()), QPointF(placement.xOfString(s), brett.bottom()));
+    for (int b = f.first; b <= f.first - 1 + f.count; ++b)
+        p.drawLine(QPointF(brett.left(), placement.yOfLine(b)), QPointF(brett.right(), placement.yOfLine(b)));
+    if (f.atNut())
     {
-        p.setPen(QPen(palette.color(QPalette::Text), gross ? 4.0 : 2.5, Qt::SolidLine, Qt::FlatCap));
+        p.setPen(QPen(palette.color(QPalette::Text), large ? 4.0 : 2.5, Qt::SolidLine, Qt::FlatCap));
         p.drawLine(QPointF(brett.left(), brett.top()), QPointF(brett.right(), brett.top()));
     }
     else
     {
-        p.setPen(QPen(linie, 1.0));
+        p.setPen(QPen(line, 1.0));
         p.drawLine(QPointF(brett.left(), brett.top()), QPointF(brett.right(), brett.top()));
-        QFont schrift = p.font();
-        schrift.setPixelSize(std::max(8, static_cast<int>(brett.height() / f.anzahl * (gross ? 0.42 : 0.6))));
-        p.setFont(schrift);
+        QFont textFont = p.font();
+        textFont.setPixelSize(std::max(8, static_cast<int>(brett.height() / f.count * (large ? 0.42 : 0.6))));
+        p.setFont(textFont);
         p.setPen(palette.color(QPalette::Text));
-        const double y = lage.punkt(0, f.erster).y();
+        const double y = placement.point(0, f.first).y();
         // links vom Punkt (und vom Balken eines Barres), nicht darunter
-        const double rand = brett.left() - lage.halbmesser() - 2.0;
-        p.drawText(QRectF(aussen.left(), y - brett.height(), std::max(1.0, rand - aussen.left()), 2 * brett.height()),
-                   Qt::AlignRight | Qt::AlignVCenter, QString::number(f.erster));
+        const double rim = brett.left() - placement.radius() - 2.0;
+        p.drawText(QRectF(outer.left(), y - brett.height(), std::max(1.0, rim - outer.left()), 2 * brett.height()),
+                   Qt::AlignRight | Qt::AlignVCenter, QString::number(f.first));
     }
 
     // ueber dem Sattel: × nicht gespielt, ○ leer
-    const double zeichen = std::max(2.0, lage.halbmesser() * 0.75);
-    p.setPen(QPen(palette.color(QPalette::Text), gross ? 1.4 : 1.0));
+    const double character = std::max(2.0, placement.radius() * 0.75);
+    p.setPen(QPen(palette.color(QPalette::Text), large ? 1.4 : 1.0));
     p.setBrush(Qt::NoBrush);
-    for (int s = 0; s < saiten && s < static_cast<int>(akkord.buende.size()); ++s)
+    for (int s = 0; s < strings && s < static_cast<int>(chord.frets.size()); ++s)
     {
-        const QPointF o = lage.oben(s);
-        if (akkord.buende[static_cast<std::size_t>(s)] < 0)
+        const QPointF o = placement.top(s);
+        if (chord.frets[static_cast<std::size_t>(s)] < 0)
         {
-            p.drawLine(o + QPointF(-zeichen, -zeichen), o + QPointF(zeichen, zeichen));
-            p.drawLine(o + QPointF(-zeichen, zeichen), o + QPointF(zeichen, -zeichen));
+            p.drawLine(o + QPointF(-character, -character), o + QPointF(character, character));
+            p.drawLine(o + QPointF(-character, character), o + QPointF(character, -character));
         }
-        else if (akkord.buende[static_cast<std::size_t>(s)] == 0)
-            p.drawEllipse(o, zeichen, zeichen);
+        else if (chord.frets[static_cast<std::size_t>(s)] == 0)
+            p.drawEllipse(o, character, character);
     }
 
     // Barres als Balken von der ersten bis zur letzten Saite auf diesem Bund
-    const double r = lage.halbmesser();
+    const double r = placement.radius();
     p.setPen(Qt::NoPen);
-    p.setBrush(punkt);
-    std::vector<std::pair<int, int>> imBalken;   // (Saite, Bund), vom Balken gezeichnet
-    std::vector<std::pair<int, int>> balkenAnfang;  // dort steht der Finger des Balkens
-    for (const int bund : akkord.barre)
+    p.setBrush(point);
+    std::vector<std::pair<int, int>> inBarre;   // (Saite, Bund), vom Balken gezeichnet
+    std::vector<std::pair<int, int>> barreStart;  // dort steht der Finger des Balkens
+    for (const int fret : chord.barre)
     {
-        if (bund < f.erster || bund > f.erster - 1 + f.anzahl) continue;
-        int von = -1;
-        int bis = -1;
-        for (int s = 0; s < static_cast<int>(akkord.buende.size()); ++s)
-            if (akkord.buende[static_cast<std::size_t>(s)] == bund)
+        if (fret < f.first || fret > f.first - 1 + f.count) continue;
+        int from = -1;
+        int to = -1;
+        for (int s = 0; s < static_cast<int>(chord.frets.size()); ++s)
+            if (chord.frets[static_cast<std::size_t>(s)] == fret)
             {
-                if (von < 0) von = s;
-                bis = s;
+                if (from < 0) from = s;
+                to = s;
             }
-        if (von < 0 || bis == von) continue;
-        const double y = lage.punkt(von, bund).y();
-        p.drawRoundedRect(QRectF(lage.xSaite(von) - r, y - r, lage.xSaite(bis) - lage.xSaite(von) + 2 * r, 2 * r), r, r);
-        balkenAnfang.emplace_back(von, bund);
-        for (int s = von; s <= bis; ++s)
-            if (akkord.buende[static_cast<std::size_t>(s)] == bund) imBalken.emplace_back(s, bund);
+        if (from < 0 || to == from) continue;
+        const double y = placement.point(from, fret).y();
+        p.drawRoundedRect(QRectF(placement.xOfString(from) - r, y - r, placement.xOfString(to) - placement.xOfString(from) + 2 * r, 2 * r), r, r);
+        barreStart.emplace_back(from, fret);
+        for (int s = from; s <= to; ++s)
+            if (chord.frets[static_cast<std::size_t>(s)] == fret) inBarre.emplace_back(s, fret);
     }
 
     // die Punkte, gross mit dem Finger
-    QFont schrift = p.font();
-    schrift.setPixelSize(std::max(8, static_cast<int>(r * 1.3)));
-    p.setFont(schrift);
-    for (int s = 0; s < static_cast<int>(akkord.buende.size()); ++s)
+    QFont textFont = p.font();
+    textFont.setPixelSize(std::max(8, static_cast<int>(r * 1.3)));
+    p.setFont(textFont);
+    for (int s = 0; s < static_cast<int>(chord.frets.size()); ++s)
     {
-        const int bund = akkord.buende[static_cast<std::size_t>(s)];
-        if (bund <= 0 || bund < f.erster || bund > f.erster - 1 + f.anzahl) continue;
-        const bool balken = std::find(imBalken.begin(), imBalken.end(), std::make_pair(s, bund)) != imBalken.end();
-        const QPointF mitte = lage.punkt(s, bund);
-        if (!balken)
+        const int fret = chord.frets[static_cast<std::size_t>(s)];
+        if (fret <= 0 || fret < f.first || fret > f.first - 1 + f.count) continue;
+        const bool beam = std::find(inBarre.begin(), inBarre.end(), std::make_pair(s, fret)) != inBarre.end();
+        const QPointF center = placement.point(s, fret);
+        if (!beam)
         {
             p.setPen(Qt::NoPen);
-            p.setBrush(punkt);
-            p.drawEllipse(mitte, r, r);
+            p.setBrush(point);
+            p.drawEllipse(center, r, r);
         }
-        const int finger = s < static_cast<int>(akkord.finger.size()) ? akkord.finger[static_cast<std::size_t>(s)] : 0;
-        const bool anfang = std::find(balkenAnfang.begin(), balkenAnfang.end(), std::make_pair(s, bund)) != balkenAnfang.end();
-        if (gross && finger > 0 && (!balken || anfang))
+        const int finger = s < static_cast<int>(chord.finger.size()) ? chord.finger[static_cast<std::size_t>(s)] : 0;
+        const bool start = std::find(barreStart.begin(), barreStart.end(), std::make_pair(s, fret)) != barreStart.end();
+        if (large && finger > 0 && (!beam || start))
         {
-            p.setPen(aufPunkt);
-            p.drawText(QRectF(mitte.x() - r, mitte.y() - r, 2 * r, 2 * r), Qt::AlignCenter, QString::number(finger));
+            p.setPen(onPoint);
+            p.drawText(QRectF(center.x() - r, center.y() - r, 2 * r, 2 * r), Qt::AlignCenter, QString::number(finger));
         }
     }
     p.restore();
@@ -208,179 +208,179 @@ namespace
 {
 
 /// Die Stelle einer weissen Taste in der Oktave (C = 0 … B = 6); −1 = eine schwarze.
-int weissPlatz(int klasse)
+int whiteSlot(int pitchClass)
 {
-    static constexpr int kPlatz[12] = {0, -1, 1, -1, 2, 3, -1, 4, -1, 5, -1, 6};
-    return kPlatz[((klasse % 12) + 12) % 12];
+    static constexpr int kSlot[12] = {0, -1, 1, -1, 2, 3, -1, 4, -1, 5, -1, 6};
+    return kSlot[((pitchClass % 12) + 12) % 12];
 }
 
 /// Wo die Klaviatur in einem Bild liegt: in der Mitte, so hoch wie es ihr steht.
-QRectF klaviaturFeld(const QRectF& aussen, GriffbildGroesse groesse)
+QRectF keyboardField(const QRectF& outer, ChordDiagramSize size)
 {
-    const double rand = groesse == GriffbildGroesse::Klein ? 2.0 : 6.0;
-    const double breite = aussen.width() - 2 * rand;
-    const double hoehe = std::min(aussen.height() - 2 * rand, breite * (groesse == GriffbildGroesse::Klein ? 0.5 : 0.42));
-    return {aussen.left() + rand, aussen.center().y() - hoehe / 2.0, breite, hoehe};
+    const double rim = size == ChordDiagramSize::Small ? 2.0 : 6.0;
+    const double width = outer.width() - 2 * rim;
+    const double height = std::min(outer.height() - 2 * rim, width * (size == ChordDiagramSize::Small ? 0.5 : 0.42));
+    return {outer.left() + rim, outer.center().y() - height / 2.0, width, height};
 }
 
 }  // namespace
 
-KlaviaturLage::KlaviaturLage(const QRectF& feld, int von, int bis) : m_feld(feld), m_von(von), m_bis(std::max(von, bis))
+KeyboardPlacement::KeyboardPlacement(const QRectF& field, int from, int to) : m_field(field), m_from(from), m_to(std::max(from, to))
 {
-    int weisse = 0;
-    for (int t = m_von; t <= m_bis; ++t) weisse += schwarz(t) ? 0 : 1;
-    m_weiss = feld.width() / std::max(1, weisse);
+    int whiteKeys = 0;
+    for (int t = m_from; t <= m_to; ++t) whiteKeys += black(t) ? 0 : 1;
+    m_whiteWidth = field.width() / std::max(1, whiteKeys);
 }
 
-bool KlaviaturLage::schwarz(int ton)
+bool KeyboardPlacement::black(int tone)
 {
-    return weissPlatz(ton) < 0;
+    return whiteSlot(tone) < 0;
 }
 
-QRectF KlaviaturLage::taste(int ton) const
+QRectF KeyboardPlacement::key(int tone) const
 {
-    if (ton < m_von || ton > m_bis) return {};
+    if (tone < m_from || tone > m_to) return {};
     // die weissen Tasten vor diesem Ton: eine weisse beginnt dort, eine schwarze sitzt auf der Kante
-    int weissVor = 0;
-    for (int t = m_von; t < ton; ++t) weissVor += schwarz(t) ? 0 : 1;
-    if (!schwarz(ton)) return {m_feld.left() + weissVor * m_weiss, m_feld.top(), m_weiss, m_feld.height()};
-    const double breit = m_weiss * 0.6;
-    return {m_feld.left() + weissVor * m_weiss - breit / 2.0, m_feld.top(), breit, m_feld.height() * 0.62};
+    int whiteBefore = 0;
+    for (int t = m_from; t < tone; ++t) whiteBefore += black(t) ? 0 : 1;
+    if (!black(tone)) return {m_field.left() + whiteBefore * m_whiteWidth, m_field.top(), m_whiteWidth, m_field.height()};
+    const double fretboardWidth = m_whiteWidth * 0.6;
+    return {m_field.left() + whiteBefore * m_whiteWidth - fretboardWidth / 2.0, m_field.top(), fretboardWidth, m_field.height() * 0.62};
 }
 
-QPointF KlaviaturLage::punkt(int ton) const
+QPointF KeyboardPlacement::point(int tone) const
 {
-    const QRectF r = taste(ton);
-    return {r.center().x(), schwarz(ton) ? r.top() + r.height() * 0.72 : r.top() + r.height() * 0.84};
+    const QRectF r = key(tone);
+    return {r.center().x(), black(tone) ? r.top() + r.height() * 0.72 : r.top() + r.height() * 0.84};
 }
 
-std::optional<int> KlaviaturLage::tonBei(QPointF ort) const
+std::optional<int> KeyboardPlacement::toneAt(QPointF place) const
 {
-    for (int t = m_von; t <= m_bis; ++t)
-        if (schwarz(t) && taste(t).contains(ort)) return t;
-    for (int t = m_von; t <= m_bis; ++t)
-        if (!schwarz(t) && taste(t).contains(ort)) return t;
+    for (int t = m_from; t <= m_to; ++t)
+        if (black(t) && key(t).contains(place)) return t;
+    for (int t = m_from; t <= m_to; ++t)
+        if (!black(t) && key(t).contains(place)) return t;
     return std::nullopt;
 }
 
-std::pair<int, int> klaviaturBereich(const std::vector<int>& toene, int oktaven, int ohneToene)
+std::pair<int, int> keyboardRange(const std::vector<int>& tones, int octaves, int withoutTones)
 {
-    const int tief = toene.empty() ? ohneToene : *std::min_element(toene.begin(), toene.end());
-    const int hoch = toene.empty() ? ohneToene : *std::max_element(toene.begin(), toene.end());
-    const int von = std::max(0, tief - tief % 12);
-    return {von, std::max(von + 12 * std::max(1, oktaven) - 1, hoch - hoch % 12 + 11)};
+    const int low = tones.empty() ? withoutTones : *std::min_element(tones.begin(), tones.end());
+    const int high = tones.empty() ? withoutTones : *std::max_element(tones.begin(), tones.end());
+    const int from = std::max(0, low - low % 12);
+    return {from, std::max(from + 12 * std::max(1, octaves) - 1, high - high % 12 + 11)};
 }
 
-void zeichneKlaviatur(QPainter& p, const QRectF& feld, int von, int bis, const std::vector<int>& toene,
-                      GriffbildGroesse groesse, const QPalette& palette)
+void drawKeyboard(QPainter& p, const QRectF& field, int from, int to, const std::vector<int>& tones,
+                      ChordDiagramSize size, const QPalette& palette)
 {
-    const KlaviaturLage lage(feld, von, bis);
+    const KeyboardPlacement placement(field, from, to);
     p.save();
     p.setRenderHint(QPainter::Antialiasing);
     // die Tasten in ihren eigenen Farben, gleich in hellem und dunklem Design — sonst
     // kehrt ein dunkles Design Weiss und Schwarz um (von Claude gesetzt, S138)
-    const QColor linie(0x88, 0x87, 0x80);
-    const QColor schwarzeTaste(0x2C, 0x2C, 0x2A);
-    p.setPen(QPen(linie, 0.8));
+    const QColor line(0x88, 0x87, 0x80);
+    const QColor blackKey(0x2C, 0x2C, 0x2A);
+    p.setPen(QPen(line, 0.8));
     p.setBrush(QColor(0xF7, 0xF6, 0xF2));
-    for (int t = von; t <= bis; ++t)
-        if (!KlaviaturLage::schwarz(t)) p.drawRect(lage.taste(t));
+    for (int t = from; t <= to; ++t)
+        if (!KeyboardPlacement::black(t)) p.drawRect(placement.key(t));
     p.setPen(Qt::NoPen);
-    p.setBrush(schwarzeTaste);
-    for (int t = von; t <= bis; ++t)
-        if (KlaviaturLage::schwarz(t)) p.drawRect(lage.taste(t));
+    p.setBrush(blackKey);
+    for (int t = from; t <= to; ++t)
+        if (KeyboardPlacement::black(t)) p.drawRect(placement.key(t));
     // die Punkte; gross mit einem Ring um das C, damit man die Oktave findet
-    const double r = std::max(1.5, std::min(lage.taste(von).width() * 0.32, feld.height() * 0.12));
+    const double r = std::max(1.5, std::min(placement.key(from).width() * 0.32, field.height() * 0.12));
     p.setBrush(palette.color(QPalette::Highlight));
-    for (const int t : toene)
-        if (t >= von && t <= bis) p.drawEllipse(lage.punkt(t), r, r);
-    if (groesse == GriffbildGroesse::Gross)
+    for (const int t : tones)
+        if (t >= from && t <= to) p.drawEllipse(placement.point(t), r, r);
+    if (size == ChordDiagramSize::Large)
     {
-        QFont schrift = p.font();
-        schrift.setPixelSize(std::max(8, static_cast<int>(lage.taste(von).width() * 0.42)));
-        p.setFont(schrift);
+        QFont textFont = p.font();
+        textFont.setPixelSize(std::max(8, static_cast<int>(placement.key(from).width() * 0.42)));
+        p.setFont(textFont);
         p.setPen(palette.color(QPalette::Text));
-        for (int t = von; t <= bis; t += 12)
+        for (int t = from; t <= to; t += 12)
         {
-            const QRectF r2 = lage.taste(t);
-            p.drawText(QRectF(r2.left(), r2.bottom() + 1, r2.width() * 2, schrift.pixelSize() + 4), Qt::AlignLeft | Qt::AlignTop,
-                       tonName(t));
+            const QRectF r2 = placement.key(t);
+            p.drawText(QRectF(r2.left(), r2.bottom() + 1, r2.width() * 2, textFont.pixelSize() + 4), Qt::AlignLeft | Qt::AlignTop,
+                       toneName(t));
         }
     }
     p.restore();
 }
 
-void zeichneAkkordbild(QPainter& p, const QRectF& aussen, const Akkord& akkord, int tiefster, GriffbildGroesse groesse,
+void drawChordImage(QPainter& p, const QRectF& outer, const Chord& chord, int lowest, ChordDiagramSize size,
                        const QPalette& palette)
 {
-    if (akkord.istGriffbild())
+    if (chord.isChordDiagram())
     {
-        zeichneGriffbild(p, aussen, akkord, groesse, palette);
+        drawChordDiagram(p, outer, chord, size, palette);
         return;
     }
-    std::vector<int> toene;
-    if (const auto t = toeneDesVoicings(akkord, tiefster))
-        for (const AkkordTon& ton : *t) toene.push_back(ton.hoehe);
-    const auto [von, bis] = klaviaturBereich(toene, groesse == GriffbildGroesse::Klein ? 2 : 3, tiefster);
-    zeichneKlaviatur(p, klaviaturFeld(aussen, groesse), von, bis, toene, groesse, palette);
+    std::vector<int> tones;
+    if (const auto t = tonesOfVoicing(chord, lowest))
+        for (const ChordTone& tone : *t) tones.push_back(tone.pitch);
+    const auto [from, to] = keyboardRange(tones, size == ChordDiagramSize::Small ? 2 : 3, lowest);
+    drawKeyboard(p, keyboardField(outer, size), from, to, tones, size, palette);
 }
 
-GriffbildFeld::GriffbildFeld(QWidget* parent) : QWidget(parent)
+ChordDiagramField::ChordDiagramField(QWidget* parent) : QWidget(parent)
 {
     setObjectName(QStringLiteral("chordDiagram"));
 }
 
-void GriffbildFeld::setzeAkkord(const Akkord& akkord, int tiefster)
+void ChordDiagramField::setChord(const Chord& chord, int lowest)
 {
-    m_akkord = akkord;
-    m_tiefster = tiefster;
+    m_chord = chord;
+    m_lowest = lowest;
     update();
 }
 
-std::vector<int> GriffbildFeld::toene() const
+std::vector<int> ChordDiagramField::tones() const
 {
-    std::vector<int> toene;
-    if (const auto t = toeneDesVoicings(m_akkord, m_tiefster))
-        for (const AkkordTon& ton : *t) toene.push_back(ton.hoehe);
-    return toene;
+    std::vector<int> tones;
+    if (const auto t = tonesOfVoicing(m_chord, m_lowest))
+        for (const ChordTone& tone : *t) tones.push_back(tone.pitch);
+    return tones;
 }
 
-void GriffbildFeld::setzeKlaviatur(std::optional<std::pair<int, int>> bereich)
+void ChordDiagramField::setKeyboard(std::optional<std::pair<int, int>> range)
 {
-    m_klaviatur = bereich;
+    m_keyboard = range;
     update();
 }
 
-KlaviaturLage GriffbildFeld::klaviaturLage() const
+KeyboardPlacement ChordDiagramField::keyboardPlacement() const
 {
-    const auto [von, bis] = m_klaviatur ? *m_klaviatur : klaviaturBereich(toene(), 3, m_tiefster);
-    return KlaviaturLage(klaviaturFeld(QRectF(rect()), GriffbildGroesse::Gross), von, bis);
+    const auto [from, to] = m_keyboard ? *m_keyboard : keyboardRange(tones(), 3, m_lowest);
+    return KeyboardPlacement(keyboardField(QRectF(rect()), ChordDiagramSize::Large), from, to);
 }
 
-void GriffbildFeld::setzeFenster(std::optional<GriffbildFenster> fenster)
+void ChordDiagramField::setDiagramWindow(std::optional<ChordDiagramWindow> fretWindow)
 {
-    m_fenster = fenster;
+    m_window = fretWindow;
     update();
 }
 
-GriffbildLage GriffbildFeld::lage() const
+ChordDiagramPlacement ChordDiagramField::placement() const
 {
-    return griffbildLageIn(QRectF(rect()), m_akkord, GriffbildGroesse::Gross, m_fenster);
+    return chordDiagramPlacementIn(QRectF(rect()), m_chord, ChordDiagramSize::Large, m_window);
 }
 
-void GriffbildFeld::paintEvent(QPaintEvent*)
+void ChordDiagramField::paintEvent(QPaintEvent*)
 {
     QPainter p(this);
     p.fillRect(rect(), palette().color(QPalette::Base));
-    if (m_akkord.istGriffbild())
+    if (m_chord.isChordDiagram())
     {
-        zeichneGriffbild(p, QRectF(rect()), m_akkord, GriffbildGroesse::Gross, palette(), m_fenster);
+        drawChordDiagram(p, QRectF(rect()), m_chord, ChordDiagramSize::Large, palette(), m_window);
         return;
     }
-    if (m_akkord.abstaende.empty() && !m_klaviatur && m_akkord.titel.isEmpty() && m_akkord.art.isEmpty()) return;  // nichts gewaehlt
-    const KlaviaturLage lage = klaviaturLage();
-    zeichneKlaviatur(p, klaviaturFeld(QRectF(rect()), GriffbildGroesse::Gross), lage.von(), lage.bis(), toene(),
-                     GriffbildGroesse::Gross, palette());
+    if (m_chord.intervals.empty() && !m_keyboard && m_chord.title.isEmpty() && m_chord.art.isEmpty()) return;  // nichts gewaehlt
+    const KeyboardPlacement placement = keyboardPlacement();
+    drawKeyboard(p, keyboardField(QRectF(rect()), ChordDiagramSize::Large), placement.from(), placement.to(), tones(),
+                     ChordDiagramSize::Large, palette());
 }
 
 }  // namespace lumi::loop

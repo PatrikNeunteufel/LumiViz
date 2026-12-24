@@ -328,15 +328,15 @@ TEST_CASE("Instrument Quellen QM1 a: die Kern-Dateien tragen die Quellen ihrer V
             // seit KL4 a (Fassung 24) dazu Werte, die der Datei fehlen, aus der Vorlage (am Fluegel `noteMin`/`noteMax`)
             if (schreiben)
             {
-                s[QStringLiteral("coreSources")] = lumi::loop::quellenAlsJson(typ->table, soll);
+                s[QStringLiteral("coreSources")] = lumi::loop::sourcesToJson(typ->table, soll);
                 QJsonObject werte = s.value(QStringLiteral("coreParams")).toObject();
-                const QJsonObject vorlage = lumi::loop::werteAlsJson(typ->table, soll);
+                const QJsonObject vorlage = lumi::loop::valuesToJson(typ->table, soll);
                 for (auto it = vorlage.begin(); it != vorlage.end(); ++it)
                     if (!werte.contains(it.key())) werte[it.key()] = it.value();
                 s[QStringLiteral("coreParams")] = werte;
             }
             schichten[i] = s;
-            CHECK_MESSAGE(s.value(QStringLiteral("coreSources")).toObject() == lumi::loop::quellenAlsJson(typ->table, soll),
+            CHECK_MESSAGE(s.value(QStringLiteral("coreSources")).toObject() == lumi::loop::sourcesToJson(typ->table, soll),
                           "veraltet — LUMIVIZ_KERN_QUELLEN_SCHREIBEN=1, dann instrument_katalog.py und make_instrument_credits.py");
         }
         if (!kernDatei) continue;
@@ -352,27 +352,27 @@ TEST_CASE("Instrument Quellen QM1 a: die Kern-Dateien tragen die Quellen ihrer V
         if (schreiben)
         {
             o[QStringLiteral("layers")] = schichten;
-            o[QStringLiteral("version")] = lumi::loop::kInstrumentFassung;
+            o[QStringLiteral("version")] = lumi::loop::kInstrumentFormatVersion;
             QFile aus(pfad);
             REQUIRE(aus.open(QIODevice::WriteOnly | QIODevice::Truncate));
             REQUIRE(aus.write(QJsonDocument(o).toJson(QJsonDocument::Indented)) > 0);
             MESSAGE(d.toStdString() << " geschrieben — danach instrument_katalog.py");
         }
-        CHECK(o.value(QStringLiteral("version")).toInt() == lumi::loop::kInstrumentFassung);
+        CHECK(o.value(QStringLiteral("version")).toInt() == lumi::loop::kInstrumentFormatVersion);
         // und das Programm liest sie so: je Wert ohne Kurve die Quellen der Datei
         lumi::loop::Instrument ist;
-        REQUIRE(lumi::loop::ausJson(o, ist));
-        for (const lumi::loop::Schicht& s : ist.schichten)
+        REQUIRE(lumi::loop::fromJson(o, ist));
+        for (const lumi::loop::Layer& s : ist.layers)
         {
-            if (!lumi::loop::istKernSchicht(s)) continue;
-            const kn::ParameterTable& tafel = kn::cores().type(s.kernName.toStdString())->table;
+            if (!lumi::loop::isCoreLayer(s)) continue;
+            const kn::ParameterTable& tafel = kn::cores().type(s.coreName.toStdString())->table;
             const kn::Values soll = sollVon(tafel.core, QFileInfo(d).completeBaseName().toStdString());
             for (const kn::ParameterSpec& a : tafel.values)
             {
                 if (a.art == kn::ValueKind::Curve) continue;
                 CAPTURE(a.name);
-                REQUIRE(s.kernWerte.sourcesOf(a.name) != nullptr);
-                CHECK(*s.kernWerte.sourcesOf(a.name) == *soll.sourcesOf(a.name));
+                REQUIRE(s.coreValues.sourcesOf(a.name) != nullptr);
+                CHECK(*s.coreValues.sourcesOf(a.name) == *soll.sourcesOf(a.name));
             }
         }
     }
@@ -408,11 +408,11 @@ TEST_CASE("Instrument Quellen QM1 a: Quellen am Wert — richten, vergleichen, D
     for (const kn::Values& e : ohne.list("heads").entries) CHECK(e.sources.empty());
     // die Datei: `coreSources` hin und zurueck, auch leer
     w.setSources("poisson", {});
-    const QJsonObject j = lumi::loop::quellenAlsJson(tafel, w);
+    const QJsonObject j = lumi::loop::sourcesToJson(tafel, w);
     CHECK(j.size() == static_cast<qsizetype>(ohneKurve));
     CHECK(j.value(QStringLiteral("poisson")).toArray().isEmpty());
     kn::Values zurueck = kn::drum::valuesFrom(pauke.performance);
-    lumi::loop::quellenAusJson(tafel, j, zurueck);
+    lumi::loop::sourcesFromJson(tafel, j, zurueck);
     CHECK(zurueck.sources == w.sources);
 }
 

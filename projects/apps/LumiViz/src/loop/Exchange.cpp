@@ -23,59 +23,59 @@ namespace lumi::loop
 namespace
 {
 
-QString formatVon(AustauschArt art)
+QString formatOf(ExchangeKind art)
 {
     switch (art)
     {
-    case AustauschArt::Muster: return QStringLiteral("lumiviz-pattern");
-    case AustauschArt::Clip: return QStringLiteral("lumiviz-clip");
-    case AustauschArt::Spur: return QStringLiteral("lumiviz-track");
+    case ExchangeKind::Pattern: return QStringLiteral("lumiviz-pattern");
+    case ExchangeKind::Clip: return QStringLiteral("lumiviz-clip");
+    case ExchangeKind::Lane: return QStringLiteral("lumiviz-track");
     }
     return {};
 }
 
 /// Ein leerer Loop mit Tempo, Taktart, Raster und Swing von `loop`.
-Loop rahmenVon(const Loop& loop)
+Loop frameOf(const Loop& loop)
 {
-    Loop teil;
-    teil.bpm = loop.bpm;
-    teil.schlaegeJeTakt = loop.schlaegeJeTakt;
-    teil.schritteJeSchlag = loop.schritteJeSchlag;
-    teil.swing = loop.swing;
-    return teil;
+    Loop part;
+    part.bpm = loop.bpm;
+    part.beatsPerBar = loop.beatsPerBar;
+    part.stepsPerBeat = loop.stepsPerBeat;
+    part.swing = loop.swing;
+    return part;
 }
 
 /// Hat der kleine Loop die Gestalt seiner Art?
-bool hatGestalt(AustauschArt art, const Loop& teil)
+bool hasLayout(ExchangeKind art, const Loop& part)
 {
     switch (art)
     {
-    case AustauschArt::Muster: return teil.muster.size() == 1 && teil.kanaele.empty();
-    case AustauschArt::Clip:
-        return teil.kanaele.size() == 1 && teil.kanaele[0].clips.size() == 1 &&
-               teil.findeMuster(teil.kanaele[0].clips[0].muster) != nullptr;
-    case AustauschArt::Spur: return teil.kanaele.size() == 1;
+    case ExchangeKind::Pattern: return part.pattern.size() == 1 && part.channels.empty();
+    case ExchangeKind::Clip:
+        return part.channels.size() == 1 && part.channels[0].clips.size() == 1 &&
+               part.findPattern(part.channels[0].clips[0].pattern) != nullptr;
+    case ExchangeKind::Lane: return part.channels.size() == 1;
     }
     return false;
 }
 
 }  // namespace
 
-QString austauschEndung(AustauschArt art)
+QString exchangeExtension(ExchangeKind art)
 {
     switch (art)
     {
-    case AustauschArt::Muster: return QLatin1String(kMusterDateiEndung);
-    case AustauschArt::Clip: return QLatin1String(kClipDateiEndung);
-    case AustauschArt::Spur: return QLatin1String(kSpurDateiEndung);
+    case ExchangeKind::Pattern: return QLatin1String(kPatternFileExtension);
+    case ExchangeKind::Clip: return QLatin1String(kClipFileExtension);
+    case ExchangeKind::Lane: return QLatin1String(kTrackFileExtension);
     }
     return {};
 }
 
-std::optional<AustauschArt> austauschArtVonDatei(const QString& datei)
+std::optional<ExchangeKind> exchangeKindOfFile(const QString& file)
 {
-    for (const AustauschArt art : {AustauschArt::Muster, AustauschArt::Clip, AustauschArt::Spur})
-        if (datei.endsWith(austauschEndung(art), Qt::CaseInsensitive)) return art;
+    for (const ExchangeKind art : {ExchangeKind::Pattern, ExchangeKind::Clip, ExchangeKind::Lane})
+        if (file.endsWith(exchangeExtension(art), Qt::CaseInsensitive)) return art;
     return std::nullopt;
 }
 
@@ -90,183 +90,183 @@ QString& basisImTest()
 
 }  // namespace
 
-QString eigenerAustauschOrdner(AustauschArt art)
+QString ownExchangeFolder(ExchangeKind art)
 {
     const QString basis = !basisImTest().isEmpty() ? basisImTest()
                                                    : QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
     if (basis.isEmpty()) return {};
-    return QDir(basis).filePath(art == AustauschArt::Muster ? QStringLiteral("patterns") : QStringLiteral("tracks"));
+    return QDir(basis).filePath(art == ExchangeKind::Pattern ? QStringLiteral("patterns") : QStringLiteral("tracks"));
 }
 
-void setzeAustauschBasisFuerTests(const QString& basis)
+void setExchangeBaseForTests(const QString& basis)
 {
     basisImTest() = basis;
 }
 
-std::optional<Loop> musterDatei(const Loop& loop, const QString& name)
+std::optional<Loop> patternFile(const Loop& loop, const QString& name)
 {
-    const Muster* muster = loop.findeMuster(name);
-    if (muster == nullptr) return std::nullopt;
-    Loop teil = rahmenVon(loop);
-    teil.muster = {*muster};
-    return teil;
+    const Pattern* pattern = loop.findPattern(name);
+    if (pattern == nullptr) return std::nullopt;
+    Loop part = frameOf(loop);
+    part.pattern = {*pattern};
+    return part;
 }
 
-std::optional<Loop> clipDatei(const Loop& loop, int kanal, int clip)
+std::optional<Loop> clipFile(const Loop& loop, int channel, int clip)
 {
-    if (kanal < 0 || kanal >= static_cast<int>(loop.kanaele.size())) return std::nullopt;
-    const Kanal& k = loop.kanaele[static_cast<std::size_t>(kanal)];
+    if (channel < 0 || channel >= static_cast<int>(loop.channels.size())) return std::nullopt;
+    const Channel& k = loop.channels[static_cast<std::size_t>(channel)];
     if (clip < 0 || clip >= static_cast<int>(k.clips.size())) return std::nullopt;
     LoopClip c = k.clips[static_cast<std::size_t>(clip)];
-    const Muster* muster = loop.findeMuster(c.muster);
-    if (muster == nullptr) return std::nullopt;
-    c.startTakt = 0;
-    Loop teil = rahmenVon(loop);
-    teil.muster = {*muster};
-    Kanal nur;
-    nur.name = k.name;
-    nur.kennung = k.kennung;  // Stufe 15l: ein Verweis des Clips auf seinen Kanal bleibt einer
-    nur.clips = {std::move(c)};
-    teil.kanaele = {std::move(nur)};
-    return teil;
+    const Pattern* pattern = loop.findPattern(c.pattern);
+    if (pattern == nullptr) return std::nullopt;
+    c.startBar = 0;
+    Loop part = frameOf(loop);
+    part.pattern = {*pattern};
+    Channel only;
+    only.name = k.name;
+    only.id = k.id;  // Stufe 15l: ein Verweis des Clips auf seinen Kanal bleibt einer
+    only.clips = {std::move(c)};
+    part.channels = {std::move(only)};
+    return part;
 }
 
-std::optional<Loop> spurDatei(const Loop& loop, int kanal)
+std::optional<Loop> trackFile(const Loop& loop, int channel)
 {
-    if (kanal < 0 || kanal >= static_cast<int>(loop.kanaele.size())) return std::nullopt;
-    const Kanal& k = loop.kanaele[static_cast<std::size_t>(kanal)];
-    Loop teil = rahmenVon(loop);
-    for (const Muster& m : loop.muster)
-        if (std::any_of(k.clips.begin(), k.clips.end(), [&m](const LoopClip& c) { return c.muster == m.name; }))
-            teil.muster.push_back(m);
-    teil.kanaele = {k};
-    return teil;
+    if (channel < 0 || channel >= static_cast<int>(loop.channels.size())) return std::nullopt;
+    const Channel& k = loop.channels[static_cast<std::size_t>(channel)];
+    Loop part = frameOf(loop);
+    for (const Pattern& m : loop.pattern)
+        if (std::any_of(k.clips.begin(), k.clips.end(), [&m](const LoopClip& c) { return c.pattern == m.name; }))
+            part.pattern.push_back(m);
+    part.channels = {k};
+    return part;
 }
 
-QJsonObject austauschAlsJson(AustauschArt art, const Loop& teil, const QString& basisOrdner)
+QJsonObject exchangeToJson(ExchangeKind art, const Loop& part, const QString& baseFolder)
 {
-    QJsonObject huelle;
-    huelle[QStringLiteral("format")] = formatVon(art);
-    huelle[QStringLiteral("version")] = kAustauschFassung;
-    huelle[QStringLiteral("loop")] = alsJson(teil, basisOrdner);
-    return huelle;
+    QJsonObject envelope;
+    envelope[QStringLiteral("format")] = formatOf(art);
+    envelope[QStringLiteral("version")] = kExchangeFormatVersion;
+    envelope[QStringLiteral("loop")] = alsJson(part, baseFolder);
+    return envelope;
 }
 
-QByteArray austauschText(AustauschArt art, const Loop& teil, const QString& basisOrdner)
+QByteArray exchangeText(ExchangeKind art, const Loop& part, const QString& baseFolder)
 {
-    return loopDateiText(austauschAlsJson(art, teil, basisOrdner));
+    return loopFileText(exchangeToJson(art, part, baseFolder));
 }
 
-bool speichereAustausch(AustauschArt art, const Loop& teil, const QString& pfad)
+bool saveExchange(ExchangeKind art, const Loop& part, const QString& filePath)
 {
-    QSaveFile datei(pfad);
-    if (!datei.open(QIODevice::WriteOnly)) return false;
-    return datei.write(austauschText(art, teil, QFileInfo(pfad).absolutePath())) >= 0 && datei.commit();
+    QSaveFile file(filePath);
+    if (!file.open(QIODevice::WriteOnly)) return false;
+    return file.write(exchangeText(art, part, QFileInfo(filePath).absolutePath())) >= 0 && file.commit();
 }
 
-bool ladeAustausch(const QString& pfad, AustauschArt art, Loop& teil, QStringList* bericht, bool* zuNeu)
+bool loadExchange(const QString& filePath, ExchangeKind art, Loop& part, QStringList* report, bool* tooNew)
 {
-    if (zuNeu != nullptr) *zuNeu = false;
-    QFile datei(pfad);
-    if (!datei.open(QIODevice::ReadOnly)) return false;
-    return austauschAusText(datei.readAll(), art, teil, QFileInfo(pfad).absolutePath(), bericht, zuNeu);
+    if (tooNew != nullptr) *tooNew = false;
+    QFile file(filePath);
+    if (!file.open(QIODevice::ReadOnly)) return false;
+    return exchangeFromText(file.readAll(), art, part, QFileInfo(filePath).absolutePath(), report, tooNew);
 }
 
-bool austauschAusText(const QByteArray& text, AustauschArt art, Loop& teil, const QString& basisOrdner,
-                      QStringList* bericht, bool* zuNeu)
+bool exchangeFromText(const QByteArray& text, ExchangeKind art, Loop& part, const QString& baseFolder,
+                      QStringList* report, bool* tooNew)
 {
-    if (zuNeu != nullptr) *zuNeu = false;
-    QJsonParseError fehler;
-    const QJsonDocument doc = QJsonDocument::fromJson(text, &fehler);
-    if (fehler.error != QJsonParseError::NoError || !doc.isObject()) return false;
-    return austauschAusJson(doc.object(), art, teil, basisOrdner, bericht, zuNeu);
+    if (tooNew != nullptr) *tooNew = false;
+    QJsonParseError errorText;
+    const QJsonDocument doc = QJsonDocument::fromJson(text, &errorText);
+    if (errorText.error != QJsonParseError::NoError || !doc.isObject()) return false;
+    return exchangeFromJson(doc.object(), art, part, baseFolder, report, tooNew);
 }
 
-bool austauschAusJson(const QJsonObject& huelle, AustauschArt art, Loop& teil, const QString& basisOrdner,
-                      QStringList* bericht, bool* zuNeu)
+bool exchangeFromJson(const QJsonObject& envelope, ExchangeKind art, Loop& part, const QString& baseFolder,
+                      QStringList* report, bool* tooNew)
 {
-    if (zuNeu != nullptr) *zuNeu = false;
-    if (huelle.value(QStringLiteral("format")).toString() != formatVon(art)) return false;
-    if (huelle.value(QStringLiteral("version")).toInt(1) > kAustauschFassung)
+    if (tooNew != nullptr) *tooNew = false;
+    if (envelope.value(QStringLiteral("format")).toString() != formatOf(art)) return false;
+    if (envelope.value(QStringLiteral("version")).toInt(1) > kExchangeFormatVersion)
     {
-        if (zuNeu != nullptr) *zuNeu = true;  // eine Fassung von morgen: lieber nichts als etwas Falsches
+        if (tooNew != nullptr) *tooNew = true;  // eine Fassung von morgen: lieber nichts als etwas Falsches
         return false;
     }
-    Loop gelesen;
-    QStringList hier;
-    if (!ausJson(huelle.value(QStringLiteral("loop")).toObject(), gelesen, basisOrdner, &hier))
+    Loop loaded;
+    QStringList here;
+    if (!fromJson(envelope.value(QStringLiteral("loop")).toObject(), loaded, baseFolder, &here))
         return false;
-    if (!hatGestalt(art, gelesen)) return false;
-    if (bericht != nullptr) *bericht = hier;
-    teil = std::move(gelesen);
+    if (!hasLayout(art, loaded)) return false;
+    if (report != nullptr) *report = here;
+    part = std::move(loaded);
     return true;
 }
 
-Umrechnung rechneUm(Loop& teil, int schlaegeJeTakt, int schritteJeSchlag)
+Conversion convertGrid(Loop& part, int beatsPerBar, int stepsPerBeat)
 {
     // Gleitkomma: ein Rest unter dieser Grenze gilt als genau auf dem Schritt
-    constexpr double kGenau = 1e-9;
-    Umrechnung u;
-    schlaegeJeTakt = std::clamp(schlaegeJeTakt, 1, kRasterMax);
-    schritteJeSchlag = std::clamp(schritteJeSchlag, 1, kRasterMax);
-    if (teil.schlaegeJeTakt == schlaegeJeTakt && teil.schritteJeSchlag == schritteJeSchlag) return u;
+    constexpr double kExact = 1e-9;
+    Conversion u;
+    beatsPerBar = std::clamp(beatsPerBar, 1, kGridMax);
+    stepsPerBeat = std::clamp(stepsPerBeat, 1, kGridMax);
+    if (part.beatsPerBar == beatsPerBar && part.stepsPerBeat == stepsPerBeat) return u;
 
-    const double schritt = static_cast<double>(schritteJeSchlag) / teil.schritteJeSchlag;  // alt → neu
-    const double takt = static_cast<double>(teil.schlaegeJeTakt) / schlaegeJeTakt;        // alt → neu
-    for (Muster& m : teil.muster)
+    const double step = static_cast<double>(stepsPerBeat) / part.stepsPerBeat;  // alt → neu
+    const double bar = static_cast<double>(part.beatsPerBar) / beatsPerBar;        // alt → neu
+    for (Pattern& m : part.pattern)
     {
-        const int schlaege = m.takte * teil.schlaegeJeTakt;
-        const int takte = std::clamp(static_cast<int>(std::ceil(static_cast<double>(schlaege) / schlaegeJeTakt - kGenau)),
-                                     kTakteMin, taktHoechstens(m.art));
-        const int schritte = takte * schlaegeJeTakt * schritteJeSchlag;
+        const int beats = m.bars * part.beatsPerBar;
+        const int bars = std::clamp(static_cast<int>(std::ceil(static_cast<double>(beats) / beatsPerBar - kExact)),
+                                     kBarsMin, maxBars(m.art));
+        const int steps = bars * beatsPerBar * stepsPerBeat;
 
         // ein Wave-Muster (Stufe 15b): die Lage in Schritten; Ausschnitt und Autotune stehen
         // in Sekunden der Datei und bleiben, die Herkunft traegt ihr eigenes Raster
-        m.wave.versatz *= schritt;
+        m.wave.offset *= step;
 
-        for (Note& n : m.noten)
+        for (Note& n : m.notes)
         {
-            const double anfang = (n.schritt + n.versatzAnfang) * schritt;
-            n.schritt = static_cast<int>(std::floor(anfang + kGenau));
-            n.versatzAnfang = std::max(0.0, anfang - n.schritt);
-            if (n.versatzAnfang < kGenau) n.versatzAnfang = 0.0;
-            const double dauer = (n.laenge + n.versatzEnde) * schritt;
-            n.laenge = std::max(1, static_cast<int>(std::ceil(dauer - kGenau)));
-            n.versatzEnde = std::min(0.0, dauer - n.laenge);
-            if (n.versatzEnde > -kGenau) n.versatzEnde = 0.0;
+            const double start = (n.step + n.startOffset) * step;
+            n.step = static_cast<int>(std::floor(start + kExact));
+            n.startOffset = std::max(0.0, start - n.step);
+            if (n.startOffset < kExact) n.startOffset = 0.0;
+            const double duration = (n.length + n.endOffset) * step;
+            n.length = std::max(1, static_cast<int>(std::ceil(duration - kExact)));
+            n.endOffset = std::min(0.0, duration - n.length);
+            if (n.endOffset > -kExact) n.endOffset = 0.0;
         }
-        for (Anschlag& a : m.anschlaege) a.schritt = static_cast<int>(std::floor(a.schritt * schritt + kGenau));
-        for (std::vector<SpurPunkt>& spur : m.zeitspuren.steuer)
-            for (SpurPunkt& p : spur) p.stelle *= schritt;
-        for (SchalterSpur& spur : m.zeitspuren.schalter)
-            for (SpurPunkt& p : spur.punkte) p.stelle *= schritt;
-        for (LinienSpur& spur : m.zeitspuren.linien)  // 34m-10e
-            for (SpurPunkt& p : spur.punkte) p.stelle *= schritt;
-        for (Atemzeichen& p : m.zeitspuren.atem) p.stelle *= schritt;  // 34m-10f-2
+        for (Stroke& a : m.strokes) a.step = static_cast<int>(std::floor(a.step * step + kExact));
+        for (std::vector<LanePoint>& lane : m.timeLanes.controller)
+            for (LanePoint& p : lane) p.position *= step;
+        for (SwitchLane& lane : m.timeLanes.switchControl)
+            for (LanePoint& p : lane.points) p.position *= step;
+        for (LineLane& lane : m.timeLanes.lines)  // 34m-10e
+            for (LanePoint& p : lane.points) p.position *= step;
+        for (BreathMark& p : m.timeLanes.breath) p.position *= step;  // 34m-10f-2
 
-        for (std::vector<double>& zeile : m.zeilen)
+        for (std::vector<double>& row : m.rows)
         {
-            std::vector<double> neu(static_cast<std::size_t>(schritte), 0.0);
-            for (std::size_t i = 0; i < zeile.size(); ++i)
+            std::vector<double> fresh(static_cast<std::size_t>(steps), 0.0);
+            for (std::size_t i = 0; i < row.size(); ++i)
             {
-                if (zeile[i] <= 0.0) continue;
-                const double ziel = static_cast<double>(i) * schritt;
-                const int j = std::clamp(static_cast<int>(std::floor(ziel + 0.5 - kGenau)), 0, schritte - 1);
-                if (std::abs(ziel - j) > kGenau) ++u.verschoben;
-                double& dort = neu[static_cast<std::size_t>(j)];
-                if (dort > 0.0) ++u.zusammengelegt;
-                dort = std::max(dort, zeile[i]);
+                if (row[i] <= 0.0) continue;
+                const double target = static_cast<double>(i) * step;
+                const int j = std::clamp(static_cast<int>(std::floor(target + 0.5 - kExact)), 0, steps - 1);
+                if (std::abs(target - j) > kExact) ++u.shifted;
+                double& there = fresh[static_cast<std::size_t>(j)];
+                if (there > 0.0) ++u.merged;
+                there = std::max(there, row[i]);
             }
-            zeile = std::move(neu);
+            row = std::move(fresh);
         }
-        m.takte = takte;
+        m.bars = bars;
     }
-    for (Kanal& k : teil.kanaele)
+    for (Channel& k : part.channels)
         for (LoopClip& c : k.clips)
-            for (SpurPunkt& p : c.expression) p.stelle *= takt;
-    teil.schlaegeJeTakt = schlaegeJeTakt;
-    teil.schritteJeSchlag = schritteJeSchlag;
-    teil.richte();
+            for (LanePoint& p : c.expression) p.position *= bar;
+    part.beatsPerBar = beatsPerBar;
+    part.stepsPerBeat = stepsPerBeat;
+    part.sanitize();
     return u;
 }
 
@@ -275,115 +275,115 @@ namespace
 
 /// Der Name, unter dem `muster` in `ziel` steht: der eigene, `_2`, `_3`, … — der erste,
 /// der frei ist oder ein Muster gleichen Inhalts traegt. `true` = es steht schon dort.
-std::pair<QString, bool> nameIn(const Loop& ziel, const Muster& muster)
+std::pair<QString, bool> nameIn(const Loop& target, const Pattern& pattern)
 {
     for (int n = 1;; ++n)
     {
-        const QString name = n == 1 ? muster.name : QStringLiteral("%1_%2").arg(muster.name).arg(n);
-        const Muster* dort = ziel.findeMuster(name);
-        if (dort == nullptr) return {name, false};
-        Muster gleich = muster;
-        gleich.name = name;
-        if (*dort == gleich) return {name, true};
+        const QString name = n == 1 ? pattern.name : QStringLiteral("%1_%2").arg(pattern.name).arg(n);
+        const Pattern* there = target.findPattern(name);
+        if (there == nullptr) return {name, false};
+        Pattern same = pattern;
+        same.name = name;
+        if (*there == same) return {name, true};
     }
 }
 
 /// Hat der Kanal ab `takt` fuer `takte` Takte Platz?
-bool hatPlatz(const Loop& loop, const Kanal& kanal, int takt, int takte)
+bool hasRoom(const Loop& loop, const Channel& channel, int bar, int bars)
 {
-    return std::none_of(kanal.clips.begin(), kanal.clips.end(), [&](const LoopClip& c) {
-        const int anfang = c.startTakt;
-        const int ende = anfang + loop.clipTakte(c);
-        return anfang < takt + takte && takt < ende;
+    return std::none_of(channel.clips.begin(), channel.clips.end(), [&](const LoopClip& c) {
+        const int start = c.startBar;
+        const int end = start + loop.clipBars(c);
+        return start < bar + bars && bar < end;
     });
 }
 
 }  // namespace
 
-Einsetzung setzeEin(Loop& ziel, Loop teil, AustauschArt art, int kanal, int takt)
+Insertion insertInto(Loop& target, Loop part, ExchangeKind art, int channel, int bar)
 {
-    Einsetzung e;
-    if (!hatGestalt(art, teil)) return e;
-    e.umgerechnet = teil.schlaegeJeTakt != ziel.schlaegeJeTakt || teil.schritteJeSchlag != ziel.schritteJeSchlag;
-    e.umrechnung = rechneUm(teil, ziel.schlaegeJeTakt, ziel.schritteJeSchlag);
+    Insertion e;
+    if (!hasLayout(art, part)) return e;
+    e.converted = part.beatsPerBar != target.beatsPerBar || part.stepsPerBeat != target.stepsPerBeat;
+    e.conversion = convertGrid(part, target.beatsPerBar, target.stepsPerBeat);
 
     // die Muster: mitbenutzen oder unter freiem Namen; danach nennen die Clips den neuen
     // (erst alle Namen, dann die Clips — sonst traefe ein neuer Name einen alten der Datei)
-    std::map<QString, QString> neuerName;
-    for (Muster& m : teil.muster)
+    std::map<QString, QString> newNames;
+    for (Pattern& m : part.pattern)
     {
-        const auto [name, steht] = nameIn(ziel, m);
-        neuerName[m.name] = name;
-        if (name != m.name) e.umbenannt << QStringLiteral("%1 → %2").arg(m.name, name);
+        const auto [name, exists] = nameIn(target, m);
+        newNames[m.name] = name;
+        if (name != m.name) e.renamed << QStringLiteral("%1 → %2").arg(m.name, name);
         m.name = name;
-        if (!steht) ziel.muster.push_back(m);
+        if (!exists) target.pattern.push_back(m);
     }
-    for (Kanal& k : teil.kanaele)
+    for (Channel& k : part.channels)
         for (LoopClip& c : k.clips)
-            if (const auto it = neuerName.find(c.muster); it != neuerName.end()) c.muster = it->second;
+            if (const auto it = newNames.find(c.pattern); it != newNames.end()) c.pattern = it->second;
 
     // Stufe 15l (ST2 a): der Kanal der Datei bekommt im Ziel seine Kennung — eine neue oder die
     // des Kanals, in den der Clip kommt; ein Baustein, der ihn nennt, folgt. Nennt einer einen
     // Kanal ausserhalb der Datei, bleibt er ohne Steuersignal: die Kennung eines anderen Loops
     // traefe hier einen beliebigen Kanal.
-    const int alt = teil.kanaele.empty() ? 0 : teil.kanaele[0].kennung;
-    const auto verweise = [&](int kennung) {
-        for (Kanal& k : teil.kanaele)
+    const int old = part.channels.empty() ? 0 : part.channels[0].id;
+    const auto references = [&](int id) {
+        for (Channel& k : part.channels)
             for (LoopClip& c : k.clips)
-                for (ClipBaustein& baustein : c.effekte.reihe)
-                    if (auto* sidechain = std::get_if<ClipSidechain>(&baustein); sidechain != nullptr && sidechain->kanal > 0)
+                for (ClipEffectBlock& effectBlock : c.effects.series)
+                    if (auto* sidechain = std::get_if<ClipSidechain>(&effectBlock); sidechain != nullptr && sidechain->channel > 0)
                     {
-                        if (sidechain->kanal == alt) sidechain->kanal = kennung;
+                        if (sidechain->channel == old) sidechain->channel = id;
                         else
                         {
-                            sidechain->kanal = 0;
-                            ++e.ohneSteuersignal;
+                            sidechain->channel = 0;
+                            ++e.withoutControlSignal;
                         }
                     }
     };
 
-    if (art == AustauschArt::Spur)
+    if (art == ExchangeKind::Lane)
     {
-        const int neu = freieKennung(ziel);
-        verweise(neu);
-        teil.kanaele[0].kennung = neu;
-        ziel.kanaele.push_back(teil.kanaele[0]);
-        e.kanal = static_cast<int>(ziel.kanaele.size()) - 1;
-        e.neuerKanal = true;
-        ziel.richte();
+        const int fresh = freeId(target);
+        references(fresh);
+        part.channels[0].id = fresh;
+        target.channels.push_back(part.channels[0]);
+        e.channel = static_cast<int>(target.channels.size()) - 1;
+        e.newChannel = true;
+        target.sanitize();
         return e;
     }
 
-    LoopClip clip = art == AustauschArt::Clip ? teil.kanaele[0].clips[0] : LoopClip(teil.muster[0].name, 0, 1);
-    clip.startTakt = std::max(0, takt);
-    const int takte = ziel.clipTakte(clip);
-    if (kanal >= 0 && kanal < static_cast<int>(ziel.kanaele.size()) &&
-        hatPlatz(ziel, ziel.kanaele[static_cast<std::size_t>(kanal)], clip.startTakt, takte))
+    LoopClip clip = art == ExchangeKind::Clip ? part.channels[0].clips[0] : LoopClip(part.pattern[0].name, 0, 1);
+    clip.startBar = std::max(0, bar);
+    const int bars = target.clipBars(clip);
+    if (channel >= 0 && channel < static_cast<int>(target.channels.size()) &&
+        hasRoom(target, target.channels[static_cast<std::size_t>(channel)], clip.startBar, bars))
     {
-        if (art == AustauschArt::Clip)
+        if (art == ExchangeKind::Clip)
         {
-            verweise(ziel.kanaele[static_cast<std::size_t>(kanal)].kennung);
-            clip.effekte = teil.kanaele[0].clips[0].effekte;
+            references(target.channels[static_cast<std::size_t>(channel)].id);
+            clip.effects = part.channels[0].clips[0].effects;
         }
-        ziel.kanaele[static_cast<std::size_t>(kanal)].clips.push_back(std::move(clip));
-        e.kanal = kanal;
+        target.channels[static_cast<std::size_t>(channel)].clips.push_back(std::move(clip));
+        e.channel = channel;
     }
     else
     {
-        Kanal neu;
-        neu.name = art == AustauschArt::Clip ? teil.kanaele[0].name : teil.muster[0].name;
-        neu.kennung = freieKennung(ziel);
-        if (art == AustauschArt::Clip)
+        Channel fresh;
+        fresh.name = art == ExchangeKind::Clip ? part.channels[0].name : part.pattern[0].name;
+        fresh.id = freeId(target);
+        if (art == ExchangeKind::Clip)
         {
-            verweise(neu.kennung);
-            clip.effekte = teil.kanaele[0].clips[0].effekte;
+            references(fresh.id);
+            clip.effects = part.channels[0].clips[0].effects;
         }
-        neu.clips = {std::move(clip)};
-        ziel.kanaele.push_back(std::move(neu));
-        e.kanal = static_cast<int>(ziel.kanaele.size()) - 1;
-        e.neuerKanal = true;
+        fresh.clips = {std::move(clip)};
+        target.channels.push_back(std::move(fresh));
+        e.channel = static_cast<int>(target.channels.size()) - 1;
+        e.newChannel = true;
     }
-    ziel.richte();
+    target.sanitize();
     return e;
 }
 

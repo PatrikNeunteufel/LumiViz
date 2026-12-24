@@ -31,22 +31,22 @@ namespace lumi::loop
 {
 
 /// Was den Klang eines Wave-Musters ausmacht (ohne Dehnen und Tonhoehe, Stufe 15c).
-struct WaveKlang
+struct WaveSound
 {
-    QString datei;           ///< die Nennung wie am Muster (`user:`, `lib:`, ein Pfad)
+    QString file;           ///< die Nennung wie am Muster (`user:`, `lib:`, ein Pfad)
     double startS = 0.0;     ///< Ausschnitt: Anfang in Sekunden der Datei
-    double endeS = 0.0;      ///< Ausschnitt: Ende in Sekunden der Datei; 0 = bis zum Ende
-    double versatzMs = 0.0;  ///< die Lage ab dem Anfang des Musters, auch negativ
-    double laengeMs = 0.0;   ///< eine Wiederholung des Musters
+    double endS = 0.0;      ///< Ausschnitt: Ende in Sekunden der Datei; 0 = bis zum Ende
+    double offsetMs = 0.0;  ///< die Lage ab dem Anfang des Musters, auch negativ
+    double lengthMs = 0.0;   ///< eine Wiederholung des Musters
     double gainDb = 0.0;
     double fadeInMs = 0.0;
     double fadeOutMs = 0.0;
     /// Stufe 15f: die Spur Pitch — Punkte in Millisekunden ab dem Anfang des Musters, Werte in
     /// Halbtoenen, dazwischen linear (`kurveBei`). Leer, wenn kein Punkt die Tonhoehe aendert:
     /// dann klingt der Klang Bit fuer Bit wie ohne Spur.
-    std::vector<SpurPunkt> tonhoehe;
+    std::vector<LanePoint> pitch;
     /// Stufe 15i: die Abschnitte der Spur Autotune (Sekunden der Datei); leer = ohne.
-    std::vector<AutotuneAbschnitt> autotune;
+    std::vector<AutotuneSection> autotune;
     /// Stufe 15j: *Follow tempo* — so viel schneller spielt die Datei (`waveTempoFaktor`); 1 = im Original.
     double tempo = 1.0;
     /// SPT3-1 a: *Follow tempo* unter einer Tempo-Spur — die Spur dieser Wiederholung ab ihrem
@@ -54,44 +54,44 @@ struct WaveKlang
     /// Datei folgt den Schritten: Schritt s der Wiederholung liegt bei `start + (s − Lage)` Schritten
     /// zum Bezugstempo; der Dehner dehnt laufend nach dieser Zeitkarte. `spurBpm` 0 = ohne (dann
     /// gilt `tempo`); sonst ist `tempo` 1.
-    double spurBpm = 0.0;
-    int spurRaster = 0;
-    double bezugBpm = 0.0;
-    std::vector<TempoPunkt> spur;
+    double laneBpm = 0.0;
+    int laneGrid = 0;
+    double referenceBpm = 0.0;
+    std::vector<TempoPoint> lane;
     /// Stufe 15h: *Pitch method* Voice (TD-PSOLA, `dehnerStimme()`) statt General. Wirkt nur
     /// mit Spur Pitch, Autotune oder Follow tempo; ohne alle immer false, damit der Name gleich bleibt.
-    bool stimme = false;
+    bool voice = false;
 
     /// Wird die Datei gedehnt (*Follow tempo* mit Faktor oder nach der Tempo-Spur)?
-    [[nodiscard]] bool gedehnt() const { return spurBpm > 0.0 || (tempo != 1.0 && tempo > 0.0); }
+    [[nodiscard]] bool stretched() const { return laneBpm > 0.0 || (tempo != 1.0 && tempo > 0.0); }
 
-    [[nodiscard]] bool operator==(const WaveKlang&) const = default;
+    [[nodiscard]] bool operator==(const WaveSound&) const = default;
 };
 
 /// Beginnt der Name mit `wave:`?
-[[nodiscard]] bool istWaveKlang(const QString& name);
+[[nodiscard]] bool isWaveSound(const QString& name);
 /// Der Name: `wave:<start>,<ende>,<versatz>,<laenge>,<gain>,<fadeIn>,<fadeOut>|<datei>`, mit
 /// Spur Pitch je Punkt `;<ms>:<halbtoene>` vor dem `|` — die Zahlen so, dass sie genau
 /// zurueckgelesen werden, je Abschnitt Autotune `;at:<anfang>:<ende>:<ton>:<cent>:<strength>:<speed>`
 /// (Stufe 15i), mit *Follow tempo* `;tempo:<faktor>` (Stufe 15j) oder unter einer Tempo-Spur
 /// `;spur:<bpm>:<raster>:<bezug>` mit je Punkt `:<stelle>/<bpm>/<q>` (SPT3-1 a), mit *Voice*
 /// danach `;voice` (Stufe 15h). Ohne Spuren und im Original derselbe Name wie seit 15c.
-[[nodiscard]] QString waveKlangName(const WaveKlang& klang);
+[[nodiscard]] QString waveSoundName(const WaveSound& sound);
 /// Den Namen wieder zerlegen. false = kein Klang eines Wave-Musters.
-bool zerlegeWaveKlang(const QString& name, WaveKlang& klang);
+bool parseWaveSound(const QString& name, WaveSound& sound);
 
 /// Der Klang des Wave-Musters `muster` im Loop: die Felder des Musters, Lage und Laenge
 /// beim Tempo und Raster des Loops. Das Muster muss ein Wave-Muster sein. Mit Tempo-Spur
 /// (SPT-3) je Vorkommen: die Wiederholung `runde` eines Clips ab `startTakt` — Lage, Laenge und
 /// Spur Pitch in ihren Millisekunden, mit *Follow tempo* die Spur ab ihrem Anfang (SPT3-1 a);
 /// ohne Spur wirken beide nicht.
-[[nodiscard]] WaveKlang waveKlangVon(const Loop& loop, const Muster& muster, int startTakt = 0, int runde = 0);
+[[nodiscard]] WaveSound waveSoundOf(const Loop& loop, const Pattern& pattern, int startBar = 0, int round = 0);
 
 /// So viele Sekunden der Datei braucht der Klang hoechstens — so weit wird dekodiert.
-[[nodiscard]] double waveBedarfSekunden(const WaveKlang& klang);
+[[nodiscard]] double waveNeededSeconds(const WaveSound& sound);
 
 /// Gain als Faktor: 0 dB = genau 1; an der unteren Grenze (`kWaveGainMinDb`) schweigt er.
-[[nodiscard]] double waveGainFaktor(double gainDb);
+[[nodiscard]] double waveGainFactor(double gainDb);
 
 /// Den Klang aus der dekodierten Datei rechnen (`datei`: Stereo in `rate`, links und
 /// rechts im Wechsel). Abtastwert k des Klangs (ab dem Anfang des Musters) ist Abtastwert
@@ -112,7 +112,7 @@ bool zerlegeWaveKlang(const QString& name, WaveKlang& klang);
 /// (`spurBpm` > 0, SPT3-1 a) liegt Abtastwert k bei start · rate + (s(k) − s(v)) · B der Datei
 /// (s die Stelle in Schritten auf der Spur der Wiederholung, B Abtastwerte je Schritt zum
 /// Bezugstempo); der Dehner dehnt laufend nach dieser Zeitkarte.
-[[nodiscard]] Klang rechneWave(const WaveKlang& klang, const std::vector<float>& datei, int rate,
-                               const Tonhoehenverlauf* verlauf = nullptr);
+[[nodiscard]] Sound computeWave(const WaveSound& sound, const std::vector<float>& file, int rate,
+                               const PitchContour* contour = nullptr);
 
 }  // namespace lumi::loop

@@ -30,427 +30,427 @@ namespace
 
 const QString kFormat = QStringLiteral("lumiviz-chord");
 
-QString& eigenerOrdnerImTest()
+QString& ownFolderInTest()
 {
-    static QString ordner;
-    return ordner;
+    static QString folder;
+    return folder;
 }
 
-QJsonArray alsFeld(const std::vector<int>& werte)
+QJsonArray toArray(const std::vector<int>& values)
 {
-    QJsonArray feld;
-    for (const int wert : werte) feld.append(wert);
-    return feld;
+    QJsonArray field;
+    for (const int value : values) field.append(value);
+    return field;
 }
 
-std::vector<int> ausFeld(const QJsonValue& wert, int ersatz)
+std::vector<int> fromArray(const QJsonValue& value, int fallback)
 {
-    std::vector<int> werte;
-    for (const QJsonValue& stueck : wert.toArray()) werte.push_back(stueck.toInt(ersatz));
-    return werte;
+    std::vector<int> values;
+    for (const QJsonValue& piece : value.toArray()) values.push_back(piece.toInt(fallback));
+    return values;
 }
 
-void ordneNachTitel(std::vector<Akkord>& alle)
+void arrangeByTitle(std::vector<Chord>& all)
 {
-    std::stable_sort(alle.begin(), alle.end(), [](const Akkord& a, const Akkord& b) {
-        const int titel = a.titel.compare(b.titel, Qt::CaseInsensitive);
-        return titel != 0 ? titel < 0 : a.name < b.name;  // gleiche Titel (Lagen): nach Nennung
+    std::stable_sort(all.begin(), all.end(), [](const Chord& a, const Chord& b) {
+        const int title = a.title.compare(b.title, Qt::CaseInsensitive);
+        return title != 0 ? title < 0 : a.name < b.name;  // gleiche Titel (Lagen): nach Nennung
     });
 }
 
 /// Die Akkorde eines Ordners (ohne Unterordner), genannt `vorsatz` + Dateiname.
-std::vector<Akkord> leseOrdner(const QString& ordner, const QString& vorsatz)
+std::vector<Chord> readFolder(const QString& folder, const QString& prefix)
 {
-    std::vector<Akkord> alle;
-    if (ordner.isEmpty() || !QFileInfo(ordner).isDir()) return alle;
-    QDirIterator lauf(ordner, {QStringLiteral("*") + QLatin1String(kAkkordDateiEndung)}, QDir::Files);
-    while (lauf.hasNext())
+    std::vector<Chord> all;
+    if (folder.isEmpty() || !QFileInfo(folder).isDir()) return all;
+    QDirIterator run(folder, {QStringLiteral("*") + QLatin1String(kChordFileExtension)}, QDir::Files);
+    while (run.hasNext())
     {
-        const QString pfad = lauf.next();
-        const QString name = QFileInfo(pfad).completeBaseName();
-        if (!istEigenerName(name)) continue;  // ein Name, den niemand nennen kann
-        Akkord akkord;
-        if (!ladeAkkord(pfad, akkord)) continue;
-        akkord.name = vorsatz + name;
-        alle.push_back(std::move(akkord));
+        const QString filePath = run.next();
+        const QString name = QFileInfo(filePath).completeBaseName();
+        if (!isOwnName(name)) continue;  // ein Name, den niemand nennen kann
+        Chord chord;
+        if (!loadChord(filePath, chord)) continue;
+        chord.name = prefix + name;
+        all.push_back(std::move(chord));
     }
-    ordneNachTitel(alle);
-    return alle;
+    arrangeByTitle(all);
+    return all;
 }
 
-const QString kSammlungFormat = QStringLiteral("lumiviz-chord-collection");
+const QString kCollectionFormat = QStringLiteral("lumiviz-chord-collection");
 
 /// Der Kopf einer Sammlung: Format, Fassung, Beschreibung, Stimmung — die Akkorde bleiben.
-bool liesSammlungKopf(const QJsonObject& wurzel, AkkordSammlung& sammlung, bool* zuNeu)
+bool readCollectionHeader(const QJsonObject& root, ChordCollection& collection, bool* tooNew)
 {
-    if (zuNeu != nullptr) *zuNeu = false;
-    if (wurzel.value(QStringLiteral("format")).toString() != kSammlungFormat) return false;
-    if (wurzel.value(QStringLiteral("version")).toInt(1) > kAkkordSammlungFassung)
+    if (tooNew != nullptr) *tooNew = false;
+    if (root.value(QStringLiteral("format")).toString() != kCollectionFormat) return false;
+    if (root.value(QStringLiteral("version")).toInt(1) > kChordCollectionVersion)
     {
-        if (zuNeu != nullptr) *zuNeu = true;
+        if (tooNew != nullptr) *tooNew = true;
         return false;
     }
-    sammlung.beschreibung = wurzel.value(QStringLiteral("description")).toString().trimmed();
-    sammlung.leer = ausFeld(wurzel.value(QStringLiteral("open")), 0);
-    sammlung.akkorde.clear();
+    collection.description = root.value(QStringLiteral("description")).toString().trimmed();
+    collection.emptyStrings = fromArray(root.value(QStringLiteral("open")), 0);
+    collection.chords.clear();
     return true;
 }
 
 /// Die Akkorde unter `chords` in die Sammlung, deren Kopf schon gelesen ist.
-void liesSammlungAkkorde(const QJsonArray& feld, AkkordSammlung& sammlung)
+void readCollectionChords(const QJsonArray& field, ChordCollection& collection)
 {
-    const QString vorsatz = sammlung.name + QLatin1Char('/');
-    QSet<QString> genannt;
-    for (const Akkord& a : sammlung.akkorde) genannt.insert(a.name);
-    for (const QJsonValue& wert : feld)
+    const QString prefix = collection.name + QLatin1Char('/');
+    QSet<QString> named;
+    for (const Chord& a : collection.chords) named.insert(a.name);
+    for (const QJsonValue& value : field)
     {
-        const QJsonObject o = wert.toObject();
+        const QJsonObject o = value.toObject();
         const QString name = o.value(QStringLiteral("name")).toString();
-        if (!istEigenerName(name)) continue;  // ein Name, den niemand nennen kann
-        Akkord akkord;
-        if (!ausJson(o, akkord)) continue;
+        if (!isOwnName(name)) continue;  // ein Name, den niemand nennen kann
+        Chord chord;
+        if (!fromJson(o, chord)) continue;
         // die Stimmung der Sammlung gilt fuer jedes Griffbild; ohne Stimmung nur Voicings
-        if (akkord.leer != sammlung.leer) continue;
-        akkord.name = vorsatz + name;
-        if (akkord.titel.isEmpty()) akkord.titel = name;
-        if (genannt.contains(akkord.name)) continue;  // doppelt: der erste gilt
-        genannt.insert(akkord.name);
-        sammlung.akkorde.push_back(std::move(akkord));
+        if (chord.emptyStrings != collection.emptyStrings) continue;
+        chord.name = prefix + name;
+        if (chord.title.isEmpty()) chord.title = name;
+        if (named.contains(chord.name)) continue;  // doppelt: der erste gilt
+        named.insert(chord.name);
+        collection.chords.push_back(std::move(chord));
     }
 }
 
 /// Die mitgelieferten Sammlungen: beim ersten Bedarf jede Datei gelesen und ihr Kopf
 /// gemerkt (sechs Dateien), die Akkorde einer Sammlung erst, wenn sie gebraucht wird.
-class MitgelieferteSammlungen
+class BundledCollections
 {
 public:
-    static MitgelieferteSammlungen& ablage()
+    static BundledCollections& store()
     {
-        static MitgelieferteSammlungen ablage;
-        return ablage;
+        static BundledCollections store;
+        return store;
     }
 
     /// Die Akkorde der Sammlungen, fuer die `waehle(kopf)` gilt, nach Titel.
-    template <typename Wahl>
-    std::vector<Akkord> akkorde(Wahl waehle)
+    template <typename Choice>
+    std::vector<Chord> chords(Choice select)
     {
-        const std::lock_guard sperre(m_sperre);
-        liesKoepfe();
-        std::vector<Akkord> alle;
-        for (Eintrag& e : m_eintraege)
+        const std::lock_guard lock(m_lock);
+        readHeaders();
+        std::vector<Chord> all;
+        for (Entry& e : m_entries)
         {
-            if (!waehle(e.sammlung)) continue;
-            liesAkkorde(e);
-            alle.insert(alle.end(), e.sammlung.akkorde.begin(), e.sammlung.akkorde.end());
+            if (!select(e.collection)) continue;
+            readChords(e);
+            all.insert(all.end(), e.collection.chords.begin(), e.collection.chords.end());
         }
-        ordneNachTitel(alle);
-        return alle;
+        arrangeByTitle(all);
+        return all;
     }
 
     /// Einen Akkord bei seiner Nennung `<sammlung>/<name>`; liest nur diese Sammlung.
-    std::optional<Akkord> finde(const QString& nennung)
+    std::optional<Chord> find(const QString& ref)
     {
-        const QString sammlung = nennung.section(QLatin1Char('/'), 0, 0);
-        const std::lock_guard sperre(m_sperre);
-        liesKoepfe();
-        for (Eintrag& e : m_eintraege)
+        const QString collection = ref.section(QLatin1Char('/'), 0, 0);
+        const std::lock_guard lock(m_lock);
+        readHeaders();
+        for (Entry& e : m_entries)
         {
-            if (e.sammlung.name != sammlung) continue;
-            liesAkkorde(e);
-            for (const Akkord& a : e.sammlung.akkorde)
-                if (a.name == nennung) return a;
+            if (e.collection.name != collection) continue;
+            readChords(e);
+            for (const Chord& a : e.collection.chords)
+                if (a.name == ref) return a;
         }
         return std::nullopt;
     }
 
 private:
-    struct Eintrag
+    struct Entry
     {
-        AkkordSammlung sammlung;  ///< Kopf; die Akkorde nach `liesAkkorde`
-        QJsonArray roh;           ///< `chords`, bis die Akkorde gelesen sind
-        bool gelesen = false;
+        ChordCollection collection;  ///< Kopf; die Akkorde nach `liesAkkorde`
+        QJsonArray raw;           ///< `chords`, bis die Akkorde gelesen sind
+        bool loaded = false;
     };
 
-    void liesKoepfe()
+    void readHeaders()
     {
         // nur, wenn der Ordner da war — sonst beim naechsten Mal noch einmal
-        if (!m_eintraege.empty()) return;
-        const QString ordner = mitgelieferterAkkordOrdner();
-        if (ordner.isEmpty()) return;
-        const QDir basis(ordner);
-        for (const QString& datei :
-             basis.entryList({QStringLiteral("*") + QLatin1String(kAkkordSammlungEndung)}, QDir::Files, QDir::Name))
+        if (!m_entries.empty()) return;
+        const QString folder = bundledChordFolder();
+        if (folder.isEmpty()) return;
+        const QDir basis(folder);
+        for (const QString& file :
+             basis.entryList({QStringLiteral("*") + QLatin1String(kChordCollectionExtension)}, QDir::Files, QDir::Name))
         {
-            QFile f(basis.filePath(datei));
+            QFile f(basis.filePath(file));
             if (!f.open(QIODevice::ReadOnly)) continue;
-            QJsonParseError fehler;
-            const QJsonDocument doc = QJsonDocument::fromJson(f.readAll(), &fehler);
-            if (fehler.error != QJsonParseError::NoError || !doc.isObject()) continue;
-            Eintrag e;
-            e.sammlung.name = QFileInfo(datei).completeBaseName();
-            if (!istEigenerName(e.sammlung.name) || !liesSammlungKopf(doc.object(), e.sammlung, nullptr)) continue;
-            e.roh = doc.object().value(QStringLiteral("chords")).toArray();
-            m_eintraege.push_back(std::move(e));
+            QJsonParseError errorText;
+            const QJsonDocument doc = QJsonDocument::fromJson(f.readAll(), &errorText);
+            if (errorText.error != QJsonParseError::NoError || !doc.isObject()) continue;
+            Entry e;
+            e.collection.name = QFileInfo(file).completeBaseName();
+            if (!isOwnName(e.collection.name) || !readCollectionHeader(doc.object(), e.collection, nullptr)) continue;
+            e.raw = doc.object().value(QStringLiteral("chords")).toArray();
+            m_entries.push_back(std::move(e));
         }
     }
 
-    static void liesAkkorde(Eintrag& e)
+    static void readChords(Entry& e)
     {
-        if (e.gelesen) return;
-        liesSammlungAkkorde(e.roh, e.sammlung);
-        e.roh = QJsonArray();
-        e.gelesen = true;
+        if (e.loaded) return;
+        readCollectionChords(e.raw, e.collection);
+        e.raw = QJsonArray();
+        e.loaded = true;
     }
 
-    std::mutex m_sperre;
-    std::vector<Eintrag> m_eintraege;
+    std::mutex m_lock;
+    std::vector<Entry> m_entries;
 };
 
 }  // namespace
 
-const QStringList& grundtonNamen()
+const QStringList& rootNoteNames()
 {
-    static const QStringList kNamen = {QStringLiteral("C"),  QStringLiteral("C#"), QStringLiteral("D"),  QStringLiteral("Eb"),
+    static const QStringList kNames = {QStringLiteral("C"),  QStringLiteral("C#"), QStringLiteral("D"),  QStringLiteral("Eb"),
                                        QStringLiteral("E"),  QStringLiteral("F"),  QStringLiteral("F#"), QStringLiteral("G"),
                                        QStringLiteral("Ab"), QStringLiteral("A"),  QStringLiteral("Bb"), QStringLiteral("B")};
-    return kNamen;
+    return kNames;
 }
 
-std::optional<int> grundtonAusName(const QString& name)
+std::optional<int> rootNoteFromName(const QString& name)
 {
     const QString text = name.trimmed();
     if (text.isEmpty()) return std::nullopt;
-    static const QString kStufen = QStringLiteral("CDEFGAB");
-    static constexpr int kHalbtoene[] = {0, 2, 4, 5, 7, 9, 11};
-    const qsizetype stufe = kStufen.indexOf(text.front().toUpper());
-    if (stufe < 0) return std::nullopt;
-    int ton = kHalbtoene[stufe];
+    static const QString kSteps = QStringLiteral("CDEFGAB");
+    static constexpr int kSemitones[] = {0, 2, 4, 5, 7, 9, 11};
+    const qsizetype velocityLevel = kSteps.indexOf(text.front().toUpper());
+    if (velocityLevel < 0) return std::nullopt;
+    int tone = kSemitones[velocityLevel];
     const QString rest = text.mid(1);
     if (rest == QLatin1String("#"))
-        ++ton;
+        ++tone;
     else if (rest == QLatin1String("b"))
-        --ton;
+        --tone;
     else if (!rest.isEmpty())
         return std::nullopt;
-    return (ton + 12) % 12;
+    return (tone + 12) % 12;
 }
 
-void richteAkkord(Akkord& akkord)
+void sanitizeChord(Chord& chord)
 {
-    akkord.grundton = ((akkord.grundton % 12) + 12) % 12;
-    if (akkord.istGriffbild())
+    chord.rootNote = ((chord.rootNote % 12) + 12) % 12;
+    if (chord.isChordDiagram())
     {
-        if (akkord.leer.size() > static_cast<std::size_t>(kSaitenMax)) akkord.leer.resize(static_cast<std::size_t>(kSaitenMax));
-        for (int& ton : akkord.leer) ton = std::clamp(ton, 0, 127);
-        akkord.buende.resize(akkord.leer.size(), -1);  // fehlt ein Bund: die Saite spielt nicht
-        akkord.finger.resize(akkord.leer.size(), 0);
-        for (int& bund : akkord.buende) bund = std::clamp(bund, -1, kBuendeMax);
-        for (int& finger : akkord.finger) finger = std::clamp(finger, 0, 4);
-        std::erase_if(akkord.barre, [](int bund) { return bund < 1 || bund > kBuendeMax; });
-        std::sort(akkord.barre.begin(), akkord.barre.end());
-        akkord.barre.erase(std::unique(akkord.barre.begin(), akkord.barre.end()), akkord.barre.end());
-        akkord.abstaende.clear();
+        if (chord.emptyStrings.size() > static_cast<std::size_t>(kStringsMax)) chord.emptyStrings.resize(static_cast<std::size_t>(kStringsMax));
+        for (int& tone : chord.emptyStrings) tone = std::clamp(tone, 0, 127);
+        chord.frets.resize(chord.emptyStrings.size(), -1);  // fehlt ein Bund: die Saite spielt nicht
+        chord.finger.resize(chord.emptyStrings.size(), 0);
+        for (int& fret : chord.frets) fret = std::clamp(fret, -1, kFretsMax);
+        for (int& finger : chord.finger) finger = std::clamp(finger, 0, 4);
+        std::erase_if(chord.barre, [](int fret) { return fret < 1 || fret > kFretsMax; });
+        std::sort(chord.barre.begin(), chord.barre.end());
+        chord.barre.erase(std::unique(chord.barre.begin(), chord.barre.end()), chord.barre.end());
+        chord.intervals.clear();
         return;
     }
-    akkord.buende.clear();
-    akkord.finger.clear();
-    akkord.barre.clear();
-    std::vector<int>& a = akkord.abstaende;
-    std::erase_if(a, [](int stufe) { return stufe < 0 || stufe > kVoicingWeiteMax; });
+    chord.frets.clear();
+    chord.finger.clear();
+    chord.barre.clear();
+    std::vector<int>& a = chord.intervals;
+    std::erase_if(a, [](int velocityLevel) { return velocityLevel < 0 || velocityLevel > kVoicingExtentMax; });
     std::sort(a.begin(), a.end());
     a.erase(std::unique(a.begin(), a.end()), a.end());
     // der tiefste Ton ist der Bezug: alles rueckt auf ihn
     if (!a.empty() && a.front() != 0)
         for (int i = static_cast<int>(a.size()) - 1; i >= 0; --i) a[static_cast<std::size_t>(i)] -= a.front();
-    if (a.size() > static_cast<std::size_t>(kVoicingToeneMax)) a.resize(static_cast<std::size_t>(kVoicingToeneMax));
+    if (a.size() > static_cast<std::size_t>(kVoicingTonesMax)) a.resize(static_cast<std::size_t>(kVoicingTonesMax));
 }
 
-QJsonObject alsJson(const Akkord& akkord)
+QJsonObject alsJson(const Chord& chord)
 {
     QJsonObject o;
     o[QStringLiteral("format")] = kFormat;
-    o[QStringLiteral("version")] = kAkkordFassung;
-    o[QStringLiteral("title")] = akkord.titel;
-    o[QStringLiteral("root")] = grundtonNamen().at(((akkord.grundton % 12) + 12) % 12);
-    o[QStringLiteral("type")] = akkord.art;
-    if (!akkord.herkunft.isEmpty()) o[QStringLiteral("origin")] = akkord.herkunft;
-    o[QStringLiteral("description")] = akkord.beschreibung;
-    if (akkord.istGriffbild())
+    o[QStringLiteral("version")] = kChordVersion;
+    o[QStringLiteral("title")] = chord.title;
+    o[QStringLiteral("root")] = rootNoteNames().at(((chord.rootNote % 12) + 12) % 12);
+    o[QStringLiteral("type")] = chord.art;
+    if (!chord.origin.isEmpty()) o[QStringLiteral("origin")] = chord.origin;
+    o[QStringLiteral("description")] = chord.description;
+    if (chord.isChordDiagram())
     {
-        QJsonObject saiten;
-        saiten[QStringLiteral("open")] = alsFeld(akkord.leer);
-        saiten[QStringLiteral("frets")] = alsFeld(akkord.buende);
-        saiten[QStringLiteral("fingers")] = alsFeld(akkord.finger);
-        saiten[QStringLiteral("barres")] = alsFeld(akkord.barre);
-        o[QStringLiteral("strings")] = saiten;
+        QJsonObject strings;
+        strings[QStringLiteral("open")] = toArray(chord.emptyStrings);
+        strings[QStringLiteral("frets")] = toArray(chord.frets);
+        strings[QStringLiteral("fingers")] = toArray(chord.finger);
+        strings[QStringLiteral("barres")] = toArray(chord.barre);
+        o[QStringLiteral("strings")] = strings;
     }
     else
-        o[QStringLiteral("voicing")] = alsFeld(akkord.abstaende);
+        o[QStringLiteral("voicing")] = toArray(chord.intervals);
     return o;
 }
 
-bool ausJson(const QJsonObject& wurzel, Akkord& akkord, bool* zuNeu)
+bool fromJson(const QJsonObject& root, Chord& chord, bool* tooNew)
 {
-    if (zuNeu != nullptr) *zuNeu = false;
-    if (wurzel.value(QStringLiteral("format")).toString() != kFormat) return false;
-    if (wurzel.value(QStringLiteral("version")).toInt(1) > kAkkordFassung)
+    if (tooNew != nullptr) *tooNew = false;
+    if (root.value(QStringLiteral("format")).toString() != kFormat) return false;
+    if (root.value(QStringLiteral("version")).toInt(1) > kChordVersion)
     {
-        if (zuNeu != nullptr) *zuNeu = true;  // eine Fassung von morgen: lieber nichts als etwas Falsches
+        if (tooNew != nullptr) *tooNew = true;  // eine Fassung von morgen: lieber nichts als etwas Falsches
         return false;
     }
-    Akkord neu;
-    neu.name = akkord.name;
-    neu.titel = wurzel.value(QStringLiteral("title")).toString().trimmed();
-    const std::optional<int> grundton = grundtonAusName(wurzel.value(QStringLiteral("root")).toString());
-    if (!grundton) return false;  // ohne Grundton kein Akkord
-    neu.grundton = *grundton;
-    neu.art = wurzel.value(QStringLiteral("type")).toString().trimmed();
-    neu.herkunft = wurzel.value(QStringLiteral("origin")).toString().trimmed();
-    neu.beschreibung = wurzel.value(QStringLiteral("description")).toString().trimmed();
-    if (wurzel.contains(QStringLiteral("strings")))
+    Chord fresh;
+    fresh.name = chord.name;
+    fresh.title = root.value(QStringLiteral("title")).toString().trimmed();
+    const std::optional<int> rootNote = rootNoteFromName(root.value(QStringLiteral("root")).toString());
+    if (!rootNote) return false;  // ohne Grundton kein Akkord
+    fresh.rootNote = *rootNote;
+    fresh.art = root.value(QStringLiteral("type")).toString().trimmed();
+    fresh.origin = root.value(QStringLiteral("origin")).toString().trimmed();
+    fresh.description = root.value(QStringLiteral("description")).toString().trimmed();
+    if (root.contains(QStringLiteral("strings")))
     {
-        const QJsonObject saiten = wurzel.value(QStringLiteral("strings")).toObject();
-        neu.leer = ausFeld(saiten.value(QStringLiteral("open")), 0);
-        neu.buende = ausFeld(saiten.value(QStringLiteral("frets")), -1);
-        neu.finger = ausFeld(saiten.value(QStringLiteral("fingers")), 0);
-        neu.barre = ausFeld(saiten.value(QStringLiteral("barres")), 0);
-        if (neu.leer.empty()) return false;
+        const QJsonObject strings = root.value(QStringLiteral("strings")).toObject();
+        fresh.emptyStrings = fromArray(strings.value(QStringLiteral("open")), 0);
+        fresh.frets = fromArray(strings.value(QStringLiteral("frets")), -1);
+        fresh.finger = fromArray(strings.value(QStringLiteral("fingers")), 0);
+        fresh.barre = fromArray(strings.value(QStringLiteral("barres")), 0);
+        if (fresh.emptyStrings.empty()) return false;
     }
     else
-        neu.abstaende = ausFeld(wurzel.value(QStringLiteral("voicing")), -1);
-    richteAkkord(neu);
+        fresh.intervals = fromArray(root.value(QStringLiteral("voicing")), -1);
+    sanitizeChord(fresh);
     // ein Griffbild ohne gespielte Saite, ein Voicing ohne Ton: nichts zu setzen
-    if (neu.istGriffbild() ? std::none_of(neu.buende.begin(), neu.buende.end(), [](int b) { return b >= 0; })
-                           : neu.abstaende.empty())
+    if (fresh.isChordDiagram() ? std::none_of(fresh.frets.begin(), fresh.frets.end(), [](int b) { return b >= 0; })
+                           : fresh.intervals.empty())
         return false;
-    akkord = std::move(neu);
+    chord = std::move(fresh);
     return true;
 }
 
-bool ladeAkkord(const QString& pfad, Akkord& akkord, bool* zuNeu)
+bool loadChord(const QString& filePath, Chord& chord, bool* tooNew)
 {
-    if (zuNeu != nullptr) *zuNeu = false;
-    QFile datei(pfad);
-    if (!datei.open(QIODevice::ReadOnly)) return false;
-    QJsonParseError fehler;
-    const QJsonDocument doc = QJsonDocument::fromJson(datei.readAll(), &fehler);
-    if (fehler.error != QJsonParseError::NoError || !doc.isObject()) return false;
-    Akkord neu;
-    if (!ausJson(doc.object(), neu, zuNeu)) return false;
-    neu.name = pfad;
-    if (neu.titel.isEmpty()) neu.titel = QFileInfo(pfad).completeBaseName();
-    akkord = std::move(neu);
+    if (tooNew != nullptr) *tooNew = false;
+    QFile file(filePath);
+    if (!file.open(QIODevice::ReadOnly)) return false;
+    QJsonParseError errorText;
+    const QJsonDocument doc = QJsonDocument::fromJson(file.readAll(), &errorText);
+    if (errorText.error != QJsonParseError::NoError || !doc.isObject()) return false;
+    Chord fresh;
+    if (!fromJson(doc.object(), fresh, tooNew)) return false;
+    fresh.name = filePath;
+    if (fresh.title.isEmpty()) fresh.title = QFileInfo(filePath).completeBaseName();
+    chord = std::move(fresh);
     return true;
 }
 
-bool speichereAkkord(const QString& pfad, const Akkord& akkord)
+bool saveChord(const QString& filePath, const Chord& chord)
 {
-    if (!QDir().mkpath(QFileInfo(pfad).absolutePath())) return false;
-    QSaveFile datei(pfad);
-    if (!datei.open(QIODevice::WriteOnly)) return false;
-    const QJsonDocument doc(alsJson(akkord));
-    return datei.write(doc.toJson(QJsonDocument::Indented)) >= 0 && datei.commit();
+    if (!QDir().mkpath(QFileInfo(filePath).absolutePath())) return false;
+    QSaveFile file(filePath);
+    if (!file.open(QIODevice::WriteOnly)) return false;
+    const QJsonDocument doc(alsJson(chord));
+    return file.write(doc.toJson(QJsonDocument::Indented)) >= 0 && file.commit();
 }
 
-bool ladeAkkordSammlung(const QString& pfad, AkkordSammlung& sammlung, bool* zuNeu)
+bool loadChordCollection(const QString& filePath, ChordCollection& collection, bool* tooNew)
 {
-    if (zuNeu != nullptr) *zuNeu = false;
-    QFile datei(pfad);
-    if (!datei.open(QIODevice::ReadOnly)) return false;
-    QJsonParseError fehler;
-    const QJsonDocument doc = QJsonDocument::fromJson(datei.readAll(), &fehler);
-    if (fehler.error != QJsonParseError::NoError || !doc.isObject()) return false;
-    AkkordSammlung neu;
-    neu.name = QFileInfo(pfad).completeBaseName();
-    if (!liesSammlungKopf(doc.object(), neu, zuNeu)) return false;
-    liesSammlungAkkorde(doc.object().value(QStringLiteral("chords")).toArray(), neu);
-    sammlung = std::move(neu);
+    if (tooNew != nullptr) *tooNew = false;
+    QFile file(filePath);
+    if (!file.open(QIODevice::ReadOnly)) return false;
+    QJsonParseError errorText;
+    const QJsonDocument doc = QJsonDocument::fromJson(file.readAll(), &errorText);
+    if (errorText.error != QJsonParseError::NoError || !doc.isObject()) return false;
+    ChordCollection fresh;
+    fresh.name = QFileInfo(filePath).completeBaseName();
+    if (!readCollectionHeader(doc.object(), fresh, tooNew)) return false;
+    readCollectionChords(doc.object().value(QStringLiteral("chords")).toArray(), fresh);
+    collection = std::move(fresh);
     return true;
 }
 
 // --- Ablage ------------------------------------------------------------------
 
-QString mitgelieferterAkkordOrdner()
+QString bundledChordFolder()
 {
     const QString loop = lumi::core::bundled::folder(QStringLiteral("loop"));
     if (loop.isEmpty()) return {};
-    const QString ordner = loop + QStringLiteral("/chords");
-    return QFileInfo(ordner).isDir() ? ordner : QString();
+    const QString folder = loop + QStringLiteral("/chords");
+    return QFileInfo(folder).isDir() ? folder : QString();
 }
 
-std::vector<Akkord> mitgelieferteAkkorde()
+std::vector<Chord> bundledChords()
 {
-    return MitgelieferteSammlungen::ablage().akkorde([](const AkkordSammlung&) { return true; });
+    return BundledCollections::store().chords([](const ChordCollection&) { return true; });
 }
 
-std::vector<Akkord> mitgelieferteAkkorde(const Saitensatz& saiten)
+std::vector<Chord> bundledChords(const StringSet& strings)
 {
     // eine Sammlung traegt eine Stimmung: sie passt ganz oder gar nicht (wie `passtZu`)
-    std::vector<Akkord> passend = MitgelieferteSammlungen::ablage().akkorde([&saiten](const AkkordSammlung& kopf) {
-        return kopf.leer.empty() ? !saiten.istSaiteninstrument() : kopf.leer == saiten.leer;
+    std::vector<Chord> fitting = BundledCollections::store().chords([&strings](const ChordCollection& header) {
+        return header.emptyStrings.empty() ? !strings.isStringInstrument() : header.emptyStrings == strings.openNote;
     });
     // seit 34k-8f: nur, was in der Grenze des Instruments liegt (`passtZu`)
-    if (saiten.buende > 0) std::erase_if(passend, [&saiten](const Akkord& a) { return !passtZu(a, saiten); });
-    return passend;
+    if (strings.frets > 0) std::erase_if(fitting, [&strings](const Chord& a) { return !fitsWith(a, strings); });
+    return fitting;
 }
 
-QString eigenerAkkordOrdner()
+QString ownChordFolder()
 {
-    if (!eigenerOrdnerImTest().isEmpty()) return eigenerOrdnerImTest();
+    if (!ownFolderInTest().isEmpty()) return ownFolderInTest();
     const QString basis = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
     return basis.isEmpty() ? QString() : QDir(basis).filePath(QStringLiteral("chords"));
 }
 
-void setzeEigenenAkkordOrdnerFuerTests(const QString& ordner)
+void setOwnChordFolderForTests(const QString& folder)
 {
-    eigenerOrdnerImTest() = ordner;
+    ownFolderInTest() = folder;
 }
 
-QString eigeneAkkordDatei(const QString& name)
+QString ownChordFile(const QString& name)
 {
-    const QString ordner = eigenerAkkordOrdner();
-    if (ordner.isEmpty() || !istEigenerName(name)) return {};
-    return QDir(ordner).filePath(name + QLatin1String(kAkkordDateiEndung));
+    const QString folder = ownChordFolder();
+    if (folder.isEmpty() || !isOwnName(name)) return {};
+    return QDir(folder).filePath(name + QLatin1String(kChordFileExtension));
 }
 
-std::vector<Akkord> eigeneAkkorde()
+std::vector<Chord> ownChords()
 {
-    return leseOrdner(eigenerAkkordOrdner(), QLatin1String(kEigenVorsatz));
+    return readFolder(ownChordFolder(), QLatin1String(kOwnPrefix));
 }
 
-bool holeAkkord(const QString& nennung, Akkord& akkord)
+bool getChord(const QString& ref, Chord& chord)
 {
-    if (nennung.startsWith(QLatin1String(kEigenVorsatz)))
+    if (ref.startsWith(QLatin1String(kOwnPrefix)))
     {
-        const QString datei = eigeneAkkordDatei(nennung.mid(static_cast<int>(qstrlen(kEigenVorsatz))));
-        Akkord eigener;
-        if (datei.isEmpty() || !ladeAkkord(datei, eigener)) return false;
-        eigener.name = nennung;
-        akkord = std::move(eigener);
+        const QString file = ownChordFile(ref.mid(static_cast<int>(qstrlen(kOwnPrefix))));
+        Chord own;
+        if (file.isEmpty() || !loadChord(file, own)) return false;
+        own.name = ref;
+        chord = std::move(own);
         return true;
     }
-    if (nennung.endsWith(QLatin1String(kAkkordDateiEndung), Qt::CaseInsensitive) || QFileInfo(nennung).isAbsolute())
-        return ladeAkkord(nennung, akkord);
-    std::optional<Akkord> mitgeliefert = MitgelieferteSammlungen::ablage().finde(nennung);
-    if (!mitgeliefert) return false;
-    akkord = std::move(*mitgeliefert);
+    if (ref.endsWith(QLatin1String(kChordFileExtension), Qt::CaseInsensitive) || QFileInfo(ref).isAbsolute())
+        return loadChord(ref, chord);
+    std::optional<Chord> bundled = BundledCollections::store().find(ref);
+    if (!bundled) return false;
+    chord = std::move(*bundled);
     return true;
 }
 
-QString freierAkkordName(const QString& titel)
+QString freeChordName(const QString& title)
 {
-    QString basis = eigenerName(titel);
+    QString basis = ownName(title);
     if (basis.isEmpty()) basis = QStringLiteral("chord");
     QString name = basis;
-    for (int n = 2; QFileInfo::exists(eigeneAkkordDatei(name)); ++n) name = QStringLiteral("%1_%2").arg(basis).arg(n);
+    for (int n = 2; QFileInfo::exists(ownChordFile(name)); ++n) name = QStringLiteral("%1_%2").arg(basis).arg(n);
     return name;
 }
 
-bool loescheEigenenAkkord(const QString& nennung)
+bool deleteOwnChord(const QString& ref)
 {
-    if (!nennung.startsWith(QLatin1String(kEigenVorsatz))) return false;
-    const QString datei = eigeneAkkordDatei(nennung.mid(static_cast<int>(qstrlen(kEigenVorsatz))));
-    return !datei.isEmpty() && QFile::remove(datei);
+    if (!ref.startsWith(QLatin1String(kOwnPrefix))) return false;
+    const QString file = ownChordFile(ref.mid(static_cast<int>(qstrlen(kOwnPrefix))));
+    return !file.isEmpty() && QFile::remove(file);
 }
 
 // --- ein Griffbild bearbeiten ----------------------------------------------------
@@ -459,412 +459,412 @@ namespace
 {
 
 /// Nach einer Aenderung: in die Grenzen, und ein Barre ohne Saite auf seinem Bund faellt weg.
-void richteNachAenderung(Akkord& akkord)
+void sanitizeAfterChange(Chord& chord)
 {
-    richteAkkord(akkord);
-    std::erase_if(akkord.barre, [&](int bund) {
-        return std::count(akkord.buende.begin(), akkord.buende.end(), bund) < 2;  // ein Barre greift mindestens zwei
+    sanitizeChord(chord);
+    std::erase_if(chord.barre, [&](int fret) {
+        return std::count(chord.frets.begin(), chord.frets.end(), fret) < 2;  // ein Barre greift mindestens zwei
     });
 }
 
-bool saiteGilt(const Akkord& akkord, int saite)
+bool isStringValid(const Chord& chord, int stringIndex)
 {
-    return akkord.istGriffbild() && saite >= 0 && saite < static_cast<int>(akkord.buende.size());
+    return chord.isChordDiagram() && stringIndex >= 0 && stringIndex < static_cast<int>(chord.frets.size());
 }
 
 }  // namespace
 
-void schaltePunkt(Akkord& akkord, int saite, int bund)
+void togglePoint(Chord& chord, int stringIndex, int fret)
 {
-    if (!saiteGilt(akkord, saite) || bund < 1 || bund > kBuendeMax) return;
-    int& hier = akkord.buende[static_cast<std::size_t>(saite)];
-    hier = hier == bund ? -1 : bund;
-    akkord.finger[static_cast<std::size_t>(saite)] = 0;
-    richteNachAenderung(akkord);
+    if (!isStringValid(chord, stringIndex) || fret < 1 || fret > kFretsMax) return;
+    int& here = chord.frets[static_cast<std::size_t>(stringIndex)];
+    here = here == fret ? -1 : fret;
+    chord.finger[static_cast<std::size_t>(stringIndex)] = 0;
+    sanitizeAfterChange(chord);
 }
 
-void schalteLeer(Akkord& akkord, int saite)
+void toggleOpenString(Chord& chord, int stringIndex)
 {
-    if (!saiteGilt(akkord, saite)) return;
-    int& hier = akkord.buende[static_cast<std::size_t>(saite)];
-    hier = hier == 0 ? -1 : 0;
-    akkord.finger[static_cast<std::size_t>(saite)] = 0;
-    richteNachAenderung(akkord);
+    if (!isStringValid(chord, stringIndex)) return;
+    int& here = chord.frets[static_cast<std::size_t>(stringIndex)];
+    here = here == 0 ? -1 : 0;
+    chord.finger[static_cast<std::size_t>(stringIndex)] = 0;
+    sanitizeAfterChange(chord);
 }
 
-void setzeFinger(Akkord& akkord, int saite, int finger)
+void setFinger(Chord& chord, int stringIndex, int finger)
 {
-    if (!saiteGilt(akkord, saite) || akkord.buende[static_cast<std::size_t>(saite)] < 1) return;
-    akkord.finger[static_cast<std::size_t>(saite)] = std::clamp(finger, 0, 4);
+    if (!isStringValid(chord, stringIndex) || chord.frets[static_cast<std::size_t>(stringIndex)] < 1) return;
+    chord.finger[static_cast<std::size_t>(stringIndex)] = std::clamp(finger, 0, 4);
 }
 
-void setzeBarre(Akkord& akkord, int von, int bis, int bund)
+void setBarre(Chord& chord, int from, int to, int fret)
 {
-    if (von > bis) std::swap(von, bis);
-    if (!saiteGilt(akkord, von) || !saiteGilt(akkord, bis) || von == bis || bund < 1 || bund > kBuendeMax) return;
-    const int ersterFinger = akkord.finger[static_cast<std::size_t>(von)];
-    const int finger = ersterFinger > 0 && akkord.buende[static_cast<std::size_t>(von)] == bund ? ersterFinger : 1;
-    for (int s = von; s <= bis; ++s)
+    if (from > to) std::swap(from, to);
+    if (!isStringValid(chord, from) || !isStringValid(chord, to) || from == to || fret < 1 || fret > kFretsMax) return;
+    const int firstFinger = chord.finger[static_cast<std::size_t>(from)];
+    const int finger = firstFinger > 0 && chord.frets[static_cast<std::size_t>(from)] == fret ? firstFinger : 1;
+    for (int s = from; s <= to; ++s)
     {
-        int& hier = akkord.buende[static_cast<std::size_t>(s)];
-        if (hier < bund) hier = bund;  // leer, nicht gespielt oder tiefer: unter den Barre
-        if (hier == bund) akkord.finger[static_cast<std::size_t>(s)] = finger;
+        int& here = chord.frets[static_cast<std::size_t>(s)];
+        if (here < fret) here = fret;  // leer, nicht gespielt oder tiefer: unter den Barre
+        if (here == fret) chord.finger[static_cast<std::size_t>(s)] = finger;
     }
-    if (std::find(akkord.barre.begin(), akkord.barre.end(), bund) == akkord.barre.end()) akkord.barre.push_back(bund);
-    richteNachAenderung(akkord);
+    if (std::find(chord.barre.begin(), chord.barre.end(), fret) == chord.barre.end()) chord.barre.push_back(fret);
+    sanitizeAfterChange(chord);
 }
 
 // --- Was zu einem Instrument passt, und die Noten -----------------------------
 
-bool passtZu(const Akkord& akkord, const Saitensatz& saiten)
+bool fitsWith(const Chord& chord, const StringSet& strings)
 {
-    if (!akkord.istGriffbild()) return !saiten.istSaiteninstrument();
-    if (akkord.leer != saiten.leer) return false;
+    if (!chord.isChordDiagram()) return !strings.isStringInstrument();
+    if (chord.emptyStrings != strings.openNote) return false;
     // seit 34k-8f: jeder gegriffene Bund in der Grenze des Instruments ueber dem Capo (ohne Grenze 24 wie bisher)
-    const int grenze = hoechsterBund(saiten);
-    return std::all_of(akkord.buende.begin(), akkord.buende.end(), [grenze](int bund) { return bund <= grenze; });
+    const int limit = highestFret(strings);
+    return std::all_of(chord.frets.begin(), chord.frets.end(), [limit](int fret) { return fret <= limit; });
 }
 
-std::vector<Akkord> passendeAkkorde(const std::vector<Akkord>& alle, const Saitensatz& saiten)
+std::vector<Chord> fittingChords(const std::vector<Chord>& all, const StringSet& strings)
 {
-    std::vector<Akkord> passend;
-    for (const Akkord& akkord : alle)
-        if (passtZu(akkord, saiten)) passend.push_back(akkord);
-    return passend;
+    std::vector<Chord> fitting;
+    for (const Chord& chord : all)
+        if (fitsWith(chord, strings)) fitting.push_back(chord);
+    return fitting;
 }
 
-std::optional<std::vector<AkkordTon>> toeneDesGriffbilds(const Akkord& akkord, const Saitensatz& saiten, int verschiebung)
+std::optional<std::vector<ChordTone>> tonesOfChordDiagram(const Chord& chord, const StringSet& strings, int shift)
 {
-    if (!passtZu(akkord, saiten) || akkord.buende.size() != akkord.leer.size()) return std::nullopt;
-    const std::optional<Akkord> lage = verschobenesGriffbild(akkord, verschiebung);
-    if (!lage) return std::nullopt;
-    std::vector<AkkordTon> toene;
-    for (std::size_t s = 0; s < lage->buende.size(); ++s)
+    if (!fitsWith(chord, strings) || chord.frets.size() != chord.emptyStrings.size()) return std::nullopt;
+    const std::optional<Chord> placement = shiftedChordDiagram(chord, shift);
+    if (!placement) return std::nullopt;
+    std::vector<ChordTone> tones;
+    for (std::size_t s = 0; s < placement->frets.size(); ++s)
     {
-        const int bund = lage->buende[s];
-        if (bund < 0) continue;  // nicht gespielt
-        toene.push_back({saiten.leer[s] + saiten.capo + bund, static_cast<int>(s)});
+        const int fret = placement->frets[s];
+        if (fret < 0) continue;  // nicht gespielt
+        tones.push_back({strings.openNote[s] + strings.capo + fret, static_cast<int>(s)});
     }
-    for (const AkkordTon& ton : toene)
-        if (ton.hoehe < kHoeheMin || ton.hoehe > kHoeheMax) return std::nullopt;
-    return toene;
+    for (const ChordTone& tone : tones)
+        if (tone.pitch < kPitchMin || tone.pitch > kPitchMax) return std::nullopt;
+    return tones;
 }
 
-std::optional<std::vector<AkkordTon>> toeneDesVoicings(const Akkord& akkord, int tiefster)
+std::optional<std::vector<ChordTone>> tonesOfVoicing(const Chord& chord, int lowest)
 {
-    if (akkord.istGriffbild() || akkord.abstaende.empty()) return std::nullopt;
-    std::vector<AkkordTon> toene;
-    for (const int abstand : akkord.abstaende)
+    if (chord.isChordDiagram() || chord.intervals.empty()) return std::nullopt;
+    std::vector<ChordTone> tones;
+    for (const int distance : chord.intervals)
     {
-        const int hoehe = tiefster + abstand;
-        if (hoehe < kHoeheMin || hoehe > kHoeheMax) return std::nullopt;
-        toene.push_back({hoehe, -1});
+        const int pitch = lowest + distance;
+        if (pitch < kPitchMin || pitch > kPitchMax) return std::nullopt;
+        tones.push_back({pitch, -1});
     }
-    return toene;
+    return tones;
 }
 
-std::vector<Note> akkordNoten(const Akkord& akkord, const Saitensatz& saiten, int schritt, int laenge, int bezug)
+std::vector<Note> chordNotes(const Chord& chord, const StringSet& strings, int step, int length, int reference)
 {
-    const std::optional<std::vector<AkkordTon>> toene =
-        akkord.istGriffbild() ? toeneDesGriffbilds(akkord, saiten, bezug) : toeneDesVoicings(akkord, bezug);
-    std::vector<Note> noten;
-    if (!toene) return noten;
-    for (const AkkordTon& ton : *toene)
+    const std::optional<std::vector<ChordTone>> tones =
+        chord.isChordDiagram() ? tonesOfChordDiagram(chord, strings, reference) : tonesOfVoicing(chord, reference);
+    std::vector<Note> notes;
+    if (!tones) return notes;
+    for (const ChordTone& tone : *tones)
     {
-        Note note{std::max(0, schritt), std::max(1, laenge), ton.hoehe};
-        note.saite = ton.saite;
-        noten.push_back(note);
+        Note note{std::max(0, step), std::max(1, length), tone.pitch};
+        note.stringIndex = tone.stringIndex;
+        notes.push_back(note);
     }
-    return noten;
+    return notes;
 }
 
-std::optional<Akkord> verschobenesGriffbild(const Akkord& akkord, int verschiebung)
+std::optional<Chord> shiftedChordDiagram(const Chord& chord, int shift)
 {
-    if (!akkord.istGriffbild()) return std::nullopt;
-    Akkord lage = akkord;
-    for (int& bund : lage.buende)
+    if (!chord.isChordDiagram()) return std::nullopt;
+    Chord placement = chord;
+    for (int& fret : placement.frets)
     {
-        if (bund < 0) continue;  // nicht gespielt
+        if (fret < 0) continue;  // nicht gespielt
         // der Griff wandert, eine leere Saite wird mitgegriffen (Barre der Hand)
-        bund += verschiebung;
-        if (bund < 0 || bund > kBuendeMax) return std::nullopt;
+        fret += shift;
+        if (fret < 0 || fret > kFretsMax) return std::nullopt;
     }
-    for (int& bund : lage.barre)
+    for (int& fret : placement.barre)
     {
-        bund += verschiebung;
-        if (bund < 1 || bund > kBuendeMax) return std::nullopt;
+        fret += shift;
+        if (fret < 1 || fret > kFretsMax) return std::nullopt;
     }
-    return lage;
+    return placement;
 }
 
 // --- Arten und Namen ---------------------------------------------------------
 
-bool ladeAkkordArten(const QString& pfad, std::vector<AkkordArt>& arten)
+bool loadChordKinds(const QString& filePath, std::vector<ChordKind>& kinds)
 {
-    QFile datei(pfad);
-    if (!datei.open(QIODevice::ReadOnly)) return false;
-    QJsonParseError fehler;
-    const QJsonDocument doc = QJsonDocument::fromJson(datei.readAll(), &fehler);
-    if (fehler.error != QJsonParseError::NoError || !doc.isObject()) return false;
-    const QJsonObject wurzel = doc.object();
-    if (wurzel.value(QStringLiteral("format")).toString() != QLatin1String(kAkkordArtenFormat) ||
-        wurzel.value(QStringLiteral("version")).toInt() != 1)
+    QFile file(filePath);
+    if (!file.open(QIODevice::ReadOnly)) return false;
+    QJsonParseError errorText;
+    const QJsonDocument doc = QJsonDocument::fromJson(file.readAll(), &errorText);
+    if (errorText.error != QJsonParseError::NoError || !doc.isObject()) return false;
+    const QJsonObject root = doc.object();
+    if (root.value(QStringLiteral("format")).toString() != QLatin1String(kChordKindsFormat) ||
+        root.value(QStringLiteral("version")).toInt() != 1)
         return false;
-    std::vector<AkkordArt> gelesen;
-    for (const QJsonValue& wert : wurzel.value(QStringLiteral("types")).toArray())
+    std::vector<ChordKind> loaded;
+    for (const QJsonValue& value : root.value(QStringLiteral("types")).toArray())
     {
-        const QJsonObject o = wert.toObject();
-        AkkordArt art;
+        const QJsonObject o = value.toObject();
+        ChordKind art;
         art.name = o.value(QStringLiteral("name")).toString();
-        art.stufen = ausFeld(o.value(QStringLiteral("steps")), -1);
+        art.degrees = fromArray(o.value(QStringLiteral("steps")), -1);
         // gueltig: ein Name, einmal; aufsteigend ab 0, in der Weite eines Voicings
-        if (art.name.isEmpty() || art.stufen.empty() || art.stufen.front() != 0 ||
-            !std::is_sorted(art.stufen.begin(), art.stufen.end()) ||
-            std::adjacent_find(art.stufen.begin(), art.stufen.end()) != art.stufen.end() ||
-            art.stufen.back() > kVoicingWeiteMax)
+        if (art.name.isEmpty() || art.degrees.empty() || art.degrees.front() != 0 ||
+            !std::is_sorted(art.degrees.begin(), art.degrees.end()) ||
+            std::adjacent_find(art.degrees.begin(), art.degrees.end()) != art.degrees.end() ||
+            art.degrees.back() > kVoicingExtentMax)
             return false;
-        if (std::any_of(gelesen.begin(), gelesen.end(), [&](const AkkordArt& a) { return a.name == art.name; })) return false;
-        gelesen.push_back(std::move(art));
+        if (std::any_of(loaded.begin(), loaded.end(), [&](const ChordKind& a) { return a.name == art.name; })) return false;
+        loaded.push_back(std::move(art));
     }
-    if (gelesen.empty()) return false;
-    arten = std::move(gelesen);
+    if (loaded.empty()) return false;
+    kinds = std::move(loaded);
     return true;
 }
 
-const std::vector<AkkordArt>& akkordArten()
+const std::vector<ChordKind>& chordKinds()
 {
     // einmal gelesen und gemerkt — aber nur, wenn die Datei da war (S-T13 a)
-    static std::vector<AkkordArt> arten;
-    if (arten.empty())
-        if (const QString ordner = mitgelieferterAkkordOrdner(); !ordner.isEmpty())
-            (void)ladeAkkordArten(QDir(ordner).filePath(QLatin1String(kAkkordArtenDatei)), arten);
-    return arten;
+    static std::vector<ChordKind> kinds;
+    if (kinds.empty())
+        if (const QString folder = bundledChordFolder(); !folder.isEmpty())
+            (void)loadChordKinds(QDir(folder).filePath(QLatin1String(kChordKindsFile)), kinds);
+    return kinds;
 }
 
 namespace
 {
 
 /// Die Tonklassen einer Art (0 … 11), als Bitfeld.
-int klassenDerArt(const AkkordArt& art)
+int classesOfKind(const ChordKind& art)
 {
-    int klassen = 0;
-    for (const int stufe : art.stufen) klassen |= 1 << (stufe % 12);
-    return klassen;
+    int pitchClasses = 0;
+    for (const int velocityLevel : art.degrees) pitchClasses |= 1 << (velocityLevel % 12);
+    return pitchClasses;
 }
 
 /// Ein Bitfeld um `grundton` gedreht: die Klassen ueber diesem Ton.
-int gedreht(int klassen, int grundton)
+int rotated(int pitchClasses, int rootNote)
 {
-    int neu = 0;
+    int fresh = 0;
     for (int k = 0; k < 12; ++k)
-        if (klassen & (1 << k)) neu |= 1 << ((k - grundton + 12) % 12);
-    return neu;
+        if (pitchClasses & (1 << k)) fresh |= 1 << ((k - rootNote + 12) % 12);
+    return fresh;
 }
 
-int zahlDerKlassen(int klassen)
+int classCount(int pitchClasses)
 {
-    int zahl = 0;
-    for (int k = 0; k < 12; ++k) zahl += (klassen >> k) & 1;
-    return zahl;
+    int number = 0;
+    for (int k = 0; k < 12; ++k) number += (pitchClasses >> k) & 1;
+    return number;
 }
 
 }  // namespace
 
-std::optional<AkkordName> erkenneAkkord(const std::vector<int>& hoehen)
+std::optional<ChordName> detectChord(const std::vector<int>& pitches)
 {
-    if (hoehen.empty()) return std::nullopt;
-    int klassen = 0;
-    for (const int h : hoehen) klassen |= 1 << (((h % 12) + 12) % 12);
-    if (zahlDerKlassen(klassen) < 3) return std::nullopt;
-    const int bass = ((*std::min_element(hoehen.begin(), hoehen.end()) % 12) + 12) % 12;
-    constexpr int kQuinte = 1 << 7;
-    const std::vector<AkkordArt>& arten = akkordArten();
+    if (pitches.empty()) return std::nullopt;
+    int pitchClasses = 0;
+    for (const int h : pitches) pitchClasses |= 1 << (((h % 12) + 12) % 12);
+    if (classCount(pitchClasses) < 3) return std::nullopt;
+    const int bass = ((*std::min_element(pitches.begin(), pitches.end()) % 12) + 12) % 12;
+    constexpr int kFifth = 1 << 7;
+    const std::vector<ChordKind>& kinds = chordKinds();
     // Vorrang: vollstaendig mit dem Grundton im Bass, dann Dur oder Moll ueber einem
     // anderen Bass (C-E-A ist Am/C, nicht C6 ohne Quinte), dann ohne Quinte; je Stufe
     // die Reihenfolge der Arten
-    for (const AkkordArt& art : arten)
-        if (gedreht(klassen, bass) == klassenDerArt(art)) return AkkordName{bass, art.name, -1};
+    for (const ChordKind& art : kinds)
+        if (rotated(pitchClasses, bass) == classesOfKind(art)) return ChordName{bass, art.name, -1};
     // Slash: der Bass darf zum Akkord gehoeren (C/E) oder nicht (A/G#)
-    std::vector<const AkkordArt*> durMoll;
-    for (const AkkordArt& art : arten)
+    std::vector<const ChordKind*> durMoll;
+    for (const ChordKind& art : kinds)
         if (art.name == QLatin1String("major") || art.name == QLatin1String("minor")) durMoll.push_back(&art);
-    for (int grundton = 0; grundton < 12; ++grundton)
+    for (int rootNote = 0; rootNote < 12; ++rootNote)
     {
-        if (grundton == bass || !(klassen & (1 << grundton))) continue;
-        for (const AkkordArt* art : durMoll)
-            if (gedreht(klassen, grundton) == (klassenDerArt(*art) | (1 << ((bass - grundton + 12) % 12))))
-                return AkkordName{grundton, art->name, bass};
+        if (rootNote == bass || !(pitchClasses & (1 << rootNote))) continue;
+        for (const ChordKind* art : durMoll)
+            if (rotated(pitchClasses, rootNote) == (classesOfKind(*art) | (1 << ((bass - rootNote + 12) % 12))))
+                return ChordName{rootNote, art->name, bass};
     }
-    for (const AkkordArt& art : arten)
+    for (const ChordKind& art : kinds)
     {
-        const int soll = klassenDerArt(art);
-        if (art.stufen.size() >= 4 && (soll & kQuinte) && gedreht(klassen, bass) == (soll & ~kQuinte))
-            return AkkordName{bass, art.name, -1};
+        const int expected = classesOfKind(art);
+        if (art.degrees.size() >= 4 && (expected & kFifth) && rotated(pitchClasses, bass) == (expected & ~kFifth))
+            return ChordName{bass, art.name, -1};
     }
     return std::nullopt;
 }
 
-std::optional<int> tiefsteTonklasse(const Akkord& voicing)
+std::optional<int> lowestPitchClass(const Chord& voicing)
 {
-    if (voicing.istGriffbild()) return std::nullopt;
-    for (const AkkordArt& art : akkordArten())
+    if (voicing.isChordDiagram()) return std::nullopt;
+    for (const ChordKind& art : chordKinds())
     {
         if (art.name != voicing.art) continue;
-        int soll = 0;
-        for (const int s : art.stufen) soll |= 1 << (s % 12);
-        for (int unten = 0; unten < 12; ++unten)
+        int expected = 0;
+        for (const int s : art.degrees) expected |= 1 << (s % 12);
+        for (int bottom = 0; bottom < 12; ++bottom)
         {
-            int ist = 0;  // die Klassen ueber dem Grundton, liegt `unten` ueber ihm unten
-            for (const int a : voicing.abstaende) ist |= 1 << ((unten + a) % 12);
-            if (ist == soll) return (voicing.grundton + unten) % 12;
+            int actual = 0;  // die Klassen ueber dem Grundton, liegt `unten` ueber ihm unten
+            for (const int a : voicing.intervals) actual |= 1 << ((bottom + a) % 12);
+            if (actual == expected) return (voicing.rootNote + bottom) % 12;
         }
     }
-    return voicing.grundton;
+    return voicing.rootNote;
 }
 
-int vorgabeTiefster(const Akkord& voicing, int oktavBeginn)
+int defaultLowest(const Chord& voicing, int octaveStart)
 {
-    return oktavBeginn + tiefsteTonklasse(voicing).value_or(voicing.grundton);
+    return octaveStart + lowestPitchClass(voicing).value_or(voicing.rootNote);
 }
 
-QString galerieSymbol(const Akkord& akkord)
+QString gallerySymbol(const Chord& chord)
 {
-    if (akkord.istGriffbild()) return akkord.titel;
-    const int unten = tiefsteTonklasse(akkord).value_or(akkord.grundton);
-    if (unten == akkord.grundton || akkord.titel.contains(QLatin1Char('/'))) return akkord.titel;
-    return akkord.titel + QLatin1Char('/') + grundtonNamen().at(unten);
+    if (chord.isChordDiagram()) return chord.title;
+    const int bottom = lowestPitchClass(chord).value_or(chord.rootNote);
+    if (bottom == chord.rootNote || chord.title.contains(QLatin1Char('/'))) return chord.title;
+    return chord.title + QLatin1Char('/') + rootNoteNames().at(bottom);
 }
 
-void schalteVoicingTon(Akkord& voicing, int& tiefster, int hoehe)
+void toggleVoicingTone(Chord& voicing, int& lowest, int pitch)
 {
-    if (voicing.istGriffbild() || hoehe < kHoeheMin || hoehe > kHoeheMax) return;
-    std::vector<int> toene;
-    for (const int a : voicing.abstaende) toene.push_back(tiefster + a);
-    if (const auto da = std::find(toene.begin(), toene.end(), hoehe); da != toene.end())
-        toene.erase(da);
+    if (voicing.isChordDiagram() || pitch < kPitchMin || pitch > kPitchMax) return;
+    std::vector<int> tones;
+    for (const int a : voicing.intervals) tones.push_back(lowest + a);
+    if (const auto da = std::find(tones.begin(), tones.end(), pitch); da != tones.end())
+        tones.erase(da);
     else
-        toene.push_back(hoehe);
-    std::sort(toene.begin(), toene.end());
+        tones.push_back(pitch);
+    std::sort(tones.begin(), tones.end());
     // nicht weiter als ein Voicing reicht, nicht mehr Toene: dann bleibt es, wie es war
-    if (!toene.empty() && (toene.back() - toene.front() > kVoicingWeiteMax || static_cast<int>(toene.size()) > kVoicingToeneMax))
+    if (!tones.empty() && (tones.back() - tones.front() > kVoicingExtentMax || static_cast<int>(tones.size()) > kVoicingTonesMax))
         return;
-    voicing.abstaende.clear();
-    if (!toene.empty()) tiefster = toene.front();
-    for (const int t : toene) voicing.abstaende.push_back(t - tiefster);
+    voicing.intervals.clear();
+    if (!tones.empty()) lowest = tones.front();
+    for (const int t : tones) voicing.intervals.push_back(t - lowest);
 }
 
-QString akkordArtText(const AkkordName& name)
+QString chordKindText(const ChordName& name)
 {
     if (name.bass < 0) return name.art;
-    const QString bass = grundtonNamen().at(name.bass);
+    const QString bass = rootNoteNames().at(name.bass);
     return (name.art == QLatin1String("minor") ? QStringLiteral("m/") : QStringLiteral("/")) + bass;
 }
 
-QString akkordSymbol(const AkkordName& name)
+QString chordSymbol(const ChordName& name)
 {
-    QString symbol = grundtonNamen().at(((name.grundton % 12) + 12) % 12);
+    QString symbol = rootNoteNames().at(((name.rootNote % 12) + 12) % 12);
     if (name.art == QLatin1String("minor"))
         symbol += QLatin1Char('m');
     else if (name.art != QLatin1String("major"))
         symbol += name.art;
-    if (name.bass >= 0) symbol += QLatin1Char('/') + grundtonNamen().at(name.bass);
+    if (name.bass >= 0) symbol += QLatin1Char('/') + rootNoteNames().at(name.bass);
     return symbol;
 }
 
-std::optional<std::vector<int>> fremdeTonklassen(const Akkord& akkord)
+std::optional<std::vector<int>> foreignPitchClasses(const Chord& chord)
 {
-    if (!akkord.istGriffbild()) return std::nullopt;
+    if (!chord.isChordDiagram()) return std::nullopt;
     // die Art ohne den Bass: `m/E` ist Moll, `/E` Dur — der Bass gehoert dazu
-    const QString vorn = akkord.art.section(QLatin1Char('/'), 0, 0);
-    const QString art = akkord.art.contains(QLatin1Char('/'))
-                            ? (vorn == QLatin1String("m") ? QStringLiteral("minor") : vorn.isEmpty() ? QStringLiteral("major") : vorn)
-                            : akkord.art;
-    const auto bekannt = std::find_if(akkordArten().begin(), akkordArten().end(),
-                                      [&art](const AkkordArt& a) { return a.name == art; });
-    if (bekannt == akkordArten().end()) return std::nullopt;
-    int erlaubt = 0;
-    for (const int stufe : bekannt->stufen) erlaubt |= 1 << ((akkord.grundton + stufe) % 12);
-    if (akkord.art.contains(QLatin1Char('/')))
-        if (const std::optional<int> bass = grundtonAusName(akkord.art.section(QLatin1Char('/'), 1))) erlaubt |= 1 << *bass;
-    Saitensatz saiten;
-    saiten.leer = akkord.leer;
-    std::vector<int> fremd;
-    if (const auto toene = toeneDesGriffbilds(akkord, saiten))
-        for (const AkkordTon& ton : *toene)
+    const QString front = chord.art.section(QLatin1Char('/'), 0, 0);
+    const QString art = chord.art.contains(QLatin1Char('/'))
+                            ? (front == QLatin1String("m") ? QStringLiteral("minor") : front.isEmpty() ? QStringLiteral("major") : front)
+                            : chord.art;
+    const auto known = std::find_if(chordKinds().begin(), chordKinds().end(),
+                                      [&art](const ChordKind& a) { return a.name == art; });
+    if (known == chordKinds().end()) return std::nullopt;
+    int allowed = 0;
+    for (const int velocityLevel : known->degrees) allowed |= 1 << ((chord.rootNote + velocityLevel) % 12);
+    if (chord.art.contains(QLatin1Char('/')))
+        if (const std::optional<int> bass = rootNoteFromName(chord.art.section(QLatin1Char('/'), 1))) allowed |= 1 << *bass;
+    StringSet strings;
+    strings.openNote = chord.emptyStrings;
+    std::vector<int> foreign;
+    if (const auto tones = tonesOfChordDiagram(chord, strings))
+        for (const ChordTone& tone : *tones)
         {
-            const int klasse = ton.hoehe % 12;
-            if (!(erlaubt & (1 << klasse)) && std::find(fremd.begin(), fremd.end(), klasse) == fremd.end()) fremd.push_back(klasse);
+            const int pitchClass = tone.pitch % 12;
+            if (!(allowed & (1 << pitchClass)) && std::find(foreign.begin(), foreign.end(), pitchClass) == foreign.end()) foreign.push_back(pitchClass);
         }
-    std::sort(fremd.begin(), fremd.end());
-    return fremd;
+    std::sort(foreign.begin(), foreign.end());
+    return foreign;
 }
 
-QString lageText(const Akkord& akkord)
+QString placementText(const Chord& chord)
 {
-    if (!akkord.istGriffbild())
+    if (!chord.isChordDiagram())
     {
         // die Vorlagen nennen ihre Lage; sonst aus dem tiefsten Ton und der Weite
-        static const std::pair<const char*, const char*> kNamen[] = {
+        static const std::pair<const char*, const char*> kNames[] = {
             {"Root position", "root"},      {"First inversion", "1st inv."}, {"Second inversion", "2nd inv."},
             {"Third inversion", "3rd inv."}, {"Open position", "open"},     {"Drop 2", "drop 2"},
         };
-        for (const auto& [satz, kurz] : kNamen)
-            if (akkord.beschreibung == QLatin1String(satz)) return QLatin1String(kurz);
-        if (akkord.abstaende.empty()) return {};
-        const int unten = tiefsteTonklasse(akkord).value_or(akkord.grundton);
-        if (unten == akkord.grundton) return akkord.abstaende.back() > 12 ? QStringLiteral("open") : QStringLiteral("root");
+        for (const auto& [set, brief] : kNames)
+            if (chord.description == QLatin1String(set)) return QLatin1String(brief);
+        if (chord.intervals.empty()) return {};
+        const int bottom = lowestPitchClass(chord).value_or(chord.rootNote);
+        if (bottom == chord.rootNote) return chord.intervals.back() > 12 ? QStringLiteral("open") : QStringLiteral("root");
         // die wievielte Stufe der Art unten liegt: 1st, 2nd, 3rd
-        std::vector<int> stufen;
-        for (const AkkordArt& art : akkordArten())
-            if (art.name == akkord.art)
-                for (const int s : art.stufen) stufen.push_back(s % 12);
-        const auto platz = std::find(stufen.begin(), stufen.end(), (unten - akkord.grundton + 12) % 12);
-        static const char* const kUmkehrung[] = {"root", "1st inv.", "2nd inv.", "3rd inv."};
-        const auto nummer = platz - stufen.begin();
-        return platz != stufen.end() && nummer < 4 ? QString::fromLatin1(kUmkehrung[nummer]) : QStringLiteral("inv.");
+        std::vector<int> steps;
+        for (const ChordKind& art : chordKinds())
+            if (art.name == chord.art)
+                for (const int s : art.degrees) steps.push_back(s % 12);
+        const auto slot = std::find(steps.begin(), steps.end(), (bottom - chord.rootNote + 12) % 12);
+        static const char* const kInversion[] = {"root", "1st inv.", "2nd inv.", "3rd inv."};
+        const auto number = slot - steps.begin();
+        return slot != steps.end() && number < 4 ? QString::fromLatin1(kInversion[number]) : QStringLiteral("inv.");
     }
-    int tief = kBuendeMax + 1;
-    for (const int bund : akkord.buende)
+    int low = kFretsMax + 1;
+    for (const int fret : chord.frets)
     {
-        if (bund == 0) return QStringLiteral("open");
-        if (bund > 0) tief = std::min(tief, bund);
+        if (fret == 0) return QStringLiteral("open");
+        if (fret > 0) low = std::min(low, fret);
     }
-    return tief > kBuendeMax ? QString() : QStringLiteral("fr %1").arg(tief);
+    return low > kFretsMax ? QString() : QStringLiteral("fr %1").arg(low);
 }
 
-Muster akkordZumAnhoeren(const Akkord& lage, const Saitensatz& saiten, const Strum& strum, AkkordSpielart art,
-                         int schritteJeSchlag, int tiefster)
+Pattern chordForListening(const Chord& placement, const StringSet& strings, const Strum& strum, ChordPlayingStyle art,
+                         int stepsPerBeat, int lowest)
 {
-    Muster noten;
-    noten.art = MusterArt::Instrument;
-    if (!lage.istGriffbild())
+    Pattern notes;
+    notes.art = PatternKind::Instrument;
+    if (!placement.isChordDiagram())
     {
         // ein Voicing: alle Toene zugleich, zwei Schlaege — ohne Saiten gibt es keinen Anschlag
-        if (const auto toene = toeneDesVoicings(lage, tiefster))
-            for (const AkkordTon& ton : *toene) noten.noten.push_back(Note{0, 2 * std::max(1, schritteJeSchlag), ton.hoehe, 1.0});
-        return noten;
+        if (const auto tones = tonesOfVoicing(placement, lowest))
+            for (const ChordTone& tone : *tones) notes.notes.push_back(Note{0, 2 * std::max(1, stepsPerBeat), tone.pitch, 1.0});
+        return notes;
     }
-    noten.strum = strum;
-    const std::optional<std::vector<AkkordTon>> toene = toeneDesGriffbilds(lage, saiten);
-    if (!toene || toene->empty()) return noten;
-    const int schlag = std::max(1, schritteJeSchlag);
-    const int halb = std::max(1, schlag / 2);
+    notes.strum = strum;
+    const std::optional<std::vector<ChordTone>> tones = tonesOfChordDiagram(placement, strings);
+    if (!tones || tones->empty()) return notes;
+    const int beat = std::max(1, stepsPerBeat);
+    const int half = std::max(1, beat / 2);
     // ein Anschlag: alle Toene an `schritt`, `laenge` Schritte lang, in dieser Richtung
-    const auto schlage = [&](int schritt, int laenge, Anschlagart richtung) {
-        for (const AkkordTon& ton : *toene) noten.noten.push_back(Note{schritt, laenge, ton.hoehe, 1.0, ton.saite});
-        noten.anschlaege.push_back(Anschlag{schritt, richtung});
+    const auto strike = [&](int step, int length, StrokeKind direction) {
+        for (const ChordTone& tone : *tones) notes.notes.push_back(Note{step, length, tone.pitch, 1.0, tone.stringIndex});
+        notes.strokes.push_back(Stroke{step, direction});
     };
     switch (art)
     {
-    case AkkordSpielart::Ab: schlage(0, 2 * schlag, Anschlagart::Ab); break;
-    case AkkordSpielart::Auf: schlage(0, 2 * schlag, Anschlagart::Auf); break;
-    case AkkordSpielart::Zugleich: schlage(0, 2 * schlag, Anschlagart::Zugleich); break;
-    case AkkordSpielart::AbAuf:
-        schlage(0, halb, Anschlagart::Ab);
-        schlage(halb, 2 * schlag, Anschlagart::Auf);
+    case ChordPlayingStyle::Ab: strike(0, 2 * beat, StrokeKind::Ab); break;
+    case ChordPlayingStyle::Up: strike(0, 2 * beat, StrokeKind::Up); break;
+    case ChordPlayingStyle::Together: strike(0, 2 * beat, StrokeKind::Together); break;
+    case ChordPlayingStyle::DownUp:
+        strike(0, half, StrokeKind::Ab);
+        strike(half, 2 * beat, StrokeKind::Up);
         break;
     }
-    return noten;
+    return notes;
 }
 
 }  // namespace lumi::loop

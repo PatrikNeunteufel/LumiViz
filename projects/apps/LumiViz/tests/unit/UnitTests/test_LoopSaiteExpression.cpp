@@ -49,11 +49,11 @@ namespace
 
 constexpr int kRate = kSaitenRate;
 
-Saitensatz gitarre()
+StringSet gitarre()
 {
-    Saitensatz satz;
-    satz.leer = stimmungsvorlagen()[0].leer;  // E2 A2 D3 G3 B3 E4
-    satz.mensurMm = 648.0;
+    StringSet satz;
+    satz.openNote = tuningTemplates()[0].openNote;  // E2 A2 D3 G3 B3 E4
+    satz.scaleLengthMm = 648.0;
     return satz;
 }
 
@@ -61,19 +61,19 @@ Saitensatz gitarre()
 Instrument welle(bool abnehmer, double drive = 0.0)
 {
     Instrument instrument;
-    instrument.saiten = gitarre();
-    Schicht& s = instrument.schichten[0];
-    s.schwingung = Schwingung::Saite;
-    s.saitenModell = SaitenModell::Wellenleiter;
-    s.anstiegMs = 1.0;
-    s.klingSekunden = 2.0;
-    s.saitenUnterschied = 0.0;
+    instrument.strings = gitarre();
+    Layer& s = instrument.layers[0];
+    s.oscillation = Oscillation::String;
+    s.stringModel = StringModel::Waveguide;
+    s.attackMs = 1.0;
+    s.ringSeconds = 2.0;
+    s.stringVariation = 0.0;
     if (abnehmer)
     {
-        s.abnehmerSteg = Abnehmer{AbnehmerArt::SingleCoil, 40.0};
-        s.abnehmerWahl = AbnehmerWahl::Steg;
+        s.pickupBridge = Pickup{PickupKind::SingleCoil, 40.0};
+        s.pickupSelection = PickupSelection::Bridge;
     }
-    if (drive > 0.0) s.holeDrive().wert = drive;
+    if (drive > 0.0) s.holeDrive().value = drive;
     return instrument;
 }
 
@@ -81,7 +81,7 @@ Instrument welle(bool abnehmer, double drive = 0.0)
 Instrument ks()
 {
     Instrument instrument = welle(false);
-    instrument.schichten[0].saitenModell = SaitenModell::ErweiterterKs;
+    instrument.layers[0].stringModel = StringModel::ExtendedKs;
     return instrument;
 }
 
@@ -89,27 +89,27 @@ Instrument ks()
 Instrument sinus()
 {
     Instrument instrument;
-    instrument.saiten = gitarre();
-    Schicht& s = instrument.schichten[0];
-    s.anstiegMs = 1.0;
-    s.abfallMs = 0.0;
-    s.halten = 1.0;
-    s.ausklangMs = 1500.0;
+    instrument.strings = gitarre();
+    Layer& s = instrument.layers[0];
+    s.attackMs = 1.0;
+    s.decayMs = 0.0;
+    s.hold = 1.0;
+    s.releaseMs = 1500.0;
     return instrument;
 }
 
-TonAngabe ton(int hoehe, int saiteNr, int dauerMs = 1500)
+ToneSpec ton(int hoehe, int saiteNr, int dauerMs = 1500)
 {
-    TonAngabe t;
+    ToneSpec t;
     t.instrument = QStringLiteral("probe");
-    t.hoehe = hoehe;
-    t.dauerMs = dauerMs;
-    t.saite = saiteNr;
+    t.height = hoehe;
+    t.durationMs = dauerMs;
+    t.stringIndex = saiteNr;
     return t;
 }
 
 /// Der Effektivwert der linken Seite ab `vonS`, `langS` lang.
-double effektiv(const Klang& klang, double vonS, double langS)
+double effektiv(const Sound& klang, double vonS, double langS)
 {
     const auto von = static_cast<std::int64_t>(vonS * kRate);
     const auto bis = std::min(klang.frames(), von + static_cast<std::int64_t>(langS * kRate));
@@ -117,20 +117,20 @@ double effektiv(const Klang& klang, double vonS, double langS)
     std::int64_t n = 0;
     for (std::int64_t f = von; f < bis; ++f, ++n)
     {
-        const double w = klang.daten[static_cast<std::size_t>(2 * f)];
+        const double w = klang.data[static_cast<std::size_t>(2 * f)];
         summe += w * w;
     }
     return n > 0 ? std::sqrt(summe / static_cast<double>(n)) : 0.0;
 }
 
-Muster gitarrenMuster(std::vector<Note> noten)
+Pattern gitarrenMuster(std::vector<Note> noten)
 {
-    Muster m;
+    Pattern m;
     m.name = QStringLiteral("G");
-    m.art = MusterArt::Instrument;
-    m.takte = 1;
+    m.art = PatternKind::Instrument;
+    m.bars = 1;
     m.instrument = QStringLiteral("probe");
-    m.noten = std::move(noten);
+    m.notes = std::move(noten);
     return m;
 }
 
@@ -140,44 +140,44 @@ TEST_SUITE("LoopSaiteExpression")
 {
     TEST_CASE("Loop Saite Expression 28c-2b: der Name mit :x und :y")
     {
-        TonAngabe a = ton(64, 5, 500);
-        const QString ohne = tonKlang(a);
-        a.ausdruckMuster = {{0, 1000}, {500, 250}};
-        a.ausdruckClip = {{0, 800}, {2000, 0}};
-        a.endeMs = 1200;
-        const QString name = tonKlang(a);
+        ToneSpec a = ton(64, 5, 500);
+        const QString ohne = toneSound(a);
+        a.patternExpression = {{0, 1000}, {500, 250}};
+        a.clipExpression = {{0, 800}, {2000, 0}};
+        a.endMs = 1200;
+        const QString name = toneSound(a);
         CHECK(name == QStringLiteral("inst:probe:64:500:s5:x0=1000,500=250:y0=800,2000=0:e1200"));
-        TonAngabe gelesen;
-        REQUIRE(zerlegeTon(name, gelesen));
+        ToneSpec gelesen;
+        REQUIRE(parseTone(name, gelesen));
         CHECK(gelesen == a);
         // ausserhalb von 0 … 1000 ist es kein Ton
-        CHECK_FALSE(zerlegeTon(QStringLiteral("inst:probe:64:500:x0=1001"), gelesen));
+        CHECK_FALSE(parseTone(QStringLiteral("inst:probe:64:500:x0=1001"), gelesen));
         // ohne Expression derselbe Name wie bis Stufe 28c-2a
         CHECK(ohne == QStringLiteral("inst:probe:64:500:s5"));
     }
 
     TEST_CASE("Loop Saite Expression 28c-2b: an der Saite nur mit Tonabnehmer — gemessen")
     {
-        TonAngabe halb = ton(64, 5);
-        halb.ausdruckMuster = {{0, 500}};
+        ToneSpec halb = ton(64, 5);
+        halb.patternExpression = {{0, 500}};
         // mit Tonabnehmer: der Pegel e² = 0,25, Wert fuer Wert (ohne Drive ist die Reihe linear)
-        const Klang voll = rendereTon(welle(true), ton(64, 5), kRate);
-        const Klang leise = rendereTon(welle(true), halb, kRate);
+        const Sound voll = renderTone(welle(true), ton(64, 5), kRate);
+        const Sound leise = renderTone(welle(true), halb, kRate);
         REQUIRE(voll.frames() == leise.frames());
         const double verhaeltnis = effektiv(leise, 0.0, 1.0) / effektiv(voll, 0.0, 1.0);
         MESSAGE("Tonabnehmer, e = 0,5: " << db(verhaeltnis) << " dB");
         CHECK(verhaeltnis == doctest::Approx(0.25).epsilon(1e-4));
         // akustisch und Extended KS: die Saite ueberhoert Expression, Bit fuer Bit
-        CHECK(rendereTon(welle(false), halb, kRate).daten == rendereTon(welle(false), ton(64, 5), kRate).daten);
-        CHECK(rendereTon(ks(), halb, kRate).daten == rendereTon(ks(), ton(64, 5), kRate).daten);
+        CHECK(renderTone(welle(false), halb, kRate).data == renderTone(welle(false), ton(64, 5), kRate).data);
+        CHECK(renderTone(ks(), halb, kRate).data == renderTone(ks(), ton(64, 5), kRate).data);
     }
 
     TEST_CASE("Loop Saite Expression 28c-2b: mit Drive sitzt der Pegel vor dem Drive (SK12 a)")
     {
-        TonAngabe halb = ton(64, 5);
-        halb.ausdruckMuster = {{0, 500}};
-        const Klang voll = rendereTon(welle(true, 0.75), ton(64, 5), kRate);
-        const Klang leise = rendereTon(welle(true, 0.75), halb, kRate);
+        ToneSpec halb = ton(64, 5);
+        halb.patternExpression = {{0, 500}};
+        const Sound voll = renderTone(welle(true, 0.75), ton(64, 5), kRate);
+        const Sound leise = renderTone(welle(true, 0.75), halb, kRate);
         const double verhaeltnis = effektiv(leise, 0.0, 1.0) / effektiv(voll, 0.0, 1.0);
         MESSAGE("Tonabnehmer mit Drive 0,75, e = 0,5: " << db(verhaeltnis) << " dB");
         // der Drive drueckt den lauten Ton mehr als den leisen: weniger leise als −12 dB
@@ -189,33 +189,33 @@ TEST_SUITE("LoopSaiteExpression")
     {
         // eine Sinus-Schicht neben der akustischen Saite: nur sie wird leiser
         Instrument beide = welle(false);
-        Schicht s = sinus().schichten[0];
-        s.einsatzMs = 0.0;
-        beide.schichten.push_back(s);
+        Layer s = sinus().layers[0];
+        s.onsetMs = 0.0;
+        beide.layers.push_back(s);
         Instrument nurSaite = welle(false);
         Instrument nurSinus = sinus();
-        TonAngabe halb = ton(64, 5);
-        halb.ausdruckMuster = {{0, 500}};
-        const Klang mit = rendereTon(beide, halb, kRate);
-        const Klang saite = rendereTon(nurSaite, ton(64, 5), kRate);
-        const Klang klar = rendereTon(nurSinus, ton(64, 5), kRate);
+        ToneSpec halb = ton(64, 5);
+        halb.patternExpression = {{0, 500}};
+        const Sound mit = renderTone(beide, halb, kRate);
+        const Sound saite = renderTone(nurSaite, ton(64, 5), kRate);
+        const Sound klar = renderTone(nurSinus, ton(64, 5), kRate);
         double abweichung = 0.0;
         const auto frames = std::min({mit.frames(), saite.frames(), klar.frames()});
         for (std::int64_t f = 0; f < frames; ++f)
         {
             const auto i = static_cast<std::size_t>(2 * f);
-            abweichung = std::max(abweichung, std::abs(mit.daten[i] - saite.daten[i] - 0.25 * klar.daten[i]));
+            abweichung = std::max(abweichung, std::abs(mit.data[i] - saite.data[i] - 0.25 * klar.data[i]));
         }
         MESSAGE("Saite + 0,25 · Sinus, groesste Abweichung: " << abweichung);
         CHECK(abweichung < 1e-5);
 
         // im Ausklang: die Kurve am Clip faellt von 1 auf 0 ueber zwei Sekunden, die Note ist
         // nach 0,3 s zu Ende — bei 1,0 s ist e = 0,5 und der Ausklang ein Viertel so laut
-        TonAngabe kurz = ton(69, 4, 300);
-        TonAngabe fallend = kurz;
-        fallend.ausdruckClip = {{0, 1000}, {2000, 0}};
-        const Klang ohneKurve = rendereTon(nurSinus, kurz, kRate);
-        const Klang mitKurve = rendereTon(nurSinus, fallend, kRate);
+        ToneSpec kurz = ton(69, 4, 300);
+        ToneSpec fallend = kurz;
+        fallend.clipExpression = {{0, 1000}, {2000, 0}};
+        const Sound ohneKurve = renderTone(nurSinus, kurz, kRate);
+        const Sound mitKurve = renderTone(nurSinus, fallend, kRate);
         const double imAusklang = effektiv(mitKurve, 0.99, 0.02) / effektiv(ohneKurve, 0.99, 0.02);
         MESSAGE("Ausklang bei 1,0 s: " << imAusklang);
         CHECK(imAusklang == doctest::Approx(0.25).epsilon(0.02));
@@ -225,95 +225,95 @@ TEST_SUITE("LoopSaiteExpression")
     {
         Loop loop;
         // E2 nur auf der tiefsten Saite, E4 auf einer anderen: keiner daempft den anderen im Clip
-        Muster m = gitarrenMuster({Note{0, 8, 40}, Note{8, 8, 64}});
-        m.zeitspuren.von(Steuerspur::Expression) = {{0.0, 1.0}, {8.0, 0.5}};
-        loop.muster = {m};
+        Pattern m = gitarrenMuster({Note{0, 8, 40}, Note{8, 8, 64}});
+        m.timeLanes.from(ControlLane::Expression) = {{0.0, 1.0}, {8.0, 0.5}};
+        loop.pattern = {m};
         LoopClip mitKurve(QStringLiteral("G"), 0, 1);
         mitKurve.expression = {{0.0, 1.0}, {1.0, 0.0}};
-        loop.kanaele = {Kanal{QStringLiteral("K"), true, {mitKurve, LoopClip(QStringLiteral("G"), 1, 1)}}};
-        loop.richte();
+        loop.channels = {Channel{QStringLiteral("K"), true, {mitKurve, LoopClip(QStringLiteral("G"), 1, 1)}}};
+        loop.sanitize();
         REQUIRE(loop.bpm == 120.0);
-        REQUIRE(loop.schritteJeSchlag == 4);
-        const InstrumentVon saiten = [](const QString&) { return gitarre(); };
-        const std::vector<ClipToene> toene = toeneImKanal(loop, 0, saiten);
+        REQUIRE(loop.stepsPerBeat == 4);
+        const InstrumentLookup saiten = [](const QString&) { return gitarre(); };
+        const std::vector<ClipTones> toene = tonesInChannel(loop, 0, saiten);
         REQUIRE(toene.size() == 2);
         REQUIRE(toene[0].size() == 1);
-        const GeplanterTon& erste = toene[0][0][0];
-        REQUIRE(erste.saite != toene[0][0][1].saite);
-        REQUIRE(erste.versatzMs == 0.0);
-        REQUIRE(erste.endeMs >= 2000);  // die Saite wird im Clip nicht wieder angeschlagen
-        REQUIRE(toene[0][0][1].endeMs >= 1000);
+        const PlannedTone& erste = toene[0][0][0];
+        REQUIRE(erste.stringIndex != toene[0][0][1].stringIndex);
+        REQUIRE(erste.offsetMs == 0.0);
+        REQUIRE(erste.endMs >= 2000);  // die Saite wird im Clip nicht wieder angeschlagen
+        REQUIRE(toene[0][0][1].endMs >= 1000);
         // ein Schritt = 125 ms, der Clip ist 2000 ms lang
-        CHECK(erste.ausdruckMuster == std::vector<PegelPunkt>{{0, 1000}, {1000, 500}, {2000, 500}});
-        CHECK(erste.ausdruckClip == std::vector<PegelPunkt>{{0, 1000}, {2000, 0}});
-        const GeplanterTon& zweite = toene[0][0][1];
-        CHECK(zweite.ausdruckMuster == std::vector<PegelPunkt>{{0, 500}, {1000, 500}});
-        CHECK(zweite.ausdruckClip == std::vector<PegelPunkt>{{0, 500}, {1000, 0}});
+        CHECK(erste.patternExpression == std::vector<LevelPoint>{{0, 1000}, {1000, 500}, {2000, 500}});
+        CHECK(erste.clipExpression == std::vector<LevelPoint>{{0, 1000}, {2000, 0}});
+        const PlannedTone& zweite = toene[0][0][1];
+        CHECK(zweite.patternExpression == std::vector<LevelPoint>{{0, 500}, {1000, 500}});
+        CHECK(zweite.clipExpression == std::vector<LevelPoint>{{0, 500}, {1000, 0}});
         // der zweite Clip hat keine Kurve: nur die Spur, und andere Toene
-        const GeplanterTon& ohneKurve = toene[1][0][0];
-        CHECK(ohneKurve.ausdruckClip.empty());
-        CHECK(ohneKurve.ausdruckMuster == erste.ausdruckMuster);
-        CHECK(tonKlang(ohneKurve) != tonKlang(erste));
-        const QStringList namen = loop.klangNamen(saiten);
-        CHECK(namen.contains(tonKlang(erste)));
-        CHECK(namen.contains(tonKlang(ohneKurve)));
+        const PlannedTone& ohneKurve = toene[1][0][0];
+        CHECK(ohneKurve.clipExpression.empty());
+        CHECK(ohneKurve.patternExpression == erste.patternExpression);
+        CHECK(toneSound(ohneKurve) != toneSound(erste));
+        const QStringList namen = loop.soundNames(saiten);
+        CHECK(namen.contains(toneSound(erste)));
+        CHECK(namen.contains(toneSound(ohneKurve)));
         // der Rechenkern legt bei Saiten keinen zweiten Pegel darueber
-        const Ablauf ablauf = plane(loop, kRate, saiten);
-        CHECK(ablauf.ausdruecke.empty());
-        for (const Stimme& stimme : ablauf.stimmen)
-            for (const Schlag& schlag : stimme.schlaege) CHECK(schlag.ausdruck < 0);
+        const Procedure ablauf = plane(loop, kRate, saiten);
+        CHECK(ablauf.expressions.empty());
+        for (const Voice& stimme : ablauf.voices)
+            for (const Strike& schlag : stimme.strikes) CHECK(schlag.expression < 0);
 
         // ohne Spur und Kurve: kein Verlauf, derselbe Name wie vorher
         Loop ohne = loop;
-        ohne.muster.front().zeitspuren = Zeitspuren{};
-        ohne.kanaele.front().clips.front().expression.clear();
-        const std::vector<ClipToene> schlicht = toeneImKanal(ohne, 0, saiten);
-        CHECK(schlicht[0][0][0].ausdruckMuster.empty());
-        CHECK(schlicht[0][0][0].ausdruckClip.empty());
-        CHECK_FALSE(tonKlang(schlicht[0][0][0]).contains(QStringLiteral(":x")));
+        ohne.pattern.front().timeLanes = TimeLanes{};
+        ohne.channels.front().clips.front().expression.clear();
+        const std::vector<ClipTones> schlicht = tonesInChannel(ohne, 0, saiten);
+        CHECK(schlicht[0][0][0].patternExpression.empty());
+        CHECK(schlicht[0][0][0].clipExpression.empty());
+        CHECK_FALSE(toneSound(schlicht[0][0][0]).contains(QStringLiteral(":x")));
         // eine Spur, die ueberall 1 ist, aendert den Namen nicht
         Loop eins = ohne;
-        eins.muster.front().zeitspuren.von(Steuerspur::Expression) = {{0.0, 1.0}, {4.0, 1.0}};
-        CHECK(tonKlang(toeneImKanal(eins, 0, saiten)[0][0][0]) == tonKlang(schlicht[0][0][0]));
+        eins.pattern.front().timeLanes.from(ControlLane::Expression) = {{0.0, 1.0}, {4.0, 1.0}};
+        CHECK(toneSound(tonesInChannel(eins, 0, saiten)[0][0][0]) == toneSound(schlicht[0][0][0]));
     }
 
     TEST_CASE("Loop Saite Expression 28c-2b: ein Ton mit Ende traegt den Verlauf nur bis dorthin")
     {
         // zweimal dieselbe Tonhoehe: dieselbe Saite, der erste Ton endet beim zweiten Anschlag
         Loop loop;
-        Muster m = gitarrenMuster({Note{0, 2, 64}, Note{4, 2, 64}});
-        m.zeitspuren.von(Steuerspur::Expression) = {{0.0, 1.0}, {15.0, 0.0}};
-        loop.muster = {m};
-        loop.kanaele = {Kanal{QStringLiteral("K"), true, {LoopClip(QStringLiteral("G"), 0, 1)}}};
-        loop.richte();
-        const InstrumentVon saiten = [](const QString&) { return gitarre(); };
-        const std::vector<ClipToene> toene = toeneImKanal(loop, 0, saiten);
-        const GeplanterTon& erste = toene[0][0][0];
-        REQUIRE(erste.endeMs == 500);
-        REQUIRE_FALSE(erste.ausdruckMuster.empty());
-        CHECK(erste.ausdruckMuster.back().ms == 500);
+        Pattern m = gitarrenMuster({Note{0, 2, 64}, Note{4, 2, 64}});
+        m.timeLanes.from(ControlLane::Expression) = {{0.0, 1.0}, {15.0, 0.0}};
+        loop.pattern = {m};
+        loop.channels = {Channel{QStringLiteral("K"), true, {LoopClip(QStringLiteral("G"), 0, 1)}}};
+        loop.sanitize();
+        const InstrumentLookup saiten = [](const QString&) { return gitarre(); };
+        const std::vector<ClipTones> toene = tonesInChannel(loop, 0, saiten);
+        const PlannedTone& erste = toene[0][0][0];
+        REQUIRE(erste.endMs == 500);
+        REQUIRE_FALSE(erste.patternExpression.empty());
+        CHECK(erste.patternExpression.back().ms == 500);
         // linear von 1 bei Schritt 0 auf 0 bei Schritt 15: bei Schritt 4 4/15 weniger
-        CHECK(erste.ausdruckMuster.back().tausendstel == 733);
+        CHECK(erste.patternExpression.back().thousandths == 733);
 
         // Rechenzeit: ein Muster von 16 Noten mit Spur gegen ohne (meldet nur Zahlen)
         std::vector<Note> sechzehn;
         for (int i = 0; i < 16; ++i) sechzehn.push_back(Note{i, 1, 52 + (i % 4) * 5});
         Loop dicht;
-        Muster d = gitarrenMuster(sechzehn);
-        dicht.muster = {d};
-        dicht.kanaele = {Kanal{QStringLiteral("K"), true, {LoopClip(QStringLiteral("G"), 0, 1)}}};
-        dicht.richte();
+        Pattern d = gitarrenMuster(sechzehn);
+        dicht.pattern = {d};
+        dicht.channels = {Channel{QStringLiteral("K"), true, {LoopClip(QStringLiteral("G"), 0, 1)}}};
+        dicht.sanitize();
         Loop mitSpur = dicht;
-        mitSpur.muster.front().zeitspuren.von(Steuerspur::Expression) = {{0.0, 0.2}, {15.0, 1.0}};
+        mitSpur.pattern.front().timeLanes.from(ControlLane::Expression) = {{0.0, 0.2}, {15.0, 1.0}};
         Instrument instrument = welle(true);
         const auto miss = [&](const Loop& l) {
-            const QStringList namen = l.klangNamen(saiten);
+            const QStringList namen = l.soundNames(saiten);
             QSet<QString> eigen(namen.begin(), namen.end());
             const auto start = std::chrono::steady_clock::now();
             for (const QString& name : eigen)
             {
-                TonAngabe t;
-                if (zerlegeTon(name, t)) (void)rendereTon(instrument, t, kRate);
+                ToneSpec t;
+                if (parseTone(name, t)) (void)renderTone(instrument, t, kRate);
             }
             const auto ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count();
             return std::pair<qsizetype, double>{eigen.size(), ms};

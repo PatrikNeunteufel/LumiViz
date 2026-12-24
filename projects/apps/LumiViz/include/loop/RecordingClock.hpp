@@ -38,106 +38,106 @@ namespace lumi::loop
 /// Der Versatz der Aufnahme gegen die Uhr: der Median von Uhr − aufgenommen ueber die
 /// Marken, an denen die Uhr seit der vorigen weiterlief (vorher steht sie still). Leer =
 /// keine solche Marke.
-[[nodiscard]] std::optional<std::int64_t> uhrVersatz(const std::vector<IAudioEngine::RecordClockMark>& marken);
+[[nodiscard]] std::optional<std::int64_t> clockOffset(const std::vector<IAudioEngine::RecordClockMark>& markers);
 
 // --- die Latenz messen (*Measure latency*, SK15k-1 a B) ------------------------------
 
 /// So viele Klicks, in diesem Abstand, der erste nach diesem Vorlauf (von Claude gesetzt).
-inline constexpr int kLatenzKlicks = 5;
-inline constexpr double kKlickAbstandS = 0.5;
-inline constexpr double kKlickVorlaufS = 0.3;
+inline constexpr int kLatencyClicks = 5;
+inline constexpr double kClickDistanceS = 0.5;
+inline constexpr double kClickPreRollS = 0.3;
 /// Bis so weit hinter einem Klick wird er in der Aufnahme gesucht.
-inline constexpr double kLatenzHoechstensS = 0.4;
+inline constexpr double kMaxLatencyS = 0.4;
 /// So lang ist ein Klick: ein abklingender Ton von 1 kHz.
-inline constexpr double kKlickS = 0.01;
+inline constexpr double kClickS = 0.01;
 
 /// Wo die Klicks in der Uhr des `KlickGeber` liegen, in Abtastwerten.
-[[nodiscard]] std::vector<std::int64_t> klickStellen(int rate);
+[[nodiscard]] std::vector<std::int64_t> clickPositions(int rate);
 /// So lang laeuft eine Messung: bis nach dem letzten Klick Zeit fuer die Latenz bleibt.
-[[nodiscard]] std::int64_t messungFrames(int rate);
+[[nodiscard]] std::int64_t measurementFrames(int rate);
 /// Der Wert eines Klicks `i` Abtastwerte nach seinem Anfang; 0 danach.
-[[nodiscard]] float klickWert(std::int64_t i, int rate);
+[[nodiscard]] float clickValue(std::int64_t i, int rate);
 
 /// Spielt die Klicks einer Messung — ein Generator im Mixer der Engine. Seine Stelle ist
 /// die Uhr der Messung.
-class KlickGeber final : public IAudioGenerator
+class ClickProvider final : public IAudioGenerator
 {
 public:
-    explicit KlickGeber(int rate);
+    explicit ClickProvider(int rate);
     void render(float* out, int frames) override;
     /// Die Uhr: so viele Abtastwerte sind gerechnet.
-    [[nodiscard]] std::int64_t uhr() const { return m_stelle.load(); }
+    [[nodiscard]] std::int64_t clock() const { return m_position.load(); }
     /// Alle Klicks gespielt und Zeit fuer ihre Latenz vergangen?
-    [[nodiscard]] bool fertig() const { return uhr() >= messungFrames(m_rate); }
+    [[nodiscard]] bool done() const { return clock() >= measurementFrames(m_rate); }
     [[nodiscard]] int rate() const { return m_rate; }
 
 private:
     int m_rate;
-    std::vector<std::int64_t> m_klicks;
-    std::atomic<std::int64_t> m_stelle{0};
+    std::vector<std::int64_t> m_clicks;
+    std::atomic<std::int64_t> m_position{0};
 };
 
 /// Was eine Messung fand.
-struct Latenzmessung
+struct LatencyMeasurement
 {
     std::optional<double> ms;  ///< der Median der gefundenen Klicks; leer = zu wenige gefunden
-    double streuungMs = 0.0;   ///< groesste minus kleinste
-    int gefunden = 0;
-    int erwartet = 0;
+    double spreadMs = 0.0;   ///< groesste minus kleinste
+    int found = 0;
+    int expected = 0;
 };
 
 /// Die Klicks `klicks` (Stellen in der Uhr) in der Aufnahme `stereo` suchen, die mit
 /// `versatz` an der Uhr liegt: je Klick der erste Abtastwert, der die Haelfte der Spitze in
 /// seinem Fenster (bis `kLatenzHoechstensS`) erreicht — nur, wenn die Spitze deutlich ueber
 /// dem Rauschen vor dem ersten Klick liegt. Gefunden sein muessen mindestens drei.
-[[nodiscard]] Latenzmessung messeLatenz(const std::vector<float>& stereo, std::int64_t versatz,
-                                        const std::vector<std::int64_t>& klicks, int rate);
+[[nodiscard]] LatencyMeasurement measureLatency(const std::vector<float>& stereo, std::int64_t offset,
+                                        const std::vector<std::int64_t>& clicks, int rate);
 
 /// Die gemerkte Latenz fuer dieses Paar aus Eingang und Ausgang (Namen der Geraete), in ms;
 /// leer = noch keine.
-[[nodiscard]] std::optional<double> gemerkteLatenzMs(const QString& eingang, const QString& ausgang);
-void merkeLatenzMs(const QString& eingang, const QString& ausgang, double ms);
+[[nodiscard]] std::optional<double> rememberedLatencyMs(const QString& input, const QString& output);
+void rememberLatencyMs(const QString& input, const QString& output, double ms);
 
 // --- der Take ------------------------------------------------------------------------
 
 /// Aus der Aufnahme `stereo` (mit `versatz` an der Uhr, Latenz `latenz`) das Stueck, das zur
 /// Wiedergabe von `vonUhr` bis `bisUhr` gehoert. Was vor dem Beginn der Aufnahme laege, ist
 /// still — so bleibt der Take an seinem Platz.
-[[nodiscard]] std::vector<float> schneideTake(const std::vector<float>& stereo, std::int64_t versatz,
-                                              std::int64_t latenz, std::int64_t vonUhr, std::int64_t bisUhr);
+[[nodiscard]] std::vector<float> cutTake(const std::vector<float>& stereo, std::int64_t offset,
+                                              std::int64_t latency, std::int64_t fromClock, std::int64_t toClock);
 
 // --- der Loop, der zur Aufnahme spielt -------------------------------------------------
 
 /// So lang wird ein Take hoechstens (von Claude gesetzt).
-inline constexpr double kTakeHoechstensSekunden = 600.0;
+inline constexpr double kTakeMaxSeconds = 600.0;
 
 /// *Play while recording* (Entscheide Patrik MH1 a, MH2 a, S169): was waehrend des Takes zu
 /// hoeren ist. Ohne Kopfhoerer hoert das Mikrofon die Lautsprecher — dann nichts. Die Werte
 /// stehen so in den Einstellungen (`loop/recordPlayWhile`).
-enum class Mithoeren
+enum class Monitor
 {
-    LoopUndKlick = 0,  ///< *Loop and click*: einzaehlen, der Take sitzt im Takt (Kopfhoerer)
-    NurKlick = 1,      ///< *Click only*: einzaehlen, nur der Klick spielt weiter (Kopfhoerer)
-    Frei = 2,          ///< *Nothing — record right away*: wie ein Sample, nichts spielt (MH2 a)
+    LoopAndClick = 0,  ///< *Loop and click*: einzaehlen, der Take sitzt im Takt (Kopfhoerer)
+    ClickOnly = 1,      ///< *Click only*: einzaehlen, nur der Klick spielt weiter (Kopfhoerer)
+    Free = 2,          ///< *Nothing — record right away*: wie ein Sample, nichts spielt (MH2 a)
 };
 
 /// Was aufgenommen wird (SK15k-1 a A).
-struct WaveAufnahmePlan
+struct WaveRecordingPlan
 {
-    int startTakt = 0;   ///< *Starts at bar*: hier beginnt der Take (0 = der erste Takt)
-    int einzaehlen = 1;  ///< *Count-in* in Takten, 0 … 2
-    int takte = 0;       ///< *Length* in Takten; 0 = bis *Stop*
-    Mithoeren mithoeren = Mithoeren::Frei;  ///< *Play while recording* (Vorgabe MH2 a)
+    int startBar = 0;   ///< *Starts at bar*: hier beginnt der Take (0 = der erste Takt)
+    int countIn = 1;  ///< *Count-in* in Takten, 0 … 2
+    int bars = 0;       ///< *Length* in Takten; 0 = bis *Stop*
+    Monitor monitor = Monitor::Free;  ///< *Play while recording* (Vorgabe MH2 a)
 
-    [[nodiscard]] bool operator==(const WaveAufnahmePlan&) const = default;
+    [[nodiscard]] bool operator==(const WaveRecordingPlan&) const = default;
 };
 
 /// Der Loop, den der Spieler zur Aufnahme spielt, und wo darin gespielt und aufgenommen wird.
-struct Aufnahmefassung
+struct RecordingVersion
 {
     Loop loop;
-    int abspielTakt = 0;   ///< hier beginnt die Wiedergabe (mit dem Einzaehlen)
-    int aufnahmeTakt = 0;  ///< hier beginnt der Take
+    int playbackBar = 0;   ///< hier beginnt die Wiedergabe (mit dem Einzaehlen)
+    int recordingBar = 0;  ///< hier beginnt der Take
 };
 
 /// Die Fassung zum Aufnehmen: reicht das Einzaehlen vor Takt 0, ruecken alle Clips um so viele
@@ -147,46 +147,46 @@ struct Aufnahmefassung
 /// Loop am Aufnahmetakt (`schneideAb`), und der Klick reicht bis zum Ende des Takes — bei „bis
 /// Stop“ bis `kTakeHoechstensSekunden`, damit der Spieler nicht an den Anfang zurueckspringt.
 /// `Mithoeren::Frei` spielt keine Fassung (das Fenster nimmt dann wie ein Sample auf).
-[[nodiscard]] Aufnahmefassung aufnahmeFassung(const Loop& loop, const WaveAufnahmePlan& plan);
+[[nodiscard]] RecordingVersion recordingVersion(const Loop& loop, const WaveRecordingPlan& plan);
 
 /// Der Loop endet am Takt `takt`: Clips ab dort fallen weg, eine Wiederholung, die ueber ihn
 /// reicht, spielt eine auf die Takte davor gekuerzte Kopie ihres Musters (`<Name> (count-in)`,
 /// mit Effekten und Kurve des Clips, nicht eingefroren). Danach `richte`.
-void schneideAb(Loop& loop, int takt);
+void cutFrom(Loop& loop, int bar);
 
 /// Ein Takt in Abtastwerten bei `rate` (wie der Rechenkern ihn rechnet).
-[[nodiscard]] double taktFrames(const Loop& loop, int rate);
+[[nodiscard]] double barFrames(const Loop& loop, int rate);
 
 // --- die Leuchte (Entscheid Patrik LD1 a, S169) ----------------------------------------
 
 /// Was die Leuchte im Fenster zeigt: auf jedem Schlag kurz an, auf der Eins hell.
-enum class Leuchte
+enum class IndicatorLight
 {
-    Aus,
-    Schlag,
-    Eins,
+    Off,
+    Beat,
+    One,
 };
 /// So lang leuchtet sie je Schlag, in Sekunden (von Claude gesetzt).
-inline constexpr double kLeuchteS = 0.12;
+inline constexpr double kIndicatorLightS = 0.12;
 /// Die Leuchte an der Stelle `stelle` (Abtastwerte ab dem Anfang von Takt 0, bei `rate`):
 /// Schlaege und Takte nach Tempo und Taktart von `loop`. Vor 0: aus.
-[[nodiscard]] Leuchte leuchteBei(std::int64_t stelle, const Loop& loop, int rate);
+[[nodiscard]] IndicatorLight indicatorLightAt(std::int64_t position, const Loop& loop, int rate);
 
 /// Eine Uhr, die nur blockweise weiterzaehlt (die Aufnahme alle 25 ms, der Spieler je Puffer),
 /// zwischen den Bloecken nach der vergangenen Zeit fortgeschrieben — sonst ruckelte die Leuchte
 /// um einen Block. Hoechstens `kVorausS` ueber den letzten Stand hinaus.
-class GlatteUhr
+class SmoothClock
 {
 public:
-    static constexpr double kVorausS = 0.05;
+    static constexpr double kAheadS = 0.05;
     /// Den rohen Stand `roh` zur Zeit `ms` lesen; die Zeit merkt sie nur, wenn er sich aendert.
-    void lies(std::int64_t roh, std::int64_t ms);
+    void read(std::int64_t raw, std::int64_t ms);
     /// Die Stelle zur Zeit `ms` bei `rate`; vor dem ersten Lesen 0.
-    [[nodiscard]] std::int64_t jetzt(std::int64_t ms, int rate) const;
-    void vergiss() { m_roh = -1; }
+    [[nodiscard]] std::int64_t now(std::int64_t ms, int rate) const;
+    void forget() { m_raw = -1; }
 
 private:
-    std::int64_t m_roh = -1;
+    std::int64_t m_raw = -1;
     std::int64_t m_ms = 0;
 };
 

@@ -41,53 +41,53 @@ namespace lumi::loop
 {
 
 /// Wie im Paper (§2.2): 480 Stufen zu 10 Cent ab 55 Hz.
-inline constexpr int kPYinStufen = 480;
-inline constexpr double kPYinUntenHz = 55.0;
+inline constexpr int kPYinSteps = 480;
+inline constexpr double kPYinBottomHz = 55.0;
 /// Rahmen und Schritt bei 44,1 kHz (§3).
-inline constexpr int kPYinRahmen441 = 2048;
-inline constexpr int kPYinSchritt441 = 256;
+inline constexpr int kPYinFrame441 = 2048;
+inline constexpr int kPYinHop441 = 256;
 
 /// Die Einstellungen; die Vorgaben sind die des Papers.
-struct PYinEinstellungen
+struct PYinSettings
 {
     /// Der Mittelwert der Beta-Verteilung der Schwellen (0,10, 0,15 oder 0,20 im Paper; α = 2).
     /// 0,20 als Vorgabe (Entscheid Patrik PY1 a, S169): an vocadito das beste F-Mass (94,2 % gegen
     /// 91,4 % mit 0,10) und die wenigsten falschen Rahmen; das Paper bevorzugt an synthetischem
     /// Gesang knapp 0,10 (Bericht docs/modellierung/wave-clips/proben/S169_pyin_vocadito.md).
-    double schwelleMittel = 0.20;
+    double thresholdMean = 0.20;
     double pa = 0.01;            ///< Gewicht des kleinsten d′, wenn keine Periode unter der Schwelle liegt (Gl. 5)
-    double wechsel = 0.01;       ///< Wechsel gesungen / nicht gesungen je Rahmen (Gl. 7)
-    int sprungStufen = 25;       ///< so weit springt die Tonhoehe hoechstens je Rahmen (Gl. 8)
+    double changes = 0.01;       ///< Wechsel gesungen / nicht gesungen je Rahmen (Gl. 7)
+    int jumpSteps = 25;       ///< so weit springt die Tonhoehe hoechstens je Rahmen (Gl. 8)
 };
 
 /// Ein Kandidat aus Stufe 1.
-struct PYinKandidat
+struct PYinCandidate
 {
     double hz = 0.0;
     double p = 0.0;  ///< seine Wahrscheinlichkeit (Gl. 4)
 };
 
 /// Der Verlauf: je Rahmen die Frequenz (0 = nicht gesungen) und wie sicher Stufe 1 einen Ton sah.
-struct Tonhoehenverlauf
+struct PitchContour
 {
     int rate = 0;
-    int schritt = 0;              ///< Abtastwerte je Rahmen
+    int step = 0;              ///< Abtastwerte je Rahmen
     std::vector<float> hz;        ///< je Rahmen; 0 = nicht gesungen
-    std::vector<float> stimmhaft; ///< je Rahmen die Summe der Kandidaten (0 … 1)
+    std::vector<float> voiced; ///< je Rahmen die Summe der Kandidaten (0 … 1)
 
-    [[nodiscard]] double zeitS(std::size_t rahmen) const { return rate > 0 ? static_cast<double>(rahmen) * schritt / rate : 0.0; }
-    [[nodiscard]] bool operator==(const Tonhoehenverlauf&) const = default;
+    [[nodiscard]] double timeS(std::size_t frame) const { return rate > 0 ? static_cast<double>(frame) * step / rate : 0.0; }
+    [[nodiscard]] bool operator==(const PitchContour&) const = default;
 };
 
 /// Stufe 1 allein, fuer Tests: die Kandidaten des Rahmens um Abtastwert `mitte` (Mono).
-[[nodiscard]] std::vector<PYinKandidat> pyinKandidaten(const std::vector<double>& mono, int rate, std::int64_t mitte,
-                                                       const PYinEinstellungen& einstellungen = {});
+[[nodiscard]] std::vector<PYinCandidate> pyinCandidates(const std::vector<double>& mono, int rate, std::int64_t center,
+                                                       const PYinSettings& settings = {});
 
 /// Den Verlauf messen: `stereo` (links und rechts im Wechsel; gemessen an ihrer Mitte) in `rate`.
-[[nodiscard]] Tonhoehenverlauf messeTonhoehenverlauf(const std::vector<float>& stereo, int rate,
-                                                     const PYinEinstellungen& einstellungen = {});
+[[nodiscard]] PitchContour measurePitchContour(const std::vector<float>& stereo, int rate,
+                                                     const PYinSettings& settings = {});
 
 /// Die Frequenz der Stufe `stufe` (0 … 479) des HMM.
-[[nodiscard]] double pyinStufeHz(int stufe);
+[[nodiscard]] double pyinStepHz(int velocityLevel);
 
 }  // namespace lumi::loop

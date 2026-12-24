@@ -51,43 +51,43 @@ std::optional<audio::Loudness> messeSong(IAudioEngine& engine, const QString& da
     return messung.result();
 }
 
-std::shared_ptr<const loop::Programm> bereiteLoopVor(const QString& datei, IAudioEngine& engine, int rate)
+std::shared_ptr<const loop::Program> bereiteLoopVor(const QString& datei, IAudioEngine& engine, int rate)
 {
     if (rate <= 0) return nullptr;
     // wie die Tonfuehrung: was das Loop-Panel offen hat, auch ungespeichert
     loop::Loop geladen;
-    if (!loop::offenerLoop(datei, geladen) && !loop::ladeLoop(datei, geladen)) return nullptr;
-    geladen.richte();
+    if (!loop::getOpenLoop(datei, geladen) && !loop::loadLoop(datei, geladen)) return nullptr;
+    geladen.sanitize();
     // die Saiten der Instrumente (Stufe 23b): dieselbe Auskunft fuer Namen und Programm
-    const loop::InstrumentVon saiten = loop::instrumentAuskunft();
+    const loop::InstrumentLookup saiten = loop::instrumentInfo();
     // eingefrorene Clips (Stufe 30f) wie in der Tonfuehrung; liess sich eine Wellenform nicht
     // laden, nennt `eingefrorenVon` ihren Clip danach nicht mehr — einmal neu, er klingt live
-    loop::Eingefroren eingefroren = loop::eingefrorenVon(geladen, rate, saiten);
-    QStringList namen = geladen.klangNamen(saiten, eingefroren);
-    loop::Klaenge geladeneKlaenge = loop::ladeKlaenge(namen, engine, rate);
-    if (loop::frozenFehlt(namen, geladeneKlaenge))
+    loop::Frozen eingefroren = loop::frozenOf(geladen, rate, saiten);
+    QStringList namen = geladen.soundNames(saiten, eingefroren);
+    loop::Sounds geladeneKlaenge = loop::loadSounds(namen, engine, rate);
+    if (loop::frozenMissing(namen, geladeneKlaenge))
     {
-        eingefroren = loop::eingefrorenVon(geladen, rate, saiten);
-        namen = geladen.klangNamen(saiten, eingefroren);
-        geladeneKlaenge = loop::ladeKlaenge(namen, engine, rate);
+        eingefroren = loop::frozenOf(geladen, rate, saiten);
+        namen = geladen.soundNames(saiten, eingefroren);
+        geladeneKlaenge = loop::loadSounds(namen, engine, rate);
     }
-    auto klaenge = std::make_shared<const loop::Klaenge>(std::move(geladeneKlaenge));
-    auto programm = loop::baueProgramm(geladen, rate, std::move(klaenge), saiten, eingefroren);
-    if (programm == nullptr || programm->ablauf.durchlaufFrames <= 0) return nullptr;
+    auto klaenge = std::make_shared<const loop::Sounds>(std::move(geladeneKlaenge));
+    auto programm = loop::buildProgram(geladen, rate, std::move(klaenge), saiten, eingefroren);
+    if (programm == nullptr || programm->procedure.passFrames <= 0) return nullptr;
     return programm;
 }
 
-std::optional<audio::Loudness> messeLoop(const std::shared_ptr<const loop::Programm>& programm, int rate,
+std::optional<audio::Loudness> messeLoop(const std::shared_ptr<const loop::Program>& programm, int rate,
                                   const MessFortschritt& fortschritt)
 {
-    if (programm == nullptr || rate <= 0 || programm->ablauf.durchlaufFrames <= 0) return std::nullopt;
+    if (programm == nullptr || rate <= 0 || programm->procedure.passFrames <= 0) return std::nullopt;
     // ein eigener Klangerzeuger; das Programm hat `bereiteLoopVor` eigens
     // gebaut — sein Gedaechtnis der Effekte teilt es mit keiner Wiedergabe
-    loop::Klangerzeuger erzeuger;
-    erzeuger.setzeProgramm(programm);
-    erzeuger.setzeStelle(0);
+    loop::SoundGenerator erzeuger;
+    erzeuger.setProgram(programm);
+    erzeuger.setPosition(0);
 
-    const std::int64_t durchlauf = programm->ablauf.durchlaufFrames;
+    const std::int64_t durchlauf = programm->procedure.passFrames;
     constexpr int kBlock = 1024;
     std::vector<float> block(2 * kBlock);
     audio::LoudnessMeasurement messung(rate);

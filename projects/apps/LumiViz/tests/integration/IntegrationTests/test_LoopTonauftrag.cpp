@@ -81,13 +81,13 @@ bool schreibe(const QString& pfad, const QByteArray& inhalt)
     return datei.open(QIODevice::WriteOnly) && datei.write(inhalt) == inhalt.size();
 }
 
-bool gleich(const Klaenge& a, const Klaenge& b)
+bool gleich(const Sounds& a, const Sounds& b)
 {
     if (a.size() != b.size()) return false;
     for (std::size_t i = 0; i < a.size(); ++i)
     {
         if ((a[i] == nullptr) != (b[i] == nullptr)) return false;
-        if (a[i] != nullptr && a[i]->daten != b[i]->daten) return false;
+        if (a[i] != nullptr && a[i]->data != b[i]->data) return false;
     }
     return true;
 }
@@ -109,41 +109,41 @@ TEST_SUITE("Loop Tonauftrag")
         for (int i = 0; i < 2; ++i)
         {
             Instrument instrument;
-            instrument.titel = QStringLiteral("Probe %1").arg(i);
-            instrument.laut = 0.5 + 0.2 * i;
+            instrument.title = QStringLiteral("Probe %1").arg(i);
+            instrument.loudness = 0.5 + 0.2 * i;
             pfade << d.filePath(QStringLiteral("p%1.lvinst").arg(i));
-            REQUIRE(speichereInstrument(instrument, pfade.back()));
+            REQUIRE(saveInstrument(instrument, pfade.back()));
         }
         Instrument mitSample;
-        mitSample.titel = QStringLiteral("Mit Sample");
-        mitSample.schichten[0].schwingung = Schwingung::Sample;
-        mitSample.schichten[0].sample = wav;
-        mitSample.schichten[0].grundton = 69;
+        mitSample.title = QStringLiteral("Mit Sample");
+        mitSample.layers[0].oscillation = Oscillation::Sample;
+        mitSample.layers[0].sample = wav;
+        mitSample.layers[0].rootNote = 69;
         pfade << d.filePath(QStringLiteral("s.lvinst"));
-        REQUIRE(speichereInstrument(mitSample, pfade.back()));
+        REQUIRE(saveInstrument(mitSample, pfade.back()));
 
         QStringList namen;
         for (const QString& pfad : pfade)
             for (const int hoehe : {48, 55, 60, 67, 72})
-                namen << tonKlang(pfad, hoehe, 300);
-        namen << tonKlang(pfade[0], 60, 300) << wav << tonKlang(pfade[1], 48, 300);  // der erste und der letzte doppelt
-        namen << tonKlang(d.filePath(QStringLiteral("fehlt.lvinst")), 60, 300) << d.filePath(QStringLiteral("fehlt.wav"));
+                namen << toneSound(pfad, hoehe, 300);
+        namen << toneSound(pfade[0], 60, 300) << wav << toneSound(pfade[1], 48, 300);  // der erste und der letzte doppelt
+        namen << toneSound(d.filePath(QStringLiteral("fehlt.lvinst")), 60, 300) << d.filePath(QStringLiteral("fehlt.wav"));
 
         std::atomic<int> dekodiert{0};
-        const Dekodierer dekodierer = [&dekodiert](const QString& datei, int rate, double) {
+        const Decoder dekodierer = [&dekodiert](const QString& datei, int rate, double) {
             ++dekodiert;
             return QFileInfo::exists(datei) ? sinus(rate) : std::vector<float>{};
         };
 
         // --- auf dem rufenden Thread
-        tonspeicher().leere();
-        vergissSampleDaten();
-        Tonauftrag hier(namen, kRate, dekodierer);
-        CHECK(hier.gesamt() == namen.size() - 2);  // die zwei doppelten einmal
-        hier.rechneHier();
-        CHECK(hier.fertig());
-        const Klaenge vorn = hier.klaenge();
-        const QStringList berichtVorn = hier.bericht();
+        toneCache().clear();
+        forgetSampleData();
+        ToneJob hier(namen, kRate, dekodierer);
+        CHECK(hier.total() == namen.size() - 2);  // die zwei doppelten einmal
+        hier.computeHere();
+        CHECK(hier.done());
+        const Sounds vorn = hier.sounds();
+        const QStringList berichtVorn = hier.report();
         CHECK(berichtVorn == QStringList{QStringLiteral("Instrument not found: ") + QDir::toNativeSeparators(d.filePath(QStringLiteral("fehlt.lvinst"))),
                                          QStringLiteral("Sound not loaded: ") + QDir::toNativeSeparators(d.filePath(QStringLiteral("fehlt.wav")))});
         CHECK(dekodiert == 3);  // das Sample einmal, die Klangdatei, die fehlende Datei
@@ -151,21 +151,21 @@ TEST_SUITE("Loop Tonauftrag")
         CHECK(vorn[15].get() == vorn[2].get());  // ein doppelter Name: derselbe Klang
 
         // --- im Hintergrund, ohne Speicher: alles neu gerechnet, auf vier Threads
-        tonspeicher().leere();
-        vergissSampleDaten();
+        toneCache().clear();
+        forgetSampleData();
         dekodiert = 0;
-        Tonauftrag hinten(namen, kRate, dekodierer);
-        hinten.starte(4);
-        hinten.warte();
-        CHECK(hinten.fertig());
-        CHECK_FALSE(hinten.abgebrochen());
-        CHECK(hinten.erledigt() == hinten.gesamt());
-        CHECK(gleich(hinten.klaenge(), vorn));
-        CHECK(hinten.bericht() == berichtVorn);
+        ToneJob hinten(namen, kRate, dekodierer);
+        hinten.start(4);
+        hinten.wait();
+        CHECK(hinten.done());
+        CHECK_FALSE(hinten.cancelled());
+        CHECK(hinten.doneCount() == hinten.total());
+        CHECK(gleich(hinten.sounds(), vorn));
+        CHECK(hinten.report() == berichtVorn);
         CHECK(dekodiert == 3);
-        CHECK(tonspeicher().stand().gelegt == static_cast<std::uint64_t>(hinten.gesamt() - 2));  // ohne die zwei fehlenden
-        tonspeicher().leere();
-        vergissSampleDaten();
+        CHECK(toneCache().status().stored == static_cast<std::uint64_t>(hinten.total() - 2));  // ohne die zwei fehlenden
+        toneCache().clear();
+        forgetSampleData();
     }
 
     TEST_CASE("Loop Tonauftrag 29c: anhalten, waehrend der Thread dekodiert")
@@ -180,23 +180,23 @@ TEST_SUITE("Loop Tonauftrag")
         }
         std::atomic<bool> drin{false};
         std::atomic<bool> frei{false};
-        const Dekodierer dekodierer = [&](const QString&, int rate, double) {
+        const Decoder dekodierer = [&](const QString&, int rate, double) {
             drin = true;
             while (!frei) std::this_thread::yield();
             return sinus(rate);
         };
-        tonspeicher().leere();
-        Tonauftrag auftrag(namen, kRate, dekodierer);
-        auftrag.starte(1);
+        toneCache().clear();
+        ToneJob auftrag(namen, kRate, dekodierer);
+        auftrag.start(1);
         while (!drin) std::this_thread::yield();
-        CHECK(auftrag.erledigt() == 0);
-        auftrag.brichAb();
+        CHECK(auftrag.doneCount() == 0);
+        auftrag.abort();
         frei = true;
-        auftrag.warte();
-        CHECK(auftrag.abgebrochen());
-        CHECK(auftrag.erledigt() == 1);
-        CHECK_FALSE(auftrag.fertig());
-        const Klaenge klaenge = auftrag.klaenge();
+        auftrag.wait();
+        CHECK(auftrag.cancelled());
+        CHECK(auftrag.doneCount() == 1);
+        CHECK_FALSE(auftrag.done());
+        const Sounds klaenge = auftrag.sounds();
         CHECK(klaenge[0] != nullptr);
         for (std::size_t i = 1; i < klaenge.size(); ++i) CHECK(klaenge[i] == nullptr);
 
@@ -204,13 +204,13 @@ TEST_SUITE("Loop Tonauftrag")
         {
             frei = false;
             drin = false;
-            tonspeicher().leere();
-            Tonauftrag weg(namen, kRate, dekodierer);
-            weg.starte(2);
+            toneCache().clear();
+            ToneJob weg(namen, kRate, dekodierer);
+            weg.start(2);
             while (!drin) std::this_thread::yield();
             frei = true;
         }
-        tonspeicher().leere();
+        toneCache().clear();
     }
 
     TEST_CASE("Loop Tonauftrag 29c: BASS dekodiert auf mehreren Threads wie nacheinander")
@@ -228,21 +228,21 @@ TEST_SUITE("Loop Tonauftrag")
         for (const QString& datei : samples.entryList({QStringLiteral("*.wav")}, QDir::Files, QDir::Name))
             namen << samples.filePath(datei);
         REQUIRE(namen.size() >= 8);
-        const Dekodierer dekodierer = [&engine](const QString& datei, int rate, double maxSekunden) {
+        const Decoder dekodierer = [&engine](const QString& datei, int rate, double maxSekunden) {
             return engine.decodeStereo(datei, rate, maxSekunden);
         };
-        Klaenge nacheinander;
+        Sounds nacheinander;
         for (const QString& name : namen)
-            nacheinander.push_back(std::make_shared<const Klang>(Klang{engine.decodeStereo(name, kRate, kKlangMaxSekunden)}));
+            nacheinander.push_back(std::make_shared<const Sound>(Sound{engine.decodeStereo(name, kRate, kSoundMaxSeconds)}));
 
-        tonspeicher().leere();
-        Tonauftrag auftrag(namen, kRate, dekodierer);
-        auftrag.starte(8);
-        auftrag.warte();
-        CHECK(auftrag.fertig());
-        CHECK(auftrag.bericht().isEmpty());
-        CHECK(gleich(auftrag.klaenge(), nacheinander));
+        toneCache().clear();
+        ToneJob auftrag(namen, kRate, dekodierer);
+        auftrag.start(8);
+        auftrag.wait();
+        CHECK(auftrag.done());
+        CHECK(auftrag.report().isEmpty());
+        CHECK(gleich(auftrag.sounds(), nacheinander));
         MESSAGE(namen.size() << " Dateien auf 8 Threads dekodiert");
-        tonspeicher().leere();
+        toneCache().clear();
     }
 }

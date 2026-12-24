@@ -63,7 +63,7 @@ public:
 
     /// Die Breite der Spalte mit den Zeilennamen. Eine Ableitung kann sie breiter
     /// machen (das Loop-Panel traegt dort den Fader, Stufe 27e-2); der Composer bleibt bei `kKopfBreite`.
-    [[nodiscard]] virtual int kopfBreite() const { return kKopfBreite; }
+    [[nodiscard]] virtual int headerWidth() const { return kKopfBreite; }
 
     [[nodiscard]] int kopfZeilen() const { return m_kopfZeilen; }
     /// Oberkante und Hoehe einer Zeile; negativ = eine Kopfzeile unter dem
@@ -194,9 +194,9 @@ Q_SIGNALS:
 
 protected:
     /// Zeigt die Achse etwas? Sonst zoomt das Mausrad nicht.
-    [[nodiscard]] virtual bool istGeladen() const = 0;
+    [[nodiscard]] virtual bool isLoaded() const = 0;
     /// So viele Zeilen liegen unter den Kopfzeilen (fuer `inhaltHoehe`).
-    [[nodiscard]] virtual int zeilenZahl() const = 0;
+    [[nodiscard]] virtual int rowCount() const = 0;
 
     /// Die Laenge, die die Achse zeigt, in Einheiten. Die abgeleitete Achse
     /// setzt sie selbst — und laesst sie waehrend eines Zugs stehen: aenderte

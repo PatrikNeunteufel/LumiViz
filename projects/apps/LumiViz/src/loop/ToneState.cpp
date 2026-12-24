@@ -12,27 +12,27 @@ namespace lumi::loop
 
 namespace
 {
-thread_local Tonstand* t_stand = nullptr;
+thread_local ToneState* t_state = nullptr;
 }  // namespace
 
-TonstandAmThread::TonstandAmThread(Tonstand* stand) : m_vorher(t_stand)
+ToneStateOnThread::ToneStateOnThread(ToneState* status) : m_before(t_state)
 {
-    t_stand = stand;
+    t_state = status;
 }
 
-TonstandAmThread::~TonstandAmThread()
+ToneStateOnThread::~ToneStateOnThread()
 {
-    t_stand = m_vorher;
+    t_state = m_before;
 }
 
-void meldeTonAnteil(double anteil)
+void reportToneShare(double share)
 {
-    if (t_stand != nullptr) t_stand->anteil.store(std::clamp(anteil, 0.0, 1.0), std::memory_order_relaxed);
+    if (t_state != nullptr) t_state->share.store(std::clamp(share, 0.0, 1.0), std::memory_order_relaxed);
 }
 
-bool tonAbgebrochen()
+bool toneCancelled()
 {
-    return t_stand != nullptr && t_stand->abbruch != nullptr && t_stand->abbruch->load(std::memory_order_relaxed);
+    return t_state != nullptr && t_state->cancel != nullptr && t_state->cancel->load(std::memory_order_relaxed);
 }
 
 }  // namespace lumi::loop

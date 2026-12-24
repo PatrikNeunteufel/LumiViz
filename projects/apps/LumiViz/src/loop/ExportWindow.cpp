@@ -35,38 +35,38 @@ namespace
 {
 
 constexpr char kFormat[] = "loop/exportFormat";
-constexpr char kOrdner[] = "loop/exportFolder";
-constexpr char kEnde[] = "loop/exportEnding";
-constexpr char kDurchlaeufe[] = "loop/exportPasses";
+constexpr char kFolder[] = "loop/exportFolder";
+constexpr char kEnd[] = "loop/exportEnding";
+constexpr char kPasses[] = "loop/exportPasses";
 /// Die Warnfarbe wie im Dialog Match loudness (LautheitsDialog) und im Feld Zeit des Composers.
-constexpr char kWarnfarbe[] = "color: #d8b400;";
+constexpr char kWarningColor[] = "color: #d8b400;";
 
-std::function<void(const QString&)>& ordnerZeiger()
+std::function<void(const QString&)>& folderRevealer()
 {
-    static std::function<void(const QString&)> zeiger;
-    return zeiger;
+    static std::function<void(const QString&)> pointer;
+    return pointer;
 }
 
-QString zeitText(double ms)
+QString timeText(double ms)
 {
-    const auto sekunden = static_cast<qint64>(std::llround(ms / 1000.0));
-    return QStringLiteral("%1:%2").arg(sekunden / 60).arg(sekunden % 60, 2, 10, QLatin1Char('0'));
+    const auto seconds = static_cast<qint64>(std::llround(ms / 1000.0));
+    return QStringLiteral("%1:%2").arg(seconds / 60).arg(seconds % 60, 2, 10, QLatin1Char('0'));
 }
 
-QString sekundenText(std::int64_t frames, int rate)
+QString secondsText(std::int64_t frames, int rate)
 {
     return QString::number(rate > 0 ? static_cast<double>(frames) / rate : 0.0, 'f', 1);
 }
 
-QString groesseText(qint64 bytes)
+QString sizeText(qint64 bytes)
 {
     if (bytes < 1024 * 1024) return QStringLiteral("%1 KB").arg(std::max<qint64>(1, bytes / 1024));
     return QStringLiteral("%1 MB").arg(static_cast<double>(bytes) / (1024.0 * 1024.0), 0, 'f', 1);
 }
 
-QString formatSchluessel(audio::WavDepth tiefe)
+QString formatKey(audio::WavDepth depth)
 {
-    switch (tiefe)
+    switch (depth)
     {
     case audio::WavDepth::Pcm24: return QStringLiteral("pcm24");
     case audio::WavDepth::Pcm16: return QStringLiteral("pcm16");
@@ -77,334 +77,334 @@ QString formatSchluessel(audio::WavDepth tiefe)
 
 }  // namespace
 
-ExportFenster::ExportFenster(ExportWunsch vorlage, QString loopName, QString clipText, Dekodierer dekodierer,
+ExportWindow::ExportWindow(ExportRequest initialRequest, QString loopName, QString clipText, Decoder decoder,
                              QWidget* parent)
-    : QDialog(parent), m_vorlage(std::move(vorlage)), m_loopName(std::move(loopName)), m_clipText(std::move(clipText)),
-      m_dekodierer(std::move(dekodierer))
+    : QDialog(parent), m_template(std::move(initialRequest)), m_loopName(std::move(loopName)), m_clipText(std::move(clipText)),
+      m_decoder(std::move(decoder))
 {
     setObjectName(QStringLiteral("exportAudio"));
     setWindowTitle(tr("Export audio"));
-    baue();
-    zeigeWahl();
+    build();
+    showSelection();
 }
 
-ExportFenster::~ExportFenster()
+ExportWindow::~ExportWindow()
 {
-    m_auftrag.reset();  // bricht ab und wartet, bevor die Felder gehen
+    m_job.reset();  // bricht ab und wartet, bevor die Felder gehen
 }
 
-void ExportFenster::setzeOrdnerZeigerFuerTests(std::function<void(const QString&)> zeiger)
+void ExportWindow::setFolderRevealerForTests(std::function<void(const QString&)> pointer)
 {
-    ordnerZeiger() = std::move(zeiger);
+    folderRevealer() = std::move(pointer);
 }
 
-QString ExportFenster::enthaltenText(const ExportWunsch& wunsch)
+QString ExportWindow::containedText(const ExportRequest& request)
 {
-    switch (wunsch.art)
+    switch (request.art)
     {
     case ExportArt::Clip:
         return tr("the clip with its effects, expression and tail — without channel fader and loop volume");
     case ExportArt::Loop:
-        return wunsch.loop.limiter ? tr("the whole loop as you hear it here — with faders, loop volume and limiter")
+        return request.loop.limiter ? tr("the whole loop as you hear it here — with faders, loop volume and limiter")
                                    : tr("the whole loop as you hear it here — with faders and loop volume (limiter off)");
-    case ExportArt::Ausschnitt:
+    case ExportArt::Excerpt:
         return tr("the loop from %1 for %2, with its faders — without the composition's gain, fades and limiter")
-            .arg(zeitText(wunsch.versatzMs), zeitText(wunsch.laengeMs));
+            .arg(timeText(request.offsetMs), timeText(request.lengthMs));
     }
     return {};
 }
 
-void ExportFenster::baue()
+void ExportWindow::build()
 {
-    auto* aussen = new QVBoxLayout(this);
-    m_wahl = new QWidget(this);
-    auto* form = new QFormLayout(m_wahl);
+    auto* outer = new QVBoxLayout(this);
+    m_selection = new QWidget(this);
+    auto* form = new QFormLayout(m_selection);
     form->setContentsMargins(0, 0, 0, 0);
 
-    auto* clip = new QLabel(m_clipText, m_wahl);
+    auto* clip = new QLabel(m_clipText, m_selection);
     clip->setObjectName(QStringLiteral("exportClip"));
     form->addRow(tr("Clip:"), clip);
-    m_enthalten = new QLabel(enthaltenText(m_vorlage), m_wahl);
-    m_enthalten->setObjectName(QStringLiteral("exportContains"));
-    m_enthalten->setWordWrap(true);
-    form->addRow(tr("Contains:"), m_enthalten);
+    m_contained = new QLabel(containedText(m_template), m_selection);
+    m_contained->setObjectName(QStringLiteral("exportContains"));
+    m_contained->setWordWrap(true);
+    form->addRow(tr("Contains:"), m_contained);
 
     // die Datei: Vorschlag im gemerkten Ordner
-    QSettings einstellungen;
-    QString ordner = einstellungen.value(QLatin1String(kOrdner)).toString();
-    if (ordner.isEmpty() || !QFileInfo(ordner).isDir()) ordner = QStandardPaths::writableLocation(QStandardPaths::MusicLocation);
-    auto* dateiZeile = new QWidget(m_wahl);
-    auto* dateiLayout = new QHBoxLayout(dateiZeile);
-    dateiLayout->setContentsMargins(0, 0, 0, 0);
-    m_datei = new QLineEdit(QDir::toNativeSeparators(QDir(ordner).filePath(exportName(m_loopName, m_vorlage))), dateiZeile);
-    m_datei->setObjectName(QStringLiteral("exportFile"));
-    m_datei->setMinimumWidth(320);
-    m_waehlen = new QPushButton(tr("Browse..."), dateiZeile);
-    m_waehlen->setObjectName(QStringLiteral("exportBrowse"));
-    dateiLayout->addWidget(m_datei, 1);
-    dateiLayout->addWidget(m_waehlen);
-    form->addRow(tr("File:"), dateiZeile);
-    connect(m_waehlen, &QPushButton::clicked, this, [this] { waehleDatei(); });
-    connect(m_datei, &QLineEdit::textChanged, this, [this] { pruefeDatei(); });
+    QSettings settings;
+    QString folder = settings.value(QLatin1String(kFolder)).toString();
+    if (folder.isEmpty() || !QFileInfo(folder).isDir()) folder = QStandardPaths::writableLocation(QStandardPaths::MusicLocation);
+    auto* fileRow = new QWidget(m_selection);
+    auto* fileLayout = new QHBoxLayout(fileRow);
+    fileLayout->setContentsMargins(0, 0, 0, 0);
+    m_file = new QLineEdit(QDir::toNativeSeparators(QDir(folder).filePath(exportName(m_loopName, m_template))), fileRow);
+    m_file->setObjectName(QStringLiteral("exportFile"));
+    m_file->setMinimumWidth(320);
+    m_select = new QPushButton(tr("Browse..."), fileRow);
+    m_select->setObjectName(QStringLiteral("exportBrowse"));
+    fileLayout->addWidget(m_file, 1);
+    fileLayout->addWidget(m_select);
+    form->addRow(tr("File:"), fileRow);
+    connect(m_select, &QPushButton::clicked, this, [this] { selectFile(); });
+    connect(m_file, &QLineEdit::textChanged, this, [this] { checkFile(); });
 
     // das Format (WX2 a): 32-bit float vorgewaehlt, die letzte Wahl gemerkt
-    auto* formate = new QWidget(m_wahl);
-    auto* formatLayout = new QVBoxLayout(formate);
+    auto* formats = new QWidget(m_selection);
+    auto* formatLayout = new QVBoxLayout(formats);
     formatLayout->setContentsMargins(0, 0, 0, 0);
-    m_float = new QRadioButton(tr("32-bit float"), formate);
+    m_float = new QRadioButton(tr("32-bit float"), formats);
     m_float->setObjectName(QStringLiteral("exportFormatFloat"));
     m_float->setToolTip(tr("Keeps every value, also above 0 dB — the best for further work"));
-    m_pcm24 = new QRadioButton(tr("24-bit"), formate);
+    m_pcm24 = new QRadioButton(tr("24-bit"), formats);
     m_pcm24->setObjectName(QStringLiteral("exportFormat24"));
     m_pcm24->setToolTip(tr("Values above 0 dB are clipped"));
-    m_pcm16 = new QRadioButton(tr("16-bit (dither)"), formate);
+    m_pcm16 = new QRadioButton(tr("16-bit (dither)"), formats);
     m_pcm16->setObjectName(QStringLiteral("exportFormat16"));
     m_pcm16->setToolTip(tr("Like a CD; values above 0 dB are clipped"));
-    auto* gruppe = new QButtonGroup(this);
-    for (QRadioButton* knopf : {m_float, m_pcm24, m_pcm16})
+    auto* group = new QButtonGroup(this);
+    for (QRadioButton* button : {m_float, m_pcm24, m_pcm16})
     {
-        gruppe->addButton(knopf);
-        formatLayout->addWidget(knopf);
+        group->addButton(button);
+        formatLayout->addWidget(button);
     }
-    const QString format = einstellungen.value(QLatin1String(kFormat)).toString();
+    const QString format = settings.value(QLatin1String(kFormat)).toString();
     (format == QLatin1String("pcm24") ? m_pcm24 : format == QLatin1String("pcm16") ? m_pcm16 : m_float)->setChecked(true);
-    form->addRow(tr("Format:"), formate);
+    form->addRow(tr("Format:"), formats);
 
     // beim ganzen Loop: Ending und Passes (WX9 a)
-    if (m_vorlage.art == ExportArt::Loop)
+    if (m_template.art == ExportArt::Loop)
     {
-        auto* enden = new QWidget(m_wahl);
-        auto* endeLayout = new QVBoxLayout(enden);
-        endeLayout->setContentsMargins(0, 0, 0, 0);
-        m_nahtlos = new QRadioButton(tr("Seamless loop"), enden);
-        m_nahtlos->setObjectName(QStringLiteral("exportSeamless"));
-        m_nahtlos->setToolTip(tr("One pass as it sounds from the second on — repeats without a gap"));
-        m_mitNachklang = new QRadioButton(tr("With tail"), enden);
-        m_mitNachklang->setObjectName(QStringLiteral("exportWithTail"));
-        m_mitNachklang->setToolTip(tr("Starts from silence and rings out after the end"));
-        auto* endeGruppe = new QButtonGroup(this);
-        endeGruppe->addButton(m_nahtlos);
-        endeGruppe->addButton(m_mitNachklang);
-        endeLayout->addWidget(m_nahtlos);
-        endeLayout->addWidget(m_mitNachklang);
-        (einstellungen.value(QLatin1String(kEnde)).toString() == QLatin1String("tail") ? m_mitNachklang : m_nahtlos)
+        auto* ends = new QWidget(m_selection);
+        auto* endLayout = new QVBoxLayout(ends);
+        endLayout->setContentsMargins(0, 0, 0, 0);
+        m_seamless = new QRadioButton(tr("Seamless loop"), ends);
+        m_seamless->setObjectName(QStringLiteral("exportSeamless"));
+        m_seamless->setToolTip(tr("One pass as it sounds from the second on — repeats without a gap"));
+        m_withTail = new QRadioButton(tr("With tail"), ends);
+        m_withTail->setObjectName(QStringLiteral("exportWithTail"));
+        m_withTail->setToolTip(tr("Starts from silence and rings out after the end"));
+        auto* endGroup = new QButtonGroup(this);
+        endGroup->addButton(m_seamless);
+        endGroup->addButton(m_withTail);
+        endLayout->addWidget(m_seamless);
+        endLayout->addWidget(m_withTail);
+        (settings.value(QLatin1String(kEnd)).toString() == QLatin1String("tail") ? m_withTail : m_seamless)
             ->setChecked(true);
-        form->addRow(tr("Ending:"), enden);
-        m_durchlaeufe = new QSpinBox(m_wahl);
-        m_durchlaeufe->setObjectName(QStringLiteral("exportPasses"));
-        m_durchlaeufe->setRange(1, kDurchlaeufeMax);
-        m_durchlaeufe->setValue(std::clamp(einstellungen.value(QLatin1String(kDurchlaeufe), 1).toInt(), 1, kDurchlaeufeMax));
-        m_durchlaeufe->setToolTip(tr("How many times the loop plays in the file"));
-        form->addRow(tr("Passes:"), m_durchlaeufe);
+        form->addRow(tr("Ending:"), ends);
+        m_passes = new QSpinBox(m_selection);
+        m_passes->setObjectName(QStringLiteral("exportPasses"));
+        m_passes->setRange(1, kPassesMax);
+        m_passes->setValue(std::clamp(settings.value(QLatin1String(kPasses), 1).toInt(), 1, kPassesMax));
+        m_passes->setToolTip(tr("How many times the loop plays in the file"));
+        form->addRow(tr("Passes:"), m_passes);
     }
-    aussen->addWidget(m_wahl);
+    outer->addWidget(m_selection);
 
     // Fortschritt, Ergebnis, Warnung
-    m_balken = new QProgressBar(this);
-    m_balken->setObjectName(QStringLiteral("exportProgress"));
-    m_balken->setRange(0, 100);
+    m_progressBar = new QProgressBar(this);
+    m_progressBar->setObjectName(QStringLiteral("exportProgress"));
+    m_progressBar->setRange(0, 100);
     m_status = new QLabel(this);
     m_status->setObjectName(QStringLiteral("exportStatus"));
     m_status->setWordWrap(true);
-    m_warnung = new QLabel(this);
-    m_warnung->setObjectName(QStringLiteral("exportWarning"));
-    m_warnung->setWordWrap(true);
-    m_warnung->setStyleSheet(QLatin1String(kWarnfarbe));
-    aussen->addWidget(m_balken);
-    aussen->addWidget(m_status);
-    aussen->addWidget(m_warnung);
+    m_warning = new QLabel(this);
+    m_warning->setObjectName(QStringLiteral("exportWarning"));
+    m_warning->setWordWrap(true);
+    m_warning->setStyleSheet(QLatin1String(kWarningColor));
+    outer->addWidget(m_progressBar);
+    outer->addWidget(m_status);
+    outer->addWidget(m_warning);
 
-    auto* knoepfe = new QHBoxLayout;
-    knoepfe->addStretch(1);
-    m_ordner = new QPushButton(tr("Show in folder"), this);
-    m_ordner->setObjectName(QStringLiteral("exportShowFolder"));
-    m_abbrechen = new QPushButton(tr("Cancel"), this);
-    m_abbrechen->setObjectName(QStringLiteral("exportCancel"));
+    auto* buttons = new QHBoxLayout;
+    buttons->addStretch(1);
+    m_folder = new QPushButton(tr("Show in folder"), this);
+    m_folder->setObjectName(QStringLiteral("exportShowFolder"));
+    m_cancel = new QPushButton(tr("Cancel"), this);
+    m_cancel->setObjectName(QStringLiteral("exportCancel"));
     m_export = new QPushButton(tr("Export"), this);
     m_export->setObjectName(QStringLiteral("exportStart"));
     m_export->setDefault(true);
-    m_schliessen = new QPushButton(tr("Close"), this);
-    m_schliessen->setObjectName(QStringLiteral("exportClose"));
-    for (QPushButton* knopf : {m_ordner, m_abbrechen, m_export, m_schliessen}) knoepfe->addWidget(knopf);
-    aussen->addLayout(knoepfe);
+    m_close = new QPushButton(tr("Close"), this);
+    m_close->setObjectName(QStringLiteral("exportClose"));
+    for (QPushButton* button : {m_folder, m_cancel, m_export, m_close}) buttons->addWidget(button);
+    outer->addLayout(buttons);
 
-    connect(m_export, &QPushButton::clicked, this, [this] { (void)starte(); });
-    connect(m_abbrechen, &QPushButton::clicked, this, [this] { reject(); });
-    connect(m_schliessen, &QPushButton::clicked, this, [this] { accept(); });
-    connect(m_ordner, &QPushButton::clicked, this, [this] {
-        const QString datei = m_datei->text();
-        if (ordnerZeiger())
-            ordnerZeiger()(datei);
+    connect(m_export, &QPushButton::clicked, this, [this] { (void)start(); });
+    connect(m_cancel, &QPushButton::clicked, this, [this] { reject(); });
+    connect(m_close, &QPushButton::clicked, this, [this] { accept(); });
+    connect(m_folder, &QPushButton::clicked, this, [this] {
+        const QString file = m_file->text();
+        if (folderRevealer())
+            folderRevealer()(file);
         else
-            QDesktopServices::openUrl(QUrl::fromLocalFile(QFileInfo(datei).absolutePath()));
+            QDesktopServices::openUrl(QUrl::fromLocalFile(QFileInfo(file).absolutePath()));
     });
 
-    m_uhr = new QTimer(this);
-    m_uhr->setInterval(100);
-    connect(m_uhr, &QTimer::timeout, this, [this] { zeigeStand(); });
+    m_clock = new QTimer(this);
+    m_clock->setInterval(100);
+    connect(m_clock, &QTimer::timeout, this, [this] { showStatus(); });
 }
 
-void ExportFenster::zeigeWahl()
+void ExportWindow::showSelection()
 {
-    m_wahl->setEnabled(true);
-    m_balken->hide();
-    m_warnung->clear();
-    m_warnung->hide();
+    m_selection->setEnabled(true);
+    m_progressBar->hide();
+    m_warning->clear();
+    m_warning->hide();
     m_export->show();
-    m_abbrechen->show();
-    m_abbrechen->setText(tr("Cancel"));
-    m_ordner->hide();
-    m_schliessen->hide();
-    pruefeDatei();
+    m_cancel->show();
+    m_cancel->setText(tr("Cancel"));
+    m_folder->hide();
+    m_close->hide();
+    checkFile();
 }
 
-void ExportFenster::pruefeDatei()
+void ExportWindow::checkFile()
 {
-    if (laeuft()) return;
-    const QString datei = m_datei->text().trimmed();
-    m_export->setEnabled(!datei.isEmpty());
-    m_status->setText(!datei.isEmpty() && QFileInfo::exists(datei) ? tr("This file exists and will be replaced.") : QString());
+    if (running()) return;
+    const QString file = m_file->text().trimmed();
+    m_export->setEnabled(!file.isEmpty());
+    m_status->setText(!file.isEmpty() && QFileInfo::exists(file) ? tr("This file exists and will be replaced.") : QString());
 }
 
-void ExportFenster::waehleDatei()
+void ExportWindow::selectFile()
 {
-    const QString gewaehlt = QFileDialog::getSaveFileName(this, tr("Export audio"), m_datei->text(), tr("WAV (*.wav)"));
-    if (!gewaehlt.isEmpty()) m_datei->setText(QDir::toNativeSeparators(gewaehlt));
+    const QString selected = QFileDialog::getSaveFileName(this, tr("Export audio"), m_file->text(), tr("WAV (*.wav)"));
+    if (!selected.isEmpty()) m_file->setText(QDir::toNativeSeparators(selected));
 }
 
-ExportWunsch ExportFenster::wunschJetzt() const
+ExportRequest ExportWindow::requestNow() const
 {
-    ExportWunsch wunsch = m_vorlage;
-    QString datei = QDir::fromNativeSeparators(m_datei->text().trimmed());
-    if (!datei.endsWith(QLatin1String(".wav"), Qt::CaseInsensitive)) datei += QStringLiteral(".wav");
-    wunsch.datei = datei;
-    wunsch.tiefe = m_pcm24->isChecked()   ? audio::WavDepth::Pcm24
+    ExportRequest request = m_template;
+    QString file = QDir::fromNativeSeparators(m_file->text().trimmed());
+    if (!file.endsWith(QLatin1String(".wav"), Qt::CaseInsensitive)) file += QStringLiteral(".wav");
+    request.file = file;
+    request.depth = m_pcm24->isChecked()   ? audio::WavDepth::Pcm24
                    : m_pcm16->isChecked() ? audio::WavDepth::Pcm16
                                           : audio::WavDepth::Float32;
-    if (m_vorlage.art == ExportArt::Loop)
+    if (m_template.art == ExportArt::Loop)
     {
-        wunsch.ende = m_mitNachklang->isChecked() ? LoopEnde::Nachklang : LoopEnde::Nahtlos;
-        wunsch.durchlaeufe = m_durchlaeufe->value();
+        request.end = m_withTail->isChecked() ? LoopEnd::Tail : LoopEnd::Seamless;
+        request.passes = m_passes->value();
     }
-    return wunsch;
+    return request;
 }
 
-void ExportFenster::merke() const
+void ExportWindow::remember() const
 {
-    const ExportWunsch wunsch = wunschJetzt();
-    QSettings einstellungen;
-    einstellungen.setValue(QLatin1String(kFormat), formatSchluessel(wunsch.tiefe));
-    einstellungen.setValue(QLatin1String(kOrdner), QFileInfo(wunsch.datei).absolutePath());
-    if (m_vorlage.art == ExportArt::Loop)
+    const ExportRequest request = requestNow();
+    QSettings settings;
+    settings.setValue(QLatin1String(kFormat), formatKey(request.depth));
+    settings.setValue(QLatin1String(kFolder), QFileInfo(request.file).absolutePath());
+    if (m_template.art == ExportArt::Loop)
     {
-        einstellungen.setValue(QLatin1String(kEnde), wunsch.ende == LoopEnde::Nachklang ? QStringLiteral("tail")
+        settings.setValue(QLatin1String(kEnd), request.end == LoopEnd::Tail ? QStringLiteral("tail")
                                                                                        : QStringLiteral("seamless"));
-        einstellungen.setValue(QLatin1String(kDurchlaeufe), wunsch.durchlaeufe);
+        settings.setValue(QLatin1String(kPasses), request.passes);
     }
 }
 
-bool ExportFenster::starte()
+bool ExportWindow::start()
 {
     // solange ein Auftrag da ist — laufend oder noch nicht gezeigt —, beginnt kein zweiter
-    if (m_auftrag != nullptr || m_datei->text().trimmed().isEmpty()) return false;
-    const ExportWunsch wunsch = wunschJetzt();
-    m_datei->setText(QDir::toNativeSeparators(wunsch.datei));
-    merke();
-    m_ergebnis.reset();
-    m_auftrag = std::make_unique<ExportAuftrag>(wunsch, m_dekodierer);
-    m_wahl->setEnabled(false);
+    if (m_job != nullptr || m_file->text().trimmed().isEmpty()) return false;
+    const ExportRequest request = requestNow();
+    m_file->setText(QDir::toNativeSeparators(request.file));
+    remember();
+    m_result.reset();
+    m_job = std::make_unique<ExportJob>(request, m_decoder);
+    m_selection->setEnabled(false);
     m_export->hide();
-    m_balken->setValue(0);
-    m_balken->show();
-    m_warnung->hide();
-    zeigeStand();
-    m_uhr->start();
+    m_progressBar->setValue(0);
+    m_progressBar->show();
+    m_warning->hide();
+    showStatus();
+    m_clock->start();
     return true;
 }
 
-void ExportFenster::warteAufEnde()
+void ExportWindow::waitForEnd()
 {
-    if (m_auftrag == nullptr) return;
-    m_auftrag->warte();
-    zeigeStand();
+    if (m_job == nullptr) return;
+    m_job->wait();
+    showStatus();
 }
 
-void ExportFenster::zeigeStand()
+void ExportWindow::showStatus()
 {
-    if (m_auftrag == nullptr) return;
-    if (m_auftrag->beendet())
+    if (m_job == nullptr) return;
+    if (m_job->finished())
     {
-        m_uhr->stop();
-        zeigeEnde();
+        m_clock->stop();
+        showEnd();
         return;
     }
-    const ExportStand stand = m_auftrag->stand();
-    switch (stand.phase)
+    const ExportStatus status = m_job->status();
+    switch (status.phase)
     {
-    case ExportPhase::Toene:
-        m_status->setText(tr("Preparing sounds… %1 / %2").arg(stand.toeneErledigt).arg(stand.toeneGesamt));
-        m_balken->setValue(stand.toeneGesamt > 0 ? 100 * stand.toeneErledigt / stand.toeneGesamt : 0);
+    case ExportPhase::Tones:
+        m_status->setText(tr("Preparing sounds… %1 / %2").arg(status.tonesDone).arg(status.tonesTotal));
+        m_progressBar->setValue(status.tonesTotal > 0 ? 100 * status.tonesDone / status.tonesTotal : 0);
         break;
-    case ExportPhase::Rechnen:
-        m_status->setText(tr("Rendering… %1 %").arg(static_cast<int>(std::lround(100.0 * stand.anteil))));
-        m_balken->setValue(static_cast<int>(std::lround(100.0 * stand.anteil)));
+    case ExportPhase::Computing:
+        m_status->setText(tr("Rendering… %1 %").arg(static_cast<int>(std::lround(100.0 * status.share))));
+        m_progressBar->setValue(static_cast<int>(std::lround(100.0 * status.share)));
         break;
-    case ExportPhase::Schreiben:
+    case ExportPhase::Writing:
         m_status->setText(tr("Writing the file…"));
-        m_balken->setValue(100);
+        m_progressBar->setValue(100);
         break;
     default:
         break;
     }
 }
 
-void ExportFenster::zeigeEnde()
+void ExportWindow::showEnd()
 {
-    const auto phase = m_auftrag->stand().phase;
-    m_ergebnis = m_auftrag->ergebnis();
-    m_auftrag.reset();
-    if (phase == ExportPhase::Abgebrochen || !m_ergebnis)
+    const auto phase = m_job->status().phase;
+    m_result = m_job->result();
+    m_job.reset();
+    if (phase == ExportPhase::Cancelled || !m_result)
     {
-        zeigeWahl();
+        showSelection();
         m_status->setText(tr("Export cancelled — nothing was written."));
         return;
     }
-    const ExportErgebnis& e = *m_ergebnis;
-    if (phase == ExportPhase::Fehler)
+    const ExportResult& e = *m_result;
+    if (phase == ExportPhase::Error)
     {
-        zeigeWahl();
-        m_warnung->setText(e.fehler);
-        m_warnung->show();
+        showSelection();
+        m_warning->setText(e.errorText);
+        m_warning->show();
         return;
     }
 
-    m_balken->hide();
-    m_abbrechen->hide();
-    m_ordner->show();
-    m_schliessen->show();
-    m_schliessen->setDefault(true);
-    const ExportWunsch wunsch = wunschJetzt();
-    QString dauer = tr("Exported %1 s").arg(sekundenText(e.frames, e.rate));
-    if (e.frames > e.clipFrames) dauer += tr(" (tail %1 s)").arg(sekundenText(e.frames - e.clipFrames, e.rate));
-    else if (wunsch.art == ExportArt::Loop && wunsch.durchlaeufe > 1) dauer += tr(" (%1 passes)").arg(wunsch.durchlaeufe);
-    m_status->setText(QStringLiteral("%1 · %2 · %3").arg(dauer, tiefeText(wunsch.tiefe), groesseText(e.bytes)));
+    m_progressBar->hide();
+    m_cancel->hide();
+    m_folder->show();
+    m_close->show();
+    m_close->setDefault(true);
+    const ExportRequest request = requestNow();
+    QString duration = tr("Exported %1 s").arg(secondsText(e.frames, e.rate));
+    if (e.frames > e.clipFrames) duration += tr(" (tail %1 s)").arg(secondsText(e.frames - e.clipFrames, e.rate));
+    else if (request.art == ExportArt::Loop && request.passes > 1) duration += tr(" (%1 passes)").arg(request.passes);
+    m_status->setText(QStringLiteral("%1 · %2 · %3").arg(duration, depthText(request.depth), sizeText(e.bytes)));
 
-    QStringList warnungen;
+    QStringList warnings;
     if (e.wav.truncated > 0)
-        warnungen << tr("%1 values above 0 dB were clipped — 32-bit float keeps them").arg(e.wav.truncated);
-    if (e.nachklangGekappt)
-        warnungen << tr("The tail was cut after %1 s.").arg(kNachklangHoechstensMs / 1000);
-    if (!e.bericht.isEmpty()) warnungen << tr("Not found, silent: %1").arg(e.bericht.join(QStringLiteral("; ")));
-    m_warnung->setText(warnungen.join(QLatin1Char('\n')));
-    m_warnung->setVisible(!warnungen.isEmpty());
+        warnings << tr("%1 values above 0 dB were clipped — 32-bit float keeps them").arg(e.wav.truncated);
+    if (e.tailTruncated)
+        warnings << tr("The tail was cut after %1 s.").arg(kTailMaxMs / 1000);
+    if (!e.report.isEmpty()) warnings << tr("Not found, silent: %1").arg(e.report.join(QStringLiteral("; ")));
+    m_warning->setText(warnings.join(QLatin1Char('\n')));
+    m_warning->setVisible(!warnings.isEmpty());
 }
 
-void ExportFenster::reject()
+void ExportWindow::reject()
 {
-    if (laeuft())
+    if (running())
     {
         // Cancel waehrend des Exports bricht ab — das Fenster bleibt
-        m_auftrag->brichAb();
+        m_job->abort();
         return;
     }
     QDialog::reject();

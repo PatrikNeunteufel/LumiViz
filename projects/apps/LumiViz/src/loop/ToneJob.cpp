@@ -42,14 +42,14 @@ namespace lumi::loop
 namespace
 {
 
-using Uhr = std::chrono::steady_clock;
+using Clock = std::chrono::steady_clock;
 
-double msSeit(Uhr::time_point anfang)
+double msSince(Clock::time_point start)
 {
-    return std::chrono::duration<double, std::milli>(Uhr::now() - anfang).count();
+    return std::chrono::duration<double, std::milli>(Clock::now() - start).count();
 }
 
-QString sampleZeile(const QString& sample)
+QString sampleLine(const QString& sample)
 {
     return QStringLiteral("Sample not loaded: %1").arg(sample.isEmpty() ? QStringLiteral("(none)") : QDir::toNativeSeparators(sample));
 }
@@ -59,374 +59,374 @@ QString sampleZeile(const QString& sample)
 /// Ein Instrument, einmal geholt — mit seinem Fingerabdruck (TV2 a). Wer es zuerst braucht,
 /// holt es; wer es zugleich braucht, wartet an seiner Sperre. Die Aufnahmen seiner
 /// Sample-Schichten werden erst dekodiert, wenn ein Ton wirklich gerechnet wird.
-struct Tonauftrag::Geholt
+struct ToneJob::Fetched
 {
-    std::mutex sperre;
-    bool geholt = false;
+    std::mutex lock;
+    bool fetched = false;
     bool samples = false;  ///< die Aufnahmen sind dekodiert (oder fehlen)
     std::optional<Instrument> instrument;
-    QByteArray abdruck;
-    QStringList zeilen;  ///< was auffiel: Samples, nicht gefunden, zu neu
+    QByteArray fingerprint;
+    QStringList rows;  ///< was auffiel: Samples, nicht gefunden, zu neu
 };
 
 /// Je Instrument ein `Geholt`; verschiedene Instrumente werden nebeneinander geholt.
-struct Tonauftrag::Gemeinsam
+struct ToneJob::Shared
 {
-    std::mutex sperre;
-    std::map<QString, std::unique_ptr<Geholt>> instrumente;
+    std::mutex lock;
+    std::map<QString, std::unique_ptr<Fetched>> instruments;
 
-    Geholt& eintrag(const QString& nennung)
+    Fetched& entry(const QString& soundRef)
     {
-        const std::lock_guard<std::mutex> halt(sperre);
-        std::unique_ptr<Geholt>& ort = instrumente[nennung];
-        if (ort == nullptr) ort = std::make_unique<Geholt>();
-        return *ort;
+        const std::lock_guard<std::mutex> support(lock);
+        std::unique_ptr<Fetched>& place = instruments[soundRef];
+        if (place == nullptr) place = std::make_unique<Fetched>();
+        return *place;
     }
 
     /// nullptr = noch nie gebraucht
-    const Geholt* finde(const QString& nennung)
+    const Fetched* find(const QString& soundRef)
     {
-        const std::lock_guard<std::mutex> halt(sperre);
-        const auto ort = instrumente.find(nennung);
-        return ort == instrumente.end() ? nullptr : ort->second.get();
+        const std::lock_guard<std::mutex> support(lock);
+        const auto place = instruments.find(soundRef);
+        return place == instruments.end() ? nullptr : place->second.get();
     }
 };
 
-Tonauftrag::Tonauftrag(QStringList namen, int rate, Dekodierer dekodierer)
-    : m_namen(std::move(namen)), m_rate(rate), m_dekodierer(std::move(dekodierer)), m_gemeinsam(std::make_unique<Gemeinsam>())
+ToneJob::ToneJob(QStringList names, int rate, Decoder decoder)
+    : m_names(std::move(names)), m_rate(rate), m_decoder(std::move(decoder)), m_shared(std::make_unique<Shared>())
 {
     // jeder Name einmal: wer zweimal vorkommt, wird einmal geladen
-    std::map<QString, std::size_t> gesehen;
-    m_platz.reserve(static_cast<std::size_t>(m_namen.size()));
-    for (const QString& name : m_namen)
+    std::map<QString, std::size_t> seen;
+    m_slot.reserve(static_cast<std::size_t>(m_names.size()));
+    for (const QString& name : m_names)
     {
-        const auto [ort, neu] = gesehen.emplace(name, m_einzeln.size());
-        if (neu) m_einzeln.push_back(name);
-        m_platz.push_back(ort->second);
+        const auto [place, fresh] = seen.emplace(name, m_uniqueNames.size());
+        if (fresh) m_uniqueNames.push_back(name);
+        m_slot.push_back(place->second);
     }
-    m_ergebnis.resize(m_einzeln.size());
-    m_zeilen.resize(m_einzeln.size());
+    m_result.resize(m_uniqueNames.size());
+    m_reportLines.resize(m_uniqueNames.size());
     // LS1-1 a: je einzelnem Namen sein Lauf; das Instrument eines Tons ist die Art, nach der geschaetzt wird
-    m_lauf = std::make_unique<Lauf[]>(m_einzeln.size());
-    m_folge.resize(m_einzeln.size());
-    for (std::size_t einer = 0; einer < m_einzeln.size(); ++einer)
+    m_runs = std::make_unique<Run[]>(m_uniqueNames.size());
+    m_sequence.resize(m_uniqueNames.size());
+    for (std::size_t single = 0; single < m_uniqueNames.size(); ++single)
     {
-        m_folge[einer] = einer;
-        m_lauf[einer].stand.abbruch = &m_abbruch;
-        TonAngabe ton;
-        MitschwingFenster fenster;
-        if (istTon(m_einzeln[einer]) && zerlegeTon(m_einzeln[einer], ton))
-            m_lauf[einer].art = ton.instrument;
-        else if (zerlegeMitschwingKlang(m_einzeln[einer], fenster))
-            m_lauf[einer].art = QStringLiteral("mit:") + fenster.instrument;  // 31e-2: ein Fenster rechnet anders lang als ein Ton
+        m_sequence[single] = single;
+        m_runs[single].status.cancel = &m_cancel;
+        ToneSpec tone;
+        SympatheticWindow window;
+        if (isTone(m_uniqueNames[single]) && parseTone(m_uniqueNames[single], tone))
+            m_runs[single].art = tone.instrument;
+        else if (parseSympatheticSound(m_uniqueNames[single], window))
+            m_runs[single].art = QStringLiteral("mit:") + window.instrument;  // 31e-2: ein Fenster rechnet anders lang als ein Ton
     }
 }
 
-void Tonauftrag::setzeFolge(const std::vector<double>& rangJeName)
+void ToneJob::setSequence(const std::vector<double>& rankPerName)
 {
     if (!m_threads.empty()) return;
-    std::vector<double> rang(m_einzeln.size(), std::numeric_limits<double>::infinity());
-    for (std::size_t i = 0; i < m_platz.size() && i < rangJeName.size(); ++i)
-        rang[m_platz[i]] = std::min(rang[m_platz[i]], rangJeName[i]);
+    std::vector<double> rank(m_uniqueNames.size(), std::numeric_limits<double>::infinity());
+    for (std::size_t i = 0; i < m_slot.size() && i < rankPerName.size(); ++i)
+        rank[m_slot[i]] = std::min(rank[m_slot[i]], rankPerName[i]);
     // 31e-2: ein Fenster des Mitschwingens nach den Toenen, deren Kraft es braucht — sein Rang um die Strecke seiner Kraefte
     // spaeter (der Rang zaehlt Frames bei der Rate des Auftrags)
-    for (std::size_t einer = 0; einer < m_einzeln.size(); ++einer)
-        if (MitschwingFenster fenster; std::isfinite(rang[einer]) && zerlegeMitschwingKlang(m_einzeln[einer], fenster))
+    for (std::size_t single = 0; single < m_uniqueNames.size(); ++single)
+        if (SympatheticWindow window; std::isfinite(rank[single]) && parseSympatheticSound(m_uniqueNames[single], window))
         {
-            std::int64_t spanne = 0;
-            for (const MitschwingTon& t : fenster.toene) spanne = std::max(spanne, t.bis);
-            rang[einer] += static_cast<double>(spanne) * m_rate / core_models::hammer::kSympatheticRate;
+            std::int64_t span = 0;
+            for (const SympatheticTone& t : window.tones) span = std::max(span, t.to);
+            rank[single] += static_cast<double>(span) * m_rate / core_models::hammer::kSympatheticRate;
         }
-    std::stable_sort(m_folge.begin(), m_folge.end(), [&rang](std::size_t a, std::size_t b) { return rang[a] < rang[b]; });
+    std::stable_sort(m_sequence.begin(), m_sequence.end(), [&rank](std::size_t a, std::size_t b) { return rank[a] < rank[b]; });
 }
 
-double Tonauftrag::seitBeginnS() const
+double ToneJob::sinceStartS() const
 {
-    return std::chrono::duration<double>(Uhr::now() - m_beginn).count();
+    return std::chrono::duration<double>(Clock::now() - m_start).count();
 }
 
-Tonauftrag::~Tonauftrag()
+ToneJob::~ToneJob()
 {
-    brichAb();
-    warte();
+    abort();
+    wait();
 }
 
-bool Tonauftrag::ausSpeicher()
+bool ToneJob::fromCache()
 {
-    if (!m_threads.empty() || m_erledigt.load() > 0) return fertig();
-    bool alle = true;
-    for (std::size_t einer = 0; einer < m_einzeln.size(); ++einer)
+    if (!m_threads.empty() || m_doneCount.load() > 0) return done();
+    bool all = true;
+    for (std::size_t single = 0; single < m_uniqueNames.size(); ++single)
     {
-        QString schluessel;
-        Geholt* geholt = nullptr;
-        if (!ausSpeicher(einer, schluessel, geholt)) alle = false;
+        QString key;
+        Fetched* fetched = nullptr;
+        if (!fromCache(single, key, fetched)) all = false;
     }
-    if (alle) m_erledigt = gesamt();
-    return alle;
+    if (all) m_doneCount = total();
+    return all;
 }
 
-void Tonauftrag::rechneHier()
+void ToneJob::computeHere()
 {
-    arbeite();
+    work();
 }
 
-void Tonauftrag::starte(int threads)
+void ToneJob::start(int threads)
 {
     if (!m_threads.empty()) return;
-    int zahl = threads > 0 ? threads : rechenThreads();
-    zahl = std::min(std::max(zahl, 1), gesamt());
-    m_beginn = Uhr::now();
-    m_laufend = zahl;
-    for (int t = 0; t < zahl; ++t)
+    int number = threads > 0 ? threads : computeThreads();
+    number = std::min(std::max(number, 1), total());
+    m_start = Clock::now();
+    m_running = number;
+    for (int t = 0; t < number; ++t)
         m_threads.emplace_back([this] {
-            arbeite();
-            --m_laufend;
+            work();
+            --m_running;
         });
 }
 
-void Tonauftrag::brichAb()
+void ToneJob::abort()
 {
-    m_abbruch = true;
+    m_cancel = true;
 }
 
-void Tonauftrag::warte()
+void ToneJob::wait()
 {
     for (std::thread& thread : m_threads)
         if (thread.joinable()) thread.join();
 }
 
-void Tonauftrag::arbeite()
+void ToneJob::work()
 {
-    while (!m_abbruch.load())
+    while (!m_cancel.load())
     {
-        const std::size_t stelle = m_naechster++;
-        if (stelle >= m_folge.size()) return;
-        const std::size_t einer = m_folge[stelle];
-        Lauf& lauf = m_lauf[einer];
-        const double beginn = seitBeginnS();
-        lauf.beginnS.store(beginn);
-        lauf.phase.store(1, std::memory_order_release);
-        bool gerechnet = false;
+        const std::size_t position = m_next++;
+        if (position >= m_sequence.size()) return;
+        const std::size_t single = m_sequence[position];
+        Run& run = m_runs[single];
+        const double start = sinceStartS();
+        run.startS.store(start);
+        run.phase.store(1, std::memory_order_release);
+        bool computed = false;
         {
-            const TonstandAmThread am(&lauf.stand);
-            gerechnet = lade(einer);
+            const ToneStateOnThread am(&run.status);
+            computed = load(single);
         }
-        lauf.dauerS.store(seitBeginnS() - beginn);
-        lauf.gerechnet.store(gerechnet);
-        lauf.phase.store(2, std::memory_order_release);
-        ++m_erledigt;
+        run.durationS.store(sinceStartS() - start);
+        run.computed.store(computed);
+        run.phase.store(2, std::memory_order_release);
+        ++m_doneCount;
     }
 }
 
-bool Tonauftrag::ausSpeicher(std::size_t einer, QString& schluessel, Geholt*& geholt)
+bool ToneJob::fromCache(std::size_t single, QString& key, Fetched*& fetched)
 {
-    if (m_ergebnis[einer] != nullptr) return true;
-    const QString& klang = m_einzeln[einer];
+    if (m_result[single] != nullptr) return true;
+    const QString& sound = m_uniqueNames[single];
     // 31e-2 (MS1 a): ein Fenster des Mitschwingens holt sein Instrument wie ein Ton
-    const bool mitschwingen = istMitschwingKlang(klang);
-    if (mitschwingen || istTon(klang))
+    const bool sympatheticResonance = isSympatheticSound(sound);
+    if (sympatheticResonance || isTone(sound))
     {
-        TonAngabe ton;  // seit Stufe 23b mit Saite und Ende
-        MitschwingFenster fenster;
-        if (mitschwingen ? !zerlegeMitschwingKlang(klang, fenster) : !zerlegeTon(klang, ton))
+        ToneSpec tone;  // seit Stufe 23b mit Saite und Ende
+        SympatheticWindow window;
+        if (sympatheticResonance ? !parseSympatheticSound(sound, window) : !parseTone(sound, tone))
         {
-            if (m_zeilen[einer].isEmpty()) m_zeilen[einer] << QStringLiteral("Instrument not found: %1").arg(klang);
+            if (m_reportLines[single].isEmpty()) m_reportLines[single] << QStringLiteral("Instrument not found: %1").arg(sound);
             return true;  // nichts zu laden
         }
-        if (mitschwingen) ton.instrument = fenster.instrument;
-        geholt = &m_gemeinsam->eintrag(ton.instrument);
+        if (sympatheticResonance) tone.instrument = window.instrument;
+        fetched = &m_shared->entry(tone.instrument);
         {
-            const std::lock_guard<std::mutex> halt(geholt->sperre);
-            if (!geholt->geholt)
+            const std::lock_guard<std::mutex> support(fetched->lock);
+            if (!fetched->fetched)
             {
                 // je Instrument einmal holen — eine eigene Datei wird dabei gelesen
-                Instrument neu;
-                bool zuNeu = false;
-                if (holeInstrument(ton.instrument, neu, &zuNeu))
+                Instrument fresh;
+                bool tooNew = false;
+                if (holeInstrument(tone.instrument, fresh, &tooNew))
                 {
                     // eine Aufnahme, deren Datei fehlt, faellt schon hier auf — auch wenn
                     // der Ton aus dem Speicher kommt (dort liegt er dann still)
-                    for (const Schicht& schicht : neu.schichten)
+                    for (const Layer& layer : fresh.layers)
                     {
-                        if (!schicht.an) continue;
+                        if (!layer.an) continue;
                         // Stufe 31c-7 (SB1 a): ein Koerper, den es nicht gibt — der Ton klingt ohne Boden
-                        const QString& koerper = schicht.koerper;
-                        if (istKernSchicht(schicht) && !koerper.isEmpty() && !bodenVon(koerper))
+                        const QString& body = layer.bodyRef;
+                        if (isCoreLayer(layer) && !body.isEmpty() && !soundboardOf(body))
                         {
-                            const QString zeile = QStringLiteral("Body not found: %1").arg(koerper);
-                            if (!geholt->zeilen.contains(zeile)) geholt->zeilen << zeile;
+                            const QString row = QStringLiteral("Body not found: %1").arg(body);
+                            if (!fetched->rows.contains(row)) fetched->rows << row;
                         }
-                        if (schicht.schwingung != Schwingung::Sample) continue;
-                        const QString datei = sampleDatei(schicht.sample);
-                        if ((datei.isEmpty() || !QFileInfo(datei).isFile()) && !geholt->zeilen.contains(sampleZeile(schicht.sample)))
-                            geholt->zeilen << sampleZeile(schicht.sample);
+                        if (layer.oscillation != Oscillation::Sample) continue;
+                        const QString file = sampleFile(layer.sample);
+                        if ((file.isEmpty() || !QFileInfo(file).isFile()) && !fetched->rows.contains(sampleLine(layer.sample)))
+                            fetched->rows << sampleLine(layer.sample);
                     }
-                    geholt->abdruck = instrumentAbdruck(neu);
-                    geholt->instrument = std::move(neu);
+                    fetched->fingerprint = instrumentFingerprint(fresh);
+                    fetched->instrument = std::move(fresh);
                 }
                 else
                 {
-                    geholt->zeilen << (zuNeu ? QStringLiteral("Instrument needs a newer LumiViz: %1")
+                    fetched->rows << (tooNew ? QStringLiteral("Instrument needs a newer LumiViz: %1")
                                              : QStringLiteral("Instrument not found: %1"))
-                                          .arg(ton.instrument.isEmpty() ? klang : QDir::toNativeSeparators(ton.instrument));
+                                          .arg(tone.instrument.isEmpty() ? sound : QDir::toNativeSeparators(tone.instrument));
                 }
-                geholt->geholt = true;
+                fetched->fetched = true;
             }
         }
-        if (!geholt->instrument.has_value()) return true;  // nicht zu laden: still
-        schluessel = tonSchluessel(klang, m_rate, geholt->abdruck);
-        m_ergebnis[einer] = tonspeicher().hole(schluessel);
-        return m_ergebnis[einer] != nullptr;
+        if (!fetched->instrument.has_value()) return true;  // nicht zu laden: still
+        key = toneKey(sound, m_rate, fetched->fingerprint);
+        m_result[single] = toneCache().hole(key);
+        return m_result[single] != nullptr;
     }
     // ein Wave-Muster (Stufe 15c, WV8 a): der Name beschreibt den Klang, der Stand der Datei
     // kommt in den Schluessel — wie bei einer Klangdatei
-    if (istWaveKlang(klang))
+    if (isWaveSound(sound))
     {
-        WaveKlang wave;
-        const QString datei = zerlegeWaveKlang(klang, wave) ? klangDatei(wave.datei) : QString();
-        if (datei.isEmpty())
+        WaveSound wave;
+        const QString file = parseWaveSound(sound, wave) ? soundFile(wave.file) : QString();
+        if (file.isEmpty())
         {
-            if (m_zeilen[einer].isEmpty())
-                m_zeilen[einer] << QStringLiteral("Sound not loaded: %1").arg(QDir::toNativeSeparators(wave.datei));
+            if (m_reportLines[single].isEmpty())
+                m_reportLines[single] << QStringLiteral("Sound not loaded: %1").arg(QDir::toNativeSeparators(wave.file));
             return true;
         }
-        if (!QFileInfo(datei).isFile()) return false;  // dekodieren: die Engine meldet, was fehlt
-        schluessel = klangSchluessel(klang, datei, m_rate);
-        m_ergebnis[einer] = tonspeicher().hole(schluessel);
-        return m_ergebnis[einer] != nullptr;
+        if (!QFileInfo(file).isFile()) return false;  // dekodieren: die Engine meldet, was fehlt
+        key = soundKey(sound, file, m_rate);
+        m_result[single] = toneCache().hole(key);
+        return m_result[single] != nullptr;
     }
     // eine eingefrorene Wellenform (Stufe 30f): ihr Name ist der Abdruck — eine Datei mit
     // diesem Namen aendert sich nie, Rate und Name genuegen als Schluessel
-    if (!abdruckVonKlang(klang).isEmpty())
+    if (!fingerprintOfSound(sound).isEmpty())
     {
-        schluessel = klang + QLatin1Char('|') + QString::number(m_rate);
-        m_ergebnis[einer] = tonspeicher().hole(schluessel);
-        return m_ergebnis[einer] != nullptr;
+        key = sound + QLatin1Char('|') + QString::number(m_rate);
+        m_result[single] = toneCache().hole(key);
+        return m_result[single] != nullptr;
     }
     // eine Klangdatei: nur eine, die es gibt, steht im Speicher — an einer anderen liesse
     // sich keine Aenderung erkennen
-    const QString datei = klangDatei(klang);
-    if (datei.isEmpty())
+    const QString file = soundFile(sound);
+    if (file.isEmpty())
     {
-        if (m_zeilen[einer].isEmpty()) m_zeilen[einer] << QStringLiteral("Sound not loaded: %1").arg(QDir::toNativeSeparators(klang));
+        if (m_reportLines[single].isEmpty()) m_reportLines[single] << QStringLiteral("Sound not loaded: %1").arg(QDir::toNativeSeparators(sound));
         return true;
     }
-    if (!QFileInfo(datei).isFile()) return false;  // dekodieren: die Engine weiss, was daraus wird
-    schluessel = klangSchluessel(klang, datei, m_rate);
-    m_ergebnis[einer] = tonspeicher().hole(schluessel);
-    return m_ergebnis[einer] != nullptr;
+    if (!QFileInfo(file).isFile()) return false;  // dekodieren: die Engine weiss, was daraus wird
+    key = soundKey(sound, file, m_rate);
+    m_result[single] = toneCache().hole(key);
+    return m_result[single] != nullptr;
 }
 
-bool Tonauftrag::lade(std::size_t einer)
+bool ToneJob::load(std::size_t single)
 {
-    QString schluessel;
-    Geholt* geholt = nullptr;
-    if (ausSpeicher(einer, schluessel, geholt)) return false;
-    const QString& klang = m_einzeln[einer];
-    if (geholt != nullptr)
+    QString key;
+    Fetched* fetched = nullptr;
+    if (fromCache(single, key, fetched)) return false;
+    const QString& sound = m_uniqueNames[single];
+    if (fetched != nullptr)
     {
         // ein Ton: die Aufnahmen seiner Sample-Schichten einmal dekodieren und merken (Stufe 11a)
         {
-            const std::lock_guard<std::mutex> halt(geholt->sperre);
-            if (!geholt->samples)
+            const std::lock_guard<std::mutex> support(fetched->lock);
+            if (!fetched->samples)
             {
-                for (const Schicht& schicht : geholt->instrument->schichten)
+                for (const Layer& layer : fetched->instrument->layers)
                 {
-                    if (schicht.schwingung != Schwingung::Sample || !schicht.an) continue;
-                    if (sampleDaten(schicht.sample) != nullptr) continue;
-                    const QString datei = sampleDatei(schicht.sample);
-                    if (!datei.isEmpty()) merkeSampleDaten(schicht.sample, kSampleRate, m_dekodierer(datei, kSampleRate, kKlangMaxSekunden));
-                    if (sampleDaten(schicht.sample) == nullptr && !geholt->zeilen.contains(sampleZeile(schicht.sample)))
-                        geholt->zeilen << sampleZeile(schicht.sample);
+                    if (layer.oscillation != Oscillation::Sample || !layer.an) continue;
+                    if (sampleData(layer.sample) != nullptr) continue;
+                    const QString file = sampleFile(layer.sample);
+                    if (!file.isEmpty()) rememberSampleData(layer.sample, kSampleRate, m_decoder(file, kSampleRate, kSoundMaxSeconds));
+                    if (sampleData(layer.sample) == nullptr && !fetched->rows.contains(sampleLine(layer.sample)))
+                        fetched->rows << sampleLine(layer.sample);
                 }
-                geholt->samples = true;
+                fetched->samples = true;
             }
         }
         // 31e-2: einmal gerechnet — ein Fenster des Mitschwingens, das die Kraft dieses Tons braucht, wartet auf ihn; in den
         // Speicher kommt er nur, wenn der Auftrag nicht abgebrochen ist (LS1 a)
-        const auto gilt = [this] { return !m_abbruch.load(); };
-        std::shared_ptr<const Klang> neu;
-        if (MitschwingFenster fenster; zerlegeMitschwingKlang(klang, fenster))
-            neu = rechneEinmal(schluessel, [&] { return rendereMitschwingen(*geholt->instrument, geholt->abdruck, fenster, m_rate); }, gilt);
+        const auto valid = [this] { return !m_cancel.load(); };
+        std::shared_ptr<const Sound> fresh;
+        if (SympatheticWindow window; parseSympatheticSound(sound, window))
+            fresh = computeOnce(key, [&] { return renderSympatheticResonance(*fetched->instrument, fetched->fingerprint, window, m_rate); }, valid);
         else
         {
-            TonAngabe ton;
-            (void)zerlegeTon(klang, ton);
-            neu = rechneEinmal(
-                schluessel,
+            ToneSpec tone;
+            (void)parseTone(sound, tone);
+            fresh = computeOnce(
+                key,
                 [&] {
-                    const KraftAbdruckAmThread amThread(geholt->abdruck);  // 31e-2: die Kraft unter diesem Abdruck ablegen
-                    return rendereTon(*geholt->instrument, ton, m_rate);
+                    const ForceFingerprintOnThread amThread(fetched->fingerprint);  // 31e-2: die Kraft unter diesem Abdruck ablegen
+                    return renderTone(*fetched->instrument, tone, m_rate);
                 },
-                gilt);
+                valid);
         }
-        if (m_abbruch.load()) return true;  // LS1 a: vielleicht mitten im Ton abgebrochen — der Ton gilt nicht
-        m_ergebnis[einer] = std::move(neu);
+        if (m_cancel.load()) return true;  // LS1 a: vielleicht mitten im Ton abgebrochen — der Ton gilt nicht
+        m_result[single] = std::move(fresh);
         return true;
     }
     // ein Wave-Muster (Stufe 15c): so viel der Datei dekodieren, wie der Klang braucht, dann schneiden
-    if (istWaveKlang(klang))
+    if (isWaveSound(sound))
     {
-        WaveKlang wave;
-        (void)zerlegeWaveKlang(klang, wave);
-        const auto anfang = Uhr::now();
-        const std::vector<float> datei = m_dekodierer(klangDatei(wave.datei), m_rate, waveBedarfSekunden(wave));
-        if (datei.empty())
+        WaveSound wave;
+        (void)parseWaveSound(sound, wave);
+        const auto start = Clock::now();
+        const std::vector<float> file = m_decoder(soundFile(wave.file), m_rate, waveNeededSeconds(wave));
+        if (file.empty())
         {
-            m_zeilen[einer] << QStringLiteral("Sound not loaded: %1").arg(QDir::toNativeSeparators(wave.datei));
+            m_reportLines[single] << QStringLiteral("Sound not loaded: %1").arg(QDir::toNativeSeparators(wave.file));
             return true;
         }
         // Stufe 15i: mit Autotune der Verlauf der ganzen Datei (pYIN, gemerkt je Inhalt)
-        std::optional<Tonhoehenverlauf> verlauf;
+        std::optional<PitchContour> contour;
         if (!wave.autotune.empty())
         {
-            verlauf = tonhoehenverlaufVon(klangDatei(wave.datei), m_dekodierer, m_rate);
-            if (!verlauf) m_zeilen[einer] << QStringLiteral("Pitch not measured, Autotune off: %1").arg(QDir::toNativeSeparators(wave.datei));
+            contour = pitchContourOf(soundFile(wave.file), m_decoder, m_rate);
+            if (!contour) m_reportLines[single] << QStringLiteral("Pitch not measured, Autotune off: %1").arg(QDir::toNativeSeparators(wave.file));
         }
-        auto geteilt = std::make_shared<const Klang>(rechneWave(wave, datei, m_rate, verlauf ? &*verlauf : nullptr));
-        if (!schluessel.isEmpty()) tonspeicher().lege(schluessel, geteilt, msSeit(anfang));
-        m_ergebnis[einer] = std::move(geteilt);
+        auto shared = std::make_shared<const Sound>(computeWave(wave, file, m_rate, contour ? &*contour : nullptr));
+        if (!key.isEmpty()) toneCache().store(key, shared, msSince(start));
+        m_result[single] = std::move(shared);
         return true;
     }
     // eine eingefrorene Wellenform (Stufe 30f): aus dem Ordner `frozen`. Laesst sie sich nicht
     // lesen, geht sie — wer plant, nimmt den Clip dann live (`frozenFehlt`, `eingefrorenVon`)
-    if (const QString abdruck = abdruckVonKlang(klang); !abdruck.isEmpty())
+    if (const QString fingerprint = fingerprintOfSound(sound); !fingerprint.isEmpty())
     {
-        const auto anfang = Uhr::now();
-        std::optional<std::vector<float>> welle = holeFrozen(abdruck.toLatin1(), m_rate);
-        if (welle && !welle->empty())
+        const auto start = Clock::now();
+        std::optional<std::vector<float>> waveform = holeFrozen(fingerprint.toLatin1(), m_rate);
+        if (waveform && !waveform->empty())
         {
-            Klang neu;
-            neu.daten = std::move(*welle);
-            auto geteilt = std::make_shared<const Klang>(std::move(neu));
-            tonspeicher().lege(schluessel, geteilt, msSeit(anfang));
-            m_ergebnis[einer] = std::move(geteilt);
+            Sound fresh;
+            fresh.data = std::move(*waveform);
+            auto shared = std::make_shared<const Sound>(std::move(fresh));
+            toneCache().store(key, shared, msSince(start));
+            m_result[single] = std::move(shared);
             return true;
         }
-        vergissFrozen(abdruck.toLatin1());
-        m_zeilen[einer] << QStringLiteral("Frozen clip not readable, playing live: %1").arg(abdruck);
+        forgetFrozen(fingerprint.toLatin1());
+        m_reportLines[single] << QStringLiteral("Frozen clip not readable, playing live: %1").arg(fingerprint);
         return true;
     }
     // ein dekodierter Klang (TV3 a)
-    const QString datei = klangDatei(klang);
-    const auto anfang = Uhr::now();
-    Klang neu;
-    neu.daten = m_dekodierer(datei, m_rate, kKlangMaxSekunden);
-    if (!neu.daten.empty())
+    const QString file = soundFile(sound);
+    const auto start = Clock::now();
+    Sound fresh;
+    fresh.data = m_decoder(file, m_rate, kSoundMaxSeconds);
+    if (!fresh.data.empty())
     {
-        auto geteilt = std::make_shared<const Klang>(std::move(neu));
-        if (!schluessel.isEmpty()) tonspeicher().lege(schluessel, geteilt, msSeit(anfang));
-        m_ergebnis[einer] = std::move(geteilt);
+        auto shared = std::make_shared<const Sound>(std::move(fresh));
+        if (!key.isEmpty()) toneCache().store(key, shared, msSince(start));
+        m_result[single] = std::move(shared);
     }
     else
-        m_zeilen[einer] << QStringLiteral("Sound not loaded: %1").arg(QDir::toNativeSeparators(klang));
+        m_reportLines[single] << QStringLiteral("Sound not loaded: %1").arg(QDir::toNativeSeparators(sound));
     return true;
 }
 
 namespace
 {
 /// Die Zahl der Kerne (nicht der logischen Prozessoren); 0 = nicht zu erfahren.
-int kerne()
+int cores()
 {
 #if defined(_WIN32)
     DWORD length = 0;
@@ -434,212 +434,212 @@ int kerne()
     if (length == 0) return 0;
     std::vector<SYSTEM_LOGICAL_PROCESSOR_INFORMATION> info(length / sizeof(SYSTEM_LOGICAL_PROCESSOR_INFORMATION));
     if (!GetLogicalProcessorInformation(info.data(), &length)) return 0;
-    int zahl = 0;
+    int number = 0;
     for (const SYSTEM_LOGICAL_PROCESSOR_INFORMATION& i : info)
-        if (i.Relationship == RelationProcessorCore) ++zahl;
-    return zahl;
+        if (i.Relationship == RelationProcessorCore) ++number;
+    return number;
 #else
     return 0;
 #endif
 }
 }  // namespace
 
-int Tonauftrag::rechenThreads()
+int ToneJob::computeThreads()
 {
     // LS3-1 a (S253): je Kern ein Thread, einer bleibt frei — zwei Threads je Kern machen jeden Ton fast doppelt so langsam
     // (ein Harfenton 37,2 s auf 31 Threads gegen 22,9 s auf 15), und die Wartezeit haengt am laengsten Ton
-    static const int zahl = [] {
-        const int k = kerne();
+    static const int number = [] {
+        const int k = cores();
         return std::max(1, (k > 0 ? k : static_cast<int>(std::thread::hardware_concurrency())) - 1);
     }();
-    return zahl;
+    return number;
 }
 
-std::optional<double> Tonauftrag::rechenzeitImSpeicherMs()
+std::optional<double> ToneJob::cachedComputeTimeMs()
 {
-    double summe = 0.0;
-    for (std::size_t einer = 0; einer < m_einzeln.size(); ++einer)
+    double sum = 0.0;
+    for (std::size_t single = 0; single < m_uniqueNames.size(); ++single)
     {
-        QString schluessel;
-        Geholt* geholt = nullptr;
-        (void)ausSpeicher(einer, schluessel, geholt);
-        if (schluessel.isEmpty()) continue;  // nicht zu laden (oder eine Datei, die es nicht gibt): still
-        const std::optional<double> zeit = tonspeicher().rechenzeitMs(schluessel);
-        if (!zeit) return std::nullopt;
-        summe += *zeit;
+        QString key;
+        Fetched* fetched = nullptr;
+        (void)fromCache(single, key, fetched);
+        if (key.isEmpty()) continue;  // nicht zu laden (oder eine Datei, die es nicht gibt): still
+        const std::optional<double> time = toneCache().computeTimeMs(key);
+        if (!time) return std::nullopt;
+        sum += *time;
     }
-    return summe;
+    return sum;
 }
 
-Tonauftrag::Rechenzeit Tonauftrag::rechenzeitBisher()
+ToneJob::ComputeTime ToneJob::computeTimeSoFar()
 {
-    Rechenzeit r;
-    for (std::size_t einer = 0; einer < m_einzeln.size(); ++einer)
+    ComputeTime r;
+    for (std::size_t single = 0; single < m_uniqueNames.size(); ++single)
     {
-        QString schluessel;
-        Geholt* geholt = nullptr;
-        (void)ausSpeicher(einer, schluessel, geholt);
-        if (schluessel.isEmpty()) continue;
-        if (const std::optional<double> zeit = tonspeicher().rechenzeitMs(schluessel))
+        QString key;
+        Fetched* fetched = nullptr;
+        (void)fromCache(single, key, fetched);
+        if (key.isEmpty()) continue;
+        if (const std::optional<double> time = toneCache().computeTimeMs(key))
         {
-            r.gemessenMs += *zeit;
-            ++r.gemessen;
+            r.measuredMs += *time;
+            ++r.measuredCount;
         }
         else
-            ++r.offen;
+            ++r.open;
     }
     return r;
 }
 
-Klaenge Tonauftrag::klaenge() const
+Sounds ToneJob::sounds() const
 {
-    Klaenge klaenge;
-    klaenge.reserve(m_platz.size());
-    for (const std::size_t einer : m_platz) klaenge.push_back(m_ergebnis[einer]);
-    return klaenge;
+    Sounds sounds;
+    sounds.reserve(m_slot.size());
+    for (const std::size_t single : m_slot) sounds.push_back(m_result[single]);
+    return sounds;
 }
 
-Klaenge Tonauftrag::klaengeBisher() const
+Sounds ToneJob::soundsSoFar() const
 {
-    Klaenge klaenge;
-    klaenge.reserve(m_platz.size());
-    for (const std::size_t einer : m_platz)
-        klaenge.push_back(m_lauf[einer].phase.load(std::memory_order_acquire) == 2 ? m_ergebnis[einer] : nullptr);
-    return klaenge;
+    Sounds sounds;
+    sounds.reserve(m_slot.size());
+    for (const std::size_t single : m_slot)
+        sounds.push_back(m_runs[single].phase.load(std::memory_order_acquire) == 2 ? m_result[single] : nullptr);
+    return sounds;
 }
 
-Tonauftrag::Schaetzung Tonauftrag::schaetze() const
+ToneJob::Estimate ToneJob::estimate() const
 {
-    constexpr double kUnbekannt = std::numeric_limits<double>::infinity();
-    constexpr double kMeldetAb = 0.02;  // darunter sagt der gemeldete Anteil noch nichts
-    constexpr double kNochNicht = 1e-3;  // ein laufender Klang ist nie fertig: 0 s heisst „da“
-    const std::size_t n = m_einzeln.size();
-    const double jetzt = seitBeginnS();
+    constexpr double kUnknown = std::numeric_limits<double>::infinity();
+    constexpr double kReportsFrom = 0.02;  // darunter sagt der gemeldete Anteil noch nichts
+    constexpr double kNotYet = 1e-3;  // ein laufender Klang ist nie fertig: 0 s heisst „da“
+    const std::size_t n = m_uniqueNames.size();
+    const double now = sinceStartS();
     // je Klang: Phase, Verstrichenes, die geschaetzte ganze Dauer (∞ = nicht zu schaetzen)
     std::vector<int> phase(n);
-    std::vector<double> verstrichen(n, 0.0), dauer(n, kUnbekannt);
-    std::map<QString, std::pair<double, int>> fertigJeArt;  // Summe, Zahl der gerechneten
-    std::map<QString, double> laufendJeArt;                 // laengste Schaetzung eines laufenden
+    std::vector<double> elapsed(n, 0.0), duration(n, kUnknown);
+    std::map<QString, std::pair<double, int>> donePerKind;  // Summe, Zahl der gerechneten
+    std::map<QString, double> runningPerKind;                 // laengste Schaetzung eines laufenden
     for (std::size_t i = 0; i < n; ++i)
     {
-        const Lauf& l = m_lauf[i];
+        const Run& l = m_runs[i];
         phase[i] = l.phase.load(std::memory_order_acquire);
         if (phase[i] == 2)
         {
-            dauer[i] = l.dauerS.load();
-            if (l.gerechnet.load())
+            duration[i] = l.durationS.load();
+            if (l.computed.load())
             {
-                auto& [summe, zahl] = fertigJeArt[l.art];
-                summe += dauer[i];
-                ++zahl;
+                auto& [sum, number] = donePerKind[l.art];
+                sum += duration[i];
+                ++number;
             }
         }
         else if (phase[i] == 1)
         {
-            verstrichen[i] = std::max(0.0, jetzt - l.beginnS.load());
-            const double anteil = l.stand.anteil.load(std::memory_order_relaxed);
-            if (anteil > kMeldetAb)
+            elapsed[i] = std::max(0.0, now - l.startS.load());
+            const double share = l.status.share.load(std::memory_order_relaxed);
+            if (share > kReportsFrom)
             {
-                dauer[i] = verstrichen[i] / anteil;
-                laufendJeArt[l.art] = std::max(laufendJeArt[l.art], dauer[i]);
+                duration[i] = elapsed[i] / share;
+                runningPerKind[l.art] = std::max(runningPerKind[l.art], duration[i]);
             }
         }
     }
-    const auto mittel = [&](const QString& art) {
-        if (const auto f = fertigJeArt.find(art); f != fertigJeArt.end() && f->second.second > 0)
+    const auto mean = [&](const QString& art) {
+        if (const auto f = donePerKind.find(art); f != donePerKind.end() && f->second.second > 0)
             return f->second.first / f->second.second;
-        if (const auto l = laufendJeArt.find(art); l != laufendJeArt.end()) return l->second;
-        return kUnbekannt;
+        if (const auto l = runningPerKind.find(art); l != runningPerKind.end()) return l->second;
+        return kUnknown;
     };
     for (std::size_t i = 0; i < n; ++i)
         if (phase[i] == 0)
-            dauer[i] = mittel(m_lauf[i].art);
-        else if (phase[i] == 1 && !std::isfinite(dauer[i]))
+            duration[i] = mean(m_runs[i].art);
+        else if (phase[i] == 1 && !std::isfinite(duration[i]))
         {
             // ueber den Mittelwert hinaus sagt er nichts mehr: noch einmal so lange wie bisher (S304) — ein Rest von 0 hiesse
             // „fertig“, der Spieler begaenne ohne den Klang (das erste Fenster des Mitschwingens der Etude, 28 s)
-            const double m = mittel(m_lauf[i].art);
-            dauer[i] = !std::isfinite(m) ? kUnbekannt : m > verstrichen[i] ? m : 2.0 * verstrichen[i];
+            const double m = mean(m_runs[i].art);
+            duration[i] = !std::isfinite(m) ? kUnknown : m > elapsed[i] ? m : 2.0 * elapsed[i];
         }
 
     // der Balken: was nicht zu schaetzen ist, zaehlt wie der Mittelwert der geschaetzten
-    double summeBekannt = 0.0;
-    int bekannt = 0;
+    double knownSum = 0.0;
+    int known = 0;
     for (std::size_t i = 0; i < n; ++i)
-        if (std::isfinite(dauer[i]))
+        if (std::isfinite(duration[i]))
         {
-            summeBekannt += dauer[i];
-            ++bekannt;
+            knownSum += duration[i];
+            ++known;
         }
-    const double ersatz = bekannt > 0 ? summeBekannt / bekannt : 1.0;
-    double ganz = 0.0, getan = 0.0;
+    const double fallback = known > 0 ? knownSum / known : 1.0;
+    double whole = 0.0, doneShare = 0.0;
     for (std::size_t i = 0; i < n; ++i)
     {
-        const double d = std::isfinite(dauer[i]) ? dauer[i] : ersatz;
-        ganz += d;
-        getan += phase[i] == 2 ? d : phase[i] == 1 ? std::min(verstrichen[i], d) : 0.0;
+        const double d = std::isfinite(duration[i]) ? duration[i] : fallback;
+        whole += d;
+        doneShare += phase[i] == 2 ? d : phase[i] == 1 ? std::min(elapsed[i], d) : 0.0;
     }
-    Schaetzung s;
-    s.anteil = n == 0 || fertig() ? 1.0 : ganz > 0.0 ? std::clamp(getan / ganz, 0.0, 1.0) : 0.0;
+    Estimate s;
+    s.share = n == 0 || done() ? 1.0 : whole > 0.0 ? std::clamp(doneShare / whole, 0.0, 1.0) : 0.0;
 
     // das Ende je Klang: die laufenden auf ihren Threads, die wartenden in der Folge auf den naechsten freien
-    std::vector<double> ende(n, 0.0);
-    std::vector<double> frei;  // je Thread: frei ab (s ab jetzt)
+    std::vector<double> end(n, 0.0);
+    std::vector<double> free;  // je Thread: frei ab (s ab jetzt)
     for (std::size_t i = 0; i < n; ++i)
         if (phase[i] == 1)
         {
-            ende[i] = std::isfinite(dauer[i]) ? std::max(kNochNicht, dauer[i] - verstrichen[i]) : kUnbekannt;
-            frei.push_back(ende[i]);
+            end[i] = std::isfinite(duration[i]) ? std::max(kNotYet, duration[i] - elapsed[i]) : kUnknown;
+            free.push_back(end[i]);
         }
     const std::size_t threads = std::max<std::size_t>(1, m_threads.size());
-    while (frei.size() < threads) frei.push_back(0.0);
-    std::sort(frei.begin(), frei.end());
-    for (const std::size_t i : m_folge)
+    while (free.size() < threads) free.push_back(0.0);
+    std::sort(free.begin(), free.end());
+    for (const std::size_t i : m_sequence)
     {
         if (phase[i] != 0) continue;
-        std::pop_heap(frei.begin(), frei.end(), std::greater<>());  // `frei` als kleinster zuerst
-        double& ab = frei.back();
-        ende[i] = ab + dauer[i];  // ∞ bleibt ∞
-        ab = ende[i];
-        std::push_heap(frei.begin(), frei.end(), std::greater<>());
+        std::pop_heap(free.begin(), free.end(), std::greater<>());  // `frei` als kleinster zuerst
+        double& ab = free.back();
+        end[i] = ab + duration[i];  // ∞ bleibt ∞
+        ab = end[i];
+        std::push_heap(free.begin(), free.end(), std::greater<>());
     }
     double rest = 0.0;
-    bool alleBekannt = true;
-    s.endeS.reserve(m_platz.size());
-    for (const std::size_t einer : m_platz)
-        s.endeS.push_back(std::isfinite(ende[einer]) ? std::optional<double>(ende[einer]) : std::nullopt);
+    bool allKnown = true;
+    s.endS.reserve(m_slot.size());
+    for (const std::size_t single : m_slot)
+        s.endS.push_back(std::isfinite(end[single]) ? std::optional<double>(end[single]) : std::nullopt);
     for (std::size_t i = 0; i < n; ++i)
     {
-        if (!std::isfinite(ende[i])) alleBekannt = false;
-        else rest = std::max(rest, ende[i]);
+        if (!std::isfinite(end[i])) allKnown = false;
+        else rest = std::max(rest, end[i]);
     }
-    if (alleBekannt) s.restS = rest;
+    if (allKnown) s.restS = rest;
     return s;
 }
 
-QStringList Tonauftrag::bericht() const
+QStringList ToneJob::report() const
 {
     // in der Reihenfolge der Namen: ein Ton bringt die Zeilen seines Instruments mit
-    QStringList alle;
-    const auto nimm = [&alle](const QStringList& zeilen) {
-        for (const QString& zeile : zeilen)
-            if (!alle.contains(zeile)) alle << zeile;
+    QStringList all;
+    const auto take = [&all](const QStringList& rows) {
+        for (const QString& row : rows)
+            if (!all.contains(row)) all << row;
     };
-    for (const std::size_t einer : m_platz)
+    for (const std::size_t single : m_slot)
     {
-        nimm(m_zeilen[einer]);
-        TonAngabe ton;
-        MitschwingFenster fenster;  // 31e-2: auch ein Fenster bringt die Zeilen seines Instruments mit
-        if (istTon(m_einzeln[einer]) && zerlegeTon(m_einzeln[einer], ton))
+        take(m_reportLines[single]);
+        ToneSpec tone;
+        SympatheticWindow window;  // 31e-2: auch ein Fenster bringt die Zeilen seines Instruments mit
+        if (isTone(m_uniqueNames[single]) && parseTone(m_uniqueNames[single], tone))
         {
-            if (const Geholt* geholt = m_gemeinsam->finde(ton.instrument)) nimm(geholt->zeilen);
+            if (const Fetched* fetched = m_shared->find(tone.instrument)) take(fetched->rows);
         }
-        else if (zerlegeMitschwingKlang(m_einzeln[einer], fenster))
+        else if (parseSympatheticSound(m_uniqueNames[single], window))
         {
-            if (const Geholt* geholt = m_gemeinsam->finde(fenster.instrument)) nimm(geholt->zeilen);
+            if (const Fetched* fetched = m_shared->find(window.instrument)) take(fetched->rows);
         }
     }
-    return alle;
+    return all;
 }
 
 }  // namespace lumi::loop

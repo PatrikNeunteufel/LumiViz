@@ -210,7 +210,7 @@ int main(int argc, char* argv[])
         return 2;
     }
     // a finished body: only the report (31c-6)
-    if (parser.positionalArguments().front().endsWith(QLatin1String(lumi::loop::kKoerperEndung), Qt::CaseInsensitive))
+    if (parser.positionalArguments().front().endsWith(QLatin1String(lumi::loop::kBodyExtension), Qt::CaseInsensitive))
     {
         if (!parser.isSet(reportOpt) && !parser.isSet(rewriteOpt))
         {
@@ -219,7 +219,7 @@ int main(int argc, char* argv[])
         }
         kp::Body body;
         bool newer = false;
-        if (!lumi::loop::ladeKoerper(parser.positionalArguments().front(), body, &newer))
+        if (!lumi::loop::loadBody(parser.positionalArguments().front(), body, &newer))
         {
             std::fprintf(stderr, newer ? "The body is from a newer version.\n" : "Could not read the body.\n");
             return 1;
@@ -228,7 +228,7 @@ int main(int argc, char* argv[])
         if (parser.isSet(rewriteOpt))
         {
             const QString target = parser.isSet(outOpt) ? parser.value(outOpt) : parser.positionalArguments().front();
-            if (!lumi::loop::speichereKoerper(body, target))
+            if (!lumi::loop::saveBody(body, target))
             {
                 std::fprintf(stderr, "Could not write %s\n", qPrintable(target));
                 return 1;
@@ -260,7 +260,7 @@ int main(int argc, char* argv[])
     const auto start = std::chrono::steady_clock::now();
     kp::BuildPlan plan;
     bool tooNew = false;
-    if (!lumi::loop::ladeBauplan(parser.positionalArguments().front(), plan, &tooNew))
+    if (!lumi::loop::loadBuildPlan(parser.positionalArguments().front(), plan, &tooNew))
     {
         std::fprintf(stderr, tooNew ? "The body plan is from a newer version.\n" : "Could not read the body plan.\n");
         return 1;
@@ -544,14 +544,14 @@ int main(int argc, char* argv[])
     if (target.isEmpty())
     {
         const QFileInfo info(parser.positionalArguments().front());
-        target = info.absoluteDir().filePath(info.completeBaseName() + QLatin1String(lumi::loop::kKoerperEndung));
+        target = info.absoluteDir().filePath(info.completeBaseName() + QLatin1String(lumi::loop::kBodyExtension));
     }
     kp::Body body;
     body.title = plan.title;
     body.description = "Computed by InstrumentBodyTool from " + plan.title + ": modes of the plate up to " +
                            std::to_string(static_cast<int>(toHz)) + " Hz, above them a statistical part.";
     body.buildPlan = QFileInfo(parser.positionalArguments().front()).fileName().toStdString();
-    body.buildPlanFingerprint = lumi::loop::bauplanAbdruck(plan).toStdString();
+    body.buildPlanFingerprint = lumi::loop::buildPlanFingerprint(plan).toStdString();
     body.calculation = {kp::kAlgorithmVersion, provider->name(), solver->name(), order, meshHz, fromHz, toHz, s.k.n, since(start)};
     for (const kp::BridgePoint& sp : plan.bridgePoints) body.bridgeKeys.push_back(sp.key);
     // GZ12 a (S304): empty if all lie on the main bridge (as `fromJson` reads it)
@@ -563,7 +563,7 @@ int main(int argc, char* argv[])
     body.damping = plan.damping;
     body.modes = std::move(modes);
     body.statistics = st;
-    if (!lumi::loop::speichereKoerper(body, target))
+    if (!lumi::loop::saveBody(body, target))
     {
         std::fprintf(stderr, "Could not write %s\n", qPrintable(target));
         return 1;

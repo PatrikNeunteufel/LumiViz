@@ -18,105 +18,105 @@ namespace lumi::loop
 namespace
 {
 
-const QLatin1String kVorsatz("noise:");
+const QLatin1String kPrefix("noise:");
 
 // die SFZ von Salamander (Alexander Holm, CC BY 3.0)
-constexpr double kLoslassenDb = -37.0;       // volume=-37
-constexpr double kLoslassenJeSekunde = 2.0;  // rt_decay=2
-constexpr double kLoslassenFolge = 0.82;     // amp_veltrack=82
+constexpr double kReleaseDb = -37.0;       // volume=-37
+constexpr double kReleasePerSecond = 2.0;  // rt_decay=2
+constexpr double kReleaseTracking = 0.82;     // amp_veltrack=82
 constexpr double kPedalAbDb = -20.0;
-constexpr double kPedalAufDb = -19.0;
+constexpr double kPedalUpDb = -19.0;
 // der Bezug auf unseren Fluegel (gemessen S303, siehe Kopf)
-constexpr double kBezugDb = -3.85;
-constexpr double kBezugLevel = 4.7215;
+constexpr double kReferenceDb = -3.85;
+constexpr double kReferenceLevel = 4.7215;
 
-double faktorAus(const GeraeuschAuskunft& a, double db)
+double factorFrom(const NoiseInfo& a, double db)
 {
-    return a.laut / kBezugLevel * std::pow(10.0, (kBezugDb + db) / 20.0);
+    return a.loudness / kReferenceLevel * std::pow(10.0, (kReferenceDb + db) / 20.0);
 }
 
 }  // namespace
 
-bool istGeraeuschKlang(const QString& klang)
+bool isNoiseSound(const QString& sound)
 {
-    return klang.startsWith(kVorsatz);
+    return sound.startsWith(kPrefix);
 }
 
-QString geraeuschName(const QString& klang)
+QString noiseName(const QString& sound)
 {
-    if (!istGeraeuschKlang(klang)) return {};
-    const QString name = klang.mid(kVorsatz.size());
-    const bool erlaubt = std::all_of(name.begin(), name.end(), [](QChar z) {
+    if (!isNoiseSound(sound)) return {};
+    const QString name = sound.mid(kPrefix.size());
+    const bool allowed = std::all_of(name.begin(), name.end(), [](QChar z) {
         return (z >= QLatin1Char('a') && z <= QLatin1Char('z')) || (z >= QLatin1Char('0') && z <= QLatin1Char('9')) ||
                z == QLatin1Char('_');
     });
-    return erlaubt ? name : QString();
+    return allowed ? name : QString();
 }
 
-std::optional<GeraeuschAuskunft> geraeuschAuskunft(const Instrument& instrument)
+std::optional<NoiseInfo> noiseInfo(const Instrument& instrument)
 {
-    if (!instrument.tastatur || instrument.tastatur->geraeusche == TastenGeraeusche::Keine) return std::nullopt;
-    return GeraeuschAuskunft{instrument.tastatur->geraeusche, std::clamp(instrument.laut, 0.0, kInstrumentLautMax)};
+    if (!instrument.keyboard || instrument.keyboard->noises == KeyNoises::None) return std::nullopt;
+    return NoiseInfo{instrument.keyboard->noises, std::clamp(instrument.loudness, 0.0, kInstrumentLoudnessMax)};
 }
 
-double loslassFaktor(const GeraeuschAuskunft& auskunft, double laut, double haltenS)
+double releaseFactor(const NoiseInfo& info, double loudness, double holdS)
 {
-    if (laut <= 0.0) return 0.0;
-    return faktorAus(auskunft, kLoslassenDb - kLoslassenJeSekunde * std::max(0.0, haltenS)) * std::pow(laut, kLoslassenFolge);
+    if (loudness <= 0.0) return 0.0;
+    return factorFrom(info, kReleaseDb - kReleasePerSecond * std::max(0.0, holdS)) * std::pow(loudness, kReleaseTracking);
 }
 
-double pedalFaktor(const GeraeuschAuskunft& auskunft, bool ab)
+double pedalFactor(const NoiseInfo& info, bool ab)
 {
-    return faktorAus(auskunft, ab ? kPedalAbDb : kPedalAufDb);
+    return factorFrom(info, ab ? kPedalAbDb : kPedalUpDb);
 }
 
-std::vector<GeplantesGeraeusch> geraeuscheImKanal(const Loop& loop, std::size_t kanalNr, const InstrumentVon& saiten,
-                                                  const Eingefroren& eingefroren)
+std::vector<PlannedNoise> noisesInChannel(const Loop& loop, std::size_t channelIndex, const InstrumentLookup& strings,
+                                                  const Frozen& frozen)
 {
-    std::vector<GeplantesGeraeusch> plan;
-    if (!saiten || kanalNr >= loop.kanaele.size() || loop.bpm <= 0.0 || loop.schritteJeSchlag <= 0) return plan;
-    const Kanal& kanal = loop.kanaele[kanalNr];
-    const Tempoachse achse = loop.zeitachse();
-    const int jeTakt = loop.schritteJeTakt();
-    for (std::size_t clipNr = 0; clipNr < kanal.clips.size(); ++clipNr)
+    std::vector<PlannedNoise> plan;
+    if (!strings || channelIndex >= loop.channels.size() || loop.bpm <= 0.0 || loop.stepsPerBeat <= 0) return plan;
+    const Channel& channel = loop.channels[channelIndex];
+    const TempoMap axis = loop.timeline();
+    const int perBar = loop.stepsPerBar();
+    for (std::size_t clipNr = 0; clipNr < channel.clips.size(); ++clipNr)
     {
-        const LoopClip& clip = kanal.clips[clipNr];
-        if (eingefroren.contains({static_cast<int>(kanalNr), clip.startTakt})) continue;
-        const Muster* muster = loop.findeMuster(clip.muster);
-        if (muster == nullptr || muster->art != MusterArt::Instrument || muster->stumm) continue;
-        const std::optional<GeraeuschAuskunft> auskunft = saiten(muster->instrument).geraeusche;
-        if (!auskunft) continue;
-        const QString satz = kVorsatz + geraeuscheName(auskunft->satz);
-        const double clipSchritt = static_cast<double>(clip.startTakt) * jeTakt;
+        const LoopClip& clip = channel.clips[clipNr];
+        if (frozen.contains({static_cast<int>(channelIndex), clip.startBar})) continue;
+        const Pattern* pattern = loop.findPattern(clip.pattern);
+        if (pattern == nullptr || pattern->art != PatternKind::Instrument || pattern->muted) continue;
+        const std::optional<NoiseInfo> info = strings(pattern->instrument).noises;
+        if (!info) continue;
+        const QString set = kPrefix + noisesName(info->set);
+        const double clipStep = static_cast<double>(clip.startBar) * perBar;
 
         // das Sustain-Pedal: jedes Treten und Loslassen, die zwei Aufnahmen abwechselnd
-        const std::vector<std::pair<double, double>> getreten = sustainGetreten(loop, *muster, clip.wiederholungen);
-        for (std::size_t i = 0; i < getreten.size(); ++i)
+        const std::vector<std::pair<double, double>> pressed = sustainPressed(loop, *pattern, clip.repeats);
+        for (std::size_t i = 0; i < pressed.size(); ++i)
         {
             const QString nr = QString::number(1 + static_cast<int>(i % 2));
-            plan.push_back({satz + QStringLiteral("_pedal_down_") + nr, clipSchritt + getreten[i].first,
-                            pedalFaktor(*auskunft, true) * muster->laut, clipNr});
-            plan.push_back({satz + QStringLiteral("_pedal_up_") + nr, clipSchritt + getreten[i].second,
-                            pedalFaktor(*auskunft, false) * muster->laut, clipNr});
+            plan.push_back({set + QStringLiteral("_pedal_down_") + nr, clipStep + pressed[i].first,
+                            pedalFactor(*info, true) * pattern->loudness, clipNr});
+            plan.push_back({set + QStringLiteral("_pedal_up_") + nr, clipStep + pressed[i].second,
+                            pedalFactor(*info, false) * pattern->loudness, clipNr});
         }
 
         // je Note das Loslassen der Taste, an der Stelle, an der `plane` sie enden laesst — ohne Pedal
-        const double swing = swingVon(loop, *muster);
-        for (int runde = 0; runde < clip.wiederholungen; ++runde)
+        const double swing = swingOf(loop, *pattern);
+        for (int round = 0; round < clip.repeats; ++round)
         {
-            const double davor = clipSchritt + static_cast<double>(runde * muster->takte) * jeTakt;
-            for (const Note& note : muster->noten)
+            const double before = clipStep + static_cast<double>(round * pattern->bars) * perBar;
+            for (const Note& note : pattern->notes)
             {
-                if (note.laut <= 0.0 || note.hoehe < kTastaturMin || note.hoehe > kTastaturMax) continue;
-                const bool versetzt = (note.schritt % loop.schritteJeSchlag) % 2 == 1;
-                const double anfang = davor + notenAnfang(note) + (versetzt ? swing * 0.5 : 0.0);
-                const double halten = achse.dauerMs(anfang, notenDauer(note)) / 1000.0;
-                plan.push_back({satz + QStringLiteral("_rel_%1").arg(note.hoehe, 3, 10, QLatin1Char('0')), anfang + notenDauer(note),
-                                loslassFaktor(*auskunft, note.laut, halten) * muster->laut, clipNr});
+                if (note.loudness <= 0.0 || note.height < kKeyboardMin || note.height > kKeyboardMax) continue;
+                const bool offBeat = (note.step % loop.stepsPerBeat) % 2 == 1;
+                const double start = before + noteStart(note) + (offBeat ? swing * 0.5 : 0.0);
+                const double hold = axis.durationMs(start, noteDuration(note)) / 1000.0;
+                plan.push_back({set + QStringLiteral("_rel_%1").arg(note.height, 3, 10, QLatin1Char('0')), start + noteDuration(note),
+                                releaseFactor(*info, note.loudness, hold) * pattern->loudness, clipNr});
             }
         }
     }
-    std::stable_sort(plan.begin(), plan.end(), [](const GeplantesGeraeusch& a, const GeplantesGeraeusch& b) { return a.schritt < b.schritt; });
+    std::stable_sort(plan.begin(), plan.end(), [](const PlannedNoise& a, const PlannedNoise& b) { return a.step < b.step; });
     return plan;
 }
 

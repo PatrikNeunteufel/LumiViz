@@ -30,42 +30,42 @@ namespace lumi::loop
 {
 
 /// Die Hysterese, die kuerzeste Luecke und Note von *Detect notes* (von Claude gesetzt).
-inline constexpr double kNotenHysterese = 0.3;
-inline constexpr double kNotenLueckeS = 0.06;
-inline constexpr double kNotenMinS = 0.08;
+inline constexpr double kNoteHysteresis = 0.3;
+inline constexpr double kNoteGapS = 0.06;
+inline constexpr double kNoteMinS = 0.08;
 
 /// MIDI-Nummer mit Bruchteil zu einer Frequenz (A4 = 69 = 440 Hz).
-[[nodiscard]] double midiVonHz(double hz);
+[[nodiscard]] double midiFromHz(double hz);
 /// Gehoert der Ton (MIDI) zur Tonart?
-[[nodiscard]] bool inTonart(int ton, int grundton, Skala skala);
+[[nodiscard]] bool inKey(int tone, int rootNote, Scale scale);
 /// Der Ton der Tonart, der `midi` am naechsten liegt.
-[[nodiscard]] int naechsterTon(double midi, int grundton, Skala skala);
+[[nodiscard]] int nearestTone(double midi, int rootNote, Scale scale);
 
 /// Die Korrektur in Halbtoenen je Rahmen des Verlaufs (`verlauf.hz.size()` Werte).
-[[nodiscard]] std::vector<double> autotuneKorrektur(const std::vector<AutotuneAbschnitt>& abschnitte,
-                                                    const Tonhoehenverlauf& verlauf);
+[[nodiscard]] std::vector<double> autotuneCorrection(const std::vector<AutotuneSection>& sections,
+                                                    const PitchContour& contour);
 /// Die Korrektur bei Sekunde `sekunde` der Datei: zwischen den Rahmen linear, ausserhalb 0.
-[[nodiscard]] double autotuneBei(const std::vector<double>& korrektur, const Tonhoehenverlauf& verlauf, double sekunde);
+[[nodiscard]] double autotuneAt(const std::vector<double>& correction, const PitchContour& contour, double seconds);
 
 /// Was *Detect notes* findet.
-struct NotenErkennung
+struct NoteDetection
 {
-    std::vector<AutotuneAbschnitt> abschnitte;  ///< mit Strength und Speed der Vorgabe
-    bool eineStimme = false;  ///< mindestens 30 % gesungen, die Summe der Kandidaten im Median ≥ 0,6
+    std::vector<AutotuneSection> sections;  ///< mit Strength und Speed der Vorgabe
+    bool singleVoice = false;  ///< mindestens 30 % gesungen, die Summe der Kandidaten im Median ≥ 0,6
 };
 
 /// Noten zwischen den Sekunden `von` und `bis` der Datei nach Tonart und Vorgaben von `autotune`.
-[[nodiscard]] NotenErkennung erkenneNoten(const Tonhoehenverlauf& verlauf, const Autotune& autotune, double von, double bis);
+[[nodiscard]] NoteDetection detectNotes(const PitchContour& contour, const Autotune& autotune, double from, double to);
 
 /// Die Abschnitte zwischen `von` und `bis` durch `neue` ersetzen: was ganz darin liegt, geht; was
 /// hineinragt, wird an der Grenze abgeschnitten. Danach gerichtet (`richteAutotune`).
-void ersetzeAbschnitte(Autotune& autotune, const std::vector<AutotuneAbschnitt>& neue, double von, double bis);
+void replaceSections(Autotune& autotune, const std::vector<AutotuneSection>& newOnes, double from, double to);
 
 /// Ein Abschnitt bei `sekunde` in zwei teilen (*Ctrl+Klick*); false = dort liegt keiner, oder zu
 /// nah am Rand (unter `kNotenMinS / 2`).
-bool teileAbschnitt(Autotune& autotune, double sekunde);
+bool splitSection(Autotune& autotune, double seconds);
 /// Abschnitt `i` mit dem folgenden verbinden (Zielton, Strength, Speed des ersten); false = es gibt
 /// keinen folgenden.
-bool verbindeAbschnitte(Autotune& autotune, std::size_t i);
+bool joinSections(Autotune& autotune, std::size_t i);
 
 }  // namespace lumi::loop

@@ -17,77 +17,77 @@ namespace
 {
 
 /// Liest Bytes der Reihe nach; hinter dem Ende ist `gut` false und jeder Wert 0.
-class Leser
+class Reader
 {
 public:
-    explicit Leser(std::string_view bytes) : m_bytes(bytes) {}
+    explicit Reader(std::string_view bytes) : m_bytes(bytes) {}
 
-    [[nodiscard]] bool gut() const { return m_gut; }
-    [[nodiscard]] bool amEnde() const { return m_ort >= m_bytes.size(); }
-    [[nodiscard]] std::size_t rest() const { return m_bytes.size() - m_ort; }
+    [[nodiscard]] bool good() const { return m_good; }
+    [[nodiscard]] bool atEnd() const { return m_position >= m_bytes.size(); }
+    [[nodiscard]] std::size_t rest() const { return m_bytes.size() - m_position; }
 
     int byte()
     {
-        if (amEnde())
+        if (atEnd())
         {
-            m_gut = false;
+            m_good = false;
             return 0;
         }
-        return static_cast<unsigned char>(m_bytes[m_ort++]);
+        return static_cast<unsigned char>(m_bytes[m_position++]);
     }
     /// Das naechste Byte, ohne es zu verbrauchen; 0 am Ende.
-    [[nodiscard]] int schau() const { return amEnde() ? 0 : static_cast<unsigned char>(m_bytes[m_ort]); }
-    std::uint32_t zahl(int bytes)
+    [[nodiscard]] int peek() const { return atEnd() ? 0 : static_cast<unsigned char>(m_bytes[m_position]); }
+    std::uint32_t number(int bytes)
     {
-        std::uint32_t wert = 0;
-        for (int i = 0; i < bytes; ++i) wert = (wert << 8) | static_cast<std::uint32_t>(byte());
-        return wert;
+        std::uint32_t value = 0;
+        for (int i = 0; i < bytes; ++i) value = (value << 8) | static_cast<std::uint32_t>(byte());
+        return value;
     }
     /// Eine Zahl veraenderlicher Laenge, nach der Norm hoechstens vier Bytes.
-    std::uint32_t laenge()
+    std::uint32_t length()
     {
-        std::uint32_t wert = 0;
+        std::uint32_t value = 0;
         for (int i = 0; i < 4; ++i)
         {
             const int b = byte();
-            wert = (wert << 7) | static_cast<std::uint32_t>(b & 0x7F);
-            if ((b & 0x80) == 0) return wert;
+            value = (value << 7) | static_cast<std::uint32_t>(b & 0x7F);
+            if ((b & 0x80) == 0) return value;
         }
-        m_gut = false;
+        m_good = false;
         return 0;
     }
     /// So viele Bytes am Stueck; reichen sie nicht, der Rest und `gut` false.
-    std::string_view stueck(std::size_t bytes)
+    std::string_view piece(std::size_t bytes)
     {
         const std::size_t da = std::min(bytes, rest());
-        if (da < bytes) m_gut = false;
-        const std::string_view teil = m_bytes.substr(m_ort, da);
-        m_ort += da;
-        return teil;
+        if (da < bytes) m_good = false;
+        const std::string_view part = m_bytes.substr(m_position, da);
+        m_position += da;
+        return part;
     }
 
 private:
     std::string_view m_bytes;
-    std::size_t m_ort = 0;
-    bool m_gut = true;
+    std::size_t m_position = 0;
+    bool m_good = true;
 };
 
 /// Ist der Text gueltiges UTF-8 (ohne ueberlange Formen und Surrogate)?
-bool istUtf8(std::string_view text)
+bool isUtf8(std::string_view text)
 {
     for (std::size_t i = 0; i < text.size();)
     {
         const auto b = static_cast<unsigned char>(text[i]);
-        const std::size_t folge = b < 0x80 ? 0 : b >= 0xC2 && b < 0xE0 ? 1 : b >= 0xE0 && b < 0xF0 ? 2 : b >= 0xF0 && b < 0xF5 ? 3 : 9;
-        if (folge == 9 || i + folge >= text.size()) return false;
-        for (std::size_t k = 1; k <= folge; ++k)
+        const std::size_t sequence = b < 0x80 ? 0 : b >= 0xC2 && b < 0xE0 ? 1 : b >= 0xE0 && b < 0xF0 ? 2 : b >= 0xF0 && b < 0xF5 ? 3 : 9;
+        if (sequence == 9 || i + sequence >= text.size()) return false;
+        for (std::size_t k = 1; k <= sequence; ++k)
         {
             const auto c = static_cast<unsigned char>(text[i + k]);
             if ((c & 0xC0) != 0x80) return false;
             if (k == 1 && ((b == 0xE0 && c < 0xA0) || (b == 0xED && c > 0x9F) || (b == 0xF0 && c < 0x90) || (b == 0xF4 && c > 0x8F)))
                 return false;
         }
-        i += folge + 1;
+        i += sequence + 1;
     }
     return true;
 }
@@ -96,270 +96,270 @@ bool istUtf8(std::string_view text)
 /// Leerraum am Rand faellt weg.
 std::string alsUtf8(std::string_view text)
 {
-    const bool utf8 = istUtf8(text);
-    std::string aus;
-    for (const char zeichen : text)
+    const bool utf8 = isUtf8(text);
+    std::string out;
+    for (const char character : text)
     {
-        const auto b = static_cast<unsigned char>(zeichen);
-        if (b < 0x20 || b == 0x7F) aus += ' ';
-        else if (b < 0x80 || utf8) aus += zeichen;
+        const auto b = static_cast<unsigned char>(character);
+        if (b < 0x20 || b == 0x7F) out += ' ';
+        else if (b < 0x80 || utf8) out += character;
         else
         {
-            aus += static_cast<char>(0xC0 | (b >> 6));
-            aus += static_cast<char>(0x80 | (b & 0x3F));
+            out += static_cast<char>(0xC0 | (b >> 6));
+            out += static_cast<char>(0x80 | (b & 0x3F));
         }
     }
-    const std::size_t erstes = aus.find_first_not_of(' ');
-    if (erstes == std::string::npos) return {};
-    return aus.substr(erstes, aus.find_last_not_of(' ') - erstes + 1);
+    const std::size_t first = out.find_first_not_of(' ');
+    if (first == std::string::npos) return {};
+    return out.substr(first, out.find_last_not_of(' ') - first + 1);
 }
 
-using Ort = std::pair<int, int>;  ///< Ausgang, Kanal
+using Place = std::pair<int, int>;  ///< Ausgang, Kanal
 
 /// Sammelt, was die Spuren gemeinsam fuellen.
-struct Sammlung
+struct Collection
 {
-    MidiDatei datei;
-    std::map<Ort, MidiKanal> kanaele;
+    MidiFile file;
+    std::map<Place, MidiChannel> channels;
     bool smpte = false;  ///< Zeit in Sekunden: Tempo-Angaben gelten nicht
 };
 
 /// Eine Spur. false = sie war nicht bis zum Ende lesbar; was davor stand, ist uebernommen.
-bool liesSpur(std::string_view bytes, int nummer, Sammlung& alles)
+bool readTrack(std::string_view bytes, int number, Collection& all)
 {
-    Leser leser(bytes);
+    Reader reader(bytes);
     std::int64_t tick = 0;
     int status = 0;
-    int anschluss = 0;
+    int port = 0;
     std::string name;
-    std::vector<std::string> texte;  // Stufe 35f (ME4 a)
-    std::map<Ort, std::vector<MidiNote>> noten;
+    std::vector<std::string> texts;  // Stufe 35f (ME4 a)
+    std::map<Place, std::vector<MidiNote>> notes;
     // je Ausgang, Kanal und Taste die offenen Noten, die aelteste zuerst: ein Note-Off beendet sie
-    std::map<std::tuple<int, int, int>, std::deque<std::size_t>> offen;
-    bool heil = true;
+    std::map<std::tuple<int, int, int>, std::deque<std::size_t>> open;
+    bool intact = true;
 
-    while (!leser.amEnde())
+    while (!reader.atEnd())
     {
-        const std::uint32_t delta = leser.laenge();
-        if (!leser.gut() || leser.amEnde())
+        const std::uint32_t delta = reader.length();
+        if (!reader.good() || reader.atEnd())
         {
-            heil = false;
+            intact = false;
             break;
         }
         tick += delta;
-        if (leser.schau() == 0xFF)
+        if (reader.peek() == 0xFF)
         {
-            leser.byte();
-            const int art = leser.byte();
-            const std::uint32_t laenge = leser.laenge();
-            Leser inhalt(leser.stueck(laenge));
-            if (!leser.gut())
+            reader.byte();
+            const int art = reader.byte();
+            const std::uint32_t length = reader.length();
+            Reader content(reader.piece(length));
+            if (!reader.good())
             {
-                heil = false;
+                intact = false;
                 break;
             }
             if (art == 0x2F) break;  // Ende der Spur
-            if (art == 0x03 && name.empty()) name = alsUtf8(inhalt.stueck(laenge));
-            else if (art == 0x01) texte.push_back(alsUtf8(inhalt.stueck(laenge)));
-            else if (art == 0x21 && laenge >= 1) anschluss = inhalt.byte();
-            else if (art == 0x51 && laenge >= 3 && !alles.smpte)
+            if (art == 0x03 && name.empty()) name = alsUtf8(content.piece(length));
+            else if (art == 0x01) texts.push_back(alsUtf8(content.piece(length)));
+            else if (art == 0x21 && length >= 1) port = content.byte();
+            else if (art == 0x51 && length >= 3 && !all.smpte)
             {
-                const std::uint32_t mikro = inhalt.zahl(3);
-                if (mikro > 0) alles.datei.tempo.push_back({tick, 60'000'000.0 / mikro});
+                const std::uint32_t micros = content.number(3);
+                if (micros > 0) all.file.tempo.push_back({tick, 60'000'000.0 / micros});
             }
-            else if (art == 0x58 && laenge >= 2)
+            else if (art == 0x58 && length >= 2)
             {
-                const int zaehler = inhalt.byte();
-                const int hoch = inhalt.byte();
-                if (zaehler > 0 && hoch <= 6) alles.datei.taktarten.push_back({tick, zaehler, 1 << hoch});
+                const int numerator = content.byte();
+                const int high = content.byte();
+                if (numerator > 0 && high <= 6) all.file.timeSignatures.push_back({tick, numerator, 1 << high});
             }
             continue;
         }
-        if (leser.schau() == 0xF0 || leser.schau() == 0xF7)
+        if (reader.peek() == 0xF0 || reader.peek() == 0xF7)
         {
-            leser.byte();
-            leser.stueck(leser.laenge());
-            if (!leser.gut())
+            reader.byte();
+            reader.piece(reader.length());
+            if (!reader.good())
             {
-                heil = false;
+                intact = false;
                 break;
             }
             continue;
         }
         // Der Status einer Kanalnachricht gilt weiter, bis einer kommt — auch ueber Meta und SysEx hinweg: die Norm
         // verbietet es, manche Programme schreiben so.
-        if ((leser.schau() & 0x80) != 0) status = leser.byte();
+        if ((reader.peek() & 0x80) != 0) status = reader.byte();
         if (status < 0x80 || status >= 0xF0)
         {
-            heil = false;
+            intact = false;
             break;
         }
         const int art = status & 0xF0;
-        const int kanal = status & 0x0F;
-        const int a = leser.byte();
-        const int b = art == 0xC0 || art == 0xD0 ? 0 : leser.byte();
-        if (!leser.gut() || a > 127 || b > 127)
+        const int channel = status & 0x0F;
+        const int a = reader.byte();
+        const int b = art == 0xC0 || art == 0xD0 ? 0 : reader.byte();
+        if (!reader.good() || a > 127 || b > 127)
         {
-            heil = false;
+            intact = false;
             break;
         }
-        const Ort ort{anschluss, kanal};
+        const Place place{port, channel};
         if (art == 0x90 && b > 0)
         {
-            std::vector<MidiNote>& liste = noten[ort];
-            offen[{anschluss, kanal, a}].push_back(liste.size());
-            liste.push_back({tick, -1, a, b});
+            std::vector<MidiNote>& list = notes[place];
+            open[{port, channel, a}].push_back(list.size());
+            list.push_back({tick, -1, a, b});
         }
         else if (art == 0x80 || art == 0x90)
         {
-            const auto treffer = offen.find({anschluss, kanal, a});
-            if (treffer != offen.end() && !treffer->second.empty())
+            const auto matches = open.find({port, channel, a});
+            if (matches != open.end() && !matches->second.empty())
             {
-                noten[ort][treffer->second.front()].ende = tick;
-                treffer->second.pop_front();
+                notes[place][matches->second.front()].end = tick;
+                matches->second.pop_front();
             }
         }
         else if (art == 0xB0 || art == 0xC0 || art == 0xE0)
         {
-            MidiKanal& ziel = alles.kanaele[ort];
-            if (art == 0xB0) ziel.regler.push_back({tick, a, b});
-            else if (art == 0xC0) ziel.programme.push_back({tick, 0, a});
-            else ziel.biegung.push_back({tick, 0, ((b << 7) | a) - 8192});
+            MidiChannel& target = all.channels[place];
+            if (art == 0xB0) target.controllers.push_back({tick, a, b});
+            else if (art == 0xC0) target.programme.push_back({tick, 0, a});
+            else target.bend.push_back({tick, 0, ((b << 7) | a) - 8192});
         }
     }
 
-    if (nummer == 0) alles.datei.titel = name;
-    for (auto& [ort, liste] : noten)
+    if (number == 0) all.file.title = name;
+    for (auto& [place, list] : notes)
     {
-        for (MidiNote& note : liste)
+        for (MidiNote& note : list)
         {
-            if (note.ende < 0)
+            if (note.end < 0)
             {
-                note.ende = tick;
-                ++alles.datei.ohneEnde;
+                note.end = tick;
+                ++all.file.withoutEnd;
             }
-            alles.datei.ende = std::max(alles.datei.ende, note.ende);
+            all.file.end = std::max(all.file.end, note.end);
         }
-        std::stable_sort(liste.begin(), liste.end(), [](const MidiNote& x, const MidiNote& y)
-                         { return std::tie(x.anfang, x.hoehe) < std::tie(y.anfang, y.hoehe); });
-        alles.datei.stimmen.push_back({nummer, ort.first, ort.second, name, std::move(liste), texte});
+        std::stable_sort(list.begin(), list.end(), [](const MidiNote& x, const MidiNote& y)
+                         { return std::tie(x.start, x.height) < std::tie(y.start, y.height); });
+        all.file.voices.push_back({number, place.first, place.second, name, std::move(list), texts});
     }
-    return heil;
+    return intact;
 }
 
-template <typename Werte>
-void ordne(Werte& werte)
+template <typename Values>
+void arrange(Values& values)
 {
-    std::stable_sort(werte.begin(), werte.end(), [](const auto& x, const auto& y) { return x.tick < y.tick; });
+    std::stable_sort(values.begin(), values.end(), [](const auto& x, const auto& y) { return x.tick < y.tick; });
 }
 
 /// Nach der Zeit, je Zeit nur der letzte der Datei.
-template <typename Werte>
-void ordneEinzeln(Werte& werte)
+template <typename Values>
+void arrangeSingle(Values& values)
 {
-    ordne(werte);
-    Werte einzeln;
-    for (const auto& wert : werte)
+    arrange(values);
+    Values single;
+    for (const auto& value : values)
     {
-        if (!einzeln.empty() && einzeln.back().tick == wert.tick) einzeln.back() = wert;
-        else einzeln.push_back(wert);
+        if (!single.empty() && single.back().tick == value.tick) single.back() = value;
+        else single.push_back(value);
     }
-    werte = std::move(einzeln);
+    values = std::move(single);
 }
 
-std::optional<MidiDatei> abgelehnt(MidiFehler grund, MidiFehler* fehler)
+std::optional<MidiFile> rejected(MidiError reason, MidiError* errorText)
 {
-    if (fehler != nullptr) *fehler = grund;
+    if (errorText != nullptr) *errorText = reason;
     return std::nullopt;
 }
 
 /// Der Inhalt einer RIFF-Huelle (`RIFF … RMID`, darin `data`); sonst die Bytes selbst.
-std::string_view ohneHuelle(std::string_view bytes)
+std::string_view withoutWrapper(std::string_view bytes)
 {
     if (bytes.size() < 20 || !bytes.starts_with("RIFF") || bytes.substr(8, 4) != "RMID") return bytes;
-    std::size_t ort = 12;
-    while (ort + 8 <= bytes.size())
+    std::size_t place = 12;
+    while (place + 8 <= bytes.size())
     {
-        std::size_t laenge = 0;
+        std::size_t length = 0;
         for (int i = 3; i >= 0; --i)
-            laenge = (laenge << 8) | static_cast<unsigned char>(bytes[ort + 4 + static_cast<std::size_t>(i)]);
-        if (bytes.substr(ort, 4) == "data") return bytes.substr(ort + 8, laenge);
-        ort += 8 + laenge + (laenge & 1);
+            length = (length << 8) | static_cast<unsigned char>(bytes[place + 4 + static_cast<std::size_t>(i)]);
+        if (bytes.substr(place, 4) == "data") return bytes.substr(place + 8, length);
+        place += 8 + length + (length & 1);
     }
     return bytes;
 }
 
 }  // namespace
 
-const MidiKanal* MidiDatei::findeKanal(int anschluss, int kanal) const
+const MidiChannel* MidiFile::findChannel(int port, int channel) const
 {
-    const auto treffer = std::find_if(kanaele.begin(), kanaele.end(), [&](const MidiKanal& k)
-                                      { return k.anschluss == anschluss && k.kanal == kanal; });
-    return treffer == kanaele.end() ? nullptr : &*treffer;
+    const auto matches = std::find_if(channels.begin(), channels.end(), [&](const MidiChannel& k)
+                                      { return k.port == port && k.channel == channel; });
+    return matches == channels.end() ? nullptr : &*matches;
 }
 
-std::size_t MidiDatei::notenZahl() const
+std::size_t MidiFile::noteCount() const
 {
-    std::size_t zahl = 0;
-    for (const MidiStimme& stimme : stimmen) zahl += stimme.noten.size();
-    return zahl;
+    std::size_t number = 0;
+    for (const MidiVoice& voice : voices) number += voice.notes.size();
+    return number;
 }
 
-std::optional<MidiDatei> liesMidi(std::string_view bytes, MidiFehler* fehler)
+std::optional<MidiFile> readMidi(std::string_view bytes, MidiError* errorText)
 {
-    if (fehler != nullptr) *fehler = MidiFehler::Keiner;
-    Leser leser(ohneHuelle(bytes));
-    if (leser.stueck(4) != "MThd") return abgelehnt(MidiFehler::KeineMidiDatei, fehler);
-    const std::uint32_t kopf = leser.zahl(4);
-    Sammlung alles;
-    alles.datei.format = static_cast<int>(leser.zahl(2));
-    leser.zahl(2);  // Zahl der Spuren: es zaehlt, was wirklich da ist
-    const std::uint32_t teilung = leser.zahl(2);
-    if (!leser.gut() || kopf < 6 || teilung == 0) return abgelehnt(MidiFehler::KeineMidiDatei, fehler);
-    if (alles.datei.format == 2) return abgelehnt(MidiFehler::Format2, fehler);
-    if (alles.datei.format > 2) return abgelehnt(MidiFehler::KeineMidiDatei, fehler);
-    leser.stueck(kopf - 6);
-    if ((teilung & 0x8000) != 0)
+    if (errorText != nullptr) *errorText = MidiError::None;
+    Reader reader(withoutWrapper(bytes));
+    if (reader.piece(4) != "MThd") return rejected(MidiError::NoMidiFile, errorText);
+    const std::uint32_t header = reader.number(4);
+    Collection all;
+    all.file.format = static_cast<int>(reader.number(2));
+    reader.number(2);  // Zahl der Spuren: es zaehlt, was wirklich da ist
+    const std::uint32_t division = reader.number(2);
+    if (!reader.good() || header < 6 || division == 0) return rejected(MidiError::NoMidiFile, errorText);
+    if (all.file.format == 2) return rejected(MidiError::Format2, errorText);
+    if (all.file.format > 2) return rejected(MidiError::NoMidiFile, errorText);
+    reader.piece(header - 6);
+    if ((division & 0x8000) != 0)
     {
         // Bilder je Sekunde (als negative Zahl; 29 steht fuer 30000/1001) mal Ticks je Bild
-        const int bilder = 256 - static_cast<int>(teilung >> 8);
-        const auto jeBild = static_cast<double>(teilung & 0xFF);
-        if (jeBild <= 0.0) return abgelehnt(MidiFehler::KeineMidiDatei, fehler);
-        const double jeSekunde = (bilder == 29 ? 30000.0 / 1001.0 : static_cast<double>(bilder)) * jeBild;
-        alles.smpte = true;
-        alles.datei.ticksJeViertel = jeSekunde / 2.0;
-        alles.datei.tempo.push_back({0, 120.0});
+        const int images = 256 - static_cast<int>(division >> 8);
+        const auto perFrame = static_cast<double>(division & 0xFF);
+        if (perFrame <= 0.0) return rejected(MidiError::NoMidiFile, errorText);
+        const double perSecond = (images == 29 ? 30000.0 / 1001.0 : static_cast<double>(images)) * perFrame;
+        all.smpte = true;
+        all.file.ticksPerQuarter = perSecond / 2.0;
+        all.file.tempo.push_back({0, 120.0});
     }
-    else alles.datei.ticksJeViertel = static_cast<double>(teilung);
+    else all.file.ticksPerQuarter = static_cast<double>(division);
 
-    while (!leser.amEnde())
+    while (!reader.atEnd())
     {
-        const std::string_view art = leser.stueck(4);
-        const std::uint32_t laenge = leser.zahl(4);
-        if (!leser.gut()) break;  // ein Rest hinter der letzten Spur, kein ganzer Kopf mehr
-        const std::string_view inhalt = leser.stueck(laenge);
+        const std::string_view art = reader.piece(4);
+        const std::uint32_t length = reader.number(4);
+        if (!reader.good()) break;  // ein Rest hinter der letzten Spur, kein ganzer Kopf mehr
+        const std::string_view content = reader.piece(length);
         if (art == "MTrk")
         {
-            if (!liesSpur(inhalt, alles.datei.spuren, alles)) alles.datei.beschaedigt = true;
-            ++alles.datei.spuren;
-            if (!leser.gut()) alles.datei.beschaedigt = true;
+            if (!readTrack(content, all.file.lanes, all)) all.file.damaged = true;
+            ++all.file.lanes;
+            if (!reader.good()) all.file.damaged = true;
         }
-        if (!leser.gut()) break;
+        if (!reader.good()) break;
     }
 
-    MidiDatei& datei = alles.datei;
-    if (datei.stimmen.empty()) return abgelehnt(MidiFehler::KeineNoten, fehler);
-    for (auto& [ort, kanal] : alles.kanaele)
+    MidiFile& file = all.file;
+    if (file.voices.empty()) return rejected(MidiError::NoNotes, errorText);
+    for (auto& [place, channel] : all.channels)
     {
-        std::tie(kanal.anschluss, kanal.kanal) = ort;
-        ordne(kanal.regler);
-        ordne(kanal.biegung);
-        ordne(kanal.programme);
-        datei.kanaele.push_back(std::move(kanal));
+        std::tie(channel.port, channel.channel) = place;
+        arrange(channel.controllers);
+        arrange(channel.bend);
+        arrange(channel.programme);
+        file.channels.push_back(std::move(channel));
     }
-    ordneEinzeln(datei.tempo);
-    ordneEinzeln(datei.taktarten);
-    return std::move(alles.datei);
+    arrangeSingle(file.tempo);
+    arrangeSingle(file.timeSignatures);
+    return std::move(all.file);
 }
 
 }  // namespace lumi::loop::midi

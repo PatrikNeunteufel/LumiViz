@@ -68,14 +68,14 @@ QString dateiVon(const drum::Preset& v)
 }
 
 /// Ohne Pedale (eine Trommel hat keinen Daempfer; den Umfang traegt seit KL4 a die Tafel).
-Tastatur tastaturVon(const drum::DrumPerformance& s)
+Keyboard tastaturVon(const drum::DrumPerformance& s)
 {
-    Tastatur t;
-    t.links = PedalArt::Keins;
-    t.mitte = PedalArt::Keins;
-    t.rechts = PedalArt::Keins;
-    t.bassSustainBis = s.note;
-    richteTastatur(t);
+    Keyboard t;
+    t.left = PedalArt::None;
+    t.center = PedalArt::None;
+    t.right = PedalArt::None;
+    t.bassSustainTo = s.note;
+    sanitizeKeyboard(t);
     return t;
 }
 
@@ -83,15 +83,15 @@ Tastatur tastaturVon(const drum::DrumPerformance& s)
 Instrument instrumentVon(const drum::Preset& v)
 {
     Instrument i;
-    i.titel = QString::fromStdString(v.title);
-    Schicht s;
+    i.title = QString::fromStdString(v.title);
+    Layer s;
     s.name = QString::fromStdString(v.title);
-    s.kernName = QString::fromUtf8(drum::kCoreName.data(), static_cast<qsizetype>(drum::kCoreName.size()));
-    s.kernWerte = drum::valuesOf(v);  // mit den Quellen der Vorlage (QM1 a)
+    s.coreName = QString::fromUtf8(drum::kCoreName.data(), static_cast<qsizetype>(drum::kCoreName.size()));
+    s.coreValues = drum::valuesOf(v);  // mit den Quellen der Vorlage (QM1 a)
     std::vector<std::string> fehler;
-    richteSchicht(s, &fehler);
-    i.schichten[0] = s;
-    i.tastatur = tastaturVon(v.performance);
+    sanitizeLayer(s, &fehler);
+    i.layers[0] = s;
+    i.keyboard = tastaturVon(v.performance);
     return i;
 }
 
@@ -149,15 +149,15 @@ TEST_CASE("Loop Trommel 34h die mitgelieferten Trommeln tragen ihre Vorlage")
         QFile datei(dateiVon(v));
         REQUIRE_MESSAGE(datei.open(QIODevice::ReadOnly), "nicht gefunden — LUMIVIZ_TROMMEL_INSTRUMENTE_SCHREIBEN=1, dann InstrumentTuneTool");
         Instrument ist;
-        REQUIRE_MESSAGE(ausJson(QJsonDocument::fromJson(datei.readAll()).object(), ist), "nicht lesbar — InstrumentTuneTool <datei> --reference");
-        REQUIRE(ist.schichten.size() == 1);
-        const Schicht& s = ist.schichten[0];
-        REQUIRE(istKernSchicht(s));
-        CHECK(s.kernName == QStringLiteral("membrane"));
-        CHECK(s.koerper.isEmpty());
-        REQUIRE(ist.tastatur.has_value());
-        CHECK(*ist.tastatur == tastaturVon(v.performance));
-        CHECK(core_models::isUnmeasured(tafel, s.kernWerte));
+        REQUIRE_MESSAGE(fromJson(QJsonDocument::fromJson(datei.readAll()).object(), ist), "nicht lesbar — InstrumentTuneTool <datei> --reference");
+        REQUIRE(ist.layers.size() == 1);
+        const Layer& s = ist.layers[0];
+        REQUIRE(isCoreLayer(s));
+        CHECK(s.coreName == QStringLiteral("membrane"));
+        CHECK(s.bodyRef.isEmpty());
+        REQUIRE(ist.keyboard.has_value());
+        CHECK(*ist.keyboard == tastaturVon(v.performance));
+        CHECK(core_models::isUnmeasured(tafel, s.coreValues));
         ++geprueft;
 
         // die Werte der Vorlage (gerichtet), ohne den Bezug
@@ -167,14 +167,14 @@ TEST_CASE("Loop Trommel 34h die mitgelieferten Trommeln tragen ihre Vorlage")
         {
             if (a.name == tafel.referenceValue) continue;
             CAPTURE(a.name);
-            const core_models::Value* w = s.kernWerte.find(a.name);
+            const core_models::Value* w = s.coreValues.find(a.name);
             REQUIRE(w != nullptr);
             CHECK_MESSAGE(*w == *soll.find(a.name), "veraltet — LUMIVIZ_TROMMEL_INSTRUMENTE_SCHREIBEN=1, InstrumentTuneTool, instrument_katalog.py");
         }
 
         // der Bezug Bit fuer Bit wie IC `normiere`, der Ton ff an der Mitte Bit fuer Bit wie der IC-Abdruck
-        CHECK(hexVon(s.kernWerte.number(tafel.referenceValue)) == ic.bezug.at(v.performance.name));
-        const std::shared_ptr<const core_models::ToneCore> k = core_models::cores().create(drum::kCoreName, s.kernWerte);
+        CHECK(hexVon(s.coreValues.number(tafel.referenceValue)) == ic.bezug.at(v.performance.name));
+        const std::shared_ptr<const core_models::ToneCore> k = core_models::cores().create(drum::kCoreName, s.coreValues);
         REQUIRE(k != nullptr);
         const int note = (v.performance.note + v.performance.noteMax) / 2;
         std::vector<float> ton;
@@ -192,71 +192,71 @@ Instrument liesInstrument(const QString& name)
     QFile f(QStringLiteral("asset/loop/instruments/") + name + QStringLiteral(".lvinst"));
     Instrument i;
     REQUIRE_MESSAGE(f.open(QIODevice::ReadOnly), name.toStdString());
-    REQUIRE(ausJson(QJsonDocument::fromJson(f.readAll()).object(), i));
+    REQUIRE(fromJson(QJsonDocument::fromJson(f.readAll()).object(), i));
     i.name = name;
     return i;
 }
 
-std::vector<KernSpurWert> randschlag() { return {KernSpurWert{QStringLiteral("stroke"), 4.0}}; }
+std::vector<CoreLaneValue> randschlag() { return {CoreLaneValue{QStringLiteral("stroke"), 4.0}}; }
 
 }  // namespace
 
 TEST_CASE("Loop Trommel 34h-5 Spielweise: der Name des Tons traegt die festen Werte der Spuren des Kerns (TM2 a)")
 {
-    TonAngabe t;
+    ToneSpec t;
     t.instrument = QStringLiteral("snare_drum");
-    t.hoehe = 38;
-    t.dauerMs = 250;
-    const QString ohne = tonKlang(t);
+    t.height = 38;
+    t.durationMs = 250;
+    const QString ohne = toneSound(t);
     CHECK(ohne == QStringLiteral("inst:snare_drum:38:250"));  // ohne Werte derselbe Name wie bisher
-    t.kernSpuren = {KernSpurWert{QStringLiteral("stroke"), 4.0}, KernSpurWert{QStringLiteral("roll"), 1.0}};
-    t.anschlagStufe = -6;
-    t.endeMs = 900;
-    const QString name = tonKlang(t);
+    t.coreTracks = {CoreLaneValue{QStringLiteral("stroke"), 4.0}, CoreLaneValue{QStringLiteral("roll"), 1.0}};
+    t.velocityLevel = -6;
+    t.endMs = 900;
+    const QString name = toneSound(t);
     CHECK(name == QStringLiteral("inst:snare_drum:38:250:kroll=1,stroke=4:a-6:e900"));  // geordnet, vor Stufe und Ende
-    TonAngabe zurueck;
-    REQUIRE(zerlegeTon(name, zurueck));
-    CHECK(zurueck.kernSpuren == richteKernSpuren(t.kernSpuren));
-    CHECK(zurueck.anschlagStufe == -6);
-    CHECK(zurueck.endeMs == 900);
-    CHECK(tonKlang(zurueck) == name);
+    ToneSpec zurueck;
+    REQUIRE(parseTone(name, zurueck));
+    CHECK(zurueck.coreTracks == sanitizeCoreLanes(t.coreTracks));
+    CHECK(zurueck.velocityLevel == -6);
+    CHECK(zurueck.endMs == 900);
+    CHECK(toneSound(zurueck) == name);
     // richten: geordnet, der letzte gilt, nur Buchstaben, nur endliche Zahlen
-    const std::vector<KernSpurWert> gerichtet = richteKernSpuren({{QStringLiteral("stroke"), 1.0},
+    const std::vector<CoreLaneValue> gerichtet = sanitizeCoreLanes({{QStringLiteral("stroke"), 1.0},
                                                                   {QStringLiteral("roll"), 1.0},
                                                                   {QStringLiteral("stroke"), 3.0},
                                                                   {QStringLiteral("bad name"), 1.0},
                                                                   {QStringLiteral("x1"), 1.0},
                                                                   {QStringLiteral("nan"), std::nan("")}});
-    CHECK(gerichtet == std::vector<KernSpurWert>{{QStringLiteral("roll"), 1.0}, {QStringLiteral("stroke"), 3.0}});
+    CHECK(gerichtet == std::vector<CoreLaneValue>{{QStringLiteral("roll"), 1.0}, {QStringLiteral("stroke"), 3.0}});
     // eine Drum-Spur spielt mit ihnen
-    Spur s{QStringLiteral("Rim"), QString(), 0.8, 0.0, false};
+    Track s{QStringLiteral("Rim"), QString(), 0.8, 0.0, false};
     s.instrument = QStringLiteral("snare_drum");
-    s.hoehe = 38;
-    CHECK(s.spielt() == QStringLiteral("inst:snare_drum:38:250"));
-    s.kernSpuren = randschlag();
-    CHECK(s.spielt() == QStringLiteral("inst:snare_drum:38:250:kstroke=4"));
+    s.height = 38;
+    CHECK(s.isPlaying() == QStringLiteral("inst:snare_drum:38:250"));
+    s.coreTracks = randschlag();
+    CHECK(s.isPlaying() == QStringLiteral("inst:snare_drum:38:250:kstroke=4"));
 }
 
 TEST_CASE("Loop Trommel 34h-5 Spielweise in der Datei: .lvloop Fassung 18 und .lvkit Fassung 2, immer geschrieben")
 {
     Loop loop;
-    loop.laut = 1.0;
-    loop.schlaegeJeTakt = 1;
-    Muster m;
+    loop.loudness = 1.0;
+    loop.beatsPerBar = 1;
+    Pattern m;
     m.name = QStringLiteral("D");
-    Spur snare{QStringLiteral("Snare"), QStringLiteral("kit:snare"), 1.0, 0.0, false};
+    Track snare{QStringLiteral("Snare"), QStringLiteral("kit:snare"), 1.0, 0.0, false};
     snare.instrument = QStringLiteral("snare_drum");
-    snare.hoehe = 38;
-    Spur rim = snare;
+    snare.height = 38;
+    Track rim = snare;
     rim.name = QStringLiteral("Rim");
-    rim.kernSpuren = randschlag();
-    m.spuren = {{QStringLiteral("Kick"), QStringLiteral("kit:kick"), 1.0, 0.0, false}, snare, rim};
-    m.zeilen = {{1, 0, 0, 0}, {0, 1, 0, 0}, {0, 0, 1, 0}};
-    loop.muster = {m};
-    loop.kanaele = {{QStringLiteral("K"), true, {{QStringLiteral("D"), 0, 1}}}};
-    loop.richte();
+    rim.coreTracks = randschlag();
+    m.lanes = {{QStringLiteral("Kick"), QStringLiteral("kit:kick"), 1.0, 0.0, false}, snare, rim};
+    m.rows = {{1, 0, 0, 0}, {0, 1, 0, 0}, {0, 0, 1, 0}};
+    loop.pattern = {m};
+    loop.channels = {{QStringLiteral("K"), true, {{QStringLiteral("D"), 0, 1}}}};
+    loop.sanitize();
     const QJsonObject json = alsJson(loop, QString());
-    CHECK(json.value(QStringLiteral("version")).toInt() == kLoopFassung);
+    CHECK(json.value(QStringLiteral("version")).toInt() == kLoopFormatVersion);
     const QJsonArray spuren = json.value(QStringLiteral("patterns")).toArray().at(0).toObject().value(QStringLiteral("tracks")).toArray();
     REQUIRE(spuren.size() == 3);
     CHECK_FALSE(spuren.at(0).toObject().contains(QStringLiteral("coreTracks")));  // ohne Instrument nicht
@@ -264,30 +264,30 @@ TEST_CASE("Loop Trommel 34h-5 Spielweise in der Datei: .lvloop Fassung 18 und .l
     CHECK(spuren.at(1).toObject().value(QStringLiteral("coreTracks")).toObject().isEmpty());
     CHECK(spuren.at(2).toObject().value(QStringLiteral("coreTracks")).toObject() == QJsonObject{{QStringLiteral("stroke"), 4.0}});
     Loop gelesen;
-    REQUIRE(ausJson(json, gelesen, QString()));
+    REQUIRE(fromJson(json, gelesen, QString()));
     CHECK(gelesen == loop);
-    CHECK(gelesen.klangNamen().contains(QStringLiteral("inst:snare_drum:38:250:kstroke=4")));
+    CHECK(gelesen.soundNames().contains(QStringLiteral("inst:snare_drum:38:250:kstroke=4")));
 
     // das Kit
     DrumKit kit;
-    kit.titel = QStringLiteral("Probe");
-    KitKlang k;
-    k.rolle = QStringLiteral("rim");
+    kit.title = QStringLiteral("Probe");
+    KitSound k;
+    k.role = QStringLiteral("rim");
     k.instrument = QStringLiteral("snare_drum");
-    k.hoehe = 38;
-    k.kernSpuren = randschlag();
-    KitKlang kick;
-    kick.rolle = QStringLiteral("kick");
-    kick.klang = QStringLiteral("kit:kick");
-    kit.klaenge = {kick, k};
+    k.height = 38;
+    k.coreTracks = randschlag();
+    KitSound kick;
+    kick.role = QStringLiteral("kick");
+    kick.sound = QStringLiteral("kit:kick");
+    kit.sounds = {kick, k};
     const QJsonObject kj = alsJson(kit, QString());
     CHECK(kj.value(QStringLiteral("version")).toInt() == 2);
     const QJsonArray rollen = kj.value(QStringLiteral("roles")).toArray();
     CHECK_FALSE(rollen.at(0).toObject().contains(QStringLiteral("coreTracks")));
     CHECK(rollen.at(1).toObject().value(QStringLiteral("coreTracks")).toObject() == QJsonObject{{QStringLiteral("stroke"), 4.0}});
     DrumKit zurueck;
-    REQUIRE(ausJson(kj, zurueck, QString()));
-    CHECK(zurueck.klaenge == kit.klaenge);
+    REQUIRE(fromJson(kj, zurueck, QString()));
+    CHECK(zurueck.sounds == kit.sounds);
     // eine Datei der Fassung 1 (ohne coreTracks) bleibt lesbar: ohne Spielweise
     QJsonObject alt = kj;
     alt[QStringLiteral("version")] = 1;
@@ -296,66 +296,66 @@ TEST_CASE("Loop Trommel 34h-5 Spielweise in der Datei: .lvloop Fassung 18 und .l
     r.remove(QStringLiteral("coreTracks"));
     ohne[1] = r;
     alt[QStringLiteral("roles")] = ohne;
-    REQUIRE(ausJson(alt, zurueck, QString()));
-    CHECK(zurueck.klaenge[1].kernSpuren.empty());
+    REQUIRE(fromJson(alt, zurueck, QString()));
+    CHECK(zurueck.sounds[1].coreTracks.empty());
 }
 
 TEST_CASE("Loop Trommel 34h-5 Spielweise im Kitwechsel: sie wandert mit, weicht ab und geht zurueck ins Kit")
 {
     DrumKit kit;
     kit.name = QStringLiteral("probe");
-    KitKlang k;
-    k.rolle = QStringLiteral("rim");
+    KitSound k;
+    k.role = QStringLiteral("rim");
     k.instrument = QStringLiteral("snare_drum");
-    k.hoehe = 38;
-    k.kernSpuren = randschlag();
-    kit.klaenge = {k};
-    Muster m;
+    k.height = 38;
+    k.coreTracks = randschlag();
+    kit.sounds = {k};
+    Pattern m;
     m.name = QStringLiteral("D");
-    Spur rim{QStringLiteral("Rim"), QStringLiteral("kit:snare"), 1.0, 0.0, false};
-    rim.rolle = QStringLiteral("rim");
-    m.spuren = {rim};
-    m.zeilen = {{1, 0, 0, 0}};
-    (void)wendeKitAn(m, kit);
-    REQUIRE(m.spuren.size() == 1);
-    CHECK(m.spuren[0].instrument == QStringLiteral("snare_drum"));
-    CHECK(m.spuren[0].kernSpuren == randschlag());
-    CHECK_FALSE(weichtAb(m, kit));
-    m.spuren[0].kernSpuren.clear();
-    CHECK(weichtAb(m, kit));
-    m.spuren[0].kernSpuren = randschlag();
-    const DrumKit zurueck = kitAusMuster(m, QStringLiteral("Zurueck"));
-    REQUIRE(zurueck.klaenge.size() == 1);
-    CHECK(zurueck.klaenge[0].kernSpuren == randschlag());
-    CHECK(spurAusKitKlang(k).kernSpuren == randschlag());
+    Track rim{QStringLiteral("Rim"), QStringLiteral("kit:snare"), 1.0, 0.0, false};
+    rim.role = QStringLiteral("rim");
+    m.lanes = {rim};
+    m.rows = {{1, 0, 0, 0}};
+    (void)applyKit(m, kit);
+    REQUIRE(m.lanes.size() == 1);
+    CHECK(m.lanes[0].instrument == QStringLiteral("snare_drum"));
+    CHECK(m.lanes[0].coreTracks == randschlag());
+    CHECK_FALSE(deviates(m, kit));
+    m.lanes[0].coreTracks.clear();
+    CHECK(deviates(m, kit));
+    m.lanes[0].coreTracks = randschlag();
+    const DrumKit zurueck = kitFromPattern(m, QStringLiteral("Zurueck"));
+    REQUIRE(zurueck.sounds.size() == 1);
+    CHECK(zurueck.sounds[0].coreTracks == randschlag());
+    CHECK(trackFromKitSound(k).coreTracks == randschlag());
 }
 
 TEST_CASE("Loop Trommel 34h-5 Spielweise im Klang: der Kern spielt den Randschlag, der Wirbel klingt laenger")
 {
     const Instrument snare = liesInstrument(QStringLiteral("snare_drum"));
-    TonAngabe t;
+    ToneSpec t;
     t.instrument = snare.name;
-    t.hoehe = 38;
-    t.dauerMs = 800;
-    const Klang normal = rendereTon(snare, t, 48000);
-    TonAngabe rim = t;
-    rim.kernSpuren = {KernSpurWert{QStringLiteral("stroke"), 4.0}};
-    const Klang reifen = rendereTon(snare, rim, 48000);
-    CHECK(reifen.daten != normal.daten);
-    CHECK(rendereTon(snare, rim, 48000).daten == reifen.daten);  // fest
+    t.height = 38;
+    t.durationMs = 800;
+    const Sound normal = renderTone(snare, t, 48000);
+    ToneSpec rim = t;
+    rim.coreTracks = {CoreLaneValue{QStringLiteral("stroke"), 4.0}};
+    const Sound reifen = renderTone(snare, rim, 48000);
+    CHECK(reifen.data != normal.data);
+    CHECK(renderTone(snare, rim, 48000).data == reifen.data);  // fest
     // ein unbekannter Name aendert am Ton nichts (der Kern liest ihn nicht)
-    TonAngabe fremd = t;
-    fremd.kernSpuren = {KernSpurWert{QStringLiteral("motor"), 3.0}};
-    CHECK(rendereTon(snare, fremd, 48000).daten == normal.daten);
+    ToneSpec fremd = t;
+    fremd.coreTracks = {CoreLaneValue{QStringLiteral("motor"), 3.0}};
+    CHECK(renderTone(snare, fremd, 48000).data == normal.data);
     // der Wirbel ueber die Laenge der Note (0,8 s): laenger als der eine Schlag und spaet noch laut
-    TonAngabe wirbel = t;
-    wirbel.kernSpuren = {KernSpurWert{QStringLiteral("roll"), 1.0}};
-    const Klang w = rendereTon(snare, wirbel, 48000);
-    CHECK(w.daten.size() > normal.daten.size());
+    ToneSpec wirbel = t;
+    wirbel.coreTracks = {CoreLaneValue{QStringLiteral("roll"), 1.0}};
+    const Sound w = renderTone(snare, wirbel, 48000);
+    CHECK(w.data.size() > normal.data.size());
     double spaet = 0.0, spaetNormal = 0.0;
-    for (std::size_t i = 2 * 28800; i < 2 * 33600 && i < w.daten.size(); ++i) spaet += static_cast<double>(w.daten[i]) * w.daten[i];
-    for (std::size_t i = 2 * 28800; i < 2 * 33600 && i < normal.daten.size(); ++i)
-        spaetNormal += static_cast<double>(normal.daten[i]) * normal.daten[i];
+    for (std::size_t i = 2 * 28800; i < 2 * 33600 && i < w.data.size(); ++i) spaet += static_cast<double>(w.data[i]) * w.data[i];
+    for (std::size_t i = 2 * 28800; i < 2 * 33600 && i < normal.data.size(); ++i)
+        spaetNormal += static_cast<double>(normal.data[i]) * normal.data[i];
     CHECK(spaet > 100.0 * spaetNormal);
 }
 
@@ -389,24 +389,24 @@ TEST_CASE("Loop Trommel 34h-6 Hoerproben (LUMIVIZ_34H_WAV) — Liste fuer HoerTe
     QStringList ids;
     std::vector<hoerliste::Klang> gerechnet;
     const auto ablegen = [&](const Instrument& inst, const QString& instrument, int hoehe, const Staerke& st, const QString& spielweise,
-                             const std::vector<KernSpurWert>& werte, const QString& fassung) {
+                             const std::vector<CoreLaneValue>& werte, const QString& fassung) {
         const QString id = inst.name + QStringLiteral("_") + QString::number(hoehe) + QStringLiteral("_") + QString::fromLatin1(st.name) +
                            (spielweise.isEmpty() ? QString() : QStringLiteral("_") + spielweise);
         if (ids.contains(id)) return id;
         ids << id;
-        TonAngabe t;
+        ToneSpec t;
         t.instrument = inst.name;
-        t.hoehe = hoehe;
-        t.dauerMs = kHaltenMs;
-        t.anschlagStufe = st.stufe;
-        t.kernSpuren = werte;
-        Klang k = rendereTon(inst, t, kRate);
-        const lumi::audio::Loudness vorher = lumi::audio::measureLoudness(k.daten, kRate);
+        t.height = hoehe;
+        t.durationMs = kHaltenMs;
+        t.velocityLevel = st.stufe;
+        t.coreTracks = werte;
+        Sound k = renderTone(inst, t, kRate);
+        const lumi::audio::Loudness vorher = lumi::audio::measureLoudness(k.data, kRate);
         const QString datei = QStringLiteral("klaenge/") + id + QStringLiteral(".wav");
-        gerechnet.push_back(hoerliste::Klang{id, datei, std::move(k.daten)});
+        gerechnet.push_back(hoerliste::Klang{id, datei, std::move(k.data)});
         QJsonObject achsen{{QStringLiteral("instrument"), instrument},
                            {QStringLiteral("taste"), hoehe},
-                           {QStringLiteral("ton"), tonName(hoehe)},
+                           {QStringLiteral("ton"), toneName(hoehe)},
                            {QStringLiteral("staerke"), QString::fromLatin1(st.name)}};
         if (!spielweise.isEmpty()) achsen[QStringLiteral("spielweise")] = spielweise;
         klaenge.append(QJsonObject{{QStringLiteral("id"), id},
@@ -435,8 +435,8 @@ TEST_CASE("Loop Trommel 34h-6 Hoerproben (LUMIVIZ_34H_WAV) — Liste fuer HoerTe
         if (v.performance.tunable) lagen = {v.performance.note, (v.performance.note + v.performance.noteMax) / 2, v.performance.noteMax};
         for (const int hoehe : lagen)
             for (const Staerke& st : staerken)
-                einzeln(ablegen(inst, inst.titel, hoehe, st, QString(), {}, QStringLiteral("ic")),
-                        QStringLiteral("Klingt es nach %1 (ungemessen)? Farbe ueber die Staerke glaubhaft?").arg(inst.titel));
+                einzeln(ablegen(inst, inst.title, hoehe, st, QString(), {}, QStringLiteral("ic")),
+                        QStringLiteral("Klingt es nach %1 (ungemessen)? Farbe ueber die Staerke glaubhaft?").arg(inst.title));
     }
     // die Spielweisen der Snare und des Toms (TM2 a) bei mf
     const Instrument snare = liesInstrument(QStringLiteral("snare_drum"));
@@ -451,11 +451,11 @@ TEST_CASE("Loop Trommel 34h-6 Hoerproben (LUMIVIZ_34H_WAV) — Liste fuer HoerTe
                   {"muted", "stroke", 5, "gedaempft (Hand auf dem Fell)"}, {"roll", "roll", 1, "als Wirbel"},
                   {"snaresoff", "snaresOff", 1, "ohne Teppich"}};
     for (const auto& w : weisen)
-        einzeln(ablegen(snare, snare.titel, 38, staerken[1], QString::fromLatin1(w.name), {KernSpurWert{QString::fromLatin1(w.spur), w.wert}},
+        einzeln(ablegen(snare, snare.title, 38, staerken[1], QString::fromLatin1(w.name), {CoreLaneValue{QString::fromLatin1(w.spur), w.wert}},
                         QStringLiteral("ic")),
                 QStringLiteral("Klingt die Snare %1 glaubhaft?").arg(QString::fromLatin1(w.frage)));
     const Instrument tom = liesInstrument(QStringLiteral("low_tom"));
-    einzeln(ablegen(tom, tom.titel, 45, staerken[1], QStringLiteral("muted"), {KernSpurWert{QStringLiteral("stroke"), 5}}, QStringLiteral("ic")),
+    einzeln(ablegen(tom, tom.title, 45, staerken[1], QStringLiteral("muted"), {CoreLaneValue{QStringLiteral("stroke"), 5}}, QStringLiteral("ic")),
             QStringLiteral("Klingt der Tom gedaempft glaubhaft?"));
     // blind: die Conga aus IC gegen die Nachbildung (IK2-8 a: nach dem Hoeren entscheidet Patrik)
     const Instrument ic = liesInstrument(QStringLiteral("conga"));
@@ -463,8 +463,8 @@ TEST_CASE("Loop Trommel 34h-6 Hoerproben (LUMIVIZ_34H_WAV) — Liste fuer HoerTe
     int paare = 0;
     for (const int hoehe : {60, 63, 67})
     {
-        const QString a = ablegen(ic, ic.titel, 63, staerken[1], QString(), {}, QStringLiteral("ic"));
-        const QString b = ablegen(synth, ic.titel, hoehe, staerken[1], QString(), {}, QStringLiteral("synth"));
+        const QString a = ablegen(ic, ic.title, 63, staerken[1], QString(), {}, QStringLiteral("ic"));
+        const QString b = ablegen(synth, ic.title, hoehe, staerken[1], QString(), {}, QStringLiteral("synth"));
         punkte.append(QJsonObject{{QStringLiteral("id"), punktId()},
                                   {QStringLiteral("art"), QStringLiteral("paar")},
                                   {QStringLiteral("klaenge"), QJsonArray{a, b}},
@@ -537,7 +537,7 @@ TEST_CASE("Loop Trommel 34h-6 Rechenzeit: je Trommel der Anteil an der Echtzeit 
     for (const drum::Preset& v : drum::templates())
     {
         const Instrument inst = liesInstrument(QString::fromStdString(v.name));
-        const std::shared_ptr<const core_models::ToneCore> k = core_models::cores().create(drum::kCoreName, inst.schichten[0].kernWerte);
+        const std::shared_ptr<const core_models::ToneCore> k = core_models::cores().create(drum::kCoreName, inst.layers[0].coreValues);
         REQUIRE(k != nullptr);
         const int note = (v.performance.note + v.performance.noteMax) / 2;
         const double a = anteil(*k, core_models::singleNote(note, 440.0 * std::exp2((note - 69) / 12.0), 0, 24000, 96000, 48000.0));

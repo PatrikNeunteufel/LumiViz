@@ -53,78 +53,78 @@
 namespace lumi::loop
 {
 
-struct BodenImKlang;
+struct SoundboardInSound;
 struct Instrument;
-struct Schicht;
+struct Layer;
 
 /// Die Grenzen der Fenster liegen auf diesem Raster (Takte bei 6 kHz): 20 ms.
-inline constexpr std::int64_t kMitschwingRaster = 120;
+inline constexpr std::int64_t kSympatheticGrid = 120;
 /// Hoechstens so lange klingt ein Fenster nach dem Ende seiner Kraefte (wie ein Ton, `kTonMaxSekunden`).
-inline constexpr double kMitschwingNachMaxS = 30.0;
+inline constexpr double kSympatheticTailMaxS = 30.0;
 /// Ein Fenster endet, wenn sein Druck 0,5 s lang so weit (dB) unter seiner Spitze bleibt (MS1-1 a: 198 statt 320 MB an
 /// der Nocturne Op. 9 Nr. 2, Rest −84 dB gegen das Mitschwingen). Teil der Klangfassung: wer ihn aendert, zaehlt
 /// `kKlangfassung` hoch.
-inline constexpr double kMitschwingEndeDb = 80.0;
+inline constexpr double kSympatheticEndDb = 80.0;
 
 /// MS1-4 a (S304): laenger ist keine Strecke eines Fensters (s) — eine laengere zwischen zwei Mal Treten zerfaellt in gleich
 /// lange Stuecke. Sonst reicht ein Fenster ohne Pedal ueber das ganze Stueck, und der Start wartet darauf (Etude 31 s).
-inline constexpr double kMitschwingHoechstensS = 4.0;
+inline constexpr double kSympatheticMaxS = 4.0;
 /// So lange (s) ueberblenden zwei Stuecke an einer solchen Teilung: die Gewichte ihrer Kraefte sind zusammen 1, die Summe
 /// bleibt dieselbe, und keines beginnt oder endet mit einem Sprung. Hoechstens die Haelfte von `kMitschwingHoechstensS`
 /// (das kuerzeste Stueck). Beide sind Teil der Klangfassung.
-inline constexpr double kMitschwingBlendeS = 1.0;
+inline constexpr double kSympatheticFadeS = 1.0;
 
 /// Der Vorsatz der Namen: `mit:`.
-[[nodiscard]] bool istMitschwingKlang(const QString& klang);
+[[nodiscard]] bool isSympatheticSound(const QString& sound);
 
 /// Ein Ton in einem Fenster: Zeiten in Takten bei 6 kHz ab dem Anfang des Fensters.
-struct MitschwingTon
+struct SympatheticTone
 {
-    QString ton;               ///< sein Name (`tonKlang`)
+    QString tone;               ///< sein Name (`tonKlang`)
     std::int64_t ab = 0;       ///< sein Anschlag (vor dem Fenster negativ)
-    std::int64_t bis = 0;      ///< bis hierher wirkt seine Kraft im Fenster (Ende des Fensters, Schnitt der Stimme)
-    double faktor = 1.0;       ///< Rest der Anschlagstufe mal Lautstaerke des Musters
+    std::int64_t to = 0;      ///< bis hierher wirkt seine Kraft im Fenster (Ende des Fensters, Schnitt der Stimme)
+    double factor = 1.0;       ///< Rest der Anschlagstufe mal Lautstaerke des Musters
 
-    [[nodiscard]] bool operator==(const MitschwingTon&) const = default;
+    [[nodiscard]] bool operator==(const SympatheticTone&) const = default;
 };
 
 /// Ein Fenster, wie sein Name es beschreibt.
-struct MitschwingFenster
+struct SympatheticWindow
 {
     QString instrument;
-    std::int64_t ende = 0;  ///< so weit rechnet es (`reichweite`)
-    std::vector<MitschwingTon> toene;
+    std::int64_t end = 0;  ///< so weit rechnet es (`reichweite`)
+    std::vector<SympatheticTone> tones;
     /// MS1-4 a: die Ueberblendung mit dem Nachbarn an einer Teilung ohne Treten — die Kraefte steigen in [0, blendeEin)
     /// von 0 auf 1 und fallen ab `blendeAusAb` in `blendeAus` Takten von 1 auf 0; 0 = harte Grenze (an jedem Treten).
-    std::int64_t blendeEin = 0;
-    std::int64_t blendeAusAb = 0;
-    std::int64_t blendeAus = 0;
+    std::int64_t fadeIn = 0;
+    std::int64_t fadeOutFrom = 0;
+    std::int64_t fadeOut = 0;
     /// je Taste mit Daempfer, deren Saite es anregen kann, ihre Strecken in [0, ende)
-    std::vector<std::pair<int, std::vector<core_models::hammer::OpenStretch>>> offen;
+    std::vector<std::pair<int, std::vector<core_models::hammer::OpenStretch>>> open;
 
-    [[nodiscard]] bool operator==(const MitschwingFenster&) const = default;
+    [[nodiscard]] bool operator==(const SympatheticWindow&) const = default;
 };
 
-[[nodiscard]] QString mitschwingKlang(const MitschwingFenster& fenster);
-[[nodiscard]] bool zerlegeMitschwingKlang(const QString& klang, MitschwingFenster& fenster);
+[[nodiscard]] QString sympatheticSound(const SympatheticWindow& window);
+[[nodiscard]] bool parseSympatheticSound(const QString& sound, SympatheticWindow& window);
 
 /// Die Schicht, deren Toene mitschwingen lassen: die erste eingeschaltete Kern-Schicht `hammerString` mit Koerper, den es
 /// gibt; −1 = keine.
-[[nodiscard]] int mitschwingSchicht(const Instrument& instrument);
+[[nodiscard]] int sympatheticLayer(const Instrument& instrument);
 /// Die Auskunft fuer ein Instrument; leer ohne `mitschwingSchicht`.
-[[nodiscard]] std::optional<MitschwingAuskunft> mitschwingAuskunft(const Instrument& instrument);
+[[nodiscard]] std::optional<SympatheticInfo> sympatheticInfo(const Instrument& instrument);
 /// Das Modell einer Schicht (gemerkt unter dem Abdruck ihrer Werte und ihres Koerpers); nullptr, wenn sie keine
 /// `hammerString` mit Koerper ist.
-[[nodiscard]] std::shared_ptr<const core_models::hammer::SympatheticResonance> mitschwingModellFuer(const Schicht& schicht);
+[[nodiscard]] std::shared_ptr<const core_models::hammer::SympatheticResonance> sympatheticModelFor(const Layer& layer);
 /// Der Koerper fuer das Mitschwingen: die Moden der Datei, der Formwert senkrecht, die Abstrahlung zu den Hoerorten links
 /// und rechts des Klangs (`BodenImKlang::links`, `rechts`).
-[[nodiscard]] core_models::hammer::SympatheticBody mitschwingKoerperAus(const BodenImKlang& boden);
+[[nodiscard]] core_models::hammer::SympatheticBody sympatheticBodyFrom(const SoundboardInSound& noiseFloor);
 
 /// Ein Fenster, wie `plane` es braucht.
-struct GeplantesMitschwingen
+struct PlannedSympatheticResonance
 {
     QString name;
-    std::int64_t takt = 0;   ///< der Anfang im Durchlauf, Takte bei 6 kHz (ein Vielfaches von `kMitschwingRaster`)
+    std::int64_t bar = 0;   ///< der Anfang im Durchlauf, Takte bei 6 kHz (ein Vielfaches von `kMitschwingRaster`)
     std::size_t clip = 0;    ///< der Clip seines ersten Tons im Kanal
 };
 
@@ -134,37 +134,37 @@ struct GeplantesMitschwingen
 /// neu zu planen. `horizontDb`: bis zu welchem Pegel einer Saite ihre
 /// Strecken in den Namen kommen (`reichweite`); die Planung nimmt die Vorgabe −120 dB, ein Messfall vergleicht andere.
 /// `hoechstensS`: die groesste Strecke eines Fensters (MS1-4 a); 0 = ohne Grenze (nur Messfall und Test).
-[[nodiscard]] std::vector<GeplantesMitschwingen> mitschwingenImKanal(const Loop& loop, std::size_t kanal, const InstrumentVon& saiten,
-                                                                     const Eingefroren& eingefroren = {},
-                                                                     double horizontDb = core_models::hammer::kSympatheticThresholdDb,
-                                                                     double hoechstensS = kMitschwingHoechstensS);
+[[nodiscard]] std::vector<PlannedSympatheticResonance> sympatheticResonanceInChannel(const Loop& loop, std::size_t channel, const InstrumentLookup& strings,
+                                                                     const Frozen& frozen = {},
+                                                                     double horizonDb = core_models::hammer::kSympatheticThresholdDb,
+                                                                     double maxS = kSympatheticMaxS);
 
 /// Die Kraft eines Tons bei 6 kHz ablegen (aus `rendereTon`): `mono` bei `rate` in Einheiten von `kHammerKraftBezug`, ab dem
 /// Einsatz `einsatz` (Frames) der Schicht. Nur fuer die Schicht `mitschwingSchicht`.
-void legeKraftAb(const Instrument& instrument, const TonAngabe& ton, int rate, std::span<const float> mono, std::int64_t einsatz);
+void storeForce(const Instrument& instrument, const ToneSpec& tone, int rate, std::span<const float> mono, std::int64_t onset);
 
 /// Solange es lebt, nimmt `legeKraftAb` auf diesem Thread diesen Abdruck des Instruments (`instrumentAbdruck`), statt ihn je
 /// Ton neu zu bilden (er liest das ganze Instrument als JSON). Wer Toene eines Instruments rechnet und den Abdruck schon kennt
 /// (der Tonauftrag), setzt ihn um `rendereTon`.
-class KraftAbdruckAmThread
+class ForceFingerprintOnThread
 {
 public:
-    explicit KraftAbdruckAmThread(const QByteArray& abdruck);
-    ~KraftAbdruckAmThread();
-    KraftAbdruckAmThread(const KraftAbdruckAmThread&) = delete;
-    KraftAbdruckAmThread& operator=(const KraftAbdruckAmThread&) = delete;
+    explicit ForceFingerprintOnThread(const QByteArray& fingerprint);
+    ~ForceFingerprintOnThread();
+    ForceFingerprintOnThread(const ForceFingerprintOnThread&) = delete;
+    ForceFingerprintOnThread& operator=(const ForceFingerprintOnThread&) = delete;
 
 private:
-    const QByteArray* m_vorher = nullptr;
+    const QByteArray* m_before = nullptr;
 };
 /// Die Kraft eines Tons bei 6 kHz (Mono in `Klang::daten`) aus dem Tonspeicher — sonst wird der Ton gerechnet (und als Ton
 /// abgelegt). nullptr = das Instrument laesst ihn nicht mitschwingen.
-[[nodiscard]] std::shared_ptr<const Klang> kraftFuer(const Instrument& instrument, const QByteArray& abdruck, const QString& ton, int rate);
+[[nodiscard]] std::shared_ptr<const Sound> forceFor(const Instrument& instrument, const QByteArray& fingerprint, const QString& tone, int rate);
 /// Der Klang eines Fensters bei `rate` (Stereo, in Einheiten von `kSchalldruckBezug`, mal Lautstaerke des Instruments und
 /// Pan der Schicht). `abdruck` = `instrumentAbdruck(instrument)`. Leer ohne `mitschwingSchicht`. `stilleDb`: die Rechnung
 /// endet, wenn der Druck ueber 0,5 s so weit unter seiner Spitze bleibt (die Planung nimmt `kMitschwingEndeDb`, ein
 /// Messfall vergleicht andere).
-[[nodiscard]] Klang rendereMitschwingen(const Instrument& instrument, const QByteArray& abdruck, const MitschwingFenster& fenster, int rate,
-                                        double stilleDb = kMitschwingEndeDb);
+[[nodiscard]] Sound renderSympatheticResonance(const Instrument& instrument, const QByteArray& fingerprint, const SympatheticWindow& window, int rate,
+                                        double silenceDb = kSympatheticEndDb);
 
 }  // namespace lumi::loop

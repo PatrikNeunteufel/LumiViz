@@ -28,8 +28,8 @@ namespace
 /// Der Ordner `patterns`/`tracks` unter `basis`, solange er lebt.
 struct AustauschBasis
 {
-    explicit AustauschBasis(const QString& basis) { lp::setzeAustauschBasisFuerTests(basis); }
-    ~AustauschBasis() { lp::setzeAustauschBasisFuerTests({}); }
+    explicit AustauschBasis(const QString& basis) { lp::setExchangeBaseForTests(basis); }
+    ~AustauschBasis() { lp::setExchangeBaseForTests({}); }
 };
 
 }  // namespace
@@ -43,7 +43,7 @@ TEST_SUITE("Publish")
         CHECK(pb::kindOfFile(QStringLiteral("a.lvtrack")) == pb::Art::Lane);
         CHECK(pb::artText(pb::Art::Pattern) == QStringLiteral("lvpattern"));
         CHECK(pb::kindFromText(QStringLiteral("lvtrack")) == pb::Art::Lane);
-        CHECK(pb::exchangeKind(pb::Art::Clip) == lp::AustauschArt::Clip);
+        CHECK(pb::exchangeKind(pb::Art::Clip) == lp::ExchangeKind::Clip);
         CHECK_FALSE(pb::exchangeKind(pb::Art::Loop).has_value());
         CHECK(pb::areaFolder(pb::Art::Pattern) == QStringLiteral("patterns"));
         CHECK(pb::areaFolder(pb::Art::Clip) == QStringLiteral("tracks"));
@@ -59,10 +59,10 @@ TEST_SUITE("Publish")
 
         // das Drum-Muster D des Bestands als eigenes .lvpattern
         lp::Loop loop;
-        REQUIRE(lp::ladeLoop(b.loopDatei, loop));
-        const QString datei = QDir(lp::eigenerAustauschOrdner(lp::AustauschArt::Muster)).filePath(QStringLiteral("drums.lvpattern"));
+        REQUIRE(lp::loadLoop(b.loopDatei, loop));
+        const QString datei = QDir(lp::ownExchangeFolder(lp::ExchangeKind::Pattern)).filePath(QStringLiteral("drums.lvpattern"));
         REQUIRE(QDir().mkpath(QFileInfo(datei).absolutePath()));
-        REQUIRE(lp::speichereAustausch(lp::AustauschArt::Muster, *lp::musterDatei(loop, QStringLiteral("D")), datei));
+        REQUIRE(lp::saveExchange(lp::ExchangeKind::Pattern, *lp::patternFile(loop, QStringLiteral("D")), datei));
 
         const pb::FoundItem fund = pb::collect(datei);
         REQUIRE_MESSAGE(fund.ok, fund.errorText.toStdString());
@@ -90,18 +90,18 @@ TEST_SUITE("Publish")
         CHECK_FALSE(inhalt.needsTarget());
         const pb::PackageResult ergebnis = pb::importPackage(paket, {});
         REQUIRE_MESSAGE(ergebnis.ok, ergebnis.errorText.toStdString());
-        const QString ziel = QDir(lp::eigenerAustauschOrdner(lp::AustauschArt::Muster)).filePath(QStringLiteral("drums.lvpattern"));
+        const QString ziel = QDir(lp::ownExchangeFolder(lp::ExchangeKind::Pattern)).filePath(QStringLiteral("drums.lvpattern"));
         CHECK(QFileInfo(ergebnis.mainFile) == QFileInfo(ziel));
 
         // das Muster nennt nur noch eigene Dinge des Empfaengers
         lp::Loop teil;
-        REQUIRE(lp::ladeAustausch(ziel, lp::AustauschArt::Muster, teil));
-        const lp::Muster& d = teil.muster.at(0);
+        REQUIRE(lp::loadExchange(ziel, lp::ExchangeKind::Pattern, teil));
+        const lp::Pattern& d = teil.pattern.at(0);
         CHECK(d.kit == QStringLiteral("user:mein"));
-        CHECK(d.spuren.at(1).instrument == QStringLiteral("user:pump_bass"));
-        CHECK(d.spuren.at(4).klang == QStringLiteral("user:kick_2"));
+        CHECK(d.lanes.at(1).instrument == QStringLiteral("user:pump_bass"));
+        CHECK(d.lanes.at(4).sound == QStringLiteral("user:kick_2"));
         lp::Instrument pump;
         REQUIRE(lp::holeInstrument(QStringLiteral("user:pump_bass"), pump));
-        CHECK(pump.schichten.at(0).sample == QStringLiteral("user:snare_hit"));
+        CHECK(pump.layers.at(0).sample == QStringLiteral("user:snare_hit"));
     }
 }

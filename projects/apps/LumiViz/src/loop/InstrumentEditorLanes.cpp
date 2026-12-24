@@ -42,17 +42,17 @@ namespace
 {
 
 /// Ohne Pitch-Bereich am Instrument zeigt die Spur so weit (Vorgabe der *Pitch range*).
-constexpr double kPitchBereichOhne = 2.0;
+constexpr double kPitchRangeWithout = 2.0;
 
 }  // namespace
 
-void NotenRaster::setzeGetrageneSpuren(const std::array<bool, kSteuerspuren>& traegt, double pitchBereichHt, double vibratoCent)
+void NoteGrid::setCarriedLanes(const std::array<bool, kControlLanes>& carries, double instrumentPitchRangeHt, double vibratoCent)
 {
-    if (traegt == m_traegt && pitchBereichHt == m_pitchBereich && vibratoCent == m_vibratoVorgabe) return;
-    m_traegt = traegt;
-    m_pitchBereich = pitchBereichHt;
-    m_vibratoVorgabe = std::clamp(vibratoCent, 0.0, kVibratoCentMax);
-    setRollen(m_rollX, m_rollY);  // die Noten koennen mehr oder weniger Hoehe haben
+    if (carries == m_carries && instrumentPitchRangeHt == m_pitchRange && vibratoCent == m_vibratoDefault) return;
+    m_carries = carries;
+    m_pitchRange = instrumentPitchRangeHt;
+    m_vibratoDefault = std::clamp(vibratoCent, 0.0, kVibratoCentMax);
+    setScroll(m_rollX, m_rollY);  // die Noten koennen mehr oder weniger Hoehe haben
     update();
 }
 
@@ -60,792 +60,792 @@ namespace
 {
 
 /// Ist `name` einer der sieben Schalter der Harfenpedale?
-bool istPedal(const QString& name)
+bool isPedal(const QString& name)
 {
-    const std::array<QString, 7>& namen = NotenRaster::pedalNamen();
-    return std::find(namen.begin(), namen.end(), name) != namen.end();
+    const std::array<QString, 7>& names = NoteGrid::pedalNames();
+    return std::find(names.begin(), names.end(), name) != names.end();
 }
 
 /// Die Stellung eines Pedals als Zeichen.
-QString zeichenVon(int stellung)
+QString symbolOf(int pedalPosition)
 {
-    return stellung < 0 ? QStringLiteral("♭") : stellung > 0 ? QStringLiteral("♯") : QStringLiteral("♮");
+    return pedalPosition < 0 ? QStringLiteral("♭") : pedalPosition > 0 ? QStringLiteral("♯") : QStringLiteral("♮");
 }
 
 /// Die Reihenfolge im Diagramm (Index in C D E F G A H): links D C H, rechts E F G A.
-constexpr std::array<int, 7> kDiagrammFolge = {1, 0, 6, 2, 3, 4, 5};
-constexpr std::array<const char*, 7> kPedalBuchstaben = {"C", "D", "E", "F", "G", "A", "B"};
+constexpr std::array<int, 7> kDiagramSequence = {1, 0, 6, 2, 3, 4, 5};
+constexpr std::array<const char*, 7> kPedalLetters = {"C", "D", "E", "F", "G", "A", "B"};
 
 /// 34m-10e (Skizze S280): was eine Linie des Blechs bedeutet — fuer Tooltip und Hinweiszeile; leer = nichts dazu.
-QString linienBedeutung(const QString& linie)
+QString lineMeaning(const QString& line)
 {
-    if (linie == QLatin1String("breath"))
-        return NotenRaster::tr(" — the breath: strength = velocity × Expression × breath; above 1 a push of 40 · lg (Expression × "
+    if (line == QLatin1String("breath"))
+        return NoteGrid::tr(" — the breath: strength = velocity × Expression × breath; above 1 a push of 40 · lg (Expression × "
                                "breath) dB on the velocity, at most ff");
-    if (linie == QLatin1String("lip")) return NotenRaster::tr(" — the lip against its tuned frequency; the slide does not follow");
+    if (line == QLatin1String("lip")) return NoteGrid::tr(" — the lip against its tuned frequency; the slide does not follow");
     return {};
 }
 
 /// S304 (Skizze gebilligt, Patrik): die Register des Cembalos in ihrer festen Reihenfolge, mit Namen
 struct RegisterName
 {
-    const char* spur;
+    const char* lane;
     const char* name;
 };
-constexpr RegisterName kRegister[] = {{"eightBack", QT_TRANSLATE_NOOP("lumi::loop::NotenRaster", "8\u2032 back")},
-                                      {"eightFront", QT_TRANSLATE_NOOP("lumi::loop::NotenRaster", "8\u2032 front")},
-                                      {"fourFoot", QT_TRANSLATE_NOOP("lumi::loop::NotenRaster", "4\u2032")},
-                                      {"coupler", QT_TRANSLATE_NOOP("lumi::loop::NotenRaster", "Coupler")},
-                                      {"buffStop", QT_TRANSLATE_NOOP("lumi::loop::NotenRaster", "Buff stop")}};
+constexpr RegisterName kRegister[] = {{"eightBack", QT_TRANSLATE_NOOP("lumi::loop::NoteGrid", "8\u2032 back")},
+                                      {"eightFront", QT_TRANSLATE_NOOP("lumi::loop::NoteGrid", "8\u2032 front")},
+                                      {"fourFoot", QT_TRANSLATE_NOOP("lumi::loop::NoteGrid", "4\u2032")},
+                                      {"coupler", QT_TRANSLATE_NOOP("lumi::loop::NoteGrid", "Coupler")},
+                                      {"buffStop", QT_TRANSLATE_NOOP("lumi::loop::NoteGrid", "Buff stop")}};
 
 }  // namespace
 
-int NotenRaster::registerPlatz(const LeistenSpur& spur)
+int NoteGrid::registerSlot(const StripLane& lane)
 {
     for (std::size_t i = 0; i < std::size(kRegister); ++i)
-        if (spur.schalter == QLatin1String(kRegister[i].spur)) return static_cast<int>(i);
+        if (lane.switchControl == QLatin1String(kRegister[i].lane)) return static_cast<int>(i);
     return -1;
 }
 
-bool NotenRaster::hatZweiManuale() const
+bool NoteGrid::hasTwoManuals() const
 {
-    return hatManuale(m_kernSchalter);
+    return hasManuals(m_coreSwitches);
 }
 
-bool NotenRaster::registerAn(int platz) const
+bool NoteGrid::registerAn(int slot) const
 {
-    return platz < 0 || registerKlingt(m_muster, static_cast<std::size_t>(platz), m_kernSchalter);
+    return slot < 0 || registerIsPlaying(m_pattern, static_cast<std::size_t>(slot), m_coreSwitches);
 }
 
-bool NotenRaster::setzeManual(bool oben)
+bool NoteGrid::setManual(bool top)
 {
-    if (!hatZweiManuale() || m_marken.empty()) return false;
-    Muster neu = m_muster;
-    for (Note& note : neu.noten)
-        if (istMarkiert(note)) note.artikulationen = oben ? note.artikulationen | kOberesManual : note.artikulationen & ~kOberesManual;
-    if (neu.noten == m_muster.noten) return false;
-    uebernimm(neu, m_marken, oben ? tr("Upper manual") : tr("Lower manual"));
+    if (!hasTwoManuals() || m_markers.empty()) return false;
+    Pattern fresh = m_pattern;
+    for (Note& note : fresh.notes)
+        if (isMarked(note)) note.articulations = top ? note.articulations | kUpperManual : note.articulations & ~kUpperManual;
+    if (fresh.notes == m_pattern.notes) return false;
+    apply(fresh, m_markers, top ? tr("Upper manual") : tr("Lower manual"));
     return true;
 }
 
-void NotenRaster::ergaenzeManualMenue(QMenu& menue)
+void NoteGrid::addManualMenu(QMenu& menu)
 {
-    if (!hatZweiManuale()) return;
-    QMenu* manual = menue.addMenu(tr("Manual"));
+    if (!hasTwoManuals()) return;
+    QMenu* manual = menu.addMenu(tr("Manual"));
     manual->setObjectName(QStringLiteral("instrumentManualMenu"));
-    manual->setEnabled(!m_marken.empty());
-    for (const bool oben : {false, true})
+    manual->setEnabled(!m_markers.empty());
+    for (const bool top : {false, true})
     {
-        bool alle = !m_marken.empty();
-        for (const Note& n : m_muster.noten)
-            if (istMarkiert(n)) alle = alle && ((n.artikulationen & kOberesManual) != 0) == oben;
-        QAction* wahl = manual->addAction(oben ? tr("Upper") : tr("Lower"), this, [this, oben] { (void)setzeManual(oben); });
-        wahl->setCheckable(true);
-        wahl->setChecked(alle);
+        bool all = !m_markers.empty();
+        for (const Note& n : m_pattern.notes)
+            if (isMarked(n)) all = all && ((n.articulations & kUpperManual) != 0) == top;
+        QAction* choice = manual->addAction(top ? tr("Upper") : tr("Lower"), this, [this, top] { (void)setManual(top); });
+        choice->setCheckable(true);
+        choice->setChecked(all);
     }
 }
 
-std::vector<NotenRaster::LeistenSpur> NotenRaster::angeboteneSpuren() const
+std::vector<NoteGrid::StripLane> NoteGrid::offeredLanes() const
 {
-    std::vector<LeistenSpur> spuren;
-    for (const Steuerspur s : kAlleSteuerspuren)
-        if (traegt(s) || !m_muster.zeitspuren.von(s).empty()) spuren.push_back({s, {}});
+    std::vector<StripLane> lanes;
+    for (const ControlLane s : kAllControlLanes)
+        if (carries(s) || !m_pattern.timeLanes.from(s).empty()) lanes.push_back({s, {}});
     // 34m-10e (Skizze S280): die Linien des Kerns, auch ohne Punkte, dann die des Musters, die der Kern nicht kennt
-    for (const KernLinieAngabe& l : m_kernLinien) spuren.push_back({Steuerspur::Sustain, {}, false, l.name});
-    for (const LinienSpur& l : m_muster.zeitspuren.linien)
+    for (const CoreLineSpec& l : m_coreLines) lanes.push_back({ControlLane::Sustain, {}, false, l.name});
+    for (const LineLane& l : m_pattern.timeLanes.lines)
     {
-        const LeistenSpur s{Steuerspur::Sustain, {}, false, l.name};
-        if (std::find(spuren.begin(), spuren.end(), s) == spuren.end()) spuren.push_back(s);
+        const StripLane s{ControlLane::Sustain, {}, false, l.name};
+        if (std::find(lanes.begin(), lanes.end(), s) == lanes.end()) lanes.push_back(s);
     }
     // GS-5-3 (GS15 a): mit Pedalmechanik die sieben Pedale als eine Spur
-    if (hatHarfenPedale()) spuren.push_back({Steuerspur::Sustain, {}, true});
-    for (const SchalterSpur& schalter : m_muster.zeitspuren.schalter)
-        if (!hatHarfenPedale() || !istPedal(schalter.art)) spuren.push_back({Steuerspur::Sustain, schalter.art});
+    if (hasHarpPedals()) lanes.push_back({ControlLane::Sustain, {}, true});
+    for (const SwitchLane& switchControl : m_pattern.timeLanes.switchControl)
+        if (!hasHarpPedals() || !isPedal(switchControl.art)) lanes.push_back({ControlLane::Sustain, switchControl.art});
     // 34m-8 (Skizze S271): jeder Schalter des Kerns, auch ohne Punkte (die Pedale der Harfe haben ihre eigene Zeile)
-    for (const KernSchalter& k : m_kernSchalter)
+    for (const CoreSwitch& k : m_coreSwitches)
     {
-        if (hatHarfenPedale() && istPedal(k.name)) continue;
-        const LeistenSpur s{Steuerspur::Sustain, k.name};
-        if (std::find(spuren.begin(), spuren.end(), s) == spuren.end()) spuren.push_back(s);
+        if (hasHarpPedals() && isPedal(k.name)) continue;
+        const StripLane s{ControlLane::Sustain, k.name};
+        if (std::find(lanes.begin(), lanes.end(), s) == lanes.end()) lanes.push_back(s);
     }
     // S304: die Register zuletzt, in ihrer festen Reihenfolge — auch wenn eines Punkte traegt
-    std::stable_sort(spuren.begin(), spuren.end(), [](const LeistenSpur& a, const LeistenSpur& b) { return registerPlatz(a) < registerPlatz(b); });
-    return spuren;
+    std::stable_sort(lanes.begin(), lanes.end(), [](const StripLane& a, const StripLane& b) { return registerSlot(a) < registerSlot(b); });
+    return lanes;
 }
 
-void NotenRaster::setzeKernSchalter(std::vector<KernSchalter> schalter, bool geblasen)
+void NoteGrid::setCoreSwitches(std::vector<CoreSwitch> switchControl, bool blown)
 {
-    if (m_kernSchalter == schalter && m_geblasen == geblasen) return;
-    m_kernSchalter = std::move(schalter);
-    m_geblasen = geblasen;
-    setRollen(m_rollX, m_rollY);
+    if (m_coreSwitches == switchControl && m_blown == blown) return;
+    m_coreSwitches = std::move(switchControl);
+    m_blown = blown;
+    setScroll(m_rollX, m_rollY);
     update();
 }
 
-const KernSchalter* NotenRaster::kernSchalterVon(const QString& name) const
+const CoreSwitch* NoteGrid::coreSwitchOf(const QString& name) const
 {
-    const auto it = std::find_if(m_kernSchalter.begin(), m_kernSchalter.end(), [&](const KernSchalter& k) { return k.name == name; });
-    return it == m_kernSchalter.end() ? nullptr : &*it;
+    const auto it = std::find_if(m_coreSwitches.begin(), m_coreSwitches.end(), [&](const CoreSwitch& k) { return k.name == name; });
+    return it == m_coreSwitches.end() ? nullptr : &*it;
 }
 
-void NotenRaster::setzeKernLinien(std::vector<KernLinieAngabe> linien)
+void NoteGrid::setCoreLines(std::vector<CoreLineSpec> lines)
 {
-    if (m_kernLinien == linien) return;
-    m_kernLinien = std::move(linien);
-    setRollen(m_rollX, m_rollY);
+    if (m_coreLines == lines) return;
+    m_coreLines = std::move(lines);
+    setScroll(m_rollX, m_rollY);
     update();
 }
 
-const KernLinieAngabe* NotenRaster::kernLinieVon(const QString& name) const
+const CoreLineSpec* NoteGrid::coreLineOf(const QString& name) const
 {
-    const auto it = std::find_if(m_kernLinien.begin(), m_kernLinien.end(), [&](const KernLinieAngabe& k) { return k.name == name; });
-    return it == m_kernLinien.end() ? nullptr : &*it;
+    const auto it = std::find_if(m_coreLines.begin(), m_coreLines.end(), [&](const CoreLineSpec& k) { return k.name == name; });
+    return it == m_coreLines.end() ? nullptr : &*it;
 }
 
-QString NotenRaster::spurWertText(const LeistenSpur& spur, double wert) const
+QString NoteGrid::laneValueText(const StripLane& lane, double value) const
 {
     // 34m-10e: eine Linie des Kerns in ihrer Einheit (Cent ganz, sonst Hundertstel)
-    if (!spur.linie.isEmpty())
+    if (!lane.line.isEmpty())
     {
-        const KernLinieAngabe* l = kernLinieVon(spur.linie);
-        if (l != nullptr && l->einheit == QLatin1String("cent"))
-            return tr("%1%2 cents").arg(wert > 0.0 ? QStringLiteral("+") : QString()).arg(std::lround(wert));
-        return QString::number(wert, 'f', 2);
+        const CoreLineSpec* l = coreLineOf(lane.line);
+        if (l != nullptr && l->unit == QLatin1String("cent"))
+            return tr("%1%2 cents").arg(value > 0.0 ? QStringLiteral("+") : QString()).arg(std::lround(value));
+        return QString::number(value, 'f', 2);
     }
-    const KernSchalter* k = spur.schalter.isEmpty() ? nullptr : kernSchalterVon(spur.schalter);
-    if (k == nullptr) return wertText(spur, wert);
-    const auto stufe = static_cast<qsizetype>(std::lround(wert));
-    if (!k->stufen.empty() && stufe >= 0 && stufe < k->stufen.size())
+    const CoreSwitch* k = lane.switchControl.isEmpty() ? nullptr : coreSwitchOf(lane.switchControl);
+    if (k == nullptr) return valueText(lane, value);
+    const auto velocityLevel = static_cast<qsizetype>(std::lround(value));
+    if (!k->steps.empty() && velocityLevel >= 0 && velocityLevel < k->steps.size())
     {
-        QString name = k->stufen[stufe];
+        QString name = k->steps[velocityLevel];
         if (!name.isEmpty()) name[0] = name[0].toUpper();
         return name;
     }
-    if (k->ganzzahl) return QString::number(stufe);
-    return QString::number(wert, 'f', 2);
+    if (k->integer) return QString::number(velocityLevel);
+    return QString::number(value, 'f', 2);
 }
 
-void NotenRaster::setzeSpurSichtbar(const LeistenSpur& spur, bool sichtbar)
+void NoteGrid::setLaneVisible(const StripLane& lane, bool visible)
 {
-    if (spurSichtbar(spur) == sichtbar) return;
-    if (spur.pedale)
-        m_pedaleSichtbar = sichtbar;
-    else if (!spur.linie.isEmpty())
+    if (laneVisible(lane) == visible) return;
+    if (lane.pedals)
+        m_pedalsVisible = visible;
+    else if (!lane.line.isEmpty())
     {
-        if (sichtbar)
-            m_linienSichtbar.push_back(spur.linie);
+        if (visible)
+            m_linesVisible.push_back(lane.line);
         else
-            std::erase(m_linienSichtbar, spur.linie);
+            std::erase(m_linesVisible, lane.line);
     }
-    else if (spur.schalter.isEmpty())
-        m_steuerSichtbar[static_cast<std::size_t>(spur.steuer)] = sichtbar;
-    else if (sichtbar)
-        m_schalterSichtbar.push_back(spur.schalter);
+    else if (lane.switchControl.isEmpty())
+        m_controllerVisible[static_cast<std::size_t>(lane.controller)] = visible;
+    else if (visible)
+        m_switchesVisible.push_back(lane.switchControl);
     else
-        m_schalterSichtbar.erase(std::remove(m_schalterSichtbar.begin(), m_schalterSichtbar.end(), spur.schalter),
-                                 m_schalterSichtbar.end());
-    setRollen(m_rollX, m_rollY);
+        m_switchesVisible.erase(std::remove(m_switchesVisible.begin(), m_switchesVisible.end(), lane.switchControl),
+                                 m_switchesVisible.end());
+    setScroll(m_rollX, m_rollY);
     update();
 }
 
-bool NotenRaster::spurSichtbar(const LeistenSpur& spur) const
+bool NoteGrid::laneVisible(const StripLane& lane) const
 {
-    if (spur.pedale) return m_pedaleSichtbar;
-    if (!spur.linie.isEmpty()) return std::find(m_linienSichtbar.begin(), m_linienSichtbar.end(), spur.linie) != m_linienSichtbar.end();
-    if (spur.schalter.isEmpty()) return m_steuerSichtbar[static_cast<std::size_t>(spur.steuer)];
-    return std::find(m_schalterSichtbar.begin(), m_schalterSichtbar.end(), spur.schalter) != m_schalterSichtbar.end();
+    if (lane.pedals) return m_pedalsVisible;
+    if (!lane.line.isEmpty()) return std::find(m_linesVisible.begin(), m_linesVisible.end(), lane.line) != m_linesVisible.end();
+    if (lane.switchControl.isEmpty()) return m_controllerVisible[static_cast<std::size_t>(lane.controller)];
+    return std::find(m_switchesVisible.begin(), m_switchesVisible.end(), lane.switchControl) != m_switchesVisible.end();
 }
 
-void NotenRaster::zeigeSpurenMitWerten()
+void NoteGrid::showLanesWithValues()
 {
-    for (const Steuerspur s : kAlleSteuerspuren)
-        m_steuerSichtbar[static_cast<std::size_t>(s)] = !m_muster.zeitspuren.von(s).empty();
-    m_schalterSichtbar.clear();
-    for (const SchalterSpur& schalter : m_muster.zeitspuren.schalter)
-        if (!schalter.punkte.empty()) m_schalterSichtbar.push_back(schalter.art);
-    m_linienSichtbar.clear();
-    for (const LinienSpur& linie : m_muster.zeitspuren.linien)
-        if (!linie.punkte.empty()) m_linienSichtbar.push_back(linie.name);
-    m_pedaleSichtbar = hatHarfenPedale() && !pedalWechsel().empty();
-    setRollen(m_rollX, m_rollY);
+    for (const ControlLane s : kAllControlLanes)
+        m_controllerVisible[static_cast<std::size_t>(s)] = !m_pattern.timeLanes.from(s).empty();
+    m_switchesVisible.clear();
+    for (const SwitchLane& switchControl : m_pattern.timeLanes.switchControl)
+        if (!switchControl.points.empty()) m_switchesVisible.push_back(switchControl.art);
+    m_linesVisible.clear();
+    for (const LineLane& line : m_pattern.timeLanes.lines)
+        if (!line.points.empty()) m_linesVisible.push_back(line.name);
+    m_pedalsVisible = hasHarpPedals() && !pedalChanges().empty();
+    setScroll(m_rollX, m_rollY);
     update();
 }
 
-std::vector<NotenRaster::LeistenSpur> NotenRaster::sichtbareSpuren() const
+std::vector<NoteGrid::StripLane> NoteGrid::visibleLanes() const
 {
-    std::vector<LeistenSpur> spuren = angeboteneSpuren();
-    spuren.erase(std::remove_if(spuren.begin(), spuren.end(), [this](const LeistenSpur& s) { return !spurSichtbar(s); }),
-                 spuren.end());
-    return spuren;
+    std::vector<StripLane> lanes = offeredLanes();
+    lanes.erase(std::remove_if(lanes.begin(), lanes.end(), [this](const StripLane& s) { return !laneVisible(s); }),
+                 lanes.end());
+    return lanes;
 }
 
-bool NotenRaster::hatWerte(const LeistenSpur& spur) const
+bool NoteGrid::hasValues(const StripLane& lane) const
 {
-    if (spur.pedale) return !pedalWechsel().empty();
-    const std::vector<lumi::loop::SpurPunkt>* punkte = punkteVon(m_muster, spur);
-    return punkte != nullptr && !punkte->empty();
+    if (lane.pedals) return !pedalChanges().empty();
+    const std::vector<lumi::loop::LanePoint>* points = pointsOf(m_pattern, lane);
+    return points != nullptr && !points->empty();
 }
 
-QString NotenRaster::spurKuerzel(const LeistenSpur& spur)
+QString NoteGrid::laneAbbreviation(const StripLane& lane)
 {
-    if (spur.pedale) return tr("Pedals");
-    if (!spur.linie.isEmpty()) return spur.linie.left(6);
-    if (const int r = registerPlatz(spur); r >= 0) return tr(kRegister[r].name);  // S304
-    if (!spur.schalter.isEmpty()) return spur.schalter.left(6);
-    switch (spur.steuer)
+    if (lane.pedals) return tr("Pedals");
+    if (!lane.line.isEmpty()) return lane.line.left(6);
+    if (const int r = registerSlot(lane); r >= 0) return tr(kRegister[r].name);  // S304
+    if (!lane.switchControl.isEmpty()) return lane.switchControl.left(6);
+    switch (lane.controller)
     {
-        case Steuerspur::Sustain: return tr("Sus");
-        case Steuerspur::Sostenuto: return tr("Sost");
-        case Steuerspur::Expression: return tr("Expr");
-        case Steuerspur::Vibrato: return tr("Vib");
-        case Steuerspur::Pitch: return tr("Pitch");
+        case ControlLane::Sustain: return tr("Sus");
+        case ControlLane::Sostenuto: return tr("Sost");
+        case ControlLane::Expression: return tr("Expr");
+        case ControlLane::Vibrato: return tr("Vib");
+        case ControlLane::Pitch: return tr("Pitch");
     }
     return {};
 }
 
-QString NotenRaster::spurName(const LeistenSpur& spur)
+QString NoteGrid::laneName(const StripLane& lane)
 {
-    if (spur.pedale) return tr("Harp pedals");
-    if (!spur.linie.isEmpty()) return spur.linie;
-    if (const int r = registerPlatz(spur); r >= 0) return tr(kRegister[r].name);  // S304
-    if (!spur.schalter.isEmpty()) return spur.schalter;
-    switch (spur.steuer)
+    if (lane.pedals) return tr("Harp pedals");
+    if (!lane.line.isEmpty()) return lane.line;
+    if (const int r = registerSlot(lane); r >= 0) return tr(kRegister[r].name);  // S304
+    if (!lane.switchControl.isEmpty()) return lane.switchControl;
+    switch (lane.controller)
     {
-        case Steuerspur::Sustain: return tr("Sustain");
-        case Steuerspur::Sostenuto: return tr("Sostenuto");
-        case Steuerspur::Expression: return tr("Expression");
-        case Steuerspur::Vibrato: return tr("Vibrato");
-        case Steuerspur::Pitch: return tr("Pitch");
+        case ControlLane::Sustain: return tr("Sustain");
+        case ControlLane::Sostenuto: return tr("Sostenuto");
+        case ControlLane::Expression: return tr("Expression");
+        case ControlLane::Vibrato: return tr("Vibrato");
+        case ControlLane::Pitch: return tr("Pitch");
     }
     return {};
 }
 
-int NotenRaster::spurBei(int y) const
+int NoteGrid::laneAt(int y) const
 {
-    if (y < spurenOben()) return -1;
-    const int nr = (y - spurenOben()) / kSpurHoehe;
-    return nr < static_cast<int>(sichtbareSpuren().size()) ? nr : -1;
+    if (y < lanesTop()) return -1;
+    const int nr = (y - lanesTop()) / kLaneHeight;
+    return nr < static_cast<int>(visibleLanes().size()) ? nr : -1;
 }
 
-std::pair<double, double> NotenRaster::spurBereich(const LeistenSpur& spur) const
+std::pair<double, double> NoteGrid::laneRange(const StripLane& lane) const
 {
-    if (spur.pedale) return {-1.0, 1.0};
+    if (lane.pedals) return {-1.0, 1.0};
     // 34m-10e: der Bereich des Kerns; eine Linie, die der Kern nicht kennt, 0 … 1
-    if (!spur.linie.isEmpty())
+    if (!lane.line.isEmpty())
     {
-        if (const KernLinieAngabe* l = kernLinieVon(spur.linie); l != nullptr && l->bis > l->von) return {l->von, l->bis};
+        if (const CoreLineSpec* l = coreLineOf(lane.line); l != nullptr && l->to > l->from) return {l->from, l->to};
         return {0.0, 1.0};
     }
-    if (!spur.schalter.isEmpty())
+    if (!lane.switchControl.isEmpty())
     {
         // 34m-8: der Bereich der Tafel (mit Namen bis zur letzten Stufe); ein Schalter, den der Kern nicht kennt, an und aus
-        if (const KernSchalter* k = kernSchalterVon(spur.schalter); k != nullptr && k->bis > k->von) return {k->von, k->bis};
+        if (const CoreSwitch* k = coreSwitchOf(lane.switchControl); k != nullptr && k->to > k->from) return {k->from, k->to};
         return {0.0, 1.0};
     }
-    if (spur.steuer == Steuerspur::Pitch)
+    if (lane.controller == ControlLane::Pitch)
     {
         // SK3 a: der Bereich des Instruments — was dahinter liegt, wird gekappt gezeichnet
-        const double bereich = m_pitchBereich > 0.0 ? m_pitchBereich : kPitchBereichOhne;
-        return {-bereich, bereich};
+        const double range = m_pitchRange > 0.0 ? m_pitchRange : kPitchRangeWithout;
+        return {-range, range};
     }
-    return {spurMin(spur.steuer), spurMax(spur.steuer)};
+    return {laneMin(lane.controller), laneMax(lane.controller)};
 }
 
-int NotenRaster::yVonWert(int nr, double wert) const
+int NoteGrid::yOfValue(int nr, double value) const
 {
-    const std::vector<LeistenSpur> spuren = sichtbareSpuren();
-    if (nr < 0 || nr >= static_cast<int>(spuren.size())) return -1;
-    const auto [unten, oben] = spurBereich(spuren[static_cast<std::size_t>(nr)]);
-    const double anteil = std::clamp((wert - unten) / (oben - unten), 0.0, 1.0);
+    const std::vector<StripLane> lanes = visibleLanes();
+    if (nr < 0 || nr >= static_cast<int>(lanes.size())) return -1;
+    const auto [bottom, top] = laneRange(lanes[static_cast<std::size_t>(nr)]);
+    const double share = std::clamp((value - bottom) / (top - bottom), 0.0, 1.0);
     // drei Pixel Luft oben und unten
-    return spurOben(nr) + kSpurHoehe - 4 - static_cast<int>(std::lround(anteil * (kSpurHoehe - 8)));
+    return laneTop(nr) + kLaneHeight - 4 - static_cast<int>(std::lround(share * (kLaneHeight - 8)));
 }
 
-double NotenRaster::wertBei(int nr, int y) const
+double NoteGrid::valueAt(int nr, int y) const
 {
-    const std::vector<LeistenSpur> spuren = sichtbareSpuren();
-    if (nr < 0 || nr >= static_cast<int>(spuren.size())) return 0.0;
-    const LeistenSpur& spur = spuren[static_cast<std::size_t>(nr)];
-    const auto [unten, oben] = spurBereich(spur);
-    const double anteil = std::clamp(static_cast<double>(spurOben(nr) + kSpurHoehe - 4 - y) / (kSpurHoehe - 8), 0.0, 1.0);
-    if (!spur.linie.isEmpty())
+    const std::vector<StripLane> lanes = visibleLanes();
+    if (nr < 0 || nr >= static_cast<int>(lanes.size())) return 0.0;
+    const StripLane& lane = lanes[static_cast<std::size_t>(nr)];
+    const auto [bottom, top] = laneRange(lane);
+    const double share = std::clamp(static_cast<double>(laneTop(nr) + kLaneHeight - 4 - y) / (kLaneHeight - 8), 0.0, 1.0);
+    if (!lane.line.isEmpty())
     {
         // 34m-10e: in Cent ganz, sonst Hundertstel
-        const KernLinieAngabe* l = kernLinieVon(spur.linie);
-        const double w = unten + anteil * (oben - unten);
-        const bool cent = l != nullptr && l->einheit == QLatin1String("cent");
-        return std::clamp(cent ? std::round(w) : std::round(w * 100.0) / 100.0, unten, oben);
+        const CoreLineSpec* l = coreLineOf(lane.line);
+        const double w = bottom + share * (top - bottom);
+        const bool cent = l != nullptr && l->unit == QLatin1String("cent");
+        return std::clamp(cent ? std::round(w) : std::round(w * 100.0) / 100.0, bottom, top);
     }
-    if (!spur.schalter.isEmpty())
+    if (!lane.switchControl.isEmpty())
     {
-        const KernSchalter* k = kernSchalterVon(spur.schalter);
-        if (k == nullptr) return anteil >= 0.5 ? 1.0 : 0.0;
+        const CoreSwitch* k = coreSwitchOf(lane.switchControl);
+        if (k == nullptr) return share >= 0.5 ? 1.0 : 0.0;
         // 34m-8: ganzzahlig auf die Stufe, sonst Hundertstel
-        const double w = unten + anteil * (oben - unten);
-        return std::clamp(k->ganzzahl ? std::round(w) : std::round(w * 100.0) / 100.0, unten, oben);
+        const double w = bottom + share * (top - bottom);
+        return std::clamp(k->integer ? std::round(w) : std::round(w * 100.0) / 100.0, bottom, top);
     }
-    double wert = unten + anteil * (oben - unten);
+    double value = bottom + share * (top - bottom);
     // auf eine lesbare Stufe: Hundertstel, Vibrato ganze Cent, Pitch Hundertstel eines Halbtons
-    wert = spur.steuer == Steuerspur::Vibrato ? std::round(wert) : std::round(wert * 100.0) / 100.0;
-    return std::clamp(wert, unten, oben);
+    value = lane.controller == ControlLane::Vibrato ? std::round(value) : std::round(value * 100.0) / 100.0;
+    return std::clamp(value, bottom, top);
 }
 
-double NotenRaster::stelleBei(int x, bool frei) const
+double NoteGrid::positionAt(int x, bool free) const
 {
-    const double stelle = (x - kTastenBreite + m_rollX) / m_schrittBreite;
-    return frei ? std::round(stelle * 100.0) / 100.0 : std::round(stelle);
+    const double position = (x - kKeyboardWidth + m_rollX) / m_stepWidth;
+    return free ? std::round(position * 100.0) / 100.0 : std::round(position);
 }
 
 namespace
 {
 
 /// Die Punkte einer Spur im Muster, fuer ein veraenderliches und ein festes Muster.
-template <class M, class Spur>
-auto punkteIn(M& muster, const Spur& spur) -> decltype(&muster.zeitspuren.von(spur.steuer))
+template <class M, class Lane>
+auto pointsIn(M& pattern, const Lane& lane) -> decltype(&pattern.timeLanes.from(lane.controller))
 {
-    if (spur.pedale) return nullptr;  // GS-5-3: sieben Spuren, keine eigene Punktliste
-    if (!spur.linie.isEmpty())
+    if (lane.pedals) return nullptr;  // GS-5-3: sieben Spuren, keine eigene Punktliste
+    if (!lane.line.isEmpty())
     {
-        for (auto& linie : muster.zeitspuren.linien)
-            if (linie.name == spur.linie) return &linie.punkte;
+        for (auto& line : pattern.timeLanes.lines)
+            if (line.name == lane.line) return &line.points;
         return nullptr;
     }
-    if (spur.schalter.isEmpty()) return &muster.zeitspuren.von(spur.steuer);
-    for (auto& schalter : muster.zeitspuren.schalter)
-        if (schalter.art == spur.schalter) return &schalter.punkte;
+    if (lane.switchControl.isEmpty()) return &pattern.timeLanes.from(lane.controller);
+    for (auto& switchControl : pattern.timeLanes.switchControl)
+        if (switchControl.art == lane.switchControl) return &switchControl.points;
     return nullptr;
 }
 
 /// SPT-2 (§4q): eine Steuer-Spur ist eine Linie mit Spruengen (SV2 a); ein Schalter bleibt eine Stufe (SPT1-1 a).
-template <class Spur>
-bool istLinie(const Spur& spur)
+template <class Lane>
+bool isLine(const Lane& lane)
 {
-    return !spur.pedale && spur.schalter.isEmpty();
+    return !lane.pedals && lane.switchControl.isEmpty();
 }
 
 /// Gehoert der Punkt `i` zu einem Sprung (ein zweiter Punkt an derselben Stelle davor oder danach)?
-bool imSprung(const std::vector<lumi::loop::SpurPunkt>& punkte, std::size_t i)
+bool inJump(const std::vector<lumi::loop::LanePoint>& points, std::size_t i)
 {
-    return (i > 0 && punkte[i - 1].stelle == punkte[i].stelle) ||
-           (i + 1 < punkte.size() && punkte[i + 1].stelle == punkte[i].stelle);
+    return (i > 0 && points[i - 1].position == points[i].position) ||
+           (i + 1 < points.size() && points[i + 1].position == points[i].position);
 }
 
 }  // namespace
 
-double NotenRaster::vorgabeDerSpur(const LeistenSpur& spur) const
+double NoteGrid::defaultOfLane(const StripLane& lane) const
 {
     // 34m-8: vor dem ersten Punkt eines Schalters des Kerns sein Wert ohne Spur (wie `schalterAmAnschlag`)
-    if (!spur.schalter.isEmpty())
-        if (const KernSchalter* k = kernSchalterVon(spur.schalter)) return k->vorgabe;
+    if (!lane.switchControl.isEmpty())
+        if (const CoreSwitch* k = coreSwitchOf(lane.switchControl)) return k->defaultValue;
     // 34m-10e: die Vorgabe des Kerns (breath 1, lip 0)
-    if (!spur.linie.isEmpty())
+    if (!lane.line.isEmpty())
     {
-        const KernLinieAngabe* l = kernLinieVon(spur.linie);
-        return l != nullptr ? l->vorgabe : 0.0;
+        const CoreLineSpec* l = coreLineOf(lane.line);
+        return l != nullptr ? l->defaultValue : 0.0;
     }
-    if (!istLinie(spur)) return 0.0;
+    if (!isLine(lane)) return 0.0;
     // SV1 a: Vibrato auf der Tiefe der Schicht (das Instrument gibt sie, `setzeGetrageneSpuren`)
-    return spur.steuer == Steuerspur::Vibrato ? m_vibratoVorgabe : spurVorgabe(spur.steuer);
+    return lane.controller == ControlLane::Vibrato ? m_vibratoDefault : laneDefault(lane.controller);
 }
 
-int NotenRaster::sprungStrichBei(int nr, QPoint ort) const
+int NoteGrid::jumpLineAt(int nr, QPoint place) const
 {
-    const std::vector<LeistenSpur> spuren = sichtbareSpuren();
-    if (nr < 0 || nr >= static_cast<int>(spuren.size()) || !istLinie(spuren[static_cast<std::size_t>(nr)])) return -1;
-    const std::vector<lumi::loop::SpurPunkt>* punkte = punkteVon(m_muster, spuren[static_cast<std::size_t>(nr)]);
-    if (punkte == nullptr) return -1;
-    for (std::size_t i = 0; i + 1 < punkte->size(); ++i)
+    const std::vector<StripLane> lanes = visibleLanes();
+    if (nr < 0 || nr >= static_cast<int>(lanes.size()) || !isLine(lanes[static_cast<std::size_t>(nr)])) return -1;
+    const std::vector<lumi::loop::LanePoint>* points = pointsOf(m_pattern, lanes[static_cast<std::size_t>(nr)]);
+    if (points == nullptr) return -1;
+    for (std::size_t i = 0; i + 1 < points->size(); ++i)
     {
-        if ((*punkte)[i + 1].stelle != (*punkte)[i].stelle) continue;
+        if ((*points)[i + 1].position != (*points)[i].position) continue;
         // der senkrechte Strich zwischen den Griffen, ohne die Griffe selbst
-        const int a = yVonWert(nr, (*punkte)[i].wert);
-        const int b = yVonWert(nr, (*punkte)[i + 1].wert);
-        const int oben = std::min(a, b) + 4;
-        const int unten = std::max(a, b) - 4;
-        if (std::abs(ort.x() - xVonStelle((*punkte)[i].stelle)) <= 3 && ort.y() >= oben && ort.y() <= unten)
+        const int a = yOfValue(nr, (*points)[i].value);
+        const int b = yOfValue(nr, (*points)[i + 1].value);
+        const int top = std::min(a, b) + 4;
+        const int bottom = std::max(a, b) - 4;
+        if (std::abs(place.x() - xOfPosition((*points)[i].position)) <= 3 && place.y() >= top && place.y() <= bottom)
             return static_cast<int>(i);
     }
     return -1;
 }
 
-int NotenRaster::legeSprung(const LeistenSpur& spur, int index)
+int NoteGrid::placeJump(const StripLane& lane, int index)
 {
-    std::vector<lumi::loop::SpurPunkt>* punkte = punkteVon(m_muster, spur);
-    if (!istLinie(spur) || punkte == nullptr || index < 0 || index >= static_cast<int>(punkte->size())) return -1;
-    if (imSprung(*punkte, static_cast<std::size_t>(index)) || static_cast<int>(punkte->size()) >= kZeitspurPunkteMax) return -1;
+    std::vector<lumi::loop::LanePoint>* points = pointsOf(m_pattern, lane);
+    if (!isLine(lane) || points == nullptr || index < 0 || index >= static_cast<int>(points->size())) return -1;
+    if (inJump(*points, static_cast<std::size_t>(index)) || static_cast<int>(points->size()) >= kTimeLanePointsMax) return -1;
     // zwei Punkte an derselben Stelle (SV2 a); der zweite ist der Griff, der danach gezogen wird
-    punkte->insert(punkte->begin() + index + 1, (*punkte)[static_cast<std::size_t>(index)]);
+    points->insert(points->begin() + index + 1, (*points)[static_cast<std::size_t>(index)]);
     return index + 1;
 }
 
-bool NotenRaster::setzeSprung(const LeistenSpur& spur, int index, double wert)
+bool NoteGrid::setJump(const StripLane& lane, int index, double value)
 {
-    const Muster vorher = m_muster;
-    const int zweiter = legeSprung(spur, index);
-    if (zweiter < 0) return false;
-    (*punkteVon(m_muster, spur))[static_cast<std::size_t>(zweiter)].wert = wert;
-    richteZeitspuren(m_muster.zeitspuren, schritte());
-    if (m_muster == vorher) return false;
-    meldeSpuren(tr("Add jump"));
+    const Pattern previous = m_pattern;
+    const int second = placeJump(lane, index);
+    if (second < 0) return false;
+    (*pointsOf(m_pattern, lane))[static_cast<std::size_t>(second)].value = value;
+    sanitizeTimeLanes(m_pattern.timeLanes, steps());
+    if (m_pattern == previous) return false;
+    reportLanes(tr("Add jump"));
     return true;
 }
 
-bool NotenRaster::setzeSpurWert(const LeistenSpur& spur, int index, double wert)
+bool NoteGrid::setLaneValue(const StripLane& lane, int index, double value)
 {
-    std::vector<lumi::loop::SpurPunkt>* punkte = punkteVon(m_muster, spur);
-    if (punkte == nullptr || index < 0 || index >= static_cast<int>(punkte->size())) return false;
-    const Muster vorher = m_muster;
-    (*punkte)[static_cast<std::size_t>(index)].wert = wert;
-    richteZeitspuren(m_muster.zeitspuren, schritte());
-    if (m_muster == vorher) return false;
-    meldeSpuren(tr("Change lane point"));
+    std::vector<lumi::loop::LanePoint>* points = pointsOf(m_pattern, lane);
+    if (points == nullptr || index < 0 || index >= static_cast<int>(points->size())) return false;
+    const Pattern previous = m_pattern;
+    (*points)[static_cast<std::size_t>(index)].value = value;
+    sanitizeTimeLanes(m_pattern.timeLanes, steps());
+    if (m_pattern == previous) return false;
+    reportLanes(tr("Change lane point"));
     return true;
 }
 
-void NotenRaster::frageSpurWert(const LeistenSpur& spur, int index)
+void NoteGrid::askLaneValue(const StripLane& lane, int index)
 {
-    const std::vector<lumi::loop::SpurPunkt>* punkte = punkteVon(m_muster, spur);
-    if (punkte == nullptr || index < 0 || index >= static_cast<int>(punkte->size())) return;
-    const auto [unten, oben] = spurBereich(spur);
+    const std::vector<lumi::loop::LanePoint>* points = pointsOf(m_pattern, lane);
+    if (points == nullptr || index < 0 || index >= static_cast<int>(points->size())) return;
+    const auto [bottom, top] = laneRange(lane);
     QInputDialog dialog(this);
     dialog.setObjectName(QStringLiteral("instrumentLaneValueDialog"));
-    dialog.setWindowTitle(spurName(spur));
+    dialog.setWindowTitle(laneName(lane));
     dialog.setLabelText(tr("Value"));
     dialog.setInputMode(QInputDialog::DoubleInput);
-    dialog.setDoubleRange(unten, oben);
-    const KernSchalter* k = spur.schalter.isEmpty() ? nullptr : kernSchalterVon(spur.schalter);
-    const KernLinieAngabe* l = spur.linie.isEmpty() ? nullptr : kernLinieVon(spur.linie);
-    const bool ganz = spur.linie.isEmpty() ? spur.steuer == Steuerspur::Vibrato || (!spur.schalter.isEmpty() && (k == nullptr || k->ganzzahl))
-                                           : l != nullptr && l->einheit == QLatin1String("cent");
-    dialog.setDoubleDecimals(ganz ? 0 : 2);
-    dialog.setDoubleValue((*punkte)[static_cast<std::size_t>(index)].wert);
+    dialog.setDoubleRange(bottom, top);
+    const CoreSwitch* k = lane.switchControl.isEmpty() ? nullptr : coreSwitchOf(lane.switchControl);
+    const CoreLineSpec* l = lane.line.isEmpty() ? nullptr : coreLineOf(lane.line);
+    const bool whole = lane.line.isEmpty() ? lane.controller == ControlLane::Vibrato || (!lane.switchControl.isEmpty() && (k == nullptr || k->integer))
+                                           : l != nullptr && l->unit == QLatin1String("cent");
+    dialog.setDoubleDecimals(whole ? 0 : 2);
+    dialog.setDoubleValue((*points)[static_cast<std::size_t>(index)].value);
     if (lumi::ui::fuehreDialogAus(dialog) != QDialog::Accepted) return;
-    (void)setzeSpurWert(spur, index, dialog.doubleValue());
+    (void)setLaneValue(lane, index, dialog.doubleValue());
 }
 
-QString NotenRaster::spurGeste(QPoint ort) const
+QString NoteGrid::laneGesture(QPoint place) const
 {
-    if (QString atem = atemGeste(ort); !atem.isEmpty()) return atem;  // 34m-10f-6b
-    const int nr = spurBei(ort.y());
-    if (nr < 0 || ort.y() >= tabOben() || ort.x() < kTastenBreite) return {};
-    const LeistenSpur spur = sichtbareSpuren()[static_cast<std::size_t>(nr)];
-    if (spur.pedale) return tr("Click: set the harp pedals here");
-    if (const int punkt = spurPunktBei(nr, ort); punkt >= 0)
+    if (QString breath = breathGesture(place); !breath.isEmpty()) return breath;  // 34m-10f-6b
+    const int nr = laneAt(place.y());
+    if (nr < 0 || place.y() >= tabTop() || place.x() < kKeyboardWidth) return {};
+    const StripLane lane = visibleLanes()[static_cast<std::size_t>(nr)];
+    if (lane.pedals) return tr("Click: set the harp pedals here");
+    if (const int point = lanePointAt(nr, place); point >= 0)
     {
-        if (!istLinie(spur)) return tr("Drag: move the point · Double-click: type the value · Right-click: delete");
-        return imSprung(*punkteVon(m_muster, spur), static_cast<std::size_t>(punkt))
+        if (!isLine(lane)) return tr("Drag: move the point · Double-click: type the value · Right-click: delete");
+        return inJump(*pointsOf(m_pattern, lane), static_cast<std::size_t>(point))
                    ? tr("Drag up or down: value of this side of the jump · Double-click: type it · Right-click: delete")
                    : tr("Drag: move the point · Shift+click: make it a jump · Double-click: type the value · Right-click: delete");
     }
-    if (sprungStrichBei(nr, ort) >= 0) return tr("Drag sideways: move the jump");
-    return tr("Click: add a point here (Alt: off the grid) · Right-click: Clear lane") + linienBedeutung(spur.linie);
+    if (jumpLineAt(nr, place) >= 0) return tr("Drag sideways: move the jump");
+    return tr("Click: add a point here (Alt: off the grid) · Right-click: Clear lane") + lineMeaning(lane.line);
 }
 
-std::vector<lumi::loop::SpurPunkt>* NotenRaster::punkteVon(Muster& muster, const LeistenSpur& spur)
+std::vector<lumi::loop::LanePoint>* NoteGrid::pointsOf(Pattern& pattern, const StripLane& lane)
 {
-    return punkteIn(muster, spur);
+    return pointsIn(pattern, lane);
 }
 
-const std::vector<lumi::loop::SpurPunkt>* NotenRaster::punkteVon(const Muster& muster, const LeistenSpur& spur)
+const std::vector<lumi::loop::LanePoint>* NoteGrid::pointsOf(const Pattern& pattern, const StripLane& lane)
 {
-    return punkteIn(muster, spur);
+    return pointsIn(pattern, lane);
 }
 
-int NotenRaster::spurPunktBei(int nr, QPoint ort) const
+int NoteGrid::lanePointAt(int nr, QPoint place) const
 {
-    const std::vector<LeistenSpur> spuren = sichtbareSpuren();
-    if (nr < 0 || nr >= static_cast<int>(spuren.size())) return -1;
-    const std::vector<lumi::loop::SpurPunkt>* punkte = punkteVon(m_muster, spuren[static_cast<std::size_t>(nr)]);
-    if (punkte == nullptr) return -1;
-    int bester = -1;
-    int abstand = kPunktFang + 1;
-    for (int i = 0; i < static_cast<int>(punkte->size()); ++i)
+    const std::vector<StripLane> lanes = visibleLanes();
+    if (nr < 0 || nr >= static_cast<int>(lanes.size())) return -1;
+    const std::vector<lumi::loop::LanePoint>* points = pointsOf(m_pattern, lanes[static_cast<std::size_t>(nr)]);
+    if (points == nullptr) return -1;
+    int best = -1;
+    int distance = kPointCatch + 1;
+    for (int i = 0; i < static_cast<int>(points->size()); ++i)
     {
-        const lumi::loop::SpurPunkt& p = (*punkte)[static_cast<std::size_t>(i)];
-        const int d = std::max(std::abs(ort.x() - xVonStelle(p.stelle)), std::abs(ort.y() - yVonWert(nr, p.wert)));
-        if (d < abstand)
+        const lumi::loop::LanePoint& p = (*points)[static_cast<std::size_t>(i)];
+        const int d = std::max(std::abs(place.x() - xOfPosition(p.position)), std::abs(place.y() - yOfValue(nr, p.value)));
+        if (d < distance)
         {
-            abstand = d;
-            bester = i;
+            distance = d;
+            best = i;
         }
     }
-    return bester;
+    return best;
 }
 
-void NotenRaster::meldeSpuren(const QString& was)
+void NoteGrid::reportLanes(const QString& was)
 {
     update();
-    Q_EMIT geaendert(m_muster, was);
+    Q_EMIT changed(m_pattern, was);
 }
 
-int NotenRaster::legeSpurPunkt(const LeistenSpur& spur, lumi::loop::SpurPunkt punkt)
+int NoteGrid::placeLanePoint(const StripLane& lane, lumi::loop::LanePoint point)
 {
-    std::vector<lumi::loop::SpurPunkt>* punkte = punkteVon(m_muster, spur);
-    if (punkt.stelle < 0.0 || punkt.stelle >= schritte()) return -1;
+    std::vector<lumi::loop::LanePoint>* points = pointsOf(m_pattern, lane);
+    if (point.position < 0.0 || point.position >= steps()) return -1;
     // 34m-10e: eine Linie des Kerns — und ein Schalter des Kerns (34m-8) —, die das Muster noch nicht traegt, legt der erste
     // Punkt an
-    if (punkte == nullptr && !spur.linie.isEmpty())
+    if (points == nullptr && !lane.line.isEmpty())
     {
-        m_muster.zeitspuren.linien.push_back(LinienSpur{spur.linie, {}});
-        punkte = &m_muster.zeitspuren.linien.back().punkte;
+        m_pattern.timeLanes.lines.push_back(LineLane{lane.line, {}});
+        points = &m_pattern.timeLanes.lines.back().points;
     }
-    else if (punkte == nullptr && !spur.schalter.isEmpty() && !spur.pedale)
+    else if (points == nullptr && !lane.switchControl.isEmpty() && !lane.pedals)
     {
-        m_muster.zeitspuren.schalter.push_back(SchalterSpur{spur.schalter, {}});
-        punkte = &m_muster.zeitspuren.schalter.back().punkte;
+        m_pattern.timeLanes.switchControl.push_back(SwitchLane{lane.switchControl, {}});
+        points = &m_pattern.timeLanes.switchControl.back().points;
     }
-    if (punkte == nullptr) return -1;
+    if (points == nullptr) return -1;
     // an einer Stelle mit Punkt: er ersetzt ihn — an einem Sprung den zweiten (SV2 a)
-    const auto ort = std::find_if(punkte->rbegin(), punkte->rend(),
-                                  [&](const lumi::loop::SpurPunkt& p) { return p.stelle == punkt.stelle; });
-    if (ort != punkte->rend())
+    const auto place = std::find_if(points->rbegin(), points->rend(),
+                                  [&](const lumi::loop::LanePoint& p) { return p.position == point.position; });
+    if (place != points->rend())
     {
-        ort->wert = punkt.wert;
-        return static_cast<int>(std::prev(ort.base()) - punkte->begin());
+        place->value = point.value;
+        return static_cast<int>(std::prev(place.base()) - points->begin());
     }
-    if (static_cast<int>(punkte->size()) >= kZeitspurPunkteMax) return -1;
-    const auto neu = punkte->insert(std::upper_bound(punkte->begin(), punkte->end(), punkt,
-                                                     [](const lumi::loop::SpurPunkt& a, const lumi::loop::SpurPunkt& b) {
-                                                         return a.stelle < b.stelle;
+    if (static_cast<int>(points->size()) >= kTimeLanePointsMax) return -1;
+    const auto fresh = points->insert(std::upper_bound(points->begin(), points->end(), point,
+                                                     [](const lumi::loop::LanePoint& a, const lumi::loop::LanePoint& b) {
+                                                         return a.position < b.position;
                                                      }),
-                                    punkt);
-    return static_cast<int>(neu - punkte->begin());
+                                    point);
+    return static_cast<int>(fresh - points->begin());
 }
 
-bool NotenRaster::setzeSpurPunkt(const LeistenSpur& spur, lumi::loop::SpurPunkt punkt)
+bool NoteGrid::setLanePoint(const StripLane& lane, lumi::loop::LanePoint point)
 {
-    const Muster vorher = m_muster;
-    if (legeSpurPunkt(spur, punkt) < 0) return false;
-    if (m_muster == vorher) return false;
-    meldeSpuren(tr("Add lane point"));
+    const Pattern previous = m_pattern;
+    if (placeLanePoint(lane, point) < 0) return false;
+    if (m_pattern == previous) return false;
+    reportLanes(tr("Add lane point"));
     return true;
 }
 
-bool NotenRaster::loescheSpurPunkt(const LeistenSpur& spur, int index)
+bool NoteGrid::deleteLanePoint(const StripLane& lane, int index)
 {
-    std::vector<lumi::loop::SpurPunkt>* punkte = punkteVon(m_muster, spur);
-    if (punkte == nullptr || index < 0 || index >= static_cast<int>(punkte->size())) return false;
+    std::vector<lumi::loop::LanePoint>* points = pointsOf(m_pattern, lane);
+    if (points == nullptr || index < 0 || index >= static_cast<int>(points->size())) return false;
     // an einem Sprung nur diese Seite: der andere Punkt bleibt, die Spur laeuft dort wieder als Linie
-    punkte->erase(punkte->begin() + index);
-    meldeSpuren(tr("Delete lane point"));
+    points->erase(points->begin() + index);
+    reportLanes(tr("Delete lane point"));
     return true;
 }
 
-bool NotenRaster::leereSpur(const LeistenSpur& spur)
+bool NoteGrid::clearLane(const StripLane& lane)
 {
-    if (spur.pedale)
+    if (lane.pedals)
     {
-        bool war = false;
-        for (SchalterSpur& s : m_muster.zeitspuren.schalter)
-            if (istPedal(s.art) && !s.punkte.empty())
+        bool cleared = false;
+        for (SwitchLane& s : m_pattern.timeLanes.switchControl)
+            if (isPedal(s.art) && !s.points.empty())
             {
-                s.punkte.clear();
-                war = true;
+                s.points.clear();
+                cleared = true;
             }
-        if (war) meldeSpuren(tr("Clear lane"));
-        return war;
+        if (cleared) reportLanes(tr("Clear lane"));
+        return cleared;
     }
-    std::vector<lumi::loop::SpurPunkt>* punkte = punkteVon(m_muster, spur);
-    if (punkte == nullptr || punkte->empty()) return false;
-    punkte->clear();
-    meldeSpuren(tr("Clear lane"));
+    std::vector<lumi::loop::LanePoint>* points = pointsOf(m_pattern, lane);
+    if (points == nullptr || points->empty()) return false;
+    points->clear();
+    reportLanes(tr("Clear lane"));
     return true;
 }
 
-QString NotenRaster::wertText(const LeistenSpur& spur, double wert)
+QString NoteGrid::valueText(const StripLane& lane, double value)
 {
-    if (!spur.linie.isEmpty()) return QString::number(wert, 'f', 2);
-    if (!spur.schalter.isEmpty()) return wert >= 0.5 ? tr("on") : tr("off");
-    switch (spur.steuer)
+    if (!lane.line.isEmpty()) return QString::number(value, 'f', 2);
+    if (!lane.switchControl.isEmpty()) return value >= 0.5 ? tr("on") : tr("off");
+    switch (lane.controller)
     {
-        case Steuerspur::Sustain:
-        case Steuerspur::Sostenuto:
-            return tr("%1 %").arg(std::lround(wert * 100.0));
-        case Steuerspur::Expression:
+        case ControlLane::Sustain:
+        case ControlLane::Sostenuto:
+            return tr("%1 %").arg(std::lround(value * 100.0));
+        case ControlLane::Expression:
             // SK9 a: der Pegel e², in dB 40 · lg e
-            return wert <= 0.0 ? tr("%1 (silent)").arg(wert, 0, 'f', 2)
-                               : tr("%1 (%2 dB)").arg(wert, 0, 'f', 2).arg(expressionDb(wert), 0, 'f', 1);
-        case Steuerspur::Vibrato:
-            return tr("%1 cents").arg(std::lround(wert));
-        case Steuerspur::Pitch:
-            return tr("%1%2 semitones").arg(wert > 0.0 ? QStringLiteral("+") : QString()).arg(wert, 0, 'f', 2);
+            return value <= 0.0 ? tr("%1 (silent)").arg(value, 0, 'f', 2)
+                               : tr("%1 (%2 dB)").arg(value, 0, 'f', 2).arg(expressionDb(value), 0, 'f', 1);
+        case ControlLane::Vibrato:
+            return tr("%1 cents").arg(std::lround(value));
+        case ControlLane::Pitch:
+            return tr("%1%2 semitones").arg(value > 0.0 ? QStringLiteral("+") : QString()).arg(value, 0, 'f', 2);
     }
     return {};
 }
 
-void NotenRaster::zieheSpurPunkt(QPoint ort, bool frei)
+void NoteGrid::dragLanePoint(QPoint place, bool free)
 {
-    std::vector<lumi::loop::SpurPunkt>* punkte = punkteVon(m_muster, m_spurZug);
-    if (punkte == nullptr || m_spurIndex < 0 || m_spurIndex >= static_cast<int>(punkte->size())) return;
-    const std::vector<LeistenSpur> spuren = sichtbareSpuren();
-    const auto nr = static_cast<int>(std::find(spuren.begin(), spuren.end(), m_spurZug) - spuren.begin());
-    if (nr >= static_cast<int>(spuren.size())) return;
-    const auto i = static_cast<std::size_t>(m_spurIndex);
+    std::vector<lumi::loop::LanePoint>* points = pointsOf(m_pattern, m_laneDrag);
+    if (points == nullptr || m_laneIndex < 0 || m_laneIndex >= static_cast<int>(points->size())) return;
+    const std::vector<StripLane> lanes = visibleLanes();
+    const auto nr = static_cast<int>(std::find(lanes.begin(), lanes.end(), m_laneDrag) - lanes.begin());
+    if (nr >= static_cast<int>(lanes.size())) return;
+    const auto i = static_cast<std::size_t>(m_laneIndex);
     // SPT-2 (§4q): ein Griff eines Sprungs nur senkrecht; der Strich eines Sprungs beide Punkte waagrecht; sonst
     // ein Punkt in Stelle und Wert — zwischen den Nachbarn, die Reihenfolge bleibt
-    const bool strich = m_zug == Zug::SpurSprung && i + 1 < punkte->size();
-    const std::size_t letzter = strich ? i + 1 : i;
-    if (m_zug != Zug::SpurGriff)
+    const bool tick = m_drag == Drag::LaneJump && i + 1 < points->size();
+    const std::size_t last = tick ? i + 1 : i;
+    if (m_drag != Drag::LaneHandle)
     {
-        const double davor = i > 0 ? (*punkte)[i - 1].stelle : -1.0;
-        const double danach = letzter + 1 < punkte->size() ? (*punkte)[letzter + 1].stelle : static_cast<double>(schritte());
-        const double stelle = stelleBei(ort.x(), frei);
-        if (stelle > davor && stelle < danach && stelle >= 0.0)
-            for (std::size_t k = i; k <= letzter; ++k) (*punkte)[k].stelle = stelle;
+        const double before = i > 0 ? (*points)[i - 1].position : -1.0;
+        const double after = last + 1 < points->size() ? (*points)[last + 1].position : static_cast<double>(steps());
+        const double position = positionAt(place.x(), free);
+        if (position > before && position < after && position >= 0.0)
+            for (std::size_t k = i; k <= last; ++k) (*points)[k].position = position;
     }
-    if (!strich) (*punkte)[i].wert = wertBei(nr, ort.y());
+    if (!tick) (*points)[i].value = valueAt(nr, place.y());
     update();
 }
 
-void NotenRaster::zeichneSpuren(QPainter& p)
+void NoteGrid::drawLanes(QPainter& p)
 {
-    const std::vector<LeistenSpur> spuren = sichtbareSpuren();
-    if (spuren.empty()) return;
+    const std::vector<StripLane> lanes = visibleLanes();
+    if (lanes.empty()) return;
     const QPalette pal = palette();
     const QColor text = pal.color(QPalette::Text);
     const QColor an = pal.color(QPalette::Highlight);
     // die Schalter anders gefaerbt als die Steuer-Spuren (Skizze §1a)
-    const QColor schalterFarbe = pal.color(QPalette::Link);
-    QColor leise = text;
-    leise.setAlpha(130);
-    QColor blass = text;
-    blass.setAlpha(60);
-    QFont klein = font();
-    klein.setPointSizeF(std::max(6.5, klein.pointSizeF() - 1.0));
-    const int zahl = schritte();
-    const int jeTakt = m_schlaege * m_jeSchlag;
-    const int links = kTastenBreite;
-    const int rechts = std::min(width(), xVonSchritt(zahl));
+    const QColor switchColor = pal.color(QPalette::Link);
+    QColor soft = text;
+    soft.setAlpha(130);
+    QColor pale = text;
+    pale.setAlpha(60);
+    QFont tiny = font();
+    tiny.setPointSizeF(std::max(6.5, tiny.pointSizeF() - 1.0));
+    const int number = steps();
+    const int perBar = m_beats * m_perBeat;
+    const int left = kKeyboardWidth;
+    const int right = std::min(width(), xFromStep(number));
 
-    for (int nr = 0; nr < static_cast<int>(spuren.size()); ++nr)
+    for (int nr = 0; nr < static_cast<int>(lanes.size()); ++nr)
     {
-        const LeistenSpur& spur = spuren[static_cast<std::size_t>(nr)];
-        const int y0 = spurOben(nr);
+        const StripLane& lane = lanes[static_cast<std::size_t>(nr)];
+        const int y0 = laneTop(nr);
         // 34m-10e: eine Linie traegt das Instrument, wenn sein Kern sie kennt
-        const bool getragen = !spur.linie.isEmpty() ? kernLinieVon(spur.linie) != nullptr : !spur.schalter.isEmpty() || traegt(spur.steuer);
+        const bool carried = !lane.line.isEmpty() ? coreLineOf(lane.line) != nullptr : !lane.switchControl.isEmpty() || carries(lane.controller);
         p.setClipping(false);
-        p.setPen(leise);
-        p.drawLine(0, y0 + kSpurHoehe - 1, width(), y0 + kSpurHoehe - 1);
-        p.setFont(klein);
-        p.setPen(getragen ? leise : blass);
+        p.setPen(soft);
+        p.drawLine(0, y0 + kLaneHeight - 1, width(), y0 + kLaneHeight - 1);
+        p.setFont(tiny);
+        p.setPen(carried ? soft : pale);
         {
             // S304: ein Name, der breiter ist als der Rand (8' front, Coupler), steht kleiner, nicht abgeschnitten
-            const QString kuerzel = spurKuerzel(spur);
-            const int platz = kTastenBreite - 4;
-            const int breite = QFontMetrics(klein).horizontalAdvance(kuerzel);
-            QFont schmal = klein;
-            if (breite > platz) schmal.setPointSizeF(std::max(5.0, klein.pointSizeF() * platz / (breite + 1.0)));
-            p.setFont(schmal);
-            p.drawText(QRect(2, y0, platz, kSpurHoehe), Qt::AlignLeft | Qt::AlignVCenter, kuerzel);
-            p.setFont(klein);
+            const QString abbreviation = laneAbbreviation(lane);
+            const int slot = kKeyboardWidth - 4;
+            const int width = QFontMetrics(tiny).horizontalAdvance(abbreviation);
+            QFont narrow = tiny;
+            if (width > slot) narrow.setPointSizeF(std::max(5.0, tiny.pointSizeF() * slot / (width + 1.0)));
+            p.setFont(narrow);
+            p.drawText(QRect(2, y0, slot, kLaneHeight), Qt::AlignLeft | Qt::AlignVCenter, abbreviation);
+            p.setFont(tiny);
         }
-        p.setClipRect(QRect(links, y0, sichtBreite(), kSpurHoehe - 1));
+        p.setClipRect(QRect(left, y0, viewWidth(), kLaneHeight - 1));
         // die Schlaege leise, die Takte kraeftiger
-        for (int i = 0; i <= zahl; i += m_jeSchlag)
+        for (int i = 0; i <= number; i += m_perBeat)
         {
-            const int x = xVonSchritt(i);
-            if (x < links || x > width()) continue;
-            QColor linie = text;
-            linie.setAlpha(i % jeTakt == 0 ? 90 : 30);
-            p.setPen(linie);
-            p.drawLine(x, y0, x, y0 + kSpurHoehe - 2);
+            const int x = xFromStep(i);
+            if (x < left || x > width()) continue;
+            QColor line = text;
+            line.setAlpha(i % perBar == 0 ? 90 : 30);
+            p.setPen(line);
+            p.drawLine(x, y0, x, y0 + kLaneHeight - 2);
         }
-        if (spur.pedale)
+        if (lane.pedals)
         {
-            zeichnePedale(p, y0);  // GS-5-3 (GS15 a)
+            drawPedals(p, y0);  // GS-5-3 (GS15 a)
             continue;
         }
-        const std::vector<lumi::loop::SpurPunkt>* punkte = punkteVon(m_muster, spur);
-        const bool leer = punkte == nullptr || punkte->empty();
+        const std::vector<lumi::loop::LanePoint>* points = pointsOf(m_pattern, lane);
+        const bool empty = points == nullptr || points->empty();
         // Pitch: die Mittellinie ist die gespielte Hoehe
-        const KernLinieAngabe* kernLinie = spur.linie.isEmpty() ? nullptr : kernLinieVon(spur.linie);
-        if ((spur.steuer == Steuerspur::Pitch && istLinie(spur) && spur.linie.isEmpty()) ||
-            (kernLinie != nullptr && kernLinie->von < 0.0 && kernLinie->bis > 0.0))  // 34m-10e: lip um 0 Cent
+        const CoreLineSpec* coreLine = lane.line.isEmpty() ? nullptr : coreLineOf(lane.line);
+        if ((lane.controller == ControlLane::Pitch && isLine(lane) && lane.line.isEmpty()) ||
+            (coreLine != nullptr && coreLine->from < 0.0 && coreLine->to > 0.0))  // 34m-10e: lip um 0 Cent
         {
-            p.setPen(blass);
-            const int null = yVonWert(nr, 0.0);
-            p.drawLine(links, null, rechts, null);
+            p.setPen(pale);
+            const int null = yOfValue(nr, 0.0);
+            p.drawLine(left, null, right, null);
         }
         // SV1 a, §4q: die Vorgabe grau gestrichelt auf ihrer wahren Hoehe bis zum ersten Punkt, beschriftet mit dem Wert
         // 34m-8 (Skizze S271): an einem Schalter des Kerns ebenso — vor dem ersten Punkt gilt sein Wert ohne Spur
-        const KernSchalter* kernSchalter = spur.schalter.isEmpty() ? nullptr : kernSchalterVon(spur.schalter);
-        if (istLinie(spur) || leer || kernSchalter != nullptr)
+        const CoreSwitch* coreSwitch = lane.switchControl.isEmpty() ? nullptr : coreSwitchOf(lane.switchControl);
+        if (isLine(lane) || empty || coreSwitch != nullptr)
         {
-            const double vorgabe = vorgabeDerSpur(spur);
-            const int yVorgabe = yVonWert(nr, vorgabe);
-            const int bisX = leer ? rechts : xVonStelle(punkte->front().stelle);
-            QPen strich(leise, 1.2);
-            strich.setStyle(Qt::DashLine);
-            p.setPen(strich);
-            p.drawLine(std::max(links, xVonSchritt(0)), yVorgabe, bisX, yVorgabe);
-            if (leer || bisX - std::max(links, xVonSchritt(0)) > 70)
+            const double defaultValue = defaultOfLane(lane);
+            const int yDefault = yOfValue(nr, defaultValue);
+            const int toX = empty ? right : xOfPosition(points->front().position);
+            QPen tick(soft, 1.2);
+            tick.setStyle(Qt::DashLine);
+            p.setPen(tick);
+            p.drawLine(std::max(left, xFromStep(0)), yDefault, toX, yDefault);
+            if (empty || toX - std::max(left, xFromStep(0)) > 70)
             {
-                p.setPen(leise);
-                const QRect feld(std::max(links, xVonSchritt(0)) + 4, yVorgabe <= y0 + kSpurHoehe / 2 ? yVorgabe + 1 : yVorgabe - 14,
+                p.setPen(soft);
+                const QRect field(std::max(left, xFromStep(0)) + 4, yDefault <= y0 + kLaneHeight / 2 ? yDefault + 1 : yDefault - 14,
                                  220, 13);
-                p.drawText(feld, Qt::AlignLeft | Qt::AlignVCenter, tr("%1 (default)").arg(spurWertText(spur, vorgabe)));
+                p.drawText(field, Qt::AlignLeft | Qt::AlignVCenter, tr("%1 (default)").arg(laneValueText(lane, defaultValue)));
             }
         }
-        if (leer) continue;
+        if (empty) continue;
         // 34m-10e (Skizze S280): die Linien des Kerns in ihrer eigenen Farbe
-        const QColor farbe = !getragen ? blass : !spur.linie.isEmpty() ? QColor(29, 158, 117) : !spur.schalter.isEmpty() ? schalterFarbe : an;
-        const bool stufen = !istLinie(spur);
-        const int boden = yVonWert(nr, spurBereich(spur).first);
-        if (stufen)
+        const QColor color = !carried ? pale : !lane.line.isEmpty() ? QColor(29, 158, 117) : !lane.switchControl.isEmpty() ? switchColor : an;
+        const bool steps = !isLine(lane);
+        const int noiseFloor = yOfValue(nr, laneRange(lane).first);
+        if (steps)
         {
             // als Flaeche von unten: der Wert gilt bis zum naechsten Punkt, vor dem ersten oben (aus)
-            QColor flaeche = farbe;
-            flaeche.setAlpha(110);
-            for (std::size_t i = 0; i < punkte->size(); ++i)
+            QColor area = color;
+            area.setAlpha(110);
+            for (std::size_t i = 0; i < points->size(); ++i)
             {
-                const double von = (*punkte)[i].stelle;
-                const double bis = i + 1 < punkte->size() ? (*punkte)[i + 1].stelle : static_cast<double>(zahl);
-                const int oben = yVonWert(nr, (*punkte)[i].wert);
+                const double from = (*points)[i].position;
+                const double to = i + 1 < points->size() ? (*points)[i + 1].position : static_cast<double>(number);
+                const int top = yOfValue(nr, (*points)[i].value);
                 // 34m-8 (Skizze S271): eine Spur mit Namen der Stufen traegt den Namen in jedem Abschnitt, der breit genug ist
-                if (kernSchalter != nullptr && !kernSchalter->stufen.empty() && xVonStelle(bis) - xVonStelle(von) > 50)
+                if (coreSwitch != nullptr && !coreSwitch->steps.empty() && xOfPosition(to) - xOfPosition(from) > 50)
                 {
-                    p.setPen(farbe);
-                    p.drawText(QRect(xVonStelle(von) + 4, y0 + 2, xVonStelle(bis) - xVonStelle(von) - 6, 13),
-                               Qt::AlignLeft | Qt::AlignVCenter, spurWertText(spur, (*punkte)[i].wert));
+                    p.setPen(color);
+                    p.drawText(QRect(xOfPosition(from) + 4, y0 + 2, xOfPosition(to) - xOfPosition(from) - 6, 13),
+                               Qt::AlignLeft | Qt::AlignVCenter, laneValueText(lane, (*points)[i].value));
                 }
-                if (oben >= boden) continue;
-                p.fillRect(QRect(QPoint(xVonStelle(von), oben), QPoint(xVonStelle(bis) - 1, boden)), flaeche);
+                if (top >= noiseFloor) continue;
+                p.fillRect(QRect(QPoint(xOfPosition(from), top), QPoint(xOfPosition(to) - 1, noiseFloor)), area);
             }
         }
         else
         {
             // als Linie (SV2 a): durch die Punkte — zwei an einer Stelle sind ein Sprung, ein senkrechter Strich
-            QPainterPath pfad;
-            pfad.moveTo(xVonStelle(punkte->front().stelle), yVonWert(nr, punkte->front().wert));
-            for (const lumi::loop::SpurPunkt& punkt : *punkte) pfad.lineTo(xVonStelle(punkt.stelle), yVonWert(nr, punkt.wert));
-            p.setPen(QPen(farbe, 1.5));
+            QPainterPath filePath;
+            filePath.moveTo(xOfPosition(points->front().position), yOfValue(nr, points->front().value));
+            for (const lumi::loop::LanePoint& point : *points) filePath.lineTo(xOfPosition(point.position), yOfValue(nr, point.value));
+            p.setPen(QPen(color, 1.5));
             p.setBrush(Qt::NoBrush);
-            p.drawPath(pfad);
-            for (std::size_t i = 0; i + 1 < punkte->size(); ++i)
-                if ((*punkte)[i + 1].stelle == (*punkte)[i].stelle)
+            p.drawPath(filePath);
+            for (std::size_t i = 0; i + 1 < points->size(); ++i)
+                if ((*points)[i + 1].position == (*points)[i].position)
                 {
-                    const int x = xVonStelle((*punkte)[i].stelle);
-                    p.setPen(QPen(farbe, 2.5));
-                    p.drawLine(x, yVonWert(nr, (*punkte)[i].wert), x, yVonWert(nr, (*punkte)[i + 1].wert));
+                    const int x = xOfPosition((*points)[i].position);
+                    p.setPen(QPen(color, 2.5));
+                    p.drawLine(x, yOfValue(nr, (*points)[i].value), x, yOfValue(nr, (*points)[i + 1].value));
                 }
             // nach dem letzten Punkt sein Wert bis zum Ende, gepunktet (§4q)
-            QPen ende(farbe, 1.5);
-            ende.setStyle(Qt::DotLine);
-            p.setPen(ende);
-            const int yEnde = yVonWert(nr, punkte->back().wert);
-            p.drawLine(xVonStelle(punkte->back().stelle), yEnde, xVonSchritt(zahl), yEnde);
+            QPen end(color, 1.5);
+            end.setStyle(Qt::DotLine);
+            p.setPen(end);
+            const int yEnd = yOfValue(nr, points->back().value);
+            p.drawLine(xOfPosition(points->back().position), yEnd, xFromStep(number), yEnd);
         }
         // die Punkte; einer jenseits des Bereichs (Pitch, SK3 a) hohl und rot — gekappt, nicht geaendert
-        const auto [unten, oben] = spurBereich(spur);
-        for (int i = 0; i < static_cast<int>(punkte->size()); ++i)
+        const auto [bottom, top] = laneRange(lane);
+        for (int i = 0; i < static_cast<int>(points->size()); ++i)
         {
-            const lumi::loop::SpurPunkt& punkt = (*punkte)[static_cast<std::size_t>(i)];
-            const bool gekappt = punkt.wert < unten || punkt.wert > oben;
-            const bool gezogen = istSpurZug() && m_spurZug == spur &&
-                                 (m_spurIndex == i || (m_zug == Zug::SpurSprung && m_spurIndex + 1 == i));
-            p.setPen(gekappt ? QColor(Qt::red) : farbe);
-            p.setBrush(gekappt ? QBrush(Qt::NoBrush) : QBrush(gezogen ? text : farbe));
-            p.drawEllipse(QPoint(xVonStelle(punkt.stelle), yVonWert(nr, punkt.wert)), 3, 3);
+            const lumi::loop::LanePoint& point = (*points)[static_cast<std::size_t>(i)];
+            const bool truncated = point.value < bottom || point.value > top;
+            const bool dragged = isLaneDrag() && m_laneDrag == lane &&
+                                 (m_laneIndex == i || (m_drag == Drag::LaneJump && m_laneIndex + 1 == i));
+            p.setPen(truncated ? QColor(Qt::red) : color);
+            p.setBrush(truncated ? QBrush(Qt::NoBrush) : QBrush(dragged ? text : color));
+            p.drawEllipse(QPoint(xOfPosition(point.position), yOfValue(nr, point.value)), 3, 3);
         }
         p.setBrush(Qt::NoBrush);
     }
@@ -854,464 +854,464 @@ void NotenRaster::zeichneSpuren(QPainter& p)
 
 // ---------------------------------------------------------------- GS-5-3: die Pedale der Harfe (GS15 a)
 
-const std::array<QString, 7>& NotenRaster::pedalNamen()
+const std::array<QString, 7>& NoteGrid::pedalNames()
 {
-    static const std::array<QString, 7> namen = {QStringLiteral("pedalC"), QStringLiteral("pedalD"), QStringLiteral("pedalE"),
+    static const std::array<QString, 7> names = {QStringLiteral("pedalC"), QStringLiteral("pedalD"), QStringLiteral("pedalE"),
                                                  QStringLiteral("pedalF"), QStringLiteral("pedalG"), QStringLiteral("pedalA"),
                                                  QStringLiteral("pedalB")};
-    return namen;
+    return names;
 }
 
-void NotenRaster::setzeHarfenPedale(std::optional<std::array<int, 7>> tafel)
+void NoteGrid::setHarpPedals(std::optional<std::array<int, 7>> table)
 {
-    if (tafel == m_pedaleTafel) return;
-    m_pedaleTafel = tafel;
-    if (!m_pedaleTafel) m_pedaleSichtbar = false;
-    setRollen(m_rollX, m_rollY);
+    if (table == m_pedalTable) return;
+    m_pedalTable = table;
+    if (!m_pedalTable) m_pedalsVisible = false;
+    setScroll(m_rollX, m_rollY);
     update();
 }
 
-std::array<int, 7> NotenRaster::pedalStand(double stelle) const
+std::array<int, 7> NoteGrid::pedalState(double position) const
 {
-    std::array<int, 7> stand = m_pedaleTafel.value_or(std::array<int, 7>{});
-    for (std::size_t i = 0; i < stand.size(); ++i)
-        for (const SchalterSpur& s : m_muster.zeitspuren.schalter)
-            if (s.art == pedalNamen()[i] && !s.punkte.empty())
-                stand[i] = std::clamp(static_cast<int>(std::lround(stufeBei(s.punkte, stelle, stand[i]))), -1, 1);
-    return stand;
+    std::array<int, 7> status = m_pedalTable.value_or(std::array<int, 7>{});
+    for (std::size_t i = 0; i < status.size(); ++i)
+        for (const SwitchLane& s : m_pattern.timeLanes.switchControl)
+            if (s.art == pedalNames()[i] && !s.points.empty())
+                status[i] = std::clamp(static_cast<int>(std::lround(levelAt(s.points, position, status[i]))), -1, 1);
+    return status;
 }
 
-std::vector<double> NotenRaster::pedalWechsel() const
+std::vector<double> NoteGrid::pedalChanges() const
 {
-    std::vector<double> stellen;
-    for (const SchalterSpur& s : m_muster.zeitspuren.schalter)
-        if (istPedal(s.art))
-            for (const lumi::loop::SpurPunkt& p : s.punkte) stellen.push_back(p.stelle);
-    std::sort(stellen.begin(), stellen.end());
-    stellen.erase(std::unique(stellen.begin(), stellen.end()), stellen.end());
-    return stellen;
+    std::vector<double> positions;
+    for (const SwitchLane& s : m_pattern.timeLanes.switchControl)
+        if (isPedal(s.art))
+            for (const lumi::loop::LanePoint& p : s.points) positions.push_back(p.position);
+    std::sort(positions.begin(), positions.end());
+    positions.erase(std::unique(positions.begin(), positions.end()), positions.end());
+    return positions;
 }
 
-bool NotenRaster::setzePedalWechsel(double stelle, const std::array<int, 7>& diagramm)
+bool NoteGrid::setPedalChange(double position, const std::array<int, 7>& diagram)
 {
-    if (!hatHarfenPedale() || stelle < 0.0 || stelle >= schritte()) return false;
-    const Muster vorher = m_muster;
-    for (std::size_t i = 0; i < diagramm.size(); ++i)
+    if (!hasHarpPedals() || position < 0.0 || position >= steps()) return false;
+    const Pattern previous = m_pattern;
+    for (std::size_t i = 0; i < diagram.size(); ++i)
     {
-        const QString& name = pedalNamen()[i];
-        auto spur = std::find_if(m_muster.zeitspuren.schalter.begin(), m_muster.zeitspuren.schalter.end(),
-                                 [&](const SchalterSpur& s) { return s.art == name; });
-        if (spur == m_muster.zeitspuren.schalter.end())
+        const QString& name = pedalNames()[i];
+        auto lane = std::find_if(m_pattern.timeLanes.switchControl.begin(), m_pattern.timeLanes.switchControl.end(),
+                                 [&](const SwitchLane& s) { return s.art == name; });
+        if (lane == m_pattern.timeLanes.switchControl.end())
         {
-            m_muster.zeitspuren.schalter.push_back(SchalterSpur{name, {}});
-            spur = std::prev(m_muster.zeitspuren.schalter.end());
+            m_pattern.timeLanes.switchControl.push_back(SwitchLane{name, {}});
+            lane = std::prev(m_pattern.timeLanes.switchControl.end());
         }
-        std::vector<lumi::loop::SpurPunkt>& punkte = spur->punkte;
+        std::vector<lumi::loop::LanePoint>& points = lane->points;
         // der Stand davor: ohne einen Punkt an dieser Stelle
-        std::vector<lumi::loop::SpurPunkt> ohne;
-        for (const lumi::loop::SpurPunkt& p : punkte)
-            if (p.stelle != stelle) ohne.push_back(p);
-        const int davor = ohne.empty() ? (*m_pedaleTafel)[i]
-                                       : static_cast<int>(std::lround(stufeBei(ohne, std::nextafter(stelle, -1.0), (*m_pedaleTafel)[i])));
-        const int wert = std::clamp(diagramm[i], -1, 1);
-        if (wert != davor)
-            ohne.insert(std::upper_bound(ohne.begin(), ohne.end(), stelle,
-                                         [](double s, const lumi::loop::SpurPunkt& p) { return s < p.stelle; }),
-                        lumi::loop::SpurPunkt{stelle, static_cast<double>(wert)});
-        punkte = std::move(ohne);
+        std::vector<lumi::loop::LanePoint> without;
+        for (const lumi::loop::LanePoint& p : points)
+            if (p.position != position) without.push_back(p);
+        const int before = without.empty() ? (*m_pedalTable)[i]
+                                       : static_cast<int>(std::lround(levelAt(without, std::nextafter(position, -1.0), (*m_pedalTable)[i])));
+        const int value = std::clamp(diagram[i], -1, 1);
+        if (value != before)
+            without.insert(std::upper_bound(without.begin(), without.end(), position,
+                                         [](double s, const lumi::loop::LanePoint& p) { return s < p.position; }),
+                        lumi::loop::LanePoint{position, static_cast<double>(value)});
+        points = std::move(without);
     }
     // ein Pedal ohne Punkte braucht keine Spur in der Datei
-    std::erase_if(m_muster.zeitspuren.schalter, [](const SchalterSpur& s) { return istPedal(s.art) && s.punkte.empty(); });
-    richteZeitspuren(m_muster.zeitspuren, schritte());
-    if (m_muster == vorher) return false;
-    meldeSpuren(tr("Pedals"));
+    std::erase_if(m_pattern.timeLanes.switchControl, [](const SwitchLane& s) { return isPedal(s.art) && s.points.empty(); });
+    sanitizeTimeLanes(m_pattern.timeLanes, steps());
+    if (m_pattern == previous) return false;
+    reportLanes(tr("Pedals"));
     return true;
 }
 
-bool NotenRaster::entfernePedalWechsel(double stelle)
+bool NoteGrid::removePedalChange(double position)
 {
-    bool war = false;
-    for (SchalterSpur& s : m_muster.zeitspuren.schalter)
+    bool cleared = false;
+    for (SwitchLane& s : m_pattern.timeLanes.switchControl)
     {
-        if (!istPedal(s.art)) continue;
-        const auto weg = std::remove_if(s.punkte.begin(), s.punkte.end(), [&](const lumi::loop::SpurPunkt& p) { return p.stelle == stelle; });
-        war = war || weg != s.punkte.end();
-        s.punkte.erase(weg, s.punkte.end());
+        if (!isPedal(s.art)) continue;
+        const auto path = std::remove_if(s.points.begin(), s.points.end(), [&](const lumi::loop::LanePoint& p) { return p.position == position; });
+        cleared = cleared || path != s.points.end();
+        s.points.erase(path, s.points.end());
     }
-    std::erase_if(m_muster.zeitspuren.schalter, [](const SchalterSpur& s) { return istPedal(s.art) && s.punkte.empty(); });
-    if (war) meldeSpuren(tr("Remove pedal change"));
-    return war;
+    std::erase_if(m_pattern.timeLanes.switchControl, [](const SwitchLane& s) { return isPedal(s.art) && s.points.empty(); });
+    if (cleared) reportLanes(tr("Remove pedal change"));
+    return cleared;
 }
 
-std::array<int, 7> NotenRaster::pedalVorschlag(double stelle) const
+std::array<int, 7> NoteGrid::pedalSuggestion(double position) const
 {
-    const std::vector<double> wechsel = pedalWechsel();
-    const auto naechster = std::upper_bound(wechsel.begin(), wechsel.end(), stelle);
-    const double bis = naechster != wechsel.end() ? *naechster : static_cast<double>(schritte());
-    std::vector<int> noten;
-    for (const Note& n : m_muster.noten)
-        if (const double a = notenAnfang(n); a >= stelle && a < bis)
-            noten.push_back(n.hoehe - ((n.artikulationen & kHarmonic) != 0 ? 12 : 0));
-    if (noten.empty()) return pedalStand(stelle);
-    return lumi::core_models::pluck::suggestedPedals(noten);
+    const std::vector<double> changes = pedalChanges();
+    const auto next = std::upper_bound(changes.begin(), changes.end(), position);
+    const double to = next != changes.end() ? *next : static_cast<double>(steps());
+    std::vector<int> notes;
+    for (const Note& n : m_pattern.notes)
+        if (const double a = noteStart(n); a >= position && a < to)
+            notes.push_back(n.height - ((n.articulations & kHarmonic) != 0 ? 12 : 0));
+    if (notes.empty()) return pedalState(position);
+    return lumi::core_models::pluck::suggestedPedals(notes);
 }
 
-bool NotenRaster::pedalSpielbar(int platz) const
+bool NoteGrid::pedalPlayable(int slot) const
 {
-    if (!hatHarfenPedale() || platz < 0 || platz >= static_cast<int>(m_muster.noten.size())) return true;
-    const Note& n = m_muster.noten[static_cast<std::size_t>(platz)];
-    return lumi::core_models::pluck::playable(n.hoehe - ((n.artikulationen & kHarmonic) != 0 ? 12 : 0), pedalStand(notenAnfang(n)));
+    if (!hasHarpPedals() || slot < 0 || slot >= static_cast<int>(m_pattern.notes.size())) return true;
+    const Note& n = m_pattern.notes[static_cast<std::size_t>(slot)];
+    return lumi::core_models::pluck::playable(n.height - ((n.articulations & kHarmonic) != 0 ? 12 : 0), pedalState(noteStart(n)));
 }
 
-double NotenRaster::pedalStelleBei(int x) const
+double NoteGrid::pedalPositionAt(int x) const
 {
-    for (const double s : pedalWechsel())
-        if (const int x0 = xVonStelle(s); x >= x0 - kPunktFang && x <= x0 + kPedalBreite) return s;
-    const double stelle = stelleBei(x, false);
-    return stelle >= 0.0 && stelle < schritte() ? stelle : -1.0;
+    for (const double s : pedalChanges())
+        if (const int x0 = xOfPosition(s); x >= x0 - kPointCatch && x <= x0 + kPedalWidth) return s;
+    const double position = positionAt(x, false);
+    return position >= 0.0 && position < steps() ? position : -1.0;
 }
 
-void NotenRaster::zeichnePedale(QPainter& p, int y0)
+void NoteGrid::drawPedals(QPainter& p, int y0)
 {
     const QPalette pal = palette();
     const QColor text = pal.color(QPalette::Text);
-    const QColor blau = pal.color(QPalette::Highlight);
-    QColor flaeche = pal.color(QPalette::Link);
-    flaeche.setAlpha(28);
-    QFont klein = font();
-    klein.setPointSizeF(std::max(6.5, klein.pointSizeF() - 1.0));
-    p.setFont(klein);
-    std::vector<double> stellen = pedalWechsel();
+    const QColor blue = pal.color(QPalette::Highlight);
+    QColor area = pal.color(QPalette::Link);
+    area.setAlpha(28);
+    QFont tiny = font();
+    tiny.setPointSizeF(std::max(6.5, tiny.pointSizeF() - 1.0));
+    p.setFont(tiny);
+    std::vector<double> positions = pedalChanges();
     // am Anfang das Diagramm der Tafel (oder was dort gilt), wenn dort kein Wechsel steht
-    if (stellen.empty() || stellen.front() > 0.0) stellen.insert(stellen.begin(), 0.0);
-    std::array<int, 7> vorher = m_pedaleTafel.value_or(std::array<int, 7>{});
-    for (std::size_t n = 0; n < stellen.size(); ++n)
+    if (positions.empty() || positions.front() > 0.0) positions.insert(positions.begin(), 0.0);
+    std::array<int, 7> previous = m_pedalTable.value_or(std::array<int, 7>{});
+    for (std::size_t n = 0; n < positions.size(); ++n)
     {
-        const double stelle = stellen[n];
-        const std::array<int, 7> stand = pedalStand(stelle);
-        const int x0 = xVonStelle(stelle);
-        const QRect kasten(x0 + 2, y0 + 3, kPedalBreite - 4, kSpurHoehe - 8);
+        const double position = positions[n];
+        const std::array<int, 7> status = pedalState(position);
+        const int x0 = xOfPosition(position);
+        const QRect box(x0 + 2, y0 + 3, kPedalWidth - 4, kLaneHeight - 8);
         p.setPen(QPen(text, 0.5));
-        p.setBrush(flaeche);
-        p.drawRoundedRect(kasten, 3, 3);
-        const int mitte = kasten.center().y();
-        p.drawLine(kasten.left() + 3, mitte, kasten.right() - 3, mitte);
+        p.setBrush(area);
+        p.drawRoundedRect(box, 3, 3);
+        const int center = box.center().y();
+        p.drawLine(box.left() + 3, center, box.right() - 3, center);
         // je Pedal eine Marke von 4 px im Abstand 7, zwischen D C H und E F G A der Strich
-        const int teiler = kasten.left() + 5 + 3 * 7 + 1;
-        p.drawLine(teiler, kasten.top() + 3, teiler, kasten.bottom() - 3);
-        QStringList geaendert;
-        for (std::size_t k = 0; k < kDiagrammFolge.size(); ++k)
+        const int dividerX = box.left() + 5 + 3 * 7 + 1;
+        p.drawLine(dividerX, box.top() + 3, dividerX, box.bottom() - 3);
+        QStringList changed;
+        for (std::size_t k = 0; k < kDiagramSequence.size(); ++k)
         {
-            const auto i = static_cast<std::size_t>(kDiagrammFolge[k]);
-            const int x = kasten.left() + 5 + static_cast<int>(k) * 7 + (k >= 3 ? 5 : 0);
+            const auto i = static_cast<std::size_t>(kDiagramSequence[k]);
+            const int x = box.left() + 5 + static_cast<int>(k) * 7 + (k >= 3 ? 5 : 0);
             // oben ♭, Mitte ♮, unten ♯ (wie das gedruckte Diagramm)
-            const int y = mitte + stand[i] * 7;
-            const bool neu = stand[i] != vorher[i];  // am Anfang gegen die Tafel
-            p.fillRect(QRect(x, y - 3, 4, 6), neu ? blau : text);
-            if (neu) geaendert << QLatin1String(kPedalBuchstaben[i]) + zeichenVon(stand[i]);
+            const int y = center + status[i] * 7;
+            const bool fresh = status[i] != previous[i];  // am Anfang gegen die Tafel
+            p.fillRect(QRect(x, y - 3, 4, 6), fresh ? blue : text);
+            if (fresh) changed << QLatin1String(kPedalLetters[i]) + symbolOf(status[i]);
         }
         // der Text bis vor das naechste Diagramm, gekuerzt; ganz steht er im Tooltip
-        const int bis = n + 1 < stellen.size() ? xVonStelle(stellen[n + 1]) - 2 : kasten.right() + 160;
-        if (const int platz = bis - kasten.right() - 4; !geaendert.isEmpty() && platz >= 14)
+        const int to = n + 1 < positions.size() ? xOfPosition(positions[n + 1]) - 2 : box.right() + 160;
+        if (const int slot = to - box.right() - 4; !changed.isEmpty() && slot >= 14)
         {
-            p.setPen(blau);
-            const QString zeile = p.fontMetrics().elidedText(geaendert.join(QLatin1Char(' ')), Qt::ElideRight, platz);
-            p.drawText(QRect(kasten.right() + 4, y0, platz, kSpurHoehe), Qt::AlignLeft | Qt::AlignVCenter, zeile);
+            p.setPen(blue);
+            const QString row = p.fontMetrics().elidedText(changed.join(QLatin1Char(' ')), Qt::ElideRight, slot);
+            p.drawText(QRect(box.right() + 4, y0, slot, kLaneHeight), Qt::AlignLeft | Qt::AlignVCenter, row);
         }
-        vorher = stand;
+        previous = status;
     }
     p.setBrush(Qt::NoBrush);
 }
 
-void NotenRaster::fragePedale(double stelle)
+void NoteGrid::askPedals(double position)
 {
-    if (!hatHarfenPedale() || stelle < 0.0) return;
-    QDialog frage(this);
-    frage.setObjectName(QStringLiteral("harpPedalsDialog"));
-    const int takt = m_schlaege * m_jeSchlag > 0 ? static_cast<int>(stelle) / (m_schlaege * m_jeSchlag) + 1 : 1;
-    frage.setWindowTitle(tr("Pedals from bar %1").arg(takt));
-    auto* form = new QVBoxLayout(&frage);
-    auto* gitter = new QGridLayout;
-    const std::array<int, 7> stand = pedalStand(stelle);
-    std::array<QButtonGroup*, 7> gruppen{};
-    const QString stellungen[3] = {QStringLiteral("♭"), QStringLiteral("♮"), QStringLiteral("♯")};
-    for (int r = 0; r < 3; ++r) gitter->addWidget(new QLabel(stellungen[r], &frage), r + 1, 0);
-    for (std::size_t k = 0; k < kDiagrammFolge.size(); ++k)
+    if (!hasHarpPedals() || position < 0.0) return;
+    QDialog prompt(this);
+    prompt.setObjectName(QStringLiteral("harpPedalsDialog"));
+    const int bar = m_beats * m_perBeat > 0 ? static_cast<int>(position) / (m_beats * m_perBeat) + 1 : 1;
+    prompt.setWindowTitle(tr("Pedals from bar %1").arg(bar));
+    auto* form = new QVBoxLayout(&prompt);
+    auto* gridValue = new QGridLayout;
+    const std::array<int, 7> status = pedalState(position);
+    std::array<QButtonGroup*, 7> groups{};
+    const QString accidentals[3] = {QStringLiteral("♭"), QStringLiteral("♮"), QStringLiteral("♯")};
+    for (int r = 0; r < 3; ++r) gridValue->addWidget(new QLabel(accidentals[r], &prompt), r + 1, 0);
+    for (std::size_t k = 0; k < kDiagramSequence.size(); ++k)
     {
-        const auto i = static_cast<std::size_t>(kDiagrammFolge[k]);
-        const int spalte = static_cast<int>(k) + 1 + (k >= 3 ? 1 : 0);
-        gitter->addWidget(new QLabel(QLatin1String(kPedalBuchstaben[i]), &frage), 0, spalte, Qt::AlignHCenter);
-        gruppen[i] = new QButtonGroup(&frage);
+        const auto i = static_cast<std::size_t>(kDiagramSequence[k]);
+        const int column = static_cast<int>(k) + 1 + (k >= 3 ? 1 : 0);
+        gridValue->addWidget(new QLabel(QLatin1String(kPedalLetters[i]), &prompt), 0, column, Qt::AlignHCenter);
+        groups[i] = new QButtonGroup(&prompt);
         for (int r = 0; r < 3; ++r)
         {
-            auto* knopf = new QRadioButton(&frage);
-            knopf->setObjectName(QStringLiteral("harpPedal_%1_%2").arg(QLatin1String(kPedalBuchstaben[i])).arg(r - 1));
-            gruppen[i]->addButton(knopf, r);  // die Kennung ist die Stellung + 1 (−1 vergaebe Qt selbst)
-            gitter->addWidget(knopf, r + 1, spalte, Qt::AlignHCenter);
+            auto* button = new QRadioButton(&prompt);
+            button->setObjectName(QStringLiteral("harpPedal_%1_%2").arg(QLatin1String(kPedalLetters[i])).arg(r - 1));
+            groups[i]->addButton(button, r);  // die Kennung ist die Stellung + 1 (−1 vergaebe Qt selbst)
+            gridValue->addWidget(button, r + 1, column, Qt::AlignHCenter);
         }
-        gruppen[i]->button(stand[i] + 1)->setChecked(true);
+        groups[i]->button(status[i] + 1)->setChecked(true);
     }
-    gitter->setColumnMinimumWidth(4, 12);  // zwischen D C B und E F G A
-    form->addLayout(gitter);
-    auto* zeile = new QHBoxLayout;
-    auto* vorschlag = new QPushButton(tr("Suggest from notes"), &frage);
-    vorschlag->setObjectName(QStringLiteral("harpPedalsSuggest"));
-    connect(vorschlag, &QPushButton::clicked, &frage, [this, stelle, &gruppen] {
-        const std::array<int, 7> v = pedalVorschlag(stelle);
-        for (std::size_t i = 0; i < v.size(); ++i) gruppen[i]->button(v[i] + 1)->setChecked(true);
+    gridValue->setColumnMinimumWidth(4, 12);  // zwischen D C B und E F G A
+    form->addLayout(gridValue);
+    auto* row = new QHBoxLayout;
+    auto* suggestion = new QPushButton(tr("Suggest from notes"), &prompt);
+    suggestion->setObjectName(QStringLiteral("harpPedalsSuggest"));
+    connect(suggestion, &QPushButton::clicked, &prompt, [this, position, &groups] {
+        const std::array<int, 7> v = pedalSuggestion(position);
+        for (std::size_t i = 0; i < v.size(); ++i) groups[i]->button(v[i] + 1)->setChecked(true);
     });
-    auto* entfernen = new QPushButton(tr("Remove change"), &frage);
-    entfernen->setObjectName(QStringLiteral("harpPedalsRemove"));
-    const std::vector<double> wechsel = pedalWechsel();
-    entfernen->setEnabled(std::find(wechsel.begin(), wechsel.end(), stelle) != wechsel.end());
-    bool weg = false;
-    connect(entfernen, &QPushButton::clicked, &frage, [&frage, &weg] {
-        weg = true;
-        frage.accept();
+    auto* remove = new QPushButton(tr("Remove change"), &prompt);
+    remove->setObjectName(QStringLiteral("harpPedalsRemove"));
+    const std::vector<double> changes = pedalChanges();
+    remove->setEnabled(std::find(changes.begin(), changes.end(), position) != changes.end());
+    bool path = false;
+    connect(remove, &QPushButton::clicked, &prompt, [&prompt, &path] {
+        path = true;
+        prompt.accept();
     });
-    zeile->addWidget(vorschlag);
-    zeile->addWidget(entfernen);
-    zeile->addStretch();
-    form->addLayout(zeile);
-    auto* knoepfe = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &frage);
-    connect(knoepfe, &QDialogButtonBox::accepted, &frage, &QDialog::accept);
-    connect(knoepfe, &QDialogButtonBox::rejected, &frage, &QDialog::reject);
-    form->addWidget(knoepfe);
-    if (lumi::ui::fuehreDialogAus(frage) != QDialog::Accepted) return;
-    if (weg)
+    row->addWidget(suggestion);
+    row->addWidget(remove);
+    row->addStretch();
+    form->addLayout(row);
+    auto* buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &prompt);
+    connect(buttons, &QDialogButtonBox::accepted, &prompt, &QDialog::accept);
+    connect(buttons, &QDialogButtonBox::rejected, &prompt, &QDialog::reject);
+    form->addWidget(buttons);
+    if (lumi::ui::fuehreDialogAus(prompt) != QDialog::Accepted) return;
+    if (path)
     {
-        (void)entfernePedalWechsel(stelle);
+        (void)removePedalChange(position);
         return;
     }
-    std::array<int, 7> diagramm{};
-    for (std::size_t i = 0; i < diagramm.size(); ++i) diagramm[i] = gruppen[i]->checkedId() - 1;
-    (void)setzePedalWechsel(stelle, diagramm);
+    std::array<int, 7> diagram{};
+    for (std::size_t i = 0; i < diagram.size(); ++i) diagram[i] = groups[i]->checkedId() - 1;
+    (void)setPedalChange(position, diagram);
 }
 
-bool NotenRaster::spurTooltip(const QHelpEvent& hilfe)
+bool NoteGrid::laneTooltip(const QHelpEvent& help)
 {
-    const QPoint ort = hilfe.pos();
-    const int nr = spurBei(ort.y());
-    if (nr < 0 || ort.y() >= tabOben()) return false;
-    const LeistenSpur spur = sichtbareSpuren()[static_cast<std::size_t>(nr)];
+    const QPoint place = help.pos();
+    const int nr = laneAt(place.y());
+    if (nr < 0 || place.y() >= tabTop()) return false;
+    const StripLane lane = visibleLanes()[static_cast<std::size_t>(nr)];
     QString text;
-    const bool getragen = spur.pedale || (!spur.linie.isEmpty() ? kernLinieVon(spur.linie) != nullptr : !spur.schalter.isEmpty() || traegt(spur.steuer));
-    if (ort.x() < kTastenBreite)
-        text = spurName(spur) + linienBedeutung(spur.linie);  // SK2 a: der volle Name ueber dem Kuerzel; 34m-10e: was die Linie bedeutet
-    else if (spur.pedale)
+    const bool carried = lane.pedals || (!lane.line.isEmpty() ? coreLineOf(lane.line) != nullptr : !lane.switchControl.isEmpty() || carries(lane.controller));
+    if (place.x() < kKeyboardWidth)
+        text = laneName(lane) + lineMeaning(lane.line);  // SK2 a: der volle Name ueber dem Kuerzel; 34m-10e: was die Linie bedeutet
+    else if (lane.pedals)
     {
         // GS-5-3: das Diagramm an der Stelle unter der Maus, in Worten
-        const double stelle = std::max(0.0, stelleBei(ort.x(), true));
-        const std::array<int, 7> stand = pedalStand(stelle);
-        QStringList teile;
-        for (const int i : kDiagrammFolge) teile << QLatin1String(kPedalBuchstaben[static_cast<std::size_t>(i)]) + zeichenVon(stand[static_cast<std::size_t>(i)]);
+        const double position = std::max(0.0, positionAt(place.x(), true));
+        const std::array<int, 7> status = pedalState(position);
+        QStringList parts;
+        for (const int i : kDiagramSequence) parts << QLatin1String(kPedalLetters[static_cast<std::size_t>(i)]) + symbolOf(status[static_cast<std::size_t>(i)]);
         text = tr("%1: %2 — click to set the pedals here, right-click: Remove change, Clear lane")
-                   .arg(spurName(spur), teile.join(QLatin1Char(' ')));
+                   .arg(laneName(lane), parts.join(QLatin1Char(' ')));
     }
-    else if (const int punkt = spurPunktBei(nr, ort); punkt >= 0)
+    else if (const int point = lanePointAt(nr, place); point >= 0)
         text = tr("%1: %2 — %3")
-                   .arg(spurName(spur), spurWertText(spur, (*punkteVon(m_muster, spur))[static_cast<std::size_t>(punkt)].wert),
-                        spurGeste(ort));
-    else if (!hatWerte(spur))
-        text = tr("%1: %2 (default) — %3").arg(spurName(spur), spurWertText(spur, vorgabeDerSpur(spur)), spurGeste(ort));
+                   .arg(laneName(lane), laneValueText(lane, (*pointsOf(m_pattern, lane))[static_cast<std::size_t>(point)].value),
+                        laneGesture(place));
+    else if (!hasValues(lane))
+        text = tr("%1: %2 (default) — %3").arg(laneName(lane), laneValueText(lane, defaultOfLane(lane)), laneGesture(place));
     else
-        text = tr("%1: %2").arg(spurName(spur), spurGeste(ort));
-    if (!getragen) text += tr("\nThis instrument does not use it — the values stay in the pattern");
-    QToolTip::showText(hilfe.globalPos(), text, this);
+        text = tr("%1: %2").arg(laneName(lane), laneGesture(place));
+    if (!carried) text += tr("\nThis instrument does not use it — the values stay in the pattern");
+    QToolTip::showText(help.globalPos(), text, this);
     return true;
 }
 
-bool NotenRaster::spurMenue(const QContextMenuEvent& event)
+bool NoteGrid::laneMenu(const QContextMenuEvent& event)
 {
-    const QPoint ort = event.pos();
-    const int nr = spurBei(ort.y());
-    if (nr < 0 || ort.y() >= tabOben() || ort.x() < kTastenBreite) return false;
-    const LeistenSpur spur = sichtbareSpuren()[static_cast<std::size_t>(nr)];
-    if (spur.pedale)
+    const QPoint place = event.pos();
+    const int nr = laneAt(place.y());
+    if (nr < 0 || place.y() >= tabTop() || place.x() < kKeyboardWidth) return false;
+    const StripLane lane = visibleLanes()[static_cast<std::size_t>(nr)];
+    if (lane.pedals)
     {
         // GS-5-3: ein Wechsel nimmt alle Pedale an seiner Stelle weg
-        const double stelle = pedalStelleBei(ort.x());
-        const std::vector<double> wechsel = pedalWechsel();
-        const bool daIst = std::find(wechsel.begin(), wechsel.end(), stelle) != wechsel.end();
+        const double position = pedalPositionAt(place.x());
+        const std::vector<double> changes = pedalChanges();
+        const bool isPresent = std::find(changes.begin(), changes.end(), position) != changes.end();
         QMenu menu(this);
         menu.setObjectName(QStringLiteral("instrumentLaneMenu"));
-        menu.addAction(tr("Remove change"), this, [this, stelle] { (void)entfernePedalWechsel(stelle); })->setEnabled(daIst);
-        menu.addAction(tr("Clear lane"), this, [this, spur] { (void)leereSpur(spur); })->setEnabled(hatWerte(spur));
+        menu.addAction(tr("Remove change"), this, [this, position] { (void)removePedalChange(position); })->setEnabled(isPresent);
+        menu.addAction(tr("Clear lane"), this, [this, lane] { (void)clearLane(lane); })->setEnabled(hasValues(lane));
         lumi::ui::zeigeMenue(menu, event.globalPos());
         return true;
     }
     // §4q (SPT-2): ein Rechtsklick auf einen Punkt loescht ihn; an einer freien Stelle das Menue
-    if (const int punkt = spurPunktBei(nr, ort); punkt >= 0)
+    if (const int point = lanePointAt(nr, place); point >= 0)
     {
-        (void)loescheSpurPunkt(spur, punkt);
+        (void)deleteLanePoint(lane, point);
         return true;
     }
     QMenu menu(this);
     menu.setObjectName(QStringLiteral("instrumentLaneMenu"));
-    menu.addAction(tr("Clear lane"), this, [this, spur] { (void)leereSpur(spur); })->setEnabled(hatWerte(spur));
+    menu.addAction(tr("Clear lane"), this, [this, lane] { (void)clearLane(lane); })->setEnabled(hasValues(lane));
     lumi::ui::zeigeMenue(menu, event.globalPos());
     return true;
 }
 
 // --- 34m-10f-6b (Skizze AZ1-S a): die Spur Breath marks ---------------------------------------------------------------
 
-void NotenRaster::setzeAtmet(bool an)
+void NoteGrid::setBreathes(bool an)
 {
-    if (m_atmet == an) return;
-    m_atmet = an;
+    if (m_breathes == an) return;
+    m_breathes = an;
     update();
 }
 
-int NotenRaster::atemZeichenBei(QPoint ort) const
+int NoteGrid::breathMarkAt(QPoint place) const
 {
-    if (!m_atmet || ort.y() < atemOben() || ort.y() >= rasterOben() || ort.x() < kTastenBreite) return -1;
-    int bester = -1;
-    int abstand = kPunktFang + 1;
-    const std::vector<lumi::loop::Atemzeichen>& atem = m_muster.zeitspuren.atem;
-    for (int i = 0; i < static_cast<int>(atem.size()); ++i)
+    if (!m_breathes || place.y() < breathTop() || place.y() >= gridTop() || place.x() < kKeyboardWidth) return -1;
+    int best = -1;
+    int distance = kPointCatch + 1;
+    const std::vector<lumi::loop::BreathMark>& breath = m_pattern.timeLanes.breath;
+    for (int i = 0; i < static_cast<int>(breath.size()); ++i)
     {
-        const int d = std::abs(ort.x() - xVonStelle(atem[static_cast<std::size_t>(i)].stelle));
-        if (d < abstand)
+        const int d = std::abs(place.x() - xOfPosition(breath[static_cast<std::size_t>(i)].position));
+        if (d < distance)
         {
-            abstand = d;
-            bester = i;
+            distance = d;
+            best = i;
         }
     }
-    return bester;
+    return best;
 }
 
-bool NotenRaster::setzeAtemDauer(int index, double sekunden)
+bool NoteGrid::setBreathDuration(int index, double seconds)
 {
-    if (index < 0 || index >= static_cast<int>(m_muster.zeitspuren.atem.size())) return false;
-    return setzeAtemZeichen(index, sekunden, m_muster.zeitspuren.atem[static_cast<std::size_t>(index)].menge);
+    if (index < 0 || index >= static_cast<int>(m_pattern.timeLanes.breath.size())) return false;
+    return setBreathMark(index, seconds, m_pattern.timeLanes.breath[static_cast<std::size_t>(index)].amount);
 }
 
-bool NotenRaster::setzeAtemZeichen(int index, double sekunden, double menge)
+bool NoteGrid::setBreathMark(int index, double seconds, double amount)
 {
-    std::vector<lumi::loop::Atemzeichen>& atem = m_muster.zeitspuren.atem;
-    if (index < 0 || index >= static_cast<int>(atem.size())) return false;
-    lumi::loop::Atemzeichen& a = atem[static_cast<std::size_t>(index)];
-    const double dauer = std::clamp(sekunden, kAtemDauerMinS, kAtemDauerMaxS);
-    const double anteil = std::clamp(menge, lumi::loop::kAtemMengeMin, 1.0);
-    if (a.dauer == dauer && a.menge == anteil) return false;
-    a.dauer = dauer;
-    a.menge = anteil;
-    meldeSpuren(tr("Breath mark %1 s, %2 %").arg(QString::number(dauer, 'g', 3), QString::number(std::lround(anteil * 100.0))));
+    std::vector<lumi::loop::BreathMark>& breath = m_pattern.timeLanes.breath;
+    if (index < 0 || index >= static_cast<int>(breath.size())) return false;
+    lumi::loop::BreathMark& a = breath[static_cast<std::size_t>(index)];
+    const double duration = std::clamp(seconds, kBreathDurationMinS, kBreathDurationMaxS);
+    const double share = std::clamp(amount, lumi::loop::kBreathAmountMin, 1.0);
+    if (a.duration == duration && a.amount == share) return false;
+    a.duration = duration;
+    a.amount = share;
+    reportLanes(tr("Breath mark %1 s, %2 %").arg(QString::number(duration, 'g', 3), QString::number(std::lround(share * 100.0))));
     return true;
 }
 
-bool NotenRaster::loescheAtemZeichen(int index)
+bool NoteGrid::deleteBreathMark(int index)
 {
-    std::vector<lumi::loop::Atemzeichen>& atem = m_muster.zeitspuren.atem;
-    if (index < 0 || index >= static_cast<int>(atem.size())) return false;
-    atem.erase(atem.begin() + index);
-    meldeSpuren(tr("Delete breath mark"));
+    std::vector<lumi::loop::BreathMark>& breath = m_pattern.timeLanes.breath;
+    if (index < 0 || index >= static_cast<int>(breath.size())) return false;
+    breath.erase(breath.begin() + index);
+    reportLanes(tr("Delete breath mark"));
     return true;
 }
 
-double NotenRaster::atemEndeVon(int platz) const
+double NoteGrid::breathEndOf(int slot) const
 {
-    if (platz < 0 || platz >= static_cast<int>(m_muster.noten.size())) return 0.0;
-    const Note& note = m_muster.noten[static_cast<std::size_t>(platz)];
-    const double anschlag = notenAnfang(note);
-    double ende = anschlag + notenDauer(note);
-    const double schritteGesamt = schritte();
-    if (m_muster.zeitspuren.atem.empty() || schritteGesamt <= 0.0 || m_bpm <= 0.0 || m_jeSchlag <= 0) return ende;
+    if (slot < 0 || slot >= static_cast<int>(m_pattern.notes.size())) return 0.0;
+    const Note& note = m_pattern.notes[static_cast<std::size_t>(slot)];
+    const double stroke = noteStart(note);
+    double end = stroke + noteDuration(note);
+    const double totalSteps = steps();
+    if (m_pattern.timeLanes.breath.empty() || totalSteps <= 0.0 || m_bpm <= 0.0 || m_perBeat <= 0) return end;
     // wie `atemMs` im ersten Durchlauf, ohne Tempo-Spur: ein Zeichen am Anfang des Musters gilt am Ende des Durchlaufs
-    const double schritteJeS = m_bpm / 60.0 * m_jeSchlag;
-    const double minSchritte = kAtemNoteMinMs / 1000.0 * schritteJeS;
+    const double stepsPerS = m_bpm / 60.0 * m_perBeat;
+    const double minSteps = kBreathNoteMinMs / 1000.0 * stepsPerS;
     for (int r = 0; r <= 1; ++r)
-        for (const lumi::loop::Atemzeichen& a : m_muster.zeitspuren.atem)
+        for (const lumi::loop::BreathMark& a : m_pattern.timeLanes.breath)
         {
-            const double stelle = r * schritteGesamt + a.stelle;
-            if (stelle <= anschlag) continue;
-            const double vorDemAtem = stelle - a.dauer * schritteJeS;
-            if (ende > vorDemAtem) ende = std::min(ende, std::max(anschlag + minSchritte, vorDemAtem));
+            const double position = r * totalSteps + a.position;
+            if (position <= stroke) continue;
+            const double beforeBreath = position - a.duration * stepsPerS;
+            if (end > beforeBreath) end = std::min(end, std::max(stroke + minSteps, beforeBreath));
         }
-    return ende;
+    return end;
 }
 
-QString NotenRaster::atemGeste(QPoint ort) const
+QString NoteGrid::breathGesture(QPoint place) const
 {
-    if (!m_atmet || ort.y() < atemOben() || ort.y() >= rasterOben() || ort.x() < kTastenBreite) return {};
-    if (atemZeichenBei(ort) >= 0)
+    if (!m_breathes || place.y() < breathTop() || place.y() >= gridTop() || place.x() < kKeyboardWidth) return {};
+    if (breathMarkAt(place) >= 0)
         return tr("Drag: move the breath mark · Double-click: how long the breath takes and how much · Right-click: delete");
     return tr("Click: add a breath mark here (Alt: off the grid) — the note before it ends that much earlier");
 }
 
-void NotenRaster::frageAtemDauer(int index)
+void NoteGrid::askBreathDuration(int index)
 {
-    if (index < 0 || index >= static_cast<int>(m_muster.zeitspuren.atem.size())) return;
-    const lumi::loop::Atemzeichen& a = m_muster.zeitspuren.atem[static_cast<std::size_t>(index)];
+    if (index < 0 || index >= static_cast<int>(m_pattern.timeLanes.breath.size())) return;
+    const lumi::loop::BreathMark& a = m_pattern.timeLanes.breath[static_cast<std::size_t>(index)];
     // 34m-10f-8 (EA1 a): Dauer und Menge in einem Dialog
     QDialog dialog(this);
     dialog.setObjectName(QStringLiteral("instrumentBreathDialog"));
     dialog.setWindowTitle(tr("Breath mark"));
-    auto* gitter = new QGridLayout(&dialog);
-    auto* dauer = new QDoubleSpinBox(&dialog);
-    dauer->setObjectName(QStringLiteral("breathDuration"));
-    dauer->setRange(kAtemDauerMinS, kAtemDauerMaxS);
-    dauer->setDecimals(2);
-    dauer->setSingleStep(0.05);
-    dauer->setSuffix(tr(" s"));
-    dauer->setValue(a.dauer);
-    auto* menge = new QSpinBox(&dialog);
-    menge->setObjectName(QStringLiteral("breathAmount"));
-    menge->setRange(static_cast<int>(std::lround(lumi::loop::kAtemMengeMin * 100.0)), 100);
-    menge->setSingleStep(5);
-    menge->setSuffix(tr(" %"));
-    menge->setValue(static_cast<int>(std::lround(a.menge * 100.0)));
-    gitter->addWidget(new QLabel(tr("Breath"), &dialog), 0, 0);
-    gitter->addWidget(dauer, 0, 1);
-    gitter->addWidget(new QLabel(tr("the note before ends that much earlier; the lungs fill over this time"), &dialog), 0, 2);
-    gitter->addWidget(new QLabel(tr("Amount"), &dialog), 1, 0);
-    gitter->addWidget(menge, 1, 1);
-    gitter->addWidget(new QLabel(tr("of the lungs, breathed in (100 % fills them)"), &dialog), 1, 2);
-    auto* knoepfe = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dialog);
-    connect(knoepfe, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
-    connect(knoepfe, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
-    gitter->addWidget(knoepfe, 2, 0, 1, 3);
+    auto* gridValue = new QGridLayout(&dialog);
+    auto* duration = new QDoubleSpinBox(&dialog);
+    duration->setObjectName(QStringLiteral("breathDuration"));
+    duration->setRange(kBreathDurationMinS, kBreathDurationMaxS);
+    duration->setDecimals(2);
+    duration->setSingleStep(0.05);
+    duration->setSuffix(tr(" s"));
+    duration->setValue(a.duration);
+    auto* amount = new QSpinBox(&dialog);
+    amount->setObjectName(QStringLiteral("breathAmount"));
+    amount->setRange(static_cast<int>(std::lround(lumi::loop::kBreathAmountMin * 100.0)), 100);
+    amount->setSingleStep(5);
+    amount->setSuffix(tr(" %"));
+    amount->setValue(static_cast<int>(std::lround(a.amount * 100.0)));
+    gridValue->addWidget(new QLabel(tr("Breath"), &dialog), 0, 0);
+    gridValue->addWidget(duration, 0, 1);
+    gridValue->addWidget(new QLabel(tr("the note before ends that much earlier; the lungs fill over this time"), &dialog), 0, 2);
+    gridValue->addWidget(new QLabel(tr("Amount"), &dialog), 1, 0);
+    gridValue->addWidget(amount, 1, 1);
+    gridValue->addWidget(new QLabel(tr("of the lungs, breathed in (100 % fills them)"), &dialog), 1, 2);
+    auto* buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dialog);
+    connect(buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
+    connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
+    gridValue->addWidget(buttons, 2, 0, 1, 3);
     if (lumi::ui::fuehreDialogAus(dialog) != QDialog::Accepted) return;
-    (void)setzeAtemZeichen(index, dauer->value(), menge->value() / 100.0);
+    (void)setBreathMark(index, duration->value(), amount->value() / 100.0);
 }
 
-void NotenRaster::zeichneAtem(QPainter& p)
+void NoteGrid::drawBreath(QPainter& p)
 {
-    if (!m_atmet) return;
+    if (!m_breathes) return;
     const QPalette pal = palette();
-    QColor leise = pal.color(QPalette::Text);
-    leise.setAlpha(130);
-    const int oben = atemOben();
-    p.setPen(leise);
-    p.drawLine(0, oben, width(), oben);
-    p.drawLine(0, oben + kAtemHoehe - 1, width(), oben + kAtemHoehe - 1);
-    QFont klein = font();
-    klein.setPointSizeF(std::max(6.5, klein.pointSizeF() - 1.0));
-    p.setFont(klein);
-    p.drawText(QRect(2, oben, kTastenBreite - 4, kAtemHoehe), Qt::AlignLeft | Qt::AlignVCenter, tr("Breath"));
-    p.setClipRect(QRect(kTastenBreite, oben, sichtBreite(), kAtemHoehe));
+    QColor soft = pal.color(QPalette::Text);
+    soft.setAlpha(130);
+    const int top = breathTop();
+    p.setPen(soft);
+    p.drawLine(0, top, width(), top);
+    p.drawLine(0, top + kBreathHeight - 1, width(), top + kBreathHeight - 1);
+    QFont tiny = font();
+    tiny.setPointSizeF(std::max(6.5, tiny.pointSizeF() - 1.0));
+    p.setFont(tiny);
+    p.drawText(QRect(2, top, kKeyboardWidth - 4, kBreathHeight), Qt::AlignLeft | Qt::AlignVCenter, tr("Breath"));
+    p.setClipRect(QRect(kKeyboardWidth, top, viewWidth(), kBreathHeight));
     const QColor an = pal.color(QPalette::Highlight).lighter(130);
     p.setRenderHint(QPainter::Antialiasing, true);
-    for (const lumi::loop::Atemzeichen& a : m_muster.zeitspuren.atem)
+    for (const lumi::loop::BreathMark& a : m_pattern.timeLanes.breath)
     {
-        const int x = xVonStelle(a.stelle);
-        if (x < kTastenBreite - 20 || x > width()) continue;
+        const int x = xOfPosition(a.position);
+        if (x < kKeyboardWidth - 20 || x > width()) continue;
         // das Atemzeichen als Komma an der Stelle (wie in den Noten ueber dem System): ein Kopf und ein Schwanz nach links unten
-        const QPointF kopf(x, oben + 6.5);
+        const QPointF header(x, top + 6.5);
         p.setPen(Qt::NoPen);
         p.setBrush(an);
-        p.drawEllipse(kopf, 3.2, 3.2);
-        QPainterPath schwanz(kopf + QPointF(3.0, 0.5));
-        schwanz.cubicTo(kopf + QPointF(3.2, 5.0), kopf + QPointF(0.5, 8.0), kopf + QPointF(-2.5, 9.5));
+        p.drawEllipse(header, 3.2, 3.2);
+        QPainterPath tail(header + QPointF(3.0, 0.5));
+        tail.cubicTo(header + QPointF(3.2, 5.0), header + QPointF(0.5, 8.0), header + QPointF(-2.5, 9.5));
         p.setPen(QPen(an, 1.8, Qt::SolidLine, Qt::RoundCap));
         p.setBrush(Qt::NoBrush);
-        p.drawPath(schwanz);
-        p.setFont(klein);
-        p.setPen(leise);
+        p.drawPath(tail);
+        p.setFont(tiny);
+        p.setPen(soft);
         // 34m-10f-8: die Menge nur, wenn er nicht ganz atmet
-        p.drawText(QRect(x + 6, oben, 90, kAtemHoehe), Qt::AlignLeft | Qt::AlignVCenter,
-                   a.menge < 1.0 ? tr("%1 s · %2 %").arg(QString::number(a.dauer, 'g', 3), QString::number(std::lround(a.menge * 100.0)))
-                                 : tr("%1 s").arg(QString::number(a.dauer, 'g', 3)));
+        p.drawText(QRect(x + 6, top, 90, kBreathHeight), Qt::AlignLeft | Qt::AlignVCenter,
+                   a.amount < 1.0 ? tr("%1 s · %2 %").arg(QString::number(a.duration, 'g', 3), QString::number(std::lround(a.amount * 100.0)))
+                                 : tr("%1 s").arg(QString::number(a.duration, 'g', 3)));
     }
     p.setRenderHint(QPainter::Antialiasing, false);
     p.setClipping(false);
@@ -1320,142 +1320,142 @@ void NotenRaster::zeichneAtem(QPainter& p)
 
 // --- 34m-10f-6c (Skizze AZ1-S a): die Spur Lungs ----------------------------------------------------------------------
 
-void NotenRaster::setzeLungenAnzeige(LungenAnzeige anzeige)
+void NoteGrid::setLungsDisplay(LungsDisplay display)
 {
-    m_lunge = std::move(anzeige);
+    m_lungs = std::move(display);
     update();
 }
 
-double NotenRaster::schritteJeMs() const
+double NoteGrid::stepsPerMs() const
 {
-    return m_bpm > 0.0 && m_jeSchlag > 0 ? m_bpm / 60000.0 * m_jeSchlag : 0.0;
+    return m_bpm > 0.0 && m_perBeat > 0 ? m_bpm / 60000.0 * m_perBeat : 0.0;
 }
 
-bool NotenRaster::lungeLeerAn(int platz) const
+bool NoteGrid::lungsEmptyAt(int slot) const
 {
-    return m_atmet && m_lunge.an && m_lunge.staende.size() == m_muster.noten.size() && platz >= 0 &&
-           platz < static_cast<int>(m_lunge.enden.size()) && m_lunge.enden[static_cast<std::size_t>(platz)] >= 0;
+    return m_breathes && m_lungs.an && m_lungs.states.size() == m_pattern.notes.size() && slot >= 0 &&
+           slot < static_cast<int>(m_lungs.ends.size()) && m_lungs.ends[static_cast<std::size_t>(slot)] >= 0;
 }
 
-double NotenRaster::lungeEndeVon(int platz) const
+double NoteGrid::lungsEndOf(int slot) const
 {
-    if (platz < 0 || platz >= static_cast<int>(m_muster.noten.size())) return 0.0;
-    const Note& note = m_muster.noten[static_cast<std::size_t>(platz)];
-    const double ende = notenAnfang(note) + notenDauer(note);
-    if (!lungeLeerAn(platz)) return ende;
-    return std::min(ende, notenAnfang(note) + m_lunge.enden[static_cast<std::size_t>(platz)] * schritteJeMs());
+    if (slot < 0 || slot >= static_cast<int>(m_pattern.notes.size())) return 0.0;
+    const Note& note = m_pattern.notes[static_cast<std::size_t>(slot)];
+    const double end = noteStart(note) + noteDuration(note);
+    if (!lungsEmptyAt(slot)) return end;
+    return std::min(end, noteStart(note) + m_lungs.ends[static_cast<std::size_t>(slot)] * stepsPerMs());
 }
 
-int NotenRaster::yVonLiter(double liter) const
+int NoteGrid::yOfLiters(double liters) const
 {
-    const double voll = std::max(0.1, m_lunge.voll);
-    const double anteil = std::clamp(liter / voll, 0.0, 1.0);
+    const double full = std::max(0.1, m_lungs.full);
+    const double share = std::clamp(liters / full, 0.0, 1.0);
     // oben Platz fuer den Namen der Spur in der linken Spalte
-    return lungeOben() + 24 + static_cast<int>(std::lround((1.0 - anteil) * (kLungeHoehe - 30)));
+    return lungsTop() + 24 + static_cast<int>(std::lround((1.0 - share) * (kLungsHeight - 30)));
 }
 
-double NotenRaster::vorratBei(double stelle) const
+double NoteGrid::airSupplyAt(double position) const
 {
-    if (!m_atmet || !m_lunge.an || m_lunge.staende.empty() || m_lunge.staende.size() != m_muster.noten.size()) return -1.0;
-    const double jeMs = schritteJeMs();
-    double wert = m_lunge.staende.front().vorher;
-    for (std::size_t k = 0; k < m_muster.noten.size(); ++k)
+    if (!m_breathes || !m_lungs.an || m_lungs.states.empty() || m_lungs.states.size() != m_pattern.notes.size()) return -1.0;
+    const double jeMs = stepsPerMs();
+    double value = m_lungs.states.front().previous;
+    for (std::size_t k = 0; k < m_pattern.notes.size(); ++k)
     {
-        const LungenStand& s = m_lunge.staende[k];
-        const double a = notenAnfang(m_muster.noten[k]);
+        const LungsState& s = m_lungs.states[k];
+        const double a = noteStart(m_pattern.notes[k]);
         // 34m-10f-8 (EA1 a): das Einatmen als Rampe vor dem Anschlag
-        const double einVon = a + (s.einVonMs - s.anschlagMs) * jeMs;
-        const double einBis = a + (s.einBisMs - s.anschlagMs) * jeMs;
-        if (k > 0 && stelle >= einVon && stelle < a)
+        const double inhaleFrom = a + (s.inhaleFromMs - s.onsetMs) * jeMs;
+        const double inhaleTo = a + (s.inhaleToMs - s.onsetMs) * jeMs;
+        if (k > 0 && position >= inhaleFrom && position < a)
         {
-            const double vorher = m_lunge.staende[k - 1].nachher;
-            return stelle >= einBis || einBis <= einVon ? s.vorher : vorher + (s.vorher - vorher) * (stelle - einVon) / (einBis - einVon);
+            const double previous = m_lungs.states[k - 1].after;
+            return position >= inhaleTo || inhaleTo <= inhaleFrom ? s.previous : previous + (s.previous - previous) * (position - inhaleFrom) / (inhaleTo - inhaleFrom);
         }
-        if (a > stelle) break;
-        const double e = a + s.endeMs * jeMs;
-        if (stelle <= e && e > a)
-            wert = s.vorher + (s.nachher - s.vorher) * (stelle - a) / (e - a);
+        if (a > position) break;
+        const double e = a + s.endMs * jeMs;
+        if (position <= e && e > a)
+            value = s.previous + (s.after - s.previous) * (position - a) / (e - a);
         else
-            wert = s.nachher;
+            value = s.after;
     }
-    return wert;
+    return value;
 }
 
-void NotenRaster::zeichneLunge(QPainter& p)
+void NoteGrid::drawLungs(QPainter& p)
 {
-    if (!m_atmet) return;
+    if (!m_breathes) return;
     const QPalette pal = palette();
-    QColor leise = pal.color(QPalette::Text);
-    leise.setAlpha(130);
-    const int oben = lungeOben();
-    const QRect spur(kTastenBreite, oben, sichtBreite(), kLungeHoehe);
-    p.setPen(leise);
-    p.drawLine(0, oben, width(), oben);
-    QFont klein = font();
-    klein.setPointSizeF(std::max(6.5, klein.pointSizeF() - 1.0));
-    p.setFont(klein);
-    p.drawText(QRect(2, oben + 1, kTastenBreite - 4, 15), Qt::AlignLeft | Qt::AlignVCenter, tr("Lungs"));
-    if (!m_lunge.an)
+    QColor soft = pal.color(QPalette::Text);
+    soft.setAlpha(130);
+    const int top = lungsTop();
+    const QRect lane(kKeyboardWidth, top, viewWidth(), kLungsHeight);
+    p.setPen(soft);
+    p.drawLine(0, top, width(), top);
+    QFont tiny = font();
+    tiny.setPointSizeF(std::max(6.5, tiny.pointSizeF() - 1.0));
+    p.setFont(tiny);
+    p.drawText(QRect(2, top + 1, kKeyboardWidth - 4, 15), Qt::AlignLeft | Qt::AlignVCenter, tr("Lungs"));
+    if (!m_lungs.an)
     {
         // aus: ausgegraut, wie es klingt
-        QColor grau = pal.color(QPalette::Text);
-        grau.setAlpha(18);
-        p.fillRect(spur, grau);
-        p.drawText(spur.adjusted(8, 0, 0, 0), Qt::AlignLeft | Qt::AlignVCenter, tr("off – sounds as before"));
+        QColor gray = pal.color(QPalette::Text);
+        gray.setAlpha(18);
+        p.fillRect(lane, gray);
+        p.drawText(lane.adjusted(8, 0, 0, 0), Qt::AlignLeft | Qt::AlignVCenter, tr("off – sounds as before"));
         p.setFont(font());
         return;
     }
-    const int yVoll = yVonLiter(m_lunge.voll);
-    const int yLeer = yVonLiter(0.0);
+    const int yFull = yOfLiters(m_lungs.full);
+    const int yEmpty = yOfLiters(0.0);
     // die Skala in der linken Spalte, rechtsbuendig auf der Hoehe ihrer Linie: der Vorrat oben, 0 unten
-    p.setPen(leise);
-    p.drawText(QRect(2, yVoll - 7, kTastenBreite - 6, 14), Qt::AlignRight | Qt::AlignVCenter,
-               tr("%1 l").arg(QString::number(m_lunge.voll, 'f', 1)));
-    p.drawText(QRect(2, yLeer - 7, kTastenBreite - 6, 14), Qt::AlignRight | Qt::AlignVCenter, QStringLiteral("0"));
-    p.setClipRect(spur);
-    p.setPen(QPen(leise, 1.0, Qt::DashLine));
-    p.drawLine(spur.left(), yVoll, spur.right(), yVoll);
-    QColor nullLinie = leise;
-    nullLinie.setAlpha(60);
-    p.setPen(nullLinie);
-    p.drawLine(spur.left(), yLeer, spur.right(), yLeer);
-    if (m_lunge.staende.size() != m_muster.noten.size() || m_muster.noten.empty())
+    p.setPen(soft);
+    p.drawText(QRect(2, yFull - 7, kKeyboardWidth - 6, 14), Qt::AlignRight | Qt::AlignVCenter,
+               tr("%1 l").arg(QString::number(m_lungs.full, 'f', 1)));
+    p.drawText(QRect(2, yEmpty - 7, kKeyboardWidth - 6, 14), Qt::AlignRight | Qt::AlignVCenter, QStringLiteral("0"));
+    p.setClipRect(lane);
+    p.setPen(QPen(soft, 1.0, Qt::DashLine));
+    p.drawLine(lane.left(), yFull, lane.right(), yFull);
+    QColor zeroLine = soft;
+    zeroLine.setAlpha(60);
+    p.setPen(zeroLine);
+    p.drawLine(lane.left(), yEmpty, lane.right(), yEmpty);
+    if (m_lungs.states.size() != m_pattern.notes.size() || m_pattern.notes.empty())
     {
         p.setClipping(false);
         p.setFont(font());
         return;  // die Staende passen noch nicht zu den Noten (der Faden rechnet noch)
     }
-    const double jeMs = schritteJeMs();
+    const double jeMs = stepsPerMs();
     const QColor an = pal.color(QPalette::Highlight).lighter(130);
-    const QColor rot(226, 75, 74);
+    const QColor red(226, 75, 74);
     p.setRenderHint(QPainter::Antialiasing, true);
-    QPolygonF linie;
-    const auto x = [&](double stelle) { return static_cast<double>(kTastenBreite) + stelle * m_schrittBreite - m_rollX; };
-    double letzter = m_lunge.staende.front().vorher;
-    linie << QPointF(spur.left(), yVonLiter(letzter));
-    for (std::size_t k = 0; k < m_muster.noten.size(); ++k)
+    QPolygonF line;
+    const auto x = [&](double position) { return static_cast<double>(kKeyboardWidth) + position * m_stepWidth - m_rollX; };
+    double last = m_lungs.states.front().previous;
+    line << QPointF(lane.left(), yOfLiters(last));
+    for (std::size_t k = 0; k < m_pattern.notes.size(); ++k)
     {
-        const LungenStand& s = m_lunge.staende[k];
-        const double a = notenAnfang(m_muster.noten[k]);
-        const double e = a + s.endeMs * jeMs;
+        const LungsState& s = m_lungs.states[k];
+        const double a = noteStart(m_pattern.notes[k]);
+        const double e = a + s.endMs * jeMs;
         // 34m-10f-8 (EA1 a): das Einatmen an Atemzeichen als Rampe ueber ihre Dauer, an einer Luecke ein Sprung am Anschlag
-        const double einVon = a + (s.einVonMs - s.anschlagMs) * jeMs;
-        const double einBis = a + (s.einBisMs - s.anschlagMs) * jeMs;
-        linie << QPointF(x(einVon), yVonLiter(letzter)) << QPointF(x(einBis), yVonLiter(s.vorher)) << QPointF(x(a), yVonLiter(s.vorher))
-              << QPointF(x(e), yVonLiter(s.nachher));
-        letzter = s.nachher;
+        const double inhaleFrom = a + (s.inhaleFromMs - s.onsetMs) * jeMs;
+        const double inhaleTo = a + (s.inhaleToMs - s.onsetMs) * jeMs;
+        line << QPointF(x(inhaleFrom), yOfLiters(last)) << QPointF(x(inhaleTo), yOfLiters(s.previous)) << QPointF(x(a), yOfLiters(s.previous))
+              << QPointF(x(e), yOfLiters(s.after));
+        last = s.after;
     }
-    linie << QPointF(spur.right(), yVonLiter(letzter));
+    line << QPointF(lane.right(), yOfLiters(last));
     p.setPen(QPen(an, 1.6));
     p.setBrush(Qt::NoBrush);
-    p.drawPolyline(linie);
+    p.drawPolyline(line);
     // rot, wo der Vorrat leer ist: von der Note, an der er leer wird, bis zu ihrem geschriebenen Ende auf der Null
-    p.setPen(QPen(rot, 2.4));
-    for (int k = 0; k < static_cast<int>(m_muster.noten.size()); ++k)
+    p.setPen(QPen(red, 2.4));
+    for (int k = 0; k < static_cast<int>(m_pattern.notes.size()); ++k)
     {
-        if (!lungeLeerAn(k)) continue;
-        const Note& n = m_muster.noten[static_cast<std::size_t>(k)];
-        p.drawLine(QPointF(x(lungeEndeVon(k)), yLeer), QPointF(x(notenAnfang(n) + notenDauer(n)), yLeer));
+        if (!lungsEmptyAt(k)) continue;
+        const Note& n = m_pattern.notes[static_cast<std::size_t>(k)];
+        p.drawLine(QPointF(x(lungsEndOf(k)), yEmpty), QPointF(x(noteStart(n) + noteDuration(n)), yEmpty));
     }
     p.setRenderHint(QPainter::Antialiasing, false);
     p.setClipping(false);

@@ -19,180 +19,180 @@ namespace
 
 /// Unter diesem |w^q - 1| gilt eine Rampe als gleiches Tempo (linear) — die geschlossene
 /// Form teilt sonst durch fast 0.
-constexpr double kGleichesTempo = 1e-12;
+constexpr double kSameTempo = 1e-12;
 
 }  // namespace
 
-bool richteTempo(std::vector<TempoPunkt>& punkte, double bpmMin, double bpmMax)
+bool sanitizeTempo(std::vector<TempoPoint>& points, double bpmMin, double bpmMax)
 {
-    const std::vector<TempoPunkt> vorher = punkte;
-    for (TempoPunkt& p : punkte)
+    const std::vector<TempoPoint> previous = points;
+    for (TempoPoint& p : points)
     {
-        if (!std::isfinite(p.stelle) || p.stelle < 0.0) p.stelle = 0.0;
+        if (!std::isfinite(p.position) || p.position < 0.0) p.position = 0.0;
         if (!std::isfinite(p.bpm)) p.bpm = bpmMin;
         p.bpm = std::clamp(p.bpm, bpmMin, bpmMax);
         p.q = std::clamp(p.q, kTempoQMin, kTempoQMax);
     }
-    std::stable_sort(punkte.begin(), punkte.end(),
-                     [](const TempoPunkt& a, const TempoPunkt& b) { return a.stelle < b.stelle; });
+    std::stable_sort(points.begin(), points.end(),
+                     [](const TempoPoint& a, const TempoPoint& b) { return a.position < b.position; });
     // je Stelle der erste und der letzte Punkt (SV2 a); gleiche Werte werden einer
-    std::vector<TempoPunkt> neu;
-    for (std::size_t i = 0; i < punkte.size();)
+    std::vector<TempoPoint> fresh;
+    for (std::size_t i = 0; i < points.size();)
     {
         std::size_t j = i;
-        while (j + 1 < punkte.size() && punkte[j + 1].stelle == punkte[i].stelle) ++j;
-        neu.push_back(punkte[i]);
-        if (j > i && punkte[j].bpm != punkte[i].bpm) neu.push_back(punkte[j]);
-        else if (j > i) neu.back().q = punkte[j].q;  // die Rampe von hier nimmt das q des letzten
+        while (j + 1 < points.size() && points[j + 1].position == points[i].position) ++j;
+        fresh.push_back(points[i]);
+        if (j > i && points[j].bpm != points[i].bpm) fresh.push_back(points[j]);
+        else if (j > i) fresh.back().q = points[j].q;  // die Rampe von hier nimmt das q des letzten
         i = j + 1;
     }
-    if (neu.size() > static_cast<std::size_t>(kZeitspurPunkteMax)) neu.resize(static_cast<std::size_t>(kZeitspurPunkteMax));
-    punkte = std::move(neu);
-    return punkte != vorher;
+    if (fresh.size() > static_cast<std::size_t>(kTimeLanePointsMax)) fresh.resize(static_cast<std::size_t>(kTimeLanePointsMax));
+    points = std::move(fresh);
+    return points != previous;
 }
 
-QJsonArray tempoAlsJson(const std::vector<TempoPunkt>& punkte)
+QJsonArray tempoAlsJson(const std::vector<TempoPoint>& points)
 {
-    QJsonArray liste;
-    for (const TempoPunkt& p : punkte)
+    QJsonArray list;
+    for (const TempoPoint& p : points)
     {
         QJsonObject o;
-        o[QStringLiteral("position")] = p.stelle;
+        o[QStringLiteral("position")] = p.position;
         o[QStringLiteral("bpm")] = p.bpm;
         o[QStringLiteral("q")] = p.q;
-        liste.append(o);
+        list.append(o);
     }
-    return liste;
+    return list;
 }
 
-std::vector<TempoPunkt> tempoAusJson(const QJsonArray& liste)
+std::vector<TempoPoint> tempoFromJson(const QJsonArray& list)
 {
-    std::vector<TempoPunkt> punkte;
-    for (const QJsonValue& v : liste)
+    std::vector<TempoPoint> points;
+    for (const QJsonValue& v : list)
     {
         const QJsonObject o = v.toObject();
-        TempoPunkt p;
-        p.stelle = o.value(QStringLiteral("position")).toDouble(0.0);
+        TempoPoint p;
+        p.position = o.value(QStringLiteral("position")).toDouble(0.0);
         p.bpm = o.value(QStringLiteral("bpm")).toDouble(p.bpm);
-        p.q = o.value(QStringLiteral("q")).toInt(kTempoQVorgabe);
-        punkte.push_back(p);
+        p.q = o.value(QStringLiteral("q")).toInt(kDefaultTempoQ);
+        points.push_back(p);
     }
-    return punkte;
+    return points;
 }
 
-Tempoachse::Tempoachse(double bpm, int schritteJeSchlag, std::vector<TempoPunkt> punkte)
-    : m_bpm(bpm), m_schritteJeSchlag(schritteJeSchlag)
+TempoMap::TempoMap(double bpm, int stepsPerBeat, std::vector<TempoPoint> points)
+    : m_bpm(bpm), m_stepsPerBeat(stepsPerBeat)
 {
-    m_gueltig = bpm > 0.0 && schritteJeSchlag > 0;
-    if (!m_gueltig) return;
+    m_valid = bpm > 0.0 && stepsPerBeat > 0;
+    if (!m_valid) return;
     // genau der Ausdruck bis Fassung 19 (Pedalplan, Saitenplan, Panel)
-    m_schrittMs = 60000.0 / bpm / schritteJeSchlag;
-    if (punkte.empty()) return;
+    m_stepMs = 60000.0 / bpm / stepsPerBeat;
+    if (points.empty()) return;
 
     // Stuecke: vor dem ersten Punkt die Vorgabe, je Paar verschiedener Stellen eine Rampe,
     // nach dem letzten Punkt dessen Tempo; ein Sprung (zwei Punkte an einer Stelle) gibt kein Stueck
-    if (punkte.front().stelle > 0.0) m_stuecke.push_back(Stueck{0.0, 0.0, 0.0, bpm, bpm, kTempoQVorgabe});
-    for (std::size_t i = 0; i < punkte.size(); ++i)
+    if (points.front().position > 0.0) m_pieces.push_back(Piece{0.0, 0.0, 0.0, bpm, bpm, kDefaultTempoQ});
+    for (std::size_t i = 0; i < points.size(); ++i)
     {
-        const TempoPunkt& p = punkte[i];
-        if (i + 1 < punkte.size())
+        const TempoPoint& p = points[i];
+        if (i + 1 < points.size())
         {
-            const TempoPunkt& n = punkte[i + 1];
-            if (n.stelle <= p.stelle) continue;  // Sprung: es gilt der zweite
-            m_stuecke.push_back(Stueck{p.stelle, n.stelle, 0.0, p.bpm, n.bpm, p.q});
+            const TempoPoint& n = points[i + 1];
+            if (n.position <= p.position) continue;  // Sprung: es gilt der zweite
+            m_pieces.push_back(Piece{p.position, n.position, 0.0, p.bpm, n.bpm, p.q});
         }
         else
-            m_stuecke.push_back(Stueck{p.stelle, p.stelle, 0.0, p.bpm, p.bpm, p.q});
+            m_pieces.push_back(Piece{p.position, p.position, 0.0, p.bpm, p.bpm, p.q});
     }
-    for (std::size_t i = 1; i < m_stuecke.size(); ++i)
-        m_stuecke[i].ms = msImStueck(m_stuecke[i - 1], m_stuecke[i].von);
+    for (std::size_t i = 1; i < m_pieces.size(); ++i)
+        m_pieces[i].ms = msInPiece(m_pieces[i - 1], m_pieces[i].from);
 }
 
-const Tempoachse::Stueck* Tempoachse::stueckBei(double schritt) const
+const TempoMap::Piece* TempoMap::segmentAt(double step) const
 {
     // das letzte Stueck, das an oder vor der Stelle beginnt; davor das erste
-    auto it = std::upper_bound(m_stuecke.begin(), m_stuecke.end(), schritt,
-                               [](double s, const Stueck& st) { return s < st.von; });
-    if (it == m_stuecke.begin()) return &m_stuecke.front();
+    auto it = std::upper_bound(m_pieces.begin(), m_pieces.end(), step,
+                               [](double s, const Piece& st) { return s < st.from; });
+    if (it == m_pieces.begin()) return &m_pieces.front();
     return &*(it - 1);
 }
 
-double Tempoachse::msImStueck(const Stueck& s, double schritt) const
+double TempoMap::msInPiece(const Piece& s, double step) const
 {
-    const double c = 60000.0 / (s.anfangBpm * m_schritteJeSchlag);  // ms je Schritt am Anfang
-    const double dx = schritt - s.von;
-    const double laenge = s.bis - s.von;
-    if (s.anfangBpm == s.endeBpm || laenge <= 0.0 || dx <= 0.0) return s.ms + dx * c;
-    const double w = s.endeBpm / s.anfangBpm;
+    const double c = 60000.0 / (s.startBpm * m_stepsPerBeat);  // ms je Schritt am Anfang
+    const double dx = step - s.from;
+    const double length = s.to - s.from;
+    if (s.startBpm == s.endBpm || length <= 0.0 || dx <= 0.0) return s.ms + dx * c;
+    const double w = s.endBpm / s.startBpm;
     const double k = std::pow(w, s.q) - 1.0;
-    const double u = std::min(dx, laenge) / laenge;
+    const double u = std::min(dx, length) / length;
     double t = 0.0;
-    if (std::abs(k) < kGleichesTempo)
-        t = c * laenge * u;
+    if (std::abs(k) < kSameTempo)
+        t = c * length * u;
     else if (s.q == 1)
-        t = c * laenge * std::log1p(k * u) / k;
+        t = c * length * std::log1p(k * u) / k;
     else
     {
         const double p = 1.0 - 1.0 / s.q;
-        t = c * laenge * (std::pow(1.0 + k * u, p) - 1.0) / (k * p);
+        t = c * length * (std::pow(1.0 + k * u, p) - 1.0) / (k * p);
     }
     // ueber das Ende hinaus: mit dem Endtempo weiter (beim Aufbau der Stuecke, sonst endet eine
     // Rampe am naechsten Punkt)
-    if (dx > laenge) t += (dx - laenge) * 60000.0 / (s.endeBpm * m_schritteJeSchlag);
+    if (dx > length) t += (dx - length) * 60000.0 / (s.endBpm * m_stepsPerBeat);
     return s.ms + t;
 }
 
-double Tempoachse::bpmBei(double schritt) const
+double TempoMap::bpmAt(double step) const
 {
-    if (!m_gueltig) return 0.0;
-    if (fest()) return m_bpm;
-    const Stueck& s = *stueckBei(schritt);
-    const double laenge = s.bis - s.von;
-    if (s.anfangBpm == s.endeBpm || laenge <= 0.0) return s.anfangBpm;
-    const double u = std::clamp((schritt - s.von) / laenge, 0.0, 1.0);
-    const double w = s.endeBpm / s.anfangBpm;
+    if (!m_valid) return 0.0;
+    if (fixed()) return m_bpm;
+    const Piece& s = *segmentAt(step);
+    const double length = s.to - s.from;
+    if (s.startBpm == s.endBpm || length <= 0.0) return s.startBpm;
+    const double u = std::clamp((step - s.from) / length, 0.0, 1.0);
+    const double w = s.endBpm / s.startBpm;
     const double k = std::pow(w, s.q) - 1.0;
-    return s.anfangBpm * std::pow(1.0 + k * u, 1.0 / s.q);
+    return s.startBpm * std::pow(1.0 + k * u, 1.0 / s.q);
 }
 
-double Tempoachse::msBei(double schritt) const
+double TempoMap::msAt(double step) const
 {
-    if (!m_gueltig) return 0.0;
-    if (fest()) return schritt * m_schrittMs;
-    return msImStueck(*stueckBei(schritt), schritt);
+    if (!m_valid) return 0.0;
+    if (fixed()) return step * m_stepMs;
+    return msInPiece(*segmentAt(step), step);
 }
 
-double Tempoachse::dauerMs(double schritt, double dauer) const
+double TempoMap::durationMs(double step, double duration) const
 {
-    if (!m_gueltig) return 0.0;
-    if (fest()) return dauer * 60000.0 / m_bpm / m_schritteJeSchlag;
-    return msBei(schritt + dauer) - msBei(schritt);
+    if (!m_valid) return 0.0;
+    if (fixed()) return duration * 60000.0 / m_bpm / m_stepsPerBeat;
+    return msAt(step + duration) - msAt(step);
 }
 
-double Tempoachse::schrittMsBei(double schritt) const
+double TempoMap::stepMsAt(double step) const
 {
-    if (!m_gueltig) return 0.0;
-    if (fest()) return m_schrittMs;
-    return 60000.0 / (bpmBei(schritt) * m_schritteJeSchlag);
+    if (!m_valid) return 0.0;
+    if (fixed()) return m_stepMs;
+    return 60000.0 / (bpmAt(step) * m_stepsPerBeat);
 }
 
-double Tempoachse::schrittBeiMs(double ms) const
+double TempoMap::stepAtMs(double ms) const
 {
-    if (!m_gueltig) return 0.0;
-    if (fest()) return ms / m_schrittMs;
+    if (!m_valid) return 0.0;
+    if (fixed()) return ms / m_stepMs;
     // das letzte Stueck, das zu dieser Zeit schon begonnen hat
-    auto it = std::upper_bound(m_stuecke.begin(), m_stuecke.end(), ms,
-                               [](double t, const Stueck& st) { return t < st.ms; });
-    const Stueck& s = it == m_stuecke.begin() ? m_stuecke.front() : *(it - 1);
-    const double c = 60000.0 / (s.anfangBpm * m_schritteJeSchlag);
+    auto it = std::upper_bound(m_pieces.begin(), m_pieces.end(), ms,
+                               [](double t, const Piece& st) { return t < st.ms; });
+    const Piece& s = it == m_pieces.begin() ? m_pieces.front() : *(it - 1);
+    const double c = 60000.0 / (s.startBpm * m_stepsPerBeat);
     const double dt = ms - s.ms;
-    const double laenge = s.bis - s.von;
-    if (s.anfangBpm == s.endeBpm || laenge <= 0.0 || dt <= 0.0) return s.von + dt / c;
-    const double w = s.endeBpm / s.anfangBpm;
+    const double length = s.to - s.from;
+    if (s.startBpm == s.endBpm || length <= 0.0 || dt <= 0.0) return s.from + dt / c;
+    const double w = s.endBpm / s.startBpm;
     const double k = std::pow(w, s.q) - 1.0;
-    const double r = dt / (c * laenge);  // Zeit relativ zur Rampe bei Anfangstempo
+    const double r = dt / (c * length);  // Zeit relativ zur Rampe bei Anfangstempo
     double u = 0.0;
-    if (std::abs(k) < kGleichesTempo)
+    if (std::abs(k) < kSameTempo)
         u = r;
     else if (s.q == 1)
         u = std::expm1(r * k) / k;
@@ -201,89 +201,89 @@ double Tempoachse::schrittBeiMs(double ms) const
         const double p = 1.0 - 1.0 / s.q;
         u = (std::pow(1.0 + r * k * p, 1.0 / p) - 1.0) / k;
     }
-    if (u <= 1.0) return s.von + u * laenge;
+    if (u <= 1.0) return s.from + u * length;
     // hinter dem Ende der Rampe (nur am letzten Stueck nicht moeglich): mit dem Endtempo weiter
-    const double ende = msImStueck(s, s.bis);
-    return s.bis + (ms - ende) * s.endeBpm * m_schritteJeSchlag / 60000.0;
+    const double end = msInPiece(s, s.to);
+    return s.to + (ms - end) * s.endBpm * m_stepsPerBeat / 60000.0;
 }
 
-double Tempoachse::frameBei(double schritt, int rate) const
+double TempoMap::frameAt(double step, int rate) const
 {
-    if (!m_gueltig || rate <= 0) return 0.0;
+    if (!m_valid || rate <= 0) return 0.0;
     // fest genau der Ausdruck des Rechenkerns bis Fassung 19
-    if (fest()) return schritt * (rate * 60.0 / m_bpm / m_schritteJeSchlag);
-    return msBei(schritt) * rate / 1000.0;
+    if (fixed()) return step * (rate * 60.0 / m_bpm / m_stepsPerBeat);
+    return msAt(step) * rate / 1000.0;
 }
 
-double Tempoachse::schrittFramesBei(double schritt, int rate) const
+double TempoMap::stepFramesAt(double step, int rate) const
 {
-    if (!m_gueltig || rate <= 0) return 0.0;
-    if (fest()) return rate * 60.0 / m_bpm / m_schritteJeSchlag;
-    return schrittMsBei(schritt) * rate / 1000.0;
+    if (!m_valid || rate <= 0) return 0.0;
+    if (fixed()) return rate * 60.0 / m_bpm / m_stepsPerBeat;
+    return stepMsAt(step) * rate / 1000.0;
 }
 
-TempoAusschnitt tempoAusschnitt(const std::vector<TempoPunkt>& punkte, double bpm, int schritteJeSchlag, double von,
-                                double bis)
+TempoExcerpt tempoExcerpt(const std::vector<TempoPoint>& points, double bpm, int stepsPerBeat, double from,
+                                double to)
 {
-    if (punkte.empty()) return {bpm, {}};
-    const Tempoachse achse(bpm, schritteJeSchlag, punkte);
-    TempoAusschnitt aus;
-    aus.bpm = achse.bpmBei(von);
+    if (points.empty()) return {bpm, {}};
+    const TempoMap tempoMap(bpm, stepsPerBeat, points);
+    TempoExcerpt out;
+    out.bpm = tempoMap.bpmAt(from);
     // die Rampe, die an `x` laeuft: ihr Anfang vor oder (mit `anDerStelle`) an `x`, ihr Ende danach;
     // ihr q, -1 = keine
-    const auto rampeBei = [&](double x, bool anDerStelle) {
-        for (std::size_t i = 0; i + 1 < punkte.size(); ++i)
+    const auto rampAt = [&](double x, bool atPosition) {
+        for (std::size_t i = 0; i + 1 < points.size(); ++i)
         {
-            const bool anfang = anDerStelle ? punkte[i].stelle <= x : punkte[i].stelle < x;
-            if (anfang && punkte[i + 1].stelle > x && punkte[i].bpm != punkte[i + 1].bpm) return punkte[i].q;
+            const bool start = atPosition ? points[i].position <= x : points[i].position < x;
+            if (start && points[i + 1].position > x && points[i].bpm != points[i + 1].bpm) return points[i].q;
         }
         return -1;
     };
-    if (const int q = rampeBei(von, true); q > 0) aus.punkte.push_back(TempoPunkt{0.0, aus.bpm, q});
+    if (const int q = rampAt(from, true); q > 0) out.points.push_back(TempoPoint{0.0, out.bpm, q});
     // die Punkte danach bis zum Ende — auch einer genau am Ende: dort endet eine Rampe
-    for (const TempoPunkt& p : punkte)
-        if (p.stelle > von && p.stelle <= bis) aus.punkte.push_back(TempoPunkt{p.stelle - von, p.bpm, p.q});
-    if (const int q = rampeBei(bis, false); bis > von && q > 0) aus.punkte.push_back(TempoPunkt{bis - von, achse.bpmBei(bis), q});
-    return aus;
+    for (const TempoPoint& p : points)
+        if (p.position > from && p.position <= to) out.points.push_back(TempoPoint{p.position - from, p.bpm, p.q});
+    if (const int q = rampAt(to, false); to > from && q > 0) out.points.push_back(TempoPoint{to - from, tempoMap.bpmAt(to), q});
+    return out;
 }
 
-std::vector<TempoPunkt> tempoFuerDurchlaeufe(const std::vector<TempoPunkt>& punkte, double bpm, int schritteJeSchlag,
-                                             double durchlauf, int mal)
+std::vector<TempoPoint> tempoForPasses(const std::vector<TempoPoint>& points, double bpm, int stepsPerBeat,
+                                             double pass, int times)
 {
-    if (punkte.empty() || durchlauf <= 0.0) return {};
-    const TempoAusschnitt einer = tempoAusschnitt(punkte, bpm, schritteJeSchlag, 0.0, durchlauf);
-    const double amEnde = Tempoachse(einer.bpm, schritteJeSchlag, einer.punkte).bpmBei(durchlauf);
-    std::vector<TempoPunkt> alle = einer.punkte;
-    for (int r = 1; r < mal; ++r)
+    if (points.empty() || pass <= 0.0) return {};
+    const TempoExcerpt single = tempoExcerpt(points, bpm, stepsPerBeat, 0.0, pass);
+    const double atEnd = TempoMap(single.bpm, stepsPerBeat, single.points).bpmAt(pass);
+    std::vector<TempoPoint> all = single.points;
+    for (int r = 1; r < times; ++r)
     {
-        const double naht = r * durchlauf;
+        const double seam = r * pass;
         // die Naht: vom Tempo am Ende auf das am Anfang (ohne die beiden Punkte liefe eine Rampe hinueber)
-        alle.push_back(TempoPunkt{naht, amEnde, kTempoQVorgabe});
-        alle.push_back(TempoPunkt{naht, einer.bpm, kTempoQVorgabe});
-        for (const TempoPunkt& p : einer.punkte) alle.push_back(TempoPunkt{naht + p.stelle, p.bpm, p.q});
+        all.push_back(TempoPoint{seam, atEnd, kDefaultTempoQ});
+        all.push_back(TempoPoint{seam, single.bpm, kDefaultTempoQ});
+        for (const TempoPoint& p : single.points) all.push_back(TempoPoint{seam + p.position, p.bpm, p.q});
     }
     // je Stelle der erste und der letzte (an der Naht: Ende und der Punkt des Anfangs)
-    richteTempo(alle, 0.0, 1e300);
-    return alle;
+    sanitizeTempo(all, 0.0, 1e300);
+    return all;
 }
 
-double ZeitImClip::ms(double von, double bis) const
+double TimeInClip::ms(double from, double to) const
 {
-    if (!m_achse.gueltig()) return 0.0;
-    if (m_achse.fest()) return (bis - von) * m_achse.schrittMsBei(0.0);
-    return m_achse.msBei(m_clip + bis) - m_achse.msBei(m_clip + von);
+    if (!m_tempoMap.valid()) return 0.0;
+    if (m_tempoMap.fixed()) return (to - from) * m_tempoMap.stepMsAt(0.0);
+    return m_tempoMap.msAt(m_clip + to) - m_tempoMap.msAt(m_clip + from);
 }
 
-double ZeitImClip::dauerMs(double ab, double dauer) const
+double TimeInClip::durationMs(double ab, double duration) const
 {
-    return m_achse.dauerMs(m_clip + ab, dauer);
+    return m_tempoMap.durationMs(m_clip + ab, duration);
 }
 
-double ZeitImClip::schrittNach(double von, double ms) const
+double TimeInClip::stepAfter(double from, double ms) const
 {
-    if (!m_achse.gueltig()) return von;
-    if (m_achse.fest()) return von + ms / m_achse.schrittMsBei(0.0);
-    return m_achse.schrittBeiMs(m_achse.msBei(m_clip + von) + ms) - m_clip;
+    if (!m_tempoMap.valid()) return from;
+    if (m_tempoMap.fixed()) return from + ms / m_tempoMap.stepMsAt(0.0);
+    return m_tempoMap.stepAtMs(m_tempoMap.msAt(m_clip + from) + ms) - m_clip;
 }
 
 }  // namespace lumi::loop

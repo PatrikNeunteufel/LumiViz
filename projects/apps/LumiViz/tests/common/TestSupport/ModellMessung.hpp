@@ -47,27 +47,27 @@ inline int stufeVonEbene(int e)
 inline lumi::loop::Instrument fluegel(const QString& koerper, const lumi::core_models::hammer::HammerString* saite = nullptr)
 {
     lumi::loop::Instrument instrument;
-    instrument.schichten[0] =
+    instrument.layers[0] =
         fluegeltest::fluegelSchicht(saite != nullptr ? *saite : lumi::core_models::hammer::defaultHammerString(), koerper);
-    instrument.tastatur = lumi::loop::Tastatur{};
+    instrument.keyboard = lumi::loop::Keyboard{};
     return instrument;
 }
 
 /// Ein Ton des Modells, wie im Programm.
-inline lumi::loop::Klang ton(const lumi::loop::Instrument& instrument, int midi, int stufe)
+inline lumi::loop::Sound ton(const lumi::loop::Instrument& instrument, int midi, int stufe)
 {
-    lumi::loop::TonAngabe angabe;
-    angabe.hoehe = midi;
-    angabe.dauerMs = midi <= 72 ? 12000 : 8000;
-    angabe.anschlagStufe = stufe;
-    return lumi::loop::rendereTon(instrument, angabe, kRate);
+    lumi::loop::ToneSpec angabe;
+    angabe.height = midi;
+    angabe.durationMs = midi <= 72 ? 12000 : 8000;
+    angabe.velocityLevel = stufe;
+    return lumi::loop::renderTone(instrument, angabe, kRate);
 }
 
 /// Ein Ton gemessen (Phantome nur im Bass bei voller Staerke).
 inline std::array<lumi::measure::ChannelMeasurement, 2> messe(const lumi::loop::Instrument& instrument, int midi, int stufe)
 {
     const bool phantome = midi <= lumi::measure::kPhantomTo && stufe == 0;
-    return lumi::measure::measureTone(ton(instrument, midi, stufe).daten, kRate, lumi::measure::keyFrequency(midi), lumi::core_models::fft(),
+    return lumi::measure::measureTone(ton(instrument, midi, stufe).data, kRate, lumi::measure::keyFrequency(midi), lumi::core_models::fft(),
                                    phantome);
 }
 

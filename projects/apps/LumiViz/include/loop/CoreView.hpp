@@ -49,174 +49,174 @@ class QSpinBox;
 namespace lumi::loop
 {
 
-class KernKurvenEditor;
+class CoreCurveEditor;
 
 /// Eine Kurve je Note als kleine Form: ueber den Tastenumfang, zwischen ihrem kleinsten und groessten Wert; eigene
 /// Werte einzelner Tasten als Punkte.
-class KernKurvenBild : public QWidget
+class CoreCurveImage : public QWidget
 {
     Q_OBJECT
 
 public:
-    explicit KernKurvenBild(QWidget* parent = nullptr);
-    void setze(const core_models::Curve& kurve, core_models::Scale skala, int noteMin, int noteMax);
+    explicit CoreCurveImage(QWidget* parent = nullptr);
+    void set(const core_models::Curve& curve, core_models::Scale scale, int noteMin, int noteMax);
     /// Die Werte, wie gezeichnet: je Note des Umfangs einer (fuer Tests).
-    [[nodiscard]] const std::vector<double>& werte() const { return m_werte; }
+    [[nodiscard]] const std::vector<double>& values() const { return m_values; }
     /// Mit einem Rahmen: diese Kurve steht im Kurveneditor.
-    void setzeGewaehlt(bool an);
+    void setSelected(bool an);
     [[nodiscard]] QSize sizeHint() const override { return {120, 22}; }
 
 protected:
     void paintEvent(QPaintEvent* event) override;
 
 private:
-    std::vector<double> m_werte;
-    std::vector<int> m_eigene;  ///< Plaetze in `m_werte` mit eigenem Wert
-    bool m_gewaehlt = false;
+    std::vector<double> m_values;
+    std::vector<int> m_own;  ///< Plaetze in `m_werte` mit eigenem Wert
+    bool m_selected = false;
 };
 
-class KernAnsicht : public QWidget
+class CoreView : public QWidget
 {
     Q_OBJECT
 
 public:
     /// Welcher Kasten der Zeile *Signal path* gewaehlt ist.
-    enum class Teil
+    enum class Part
     {
-        Kern,     ///< *Core*: die Tafel
-        Koerper,  ///< *Body*: der Koerper an der Schicht
+        Core,     ///< *Core*: die Tafel
+        Body,  ///< *Body*: der Koerper an der Schicht
     };
 
-    explicit KernAnsicht(QWidget* parent = nullptr);
+    explicit CoreView(QWidget* parent = nullptr);
 
     /// Diese Schicht zeigen (eine Kern-Schicht; sonst bleibt die Ansicht leer).
-    void zeige(const Schicht& schicht, Teil teil);
+    void showState(const Layer& layer, Part part);
 
     /// Womit *Reset curve* und der Beleg verglichen werden (31g): die Schicht, wie geoeffnet oder zuletzt gespeichert;
     /// ohne sie die Vorgaben der Tafel.
-    void setzeVorlage(std::optional<Schicht> vorlage);
+    void setTemplate(std::optional<Layer> templateValue);
     /// Der Kurveneditor mit Titel, Herkunft und *Reset curve*: steht unter der Ansicht, bis ihn der Creator rechts
     /// einbaut; er zeigt ihn, solange *Core* zu sehen ist (`kurveOffen`).
-    [[nodiscard]] QWidget* kurvenFeld() const { return m_kurvenFeld; }
-    [[nodiscard]] bool kurveOffen() const;
+    [[nodiscard]] QWidget* curveField() const { return m_curveField; }
+    [[nodiscard]] bool curveOpen() const;
     /// *Retune* laeuft (der Knopf heisst *Cancel*), dazu eine Meldung; leer = die uebliche. Mit einer Meldung im Lauf ist der
     /// Knopf grau: *Cancel* ist gedrueckt.
-    void setzeStimmung(bool laeuft, const QString& meldung = {});
+    void setTuning(bool running, const QString& message = {});
 
     /// Der Schluessel, den ein von Hand gesetzter Wert statt seiner Quellen traegt (31g).
-    static constexpr const char* kVonHand = "user";
+    static constexpr const char* kByHand = "user";
     /// Einen Wert einer Kern-Schicht von Hand setzen: mit dem Beleg *Set by you* — oder, gleicht er dem der Vorlage, mit
     /// deren Beleg. Ein Umfang bleibt richtig herum.
-    static void setzeVonHand(Schicht& schicht, const QString& name, core_models::Value wert, const Schicht* vorlage);
+    static void setByHand(Layer& layer, const QString& name, core_models::Value value, const Layer* templateValue);
 
     /// Der Titel des Kerns (aus der Tafel; der Name, wenn es ihn nicht gibt).
-    [[nodiscard]] static QString kernTitel(const Schicht& schicht);
+    [[nodiscard]] static QString coreTitle(const Layer& layer);
     /// Wie eine Belegkraft in der Ansicht heisst: *Measured*, *Source*, *Computed*, *Open*.
-    [[nodiscard]] static QString belegkraftTitel(core_models::EvidenceLevel belegkraft);
+    [[nodiscard]] static QString evidenceLevelTitle(core_models::EvidenceLevel evidenceLevel);
     /// Ob eine Kern-Schicht ungemessen ist (Z2 a, IK2-9): ein klangbestimmender Wert ohne *Measured*.
-    [[nodiscard]] static bool ungemessen(const Schicht& schicht);
+    [[nodiscard]] static bool isUnmeasured(const Layer& layer);
 
     // --- fuer Tests ----------------------------------------------------------
     /// Der Kopf, wie er dasteht („Core · Grand piano“).
-    [[nodiscard]] QString kopf() const;
+    [[nodiscard]] QString header() const;
     /// Die Zeile darunter (Kern und Tasten; seit 34m-9 mit den spielbaren Tasten, NT1 a).
-    [[nodiscard]] QString unterzeile() const;
+    [[nodiscard]] QString subtitle() const;
     /// Je Zeile „<Gruppe> / <Titel>: <Wert> [<Belegkraft>]“ in der Reihenfolge der Ansicht.
-    [[nodiscard]] const QStringList& zeilen() const { return m_zeilen; }
+    [[nodiscard]] const QStringList& rows() const { return m_rows; }
     /// Die Gruppen in ihrer Reihenfolge.
-    [[nodiscard]] const QStringList& gruppen() const { return m_gruppenNamen; }
+    [[nodiscard]] const QStringList& groups() const { return m_groupNames; }
     /// Eine Gruppe ein- oder ausklappen (wie ein Klick auf ihre Ueberschrift).
-    void setzeGruppeZu(const QString& gruppe, bool zu);
-    [[nodiscard]] bool gruppeZu(const QString& gruppe) const { return m_zu.contains(gruppe); }
+    void setGroupClosed(const QString& group, bool zu);
+    [[nodiscard]] bool groupClosed(const QString& group) const { return m_zu.contains(group); }
     /// Ist die Marke *Unmeasured* zu sehen?
-    [[nodiscard]] bool markeUngemessen() const;
+    [[nodiscard]] bool unmeasuredMarker() const;
     /// Die Marke *Unmeasured* im Kopf der Ansicht zeigen (Vorgabe: ja). Der Creator schaltet sie ab — dort steht sie
     /// neben *Type* (§6a 2).
-    void setzeMarkeHier(bool an);
+    void setMarkerHere(bool an);
     /// 34m-10h-4: der Regler eines einstellbaren Werts (0 … `kReglerSchritte`); `nullptr` = keiner.
-    [[nodiscard]] QSlider* reglerVon(const QString& name) const;
-    static constexpr int kReglerSchritte = 1000;
+    [[nodiscard]] QSlider* sliderOf(const QString& name) const;
+    static constexpr int kSliderSteps = 1000;
     /// 31g: die Kurve im Kurveneditor (ihr Name in der Tafel; leer = keine) und das Feld selbst.
-    void waehleKurve(const QString& name);
-    [[nodiscard]] const QString& gewaehlteKurve() const { return m_kurve; }
+    void selectCurve(const QString& name);
+    [[nodiscard]] const QString& selectedCurve() const { return m_curve; }
     /// CK2 a: eine zweite Kurve blass dahinter (Ctrl+Klick auf ihre Zeile; dieselbe noch einmal nimmt sie weg).
-    void vergleicheKurve(const QString& name);
-    [[nodiscard]] const QString& vergleichsKurve() const { return m_vergleich; }
-    [[nodiscard]] KernKurvenEditor* kurvenEditor() const { return m_editor; }
+    void compareCurve(const QString& name);
+    [[nodiscard]] const QString& comparisonCurve() const { return m_comparison; }
+    [[nodiscard]] CoreCurveEditor* curveEditor() const { return m_editor; }
     /// Der Hinweis zu den gestimmten Werten; leer = nichts zu sagen.
-    [[nodiscard]] QString stimmHinweis() const;
+    [[nodiscard]] QString tuningHint() const;
 
 Q_SIGNALS:
     /// Ein Bedienteil steht auf einem neuen Wert (von der Art der Tafel); *Defaults* meldet jeden Wert seiner Gruppe.
-    void wertGeaendert(const QString& name, const lumi::core_models::Value& wert);
+    void valueChanged(const QString& name, const lumi::core_models::Value& value);
     /// Der Koerper ist gewaehlt: `lib:<name>` oder leer.
-    void koerperGeaendert(const QString& verweis);
+    void bodyChanged(const QString& link);
     /// *Retune* ist gedrueckt — oder, solange es laeuft, *Cancel*.
-    void stimmenVerlangt();
-    void stimmenAbbrechen();
+    void tuningRequested();
+    void tuningCancelRequested();
 
 protected:
     /// Das Mausrad rollt die Ansicht, es verstellt kein Bedienteil; ein Klick in eine Zeile mit Kurve waehlt sie, mit
     /// Ctrl kommt sie zum Vergleich dahinter.
-    bool eventFilter(QObject* objekt, QEvent* ereignis) override;
+    bool eventFilter(QObject* object, QEvent* event) override;
 
 private:
-    void baue();
+    void build();
     /// Die Werte aller Zeilen, ohne neu zu bauen (ein Bedienteil, das gerade meldet, bleibt).
-    void zeigeWerte();
-    void zeigeKopf();
-    void zeigeKoerper();
-    void zeigeKurve();
-    void zeigeStimmung();
+    void showValues();
+    void showHeader();
+    void showBody();
+    void showCurve();
+    void showTuning();
     /// *Edit...* einer Liste: eine Tabelle, je Eintrag eine Zeile, je Feld eine Spalte.
-    void bearbeiteListe(const core_models::ParameterSpec& angabe);
+    void editList(const core_models::ParameterSpec& spec);
     /// Der Wert der Vorlage oder die Vorgabe der Tafel.
-    [[nodiscard]] const core_models::Value* vorlageWert(const core_models::ParameterSpec& angabe) const;
-    struct Stellwert
+    [[nodiscard]] const core_models::Value* valueInTemplate(const core_models::ParameterSpec& spec) const;
+    struct ControlValue
     {
-        QSlider* schieber = nullptr;
-        QSpinBox* zahl = nullptr;
-        QComboBox* wahl = nullptr;
-        QCheckBox* haken = nullptr;
-        KernKurvenBild* bild = nullptr;
+        QSlider* slider = nullptr;
+        QSpinBox* number = nullptr;
+        QComboBox* choice = nullptr;
+        QCheckBox* checkBox = nullptr;
+        CoreCurveImage* image = nullptr;
         QLabel* name = nullptr;
-        QLabel* wert = nullptr;
-        QLabel* marke = nullptr;
-        qsizetype zeile = 0;  ///< in `m_zeilen`
+        QLabel* value = nullptr;
+        QLabel* marker = nullptr;
+        qsizetype row = 0;  ///< in `m_zeilen`
     };
-    QHash<QString, Stellwert> m_stellwerte;
-    std::optional<Schicht> m_vorlage;
-    QString m_kurve;          ///< die Kurve im Editor
-    QString m_vergleich;      ///< die zweite, blass dahinter; leer = keine
-    bool m_stimmtGerade = false;
-    QString m_stimmMeldung;
-    QSet<QString> m_gefaltet;  ///< Kerne, deren uebrige Gruppen schon einmal eingeklappt wurden
+    QHash<QString, ControlValue> m_controlValues;
+    std::optional<Layer> m_template;
+    QString m_curve;          ///< die Kurve im Editor
+    QString m_comparison;      ///< die zweite, blass dahinter; leer = keine
+    bool m_isTuning = false;
+    QString m_tuningMessage;
+    QSet<QString> m_folded;  ///< Kerne, deren uebrige Gruppen schon einmal eingeklappt wurden
 
-    bool m_markeHier = true;
-    Schicht m_schicht;
-    Teil m_teil = Teil::Kern;
+    bool m_markerHere = true;
+    Layer m_layer;
+    Part m_part = Part::Core;
     QSet<QString> m_zu;  ///< eingeklappte Gruppen (gilt fuer jede Schicht, solange das Fenster lebt)
-    QStringList m_zeilen;
-    QStringList m_gruppenNamen;
+    QStringList m_rows;
+    QStringList m_groupNames;
 
-    QLabel* m_kopf = nullptr;
-    QLabel* m_unterzeile = nullptr;
-    QLabel* m_ungemessen = nullptr;
-    QLabel* m_hinweis = nullptr;
-    QWidget* m_stimmZeile = nullptr;
-    QLabel* m_stimmText = nullptr;
-    QPushButton* m_stimmKnopf = nullptr;
-    QComboBox* m_koerperWahl = nullptr;
-    QLabel* m_koerperOrte = nullptr;
-    QWidget* m_kurvenFeld = nullptr;
-    QLabel* m_kurvenTitel = nullptr;
-    QLabel* m_kurvenHilfe = nullptr;
-    QLabel* m_kurvenHerkunft = nullptr;
-    QPushButton* m_kurveZurueck = nullptr;
-    KernKurvenEditor* m_editor = nullptr;
-    QScrollArea* m_rollen = nullptr;
-    QWidget* m_inhalt = nullptr;
-    QGridLayout* m_gitter = nullptr;
+    QLabel* m_headPitch = nullptr;
+    QLabel* m_subtitle = nullptr;
+    QLabel* m_unmeasured = nullptr;
+    QLabel* m_hint = nullptr;
+    QWidget* m_tuningRow = nullptr;
+    QLabel* m_tuningText = nullptr;
+    QPushButton* m_tuningButton = nullptr;
+    QComboBox* m_bodySelection = nullptr;
+    QLabel* m_bodyPlaces = nullptr;
+    QWidget* m_curveField = nullptr;
+    QLabel* m_curveTitle = nullptr;
+    QLabel* m_curveHelp = nullptr;
+    QLabel* m_curveOrigin = nullptr;
+    QPushButton* m_curveReset = nullptr;
+    CoreCurveEditor* m_editor = nullptr;
+    QScrollArea* m_scrollArea = nullptr;
+    QWidget* m_content = nullptr;
+    QGridLayout* m_grid = nullptr;
 };
 
 }  // namespace lumi::loop

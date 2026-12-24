@@ -17,172 +17,172 @@
 namespace lumi::loop
 {
 
-StrumZeile::StrumZeile(const QString& kennung, QWidget* parent) : QWidget(parent), m_kennung(kennung)
+StrumRow::StrumRow(const QString& id, QWidget* parent) : QWidget(parent), m_id(id)
 {
-    setObjectName(kennung + QStringLiteral("Row"));
-    auto* reihe = new QHBoxLayout(this);
-    reihe->setContentsMargins(0, 0, 0, 0);
+    setObjectName(id + QStringLiteral("Row"));
+    auto* series = new QHBoxLayout(this);
+    series->setContentsMargins(0, 0, 0, 0);
 
-    reihe->addWidget(new QLabel(tr("Strum"), this));
-    reihe->addWidget(new QLabel(tr("Spread"), this));
+    series->addWidget(new QLabel(tr("Strum"), this));
+    series->addWidget(new QLabel(tr("Spread"), this));
     m_spread = new QDoubleSpinBox(this);
-    m_spread->setObjectName(kennung + QStringLiteral("Spread"));
+    m_spread->setObjectName(id + QStringLiteral("Spread"));
     m_spread->setRange(0.0, kSpreadMaxMs);
     m_spread->setDecimals(1);
     m_spread->setSingleStep(1.0);
     m_spread->setSuffix(tr(" ms"));
     m_spread->setToolTip(tr("How long the hand takes from one string to the next. 0 = all strings at once.\n"
                             "A chord over six strings takes five times this long"));
-    reihe->addWidget(m_spread);
-    connect(m_spread, &QDoubleSpinBox::valueChanged, this, &StrumZeile::setzeSpread);
+    series->addWidget(m_spread);
+    connect(m_spread, &QDoubleSpinBox::valueChanged, this, &StrumRow::setSpread);
 
-    reihe->addWidget(new QLabel(tr("Hand"), this));
-    m_raster = new QComboBox(this);
-    m_raster->setObjectName(kennung + QStringLiteral("Hand"));
-    m_raster->addItem(tr("Beat"), static_cast<int>(HandRaster::Schlag));
-    m_raster->addItem(tr("1/2 beat"), static_cast<int>(HandRaster::HalberSchlag));
-    m_raster->addItem(tr("Step"), static_cast<int>(HandRaster::Schritt));
-    m_raster->setToolTip(tr("How often the hand moves down and up within a bar. A chord takes the direction of the\n"
+    series->addWidget(new QLabel(tr("Hand"), this));
+    m_grid = new QComboBox(this);
+    m_grid->setObjectName(id + QStringLiteral("Hand"));
+    m_grid->addItem(tr("Beat"), static_cast<int>(HandGrid::Strike));
+    m_grid->addItem(tr("1/2 beat"), static_cast<int>(HandGrid::HalfBeat));
+    m_grid->addItem(tr("Step"), static_cast<int>(HandGrid::Step));
+    m_grid->setToolTip(tr("How often the hand moves down and up within a bar. A chord takes the direction of the\n"
                             "place it starts on; between two places it takes the earlier one"));
-    reihe->addWidget(m_raster);
-    connect(m_raster, &QComboBox::activated, this,
-            [this](int platz) { setzeHandRaster(static_cast<HandRaster>(m_raster->itemData(platz).toInt())); });
+    series->addWidget(m_grid);
+    connect(m_grid, &QComboBox::activated, this,
+            [this](int slot) { setHandGrid(static_cast<HandGrid>(m_grid->itemData(slot).toInt())); });
 
-    m_feldReihe = new QHBoxLayout;
-    m_feldReihe->setSpacing(2);
-    reihe->addLayout(m_feldReihe);
+    m_fieldRow = new QHBoxLayout;
+    m_fieldRow->setSpacing(2);
+    series->addLayout(m_fieldRow);
 
-    m_abwechselnd = new QPushButton(tr("Alternate"), this);
-    m_abwechselnd->setObjectName(kennung + QStringLiteral("Alternate"));
-    m_abwechselnd->setToolTip(tr("All places back to down, up, down, up"));
-    reihe->addWidget(m_abwechselnd);
-    connect(m_abwechselnd, &QPushButton::clicked, this, &StrumZeile::abwechselnd);
+    m_alternating = new QPushButton(tr("Alternate"), this);
+    m_alternating->setObjectName(id + QStringLiteral("Alternate"));
+    m_alternating->setToolTip(tr("All places back to down, up, down, up"));
+    series->addWidget(m_alternating);
+    connect(m_alternating, &QPushButton::clicked, this, &StrumRow::setAlternating);
 
-    m_hinweis = new QLabel(this);
-    m_hinweis->setObjectName(kennung + QStringLiteral("Hint"));
-    m_hinweis->setEnabled(false);
-    m_hinweis->setVisible(false);
-    reihe->addWidget(m_hinweis);
-    reihe->addStretch(1);
-    zeigeFelder();
+    m_hint = new QLabel(this);
+    m_hint->setObjectName(id + QStringLiteral("Hint"));
+    m_hint->setEnabled(false);
+    m_hint->setVisible(false);
+    series->addWidget(m_hint);
+    series->addStretch(1);
+    showFields();
 }
 
-void StrumZeile::zeige(const Strum& strum)
+void StrumRow::showState(const Strum& strum)
 {
     m_strum = strum;
-    richteStrum(m_strum, stellen());
-    zeigeFelder();
+    sanitizeStrum(m_strum, positions());
+    showFields();
 }
 
-void StrumZeile::setzeRaster(int schlaegeJeTakt, int schritteJeSchlag)
+void StrumRow::setGrid(int beatsPerBar, int stepsPerBeat)
 {
-    m_schlaege = std::max(1, schlaegeJeTakt);
-    m_schritte = std::max(1, schritteJeSchlag);
-    zeigeFelder();
+    m_beats = std::max(1, beatsPerBar);
+    m_steps = std::max(1, stepsPerBeat);
+    showFields();
 }
 
-void StrumZeile::setzeHinweis(const QString& text)
+void StrumRow::setHint(const QString& text)
 {
-    m_hinweis->setText(text);
-    m_hinweis->setVisible(!text.isEmpty());
+    m_hint->setText(text);
+    m_hint->setVisible(!text.isEmpty());
 }
 
-int StrumZeile::stellen() const
+int StrumRow::positions() const
 {
-    return std::min(kHandStellenMax, handStellen(m_strum.raster, m_schlaege, m_schritte));
+    return std::min(kHandPositionsMax, handPositions(m_strum.grid, m_beats, m_steps));
 }
 
-QToolButton* StrumZeile::feld(int stelle) const
+QToolButton* StrumRow::field(int position) const
 {
-    return stelle >= 0 && stelle < static_cast<int>(m_felder.size()) && stelle < stellen()
-               ? m_felder[static_cast<std::size_t>(stelle)]
+    return position >= 0 && position < static_cast<int>(m_fields.size()) && position < positions()
+               ? m_fields[static_cast<std::size_t>(position)]
                : nullptr;
 }
 
-bool StrumZeile::weichtAb(int stelle) const
+bool StrumRow::deviates(int position) const
 {
-    const Richtung abwechselnd = stelle % 2 == 0 ? Richtung::Ab : Richtung::Auf;
-    return richtungAnStelle(m_strum, stelle) != abwechselnd;
+    const Direction setAlternating = position % 2 == 0 ? Direction::Ab : Direction::Up;
+    return directionAtPosition(m_strum, position) != setAlternating;
 }
 
-void StrumZeile::setzeSpread(double ms)
+void StrumRow::setSpread(double ms)
 {
     if (ms == m_strum.spreadMs) return;
     m_strum.spreadMs = ms;
-    melde();
+    notify();
 }
 
-void StrumZeile::setzeHandRaster(HandRaster raster)
+void StrumRow::setHandGrid(HandGrid grid)
 {
-    if (raster == m_strum.raster) return;
-    m_strum.raster = raster;
-    melde();
+    if (grid == m_strum.grid) return;
+    m_strum.grid = grid;
+    notify();
 }
 
-void StrumZeile::dreheStelle(int stelle)
+void StrumRow::flipPosition(int position)
 {
-    if (stelle < 0 || stelle >= stellen()) return;
+    if (position < 0 || position >= positions()) return;
     // bis zur Stelle aufschreiben, was ohnehin gilt, dann umdrehen
-    while (static_cast<int>(m_strum.hand.size()) <= stelle)
+    while (static_cast<int>(m_strum.hand.size()) <= position)
     {
-        const auto platz = static_cast<int>(m_strum.hand.size());
-        m_strum.hand.push_back(platz % 2 == 0 ? Richtung::Ab : Richtung::Auf);
+        const auto slot = static_cast<int>(m_strum.hand.size());
+        m_strum.hand.push_back(slot % 2 == 0 ? Direction::Ab : Direction::Up);
     }
-    Richtung& richtung = m_strum.hand[static_cast<std::size_t>(stelle)];
-    richtung = richtung == Richtung::Ab ? Richtung::Auf : Richtung::Ab;
-    melde();
+    Direction& direction = m_strum.hand[static_cast<std::size_t>(position)];
+    direction = direction == Direction::Ab ? Direction::Up : Direction::Ab;
+    notify();
 }
 
-void StrumZeile::abwechselnd()
+void StrumRow::setAlternating()
 {
     if (m_strum.hand.empty()) return;
     m_strum.hand.clear();
-    melde();
+    notify();
 }
 
-void StrumZeile::melde()
+void StrumRow::notify()
 {
-    richteStrum(m_strum, stellen());
-    zeigeFelder();
-    Q_EMIT geaendert(m_strum);
+    sanitizeStrum(m_strum, positions());
+    showFields();
+    Q_EMIT changed(m_strum);
 }
 
-void StrumZeile::zeigeFelder()
+void StrumRow::showFields()
 {
     {
-        const QSignalBlocker ruhe(m_spread);
+        const QSignalBlocker rest(m_spread);
         m_spread->setValue(m_strum.spreadMs);
     }
-    m_raster->setCurrentIndex(m_raster->findData(static_cast<int>(m_strum.raster)));
-    const int anzahl = stellen();
-    while (static_cast<int>(m_felder.size()) < anzahl)
+    m_grid->setCurrentIndex(m_grid->findData(static_cast<int>(m_strum.grid)));
+    const int count = positions();
+    while (static_cast<int>(m_fields.size()) < count)
     {
-        const int stelle = static_cast<int>(m_felder.size());
-        auto* feld = new QToolButton(this);
-        feld->setObjectName(m_kennung + QStringLiteral("Cell%1").arg(stelle + 1));
-        feld->setCheckable(true);
-        feld->setFixedWidth(24);
-        feld->setCursor(Qt::PointingHandCursor);
-        m_feldReihe->addWidget(feld);
-        connect(feld, &QToolButton::clicked, this, [this, stelle] { dreheStelle(stelle); });
-        m_felder.push_back(feld);
+        const int position = static_cast<int>(m_fields.size());
+        auto* field = new QToolButton(this);
+        field->setObjectName(m_id + QStringLiteral("Cell%1").arg(position + 1));
+        field->setCheckable(true);
+        field->setFixedWidth(24);
+        field->setCursor(Qt::PointingHandCursor);
+        m_fieldRow->addWidget(field);
+        connect(field, &QToolButton::clicked, this, [this, position] { flipPosition(position); });
+        m_fields.push_back(field);
     }
-    for (std::size_t i = 0; i < m_felder.size(); ++i)
+    for (std::size_t i = 0; i < m_fields.size(); ++i)
     {
-        QToolButton* feld = m_felder[i];
-        const int stelle = static_cast<int>(i);
-        feld->setVisible(stelle < anzahl);
-        if (stelle >= anzahl) continue;
-        const bool ab = richtungAnStelle(m_strum, stelle) == Richtung::Ab;
-        feld->setText(ab ? QStringLiteral("↓") : QStringLiteral("↑"));
-        const QSignalBlocker ruhe(feld);
-        feld->setChecked(weichtAb(stelle));
-        feld->setToolTip(tr("Place %1 of the bar: %2 — click to turn it%3")
-                             .arg(stelle + 1)
+        QToolButton* field = m_fields[i];
+        const int position = static_cast<int>(i);
+        field->setVisible(position < count);
+        if (position >= count) continue;
+        const bool ab = directionAtPosition(m_strum, position) == Direction::Ab;
+        field->setText(ab ? QStringLiteral("↓") : QStringLiteral("↑"));
+        const QSignalBlocker rest(field);
+        field->setChecked(deviates(position));
+        field->setToolTip(tr("Place %1 of the bar: %2 — click to turn it%3")
+                             .arg(position + 1)
                              .arg(ab ? tr("down") : tr("up"))
-                             .arg(weichtAb(stelle) ? tr(" (set by you)") : QString()));
+                             .arg(deviates(position) ? tr(" (set by you)") : QString()));
     }
-    m_abwechselnd->setEnabled(!m_strum.hand.empty());
+    m_alternating->setEnabled(!m_strum.hand.empty());
 }
 
 }  // namespace lumi::loop

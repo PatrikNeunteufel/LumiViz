@@ -14,34 +14,34 @@ namespace
 {
 
 /// Der Wert des Schritts zum Aendern; nullptr = diese Stelle gibt es nicht.
-double* schrittIn(Muster& muster, SchrittOrt ort)
+double* stepIn(Pattern& pattern, StepPlace place)
 {
-    if (ort.spur < 0 || ort.spur >= static_cast<int>(muster.zeilen.size())) return nullptr;
-    std::vector<double>& zeile = muster.zeilen[static_cast<std::size_t>(ort.spur)];
-    if (ort.schritt < 0 || ort.schritt >= static_cast<int>(zeile.size())) return nullptr;
-    return &zeile[static_cast<std::size_t>(ort.schritt)];
+    if (place.lane < 0 || place.lane >= static_cast<int>(pattern.rows.size())) return nullptr;
+    std::vector<double>& row = pattern.rows[static_cast<std::size_t>(place.lane)];
+    if (place.step < 0 || place.step >= static_cast<int>(row.size())) return nullptr;
+    return &row[static_cast<std::size_t>(place.step)];
 }
 
-const double* schrittIn(const Muster& muster, SchrittOrt ort)
+const double* stepIn(const Pattern& pattern, StepPlace place)
 {
-    return schrittIn(const_cast<Muster&>(muster), ort);
+    return stepIn(const_cast<Pattern&>(pattern), place);
 }
 
 /// Jeden Ort einmal, in der Reihenfolge des ersten Auftretens.
-template <typename Ort>
-std::vector<Ort> einmal(const std::vector<Ort>& orte)
+template <typename Place>
+std::vector<Place> uniquePlaces(const std::vector<Place>& places)
 {
-    std::vector<Ort> ohneDoppelte;
-    for (const Ort& ort : orte)
-        if (std::find(ohneDoppelte.begin(), ohneDoppelte.end(), ort) == ohneDoppelte.end()) ohneDoppelte.push_back(ort);
-    return ohneDoppelte;
+    std::vector<Place> withoutDuplicates;
+    for (const Place& place : places)
+        if (std::find(withoutDuplicates.begin(), withoutDuplicates.end(), place) == withoutDuplicates.end()) withoutDuplicates.push_back(place);
+    return withoutDuplicates;
 }
 
 /// Wie `Loop::richte` die Noten ordnet: nach Schritt, dann Tonhoehe.
-void ordneNoten(Muster& muster)
+void sortNotes(Pattern& pattern)
 {
-    std::stable_sort(muster.noten.begin(), muster.noten.end(), [](const Note& a, const Note& b) {
-        return a.schritt != b.schritt ? a.schritt < b.schritt : a.hoehe < b.hoehe;
+    std::stable_sort(pattern.notes.begin(), pattern.notes.end(), [](const Note& a, const Note& b) {
+        return a.step != b.step ? a.step < b.step : a.height < b.height;
     });
 }
 
@@ -49,327 +49,327 @@ void ordneNoten(Muster& muster)
 
 // --- Schritte ----------------------------------------------------------------
 
-SchrittOrt anfangVon(const std::vector<SchrittOrt>& orte)
+StepPlace startOf(const std::vector<StepPlace>& places)
 {
-    if (orte.empty()) return {};
-    SchrittOrt anfang = orte.front();
-    for (const SchrittOrt& ort : orte)
+    if (places.empty()) return {};
+    StepPlace start = places.front();
+    for (const StepPlace& place : places)
     {
-        anfang.spur = std::min(anfang.spur, ort.spur);
-        anfang.schritt = std::min(anfang.schritt, ort.schritt);
+        start.lane = std::min(start.lane, place.lane);
+        start.step = std::min(start.step, place.step);
     }
-    return anfang;
+    return start;
 }
 
-SchrittKopie kopiereSchritte(const Muster& muster, const std::vector<SchrittOrt>& orte)
+StepCopy copySteps(const Pattern& pattern, const std::vector<StepPlace>& places)
 {
-    std::vector<SchrittOrt> gueltig;
-    for (const SchrittOrt& ort : einmal(orte))
-        if (schrittIn(muster, ort) != nullptr) gueltig.push_back(ort);
-    SchrittKopie kopie;
-    if (gueltig.empty()) return kopie;
-    const SchrittOrt anfang = anfangVon(gueltig);
-    for (const SchrittOrt& ort : gueltig)
+    std::vector<StepPlace> valid;
+    for (const StepPlace& place : uniquePlaces(places))
+        if (stepIn(pattern, place) != nullptr) valid.push_back(place);
+    StepCopy copy;
+    if (valid.empty()) return copy;
+    const StepPlace start = startOf(valid);
+    for (const StepPlace& place : valid)
     {
-        kopie.teile.push_back({ort.spur - anfang.spur, ort.schritt - anfang.schritt, *schrittIn(muster, ort)});
-        kopie.spuren = std::max(kopie.spuren, ort.spur - anfang.spur + 1);
-        kopie.schritte = std::max(kopie.schritte, ort.schritt - anfang.schritt + 1);
+        copy.parts.push_back({place.lane - start.lane, place.step - start.step, *stepIn(pattern, place)});
+        copy.lanes = std::max(copy.lanes, place.lane - start.lane + 1);
+        copy.steps = std::max(copy.steps, place.step - start.step + 1);
     }
-    return kopie;
+    return copy;
 }
 
-int fuegeSchritteEin(Muster& muster, const SchrittKopie& kopie, SchrittOrt ziel, bool ersetzen,
-                     std::vector<SchrittOrt>* eingefuegt)
+int insertSteps(Pattern& pattern, const StepCopy& copy, StepPlace target, bool replace,
+                     std::vector<StepPlace>* inserted)
 {
-    int ohnePlatz = 0;
-    if (eingefuegt != nullptr) eingefuegt->clear();
-    for (const SchrittKopie::Teil& teil : kopie.teile)
+    int withoutRoom = 0;
+    if (inserted != nullptr) inserted->clear();
+    for (const StepCopy::Part& part : copy.parts)
     {
-        const SchrittOrt ort{ziel.spur + teil.spur, ziel.schritt + teil.schritt};
-        double* wert = schrittIn(muster, ort);
-        if (wert == nullptr)
+        const StepPlace place{target.lane + part.lane, target.step + part.step};
+        double* value = stepIn(pattern, place);
+        if (value == nullptr)
         {
-            if (teil.wert > 0.0) ++ohnePlatz;
+            if (part.value > 0.0) ++withoutRoom;
             continue;
         }
-        if (ersetzen)
-            *wert = teil.wert;
-        else if (teil.wert > 0.0 && *wert <= 0.0)
-            *wert = teil.wert;
-        if (eingefuegt != nullptr) eingefuegt->push_back(ort);
+        if (replace)
+            *value = part.value;
+        else if (part.value > 0.0 && *value <= 0.0)
+            *value = part.value;
+        if (inserted != nullptr) inserted->push_back(place);
     }
-    return ohnePlatz;
+    return withoutRoom;
 }
 
-bool leereSchritte(Muster& muster, const std::vector<SchrittOrt>& orte)
+bool clearSteps(Pattern& pattern, const std::vector<StepPlace>& places)
 {
-    bool geaendert = false;
-    for (const SchrittOrt& ort : orte)
-        if (double* wert = schrittIn(muster, ort); wert != nullptr && *wert > 0.0)
+    bool changed = false;
+    for (const StepPlace& place : places)
+        if (double* value = stepIn(pattern, place); value != nullptr && *value > 0.0)
         {
-            *wert = 0.0;
-            geaendert = true;
+            *value = 0.0;
+            changed = true;
         }
-    return geaendert;
+    return changed;
 }
 
-bool versetzeSchritte(Muster& muster, std::vector<SchrittOrt>& orte, int spurVersatz, int schrittVersatz)
+bool shiftSteps(Pattern& pattern, std::vector<StepPlace>& places, int trackOffset, int stepOffset)
 {
-    if (spurVersatz == 0 && schrittVersatz == 0) return false;
-    const std::vector<SchrittOrt> quellen = einmal(orte);
-    if (quellen.empty()) return false;
+    if (trackOffset == 0 && stepOffset == 0) return false;
+    const std::vector<StepPlace> sources = uniquePlaces(places);
+    if (sources.empty()) return false;
     // erst pruefen: jeder muss es geben, und jeder muss am Ziel Platz im Muster haben
-    for (const SchrittOrt& ort : quellen)
-        if (schrittIn(muster, ort) == nullptr ||
-            schrittIn(muster, {ort.spur + spurVersatz, ort.schritt + schrittVersatz}) == nullptr)
+    for (const StepPlace& place : sources)
+        if (stepIn(pattern, place) == nullptr ||
+            stepIn(pattern, {place.lane + trackOffset, place.step + stepOffset}) == nullptr)
             return false;
     // herausnehmen, dann schreiben — so stoert es nicht, wenn Quelle und Ziel sich ueberdecken
-    std::vector<double> werte;
-    werte.reserve(quellen.size());
-    for (const SchrittOrt& ort : quellen)
+    std::vector<double> values;
+    values.reserve(sources.size());
+    for (const StepPlace& place : sources)
     {
-        double* wert = schrittIn(muster, ort);
-        werte.push_back(*wert);
-        *wert = 0.0;
+        double* value = stepIn(pattern, place);
+        values.push_back(*value);
+        *value = 0.0;
     }
-    std::vector<SchrittOrt> ziele = quellen;
-    for (std::size_t i = 0; i < ziele.size(); ++i)
+    std::vector<StepPlace> targets = sources;
+    for (std::size_t i = 0; i < targets.size(); ++i)
     {
-        ziele[i].spur += spurVersatz;
-        ziele[i].schritt += schrittVersatz;
-        *schrittIn(muster, ziele[i]) = werte[i];
+        targets[i].lane += trackOffset;
+        targets[i].step += stepOffset;
+        *stepIn(pattern, targets[i]) = values[i];
     }
-    orte = std::move(ziele);
+    places = std::move(targets);
     return true;
 }
 
-bool dreheSchritte(Muster& muster, std::vector<SchrittOrt>& orte, int schrittVersatz, int schritteImMuster)
+bool rotateSteps(Pattern& pattern, std::vector<StepPlace>& places, int stepOffset, int stepsInPattern)
 {
-    if (schritteImMuster <= 0) return false;
-    const int versatz = ((schrittVersatz % schritteImMuster) + schritteImMuster) % schritteImMuster;
-    if (versatz == 0) return false;
-    const std::vector<SchrittOrt> quellen = einmal(orte);
-    if (quellen.empty()) return false;
-    for (const SchrittOrt& ort : quellen)
-        if (schrittIn(muster, ort) == nullptr || ort.schritt >= schritteImMuster) return false;
-    std::vector<double> werte;
-    for (const SchrittOrt& ort : quellen)
+    if (stepsInPattern <= 0) return false;
+    const int offset = ((stepOffset % stepsInPattern) + stepsInPattern) % stepsInPattern;
+    if (offset == 0) return false;
+    const std::vector<StepPlace> sources = uniquePlaces(places);
+    if (sources.empty()) return false;
+    for (const StepPlace& place : sources)
+        if (stepIn(pattern, place) == nullptr || place.step >= stepsInPattern) return false;
+    std::vector<double> values;
+    for (const StepPlace& place : sources)
     {
-        double* wert = schrittIn(muster, ort);
-        werte.push_back(*wert);
-        *wert = 0.0;
+        double* value = stepIn(pattern, place);
+        values.push_back(*value);
+        *value = 0.0;
     }
-    std::vector<SchrittOrt> ziele = quellen;
-    for (std::size_t i = 0; i < ziele.size(); ++i)
+    std::vector<StepPlace> targets = sources;
+    for (std::size_t i = 0; i < targets.size(); ++i)
     {
-        ziele[i].schritt = (ziele[i].schritt + versatz) % schritteImMuster;
-        if (double* wert = schrittIn(muster, ziele[i])) *wert = werte[i];
+        targets[i].step = (targets[i].step + offset) % stepsInPattern;
+        if (double* value = stepIn(pattern, targets[i])) *value = values[i];
     }
-    orte = std::move(ziele);
+    places = std::move(targets);
     return true;
 }
 
 // --- Noten -------------------------------------------------------------------
 
-int findeNote(const Muster& muster, NotenOrt ort)
+int findNote(const Pattern& pattern, NotePlace place)
 {
-    for (std::size_t i = 0; i < muster.noten.size(); ++i)
-        if (muster.noten[i].schritt == ort.schritt && muster.noten[i].hoehe == ort.hoehe) return static_cast<int>(i);
+    for (std::size_t i = 0; i < pattern.notes.size(); ++i)
+        if (pattern.notes[i].step == place.step && pattern.notes[i].height == place.height) return static_cast<int>(i);
     return -1;
 }
 
-NotenKopie kopiereNoten(const Muster& muster, const std::vector<NotenOrt>& orte,
-                        std::optional<std::pair<int, int>> zeitraum)
+NoteCopy copyNotes(const Pattern& pattern, const std::vector<NotePlace>& places,
+                        std::optional<std::pair<int, int>> timeSpan)
 {
-    NotenKopie kopie;
-    for (const NotenOrt& ort : einmal(orte))
-        if (const int platz = findeNote(muster, ort); platz >= 0)
-            kopie.noten.push_back(muster.noten[static_cast<std::size_t>(platz)]);
-    if (kopie.noten.empty()) return kopie;
-    int erster = kopie.noten.front().schritt;
-    for (const Note& note : kopie.noten) erster = std::min(erster, note.schritt);
-    if (zeitraum) erster = std::min(erster, zeitraum->first);  // B3 a: der Rahmen beginnt, wo er beginnt
-    for (Note& note : kopie.noten)
+    NoteCopy copy;
+    for (const NotePlace& place : uniquePlaces(places))
+        if (const int slot = findNote(pattern, place); slot >= 0)
+            copy.notes.push_back(pattern.notes[static_cast<std::size_t>(slot)]);
+    if (copy.notes.empty()) return copy;
+    int first = copy.notes.front().step;
+    for (const Note& note : copy.notes) first = std::min(first, note.step);
+    if (timeSpan) first = std::min(first, timeSpan->first);  // B3 a: der Rahmen beginnt, wo er beginnt
+    for (Note& note : copy.notes)
     {
         // die Abweichung des Akkords geht mit (S-W4 a) — einmal je Schritt
-        if (const Anschlag* anschlag = anschlagAn(muster, note.schritt);
-            anschlag != nullptr && std::none_of(kopie.anschlaege.begin(), kopie.anschlaege.end(),
-                                                [&](const Anschlag& a) { return a.schritt == note.schritt - erster; }))
+        if (const Stroke* stroke = strokeAt(pattern, note.step);
+            stroke != nullptr && std::none_of(copy.strokes.begin(), copy.strokes.end(),
+                                                [&](const Stroke& a) { return a.step == note.step - first; }))
         {
-            Anschlag mit = *anschlag;
-            mit.schritt -= erster;
-            kopie.anschlaege.push_back(mit);
+            Stroke withStroke = *stroke;
+            withStroke.step -= first;
+            copy.strokes.push_back(withStroke);
         }
-        note.schritt -= erster;
-        kopie.schritte = std::max(kopie.schritte, note.schritt + note.laenge);
+        note.step -= first;
+        copy.steps = std::max(copy.steps, note.step + note.length);
     }
-    std::stable_sort(kopie.anschlaege.begin(), kopie.anschlaege.end(),
-                     [](const Anschlag& a, const Anschlag& b) { return a.schritt < b.schritt; });
-    if (zeitraum) kopie.schritte = std::max(kopie.schritte, zeitraum->second - erster);
-    std::stable_sort(kopie.noten.begin(), kopie.noten.end(), [](const Note& a, const Note& b) {
-        return a.schritt != b.schritt ? a.schritt < b.schritt : a.hoehe < b.hoehe;
+    std::stable_sort(copy.strokes.begin(), copy.strokes.end(),
+                     [](const Stroke& a, const Stroke& b) { return a.step < b.step; });
+    if (timeSpan) copy.steps = std::max(copy.steps, timeSpan->second - first);
+    std::stable_sort(copy.notes.begin(), copy.notes.end(), [](const Note& a, const Note& b) {
+        return a.step != b.step ? a.step < b.step : a.height < b.height;
     });
-    return kopie;
+    return copy;
 }
 
-NotenRest fuegeNotenEin(Muster& muster, const NotenKopie& kopie, int schritt, int schritteImMuster,
-                        std::vector<NotenOrt>* eingefuegt)
+NoteRemainder insertNotes(Pattern& pattern, const NoteCopy& copy, int step, int stepsInPattern,
+                        std::vector<NotePlace>* inserted)
 {
-    NotenRest rest;
-    if (eingefuegt != nullptr) eingefuegt->clear();
-    for (Note note : kopie.noten)
+    NoteRemainder rest;
+    if (inserted != nullptr) inserted->clear();
+    for (Note note : copy.notes)
     {
-        note.schritt += schritt;
-        if (note.schritt < 0 || note.schritt >= schritteImMuster)
+        note.step += step;
+        if (note.step < 0 || note.step >= stepsInPattern)
         {
-            ++rest.weg;
+            ++rest.path;
             continue;
         }
-        if (note.schritt + note.laenge > schritteImMuster)
+        if (note.step + note.length > stepsInPattern)
         {
-            note.laenge = schritteImMuster - note.schritt;
-            ++rest.gekuerzt;
+            note.length = stepsInPattern - note.step;
+            ++rest.shortened;
         }
         // je Schritt und Tonhoehe gibt es eine Note: die neue ersetzt die alte
-        const NotenOrt ort{note.schritt, note.hoehe};
-        if (const int platz = findeNote(muster, ort); platz >= 0)
-            muster.noten[static_cast<std::size_t>(platz)] = note;
+        const NotePlace place{note.step, note.height};
+        if (const int slot = findNote(pattern, place); slot >= 0)
+            pattern.notes[static_cast<std::size_t>(slot)] = note;
         else
-            muster.noten.push_back(note);
-        if (eingefuegt != nullptr) eingefuegt->push_back(ort);
+            pattern.notes.push_back(note);
+        if (inserted != nullptr) inserted->push_back(place);
     }
     // die Abweichungen der Akkorde der Kopie ersetzen die an ihrem Ziel (S-W4 a)
-    for (Anschlag anschlag : kopie.anschlaege)
+    for (Stroke stroke : copy.strokes)
     {
-        anschlag.schritt += schritt;
-        if (anschlag.schritt >= 0 && anschlag.schritt < schritteImMuster) setzeAnschlag(muster, anschlag);
+        stroke.step += step;
+        if (stroke.step >= 0 && stroke.step < stepsInPattern) setStroke(pattern, stroke);
     }
-    ordneNoten(muster);
-    richteAnschlaege(muster);
+    sortNotes(pattern);
+    sanitizeStrokes(pattern);
     return rest;
 }
 
-bool loescheNoten(Muster& muster, const std::vector<NotenOrt>& orte)
+bool deleteNotes(Pattern& pattern, const std::vector<NotePlace>& places)
 {
-    const auto vorher = muster.noten.size();
-    muster.noten.erase(std::remove_if(muster.noten.begin(), muster.noten.end(),
-                                      [&orte](const Note& note) {
-                                          return std::find(orte.begin(), orte.end(), NotenOrt{note.schritt, note.hoehe}) !=
-                                                 orte.end();
+    const auto previous = pattern.notes.size();
+    pattern.notes.erase(std::remove_if(pattern.notes.begin(), pattern.notes.end(),
+                                      [&places](const Note& note) {
+                                          return std::find(places.begin(), places.end(), NotePlace{note.step, note.height}) !=
+                                                 places.end();
                                       }),
-                       muster.noten.end());
-    richteAnschlaege(muster);  // ein Akkord ohne Noten hat keine Abweichung mehr
-    return muster.noten.size() != vorher;
+                       pattern.notes.end());
+    sanitizeStrokes(pattern);  // ein Akkord ohne Noten hat keine Abweichung mehr
+    return pattern.notes.size() != previous;
 }
 
-void nimmAnschlaegeMit(Muster& muster, const Muster& vorher, const std::vector<std::pair<NotenOrt, int>>& wege)
+void carryStrokesAlong(Pattern& pattern, const Pattern& previous, const std::vector<std::pair<NotePlace, int>>& moves)
 {
-    const auto bewegt = [&wege](const Note& note) {
-        return std::any_of(wege.begin(), wege.end(), [&note](const std::pair<NotenOrt, int>& weg) {
-            return weg.first == NotenOrt{note.schritt, note.hoehe};
+    const auto moved = [&moves](const Note& note) {
+        return std::any_of(moves.begin(), moves.end(), [&note](const std::pair<NotePlace, int>& path) {
+            return path.first == NotePlace{note.step, note.height};
         });
     };
-    std::vector<Anschlag> neu;
+    std::vector<Stroke> fresh;
     // was bleibt: ein Eintrag, an dessen Schritt eine nicht bewegte Note anschlaegt
-    for (const Anschlag& anschlag : vorher.anschlaege)
-        if (std::any_of(vorher.noten.begin(), vorher.noten.end(), [&](const Note& note) {
-                return note.schritt == anschlag.schritt && !bewegt(note);
+    for (const Stroke& stroke : previous.strokes)
+        if (std::any_of(previous.notes.begin(), previous.notes.end(), [&](const Note& note) {
+                return note.step == stroke.step && !moved(note);
             }))
-            neu.push_back(anschlag);
-    muster.anschlaege = std::move(neu);
+            fresh.push_back(stroke);
+    pattern.strokes = std::move(fresh);
     // was mitgeht: der Eintrag des alten Schritts an den neuen
-    for (const auto& [ort, nach] : wege)
-        if (const Anschlag* anschlag = anschlagAn(vorher, ort.schritt); anschlag != nullptr)
+    for (const auto& [place, to] : moves)
+        if (const Stroke* stroke = strokeAt(previous, place.step); stroke != nullptr)
         {
-            Anschlag mit = *anschlag;
-            mit.schritt = nach;
-            muster.anschlaege.erase(std::remove_if(muster.anschlaege.begin(), muster.anschlaege.end(),
-                                                   [nach](const Anschlag& a) { return a.schritt == nach; }),
-                                    muster.anschlaege.end());
-            muster.anschlaege.push_back(mit);
+            Stroke withStroke = *stroke;
+            withStroke.step = to;
+            pattern.strokes.erase(std::remove_if(pattern.strokes.begin(), pattern.strokes.end(),
+                                                   [to](const Stroke& a) { return a.step == to; }),
+                                    pattern.strokes.end());
+            pattern.strokes.push_back(withStroke);
         }
-    richteAnschlaege(muster);
+    sanitizeStrokes(pattern);
 }
 
-bool versetzeNoten(Muster& muster, std::vector<NotenOrt>& orte, int schrittVersatz, int hoeheVersatz,
-                   int schritteImMuster)
+bool shiftNotes(Pattern& pattern, std::vector<NotePlace>& places, int stepOffset, int pitchOffset,
+                   int stepsInPattern)
 {
-    if (schrittVersatz == 0 && hoeheVersatz == 0) return false;
-    const std::vector<NotenOrt> quellen = einmal(orte);
-    if (quellen.empty()) return false;
+    if (stepOffset == 0 && pitchOffset == 0) return false;
+    const std::vector<NotePlace> sources = uniquePlaces(places);
+    if (sources.empty()) return false;
     // erst pruefen: keine darf ueber einen Rand geraten
-    std::vector<Note> bewegt;
-    for (const NotenOrt& ort : quellen)
+    std::vector<Note> moved;
+    for (const NotePlace& place : sources)
     {
-        const int platz = findeNote(muster, ort);
-        if (platz < 0) return false;
-        Note note = muster.noten[static_cast<std::size_t>(platz)];
-        note.schritt += schrittVersatz;
-        note.hoehe += hoeheVersatz;
-        if (note.schritt < 0 || note.schritt + note.laenge > schritteImMuster || note.hoehe < kHoeheMin ||
-            note.hoehe > kHoeheMax)
+        const int slot = findNote(pattern, place);
+        if (slot < 0) return false;
+        Note note = pattern.notes[static_cast<std::size_t>(slot)];
+        note.step += stepOffset;
+        note.height += pitchOffset;
+        if (note.step < 0 || note.step + note.length > stepsInPattern || note.height < kPitchMin ||
+            note.height > kPitchMax)
             return false;
-        bewegt.push_back(note);
+        moved.push_back(note);
     }
-    const Muster vorher = muster;
-    std::vector<std::pair<NotenOrt, int>> wege;
-    for (std::size_t i = 0; i < quellen.size(); ++i) wege.emplace_back(quellen[i], bewegt[i].schritt);
-    (void)loescheNoten(muster, quellen);
-    std::vector<NotenOrt> ziele;
-    for (const Note& note : bewegt)
+    const Pattern previous = pattern;
+    std::vector<std::pair<NotePlace, int>> moves;
+    for (std::size_t i = 0; i < sources.size(); ++i) moves.emplace_back(sources[i], moved[i].step);
+    (void)deleteNotes(pattern, sources);
+    std::vector<NotePlace> targets;
+    for (const Note& note : moved)
     {
-        const NotenOrt ort{note.schritt, note.hoehe};
-        if (const int platz = findeNote(muster, ort); platz >= 0)
-            muster.noten[static_cast<std::size_t>(platz)] = note;  // eine nicht markierte dort wird ersetzt
+        const NotePlace place{note.step, note.height};
+        if (const int slot = findNote(pattern, place); slot >= 0)
+            pattern.notes[static_cast<std::size_t>(slot)] = note;  // eine nicht markierte dort wird ersetzt
         else
-            muster.noten.push_back(note);
-        ziele.push_back(ort);
+            pattern.notes.push_back(note);
+        targets.push_back(place);
     }
-    ordneNoten(muster);
-    nimmAnschlaegeMit(muster, vorher, wege);
-    orte = std::move(ziele);
+    sortNotes(pattern);
+    carryStrokesAlong(pattern, previous, moves);
+    places = std::move(targets);
     return true;
 }
 
-bool dreheNoten(Muster& muster, std::vector<NotenOrt>& orte, int schrittVersatz, int schritteImMuster, int* gekuerzt)
+bool rotateNotes(Pattern& pattern, std::vector<NotePlace>& places, int stepOffset, int stepsInPattern, int* shortened)
 {
-    if (gekuerzt != nullptr) *gekuerzt = 0;
-    if (schritteImMuster <= 0) return false;
-    const int versatz = ((schrittVersatz % schritteImMuster) + schritteImMuster) % schritteImMuster;
-    if (versatz == 0) return false;
-    const std::vector<NotenOrt> quellen = einmal(orte);
-    if (quellen.empty()) return false;
-    std::vector<Note> bewegt;
-    for (const NotenOrt& ort : quellen)
+    if (shortened != nullptr) *shortened = 0;
+    if (stepsInPattern <= 0) return false;
+    const int offset = ((stepOffset % stepsInPattern) + stepsInPattern) % stepsInPattern;
+    if (offset == 0) return false;
+    const std::vector<NotePlace> sources = uniquePlaces(places);
+    if (sources.empty()) return false;
+    std::vector<Note> moved;
+    for (const NotePlace& place : sources)
     {
-        const int platz = findeNote(muster, ort);
-        if (platz < 0) return false;
-        Note note = muster.noten[static_cast<std::size_t>(platz)];
-        note.schritt = (note.schritt + versatz) % schritteImMuster;
-        if (note.schritt + note.laenge > schritteImMuster)
+        const int slot = findNote(pattern, place);
+        if (slot < 0) return false;
+        Note note = pattern.notes[static_cast<std::size_t>(slot)];
+        note.step = (note.step + offset) % stepsInPattern;
+        if (note.step + note.length > stepsInPattern)
         {
-            note.laenge = schritteImMuster - note.schritt;
-            if (gekuerzt != nullptr) ++*gekuerzt;
+            note.length = stepsInPattern - note.step;
+            if (shortened != nullptr) ++*shortened;
         }
-        bewegt.push_back(note);
+        moved.push_back(note);
     }
-    const Muster vorher = muster;
-    std::vector<std::pair<NotenOrt, int>> wege;
-    for (std::size_t i = 0; i < quellen.size(); ++i) wege.emplace_back(quellen[i], bewegt[i].schritt);
-    (void)loescheNoten(muster, quellen);
-    std::vector<NotenOrt> ziele;
-    for (const Note& note : bewegt)
+    const Pattern previous = pattern;
+    std::vector<std::pair<NotePlace, int>> moves;
+    for (std::size_t i = 0; i < sources.size(); ++i) moves.emplace_back(sources[i], moved[i].step);
+    (void)deleteNotes(pattern, sources);
+    std::vector<NotePlace> targets;
+    for (const Note& note : moved)
     {
-        const NotenOrt ort{note.schritt, note.hoehe};
-        if (const int platz = findeNote(muster, ort); platz >= 0)
-            muster.noten[static_cast<std::size_t>(platz)] = note;
+        const NotePlace place{note.step, note.height};
+        if (const int slot = findNote(pattern, place); slot >= 0)
+            pattern.notes[static_cast<std::size_t>(slot)] = note;
         else
-            muster.noten.push_back(note);
-        ziele.push_back(ort);
+            pattern.notes.push_back(note);
+        targets.push_back(place);
     }
-    ordneNoten(muster);
-    nimmAnschlaegeMit(muster, vorher, wege);
-    orte = std::move(ziele);
+    sortNotes(pattern);
+    carryStrokesAlong(pattern, previous, moves);
+    places = std::move(targets);
     return true;
 }
 

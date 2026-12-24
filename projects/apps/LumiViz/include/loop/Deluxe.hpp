@@ -23,22 +23,22 @@ namespace lumi::loop
 {
 
 /// Ein Verfahren, das ein Instrument *Deluxe* macht: der Kern einer Schicht, die einen Koerper traegt.
-struct DeluxeVerfahren
+struct DeluxeMethod
 {
-    QString kern;  ///< der Name des Kerns (`Schicht::kernName`)
+    QString core;  ///< der Name des Kerns (`Schicht::kernName`)
     QString was;   ///< was es rechnet, fuer den Hinweis (ein englischer Satz ohne Punkt)
-    QString zeit;  ///< warum es mehr Zeit braucht (ebenso)
+    QString time;  ///< warum es mehr Zeit braucht (ebenso)
 };
 
 /// Die Verfahren, die zaehlen — die eine Liste (UF16 a: die Hammer-Saite mit Koerper; DX1 a: dazu die gezupfte Saite mit Koerper).
-[[nodiscard]] const std::vector<DeluxeVerfahren>& deluxeVerfahren();
+[[nodiscard]] const std::vector<DeluxeMethod>& deluxeMethods();
 
 /// Das Verfahren der ersten eingeschalteten Schicht, das zaehlt; `nullptr` = das Instrument ist nicht *Deluxe*.
-[[nodiscard]] const DeluxeVerfahren* deluxeVon(const Instrument& instrument);
+[[nodiscard]] const DeluxeMethod* deluxeOf(const Instrument& instrument);
 
 /// Wie die Marke heisst: „Deluxe“.
-[[nodiscard]] QString deluxeTitel();
+[[nodiscard]] QString deluxeTitle();
 /// Der Hinweis zur Marke: was das Verfahren rechnet und warum es mehr Zeit braucht.
-[[nodiscard]] QString deluxeHinweis(const DeluxeVerfahren& verfahren);
+[[nodiscard]] QString deluxeHint(const DeluxeMethod& method);
 
 }  // namespace lumi::loop

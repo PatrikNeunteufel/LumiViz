@@ -58,19 +58,19 @@ Resolution asFile(const QString& filePath)
 
 Resolution resolveSample(const QString& ref, const QString& basis)
 {
-    if (ref.isEmpty() || lp::istTon(ref)) return {};
-    if (lp::istMitgelieferterKlang(ref))
-        return {QFileInfo(lp::klangDatei(ref)).isFile() ? Resolution::Bundled : Resolution::Missing, {}};
-    if (ref.startsWith(kOwn)) return asFile(lp::eigeneSampleDatei(ref.mid(kOwn.size())));
+    if (ref.isEmpty() || lp::isTone(ref)) return {};
+    if (lp::isBundledSound(ref))
+        return {QFileInfo(lp::soundFile(ref)).isFile() ? Resolution::Bundled : Resolution::Missing, {}};
+    if (ref.startsWith(kOwn)) return asFile(lp::ownSampleFile(ref.mid(kOwn.size())));
     return asFile(absolut(ref, basis));
 }
 
 Resolution resolveInstrument(const QString& ref, const QString& basis)
 {
     if (ref.isEmpty()) return {};
-    if (ref.startsWith(kOwn)) return asFile(lp::eigeneDatei(ref.mid(kOwn.size())));
-    if (lp::istInstrumentDatei(ref)) return asFile(absolut(ref, basis));
-    return lp::findeInstrument(ref) != nullptr ? Resolution{Resolution::Bundled, {}}
+    if (ref.startsWith(kOwn)) return asFile(lp::ownFile(ref.mid(kOwn.size())));
+    if (lp::isInstrumentFile(ref)) return asFile(absolut(ref, basis));
+    return lp::findInstrument(ref) != nullptr ? Resolution{Resolution::Bundled, {}}
                                                    : Resolution{Resolution::Missing, {}};
 }
 
@@ -87,10 +87,10 @@ Resolution resolveContour(const QString& ref, const QString& basis)
 Resolution resolveKit(const QString& ref, const QString& basis)
 {
     if (ref.isEmpty()) return {};
-    if (ref.startsWith(kOwn)) return asFile(lp::eigeneKitDatei(ref.mid(kOwn.size())));
-    if (ref.endsWith(QLatin1String(lp::kKitDateiEndung), Qt::CaseInsensitive) || QFileInfo(ref).isAbsolute())
+    if (ref.startsWith(kOwn)) return asFile(lp::ownKitFile(ref.mid(kOwn.size())));
+    if (ref.endsWith(QLatin1String(lp::kKitFileExtension), Qt::CaseInsensitive) || QFileInfo(ref).isAbsolute())
         return asFile(absolut(ref, basis));
-    const auto& all = lp::mitgelieferteKits();
+    const auto& all = lp::bundledKits();
     const bool da = std::any_of(all.begin(), all.end(), [&ref](const lp::DrumKit& k) { return k.name == ref; });
     return {da ? Resolution::Bundled : Resolution::Missing, {}};
 }
@@ -100,14 +100,14 @@ QString ownFolder(Art art)
 {
     switch (art)
     {
-        case Art::Instrument: return lp::eigenerInstrumentOrdner();
-        case Art::Kit: return lp::eigenerKitOrdner();
+        case Art::Instrument: return lp::ownInstrumentFolder();
+        case Art::Kit: return lp::ownKitFolder();
         case Art::Contour: return sh::ownContourFolder();
-        case Art::Sample: return lp::eigenerSampleOrdner();
-        case Art::Chord: return lp::eigenerAkkordOrdner();
+        case Art::Sample: return lp::ownSampleFolder();
+        case Art::Chord: return lp::ownChordFolder();
         case Art::Pattern:
         case Art::Clip:
-        case Art::Lane: return lp::eigenerAustauschOrdner(*exchangeKind(art));
+        case Art::Lane: return lp::ownExchangeFolder(*exchangeKind(art));
         case Art::Loop: break;
     }
     return {};
@@ -125,7 +125,7 @@ QString ownNameOf(Art art, const QString& file)
                                                      Qt::CaseInsensitive) != 0)
         return {};
     const QString name = info.completeBaseName();
-    return lp::istEigenerName(name) ? name : QString();
+    return lp::isOwnName(name) ? name : QString();
 }
 
 QString defaultName(Art art)
@@ -191,7 +191,7 @@ private:
 
     static QString nameFromFile(Art art, const QString& file)
     {
-        QString name = lp::eigenerName(QFileInfo(file).completeBaseName());
+        QString name = lp::ownName(QFileInfo(file).completeBaseName());
         return name.isEmpty() ? defaultName(art) : name;
     }
 
@@ -205,13 +205,13 @@ private:
             case Art::Instrument:
             {
                 lp::Instrument instrument;
-                if (!lp::ladeInstrument(file, instrument)) return failure(file);
-                m_from = instrument.titel.isEmpty() ? fileName : instrument.titel;
-                for (const lp::Schicht& layer : instrument.schichten)
+                if (!lp::loadInstrument(file, instrument)) return failure(file);
+                m_from = instrument.title.isEmpty() ? fileName : instrument.title;
+                for (const lp::Layer& layer : instrument.layers)
                 {
-                    if (layer.schwingung == lp::Schwingung::Sample)
+                    if (layer.oscillation == lp::Oscillation::Sample)
                         visit(Art::Sample, layer.sample, basis);
-                    else if (layer.schwingung == lp::Schwingung::Form)
+                    else if (layer.oscillation == lp::Oscillation::Form)
                         visit(Art::Contour, layer.form, basis);
                 }
                 return m_from;
@@ -219,22 +219,22 @@ private:
             case Art::Kit:
             {
                 lp::DrumKit kit;
-                if (!lp::ladeKit(file, kit)) return failure(file);
-                m_from = kit.titel.isEmpty() ? fileName : kit.titel;
-                for (const lp::KitKlang& sound : kit.klaenge)
+                if (!lp::loadKit(file, kit)) return failure(file);
+                m_from = kit.title.isEmpty() ? fileName : kit.title;
+                for (const lp::KitSound& sound : kit.sounds)
                 {
                     // what plays: the instrument, otherwise the sound (KitSound::sound stays as it is)
                     if (!sound.instrument.isEmpty())
                         visit(Art::Instrument, sound.instrument, basis);
                     else
-                        visit(Art::Sample, sound.klang, basis);
+                        visit(Art::Sample, sound.sound, basis);
                 }
                 return m_from;
             }
             case Art::Loop:
             {
                 lp::Loop loop;
-                if (!lp::ladeLoop(file, loop)) return failure(file);
+                if (!lp::loadLoop(file, loop)) return failure(file);
                 m_from = fileName;
                 visitPatterns(loop, basis);
                 return m_from;
@@ -245,7 +245,7 @@ private:
             {
                 // a small loop (stage 33): it refers to what its patterns refer to
                 lp::Loop part;
-                if (!lp::ladeAustausch(file, *exchangeKind(art), part)) return failure(file);
+                if (!lp::loadExchange(file, *exchangeKind(art), part)) return failure(file);
                 m_from = fileName;
                 visitPatterns(part, basis);
                 return m_from;
@@ -262,9 +262,9 @@ private:
                 return fileName;
             case Art::Chord:
             {
-                lp::Akkord chord;
-                if (!lp::ladeAkkord(file, chord)) return failure(file);
-                return chord.titel;  // a chord refers to nothing
+                lp::Chord chord;
+                if (!lp::loadChord(file, chord)) return failure(file);
+                return chord.title;  // a chord refers to nothing
             }
         }
         return {};
@@ -274,26 +274,26 @@ private:
     /// a wave pattern its file as a sample (stage 15e, WV2 a) and what its origin refers to.
     void visitPatterns(const lp::Loop& loop, const QString& basis)
     {
-        for (const lp::Muster& pattern : loop.muster)
+        for (const lp::Pattern& pattern : loop.pattern)
         {
-            if (pattern.art == lp::MusterArt::Wave)
+            if (pattern.art == lp::PatternKind::Wave)
             {
-                visit(Art::Sample, pattern.wave.datei, basis);
-                if (!pattern.wave.herkunft.leer()) visitPatterns(pattern.wave.herkunft.clip(), basis);
+                visit(Art::Sample, pattern.wave.file, basis);
+                if (!pattern.wave.origin.empty()) visitPatterns(pattern.wave.origin.clip(), basis);
                 continue;
             }
-            if (pattern.art == lp::MusterArt::Instrument)
+            if (pattern.art == lp::PatternKind::Instrument)
             {
                 visit(Art::Instrument, pattern.instrument, basis);
                 continue;
             }
             visit(Art::Kit, pattern.kit, basis);
-            for (const lp::Spur& lane : pattern.spuren)
+            for (const lp::Track& lane : pattern.lanes)
             {
                 if (!lane.instrument.isEmpty())
                     visit(Art::Instrument, lane.instrument, basis);
                 else
-                    visit(Art::Sample, lane.klang, basis);
+                    visit(Art::Sample, lane.sound, basis);
             }
         }
     }
@@ -409,13 +409,13 @@ QString artText(Art art)
     return {};
 }
 
-std::optional<lp::AustauschArt> exchangeKind(Art art)
+std::optional<lp::ExchangeKind> exchangeKind(Art art)
 {
     switch (art)
     {
-        case Art::Pattern: return lp::AustauschArt::Muster;
-        case Art::Clip: return lp::AustauschArt::Clip;
-        case Art::Lane: return lp::AustauschArt::Spur;
+        case Art::Pattern: return lp::ExchangeKind::Pattern;
+        case Art::Clip: return lp::ExchangeKind::Clip;
+        case Art::Lane: return lp::ExchangeKind::Lane;
         default: break;
     }
     return std::nullopt;
@@ -432,7 +432,7 @@ std::optional<Art> kindOfFile(const QString& file)
     if (extension == QLatin1String("lvloop")) return Art::Loop;
     if (extension == QLatin1String("lvcontour")) return Art::Contour;
     if (extension == QLatin1String("lvchord")) return Art::Chord;
-    if (lp::sampleEndungen().contains(extension)) return Art::Sample;
+    if (lp::sampleExtensions().contains(extension)) return Art::Sample;
     return std::nullopt;
 }
 

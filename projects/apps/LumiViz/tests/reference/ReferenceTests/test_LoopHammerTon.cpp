@@ -75,30 +75,30 @@ namespace
 Instrument fluegel()
 {
     Instrument instrument;
-    instrument.schichten[0] = fluegeltest::fluegelSchicht();
-    instrument.tastatur = Tastatur{};
+    instrument.layers[0] = fluegeltest::fluegelSchicht();
+    instrument.keyboard = Keyboard{};
     return instrument;
 }
 
-Klang ton(const Instrument& instrument, int hoehe, double dauerMs, int stufe = 0)
+Sound ton(const Instrument& instrument, int hoehe, double dauerMs, int stufe = 0)
 {
-    TonAngabe angabe;
-    angabe.hoehe = hoehe;
-    angabe.dauerMs = static_cast<int>(dauerMs);
-    angabe.anschlagStufe = stufe;
-    return rendereTon(instrument, angabe, kSaitenRate);
+    ToneSpec angabe;
+    angabe.height = hoehe;
+    angabe.durationMs = static_cast<int>(dauerMs);
+    angabe.velocityLevel = stufe;
+    return renderTone(instrument, angabe, kSaitenRate);
 }
 
 /// Ein Ton des Fluegels mit dieser Saite (die Pedalwerte der Vorgabe).
-Klang tonMit(const HammerString& saite, int hoehe, double dauerMs, int stufe = 0)
+Sound tonMit(const HammerString& saite, int hoehe, double dauerMs, int stufe = 0)
 {
     Instrument instrument = fluegel();
-    fluegeltest::setzeSaite(instrument.schichten[0], saite);
+    fluegeltest::setzeSaite(instrument.layers[0], saite);
     return ton(instrument, hoehe, dauerMs, stufe);
 }
 
 /// Der Pegel des Grundtons im Fenster ab `vonS` (0,2 s lang), in dB.
-double pegel(const Klang& klang, double hz, double vonS)
+double pegel(const Sound& klang, double hz, double vonS)
 {
     return db(betrag(klang, hz, vonS, 0.2));
 }
@@ -155,10 +155,10 @@ TEST_CASE("Loop Hammer-Ton 31b Teiltoene nach B")
     // Phantomteiltoene der Laengsschwingung (∝ v²) die hohen Querteiltoene nicht ueberdecken
     const Instrument instrument = fluegel();
     const int taste = 28;
-    const double hz = tonHz(taste);
-    const Klang klang = ton(instrument, taste, 3000.0, -30);
+    const double hz = toneHz(taste);
+    const Sound klang = ton(instrument, taste, 3000.0, -30);
     REQUIRE(klang.frames() > kSaitenRate);
-    const double b = valueAtNote(fluegeltest::saiteVon(instrument.schichten[0]).inharmonicity, taste, lumi::core_models::Scale::Logarithmic);
+    const double b = valueAtNote(fluegeltest::saiteVon(instrument.layers[0]).inharmonicity, taste, lumi::core_models::Scale::Logarithmic);
     const double f0 = hz / std::sqrt(1.0 + b);
     // der erste Teilton auf der Tonhoehe
     CHECK(std::abs(cent(spitze(klang, hz, 20.0, 0.2, 1.5), hz)) <= 0.75);
@@ -176,9 +176,9 @@ TEST_CASE("Loop Hammer-Ton 31b laut heller, nicht nur lauter")
 {
     const Instrument instrument = fluegel();
     const int taste = 48;  // C3
-    const double hz = tonHz(taste);
-    const Klang laut = ton(instrument, taste, 1000.0, 0);
-    const Klang leise = ton(instrument, taste, 1000.0, -20);
+    const double hz = toneHz(taste);
+    const Sound laut = ton(instrument, taste, 1000.0, 0);
+    const Sound leise = ton(instrument, taste, 1000.0, -20);
     const double grundLaut = teilton(laut, hz, 1);
     const double grundLeise = teilton(leise, hz, 1);
     CHECK(grundLaut > grundLeise);
@@ -196,9 +196,9 @@ TEST_CASE("Loop Hammer-Ton 31b Abklingen: eine Saite mit Decay, drei zweistufig"
     SUBCASE("eine Saite: der Grundton faellt mit 60 dB je Decay")
     {
         const int taste = 28;
-        const double hz = tonHz(taste);
-        const double t60 = valueAtNote(fluegeltest::saiteVon(instrument.schichten[0]).decayS, taste, lumi::core_models::Scale::Logarithmic);
-        const Klang klang = ton(instrument, taste, 4000.0);
+        const double hz = toneHz(taste);
+        const double t60 = valueAtNote(fluegeltest::saiteVon(instrument.layers[0]).decayS, taste, lumi::core_models::Scale::Logarithmic);
+        const Sound klang = ton(instrument, taste, 4000.0);
         const double fall = pegel(klang, hz, 0.5) - pegel(klang, hz, 3.5);
         MESSAGE("E1: " << fall << " dB in 3 s, soll " << 60.0 * 3.0 / t60);
         CHECK(fall == doctest::Approx(60.0 * 3.0 / t60).epsilon(0.15));
@@ -206,19 +206,19 @@ TEST_CASE("Loop Hammer-Ton 31b Abklingen: eine Saite mit Decay, drei zweistufig"
     SUBCASE("drei verstimmte Saiten: spaeter langsamer als frueh")
     {
         const int taste = 60;
-        const double hz = tonHz(taste);
-        HammerString h = fluegeltest::saiteVon(instrument.schichten[0]);
+        const double hz = toneHz(taste);
+        HammerString h = fluegeltest::saiteVon(instrument.layers[0]);
         h.detuneCent = {{{21, 2.0}, {108, 2.0}}, {}};
-        fluegeltest::setzeSaite(instrument.schichten[0], h);
-        const Klang klang = ton(instrument, taste, 8000.0);
+        fluegeltest::setzeSaite(instrument.layers[0], h);
+        const Sound klang = ton(instrument, taste, 8000.0);
         const double frueh = (pegel(klang, hz, 0.2) - pegel(klang, hz, 1.2)) / 1.0;
         const double spaet = (pegel(klang, hz, 5.0) - pegel(klang, hz, 7.0)) / 2.0;
         MESSAGE("C4: frueh " << frueh << " dB/s, spaet " << spaet << " dB/s");
         CHECK(spaet < 0.7 * frueh);
         // ohne Verstimmung bleibt es eine Stufe
         h.detuneCent = {{{21, 0.0}, {108, 0.0}}, {}};
-        fluegeltest::setzeSaite(instrument.schichten[0], h);
-        const Klang rein = ton(instrument, taste, 8000.0);
+        fluegeltest::setzeSaite(instrument.layers[0], h);
+        const Sound rein = ton(instrument, taste, 8000.0);
         const double reinFrueh = pegel(rein, hz, 0.2) - pegel(rein, hz, 1.2);
         const double reinSpaet = (pegel(rein, hz, 5.0) - pegel(rein, hz, 7.0)) / 2.0;
         CHECK(reinSpaet == doctest::Approx(reinFrueh).epsilon(0.1));
@@ -231,9 +231,9 @@ TEST_CASE("Loop Hammer-Ton 31b Daempfer und undampedFrom")
     SUBCASE("mit Daempfer: nach dem Loslassen schnell still")
     {
         const int taste = 60;
-        const Klang klang = ton(instrument, taste, 300.0);
-        const double vorher = pegel(klang, tonHz(taste), 0.1);
-        const double nachher = pegel(klang, tonHz(taste), 0.7);
+        const Sound klang = ton(instrument, taste, 300.0);
+        const double vorher = pegel(klang, toneHz(taste), 0.1);
+        const double nachher = pegel(klang, toneHz(taste), 0.7);
         MESSAGE("C4 mit Daempfer: " << vorher - nachher << " dB");
         CHECK(vorher - nachher > 30.0);
     }
@@ -241,17 +241,17 @@ TEST_CASE("Loop Hammer-Ton 31b Daempfer und undampedFrom")
     {
         const int taste = 96;
         REQUIRE(taste >= kDefaultUndampedFrom);
-        const Klang klang = ton(instrument, taste, 300.0);
-        const double frei = pegel(klang, tonHz(taste), 0.1) - pegel(klang, tonHz(taste), 0.7);
+        const Sound klang = ton(instrument, taste, 300.0);
+        const double frei = pegel(klang, toneHz(taste), 0.1) - pegel(klang, toneHz(taste), 0.7);
         // dieselbe Taste mit Daempfer
         Instrument alle = instrument;
-        fluegeltest::setzeUngedaempftAb(alle.schichten[0], kKeyMax + 1);
-        const Klang gedaempft = ton(alle, taste, 300.0);
-        const double mit = pegel(gedaempft, tonHz(taste), 0.1) - pegel(gedaempft, tonHz(taste), 0.7);
+        fluegeltest::setzeUngedaempftAb(alle.layers[0], kKeyMax + 1);
+        const Sound gedaempft = ton(alle, taste, 300.0);
+        const double mit = pegel(gedaempft, toneHz(taste), 0.1) - pegel(gedaempft, toneHz(taste), 0.7);
         MESSAGE("C7 ohne Daempfer: " << frei << " dB, mit: " << mit << " dB in 0,6 s");
         CHECK(frei < mit - 30.0);
         // ohne Daempfer faellt sie mit der ersten Stufe (Decay) — nicht schneller
-        const double t60 = valueAtNote(fluegeltest::saiteVon(instrument.schichten[0]).decayS, taste, lumi::core_models::Scale::Logarithmic);
+        const double t60 = valueAtNote(fluegeltest::saiteVon(instrument.layers[0]).decayS, taste, lumi::core_models::Scale::Logarithmic);
         CHECK(frei < 60.0 * 0.6 / t60 * 1.15);
     }
 }
@@ -262,17 +262,17 @@ TEST_CASE("Loop Hammer-Ton 31b derselbe Ton, endet bei null")
     for (const int taste : {21, 45, 60, 84, 108})
     {
         CAPTURE(taste);
-        const Klang a = ton(instrument, taste, 500.0);
-        const Klang b = ton(instrument, taste, 500.0);
-        CHECK(a.daten == b.daten);
+        const Sound a = ton(instrument, taste, 500.0);
+        const Sound b = ton(instrument, taste, 500.0);
+        CHECK(a.data == b.data);
         REQUIRE(a.frames() > 0);
         float spitzenwert = 0.0f;
         bool gleich = true;
         bool endlich = true;
         for (std::int64_t i = 0; i < a.frames(); ++i)
         {
-            const float l = a.daten[static_cast<std::size_t>(2 * i)];
-            const float r = a.daten[static_cast<std::size_t>(2 * i + 1)];
+            const float l = a.data[static_cast<std::size_t>(2 * i)];
+            const float r = a.data[static_cast<std::size_t>(2 * i + 1)];
             gleich = gleich && l == r;
             endlich = endlich && std::isfinite(l);
             spitzenwert = std::max(spitzenwert, std::abs(l));
@@ -280,7 +280,7 @@ TEST_CASE("Loop Hammer-Ton 31b derselbe Ton, endet bei null")
         CHECK(gleich);
         CHECK(endlich);
         CHECK(spitzenwert > 0.0f);
-        CHECK(a.daten.back() == 0.0f);
+        CHECK(a.data.back() == 0.0f);
         MESSAGE("Taste " << taste << ": Spitze " << spitzenwert << ", " << a.frames() / double(kSaitenRate) << " s");
     }
 }
@@ -297,7 +297,7 @@ TEST_CASE("Loop Hammer-Ton 31b Anschlag gegen Chabassier, Joly & Chaigne 2013, T
         double adr;
     };
     const Instrument instrument = fluegel();
-    const HammerString h = fluegeltest::saiteVon(instrument.schichten[0]);
+    const HammerString h = fluegeltest::saiteVon(instrument.layers[0]);
     for (const Zeile& z : {Zeile{27, 1.48, 0.5, 0.568}, Zeile{27, 1.48, 3.0, 3.59}, Zeile{36, 0.9502, 1.5, 2.01},
                            Zeile{53, 1.0525, 0.5, 0.337}, Zeile{53, 1.0525, 3.0, 2.10}, Zeile{73, 0.921, 4.5, 2.64},
                            Zeile{91, 0.794, 1.5, 0.443}})
@@ -306,7 +306,7 @@ TEST_CASE("Loop Hammer-Ton 31b Anschlag gegen Chabassier, Joly & Chaigne 2013, T
         CAPTURE(z.tempo);
         HammerStrike a;
         a.key = z.taste;
-        a.hz = tonHz(z.taste);
+        a.hz = toneHz(z.taste);
         a.velocityLevel = static_cast<int>(std::lround(20.0 * std::log10(z.tempo / kHammerTempoMax)));
         a.hold = kSaitenRate;
         a.rate = kSaitenRate;
@@ -332,8 +332,8 @@ TEST_CASE("Loop Hammer-Ton 31b-2 Laengsschwingung: Phantomteiltoene wachsen mit 
     // E1, eine Saite: der Phantomteilton bei f10 + f11 liegt dort rund 26 Hz neben f21
     Instrument normal = fluegel();
     const int taste = 28;
-    const double hz = tonHz(taste);
-    const HammerString h = fluegeltest::saiteVon(normal.schichten[0]);
+    const double hz = toneHz(taste);
+    const HammerString h = fluegeltest::saiteVon(normal.layers[0]);
     const double b = valueAtNote(h.inharmonicity, taste, lumi::core_models::Scale::Logarithmic);
     const double f0 = hz / std::sqrt(1.0 + b);
     const auto fk = [&](int k) { return k * f0 * std::sqrt(1.0 + b * k * k); };
@@ -343,9 +343,9 @@ TEST_CASE("Loop Hammer-Ton 31b-2 Laengsschwingung: Phantomteiltoene wachsen mit 
     const double r = valueAtNote(h.longitudinalRatio, taste, lumi::core_models::Scale::Linear);
     HammerString hs = h;
     hs.longitudinalRatio = {{{21, 3.0 * r}, {108, 3.0 * r}}, {}};  // ES neunmal
-    fluegeltest::setzeSaite(steif.schichten[0], hs);
-    const Klang a = ton(normal, taste, 2000.0);
-    const Klang s = ton(steif, taste, 2000.0);
+    fluegeltest::setzeSaite(steif.layers[0], hs);
+    const Sound a = ton(normal, taste, 2000.0);
+    const Sound s = ton(steif, taste, 2000.0);
     const double pa = db(betrag(a, phantom, 0.05, 0.5));
     const double ps = db(betrag(s, phantom, 0.05, 0.5));
     const double ga = db(betrag(a, hz, 0.05, 0.5));
@@ -365,13 +365,13 @@ TEST_CASE("Loop Hammer-Ton 31b-2 ohne Gleichanteil")
     for (const int taste : {21, 40, 60})
     {
         CAPTURE(taste);
-        const Klang k = ton(instrument, taste, 1500.0, 0);
+        const Sound k = ton(instrument, taste, 1500.0, 0);
         double summe = 0.0;
         double quadrate = 0.0;
         const std::int64_t frames = std::min<std::int64_t>(k.frames(), kSaitenRate);
         for (std::int64_t i = 0; i < frames; ++i)
         {
-            const double x = k.daten[static_cast<std::size_t>(2 * i)];
+            const double x = k.data[static_cast<std::size_t>(2 * i)];
             summe += x;
             quadrate += x * x;
         }
@@ -385,23 +385,23 @@ TEST_CASE("Loop Hammer-Ton 31b-3 Planung: die Stufe im Namen, der Rest als Pegel
 {
     // ein Takt des Instruments „fluegel" mit drei Noten verschiedener Staerke
     Loop loop;
-    loop.laut = 1.0;
-    Muster m;
+    loop.loudness = 1.0;
+    Pattern m;
     m.name = QStringLiteral("P");
-    m.art = MusterArt::Instrument;
+    m.art = PatternKind::Instrument;
     m.instrument = QStringLiteral("fluegel");
-    m.noten = {Note{0, 4, 60, 1.0}, Note{4, 4, 60, 0.5}, Note{8, 4, 62, 0.3}};
-    loop.muster = {m};
-    loop.kanaele = {Kanal{QStringLiteral("K"), true, {LoopClip(QStringLiteral("P"), 0, 1)}}};
-    loop.richte();
-    const InstrumentVon mitHammer = [](const QString&) { return InstrumentAuskunft(Saitensatz{}, true); };
-    const InstrumentVon ohneHammer = [](const QString&) { return InstrumentAuskunft{}; };
+    m.notes = {Note{0, 4, 60, 1.0}, Note{4, 4, 60, 0.5}, Note{8, 4, 62, 0.3}};
+    loop.pattern = {m};
+    loop.channels = {Channel{QStringLiteral("K"), true, {LoopClip(QStringLiteral("P"), 0, 1)}}};
+    loop.sanitize();
+    const InstrumentLookup mitHammer = [](const QString&) { return InstrumentInfo(StringSet{}, true); };
+    const InstrumentLookup ohneHammer = [](const QString&) { return InstrumentInfo{}; };
 
     SUBCASE("mit Hammer: plane und klangNamen nennen dieselben Toene mit Stufe")
     {
-        const Ablauf ablauf = plane(loop, kSaitenRate, mitHammer);
-        QStringList erwartet = loop.klangNamen(mitHammer);
-        QStringList geplant = ablauf.klangNamen;
+        const Procedure ablauf = plane(loop, kSaitenRate, mitHammer);
+        QStringList erwartet = loop.soundNames(mitHammer);
+        QStringList geplant = ablauf.soundNames;
         erwartet.sort();
         geplant.sort();
         CHECK(geplant == erwartet);
@@ -410,47 +410,47 @@ TEST_CASE("Loop Hammer-Ton 31b-3 Planung: die Stufe im Namen, der Rest als Pegel
         int mitZusatz = 0;
         for (const QString& name : geplant)
         {
-            TonAngabe ton;
-            REQUIRE(zerlegeTon(name, ton));
-            CHECK((ton.anschlagStufe == 0 || ton.anschlagStufe == -6 || ton.anschlagStufe == -10));
-            if (ton.anschlagStufe < 0) ++mitZusatz;
-            CHECK(name.contains(QStringLiteral(":a")) == (ton.anschlagStufe < 0));
+            ToneSpec ton;
+            REQUIRE(parseTone(name, ton));
+            CHECK((ton.velocityLevel == 0 || ton.velocityLevel == -6 || ton.velocityLevel == -10));
+            if (ton.velocityLevel < 0) ++mitZusatz;
+            CHECK(name.contains(QStringLiteral(":a")) == (ton.velocityLevel < 0));
         }
         CHECK(mitZusatz == 2);
         // der Pegel jedes Schlags ist der Rest: Note / Stufe — beide Seiten, Muster und Loop auf 1
-        for (std::size_t s = 0; s < ablauf.stimmen.size(); ++s)
+        for (std::size_t s = 0; s < ablauf.voices.size(); ++s)
         {
-            const Stimme& stimme = ablauf.stimmen[s];
-            REQUIRE(stimme.klang >= 0);
-            TonAngabe ton;
-            REQUIRE(zerlegeTon(ablauf.klangNamen[stimme.klang], ton));
-            const double laut = ton.anschlagStufe == 0 ? 1.0 : ton.anschlagStufe == -6 ? 0.5 : 0.3;
-            for (const Schlag& schlag : stimme.schlaege)
+            const Voice& stimme = ablauf.voices[s];
+            REQUIRE(stimme.sound >= 0);
+            ToneSpec ton;
+            REQUIRE(parseTone(ablauf.soundNames[stimme.sound], ton));
+            const double laut = ton.velocityLevel == 0 ? 1.0 : ton.velocityLevel == -6 ? 0.5 : 0.3;
+            for (const Strike& schlag : stimme.strikes)
             {
-                CHECK(schlag.links == doctest::Approx(velocityRemainder(laut, ton.anschlagStufe)));
-                CHECK(schlag.links * std::pow(10.0, ton.anschlagStufe / 20.0) == doctest::Approx(laut));
+                CHECK(schlag.left == doctest::Approx(velocityRemainder(laut, ton.velocityLevel)));
+                CHECK(schlag.left * std::pow(10.0, ton.velocityLevel / 20.0) == doctest::Approx(laut));
             }
         }
         // je Vorkommen (wie mit Pedal) dieselbe Stufe
-        CHECK(tonImClip(loop, loop.muster.front(), 1, 0, 1, true).anschlagStufe == -6);
+        CHECK(toneInClip(loop, loop.pattern.front(), 1, 0, 1, true).velocityLevel == -6);
     }
     SUBCASE("ohne Hammer: Namen und Pegel wie bisher")
     {
-        const Ablauf ablauf = plane(loop, kSaitenRate, ohneHammer);
-        for (const QString& name : ablauf.klangNamen) CHECK_FALSE(name.contains(QStringLiteral(":a")));
-        CHECK(ablauf.klangNamen == plane(loop, kSaitenRate).klangNamen);  // wie ohne Auskunft
+        const Procedure ablauf = plane(loop, kSaitenRate, ohneHammer);
+        for (const QString& name : ablauf.soundNames) CHECK_FALSE(name.contains(QStringLiteral(":a")));
+        CHECK(ablauf.soundNames == plane(loop, kSaitenRate).soundNames);  // wie ohne Auskunft
         bool halb = false;
-        for (const Stimme& stimme : ablauf.stimmen)
-            for (const Schlag& schlag : stimme.schlaege) halb = halb || schlag.links == doctest::Approx(0.5);
+        for (const Voice& stimme : ablauf.voices)
+            for (const Strike& schlag : stimme.strikes) halb = halb || schlag.left == doctest::Approx(0.5);
         CHECK(halb);
-        CHECK(tonImClip(loop, loop.muster.front(), 1, 0, 1).anschlagStufe == 0);
+        CHECK(toneInClip(loop, loop.pattern.front(), 1, 0, 1).velocityLevel == 0);
     }
     SUBCASE("die Auskunft eines echten Instruments")
     {
         Instrument instrument = fluegel();
-        CHECK(auskunftVon(instrument).stufeImNamen);
-        instrument.schichten[0].an = false;
-        CHECK_FALSE(auskunftVon(instrument).stufeImNamen);
+        CHECK(infoOf(instrument).velocityLevelInName);
+        instrument.layers[0].an = false;
+        CHECK_FALSE(infoOf(instrument).velocityLevelInName);
     }
 }
 
@@ -474,7 +474,7 @@ TEST_CASE("Loop Hammer-Ton 31b-3 Rechenzeit (meldet nur Zahlen)")
                            Probe{108, 500.0, 0}})
     {
         const auto anfang = std::chrono::steady_clock::now();
-        const Klang k = ton(instrument, p.taste, p.dauerMs, p.stufe);
+        const Sound k = ton(instrument, p.taste, p.dauerMs, p.stufe);
         const double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - anfang).count();
         const double s = k.frames() / static_cast<double>(kSaitenRate);
         summeMs += ms;
@@ -489,13 +489,13 @@ TEST_CASE("Loop Hammer-Ton 31b-3 Rechenzeit (meldet nur Zahlen)")
     {
         lumi::core_models::hammer::HammerStrike a;
         a.key = taste;
-        a.hz = tonHz(taste);
+        a.hz = toneHz(taste);
         a.hold = kSaitenRate / 2;
         a.rate = kSaitenRate;
         const auto misst = [&] {
             std::vector<float> mono;
             const auto anfang = std::chrono::steady_clock::now();
-            lumi::core_models::hammer::computeHammerTone(fluegeltest::saiteVon(instrument.schichten[0]), a, mono, 4 * kSaitenRate);
+            lumi::core_models::hammer::computeHammerTone(fluegeltest::saiteVon(instrument.layers[0]), a, mono, 4 * kSaitenRate);
             return std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - anfang).count();
         };
         a.dampers = {{a.hold, lumi::core_models::hammer::kDamperSteps}};
@@ -517,11 +517,11 @@ TEST_CASE("Loop Hammer-Ton HU3-1 Stulov: Kontaktzeit je Taste und Helligkeit je 
     // 0,97 / 1,65 / 1,92; C6: 1,17 / 0,73 / 2,18 / 1,48 / 1,53 / 1,81 / 2,55 fuer n = 2 ... 8). Mit RT-0425 lag das
     // Modell an C6 bei 0,3 fuer alle n (Befund S159: der Hammer wurde mit der Staerke kaum heller).
     const Instrument instrument = fluegel();
-    const HammerString h = fluegeltest::saiteVon(instrument.schichten[0]);
+    const HammerString h = fluegeltest::saiteVon(instrument.layers[0]);
     const auto anschlag = [](int taste, int stufe) {
         HammerStrike a;
         a.key = taste;
-        a.hz = tonHz(taste);
+        a.hz = toneHz(taste);
         a.velocityLevel = stufe;
         a.hold = kSaitenRate;
         a.rate = kSaitenRate;
@@ -559,7 +559,7 @@ TEST_CASE("Loop Hammer-Ton HU3-1 Stulov: Kontaktzeit je Taste und Helligkeit je 
             std::vector<float> mono;
             computeHammerTone(h, anschlag(taste, stufe), mono, kSaitenRate);
             const std::vector<double> d(mono.begin(), mono.end());
-            const lumi::measure::ChannelMeasurement m = lumi::measure::measureChannel(d, kSaitenRate, tonHz(taste), lumi::core_models::fft(), false);
+            const lumi::measure::ChannelMeasurement m = lumi::measure::measureChannel(d, kSaitenRate, toneHz(taste), lumi::core_models::fft(), false);
             const lumi::measure::PartialBrief* t1 = m.detected ? m.partial(1) : nullptr;
             if (t1 == nullptr) continue;
             for (int n = 2; n <= 8; ++n)
@@ -620,13 +620,13 @@ TEST_CASE("Loop Hammer-Ton 31b Hoerproben (LUMIVIZ_31B_WAV)")
         std::size_t nr = 0;
         for (const auto& [hoehe, stufe] : toene)
         {
-            const Klang k = ton(instrument, hoehe, dauerMs, stufe);
+            const Sound k = ton(instrument, hoehe, dauerMs, stufe);
             const std::size_t ab = 2 * nr * abstand;
-            if (folge.size() < ab + k.daten.size()) folge.resize(ab + k.daten.size(), 0.0f);
-            for (std::size_t i = 0; i < k.daten.size(); ++i) folge[ab + i] += k.daten[i] * 0.5f;
+            if (folge.size() < ab + k.data.size()) folge.resize(ab + k.data.size(), 0.0f);
+            for (std::size_t i = 0; i < k.data.size(); ++i) folge[ab + i] += k.data[i] * 0.5f;
             ++nr;
         }
-        REQUIRE(schreibeWav(QDir(ordner).filePath(name + QStringLiteral(".wav")), folge, kSaitenRate));
+        REQUIRE(writeWav(QDir(ordner).filePath(name + QStringLiteral(".wav")), folge, kSaitenRate));
     };
     // die Tasten C1 … C8 je ff, mf, pp
     for (const auto& [name, stufe] : {std::pair{"01_c_ff", 0}, std::pair{"02_c_mf", -12}, std::pair{"03_c_pp", -26}})
@@ -688,12 +688,12 @@ QString werteDatei(const QString& name)
     return testpfade::qOrdner().filePath(QStringLiteral("werte/") + name);
 }
 
-BezugWert bezugWert(const Klang& klang)
+BezugWert bezugWert(const Sound& klang)
 {
     BezugWert wert;
     wert.frames = klang.frames();
     std::uint64_t summe = 1469598103934665603ull;
-    for (const float abtastwert : klang.daten)
+    for (const float abtastwert : klang.data)
     {
         unsigned char bytes[sizeof(float)];
         std::memcpy(bytes, &abtastwert, sizeof(float));
@@ -710,7 +710,7 @@ BezugWert bezugWert(const Klang& klang)
         const std::int64_t bis = std::min(wert.frames, ab + breite);
         double quadrate = 0.0;
         for (std::int64_t i = 2 * ab; i < 2 * bis; ++i)
-            quadrate += static_cast<double>(klang.daten[static_cast<std::size_t>(i)]) * klang.daten[static_cast<std::size_t>(i)];
+            quadrate += static_cast<double>(klang.data[static_cast<std::size_t>(i)]) * klang.data[static_cast<std::size_t>(i)];
         const double effektiv = std::sqrt(quadrate / static_cast<double>(2 * (bis - ab)));
         wert.fensterDb.push_back(effektiv > 0.0 ? 20.0 * std::log10(effektiv) : -300.0);
     }
@@ -727,7 +727,7 @@ Instrument bezugInstrument(const QJsonObject& o)
     for (const CurveSpec& a : curveSpecs())
     {
         const QString name = QString::fromUtf8(a.name.data(), static_cast<qsizetype>(a.name.size()));
-        if (kurven.contains(name)) saite.*a.field = kurveAusJson(kurven.value(name));
+        if (kurven.contains(name)) saite.*a.field = curveFromJson(kurven.value(name));
     }
     sanitizeHammerString(saite);
     // ohne zweite Ebene, gleich was die Vorgabe spaeter setzt (31d-7: die Datei kennt sie nicht)
@@ -743,9 +743,9 @@ Instrument bezugInstrument(const QJsonObject& o)
     saite.hammerRelaxationUs = {{{21, 1.0}, {108, 1.0}}, {}};
     Instrument instrument = fluegel();
     const QJsonObject tastatur = o.value(QStringLiteral("keyboard")).toObject();
-    instrument.tastatur = tastaturAusJson(tastatur);
-    fluegeltest::setzeSaite(instrument.schichten[0], saite);
-    fluegeltest::setzeUngedaempftAb(instrument.schichten[0], tastatur.value(QStringLiteral("undampedFrom")).toInt(kDefaultUndampedFrom));
+    instrument.keyboard = keyboardFromJson(tastatur);
+    fluegeltest::setzeSaite(instrument.layers[0], saite);
+    fluegeltest::setzeUngedaempftAb(instrument.layers[0], tastatur.value(QStringLiteral("undampedFrom")).toInt(kDefaultUndampedFrom));
     return instrument;
 }
 
@@ -835,7 +835,7 @@ lumi::core_models::Curve ueberall(double wert)
 
 /// Die Steigung des Grundtons in dB/s von `vonS` bis `bisS` (Ausgleichsgerade ueber Fenster von 0,2 s
 /// alle 0,1 s) — positiv = er faellt.
-double fallJeS(const Klang& klang, double hz, double vonS, double bisS)
+double fallJeS(const Sound& klang, double hz, double vonS, double bisS)
 {
     double sx = 0.0;
     double sy = 0.0;
@@ -856,7 +856,7 @@ double fallJeS(const Klang& klang, double hz, double vonS, double bisS)
 
 /// Die tiefste Stelle der Huellkurve des Grundtons unter ihrer Umgebung (± 0,5 s), in Fenstern von
 /// 0,05 s zwischen `vonS` und `bisS`, in dB.
-double tiefsterEinbruch(const Klang& klang, double hz, double vonS, double bisS)
+double tiefsterEinbruch(const Sound& klang, double hz, double vonS, double bisS)
 {
     std::vector<double> huelle;
     for (double t = vonS; t <= bisS; t += 0.05) huelle.push_back(db(betrag(klang, hz, t, 0.05)));
@@ -918,14 +918,14 @@ TEST_CASE("Loop Hammer-Ton 31d-7 Moden in zwei Ebenen")
 TEST_CASE("Loop Hammer-Ton 31d-7 eine Saite: zwei Stufen nur mit γ und δ")
 {
     // C4 mit einer Saite: keine Schwebung im Chor im Weg; δ = 3 Cent schwebt mit 0,45 Hz
-    HammerString h = fluegeltest::saiteVon(fluegel().schichten[0]);
+    HammerString h = fluegeltest::saiteVon(fluegel().layers[0]);
     h.course = ueberall(1.0);
     const int taste = 60;
-    const double hz = tonHz(taste);
+    const double hz = toneHz(taste);
     const auto stufen = [&](double gammaGrad, double deltaCent) {
         h.polarizationAngleDegrees = ueberall(gammaGrad);
         h.polarizationCent = ueberall(deltaCent);
-        const Klang klang = tonMit(h, taste, 10000.0);
+        const Sound klang = tonMit(h, taste, 10000.0);
         return std::pair{fallJeS(klang, hz, 0.2, 1.5), fallJeS(klang, hz, 5.0, 9.0)};
     };
     const auto [frueh0, spaet0] = stufen(0.0, 0.0);
@@ -941,9 +941,9 @@ TEST_CASE("Loop Hammer-Ton 31d-7 eine Saite: zwei Stufen nur mit γ und δ")
 TEST_CASE("Loop Hammer-Ton 31d-7 die zweite Ebene fuellt die Einbrueche")
 {
     // C4 mit drei Saiten: in einer Ebene loeschen sich die Moden an den Einbruechen fast aus (31d-6)
-    HammerString h = fluegeltest::saiteVon(fluegel().schichten[0]);
+    HammerString h = fluegeltest::saiteVon(fluegel().layers[0]);
     const int taste = 60;
-    const double hz = tonHz(taste);
+    const double hz = toneHz(taste);
     // gemessen S153 (31d-7 A): in einer Ebene 30,7 dB; mit γ = 20°, δ = 2 Cent 9,6 dB (Salamander 10–20 dB);
     // δ = 0,5 Cent fuellt kaum (21,7 dB); γ = 45° vertieft sie (55,6 dB) — beide Richtungen koppeln dann
     // gleich und loeschen sich wie zwei gleiche Saiten aus
@@ -961,9 +961,9 @@ TEST_CASE("Loop Hammer-Ton 31d-7 Phantome in der zweiten Stufe aus beiden Ebenen
     // schwach gekoppelte Richtung: quer kommt am Steg nur ihr senkrechter Anteil c an, die Spannung kommt
     // aus beiden Ebenen (P5 a). Das Verhaeltnis Phantom / (Teilton 10 · Teilton 11) waechst von frueh
     // nach spaet um rund 1/c² — mit γ = 0 bleibt es.
-    HammerString h = fluegeltest::saiteVon(fluegel().schichten[0]);
+    HammerString h = fluegeltest::saiteVon(fluegel().layers[0]);
     const int taste = 28;
-    const double hz = tonHz(taste);
+    const double hz = toneHz(taste);
     const double b = valueAtNote(h.inharmonicity, taste, lumi::core_models::Scale::Logarithmic);
     const double f0 = hz / std::sqrt(1.0 + b);
     const auto fk = [&](int k) { return k * f0 * std::sqrt(1.0 + b * k * k); };
@@ -971,7 +971,7 @@ TEST_CASE("Loop Hammer-Ton 31d-7 Phantome in der zweiten Stufe aus beiden Ebenen
     h.polarizationCent = ueberall(10.0);
     const auto wachsen = [&](double gammaGrad) {
         h.polarizationAngleDegrees = ueberall(gammaGrad);
-        const Klang klang = tonMit(h, taste, 11000.0);
+        const Sound klang = tonMit(h, taste, 11000.0);
         // die Spitzen im Fenster gesucht: die zweite Richtung liegt um δ hoeher (bei f10 + f11 rund 5 Hz)
         const auto pegelBei = [&](double hzUngefaehr, double vonS) {
             return db(betrag(klang, spitze(klang, hzUngefaehr, 20.0, vonS, 1.0), vonS, 1.0));
@@ -993,9 +993,9 @@ TEST_CASE("Loop Hammer-Ton 31d-7 das waagrechte Verhaeltnis: wie gerechnet, nie 
     // P3-1 a: σ_H = h·σ_V, der innere Verlust bleibt σ_s = σ_spät. (Befund S153 zu P3 a: mit
     // σ_s = (1 − h)·σ_spät fiel σ_s bei einer Saite ganz heraus, im Chor klangen die Gegenlagen langsamer
     // als *Late decay*.)
-    HammerString h = fluegeltest::saiteVon(fluegel().schichten[0]);
+    HammerString h = fluegeltest::saiteVon(fluegel().layers[0]);
     const int taste = 60;
-    const double hz = tonHz(taste);
+    const double hz = toneHz(taste);
     SUBCASE("im Chor: mit und ohne h klingt nichts langsamer als σ_spät")
     {
         // an den Eigenwerten gemessen — am Ton schwebt die zweite Stufe des Chors langsamer als jedes
@@ -1065,9 +1065,9 @@ TEST_CASE("Loop Hammer-Ton 31d-7 B Stoss je Saite: die Moden")
 TEST_CASE("Loop Hammer-Ton 31d-7 B Stoss je Saite: am Ton")
 {
     // US5 a 3: im Chor flachere Einbrueche; bei einer Saite aendert u nichts; leise und laut an ihren Stufen
-    HammerString h = fluegeltest::saiteVon(fluegel().schichten[0]);
+    HammerString h = fluegeltest::saiteVon(fluegel().layers[0]);
     const int taste = 60;
-    const double hz = tonHz(taste);
+    const double hz = toneHz(taste);
     SUBCASE("C4, drei Saiten: der ungleiche Stoss fuellt die Einbrueche")
     {
         const double gleich = tiefsterEinbruch(tonMit(h, taste, 8000.0), hz, 0.5, 7.5);
@@ -1080,12 +1080,12 @@ TEST_CASE("Loop Hammer-Ton 31d-7 B Stoss je Saite: am Ton")
     SUBCASE("eine Saite: u aendert nichts, Bit fuer Bit")
     {
         h.course = ueberall(1.0);
-        const Klang ohne = tonMit(h, taste, 3000.0);
+        const Sound ohne = tonMit(h, taste, 3000.0);
         h.impulseSoft = ueberall(0.5);
         h.impulseLoud = ueberall(0.7);
-        const Klang mit = tonMit(h, taste, 3000.0);
-        REQUIRE(ohne.daten.size() == mit.daten.size());
-        CHECK(std::memcmp(ohne.daten.data(), mit.daten.data(), ohne.daten.size() * sizeof(float)) == 0);
+        const Sound mit = tonMit(h, taste, 3000.0);
+        REQUIRE(ohne.data.size() == mit.data.size());
+        CHECK(std::memcmp(ohne.data.data(), mit.data.data(), ohne.data.size() * sizeof(float)) == 0);
     }
     SUBCASE("leise an Stufe −16, laut an −4, dazwischen linear, an den Grenzen fest")
     {
@@ -1094,14 +1094,14 @@ TEST_CASE("Loop Hammer-Ton 31d-7 B Stoss je Saite: am Ton")
             h.impulseLoud = ueberall(laut);
             return tonMit(h, taste, 1500.0, stufe);
         };
-        const auto gleich = [](const Klang& a, const Klang& b) {
-            REQUIRE(a.daten.size() == b.daten.size());
+        const auto gleich = [](const Sound& a, const Sound& b) {
+            REQUIRE(a.data.size() == b.data.size());
             float groesste = 0.0f;
             float abstand = 0.0f;
-            for (std::size_t i = 0; i < a.daten.size(); ++i)
+            for (std::size_t i = 0; i < a.data.size(); ++i)
             {
-                groesste = std::max(groesste, std::abs(a.daten[i]));
-                abstand = std::max(abstand, std::abs(a.daten[i] - b.daten[i]));
+                groesste = std::max(groesste, std::abs(a.data[i]));
+                abstand = std::max(abstand, std::abs(a.data[i] - b.data[i]));
             }
             return abstand <= 1e-5f * groesste;
         };

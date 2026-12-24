@@ -101,7 +101,7 @@ int main(int argc, char* argv[])
             errorText = true;
             continue;
         }
-        lumi::core_models::Values values = lumi::loop::werteAusJson(type->table, layer.value(QStringLiteral("coreParams")).toObject());
+        lumi::core_models::Values values = lumi::loop::valuesFromJson(type->table, layer.value(QStringLiteral("coreParams")).toObject());
         if (parser.isSet(checkOpt))
         {
             for (const std::string& n : lumi::measure::staleValues(factory, core, values))
@@ -127,7 +127,7 @@ int main(int argc, char* argv[])
         if (b.withReference && parser.isSet(referenceOpt))
             out << "layer " << i << ": " << QString::fromStdString(type->table.referenceValue) << " " << b.referenceBefore << " -> " << b.reference << "\n";
         if (!b.changed()) continue;
-        layer[QStringLiteral("coreParams")] = lumi::loop::werteAlsJson(type->table, values);
+        layer[QStringLiteral("coreParams")] = lumi::loop::valuesToJson(type->table, values);
         layers[i] = layer;
         changed = true;
     }

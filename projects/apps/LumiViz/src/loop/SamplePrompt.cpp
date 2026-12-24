@@ -18,41 +18,41 @@ namespace lumi::loop
 namespace
 {
 
-QString text(const char* quelle)
+QString text(const char* source)
 {
-    return QCoreApplication::translate("lumi::loop::SampleFrage", quelle);
+    return QCoreApplication::translate("lumi::loop::SamplePrompt", source);
 }
 
 }  // namespace
 
-SampleKopie waehleSampleKopie(QWidget* eltern, const QString& pfad, const QString& ohneKopie, const QString& objektName)
+SampleCopy selectSampleCopy(QWidget* parent, const QString& filePath, const QString& withoutCopy, const QString& targetObjectName)
 {
     // Liegt die Datei schon bei den eigenen Samples, ist nichts zu fragen.
-    const bool schonEigen = QDir::cleanPath(QFileInfo(pfad).absolutePath())
-                                .compare(QDir::cleanPath(eigenerSampleOrdner()), Qt::CaseInsensitive) == 0;
-    if (schonEigen) return SampleKopie::Kopieren;
-    const SampleKopie gemerkt = sampleKopieWahl();
-    if (gemerkt != SampleKopie::Fragen) return gemerkt;
+    const bool alreadyOwn = QDir::cleanPath(QFileInfo(filePath).absolutePath())
+                                .compare(QDir::cleanPath(ownSampleFolder()), Qt::CaseInsensitive) == 0;
+    if (alreadyOwn) return SampleCopy::Copy;
+    const SampleCopy remembered = sampleCopyChoice();
+    if (remembered != SampleCopy::Ask) return remembered;
 
-    QMessageBox frage(eltern);
-    frage.setObjectName(objektName);
-    frage.setWindowTitle(text("Sample"));
-    frage.setIcon(QMessageBox::Question);
-    frage.setText(text("Where should %1 be kept?").arg(QFileInfo(pfad).fileName()));
-    frage.setInformativeText(text("A copy in My samples goes along with an export and stays when the original moves. "
+    QMessageBox prompt(parent);
+    prompt.setObjectName(targetObjectName);
+    prompt.setWindowTitle(text("Sample"));
+    prompt.setIcon(QMessageBox::Question);
+    prompt.setText(text("Where should %1 be kept?").arg(QFileInfo(filePath).fileName()));
+    prompt.setInformativeText(text("A copy in My samples goes along with an export and stays when the original moves. "
                                   "%1\n%2")
-                                 .arg(ohneKopie, QDir::toNativeSeparators(pfad)));
-    QPushButton* kopieren = frage.addButton(text("Copy the file to My samples (recommended)"), QMessageBox::AcceptRole);
-    QPushButton* amOrt = frage.addButton(text("Use it where it is"), QMessageBox::ActionRole);
-    frage.addButton(QMessageBox::Cancel);
-    frage.setDefaultButton(kopieren);
-    auto* merken = new QCheckBox(text("Don't ask again (Settings → Panels changes it)"), &frage);
-    frage.setCheckBox(merken);
-    frage.exec();
-    if (frage.clickedButton() != kopieren && frage.clickedButton() != amOrt) return SampleKopie::Fragen;
-    const SampleKopie wahl = frage.clickedButton() == kopieren ? SampleKopie::Kopieren : SampleKopie::AmOrt;
-    if (merken->isChecked()) setzeSampleKopieWahl(wahl);
-    return wahl;
+                                 .arg(withoutCopy, QDir::toNativeSeparators(filePath)));
+    QPushButton* copy = prompt.addButton(text("Copy the file to My samples (recommended)"), QMessageBox::AcceptRole);
+    QPushButton* inPlace = prompt.addButton(text("Use it where it is"), QMessageBox::ActionRole);
+    prompt.addButton(QMessageBox::Cancel);
+    prompt.setDefaultButton(copy);
+    auto* remember = new QCheckBox(text("Don't ask again (Settings → Panels changes it)"), &prompt);
+    prompt.setCheckBox(remember);
+    prompt.exec();
+    if (prompt.clickedButton() != copy && prompt.clickedButton() != inPlace) return SampleCopy::Ask;
+    const SampleCopy choice = prompt.clickedButton() == copy ? SampleCopy::Copy : SampleCopy::InPlace;
+    if (remember->isChecked()) setSampleCopyChoice(choice);
+    return choice;
 }
 
 }  // namespace lumi::loop

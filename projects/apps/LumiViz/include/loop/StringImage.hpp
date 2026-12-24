@@ -25,46 +25,46 @@
 namespace lumi::loop
 {
 
-class SaitenBild : public QWidget
+class StringImage : public QWidget
 {
     Q_OBJECT
 
 public:
-    explicit SaitenBild(QWidget* parent = nullptr);
+    explicit StringImage(QWidget* parent = nullptr);
 
     /// Was das Bild zeigt. `anschlagOrt`: Anteil der Saite vom Steg;
     /// `mensurMm`: die Laenge vom Sattel zum Steg; `abnehmer`: Neck und
     /// Bridge (eine Art *None* hat keine Marke); `mitAbnehmern`: false = keine
     /// Tonabnehmer-Marken (Extended KS).
-    void setze(double anschlagOrt, double mensurMm, const std::array<Abnehmer, 2>& abnehmer, bool mitAbnehmern);
+    void set(double pluckPosition, double scaleLengthMm, const std::array<Pickup, 2>& pickup, bool withPickups);
 
     /// Die Marken, die sich greifen lassen.
-    enum Griff : int
+    enum Handle : int
     {
-        KeinGriff = -1,
-        GriffAnschlag = 0,
-        GriffHals = 1,
-        GriffSteg = 2,
+        NoHandle = -1,
+        HandleStroke = 0,
+        HandleNeck = 1,
+        HandleBridge = 2,
     };
     /// Die Marke unter einem Punkt; `KeinGriff` = keine in Reichweite.
-    [[nodiscard]] Griff griffBei(QPoint ort) const;
+    [[nodiscard]] Handle gripAt(QPoint place) const;
     /// Wo eine Marke steht (fuer Tests); eine, die es nicht gibt: (-1, -1).
-    [[nodiscard]] QPoint ortVon(Griff griff) const;
+    [[nodiscard]] QPoint placeOf(Handle handle) const;
     /// So weit neben einer Marke greift die Maus sie noch.
-    static constexpr int kGriffWeite = 8;
+    static constexpr int kHandleReach = 8;
 
     /// x eines Anteils der Saite vom Steg, und umgekehrt.
-    [[nodiscard]] int xVon(double anteilVomSteg) const;
-    [[nodiscard]] double anteilBei(int x) const;
+    [[nodiscard]] int xOf(double shareFromBridge) const;
+    [[nodiscard]] double shareAt(int x) const;
 
     [[nodiscard]] QSize sizeHint() const override { return {260, 92}; }
     [[nodiscard]] QSize minimumSizeHint() const override { return {160, 92}; }
 
 Q_SIGNALS:
     /// Die Marke pluck wird gezogen: der neue Anteil vom Steg (in den Grenzen der Schicht).
-    void anschlagGezogen(double anteilVomSteg);
+    void strokeDragged(double shareFromBridge);
     /// Eine Tonabnehmer-Marke wird gezogen: `platz` 0 = Neck, 1 = Bridge; die Lage in mm vom Steg.
-    void abnehmerGezogen(int platz, double mmVomSteg);
+    void pickupDragged(int slot, double mmFromBridge);
 
 protected:
     void paintEvent(QPaintEvent* event) override;
@@ -75,17 +75,17 @@ protected:
 
 private:
     /// Die Saite von links (Sattel) nach rechts (Steg), in Punkten.
-    [[nodiscard]] int links() const;
-    [[nodiscard]] int rechts() const;
-    [[nodiscard]] int saiteY() const;
-    [[nodiscard]] bool ziehbar(int platz) const;
-    void zeigeZeiger(Griff griff);
+    [[nodiscard]] int left() const;
+    [[nodiscard]] int right() const;
+    [[nodiscard]] int stringY() const;
+    [[nodiscard]] bool draggable(int slot) const;
+    void showCursor(Handle handle);
 
-    double m_anschlag = 0.13;
-    double m_mensur = 648.0;
-    std::array<Abnehmer, 2> m_abnehmer{};
-    bool m_mitAbnehmern = false;
-    Griff m_gezogen = KeinGriff;
+    double m_stroke = 0.13;
+    double m_scaleLength = 648.0;
+    std::array<Pickup, 2> m_pickups{};
+    bool m_withPickups = false;
+    Handle m_dragged = NoHandle;
 };
 
 }  // namespace lumi::loop

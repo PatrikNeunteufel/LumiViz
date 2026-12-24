@@ -178,7 +178,7 @@ const char* const kVorlageB = "asset\\sichttest\\composer_B_viele.lvcomp";
 bool bereiteVor(Lauf& lauf, const QString& datei, Weg weg, bool edit)
 {
     using lumi::sichttest::Result;
-    namespace aktion = lumi::composer::sichttestaktion;
+    namespace aktion = lumi::composer::sichttestaction;
     if (weg == Weg::Oeffnen)
     {
         QStringList bericht;
@@ -501,7 +501,7 @@ TEST_SUITE("ComposerSichttestStart")
         QApplication app{argc, argv};
         EigeneEinstellungen einstellungen;
         using lumi::sichttest::Result;
-        namespace aktion = lumi::composer::sichttestaktion;
+        namespace aktion = lumi::composer::sichttestaction;
 
         Lauf lauf;
         if (!lauf.steht())
@@ -920,7 +920,7 @@ TEST_SUITE("ComposerSichttestStart")
 
         lumi::composer::meldeSichttestAktionen(*steuerung, lauf.widget);
         lumi::sichttest::registerAppActions(*steuerung, lauf.widget);
-        lumi::loop::meldeSichttestAktionen(*steuerung);
+        lumi::loop::registerSichttestActions(*steuerung);
         CHECK(steuerung->actions() ==
               QStringList{QStringLiteral("komposition_laden"), QStringLiteral("composer"),
                           QStringLiteral("edit"), QStringLiteral("fit"), QStringLiteral("abspielmarke"),

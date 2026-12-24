@@ -98,7 +98,7 @@
 #include <vector>
 
 using lumi::loop::Instrument;
-using lumi::loop::Saitensatz;
+using lumi::loop::StringSet;
 
 TEST_CASE("Loop 34k-8e-1 Saitensatz aus dem Kern (ZG2 a)")
 {
@@ -116,25 +116,25 @@ TEST_CASE("Loop 34k-8e-1 Saitensatz aus dem Kern (ZG2 a)")
     {
         CAPTURE(f.name);
         Instrument i = zupftest::zupfInstrument(f.name, inst, QStringLiteral("lib:") + QString::fromLatin1(f.name));
-        REQUIRE(lumi::loop::saitenVomKern(i));
-        const lumi::core_models::CoreStringSet satz = lumi::loop::kernSaitensatz(i);
+        REQUIRE(lumi::loop::stringsFromCore(i));
+        const lumi::core_models::CoreStringSet satz = lumi::loop::coreStringSet(i);
         REQUIRE(satz.isStringSet());
-        CHECK_FALSE(i.saiten.istSaiteninstrument());  // die Hilfe uebernimmt nicht selbst
-        i.saiten.capo = 2;
-        i.saiten.wahl = lumi::loop::Saitenwahl::Hand;
-        i.saiten.strum.spreadMs = 12.0;
-        i.saiten.hebelRunterHt = 2.0;  // ein Hebel, den der Kern nicht hat, faellt weg
-        i.saiten.leer = {40, 45};      // was die Datei sonst nennt, geht unter
-        lumi::loop::uebernimmKernSaiten(i);
-        CHECK(i.saiten.leer == satz.openStrings);
-        CHECK(i.saiten.mensurMm == doctest::Approx(f.mensurMm));
-        CHECK(i.saiten.bundlos == f.bundlos);
-        CHECK(i.saiten.buende == f.buende);
-        CHECK(i.saiten.hebelRunterHt == 0.0);
-        CHECK(i.saiten.hebelHochHt == 0.0);
-        CHECK(i.saiten.capo == 2);
-        CHECK(i.saiten.wahl == lumi::loop::Saitenwahl::Hand);
-        CHECK(i.saiten.strum.spreadMs == doctest::Approx(12.0));
+        CHECK_FALSE(i.strings.isStringInstrument());  // die Hilfe uebernimmt nicht selbst
+        i.strings.capo = 2;
+        i.strings.choice = lumi::loop::StringChoice::Hand;
+        i.strings.strum.spreadMs = 12.0;
+        i.strings.tremoloArmDownHt = 2.0;  // ein Hebel, den der Kern nicht hat, faellt weg
+        i.strings.openNote = {40, 45};      // was die Datei sonst nennt, geht unter
+        lumi::loop::adoptCoreStrings(i);
+        CHECK(i.strings.openNote == satz.openStrings);
+        CHECK(i.strings.scaleLengthMm == doctest::Approx(f.mensurMm));
+        CHECK(i.strings.fretless == f.bundlos);
+        CHECK(i.strings.frets == f.buende);
+        CHECK(i.strings.tremoloArmDownHt == 0.0);
+        CHECK(i.strings.tremoloArmUpHt == 0.0);
+        CHECK(i.strings.capo == 2);
+        CHECK(i.strings.choice == lumi::loop::StringChoice::Hand);
+        CHECK(i.strings.strum.spreadMs == doctest::Approx(12.0));
 
         // die Datei: nur Capo, Saitenwahl, Strum; gelesen ist es dasselbe Instrument
         const QJsonObject o = lumi::loop::alsJson(i);
@@ -148,22 +148,22 @@ TEST_CASE("Loop 34k-8e-1 Saitensatz aus dem Kern (ZG2 a)")
             CHECK_FALSE(saiten.contains(QString::fromLatin1(weg)));
         }
         Instrument gelesen;
-        REQUIRE(lumi::loop::ausJson(o, gelesen));
-        CHECK(gelesen.saiten == i.saiten);
+        REQUIRE(lumi::loop::fromJson(o, gelesen));
+        CHECK(gelesen.strings == i.strings);
         CHECK(gelesen == i);
 
         // greifbar bis zur Grenze des Instruments, gezaehlt ohne Capo; mit Capo 2 bleiben buende − 2 Buende darueber
         const int hoechste = static_cast<int>(satz.openStrings.size()) - 1;
         const int leer = satz.openStrings.back();
-        CHECK(lumi::loop::hoechsterBund(i.saiten) == f.buende - 2);
-        CHECK(lumi::loop::greifbarAuf(i.saiten, hoechste, leer + f.buende));
-        CHECK_FALSE(lumi::loop::greifbarAuf(i.saiten, hoechste, leer + f.buende + 1));
-        i.saiten.capo = 0;
-        CHECK(lumi::loop::greifbarAuf(i.saiten, hoechste, leer + f.buende));
-        CHECK_FALSE(lumi::loop::greifbarAuf(i.saiten, hoechste, leer + f.buende + 1));
+        CHECK(lumi::loop::highestFret(i.strings) == f.buende - 2);
+        CHECK(lumi::loop::grabbableOn(i.strings, hoechste, leer + f.buende));
+        CHECK_FALSE(lumi::loop::grabbableOn(i.strings, hoechste, leer + f.buende + 1));
+        i.strings.capo = 0;
+        CHECK(lumi::loop::grabbableOn(i.strings, hoechste, leer + f.buende));
+        CHECK_FALSE(lumi::loop::grabbableOn(i.strings, hoechste, leer + f.buende + 1));
         // ein kuenstliches Flageolett nur, solange der Knoten auf dem Griffbrett liegt
-        CHECK(lumi::loop::flageolettAuf(i.saiten, hoechste, leer + f.buende).teilton > 0);
-        CHECK(lumi::loop::flageolettAuf(i.saiten, hoechste, leer + f.buende + 1).teilton == 0);
+        CHECK(lumi::loop::flageoletOn(i.strings, hoechste, leer + f.buende).partial > 0);
+        CHECK(lumi::loop::flageoletOn(i.strings, hoechste, leer + f.buende + 1).partial == 0);
     }
 
     // Harfe und Cembalo: kein Saitensatz des Kerns — die Saiten bleiben, wie sie sind
@@ -171,26 +171,26 @@ TEST_CASE("Loop 34k-8e-1 Saitensatz aus dem Kern (ZG2 a)")
     {
         CAPTURE(name);
         Instrument i = zupftest::zupfInstrument(name, inst, {});
-        CHECK_FALSE(lumi::loop::saitenVomKern(i));
-        CHECK_FALSE(lumi::loop::kernSaitensatz(i).isStringSet());
-        lumi::loop::uebernimmKernSaiten(i);
-        CHECK(i.saiten == Saitensatz{});
+        CHECK_FALSE(lumi::loop::stringsFromCore(i));
+        CHECK_FALSE(lumi::loop::coreStringSet(i).isStringSet());
+        lumi::loop::adoptCoreStrings(i);
+        CHECK(i.strings == StringSet{});
     }
 
     // ein Instrument ohne Kern: keine Grenze des Instruments, 24 Buende ab dem Capo wie bisher
-    Saitensatz gitarre;
-    gitarre.leer = {40, 45, 50, 55, 59, 64};
+    StringSet gitarre;
+    gitarre.openNote = {40, 45, 50, 55, 59, 64};
     gitarre.capo = 3;
-    CHECK(lumi::loop::hoechsterBund(gitarre) == lumi::loop::kBuendeMax);
-    CHECK(lumi::loop::greifbarAuf(gitarre, 5, 64 + 3 + lumi::loop::kBuendeMax));
-    CHECK_FALSE(lumi::loop::greifbarAuf(gitarre, 5, 64 + 3 + lumi::loop::kBuendeMax + 1));
+    CHECK(lumi::loop::highestFret(gitarre) == lumi::loop::kFretsMax);
+    CHECK(lumi::loop::grabbableOn(gitarre, 5, 64 + 3 + lumi::loop::kFretsMax));
+    CHECK_FALSE(lumi::loop::grabbableOn(gitarre, 5, 64 + 3 + lumi::loop::kFretsMax + 1));
 
     // die Saitenwahl haelt sich an die Grenze: auf der Laute liegt E5 (76) auf keiner Saite in 12 Buenden
     Instrument laute = zupftest::zupfInstrument("lute", inst, {});
-    lumi::loop::uebernimmKernSaiten(laute);
-    const int hoechsteLeer = laute.saiten.leer.back();
+    lumi::loop::adoptCoreStrings(laute);
+    const int hoechsteLeer = laute.strings.openNote.back();
     bool irgendwo = false;
-    for (int s = 0; s < laute.saiten.anzahl(); ++s) irgendwo = irgendwo || lumi::loop::greifbarAuf(laute.saiten, s, hoechsteLeer + 13);
+    for (int s = 0; s < laute.strings.count(); ++s) irgendwo = irgendwo || lumi::loop::grabbableOn(laute.strings, s, hoechsteLeer + 13);
     CHECK_FALSE(irgendwo);
 }
 
@@ -201,7 +201,7 @@ namespace lk = lumi::core_models;
 /// Eine Note wie `kern::einzelnote` bei 48 kHz, gehalten `ende` Frames, auf `saite` am `bund`.
 lk::ToneJob note(int hoehe, int saite, int bund, lk::Frames ende = 48000, int stufe = 0)
 {
-    lk::ToneJob a = lk::singleNote(hoehe, lumi::loop::tonHz(hoehe), stufe, ende, 0, 48000.0);
+    lk::ToneJob a = lk::singleNote(hoehe, lumi::loop::toneHz(hoehe), stufe, ende, 0, 48000.0);
     a.notes.front().stringIndex = saite;
     a.notes.front().fret = bund;
     return a;
@@ -214,7 +214,7 @@ void glied(lk::ToneJob& a, lk::Frames beginn, int hoehe, int bund, lk::Slur bind
     a.notes.back().end = beginn;
     n.start = beginn;
     n.note = hoehe;
-    n.hz = lumi::loop::tonHz(hoehe);
+    n.hz = lumi::loop::toneHz(hoehe);
     n.fret = bund;
     n.slur = bindung;
     n.tapped = false;
@@ -225,33 +225,33 @@ void glied(lk::ToneJob& a, lk::Frames beginn, int hoehe, int bund, lk::Slur bind
 
 TEST_CASE("Loop 34k-8e-2 Auftrag aus der Angabe des Tons (ZG1 a, ZG3 b)")
 {
-    using lumi::loop::TonAngabe;
+    using lumi::loop::ToneSpec;
     const QJsonObject inst = zupftest::gestimmteInstrumente();
     Instrument gitarre = zupftest::zupfInstrument("classical_guitar", inst, QStringLiteral("lib:classical_guitar"));
-    lumi::loop::uebernimmKernSaiten(gitarre);
-    REQUIRE(gitarre.saiten.leer == std::vector<int>{40, 45, 50, 55, 59, 64});
-    const lumi::loop::Schicht& s = gitarre.schichten.front();
-    REQUIRE(lumi::loop::kernSpieltSaiten(s));
-    REQUIRE(lumi::loop::folgtDerSaite(s));
-    const auto auftrag = [&](const TonAngabe& a, int ton, std::int64_t einsatz = 0) {
-        return lumi::loop::auftragAmSteg(gitarre, s, ton, lumi::loop::tonHz(ton), &a, 48000, einsatz, 48000, 48000);
+    lumi::loop::adoptCoreStrings(gitarre);
+    REQUIRE(gitarre.strings.openNote == std::vector<int>{40, 45, 50, 55, 59, 64});
+    const lumi::loop::Layer& s = gitarre.layers.front();
+    REQUIRE(lumi::loop::corePlaysStrings(s));
+    REQUIRE(lumi::loop::layerFollowsString(s));
+    const auto auftrag = [&](const ToneSpec& a, int ton, std::int64_t einsatz = 0) {
+        return lumi::loop::jobAtBridge(gitarre, s, ton, lumi::loop::toneHz(ton), &a, 48000, einsatz, 48000, 48000);
     };
-    TonAngabe g;  // G-Saite (3), 2. Bund
+    ToneSpec g;  // G-Saite (3), 2. Bund
     g.instrument = QStringLiteral("x");
-    g.hoehe = 57;
-    g.dauerMs = 1000;
-    g.saite = 3;
+    g.height = 57;
+    g.durationMs = 1000;
+    g.stringIndex = 3;
 
     SUBCASE("Down, Up, Palm mute, Tapping")
     {
         CHECK(auftrag(g, 57) == note(57, 3, 2));
-        TonAngabe up = g;
-        up.richtung = lumi::loop::Richtung::Auf;
+        ToneSpec up = g;
+        up.direction = lumi::loop::Direction::Up;
         lk::ToneJob e = note(57, 3, 2);
         e.notes.front().direction = lk::StrokeDirection::Up;
         CHECK(auftrag(up, 57) == e);
-        TonAngabe pm = g;
-        pm.artikulationen = lumi::loop::kPalmMute | lumi::loop::kTapping;
+        ToneSpec pm = g;
+        pm.articulations = lumi::loop::kPalmMute | lumi::loop::kTapping;
         e = note(57, 3, 2);
         e.notes.front().damped = true;
         e.notes.front().tapped = true;
@@ -259,24 +259,24 @@ TEST_CASE("Loop 34k-8e-2 Auftrag aus der Angabe des Tons (ZG1 a, ZG3 b)")
     }
     SUBCASE("Flageolett: der Bund zaehlt die gegriffene Stelle")
     {
-        TonAngabe h = g;  // E-Saite (5), natuerlich am 12. Bund: klingt 76, gegriffen leer
-        h.saite = 5;
-        h.hoehe = 76;
-        h.teilton = 2;
+        ToneSpec h = g;  // E-Saite (5), natuerlich am 12. Bund: klingt 76, gegriffen leer
+        h.stringIndex = 5;
+        h.height = 76;
+        h.partial = 2;
         lk::ToneJob e = note(76, 5, 0);
         e.notes.front().partial = 2;
         CHECK(auftrag(h, 76) == e);
-        h.hoehe = 64 + 2 + 19;  // gegriffen am 2. Bund, Teilton 3
-        h.teilton = 3;
+        h.height = 64 + 2 + 19;  // gegriffen am 2. Bund, Teilton 3
+        h.partial = 3;
         e = note(85, 5, 2);
         e.notes.front().partial = 3;
         CHECK(auftrag(h, 85) == e);
     }
     SUBCASE("Kette: Hammer-on, dann Slide zurueck; Stufe; Einsatz; Versatz")
     {
-        TonAngabe k = g;
-        k.anschlagStufe = -6;
-        k.verlauf = {{250, 59, false}, {500, 57, true}, {1200, 60, false}};  // der letzte liegt hinter dem Ende
+        ToneSpec k = g;
+        k.velocityLevel = -6;
+        k.contour = {{250, 59, false}, {500, 57, true}, {1200, 60, false}};  // der letzte liegt hinter dem Ende
         lk::ToneJob e = note(57, 3, 2, 48000, -6);
         glied(e, 12000, 59, 4, lk::Slur::Legato);
         glied(e, 24000, 57, 2, lk::Slur::Slide);
@@ -293,7 +293,7 @@ TEST_CASE("Loop 34k-8e-2 Auftrag aus der Angabe des Tons (ZG1 a, ZG3 b)")
         glied(e, 24000, 69, -1, lk::Slur::Slide);
         CHECK(auftrag(k, 69) == e);
         // Palm mute bleibt ueber die Kette liegen, ein getippter Kopf bindet die Glieder nicht an
-        k.artikulationen = lumi::loop::kPalmMute | lumi::loop::kTapping;
+        k.articulations = lumi::loop::kPalmMute | lumi::loop::kTapping;
         const lk::ToneJob mit = auftrag(k, 57);
         REQUIRE(mit.notes.size() == 3);
         CHECK(mit.notes[0].tapped);
@@ -302,11 +302,11 @@ TEST_CASE("Loop 34k-8e-2 Auftrag aus der Angabe des Tons (ZG1 a, ZG3 b)")
     }
     SUBCASE("Bend und Vibrato als Spuren, Pitch nicht")
     {
-        TonAngabe b = g;
-        b.biegung = {{0, 0}, {200, 4}};
+        ToneSpec b = g;
+        b.bend = {{0, 0}, {200, 4}};
         b.vibrato = {{100, 30}};
-        b.tonhoehe = {{0, 100}};
-        b.kernSpuren = {};
+        b.pitch = {{0, 100}};
+        b.coreTracks = {};
         lk::ToneJob e = note(57, 3, 2);
         e.lanes.push_back({std::string(lk::lane::kBend), {{0, 0.0}, {9600, 200.0}}});
         e.lanes.push_back({std::string(lk::lane::kVibrato), {{4800, 30.0}}});
@@ -315,78 +315,78 @@ TEST_CASE("Loop 34k-8e-2 Auftrag aus der Angabe des Tons (ZG1 a, ZG3 b)")
     SUBCASE("Harfe: Saite und Bund liest sie nicht, Spielweise und Kette gibt es nicht")
     {
         const Instrument harfe = zupftest::zupfInstrument("concert_harp", inst, {});
-        const lumi::loop::Schicht& h = harfe.schichten.front();
-        CHECK_FALSE(lumi::loop::kernSpieltSaiten(h));
-        CHECK_FALSE(lumi::loop::folgtDerSaite(h));
-        TonAngabe a = g;
-        a.richtung = lumi::loop::Richtung::Auf;
-        a.verlauf = {{250, 59, false}};
-        a.biegung = {{0, 0}, {200, 4}};
-        CHECK(lumi::loop::auftragAmSteg(harfe, h, 57, lumi::loop::tonHz(57), &a, 48000, 0, 48000, 48000) ==
-              lk::singleNote(57, lumi::loop::tonHz(57), 0, 48000, 0, 48000.0));
+        const lumi::loop::Layer& h = harfe.layers.front();
+        CHECK_FALSE(lumi::loop::corePlaysStrings(h));
+        CHECK_FALSE(lumi::loop::layerFollowsString(h));
+        ToneSpec a = g;
+        a.direction = lumi::loop::Direction::Up;
+        a.contour = {{250, 59, false}};
+        a.bend = {{0, 0}, {200, 4}};
+        CHECK(lumi::loop::jobAtBridge(harfe, h, 57, lumi::loop::toneHz(57), &a, 48000, 0, 48000, 48000) ==
+              lk::singleNote(57, lumi::loop::toneHz(57), 0, 48000, 0, 48000.0));
     }
     SUBCASE("Spuren im Editor nach der Auskunft des Kerns (EX1 a)")
     {
-        CHECK_FALSE(lumi::loop::traegtSpur(gitarre, lumi::loop::Steuerspur::Expression));
-        CHECK_FALSE(lumi::loop::traegtSpur(gitarre, lumi::loop::Steuerspur::Pitch));
-        CHECK(lumi::loop::traegtSpur(gitarre, lumi::loop::Steuerspur::Vibrato));
-        CHECK_FALSE(lumi::loop::traegtSpur(gitarre, lumi::loop::Steuerspur::Sustain));
+        CHECK_FALSE(lumi::loop::carriesLane(gitarre, lumi::loop::ControlLane::Expression));
+        CHECK_FALSE(lumi::loop::carriesLane(gitarre, lumi::loop::ControlLane::Pitch));
+        CHECK(lumi::loop::carriesLane(gitarre, lumi::loop::ControlLane::Vibrato));
+        CHECK_FALSE(lumi::loop::carriesLane(gitarre, lumi::loop::ControlLane::Sustain));
         // eine Schicht mit Own note daneben traegt sie wie bisher
         Instrument mit = gitarre;
-        mit.schichten.push_back(lumi::loop::Schicht{});
-        CHECK(lumi::loop::traegtSpur(mit, lumi::loop::Steuerspur::Expression));
-        CHECK(lumi::loop::traegtSpur(mit, lumi::loop::Steuerspur::Pitch));
+        mit.layers.push_back(lumi::loop::Layer{});
+        CHECK(lumi::loop::carriesLane(mit, lumi::loop::ControlLane::Expression));
+        CHECK(lumi::loop::carriesLane(mit, lumi::loop::ControlLane::Pitch));
     }
 }
 
 TEST_CASE("Loop 34k-8e-2 der Ton der App ist der Ton des Kerns (Bit fuer Bit)")
 {
-    using lumi::loop::TonAngabe;
+    using lumi::loop::ToneSpec;
     const QJsonObject inst = zupftest::gestimmteInstrumente();
     Instrument gitarre = zupftest::zupfInstrument("classical_guitar", inst, QStringLiteral("lib:classical_guitar"));
-    lumi::loop::uebernimmKernSaiten(gitarre);
-    const lumi::loop::Schicht& s = gitarre.schichten.front();
-    const std::shared_ptr<const lumi::core_models::ToneCore> kern = lumi::loop::tonkernFuer(s);
+    lumi::loop::adoptCoreStrings(gitarre);
+    const lumi::loop::Layer& s = gitarre.layers.front();
+    const std::shared_ptr<const lumi::core_models::ToneCore> kern = lumi::loop::toneCoreFor(s);
     REQUIRE(kern != nullptr);
-    const std::shared_ptr<const lumi::loop::BodenImKlang> boden = lumi::loop::bodenVon(s.koerper);
+    const std::shared_ptr<const lumi::loop::SoundboardInSound> boden = lumi::loop::soundboardOf(s.bodyRef);
     REQUIRE(boden != nullptr);
     constexpr int kRate = 48000;
-    const auto grenze = static_cast<std::int64_t>(lumi::loop::kTonMaxSekunden * kRate);
+    const auto grenze = static_cast<std::int64_t>(lumi::loop::kToneMaxSeconds * kRate);
 
-    TonAngabe g;
+    ToneSpec g;
     g.instrument = QStringLiteral("x");
-    g.hoehe = 57;
-    g.dauerMs = 1000;
-    g.saite = 3;
-    TonAngabe kette = g;  // Hammer-on, Slide, Bend und Vibrato, mit Up und Palm mute
-    kette.richtung = lumi::loop::Richtung::Auf;
-    kette.artikulationen = lumi::loop::kPalmMute;
-    kette.verlauf = {{250, 59, false}, {500, 57, true}};
-    kette.biegung = {{600, 0}, {800, 4}};
+    g.height = 57;
+    g.durationMs = 1000;
+    g.stringIndex = 3;
+    ToneSpec kette = g;  // Hammer-on, Slide, Bend und Vibrato, mit Up und Palm mute
+    kette.direction = lumi::loop::Direction::Up;
+    kette.articulations = lumi::loop::kPalmMute;
+    kette.contour = {{250, 59, false}, {500, 57, true}};
+    kette.bend = {{600, 0}, {800, 4}};
     kette.vibrato = {{0, 20}};
-    TonAngabe flageolett = g;
-    flageolett.saite = 5;
-    flageolett.hoehe = 76;
-    flageolett.teilton = 2;
-    for (const TonAngabe* a : {&g, &kette, &flageolett})
+    ToneSpec flageolett = g;
+    flageolett.stringIndex = 5;
+    flageolett.height = 76;
+    flageolett.partial = 2;
+    for (const ToneSpec* a : {&g, &kette, &flageolett})
     {
-        CAPTURE(a->hoehe);
-        CAPTURE(a->verlauf.size());
+        CAPTURE(a->height);
+        CAPTURE(a->contour.size());
         lumi::core_models::ToneJob auftrag =
-            lumi::loop::auftragAmSteg(gitarre, s, a->hoehe, lumi::loop::tonHz(a->hoehe), a, std::llround(a->dauerMs * kRate / 1000.0), 0, kRate, kRate);
-        auftrag.bridge = boden->steg;
-        std::vector<float> soll = lumi::core_models::resample(lumi::loop::rechneStegTon(*kern, auftrag, *boden, grenze).stereo, 2, kRate, kRate);
-        const lumi::loop::Klang ist = lumi::loop::rendereTon(gitarre, *a, kRate);
+            lumi::loop::jobAtBridge(gitarre, s, a->height, lumi::loop::toneHz(a->height), a, std::llround(a->durationMs * kRate / 1000.0), 0, kRate, kRate);
+        auftrag.bridge = boden->bridge;
+        std::vector<float> soll = lumi::core_models::resample(lumi::loop::computeBridgeTone(*kern, auftrag, *boden, grenze).stereo, 2, kRate, kRate);
+        const lumi::loop::Sound ist = lumi::loop::renderTone(gitarre, *a, kRate);
         REQUIRE(ist.frames() > kRate);
-        CHECK(ist.daten == soll);
-        MESSAGE(a->hoehe << " mit " << a->verlauf.size() << " Wechseln: " << static_cast<double>(ist.frames()) / kRate << " s");
+        CHECK(ist.data == soll);
+        MESSAGE(a->height << " mit " << a->contour.size() << " Wechseln: " << static_cast<double>(ist.frames()) / kRate << " s");
     }
     // die Spielweise erreicht den Ton: Up, die Kette und das Flageolett klingen anders als die Note selbst
-    const lumi::loop::Klang note = lumi::loop::rendereTon(gitarre, g, kRate);
-    TonAngabe up = g;
-    up.richtung = lumi::loop::Richtung::Auf;
-    CHECK(lumi::loop::rendereTon(gitarre, up, kRate).daten != note.daten);
-    CHECK(lumi::loop::rendereTon(gitarre, kette, kRate).daten != note.daten);
+    const lumi::loop::Sound note = lumi::loop::renderTone(gitarre, g, kRate);
+    ToneSpec up = g;
+    up.direction = lumi::loop::Direction::Up;
+    CHECK(lumi::loop::renderTone(gitarre, up, kRate).data != note.data);
+    CHECK(lumi::loop::renderTone(gitarre, kette, kRate).data != note.data);
 }
 
 TEST_CASE("Loop 34k-8e-3 das Instrument im Programm: Datei, Planung, Rechenkern")
@@ -394,100 +394,100 @@ TEST_CASE("Loop 34k-8e-3 das Instrument im Programm: Datei, Planung, Rechenkern"
     using namespace lumi::loop;
     QTemporaryDir ordner;
     REQUIRE(ordner.isValid());
-    setzeEigenenInstrumentOrdnerFuerTests(ordner.path());
+    setOwnInstrumentFolderForTests(ordner.path());
     struct Zurueck
     {
-        ~Zurueck() { setzeEigenenInstrumentOrdnerFuerTests(QString()); }
+        ~Zurueck() { setOwnInstrumentFolderForTests(QString()); }
     } zurueck;
 
     // die Datei: gespeichert ohne den Satz, geladen mit dem Satz des Kerns
     const QJsonObject inst = zupftest::gestimmteInstrumente();
     Instrument gitarre = zupftest::zupfInstrument("classical_guitar", inst, QStringLiteral("lib:classical_guitar"));
-    uebernimmKernSaiten(gitarre);
-    REQUIRE(speichereInstrument(gitarre, ordner.filePath(QStringLiteral("kern_gitarre.lvinst"))));
+    adoptCoreStrings(gitarre);
+    REQUIRE(saveInstrument(gitarre, ordner.filePath(QStringLiteral("kern_gitarre.lvinst"))));
     const QString name = QStringLiteral("user:kern_gitarre");
     Instrument geladen;
     REQUIRE(holeInstrument(name, geladen));
     Instrument erwartet = gitarre;  // das Laden setzt Name und Titel aus der Datei
     erwartet.name = name;
-    erwartet.titel = QStringLiteral("kern_gitarre");
+    erwartet.title = QStringLiteral("kern_gitarre");
     CHECK(geladen == erwartet);
-    const InstrumentVon auskunft = instrumentAuskunft();
-    CHECK(auskunft(name).saiten == gitarre.saiten);
-    CHECK(auskunft(name).stufeImNamen);
+    const InstrumentLookup auskunft = instrumentInfo();
+    CHECK(auskunft(name).strings == gitarre.strings);
+    CHECK(auskunft(name).velocityLevelInName);
 
     // ein Lauf: A3 auf der G-Saite, Hammer-on auf H3, Slide zurueck; dazu C6 — ueber dem 19. Bund der E-Saite
     Loop loop;  // 120 BPM: ein Schritt 125 ms
-    Muster m;
+    Pattern m;
     m.name = QStringLiteral("Lauf");
-    m.art = MusterArt::Instrument;
+    m.art = PatternKind::Instrument;
     m.instrument = name;
-    m.takte = 1;
+    m.bars = 1;
     Note hammer{2, 2, 59};
-    hammer.artikulationen = kLegato;
+    hammer.articulations = kLegato;
     Note slide{4, 4, 57};
-    slide.artikulationen = kSlide;
-    m.noten = {Note{0, 2, 57}, hammer, slide, Note{10, 4, 84}};
-    loop.muster.push_back(m);
-    loop.kanaele = {{QStringLiteral("Gitarre"), true, {{m.name, 0, 1}}}};
-    loop.richte();
+    slide.articulations = kSlide;
+    m.notes = {Note{0, 2, 57}, hammer, slide, Note{10, 4, 84}};
+    loop.pattern.push_back(m);
+    loop.channels = {{QStringLiteral("Gitarre"), true, {{m.name, 0, 1}}}};
+    loop.sanitize();
 
-    const std::vector<ClipToene> toene = toeneImKanal(loop, 0, auskunft);
+    const std::vector<ClipTones> toene = tonesInChannel(loop, 0, auskunft);
     REQUIRE(toene.size() == 1);
     REQUIRE(toene[0].size() == 1);
-    const std::vector<GeplanterTon>& runde = toene[0][0];
+    const std::vector<PlannedTone>& runde = toene[0][0];
     REQUIRE(runde.size() == 4);
-    REQUIRE(runde[0].zusatz.size() == 1);
-    const TonAngabe& saite = runde[0].zusatz.front();
-    CHECK(saite.teil == TonTeil::Folgend);
-    CHECK(saite.saite == 3);
-    CHECK(saite.verlauf == std::vector<TonWechsel>{{250, 59, false}, {500, 57, true}});
+    REQUIRE(runde[0].extra.size() == 1);
+    const ToneSpec& saite = runde[0].extra.front();
+    CHECK(saite.part == TonePart::Following);
+    CHECK(saite.stringIndex == 3);
+    CHECK(saite.contour == std::vector<ToneChange>{{250, 59, false}, {500, 57, true}});
     // der Auftrag des Kopfs: drei Noten auf der G-Saite, gebunden
-    const Schicht& s = geladen.schichten.front();
-    const lumi::core_models::ToneJob a = auftragAmSteg(geladen, s, 57, tonHz(57), &saite, std::llround(saite.dauerMs * 48.0), 0, 48000, 48000);
+    const Layer& s = geladen.layers.front();
+    const lumi::core_models::ToneJob a = jobAtBridge(geladen, s, 57, toneHz(57), &saite, std::llround(saite.durationMs * 48.0), 0, 48000, 48000);
     REQUIRE(a.notes.size() == 3);
     CHECK(a.notes[1].slur == lumi::core_models::Slur::Legato);
     CHECK(a.notes[2].slur == lumi::core_models::Slur::Slide);
     for (const lumi::core_models::ChainNote& n : a.notes) CHECK(n.stringIndex == 3);
     // C6 liegt auf keiner Saite in 19 Buenden: ohne Saite und Bund an den Kern
-    const lumi::core_models::ToneJob hoch = auftragAmSteg(geladen, s, 84, tonHz(84), &runde[3], 48000, 0, 48000, 48000);
+    const lumi::core_models::ToneJob hoch = jobAtBridge(geladen, s, 84, toneHz(84), &runde[3], 48000, 0, 48000, 48000);
     CHECK(hoch.notes.front().stringIndex == -1);
     CHECK(hoch.notes.front().fret == -1);
 
     // die Klaenge wie im Programm: der Ton der Saite ist der Ton der Kette, die Glieder spielen nichts (keine Schicht mit Own note)
-    const Ablauf ablauf = plane(loop, 48000, auskunft);
-    const Klaenge klaenge = looptest::klaengeOhneEngine(ablauf);
-    REQUIRE(klaenge.size() == static_cast<std::size_t>(ablauf.klangNamen.size()));
+    const Procedure ablauf = plane(loop, 48000, auskunft);
+    const Sounds klaenge = looptest::klaengeOhneEngine(ablauf);
+    REQUIRE(klaenge.size() == static_cast<std::size_t>(ablauf.soundNames.size()));
     int folgend = 0, eigen = 0;
-    for (qsizetype i = 0; i < ablauf.klangNamen.size(); ++i)
+    for (qsizetype i = 0; i < ablauf.soundNames.size(); ++i)
     {
-        TonAngabe t;
-        REQUIRE(zerlegeTon(ablauf.klangNamen[i], t));
-        CAPTURE(ablauf.klangNamen[i].toStdString());
-        const std::shared_ptr<const Klang>& k = klaenge[static_cast<std::size_t>(i)];
+        ToneSpec t;
+        REQUIRE(parseTone(ablauf.soundNames[i], t));
+        CAPTURE(ablauf.soundNames[i].toStdString());
+        const std::shared_ptr<const Sound>& k = klaenge[static_cast<std::size_t>(i)];
         REQUIRE(k != nullptr);
         double spitze = 0.0;
-        for (const float v : k->daten) spitze = std::max(spitze, std::abs(static_cast<double>(v)));
-        if (t.teil == TonTeil::Folgend)
+        for (const float v : k->data) spitze = std::max(spitze, std::abs(static_cast<double>(v)));
+        if (t.part == TonePart::Following)
         {
             ++folgend;
             CHECK(spitze > 1e-3);
-            CHECK(k->daten == rendereTon(gitarre, t, 48000).daten);
+            CHECK(k->data == renderTone(gitarre, t, 48000).data);
         }
-        else if (t.teil == TonTeil::Eigen)
+        else if (t.part == TonePart::Own)
         {
             ++eigen;
             CHECK(spitze == 0.0);
         }
-        MESSAGE(ablauf.klangNamen[i].toStdString() << ": Spitze " << spitze);
+        MESSAGE(ablauf.soundNames[i].toStdString() << ": Spitze " << spitze);
     }
     CHECK(folgend == 1);
     CHECK(eigen > 0);  // Kopf und Glieder je mit ihren Schichten mit Own note (gleiche Namen stehen einmal)
 
     // der Rechenkern spielt den Durchlauf
-    REQUIRE(ablauf.durchlaufFrames > 0);
-    std::vector<float> aus(static_cast<std::size_t>(2 * ablauf.durchlaufFrames), 0.0f);
-    rechne(ablauf, klaenge, 0, static_cast<int>(ablauf.durchlaufFrames), aus.data());
+    REQUIRE(ablauf.passFrames > 0);
+    std::vector<float> aus(static_cast<std::size_t>(2 * ablauf.passFrames), 0.0f);
+    compute(ablauf, klaenge, 0, static_cast<int>(ablauf.passFrames), aus.data());
     double spitze = 0.0;
     for (const float v : aus) spitze = std::max(spitze, std::abs(static_cast<double>(v)));
     CHECK(spitze > 1e-3);
@@ -501,74 +501,74 @@ TEST_CASE("Loop GS-5-1 Schalter-Spuren erreichen den Kern: die Pedale der Harfe 
     using namespace lumi::loop;
     QTemporaryDir ordner;
     REQUIRE(ordner.isValid());
-    setzeEigenenInstrumentOrdnerFuerTests(ordner.path());
+    setOwnInstrumentFolderForTests(ordner.path());
     struct Zurueck
     {
-        ~Zurueck() { setzeEigenenInstrumentOrdnerFuerTests(QString()); }
+        ~Zurueck() { setOwnInstrumentFolderForTests(QString()); }
     } zurueck;
     const QJsonObject inst = zupftest::gestimmteInstrumente();
     const Instrument harfe = zupftest::zupfInstrument("concert_harp", inst, QStringLiteral("lib:concert_harp"));
-    REQUIRE(speichereInstrument(harfe, ordner.filePath(QStringLiteral("kern_harfe.lvinst"))));
+    REQUIRE(saveInstrument(harfe, ordner.filePath(QStringLiteral("kern_harfe.lvinst"))));
     const QString name = QStringLiteral("user:kern_harfe");
-    const InstrumentVon auskunft = instrumentAuskunft();
-    const InstrumentAuskunft a = auskunft(name);
-    CHECK_FALSE(a.saiten.istSaiteninstrument());
+    const InstrumentLookup auskunft = instrumentInfo();
+    const InstrumentInfo a = auskunft(name);
+    CHECK_FALSE(a.strings.isStringInstrument());
     for (const char* p : {"pedalA", "pedalB", "pedalC", "pedalD", "pedalE", "pedalF", "pedalG"})
     {
         CAPTURE(p);
-        const auto k = std::find_if(a.schalter.begin(), a.schalter.end(), [&](const KernSchalter& s) { return s.name == QLatin1String(p); });
-        REQUIRE(k != a.schalter.end());
-        CHECK(k->von == -1.0);
-        CHECK(k->bis == 1.0);
-        CHECK(k->ganzzahl);
+        const auto k = std::find_if(a.switches.begin(), a.switches.end(), [&](const CoreSwitch& s) { return s.name == QLatin1String(p); });
+        REQUIRE(k != a.switches.end());
+        CHECK(k->from == -1.0);
+        CHECK(k->to == 1.0);
+        CHECK(k->integer);
     }
-    for (const KernSchalter& s : a.schalter) CHECK(s.name != QLatin1String("bend"));  // Steuer-Spuren sind keine Schalter
+    for (const CoreSwitch& s : a.switches) CHECK(s.name != QLatin1String("bend"));  // Steuer-Spuren sind keine Schalter
 
     // ein Takt: Des4 an 0, 4 und 8; pedalC ab 0 auf ♯ (aus 1,4 gerundet), ab 4 auf ♮; pedalD ab 4 auf ♭; pedalE ohne Punkte
     Loop loop;
-    Muster m;
+    Pattern m;
     m.name = QStringLiteral("Pedale");
-    m.art = MusterArt::Instrument;
+    m.art = PatternKind::Instrument;
     m.instrument = name;
-    m.takte = 1;
-    m.noten = {Note{0, 2, 61}, Note{4, 2, 61}, Note{8, 2, 61}};
-    loop.muster.push_back(m);
-    loop.kanaele = {{QStringLiteral("Harfe"), true, {{m.name, 0, 1}}}};
-    loop.richte();
-    const Muster ohne = loop.muster.front();
-    loop.muster.front().zeitspuren.schalter = {SchalterSpur{QStringLiteral("pedalD"), {{4.0, -1.0}}},
-                                               SchalterSpur{QStringLiteral("pedalC"), {{0.0, 1.4}, {4.0, 0.0}}},
-                                               SchalterSpur{QStringLiteral("pedalE"), {}}};
-    const Muster& mit = loop.muster.front();
-    CHECK(spieltJeVorkommen(mit));
-    CHECK_FALSE(spieltJeVorkommen(ohne));
-    CHECK(schalterAmAnschlag(mit, 0, a.schalter) == std::vector<KernSpurWert>{{QStringLiteral("pedalC"), 1.0}});
-    CHECK(schalterAmAnschlag(mit, 1, a.schalter) ==
-          std::vector<KernSpurWert>{{QStringLiteral("pedalC"), 0.0}, {QStringLiteral("pedalD"), -1.0}});
-    CHECK(schalterAmAnschlag(mit, 1, {}).empty());  // ein Instrument ohne diese Schalter: keine Wirkung
+    m.bars = 1;
+    m.notes = {Note{0, 2, 61}, Note{4, 2, 61}, Note{8, 2, 61}};
+    loop.pattern.push_back(m);
+    loop.channels = {{QStringLiteral("Harfe"), true, {{m.name, 0, 1}}}};
+    loop.sanitize();
+    const Pattern ohne = loop.pattern.front();
+    loop.pattern.front().timeLanes.switchControl = {SwitchLane{QStringLiteral("pedalD"), {{4.0, -1.0}}},
+                                               SwitchLane{QStringLiteral("pedalC"), {{0.0, 1.4}, {4.0, 0.0}}},
+                                               SwitchLane{QStringLiteral("pedalE"), {}}};
+    const Pattern& mit = loop.pattern.front();
+    CHECK(playsPerOccurrence(mit));
+    CHECK_FALSE(playsPerOccurrence(ohne));
+    CHECK(switchesAtOnset(mit, 0, a.switches) == std::vector<CoreLaneValue>{{QStringLiteral("pedalC"), 1.0}});
+    CHECK(switchesAtOnset(mit, 1, a.switches) ==
+          std::vector<CoreLaneValue>{{QStringLiteral("pedalC"), 0.0}, {QStringLiteral("pedalD"), -1.0}});
+    CHECK(switchesAtOnset(mit, 1, {}).empty());  // ein Instrument ohne diese Schalter: keine Wirkung
     // ohne Punkte derselbe Ton wie vorher (Bit fuer Bit derselbe Name)
-    for (std::size_t i = 0; i < ohne.noten.size(); ++i)
-        CHECK(tonKlang(tonImClip(loop, ohne, 1, 0, i, a)) == tonKlang(tonImClip(loop, ohne, 1, 0, i, a.stufeImNamen)));
+    for (std::size_t i = 0; i < ohne.notes.size(); ++i)
+        CHECK(toneSound(toneInClip(loop, ohne, 1, 0, i, a)) == toneSound(toneInClip(loop, ohne, 1, 0, i, a.velocityLevelInName)));
 
     // die Planung nennt die Toene mit den Werten, und der Ton rechnet unter dem Diagramm
-    const Ablauf ablauf = plane(loop, 48000, auskunft);
+    const Procedure ablauf = plane(loop, 48000, auskunft);
     int mitD = 0;
-    for (const QString& k : ablauf.klangNamen) mitD += k.contains(QStringLiteral("pedalD=-1")) ? 1 : 0;
+    for (const QString& k : ablauf.soundNames) mitD += k.contains(QStringLiteral("pedalD=-1")) ? 1 : 0;
     CHECK(mitD == 1);  // die Noten an 4 und 8 sind gleich und stehen einmal
-    const TonAngabe vorne = tonImClip(loop, mit, 1, 0, 0, a), hinten = tonImClip(loop, mit, 1, 0, 1, a);
-    const Schicht& s = harfe.schichten.front();
-    const lumi::core_models::ToneJob av = auftragAmSteg(harfe, s, 61, tonHz(61), &vorne, 24000, 0, 48000, 48000);
-    const lumi::core_models::ToneJob ah = auftragAmSteg(harfe, s, 61, tonHz(61), &hinten, 24000, 0, 48000, 48000);
+    const ToneSpec vorne = toneInClip(loop, mit, 1, 0, 0, a), hinten = toneInClip(loop, mit, 1, 0, 1, a);
+    const Layer& s = harfe.layers.front();
+    const lumi::core_models::ToneJob av = jobAtBridge(harfe, s, 61, toneHz(61), &vorne, 24000, 0, 48000, 48000);
+    const lumi::core_models::ToneJob ah = jobAtBridge(harfe, s, 61, toneHz(61), &hinten, 24000, 0, 48000, 48000);
     const lumi::core_models::CoreType* typ = lumi::core_models::cores().type("pluckedString");
     REQUIRE(typ != nullptr);
     namespace kz = lumi::core_models::pluck;
-    const kz::PluckPerformance spiel = kz::performanceFrom(s.kernWerte);
+    const kz::PluckPerformance spiel = kz::performanceFrom(s.coreValues);
     CHECK(kz::diagramFrom(spiel, av) == kz::Pedals{1, 0, 0, 0, 0, 0, 0});
     CHECK(kz::diagramFrom(spiel, ah) == kz::Pedals{0, -1, 0, 0, 0, 0, 0});
     // Des4 auf der C-Saite in ♯ gegen die D-Saite in ♭: ein anderer Stegpunkt, ein anderer Ton
     CHECK(kz::playedHarpString(spiel, 61, kz::diagramFrom(spiel, av)) == kz::HarpString{60, 1});
     CHECK(kz::playedHarpString(spiel, 61, kz::diagramFrom(spiel, ah)) == kz::HarpString{62, -1});
-    CHECK(rendereTon(harfe, vorne, 48000).daten != rendereTon(harfe, hinten, 48000).daten);
+    CHECK(renderTone(harfe, vorne, 48000).data != renderTone(harfe, hinten, 48000).data);
 }
 
 TEST_CASE("Loop GS-5-4 Harmonic an der Harfe: die Planung gibt den Teilton 2 (GS13 a)")
@@ -578,84 +578,84 @@ TEST_CASE("Loop GS-5-4 Harmonic an der Harfe: die Planung gibt den Teilton 2 (GS
     using namespace lumi::loop;
     QTemporaryDir ordner;
     REQUIRE(ordner.isValid());
-    setzeEigenenInstrumentOrdnerFuerTests(ordner.path());
+    setOwnInstrumentFolderForTests(ordner.path());
     struct Zurueck
     {
-        ~Zurueck() { setzeEigenenInstrumentOrdnerFuerTests(QString()); }
+        ~Zurueck() { setOwnInstrumentFolderForTests(QString()); }
     } zurueck;
     const QJsonObject inst = zupftest::gestimmteInstrumente();
     const Instrument harfe = zupftest::zupfInstrument("concert_harp", inst, QStringLiteral("lib:concert_harp"));
     const Instrument cembalo = zupftest::zupfInstrument("harpsichord", inst, QStringLiteral("lib:harpsichord"));
-    REQUIRE(speichereInstrument(harfe, ordner.filePath(QStringLiteral("kern_harfe.lvinst"))));
-    REQUIRE(speichereInstrument(cembalo, ordner.filePath(QStringLiteral("kern_cembalo.lvinst"))));
-    const InstrumentVon auskunft = instrumentAuskunft();
-    const InstrumentAuskunft ah = auskunft(QStringLiteral("user:kern_harfe")), ac = auskunft(QStringLiteral("user:kern_cembalo"));
-    REQUIRE(ah.harfe.has_value());
-    CHECK(ah.harfe->noteMin < ah.harfe->noteMax);
-    CHECK(ah.harfe->noteMin > 0);  // aus der Tafel gelesen, nicht die Vorgabe
-    CHECK_FALSE(ac.harfe.has_value());
-    CHECK_FALSE(auskunft(QStringLiteral("classical_guitar")).harfe.has_value());  // die Gitarre plant der Saitenplan
+    REQUIRE(saveInstrument(harfe, ordner.filePath(QStringLiteral("kern_harfe.lvinst"))));
+    REQUIRE(saveInstrument(cembalo, ordner.filePath(QStringLiteral("kern_cembalo.lvinst"))));
+    const InstrumentLookup auskunft = instrumentInfo();
+    const InstrumentInfo ah = auskunft(QStringLiteral("user:kern_harfe")), ac = auskunft(QStringLiteral("user:kern_cembalo"));
+    REQUIRE(ah.harp.has_value());
+    CHECK(ah.harp->noteMin < ah.harp->noteMax);
+    CHECK(ah.harp->noteMin > 0);  // aus der Tafel gelesen, nicht die Vorgabe
+    CHECK_FALSE(ac.harp.has_value());
+    CHECK_FALSE(auskunft(QStringLiteral("classical_guitar")).harp.has_value());  // die Gitarre plant der Saitenplan
 
     // C5 klingend mit Harmonic (die C4-Saite), dahinter C5 ohne
     Loop loop;
-    Muster m;
+    Pattern m;
     m.name = QStringLiteral("Flageolett");
-    m.art = MusterArt::Instrument;
+    m.art = PatternKind::Instrument;
     m.instrument = QStringLiteral("user:kern_harfe");
-    m.takte = 1;
+    m.bars = 1;
     Note flag{0, 4, 72};
-    flag.artikulationen = kHarmonic;
-    m.noten = {flag, Note{8, 4, 72}};
-    loop.muster.push_back(m);
-    loop.kanaele = {{QStringLiteral("Harfe"), true, {{m.name, 0, 1}}}};
-    loop.richte();
-    const Muster& mu = loop.muster.front();
-    const TonAngabe mit = tonImClip(loop, mu, 1, 0, 0, ah), ohne = tonImClip(loop, mu, 1, 0, 1, ah);
-    CHECK(mit.teilton == 2);
-    CHECK(ohne.teilton == 1);
-    CHECK(tonKlang(mit).contains(QStringLiteral(":h2")));
-    CHECK_FALSE(tonKlang(ohne).contains(QStringLiteral(":h")));
-    CHECK(tonImClip(loop, mu, 1, 0, 0, ac).teilton == 1);  // am Cembalo kein Flageolett
+    flag.articulations = kHarmonic;
+    m.notes = {flag, Note{8, 4, 72}};
+    loop.pattern.push_back(m);
+    loop.channels = {{QStringLiteral("Harfe"), true, {{m.name, 0, 1}}}};
+    loop.sanitize();
+    const Pattern& mu = loop.pattern.front();
+    const ToneSpec mit = toneInClip(loop, mu, 1, 0, 0, ah), ohne = toneInClip(loop, mu, 1, 0, 1, ah);
+    CHECK(mit.partial == 2);
+    CHECK(ohne.partial == 1);
+    CHECK(toneSound(mit).contains(QStringLiteral(":h2")));
+    CHECK_FALSE(toneSound(ohne).contains(QStringLiteral(":h")));
+    CHECK(toneInClip(loop, mu, 1, 0, 0, ac).partial == 1);  // am Cembalo kein Flageolett
     // die Planung nennt den Ton mit dem Teilton
     // (ohne Spuren nimmt `klangNamen` einen eigenen Weg; jeder Schlag muss seinen Klang dort finden)
-    const Ablauf ablauf = plane(loop, 48000, auskunft);
+    const Procedure ablauf = plane(loop, 48000, auskunft);
     int mitH = 0;
-    for (const QString& k : ablauf.klangNamen) mitH += k.contains(QStringLiteral(":h2")) ? 1 : 0;
+    for (const QString& k : ablauf.soundNames) mitH += k.contains(QStringLiteral(":h2")) ? 1 : 0;
     CHECK(mitH == 1);
-    REQUIRE_FALSE(ablauf.stimmen.empty());
-    for (const auto& stimme : ablauf.stimmen) CHECK(stimme.klang >= 0);
+    REQUIRE_FALSE(ablauf.voices.empty());
+    for (const auto& stimme : ablauf.voices) CHECK(stimme.sound >= 0);
     // der Auftrag an den Kern traegt ihn, und der Ton ist ein anderer als C5 gezupft
-    const Schicht& s = harfe.schichten.front();
-    CHECK(auftragAmSteg(harfe, s, 72, tonHz(72), &mit, 24000, 0, 48000, 48000).notes.front().partial == 2);
-    CHECK(auftragAmSteg(harfe, s, 72, tonHz(72), &ohne, 24000, 0, 48000, 48000).notes.front().partial == 1);
-    CHECK(rendereTon(harfe, mit, 48000).daten != rendereTon(harfe, ohne, 48000).daten);
+    const Layer& s = harfe.layers.front();
+    CHECK(jobAtBridge(harfe, s, 72, toneHz(72), &mit, 24000, 0, 48000, 48000).notes.front().partial == 2);
+    CHECK(jobAtBridge(harfe, s, 72, toneHz(72), &ohne, 24000, 0, 48000, 48000).notes.front().partial == 1);
+    CHECK(renderTone(harfe, mit, 48000).data != renderTone(harfe, ohne, 48000).data);
 }
 
 TEST_CASE("Loop S304 Register des Cembalos: die App nennt ihre Schalter nur dort (RG1 a, RG2 a)")
 {
     const QJsonObject inst = zupftest::gestimmteInstrumente();
     const auto schalterVon = [&](const char* name) {
-        return lumi::loop::kernSchalter(zupftest::zupfInstrument(name, inst, QStringLiteral("lib:") + QString::fromLatin1(name)));
+        return lumi::loop::coreSwitches(zupftest::zupfInstrument(name, inst, QStringLiteral("lib:") + QString::fromLatin1(name)));
     };
     const std::map<QString, double> vorgaben = {{QStringLiteral("buffStop"), 0.0}, {QStringLiteral("coupler"), 1.0},
                                                 {QStringLiteral("eightBack"), 1.0}, {QStringLiteral("eightFront"), 0.0},
                                                 {QStringLiteral("fourFoot"), 0.0}};
     int register_ = 0;
-    for (const lumi::loop::KernSchalter& k : schalterVon("harpsichord"))
+    for (const lumi::loop::CoreSwitch& k : schalterVon("harpsichord"))
     {
         CAPTURE(k.name.toStdString());
         if (const auto v = vorgaben.find(k.name); v != vorgaben.end())
         {
             ++register_;
-            CHECK(k.vorgabe == v->second);
-            CHECK(k.von == 0.0);
-            CHECK(k.bis == 1.0);
-            CHECK(k.ganzzahl);
+            CHECK(k.defaultValue == v->second);
+            CHECK(k.from == 0.0);
+            CHECK(k.to == 1.0);
+            CHECK(k.integer);
         }
     }
     CHECK(register_ == 5);
     for (const char* andere : {"concert_harp", "classical_guitar"})
-        for (const lumi::loop::KernSchalter& k : schalterVon(andere)) CHECK(vorgaben.count(k.name) == 0);
+        for (const lumi::loop::CoreSwitch& k : schalterVon(andere)) CHECK(vorgaben.count(k.name) == 0);
 }
 
 TEST_CASE("Loop GS-5-5 Let ring an der Harfe: bis zum naechsten Zupf derselben Saite oder zum Wechsel ihres Pedals (GS14 a)")
@@ -666,58 +666,58 @@ TEST_CASE("Loop GS-5-5 Let ring an der Harfe: bis zum naechsten Zupf derselben S
     using namespace lumi::loop;
     QTemporaryDir ordner;
     REQUIRE(ordner.isValid());
-    setzeEigenenInstrumentOrdnerFuerTests(ordner.path());
+    setOwnInstrumentFolderForTests(ordner.path());
     struct Zurueck
     {
-        ~Zurueck() { setzeEigenenInstrumentOrdnerFuerTests(QString()); }
+        ~Zurueck() { setOwnInstrumentFolderForTests(QString()); }
     } zurueck;
     const QJsonObject inst = zupftest::gestimmteInstrumente();
     const Instrument harfe = zupftest::zupfInstrument("concert_harp", inst, QStringLiteral("lib:concert_harp"));
-    REQUIRE(speichereInstrument(harfe, ordner.filePath(QStringLiteral("kern_harfe.lvinst"))));
-    const InstrumentVon auskunft = instrumentAuskunft();
-    const InstrumentAuskunft a = auskunft(QStringLiteral("user:kern_harfe"));
-    REQUIRE(a.harfe.has_value());
-    REQUIRE(a.harfe->tafel == std::array<int, 7>{0, 0, 0, 0, 0, 0, 0});
+    REQUIRE(saveInstrument(harfe, ordner.filePath(QStringLiteral("kern_harfe.lvinst"))));
+    const InstrumentLookup auskunft = instrumentInfo();
+    const InstrumentInfo a = auskunft(QStringLiteral("user:kern_harfe"));
+    REQUIRE(a.harp.has_value());
+    REQUIRE(a.harp->table == std::array<int, 7>{0, 0, 0, 0, 0, 0, 0});
 
     Loop loop;
-    REQUIRE(loop.schritteJeTakt() >= 16);
-    const double schrittMs = 60000.0 / loop.bpm / loop.schritteJeSchlag;
-    const double durchlaufMs = loop.schritteJeTakt() * schrittMs;
-    Muster m;
+    REQUIRE(loop.stepsPerBar() >= 16);
+    const double schrittMs = 60000.0 / loop.bpm / loop.stepsPerBeat;
+    const double durchlaufMs = loop.stepsPerBar() * schrittMs;
+    Pattern m;
     m.name = QStringLiteral("Klingen");
-    m.art = MusterArt::Instrument;
+    m.art = PatternKind::Instrument;
     m.instrument = QStringLiteral("user:kern_harfe");
-    m.takte = 1;
+    m.bars = 1;
     const auto klingt = [](int schritt, int laenge, int hoehe) {
         Note n{schritt, laenge, hoehe};
-        n.artikulationen = kLetRing;
+        n.articulations = kLetRing;
         return n;
     };
-    m.noten = {klingt(0, 1, 60),   // C4: die C-Saite spielt sonst nichts — bis zum naechsten Durchlauf
+    m.notes = {klingt(0, 1, 60),   // C4: die C-Saite spielt sonst nichts — bis zum naechsten Durchlauf
                klingt(2, 1, 64),   // E4: pedalE wechselt an 6
                klingt(4, 1, 62),   // D4: pedalD wechselt an 7, vor dem Des4 auf derselben Saite an 8
                Note{8, 1, 61},     // Des4 unter D♭: die D-Saite, nicht die C-Saite
                klingt(10, 4, 67),  // G4, notiert 4 Schritte: der naechste Zupf der G-Saite an 12
                Note{12, 1, 67}};
-    m.zeitspuren.schalter = {SchalterSpur{QStringLiteral("pedalE"), {{6.0, -1.0}}}, SchalterSpur{QStringLiteral("pedalD"), {{7.0, -1.0}}}};
-    loop.muster.push_back(m);
-    loop.kanaele = {{QStringLiteral("Harfe"), true, {{m.name, 0, 1}}}};
-    loop.richte();
-    const Muster& mu = loop.muster.front();
-    REQUIRE(mu.noten.size() == 6u);
+    m.timeLanes.switchControl = {SwitchLane{QStringLiteral("pedalE"), {{6.0, -1.0}}}, SwitchLane{QStringLiteral("pedalD"), {{7.0, -1.0}}}};
+    loop.pattern.push_back(m);
+    loop.channels = {{QStringLiteral("Harfe"), true, {{m.name, 0, 1}}}};
+    loop.sanitize();
+    const Pattern& mu = loop.pattern.front();
+    REQUIRE(mu.notes.size() == 6u);
 
     // die Saiten unter dem Diagramm an jedem Anfang
-    CHECK(harfenDiagrammBei(mu, 0.0, *a.harfe) == std::array<int, 7>{0, 0, 0, 0, 0, 0, 0});
-    CHECK(harfenDiagrammBei(mu, 8.0, *a.harfe) == std::array<int, 7>{0, -1, -1, 0, 0, 0, 0});
+    CHECK(harpDiagramAt(mu, 0.0, *a.harp) == std::array<int, 7>{0, 0, 0, 0, 0, 0, 0});
+    CHECK(harpDiagramAt(mu, 8.0, *a.harp) == std::array<int, 7>{0, -1, -1, 0, 0, 0, 0});
     const std::array<int, 6> saiten = {60, 64, 62, 62, 67, 67};
     for (std::size_t i = 0; i < saiten.size(); ++i)
     {
         CAPTURE(i);
-        CHECK(harfenSaiteDerNote(mu, i, *a.harfe) == saiten[i]);
+        CHECK(harpStringOfNote(mu, i, *a.harp) == saiten[i]);
     }
     // der Kern waehlt dieselbe Saite (PD3 a)
     namespace kz = lumi::core_models::pluck;
-    const kz::PluckPerformance spiel = kz::performanceFrom(harfe.schichten.front().kernWerte);
+    const kz::PluckPerformance spiel = kz::performanceFrom(harfe.layers.front().coreValues);
     CHECK(kz::playedHarpString(spiel, 61, kz::Pedals{0, -1, -1, 0, 0, 0, 0}).naturalNote == 62);
     CHECK(kz::playedHarpString(spiel, 61, kz::Pedals{1, 0, 0, 0, 0, 0, 0}).naturalNote == 60);
 
@@ -727,39 +727,39 @@ TEST_CASE("Loop GS-5-5 Let ring an der Harfe: bis zum naechsten Zupf derselben S
     for (std::size_t i = 0; i < ende.size(); ++i)
     {
         CAPTURE(i);
-        const TonAngabe ton = tonImClip(loop, mu, 1, 0, i, a);
-        CHECK(ton.endeMs == ende[i]);
-        CHECK(ton.dauerMs == std::max(loop.notenMs(mu.noten[i]), ende[i]));
+        const ToneSpec ton = toneInClip(loop, mu, 1, 0, i, a);
+        CHECK(ton.endMs == ende[i]);
+        CHECK(ton.durationMs == std::max(loop.noteMs(mu.notes[i]), ende[i]));
     }
     // ohne Harfe (dieselbe Auskunft ohne `harfe`) haelt Let ring nichts: der Ton wie bisher
-    InstrumentAuskunft ohneHarfe = a;
-    ohneHarfe.harfe.reset();
-    CHECK(tonImClip(loop, mu, 1, 0, 0, ohneHarfe).endeMs == 0);
+    InstrumentInfo ohneHarfe = a;
+    ohneHarfe.harp.reset();
+    CHECK(toneInClip(loop, mu, 1, 0, 0, ohneHarfe).endMs == 0);
     // zwei Durchlaeufe: die C-Saite klingt bis zu ihrem Anschlag im zweiten, E4 im zweiten bis zum Wechsel dort
-    CHECK(tonImClip(loop, mu, 2, 0, 0, a).endeMs == static_cast<int>(std::lround(durchlaufMs)));
-    CHECK(tonImClip(loop, mu, 2, 1, 1, a).endeMs == ms(4));
+    CHECK(toneInClip(loop, mu, 2, 0, 0, a).endMs == static_cast<int>(std::lround(durchlaufMs)));
+    CHECK(toneInClip(loop, mu, 2, 1, 1, a).endMs == ms(4));
 
     // die Planung nennt jeden Ton so, wie der Rechenkern ihn schlaegt
-    CHECK(spieltJeVorkommen(mu, a));
-    const Ablauf ablauf = plane(loop, 48000, auskunft);
-    REQUIRE_FALSE(ablauf.stimmen.empty());
-    for (const auto& stimme : ablauf.stimmen) CHECK(stimme.klang >= 0);
+    CHECK(playsPerOccurrence(mu, a));
+    const Procedure ablauf = plane(loop, 48000, auskunft);
+    REQUIRE_FALSE(ablauf.voices.empty());
+    for (const auto& stimme : ablauf.voices) CHECK(stimme.sound >= 0);
     int mitEnde = 0;
-    for (const QString& k : ablauf.klangNamen) mitEnde += k.contains(QStringLiteral(":e")) ? 1 : 0;
+    for (const QString& k : ablauf.soundNames) mitEnde += k.contains(QStringLiteral(":e")) ? 1 : 0;
     CHECK(mitEnde == 4);
 
     // ohne Pedal-Spuren: das Muster spielte bisher nicht je Vorkommen (einfacher Weg in `klangNamen`) — mit Let ring an der
     // Harfe jetzt doch, an jedem anderen Instrument nicht
-    loop.muster.front().zeitspuren.schalter.clear();
-    const Muster& ohneSpuren = loop.muster.front();
-    CHECK_FALSE(spieltJeVorkommen(ohneSpuren));
-    CHECK(spieltJeVorkommen(ohneSpuren, a));
-    CHECK_FALSE(spieltJeVorkommen(ohneSpuren, ohneHarfe));
-    const Ablauf ohne = plane(loop, 48000, auskunft);
-    for (const auto& stimme : ohne.stimmen) CHECK(stimme.klang >= 0);
+    loop.pattern.front().timeLanes.switchControl.clear();
+    const Pattern& ohneSpuren = loop.pattern.front();
+    CHECK_FALSE(playsPerOccurrence(ohneSpuren));
+    CHECK(playsPerOccurrence(ohneSpuren, a));
+    CHECK_FALSE(playsPerOccurrence(ohneSpuren, ohneHarfe));
+    const Procedure ohne = plane(loop, 48000, auskunft);
+    for (const auto& stimme : ohne.voices) CHECK(stimme.sound >= 0);
     // die D-Saite haelt jetzt bis zum Des4 (ohne Pedal D♭ spielt es die C-Saite: C4 endet dort)
-    CHECK(tonImClip(loop, ohneSpuren, 1, 0, 0, a).endeMs == ms(8));
-    CHECK(tonImClip(loop, ohneSpuren, 1, 0, 2, a).endeMs == static_cast<int>(std::lround(durchlaufMs)));
+    CHECK(toneInClip(loop, ohneSpuren, 1, 0, 0, a).endMs == ms(8));
+    CHECK(toneInClip(loop, ohneSpuren, 1, 0, 2, a).endMs == static_cast<int>(std::lround(durchlaufMs)));
 }
 
 TEST_CASE("Loop GS-5-5 Planung des ganzen Faure in kurzer Zeit (S259)")
@@ -774,24 +774,24 @@ TEST_CASE("Loop GS-5-5 Planung des ganzen Faure in kurzer Zeit (S259)")
     QCoreApplication app{argc, argv};
     Loop loop;
     QStringList fehler;
-    REQUIRE(ladeLoop(QStringLiteral("asset/loop/modelled_instruments/full/impromptu_op86_demo.lvloop"), loop, &fehler));
-    loop.richte();
-    REQUIRE(loop.muster.size() == 1u);
+    REQUIRE(loadLoop(QStringLiteral("asset/loop/modelled_instruments/full/impromptu_op86_demo.lvloop"), loop, &fehler));
+    loop.sanitize();
+    REQUIRE(loop.pattern.size() == 1u);
     // 3755 Noten in den Daten; `richte` haelt dieselbe Hoehe an derselben Stelle nur einmal (Takt 207: Db5 doppelt)
-    REQUIRE(loop.muster.front().noten.size() >= 3750u);
-    const InstrumentVon auskunft = instrumentAuskunft();
-    REQUIRE(auskunft(QStringLiteral("concert_harp")).harfe.has_value());
+    REQUIRE(loop.pattern.front().notes.size() >= 3750u);
+    const InstrumentLookup auskunft = instrumentInfo();
+    REQUIRE(auskunft(QStringLiteral("concert_harp")).harp.has_value());
     const auto anfang = std::chrono::steady_clock::now();
-    const QStringList namen = loop.klangNamen(auskunft);
+    const QStringList namen = loop.soundNames(auskunft);
     const auto mitte = std::chrono::steady_clock::now();
-    const Ablauf ablauf = plane(loop, 48000, auskunft);
+    const Procedure ablauf = plane(loop, 48000, auskunft);
     const auto ende = std::chrono::steady_clock::now();
     const double namenS = std::chrono::duration<double>(mitte - anfang).count();
     const double planS = std::chrono::duration<double>(ende - mitte).count();
     MESSAGE("Faure: " << namen.size() << " Klaenge, klangNamen " << namenS << " s, plane " << planS << " s");
     CHECK(namen.size() > 2000);
     CHECK(namenS + planS < 0.5);
-    for (const Stimme& stimme : ablauf.stimmen) CHECK(stimme.klang >= 0);
+    for (const Voice& stimme : ablauf.voices) CHECK(stimme.sound >= 0);
 }
 
 TEST_CASE("Loop 34k-10 die Anschlagstufe am Kern mit Saitensatz: der Ton traegt sie, die Planung rechnet nur den Rest als Pegel")
@@ -801,59 +801,59 @@ TEST_CASE("Loop 34k-10 die Anschlagstufe am Kern mit Saitensatz: der Ton traegt 
     // laut 0,25 traegt die Stufe ihres Anschlags im Namen, ihr Ton ist ein anderer als der der Note laut 1 (die Farbe folgt
     // `tiltPerStep`), und das Verhaeltnis der Spitzen im Durchlauf folgt dem Anschlag, nicht nur dem Rest.
     using namespace lumi::loop;
-    const InstrumentVon auskunft = instrumentAuskunft();
-    REQUIRE(auskunft(QStringLiteral("classical_guitar")).stufeImNamen);
-    REQUIRE(auskunft(QStringLiteral("classical_guitar")).saiten.istSaiteninstrument());
+    const InstrumentLookup auskunft = instrumentInfo();
+    REQUIRE(auskunft(QStringLiteral("classical_guitar")).velocityLevelInName);
+    REQUIRE(auskunft(QStringLiteral("classical_guitar")).strings.isStringInstrument());
     Loop loop;  // 120 BPM: ein Schritt 125 ms
-    Muster m;
+    Pattern m;
     m.name = QStringLiteral("Staerke");
-    m.art = MusterArt::Instrument;
+    m.art = PatternKind::Instrument;
     m.instrument = QStringLiteral("classical_guitar");
-    m.takte = 1;
+    m.bars = 1;
     Note leise{0, 6, 57};
-    leise.laut = 0.25;
-    leise.saite = 3;
+    leise.loudness = 0.25;
+    leise.stringIndex = 3;
     Note laut{8, 6, 57};
-    laut.laut = 1.0;
-    laut.saite = 3;
-    m.noten = {leise, laut};
-    loop.muster.push_back(m);
-    loop.kanaele = {{m.name, true, {{m.name, 0, 1}}}};
-    loop.richte();
+    laut.loudness = 1.0;
+    laut.stringIndex = 3;
+    m.notes = {leise, laut};
+    loop.pattern.push_back(m);
+    loop.channels = {{m.name, true, {{m.name, 0, 1}}}};
+    loop.sanitize();
 
-    const std::vector<ClipToene> toene = toeneImKanal(loop, 0, auskunft);
+    const std::vector<ClipTones> toene = tonesInChannel(loop, 0, auskunft);
     REQUIRE(toene.size() == 1);
     REQUIRE(toene[0].size() == 1);
     REQUIRE(toene[0][0].size() == 2);
     const int stufe = lumi::core_models::velocityLevelOf(0.25);
     REQUIRE(stufe < 0);
-    CHECK(toene[0][0][0].anschlagStufe == stufe);
-    CHECK(toene[0][0][1].anschlagStufe == 0);
+    CHECK(toene[0][0][0].velocityLevel == stufe);
+    CHECK(toene[0][0][1].velocityLevel == 0);
     bool mitStufe = false;
-    for (const QString& n : loop.klangNamen(auskunft))
+    for (const QString& n : loop.soundNames(auskunft))
         if (n.contains(QStringLiteral(":a%1").arg(stufe))) mitStufe = true;
     CHECK(mitStufe);
 
     // die Klaenge: zwei verschiedene; der leise ist nicht nur der laute mal einem Faktor
-    const Ablauf ablauf = plane(loop, 48000, auskunft);
-    const Klaenge klaenge = looptest::klaengeOhneEngine(ablauf);
+    const Procedure ablauf = plane(loop, 48000, auskunft);
+    const Sounds klaenge = looptest::klaengeOhneEngine(ablauf);
     REQUIRE(klaenge.size() == 2);
     REQUIRE(klaenge[0] != nullptr);
     REQUIRE(klaenge[1] != nullptr);
-    CHECK(klaenge[0]->daten != klaenge[1]->daten);
+    CHECK(klaenge[0]->data != klaenge[1]->data);
     const auto spitze = [](const std::vector<float>& x, std::size_t von, std::size_t bis) {
         double s = 0.0;
         for (std::size_t i = von; i < bis && i < x.size(); ++i) s = std::max(s, std::abs(static_cast<double>(x[i])));
         return s;
     };
     // welcher Klang welcher ist: der leise traegt die Stufe im Namen
-    const std::size_t iLeise = ablauf.klangNamen[0].contains(QStringLiteral(":a%1").arg(stufe)) ? 0 : 1;
+    const std::size_t iLeise = ablauf.soundNames[0].contains(QStringLiteral(":a%1").arg(stufe)) ? 0 : 1;
     const std::size_t iLaut = 1 - iLeise;
-    REQUIRE(ablauf.klangNamen[static_cast<qsizetype>(iLeise)].contains(QStringLiteral(":a%1").arg(stufe)));
-    const double klangAbstand = 20.0 * std::log10(spitze(klaenge[iLaut]->daten, 0, klaenge[iLaut]->daten.size()) /
-                                                  spitze(klaenge[iLeise]->daten, 0, klaenge[iLeise]->daten.size()));
-    std::vector<float> aus(static_cast<std::size_t>(2 * ablauf.durchlaufFrames), 0.0f);
-    rechne(ablauf, klaenge, 0, static_cast<int>(ablauf.durchlaufFrames), aus.data());
+    REQUIRE(ablauf.soundNames[static_cast<qsizetype>(iLeise)].contains(QStringLiteral(":a%1").arg(stufe)));
+    const double klangAbstand = 20.0 * std::log10(spitze(klaenge[iLaut]->data, 0, klaenge[iLaut]->data.size()) /
+                                                  spitze(klaenge[iLeise]->data, 0, klaenge[iLeise]->data.size()));
+    std::vector<float> aus(static_cast<std::size_t>(2 * ablauf.passFrames), 0.0f);
+    compute(ablauf, klaenge, 0, static_cast<int>(ablauf.passFrames), aus.data());
     const std::size_t eineSekunde = 2 * 48000;  // die laute Note beginnt nach 8 Schritten = 1 s (Stereo)
     const double dbLeise = 20.0 * std::log10(spitze(aus, 0, eineSekunde));
     const double dbLaut = 20.0 * std::log10(spitze(aus, eineSekunde, aus.size()));
@@ -885,14 +885,14 @@ lumi::loop::Loop probe(const QString& instrument, int hoehe)
 {
     using namespace lumi::loop;
     Loop loop;
-    Muster mel;
+    Pattern mel;
     mel.name = QStringLiteral("Mel");
-    mel.art = MusterArt::Instrument;
+    mel.art = PatternKind::Instrument;
     mel.instrument = instrument;
-    mel.noten = {Note{0, 4, hoehe, 1.0, -1}};
-    loop.muster = {mel};
-    loop.kanaele = {{QStringLiteral("Lead"), true, {{QStringLiteral("Mel"), 0, 1}}}};
-    loop.richte();
+    mel.notes = {Note{0, 4, hoehe, 1.0, -1}};
+    loop.pattern = {mel};
+    loop.channels = {{QStringLiteral("Lead"), true, {{QStringLiteral("Mel"), 0, 1}}}};
+    loop.sanitize();
     return loop;
 }
 }  // namespace
@@ -905,70 +905,70 @@ TEST_CASE("Loop 34k-8f-1 Instrument-Editor: Tabs einer Laute des Kerns bis zur G
     REQUIRE(ordner.isValid());
     const QJsonObject inst = zupftest::gestimmteInstrumente();
     Instrument laute = zupftest::zupfInstrument("lute", inst, QStringLiteral("lib:lute"));
-    uebernimmKernSaiten(laute);
-    REQUIRE(laute.saiten.anzahl() == 8);
-    REQUIRE(laute.saiten.buende == 12);
-    const int hoch = laute.saiten.leer.back();  // der hoechste Chor (g')
+    adoptCoreStrings(laute);
+    REQUIRE(laute.strings.count() == 8);
+    REQUIRE(laute.strings.frets == 12);
+    const int hoch = laute.strings.openNote.back();  // der hoechste Chor (g')
     const QString datei = QDir(ordner.path()).filePath(QStringLiteral("laute.lvinst"));
-    REQUIRE(speichereInstrument(laute, datei));
+    REQUIRE(saveInstrument(laute, datei));
 
     InstrumentEditor editor;
     Loop loop = probe(datei, hoch);
     QStringList gemeldet;
-    QObject::connect(&editor, &InstrumentEditor::bearbeitet, &editor, [&](const Loop& neu, const QString& was) {
+    QObject::connect(&editor, &InstrumentEditor::edited, &editor, [&](const Loop& neu, const QString& was) {
         gemeldet << was;
         loop = neu;
         editor.setLoop(loop);
     });
-    REQUIRE(editor.zeige(loop, QStringLiteral("Mel")));
-    NotenRaster* raster = editor.raster();
-    raster->resize(NotenRaster::kTastenBreite + 32 * NotenRaster::kSchrittBreite, 600);
-    const auto mel = [&]() -> const Muster& { return *loop.findeMuster(QStringLiteral("Mel")); };
+    REQUIRE(editor.showState(loop, QStringLiteral("Mel")));
+    NoteGrid* raster = editor.grid();
+    raster->resize(NoteGrid::kKeyboardWidth + 32 * NoteGrid::kStepWidth, 600);
+    const auto mel = [&]() -> const Pattern& { return *loop.findPattern(QStringLiteral("Mel")); };
     const auto hat = [&](int schritt, int hoehe) {
-        for (const Note& n : mel().noten)
-            if (n.schritt == schritt && n.hoehe == hoehe) return true;
+        for (const Note& n : mel().notes)
+            if (n.step == schritt && n.height == hoehe) return true;
         return false;
     };
 
     // acht Linien, eine je Chor — der Satz kommt aus dem Kern (die Datei traegt ihn nicht)
     CHECK(raster->tabAn());
-    CHECK(raster->tabHoehe() == 8 * NotenRaster::kTabZeile + 2 * NotenRaster::kTabRand);
+    CHECK(raster->tabHeight() == 8 * NoteGrid::kTabRow + 2 * NoteGrid::kTabMargin);
 
     // „1", „2": der 12. Bund ist der letzte — eine Note
-    raster->setzeTabMarke(8, 7);
+    raster->setTabMarker(8, 7);
     taste(*raster, Qt::Key_1, QStringLiteral("1"));
     taste(*raster, Qt::Key_2, QStringLiteral("2"));
     CHECK(gemeldet == QStringList{QStringLiteral("Fret 1"), QStringLiteral("Fret 12")});
     CHECK(hat(8, hoch + 12));
     // „1", „3": den 13. gibt es nicht — die zweite Ziffer beginnt neu (Bund 3)
-    raster->setzeTabMarke(10, 7);
+    raster->setTabMarker(10, 7);
     gemeldet.clear();
     taste(*raster, Qt::Key_1, QStringLiteral("1"));
     taste(*raster, Qt::Key_3, QStringLiteral("3"));
     CHECK(gemeldet == QStringList{QStringLiteral("Fret 1"), QStringLiteral("Fret 3")});
     CHECK_FALSE(hat(10, hoch + 13));
     CHECK(hat(10, hoch + 3));
-    CHECK_FALSE(raster->setzeBund(13));
-    CHECK(raster->setzeBund(12));
+    CHECK_FALSE(raster->setFret(13));
+    CHECK(raster->setFret(12));
 
     // mit Capo 3 bleiben 9 Buende ueber dem Capo
-    laute.saiten.capo = 3;
+    laute.strings.capo = 3;
     const QString capoDatei = QDir(ordner.path()).filePath(QStringLiteral("laute_capo.lvinst"));
-    REQUIRE(speichereInstrument(laute, capoDatei));
+    REQUIRE(saveInstrument(laute, capoDatei));
     InstrumentEditor mitCapo;
-    REQUIRE(mitCapo.zeige(probe(capoDatei, hoch + 3), QStringLiteral("Mel")));
-    mitCapo.raster()->setzeTabMarke(8, 7);
-    CHECK_FALSE(mitCapo.raster()->setzeBund(10));
-    CHECK(mitCapo.raster()->setzeBund(9));
+    REQUIRE(mitCapo.showState(probe(capoDatei, hoch + 3), QStringLiteral("Mel")));
+    mitCapo.grid()->setTabMarker(8, 7);
+    CHECK_FALSE(mitCapo.grid()->setFret(10));
+    CHECK(mitCapo.grid()->setFret(9));
 
     if (const QString ziel = qEnvironmentVariable("LUMIVIZ_EDITOR_KERN_BILD"); !ziel.isEmpty())
     {
-        raster->setzeTabMarke(12, 3);
+        raster->setTabMarker(12, 3);
         taste(*raster, Qt::Key_5, QStringLiteral("5"));
         editor.setAttribute(Qt::WA_DontShowOnScreen);
         editor.resize(1280, 820);
         editor.show();  // das Layout steht erst nach dem Zeigen; auf den Bildschirm kommt nichts
-        raster->zeigeHoehe(hoch);
+        raster->showPitch(hoch);
         QCoreApplication::processEvents();
         CHECK(editor.grab().save(ziel));
     }
@@ -985,71 +985,71 @@ TEST_CASE("Loop GS-5-3 Instrument-Editor: die Spur Pedals der Harfe (GS15 a)")
     REQUIRE(ordner.isValid());
     const QJsonObject inst = zupftest::gestimmteInstrumente();
     const Instrument harfe = zupftest::zupfInstrument("concert_harp", inst, QStringLiteral("lib:concert_harp"));
-    REQUIRE(harfenPedale(harfe) == std::array<int, 7>{0, 0, 0, 0, 0, 0, 0});
+    REQUIRE(harpPedals(harfe) == std::array<int, 7>{0, 0, 0, 0, 0, 0, 0});
     const QString datei = QDir(ordner.path()).filePath(QStringLiteral("harfe.lvinst"));
-    REQUIRE(speichereInstrument(harfe, datei));
+    REQUIRE(saveInstrument(harfe, datei));
     Instrument laute = zupftest::zupfInstrument("lute", inst, QStringLiteral("lib:lute"));
-    CHECK_FALSE(harfenPedale(laute).has_value());
+    CHECK_FALSE(harpPedals(laute).has_value());
 
     // Des4 an 0, D4 an 4, F4 an 8
     Loop loop = probe(datei, 61);
-    loop.muster.front().noten.push_back(Note{4, 4, 62, 1.0, -1});
-    loop.muster.front().noten.push_back(Note{8, 4, 65, 1.0, -1});
-    loop.richte();
+    loop.pattern.front().notes.push_back(Note{4, 4, 62, 1.0, -1});
+    loop.pattern.front().notes.push_back(Note{8, 4, 65, 1.0, -1});
+    loop.sanitize();
     InstrumentEditor editor;
     QStringList gemeldet;
-    QObject::connect(&editor, &InstrumentEditor::bearbeitet, &editor, [&](const Loop& neu, const QString& was) {
+    QObject::connect(&editor, &InstrumentEditor::edited, &editor, [&](const Loop& neu, const QString& was) {
         gemeldet << was;
         loop = neu;
         editor.setLoop(loop);
     });
-    REQUIRE(editor.zeige(loop, QStringLiteral("Mel")));
-    NotenRaster* raster = editor.raster();
-    raster->resize(NotenRaster::kTastenBreite + 32 * NotenRaster::kSchrittBreite, 600);
-    REQUIRE(raster->hatHarfenPedale());
-    const NotenRaster::LeistenSpur pedale{Steuerspur::Sustain, {}, true};
-    const std::vector<NotenRaster::LeistenSpur> angeboten = raster->angeboteneSpuren();
+    REQUIRE(editor.showState(loop, QStringLiteral("Mel")));
+    NoteGrid* raster = editor.grid();
+    raster->resize(NoteGrid::kKeyboardWidth + 32 * NoteGrid::kStepWidth, 600);
+    REQUIRE(raster->hasHarpPedals());
+    const NoteGrid::StripLane pedale{ControlLane::Sustain, {}, true};
+    const std::vector<NoteGrid::StripLane> angeboten = raster->offeredLanes();
     CHECK(std::find(angeboten.begin(), angeboten.end(), pedale) != angeboten.end());
-    CHECK_FALSE(raster->spurSichtbar(pedale));  // SK1 a: ohne Werte aus
-    raster->setzeSpurSichtbar(pedale, true);
-    const auto mel = [&]() -> const Muster& { return *loop.findeMuster(QStringLiteral("Mel")); };
+    CHECK_FALSE(raster->laneVisible(pedale));  // SK1 a: ohne Werte aus
+    raster->setLaneVisible(pedale, true);
+    const auto mel = [&]() -> const Pattern& { return *loop.findPattern(QStringLiteral("Mel")); };
     const auto punkteVon = [&](const char* name) {
-        for (const SchalterSpur& s : mel().zeitspuren.schalter)
-            if (s.art == QLatin1String(name)) return s.punkte;
-        return std::vector<SpurPunkt>{};
+        for (const SwitchLane& s : mel().timeLanes.switchControl)
+            if (s.art == QLatin1String(name)) return s.points;
+        return std::vector<LanePoint>{};
     };
 
     // C-Dur der Tafel: Des4 ist ohne Pedal nicht spielbar (der Kern nimmt dann die Saite der Taste, PD3 a), D4 und F4 sind es
-    CHECK(raster->pedalStand(0.0) == std::array<int, 7>{0, 0, 0, 0, 0, 0, 0});
-    CHECK_FALSE(raster->pedalSpielbar(0));
-    CHECK(raster->pedalSpielbar(1));
-    CHECK(raster->pedalSpielbar(2));
+    CHECK(raster->pedalState(0.0) == std::array<int, 7>{0, 0, 0, 0, 0, 0, 0});
+    CHECK_FALSE(raster->pedalPlayable(0));
+    CHECK(raster->pedalPlayable(1));
+    CHECK(raster->pedalPlayable(2));
     // Des-Dur an 0: nur D, E, G, A, H wechseln; D4 ist nicht mehr spielbar
     const std::array<int, 7> des = {0, -1, -1, 0, -1, -1, -1};
-    REQUIRE(raster->setzePedalWechsel(0.0, des));
+    REQUIRE(raster->setPedalChange(0.0, des));
     CHECK(gemeldet.back() == QStringLiteral("Pedals"));
     CHECK(punkteVon("pedalC").empty());
-    CHECK(punkteVon("pedalD") == std::vector<SpurPunkt>{{0.0, -1.0}});
-    CHECK(raster->pedalStand(5.0) == des);
-    CHECK(raster->pedalWechsel() == std::vector<double>{0.0});
-    CHECK(raster->pedalSpielbar(0));
-    CHECK_FALSE(raster->pedalSpielbar(1));
-    CHECK(raster->pedalSpielbar(2));
-    CHECK_FALSE(raster->setzePedalWechsel(0.0, des));  // aendert nichts
+    CHECK(punkteVon("pedalD") == std::vector<LanePoint>{{0.0, -1.0}});
+    CHECK(raster->pedalState(5.0) == des);
+    CHECK(raster->pedalChanges() == std::vector<double>{0.0});
+    CHECK(raster->pedalPlayable(0));
+    CHECK_FALSE(raster->pedalPlayable(1));
+    CHECK(raster->pedalPlayable(2));
+    CHECK_FALSE(raster->setPedalChange(0.0, des));  // aendert nichts
     // Suggest from notes an 4: D4 und F4 brauchen D ♮
-    const std::array<int, 7> vorschlag = raster->pedalVorschlag(4.0);
+    const std::array<int, 7> vorschlag = raster->pedalSuggestion(4.0);
     CHECK(lumi::core_models::pluck::playable(62, vorschlag));
     CHECK(lumi::core_models::pluck::playable(65, vorschlag));
     // an 4 nur D ♮: ein Punkt, nur in pedalD
     std::array<int, 7> mitD = des;
     mitD[1] = 0;
-    REQUIRE(raster->setzePedalWechsel(4.0, mitD));
-    CHECK(punkteVon("pedalD") == std::vector<SpurPunkt>{{0.0, -1.0}, {4.0, 0.0}});
-    CHECK(punkteVon("pedalE") == std::vector<SpurPunkt>{{0.0, -1.0}});
-    CHECK(raster->pedalSpielbar(1));
+    REQUIRE(raster->setPedalChange(4.0, mitD));
+    CHECK(punkteVon("pedalD") == std::vector<LanePoint>{{0.0, -1.0}, {4.0, 0.0}});
+    CHECK(punkteVon("pedalE") == std::vector<LanePoint>{{0.0, -1.0}});
+    CHECK(raster->pedalPlayable(1));
 
     // ein Klick in die Spur an Schritt 8 oeffnet das Fenster dort; Fa♯ gesetzt, OK
-    const std::vector<NotenRaster::LeistenSpur> sichtbar = raster->sichtbareSpuren();
+    const std::vector<NoteGrid::StripLane> sichtbar = raster->visibleLanes();
     const int nr = static_cast<int>(std::find(sichtbar.begin(), sichtbar.end(), pedale) - sichtbar.begin());
     REQUIRE(nr < static_cast<int>(sichtbar.size()));
     QString titel;
@@ -1060,13 +1060,13 @@ TEST_CASE("Loop GS-5-3 Instrument-Editor: die Spur Pedals der Harfe (GS15 a)")
         fis->setChecked(true);
         return static_cast<int>(QDialog::Accepted);
     });
-    const QPoint ort(raster->xVonStelle(8.0) + 4, raster->spurOben(nr) + NotenRaster::kSpurHoehe / 2);
+    const QPoint ort(raster->xOfPosition(8.0) + 4, raster->laneTop(nr) + NoteGrid::kLaneHeight / 2);
     QMouseEvent druck(QEvent::MouseButtonPress, QPointF(ort), QPointF(raster->mapToGlobal(ort)), Qt::LeftButton, Qt::LeftButton,
                       Qt::NoModifier);
     QCoreApplication::sendEvent(raster, &druck);
     CHECK(titel == QStringLiteral("Pedals from bar 1"));
-    CHECK(punkteVon("pedalF") == std::vector<SpurPunkt>{{8.0, 1.0}});
-    CHECK_FALSE(raster->pedalSpielbar(2));  // F4 unter Fis nicht mehr
+    CHECK(punkteVon("pedalF") == std::vector<LanePoint>{{8.0, 1.0}});
+    CHECK_FALSE(raster->pedalPlayable(2));  // F4 unter Fis nicht mehr
     // ein Klick auf das Diagramm an 8: Remove change
     lumi::ui::setzeDialogBeobachterFuerTests([&](QDialog& d) {
         auto* weg = d.findChild<QPushButton*>(QStringLiteral("harpPedalsRemove"));
@@ -1075,27 +1075,27 @@ TEST_CASE("Loop GS-5-3 Instrument-Editor: die Spur Pedals der Harfe (GS15 a)")
         weg->click();
         return d.result();
     });
-    const QPoint aufDiagramm(raster->xVonStelle(8.0) + NotenRaster::kPedalBreite / 2, ort.y());
+    const QPoint aufDiagramm(raster->xOfPosition(8.0) + NoteGrid::kPedalWidth / 2, ort.y());
     QMouseEvent zweiter(QEvent::MouseButtonPress, QPointF(aufDiagramm), QPointF(raster->mapToGlobal(aufDiagramm)), Qt::LeftButton,
                         Qt::LeftButton, Qt::NoModifier);
     QCoreApplication::sendEvent(raster, &zweiter);
     lumi::ui::setzeDialogBeobachterFuerTests({});
     CHECK(punkteVon("pedalF").empty());
-    CHECK(raster->pedalWechsel() == std::vector<double>{0.0, 4.0});
+    CHECK(raster->pedalChanges() == std::vector<double>{0.0, 4.0});
     // ohne Pedalmechanik keine Spur
-    raster->setzeHarfenPedale(std::nullopt);
-    const std::vector<NotenRaster::LeistenSpur> ohne = raster->angeboteneSpuren();
+    raster->setHarpPedals(std::nullopt);
+    const std::vector<NoteGrid::StripLane> ohne = raster->offeredLanes();
     CHECK(std::find(ohne.begin(), ohne.end(), pedale) == ohne.end());
-    raster->setzeHarfenPedale(harfenPedale(harfe));
-    raster->setzeSpurSichtbar(pedale, true);
+    raster->setHarpPedals(harpPedals(harfe));
+    raster->setLaneVisible(pedale, true);
 
     if (const QString ziel = qEnvironmentVariable("LUMIVIZ_HARFE_PEDALE_BILD"); !ziel.isEmpty())
     {
-        REQUIRE(raster->setzePedalWechsel(8.0, std::array<int, 7>{1, 0, -1, 1, -1, -1, -1}));  // Do♯ Fa♯: F4 rot
+        REQUIRE(raster->setPedalChange(8.0, std::array<int, 7>{1, 0, -1, 1, -1, -1, -1}));  // Do♯ Fa♯: F4 rot
         editor.setAttribute(Qt::WA_DontShowOnScreen);
         editor.resize(1280, 820);
         editor.show();
-        raster->zeigeHoehe(63);
+        raster->showPitch(63);
         QCoreApplication::processEvents();
         CHECK(editor.grab().save(ziel));
     }
@@ -1106,62 +1106,62 @@ TEST_CASE("Loop S304 Manual: von der Note bis zum Ton, stumm ohne Register (RG1 
     using namespace lumi::loop;
     QTemporaryDir ordner;
     REQUIRE(ordner.isValid());
-    setzeEigenenInstrumentOrdnerFuerTests(ordner.path());
+    setOwnInstrumentFolderForTests(ordner.path());
     struct Zurueck
     {
-        ~Zurueck() { setzeEigenenInstrumentOrdnerFuerTests(QString()); }
+        ~Zurueck() { setOwnInstrumentFolderForTests(QString()); }
     } zurueck;
     const QJsonObject inst = zupftest::gestimmteInstrumente();
     const Instrument cembalo = zupftest::zupfInstrument("harpsichord", inst, QStringLiteral("lib:harpsichord"));
-    REQUIRE(speichereInstrument(cembalo, ordner.filePath(QStringLiteral("kern_cembalo.lvinst"))));
-    const InstrumentVon auskunft = instrumentAuskunft();
-    const InstrumentAuskunft a = auskunft(QStringLiteral("user:kern_cembalo"));
-    REQUIRE(hatManuale(a.schalter));
+    REQUIRE(saveInstrument(cembalo, ordner.filePath(QStringLiteral("kern_cembalo.lvinst"))));
+    const InstrumentLookup auskunft = instrumentInfo();
+    const InstrumentInfo a = auskunft(QStringLiteral("user:kern_cembalo"));
+    REQUIRE(hasManuals(a.switches));
 
     // dieselbe Taste unten an 0 und 8, oben an 4 und 12; *8' front* erst ab 8
     Loop loop = probe(QStringLiteral("user:kern_cembalo"), 60);
-    loop.muster.front().noten = {Note{0, 2, 60}, Note{4, 2, 60, 1.0, -1, kOberesManual}, Note{8, 2, 60},
-                                 Note{12, 2, 60, 1.0, -1, kOberesManual}};
-    loop.muster.front().zeitspuren.schalter = {SchalterSpur{QStringLiteral("eightFront"), {{8.0, 1.0}}}};
-    loop.richte();
+    loop.pattern.front().notes = {Note{0, 2, 60}, Note{4, 2, 60, 1.0, -1, kUpperManual}, Note{8, 2, 60},
+                                 Note{12, 2, 60, 1.0, -1, kUpperManual}};
+    loop.pattern.front().timeLanes.switchControl = {SwitchLane{QStringLiteral("eightFront"), {{8.0, 1.0}}}};
+    loop.sanitize();
     Loop gelesen;
-    REQUIRE(ausJson(alsJson(loop), gelesen));
-    CHECK(gelesen.muster.front().noten == loop.muster.front().noten);
+    REQUIRE(fromJson(alsJson(loop), gelesen));
+    CHECK(gelesen.pattern.front().notes == loop.pattern.front().notes);
 
-    const Muster& m = loop.muster.front();
+    const Pattern& m = loop.pattern.front();
     const bool klingt[] = {true, false, true, true};
-    std::vector<TonAngabe> toene;
+    std::vector<ToneSpec> toene;
     for (std::size_t i = 0; i < 4; ++i)
     {
         CAPTURE(i);
-        CHECK(registerKlingt(m, i, a.schalter) == klingt[i]);
-        toene.push_back(tonImClip(loop, m, 1, 0, i, a));
-        CHECK(((toene.back().artikulationen & kOberesManual) != 0) == (i % 2 == 1));
-        const QString name = tonKlang(toene.back());
+        CHECK(registerIsPlaying(m, i, a.switches) == klingt[i]);
+        toene.push_back(toneInClip(loop, m, 1, 0, i, a));
+        CHECK(((toene.back().articulations & kUpperManual) != 0) == (i % 2 == 1));
+        const QString name = toneSound(toene.back());
         CHECK(name.contains(QStringLiteral(":o")) == (i % 2 == 1));
-        TonAngabe zurueckgelesen;
-        REQUIRE(zerlegeTon(name, zurueckgelesen));
-        CHECK(tonKlang(zurueckgelesen) == name);
-        const lumi::core_models::ToneJob auftrag = auftragAmSteg(cembalo, cembalo.schichten.front(), 60, tonHz(60), &toene.back(), 24000, 0, 48000, 48000);
+        ToneSpec zurueckgelesen;
+        REQUIRE(parseTone(name, zurueckgelesen));
+        CHECK(toneSound(zurueckgelesen) == name);
+        const lumi::core_models::ToneJob auftrag = jobAtBridge(cembalo, cembalo.layers.front(), 60, toneHz(60), &toene.back(), 24000, 0, 48000, 48000);
         CHECK(auftrag.notes.front().manual == (i % 2 == 1 ? lumi::core_models::Manual::Top : lumi::core_models::Manual::Bottom));
     }
     // die Planung nennt jeden der vier Toene einmal
-    CHECK(plane(loop, 48000, auskunft).klangNamen.size() == 4);
+    CHECK(plane(loop, 48000, auskunft).soundNames.size() == 4);
     // nur das Bit, ohne Spur: auch dann zwei Toene (die Namen kommen je Vorkommen)
     Loop nurBit = loop;
-    nurBit.muster.front().zeitspuren.schalter.clear();
-    CHECK(spieltJeVorkommen(nurBit.muster.front(), a));
-    CHECK(plane(nurBit, 48000, auskunft).klangNamen.size() == 2);
+    nurBit.pattern.front().timeLanes.switchControl.clear();
+    CHECK(playsPerOccurrence(nurBit.pattern.front(), a));
+    CHECK(plane(nurBit, 48000, auskunft).soundNames.size() == 2);
     // ein Instrument ohne Manuale liest das Bit nicht
     const Instrument harfe = zupftest::zupfInstrument("concert_harp", inst, QStringLiteral("lib:concert_harp"));
-    const InstrumentAuskunft h = auskunftVon(harfe);
-    CHECK_FALSE(hatManuale(h.schalter));
-    CHECK(registerKlingt(m, 1, h.schalter));
-    CHECK((tonImClip(loop, m, 1, 0, 1, h).artikulationen & kOberesManual) == 0);
+    const InstrumentInfo h = infoOf(harfe);
+    CHECK_FALSE(hasManuals(h.switches));
+    CHECK(registerIsPlaying(m, 1, h.switches));
+    CHECK((toneInClip(loop, m, 1, 0, 1, h).articulations & kUpperManual) == 0);
 
-    const auto spitze = [&](const TonAngabe& t) {
+    const auto spitze = [&](const ToneSpec& t) {
         double s = 0.0;
-        for (const float x : rendereTon(cembalo, t, 48000).daten) s = std::max(s, static_cast<double>(std::abs(x)));
+        for (const float x : renderTone(cembalo, t, 48000).data) s = std::max(s, static_cast<double>(std::abs(x)));
         return s;
     };
     const double unten = spitze(toene[0]), stumm = spitze(toene[1]), beide = spitze(toene[2]), oben = spitze(toene[3]);
@@ -1170,77 +1170,77 @@ TEST_CASE("Loop S304 Manual: von der Note bis zum Ton, stumm ohne Register (RG1 
     CHECK(unten > 0.01);
     CHECK(oben > 0.01);
     CHECK(beide > unten);
-    CHECK(rendereTon(cembalo, toene[0], 48000).daten != rendereTon(cembalo, toene[3], 48000).daten);
+    CHECK(renderTone(cembalo, toene[0], 48000).data != renderTone(cembalo, toene[3], 48000).data);
 }
 
 TEST_CASE("Loop S304 Instrument-Editor: Spuren der Register und Menue Manual am Cembalo (Skizze S304)")
 {
     using namespace lumi::loop;
-    using LeistenSpur = NotenRaster::LeistenSpur;
+    using LeistenSpur = NoteGrid::StripLane;
     Anwendung anwendung;
     QTemporaryDir ordner;
     REQUIRE(ordner.isValid());
     const QJsonObject inst = zupftest::gestimmteInstrumente();
     const QString datei = QDir(ordner.path()).filePath(QStringLiteral("cembalo.lvinst"));
-    REQUIRE(speichereInstrument(zupftest::zupfInstrument("harpsichord", inst, QStringLiteral("lib:harpsichord")), datei));
+    REQUIRE(saveInstrument(zupftest::zupfInstrument("harpsichord", inst, QStringLiteral("lib:harpsichord")), datei));
     Loop loop = probe(datei, 60);
-    loop.muster.front().noten = {Note{0, 4, 60}, Note{4, 4, 62}, Note{8, 4, 64}, Note{12, 4, 62}};
-    loop.richte();
+    loop.pattern.front().notes = {Note{0, 4, 60}, Note{4, 4, 62}, Note{8, 4, 64}, Note{12, 4, 62}};
+    loop.sanitize();
     InstrumentEditor editor;
     QStringList gemeldet;
-    QObject::connect(&editor, &InstrumentEditor::bearbeitet, &editor, [&](const Loop& neu, const QString& was) {
+    QObject::connect(&editor, &InstrumentEditor::edited, &editor, [&](const Loop& neu, const QString& was) {
         gemeldet << was;
         loop = neu;
         editor.setLoop(loop);
     });
-    REQUIRE(editor.zeige(loop, QStringLiteral("Mel")));
-    NotenRaster* raster = editor.raster();
-    raster->resize(NotenRaster::kTastenBreite + 32 * NotenRaster::kSchrittBreite, 600);
-    raster->zeigeHoehe(62);
-    REQUIRE(raster->hatZweiManuale());
+    REQUIRE(editor.showState(loop, QStringLiteral("Mel")));
+    NoteGrid* raster = editor.grid();
+    raster->resize(NoteGrid::kKeyboardWidth + 32 * NoteGrid::kStepWidth, 600);
+    raster->showPitch(62);
+    REQUIRE(raster->hasTwoManuals());
 
     // die fuenf Haken am Ende, in fester Reihenfolge, mit Namen — auch wenn ein Register Punkte traegt
     const auto register_ = [&] {
         QStringList namen;
-        for (const LeistenSpur& s : raster->angeboteneSpuren())
-            if (NotenRaster::registerPlatz(s) >= 0) namen << NotenRaster::spurName(s);
+        for (const LeistenSpur& s : raster->offeredLanes())
+            if (NoteGrid::registerSlot(s) >= 0) namen << NoteGrid::laneName(s);
         return namen;
     };
     const QStringList soll = {QString::fromUtf8("8\u2032 back"), QString::fromUtf8("8\u2032 front"), QString::fromUtf8("4\u2032"),
                               QStringLiteral("Coupler"), QStringLiteral("Buff stop")};
     CHECK(register_() == soll);
-    for (const LeistenSpur& s : raster->angeboteneSpuren()) CHECK_FALSE(s.schalter.startsWith(QStringLiteral("pedal")));
-    REQUIRE(editor.spurHaken().size() == raster->angeboteneSpuren().size());
-    for (int i = 0; i < 5; ++i) CHECK(editor.spurHaken()[editor.spurHaken().size() - 5 + static_cast<std::size_t>(i)]->text().startsWith(soll[i]));
-    const LeistenSpur vorn{Steuerspur::Sustain, QStringLiteral("eightFront")}, hinten{Steuerspur::Sustain, QStringLiteral("eightBack")};
-    CHECK(raster->spurWertText(vorn, 0.0) == QStringLiteral("Off"));
-    CHECK(raster->spurWertText(vorn, 1.0) == QStringLiteral("On"));
+    for (const LeistenSpur& s : raster->offeredLanes()) CHECK_FALSE(s.switchControl.startsWith(QStringLiteral("pedal")));
+    REQUIRE(editor.laneCheckBoxes().size() == raster->offeredLanes().size());
+    for (int i = 0; i < 5; ++i) CHECK(editor.laneCheckBoxes()[editor.laneCheckBoxes().size() - 5 + static_cast<std::size_t>(i)]->text().startsWith(soll[i]));
+    const LeistenSpur vorn{ControlLane::Sustain, QStringLiteral("eightFront")}, hinten{ControlLane::Sustain, QStringLiteral("eightBack")};
+    CHECK(raster->laneValueText(vorn, 0.0) == QStringLiteral("Off"));
+    CHECK(raster->laneValueText(vorn, 1.0) == QStringLiteral("On"));
 
     // ein Klick oben in die Spur 8' front an Schritt 4 zieht das Register
-    raster->setzeSpurSichtbar(hinten, true);
-    raster->setzeSpurSichtbar(vorn, true);
-    const std::vector<LeistenSpur> sichtbar = raster->sichtbareSpuren();
+    raster->setLaneVisible(hinten, true);
+    raster->setLaneVisible(vorn, true);
+    const std::vector<LeistenSpur> sichtbar = raster->visibleLanes();
     const int nr = static_cast<int>(std::find(sichtbar.begin(), sichtbar.end(), vorn) - sichtbar.begin());
-    const QPoint inSpur(raster->xVonStelle(4.0) + 1, raster->spurOben(nr) + 5);
+    const QPoint inSpur(raster->xOfPosition(4.0) + 1, raster->laneTop(nr) + 5);
     for (const QEvent::Type art : {QEvent::MouseButtonPress, QEvent::MouseButtonRelease})
     {
         QMouseEvent maus(art, QPointF(inSpur), QPointF(raster->mapToGlobal(inSpur)), Qt::LeftButton,
                          art == QEvent::MouseButtonPress ? Qt::LeftButton : Qt::NoButton, Qt::NoModifier);
         QCoreApplication::sendEvent(raster, &maus);
     }
-    const auto mel = [&]() -> const Muster& { return *loop.findeMuster(QStringLiteral("Mel")); };
-    REQUIRE(mel().zeitspuren.schalter.size() == 1);
-    CHECK(mel().zeitspuren.schalter.front().art == QStringLiteral("eightFront"));
-    CHECK(mel().zeitspuren.schalter.front().punkte == std::vector<SpurPunkt>{{4.0, 1.0}});
+    const auto mel = [&]() -> const Pattern& { return *loop.findPattern(QStringLiteral("Mel")); };
+    REQUIRE(mel().timeLanes.switchControl.size() == 1);
+    CHECK(mel().timeLanes.switchControl.front().art == QStringLiteral("eightFront"));
+    CHECK(mel().timeLanes.switchControl.front().points == std::vector<LanePoint>{{4.0, 1.0}});
     CHECK(register_() == soll);
 
     // das Menue: Lower gilt; Upper fuer zwei markierte Noten, davon die an 0 stumm
     const auto rechtsklick = [&] {
-        const QPoint ort(raster->xVonSchritt(4) + 6, raster->yVonHoehe(62) + NotenRaster::kZeilenHoehe / 2);
+        const QPoint ort(raster->xFromStep(4) + 6, raster->yOfPitch(62) + NoteGrid::kRowHeight / 2);
         QContextMenuEvent rechts(QContextMenuEvent::Mouse, ort, raster->mapToGlobal(ort));
         QCoreApplication::sendEvent(raster, &rechts);
     };
-    raster->markiere({NotenOrt{0, 60}, NotenOrt{4, 62}});
+    raster->mark({NotePlace{0, 60}, NotePlace{4, 62}});
     lumi::ui::setzeMenueBeobachterFuerTests([&](QMenu& menue) -> QAction* {
         auto* manual = menue.findChild<QMenu*>(QStringLiteral("instrumentManualMenu"));
         REQUIRE(manual != nullptr);
@@ -1253,10 +1253,10 @@ TEST_CASE("Loop S304 Instrument-Editor: Spuren der Register und Menue Manual am 
     rechtsklick();
     lumi::ui::setzeMenueBeobachterFuerTests({});
     CHECK(gemeldet.back() == QStringLiteral("Upper manual"));
-    CHECK((mel().noten[0].artikulationen & kOberesManual) != 0);
-    CHECK((mel().noten[1].artikulationen & kOberesManual) != 0);
-    CHECK((mel().noten[2].artikulationen & kOberesManual) == 0);
-    CHECK_FALSE(raster->setzeManual(true));  // aendert nichts
+    CHECK((mel().notes[0].articulations & kUpperManual) != 0);
+    CHECK((mel().notes[1].articulations & kUpperManual) != 0);
+    CHECK((mel().notes[2].articulations & kUpperManual) == 0);
+    CHECK_FALSE(raster->setManual(true));  // aendert nichts
     CHECK_FALSE(raster->registerAn(0));
     CHECK(raster->registerAn(1));
     CHECK(raster->registerAn(2));
@@ -1269,32 +1269,32 @@ TEST_CASE("Loop S304 Instrument-Editor: Spuren der Register und Menue Manual am 
     REQUIRE(hinweis != nullptr);
     CHECK_FALSE(hinweis->isHidden());
     CHECK(hinweis->text().startsWith(QStringLiteral("U = upper manual")));
-    const QPoint aufNote(raster->xVonSchritt(0) + 6, raster->yVonHoehe(60) + NotenRaster::kZeilenHoehe / 2);
+    const QPoint aufNote(raster->xFromStep(0) + 6, raster->yOfPitch(60) + NoteGrid::kRowHeight / 2);
     QMouseEvent ueber(QEvent::MouseMove, QPointF(aufNote), QPointF(raster->mapToGlobal(aufNote)), Qt::NoButton, Qt::NoButton, Qt::NoModifier);
     QCoreApplication::sendEvent(raster, &ueber);
     CHECK(hinweis->text() == raster->manualText(0));
 
     if (const QString ziel = qEnvironmentVariable("LUMIVIZ_CEMBALO_REGISTER_BILD"); !ziel.isEmpty())
     {
-        for (const char* n : {"fourFoot", "coupler"}) raster->setzeSpurSichtbar(LeistenSpur{Steuerspur::Sustain, QLatin1String(n)}, true);
-        raster->markiere({NotenOrt{8, 64}});
+        for (const char* n : {"fourFoot", "coupler"}) raster->setLaneVisible(LeistenSpur{ControlLane::Sustain, QLatin1String(n)}, true);
+        raster->mark({NotePlace{8, 64}});
         editor.setAttribute(Qt::WA_DontShowOnScreen);
         editor.resize(1280, 820);
         editor.show();
-        raster->zeigeHoehe(62);
+        raster->showPitch(62);
         QCoreApplication::processEvents();
         CHECK(editor.grab().save(ziel));
     }
 
     // an der Harfe: keine Manuale, kein Menue, keine Hinweiszeile
     const QString harfe = QDir(ordner.path()).filePath(QStringLiteral("harfe.lvinst"));
-    REQUIRE(speichereInstrument(zupftest::zupfInstrument("concert_harp", inst, QStringLiteral("lib:concert_harp")), harfe));
+    REQUIRE(saveInstrument(zupftest::zupfInstrument("concert_harp", inst, QStringLiteral("lib:concert_harp")), harfe));
     InstrumentEditor andere;
-    REQUIRE(andere.zeige(probe(harfe, 60), QStringLiteral("Mel")));
-    CHECK_FALSE(andere.raster()->hatZweiManuale());
+    REQUIRE(andere.showState(probe(harfe, 60), QStringLiteral("Mel")));
+    CHECK_FALSE(andere.grid()->hasTwoManuals());
     CHECK(andere.findChild<QLabel*>(QStringLiteral("instrumentManualHint"))->isHidden());
-    andere.raster()->markiere({NotenOrt{0, 60}});
-    CHECK_FALSE(andere.raster()->setzeManual(true));
+    andere.grid()->mark({NotePlace{0, 60}});
+    CHECK_FALSE(andere.grid()->setManual(true));
 }
 
 TEST_CASE("Loop 34k-8f-2 Chords: Griffbilder der Instrumente des Kerns (GR1 a)")
@@ -1304,7 +1304,7 @@ TEST_CASE("Loop 34k-8f-2 Chords: Griffbilder der Instrumente des Kerns (GR1 a)")
     QCoreApplication::setOrganizationName(QStringLiteral("LumiVizTest"));
     QCoreApplication::setApplicationName(QStringLiteral("LoopZupfKernChords"));
     QSettings().clear();
-    AkkordFenster::setzeSpielartMerken(false);
+    ChordWindow::setRememberPlayingStyle(false);
     const QJsonObject inst = zupftest::gestimmteInstrumente();
 
     // der Waechter: je Instrument des Kerns mit Saitensatz eine Sammlung mit seiner Stimmung, jedes Griffbild in der Grenze
@@ -1319,60 +1319,60 @@ TEST_CASE("Loop 34k-8f-2 Chords: Griffbilder der Instrumente des Kerns (GR1 a)")
     {
         CAPTURE(f.vorlage);
         Instrument i = zupftest::zupfInstrument(f.vorlage, inst, {});
-        uebernimmKernSaiten(i);
-        REQUIRE(i.saiten.istSaiteninstrument());
-        const std::vector<Akkord> alle = mitgelieferteAkkorde(i.saiten);
+        adoptCoreStrings(i);
+        REQUIRE(i.strings.isStringInstrument());
+        const std::vector<Chord> alle = bundledChords(i.strings);
         CHECK(static_cast<int>(alle.size()) == f.zahl);  // rot, wenn sich die Stimmung im Kern aendert: make_chords.py nachziehen
-        for (const Akkord& a : alle)
+        for (const Chord& a : alle)
         {
             CAPTURE(a.name.toStdString());
             CHECK(a.name.startsWith(QLatin1String(f.sammlung) + QLatin1Char('/')));
-            CHECK(a.istGriffbild());
-            CHECK(a.leer == i.saiten.leer);
-            CHECK(*std::max_element(a.buende.begin(), a.buende.end()) <= i.saiten.buende);
-            CHECK(toeneDesGriffbilds(a, i.saiten).has_value());
+            CHECK(a.isChordDiagram());
+            CHECK(a.emptyStrings == i.strings.openNote);
+            CHECK(*std::max_element(a.frets.begin(), a.frets.end()) <= i.strings.frets);
+            CHECK(tonesOfChordDiagram(a, i.strings).has_value());
         }
         // mit Capo nur, was ueber dem Capo in der Grenze liegt
-        i.saiten.capo = f.capo;
-        const std::vector<Akkord> mitCapo = mitgelieferteAkkorde(i.saiten);
+        i.strings.capo = f.capo;
+        const std::vector<Chord> mitCapo = bundledChords(i.strings);
         CHECK(mitCapo.size() < alle.size());
         CHECK_FALSE(mitCapo.empty());
-        for (const Akkord& a : mitCapo) CHECK(*std::max_element(a.buende.begin(), a.buende.end()) <= i.saiten.buende - f.capo);
+        for (const Chord& a : mitCapo) CHECK(*std::max_element(a.frets.begin(), a.frets.end()) <= i.strings.frets - f.capo);
         MESSAGE(std::string(f.vorlage) << ": " << alle.size() << " Griffbilder, mit Capo " << f.capo << " " << mitCapo.size());
     }
 
     // das Fenster mit einer Laute des Kerns: die Lagen der Laute, keine der Gitarre
     Instrument laute = zupftest::zupfInstrument("lute", inst, {});
-    uebernimmKernSaiten(laute);
-    AkkordFenster fenster;
+    adoptCoreStrings(laute);
+    ChordWindow fenster;
     const Strum strum;
-    fenster.setzeZiel(QStringLiteral("Mel"), QStringLiteral("Lute"), laute.saiten, strum, 4);
-    fenster.liesNeu();
-    REQUIRE(fenster.waehleOrdner(QStringLiteral("root:0:major")));
-    CHECK(fenster.galerieZeilen() == QStringList{QStringLiteral("[C major · 3]"), QStringLiteral("lute/c_major_1"),
+    fenster.setTarget(QStringLiteral("Mel"), QStringLiteral("Lute"), laute.strings, strum, 4);
+    fenster.reread();
+    REQUIRE(fenster.selectFolder(QStringLiteral("root:0:major")));
+    CHECK(fenster.galleryRows() == QStringList{QStringLiteral("[C major · 3]"), QStringLiteral("lute/c_major_1"),
                                                  QStringLiteral("lute/c_major_2"), QStringLiteral("lute/c_major_3")});
-    REQUIRE(fenster.waehle(QStringLiteral("lute/c_major_1")));
+    REQUIRE(fenster.select(QStringLiteral("lute/c_major_1")));
     auto* gerechnet = fenster.findChild<QLabel*>(QStringLiteral("chordComputed"));
     REQUIRE(gerechnet != nullptr);
     CHECK(gerechnet->isVisibleTo(&fenster));
     // ein Capo, das die Grenze verschiebt, liest neu: nur Lagen, die ueber ihm noch in die 12 Buende passen
-    Saitensatz capo = laute.saiten;
+    StringSet capo = laute.strings;
     capo.capo = 9;
-    fenster.setzeZiel(QStringLiteral("Mel"), QStringLiteral("Lute"), capo, strum, 4);
-    REQUIRE(fenster.waehleOrdner(QStringLiteral("root:0")));
-    for (const QString& zeile : fenster.galerieZeilen())
+    fenster.setTarget(QStringLiteral("Mel"), QStringLiteral("Lute"), capo, strum, 4);
+    REQUIRE(fenster.selectFolder(QStringLiteral("root:0")));
+    for (const QString& zeile : fenster.galleryRows())
     {
         if (zeile.startsWith(QLatin1Char('['))) continue;
-        Akkord a;
-        REQUIRE(holeAkkord(zeile, a));
-        CHECK(passtZu(a, capo));
+        Chord a;
+        REQUIRE(getChord(zeile, a));
+        CHECK(fitsWith(a, capo));
     }
 
     if (const QString ziel = qEnvironmentVariable("LUMIVIZ_CHORD_KERN_BILD"); !ziel.isEmpty())
     {
-        fenster.setzeZiel(QStringLiteral("Mel"), QStringLiteral("Lute"), laute.saiten, strum, 4);
-        REQUIRE(fenster.waehleOrdner(QStringLiteral("root:0")));
-        REQUIRE(fenster.waehle(QStringLiteral("lute/c_major_1")));
+        fenster.setTarget(QStringLiteral("Mel"), QStringLiteral("Lute"), laute.strings, strum, 4);
+        REQUIRE(fenster.selectFolder(QStringLiteral("root:0")));
+        REQUIRE(fenster.select(QStringLiteral("lute/c_major_1")));
         fenster.setAttribute(Qt::WA_DontShowOnScreen);
         fenster.show();
         QCoreApplication::processEvents();
@@ -1391,17 +1391,17 @@ TEST_CASE("Loop 34k-8f-3 Creator: die Zeile Tuning einer Laute des Kerns (ZG2 a)
     const QJsonObject inst = zupftest::gestimmteInstrumente();
     Instrument laute = zupftest::zupfInstrument("lute", inst, QStringLiteral("lib:lute"));
     const QString datei = QDir(ordner.path()).filePath(QStringLiteral("laute.lvinst"));
-    REQUIRE(speichereInstrument(laute, datei));
+    REQUIRE(saveInstrument(laute, datei));
     Instrument geladen;
     REQUIRE(holeInstrument(datei, geladen));
 
     InstrumentCreator creator;
-    creator.oeffne(geladen);
-    CHECK_FALSE(creator.geaendert());
-    SaitenZeile* zeile = creator.saitenZeile();
+    creator.openInstrument(geladen);
+    CHECK_FALSE(creator.changed());
+    StringRow* zeile = creator.stringRow();
     REQUIRE(zeile != nullptr);
-    CHECK(zeile->vomKern());
-    CHECK(zeile->saiten().leer == std::vector<int>{38, 41, 43, 48, 53, 57, 62, 67});
+    CHECK(zeile->fromCore());
+    CHECK(zeile->strings().openNote == std::vector<int>{38, 41, 43, 48, 53, 57, 62, 67});
 
     // gezeigt, aber gesperrt: Stimmung (der Kern statt der Auswahl), Saiten, Toene, Scale, Fretless; Frets 12; kein Hebel
     auto* kern = zeile->findChild<QLabel*>(QStringLiteral("creatorTuningCore"));
@@ -1419,58 +1419,58 @@ TEST_CASE("Loop 34k-8f-3 Creator: die Zeile Tuning einer Laute des Kerns (ZG2 a)
     CHECK_FALSE(frets->isEnabled());
     CHECK(zeile->findChild<QCheckBox*>(QStringLiteral("creatorTremoloArm"))->isHidden());
     // was gesperrt ist, aendert auch der Weg ueber die Setter nicht
-    zeile->setzeTon(0, 40);
-    zeile->setzeAnzahl(6);
-    zeile->setzeMensur(650.0);
-    zeile->setzeHebel(true);
-    zeile->waehleVorlage(0);
-    CHECK(creator.instrument().saiten == geladen.saiten);
-    CHECK_FALSE(creator.geaendert());
+    zeile->setTone(0, 40);
+    zeile->setCount(6);
+    zeile->setScaleLength(650.0);
+    zeile->setTremoloArm(true);
+    zeile->selectTemplate(0);
+    CHECK(creator.instrument().strings == geladen.strings);
+    CHECK_FALSE(creator.changed());
 
     // frei: Capo (hoechstens die Buende des Instruments) und String choice — gespeichert und wieder geladen
     auto* capo = zeile->findChild<QSpinBox*>(QStringLiteral("creatorCapo"));
     REQUIRE(capo != nullptr);
     CHECK(capo->isEnabled());
     capo->setValue(3);
-    zeile->setzeWahl(Saitenwahl::Hand);
-    CHECK(creator.instrument().saiten.capo == 3);
-    CHECK(creator.instrument().saiten.wahl == Saitenwahl::Hand);
-    CHECK(creator.instrument().saiten.leer == geladen.saiten.leer);
-    CHECK(creator.geaendert());
-    REQUIRE(creator.speichere());
+    zeile->setChoice(StringChoice::Hand);
+    CHECK(creator.instrument().strings.capo == 3);
+    CHECK(creator.instrument().strings.choice == StringChoice::Hand);
+    CHECK(creator.instrument().strings.openNote == geladen.strings.openNote);
+    CHECK(creator.changed());
+    REQUIRE(creator.save());
     Instrument wieder;
     REQUIRE(holeInstrument(datei, wieder));
-    CHECK(wieder.saiten.capo == 3);
-    CHECK(wieder.saiten.wahl == Saitenwahl::Hand);
-    CHECK(wieder.saiten.leer == geladen.saiten.leer);
-    CHECK(wieder.saiten.buende == 12);
+    CHECK(wieder.strings.capo == 3);
+    CHECK(wieder.strings.choice == StringChoice::Hand);
+    CHECK(wieder.strings.openNote == geladen.strings.openNote);
+    CHECK(wieder.strings.frets == 12);
 
     // Play as: Hammer-on spielt zwei Noten, die zweite gebunden; Strum und die Planung nehmen den Satz des Kerns
     auto* wahl = creator.findChild<QComboBox*>(QStringLiteral("creatorPlayAs"));
     REQUIRE(wahl != nullptr);
     CHECK_FALSE(wahl->isHidden());
-    wahl->setCurrentIndex(wahl->findData(static_cast<int>(InstrumentCreator::SpielAls::HammerOn)));
+    wahl->setCurrentIndex(wahl->findData(static_cast<int>(InstrumentCreator::PlayAs::HammerOn)));
     Q_EMIT wahl->activated(wahl->currentIndex());
-    const Muster m = creator.vorhoerNoten(60);
-    REQUIRE(m.noten.size() == 2);
-    CHECK(m.noten[1].hoehe == 60);
-    CHECK(m.noten[1].artikulationen == kLegato);
-    auto* strum = creator.findChild<StrumZeile*>();
+    const Pattern m = creator.previewNotes(60);
+    REQUIRE(m.notes.size() == 2);
+    CHECK(m.notes[1].height == 60);
+    CHECK(m.notes[1].articulations == kLegato);
+    auto* strum = creator.findChild<StrumRow*>();
     REQUIRE(strum != nullptr);
     CHECK_FALSE(strum->isHidden());
 
     // ohne Kern-Schicht: die Zeile wieder frei, die Grenze faellt weg
     Instrument ohne = geladen;
-    ohne.schichten = {Schicht{}};
-    creator.oeffne(ohne);
-    CHECK_FALSE(zeile->vomKern());
-    CHECK(creator.instrument().saiten.buende == 0);
+    ohne.layers = {Layer{}};
+    creator.openInstrument(ohne);
+    CHECK_FALSE(zeile->fromCore());
+    CHECK(creator.instrument().strings.frets == 0);
     CHECK(zeile->findChild<QSpinBox*>(QStringLiteral("creatorString1"))->isEnabled());
     CHECK(zeile->findChild<QSpinBox*>(QStringLiteral("creatorFrets"))->parentWidget()->isHidden());
 
     if (const QString ziel = qEnvironmentVariable("LUMIVIZ_CREATOR_KERN_BILD"); !ziel.isEmpty())
     {
-        creator.oeffne(wieder);
+        creator.openInstrument(wieder);
         creator.setAttribute(Qt::WA_DontShowOnScreen);
         creator.resize(1400, 900);
         creator.show();  // das Layout steht erst nach dem Zeigen; auf den Bildschirm kommt nichts
@@ -1486,17 +1486,17 @@ TEST_CASE("Loop 34k-8g-1b RA1 a: der Kern rechnet nur bis zum Ende des Tons, was
     // Rechnung `kGrenzeNachEndeS` hinter dem Ende. Soll: der Ton ohne Ende, von Hand abgedaempft wie in `rendereTon`.
     using namespace lumi::loop;
     const QJsonObject inst = zupftest::gestimmteInstrumente();
-    const auto abgedaempft = [](Klang k, double endeMs, int rate) {
+    const auto abgedaempft = [](Sound k, double endeMs, int rate) {
         const std::int64_t ende = std::max<std::int64_t>(1, std::llround(endeMs * static_cast<double>(rate) / 1000.0));
         if (k.frames() <= ende) return k;
-        const std::int64_t blende = std::min<std::int64_t>(ende, std::max<std::int64_t>(1, std::llround(kAbdaempfenMs * rate / 1000.0)));
+        const std::int64_t blende = std::min<std::int64_t>(ende, std::max<std::int64_t>(1, std::llround(kDampOutMs * rate / 1000.0)));
         for (std::int64_t f = ende - blende; f < ende; ++f)
         {
             const auto faktor = static_cast<float>(static_cast<double>(ende - f) / static_cast<double>(blende + 1));
-            k.daten[static_cast<std::size_t>(2 * f)] *= faktor;
-            k.daten[static_cast<std::size_t>(2 * f + 1)] *= faktor;
+            k.data[static_cast<std::size_t>(2 * f)] *= faktor;
+            k.data[static_cast<std::size_t>(2 * f + 1)] *= faktor;
         }
-        k.daten.resize(static_cast<std::size_t>(2 * ende));
+        k.data.resize(static_cast<std::size_t>(2 * ende));
         return k;
     };
     struct Fall
@@ -1517,24 +1517,24 @@ TEST_CASE("Loop 34k-8g-1b RA1 a: der Kern rechnet nur bis zum Ende des Tons, was
         CAPTURE(f.endeMs);
         CAPTURE(f.rate);
         Instrument i = zupftest::zupfInstrument(f.vorlage, inst, QStringLiteral("lib:") + QString::fromLatin1(f.vorlage));
-        uebernimmKernSaiten(i);
-        TonAngabe t;
+        adoptCoreStrings(i);
+        ToneSpec t;
         t.instrument = QStringLiteral("x");
-        t.hoehe = f.hoehe;
-        t.saite = f.saite;
-        t.dauerMs = f.dauerMs;
-        t.artikulationen = f.artikulationen;
-        TonAngabe mitEnde = t;
-        mitEnde.endeMs = f.endeMs;
+        t.height = f.hoehe;
+        t.stringIndex = f.saite;
+        t.durationMs = f.dauerMs;
+        t.articulations = f.artikulationen;
+        ToneSpec mitEnde = t;
+        mitEnde.endMs = f.endeMs;
         const auto t0 = std::chrono::steady_clock::now();
-        const Klang ohne = rendereTon(i, t, f.rate);
+        const Sound ohne = renderTone(i, t, f.rate);
         const auto t1 = std::chrono::steady_clock::now();
-        const Klang mit = rendereTon(i, mitEnde, f.rate);
+        const Sound mit = renderTone(i, mitEnde, f.rate);
         const auto t2 = std::chrono::steady_clock::now();
         REQUIRE(ohne.frames() > 0);
-        const Klang soll = abgedaempft(ohne, f.endeMs, f.rate);
+        const Sound soll = abgedaempft(ohne, f.endeMs, f.rate);
         CHECK(mit.frames() == soll.frames());
-        CHECK(mit.daten == soll.daten);
+        CHECK(mit.data == soll.data);
         MESSAGE(std::string(f.vorlage) << " " << f.hoehe << ", Ende " << f.endeMs << " ms, " << f.rate << " Hz: ohne Ende " << ohne.frames() / static_cast<double>(f.rate)
                           << " s in " << std::chrono::duration<double>(t1 - t0).count() << " s, mit Ende " << mit.frames() / static_cast<double>(f.rate)
                           << " s in " << std::chrono::duration<double>(t2 - t1).count() << " s");
@@ -1565,10 +1565,10 @@ TEST_CASE("Loop 34k-8g-1 Messfall: alle Spielweisen ueber den Weg der App (LUMIV
     const std::string nur = std::getenv("LUMIVIZ_34K_NUR") != nullptr ? std::getenv("LUMIVIZ_34K_NUR") : "";
     QTemporaryDir ordner;
     REQUIRE(ordner.isValid());
-    setzeEigenenInstrumentOrdnerFuerTests(ordner.path());
+    setOwnInstrumentFolderForTests(ordner.path());
     struct Zurueck
     {
-        ~Zurueck() { setzeEigenenInstrumentOrdnerFuerTests(QString()); }
+        ~Zurueck() { setOwnInstrumentFolderForTests(QString()); }
     } zurueck;
     const QJsonObject inst = zupftest::gestimmteInstrumente();
     constexpr int kRate = 48000;
@@ -1601,31 +1601,31 @@ TEST_CASE("Loop 34k-8g-1 Messfall: alle Spielweisen ueber den Weg der App (LUMIV
         CAPTURE(vorlage);
         // das Instrument als eigene Datei, einmal ohne, einmal mit Capo 2
         Instrument i = zupftest::zupfInstrument(vorlage, inst, QStringLiteral("lib:") + QString::fromStdString(vorlage));
-        uebernimmKernSaiten(i);
-        REQUIRE(i.saiten.istSaiteninstrument());
+        adoptCoreStrings(i);
+        REQUIRE(i.strings.isStringInstrument());
         const QString datei = QStringLiteral("kern_") + QString::fromStdString(vorlage);
-        REQUIRE(speichereInstrument(i, ordner.filePath(datei + QStringLiteral(".lvinst"))));
+        REQUIRE(saveInstrument(i, ordner.filePath(datei + QStringLiteral(".lvinst"))));
         Instrument mitCapo = i;
-        mitCapo.saiten.capo = 2;
-        REQUIRE(speichereInstrument(mitCapo, ordner.filePath(datei + QStringLiteral("_capo.lvinst"))));
+        mitCapo.strings.capo = 2;
+        REQUIRE(saveInstrument(mitCapo, ordner.filePath(datei + QStringLiteral("_capo.lvinst"))));
         const QString name = QStringLiteral("user:") + datei, nameCapo = name + QStringLiteral("_capo");
-        const InstrumentVon auskunft = instrumentAuskunft();
-        REQUIRE(auskunft(name).saiten == i.saiten);
-        REQUIRE(auskunft(nameCapo).saiten.capo == 2);
+        const InstrumentLookup auskunft = instrumentInfo();
+        REQUIRE(auskunft(name).strings == i.strings);
+        REQUIRE(auskunft(nameCapo).strings.capo == 2);
 
-        const int s = i.saiten.anzahl() / 2;
-        const int h = i.saiten.leer[static_cast<std::size_t>(s)] + 2;
+        const int s = i.strings.count() / 2;
+        const int h = i.strings.openNote[static_cast<std::size_t>(s)] + 2;
         const auto note = [&](int schritt, int laenge, int hoehe, int art = 0) {
             Note n{schritt, laenge, hoehe};
-            n.saite = s;
-            n.artikulationen = art;
+            n.stringIndex = s;
+            n.articulations = art;
             return n;
         };
         // der erste Dur-Akkord der Sammlung, die das Instrument mit und ohne Capo spielen kann
-        const std::vector<Akkord> akkorde = mitgelieferteAkkorde(mitCapo.saiten);
-        const auto dur = std::find_if(akkorde.begin(), akkorde.end(), [](const Akkord& a) { return a.art == QLatin1String("major"); });
+        const std::vector<Chord> akkorde = bundledChords(mitCapo.strings);
+        const auto dur = std::find_if(akkorde.begin(), akkorde.end(), [](const Chord& a) { return a.art == QLatin1String("major"); });
         REQUIRE(dur != akkorde.end());
-        const std::vector<Note> griff = akkordNoten(*dur, i.saiten, 0, 8, 0), griffCapo = akkordNoten(*dur, mitCapo.saiten, 0, 8, 0);
+        const std::vector<Note> griff = chordNotes(*dur, i.strings, 0, 8, 0), griffCapo = chordNotes(*dur, mitCapo.strings, 0, 8, 0);
         REQUIRE(griff.size() >= 3);
         REQUIRE(griffCapo.size() == griff.size());
 
@@ -1634,12 +1634,12 @@ TEST_CASE("Loop 34k-8g-1 Messfall: alle Spielweisen ueber den Weg der App (LUMIV
             std::string name;
             bool capo = false;
             std::vector<Note> noten;
-            std::vector<Anschlag> anschlaege;
-            std::vector<SpurPunkt> vibrato;
+            std::vector<Stroke> anschlaege;
+            std::vector<LanePoint> vibrato;
         };
         std::vector<Spielweise> alle;
         alle.push_back({"Down", false, {note(0, 8, h)}, {}, {}});
-        alle.push_back({"Up", false, {note(0, 8, h)}, {Anschlag{0, Anschlagart::Auf, -1.0}}, {}});
+        alle.push_back({"Up", false, {note(0, 8, h)}, {Stroke{0, StrokeKind::Up, -1.0}}, {}});
         alle.push_back({"Palm mute", false, {note(0, 8, h, kPalmMute)}, {}, {}});
         alle.push_back({"Down leer", false, {note(0, 8, h - 2)}, {}, {}});
         alle.push_back({"Harmonic (12. Bund)", false, {note(0, 8, h - 2 + 12, kHarmonic)}, {}, {}});
@@ -1651,30 +1651,30 @@ TEST_CASE("Loop 34k-8g-1 Messfall: alle Spielweisen ueber den Weg der App (LUMIV
         bend.bend = {{0.0, 0.0}, {0.3, 1.0}};
         alle.push_back({"Bend 1 Halbton", false, {bend}, {}, {}});
         alle.push_back({"Vibrato 30 Cent", false, {note(0, 8, h)}, {}, {{0.0, 30.0}}});
-        alle.push_back({"Strum Down " + dur->titel.toStdString(), false, griff, {Anschlag{0, Anschlagart::Ab, -1.0}}, {}});
-        alle.push_back({"Strum Up " + dur->titel.toStdString(), false, griff, {Anschlag{0, Anschlagart::Auf, -1.0}}, {}});
-        alle.push_back({"Strum Down, Capo 2", true, griffCapo, {Anschlag{0, Anschlagart::Ab, -1.0}}, {}});
+        alle.push_back({"Strum Down " + dur->title.toStdString(), false, griff, {Stroke{0, StrokeKind::Ab, -1.0}}, {}});
+        alle.push_back({"Strum Up " + dur->title.toStdString(), false, griff, {Stroke{0, StrokeKind::Up, -1.0}}, {}});
+        alle.push_back({"Strum Down, Capo 2", true, griffCapo, {Stroke{0, StrokeKind::Ab, -1.0}}, {}});
 
         double downMomentan = lumi::audio::kLufsSilence, downSpitze = lumi::audio::kLufsSilence, leerMomentan = lumi::audio::kLufsSilence;
         for (const Spielweise& w : alle)
         {
             CAPTURE(w.name);
             Loop loop;
-            Muster m;
+            Pattern m;
             m.name = QStringLiteral("Probe");
-            m.art = MusterArt::Instrument;
+            m.art = PatternKind::Instrument;
             m.instrument = w.capo ? nameCapo : name;
-            m.takte = 1;
-            m.noten = w.noten;
-            m.anschlaege = w.anschlaege;
-            m.zeitspuren.von(Steuerspur::Vibrato) = w.vibrato;
-            loop.muster.push_back(m);
-            loop.kanaele = {{QStringLiteral("Probe"), true, {{m.name, 0, 1}}}};
-            loop.richte();
+            m.bars = 1;
+            m.notes = w.noten;
+            m.strokes = w.anschlaege;
+            m.timeLanes.from(ControlLane::Vibrato) = w.vibrato;
+            loop.pattern.push_back(m);
+            loop.channels = {{QStringLiteral("Probe"), true, {{m.name, 0, 1}}}};
+            loop.sanitize();
 
-            const Ablauf ablauf = plane(loop, kRate, auskunft);
+            const Procedure ablauf = plane(loop, kRate, auskunft);
             // zweimal gerechnet, das Kleinere: der erste Lauf eines Instruments laedt Koerper und Tafel
-            Klaenge klaenge;
+            Sounds klaenge;
             double sekunden = 1e9;
             for (int lauf = 0; lauf < 2; ++lauf)
             {
@@ -1687,29 +1687,29 @@ TEST_CASE("Loop 34k-8g-1 Messfall: alle Spielweisen ueber den Weg der App (LUMIV
             QString lautesterName;
             for (std::size_t k = 0; k < klaenge.size(); ++k)
             {
-                const std::shared_ptr<const Klang>& klang = klaenge[k];
+                const std::shared_ptr<const Sound>& klang = klaenge[k];
                 if (klang == nullptr || klang->frames() == 0) continue;
                 tondauer += static_cast<double>(klang->frames()) / kRate;
                 ++toene;
-                const QString& kname = ablauf.klangNamen[static_cast<qsizetype>(k)];
-                const double einzeln = lumi::audio::measureLoudness(klang->daten, kRate).momentaryMaxLufs;
+                const QString& kname = ablauf.soundNames[static_cast<qsizetype>(k)];
+                const double einzeln = lumi::audio::measureLoudness(klang->data, kRate).momentaryMaxLufs;
                 if (einzeln > lautesterTon) lautesterTon = einzeln, lautesterName = kname;
                 // derselbe Auftrag nur am Kern (Aufbau und Schleife ueber die Laenge des Klangs), ohne Faltung mit dem Koerper
-                TonAngabe ta;
+                ToneSpec ta;
                 Instrument geladen;
-                if (zerlegeTon(kname, ta) && ta.teil != TonTeil::Eigen && holeInstrument(ta.instrument, geladen))
+                if (parseTone(kname, ta) && ta.part != TonePart::Own && holeInstrument(ta.instrument, geladen))
                 {
-                    const Schicht& sk = geladen.schichten.front();
-                    const std::shared_ptr<const lumi::core_models::ToneCore> tk = tonkernFuer(sk);
-                    const std::shared_ptr<const BodenImKlang> bk = bodenVon(sk.koerper);
+                    const Layer& sk = geladen.layers.front();
+                    const std::shared_ptr<const lumi::core_models::ToneCore> tk = toneCoreFor(sk);
+                    const std::shared_ptr<const SoundboardInSound> bk = soundboardOf(sk.bodyRef);
                     if (tk != nullptr && bk != nullptr)
                     {
                         // wie `rechneAmSteg` in Instrument.cpp: bei der festen Rate des Kerns (RU1 a)
-                        const double fest = lumi::core_models::cores().type(sk.kernName.toStdString())->info.fixedRate;
+                        const double fest = lumi::core_models::cores().type(sk.coreName.toStdString())->info.fixedRate;
                         const int kernRate = fest > 0.0 ? static_cast<int>(fest) : kRate;
-                        lumi::core_models::ToneJob a = auftragAmSteg(geladen, sk, ta.hoehe, tonHz(ta.hoehe), &ta, std::llround(ta.dauerMs * kRate / 1000.0), 0,
+                        lumi::core_models::ToneJob a = jobAtBridge(geladen, sk, ta.height, toneHz(ta.height), &ta, std::llround(ta.durationMs * kRate / 1000.0), 0,
                                                                  kRate, kernRate);
-                        a.bridge = bk->steg;
+                        a.bridge = bk->bridge;
                         double bester = 1e9;
                         for (int lauf = 0; lauf < 2; ++lauf)
                         {
@@ -1725,7 +1725,7 @@ TEST_CASE("Loop 34k-8g-1 Messfall: alle Spielweisen ueber den Weg der App (LUMIV
                         for (int lauf = 0; lauf < 2; ++lauf)
                         {
                             const auto t0 = std::chrono::steady_clock::now();
-                            (void)rechneStegTon(*tk, a, *bk, klang->frames() * kernRate / kRate);
+                            (void)computeBridgeTone(*tk, a, *bk, klang->frames() * kernRate / kRate);
                             besterSteg = std::min(besterSteg, std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count());
                         }
                         stegTon += besterSteg;
@@ -1734,24 +1734,24 @@ TEST_CASE("Loop 34k-8g-1 Messfall: alle Spielweisen ueber den Weg der App (LUMIV
                         for (int lauf = 0; lauf < 2; ++lauf)
                         {
                             const auto t0 = std::chrono::steady_clock::now();
-                            (void)rendereTon(geladen, ta, kRate);
+                            (void)renderTone(geladen, ta, kRate);
                             besterTon = std::min(besterTon, std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count());
                         }
                         nurTon += besterTon;
                     }
                 }
             }
-            REQUIRE(ablauf.durchlaufFrames > 0);
-            std::vector<float> aus(static_cast<std::size_t>(2 * ablauf.durchlaufFrames), 0.0f);
-            rechne(ablauf, klaenge, 0, static_cast<int>(ablauf.durchlaufFrames), aus.data());
+            REQUIRE(ablauf.passFrames > 0);
+            std::vector<float> aus(static_cast<std::size_t>(2 * ablauf.passFrames), 0.0f);
+            compute(ablauf, klaenge, 0, static_cast<int>(ablauf.passFrames), aus.data());
             const lumi::audio::Loudness l = lumi::audio::measureLoudness(aus, kRate);
             if (w.name == "Down") downMomentan = l.momentaryMaxLufs, downSpitze = l.peakDb;
             if (w.name == "Down leer") leerMomentan = l.momentaryMaxLufs;
             const bool flageolett = w.name.rfind("Harmonic", 0) == 0;
             const double bezug = flageolett ? leerMomentan : downMomentan;
             const double gegen = w.name == "Down" ? std::nan("") : l.momentaryMaxLufs - bezug;
-            TonAngabe t;
-            const int lautesteHoehe = zerlegeTon(lautesterName, t) ? t.hoehe : -1;
+            ToneSpec t;
+            const int lautesteHoehe = parseTone(lautesterName, t) ? t.height : -1;
 
             CHECK(l.momentaryMaxLufs > lumi::audio::kLufsSilence);
             CHECK(std::isfinite(l.peakDb));
@@ -1787,7 +1787,7 @@ TEST_CASE("Loop GS-4 Messfall: LU je dB Stufe am Modell (CA3, LUMIVIZ_CA3_MESSUN
     char* argv[2] = {arg0, nullptr};
     QCoreApplication app{argc, argv};
     constexpr int kRate = 48000;
-    const InstrumentVon auskunft = instrumentAuskunft();
+    const InstrumentLookup auskunft = instrumentInfo();
     std::ofstream md(ziel, std::ios::binary);
     REQUIRE(md.good());
     md << "# LU je dB Stufe am Modell (CA3, S262)\n\n> Geschrieben vom Testfall `Loop GS-4 Messfall` (`LUMIVIZ_CA3_MESSUNG`). "
@@ -1798,7 +1798,7 @@ TEST_CASE("Loop GS-4 Messfall: LU je dB Stufe am Modell (CA3, LUMIVIZ_CA3_MESSUN
     for (const auto& [name, hoehen] : lagen)
     {
         CAPTURE(name);
-        REQUIRE(auskunft(QString::fromStdString(name)).saiten.istSaiteninstrument());
+        REQUIRE(auskunft(QString::fromStdString(name)).strings.isStringInstrument());
         std::vector<double> faktoren;
         for (const int hoehe : hoehen)
         {
@@ -1806,22 +1806,22 @@ TEST_CASE("Loop GS-4 Messfall: LU je dB Stufe am Modell (CA3, LUMIVIZ_CA3_MESSUN
             for (int k = 0; k < 2; ++k)
             {
                 Loop loop;
-                Muster m;
+                Pattern m;
                 m.name = QStringLiteral("Probe");
-                m.art = MusterArt::Instrument;
+                m.art = PatternKind::Instrument;
                 m.instrument = QString::fromStdString(name);
-                m.takte = 1;
+                m.bars = 1;
                 Note n{0, 8, hoehe};
-                n.laut = k == 0 ? 1.0 : std::pow(10.0, -10.0 / 20.0);
-                m.noten = {n};
-                loop.muster.push_back(m);
-                loop.kanaele = {{QStringLiteral("Probe"), true, {{m.name, 0, 1}}}};
-                loop.richte();
-                const Ablauf ablauf = plane(loop, kRate, auskunft);
-                const Klaenge klaenge = looptest::klaengeOhneEngine(ablauf);
-                REQUIRE(ablauf.durchlaufFrames > 0);
-                std::vector<float> aus(static_cast<std::size_t>(2 * ablauf.durchlaufFrames), 0.0f);
-                rechne(ablauf, klaenge, 0, static_cast<int>(ablauf.durchlaufFrames), aus.data());
+                n.loudness = k == 0 ? 1.0 : std::pow(10.0, -10.0 / 20.0);
+                m.notes = {n};
+                loop.pattern.push_back(m);
+                loop.channels = {{QStringLiteral("Probe"), true, {{m.name, 0, 1}}}};
+                loop.sanitize();
+                const Procedure ablauf = plane(loop, kRate, auskunft);
+                const Sounds klaenge = looptest::klaengeOhneEngine(ablauf);
+                REQUIRE(ablauf.passFrames > 0);
+                std::vector<float> aus(static_cast<std::size_t>(2 * ablauf.passFrames), 0.0f);
+                compute(ablauf, klaenge, 0, static_cast<int>(ablauf.passFrames), aus.data());
                 lufs[k] = lumi::audio::measureLoudness(aus, kRate).momentaryMaxLufs;
                 CHECK(lufs[k] > lumi::audio::kLufsSilence);
             }
@@ -1850,38 +1850,38 @@ TEST_CASE("Loop GS-4 Capricho: Griffe der Planung (CA1, S262)")
     QCoreApplication app{argc, argv};
     Loop loop;
     QStringList fehler;
-    REQUIRE(ladeLoop(QStringLiteral("asset/loop/modelled_instruments/full/capricho_arabe_demo.lvloop"), loop, &fehler));
-    loop.richte();
-    REQUIRE(loop.muster.size() == 1u);
-    const Muster& muster = loop.muster.front();
-    const InstrumentVon auskunft = instrumentAuskunft();
-    const Saitensatz saiten = auskunft(muster.instrument).saiten;
-    REQUIRE(saiten.anzahl() == 6);
-    CHECK(saiten.leer.front() == 38);  // D2: die sechste Saite in D
-    const std::vector<Griff> griffe = greifeNoten(muster, saiten);
-    REQUIRE(griffe.size() == muster.noten.size());
+    REQUIRE(loadLoop(QStringLiteral("asset/loop/modelled_instruments/full/capricho_arabe_demo.lvloop"), loop, &fehler));
+    loop.sanitize();
+    REQUIRE(loop.pattern.size() == 1u);
+    const Pattern& muster = loop.pattern.front();
+    const InstrumentLookup auskunft = instrumentInfo();
+    const StringSet saiten = auskunft(muster.instrument).strings;
+    REQUIRE(saiten.count() == 6);
+    CHECK(saiten.openNote.front() == 38);  // D2: die sechste Saite in D
+    const std::vector<Handle> griffe = gripNotes(muster, saiten);
+    REQUIRE(griffe.size() == muster.notes.size());
     int verbunden = 0, fehlt = 0, flageoletts = 0;
     for (std::size_t i = 0; i < griffe.size(); ++i)
     {
-        const Note& n = muster.noten[i];
-        if ((n.artikulationen & kVerbunden) != 0)
+        const Note& n = muster.notes[i];
+        if ((n.articulations & kConnected) != 0)
         {
             ++verbunden;
-            if (griffe[i].verbindungFehlt)
+            if (griffe[i].connectionMissing)
             {
                 ++fehlt;
-                MESSAGE("ohne vorige Note: Schritt " << n.schritt << " Hoehe " << n.hoehe);
+                MESSAGE("ohne vorige Note: Schritt " << n.step << " Hoehe " << n.height);
             }
         }
-        if ((n.artikulationen & kHarmonic) != 0 && n.schritt == 0)
+        if ((n.articulations & kHarmonic) != 0 && n.step == 0)
         {
             ++flageoletts;
-            CHECK(griffe[i].teilton == 3);
+            CHECK(griffe[i].partial == 3);
         }
     }
     CHECK(fehlt == 0);
     CHECK(flageoletts == 3);
-    MESSAGE(muster.noten.size() << " Noten, " << verbunden << " gebunden, davon ohne vorige Note " << fehlt);
+    MESSAGE(muster.notes.size() << " Noten, " << verbunden << " gebunden, davon ohne vorige Note " << fehlt);
 
     const QString ziel = qEnvironmentVariable("LUMIVIZ_CA1_GRIFFE");
     if (ziel.isEmpty())
@@ -1894,9 +1894,9 @@ TEST_CASE("Loop GS-4 Capricho: Griffe der Planung (CA1, S262)")
     aus << "schritt\tversatz\thoehe\tartikulationen\tsaite_gesetzt\tsaite\tbund\tgreifbar\tteilton\n";
     for (std::size_t i = 0; i < griffe.size(); ++i)
     {
-        const Note& n = muster.noten[i];
-        const Griff& g = griffe[i];
-        aus << n.schritt << '\t' << n.versatzAnfang << '\t' << n.hoehe << '\t' << n.artikulationen << '\t' << n.saite << '\t'
-            << g.saite << '\t' << g.bund << '\t' << (g.greifbar ? 1 : 0) << '\t' << g.teilton << '\n';
+        const Note& n = muster.notes[i];
+        const Handle& g = griffe[i];
+        aus << n.step << '\t' << n.startOffset << '\t' << n.height << '\t' << n.articulations << '\t' << n.stringIndex << '\t'
+            << g.stringIndex << '\t' << g.fret << '\t' << (g.playable ? 1 : 0) << '\t' << g.partial << '\n';
     }
 }

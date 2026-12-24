@@ -267,7 +267,7 @@ QRect Zeitachse::clipRechteck(int zeile, const VisualClip& clip) const
     return {links, zeileOben(zeile) + 3, std::max(2, rechts - links), zeileHoch(zeile) - 6};
 }
 
-int Zeitachse::zeilenZahl() const
+int Zeitachse::rowCount() const
 {
     // im Bearbeiten eine Zeile mehr: die Flaeche, auf der ein neuer Kanal entsteht
     return std::max<int>(2, static_cast<int>(m_komposition.kanaele.size()) + (m_bearbeiten ? 1 : 0));
@@ -1617,10 +1617,10 @@ std::int64_t Zeitachse::songLaenge(const QString& datei) const
     if (istLoop(datei))
     {
         lumi::loop::Loop offen;
-        if (lumi::loop::offenerLoop(datei, offen))
+        if (lumi::loop::getOpenLoop(datei, offen))
         {
-            offen.richte();
-            return static_cast<std::int64_t>(std::llround(offen.durchlaufMs()));
+            offen.sanitize();
+            return static_cast<std::int64_t>(std::llround(offen.passMs()));
         }
     }
     if (!m_songLaenge) return 0;
@@ -2641,7 +2641,7 @@ void ComposerPanel::setupUI()
         if (istLoop(datei))
         {
             lumi::loop::Loop loop;
-            return lumi::loop::ladeLoop(datei, loop) ? static_cast<std::int64_t>(std::llround(loop.durchlaufMs()))
+            return lumi::loop::loadLoop(datei, loop) ? static_cast<std::int64_t>(std::llround(loop.passMs()))
                                                      : 0;
         }
         return engine != nullptr ? static_cast<std::int64_t>(engine->probeDurationMs(datei)) : 0;
@@ -2663,22 +2663,22 @@ bool ComposerPanel::oeffneLoopExport(int kanal, int clip)
     if (!istLoop(c.datei)) return false;
     // die Fassung, die das Panel Loop offen hat (auch ungespeichert, L7 a) — sonst die Datei
     lumi::loop::Loop loop;
-    if (!lumi::loop::offenerLoop(c.datei, loop) && !lumi::loop::ladeLoop(c.datei, loop)) return false;
-    loop.richte();
+    if (!lumi::loop::getOpenLoop(c.datei, loop) && !lumi::loop::loadLoop(c.datei, loop)) return false;
+    loop.sanitize();
 
     IAudioEngine* engine = services().tryResolve<IAudioEngine>();
-    lumi::loop::ExportWunsch vorlage;
-    vorlage.art = lumi::loop::ExportArt::Ausschnitt;
+    lumi::loop::ExportRequest vorlage;
+    vorlage.art = lumi::loop::ExportArt::Excerpt;
     vorlage.loop = std::move(loop);
-    vorlage.versatzMs = static_cast<double>(c.einsatzMs);
-    vorlage.laengeMs = static_cast<double>(c.dauerMs());
+    vorlage.offsetMs = static_cast<double>(c.einsatzMs);
+    vorlage.lengthMs = static_cast<double>(c.dauerMs());
     vorlage.rate = engine != nullptr && engine->getSampleRate() > 0 ? engine->getSampleRate() : 44100;
     const QString name = QFileInfo(c.datei).completeBaseName();
     const QString text = tr("%1 in %2, %3 – %4").arg(name, ziel.name, zeitText(c.startMs), zeitText(c.endeMs));
-    lumi::loop::Dekodierer dekodierer = [engine](const QString& datei, int rate, double maxSekunden) {
+    lumi::loop::Decoder dekodierer = [engine](const QString& datei, int rate, double maxSekunden) {
         return engine != nullptr ? engine->decodeStereo(datei, rate, maxSekunden) : std::vector<float>{};
     };
-    lumi::loop::ExportFenster fenster(std::move(vorlage), name, text, std::move(dekodierer), this);
+    lumi::loop::ExportWindow fenster(std::move(vorlage), name, text, std::move(dekodierer), this);
     (void)lumi::ui::fuehreDialogAus(fenster);
     return true;
 }

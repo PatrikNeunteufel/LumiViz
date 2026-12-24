@@ -28,27 +28,27 @@ namespace lumi::loop
 
 /// Die Fassung der Messung: aendert sich die Rechnung, kommt eine neue — alte Dateien gelten nicht mehr.
 /// 2 seit PY2 a (S170, Talregel in Stufe 1 von pYIN).
-inline constexpr int kTonhoehenFassung = 2;
+inline constexpr int kPitchVersion = 2;
 
 /// Der Ordner `pitch` im Benutzerbereich; leer = keiner.
-[[nodiscard]] QString tonhoehenOrdner();
+[[nodiscard]] QString pitchFolder();
 /// Nur fuer Tests: ein Wegwerf-Ordner statt des Benutzerbereichs; leer = wieder der echte.
-void setzeTonhoehenOrdnerFuerTests(const QString& ordner);
+void setPitchFolderForTests(const QString& folder);
 
 /// Der Abdruck einer Datei: SHA-1 ueber `kTonhoehenFassung` und ihren Inhalt, 40 Hex-Zeichen.
 /// Leer = nicht zu lesen.
-[[nodiscard]] QByteArray tonhoehenAbdruck(const QString& pfad);
+[[nodiscard]] QByteArray pitchFingerprint(const QString& filePath);
 
 /// Den Verlauf einer Datei holen: aus dem Arbeitsspeicher, aus `pitch/<abdruck>.lvpitch` oder neu
 /// gemessen (mit `dekodierer` in `rate`, dann gemerkt). Leer, wenn die Datei nicht zu lesen ist.
-[[nodiscard]] std::optional<Tonhoehenverlauf> tonhoehenverlaufVon(const QString& pfad, const Dekodierer& dekodierer, int rate);
+[[nodiscard]] std::optional<PitchContour> pitchContourOf(const QString& filePath, const Decoder& decoder, int rate);
 
 /// Die Datei eines Verlaufs schreiben und lesen (fuer Tests auch einzeln): Kopf `LVPITCH`, Fassung,
 /// Rate, Schritt, Zahl der Rahmen, dann je Rahmen hz und stimmhaft als float.
-bool schreibeTonhoehenverlauf(const QString& datei, const Tonhoehenverlauf& verlauf);
-[[nodiscard]] std::optional<Tonhoehenverlauf> liesTonhoehenverlauf(const QString& datei);
+bool writePitchContour(const QString& file, const PitchContour& contour);
+[[nodiscard]] std::optional<PitchContour> readPitchContour(const QString& file);
 
 /// Den Arbeitsspeicher leeren (Tests); die Dateien bleiben.
-void vergissTonhoehenverlaeufe();
+void forgetPitchContours();
 
 }  // namespace lumi::loop

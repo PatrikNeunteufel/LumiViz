@@ -47,478 +47,478 @@ namespace
 {
 
 /// So nah an einer Kante des Clips greift die Maus die Kante statt des Clips.
-constexpr int kKantenNaehe = 6;
-const char* const kWaveOrdner = "loop/newWaveClipFolder";  ///< wo New wave clip... zuletzt war (Stufe 15e)
+constexpr int kEdgeProximity = 6;
+const char* const kWaveFolder = "loop/newWaveClipFolder";  ///< wo New wave clip... zuletzt war (Stufe 15e)
 
 /// Abstand der Striche im Lineal, in Ticks: die kleinste Zahl ganzer Takte,
 /// bei der die Beschriftungen nicht zusammenstossen (48 Pixel).
-std::int64_t strichTicks(double ticksJePixel)
+std::int64_t tickSpacing(double ticksJePixel)
 {
-    static constexpr std::array<int, 9> kStufen = {1, 2, 4, 8, 16, 32, 64, 128, 256};
-    if (ticksJePixel <= 0.0) return Taktachse::kTicksJeTakt;
-    for (const int takte : kStufen)
-        if (static_cast<double>(takte * Taktachse::kTicksJeTakt) / ticksJePixel >= 48.0)
-            return takte * Taktachse::kTicksJeTakt;
-    return kStufen.back() * Taktachse::kTicksJeTakt;
+    static constexpr std::array<int, 9> kSteps = {1, 2, 4, 8, 16, 32, 64, 128, 256};
+    if (ticksJePixel <= 0.0) return BarRuler::kTicksPerBar;
+    for (const int bars : kSteps)
+        if (static_cast<double>(bars * BarRuler::kTicksPerBar) / ticksJePixel >= 48.0)
+            return bars * BarRuler::kTicksPerBar;
+    return kSteps.back() * BarRuler::kTicksPerBar;
 }
 
 /// Der naechste ganze Takt zu einer Stelle in Ticks (auch vor dem Anfang).
-int naechsterTakt(std::int64_t ticks)
+int nextBar(std::int64_t ticks)
 {
-    return static_cast<int>(std::floor(static_cast<double>(ticks) / Taktachse::kTicksJeTakt + 0.5));
+    return static_cast<int>(std::floor(static_cast<double>(ticks) / BarRuler::kTicksPerBar + 0.5));
 }
 
 }  // namespace
 
-Taktachse::Taktachse(QWidget* parent) : lumi::ui::Achse(1, kFeinsteTicksJePixel, parent)
+BarRuler::BarRuler(QWidget* parent) : lumi::ui::Achse(1, kFinestTicksPerPixel, parent)
 {
     setObjectName(QStringLiteral("loopTaktachse"));
-    setzeKopfAnteil(kTempoAnteil);  // SPT-5: die Kopfzeile ist die Tempo-Zeile
+    setzeKopfAnteil(kTempoShare);  // SPT-5: die Kopfzeile ist die Tempo-Zeile
     setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);  // sie rollt selbst
     setFocusPolicy(Qt::StrongFocus);                                // Entf und Esc
     setMouseTracking(true);                                         // der Zeiger an den Kanten der Clips
 }
 
-int Taktachse::anzeigeTakte(const Loop& loop)
+int BarRuler::displayBars(const Loop& loop)
 {
     // Luft hinter dem Ende: sonst liesse sich nichts ueber das Ende hinaus
     // ziehen. Ein leerer Loop zeigt 16 Takte.
-    const int takte = loop.durchlaufTakte();
-    return std::max(16, takte + std::max(4, takte / 4));
+    const int bars = loop.passBars();
+    return std::max(16, bars + std::max(4, bars / 4));
 }
 
-void Taktachse::setLoop(const Loop& loop, bool geladen)
+void BarRuler::setLoop(const Loop& loop, bool loaded)
 {
     m_loop = loop;
-    m_geladen = geladen;
-    m_griff = Griff::Keiner;
-    m_zugLaeuft = false;
-    setzeLaenge(geladen ? anzeigeTakte(loop) * kTicksJeTakt : 0);
-    m_kanal = -1;
+    m_loaded = loaded;
+    m_handle = Handle::None;
+    m_dragRunning = false;
+    setzeLaenge(loaded ? displayBars(loop) * kTicksPerBar : 0);
+    m_channel = -1;
     m_clip = -1;
-    m_gruppe.clear();
-    m_rahmen = {};
+    m_group.clear();
+    m_frame = {};
     beginneNeu();
     updateGeometry();
     passeRollenAn();
     update();
-    Q_EMIT auswahlGeaendert();
+    Q_EMIT selectionChanged();
 }
 
-void Taktachse::zeigeBearbeitet(const Loop& loop)
+void BarRuler::showEdited(const Loop& loop)
 {
-    m_griff = Griff::Keiner;
-    m_zugLaeuft = false;
+    m_handle = Handle::None;
+    m_dragRunning = false;
     m_loop = loop;
-    setzeLaenge(anzeigeTakte(loop) * kTicksJeTakt);
-    m_rahmen = {};
-    richteGruppe();  // was es nicht mehr gibt, faellt aus den Marken
+    setzeLaenge(displayBars(loop) * kTicksPerBar);
+    m_frame = {};
+    sanitizeGroup();  // was es nicht mehr gibt, faellt aus den Marken
     updateGeometry();
     passeRollenAn();
     update();
-    Q_EMIT auswahlGeaendert();  // auch bei gleicher Auswahl: der Clip kann neue Takte haben
+    Q_EMIT selectionChanged();  // auch bei gleicher Auswahl: der Clip kann neue Takte haben
 }
 
-ClipOrt Taktachse::ortVon(int kanal, int clip) const
+ClipPlace BarRuler::placeOf(int channel, int clip) const
 {
-    if (kanal < 0 || kanal >= static_cast<int>(m_loop.kanaele.size())) return {};
-    const auto& clips = m_loop.kanaele[static_cast<std::size_t>(kanal)].clips;
+    if (channel < 0 || channel >= static_cast<int>(m_loop.channels.size())) return {};
+    const auto& clips = m_loop.channels[static_cast<std::size_t>(channel)].clips;
     if (clip < 0 || clip >= static_cast<int>(clips.size())) return {};
-    return {kanal, clips[static_cast<std::size_t>(clip)].startTakt};
+    return {channel, clips[static_cast<std::size_t>(clip)].startBar};
 }
 
-void Taktachse::richteGruppe()
+void BarRuler::sanitizeGroup()
 {
-    if (m_gruppe.size() <= 1)
+    if (m_group.size() <= 1)
     {
         // ein einzelner Clip: die Marke folgt dem angeklickten
-        m_gruppe.clear();
-        if (auswahl() != nullptr)
-            m_gruppe.push_back(ortVon(m_kanal, m_clip));
+        m_group.clear();
+        if (selection() != nullptr)
+            m_group.push_back(placeOf(m_channel, m_clip));
         else
         {
-            m_kanal = -1;
+            m_channel = -1;
             m_clip = -1;
         }
         return;
     }
-    std::vector<ClipOrt> gibtEs;
-    for (const ClipOrt& ort : m_gruppe)
-        if (findeClip(m_loop, ort) >= 0 && std::find(gibtEs.begin(), gibtEs.end(), ort) == gibtEs.end())
-            gibtEs.push_back(ort);
-    m_gruppe = std::move(gibtEs);
+    std::vector<ClipPlace> existing;
+    for (const ClipPlace& place : m_group)
+        if (findClip(m_loop, place) >= 0 && std::find(existing.begin(), existing.end(), place) == existing.end())
+            existing.push_back(place);
+    m_group = std::move(existing);
     // der angeklickte gehoert zu den markierten — sonst wird es der erste von ihnen
-    if (auswahl() == nullptr ||
-        std::find(m_gruppe.begin(), m_gruppe.end(), ortVon(m_kanal, m_clip)) == m_gruppe.end())
+    if (selection() == nullptr ||
+        std::find(m_group.begin(), m_group.end(), placeOf(m_channel, m_clip)) == m_group.end())
     {
-        m_kanal = m_gruppe.empty() ? -1 : m_gruppe.front().kanal;
-        m_clip = m_gruppe.empty() ? -1 : findeClip(m_loop, m_gruppe.front());
+        m_channel = m_group.empty() ? -1 : m_group.front().channel;
+        m_clip = m_group.empty() ? -1 : findClip(m_loop, m_group.front());
     }
 }
 
-bool Taktachse::istMarkiert(int kanal, int clip) const
+bool BarRuler::isMarked(int channel, int clip) const
 {
-    if (kanal < 0 || clip < 0) return false;
-    const ClipOrt ort = ortVon(kanal, clip);
-    return ort.kanal >= 0 && std::find(m_gruppe.begin(), m_gruppe.end(), ort) != m_gruppe.end();
+    if (channel < 0 || clip < 0) return false;
+    const ClipPlace place = placeOf(channel, clip);
+    return place.channel >= 0 && std::find(m_group.begin(), m_group.end(), place) != m_group.end();
 }
 
-void Taktachse::markiereUm(int kanal, int clip)
+void BarRuler::toggleMark(int channel, int clip)
 {
-    const ClipOrt ort = ortVon(kanal, clip);
-    if (ort.kanal < 0) return;
-    const auto platz = std::find(m_gruppe.begin(), m_gruppe.end(), ort);
-    if (platz == m_gruppe.end())
+    const ClipPlace place = placeOf(channel, clip);
+    if (place.channel < 0) return;
+    const auto slot = std::find(m_group.begin(), m_group.end(), place);
+    if (slot == m_group.end())
     {
-        m_gruppe.push_back(ort);
-        m_kanal = kanal;
+        m_group.push_back(place);
+        m_channel = channel;
         m_clip = clip;
     }
     else
     {
-        m_gruppe.erase(platz);
+        m_group.erase(slot);
         // der angeklickte ist jetzt der zuletzt dazugenommene, der noch markiert ist
-        m_kanal = m_gruppe.empty() ? -1 : m_gruppe.back().kanal;
-        m_clip = m_gruppe.empty() ? -1 : findeClip(m_loop, m_gruppe.back());
+        m_channel = m_group.empty() ? -1 : m_group.back().channel;
+        m_clip = m_group.empty() ? -1 : findClip(m_loop, m_group.back());
     }
     update();
-    Q_EMIT auswahlGeaendert();
+    Q_EMIT selectionChanged();
 }
 
-void Taktachse::markiere(const std::vector<ClipOrt>& orte)
+void BarRuler::mark(const std::vector<ClipPlace>& places)
 {
-    m_gruppe.clear();
-    for (const ClipOrt& ort : orte)
-        if (findeClip(m_loop, ort) >= 0 && std::find(m_gruppe.begin(), m_gruppe.end(), ort) == m_gruppe.end())
-            m_gruppe.push_back(ort);
-    m_kanal = m_gruppe.empty() ? -1 : m_gruppe.front().kanal;
-    m_clip = m_gruppe.empty() ? -1 : findeClip(m_loop, m_gruppe.front());
+    m_group.clear();
+    for (const ClipPlace& place : places)
+        if (findClip(m_loop, place) >= 0 && std::find(m_group.begin(), m_group.end(), place) == m_group.end())
+            m_group.push_back(place);
+    m_channel = m_group.empty() ? -1 : m_group.front().channel;
+    m_clip = m_group.empty() ? -1 : findClip(m_loop, m_group.front());
     update();
-    Q_EMIT auswahlGeaendert();
+    Q_EMIT selectionChanged();
 }
 
-void Taktachse::markiereAlle()
+void BarRuler::markAll()
 {
-    std::vector<ClipOrt> alle;
-    for (int k = 0; k < static_cast<int>(m_loop.kanaele.size()); ++k)
-        for (const LoopClip& clip : m_loop.kanaele[static_cast<std::size_t>(k)].clips)
-            alle.push_back({k, clip.startTakt});
-    markiere(alle);
+    std::vector<ClipPlace> all;
+    for (int k = 0; k < static_cast<int>(m_loop.channels.size()); ++k)
+        for (const LoopClip& clip : m_loop.channels[static_cast<std::size_t>(k)].clips)
+            all.push_back({k, clip.startBar});
+    mark(all);
 }
 
-std::vector<ClipOrt> Taktachse::clipsIm(const QRect& rahmen) const
+std::vector<ClipPlace> BarRuler::clipsIm(const QRect& frame) const
 {
-    std::vector<ClipOrt> treffer;
-    for (int k = 0; k < static_cast<int>(m_loop.kanaele.size()); ++k)
+    std::vector<ClipPlace> matches;
+    for (int k = 0; k < static_cast<int>(m_loop.channels.size()); ++k)
     {
-        const auto& clips = m_loop.kanaele[static_cast<std::size_t>(k)].clips;
+        const auto& clips = m_loop.channels[static_cast<std::size_t>(k)].clips;
         for (int c = 0; c < static_cast<int>(clips.size()); ++c)
-            if (clipRechteck(k, c).intersects(rahmen))
-                treffer.push_back({k, clips[static_cast<std::size_t>(c)].startTakt});
+            if (clipRectangle(k, c).intersects(frame))
+                matches.push_back({k, clips[static_cast<std::size_t>(c)].startBar});
     }
-    return treffer;
+    return matches;
 }
 
-void Taktachse::setSpielt(bool spielt)
+void BarRuler::setPlaying(bool isPlaying)
 {
-    if (spielt == m_spielt) return;
-    m_spielt = spielt;
+    if (isPlaying == m_playing) return;
+    m_playing = isPlaying;
     update();
 }
 
-void Taktachse::setStelleSchritte(double schritte)
+void BarRuler::setPositionSteps(double steps)
 {
-    const int jeTakt = std::max(1, m_loop.schritteJeTakt());
-    setStelle(static_cast<std::int64_t>(schritte / jeTakt * static_cast<double>(kTicksJeTakt)));
+    const int perBar = std::max(1, m_loop.stepsPerBar());
+    setStelle(static_cast<std::int64_t>(steps / perBar * static_cast<double>(kTicksPerBar)));
 }
 
-void Taktachse::setNebenStellenSchritte(std::vector<double> schritte)
+void BarRuler::setSecondaryPositionSteps(std::vector<double> steps)
 {
-    if (schritte == m_nebenSchritte) return;
-    m_nebenSchritte = std::move(schritte);
+    if (steps == m_secondarySteps) return;
+    m_secondarySteps = std::move(steps);
     update();
 }
 
-void Taktachse::setStartmarke(double schritte)
+void BarRuler::setStartMarker(double steps)
 {
-    if (schritte == m_startSchritte) return;
-    m_startSchritte = schritte;
+    if (steps == m_startSteps) return;
+    m_startSteps = steps;
     update();
 }
 
-int Taktachse::schrittBeiX(int x) const
+int BarRuler::stepAtX(int x) const
 {
-    const int jeTakt = std::max(1, m_loop.schritteJeTakt());
-    const double schritte = static_cast<double>(stelleVon(x)) * jeTakt / static_cast<double>(kTicksJeTakt);
-    return std::clamp(static_cast<int>(std::lround(schritte)), 0, std::max(0, m_loop.durchlaufSchritte()));
+    const int perBar = std::max(1, m_loop.stepsPerBar());
+    const double steps = static_cast<double>(stelleVon(x)) * perBar / static_cast<double>(kTicksPerBar);
+    return std::clamp(static_cast<int>(std::lround(steps)), 0, std::max(0, m_loop.passSteps()));
 }
 
-const LoopClip* Taktachse::auswahl() const
+const LoopClip* BarRuler::selection() const
 {
-    if (m_kanal < 0 || m_kanal >= static_cast<int>(m_loop.kanaele.size())) return nullptr;
-    const auto& clips = m_loop.kanaele[static_cast<std::size_t>(m_kanal)].clips;
+    if (m_channel < 0 || m_channel >= static_cast<int>(m_loop.channels.size())) return nullptr;
+    const auto& clips = m_loop.channels[static_cast<std::size_t>(m_channel)].clips;
     if (m_clip < 0 || m_clip >= static_cast<int>(clips.size())) return nullptr;
     return &clips[static_cast<std::size_t>(m_clip)];
 }
 
-void Taktachse::waehle(int kanal, int clip)
+void BarRuler::select(int channel, int clip)
 {
-    if (kanal == m_kanal && clip == m_clip && m_gruppe.size() <= 1) return;
-    m_kanal = kanal;
+    if (channel == m_channel && clip == m_clip && m_group.size() <= 1) return;
+    m_channel = channel;
     m_clip = clip;
-    m_gruppe.clear();  // nur noch dieser eine
-    richteGruppe();
+    m_group.clear();  // nur noch dieser eine
+    sanitizeGroup();
     update();
-    Q_EMIT auswahlGeaendert();
+    Q_EMIT selectionChanged();
 }
 
-int Taktachse::zeilenZahl() const
+int BarRuler::rowCount() const
 {
-    return std::max<int>(2, static_cast<int>(m_loop.kanaele.size()) + 1);
+    return std::max<int>(2, static_cast<int>(m_loop.channels.size()) + 1);
 }
 
-int Taktachse::taktBei(int x) const
+int BarRuler::barAt(int x) const
 {
-    return static_cast<int>(stelleVon(x) / kTicksJeTakt);
+    return static_cast<int>(stelleVon(x) / kTicksPerBar);
 }
 
-int Taktachse::kanalBei(int y) const
+int BarRuler::channelAt(int y) const
 {
-    const int zeile = zeileBei(y);
-    return zeile >= 0 && zeile < static_cast<int>(m_loop.kanaele.size()) ? zeile : -1;
+    const int row = zeileBei(y);
+    return row >= 0 && row < static_cast<int>(m_loop.channels.size()) ? row : -1;
 }
 
-QRect Taktachse::clipRechteck(int kanal, int clip) const
+QRect BarRuler::clipRectangle(int channel, int clip) const
 {
-    if (kanal < 0 || kanal >= static_cast<int>(m_loop.kanaele.size())) return {};
-    const auto& clips = m_loop.kanaele[static_cast<std::size_t>(kanal)].clips;
+    if (channel < 0 || channel >= static_cast<int>(m_loop.channels.size())) return {};
+    const auto& clips = m_loop.channels[static_cast<std::size_t>(channel)].clips;
     if (clip < 0 || clip >= static_cast<int>(clips.size())) return {};
     const LoopClip& c = clips[static_cast<std::size_t>(clip)];
-    const int links = xVonTakt(c.startTakt);
-    const int rechts = xVonTakt(c.startTakt + m_loop.clipTakte(c));
-    return {links, zeileOben(kanal) + 3, std::max(2, rechts - links), zeileHoch(kanal) - 6};
+    const int left = xOfBar(c.startBar);
+    const int right = xOfBar(c.startBar + m_loop.clipBars(c));
+    return {left, zeileOben(channel) + 3, std::max(2, right - left), zeileHoch(channel) - 6};
 }
 
-QColor Taktachse::basisFarbe(const QString& muster, bool an) const
+QColor BarRuler::baseColor(const QString& pattern, bool an) const
 {
     int nr = 0;
-    for (std::size_t i = 0; i < m_loop.muster.size(); ++i)
-        if (m_loop.muster[i].name == muster) nr = static_cast<int>(i);
+    for (std::size_t i = 0; i < m_loop.pattern.size(); ++i)
+        if (m_loop.pattern[i].name == pattern) nr = static_cast<int>(i);
     // zwoelf Toene: erst die kuehle, dann die warme Reihe
-    const int reihen = 2 * lumi::ui::kReihenFarben;
-    const bool warm = nr % reihen >= lumi::ui::kReihenFarben;
+    const int series = 2 * lumi::ui::kReihenFarben;
+    const bool warm = nr % series >= lumi::ui::kReihenFarben;
     const std::int32_t rgb = lumi::ui::reihenFarbe(warm ? lumi::ui::Farbreihe::Warm : lumi::ui::Farbreihe::Kuehl,
                                                    nr % lumi::ui::kReihenFarben);
-    QColor farbe = QColor::fromRgb(static_cast<QRgb>(rgb) | 0xFF000000u);
-    if (!an) farbe = QColor::fromHsv(std::max(0, farbe.hue()), std::min(farbe.saturation(), 40), 110);
-    return farbe;
+    QColor color = QColor::fromRgb(static_cast<QRgb>(rgb) | 0xFF000000u);
+    if (!an) color = QColor::fromHsv(std::max(0, color.hue()), std::min(color.saturation(), 40), 110);
+    return color;
 }
 
 // --- Die Expression am Clip (Stufe 28e; Skizze §1a, SK8 a, SK13 a) -----------------
 
-int Taktachse::yVonAusdruck(const QRect& clip, double wert)
+int BarRuler::yOfExpression(const QRect& clip, double value)
 {
     // vier Pixel Luft oben und unten: die Linie bei 1 liegt nicht auf dem Rand
-    const int spanne = std::max(1, clip.height() - 8);
-    return clip.bottom() - 4 - static_cast<int>(std::lround(std::clamp(wert, 0.0, 1.0) * spanne));
+    const int span = std::max(1, clip.height() - 8);
+    return clip.bottom() - 4 - static_cast<int>(std::lround(std::clamp(value, 0.0, 1.0) * span));
 }
 
-double Taktachse::ausdruckBei(const QRect& clip, int y)
+double BarRuler::expressionAt(const QRect& clip, int y)
 {
-    const int spanne = std::max(1, clip.height() - 8);
-    const double wert = static_cast<double>(clip.bottom() - 4 - y) / spanne;
-    return std::clamp(std::round(wert * 100.0) / 100.0, 0.0, 1.0);
+    const int span = std::max(1, clip.height() - 8);
+    const double value = static_cast<double>(clip.bottom() - 4 - y) / span;
+    return std::clamp(std::round(value * 100.0) / 100.0, 0.0, 1.0);
 }
 
-double Taktachse::clipStelleBei(const LoopClip& clip, int x, bool frei) const
+double BarRuler::clipPositionAt(const LoopClip& clip, int x, bool free) const
 {
-    const double takte = static_cast<double>(stelleVon(x)) / kTicksJeTakt - clip.startTakt;
-    return frei ? std::round(takte * 100.0) / 100.0 : std::round(takte * 16.0) / 16.0;
+    const double bars = static_cast<double>(stelleVon(x)) / kTicksPerBar - clip.startBar;
+    return free ? std::round(bars * 100.0) / 100.0 : std::round(bars * 16.0) / 16.0;
 }
 
-int Taktachse::xVonClipStelle(const LoopClip& clip, double stelle) const
+int BarRuler::xOfClipPosition(const LoopClip& clip, double position) const
 {
-    return xVon(std::llround((clip.startTakt + stelle) * static_cast<double>(kTicksJeTakt)));
+    return xVon(std::llround((clip.startBar + position) * static_cast<double>(kTicksPerBar)));
 }
 
-const ClipKurve* Taktachse::aktiveKurve() const
+const ClipCurve* BarRuler::activeCurve() const
 {
-    return m_ueberlagerung.isEmpty() ? nullptr : clipKurve(m_ueberlagerung);
+    return m_overlay.isEmpty() ? nullptr : clipCurve(m_overlay);
 }
 
-const ClipKurve& Taktachse::kurveZumBearbeiten() const
+const ClipCurve& BarRuler::curveToEdit() const
 {
-    if (const ClipKurve* aktiv = aktiveKurve()) return *aktiv;
-    return *clipKurve(kennungExpression());
+    if (const ClipCurve* active = activeCurve()) return *active;
+    return *clipCurve(expressionId());
 }
 
-void Taktachse::setzeUeberlagerung(const QString& kennung)
+void BarRuler::setOverlay(const QString& id)
 {
-    if (!kennung.isEmpty() && clipKurve(kennung) == nullptr) return;
-    if (kennung == m_ueberlagerung) return;
-    brichZugAb();  // ein laufender Zug endet, wie er begann
-    m_ueberlagerung = kennung;
-    if (const ClipKurve* kurve = aktiveKurve())
+    if (!id.isEmpty() && clipCurve(id) == nullptr) return;
+    if (id == m_overlay) return;
+    abortDrag();  // ein laufender Zug endet, wie er begann
+    m_overlay = id;
+    if (const ClipCurve* curve = activeCurve())
     {
-        Q_EMIT hinweis(tr("%1 overlay — click in a clip to set or drag a point; %2 or Esc: back to the clips")
-                           .arg(kurve->name, QKeySequence(kurve->taste).toString()));
-        m_hinweisAusdruck = true;
+        Q_EMIT hint(tr("%1 overlay — click in a clip to set or drag a point; %2 or Esc: back to the clips")
+                           .arg(curve->name, QKeySequence(curve->key).toString()));
+        m_hintExpression = true;
     }
     else
     {
-        m_hinweisAusdruck = false;
-        Q_EMIT hinweis(QString());
+        m_hintExpression = false;
+        Q_EMIT hint(QString());
     }
     unsetCursor();
     update();
-    Q_EMIT ueberlagerungGeaendert(m_ueberlagerung);
+    Q_EMIT overlayChanged(m_overlay);
 }
 
-QRect Taktachse::ueberlagerungKnopf(int nr) const
+QRect BarRuler::overlayButton(int nr) const
 {
-    const auto& kurven = clipKurven();
-    if (nr < 0 || nr >= static_cast<int>(kurven.size())) return {};
-    const QFontMetrics masse = fontMetrics();
-    int x = 8 + masse.horizontalAdvance(tr("Overlay")) + 6;
-    for (int i = 0; i < nr; ++i) x += masse.horizontalAdvance(kurven[static_cast<std::size_t>(i)].name) + 12 + 4;
-    const QRect knopf(x, 3, masse.horizontalAdvance(kurven[static_cast<std::size_t>(nr)].name) + 12, kLinealHoehe - 6);
-    return knopf.right() <= kopfBreite() - 4 ? knopf : QRect();
+    const auto& curves = clipCurves();
+    if (nr < 0 || nr >= static_cast<int>(curves.size())) return {};
+    const QFontMetrics mass = fontMetrics();
+    int x = 8 + mass.horizontalAdvance(tr("Overlay")) + 6;
+    for (int i = 0; i < nr; ++i) x += mass.horizontalAdvance(curves[static_cast<std::size_t>(i)].name) + 12 + 4;
+    const QRect button(x, 3, mass.horizontalAdvance(curves[static_cast<std::size_t>(nr)].name) + 12, kLinealHoehe - 6);
+    return button.right() <= headerWidth() - 4 ? button : QRect();
 }
 
-bool Taktachse::kurveGreifbar(int kanal, int clip) const
+bool BarRuler::curveGrabbable(int channel, int clip) const
 {
     // Stufe 28g (Ü1 a): in der Ueberlagerung jeder Clip, sonst keiner
-    return aktiveKurve() != nullptr && !clipRechteck(kanal, clip).isEmpty();
+    return activeCurve() != nullptr && !clipRectangle(channel, clip).isEmpty();
 }
 
-int Taktachse::ausdruckPunktBei(int kanal, int clip, QPoint ort) const
+int BarRuler::expressionPointAt(int channel, int clip, QPoint place) const
 {
-    if (!kurveGreifbar(kanal, clip)) return -1;
-    const ClipKurve& kurve = kurveZumBearbeiten();
-    const LoopClip& c = m_loop.kanaele[static_cast<std::size_t>(kanal)].clips[static_cast<std::size_t>(clip)];
-    const std::vector<SpurPunkt>& punkte = kurve.lies(c);
-    const QRect r = clipRechteck(kanal, clip);
-    int bester = -1;
-    int abstand = 6;
-    for (int i = 0; i < static_cast<int>(punkte.size()); ++i)
+    if (!curveGrabbable(channel, clip)) return -1;
+    const ClipCurve& curve = curveToEdit();
+    const LoopClip& c = m_loop.channels[static_cast<std::size_t>(channel)].clips[static_cast<std::size_t>(clip)];
+    const std::vector<LanePoint>& points = curve.read(c);
+    const QRect r = clipRectangle(channel, clip);
+    int best = -1;
+    int distance = 6;
+    for (int i = 0; i < static_cast<int>(points.size()); ++i)
     {
-        const SpurPunkt& p = punkte[static_cast<std::size_t>(i)];
-        const int d = std::max(std::abs(ort.x() - xVonClipStelle(c, p.stelle)),
-                               std::abs(ort.y() - yVonAusdruck(r, kurve.anteil(p.wert))));
-        if (d < abstand)
+        const LanePoint& p = points[static_cast<std::size_t>(i)];
+        const int d = std::max(std::abs(place.x() - xOfClipPosition(c, p.position)),
+                               std::abs(place.y() - yOfExpression(r, curve.share(p.value))));
+        if (d < distance)
         {
-            abstand = d;
-            bester = i;
+            distance = d;
+            best = i;
         }
     }
-    return bester;
+    return best;
 }
 
-bool Taktachse::aufAusdruck(int kanal, int clip, QPoint ort) const
+bool BarRuler::onExpression(int channel, int clip, QPoint place) const
 {
     // Stufe 28g (Ü1 a): in der Ueberlagerung setzt ein Klick irgendwo im Clip einen Punkt
-    return kurveGreifbar(kanal, clip) && clipRechteck(kanal, clip).contains(ort);
+    return curveGrabbable(channel, clip) && clipRectangle(channel, clip).contains(place);
 }
 
-int Taktachse::legeAusdruckPunkt(LoopClip& clip, SpurPunkt punkt) const
+int BarRuler::placeExpressionPoint(LoopClip& clip, LanePoint point) const
 {
-    std::vector<SpurPunkt>& punkte = kurveZumBearbeiten().aendere(clip);
-    const auto gleich = std::find_if(punkte.begin(), punkte.end(), [&](const SpurPunkt& p) { return p.stelle == punkt.stelle; });
-    if (gleich != punkte.end())
+    std::vector<LanePoint>& points = curveToEdit().change(clip);
+    const auto same = std::find_if(points.begin(), points.end(), [&](const LanePoint& p) { return p.position == point.position; });
+    if (same != points.end())
     {
-        gleich->wert = punkt.wert;  // je Stelle ein Punkt: er ersetzt den alten
-        return static_cast<int>(gleich - punkte.begin());
+        same->value = point.value;  // je Stelle ein Punkt: er ersetzt den alten
+        return static_cast<int>(same - points.begin());
     }
-    if (static_cast<int>(punkte.size()) >= kZeitspurPunkteMax) return -1;
-    const auto neu = punkte.insert(
-        std::upper_bound(punkte.begin(), punkte.end(), punkt, [](const SpurPunkt& a, const SpurPunkt& b) { return a.stelle < b.stelle; }),
-        punkt);
-    return static_cast<int>(neu - punkte.begin());
+    if (static_cast<int>(points.size()) >= kTimeLanePointsMax) return -1;
+    const auto fresh = points.insert(
+        std::upper_bound(points.begin(), points.end(), point, [](const LanePoint& a, const LanePoint& b) { return a.position < b.position; }),
+        point);
+    return static_cast<int>(fresh - points.begin());
 }
 
-bool Taktachse::setzeAusdruckPunkt(int kanal, int clip, SpurPunkt punkt)
+bool BarRuler::setExpressionPoint(int channel, int clip, LanePoint point)
 {
-    if (clipRechteck(kanal, clip).isEmpty()) return false;
-    Loop neu = m_loop;
-    LoopClip& c = neu.kanaele[static_cast<std::size_t>(kanal)].clips[static_cast<std::size_t>(clip)];
-    const ClipKurve& kurve = kurveZumBearbeiten();
-    punkt.wert = std::clamp(punkt.wert, kurve.minimum, kurve.maximum);
-    if (legeAusdruckPunkt(c, punkt) < 0 || neu == m_loop) return false;
-    uebernimm(neu, kanal, clip, tr("Add %1 point").arg(kurve.name.toLower()));
+    if (clipRectangle(channel, clip).isEmpty()) return false;
+    Loop fresh = m_loop;
+    LoopClip& c = fresh.channels[static_cast<std::size_t>(channel)].clips[static_cast<std::size_t>(clip)];
+    const ClipCurve& curve = curveToEdit();
+    point.value = std::clamp(point.value, curve.minimum, curve.maximum);
+    if (placeExpressionPoint(c, point) < 0 || fresh == m_loop) return false;
+    apply(fresh, channel, clip, tr("Add %1 point").arg(curve.name.toLower()));
     return true;
 }
 
-bool Taktachse::loescheAusdruckPunkt(int kanal, int clip, int index)
+bool BarRuler::deleteExpressionPoint(int channel, int clip, int index)
 {
-    if (clipRechteck(kanal, clip).isEmpty()) return false;
-    Loop neu = m_loop;
-    const ClipKurve& kurve = kurveZumBearbeiten();
-    std::vector<SpurPunkt>& punkte = kurve.aendere(neu.kanaele[static_cast<std::size_t>(kanal)].clips[static_cast<std::size_t>(clip)]);
-    if (index < 0 || index >= static_cast<int>(punkte.size())) return false;
-    punkte.erase(punkte.begin() + index);
-    uebernimm(neu, kanal, clip, tr("Delete %1 point").arg(kurve.name.toLower()));
+    if (clipRectangle(channel, clip).isEmpty()) return false;
+    Loop fresh = m_loop;
+    const ClipCurve& curve = curveToEdit();
+    std::vector<LanePoint>& points = curve.change(fresh.channels[static_cast<std::size_t>(channel)].clips[static_cast<std::size_t>(clip)]);
+    if (index < 0 || index >= static_cast<int>(points.size())) return false;
+    points.erase(points.begin() + index);
+    apply(fresh, channel, clip, tr("Delete %1 point").arg(curve.name.toLower()));
     return true;
 }
 
-bool Taktachse::leereAusdruck(int kanal, int clip)
+bool BarRuler::clearExpression(int channel, int clip)
 {
-    if (clipRechteck(kanal, clip).isEmpty()) return false;
-    Loop neu = m_loop;
-    const ClipKurve& kurve = kurveZumBearbeiten();
-    std::vector<SpurPunkt>& punkte = kurve.aendere(neu.kanaele[static_cast<std::size_t>(kanal)].clips[static_cast<std::size_t>(clip)]);
-    if (punkte.empty()) return false;
-    punkte.clear();
-    uebernimm(neu, kanal, clip, tr("Clear %1").arg(kurve.name.toLower()));
+    if (clipRectangle(channel, clip).isEmpty()) return false;
+    Loop fresh = m_loop;
+    const ClipCurve& curve = curveToEdit();
+    std::vector<LanePoint>& points = curve.change(fresh.channels[static_cast<std::size_t>(channel)].clips[static_cast<std::size_t>(clip)]);
+    if (points.empty()) return false;
+    points.clear();
+    apply(fresh, channel, clip, tr("Clear %1").arg(curve.name.toLower()));
     return true;
 }
 
-void Taktachse::zieheAusdruck(QPoint ort, bool frei)
+void BarRuler::dragExpression(QPoint place, bool free)
 {
-    if (m_zugKanal < 0 || m_zugClip < 0) return;
-    const ClipKurve& kurve = kurveZumBearbeiten();
-    LoopClip& c = m_loop.kanaele[static_cast<std::size_t>(m_zugKanal)].clips[static_cast<std::size_t>(m_zugClip)];
-    std::vector<SpurPunkt>& punkte = kurve.aendere(c);
-    if (m_ausdruckIndex < 0 || m_ausdruckIndex >= static_cast<int>(punkte.size())) return;
+    if (m_dragChannel < 0 || m_dragClip < 0) return;
+    const ClipCurve& curve = curveToEdit();
+    LoopClip& c = m_loop.channels[static_cast<std::size_t>(m_dragChannel)].clips[static_cast<std::size_t>(m_dragClip)];
+    std::vector<LanePoint>& points = curve.change(c);
+    if (m_expressionIndex < 0 || m_expressionIndex >= static_cast<int>(points.size())) return;
     // zwischen den Nachbarn (je Stelle ein Punkt, die Reihenfolge bleibt) und im Clip
-    const double davor = m_ausdruckIndex > 0 ? punkte[static_cast<std::size_t>(m_ausdruckIndex - 1)].stelle : -1e9;
-    const double danach = m_ausdruckIndex + 1 < static_cast<int>(punkte.size())
-                              ? punkte[static_cast<std::size_t>(m_ausdruckIndex + 1)].stelle
+    const double before = m_expressionIndex > 0 ? points[static_cast<std::size_t>(m_expressionIndex - 1)].position : -1e9;
+    const double after = m_expressionIndex + 1 < static_cast<int>(points.size())
+                              ? points[static_cast<std::size_t>(m_expressionIndex + 1)].position
                               : 1e9;
-    const double stelle = std::clamp(clipStelleBei(c, ort.x(), frei), 0.0, static_cast<double>(m_loop.clipTakte(c)));
-    SpurPunkt& p = punkte[static_cast<std::size_t>(m_ausdruckIndex)];
-    if (stelle > davor && stelle < danach) p.stelle = stelle;
-    p.wert = kurve.wertVonAnteil(ausdruckBei(clipRechteck(m_zugKanal, m_zugClip), ort.y()));
-    Q_EMIT hinweis(tr("%1 %2").arg(kurve.name, kurve.wertText(p.wert)));
+    const double position = std::clamp(clipPositionAt(c, place.x(), free), 0.0, static_cast<double>(m_loop.clipBars(c)));
+    LanePoint& p = points[static_cast<std::size_t>(m_expressionIndex)];
+    if (position > before && position < after) p.position = position;
+    p.value = curve.valueFromShare(expressionAt(clipRectangle(m_dragChannel, m_dragClip), place.y()));
+    Q_EMIT hint(tr("%1 %2").arg(curve.name, curve.valueText(p.value)));
     update();
 }
 
-void Taktachse::zeichneAusdruck(QPainter& p, int kanal, int clip, const QRect& r)
+void BarRuler::drawExpression(QPainter& p, int channel, int clip, const QRect& r)
 {
-    const LoopClip& c = m_loop.kanaele[static_cast<std::size_t>(kanal)].clips[static_cast<std::size_t>(clip)];
-    const ClipKurve& kurve = kurveZumBearbeiten();
-    const std::vector<SpurPunkt>& punkte = kurve.lies(c);
-    const bool greifbar = kurveGreifbar(kanal, clip);
-    if (punkte.empty() && !greifbar) return;  // ohne Kurve zeichnet der Clip nichts (die Vorgabe)
+    const LoopClip& c = m_loop.channels[static_cast<std::size_t>(channel)].clips[static_cast<std::size_t>(clip)];
+    const ClipCurve& curve = curveToEdit();
+    const std::vector<LanePoint>& points = curve.read(c);
+    const bool grabbable = curveGrabbable(channel, clip);
+    if (points.empty() && !grabbable) return;  // ohne Kurve zeichnet der Clip nichts (die Vorgabe)
     // Stufe 28g (Skizze S280): in der Ueberlagerung kraeftig und hellblau auf den grauen Clips, sonst blass weiss
-    const QColor stift = greifbar ? QColor(130, 200, 255) : QColor(255, 255, 255, 150);
-    const double laenge = m_loop.clipTakte(c);
-    const auto yVon = [&](double wert) { return yVonAusdruck(r, kurve.anteil(wert)); };
-    const QRect innen = r.adjusted(1, 1, -1, -1);
+    const QColor pen = grabbable ? QColor(130, 200, 255) : QColor(255, 255, 255, 150);
+    const double length = m_loop.clipBars(c);
+    const auto yOf = [&](double value) { return yOfExpression(r, curve.share(value)); };
+    const QRect inner = r.adjusted(1, 1, -1, -1);
     p.save();
-    p.setClipRect(innen, Qt::IntersectClip);
-    if (punkte.empty())
+    p.setClipRect(inner, Qt::IntersectClip);
+    if (points.empty())
     {
         // ohne Kurve: die Linie bei der Vorgabe, an der man ansetzt
-        p.setPen(QPen(stift, 1.0, Qt::DashLine));
-        const int y = yVon(kurve.vorgabe);
+        p.setPen(QPen(pen, 1.0, Qt::DashLine));
+        const int y = yOf(curve.defaultValue);
         p.drawLine(r.left() + 2, y, r.right() - 2, y);
         if (r.height() >= 28)
         {
-            QFont klein = font();
-            klein.setPointSizeF(std::max(6.5, klein.pointSizeF() - 1.5));
-            p.setFont(klein);
+            QFont tiny = font();
+            tiny.setPointSizeF(std::max(6.5, tiny.pointSizeF() - 1.5));
+            p.setFont(tiny);
             p.drawText(QRect(r.left(), y + 1, r.width() - 6, 14), Qt::AlignRight | Qt::AlignTop,
-                       tr("%1 %2").arg(kurve.name).arg(kurve.vorgabe));
+                       tr("%1 %2").arg(curve.name).arg(curve.defaultValue));
             p.setFont(font());
         }
         p.restore();
@@ -526,40 +526,40 @@ void Taktachse::zeichneAusdruck(QPainter& p, int kanal, int clip, const QRect& r
     }
     // die Kurve: vor dem ersten Punkt die Vorgabe (SV1 a), hinter dem letzten dessen Wert — bis zum Ende des Clips;
     // zwei Punkte an einer Stelle sind ein Sprung (SV2 a)
-    QPolygon linie;
-    linie << QPoint(r.left(), yVon(kurveBei(punkte, 0.0, kurve.vorgabe)));
-    if (punkte.front().stelle > 0.0 && punkte.front().stelle < laenge)
-        linie << QPoint(xVonClipStelle(c, punkte.front().stelle), yVon(kurve.vorgabe));
-    for (const SpurPunkt& punkt : punkte)
-        if (punkt.stelle > 0.0 && punkt.stelle < laenge) linie << QPoint(xVonClipStelle(c, punkt.stelle), yVon(punkt.wert));
-    linie << QPoint(r.right(), yVon(kurveBei(punkte, laenge, kurve.vorgabe)));
-    p.setPen(QPen(stift, greifbar ? 1.8 : 1.2));
-    p.drawPolyline(linie);
+    QPolygon line;
+    line << QPoint(r.left(), yOf(curveAt(points, 0.0, curve.defaultValue)));
+    if (points.front().position > 0.0 && points.front().position < length)
+        line << QPoint(xOfClipPosition(c, points.front().position), yOf(curve.defaultValue));
+    for (const LanePoint& point : points)
+        if (point.position > 0.0 && point.position < length) line << QPoint(xOfClipPosition(c, point.position), yOf(point.value));
+    line << QPoint(r.right(), yOf(curveAt(points, length, curve.defaultValue)));
+    p.setPen(QPen(pen, grabbable ? 1.8 : 1.2));
+    p.drawPolyline(line);
     p.restore();
-    if (!greifbar) return;
+    if (!grabbable) return;
     // die Punkte; hinter dem Ende (oder vor dem Anfang) blass — nicht zu hoeren (SK8 a)
-    for (int i = 0; i < static_cast<int>(punkte.size()); ++i)
+    for (int i = 0; i < static_cast<int>(points.size()); ++i)
     {
-        const SpurPunkt& punkt = punkte[static_cast<std::size_t>(i)];
-        const bool hoerbar = punkt.stelle >= 0.0 && punkt.stelle <= laenge;
-        const bool gezogen = m_griff == Griff::Ausdruck && m_ausdruckIndex == i;
-        QColor farbe = stift;
-        farbe.setAlpha(hoerbar ? 255 : 90);
-        p.setPen(QPen(farbe, 1.0));
-        p.setBrush(gezogen ? QBrush(Qt::white) : QBrush(farbe));
-        p.drawEllipse(QPoint(xVonClipStelle(c, punkt.stelle), yVon(punkt.wert)), 4, 4);
+        const LanePoint& point = points[static_cast<std::size_t>(i)];
+        const bool audible = point.position >= 0.0 && point.position <= length;
+        const bool dragged = m_handle == Handle::Expression && m_expressionIndex == i;
+        QColor color = pen;
+        color.setAlpha(audible ? 255 : 90);
+        p.setPen(QPen(color, 1.0));
+        p.setBrush(dragged ? QBrush(Qt::white) : QBrush(color));
+        p.drawEllipse(QPoint(xOfClipPosition(c, point.position), yOf(point.value)), 4, 4);
     }
     p.setBrush(Qt::NoBrush);
 }
 
-void Taktachse::paintEvent(QPaintEvent*)
+void BarRuler::paintEvent(QPaintEvent*)
 {
     QPainter p(this);
     p.setRenderHint(QPainter::Antialiasing, true);
     const QPalette pal = palette();
     p.fillRect(rect(), pal.color(QPalette::Base));
 
-    if (!m_geladen)
+    if (!m_loaded)
     {
         p.setPen(pal.color(QPalette::Disabled, QPalette::Text));
         p.drawText(rect(), Qt::AlignCenter, tr("No loop loaded — New or Load..."));
@@ -567,145 +567,145 @@ void Taktachse::paintEvent(QPaintEvent*)
     }
 
     const QColor text = pal.color(QPalette::Text);
-    QColor linie = text;
-    linie.setAlpha(50);
-    const int kanaele = static_cast<int>(m_loop.kanaele.size());
+    QColor line = text;
+    line.setAlpha(50);
+    const int channels = static_cast<int>(m_loop.channels.size());
     // die Unterkante der Zeile fuer einen neuen Kanal (gerollt kann sie ueber dem Rand liegen)
-    const int unten = std::max(kLinealHoehe, zeileOben(kanaele + 1));
-    const Flaechen ausschnitte = flaechen();
+    const int bottom = std::max(kLinealHoehe, zeileOben(channels + 1));
+    const Flaechen excerpts = flaechen();
 
-    const std::int64_t schritt = strichTicks(einheitJePixel());
-    bool hatClips = false;
-    for (const Kanal& kanal : m_loop.kanaele) hatClips = hatClips || !kanal.clips.empty();
-    const int xEnde = xVonTakt(m_loop.durchlaufTakte());
+    const std::int64_t step = tickSpacing(einheitJePixel());
+    bool hasClips = false;
+    for (const Channel& channel : m_loop.channels) hasClips = hasClips || !channel.clips.empty();
+    const int xEnd = xOfBar(m_loop.passBars());
 
     // Was senkrecht durch Lineal und Zeilen laeuft, wird in beiden Gaengen
     // gezeichnet; der Ausschnitt laesst jeweils nur seinen Teil durch.
-    const auto unterlage = [&] {
+    const auto drawBackdrop = [&] {
         // --- die Striche des Lineals: jeder traegt die Nummer seines Takts
-        zeichneLinealStriche(p, schritt, unten,
-                             [](std::int64_t ticks) { return QString::number(ticks / kTicksJeTakt + 1); });
+        zeichneLinealStriche(p, step, bottom,
+                             [](std::int64_t ticks) { return QString::number(ticks / kTicksPerBar + 1); });
         // --- das Ende des Durchlaufs: dort beginnt der Loop wieder von vorn
-        if (hatClips)
+        if (hasClips)
         {
-            QColor ende = text;
-            ende.setAlpha(120);
-            p.setPen(QPen(ende, 1.0));
-            p.drawLine(xEnde, 0, xEnde, unten);
+            QColor end = text;
+            end.setAlpha(120);
+            p.setPen(QPen(end, 1.0));
+            p.drawLine(xEnd, 0, xEnd, bottom);
         }
     };
-    const auto auflage = [&] {
-        if (!m_spielt)
+    const auto drawTopLayer = [&] {
+        if (!m_playing)
         {
             // B4: wo Play beginnt — eine gruene Marke, wenn es nicht der Anfang ist
-            if (m_startSchritte <= 0.0) return;
-            const int jeTakt = std::max(1, m_loop.schritteJeTakt());
-            const int x = xVon(static_cast<std::int64_t>(m_startSchritte / jeTakt * static_cast<double>(kTicksJeTakt)));
-            const QColor gruen(80, 200, 120);
-            p.setPen(QPen(gruen, 1.5));
-            p.drawLine(x, 0, x, unten);
+            if (m_startSteps <= 0.0) return;
+            const int perBar = std::max(1, m_loop.stepsPerBar());
+            const int x = xVon(static_cast<std::int64_t>(m_startSteps / perBar * static_cast<double>(kTicksPerBar)));
+            const QColor green(80, 200, 120);
+            p.setPen(QPen(green, 1.5));
+            p.drawLine(x, 0, x, bottom);
             p.setPen(Qt::NoPen);
-            p.setBrush(gruen);
-            const QPoint spitze[3] = {QPoint(x - 5, 0), QPoint(x + 5, 0), QPoint(x, 8)};
-            p.drawPolygon(spitze, 3);
+            p.setBrush(green);
+            const QPoint peak[3] = {QPoint(x - 5, 0), QPoint(x + 5, 0), QPoint(x, 8)};
+            p.drawPolygon(peak, 3);
             p.setBrush(Qt::NoBrush);
             return;
         }
         // W8 a (S130): spielt der Composer diesen Loop mehrfach, die leiseren Clips blasser
         // — wie die zweite Marke im Fenster der Ueberlappung des Composers
-        const int jeTakt = std::max(1, m_loop.schritteJeTakt());
+        const int perBar = std::max(1, m_loop.stepsPerBar());
         p.setPen(QPen(QColor(255, 90, 70, 120), 2.0));
-        for (const double neben : m_nebenSchritte)
+        for (const double beside : m_secondarySteps)
         {
-            const int xNeben = xVon(static_cast<std::int64_t>(neben / jeTakt * static_cast<double>(kTicksJeTakt)));
-            p.drawLine(xNeben, 0, xNeben, unten);
+            const int xSecondary = xVon(static_cast<std::int64_t>(beside / perBar * static_cast<double>(kTicksPerBar)));
+            p.drawLine(xSecondary, 0, xSecondary, bottom);
         }
         const int x = xVon(stelle());
         p.setPen(QPen(QColor(255, 90, 70), 2.0));
-        p.drawLine(x, 0, x, unten);
+        p.drawLine(x, 0, x, bottom);
     };
 
     // --- erster Gang: die Zeilen, unter dem Lineal
-    p.setClipRect(ausschnitte.zeilenZeit);
-    unterlage();
+    p.setClipRect(excerpts.zeilenZeit);
+    drawBackdrop();
     p.setFont(font());
-    for (int k = 0; k <= kanaele; ++k)
+    for (int k = 0; k <= channels; ++k)
     {
-        const int oben = zeileOben(k);
-        const int hoch = zeileHoch(k);
-        if (oben + hoch < kLinealHoehe || oben > height()) continue;  // aus dem Fenster gerollt
-        p.setClipRect(ausschnitte.zeilen);
-        p.setPen(linie);
-        p.drawLine(0, oben + hoch, width(), oben + hoch);
-        if (k == kanaele)
+        const int top = zeileOben(k);
+        const int high = zeileHoch(k);
+        if (top + high < kLinealHoehe || top > height()) continue;  // aus dem Fenster gerollt
+        p.setClipRect(excerpts.zeilen);
+        p.setPen(line);
+        p.drawLine(0, top + high, width(), top + high);
+        if (k == channels)
         {
             // die Zeile, auf der ein neuer Kanal entsteht
             p.setPen(pal.color(QPalette::Disabled, QPalette::Text));
-            if (namePasst(hoch))
-                p.drawText(QRect(8, oben, kopfBreite() - 12, hoch), Qt::AlignLeft | Qt::AlignVCenter,
+            if (namePasst(high))
+                p.drawText(QRect(8, top, headerWidth() - 12, high), Qt::AlignLeft | Qt::AlignVCenter,
                            tr("New channel"));
             continue;
         }
-        const Kanal& kanal = m_loop.kanaele[static_cast<std::size_t>(k)];
+        const Channel& channel = m_loop.channels[static_cast<std::size_t>(k)];
         QColor name = text;
-        if (!kanal.an) name.setAlpha(110);
+        if (!channel.an) name.setAlpha(110);
         p.setPen(name);
-        const QString titel = kanal.an ? kanal.name : tr("%1 (off)").arg(kanal.name);
-        if (namePasst(hoch))
+        const QString title = channel.an ? channel.name : tr("%1 (off)").arg(channel.name);
+        if (namePasst(high))
         {
             // der Fader (27e-2, LL12 a): rechts im Kopf; bei 0 dB matt, sonst gerahmt
-            const QRect feld = faderFeld(k);
-            const int nameBreit = std::max(0, feld.left() - 8 - 6);
-            p.drawText(QRect(8, oben, nameBreit, hoch), Qt::AlignLeft | Qt::AlignVCenter,
-                       fontMetrics().elidedText(titel, Qt::ElideRight, nameBreit));
-            const bool aktiv = k == m_faderUnterMaus || k == m_faderZug;
-            QColor schrift = kanal.gainDb == 0.0 && !aktiv ? pal.color(QPalette::Disabled, QPalette::Text) : text;
-            if (!kanal.an) schrift.setAlpha(110);
-            if (kanal.gainDb != 0.0 || aktiv)
+            const QRect field = faderField(k);
+            const int nameWidth = std::max(0, field.left() - 8 - 6);
+            p.drawText(QRect(8, top, nameWidth, high), Qt::AlignLeft | Qt::AlignVCenter,
+                       fontMetrics().elidedText(title, Qt::ElideRight, nameWidth));
+            const bool active = k == m_faderUnderMouse || k == m_faderDrag;
+            QColor textColor = channel.gainDb == 0.0 && !active ? pal.color(QPalette::Disabled, QPalette::Text) : text;
+            if (!channel.an) textColor.setAlpha(110);
+            if (channel.gainDb != 0.0 || active)
             {
-                QColor rand = aktiv ? pal.color(QPalette::Highlight) : linie;
-                if (!kanal.an) rand.setAlpha(110);
-                p.setPen(QPen(rand, aktiv ? 1.5 : 1.0));
+                QColor rim = active ? pal.color(QPalette::Highlight) : line;
+                if (!channel.an) rim.setAlpha(110);
+                p.setPen(QPen(rim, active ? 1.5 : 1.0));
                 p.setBrush(Qt::NoBrush);
-                p.drawRoundedRect(QRectF(feld).adjusted(0.5, 0.5, -0.5, -0.5), 3, 3);
+                p.drawRoundedRect(QRectF(field).adjusted(0.5, 0.5, -0.5, -0.5), 3, 3);
             }
-            p.setPen(schrift);
-            p.drawText(feld, Qt::AlignCenter, faderText(kanal.gainDb));
+            p.setPen(textColor);
+            p.drawText(field, Qt::AlignCenter, faderText(channel.gainDb));
         }
 
-        p.setClipRect(ausschnitte.zeilenZeit);
-        for (int c = 0; c < static_cast<int>(kanal.clips.size()); ++c)
+        p.setClipRect(excerpts.zeilenZeit);
+        for (int c = 0; c < static_cast<int>(channel.clips.size()); ++c)
         {
-            const LoopClip& clip = kanal.clips[static_cast<std::size_t>(c)];
-            const QRect r = clipRechteck(k, c);
-            if (r.right() < kopfBreite() || r.left() > width()) continue;  // aus dem Fenster gerollt
+            const LoopClip& clip = channel.clips[static_cast<std::size_t>(c)];
+            const QRect r = clipRectangle(k, c);
+            if (r.right() < headerWidth() || r.left() > width()) continue;  // aus dem Fenster gerollt
             // Stufe 28g (Skizze S280): in der Ueberlagerung sind die Clips grau und nicht markiert
-            const bool ueberlagert = aktiveKurve() != nullptr;
-            const bool gewaehlt = !ueberlagert && istMarkiert(k, c);
-            QColor farbe = basisFarbe(clip.muster, kanal.an);
-            if (ueberlagert)
-                farbe = QColor::fromHsv(std::max(0, farbe.hue()), std::min(farbe.saturation(), 25), kanal.an ? 115 : 85);
-            p.setPen(gewaehlt ? QPen(pal.color(QPalette::Highlight), 2.0) : QPen(farbe.darker(150), 1.0));
-            p.setBrush(farbe);
+            const bool overlaid = activeCurve() != nullptr;
+            const bool selected = !overlaid && isMarked(k, c);
+            QColor color = baseColor(clip.pattern, channel.an);
+            if (overlaid)
+                color = QColor::fromHsv(std::max(0, color.hue()), std::min(color.saturation(), 25), channel.an ? 115 : 85);
+            p.setPen(selected ? QPen(pal.color(QPalette::Highlight), 2.0) : QPen(color.darker(150), 1.0));
+            p.setBrush(color);
             // hineingezoomt kann ein Clip viele tausend Pixel breit sein: gezeichnet
             // wird nur, was im Fenster liegt (und etwas mehr, fuer die runden Ecken)
             p.drawRoundedRect(
-                r.intersected(QRect(kopfBreite() - 12, r.top(), width() - kopfBreite() + 24, r.height())), 4, 4);
+                r.intersected(QRect(headerWidth() - 12, r.top(), width() - headerWidth() + 24, r.height())), 4, 4);
             p.setBrush(Qt::NoBrush);
             // Stufe 15e (SK15-1 a): ein Wave-Clip zeigt seine Welle, unter Kurve und Namen
-            if (const Muster* welle = m_loop.findeMuster(clip.muster); welle != nullptr && welle->art == MusterArt::Wave)
-                zeichneWelle(p, *welle, clip, r);
+            if (const Pattern* waveform = m_loop.findPattern(clip.pattern); waveform != nullptr && waveform->art == PatternKind::Wave)
+                drawWave(p, *waveform, clip, r);
             // Stufe 28e (Skizze §1a): die Expression als Kurve auf dem Clip, unter dem Namen
-            zeichneAusdruck(p, k, c, r);
+            drawExpression(p, k, c, r);
 
             // die Wiederholungen: ein gestrichelter Strich an jeder Mustergrenze
-            const Muster* basis = m_loop.findeMuster(clip.muster);
-            if (basis != nullptr && clip.wiederholungen > 1)
+            const Pattern* basis = m_loop.findPattern(clip.pattern);
+            if (basis != nullptr && clip.repeats > 1)
             {
                 p.setPen(QPen(QColor(255, 255, 255, 150), 1.0, Qt::DashLine));
-                for (int mal = 1; mal < clip.wiederholungen; ++mal)
+                for (int times = 1; times < clip.repeats; ++times)
                 {
-                    const int x = xVonTakt(clip.startTakt + mal * basis->takte);
+                    const int x = xOfBar(clip.startBar + times * basis->bars);
                     p.drawLine(x, r.top() + 2, x, r.bottom() - 1);
                 }
             }
@@ -713,637 +713,637 @@ void Taktachse::paintEvent(QPaintEvent*)
             p.setPen(Qt::white);
             // der Name bleibt am linken Rand des Fensters stehen, wenn der
             // Anfang des Clips hinausgerollt ist
-            QRect namensFeld = r.adjusted(6, 0, -4, 0);
-            namensFeld.setLeft(std::max(r.left(), kopfBreite()) + 6);
-            int frei = r.right() - 3;  // bis hierher ist rechts Platz fuer Marken
+            QRect nameField = r.adjusted(6, 0, -4, 0);
+            nameField.setLeft(std::max(r.left(), headerWidth()) + 6);
+            int free = r.right() - 3;  // bis hierher ist rechts Platz fuer Marken
             // die Marke „fx": an diesem Clip ist ein Effekt eingeschaltet (Stufe 12);
             // ist sein Schalter aus (E1 a), steht sie matt da — die Reihe bleibt
-            if (clip.effekte.einerAn() && r.width() >= 48 && namePasst(r.height()))
+            if (clip.effects.anyOn() && r.width() >= 48 && namePasst(r.height()))
             {
-                const QString marke = QStringLiteral("fx");
-                const int breit = fontMetrics().horizontalAdvance(marke) + 8;
-                const int markeHoch = std::min(r.height() - 4, fontMetrics().height() + 2);
-                const QRect feld(r.right() - breit - 3, r.center().y() - markeHoch / 2, breit, markeHoch);
-                QColor schrift = Qt::white;
-                if (!clip.effekteAn) schrift.setAlpha(90);
-                p.setPen(QPen(schrift, 1.0, clip.effekteAn ? Qt::SolidLine : Qt::DotLine));
-                p.setBrush(QColor(0, 0, 0, clip.effekteAn ? 70 : 30));
-                p.drawRoundedRect(feld, 3, 3);
+                const QString marker = QStringLiteral("fx");
+                const int labelWidth = fontMetrics().horizontalAdvance(marker) + 8;
+                const int markerHeight = std::min(r.height() - 4, fontMetrics().height() + 2);
+                const QRect field(r.right() - labelWidth - 3, r.center().y() - markerHeight / 2, labelWidth, markerHeight);
+                QColor textColor = Qt::white;
+                if (!clip.effectsOn) textColor.setAlpha(90);
+                p.setPen(QPen(textColor, 1.0, clip.effectsOn ? Qt::SolidLine : Qt::DotLine));
+                p.setBrush(QColor(0, 0, 0, clip.effectsOn ? 70 : 30));
+                p.drawRoundedRect(field, 3, 3);
                 p.setBrush(Qt::NoBrush);
-                p.drawText(feld, Qt::AlignCenter, marke);
-                namensFeld.setRight(feld.left() - 4);
-                frei = feld.left() - 4;
+                p.drawText(field, Qt::AlignCenter, marker);
+                nameField.setRight(field.left() - 4);
+                free = field.left() - 4;
                 p.setPen(Qt::white);  // der Name bleibt hell, auch neben einer matten Marke
             }
             // Stufe 15e (SK15-1 a): die Marken eines Wave-Clips — ~ Follow tempo, ♪ Autotune
-            if (basis != nullptr && basis->art == MusterArt::Wave && r.width() >= 48 && namePasst(r.height()))
+            if (basis != nullptr && basis->art == PatternKind::Wave && r.width() >= 48 && namePasst(r.height()))
             {
-                if (const QString marke = waveMarke(*basis, m_loop); !marke.isEmpty())
+                if (const QString marker = waveMarker(*basis, m_loop); !marker.isEmpty())
                 {
-                    const int breit = fontMetrics().horizontalAdvance(marke) + 8;
-                    const int markeHoch = std::min(r.height() - 4, fontMetrics().height() + 2);
-                    const QRect feld(frei - breit, r.center().y() - markeHoch / 2, breit, markeHoch);
+                    const int labelWidth = fontMetrics().horizontalAdvance(marker) + 8;
+                    const int markerHeight = std::min(r.height() - 4, fontMetrics().height() + 2);
+                    const QRect field(free - labelWidth, r.center().y() - markerHeight / 2, labelWidth, markerHeight);
                     p.setPen(Qt::NoPen);
                     p.setBrush(QColor(0, 0, 0, 70));
-                    p.drawRoundedRect(feld, 3, 3);
+                    p.drawRoundedRect(field, 3, 3);
                     p.setBrush(Qt::NoBrush);
                     p.setPen(Qt::white);
-                    p.drawText(feld, Qt::AlignCenter, marke);
-                    namensFeld.setRight(std::min(namensFeld.right(), feld.left() - 4));
-                    frei = feld.left() - 4;
+                    p.drawText(field, Qt::AlignCenter, marker);
+                    nameField.setRight(std::min(nameField.right(), field.left() - 4));
+                    free = field.left() - 4;
                 }
             }
             // die Marke Freeze (Stufe 30g, FZ4 a A): links vom „fx" — durchgezogen eingefroren,
             // gepunktet beim Rechnen, gestrichelt und matter, wenn der Clip live spielt; ist kein
             // Platz fuer den Text, nur die Flocke (der Text steht im Tooltip)
-            const auto fm = m_freeze.find({k, clip.startTakt});
+            const auto fm = m_freeze.find({k, clip.startBar});
             // die Sanduhr (Stufe 30h, FZ5 a A): an der Stelle der Marke, nur ohne Marke; ohne Platz
             // fuer die Zahl nur die Sanduhr
-            if (fm != m_freeze.end() && fm->second.zustand == FrozenZustand::Aus && fm->second.zeigeZeit &&
+            if (fm != m_freeze.end() && fm->second.state == FrozenState::Off && fm->second.showTime &&
                 namePasst(r.height()))
             {
-                const int links = std::max(r.left(), kopfBreite()) + 6;
-                const int namePlatz = std::min(fontMetrics().horizontalAdvance(clip.muster) + 8, 60);
-                QString text = zeitText(fm->second);
-                if (fontMetrics().horizontalAdvance(text) + 8 > frei - links - namePlatz) text = QString(QChar(0x23F3));
-                const int breit = fontMetrics().horizontalAdvance(text) + 8;
-                if (breit <= frei - links)
+                const int left = std::max(r.left(), headerWidth()) + 6;
+                const int nameSpace = std::min(fontMetrics().horizontalAdvance(clip.pattern) + 8, 60);
+                QString text = timeText(fm->second);
+                if (fontMetrics().horizontalAdvance(text) + 8 > free - left - nameSpace) text = QString(QChar(0x23F3));
+                const int labelWidth = fontMetrics().horizontalAdvance(text) + 8;
+                if (labelWidth <= free - left)
                 {
-                    const int markeHoch = std::min(r.height() - 4, fontMetrics().height() + 2);
-                    const QRect feld(frei - breit, r.center().y() - markeHoch / 2, breit, markeHoch);
+                    const int markerHeight = std::min(r.height() - 4, fontMetrics().height() + 2);
+                    const QRect field(free - labelWidth, r.center().y() - markerHeight / 2, labelWidth, markerHeight);
                     p.setPen(Qt::NoPen);
                     p.setBrush(QColor(0, 0, 0, 70));
-                    p.drawRoundedRect(feld, 3, 3);
+                    p.drawRoundedRect(field, 3, 3);
                     p.setBrush(Qt::NoBrush);
                     p.setPen(Qt::white);
-                    p.drawText(feld, Qt::AlignCenter, text);
-                    namensFeld.setRight(std::min(namensFeld.right(), feld.left() - 4));
+                    p.drawText(field, Qt::AlignCenter, text);
+                    nameField.setRight(std::min(nameField.right(), field.left() - 4));
                 }
             }
-            if (fm != m_freeze.end() && fm->second.zustand != FrozenZustand::Aus && namePasst(r.height()))
+            if (fm != m_freeze.end() && fm->second.state != FrozenState::Off && namePasst(r.height()))
             {
-                const FreezeMarke& marke = fm->second;
-                const int links = std::max(r.left(), kopfBreite()) + 6;
-                QString text = freezeText(marke);
+                const FreezeMarker& marker = fm->second;
+                const int left = std::max(r.left(), headerWidth()) + 6;
+                QString text = freezeText(marker);
                 // dem Namen bleibt Platz fuer ein Stueck (hoechstens 60 px), der Rest gehoert der Marke
-                const int namePlatz = std::min(fontMetrics().horizontalAdvance(clip.muster) + 8, 60);
-                const bool kurz = fontMetrics().horizontalAdvance(text) + 8 > frei - links - namePlatz;
-                if (kurz)
-                    text = marke.rechnet ? QStringLiteral("%1 %").arg(std::lround(100.0 * marke.anteil))
+                const int nameSpace = std::min(fontMetrics().horizontalAdvance(clip.pattern) + 8, 60);
+                const bool brief = fontMetrics().horizontalAdvance(text) + 8 > free - left - nameSpace;
+                if (brief)
+                    text = marker.isComputing ? QStringLiteral("%1 %").arg(std::lround(100.0 * marker.share))
                                          : QString(QChar(0x2744));
-                const bool live = !marke.rechnet && marke.zustand != FrozenZustand::Frozen;
+                const bool live = !marker.isComputing && marker.state != FrozenState::Frozen;
                 // kurz und live (veraendert, fehlt): die Flocke in einem Warndreieck (Patrik S144) —
                 // im Quadrat sieht sie aus wie eingefroren
-                const bool dreieck = kurz && live;
-                const int markeHoch = std::min(r.height() - 4, fontMetrics().height() + 2);
-                const int breit = dreieck ? markeHoch + markeHoch / 3 : fontMetrics().horizontalAdvance(text) + 8;
-                if (breit <= frei - links)
+                const bool triangle = brief && live;
+                const int markerHeight = std::min(r.height() - 4, fontMetrics().height() + 2);
+                const int labelWidth = triangle ? markerHeight + markerHeight / 3 : fontMetrics().horizontalAdvance(text) + 8;
+                if (labelWidth <= free - left)
                 {
-                    const QRect feld(frei - breit, r.center().y() - markeHoch / 2, breit, markeHoch);
-                    QColor schrift = Qt::white;
-                    if (live && !dreieck) schrift.setAlpha(170);
-                    p.setPen(QPen(schrift, 1.0,
-                                  marke.rechnet ? Qt::DotLine : live && !dreieck ? Qt::DashLine : Qt::SolidLine));
+                    const QRect field(free - labelWidth, r.center().y() - markerHeight / 2, labelWidth, markerHeight);
+                    QColor textColor = Qt::white;
+                    if (live && !triangle) textColor.setAlpha(170);
+                    p.setPen(QPen(textColor, 1.0,
+                                  marker.isComputing ? Qt::DotLine : live && !triangle ? Qt::DashLine : Qt::SolidLine));
                     p.setBrush(QColor(0, 0, 0, live ? 40 : 70));
-                    if (dreieck)
+                    if (triangle)
                     {
-                        const QPointF spitze(feld.center().x() + 0.5, feld.top() + 0.5);
-                        const QPolygonF form({spitze, QPointF(feld.right() + 0.5, feld.bottom() + 0.5),
-                                              QPointF(feld.left() + 0.5, feld.bottom() + 0.5)});
+                        const QPointF peak(field.center().x() + 0.5, field.top() + 0.5);
+                        const QPolygonF form({peak, QPointF(field.right() + 0.5, field.bottom() + 0.5),
+                                              QPointF(field.left() + 0.5, field.bottom() + 0.5)});
                         p.drawPolygon(form);
                         p.setBrush(Qt::NoBrush);
                         // die Flocke im unteren, breiteren Teil des Dreiecks, etwas kleiner
-                        QFont klein = p.font();
-                        if (klein.pointSizeF() > 0.0)
-                            klein.setPointSizeF(klein.pointSizeF() * 0.8);
+                        QFont tiny = p.font();
+                        if (tiny.pointSizeF() > 0.0)
+                            tiny.setPointSizeF(tiny.pointSizeF() * 0.8);
                         else
-                            klein.setPixelSize(std::max(6, klein.pixelSize() * 4 / 5));
-                        p.setFont(klein);
-                        p.drawText(feld.adjusted(0, markeHoch / 4, 0, 0), Qt::AlignCenter, text);
+                            tiny.setPixelSize(std::max(6, tiny.pixelSize() * 4 / 5));
+                        p.setFont(tiny);
+                        p.drawText(field.adjusted(0, markerHeight / 4, 0, 0), Qt::AlignCenter, text);
                         p.setFont(font());
                     }
                     else
                     {
-                        p.drawRoundedRect(feld, 3, 3);
+                        p.drawRoundedRect(field, 3, 3);
                         p.setBrush(Qt::NoBrush);
-                        p.drawText(feld, Qt::AlignCenter, text);
+                        p.drawText(field, Qt::AlignCenter, text);
                     }
-                    namensFeld.setRight(std::min(namensFeld.right(), feld.left() - 4));
+                    nameField.setRight(std::min(nameField.right(), field.left() - 4));
                     p.setPen(Qt::white);
                 }
             }
-            QString beschriftung = clip.wiederholungen > 1
-                                       ? tr("%1 × %2").arg(clip.muster).arg(clip.wiederholungen)
-                                       : clip.muster;
+            QString label = clip.repeats > 1
+                                       ? tr("%1 × %2").arg(clip.pattern).arg(clip.repeats)
+                                       : clip.pattern;
             // Stufe 28g (Befund S280): ein Clip, der auf ganzer Laenge still ist, sagt es
-            if (stillAufGanzerLaenge(clip, m_loop.clipTakte(clip))) beschriftung = tr("%1 · silent").arg(beschriftung);
+            if (silentOverWholeLength(clip, m_loop.clipBars(clip))) label = tr("%1 · silent").arg(label);
             if (namePasst(r.height()))
             {
-                const QString aufschrift =
-                    fontMetrics().elidedText(beschriftung, Qt::ElideRight, std::max(0, namensFeld.width()));
+                const QString caption =
+                    fontMetrics().elidedText(label, Qt::ElideRight, std::max(0, nameField.width()));
                 // Stufe 28e: kreuzt die Kurve den Namen, bleibt er auf einem leichten Grund lesbar
-                if (!clip.expression.empty() && !aufschrift.isEmpty())
+                if (!clip.expression.empty() && !caption.isEmpty())
                 {
-                    const QRect grund =
-                        p.boundingRect(namensFeld, Qt::AlignLeft | Qt::AlignVCenter, aufschrift).adjusted(-3, 0, 3, 0);
+                    const QRect reason =
+                        p.boundingRect(nameField, Qt::AlignLeft | Qt::AlignVCenter, caption).adjusted(-3, 0, 3, 0);
                     p.setPen(Qt::NoPen);
                     p.setBrush(QColor(0, 0, 0, 70));
-                    p.drawRoundedRect(grund, 3, 3);
+                    p.drawRoundedRect(reason, 3, 3);
                     p.setBrush(Qt::NoBrush);
                     p.setPen(Qt::white);
                 }
-                p.drawText(namensFeld, Qt::AlignLeft | Qt::AlignVCenter, aufschrift);
+                p.drawText(nameField, Qt::AlignLeft | Qt::AlignVCenter, caption);
             }
         }
     }
-    zeichneTempo(p);  // SPT-5: die Tempo-Zeile unter dem Lineal
-    p.setClipRect(ausschnitte.zeilen);
-    p.setPen(linie);
-    p.drawLine(kopfBreite() - 1, 0, kopfBreite() - 1, unten);
+    drawTempo(p);  // SPT-5: die Tempo-Zeile unter dem Lineal
+    p.setClipRect(excerpts.zeilen);
+    p.setPen(line);
+    p.drawLine(headerWidth() - 1, 0, headerWidth() - 1, bottom);
     // --- ein Kanal wird am Namen gezogen (7b a, wie im Composer): seine Zeile
     //     hervorgehoben, ein Strich an der Kante der Zeile, an der er landet
-    if (m_kanalZug >= 0 && m_kanalZiel >= 0 && m_kanalZug < kanaele)
+    if (m_channelDrag >= 0 && m_channelTarget >= 0 && m_channelDrag < channels)
     {
-        QColor hell = pal.color(QPalette::Highlight);
-        hell.setAlpha(45);
-        p.fillRect(QRect(0, zeileOben(m_kanalZug), width(), zeileHoch(m_kanalZug)), hell);
-        if (m_kanalZiel != m_kanalZug)
+        QColor bright = pal.color(QPalette::Highlight);
+        bright.setAlpha(45);
+        p.fillRect(QRect(0, zeileOben(m_channelDrag), width(), zeileHoch(m_channelDrag)), bright);
+        if (m_channelTarget != m_channelDrag)
         {
             // nach unten gezogen landet er UNTER der Zielzeile, nach oben ueber ihr
-            const int y = zeileOben(m_kanalZiel + (m_kanalZiel > m_kanalZug ? 1 : 0));
+            const int y = zeileOben(m_channelTarget + (m_channelTarget > m_channelDrag ? 1 : 0));
             p.setPen(QPen(pal.color(QPalette::Highlight), 3.0));
             p.drawLine(0, y, width(), y);
         }
     }
-    p.setClipRect(ausschnitte.zeilenZeit);
-    if (m_griff == Griff::Rahmen && m_zugLaeuft)
+    p.setClipRect(excerpts.zeilenZeit);
+    if (m_handle == Handle::Frame && m_dragRunning)
     {
         // der Rahmen, der Clips markiert
-        QColor flaeche = pal.color(QPalette::Highlight);
-        p.setPen(QPen(flaeche, 1.0, Qt::DashLine));
-        flaeche.setAlpha(40);
-        p.setBrush(flaeche);
-        p.drawRect(m_rahmen);
+        QColor area = pal.color(QPalette::Highlight);
+        p.setPen(QPen(area, 1.0, Qt::DashLine));
+        area.setAlpha(40);
+        p.setBrush(area);
+        p.drawRect(m_frame);
         p.setBrush(Qt::NoBrush);
     }
-    auflage();
+    drawTopLayer();
 
     // --- zweiter Gang: das Lineal, ueber allem, was darunter gerollt ist
-    p.setClipRect(ausschnitte.lineal);
-    p.fillRect(ausschnitte.lineal, pal.color(QPalette::AlternateBase));
-    p.setClipRect(ausschnitte.linealZeit);
-    unterlage();
-    p.setClipRect(ausschnitte.lineal);
-    p.setPen(linie);
-    p.drawLine(kopfBreite() - 1, 0, kopfBreite() - 1, unten);
+    p.setClipRect(excerpts.lineal);
+    p.fillRect(excerpts.lineal, pal.color(QPalette::AlternateBase));
+    p.setClipRect(excerpts.linealZeit);
+    drawBackdrop();
+    p.setClipRect(excerpts.lineal);
+    p.setPen(line);
+    p.drawLine(headerWidth() - 1, 0, headerWidth() - 1, bottom);
     // Stufe 28g (Ü1 a, Skizze S280): links im Kopf die Knoepfe der Ueberlagerungen
-    if (ueberlagerungKnopf(0).isValid())
+    if (overlayButton(0).isValid())
     {
         p.setPen(pal.color(QPalette::Disabled, QPalette::Text));
-        p.drawText(QRect(8, 0, kopfBreite() - 8, kLinealHoehe), Qt::AlignLeft | Qt::AlignVCenter, tr("Overlay"));
-        const auto& kurven = clipKurven();
-        for (int nr = 0; nr < static_cast<int>(kurven.size()); ++nr)
+        p.drawText(QRect(8, 0, headerWidth() - 8, kLinealHoehe), Qt::AlignLeft | Qt::AlignVCenter, tr("Overlay"));
+        const auto& curves = clipCurves();
+        for (int nr = 0; nr < static_cast<int>(curves.size()); ++nr)
         {
-            const QRect knopf = ueberlagerungKnopf(nr);
-            if (!knopf.isValid()) break;
-            const bool an = kurven[static_cast<std::size_t>(nr)].kennung == m_ueberlagerung;
-            p.setPen(QPen(an ? pal.color(QPalette::Highlight) : linie, 1.0));
+            const QRect button = overlayButton(nr);
+            if (!button.isValid()) break;
+            const bool an = curves[static_cast<std::size_t>(nr)].id == m_overlay;
+            p.setPen(QPen(an ? pal.color(QPalette::Highlight) : line, 1.0));
             p.setBrush(an ? pal.color(QPalette::Highlight) : QBrush(Qt::NoBrush));
-            p.drawRoundedRect(QRectF(knopf).adjusted(0.5, 0.5, -0.5, -0.5), 4, 4);
+            p.drawRoundedRect(QRectF(button).adjusted(0.5, 0.5, -0.5, -0.5), 4, 4);
             p.setBrush(Qt::NoBrush);
             p.setPen(an ? pal.color(QPalette::HighlightedText) : text);
-            p.drawText(knopf, Qt::AlignCenter, kurven[static_cast<std::size_t>(nr)].name);
+            p.drawText(button, Qt::AlignCenter, curves[static_cast<std::size_t>(nr)].name);
         }
     }
-    p.setClipRect(ausschnitte.linealZeit);
-    auflage();
+    p.setClipRect(excerpts.linealZeit);
+    drawTopLayer();
 }
 
-Taktachse::Griff Taktachse::griffBei(QPoint ort, int* kanal, int* clip) const
+BarRuler::Handle BarRuler::gripAt(QPoint place, int* channel, int* clip) const
 {
-    *kanal = -1;
+    *channel = -1;
     *clip = -1;
-    if (!m_geladen || ort.x() < kopfBreite()) return Griff::Keiner;
-    const int k = kanalBei(ort.y());
-    if (k < 0) return Griff::Keiner;
-    const auto& clips = m_loop.kanaele[static_cast<std::size_t>(k)].clips;
+    if (!m_loaded || place.x() < headerWidth()) return Handle::None;
+    const int k = channelAt(place.y());
+    if (k < 0) return Handle::None;
+    const auto& clips = m_loop.channels[static_cast<std::size_t>(k)].clips;
     for (int c = 0; c < static_cast<int>(clips.size()); ++c)
     {
-        const QRect r = clipRechteck(k, c);
-        if (!r.contains(ort)) continue;
-        *kanal = k;
+        const QRect r = clipRectangle(k, c);
+        if (!r.contains(place)) continue;
+        *channel = k;
         *clip = c;
         // ein schmaler Clip laesst sich nur verschieben: sonst traefe man ihn nie in der Mitte
-        if (r.width() >= 4 * kKantenNaehe)
+        if (r.width() >= 4 * kEdgeProximity)
         {
-            if (ort.x() - r.left() < kKantenNaehe) return Griff::KanteLinks;
-            if (r.right() - ort.x() < kKantenNaehe) return Griff::KanteRechts;
+            if (place.x() - r.left() < kEdgeProximity) return Handle::EdgeLeft;
+            if (r.right() - place.x() < kEdgeProximity) return Handle::EdgeRight;
         }
-        return Griff::Verschieben;
+        return Handle::Move;
     }
-    return Griff::Keiner;
+    return Handle::None;
 }
 
-void Taktachse::mousePressEvent(QMouseEvent* event)
+void BarRuler::mousePressEvent(QMouseEvent* event)
 {
     merkeTaste(true);  // so lange laeuft der Ausschnitt nicht mit
-    if (m_geladen && event->button() == Qt::MiddleButton && m_griff == Griff::Keiner)
+    if (m_loaded && event->button() == Qt::MiddleButton && m_handle == Handle::None)
     {
         beginneSchwenken(event->position().toPoint());
         return;
     }
-    if (!m_geladen || event->button() != Qt::LeftButton) return;
-    const QPoint ort = event->position().toPoint();
-    if (ort.y() < kLinealHoehe && ort.x() < kopfBreite())
+    if (!m_loaded || event->button() != Qt::LeftButton) return;
+    const QPoint place = event->position().toPoint();
+    if (place.y() < kLinealHoehe && place.x() < headerWidth())
     {
         // Stufe 28g (Ü1 a): ein Knopf einer Ueberlagerung schaltet sie ein oder aus
-        const auto& kurven = clipKurven();
-        for (int nr = 0; nr < static_cast<int>(kurven.size()); ++nr)
-            if (ueberlagerungKnopf(nr).contains(ort))
+        const auto& curves = clipCurves();
+        for (int nr = 0; nr < static_cast<int>(curves.size()); ++nr)
+            if (overlayButton(nr).contains(place))
             {
-                const QString& kennung = kurven[static_cast<std::size_t>(nr)].kennung;
-                setzeUeberlagerung(kennung == m_ueberlagerung ? QString() : kennung);
+                const QString& id = curves[static_cast<std::size_t>(nr)].id;
+                setOverlay(id == m_overlay ? QString() : id);
                 return;
             }
     }
-    if (ort.y() < kLinealHoehe)
+    if (place.y() < kLinealHoehe)
     {
         // B4 (S124): ein Klick ins Lineal waehlt die Stelle — dorthin springen oder dort beginnen
-        m_imLineal = true;
-        Q_EMIT stelleGewaehlt(schrittBeiX(ort.x()));
+        m_inRuler = true;
+        Q_EMIT positionSelected(stepAtX(place.x()));
         return;
     }
     // SPT-5 (§4q): in der Tempo-Zeile ein Punkt der Tempo-Spur
-    if (zeileBei(ort.y()) == -1)
+    if (zeileBei(place.y()) == -1)
     {
-        if (ort.x() >= kopfBreite()) drueckeTempo(ort, event->modifiers());
+        if (place.x() >= headerWidth()) pressTempo(place, event->modifiers());
         return;
     }
     // am Fader (27e-2, LL12 a): Ctrl+Klick setzt 0 dB, sonst zieht die Maus ihn senkrecht
-    if (const int fader = faderBei(ort); fader >= 0)
+    if (const int fader = faderAt(place); fader >= 0)
     {
         if ((event->modifiers() & Qt::ControlModifier) != 0)
         {
-            kanalGain(fader, 0.0);
+            setChannelGain(fader, 0.0);
             return;
         }
-        m_faderZug = fader;
-        m_faderStartY = ort.y();
-        m_faderStartDb = m_loop.kanaele[static_cast<std::size_t>(fader)].gainDb;
-        m_vorZug = m_loop;
+        m_faderDrag = fader;
+        m_faderStartY = place.y();
+        m_faderStartDb = m_loop.channels[static_cast<std::size_t>(fader)].gainDb;
+        m_beforeDrag = m_loop;
         return;
     }
     // am Kanalnamen (7b a): der Kanal laesst sich an einen anderen Platz ziehen —
     // vorbereitet wird es hier, gezogen erst, wenn die Maus sich bewegt
-    if (ort.x() < kopfBreite() && kanalBei(ort.y()) >= 0)
+    if (place.x() < headerWidth() && channelAt(place.y()) >= 0)
     {
-        m_kanalZug = kanalBei(ort.y());
-        m_kanalZiel = -1;
-        m_kanalZugStart = ort;
+        m_channelDrag = channelAt(place.y());
+        m_channelTarget = -1;
+        m_channelDragStart = place;
         return;
     }
-    int kanal = -1;
+    int channel = -1;
     int clip = -1;
-    const Griff griff = griffBei(ort, &kanal, &clip);
+    const Handle grip = gripAt(place, &channel, &clip);
     const bool ctrl = (event->modifiers() & Qt::ControlModifier) != 0;
-    m_klickSammelt = false;
+    m_clickCollects = false;
     // Stufe 28g (Ü1 a): in der Ueberlagerung einen Punkt greifen — oder irgendwo im Clip einen
     // setzen und weiterziehen; Clips werden dabei weder verschoben noch markiert
-    if (const ClipKurve* kurve = aktiveKurve())
+    if (const ClipCurve* curve = activeCurve())
     {
-        if (griff == Griff::Keiner) return;
-        int punkt = ausdruckPunktBei(kanal, clip, ort);
-        const bool neu = punkt < 0;
-        m_vorZug = m_loop;
-        if (neu && aufAusdruck(kanal, clip, ort))
+        if (grip == Handle::None) return;
+        int point = expressionPointAt(channel, clip, place);
+        const bool fresh = point < 0;
+        m_beforeDrag = m_loop;
+        if (fresh && onExpression(channel, clip, place))
         {
-            LoopClip& c = m_loop.kanaele[static_cast<std::size_t>(kanal)].clips[static_cast<std::size_t>(clip)];
-            const bool frei = (event->modifiers() & Qt::AltModifier) != 0;
-            punkt = legeAusdruckPunkt(
-                c, {clipStelleBei(c, ort.x(), frei), kurve->wertVonAnteil(ausdruckBei(clipRechteck(kanal, clip), ort.y()))});
-            if (punkt < 0) m_loop = m_vorZug;
+            LoopClip& c = m_loop.channels[static_cast<std::size_t>(channel)].clips[static_cast<std::size_t>(clip)];
+            const bool free = (event->modifiers() & Qt::AltModifier) != 0;
+            point = placeExpressionPoint(
+                c, {clipPositionAt(c, place.x(), free), curve->valueFromShare(expressionAt(clipRectangle(channel, clip), place.y()))});
+            if (point < 0) m_loop = m_beforeDrag;
         }
-        if (punkt >= 0)
+        if (point >= 0)
         {
-            m_griff = Griff::Ausdruck;
-            m_ausdruckIndex = punkt;
-            m_ausdruckNeu = neu;
-            m_zugKanal = kanal;
-            m_zugClip = clip;
-            m_zugLaeuft = false;
+            m_handle = Handle::Expression;
+            m_expressionIndex = point;
+            m_expressionNew = fresh;
+            m_dragChannel = channel;
+            m_dragClip = clip;
+            m_dragRunning = false;
             update();
         }
         return;
     }
-    if (griff == Griff::Keiner)
+    if (grip == Handle::None)
     {
         // freie Flaeche: von hier laesst sich ein Rahmen aufziehen; mit Ctrl
         // kommt, was er trifft, zu den Marken dazu
-        if (ort.x() >= kopfBreite())
+        if (place.x() >= headerWidth())
         {
-            m_griff = Griff::Rahmen;
-            m_zugLaeuft = false;
-            m_zugStart = ort;
-            m_rahmen = {};
-            m_vorZug = m_loop;
-            m_vorGruppe = ctrl ? m_gruppe : std::vector<ClipOrt>{};
+            m_handle = Handle::Frame;
+            m_dragRunning = false;
+            m_dragStart = place;
+            m_frame = {};
+            m_beforeDrag = m_loop;
+            m_groupBefore = ctrl ? m_group : std::vector<ClipPlace>{};
         }
-        if (!ctrl) waehle(-1, -1);
+        if (!ctrl) select(-1, -1);
         return;
     }
     if (ctrl)
     {
-        markiereUm(kanal, clip);  // dazu oder heraus; gezogen wird dabei nichts
+        toggleMark(channel, clip);  // dazu oder heraus; gezogen wird dabei nichts
         return;
     }
     // Ein Druck auf einen von mehreren markierten Clips laesst die Marken
     // stehen: so laesst sich die Gruppe ziehen. Eine Kante gehoert immer nur
     // einem Clip.
-    if (griff == Griff::Verschieben && m_gruppe.size() > 1 && istMarkiert(kanal, clip))
+    if (grip == Handle::Move && m_group.size() > 1 && isMarked(channel, clip))
     {
-        m_klickSammelt = true;
-        m_kanal = kanal;
+        m_clickCollects = true;
+        m_channel = channel;
         m_clip = clip;
         update();
-        Q_EMIT auswahlGeaendert();
+        Q_EMIT selectionChanged();
     }
     else
-        waehle(kanal, clip);
-    m_griff = griff;
-    m_zugLaeuft = false;
-    m_zugStart = ort;
-    m_zugKanal = kanal;
-    m_zugClip = clip;
-    m_vorZug = m_loop;
-    m_vorGruppe = m_gruppe;
-    m_gutKanal = 0;
-    m_gutTakt = 0;
-    m_zugVersatz = stelleVon(ort.x()) -
-                   m_loop.kanaele[static_cast<std::size_t>(kanal)].clips[static_cast<std::size_t>(clip)].startTakt *
-                       kTicksJeTakt;
+        select(channel, clip);
+    m_handle = grip;
+    m_dragRunning = false;
+    m_dragStart = place;
+    m_dragChannel = channel;
+    m_dragClip = clip;
+    m_beforeDrag = m_loop;
+    m_groupBefore = m_group;
+    m_goodChannel = 0;
+    m_goodBar = 0;
+    m_dragOffset = stelleVon(place.x()) -
+                   m_loop.channels[static_cast<std::size_t>(channel)].clips[static_cast<std::size_t>(clip)].startBar *
+                       kTicksPerBar;
 }
 
-void Taktachse::zieheZu(QPoint ort)
+void BarRuler::dragTo(QPoint place)
 {
-    if (m_griff == Griff::Rahmen)
+    if (m_handle == Handle::Frame)
     {
-        m_rahmen = QRect(m_zugStart, ort).normalized();
+        m_frame = QRect(m_dragStart, place).normalized();
         update();
         return;
     }
-    const std::int64_t maus = stelleVon(ort.x());
-    if (m_griff == Griff::Verschieben && m_vorGruppe.size() > 1)
+    const std::int64_t mouse = stelleVon(place.x());
+    if (m_handle == Handle::Move && m_groupBefore.size() > 1)
     {
         // Die Gruppe als Ganzes: alle um dieselben Takte und Kanaele. Ist an
         // der Stelle unter der Maus kein Platz, bleibt sie an der letzten, an
         // der Platz war.
-        const auto& vorher = m_vorZug.kanaele[static_cast<std::size_t>(m_zugKanal)].clips;
-        const ClipOrt gezogen{m_zugKanal, vorher[static_cast<std::size_t>(m_zugClip)].startTakt};
-        const int kanaele = static_cast<int>(m_vorZug.kanaele.size());
-        const int kanalVersatz = std::clamp(zeileBei(ort.y()), 0, kanaele - 1) - m_zugKanal;
-        const int taktVersatz = naechsterTakt(maus - m_zugVersatz) - gezogen.startTakt;
-        const auto versuche = [this](int kanalV, int taktV) {
-            Loop probe = m_vorZug;
-            std::vector<ClipOrt> orte = m_vorGruppe;
-            if (kanalV == 0 && taktV == 0)
+        const auto& previous = m_beforeDrag.channels[static_cast<std::size_t>(m_dragChannel)].clips;
+        const ClipPlace dragged{m_dragChannel, previous[static_cast<std::size_t>(m_dragClip)].startBar};
+        const int channels = static_cast<int>(m_beforeDrag.channels.size());
+        const int channelOffset = std::clamp(zeileBei(place.y()), 0, channels - 1) - m_dragChannel;
+        const int barOffset = nextBar(mouse - m_dragOffset) - dragged.startBar;
+        const auto attempts = [this](int channelOffset, int barOffset) {
+            Loop probe = m_beforeDrag;
+            std::vector<ClipPlace> places = m_groupBefore;
+            if (channelOffset == 0 && barOffset == 0)
             {
-                m_loop = m_vorZug;
-                m_gruppe = m_vorGruppe;
+                m_loop = m_beforeDrag;
+                m_group = m_groupBefore;
                 return true;
             }
-            if (!versetzeClips(probe, orte, kanalV, taktV)) return false;
+            if (!shiftClips(probe, places, channelOffset, barOffset)) return false;
             m_loop = std::move(probe);
-            m_gruppe = std::move(orte);
+            m_group = std::move(places);
             return true;
         };
-        if (versuche(kanalVersatz, taktVersatz))
+        if (attempts(channelOffset, barOffset))
         {
-            m_gutKanal = kanalVersatz;
-            m_gutTakt = taktVersatz;
+            m_goodChannel = channelOffset;
+            m_goodBar = barOffset;
         }
         else
-            (void)versuche(m_gutKanal, m_gutTakt);
+            (void)attempts(m_goodChannel, m_goodBar);
         // der gezogene Clip bleibt der angeklickte
-        const auto nr = std::find(m_vorGruppe.begin(), m_vorGruppe.end(), gezogen) - m_vorGruppe.begin();
-        if (nr < static_cast<std::ptrdiff_t>(m_gruppe.size()))
+        const auto nr = std::find(m_groupBefore.begin(), m_groupBefore.end(), dragged) - m_groupBefore.begin();
+        if (nr < static_cast<std::ptrdiff_t>(m_group.size()))
         {
-            m_kanal = m_gruppe[static_cast<std::size_t>(nr)].kanal;
-            m_clip = findeClip(m_loop, m_gruppe[static_cast<std::size_t>(nr)]);
+            m_channel = m_group[static_cast<std::size_t>(nr)].channel;
+            m_clip = findClip(m_loop, m_group[static_cast<std::size_t>(nr)]);
         }
         update();
         return;
     }
-    m_loop = m_vorZug;
-    int ziel = m_zugKanal;
-    int platz = m_zugClip;
-    switch (m_griff)
+    m_loop = m_beforeDrag;
+    int target = m_dragChannel;
+    int slot = m_dragClip;
+    switch (m_handle)
     {
-        case Griff::Verschieben:
+        case Handle::Move:
         {
             // die Zeile unter der Maus: der Clip wechselt den Kanal
-            const int kanaele = static_cast<int>(m_vorZug.kanaele.size());
-            const int wunschKanal = std::clamp(zeileBei(ort.y()), 0, kanaele - 1);
-            const int neu = versetzeClip(m_loop, m_zugKanal, m_zugClip, wunschKanal, naechsterTakt(maus - m_zugVersatz));
-            if (neu >= 0)
+            const int channels = static_cast<int>(m_beforeDrag.channels.size());
+            const int requestedChannel = std::clamp(zeileBei(place.y()), 0, channels - 1);
+            const int fresh = shiftClip(m_loop, m_dragChannel, m_dragClip, requestedChannel, nextBar(mouse - m_dragOffset));
+            if (fresh >= 0)
             {
-                ziel = wunschKanal;
-                platz = neu;
+                target = requestedChannel;
+                slot = fresh;
             }
             break;
         }
-        case Griff::KanteLinks:
-            platz = setzeAnfang(m_loop, m_zugKanal, m_zugClip, naechsterTakt(maus));
+        case Handle::EdgeLeft:
+            slot = setStart(m_loop, m_dragChannel, m_dragClip, nextBar(mouse));
             break;
-        case Griff::KanteRechts:
-            platz = setzeEnde(m_loop, m_zugKanal, m_zugClip, naechsterTakt(maus));
+        case Handle::EdgeRight:
+            slot = setEnd(m_loop, m_dragChannel, m_dragClip, nextBar(mouse));
             break;
-        case Griff::Rahmen:
-        case Griff::Ausdruck:  // zieht `zieheAusdruck`
-        case Griff::Keiner:
+        case Handle::Frame:
+        case Handle::Expression:  // zieht `zieheAusdruck`
+        case Handle::None:
             return;
     }
-    m_kanal = ziel;
-    m_clip = platz;
-    m_gruppe.clear();
-    richteGruppe();
+    m_channel = target;
+    m_clip = slot;
+    m_group.clear();
+    sanitizeGroup();
     // die Laenge der Achse bleibt im Zug, wie sie war: aenderte sich der
     // Massstab unter der Maus, liefe der Clip ihr davon. Neu gemessen wird
     // beim Loslassen.
     update();
 }
 
-void Taktachse::brichZugAb()
+void BarRuler::abortDrag()
 {
-    if (m_griff == Griff::Keiner) return;
-    if (m_griff == Griff::Rahmen)
-        m_rahmen = {};
-    else if (m_griff == Griff::Ausdruck)
+    if (m_handle == Handle::None) return;
+    if (m_handle == Handle::Frame)
+        m_frame = {};
+    else if (m_handle == Handle::Expression)
     {
-        m_loop = m_vorZug;  // Stufe 28e: der Punkt geht zurueck (ein neuer verschwindet)
-        m_ausdruckIndex = -1;
+        m_loop = m_beforeDrag;  // Stufe 28e: der Punkt geht zurueck (ein neuer verschwindet)
+        m_expressionIndex = -1;
     }
-    else if (m_griff == Griff::Tempo || m_griff == Griff::TempoGriff || m_griff == Griff::TempoStrich)
+    else if (m_handle == Handle::Tempo || m_handle == Handle::TempoHandle || m_handle == Handle::TempoLine)
     {
-        m_loop = m_vorZug;  // SPT-5: die Tempo-Spur wie vor dem Druck
+        m_loop = m_beforeDrag;  // SPT-5: die Tempo-Spur wie vor dem Druck
         m_tempoIndex = -1;
         unsetCursor();
     }
-    else if (m_zugLaeuft)
+    else if (m_dragRunning)
     {
-        m_loop = m_vorZug;
-        m_kanal = m_zugKanal;
-        m_clip = m_zugClip;
-        m_gruppe = m_vorGruppe;
+        m_loop = m_beforeDrag;
+        m_channel = m_dragChannel;
+        m_clip = m_dragClip;
+        m_group = m_groupBefore;
     }
-    m_griff = Griff::Keiner;
-    m_zugLaeuft = false;
-    m_klickSammelt = false;
+    m_handle = Handle::None;
+    m_dragRunning = false;
+    m_clickCollects = false;
     update();
 }
 
-void Taktachse::mouseMoveEvent(QMouseEvent* event)
+void BarRuler::mouseMoveEvent(QMouseEvent* event)
 {
-    const QPoint ort = event->position().toPoint();
-    if (m_imLineal && (event->buttons() & Qt::LeftButton))
+    const QPoint place = event->position().toPoint();
+    if (m_inRuler && (event->buttons() & Qt::LeftButton))
     {
-        Q_EMIT stelleGewaehlt(schrittBeiX(ort.x()));  // Ziehen im Lineal: die Stelle folgt
+        Q_EMIT positionSelected(stepAtX(place.x()));  // Ziehen im Lineal: die Stelle folgt
         return;
     }
     if (schwenkt())
     {
-        schwenkeZu(ort);
+        schwenkeZu(place);
         return;
     }
-    if (m_faderZug >= 0 && (event->buttons() & Qt::LeftButton))
+    if (m_faderDrag >= 0 && (event->buttons() & Qt::LeftButton))
     {
         // 0,1 dB je Pixel in Schritten von 0,5 dB; mit Shift 0,02 dB je Pixel in Schritten von 0,1 dB
-        const bool fein = (event->modifiers() & Qt::ShiftModifier) != 0;
-        const double schritt = fein ? 0.1 : 0.5;
-        const double roh = m_faderStartDb + (m_faderStartY - ort.y()) * (fein ? 0.02 : 0.1);
-        const double db = std::clamp(std::round(roh / schritt) * schritt, kKanalGainMinDb, kKanalGainMaxDb);
-        m_loop = m_vorZug;
-        m_loop.kanaele[static_cast<std::size_t>(m_faderZug)].gainDb = db;
+        const bool fine = (event->modifiers() & Qt::ShiftModifier) != 0;
+        const double step = fine ? 0.1 : 0.5;
+        const double raw = m_faderStartDb + (m_faderStartY - place.y()) * (fine ? 0.02 : 0.1);
+        const double db = std::clamp(std::round(raw / step) * step, kChannelGainMinDb, kChannelGainMaxDb);
+        m_loop = m_beforeDrag;
+        m_loop.channels[static_cast<std::size_t>(m_faderDrag)].gainDb = db;
         setCursor(Qt::SizeVerCursor);
         update();
-        Q_EMIT hinweis(tr("Channel gain: %1").arg(faderText(db)));
+        Q_EMIT hint(tr("Channel gain: %1").arg(faderText(db)));
         return;
     }
-    if (m_kanalZug >= 0 && (event->buttons() & Qt::LeftButton))
+    if (m_channelDrag >= 0 && (event->buttons() & Qt::LeftButton))
     {
         // ein Kanal wird am Namen gezogen: er fiele auf die Zeile unter der Maus
-        if (m_kanalZiel < 0 && (ort - m_kanalZugStart).manhattanLength() < 4) return;
-        const int zeilen = static_cast<int>(m_loop.kanaele.size());
-        m_kanalZiel = std::clamp(zeileBei(ort.y()), 0, std::max(0, zeilen - 1));
+        if (m_channelTarget < 0 && (place - m_channelDragStart).manhattanLength() < 4) return;
+        const int rows = static_cast<int>(m_loop.channels.size());
+        m_channelTarget = std::clamp(zeileBei(place.y()), 0, std::max(0, rows - 1));
         setCursor(Qt::ClosedHandCursor);
         update();
         return;
     }
-    if (m_griff == Griff::Ausdruck && (event->buttons() & Qt::LeftButton))
+    if (m_handle == Handle::Expression && (event->buttons() & Qt::LeftButton))
     {
-        zieheAusdruck(ort, (event->modifiers() & Qt::AltModifier) != 0);
+        dragExpression(place, (event->modifiers() & Qt::AltModifier) != 0);
         return;
     }
-    const bool tempoZug = m_griff == Griff::Tempo || m_griff == Griff::TempoGriff || m_griff == Griff::TempoStrich;
-    if (tempoZug && (event->buttons() & Qt::LeftButton))
+    const bool tempoDrag = m_handle == Handle::Tempo || m_handle == Handle::TempoHandle || m_handle == Handle::TempoLine;
+    if (tempoDrag && (event->buttons() & Qt::LeftButton))
     {
-        if (!m_zugLaeuft && (ort - m_zugStart).manhattanLength() < 3) return;
-        zieheTempo(ort, (event->modifiers() & Qt::AltModifier) != 0);
+        if (!m_dragRunning && (place - m_dragStart).manhattanLength() < 3) return;
+        dragTempo(place, (event->modifiers() & Qt::AltModifier) != 0);
         return;
     }
     // SPT-5: ueber der Tempo-Zeile sagen Zeiger und Hinweis, was geht (§4q)
-    if (m_geladen && m_griff == Griff::Keiner && zeileBei(ort.y()) == -1 && ort.x() >= kopfBreite())
+    if (m_loaded && m_handle == Handle::None && zeileBei(place.y()) == -1 && place.x() >= headerWidth())
     {
-        setzeFaderUnterMaus(-1);
-        Q_EMIT hinweis(tempoGeste(ort));
-        m_hinweisTempo = true;
-        setCursor(tempoPunktBei(ort) >= 0   ? Qt::OpenHandCursor
-                  : tempoStrichBei(ort) >= 0 ? Qt::SizeHorCursor
+        setFaderUnderMouse(-1);
+        Q_EMIT hint(tempoGesture(place));
+        m_hintTempo = true;
+        setCursor(tempoPointAt(place) >= 0   ? Qt::OpenHandCursor
+                  : tempoLineAt(place) >= 0 ? Qt::SizeHorCursor
                                              : Qt::CrossCursor);
         return;
     }
-    if (m_hinweisTempo)
+    if (m_hintTempo)
     {
-        m_hinweisTempo = false;
-        Q_EMIT hinweis(QString());
+        m_hintTempo = false;
+        Q_EMIT hint(QString());
         unsetCursor();
     }
-    if (m_griff != Griff::Keiner && (event->buttons() & Qt::LeftButton))
+    if (m_handle != Handle::None && (event->buttons() & Qt::LeftButton))
     {
-        if (!m_zugLaeuft && (ort - m_zugStart).manhattanLength() < 4) return;
-        m_zugLaeuft = true;
-        zieheZu(ort);
+        if (!m_dragRunning && (place - m_dragStart).manhattanLength() < 4) return;
+        m_dragRunning = true;
+        dragTo(place);
         return;
     }
-    if (!m_geladen) return;
-    int kanal = -1;
+    if (!m_loaded) return;
+    int channel = -1;
     int clip = -1;
-    const Griff griff = griffBei(ort, &kanal, &clip);
-    const int fader = faderBei(ort);
-    setzeFaderUnterMaus(fader);
+    const Handle grip = gripAt(place, &channel, &clip);
+    const int fader = faderAt(place);
+    setFaderUnderMouse(fader);
     // Stufe 28g (Ü1 a): in der Ueberlagerung sagen Zeiger und Hinweis ueber jedem Clip, was geht
-    if (const ClipKurve* kurve = aktiveKurve(); kurve != nullptr && griff != Griff::Keiner)
+    if (const ClipCurve* curve = activeCurve(); curve != nullptr && grip != Handle::None)
     {
-        const int punkt = ausdruckPunktBei(kanal, clip, ort);
-        const LoopClip& c = m_loop.kanaele[static_cast<std::size_t>(kanal)].clips[static_cast<std::size_t>(clip)];
-        const QString taste = QKeySequence(kurve->taste).toString();
-        Q_EMIT hinweis(punkt >= 0
+        const int point = expressionPointAt(channel, clip, place);
+        const LoopClip& c = m_loop.channels[static_cast<std::size_t>(channel)].clips[static_cast<std::size_t>(clip)];
+        const QString key = QKeySequence(curve->key).toString();
+        Q_EMIT hint(point >= 0
                            ? tr("%1 %2 — drag to move, double-click to delete")
-                                 .arg(kurve->name, kurve->wertText(kurve->lies(c)[static_cast<std::size_t>(punkt)].wert))
+                                 .arg(curve->name, curve->valueText(curve->read(c)[static_cast<std::size_t>(point)].value))
                            : tr("%1: click to set a point and drag it (Alt: off the grid); right-click: Clear; %2 or Esc: back to the clips")
-                                 .arg(kurve->name, taste));
-        m_hinweisAusdruck = true;
-        setCursor(punkt >= 0 ? Qt::SizeAllCursor : Qt::CrossCursor);
+                                 .arg(curve->name, key));
+        m_hintExpression = true;
+        setCursor(point >= 0 ? Qt::SizeAllCursor : Qt::CrossCursor);
         return;
     }
-    if (aktiveKurve() != nullptr && fader < 0)
+    if (activeCurve() != nullptr && fader < 0)
     {
         // in der Ueberlagerung neben den Clips: kein Zeiger zum Ziehen von Kanten
-        if (m_hinweisAusdruck)
+        if (m_hintExpression)
         {
-            m_hinweisAusdruck = false;
-            Q_EMIT hinweis(QString());
+            m_hintExpression = false;
+            Q_EMIT hint(QString());
         }
-        if (ort.x() < kopfBreite() && kanalBei(ort.y()) >= 0)
+        if (place.x() < headerWidth() && channelAt(place.y()) >= 0)
             setCursor(Qt::OpenHandCursor);
         else
             unsetCursor();
         return;
     }
-    if (m_hinweisAusdruck && fader < 0)
+    if (m_hintExpression && fader < 0)
     {
-        m_hinweisAusdruck = false;
-        Q_EMIT hinweis(QString());
+        m_hintExpression = false;
+        Q_EMIT hint(QString());
     }
     if (fader >= 0)
         setCursor(Qt::SizeVerCursor);  // am Fader: senkrecht ziehen
-    else if (ort.x() < kopfBreite() && kanalBei(ort.y()) >= 0)
+    else if (place.x() < headerWidth() && channelAt(place.y()) >= 0)
         setCursor(Qt::OpenHandCursor);  // am Kanalnamen: der Kanal laesst sich verschieben
-    else if (griff == Griff::KanteLinks || griff == Griff::KanteRechts)
+    else if (grip == Handle::EdgeLeft || grip == Handle::EdgeRight)
         setCursor(Qt::SizeHorCursor);
     else
         unsetCursor();
 }
 
-void Taktachse::mouseReleaseEvent(QMouseEvent* event)
+void BarRuler::mouseReleaseEvent(QMouseEvent* event)
 {
     merkeTaste(event->buttons() != Qt::NoButton);
-    if (m_faderZug >= 0 && event->button() == Qt::LeftButton)
+    if (m_faderDrag >= 0 && event->button() == Qt::LeftButton)
     {
         // ein Zug am Fader ist ein Undo-Schritt, wie weit er auch ging
-        const Loop gezogen = m_loop;
-        m_loop = m_vorZug;
-        m_faderZug = -1;
+        const Loop dragged = m_loop;
+        m_loop = m_beforeDrag;
+        m_faderDrag = -1;
         unsetCursor();
-        Q_EMIT hinweis(faderBei(event->position().toPoint()) >= 0 ? faderHinweis() : QString());
-        if (gezogen != m_vorZug)
-            uebernimm(gezogen, m_kanal, m_clip, tr("Channel gain"));
+        Q_EMIT hint(faderAt(event->position().toPoint()) >= 0 ? faderHint() : QString());
+        if (dragged != m_beforeDrag)
+            apply(dragged, m_channel, m_clip, tr("Channel gain"));
         else
             update();
         return;
     }
-    if (m_imLineal && event->button() == Qt::LeftButton)
+    if (m_inRuler && event->button() == Qt::LeftButton)
     {
-        m_imLineal = false;
+        m_inRuler = false;
         return;
     }
     if (schwenkt())
@@ -1352,343 +1352,343 @@ void Taktachse::mouseReleaseEvent(QMouseEvent* event)
         beendeSchwenken();
         return;
     }
-    if (m_kanalZug >= 0 && event->button() == Qt::LeftButton)
+    if (m_channelDrag >= 0 && event->button() == Qt::LeftButton)
     {
         // der Kanal faellt auf seinen neuen Platz — ohne Bewegung war es nur ein Klick
-        const int von = m_kanalZug;
-        const int nach = m_kanalZiel;
-        m_kanalZug = -1;
-        m_kanalZiel = -1;
+        const int from = m_channelDrag;
+        const int to = m_channelTarget;
+        m_channelDrag = -1;
+        m_channelTarget = -1;
         unsetCursor();
         update();
-        if (nach >= 0 && nach != von) kanalVerschieben(von, nach);
+        if (to >= 0 && to != from) shiftChannel(from, to);
         return;
     }
-    if (m_griff == Griff::Ausdruck && event->button() == Qt::LeftButton)
+    if (m_handle == Handle::Expression && event->button() == Qt::LeftButton)
     {
         // Stufe 28e: ein gesetzter oder gezogener Punkt — ein Undo-Schritt
-        const Loop gezogen = m_loop;
-        m_loop = m_vorZug;
-        m_griff = Griff::Keiner;
-        m_ausdruckIndex = -1;
-        if (gezogen != m_vorZug)
+        const Loop dragged = m_loop;
+        m_loop = m_beforeDrag;
+        m_handle = Handle::None;
+        m_expressionIndex = -1;
+        if (dragged != m_beforeDrag)
         {
-            const QString name = kurveZumBearbeiten().name.toLower();
-            uebernimm(gezogen, m_zugKanal, m_zugClip, m_ausdruckNeu ? tr("Add %1 point").arg(name) : tr("Move %1 point").arg(name));
+            const QString name = curveToEdit().name.toLower();
+            apply(dragged, m_dragChannel, m_dragClip, m_expressionNew ? tr("Add %1 point").arg(name) : tr("Move %1 point").arg(name));
         }
         else
             update();
         return;
     }
-    if ((m_griff == Griff::Tempo || m_griff == Griff::TempoGriff || m_griff == Griff::TempoStrich) &&
+    if ((m_handle == Handle::Tempo || m_handle == Handle::TempoHandle || m_handle == Handle::TempoLine) &&
         event->button() == Qt::LeftButton)
     {
         // SPT-5: ein gesetzter, gezogener oder neuer Sprung — ein Undo-Schritt
-        const Loop gezogen = m_loop;
-        const Griff griff = m_griff;
-        m_loop = m_vorZug;
-        m_griff = Griff::Keiner;
+        const Loop dragged = m_loop;
+        const Handle grip = m_handle;
+        m_loop = m_beforeDrag;
+        m_handle = Handle::None;
         m_tempoIndex = -1;
-        m_zugLaeuft = false;
+        m_dragRunning = false;
         unsetCursor();
-        const QString was = m_tempoSprungNeu           ? tr("Add tempo jump")
-                            : m_tempoNeu               ? tr("Add tempo point")
-                            : griff == Griff::TempoStrich ? tr("Move tempo jump")
+        const QString was = m_tempoJumpNew           ? tr("Add tempo jump")
+                            : m_tempoNew               ? tr("Add tempo point")
+                            : grip == Handle::TempoLine ? tr("Move tempo jump")
                                                        : tr("Move tempo point");
-        if (!meldeTempo(gezogen, was)) update();
-        Q_EMIT hinweis(tempoGeste(event->position().toPoint()));
+        if (!reportTempo(dragged, was)) update();
+        Q_EMIT hint(tempoGesture(event->position().toPoint()));
         return;
     }
-    if (m_griff == Griff::Keiner) return;
-    const Griff griff = m_griff;
-    const bool gezogen = m_zugLaeuft;
-    const bool sammelt = m_klickSammelt;
-    m_griff = Griff::Keiner;
-    m_zugLaeuft = false;
-    m_klickSammelt = false;
-    if (griff == Griff::Rahmen)
+    if (m_handle == Handle::None) return;
+    const Handle grip = m_handle;
+    const bool dragged = m_dragRunning;
+    const bool collects = m_clickCollects;
+    m_handle = Handle::None;
+    m_dragRunning = false;
+    m_clickCollects = false;
+    if (grip == Handle::Frame)
     {
-        if (gezogen)
+        if (dragged)
         {
             // was der Rahmen beruehrt — mit Ctrl zu dem dazu, was schon markiert war
-            std::vector<ClipOrt> orte = m_vorGruppe;
-            for (const ClipOrt& ort : clipsIm(m_rahmen)) orte.push_back(ort);
-            m_rahmen = {};
-            markiere(orte);
+            std::vector<ClipPlace> places = m_groupBefore;
+            for (const ClipPlace& place : clipsIm(m_frame)) places.push_back(place);
+            m_frame = {};
+            mark(places);
         }
         update();
         return;
     }
-    if (!gezogen)
+    if (!dragged)
     {
         // ein Klick ohne Zug auf einen von mehreren markierten: nur er bleibt
-        if (sammelt) waehle(m_kanal, m_clip);
+        if (collects) select(m_channel, m_clip);
         return;
     }
-    setzeLaenge(anzeigeTakte(m_loop) * kTicksJeTakt);
+    setzeLaenge(displayBars(m_loop) * kTicksPerBar);
     passeRollenAn();
     update();
-    if (m_loop == m_vorZug) return;
-    Q_EMIT auswahlGeaendert();  // der Clip hat neue Takte
-    Q_EMIT bearbeitet(m_loop, griff != Griff::Verschieben ? tr("Resize clip")
-                              : m_gruppe.size() > 1       ? tr("Move clips")
+    if (m_loop == m_beforeDrag) return;
+    Q_EMIT selectionChanged();  // der Clip hat neue Takte
+    Q_EMIT edited(m_loop, grip != Handle::Move ? tr("Resize clip")
+                              : m_group.size() > 1       ? tr("Move clips")
                                                           : tr("Move clip"));
 }
 
-void Taktachse::keyPressEvent(QKeyEvent* event)
+void BarRuler::keyPressEvent(QKeyEvent* event)
 {
-    if (event->key() == Qt::Key_Escape && m_kanalZug >= 0)
+    if (event->key() == Qt::Key_Escape && m_channelDrag >= 0)
     {
         // einen Kanal gezogen: Esc laesst ihn, wo er war
-        m_kanalZug = -1;
-        m_kanalZiel = -1;
+        m_channelDrag = -1;
+        m_channelTarget = -1;
         unsetCursor();
         update();
         return;
     }
-    if (event->key() == Qt::Key_Escape && m_griff != Griff::Keiner)
+    if (event->key() == Qt::Key_Escape && m_handle != Handle::None)
     {
-        brichZugAb();
+        abortDrag();
         return;
     }
     // Stufe 28g (Ü2 a): je Ueberlagerung eine Taste ohne Modifier — ein, um, aus; Esc aus
-    if (m_griff == Griff::Keiner && m_geladen && event->modifiers() == Qt::NoModifier)
+    if (m_handle == Handle::None && m_loaded && event->modifiers() == Qt::NoModifier)
     {
-        for (const ClipKurve& kurve : clipKurven())
-            if (event->key() == kurve.taste)
+        for (const ClipCurve& curve : clipCurves())
+            if (event->key() == curve.key)
             {
-                setzeUeberlagerung(kurve.kennung == m_ueberlagerung ? QString() : kurve.kennung);
+                setOverlay(curve.id == m_overlay ? QString() : curve.id);
                 return;
             }
-        if (event->key() == Qt::Key_Escape && !m_ueberlagerung.isEmpty())
+        if (event->key() == Qt::Key_Escape && !m_overlay.isEmpty())
         {
-            setzeUeberlagerung(QString());
+            setOverlay(QString());
             return;
         }
     }
     // in der Ueberlagerung wird nicht markiert: Ctrl+A, Entf und Ctrl+D gelten dann nicht
-    if (!m_ueberlagerung.isEmpty())
+    if (!m_overlay.isEmpty())
     {
         QWidget::keyPressEvent(event);
         return;
     }
-    if (m_griff == Griff::Keiner && m_geladen && event->key() == Qt::Key_A &&
+    if (m_handle == Handle::None && m_loaded && event->key() == Qt::Key_A &&
         event->modifiers() == Qt::ControlModifier)
     {
-        markiereAlle();
+        markAll();
         return;
     }
-    if (m_griff == Griff::Keiner && auswahl() != nullptr)
+    if (m_handle == Handle::None && selection() != nullptr)
     {
         if (event->key() == Qt::Key_Delete || event->key() == Qt::Key_Backspace)
         {
-            (void)loescheAuswahl();
+            (void)deleteSelection();
             return;
         }
         if (event->key() == Qt::Key_D && event->modifiers() == Qt::ControlModifier)
         {
-            (void)dupliziereAuswahl();
+            (void)duplicateSelection();
             return;
         }
     }
     QWidget::keyPressEvent(event);
 }
 
-void Taktachse::uebernimm(const Loop& neu, int kanal, int clip, const QString& was)
+void BarRuler::apply(const Loop& fresh, int channel, int clip, const QString& was)
 {
-    m_loop = neu;
-    setzeLaenge(anzeigeTakte(neu) * kTicksJeTakt);
-    m_kanal = kanal;
+    m_loop = fresh;
+    setzeLaenge(displayBars(fresh) * kTicksPerBar);
+    m_channel = channel;
     m_clip = clip;
-    richteGruppe();
+    sanitizeGroup();
     updateGeometry();
     passeRollenAn();
     update();
-    Q_EMIT auswahlGeaendert();
-    Q_EMIT bearbeitet(neu, was);
+    Q_EMIT selectionChanged();
+    Q_EMIT edited(fresh, was);
 }
 
-bool Taktachse::neuerClip(int kanal, int takt, MusterArt art)
+bool BarRuler::newClip(int channel, int bar, PatternKind art)
 {
-    if (!m_geladen || m_griff != Griff::Keiner) return false;
-    Loop neu = m_loop;
-    const int platz = lumi::loop::neuerClip(neu, kanal, takt, art);
-    if (platz < 0) return false;
-    m_gruppe.clear();  // markiert ist danach der neue Clip
-    uebernimm(neu, kanal, platz, tr("New clip"));
+    if (!m_loaded || m_handle != Handle::None) return false;
+    Loop fresh = m_loop;
+    const int slot = lumi::loop::newClip(fresh, channel, bar, art);
+    if (slot < 0) return false;
+    m_group.clear();  // markiert ist danach der neue Clip
+    apply(fresh, channel, slot, tr("New clip"));
     return true;
 }
 
-bool Taktachse::dupliziereAuswahl()
+bool BarRuler::duplicateSelection()
 {
-    if (auswahl() == nullptr || m_griff != Griff::Keiner) return false;
-    Loop neu = m_loop;
-    if (m_gruppe.size() > 1)
+    if (selection() == nullptr || m_handle != Handle::None) return false;
+    Loop fresh = m_loop;
+    if (m_group.size() > 1)
     {
         // die Gruppe als Ganzes; markiert sind danach die Kopien
-        std::vector<ClipOrt> orte = m_gruppe;
-        if (!dupliziereClips(neu, orte)) return false;
-        m_gruppe = orte;
-        uebernimm(neu, orte.front().kanal, findeClip(neu, orte.front()), tr("Duplicate clips"));
+        std::vector<ClipPlace> places = m_group;
+        if (!duplicateClips(fresh, places)) return false;
+        m_group = places;
+        apply(fresh, places.front().channel, findClip(fresh, places.front()), tr("Duplicate clips"));
         return true;
     }
-    const int platz = dupliziere(neu, m_kanal, m_clip);
-    if (platz < 0) return false;
-    m_gruppe.clear();
-    uebernimm(neu, m_kanal, platz, tr("Duplicate clip"));
+    const int slot = duplicate(fresh, m_channel, m_clip);
+    if (slot < 0) return false;
+    m_group.clear();
+    apply(fresh, m_channel, slot, tr("Duplicate clip"));
     return true;
 }
 
-bool Taktachse::loescheAuswahl()
+bool BarRuler::deleteSelection()
 {
-    if (auswahl() == nullptr || m_griff != Griff::Keiner) return false;
-    Loop neu = m_loop;
-    if (m_gruppe.size() > 1)
+    if (selection() == nullptr || m_handle != Handle::None) return false;
+    Loop fresh = m_loop;
+    if (m_group.size() > 1)
     {
-        if (!loescheClips(neu, m_gruppe)) return false;
-        m_gruppe.clear();
-        uebernimm(neu, -1, -1, tr("Delete clips"));
+        if (!deleteClips(fresh, m_group)) return false;
+        m_group.clear();
+        apply(fresh, -1, -1, tr("Delete clips"));
         return true;
     }
-    if (!loescheClip(neu, m_kanal, m_clip)) return false;
-    m_gruppe.clear();
-    uebernimm(neu, -1, -1, tr("Delete clip"));
+    if (!deleteClip(fresh, m_channel, m_clip)) return false;
+    m_group.clear();
+    apply(fresh, -1, -1, tr("Delete clip"));
     return true;
 }
 
-bool Taktachse::benenneBasisUm(const QString& name)
+bool BarRuler::renameBase(const QString& name)
 {
-    const LoopClip* clip = auswahl();
-    if (clip == nullptr || m_griff != Griff::Keiner) return false;
-    Loop neu = m_loop;
-    if (!lumi::loop::benenneBasisUm(neu, clip->muster, name)) return false;
-    uebernimm(neu, m_kanal, m_clip, tr("Rename base"));
+    const LoopClip* clip = selection();
+    if (clip == nullptr || m_handle != Handle::None) return false;
+    Loop fresh = m_loop;
+    if (!lumi::loop::renameBase(fresh, clip->pattern, name)) return false;
+    apply(fresh, m_channel, m_clip, tr("Rename base"));
     return true;
 }
 
-bool Taktachse::bearbeiteBasis()
+bool BarRuler::editBase()
 {
-    const LoopClip* clip = auswahl();
-    if (clip == nullptr || m_griff != Griff::Keiner) return false;
-    Q_EMIT editorVerlangt(clip->muster);
+    const LoopClip* clip = selection();
+    if (clip == nullptr || m_handle != Handle::None) return false;
+    Q_EMIT editorRequested(clip->pattern);
     return true;
 }
 
-bool Taktachse::neueBasisUndBearbeiten()
+bool BarRuler::newBaseAndEdit()
 {
-    const LoopClip* clip = auswahl();
-    if (clip == nullptr || m_griff != Griff::Keiner) return false;
+    const LoopClip* clip = selection();
+    if (clip == nullptr || m_handle != Handle::None) return false;
     // spielt nur dieser Clip die Basis, gibt es nichts zu loesen: sie ist schon seine eigene
-    if (basisNutzer(m_loop, clip->muster) <= 1) return bearbeiteBasis();
-    Loop neu = m_loop;
-    const QString name = neueBasisAus(neu, m_kanal, m_clip);
+    if (baseUsers(m_loop, clip->pattern) <= 1) return editBase();
+    Loop fresh = m_loop;
+    const QString name = newBaseFrom(fresh, m_channel, m_clip);
     if (name.isEmpty()) return false;
-    uebernimm(neu, m_kanal, m_clip, tr("Make new base"));
-    Q_EMIT editorVerlangt(name);
+    apply(fresh, m_channel, m_clip, tr("Make new base"));
+    Q_EMIT editorRequested(name);
     return true;
 }
 
-bool Taktachse::verlangeEffekte()
+bool BarRuler::requestEffects()
 {
-    if (m_gruppe.empty() || m_griff != Griff::Keiner) return false;
-    Q_EMIT effekteVerlangt();
+    if (m_group.empty() || m_handle != Handle::None) return false;
+    Q_EMIT effectsRequested();
     return true;
 }
 
-bool Taktachse::verlangeExport()
+bool BarRuler::requestExport()
 {
-    const LoopClip* clip = auswahl();
-    if (clip == nullptr || m_gruppe.size() > 1 || m_griff != Griff::Keiner) return false;
-    Q_EMIT exportVerlangt(m_kanal, clip->startTakt);
+    const LoopClip* clip = selection();
+    if (clip == nullptr || m_group.size() > 1 || m_handle != Handle::None) return false;
+    Q_EMIT exportRequested(m_channel, clip->startBar);
     return true;
 }
 
-bool Taktachse::verlangeFreeze(bool einfrieren)
+bool BarRuler::requestFreeze(bool shouldFreeze)
 {
-    if (m_gruppe.empty() || m_griff != Griff::Keiner) return false;
-    Q_EMIT freezeVerlangt(einfrieren);
+    if (m_group.empty() || m_handle != Handle::None) return false;
+    Q_EMIT freezeRequested(shouldFreeze);
     return true;
 }
 
-void Taktachse::setzeFreezeMarken(std::map<std::pair<int, int>, FreezeMarke> marken)
+void BarRuler::setFreezeMarkers(std::map<std::pair<int, int>, FreezeMarker> markers)
 {
-    if (marken == m_freeze) return;
-    m_freeze = std::move(marken);
+    if (markers == m_freeze) return;
+    m_freeze = std::move(markers);
     update();
 }
 
-FreezeMarke Taktachse::freezeMarke(int kanal, int startTakt) const
+FreezeMarker BarRuler::freezeMarker(int channel, int startBar) const
 {
-    const auto ort = m_freeze.find({kanal, startTakt});
-    return ort == m_freeze.end() ? FreezeMarke{} : ort->second;
+    const auto place = m_freeze.find({channel, startBar});
+    return place == m_freeze.end() ? FreezeMarker{} : place->second;
 }
 
-QString Taktachse::freezeText(const FreezeMarke& marke)
+QString BarRuler::freezeText(const FreezeMarker& marker)
 {
-    if (marke.rechnet) return tr("computing… %1 %").arg(std::lround(100.0 * marke.anteil));
-    const QString flocke(QChar(0x2744));
-    switch (marke.zustand)
+    if (marker.isComputing) return tr("computing… %1 %").arg(std::lround(100.0 * marker.share));
+    const QString snowflake(QChar(0x2744));
+    switch (marker.state)
     {
-    case FrozenZustand::Aus: return {};
-    case FrozenZustand::Frozen: return tr("%1 frozen").arg(flocke);
-    case FrozenZustand::Veraendert: return tr("%1 frozen · changed").arg(flocke);
-    case FrozenZustand::Fehlt: return tr("%1 frozen · missing").arg(flocke);
+    case FrozenState::Off: return {};
+    case FrozenState::Frozen: return tr("%1 frozen").arg(snowflake);
+    case FrozenState::Changed: return tr("%1 frozen · changed").arg(snowflake);
+    case FrozenState::Missing: return tr("%1 frozen · missing").arg(snowflake);
     }
     return {};
 }
 
-QString Taktachse::zeitText(const FreezeMarke& marke)
+QString BarRuler::timeText(const FreezeMarker& marker)
 {
-    if (!marke.zeigeZeit || marke.zustand != FrozenZustand::Aus) return {};
+    if (!marker.showTime || marker.state != FrozenState::Off) return {};
     // FZ9 a: „~“, solange noch nicht jeder Klang gemessen ist
-    return tr("%1 %2%3 s").arg(QChar(0x23F3)).arg(marke.geschaetzt ? QStringLiteral("~") : QString()).arg(marke.gezeigtS(), 0, 'f', 1);
+    return tr("%1 %2%3 s").arg(QChar(0x23F3)).arg(marker.estimated ? QStringLiteral("~") : QString()).arg(marker.shownS(), 0, 'f', 1);
 }
 
-QString Taktachse::freezeTooltip(const FreezeMarke& marke)
+QString BarRuler::freezeTooltip(const FreezeMarker& marker)
 {
-    if (marke.zustand == FrozenZustand::Aus && marke.zeigeZeit && !marke.rechnet)
-        return (marke.geschaetzt ? tr("Computing this clip takes about %1 s of work (about %2 s waiting on %3 threads; "
+    if (marker.state == FrozenState::Off && marker.showTime && !marker.isComputing)
+        return (marker.estimated ? tr("Computing this clip takes about %1 s of work (about %2 s waiting on %3 threads; "
                                       "estimated until all its sounds are measured) — Freeze clip to start it at once")
                                  : tr("Computing this clip takes %1 s of work (about %2 s waiting on %3 threads) — "
                                       "Freeze clip to start it at once"))
-            .arg(marke.arbeitMs / 1000.0, 0, 'f', 1)
-            .arg(marke.arbeitMs / 1000.0 / std::max(1, marke.threads), 0, 'f', 1)
-            .arg(std::max(1, marke.threads));
-    if (marke.rechnet)
+            .arg(marker.workMs / 1000.0, 0, 'f', 1)
+            .arg(marker.workMs / 1000.0 / std::max(1, marker.threads), 0, 'f', 1)
+            .arg(std::max(1, marker.threads));
+    if (marker.isComputing)
         return tr("Freezing this clip — it plays live until the waveform is ready");
-    switch (marke.zustand)
+    switch (marker.state)
     {
-    case FrozenZustand::Aus: return {};
-    case FrozenZustand::Frozen: return tr("Frozen: this clip plays its computed waveform");
-    case FrozenZustand::Veraendert:
+    case FrozenState::Off: return {};
+    case FrozenState::Frozen: return tr("Frozen: this clip plays its computed waveform");
+    case FrozenState::Changed:
         return tr("Frozen · changed: edited since it was frozen — it plays live and is frozen again when you save");
-    case FrozenZustand::Fehlt: return tr("Frozen · missing: the waveform is computed again");
+    case FrozenState::Missing: return tr("Frozen · missing: the waveform is computed again");
     }
     return {};
 }
 
-bool Taktachse::event(QEvent* event)
+bool BarRuler::event(QEvent* event)
 {
     if (event->type() == QEvent::ToolTip)
     {
-        const auto* hilfe = static_cast<QHelpEvent*>(event);
+        const auto* help = static_cast<QHelpEvent*>(event);
         // Stufe 28g (Ü2 a): der Knopf einer Ueberlagerung nennt ihre Taste
-        const auto& kurven = clipKurven();
-        for (int nr = 0; nr < static_cast<int>(kurven.size()); ++nr)
-            if (ueberlagerungKnopf(nr).contains(hilfe->pos()))
+        const auto& curves = clipCurves();
+        for (int nr = 0; nr < static_cast<int>(curves.size()); ++nr)
+            if (overlayButton(nr).contains(help->pos()))
             {
-                const ClipKurve& kurve = kurven[static_cast<std::size_t>(nr)];
-                QToolTip::showText(hilfe->globalPos(),
+                const ClipCurve& curve = curves[static_cast<std::size_t>(nr)];
+                QToolTip::showText(help->globalPos(),
                                    tr("%1 overlay (%2): edit the %3 curve of every clip — %2 or Esc: back to the clips")
-                                       .arg(kurve.name, QKeySequence(kurve.taste).toString(), kurve.name.toLower()),
+                                       .arg(curve.name, QKeySequence(curve.key).toString(), curve.name.toLower()),
                                    this);
                 return true;
             }
-        for (const ClipOrt& ort : clipsIm(QRect(hilfe->pos(), QSize(1, 1))))
+        for (const ClipPlace& place : clipsIm(QRect(help->pos(), QSize(1, 1))))
         {
-            const QString text = freezeTooltip(freezeMarke(ort.kanal, ort.startTakt));
+            const QString text = freezeTooltip(freezeMarker(place.channel, place.startBar));
             if (text.isEmpty()) continue;
-            QToolTip::showText(hilfe->globalPos(), text, this);
+            QToolTip::showText(help->globalPos(), text, this);
             return true;
         }
         QToolTip::hideText();
@@ -1698,190 +1698,190 @@ bool Taktachse::event(QEvent* event)
     return Achse::event(event);
 }
 
-void Taktachse::mouseDoubleClickEvent(QMouseEvent* event)
+void BarRuler::mouseDoubleClickEvent(QMouseEvent* event)
 {
-    if (!m_geladen || event->button() != Qt::LeftButton) return;
+    if (!m_loaded || event->button() != Qt::LeftButton) return;
     // SPT-5 (§4q): ein Doppelklick auf einen Punkt der Tempo-Spur — das Feld fuer sein Tempo
-    if (const int punkt = tempoPunktBei(event->position().toPoint()); punkt >= 0)
+    if (const int point = tempoPointAt(event->position().toPoint()); point >= 0)
     {
-        frageTempoWert(punkt);
+        askTempoValue(point);
         return;
     }
-    if (const int fader = faderBei(event->position().toPoint()); fader >= 0)
+    if (const int fader = faderAt(event->position().toPoint()); fader >= 0)
     {
         // am Fader (27e-2): den Wert tippen — „-6.5", „-6,5", „+3", „-inf"
-        m_faderZug = -1;
+        m_faderDrag = -1;
         bool ok = false;
-        const double jetzt = m_loop.kanaele[static_cast<std::size_t>(fader)].gainDb;
-        const QString vorgabe = jetzt <= kKanalGainMinDb ? QStringLiteral("-inf") : QString::number(jetzt, 'f', 1);
-        const QString eingabe =
+        const double now = m_loop.channels[static_cast<std::size_t>(fader)].gainDb;
+        const QString defaultValue = now <= kChannelGainMinDb ? QStringLiteral("-inf") : QString::number(now, 'f', 1);
+        const QString input =
             lumi::ui::frageText(this, tr("Channel gain"),
                                 tr("Gain of %1 in dB, %2 to +%3 (%2 = silent):")
-                                    .arg(m_loop.kanaele[static_cast<std::size_t>(fader)].name)
-                                    .arg(kKanalGainMinDb, 0, 'f', 0)
-                                    .arg(kKanalGainMaxDb, 0, 'f', 0),
-                                vorgabe, &ok)
+                                    .arg(m_loop.channels[static_cast<std::size_t>(fader)].name)
+                                    .arg(kChannelGainMinDb, 0, 'f', 0)
+                                    .arg(kChannelGainMaxDb, 0, 'f', 0),
+                                defaultValue, &ok)
                 .trimmed();
         if (!ok) return;
-        QString zahl = eingabe;
-        zahl.replace(QLatin1Char(','), QLatin1Char('.')).replace(QChar(0x2212), QLatin1Char('-'));
-        zahl.remove(QStringLiteral("dB"), Qt::CaseInsensitive);
-        zahl = zahl.trimmed();
-        if (zahl.compare(QStringLiteral("-inf"), Qt::CaseInsensitive) == 0 || zahl == QStringLiteral("-∞"))
+        QString number = input;
+        number.replace(QLatin1Char(','), QLatin1Char('.')).replace(QChar(0x2212), QLatin1Char('-'));
+        number.remove(QStringLiteral("dB"), Qt::CaseInsensitive);
+        number = number.trimmed();
+        if (number.compare(QStringLiteral("-inf"), Qt::CaseInsensitive) == 0 || number == QStringLiteral("-∞"))
         {
-            kanalGain(fader, kKanalGainMinDb);
+            setChannelGain(fader, kChannelGainMinDb);
             return;
         }
-        bool zahlOk = false;
-        const double db = zahl.toDouble(&zahlOk);
-        if (zahlOk) kanalGain(fader, db);
+        bool numberOk = false;
+        const double db = number.toDouble(&numberOk);
+        if (numberOk) setChannelGain(fader, db);
         return;
     }
-    int kanal = -1;
+    int channel = -1;
     int clip = -1;
-    if (griffBei(event->position().toPoint(), &kanal, &clip) == Griff::Keiner) return;
+    if (gripAt(event->position().toPoint(), &channel, &clip) == Handle::None) return;
     // Stufe 28g (Ü1 a): in der Ueberlagerung nimmt der Doppelklick einen Punkt weg — und oeffnet
     // nie den Editor
-    if (aktiveKurve() != nullptr)
+    if (activeCurve() != nullptr)
     {
-        brichZugAb();
-        if (const int punkt = ausdruckPunktBei(kanal, clip, event->position().toPoint()); punkt >= 0)
-            (void)loescheAusdruckPunkt(kanal, clip, punkt);
+        abortDrag();
+        if (const int point = expressionPointAt(channel, clip, event->position().toPoint()); point >= 0)
+            (void)deleteExpressionPoint(channel, clip, point);
         return;
     }
-    brichZugAb();  // der zweite Druck hat einen Zug vorbereitet
-    waehle(kanal, clip);
-    (void)bearbeiteBasis();
+    abortDrag();  // der zweite Druck hat einen Zug vorbereitet
+    select(channel, clip);
+    (void)editBase();
 }
 
-void Taktachse::kanalHinzu()
+void BarRuler::addChannel()
 {
-    if (!m_geladen || m_griff != Griff::Keiner) return;
-    Loop neu = m_loop;
-    (void)lumi::loop::kanalHinzu(neu);
-    uebernimm(neu, m_kanal, m_clip, tr("Add channel"));
+    if (!m_loaded || m_handle != Handle::None) return;
+    Loop fresh = m_loop;
+    (void)lumi::loop::addChannel(fresh);
+    apply(fresh, m_channel, m_clip, tr("Add channel"));
 }
 
-void Taktachse::kanalLoeschen(int kanal)
+void BarRuler::removeChannel(int channel)
 {
-    if (!m_geladen || m_griff != Griff::Keiner) return;
-    Loop neu = m_loop;
-    if (!lumi::loop::kanalLoeschen(neu, kanal)) return;
+    if (!m_loaded || m_handle != Handle::None) return;
+    Loop fresh = m_loop;
+    if (!lumi::loop::removeChannel(fresh, channel)) return;
     // die Marken folgen ihren Kanaelen; was im geloeschten lag, faellt
-    m_gruppe.erase(std::remove_if(m_gruppe.begin(), m_gruppe.end(),
-                                  [kanal](const ClipOrt& ort) { return ort.kanal == kanal; }),
-                   m_gruppe.end());
-    for (ClipOrt& ort : m_gruppe)
-        if (ort.kanal > kanal) --ort.kanal;
+    m_group.erase(std::remove_if(m_group.begin(), m_group.end(),
+                                  [channel](const ClipPlace& place) { return place.channel == channel; }),
+                   m_group.end());
+    for (ClipPlace& place : m_group)
+        if (place.channel > channel) --place.channel;
     // die Auswahl folgt ihrem Kanal; lag sie im geloeschten, faellt sie
-    const int gewaehlt = m_kanal == kanal ? -1 : m_kanal > kanal ? m_kanal - 1 : m_kanal;
-    uebernimm(neu, gewaehlt, gewaehlt < 0 ? -1 : m_clip, tr("Delete channel"));
+    const int selected = m_channel == channel ? -1 : m_channel > channel ? m_channel - 1 : m_channel;
+    apply(fresh, selected, selected < 0 ? -1 : m_clip, tr("Delete channel"));
 }
 
-void Taktachse::kanalUmbenennen(int kanal, const QString& name)
+void BarRuler::renameChannel(int channel, const QString& name)
 {
-    if (!m_geladen || m_griff != Griff::Keiner) return;
-    Loop neu = m_loop;
-    if (!lumi::loop::kanalUmbenennen(neu, kanal, name) || neu == m_loop) return;
-    uebernimm(neu, m_kanal, m_clip, tr("Rename channel"));
+    if (!m_loaded || m_handle != Handle::None) return;
+    Loop fresh = m_loop;
+    if (!lumi::loop::renameChannel(fresh, channel, name) || fresh == m_loop) return;
+    apply(fresh, m_channel, m_clip, tr("Rename channel"));
 }
 
-void Taktachse::kanalVerschieben(int von, int nach)
+void BarRuler::shiftChannel(int from, int to)
 {
-    if (!m_geladen || m_griff != Griff::Keiner) return;
-    Loop neu = m_loop;
-    if (!lumi::loop::kanalVerschieben(neu, von, nach)) return;
+    if (!m_loaded || m_handle != Handle::None) return;
+    Loop fresh = m_loop;
+    if (!lumi::loop::shiftChannel(fresh, from, to)) return;
     // Marken und Auswahl bleiben bei ihrem Kanal
-    for (ClipOrt& ort : m_gruppe) ort.kanal = platzNachVerschieben(ort.kanal, von, nach);
-    uebernimm(neu, m_kanal >= 0 ? platzNachVerschieben(m_kanal, von, nach) : m_kanal, m_clip, tr("Move channel"));
+    for (ClipPlace& place : m_group) place.channel = slotAfterMove(place.channel, from, to);
+    apply(fresh, m_channel >= 0 ? slotAfterMove(m_channel, from, to) : m_channel, m_clip, tr("Move channel"));
 }
 
-void Taktachse::kanalGain(int kanal, double db)
+void BarRuler::setChannelGain(int channel, double db)
 {
-    if (!m_geladen || m_griff != Griff::Keiner || kanal < 0 || kanal >= static_cast<int>(m_loop.kanaele.size())) return;
-    Loop neu = m_loop;
-    neu.kanaele[static_cast<std::size_t>(kanal)].gainDb = std::clamp(db, kKanalGainMinDb, kKanalGainMaxDb);
-    if (neu == m_loop) return;
-    uebernimm(neu, m_kanal, m_clip, tr("Channel gain"));
+    if (!m_loaded || m_handle != Handle::None || channel < 0 || channel >= static_cast<int>(m_loop.channels.size())) return;
+    Loop fresh = m_loop;
+    fresh.channels[static_cast<std::size_t>(channel)].gainDb = std::clamp(db, kChannelGainMinDb, kChannelGainMaxDb);
+    if (fresh == m_loop) return;
+    apply(fresh, m_channel, m_clip, tr("Channel gain"));
 }
 
-QRect Taktachse::faderFeld(int kanal) const
+QRect BarRuler::faderField(int channel) const
 {
-    if (kanal < 0 || kanal >= static_cast<int>(m_loop.kanaele.size())) return {};
-    const int hoch = zeileHoch(kanal);
-    if (!namePasst(hoch)) return {};
-    const QFontMetrics masse = fontMetrics();
-    const int breit = masse.horizontalAdvance(QStringLiteral("−60.0 dB")) + 10;
-    const int feldHoch = masse.height() + 4;
-    return {kopfBreite() - breit - 8, zeileOben(kanal) + (hoch - feldHoch) / 2, breit, feldHoch};
+    if (channel < 0 || channel >= static_cast<int>(m_loop.channels.size())) return {};
+    const int high = zeileHoch(channel);
+    if (!namePasst(high)) return {};
+    const QFontMetrics mass = fontMetrics();
+    const int labelWidth = mass.horizontalAdvance(QStringLiteral("−60.0 dB")) + 10;
+    const int fieldHeight = mass.height() + 4;
+    return {headerWidth() - labelWidth - 8, zeileOben(channel) + (high - fieldHeight) / 2, labelWidth, fieldHeight};
 }
 
-int Taktachse::faderBei(QPoint ort) const
+int BarRuler::faderAt(QPoint place) const
 {
-    if (!m_geladen || ort.x() >= kopfBreite() || ort.y() < kLinealHoehe) return -1;
-    const int kanal = kanalBei(ort.y());
-    return kanal >= 0 && faderFeld(kanal).contains(ort) ? kanal : -1;
+    if (!m_loaded || place.x() >= headerWidth() || place.y() < kLinealHoehe) return -1;
+    const int channel = channelAt(place.y());
+    return channel >= 0 && faderField(channel).contains(place) ? channel : -1;
 }
 
-QString Taktachse::faderText(double db)
+QString BarRuler::faderText(double db)
 {
-    if (db <= kKanalGainMinDb) return QStringLiteral("−∞ dB");
-    const double gerundet = std::round(db * 10.0) / 10.0;
-    if (gerundet == 0.0) return QStringLiteral("0.0 dB");
-    return (gerundet > 0.0 ? QStringLiteral("+") : QStringLiteral("−")) + QString::number(std::abs(gerundet), 'f', 1) +
+    if (db <= kChannelGainMinDb) return QStringLiteral("−∞ dB");
+    const double rounded = std::round(db * 10.0) / 10.0;
+    if (rounded == 0.0) return QStringLiteral("0.0 dB");
+    return (rounded > 0.0 ? QStringLiteral("+") : QStringLiteral("−")) + QString::number(std::abs(rounded), 'f', 1) +
            QStringLiteral(" dB");
 }
 
-QString Taktachse::faderHinweis()
+QString BarRuler::faderHint()
 {
     return tr("Channel gain · drag up or down or turn the wheel, with Shift in fine steps · double-click to type · "
               "Ctrl+click for 0 dB");
 }
 
-void Taktachse::setzeFaderUnterMaus(int kanal)
+void BarRuler::setFaderUnderMouse(int channel)
 {
-    if (kanal == m_faderUnterMaus) return;
-    m_faderUnterMaus = kanal;
+    if (channel == m_faderUnderMouse) return;
+    m_faderUnderMouse = channel;
     update();
-    Q_EMIT hinweis(kanal >= 0 ? faderHinweis() : QString());
+    Q_EMIT hint(channel >= 0 ? faderHint() : QString());
 }
 
-void Taktachse::leaveEvent(QEvent* event)
+void BarRuler::leaveEvent(QEvent* event)
 {
-    if (m_faderZug < 0) setzeFaderUnterMaus(-1);
+    if (m_faderDrag < 0) setFaderUnderMouse(-1);
     lumi::ui::Achse::leaveEvent(event);
 }
 
-void Taktachse::wheelEvent(QWheelEvent* event)
+void BarRuler::wheelEvent(QWheelEvent* event)
 {
     // ueber dem Fader (27e-2): das Rad stellt ihn — 0,5 dB je Raste, mit Shift 0,1 dB
-    const Qt::KeyboardModifiers tasten =
+    const Qt::KeyboardModifiers keys =
         event->modifiers() & (Qt::ControlModifier | Qt::ShiftModifier | Qt::AltModifier);
-    const int fader = faderBei(event->position().toPoint());
-    if (fader < 0 || (tasten != Qt::NoModifier && tasten != Qt::ShiftModifier))
+    const int fader = faderAt(event->position().toPoint());
+    if (fader < 0 || (keys != Qt::NoModifier && keys != Qt::ShiftModifier))
     {
         lumi::ui::Achse::wheelEvent(event);
         return;
     }
-    const QPoint grad = event->angleDelta();
-    m_faderRadRest += grad.y() != 0 ? grad.y() : grad.x();  // mit Shift meldet das System das Rad oft waagrecht
-    const int rasten = m_faderRadRest / 120;
-    m_faderRadRest -= rasten * 120;
-    if (rasten != 0)
+    const QPoint degrees = event->angleDelta();
+    m_faderRadRest += degrees.y() != 0 ? degrees.y() : degrees.x();  // mit Shift meldet das System das Rad oft waagrecht
+    const int notches = m_faderRadRest / 120;
+    m_faderRadRest -= notches * 120;
+    if (notches != 0)
     {
-        const double schritt = tasten == Qt::ShiftModifier ? 0.1 : 0.5;
-        const double jetzt = m_loop.kanaele[static_cast<std::size_t>(fader)].gainDb;
-        kanalGain(fader, std::round((jetzt + rasten * schritt) / schritt) * schritt);
+        const double step = keys == Qt::ShiftModifier ? 0.1 : 0.5;
+        const double now = m_loop.channels[static_cast<std::size_t>(fader)].gainDb;
+        setChannelGain(fader, std::round((now + notches * step) / step) * step);
     }
     event->accept();
 }
 
-void Taktachse::kanalSchalten(int kanal, bool an)
+void BarRuler::setChannelOn(int channel, bool an)
 {
-    if (!m_geladen || m_griff != Griff::Keiner) return;
-    Loop neu = m_loop;
-    if (!lumi::loop::kanalSchalten(neu, kanal, an) || neu == m_loop) return;
-    uebernimm(neu, m_kanal, m_clip, an ? tr("Channel on") : tr("Channel off"));
+    if (!m_loaded || m_handle != Handle::None) return;
+    Loop fresh = m_loop;
+    if (!lumi::loop::setChannelOn(fresh, channel, an) || fresh == m_loop) return;
+    apply(fresh, m_channel, m_clip, an ? tr("Channel on") : tr("Channel off"));
 }
 
 // --- Stufe 33: Muster, Clips und Spuren als Dateien ---------------------------------
@@ -1889,477 +1889,477 @@ void Taktachse::kanalSchalten(int kanal, bool an)
 namespace
 {
 
-Taktachse::Dateiwahl& dateiwahlImTest()
+BarRuler::FileChoice& fileChoiceInTest()
 {
-    static Taktachse::Dateiwahl wahl;
-    return wahl;
+    static BarRuler::FileChoice choice;
+    return choice;
 }
 
-QString filterVon(AustauschArt art)
+QString filterOf(ExchangeKind art)
 {
     switch (art)
     {
-    case AustauschArt::Muster: return Taktachse::tr("Pattern (*.lvpattern);;All files (*)");
-    case AustauschArt::Clip: return Taktachse::tr("Clip (*.lvclip);;All files (*)");
-    case AustauschArt::Spur: return Taktachse::tr("Track (*.lvtrack);;All files (*)");
+    case ExchangeKind::Pattern: return BarRuler::tr("Pattern (*.lvpattern);;All files (*)");
+    case ExchangeKind::Clip: return BarRuler::tr("Clip (*.lvclip);;All files (*)");
+    case ExchangeKind::Lane: return BarRuler::tr("Track (*.lvtrack);;All files (*)");
     }
     return {};
 }
 
-QString wortVon(AustauschArt art)
+QString wordOf(ExchangeKind art)
 {
     switch (art)
     {
-    case AustauschArt::Muster: return Taktachse::tr("pattern");
-    case AustauschArt::Clip: return Taktachse::tr("clip");
-    case AustauschArt::Spur: return Taktachse::tr("track");
+    case ExchangeKind::Pattern: return BarRuler::tr("pattern");
+    case ExchangeKind::Clip: return BarRuler::tr("clip");
+    case ExchangeKind::Lane: return BarRuler::tr("track");
     }
     return {};
 }
 
 /// Eine Meldung ueber den Dialog-Weg der Bedienhilfe (in Tests abfragbar).
-void melde(QWidget* parent, QMessageBox::Icon art, const QString& titel, const QString& text)
+void notify(QWidget* parent, QMessageBox::Icon art, const QString& title, const QString& text)
 {
-    QMessageBox box(art, titel, text, QMessageBox::Ok, parent);
+    QMessageBox box(art, title, text, QMessageBox::Ok, parent);
     lumi::ui::fuehreDialogAus(box);
 }
 
 /// Fragt nach der Datei — vorgeschlagen im Benutzerordner der Art unter `name`.
-QString frageDatei(QWidget* parent, bool speichern, AustauschArt art, const QString& titel, const QString& name)
+QString askForFile(QWidget* parent, bool saving, ExchangeKind art, const QString& title, const QString& name)
 {
-    const QString ordner = eigenerAustauschOrdner(art);
-    if (!ordner.isEmpty()) (void)QDir().mkpath(ordner);
-    const QString datei = name.isEmpty() ? QString() : eigenerName(name) + austauschEndung(art);
-    const QString vorschlag = datei.isEmpty() ? ordner : QDir(ordner).filePath(datei);
-    return Taktachse::frageNachDatei(parent, speichern, titel, vorschlag, filterVon(art));
+    const QString folder = ownExchangeFolder(art);
+    if (!folder.isEmpty()) (void)QDir().mkpath(folder);
+    const QString file = name.isEmpty() ? QString() : ownName(name) + exchangeExtension(art);
+    const QString suggestion = file.isEmpty() ? folder : QDir(folder).filePath(file);
+    return BarRuler::askForFilePath(parent, saving, title, suggestion, filterOf(art));
 }
 
-bool schreibe(QWidget* parent, AustauschArt art, const std::optional<Loop>& teil, const QString& titel, const QString& name)
+bool write(QWidget* parent, ExchangeKind art, const std::optional<Loop>& part, const QString& title, const QString& name)
 {
-    if (!teil) return false;
-    QString pfad = frageDatei(parent, true, art, titel, name);
-    if (pfad.isEmpty()) return false;
-    if (QFileInfo(pfad).suffix().isEmpty()) pfad += austauschEndung(art);
-    if (speichereAustausch(art, *teil, pfad)) return true;
-    melde(parent, QMessageBox::Warning, titel, Taktachse::tr("Could not write %1").arg(QDir::toNativeSeparators(pfad)));
+    if (!part) return false;
+    QString filePath = askForFile(parent, true, art, title, name);
+    if (filePath.isEmpty()) return false;
+    if (QFileInfo(filePath).suffix().isEmpty()) filePath += exchangeExtension(art);
+    if (saveExchange(art, *part, filePath)) return true;
+    notify(parent, QMessageBox::Warning, title, BarRuler::tr("Could not write %1").arg(QDir::toNativeSeparators(filePath)));
     return false;
 }
 
 }  // namespace
 
-void Taktachse::setzeDateiwahlFuerTests(Dateiwahl wahl)
+void BarRuler::setFileChoiceForTests(FileChoice choice)
 {
-    dateiwahlImTest() = std::move(wahl);
+    fileChoiceInTest() = std::move(choice);
 }
 
-QString Taktachse::frageNachDatei(QWidget* parent, bool speichern, const QString& titel, const QString& vorschlag, const QString& filter)
+QString BarRuler::askForFilePath(QWidget* parent, bool saving, const QString& title, const QString& suggestion, const QString& filter)
 {
-    if (dateiwahlImTest()) return dateiwahlImTest()(speichern, titel, vorschlag, filter);
-    return speichern ? QFileDialog::getSaveFileName(parent, titel, vorschlag, filter)
-                     : QFileDialog::getOpenFileName(parent, titel, vorschlag, filter);
+    if (fileChoiceInTest()) return fileChoiceInTest()(saving, title, suggestion, filter);
+    return saving ? QFileDialog::getSaveFileName(parent, title, suggestion, filter)
+                     : QFileDialog::getOpenFileName(parent, title, suggestion, filter);
 }
 
 // --- Stufe 15e: Wave-Clips -------------------------------------------------------------
 
-bool Taktachse::neuerWaveClip(int kanal, int takt)
+bool BarRuler::newWaveClip(int channel, int bar)
 {
-    if (!m_geladen || m_griff != Griff::Keiner) return false;
-    QSettings einstellungen;
-    const QString ordner = einstellungen.value(QLatin1String(kWaveOrdner)).toString();
-    const QString titel = tr("New wave clip");
+    if (!m_loaded || m_handle != Handle::None) return false;
+    QSettings settings;
+    const QString folder = settings.value(QLatin1String(kWaveFolder)).toString();
+    const QString title = tr("New wave clip");
     const QString filter = tr("Audio (*.wav *.mp3 *.flac *.ogg);;All files (*)");
-    const QString pfad = frageNachDatei(this, false, titel, ordner, filter);
-    if (pfad.isEmpty()) return false;
-    einstellungen.setValue(QLatin1String(kWaveOrdner), QFileInfo(pfad).absolutePath());
+    const QString filePath = askForFilePath(this, false, title, folder, filter);
+    if (filePath.isEmpty()) return false;
+    settings.setValue(QLatin1String(kWaveFolder), QFileInfo(filePath).absolutePath());
     // WV2 a: dieselbe Frage wie bei einer Sample-Schicht (S2 a), mit demselben Merker
-    const SampleKopie wahl =
-        waehleSampleKopie(this, pfad, tr("Without a copy the pattern names the file at"), QStringLiteral("loopWaveCopyDialog"));
-    if (wahl == SampleKopie::Fragen) return false;
-    const QString nennung = wahl == SampleKopie::Kopieren ? nimmZuEigenen(pfad) : pfad;
-    if (nennung.isEmpty())
+    const SampleCopy choice =
+        selectSampleCopy(this, filePath, tr("Without a copy the pattern names the file at"), QStringLiteral("loopWaveCopyDialog"));
+    if (choice == SampleCopy::Ask) return false;
+    const QString soundRef = choice == SampleCopy::Copy ? addToOwn(filePath) : filePath;
+    if (soundRef.isEmpty())
     {
-        melde(this, QMessageBox::Warning, titel, tr("Could not copy %1 to My samples").arg(QDir::toNativeSeparators(pfad)));
+        notify(this, QMessageBox::Warning, title, tr("Could not copy %1 to My samples").arg(QDir::toNativeSeparators(filePath)));
         return false;
     }
-    return setzeWaveClipEin(kanal, takt, nennung);
+    return insertWaveClip(channel, bar, soundRef);
 }
 
-bool Taktachse::setzeWaveClipEin(int kanal, int takt, const QString& nennung)
+bool BarRuler::insertWaveClip(int channel, int bar, const QString& soundRef)
 {
-    if (!m_geladen || m_griff != Griff::Keiner) return false;
-    const double sekunden = waveBild(nennung).sekunden;
-    Loop neu = m_loop;
-    const std::optional<ClipOrt> ort =
-        lumi::loop::neuerWaveClip(neu, kanal, takt, nennung, QFileInfo(klangDatei(nennung)).completeBaseName(), sekunden);
-    if (!ort) return false;
-    m_gruppe.clear();  // markiert ist danach der neue Clip
-    uebernimm(neu, ort->kanal, findeClip(neu, *ort), tr("New wave clip"));
+    if (!m_loaded || m_handle != Handle::None) return false;
+    const double seconds = waveImage(soundRef).seconds;
+    Loop fresh = m_loop;
+    const std::optional<ClipPlace> place =
+        lumi::loop::newWaveClip(fresh, channel, bar, soundRef, QFileInfo(soundFile(soundRef)).completeBaseName(), seconds);
+    if (!place) return false;
+    m_group.clear();  // markiert ist danach der neue Clip
+    apply(fresh, place->channel, findClip(fresh, *place), tr("New wave clip"));
     return true;
 }
 
-void Taktachse::setzeDekodierer(Dekodierer dekodierer)
+void BarRuler::setDecoder(Decoder decoder)
 {
-    m_dekodierer = std::move(dekodierer);
-    m_bilder.clear();
+    m_decoder = std::move(decoder);
+    m_images.clear();
     update();
 }
 
-const WaveBild& Taktachse::waveBild(const QString& nennung) const
+const WaveImage& BarRuler::waveImage(const QString& soundRef) const
 {
-    const QString datei = klangDatei(nennung);
-    const QFileInfo info(datei);
-    const QString stand = datei + QLatin1Char('|') + QString::number(info.size()) + QLatin1Char('|') +
+    const QString file = soundFile(soundRef);
+    const QFileInfo info(file);
+    const QString status = file + QLatin1Char('|') + QString::number(info.size()) + QLatin1Char('|') +
                           QString::number(info.lastModified().toMSecsSinceEpoch());
-    if (const auto ort = m_bilder.find(stand); ort != m_bilder.end()) return ort->second;
-    return m_bilder.emplace(stand, waveBildVon(datei, m_dekodierer)).first->second;
+    if (const auto place = m_images.find(status); place != m_images.end()) return place->second;
+    return m_images.emplace(status, waveImageOf(file, m_decoder)).first->second;
 }
 
-QString Taktachse::waveMarke(const Muster& basis)
+QString BarRuler::waveMarker(const Pattern& basis)
 {
-    QString marke;
-    if (basis.wave.folgtTempo) marke += QLatin1Char('~');
-    if (!basis.wave.autotune.abschnitte.empty()) marke += QChar(0x266A);
-    return marke;
+    QString marker;
+    if (basis.wave.followsTempo) marker += QLatin1Char('~');
+    if (!basis.wave.autotune.sections.empty()) marker += QChar(0x266A);
+    return marker;
 }
 
-QString Taktachse::waveMarke(const Muster& basis, const Loop& loop)
+QString BarRuler::waveMarker(const Pattern& basis, const Loop& loop)
 {
     // Stufe 15k-2 (WV7 a): nach Bounce, wenn das Muster der Herkunft nicht mehr so ist
-    QString marke = waveMarke(basis);
-    if (quelleGeaendert(loop, basis)) marke += (marke.isEmpty() ? QString() : QStringLiteral(" ")) + tr("source changed");
-    return marke;
+    QString marker = waveMarker(basis);
+    if (sourceChanged(loop, basis)) marker += (marker.isEmpty() ? QString() : QStringLiteral(" ")) + tr("source changed");
+    return marker;
 }
 
-void Taktachse::zeichneWelle(QPainter& p, const Muster& basis, const LoopClip& clip, const QRect& r)
+void BarRuler::drawWave(QPainter& p, const Pattern& basis, const LoopClip& clip, const QRect& r)
 {
-    if (basis.wave.datei.isEmpty() || m_loop.bpm <= 0.0 || m_loop.schritteJeSchlag <= 0) return;
-    const WaveBild& bild = waveBild(basis.wave.datei);
-    if (bild.spitzen.empty()) return;
-    const int alle = basis.takte * std::max(1, clip.wiederholungen);
-    const double pxJeTakt = alle > 0 ? static_cast<double>(xVonTakt(clip.startTakt + alle) - xVonTakt(clip.startTakt)) / alle : 0.0;
-    if (pxJeTakt <= 0.0) return;
-    const double schritteJeTakt = m_loop.schritteJeTakt();
-    const double musterSchritte = basis.takte * schritteJeTakt;
-    const double schrittS = 60.0 / m_loop.bpm / m_loop.schritteJeSchlag;
-    const WaveAngaben& w = basis.wave;
-    const double ende = w.ende > 0.0 ? std::min(w.ende, bild.sekunden) : bild.sekunden;
-    const double tempo = waveTempoFaktor(w, m_loop.bpm);  // Stufe 15j: mit Follow tempo gedehnt
-    const double mitte = r.center().y();
-    const double halb = r.height() * 0.4;
+    if (basis.wave.file.isEmpty() || m_loop.bpm <= 0.0 || m_loop.stepsPerBeat <= 0) return;
+    const WaveImage& image = waveImage(basis.wave.file);
+    if (image.peaks.empty()) return;
+    const int all = basis.bars * std::max(1, clip.repeats);
+    const double pxPerBar = all > 0 ? static_cast<double>(xOfBar(clip.startBar + all) - xOfBar(clip.startBar)) / all : 0.0;
+    if (pxPerBar <= 0.0) return;
+    const double stepsPerBar = m_loop.stepsPerBar();
+    const double patternSteps = basis.bars * stepsPerBar;
+    const double stepS = 60.0 / m_loop.bpm / m_loop.stepsPerBeat;
+    const WaveSpec& w = basis.wave;
+    const double end = w.end > 0.0 ? std::min(w.end, image.seconds) : image.seconds;
+    const double tempo = waveTempoFactor(w, m_loop.bpm);  // Stufe 15j: mit Follow tempo gedehnt
+    const double center = r.center().y();
+    const double half = r.height() * 0.4;
     p.setPen(QColor(255, 255, 255, 110));
-    const int links = std::max(r.left() + 1, kopfBreite());
-    const int rechts = std::min(r.right() - 1, width());
+    const int left = std::max(r.left() + 1, headerWidth());
+    const int right = std::min(r.right() - 1, width());
     // SPT-3 (SPT3-1 a): unter einer Tempo-Spur folgt die Datei mit *Follow tempo* den Schritten zum
     // Bezugstempo, ohne laeuft sie in der Zeit ab dem Anfang ihrer Wiederholung
-    const bool mitSpur = !m_loop.tempo.empty();
-    const Tempoachse achse = m_loop.zeitachse();
-    const double clipSchritt = static_cast<double>(clip.startTakt) * schritteJeTakt;
-    const auto sekundeBei = [&](double imClip) {
-        const double runde = std::floor(imClip / musterSchritte) * musterSchritte;
-        const double s = imClip - runde;
-        if (w.folgtTempo && w.bezugBpm > 0.0) return w.start + (s - w.versatz) * 60.0 / (w.bezugBpm * m_loop.schritteJeSchlag);
-        const double anfang = clipSchritt + runde;
-        return w.start + (achse.msBei(anfang + s) - achse.msBei(anfang + w.versatz)) / 1000.0;
+    const bool withLane = !m_loop.tempo.empty();
+    const TempoMap axis = m_loop.timeline();
+    const double clipStep = static_cast<double>(clip.startBar) * stepsPerBar;
+    const auto secondAt = [&](double imClip) {
+        const double round = std::floor(imClip / patternSteps) * patternSteps;
+        const double s = imClip - round;
+        if (w.followsTempo && w.referenceBpm > 0.0) return w.start + (s - w.offset) * 60.0 / (w.referenceBpm * m_loop.stepsPerBeat);
+        const double start = clipStep + round;
+        return w.start + (axis.msAt(start + s) - axis.msAt(start + w.offset)) / 1000.0;
     };
-    for (int x = links; x < rechts; ++x)
+    for (int x = left; x < right; ++x)
     {
         // die Stelle im Muster (jede Wiederholung beginnt neu) und die Sekunden der Datei dort
-        const double s0 = std::fmod((x - r.left()) / pxJeTakt * schritteJeTakt, musterSchritte);
-        const double s1 = s0 + schritteJeTakt / pxJeTakt;
-        const double imClip = (x - r.left()) / pxJeTakt * schritteJeTakt;
-        const double f0 = mitSpur ? std::max(w.start, sekundeBei(imClip))
-                                  : std::max(w.start, w.start + (s0 - w.versatz) * schrittS * tempo);
-        const double f1 = mitSpur ? std::min(ende, sekundeBei(imClip + schritteJeTakt / pxJeTakt))
-                                  : std::min(ende, w.start + (s1 - w.versatz) * schrittS * tempo);
+        const double s0 = std::fmod((x - r.left()) / pxPerBar * stepsPerBar, patternSteps);
+        const double s1 = s0 + stepsPerBar / pxPerBar;
+        const double imClip = (x - r.left()) / pxPerBar * stepsPerBar;
+        const double f0 = withLane ? std::max(w.start, secondAt(imClip))
+                                  : std::max(w.start, w.start + (s0 - w.offset) * stepS * tempo);
+        const double f1 = withLane ? std::min(end, secondAt(imClip + stepsPerBar / pxPerBar))
+                                  : std::min(end, w.start + (s1 - w.offset) * stepS * tempo);
         if (f1 <= f0) continue;
-        const float spitze = waveSpitze(bild, f0, f1);
-        p.drawLine(QPointF(x + 0.5, mitte - spitze * halb), QPointF(x + 0.5, mitte + spitze * halb));
+        const float peak = wavePeak(image, f0, f1);
+        p.drawLine(QPointF(x + 0.5, center - peak * half), QPointF(x + 0.5, center + peak * half));
     }
 }
 
-bool Taktachse::exportiereMuster(int kanal, int clip)
+bool BarRuler::exportPatternToFile(int channel, int clip)
 {
-    if (!m_geladen || kanal < 0 || kanal >= static_cast<int>(m_loop.kanaele.size())) return false;
-    const Kanal& k = m_loop.kanaele[static_cast<std::size_t>(kanal)];
+    if (!m_loaded || channel < 0 || channel >= static_cast<int>(m_loop.channels.size())) return false;
+    const Channel& k = m_loop.channels[static_cast<std::size_t>(channel)];
     if (clip < 0 || clip >= static_cast<int>(k.clips.size())) return false;
-    const QString muster = k.clips[static_cast<std::size_t>(clip)].muster;
-    return schreibe(this, AustauschArt::Muster, musterDatei(m_loop, muster), tr("Export pattern"), muster);
+    const QString pattern = k.clips[static_cast<std::size_t>(clip)].pattern;
+    return write(this, ExchangeKind::Pattern, patternFile(m_loop, pattern), tr("Export pattern"), pattern);
 }
 
-bool Taktachse::exportiereClip(int kanal, int clip)
+bool BarRuler::exportClipToFile(int channel, int clip)
 {
-    const std::optional<Loop> teil = m_geladen ? clipDatei(m_loop, kanal, clip) : std::nullopt;
-    return schreibe(this, AustauschArt::Clip, teil, tr("Export clip"),
-                    teil ? teil->kanaele[0].clips[0].muster : QString());
+    const std::optional<Loop> part = m_loaded ? clipFile(m_loop, channel, clip) : std::nullopt;
+    return write(this, ExchangeKind::Clip, part, tr("Export clip"),
+                    part ? part->channels[0].clips[0].pattern : QString());
 }
 
-bool Taktachse::exportiereSpur(int kanal)
+bool BarRuler::exportChannelToFile(int channel)
 {
-    const std::optional<Loop> teil = m_geladen ? spurDatei(m_loop, kanal) : std::nullopt;
-    return schreibe(this, AustauschArt::Spur, teil, tr("Export track"), teil ? teil->kanaele[0].name : QString());
+    const std::optional<Loop> part = m_loaded ? trackFile(m_loop, channel) : std::nullopt;
+    return write(this, ExchangeKind::Lane, part, tr("Export track"), part ? part->channels[0].name : QString());
 }
 
-bool Taktachse::importiere(AustauschArt art, int kanal, int takt)
+bool BarRuler::importData(ExchangeKind art, int channel, int bar)
 {
-    if (!m_geladen || m_griff != Griff::Keiner) return false;
-    const QString titel = art == AustauschArt::Muster ? tr("Import pattern")
-                          : art == AustauschArt::Clip ? tr("Import clip")
+    if (!m_loaded || m_handle != Handle::None) return false;
+    const QString title = art == ExchangeKind::Pattern ? tr("Import pattern")
+                          : art == ExchangeKind::Clip ? tr("Import clip")
                                                       : tr("Import track");
-    const QString pfad = frageDatei(this, false, art, titel, QString());
-    if (pfad.isEmpty()) return false;
-    Loop teil;
-    QStringList fehlt;
-    bool zuNeu = false;
-    if (!ladeAustausch(pfad, art, teil, &fehlt, &zuNeu))
+    const QString filePath = askForFile(this, false, art, title, QString());
+    if (filePath.isEmpty()) return false;
+    Loop part;
+    QStringList missing;
+    bool tooNew = false;
+    if (!loadExchange(filePath, art, part, &missing, &tooNew))
     {
-        melde(this, QMessageBox::Warning, titel,
-              zuNeu ? tr("%1 was written by a newer version of LumiViz.").arg(QFileInfo(pfad).fileName())
-                    : tr("%1 is not a %2 file.").arg(QFileInfo(pfad).fileName(), wortVon(art)));
+        notify(this, QMessageBox::Warning, title,
+              tooNew ? tr("%1 was written by a newer version of LumiViz.").arg(QFileInfo(filePath).fileName())
+                    : tr("%1 is not a %2 file.").arg(QFileInfo(filePath).fileName(), wordOf(art)));
         return false;
     }
-    Loop neu = m_loop;
-    const Einsetzung e = setzeEin(neu, std::move(teil), art, kanal, takt);
-    if (e.kanal < 0) return false;
+    Loop fresh = m_loop;
+    const Insertion e = insertInto(fresh, std::move(part), art, channel, bar);
+    if (e.channel < 0) return false;
     // markiert ist danach der eingesetzte Clip (bei einer Spur keiner)
     int clip = -1;
-    if (art != AustauschArt::Spur)
-        clip = findeClip(neu, ClipOrt{e.kanal, std::max(0, takt)});
-    m_gruppe.clear();
-    uebernimm(neu, e.kanal, clip, titel);
+    if (art != ExchangeKind::Lane)
+        clip = findClip(fresh, ClipPlace{e.channel, std::max(0, bar)});
+    m_group.clear();
+    apply(fresh, e.channel, clip, title);
 
     QStringList text;
-    if (e.umgerechnet)
+    if (e.converted)
     {
         text << tr("Converted to this loop: %1 beats per bar, %2 steps per beat.")
-                    .arg(neu.schlaegeJeTakt)
-                    .arg(neu.schritteJeSchlag);
-        if (e.umrechnung.verschoben > 0)
+                    .arg(fresh.beatsPerBar)
+                    .arg(fresh.stepsPerBeat);
+        if (e.conversion.shifted > 0)
             text << tr("Drum hits moved to the nearest step: %1, of which merged: %2.")
-                        .arg(e.umrechnung.verschoben)
-                        .arg(e.umrechnung.zusammengelegt);
+                        .arg(e.conversion.shifted)
+                        .arg(e.conversion.merged);
     }
-    for (const QString& name : e.umbenannt) text << tr("A different pattern of that name exists — imported as %1.").arg(name);
-    if (e.neuerKanal && art != AustauschArt::Spur) text << tr("No room at that bar — placed in a new channel.");
-    if (e.ohneSteuersignal > 0)
+    for (const QString& name : e.renamed) text << tr("A different pattern of that name exists — imported as %1.").arg(name);
+    if (e.newChannel && art != ExchangeKind::Lane) text << tr("No room at that bar — placed in a new channel.");
+    if (e.withoutControlSignal > 0)
         text << tr("A sidechain named a channel that is not in the file — it has no channel now (%1).")
-                    .arg(e.ohneSteuersignal);
-    text += fehlt;
-    if (!text.isEmpty()) melde(this, QMessageBox::Information, titel, text.join(QLatin1Char('\n')));
+                    .arg(e.withoutControlSignal);
+    text += missing;
+    if (!text.isEmpty()) notify(this, QMessageBox::Information, title, text.join(QLatin1Char('\n')));
     return true;
 }
 
-bool Taktachse::ueberlagerungMenue(const QContextMenuEvent& event)
+bool BarRuler::overlayMenu(const QContextMenuEvent& event)
 {
-    const ClipKurve* kurve = aktiveKurve();
-    if (kurve == nullptr) return false;
-    int kanal = -1;
+    const ClipCurve* curve = activeCurve();
+    if (curve == nullptr) return false;
+    int channel = -1;
     int clip = -1;
-    if (griffBei(event.pos(), &kanal, &clip) == Griff::Keiner) return false;
+    if (gripAt(event.pos(), &channel, &clip) == Handle::None) return false;
     QMenu menu(this);
-    const int punkt = ausdruckPunktBei(kanal, clip, event.pos());
-    QAction* loeschen = menu.addAction(tr("Delete point"), this, [this, kanal, clip, punkt] {
-        (void)loescheAusdruckPunkt(kanal, clip, punkt);
+    const int point = expressionPointAt(channel, clip, event.pos());
+    QAction* deleteAction = menu.addAction(tr("Delete point"), this, [this, channel, clip, point] {
+        (void)deleteExpressionPoint(channel, clip, point);
     });
-    loeschen->setObjectName(QStringLiteral("loopOverlayDeletePoint"));
-    loeschen->setEnabled(punkt >= 0);
-    const bool hatKurve =
-        !kurve->lies(m_loop.kanaele[static_cast<std::size_t>(kanal)].clips[static_cast<std::size_t>(clip)]).empty();
-    QAction* leeren = menu.addAction(tr("Clear %1").arg(kurve->name.toLower()), this,
-                                     [this, kanal, clip] { (void)leereAusdruck(kanal, clip); });
-    leeren->setObjectName(QStringLiteral("loopOverlayClear"));
-    leeren->setEnabled(hatKurve);
+    deleteAction->setObjectName(QStringLiteral("loopOverlayDeletePoint"));
+    deleteAction->setEnabled(point >= 0);
+    const bool hasCurve =
+        !curve->read(m_loop.channels[static_cast<std::size_t>(channel)].clips[static_cast<std::size_t>(clip)]).empty();
+    QAction* clearAction = menu.addAction(tr("Clear %1").arg(curve->name.toLower()), this,
+                                     [this, channel, clip] { (void)clearExpression(channel, clip); });
+    clearAction->setObjectName(QStringLiteral("loopOverlayClear"));
+    clearAction->setEnabled(hasCurve);
     menu.addSeparator();
-    menu.addAction(tr("Back to the clips (%1)").arg(QKeySequence(kurve->taste).toString()), this,
-                   [this] { setzeUeberlagerung(QString()); })
+    menu.addAction(tr("Back to the clips (%1)").arg(QKeySequence(curve->key).toString()), this,
+                   [this] { setOverlay(QString()); })
         ->setObjectName(QStringLiteral("loopOverlayLeave"));
     lumi::ui::zeigeMenue(menu, event.globalPos());
     return true;
 }
 
-void Taktachse::contextMenuEvent(QContextMenuEvent* event)
+void BarRuler::contextMenuEvent(QContextMenuEvent* event)
 {
-    if (!m_geladen) return;
-    const QPoint ort = event->pos();
+    if (!m_loaded) return;
+    const QPoint place = event->pos();
     QMenu menu(this);
-    if (ort.y() < kLinealHoehe)
+    if (place.y() < kLinealHoehe)
     {
         fuelleZoomMenue(menu);
         lumi::ui::zeigeMenue(menu, event->globalPos());
         return;
     }
-    if (tempoMenue(*event)) return;  // SPT-5: Delete point, Ramp shape, Clear tempo
-    if (ueberlagerungMenue(*event)) return;  // Stufe 28g: Delete point, Clear …, zurueck zu den Clips
-    const int kanal = kanalBei(ort.y());
-    if (kanal >= 0 && ort.x() < kopfBreite())
+    if (tempoMenu(*event)) return;  // SPT-5: Delete point, Ramp shape, Clear tempo
+    if (overlayMenu(*event)) return;  // Stufe 28g: Delete point, Clear …, zurueck zu den Clips
+    const int channel = channelAt(place.y());
+    if (channel >= 0 && place.x() < headerWidth())
     {
         // am Kanalnamen
-        const Kanal& k = m_loop.kanaele[static_cast<std::size_t>(kanal)];
-        menu.addAction(tr("Rename channel..."), this, [this, kanal, name = k.name] {
+        const Channel& k = m_loop.channels[static_cast<std::size_t>(channel)];
+        menu.addAction(tr("Rename channel..."), this, [this, channel, name = k.name] {
             bool ok = false;
-            const QString neu = lumi::ui::frageText(this, tr("Rename channel"), tr("Name:"), name, &ok);
-            if (ok) kanalUmbenennen(kanal, neu);
+            const QString fresh = lumi::ui::frageText(this, tr("Rename channel"), tr("Name:"), name, &ok);
+            if (ok) renameChannel(channel, fresh);
         });
         // 7b a: wie im Composer — auch durch Ziehen am Namen
-        QAction* hoch = menu.addAction(tr("Move channel up"), this, [this, kanal] { kanalVerschieben(kanal, kanal - 1); });
-        hoch->setObjectName(QStringLiteral("loopMoveChannelUp"));
-        hoch->setEnabled(kanal > 0);
-        QAction* runter =
-            menu.addAction(tr("Move channel down"), this, [this, kanal] { kanalVerschieben(kanal, kanal + 1); });
-        runter->setObjectName(QStringLiteral("loopMoveChannelDown"));
-        runter->setEnabled(kanal + 1 < static_cast<int>(m_loop.kanaele.size()));
+        QAction* high = menu.addAction(tr("Move channel up"), this, [this, channel] { shiftChannel(channel, channel - 1); });
+        high->setObjectName(QStringLiteral("loopMoveChannelUp"));
+        high->setEnabled(channel > 0);
+        QAction* down =
+            menu.addAction(tr("Move channel down"), this, [this, channel] { shiftChannel(channel, channel + 1); });
+        down->setObjectName(QStringLiteral("loopMoveChannelDown"));
+        down->setEnabled(channel + 1 < static_cast<int>(m_loop.channels.size()));
         menu.addAction(k.an ? tr("Turn channel off") : tr("Turn channel on"), this,
-                       [this, kanal, an = k.an] { kanalSchalten(kanal, !an); });
-        menu.addAction(tr("Delete channel"), this, [this, kanal] { kanalLoeschen(kanal); });
+                       [this, channel, an = k.an] { setChannelOn(channel, !an); });
+        menu.addAction(tr("Delete channel"), this, [this, channel] { removeChannel(channel); });
         // Stufe 33 (PE1, PE3 b): der Kanal mit allen Clips und ihren Mustern als Datei
         menu.addSeparator();
-        menu.addAction(tr("Export track..."), this, [this, kanal] { (void)exportiereSpur(kanal); })
+        menu.addAction(tr("Export track..."), this, [this, channel] { (void)exportChannelToFile(channel); })
             ->setObjectName(QStringLiteral("loopExportTrack"));
         // Stufe 35f (ME1 a): derselbe Kanal als MIDI-Datei
-        menu.addAction(tr("Export track as MIDI..."), this, [this, kanal] { Q_EMIT midiExportVerlangt(kanal); })
+        menu.addAction(tr("Export track as MIDI..."), this, [this, channel] { Q_EMIT midiExportRequested(channel); })
             ->setObjectName(QStringLiteral("loopExportTrackMidi"));
         lumi::ui::zeigeMenue(menu, event->globalPos());
         return;
     }
 
-    int clipKanal = -1;
+    int clipChannel = -1;
     int clip = -1;
-    if (griffBei(ort, &clipKanal, &clip) != Griff::Keiner)
+    if (gripAt(place, &clipChannel, &clip) != Handle::None)
     {
         // der Rechtsklick auf einen von mehreren markierten Clips laesst die
         // Marken stehen: Duplicate und Delete gelten dann fuer alle
-        const bool gruppe = m_gruppe.size() > 1 && istMarkiert(clipKanal, clip);
-        if (gruppe)
+        const bool group = m_group.size() > 1 && isMarked(clipChannel, clip);
+        if (group)
         {
-            m_kanal = clipKanal;
+            m_channel = clipChannel;
             m_clip = clip;
             update();
-            Q_EMIT auswahlGeaendert();
+            Q_EMIT selectionChanged();
         }
         else
-            waehle(clipKanal, clip);
-        const int zahl = static_cast<int>(m_gruppe.size());
+            select(clipChannel, clip);
+        const int number = static_cast<int>(m_group.size());
         // die Basis gehoert einem Clip: bei mehreren sind diese Eintraege grau
-        menu.addAction(tr("Edit base"), this, [this] { (void)bearbeiteBasis(); })->setEnabled(!gruppe);
-        menu.addAction(tr("Make new base and edit"), this, [this] { (void)neueBasisUndBearbeiten(); })
-            ->setEnabled(!gruppe);
+        menu.addAction(tr("Edit base"), this, [this] { (void)editBase(); })->setEnabled(!group);
+        menu.addAction(tr("Make new base and edit"), this, [this] { (void)newBaseAndEdit(); })
+            ->setEnabled(!group);
         // die Effekte gelten fuer alle markierten (Entscheid Patrik S113, E2 b)
-        menu.addAction(gruppe ? tr("Effects of %1 clips...").arg(zahl) : tr("Effects..."), this,
-                       [this] { (void)verlangeEffekte(); });
+        menu.addAction(group ? tr("Effects of %1 clips...").arg(number) : tr("Effects..."), this,
+                       [this] { (void)requestEffects(); });
         // Stufe 30c (WX6 a): ein Clip als WAV — nur einer
-        QAction* exportieren = menu.addAction(tr("Export audio..."), this, [this] { (void)verlangeExport(); });
-        exportieren->setObjectName(QStringLiteral("loopClipExportAudio"));
-        exportieren->setEnabled(!gruppe);
+        QAction* exportAction = menu.addAction(tr("Export audio..."), this, [this] { (void)requestExport(); });
+        exportAction->setObjectName(QStringLiteral("loopClipExportAudio"));
+        exportAction->setEnabled(!group);
         // Stufe 30g (FZ4 a B): sind alle markierten eingefroren, „Unfreeze"; sonst „Freeze"
-        const bool alleEingefroren = std::all_of(m_gruppe.begin(), m_gruppe.end(), [this](const ClipOrt& ort) {
-            const int nr = findeClip(m_loop, ort);
-            return nr >= 0 && !m_loop.kanaele[static_cast<std::size_t>(ort.kanal)].clips[static_cast<std::size_t>(nr)].frozen.isEmpty();
+        const bool allFrozen = std::all_of(m_group.begin(), m_group.end(), [this](const ClipPlace& place) {
+            const int nr = findClip(m_loop, place);
+            return nr >= 0 && !m_loop.channels[static_cast<std::size_t>(place.channel)].clips[static_cast<std::size_t>(nr)].frozen.isEmpty();
         });
-        QString freezeEintrag = alleEingefroren ? (gruppe ? tr("Unfreeze %1 clips").arg(zahl) : tr("Unfreeze clip"))
-                                                : (gruppe ? tr("Freeze %1 clips").arg(zahl) : tr("Freeze clip"));
+        QString freezeEntry = allFrozen ? (group ? tr("Unfreeze %1 clips").arg(number) : tr("Unfreeze clip"))
+                                                : (group ? tr("Freeze %1 clips").arg(number) : tr("Freeze clip"));
         // Stufe 30h (FZ5 a C): ein Clip mit Sanduhr nennt seine Zeit
-        if (!gruppe && !alleEingefroren)
+        if (!group && !allFrozen)
         {
-            const FreezeMarke marke =
-                freezeMarke(clipKanal, m_loop.kanaele[static_cast<std::size_t>(clipKanal)].clips[static_cast<std::size_t>(clip)].startTakt);
-            if (marke.zeigeZeit)
-                freezeEintrag = tr("Freeze clip (%1%2 s to compute)")
-                                    .arg(marke.geschaetzt ? QStringLiteral("~") : QString())
-                                    .arg(marke.gezeigtS(), 0, 'f', 1);
+            const FreezeMarker marker =
+                freezeMarker(clipChannel, m_loop.channels[static_cast<std::size_t>(clipChannel)].clips[static_cast<std::size_t>(clip)].startBar);
+            if (marker.showTime)
+                freezeEntry = tr("Freeze clip (%1%2 s to compute)")
+                                    .arg(marker.estimated ? QStringLiteral("~") : QString())
+                                    .arg(marker.shownS(), 0, 'f', 1);
         }
-        QAction* freeze = menu.addAction(freezeEintrag, this, [this, ein = !alleEingefroren] { (void)verlangeFreeze(ein); });
+        QAction* freeze = menu.addAction(freezeEntry, this, [this, in = !allFrozen] { (void)requestFreeze(in); });
         freeze->setObjectName(QStringLiteral("loopClipFreeze"));
         // Stufe 15k-2 (WV7 a): ein Drum- oder Instrument-Clip wird zum Wave-Clip; nach Bounce zurueck oder neu
         {
-            const int start = m_loop.kanaele[static_cast<std::size_t>(clipKanal)].clips[static_cast<std::size_t>(clip)].startTakt;
-            const Muster* basis =
-                m_loop.findeMuster(m_loop.kanaele[static_cast<std::size_t>(clipKanal)].clips[static_cast<std::size_t>(clip)].muster);
-            if (basis != nullptr && basis->art == MusterArt::Wave && hatQuelle(*basis))
+            const int start = m_loop.channels[static_cast<std::size_t>(clipChannel)].clips[static_cast<std::size_t>(clip)].startBar;
+            const Pattern* basis =
+                m_loop.findPattern(m_loop.channels[static_cast<std::size_t>(clipChannel)].clips[static_cast<std::size_t>(clip)].pattern);
+            if (basis != nullptr && basis->art == PatternKind::Wave && hasSource(*basis))
             {
-                QAction* nochmal = menu.addAction(tr("Bounce again"), this,
-                                                  [this, clipKanal, start] { Q_EMIT bounceVerlangt(clipKanal, start, true); });
-                nochmal->setObjectName(QStringLiteral("loopBounceAgain"));
-                nochmal->setEnabled(!gruppe);
-                QAction* zurueck = menu.addAction(tr("Revert to source"), this,
-                                                  [this, clipKanal, start] { Q_EMIT quelleVerlangt(clipKanal, start); });
-                zurueck->setObjectName(QStringLiteral("loopRevertToSource"));
-                zurueck->setEnabled(!gruppe);
+                QAction* again = menu.addAction(tr("Bounce again"), this,
+                                                  [this, clipChannel, start] { Q_EMIT bounceRequested(clipChannel, start, true); });
+                again->setObjectName(QStringLiteral("loopBounceAgain"));
+                again->setEnabled(!group);
+                QAction* back = menu.addAction(tr("Revert to source"), this,
+                                                  [this, clipChannel, start] { Q_EMIT sourceRequested(clipChannel, start); });
+                back->setObjectName(QStringLiteral("loopRevertToSource"));
+                back->setEnabled(!group);
             }
-            else if (basis != nullptr && basis->art != MusterArt::Wave)
+            else if (basis != nullptr && basis->art != PatternKind::Wave)
             {
                 QAction* bounce = menu.addAction(tr("Bounce to wave clip"), this,
-                                                 [this, clipKanal, start] { Q_EMIT bounceVerlangt(clipKanal, start, false); });
+                                                 [this, clipChannel, start] { Q_EMIT bounceRequested(clipChannel, start, false); });
                 bounce->setObjectName(QStringLiteral("loopBounce"));
-                bounce->setEnabled(!gruppe);
+                bounce->setEnabled(!group);
             }
         }
         // Stufe 33 (PE1, LC1 a): die Basis oder der Clip als Datei — nur einer
-        QAction* exportMuster =
-            menu.addAction(tr("Export pattern..."), this, [this, clipKanal, clip] { (void)exportiereMuster(clipKanal, clip); });
-        exportMuster->setObjectName(QStringLiteral("loopExportPattern"));
-        exportMuster->setEnabled(!gruppe);
+        QAction* exportPatternAction =
+            menu.addAction(tr("Export pattern..."), this, [this, clipChannel, clip] { (void)exportPatternToFile(clipChannel, clip); });
+        exportPatternAction->setObjectName(QStringLiteral("loopExportPattern"));
+        exportPatternAction->setEnabled(!group);
         QAction* exportClip =
-            menu.addAction(tr("Export clip..."), this, [this, clipKanal, clip] { (void)exportiereClip(clipKanal, clip); });
+            menu.addAction(tr("Export clip..."), this, [this, clipChannel, clip] { (void)exportClipToFile(clipChannel, clip); });
         exportClip->setObjectName(QStringLiteral("loopExportClip"));
-        exportClip->setEnabled(!gruppe);
+        exportClip->setEnabled(!group);
         menu.addSeparator();
-        menu.addAction(gruppe ? tr("Duplicate %1 clips").arg(zahl) : tr("Duplicate"), this,
-                       [this] { (void)dupliziereAuswahl(); });
-        QAction* umbenennen = menu.addAction(tr("Rename base..."), this, [this] {
-            const LoopClip* gewaehlt = auswahl();
-            if (gewaehlt == nullptr) return;
+        menu.addAction(group ? tr("Duplicate %1 clips").arg(number) : tr("Duplicate"), this,
+                       [this] { (void)duplicateSelection(); });
+        QAction* rename = menu.addAction(tr("Rename base..."), this, [this] {
+            const LoopClip* selected = selection();
+            if (selected == nullptr) return;
             bool ok = false;
-            const QString neu = lumi::ui::frageText(this, tr("Rename base"), tr("Name:"), gewaehlt->muster, &ok);
-            if (ok) (void)benenneBasisUm(neu);
+            const QString fresh = lumi::ui::frageText(this, tr("Rename base"), tr("Name:"), selected->pattern, &ok);
+            if (ok) (void)renameBase(fresh);
         });
-        umbenennen->setEnabled(!gruppe);
-        menu.addAction(gruppe ? tr("Delete %1 clips").arg(zahl) : tr("Delete"), this,
-                       [this] { (void)loescheAuswahl(); });
+        rename->setEnabled(!group);
+        menu.addAction(group ? tr("Delete %1 clips").arg(number) : tr("Delete"), this,
+                       [this] { (void)deleteSelection(); });
         // Stufe 28e: die Kurve dieses Clips weg; Stufe 28g (Ü1 a): bearbeitet wird sie in der Ueberlagerung
         menu.addSeparator();
-        const bool kurve =
-            !m_loop.kanaele[static_cast<std::size_t>(clipKanal)].clips[static_cast<std::size_t>(clip)].expression.empty();
-        menu.addAction(tr("Clear expression"), this, [this, clipKanal, clip] { (void)leereAusdruck(clipKanal, clip); })
-            ->setEnabled(!gruppe && kurve);
-        for (const ClipKurve& k : clipKurven())
-            menu.addAction(tr("Edit %1 (%2)").arg(k.name.toLower(), QKeySequence(k.taste).toString()), this,
-                           [this, kennung = k.kennung] { setzeUeberlagerung(kennung); })
-                ->setObjectName(QStringLiteral("loopOverlay_%1").arg(k.kennung));
+        const bool curve =
+            !m_loop.channels[static_cast<std::size_t>(clipChannel)].clips[static_cast<std::size_t>(clip)].expression.empty();
+        menu.addAction(tr("Clear expression"), this, [this, clipChannel, clip] { (void)clearExpression(clipChannel, clip); })
+            ->setEnabled(!group && curve);
+        for (const ClipCurve& k : clipCurves())
+            menu.addAction(tr("Edit %1 (%2)").arg(k.name.toLower(), QKeySequence(k.key).toString()), this,
+                           [this, id = k.id] { setOverlay(id); })
+                ->setObjectName(QStringLiteral("loopOverlay_%1").arg(k.id));
     }
     else
     {
-        if (kanal >= 0)
+        if (channel >= 0)
         {
-            const int takt = taktBei(ort.x());
-            QAction* neu = menu.addAction(tr("New drumkit clip"), this, [this, kanal, takt] { (void)neuerClip(kanal, takt); });
-            neu->setEnabled(istFrei(m_loop, kanal, takt, kTakteNeu));
-            QAction* instrument = menu.addAction(tr("New instrument clip"), this, [this, kanal, takt] {
-                (void)neuerClip(kanal, takt, MusterArt::Instrument);
+            const int bar = barAt(place.x());
+            QAction* fresh = menu.addAction(tr("New drumkit clip"), this, [this, channel, bar] { (void)newClip(channel, bar); });
+            fresh->setEnabled(isFree(m_loop, channel, bar, kBarsNew));
+            QAction* instrument = menu.addAction(tr("New instrument clip"), this, [this, channel, bar] {
+                (void)newClip(channel, bar, PatternKind::Instrument);
             });
-            instrument->setEnabled(neu->isEnabled());
+            instrument->setEnabled(fresh->isEnabled());
             // Stufe 15e (SK15-1 a): eine Tondatei; reicht der Platz nicht, kommt sie in einen neuen Kanal
-            QAction* wave = menu.addAction(tr("New wave clip..."), this, [this, kanal, takt] { (void)neuerWaveClip(kanal, takt); });
+            QAction* wave = menu.addAction(tr("New wave clip..."), this, [this, channel, bar] { (void)newWaveClip(channel, bar); });
             wave->setObjectName(QStringLiteral("loopNewWaveClip"));
-            wave->setEnabled(istFrei(m_loop, kanal, takt, 1));
+            wave->setEnabled(isFree(m_loop, channel, bar, 1));
             // Stufe 15k-1 (SK15k-1 a): am laufenden Loop aufnehmen, ab diesem Takt
-            QAction* aufnahme =
-                menu.addAction(tr("Record wave clip..."), this, [this, kanal, takt] { Q_EMIT waveAufnahmeVerlangt(kanal, takt); });
-            aufnahme->setObjectName(QStringLiteral("loopRecordWaveClip"));
-            aufnahme->setEnabled(wave->isEnabled());
+            QAction* recording =
+                menu.addAction(tr("Record wave clip..."), this, [this, channel, bar] { Q_EMIT waveRecordingRequested(channel, bar); });
+            recording->setObjectName(QStringLiteral("loopRecordWaveClip"));
+            recording->setEnabled(wave->isEnabled());
             // Stufe 33 (PE1, LC1 a): ab diesem Takt; ohne Platz in einem neuen Kanal
             menu.addAction(tr("Import pattern..."), this,
-                           [this, kanal, takt] { (void)importiere(AustauschArt::Muster, kanal, takt); })
+                           [this, channel, bar] { (void)importData(ExchangeKind::Pattern, channel, bar); })
                 ->setObjectName(QStringLiteral("loopImportPattern"));
-            menu.addAction(tr("Import clip..."), this, [this, kanal, takt] { (void)importiere(AustauschArt::Clip, kanal, takt); })
+            menu.addAction(tr("Import clip..."), this, [this, channel, bar] { (void)importData(ExchangeKind::Clip, channel, bar); })
                 ->setObjectName(QStringLiteral("loopImportClip"));
             menu.addSeparator();
         }
-        menu.addAction(tr("Add channel"), this, [this] { kanalHinzu(); });
-        menu.addAction(tr("Import track..."), this, [this] { (void)importiere(AustauschArt::Spur); })
+        menu.addAction(tr("Add channel"), this, [this] { addChannel(); });
+        menu.addAction(tr("Import track..."), this, [this] { (void)importData(ExchangeKind::Lane); })
             ->setObjectName(QStringLiteral("loopImportTrack"));
         // Stufe 35d (MI1 a): ab dem Takt unter der Maus, im Fenster zu aendern
-        menu.addAction(tr("Import MIDI tracks..."), this, [this, takt = std::max(0, taktBei(ort.x()))] { Q_EMIT midiVerlangt(takt); })
+        menu.addAction(tr("Import MIDI tracks..."), this, [this, bar = std::max(0, barAt(place.x()))] { Q_EMIT midiRequested(bar); })
             ->setObjectName(QStringLiteral("loopImportMidi"));
-        menu.addAction(tr("Select all clips"), QKeySequence(Qt::CTRL | Qt::Key_A), this, [this] { markiereAlle(); });
+        menu.addAction(tr("Select all clips"), QKeySequence(Qt::CTRL | Qt::Key_A), this, [this] { markAll(); });
     }
     fuelleZoomMenue(menu);
     lumi::ui::zeigeMenue(menu, event->globalPos());

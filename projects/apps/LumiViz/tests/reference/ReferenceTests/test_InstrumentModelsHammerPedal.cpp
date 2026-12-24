@@ -74,15 +74,15 @@ lumi::loop::Loop fluegelLoop(std::vector<lumi::loop::Note> noten)
 {
     using namespace lumi::loop;
     Loop loop;
-    Muster m;
+    Pattern m;
     m.name = QStringLiteral("P");
-    m.art = MusterArt::Instrument;
-    m.takte = 1;
+    m.art = PatternKind::Instrument;
+    m.bars = 1;
     m.instrument = QStringLiteral("probe");
-    m.noten = std::move(noten);
-    loop.muster = {m};
-    loop.kanaele = {Kanal{QStringLiteral("K"), true, {LoopClip(QStringLiteral("P"), 0, 1)}}};
-    loop.richte();
+    m.notes = std::move(noten);
+    loop.pattern = {m};
+    loop.channels = {Channel{QStringLiteral("K"), true, {LoopClip(QStringLiteral("P"), 0, 1)}}};
+    loop.sanitize();
     return loop;
 }
 
@@ -90,7 +90,7 @@ lumi::loop::Instrument fluegel()
 {
     lumi::loop::Instrument i;
     i.name = QStringLiteral("probe");
-    i.schichten = {fluegeltest::fluegelSchicht()};
+    i.layers = {fluegeltest::fluegelSchicht()};
     return i;
 }
 
@@ -382,15 +382,15 @@ TEST_CASE("InstrumentModels S306 halbes Pedal an G3: die Abklingzeiten nach Leht
 TEST_CASE("Loop 31f Una corda in der Planung: der Zustand je Anschlag, im Namen des Tons")
 {
     using namespace lumi::loop;
-    const InstrumentAuskunft auskunft = auskunftVon(fluegel());
-    CHECK(std::any_of(auskunft.schalter.begin(), auskunft.schalter.end(), [](const KernSchalter& k) { return k.name == QStringLiteral("unaCorda"); }));
+    const InstrumentInfo auskunft = infoOf(fluegel());
+    CHECK(std::any_of(auskunft.switches.begin(), auskunft.switches.end(), [](const CoreSwitch& k) { return k.name == QStringLiteral("unaCorda"); }));
     // zwei gleiche Noten, das Pedal ab Schritt 8
     Loop loop = fluegelLoop({Note{0, 4, 60}, Note{8, 4, 60}});
-    loop.muster.front().zeitspuren.schalter = {SchalterSpur{QStringLiteral("unaCorda"), {{8.0, 1.0}}}};
-    loop.richte();
-    const Muster& m = loop.muster.front();
-    const QString erster = tonKlang(tonImClip(loop, m, 1, 0, 0, auskunft));
-    const QString zweiter = tonKlang(tonImClip(loop, m, 1, 0, 1, auskunft));
+    loop.pattern.front().timeLanes.switchControl = {SwitchLane{QStringLiteral("unaCorda"), {{8.0, 1.0}}}};
+    loop.sanitize();
+    const Pattern& m = loop.pattern.front();
+    const QString erster = toneSound(toneInClip(loop, m, 1, 0, 0, auskunft));
+    const QString zweiter = toneSound(toneInClip(loop, m, 1, 0, 1, auskunft));
     CHECK_FALSE(erster.contains(QStringLiteral("unaCorda")));
     CHECK(zweiter.contains(QStringLiteral("unaCorda=1")));
 }
@@ -399,24 +399,24 @@ TEST_CASE("Loop 31f Sostenuto am Fluegel: die beim Treten gehaltene Note klingt 
 {
     using namespace lumi::loop;
     const Instrument instrument = fluegel();
-    const InstrumentAuskunft auskunft = auskunftVon(instrument);
+    const InstrumentInfo auskunft = infoOf(instrument);
     // C4 klingt beim Treten (Schritt 2), G4 kommt danach; beide 2 Schritte nach ihrem Anfang bzw. bei 4 losgelassen
     Loop loop = fluegelLoop({Note{0, 4, 60}, Note{4, 2, 67}});
-    std::vector<lumi::loop::SpurPunkt> tritt{{2.0, 1.0}, {12.0, 0.0}};
-    stufeAlsLinie(tritt);
-    loop.muster.front().zeitspuren.von(Steuerspur::Sostenuto) = tritt;
-    loop.richte();
-    const Muster& m = loop.muster.front();
-    const TonAngabe gehalten = tonImClip(loop, m, 1, 0, 0, auskunft);
-    const TonAngabe spaeter = tonImClip(loop, m, 1, 0, 1, auskunft);
-    CHECK(gehalten.dauerMs == 1500);
-    CHECK(spaeter.dauerMs == 250);
+    std::vector<lumi::loop::LanePoint> tritt{{2.0, 1.0}, {12.0, 0.0}};
+    stepToLine(tritt);
+    loop.pattern.front().timeLanes.from(ControlLane::Sostenuto) = tritt;
+    loop.sanitize();
+    const Pattern& m = loop.pattern.front();
+    const ToneSpec gehalten = toneInClip(loop, m, 1, 0, 0, auskunft);
+    const ToneSpec spaeter = toneInClip(loop, m, 1, 0, 1, auskunft);
+    CHECK(gehalten.durationMs == 1500);
+    CHECK(spaeter.durationMs == 250);
 
     // am Klang: das C4 faellt zwischen 0,6 s und 1,4 s nur wie eine freie Saite, das gedaempfte G4 ist da still
-    const auto links = [&](const TonAngabe& ton) {
-        const Klang k = rendereTon(instrument, ton, kRate);
-        std::vector<float> x(k.daten.size() / 2);
-        for (std::size_t i = 0; i < x.size(); ++i) x[i] = k.daten[2 * i];
+    const auto links = [&](const ToneSpec& ton) {
+        const Sound k = renderTone(instrument, ton, kRate);
+        std::vector<float> x(k.data.size() / 2);
+        for (std::size_t i = 0; i < x.size(); ++i) x[i] = k.data[2 * i];
         x.resize(2 * static_cast<std::size_t>(kRate), 0.0f);
         return x;
     };

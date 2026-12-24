@@ -26,60 +26,60 @@ namespace lumi::loop
 
 /// Ein Ausschnitt einer Aufnahme, in Abtastwerten je Seite: `von` gehoert
 /// dazu, `bis` nicht mehr.
-struct Ausschnitt
+struct Excerpt
 {
-    std::int64_t von = 0;
-    std::int64_t bis = 0;
+    std::int64_t from = 0;
+    std::int64_t to = 0;
 
-    [[nodiscard]] std::int64_t frames() const { return bis > von ? bis - von : 0; }
-    [[nodiscard]] bool operator==(const Ausschnitt&) const = default;
+    [[nodiscard]] std::int64_t frames() const { return to > from ? to - from : 0; }
+    [[nodiscard]] bool operator==(const Excerpt&) const = default;
 };
 
 /// Was leiser ist als dieser Teil der Spitze, gilt als Stille (rund -34 dB).
-inline constexpr double kStilleAnteil = 0.02;
+inline constexpr double kSilenceShare = 0.02;
 /// So viel bleibt vor dem ersten und nach dem letzten Ton stehen, in Millisekunden.
-inline constexpr double kStilleVorMs = 5.0;
-inline constexpr double kStilleNachMs = 30.0;
+inline constexpr double kSilenceBeforeMs = 5.0;
+inline constexpr double kSilenceAfterMs = 30.0;
 /// So lang blendet ein Ausschnitt an beiden Enden, damit er nicht knackt.
-inline constexpr double kSchnittBlendeMs = 2.0;
+inline constexpr double kCutFadeMs = 2.0;
 /// Auf diesen groessten Betrag hebt Normalize (wie die Klaenge des Kits).
-inline constexpr double kNormalSpitze = 0.9;
+inline constexpr double kNormalPeak = 0.9;
 
 /// Der Ausschnitt ohne die Stille an beiden Enden („Trim silence at both
 /// ends"). Ist alles still (oder die Aufnahme leer), bleibt sie ganz.
-[[nodiscard]] Ausschnitt ohneStille(const std::vector<float>& stereo, int rate);
+[[nodiscard]] Excerpt withoutSilence(const std::vector<float>& stereo, int rate);
 
 /// Der groesste Betrag im Ausschnitt.
-[[nodiscard]] float spitzeIn(const std::vector<float>& stereo, Ausschnitt ausschnitt);
+[[nodiscard]] float peakIn(const std::vector<float>& stereo, Excerpt excerpt);
 
 /// An welchen Enden ein Ausschnitt kurz auf null geblendet wird. Ein Ende, an
 /// dem nicht geschnitten wurde, bleibt ungeblendet (Stufe 17: ein geoeffnetes
 /// Sample behaelt seinen Anschlag).
-struct Blenden
+struct Fades
 {
-    bool vorn = true;
-    bool hinten = true;
+    bool front = true;
+    bool back = true;
 };
 
 /// Den Ausschnitt herausnehmen: an beiden Enden kurz geblendet (`blenden`),
 /// mit `normalisieren` so laut, dass der groesste Betrag `kNormalSpitze` ist
 /// (Stille bleibt Stille). Der Ausschnitt wird auf die Aufnahme begrenzt;
 /// leer = nichts darin.
-[[nodiscard]] std::vector<float> schneideAus(const std::vector<float>& stereo, int rate, Ausschnitt ausschnitt,
-                                             bool normalisieren, Blenden blenden = {});
+[[nodiscard]] std::vector<float> cutOut(const std::vector<float>& stereo, int rate, Excerpt excerpt,
+                                             bool normalize, Fades fades = {});
 
 /// Als WAV schreiben: Stereo, 16 Bit — das liest jedes Programm (ueber `audio/WavDatei`, ohne
 /// Dither, seit Stufe 30b). Werte ueber 1
 /// werden begrenzt. false = leer, `rate` nicht groesser als 0, oder nicht zu schreiben.
-bool schreibeWav(const QString& pfad, const std::vector<float>& stereo, int rate);
+bool writeWav(const QString& filePath, const std::vector<float>& stereo, int rate);
 
 /// Der Titel, den „Record sample" vorschlaegt: „Recording", sonst „Recording
 /// 2", … — der erste, den es unter den eigenen Samples noch nicht gibt.
-[[nodiscard]] QString vorschlagAufnahmeTitel();
+[[nodiscard]] QString suggestRecordingTitle();
 /// Der Titel, den „Save as..." fuer die Kopie eines Samples vorschlaegt
 /// (Stufe 17): „kick 2", sonst „kick 3", … — der erste, den es unter den
 /// eigenen Samples noch nicht gibt. Ohne Titel wie `vorschlagAufnahmeTitel`.
-[[nodiscard]] QString vorschlagKopieTitel(const QString& titel);
+[[nodiscard]] QString suggestCopyTitle(const QString& title);
 
 /// Eine Aufnahme unter diesem Titel zu den eigenen Samples legen: als
 /// `<name>.wav` mit `name = eigenerName(titel)`; ein vorhandenes Sample mit
@@ -87,6 +87,6 @@ bool schreibeWav(const QString& pfad, const std::vector<float>& stereo, int rate
 /// war, ist vergessen; Toene, die es spielen, werden neu gerechnet.
 /// Leer = aus dem Titel wird kein Name, die Aufnahme ist leer, oder das
 /// Schreiben gelang nicht; sonst die Nennung `user:<name>`.
-[[nodiscard]] QString speichereAufnahme(const std::vector<float>& stereo, int rate, const QString& titel);
+[[nodiscard]] QString saveRecording(const std::vector<float>& stereo, int rate, const QString& title);
 
 }  // namespace lumi::loop

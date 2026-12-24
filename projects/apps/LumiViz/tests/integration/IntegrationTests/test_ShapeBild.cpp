@@ -217,20 +217,20 @@ TEST_CASE("Shape Bild im Fenster: Apply live — die Regler ersetzen nur die Kon
     char* argv[2] = {arg0, nullptr};
     QApplication app{argc, argv};
 
-    FormFenster fenster;
-    fenster.flaeche()->resize(400, 400);
-    fenster.setzeLive(true);
+    ShapeWindow fenster;
+    fenster.area()->resize(400, 400);
+    fenster.setLive(true);
     auto* ausBild = fenster.findChild<QGroupBox*>(QStringLiteral("shapeFromImage"));
     auto* zeigeBild = fenster.findChild<QCheckBox*>(QStringLiteral("shapeShowImage"));
     REQUIRE(ausBild != nullptr);
     CHECK_FALSE(ausBild->isEnabled());  // ohne Bild
-    CHECK_FALSE(fenster.hatBild());
+    CHECK_FALSE(fenster.hasImage());
     CHECK(fenster.findChild<QPushButton*>(QStringLiteral("shapeOpenImage"))->isEnabled());
 
-    fenster.setzeBildEinstellung(genau());
-    REQUIRE(fenster.nimmBild(kreisUndQuadrat(), QStringLiteral("probe.png"), FormFenster::Einfuegen::Hinzufuegen) == 4);
-    const shape::Drawing& z = fenster.zeichnung();
-    CHECK(fenster.hatBild());
+    fenster.setImageSettings(genau());
+    REQUIRE(fenster.takeImage(kreisUndQuadrat(), QStringLiteral("probe.png"), ShapeWindow::InsertMode::Add) == 4);
+    const shape::Drawing& z = fenster.drawing();
+    CHECK(fenster.hasImage());
     CHECK(ausBild->isEnabled());
     CHECK(zeigeBild->isEnabled());
     CHECK(z.origin.art == shape::OriginKind::Image);
@@ -238,11 +238,11 @@ TEST_CASE("Shape Bild im Fenster: Apply live — die Regler ersetzen nur die Kon
     CHECK(z.origin.settings.value(QStringLiteral("levels")).toInt() == 2);
     REQUIRE(z.contours.size() == 4);
     CHECK(z.contours[1].path.boundingRect() == QRectF(110.0, 20.0, 60.0, 60.0));  // in den Punkten des Bilds
-    CHECK(fenster.amRand(z.contours[0].id));
-    CHECK(fenster.liste()->topLevelItem(0)->text(1) == QStringLiteral("edge"));
-    CHECK(fenster.liste()->topLevelItem(1)->checkState(0) == Qt::Checked);
-    CHECK(fenster.flaeche()->ansicht().contains(QRectF(0.0, 0.0, 200.0, 100.0)));  // das Bild passt hinein
-    for (const shape::Contour& k : z.contours) CHECK(fenster.ausBild(k.id));
+    CHECK(fenster.atBorder(z.contours[0].id));
+    CHECK(fenster.list()->topLevelItem(0)->text(1) == QStringLiteral("edge"));
+    CHECK(fenster.list()->topLevelItem(1)->checkState(0) == Qt::Checked);
+    CHECK(fenster.area()->view().contains(QRectF(0.0, 0.0, 200.0, 100.0)));  // das Bild passt hinein
+    for (const shape::Contour& k : z.contours) CHECK(fenster.fromImage(k.id));
 
     // --- eine gezeichnete Kontur dazu; ein Regler ersetzt nur die aus dem Bild
     QPainterPath dreieck;
@@ -250,65 +250,65 @@ TEST_CASE("Shape Bild im Fenster: Apply live — die Regler ersetzen nur die Kon
     dreieck.lineTo(30.0, 10.0);
     dreieck.lineTo(20.0, 30.0);
     dreieck.closeSubpath();
-    const int gezeichnet = fenster.fuegeKonturHinzu(dreieck);
+    const int gezeichnet = fenster.addContour(dreieck);
     REQUIRE(gezeichnet == 5);
-    CHECK_FALSE(fenster.ausBild(gezeichnet));
+    CHECK_FALSE(fenster.fromImage(gezeichnet));
     const int alteKreis = z.contours[2].id;
     shape::ImageSettings grob = genau();
     grob.minPercent = 2.5;  // 500 Punkte: das Loch (400) geht im Quadrat auf, der Kreis (rund 2830) bleibt
-    fenster.setzeBildEinstellung(grob);
+    fenster.setImageSettings(grob);
     REQUIRE(z.contours.size() == 4);  // die gezeichnete und drei aus dem Bild
     CHECK(z.contours[0].id == gezeichnet);
     CHECK(z.find(alteKreis) == nullptr);  // neue Kennungen
-    CHECK(fenster.ausBild(z.contours[1].id));
+    CHECK(fenster.fromImage(z.contours[1].id));
     CHECK(z.origin.settings.value(QStringLiteral("minSize")).toDouble() == doctest::Approx(2.5));
     // Undo bringt die alten zurueck — und sie gelten wieder als die aus dem Bild
-    REQUIRE(fenster.rueckgaengig());
+    REQUIRE(fenster.undo());
     CHECK(z.contours.size() == 5);
     CHECK(z.find(alteKreis) != nullptr);
-    CHECK(fenster.ausBild(alteKreis));
-    fenster.setzeBildEinstellung(genau());
+    CHECK(fenster.fromImage(alteKreis));
+    fenster.setImageSettings(genau());
     CHECK(z.contours.size() == 5);
     CHECK(z.find(gezeichnet) != nullptr);
 
     // --- Add in eine Zeichnung, die schon etwas traegt: eingepasst in den Ausschnitt
-    FormFenster zweites;
-    zweites.flaeche()->resize(400, 400);
-    zweites.setzeLive(true);
-    zweites.setzeBildEinstellung(genau());
-    REQUIRE(zweites.fuegeKonturHinzu(dreieck) == 1);
-    const QRectF ansicht = zweites.flaeche()->ansicht();
-    REQUIRE(zweites.nimmBild(kreisUndQuadrat(), QStringLiteral("probe.png"), FormFenster::Einfuegen::Hinzufuegen) == 4);
-    CHECK(zweites.zeichnung().origin.art == shape::OriginKind::Drawn);  // Add: die Herkunft bleibt
-    const QRectF grund = zweites.zeichnung().contours[1].path.boundingRect();  // der Bildrand, eingepasst
+    ShapeWindow zweites;
+    zweites.area()->resize(400, 400);
+    zweites.setLive(true);
+    zweites.setImageSettings(genau());
+    REQUIRE(zweites.addContour(dreieck) == 1);
+    const QRectF ansicht = zweites.area()->view();
+    REQUIRE(zweites.takeImage(kreisUndQuadrat(), QStringLiteral("probe.png"), ShapeWindow::InsertMode::Add) == 4);
+    CHECK(zweites.drawing().origin.art == shape::OriginKind::Drawn);  // Add: die Herkunft bleibt
+    const QRectF grund = zweites.drawing().contours[1].path.boundingRect();  // der Bildrand, eingepasst
     CHECK(grund.width() == doctest::Approx(ansicht.width() / 1.5));
     CHECK(grund.center().x() == doctest::Approx(ansicht.center().x()));
 
     // --- kein Bild
-    CHECK(zweites.nimmBild(QImage(), QStringLiteral("leer"), FormFenster::Einfuegen::Ersetzen) == -1);
-    CHECK(zweites.nimmBild(QStringLiteral("gibt/es/nicht.png"), FormFenster::Einfuegen::Ersetzen) == -1);
+    CHECK(zweites.takeImage(QImage(), QStringLiteral("leer"), ShapeWindow::InsertMode::Replace) == -1);
+    CHECK(zweites.takeImage(QStringLiteral("gibt/es/nicht.png"), ShapeWindow::InsertMode::Replace) == -1);
 
     // --- New shape: das Bild ist weg, die Regler grau
-    fenster.beginneNeu();
-    CHECK_FALSE(fenster.hatBild());
+    fenster.beginNew();
+    CHECK_FALSE(fenster.hasImage());
     CHECK_FALSE(ausBild->isEnabled());
-    CHECK_FALSE(fenster.amRand(1));
+    CHECK_FALSE(fenster.atBorder(1));
 
     if (const QString ziel = qEnvironmentVariable("LUMIVIZ_SHAPE_BILD_FENSTER"); !ziel.isEmpty())
     {
-        FormFenster gezeigt;
-        gezeigt.setzeLive(true);
+        ShapeWindow gezeigt;
+        gezeigt.setLive(true);
         gezeigt.setAttribute(Qt::WA_DontShowOnScreen);
         gezeigt.show();
         QCoreApplication::processEvents();
-        gezeigt.setzeBildEinstellung(genau());
-        REQUIRE(gezeigt.nimmBild(kreisUndQuadrat(), QStringLiteral("probe.png"), FormFenster::Einfuegen::Ersetzen) == 4);
+        gezeigt.setImageSettings(genau());
+        REQUIRE(gezeigt.takeImage(kreisUndQuadrat(), QStringLiteral("probe.png"), ShapeWindow::InsertMode::Replace) == 4);
         QCoreApplication::processEvents();
         CHECK(gezeigt.grab().save(ziel));
         if (const QString probe = qEnvironmentVariable("LUMIVIZ_SHAPE_BILD_PROBE"); !probe.isEmpty())
         {
-            gezeigt.setzeBildEinstellung(shape::ImageSettings{});
-            CHECK(gezeigt.nimmBild(probe, FormFenster::Einfuegen::Ersetzen) > 0);
+            gezeigt.setImageSettings(shape::ImageSettings{});
+            CHECK(gezeigt.takeImage(probe, ShapeWindow::InsertMode::Replace) > 0);
             QCoreApplication::processEvents();
             CHECK(gezeigt.grab().save(QString(ziel).replace(QStringLiteral(".png"), QStringLiteral("_probe.png"))));
         }
@@ -323,44 +323,44 @@ TEST_CASE("Shape Bild im Fenster: ohne Apply live — Vorschau in Grau, Take con
     char* argv[2] = {arg0, nullptr};
     QApplication app{argc, argv};
 
-    FormFenster fenster;
-    fenster.flaeche()->resize(400, 400);
-    fenster.setzeLive(false);
+    ShapeWindow fenster;
+    fenster.area()->resize(400, 400);
+    fenster.setLive(false);
     auto* nehmen = fenster.findChild<QPushButton*>(QStringLiteral("shapeTakeContours"));
     REQUIRE(nehmen != nullptr);
     CHECK_FALSE(fenster.findChild<QCheckBox*>(QStringLiteral("shapeApplyLive"))->isChecked());
-    fenster.setzeBildEinstellung(genau());
+    fenster.setImageSettings(genau());
 
     // --- nur vorgeschlagen: die Zeichnung bleibt leer
-    REQUIRE(fenster.nimmBild(kreisUndQuadrat(), QStringLiteral("probe.png"), FormFenster::Einfuegen::Ersetzen) == 4);
-    CHECK(fenster.zeichnung().contours.empty());
-    CHECK(fenster.vorschau().contours.size() == 4);
+    REQUIRE(fenster.takeImage(kreisUndQuadrat(), QStringLiteral("probe.png"), ShapeWindow::InsertMode::Replace) == 4);
+    CHECK(fenster.drawing().contours.empty());
+    CHECK(fenster.preview().contours.size() == 4);
     CHECK(nehmen->isEnabled());
-    CHECK_FALSE(fenster.rueckgaengig());  // nichts geschehen, kein Schritt
+    CHECK_FALSE(fenster.undo());  // nichts geschehen, kein Schritt
 
     // --- ein Regler aendert nur die Vorschau
     shape::ImageSettings grob = genau();
     grob.minPercent = 2.5;
-    fenster.setzeBildEinstellung(grob);
-    CHECK(fenster.vorschau().contours.size() == 3);
-    CHECK(fenster.zeichnung().contours.empty());
+    fenster.setImageSettings(grob);
+    CHECK(fenster.preview().contours.size() == 3);
+    CHECK(fenster.drawing().contours.empty());
 
     // --- Take contours: in die Zeichnung, ein Schritt fuer Undo
-    REQUIRE(fenster.uebernimmVorschau(FormFenster::Einfuegen::Ersetzen) == 3);
-    REQUIRE(fenster.zeichnung().contours.size() == 3);
-    CHECK(fenster.zeichnung().origin.art == shape::OriginKind::Image);
-    const int quadrat = fenster.zeichnung().contours[1].id;
+    REQUIRE(fenster.applyPreview(ShapeWindow::InsertMode::Replace) == 3);
+    REQUIRE(fenster.drawing().contours.size() == 3);
+    CHECK(fenster.drawing().origin.art == shape::OriginKind::Image);
+    const int quadrat = fenster.drawing().contours[1].id;
     // danach aendern die Regler nur die Vorschau
-    fenster.setzeBildEinstellung(genau());
-    CHECK(fenster.vorschau().contours.size() == 4);
-    CHECK(fenster.zeichnung().contours.size() == 3);
-    CHECK(fenster.zeichnung().find(quadrat) != nullptr);
+    fenster.setImageSettings(genau());
+    CHECK(fenster.preview().contours.size() == 4);
+    CHECK(fenster.drawing().contours.size() == 3);
+    CHECK(fenster.drawing().find(quadrat) != nullptr);
 
     // --- Apply live wieder an: die Vorschau verschwindet; der naechste Regler ersetzt die uebernommenen
-    fenster.setzeLive(true);
-    CHECK(fenster.vorschau().contours.empty());
-    fenster.setzeBildEinstellung(grob);
-    CHECK(fenster.zeichnung().contours.size() == 3);
-    CHECK(fenster.zeichnung().find(quadrat) == nullptr);
-    CHECK(fenster.uebernimmVorschau(FormFenster::Einfuegen::Ersetzen) == 0);  // mit Apply live gibt es nichts zu uebernehmen
+    fenster.setLive(true);
+    CHECK(fenster.preview().contours.empty());
+    fenster.setImageSettings(grob);
+    CHECK(fenster.drawing().contours.size() == 3);
+    CHECK(fenster.drawing().find(quadrat) == nullptr);
+    CHECK(fenster.applyPreview(ShapeWindow::InsertMode::Replace) == 0);  // mit Apply live gibt es nichts zu uebernehmen
 }

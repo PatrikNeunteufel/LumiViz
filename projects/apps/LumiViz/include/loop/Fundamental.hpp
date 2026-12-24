@@ -24,26 +24,26 @@ namespace lumi::loop
 {
 
 /// Was die Messung ergab.
-struct Grundton
+struct Fundamental
 {
-    bool gefunden = false;  ///< false = kein klarer Ton
+    bool found = false;  ///< false = kein klarer Ton
     double hz = 0.0;        ///< die gemessene Frequenz
-    int hoehe = 0;          ///< die naechste Tonhoehe (MIDI-Nummer)
+    int height = 0;          ///< die naechste Tonhoehe (MIDI-Nummer)
     double cent = 0.0;      ///< so weit liegt der Ton ueber (+) oder unter ihr, -50 bis +50
 
-    [[nodiscard]] bool operator==(const Grundton&) const = default;
+    [[nodiscard]] bool operator==(const Fundamental&) const = default;
 };
 
 /// Der tiefste und der hoechste Ton, den die Messung findet.
-inline constexpr double kGrundtonVonHz = 40.0;
-inline constexpr double kGrundtonBisHz = 2000.0;
+inline constexpr double kFundamentalFromHz = 40.0;
+inline constexpr double kFundamentalToHz = 2000.0;
 
 /// Den Grundton messen: `stereo` sind Abtastwerte, links und rechts im
 /// Wechsel, in `rate`; gemessen wird ab `abFrame`. Zu kurz (unter rund 50 ms),
 /// zu leise oder ohne klaren Ton: `gefunden` ist false.
-[[nodiscard]] Grundton messeGrundton(const std::vector<float>& stereo, int rate, std::int64_t abFrame = 0);
+[[nodiscard]] Fundamental measureFundamental(const std::vector<float>& stereo, int rate, std::int64_t abFrame = 0);
 
 /// Wie das Ergebnis im Programm steht: „A3 +12 ct", „C4" — leer, wenn nichts gefunden ist.
-[[nodiscard]] QString grundtonText(const Grundton& grundton);
+[[nodiscard]] QString fundamentalText(const Fundamental& fundamental);
 
 }  // namespace lumi::loop

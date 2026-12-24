@@ -20,135 +20,135 @@ namespace lumi::loop
 namespace
 {
 
-QString text(const char* quelle)
+QString text(const char* source)
 {
-    return QCoreApplication::translate("lumi::loop::FreezeAuftrag", quelle);
+    return QCoreApplication::translate("lumi::loop::FreezeJob", source);
 }
 
 }  // namespace
 
-FreezeAuftrag::FreezeAuftrag(Loop loop, std::vector<ClipOrt> orte, int rate, Dekodierer dekodierer)
-    : m_loop(std::move(loop)), m_orte(std::move(orte)), m_rate(rate), m_dekodierer(std::move(dekodierer))
+FreezeJob::FreezeJob(Loop loop, std::vector<ClipPlace> places, int rate, Decoder decoder)
+    : m_loop(std::move(loop)), m_places(std::move(places)), m_rate(rate), m_decoder(std::move(decoder))
 {
-    m_thread = std::thread([this] { arbeite(); });
+    m_thread = std::thread([this] { work(); });
 }
 
-FreezeAuftrag::~FreezeAuftrag()
+FreezeJob::~FreezeJob()
 {
-    brichAb();
-    warte();
+    abort();
+    wait();
 }
 
-void FreezeAuftrag::brichAb()
+void FreezeJob::abort()
 {
-    m_abbruch.store(true);
-    const std::lock_guard<std::mutex> halt(m_sperre);
-    if (m_toene != nullptr) m_toene->brichAb();
+    m_cancel.store(true);
+    const std::lock_guard<std::mutex> support(m_lock);
+    if (m_tones != nullptr) m_tones->abort();
 }
 
-void FreezeAuftrag::warte()
+void FreezeJob::wait()
 {
     if (m_thread.joinable()) m_thread.join();
 }
 
-FreezeStand FreezeAuftrag::stand() const
+FreezeStatus FreezeJob::status() const
 {
-    FreezeStand stand;
-    stand.clip = m_clip.load();
-    stand.clips = static_cast<int>(m_orte.size());
-    stand.anteil = m_anteil.load();
+    FreezeStatus status;
+    status.clip = m_clip.load();
+    status.clips = static_cast<int>(m_places.size());
+    status.share = m_share.load();
     {
-        const std::lock_guard<std::mutex> halt(m_sperre);
+        const std::lock_guard<std::mutex> support(m_lock);
         // beim Laden der Toene: ihr Anteil bis zur Haelfte
-        if (m_toene != nullptr && m_toene->gesamt() > 0)
-            stand.anteil = 0.5 * static_cast<double>(m_toene->erledigt()) / m_toene->gesamt();
+        if (m_tones != nullptr && m_tones->total() > 0)
+            status.share = 0.5 * static_cast<double>(m_tones->doneCount()) / m_tones->total();
     }
-    stand.beendet = beendet();
-    return stand;
+    status.finished = finished();
+    return status;
 }
 
-std::optional<FreezeErgebnis> FreezeAuftrag::ergebnis() const
+std::optional<FreezeResult> FreezeJob::result() const
 {
-    const std::lock_guard<std::mutex> halt(m_sperre);
-    return m_ergebnis;
+    const std::lock_guard<std::mutex> support(m_lock);
+    return m_result;
 }
 
-void FreezeAuftrag::arbeite()
+void FreezeJob::work()
 {
-    FreezeErgebnis ergebnis;
-    for (std::size_t i = 0; i < m_orte.size(); ++i)
+    FreezeResult result;
+    for (std::size_t i = 0; i < m_places.size(); ++i)
     {
         m_clip.store(static_cast<int>(i));
-        m_anteil.store(0.0);
-        if (m_abbruch.load() || !friere(m_orte[i], ergebnis))
+        m_share.store(0.0);
+        if (m_cancel.load() || !freeze(m_places[i], result))
         {
-            ergebnis.abgebrochen = true;
+            result.cancelled = true;
             break;
         }
     }
     {
-        const std::lock_guard<std::mutex> halt(m_sperre);
-        m_ergebnis = std::move(ergebnis);
+        const std::lock_guard<std::mutex> support(m_lock);
+        m_result = std::move(result);
     }
-    m_beendet.store(true);  // zuletzt: wer `beendet` sieht, findet das Ergebnis
+    m_finished.store(true);  // zuletzt: wer `beendet` sieht, findet das Ergebnis
 }
 
-bool FreezeAuftrag::friere(const ClipOrt& ort, FreezeErgebnis& ergebnis)
+bool FreezeJob::freeze(const ClipPlace& place, FreezeResult& result)
 {
     // die Auskunft ueber die Saiten lebt auf diesem Thread — nur er fragt sie
-    const InstrumentVon saiten = instrumentAuskunft();
-    const QByteArray abdruck = clipAbdruck(m_loop, ort, m_rate, saiten);
-    const std::optional<Loop> fassung = clipFassung(m_loop, ort, saiten);
-    if (abdruck.isEmpty() || !fassung)
+    const InstrumentLookup strings = instrumentInfo();
+    const QByteArray fingerprint = clipFingerprint(m_loop, place, m_rate, strings);
+    const std::optional<Loop> version = clipVersion(m_loop, place, strings);
+    if (fingerprint.isEmpty() || !version)
     {
-        ergebnis.fehlgeschlagen.push_back(ort);
-        ergebnis.bericht << text("Clip not found: bar %1").arg(ort.startTakt + 1);
+        result.failed.push_back(place);
+        result.report << text("Clip not found: bar %1").arg(place.startBar + 1);
         return true;
     }
     // schon da (gleiche Clips teilen eine Datei): nichts zu rechnen
-    if (QFileInfo(frozenDatei(abdruck)).isFile())
+    if (QFileInfo(frozenFile(fingerprint)).isFile())
     {
-        ergebnis.gelegt.push_back(ort);
+        result.stored.push_back(place);
         return true;
     }
 
     // --- die Toene: aus dem Speicher, sonst auf mehreren Kernen
-    std::shared_ptr<const Klaenge> klaenge;
+    std::shared_ptr<const Sounds> sounds;
     {
-        Tonauftrag toene(fassung->klangNamen(saiten), m_rate, m_dekodierer);
-        if (!toene.ausSpeicher())
+        ToneJob tones(version->soundNames(strings), m_rate, m_decoder);
+        if (!tones.fromCache())
         {
             {
-                const std::lock_guard<std::mutex> halt(m_sperre);
-                m_toene = &toene;
+                const std::lock_guard<std::mutex> support(m_lock);
+                m_tones = &tones;
             }
-            if (!m_abbruch.load()) toene.starte();
-            toene.warte();
-            const std::lock_guard<std::mutex> halt(m_sperre);
-            m_toene = nullptr;
+            if (!m_cancel.load()) tones.start();
+            tones.wait();
+            const std::lock_guard<std::mutex> support(m_lock);
+            m_tones = nullptr;
         }
-        if (m_abbruch.load()) return false;
-        klaenge = std::make_shared<const Klaenge>(toene.klaenge());
-        for (const QString& zeile : toene.bericht())
-            if (!ergebnis.bericht.contains(zeile)) ergebnis.bericht << zeile;
+        if (m_cancel.load()) return false;
+        sounds = std::make_shared<const Sounds>(tones.sounds());
+        for (const QString& row : tones.report())
+            if (!result.report.contains(row)) result.report << row;
     }
 
     // --- die Wellenform (F3 a) und die Datei
-    m_anteil.store(0.5);
-    const Fortschritt fortschritt = [this](double anteil) {
-        m_anteil.store(0.5 + 0.5 * anteil);
-        return !m_abbruch.load();
+    m_share.store(0.5);
+    const Progress progress = [this](double share) {
+        m_share.store(0.5 + 0.5 * share);
+        return !m_cancel.load();
     };
-    const std::optional<Wellenform> welle = rechneClip(m_loop, ort, m_rate, klaenge, saiten, fortschritt);
-    if (m_abbruch.load()) return false;
-    if (!welle || welle->klang.frames() == 0 || !legeFrozen(abdruck, welle->klang.daten, m_rate))
+    const std::optional<Waveform> waveform = computeClip(m_loop, place, m_rate, sounds, strings, progress);
+    if (m_cancel.load()) return false;
+    if (!waveform || waveform->sound.frames() == 0 || !storeFrozen(fingerprint, waveform->sound.data, m_rate))
     {
-        ergebnis.fehlgeschlagen.push_back(ort);
-        ergebnis.bericht << text("Clip could not be frozen: bar %1").arg(ort.startTakt + 1);
+        result.failed.push_back(place);
+        result.report << text("Clip could not be frozen: bar %1").arg(place.startBar + 1);
         return true;
     }
-    m_anteil.store(1.0);
-    ergebnis.gelegt.push_back(ort);
+    m_share.store(1.0);
+    result.stored.push_back(place);
     return true;
 }
 

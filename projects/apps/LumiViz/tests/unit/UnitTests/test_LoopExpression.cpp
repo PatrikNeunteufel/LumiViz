@@ -44,17 +44,17 @@ constexpr int kRate = 44100;
 Loop drumLoop(int mal = 1)
 {
     Loop loop;
-    loop.laut = 1.0;
-    Muster m;
+    loop.loudness = 1.0;
+    Pattern m;
     m.name = QStringLiteral("D");
-    m.takte = 1;
-    m.spuren = {Spur(QStringLiteral("Kick"), QStringLiteral("kit:kick"))};
-    m.zeilen = {std::vector<double>(16, 0.0)};
-    m.zeilen[0][0] = 1.0;
-    m.zeilen[0][8] = 1.0;
-    loop.muster = {m};
-    loop.kanaele = {Kanal{QStringLiteral("K"), true, {LoopClip(QStringLiteral("D"), 0, mal)}}};
-    loop.richte();
+    m.bars = 1;
+    m.lanes = {Track(QStringLiteral("Kick"), QStringLiteral("kit:kick"))};
+    m.rows = {std::vector<double>(16, 0.0)};
+    m.rows[0][0] = 1.0;
+    m.rows[0][8] = 1.0;
+    loop.pattern = {m};
+    loop.channels = {Channel{QStringLiteral("K"), true, {LoopClip(QStringLiteral("D"), 0, mal)}}};
+    loop.sanitize();
     return loop;
 }
 
@@ -62,38 +62,38 @@ Loop drumLoop(int mal = 1)
 Loop instrumentLoop()
 {
     Loop loop;
-    loop.laut = 1.0;
-    Muster m;
+    loop.loudness = 1.0;
+    Pattern m;
     m.name = QStringLiteral("P");
-    m.art = MusterArt::Instrument;
-    m.takte = 1;
+    m.art = PatternKind::Instrument;
+    m.bars = 1;
     m.instrument = QStringLiteral("probe");
-    m.noten = {Note{0, 16, 69}};
-    loop.muster = {m};
-    loop.kanaele = {Kanal{QStringLiteral("K"), true, {LoopClip(QStringLiteral("P"), 0, 1)}}};
-    loop.richte();
+    m.notes = {Note{0, 16, 69}};
+    loop.pattern = {m};
+    loop.channels = {Channel{QStringLiteral("K"), true, {LoopClip(QStringLiteral("P"), 0, 1)}}};
+    loop.sanitize();
     return loop;
 }
 
 /// Je Klang ein Sinus bei 220 Hz, Spitze 0,5, `ms` lang.
-Klaenge sinus(const Ablauf& ablauf, int ms)
+Sounds sinus(const Procedure& ablauf, int ms)
 {
-    Klang k;
+    Sound k;
     const int frames = kRate * ms / 1000;
     for (int i = 0; i < frames; ++i)
     {
         const auto x = static_cast<float>(0.5 * std::sin(2.0 * std::numbers::pi * 220.0 * i / kRate));
-        k.daten.push_back(x);
-        k.daten.push_back(x);
+        k.data.push_back(x);
+        k.data.push_back(x);
     }
-    return Klaenge(static_cast<std::size_t>(ablauf.klangNamen.size()), std::make_shared<const Klang>(std::move(k)));
+    return Sounds(static_cast<std::size_t>(ablauf.soundNames.size()), std::make_shared<const Sound>(std::move(k)));
 }
 
 std::vector<float> rechneLoop(const Loop& loop, int ms)
 {
-    const Ablauf ablauf = plane(loop, kRate);
-    std::vector<float> aus(static_cast<std::size_t>(ablauf.durchlaufFrames) * 2);
-    rechne(ablauf, sinus(ablauf, ms), 0, static_cast<int>(ablauf.durchlaufFrames), aus.data());
+    const Procedure ablauf = plane(loop, kRate);
+    std::vector<float> aus(static_cast<std::size_t>(ablauf.passFrames) * 2);
+    compute(ablauf, sinus(ablauf, ms), 0, static_cast<int>(ablauf.passFrames), aus.data());
     return aus;
 }
 
@@ -113,15 +113,15 @@ TEST_SUITE("LoopExpression")
     TEST_CASE("Loop Expression 28c-1a: der Verlauf — Spur je Durchlauf, Kurve am Clip, malgenommen, hinter dem Ende gehalten")
     {
         Loop loop = instrumentLoop();
-        loop.muster.front().zeitspuren.von(Steuerspur::Expression) = {{4.0, 0.5}, {12.0, 1.0}};
-        loop.kanaele.front().clips.front().wiederholungen = 2;
-        loop.kanaele.front().clips.front().expression = {{0.0, 1.0}, {2.0, 0.0}};  // in Takten
-        loop.richte();
-        const Ablauf ablauf = plane(loop, kRate);
-        REQUIRE(ablauf.ausdruecke.size() == 1);
-        const Ausdruck& a = ablauf.ausdruecke.front();
-        const double schritt = ablauf.schrittFrames;
-        const auto bei = [&](double s) { return a.wert(std::llround(s * schritt)); };
+        loop.pattern.front().timeLanes.from(ControlLane::Expression) = {{4.0, 0.5}, {12.0, 1.0}};
+        loop.channels.front().clips.front().repeats = 2;
+        loop.channels.front().clips.front().expression = {{0.0, 1.0}, {2.0, 0.0}};  // in Takten
+        loop.sanitize();
+        const Procedure ablauf = plane(loop, kRate);
+        REQUIRE(ablauf.expressions.size() == 1);
+        const Expression& a = ablauf.expressions.front();
+        const double schritt = ablauf.stepFrames;
+        const auto bei = [&](double s) { return a.value(std::llround(s * schritt)); };
         // Spur: vor dem ersten Punkt der erste (0,5), dann linear, am Ende des Durchlaufs der letzte
         // Kurve: 1 bei Takt 0, 0 bei Takt 2 — bei Schritt s also 1 − s/32
         CHECK(bei(0.0) == doctest::Approx(0.5 * 1.0));
@@ -130,19 +130,19 @@ TEST_SUITE("LoopExpression")
         // an der Naht springt die Spur auf ihren ersten Wert
         CHECK(bei(16.0) == doctest::Approx(0.5 * 0.5).epsilon(1e-3));
         // hinter dem Ende des Clips (Schritt 32) gilt der Wert dort
-        CHECK(a.wert(a.ende + 10000) == doctest::Approx(a.wert(a.ende)));
-        CHECK(a.pegel(std::llround(16.0 * schritt)) == doctest::Approx(0.25 * 0.25).epsilon(1e-3));  // e²
+        CHECK(a.value(a.end + 10000) == doctest::Approx(a.value(a.end)));
+        CHECK(a.level(std::llround(16.0 * schritt)) == doctest::Approx(0.25 * 0.25).epsilon(1e-3));  // e²
         // jeder Schlag des Clips traegt den Verlauf
-        for (const Stimme& stimme : ablauf.stimmen)
-            for (const Schlag& s : stimme.schlaege) CHECK(s.ausdruck == 0);
+        for (const Voice& stimme : ablauf.voices)
+            for (const Strike& s : stimme.strikes) CHECK(s.expression == 0);
     }
 
     TEST_CASE("Loop Expression 28c-1a: der Pegel ist e² — an einem Drumkit mit der Kurve am Clip, Wert fuer Wert")
     {
         const Loop ohne = drumLoop();
         Loop halb = ohne;
-        halb.kanaele.front().clips.front().expression = {{0.0, 0.5}};
-        halb.richte();
+        halb.channels.front().clips.front().expression = {{0.0, 0.5}};
+        halb.sanitize();
         const std::vector<float> a = rechneLoop(ohne, 300);
         const std::vector<float> b = rechneLoop(halb, 300);
         REQUIRE(a.size() == b.size());
@@ -161,9 +161,9 @@ TEST_SUITE("LoopExpression")
         Loop loop = instrumentLoop();
         // ein Crescendo ueber den Takt: 0,2 bei 0, 0,95 bei 15 (ein Punkt am Ende des Musters,
         // Schritt 16, faellt beim Richten weg wie eine Note dort)
-        loop.muster.front().zeitspuren.von(Steuerspur::Expression) = {{0.0, 0.2}, {15.0, 0.95}};
-        loop.richte();
-        REQUIRE(loop.muster.front().zeitspuren.von(Steuerspur::Expression).size() == 2);
+        loop.pattern.front().timeLanes.from(ControlLane::Expression) = {{0.0, 0.2}, {15.0, 0.95}};
+        loop.sanitize();
+        REQUIRE(loop.pattern.front().timeLanes.from(ControlLane::Expression).size() == 2);
         const std::vector<float> aus = rechneLoop(loop, 2000);
         const std::vector<float> flach = rechneLoop(instrumentLoop(), 2000);
         // um 250 ms (Schritt 2) ist e = 0,2 + 0,75 · 2/15 = 0,3, um 1750 ms (Schritt 14) 0,9
@@ -176,21 +176,21 @@ TEST_SUITE("LoopExpression")
 
     TEST_CASE("Loop Expression 28c-1a: ohne Spur und Kurve wie bisher; mit Saiten noch keine Expression")
     {
-        const Ablauf ohne = plane(drumLoop(), kRate);
-        CHECK(ohne.ausdruecke.empty());
-        for (const Stimme& stimme : ohne.stimmen)
-            for (const Schlag& s : stimme.schlaege) CHECK(s.ausdruck == -1);
+        const Procedure ohne = plane(drumLoop(), kRate);
+        CHECK(ohne.expressions.empty());
+        for (const Voice& stimme : ohne.voices)
+            for (const Strike& s : stimme.strikes) CHECK(s.expression == -1);
 
         // ein Instrument mit Saiten: die Spur wirkt erst mit 28c-2 (ueber die Tonabnehmer)
         Loop saiten = instrumentLoop();
-        saiten.muster.front().zeitspuren.von(Steuerspur::Expression) = {{0.0, 0.5}};
-        saiten.richte();
-        const InstrumentVon gitarre = [](const QString&) {
-            Saitensatz satz;
-            satz.leer = stimmungsvorlagen()[0].leer;
+        saiten.pattern.front().timeLanes.from(ControlLane::Expression) = {{0.0, 0.5}};
+        saiten.sanitize();
+        const InstrumentLookup gitarre = [](const QString&) {
+            StringSet satz;
+            satz.openNote = tuningTemplates()[0].openNote;
             return satz;
         };
-        CHECK(plane(saiten, kRate, gitarre).ausdruecke.empty());
-        CHECK(plane(saiten, kRate).ausdruecke.size() == 1);  // ohne Auskunft gilt es als Synth
+        CHECK(plane(saiten, kRate, gitarre).expressions.empty());
+        CHECK(plane(saiten, kRate).expressions.size() == 1);  // ohne Auskunft gilt es als Synth
     }
 }

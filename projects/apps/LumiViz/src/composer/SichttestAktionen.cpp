@@ -18,7 +18,7 @@
 namespace lumi::composer
 {
 
-namespace sichttestaktion
+namespace sichttestaction
 {
 
 using lumi::sichttest::Result;
@@ -177,26 +177,26 @@ void meldeSichttestAktionen(lumi::sichttest::Connector& anbindung, VisualizerWid
         QStringLiteral("Loads a composition (.lvcomp) into the Composer, without any dialog"),
         QStringLiteral("datei=<path>"),
         [ziel, root, ohneFenster](const QJsonObject& argumente) -> Result {
-            return ziel != nullptr ? sichttestaktion::kompositionLaden(*ziel, root, argumente)
+            return ziel != nullptr ? sichttestaction::kompositionLaden(*ziel, root, argumente)
                                    : ohneFenster();
         },
         lumi::sichttest::AsksFirst);
     anbindung.action(QStringLiteral("composer"), QStringLiteral("Switch Composer on"),
                      QStringLiteral("an|aus"),
                      [ziel, ohneFenster](const QJsonObject& argumente) -> Result {
-                         return ziel != nullptr ? sichttestaktion::composer(*ziel, argumente)
+                         return ziel != nullptr ? sichttestaction::composer(*ziel, argumente)
                                                 : ohneFenster();
                      });
     anbindung.action(QStringLiteral("edit"), QStringLiteral("Switch Edit of the Composer panel"),
                      QStringLiteral("an|aus"),
                      [ziel, ohneFenster](const QJsonObject& argumente) -> Result {
-                         return ziel != nullptr ? sichttestaktion::edit(*ziel, argumente)
+                         return ziel != nullptr ? sichttestaction::edit(*ziel, argumente)
                                                 : ohneFenster();
                      });
     anbindung.action(QStringLiteral("fit"),
                      QStringLiteral("Button Fit: whole length, rows at normal height"), QString(),
                      [ziel, ohneFenster](const QJsonObject&) -> Result {
-                         return ziel != nullptr ? sichttestaktion::fit(*ziel) : ohneFenster();
+                         return ziel != nullptr ? sichttestaction::fit(*ziel) : ohneFenster();
                      });
 
     // --- die weiteren Schalter und der Transport (S105)
@@ -210,16 +210,16 @@ void meldeSichttestAktionen(lumi::sichttest::Connector& anbindung, VisualizerWid
                          });
     };
     melde("abspielmarke", "Moves the playhead of the Composer", "zeit=<m:ss>",
-          &sichttestaktion::abspielmarke);
-    melde("wiedergabe", "Transport of the Composer", "start|pause|stopp", &sichttestaktion::wiedergabe);
-    melde("schleife", "Switch Loop of the Composer", "an|aus", &sichttestaktion::schleife);
-    melde("sync_kette", "Switch Sync on Effect Chain", "an|aus", &sichttestaktion::syncKette);
+          &sichttestaction::abspielmarke);
+    melde("wiedergabe", "Transport of the Composer", "start|pause|stopp", &sichttestaction::wiedergabe);
+    melde("schleife", "Switch Loop of the Composer", "an|aus", &sichttestaction::schleife);
+    melde("sync_kette", "Switch Sync on Effect Chain", "an|aus", &sichttestaction::syncKette);
     anbindung.action(
         QStringLiteral("komposition_schliessen"),
         QStringLiteral("Switches the Composer off and removes the composition, without any dialog"),
         QString(),
         [ziel, ohneFenster](const QJsonObject&) -> Result {
-            return ziel != nullptr ? sichttestaktion::kompositionSchliessen(*ziel) : ohneFenster();
+            return ziel != nullptr ? sichttestaction::kompositionSchliessen(*ziel) : ohneFenster();
         },
         lumi::sichttest::AsksFirst | lumi::sichttest::FirstRunOnly);
 }

@@ -36,93 +36,93 @@ namespace lumi::loop
 /// Die Kruemmung einer Rampe (TP1-1 a): waehlbar 1, 2, 3; Vorgabe 3.
 inline constexpr int kTempoQMin = 1;
 inline constexpr int kTempoQMax = 3;
-inline constexpr int kTempoQVorgabe = 3;
+inline constexpr int kDefaultTempoQ = 3;
 
 /// Ein Punkt der Tempo-Spur: an der Stelle (in Schritten des Arrangements, mit
 /// Bruchteil) das Tempo in BPM; `q` gilt fuer die Rampe von hier zum naechsten Punkt.
-struct TempoPunkt
+struct TempoPoint
 {
-    double stelle = 0.0;
+    double position = 0.0;
     double bpm = 120.0;
-    int q = kTempoQVorgabe;
+    int q = kDefaultTempoQ;
 
-    [[nodiscard]] bool operator==(const TempoPunkt&) const = default;
+    [[nodiscard]] bool operator==(const TempoPoint&) const = default;
 };
 
 /// Die Tempo-Spur richten: Stellen ab 0, BPM in `[bpmMin, bpmMax]`, q in 1 … 3, nach
 /// der Stelle sortiert (stabil), je Stelle hoechstens zwei Punkte (der erste und der
 /// letzte; gleiche Werte werden einer), hoechstens `kZeitspurPunkteMax`. Gibt zurueck,
 /// ob sich etwas geaendert hat.
-bool richteTempo(std::vector<TempoPunkt>& punkte, double bpmMin, double bpmMax);
+bool sanitizeTempo(std::vector<TempoPoint>& points, double bpmMin, double bpmMax);
 
 /// Die Tempo-Spur als JSON (`[{ "position", "bpm", "q" }]`, immer jedes Feld) und zurueck.
-[[nodiscard]] QJsonArray tempoAlsJson(const std::vector<TempoPunkt>& punkte);
-[[nodiscard]] std::vector<TempoPunkt> tempoAusJson(const QJsonArray& liste);
+[[nodiscard]] QJsonArray tempoAlsJson(const std::vector<TempoPoint>& points);
+[[nodiscard]] std::vector<TempoPoint> tempoFromJson(const QJsonArray& list);
 
 /// Die Tempoachse eines Loops: Stelle in Schritten <-> Zeit. Die Stelle zaehlt ab dem
 /// Anfang des Arrangements; die Zeit in Millisekunden ab dort (Frames: mal Rate / 1000).
-class Tempoachse
+class TempoMap
 {
 public:
     /// `bpm` das Tempo vor dem ersten Punkt (die Vorgabe), `schritteJeSchlag` das Raster;
     /// `punkte` gerichtet (`richteTempo`). Ungueltige Werte (bpm <= 0, Raster <= 0) geben
     /// eine Achse, an der jede Zeit 0 ist (`gueltig()` falsch).
-    Tempoachse(double bpm, int schritteJeSchlag, std::vector<TempoPunkt> punkte = {});
+    TempoMap(double bpm, int stepsPerBeat, std::vector<TempoPoint> points = {});
 
-    [[nodiscard]] bool gueltig() const { return m_gueltig; }
+    [[nodiscard]] bool valid() const { return m_valid; }
     /// Ohne Punkte: das feste Tempo des Loops, wie bis Fassung 19.
-    [[nodiscard]] bool fest() const { return m_stuecke.empty(); }
-    [[nodiscard]] double vorgabeBpm() const { return m_bpm; }
+    [[nodiscard]] bool fixed() const { return m_pieces.empty(); }
+    [[nodiscard]] double defaultBpm() const { return m_bpm; }
 
     /// Das Tempo an der Stelle; an einem Sprung das neue (rechts).
-    [[nodiscard]] double bpmBei(double schritt) const;
+    [[nodiscard]] double bpmAt(double step) const;
     /// Die Zeit von Schritt 0 bis `schritt`. Fest: `schritt * (60000 / bpm / schritteJeSchlag)`.
-    [[nodiscard]] double msBei(double schritt) const;
+    [[nodiscard]] double msAt(double step) const;
     /// Die Dauer von `schritt` bis `schritt + dauer`. Fest: `dauer * 60000 / bpm / schritteJeSchlag`.
-    [[nodiscard]] double dauerMs(double schritt, double dauer) const;
+    [[nodiscard]] double durationMs(double step, double duration) const;
     /// Die Laenge eines Schritts an der Stelle (die Ableitung der Zeit; an einem Sprung rechts).
     /// Fest: `60000 / bpm / schritteJeSchlag`.
-    [[nodiscard]] double schrittMsBei(double schritt) const;
+    [[nodiscard]] double stepMsAt(double step) const;
     /// Die Stelle zur Zeit `ms` (Umkehrung von `msBei`). Fest: `ms / (60000 / bpm / schritteJeSchlag)`.
-    [[nodiscard]] double schrittBeiMs(double ms) const;
+    [[nodiscard]] double stepAtMs(double ms) const;
 
     /// Frames ab dem Anfang bei der Rate `rate`. Fest: `schritt * (rate * 60 / bpm / schritteJeSchlag)`.
-    [[nodiscard]] double frameBei(double schritt, int rate) const;
+    [[nodiscard]] double frameAt(double step, int rate) const;
     /// Frames eines Schritts an der Stelle. Fest: `rate * 60 / bpm / schritteJeSchlag`.
-    [[nodiscard]] double schrittFramesBei(double schritt, int rate) const;
+    [[nodiscard]] double stepFramesAt(double step, int rate) const;
 
 private:
     /// Ein Stueck der Achse ab `von` (Schritte), `ms` die Zeit dort; bis `bis` eine Rampe von
     /// `anfangBpm` nach `endeBpm` mit `q`; das letzte Stueck reicht ohne Ende (konstant).
-    struct Stueck
+    struct Piece
     {
-        double von = 0.0;
-        double bis = 0.0;  ///< nur fuer eine Rampe; konstant: gleich `von`
+        double from = 0.0;
+        double to = 0.0;  ///< nur fuer eine Rampe; konstant: gleich `von`
         double ms = 0.0;
-        double anfangBpm = 0.0;
-        double endeBpm = 0.0;
-        int q = kTempoQVorgabe;
+        double startBpm = 0.0;
+        double endBpm = 0.0;
+        int q = kDefaultTempoQ;
     };
 
-    [[nodiscard]] const Stueck* stueckBei(double schritt) const;
-    [[nodiscard]] double msImStueck(const Stueck& s, double schritt) const;
+    [[nodiscard]] const Piece* segmentAt(double step) const;
+    [[nodiscard]] double msInPiece(const Piece& s, double step) const;
 
     double m_bpm = 0.0;
-    int m_schritteJeSchlag = 0;
-    double m_schrittMs = 0.0;
-    bool m_gueltig = false;
+    int m_stepsPerBeat = 0;
+    double m_stepMs = 0.0;
+    bool m_valid = false;
     /// leer = fest; sonst das erste Stueck ab Schritt 0 mit der Vorgabe
-    std::vector<Stueck> m_stuecke;
+    std::vector<Piece> m_pieces;
 };
 
 /// Ein Stueck der Tempo-Spur, auf seinen Anfang verschoben (TP1-4 a, *Play pattern*): `bpm`
 /// das Tempo am Anfang (die neue Vorgabe), `punkte` die Spur ab dort.
-struct TempoAusschnitt
+struct TempoExcerpt
 {
     double bpm = 0.0;
-    std::vector<TempoPunkt> punkte;
+    std::vector<TempoPoint> points;
 
-    [[nodiscard]] bool operator==(const TempoAusschnitt&) const = default;
+    [[nodiscard]] bool operator==(const TempoExcerpt&) const = default;
 };
 
 /// Die Spur `punkte` (gerichtet) mit der Vorgabe `bpm` von `von` bis `bis` (Schritte): Punkte
@@ -130,37 +130,37 @@ struct TempoAusschnitt
 /// laeuft am Ende eine, ein Punkt am Ende mit dem Tempo dort — eine Rampe nach Gl. (2) bleibt
 /// beim Abschneiden dieselbe Kurve mit demselben q. Ohne Punkte: `{bpm, {}}`. Ab `bis` gilt
 /// das Tempo dort.
-[[nodiscard]] TempoAusschnitt tempoAusschnitt(const std::vector<TempoPunkt>& punkte, double bpm, int schritteJeSchlag,
-                                              double von, double bis);
+[[nodiscard]] TempoExcerpt tempoExcerpt(const std::vector<TempoPoint>& points, double bpm, int stepsPerBeat,
+                                              double from, double to);
 
 /// Die Spur fuer `mal` Durchlaeufe hintereinander (Export, TP1-6 a): jeder Durchlauf spielt die
 /// Spur von vorn — der Ausschnitt `[0, durchlauf]`, an jeder Naht ein Sprung vom Tempo am Ende
 /// zurueck auf das am Anfang. Ohne Punkte leer.
-[[nodiscard]] std::vector<TempoPunkt> tempoFuerDurchlaeufe(const std::vector<TempoPunkt>& punkte, double bpm,
-                                                           int schritteJeSchlag, double durchlauf, int mal);
+[[nodiscard]] std::vector<TempoPoint> tempoForPasses(const std::vector<TempoPoint>& points, double bpm,
+                                                           int stepsPerBeat, double pass, int times);
 
 /// Die Zeit in einem Clip: Stellen zaehlen ab dem Anfang des Clips (Schritte, Wiederholungen
 /// eingerechnet), die Achse ab dem Anfang des Arrangements. So rechnen Pedal-, Saiten- und
 /// Spurplan die Millisekunden eines Tons an seiner Stelle (TP1-5 a). Ohne Tempo-Spur jede
 /// Groesse genau der Ausdruck bis Fassung 19, unabhaengig vom Anfang des Clips.
-class ZeitImClip
+class TimeInClip
 {
 public:
-    ZeitImClip(Tempoachse achse, double clipSchritt) : m_achse(std::move(achse)), m_clip(clipSchritt) {}
+    TimeInClip(TempoMap tempoMap, double clipStep) : m_tempoMap(std::move(tempoMap)), m_clip(clipStep) {}
 
-    [[nodiscard]] const Tempoachse& achse() const { return m_achse; }
-    [[nodiscard]] bool gueltig() const { return m_achse.gueltig(); }
+    [[nodiscard]] const TempoMap& tempoMap() const { return m_tempoMap; }
+    [[nodiscard]] bool valid() const { return m_tempoMap.valid(); }
     /// Millisekunden von `von` bis `bis`. Fest: `(bis - von) * (60000 / bpm / schritteJeSchlag)`.
-    [[nodiscard]] double ms(double von, double bis) const;
+    [[nodiscard]] double ms(double from, double to) const;
     /// Millisekunden einer Dauer ab `ab`. Fest: `dauer * 60000 / bpm / schritteJeSchlag`.
-    [[nodiscard]] double dauerMs(double ab, double dauer) const;
+    [[nodiscard]] double durationMs(double ab, double duration) const;
     /// Die Stelle `ms` Millisekunden nach `von`. Fest: `von + ms / (60000 / bpm / schritteJeSchlag)`.
-    [[nodiscard]] double schrittNach(double von, double ms) const;
+    [[nodiscard]] double stepAfter(double from, double ms) const;
     /// Die Laenge eines Schritts an der Stelle. Fest: `60000 / bpm / schritteJeSchlag`.
-    [[nodiscard]] double schrittMsBei(double stelle) const { return m_achse.schrittMsBei(m_clip + stelle); }
+    [[nodiscard]] double stepMsAt(double position) const { return m_tempoMap.stepMsAt(m_clip + position); }
 
 private:
-    Tempoachse m_achse;
+    TempoMap m_tempoMap;
     double m_clip = 0.0;
 };
 

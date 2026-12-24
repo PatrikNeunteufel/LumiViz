@@ -48,7 +48,7 @@ Instrument lies(const QString& name)
     QFile f(QStringLiteral("asset/loop/instruments/") + name + QStringLiteral(".lvinst"));
     Instrument i;
     REQUIRE_MESSAGE(f.open(QIODevice::ReadOnly), name.toStdString() << " nicht gefunden — aus dem Projekt-Root starten");
-    REQUIRE(ausJson(QJsonDocument::fromJson(f.readAll()).object(), i));
+    REQUIRE(fromJson(QJsonDocument::fromJson(f.readAll()).object(), i));
     i.name = name;
     return i;
 }
@@ -75,13 +75,13 @@ TEST_CASE("Loop Deluxe 31h-1 die Glasfluegel: der Fluegel mit den Glasboeden, so
     {
         CAPTURE(name);
         Instrument glas = lies(QLatin1String(name));
-        CHECK(glas.beschreibung.startsWith(QStringLiteral("Imagined instrument")));
-        REQUIRE(glas.schichten.size() == 1);
-        CHECK(glas.schichten[0].koerper == QLatin1String(koerper));
+        CHECK(glas.description.startsWith(QStringLiteral("Imagined instrument")));
+        REQUIRE(glas.layers.size() == 1);
+        CHECK(glas.layers[0].bodyRef == QLatin1String(koerper));
         // Saiten, Hammer, Pedale: Wert fuer Wert die des Fluegels — aendert er sich, sind die Glasfluegel neu zu schreiben
-        glas.schichten[0].koerper = holz.schichten[0].koerper;
-        CHECK_MESSAGE(glas.schichten == holz.schichten, "veraltet: Schicht aus grand_piano.lvinst uebernehmen, Pegel neu messen");
-        CHECK(glas.tastatur == holz.tastatur);
+        glas.layers[0].bodyRef = holz.layers[0].bodyRef;
+        CHECK_MESSAGE(glas.layers == holz.layers, "veraltet: Schicht aus grand_piano.lvinst uebernehmen, Pegel neu messen");
+        CHECK(glas.keyboard == holz.keyboard);
     }
 }
 
@@ -92,32 +92,32 @@ TEST_CASE("Loop Deluxe 31h-2 abgeleitet aus dem, was die Datei rechnet")
                              "classical_guitar", "classical_guitar_6d", "harpsichord"})
     {
         CAPTURE(name);
-        CHECK(deluxeVon(lies(QLatin1String(name))) != nullptr);
+        CHECK(deluxeOf(lies(QLatin1String(name))) != nullptr);
     }
     // eine Hammer-Saite ohne Koerper, das einfache Klavier, ein anderer Kern
     for (const char* name : {"upright_piano", "electric_grand_piano", "piano", "marimba", "trumpet", "nylon_guitar", "harp"})
     {
         CAPTURE(name);
-        CHECK(deluxeVon(lies(QLatin1String(name))) == nullptr);
+        CHECK(deluxeOf(lies(QLatin1String(name))) == nullptr);
     }
 
     Instrument i = lies(QStringLiteral("grand_piano"));
-    i.schichten[0].an = false;  // eine stumme Schicht rechnet nichts
-    CHECK(deluxeVon(i) == nullptr);
-    i.schichten[0].an = true;
-    i.schichten[0].koerper.clear();
-    CHECK(deluxeVon(i) == nullptr);
+    i.layers[0].an = false;  // eine stumme Schicht rechnet nichts
+    CHECK(deluxeOf(i) == nullptr);
+    i.layers[0].an = true;
+    i.layers[0].bodyRef.clear();
+    CHECK(deluxeOf(i) == nullptr);
 
     // jedes Verfahren sagt, was es rechnet und warum es dauert
-    REQUIRE_FALSE(deluxeVerfahren().empty());
-    for (const DeluxeVerfahren& v : deluxeVerfahren())
+    REQUIRE_FALSE(deluxeMethods().empty());
+    for (const DeluxeMethod& v : deluxeMethods())
     {
-        CAPTURE(v.kern.toStdString());
+        CAPTURE(v.core.toStdString());
         CHECK_FALSE(v.was.isEmpty());
-        CHECK_FALSE(v.zeit.isEmpty());
-        const QString hinweis = deluxeHinweis(v);
+        CHECK_FALSE(v.time.isEmpty());
+        const QString hinweis = deluxeHint(v);
         CHECK(hinweis.contains(v.was));
-        CHECK(hinweis.contains(v.zeit));
+        CHECK(hinweis.contains(v.time));
         CHECK(hinweis.endsWith(QLatin1Char('.')));
     }
 }
@@ -135,13 +135,13 @@ TEST_CASE("Loop Deluxe 31h-2 die Marke im Fenster Instruments")
     QSettings().clear();
     const QTemporaryDir tmp;
     REQUIRE(tmp.isValid());
-    setzeEigenenInstrumentOrdnerFuerTests(QDir(tmp.path()).filePath(QStringLiteral("instruments")));
+    setOwnInstrumentFolderForTests(QDir(tmp.path()).filePath(QStringLiteral("instruments")));
     {
         InstrumentPalette fenster;
         QTreeWidgetItem* fluegel = blattVon(fenster, QStringLiteral("Grand Piano"));
         REQUIRE(fluegel != nullptr);
-        CHECK(fluegel->text(1) == deluxeTitel());
-        CHECK(fluegel->toolTip(1) == deluxeHinweis(deluxeVerfahren().front()));
+        CHECK(fluegel->text(1) == deluxeTitle());
+        CHECK(fluegel->toolTip(1) == deluxeHint(deluxeMethods().front()));
         QTreeWidgetItem* einfach = blattVon(fenster, QStringLiteral("Piano"));
         REQUIRE(einfach != nullptr);
         CHECK(einfach->text(1).isEmpty());
@@ -150,25 +150,25 @@ TEST_CASE("Loop Deluxe 31h-2 die Marke im Fenster Instruments")
         // unten hinter Art und Genres, mit demselben Hinweis
         const auto* titel = fenster.findChild<QLabel*>(QStringLiteral("instrumentPaletteTitle"));
         REQUIRE(titel != nullptr);
-        REQUIRE(fenster.waehle(QStringLiteral("grand_piano_glass")));
-        CHECK(titel->text().contains(deluxeTitel()));
+        REQUIRE(fenster.select(QStringLiteral("grand_piano_glass")));
+        CHECK(titel->text().contains(deluxeTitle()));
         CHECK_FALSE(titel->toolTip().isEmpty());
         if (const QString bild = qEnvironmentVariable("LUMIVIZ_DELUXE_BILD"); !bild.isEmpty())
         {
             fenster.resize(420, 620);
             CHECK(fenster.grab().save(bild));
         }
-        REQUIRE(fenster.waehle(QStringLiteral("piano")));
-        CHECK_FALSE(titel->text().contains(deluxeTitel()));
+        REQUIRE(fenster.select(QStringLiteral("piano")));
+        CHECK_FALSE(titel->text().contains(deluxeTitle()));
         CHECK(titel->toolTip().isEmpty());
 
         // die Suche findet die Marke
-        fenster.setzeSuche(QStringLiteral("deluxe"));
-        CHECK(fenster.unter(QStringLiteral("Keys")).contains(QStringLiteral("grand_piano")));
-        CHECK_FALSE(fenster.unter(QStringLiteral("Keys")).contains(QStringLiteral("piano")));
+        fenster.setSearch(QStringLiteral("deluxe"));
+        CHECK(fenster.below(QStringLiteral("Keys")).contains(QStringLiteral("grand_piano")));
+        CHECK_FALSE(fenster.below(QStringLiteral("Keys")).contains(QStringLiteral("piano")));
     }
     QSettings().clear();
-    setzeEigenenInstrumentOrdnerFuerTests(QString());
+    setOwnInstrumentFolderForTests(QString());
     QCoreApplication::setOrganizationName(org);
     QCoreApplication::setApplicationName(programm);
 }
@@ -189,24 +189,24 @@ TEST_CASE("Loop Stufe 31h Hoerproben (LUMIVIZ_31H_WAV) - Liste fuer HoerTest_Hel
     constexpr int kRate = 48000;
     const QTemporaryDir eigene;
     REQUIRE(eigene.isValid());
-    setzeEigenenInstrumentOrdnerFuerTests(eigene.path());
+    setOwnInstrumentFolderForTests(eigene.path());
     {
         Instrument ohne = lies(QStringLiteral("grand_piano"));
-        REQUIRE(ohne.tastatur.has_value());
-        REQUIRE(ohne.tastatur->geraeusche == TastenGeraeusche::Fluegel);
-        ohne.tastatur->geraeusche = TastenGeraeusche::Keine;
-        REQUIRE(speichereInstrument(ohne, QDir(eigene.path()).filePath(QStringLiteral("no_noises.lvinst"))));
+        REQUIRE(ohne.keyboard.has_value());
+        REQUIRE(ohne.keyboard->noises == KeyNoises::GrandPiano);
+        ohne.keyboard->noises = KeyNoises::None;
+        REQUIRE(saveInstrument(ohne, QDir(eigene.path()).filePath(QStringLiteral("no_noises.lvinst"))));
     }
 
     /// Ein Ausschnitt eines Loops in Schritten, gerechnet wie im Programm.
     const auto rendere = [&](const Loop& loop, double vonSchritt, double schritte) {
-        const Ablauf ablauf = plane(loop, kRate, instrumentAuskunft());
-        const Klaenge klaenge = looptest::klaengeOhneEngine(ablauf);
-        const double jeSchritt = 60.0 / loop.bpm / loop.schritteJeSchlag * kRate;
+        const Procedure ablauf = plane(loop, kRate, instrumentInfo());
+        const Sounds klaenge = looptest::klaengeOhneEngine(ablauf);
+        const double jeSchritt = 60.0 / loop.bpm / loop.stepsPerBeat * kRate;
         const auto von = static_cast<std::size_t>(std::llround(vonSchritt * jeSchritt));
         const auto zahl = static_cast<std::size_t>(std::llround(schritte * jeSchritt));
         std::vector<float> alles(2 * (von + zahl), 0.0f);
-        rechne(ablauf, klaenge, 0, static_cast<int>(von + zahl), alles.data());
+        compute(ablauf, klaenge, 0, static_cast<int>(von + zahl), alles.data());
         std::vector<float> aus(alles.begin() + static_cast<std::ptrdiff_t>(2 * von), alles.end());
         // 10 ms ausblenden: ein Ausschnitt endet sonst mit einem Knack
         const std::size_t rampe = std::min<std::size_t>(zahl, kRate / 100);
@@ -218,16 +218,16 @@ TEST_CASE("Loop Stufe 31h Hoerproben (LUMIVIZ_31H_WAV) - Liste fuer HoerTest_Hel
     const auto note = [&](const QString& instrument, int taste, int staerkeDb, bool unaCorda) {
         Loop loop;
         loop.bpm = 120.0;  // ein Schritt = 125 ms
-        Muster m;
+        Pattern m;
         m.name = QStringLiteral("Note");
-        m.art = MusterArt::Instrument;
+        m.art = PatternKind::Instrument;
         m.instrument = instrument;
-        m.takte = 4;
-        m.noten = {Note{0, 16, taste, std::pow(10.0, staerkeDb / 20.0)}};
-        if (unaCorda) m.zeitspuren.schalter = {SchalterSpur{QStringLiteral("unaCorda"), {{0.0, 1.0}}}};
-        loop.muster = {m};
-        loop.kanaele = {{m.name, true, {{m.name, 0, 1}}}};
-        loop.richte();
+        m.bars = 4;
+        m.notes = {Note{0, 16, taste, std::pow(10.0, staerkeDb / 20.0)}};
+        if (unaCorda) m.timeLanes.switchControl = {SwitchLane{QStringLiteral("unaCorda"), {{0.0, 1.0}}}};
+        loop.pattern = {m};
+        loop.channels = {{m.name, true, {{m.name, 0, 1}}}};
+        loop.sanitize();
         return rendere(loop, 0.0, 32.0);
     };
 
@@ -281,55 +281,55 @@ TEST_CASE("Loop Stufe 31h Hoerproben (LUMIVIZ_31H_WAV) - Liste fuer HoerTest_Hel
         {
             const QString staerke = QStringLiteral("a%1").arg(db);
             einzel(ablegen(QStringLiteral("grand_piano_%1_%2").arg(taste).arg(staerke), note(holz, taste, db, false),
-                           achsen(lies(holz).titel, tonName(taste), staerke), vorgabe),
+                           achsen(lies(holz).title, toneName(taste), staerke), vorgabe),
                    QStringLiteral("Klingt es nach einem Fluegel? Farbe ueber die Staerke glaubhaft?"));
         }
     // (B) die Glasfluegel gegen ihn, Ton fuer Ton (UF14 a: auf c kippt es, wenn sie nicht vorzeigbar sind)
     for (const auto& [name, fassung] : glaeser)
         for (const int taste : {33, 60, 84})
             paar(ablegen(QStringLiteral("%1_%2_a-10").arg(name).arg(taste), note(name, taste, -10, false),
-                         achsen(lies(name).titel, tonName(taste), QStringLiteral("a-10")), fassung),
+                         achsen(lies(name).title, toneName(taste), QStringLiteral("a-10")), fassung),
                  QStringLiteral("grand_piano_%1_a-10").arg(taste), QStringLiteral("Welcher Ton klingt mehr nach einem Fluegel?"));
     // (C) zwei Takte des Beispiels: Holz, Glas, duennes Glas, ohne Geraeusche der Mechanik
     Loop demo;
-    REQUIRE(ladeLoop(QStringLiteral("asset/loop/modelled_instruments/grand_piano_demo.lvloop"), demo));
-    REQUIRE(demo.muster.size() == 1);
+    REQUIRE(loadLoop(QStringLiteral("asset/loop/modelled_instruments/grand_piano_demo.lvloop"), demo));
+    REQUIRE(demo.pattern.size() == 1);
     const auto beispiel = [&](const QString& instrument) {
         Loop l = demo;
-        l.muster.front().instrument = instrument;
-        l.richte();
-        return rendere(l, 0.0, 2.0 * l.schritteJeTakt());
+        l.pattern.front().instrument = instrument;
+        l.sanitize();
+        return rendere(l, 0.0, 2.0 * l.stepsPerBar());
     };
     const QString stueck = QStringLiteral("Beispiel, Takte 1 und 2"), imLoop = QStringLiteral("loop");
-    const QString demoHolz = ablegen(QStringLiteral("demo_grand_piano"), beispiel(holz), achsen(lies(holz).titel, stueck, imLoop), vorgabe);
+    const QString demoHolz = ablegen(QStringLiteral("demo_grand_piano"), beispiel(holz), achsen(lies(holz).title, stueck, imLoop), vorgabe);
     for (const auto& [name, fassung] : glaeser)
     {
-        const QString id = ablegen(QStringLiteral("demo_") + name, beispiel(name), achsen(lies(name).titel, stueck, imLoop), fassung);
+        const QString id = ablegen(QStringLiteral("demo_") + name, beispiel(name), achsen(lies(name).title, stueck, imLoop), fassung);
         einzel(id, QStringLiteral("Ein gedachter Fluegel mit Boden aus Glas: vorzeigbar als eigenes Instrument?"));
         paar(id, demoHolz, QStringLiteral("Welcher klingt mehr nach einem Fluegel?"));
     }
     paar(demoHolz,
-         ablegen(QStringLiteral("demo_grand_piano_no_noises"), beispiel(QStringLiteral("user:no_noises")), achsen(lies(holz).titel, stueck, imLoop),
+         ablegen(QStringLiteral("demo_grand_piano_no_noises"), beispiel(QStringLiteral("user:no_noises")), achsen(lies(holz).title, stueck, imLoop),
                  QStringLiteral("ohne_geraeusche")),
          QStringLiteral("Welcher klingt natuerlicher (mit leisen Geraeuschen von Taste und Pedal)?"));
     // (D) Una corda, auf gleiche Lautheit gebracht: es bleibt die Farbe und der laengere Nachklang
     for (const int taste : {55, 72, 84})
     {
         const QString mit = ablegen(QStringLiteral("grand_piano_%1_a-10_una_corda").arg(taste), note(holz, taste, -10, true),
-                                    achsen(lies(holz).titel, tonName(taste), QStringLiteral("a-10"), QStringLiteral("una_corda")), QStringLiteral("una_corda"));
+                                    achsen(lies(holz).title, toneName(taste), QStringLiteral("a-10"), QStringLiteral("una_corda")), QStringLiteral("una_corda"));
         const QString ohne = taste == 84 ? QStringLiteral("grand_piano_84_a-10")
                                          : ablegen(QStringLiteral("grand_piano_%1_a-10").arg(taste), note(holz, taste, -10, false),
-                                                   achsen(lies(holz).titel, tonName(taste), QStringLiteral("a-10")), vorgabe);
+                                                   achsen(lies(holz).title, toneName(taste), QStringLiteral("a-10")), vorgabe);
         paar(mit, ohne, QStringLiteral("Welcher klingt nach getretenem linken Pedal (weicher, laenger singend)?"));
     }
     // (E) die Registrierungen des Cembalos aus seinem Loop, je ein Dreiklang (RG1 a bis RG3 a)
     {
         Loop cembalo;
-        REQUIRE(ladeLoop(QStringLiteral("asset/loop/modelled_instruments/harpsichord.lvloop"), cembalo));
-        std::erase_if(cembalo.muster, [](const Muster& m) { return m.name != QStringLiteral("Techniques"); });
-        REQUIRE(cembalo.muster.size() == 1);
-        cembalo.kanaele = {{QStringLiteral("Techniques"), true, {{QStringLiteral("Techniques"), 0, 1}}}};
-        cembalo.richte();
+        REQUIRE(loadLoop(QStringLiteral("asset/loop/modelled_instruments/harpsichord.lvloop"), cembalo));
+        std::erase_if(cembalo.pattern, [](const Pattern& m) { return m.name != QStringLiteral("Techniques"); });
+        REQUIRE(cembalo.pattern.size() == 1);
+        cembalo.channels = {{QStringLiteral("Techniques"), true, {{QStringLiteral("Techniques"), 0, 1}}}};
+        cembalo.sanitize();
         const std::vector<float> alle = rendere(cembalo, 0.0, 64.0);
         const std::size_t halb = alle.size() / 8;
         const std::pair<const char*, const char*> stand[] = {
@@ -339,7 +339,7 @@ TEST_CASE("Loop Stufe 31h Hoerproben (LUMIVIZ_31H_WAV) - Liste fuer HoerTest_Hel
             {"8_4", "8' und 4': steht das 4' (eine Oktave hoeher) richtig, nicht zu schwach und nicht zu laut?"},
             {"full", "Alle drei: klingt es nach dem vollen Werk?"},
             {"buff_stop", "Buff stop: klingt es nach Lautenzug (gedaempft, kurz)?"}};
-        const QString titel = lies(QStringLiteral("harpsichord")).titel;
+        const QString titel = lies(QStringLiteral("harpsichord")).title;
         for (std::size_t i = 0; i < std::size(stand); ++i)
         {
             const QString art = QLatin1String(stand[i].first);
@@ -355,21 +355,21 @@ TEST_CASE("Loop Stufe 31h Hoerproben (LUMIVIZ_31H_WAV) - Liste fuer HoerTest_Hel
         const auto mitPedal = [&](double stellung) {
             Loop loop;
             loop.bpm = 120.0;  // ein Schritt = 125 ms
-            Muster m;
+            Pattern m;
             m.name = QStringLiteral("Note");
-            m.art = MusterArt::Instrument;
+            m.art = PatternKind::Instrument;
             m.instrument = holz;
-            m.takte = 4;
-            m.noten = {Note{0, 8, 55, std::pow(10.0, -10 / 20.0)}};
-            if (stellung > 0.0) m.zeitspuren.von(Steuerspur::Sustain) = {{0.0, stellung}};
-            loop.muster = {m};
-            loop.kanaele = {{m.name, true, {{m.name, 0, 1}}}};
-            loop.richte();
+            m.bars = 4;
+            m.notes = {Note{0, 8, 55, std::pow(10.0, -10 / 20.0)}};
+            if (stellung > 0.0) m.timeLanes.from(ControlLane::Sustain) = {{0.0, stellung}};
+            loop.pattern = {m};
+            loop.channels = {{m.name, true, {{m.name, 0, 1}}}};
+            loop.sanitize();
             return rendere(loop, 0.0, 32.0);
         };
         const auto lege = [&](const char* art, double stellung, const QString& fassung) {
             return ablegen(QStringLiteral("grand_piano_55_pedal_") + QLatin1String(art), mitPedal(stellung),
-                           achsen(lies(holz).titel, tonName(55), QStringLiteral("a-10"), QStringLiteral("pedal_") + QLatin1String(art)), fassung);
+                           achsen(lies(holz).title, toneName(55), QStringLiteral("a-10"), QStringLiteral("pedal_") + QLatin1String(art)), fassung);
         };
         const QString ohne = lege("ohne", 0.0, vorgabe), halb = lege("halb", 0.5, QStringLiteral("halbes_pedal")),
                       ganz = lege("ganz", 1.0, QStringLiteral("ganzes_pedal"));
@@ -377,7 +377,7 @@ TEST_CASE("Loop Stufe 31h Hoerproben (LUMIVIZ_31H_WAV) - Liste fuer HoerTest_Hel
         paar(halb, ganz, QStringLiteral("Welcher klingt nach halb getretenem Pedal (nicht frei weiter wie mit ganzem)?"));
         paar(ganz, ohne, QStringLiteral("Welcher klingt nach ganz getretenem Pedal?"));
     }
-    setzeEigenenInstrumentOrdnerFuerTests(QString());
+    setOwnInstrumentFolderForTests(QString());
 
     const qsizetype punkteGeplant = punkte.size();
     const hoerliste::Bereinigt bereinigt = hoerliste::bereinige(klaenge, messwerte, punkte, gerechnet, kRate);

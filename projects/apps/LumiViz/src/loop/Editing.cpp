@@ -18,252 +18,252 @@ namespace lumi::loop
 namespace
 {
 
-bool gibtKanal(const Loop& loop, int kanal)
+bool hasChannel(const Loop& loop, int channel)
 {
-    return kanal >= 0 && kanal < static_cast<int>(loop.kanaele.size());
+    return channel >= 0 && channel < static_cast<int>(loop.channels.size());
 }
 
-bool gibtClip(const Loop& loop, int kanal, int clip)
+bool hasClip(const Loop& loop, int channel, int clip)
 {
-    return gibtKanal(loop, kanal) &&
-           clip >= 0 && clip < static_cast<int>(loop.kanaele[static_cast<std::size_t>(kanal)].clips.size());
+    return hasChannel(loop, channel) &&
+           clip >= 0 && clip < static_cast<int>(loop.channels[static_cast<std::size_t>(channel)].clips.size());
 }
 
 /// Die Clips des Kanals nach Start sortieren; gibt den Platz des Clips zurueck,
 /// der bei `startTakt` beginnt.
-int ordne(Kanal& kanal, int startTakt)
+int arrange(Channel& channel, int startBar)
 {
-    std::stable_sort(kanal.clips.begin(), kanal.clips.end(),
-                     [](const LoopClip& a, const LoopClip& b) { return a.startTakt < b.startTakt; });
-    for (std::size_t i = 0; i < kanal.clips.size(); ++i)
-        if (kanal.clips[i].startTakt == startTakt) return static_cast<int>(i);
+    std::stable_sort(channel.clips.begin(), channel.clips.end(),
+                     [](const LoopClip& a, const LoopClip& b) { return a.startBar < b.startBar; });
+    for (std::size_t i = 0; i < channel.clips.size(); ++i)
+        if (channel.clips[i].startBar == startBar) return static_cast<int>(i);
     return -1;
 }
 
 /// Basen entfernen, die kein Clip mehr spielt.
-void raeumeBasen(Loop& loop)
+void cleanUpBases(Loop& loop)
 {
-    loop.muster.erase(std::remove_if(loop.muster.begin(), loop.muster.end(),
-                                     [&loop](const Muster& m) { return basisNutzer(loop, m.name) == 0; }),
-                      loop.muster.end());
+    loop.pattern.erase(std::remove_if(loop.pattern.begin(), loop.pattern.end(),
+                                     [&loop](const Pattern& m) { return baseUsers(loop, m.name) == 0; }),
+                      loop.pattern.end());
 }
 
 /// Der erste Name aus `vorsatz` und einer Zahl ab 1, den `vergeben` nicht kennt.
-template <typename Vergeben>
-QString freierName(const QString& vorsatz, Vergeben vergeben)
+template <typename IsTaken>
+QString freeName(const QString& prefix, IsTaken assign)
 {
     for (int nr = 1;; ++nr)
     {
-        const QString name = QStringLiteral("%1 %2").arg(vorsatz).arg(nr);
-        if (!vergeben(name)) return name;
+        const QString name = QStringLiteral("%1 %2").arg(prefix).arg(nr);
+        if (!assign(name)) return name;
     }
 }
 
 }  // namespace
 
-bool istFrei(const Loop& loop, int kanal, int startTakt, int takte, int ausser)
+bool isFree(const Loop& loop, int channel, int startBar, int bars, int except)
 {
-    if (!gibtKanal(loop, kanal) || startTakt < 0 || takte <= 0) return false;
-    const auto& clips = loop.kanaele[static_cast<std::size_t>(kanal)].clips;
+    if (!hasChannel(loop, channel) || startBar < 0 || bars <= 0) return false;
+    const auto& clips = loop.channels[static_cast<std::size_t>(channel)].clips;
     for (int c = 0; c < static_cast<int>(clips.size()); ++c)
     {
-        if (c == ausser) continue;
-        const LoopClip& anderer = clips[static_cast<std::size_t>(c)];
-        if (startTakt < anderer.startTakt + loop.clipTakte(anderer) && anderer.startTakt < startTakt + takte)
+        if (c == except) continue;
+        const LoopClip& otherClip = clips[static_cast<std::size_t>(c)];
+        if (startBar < otherClip.startBar + loop.clipBars(otherClip) && otherClip.startBar < startBar + bars)
             return false;
     }
     return true;
 }
 
-int basisNutzer(const Loop& loop, const QString& muster)
+int baseUsers(const Loop& loop, const QString& pattern)
 {
-    int zahl = 0;
-    for (const Kanal& kanal : loop.kanaele)
-        for (const LoopClip& clip : kanal.clips)
-            if (clip.muster == muster) ++zahl;
-    return zahl;
+    int number = 0;
+    for (const Channel& channel : loop.channels)
+        for (const LoopClip& clip : channel.clips)
+            if (clip.pattern == pattern) ++number;
+    return number;
 }
 
-QString folgeBasis(const Loop& alt, const QString& name, const Loop& neu)
+QString followBase(const Loop& old, const QString& name, const Loop& fresh)
 {
-    if (neu.findeMuster(name) != nullptr) return name;
-    const Muster* davor = alt.findeMuster(name);
-    if (davor == nullptr) return {};
-    QString folge;
-    for (const Muster& m : neu.muster)
+    if (fresh.findPattern(name) != nullptr) return name;
+    const Pattern* before = old.findPattern(name);
+    if (before == nullptr) return {};
+    QString sequence;
+    for (const Pattern& m : fresh.pattern)
     {
-        if (alt.findeMuster(m.name) != nullptr) continue;
-        Muster gleich = m;
-        gleich.name = davor->name;
-        if (gleich == *davor) folge = m.name;
+        if (old.findPattern(m.name) != nullptr) continue;
+        Pattern same = m;
+        same.name = before->name;
+        if (same == *before) sequence = m.name;
     }
-    return folge;
+    return sequence;
 }
 
-std::optional<ClipOrt> neuerWaveClip(Loop& loop, int kanal, int startTakt, const QString& nennung,
-                                     const QString& titel, double sekunden)
+std::optional<ClipPlace> newWaveClip(Loop& loop, int channel, int startBar, const QString& soundRef,
+                                     const QString& title, double seconds)
 {
-    if (!gibtKanal(loop, kanal) || nennung.isEmpty() || startTakt < 0) return std::nullopt;
-    Muster basis;
-    const QString vorsatz = titel.trimmed().isEmpty() ? QStringLiteral("Wave") : titel.trimmed();
-    const auto vergeben = [&loop](const QString& name) { return loop.findeMuster(name) != nullptr; };
-    basis.name = vergeben(vorsatz) ? freierName(vorsatz, vergeben) : vorsatz;
-    basis.art = MusterArt::Wave;
+    if (!hasChannel(loop, channel) || soundRef.isEmpty() || startBar < 0) return std::nullopt;
+    Pattern basis;
+    const QString prefix = title.trimmed().isEmpty() ? QStringLiteral("Wave") : title.trimmed();
+    const auto assign = [&loop](const QString& name) { return loop.findPattern(name) != nullptr; };
+    basis.name = assign(prefix) ? freeName(prefix, assign) : prefix;
+    basis.art = PatternKind::Wave;
     // WV3 a: die Laenge bei Bezugstempo (= Tempo des Loops), aufgerundet auf Takte; SPT-3 ab der Stelle
-    const double takte = loop.takteFuerSekunden(startTakt, sekunden);
-    basis.takte = sekunden > 0.0 && takte > 0.0
-                      ? std::clamp(static_cast<int>(std::ceil(takte - 1e-9)), kTakteMin, kWaveTakteMax)
-                      : kTakteNeu;
-    basis.wave.datei = nennung;
-    basis.wave.bezugBpm = loop.bpm;
+    const double bars = loop.barsForSeconds(startBar, seconds);
+    basis.bars = seconds > 0.0 && bars > 0.0
+                      ? std::clamp(static_cast<int>(std::ceil(bars - 1e-9)), kBarsMin, kWaveBarsMax)
+                      : kBarsNew;
+    basis.wave.file = soundRef;
+    basis.wave.referenceBpm = loop.bpm;
     LoopClip clip;
-    clip.muster = basis.name;
-    clip.startTakt = startTakt;
-    if (!istFrei(loop, kanal, startTakt, basis.takte))
+    clip.pattern = basis.name;
+    clip.startBar = startBar;
+    if (!isFree(loop, channel, startBar, basis.bars))
     {
         // kein Platz: ein neuer Kanal am Ende, wie beim Import (§4o)
-        Kanal neu;
-        neu.name = basis.name;
-        neu.kennung = freieKennung(loop);  // Stufe 15l (ST2 a)
-        loop.kanaele.push_back(std::move(neu));
-        kanal = static_cast<int>(loop.kanaele.size()) - 1;
+        Channel fresh;
+        fresh.name = basis.name;
+        fresh.id = freeId(loop);  // Stufe 15l (ST2 a)
+        loop.channels.push_back(std::move(fresh));
+        channel = static_cast<int>(loop.channels.size()) - 1;
     }
-    loop.muster.push_back(std::move(basis));
-    Kanal& ziel = loop.kanaele[static_cast<std::size_t>(kanal)];
-    ziel.clips.push_back(clip);
-    (void)ordne(ziel, startTakt);
-    loop.richte();
-    return ClipOrt{kanal, startTakt};
+    loop.pattern.push_back(std::move(basis));
+    Channel& target = loop.channels[static_cast<std::size_t>(channel)];
+    target.clips.push_back(clip);
+    (void)arrange(target, startBar);
+    loop.sanitize();
+    return ClipPlace{channel, startBar};
 }
 
-int neuerClip(Loop& loop, int kanal, int startTakt, MusterArt art)
+int newClip(Loop& loop, int channel, int startBar, PatternKind art)
 {
-    if (!istFrei(loop, kanal, startTakt, kTakteNeu)) return -1;
-    Muster basis;
-    basis.name = freierName(QStringLiteral("Pattern"),
-                            [&loop](const QString& name) { return loop.findeMuster(name) != nullptr; });
+    if (!isFree(loop, channel, startBar, kBarsNew)) return -1;
+    Pattern basis;
+    basis.name = freeName(QStringLiteral("Pattern"),
+                            [&loop](const QString& name) { return loop.findPattern(name) != nullptr; });
     basis.art = art;
-    if (art == MusterArt::Instrument) basis.instrument = instrumentVorgabe();
-    basis.takte = kTakteNeu;
-    loop.muster.push_back(basis);
+    if (art == PatternKind::Instrument) basis.instrument = instrumentDefault();
+    basis.bars = kBarsNew;
+    loop.pattern.push_back(basis);
     LoopClip clip;
-    clip.muster = basis.name;
-    clip.startTakt = startTakt;
-    Kanal& ziel = loop.kanaele[static_cast<std::size_t>(kanal)];
-    ziel.clips.push_back(clip);
-    return ordne(ziel, startTakt);
+    clip.pattern = basis.name;
+    clip.startBar = startBar;
+    Channel& target = loop.channels[static_cast<std::size_t>(channel)];
+    target.clips.push_back(clip);
+    return arrange(target, startBar);
 }
 
-int versetzeClip(Loop& loop, int kanal, int clip, int zielKanal, int startTakt)
+int shiftClip(Loop& loop, int channel, int clip, int targetChannel, int startBar)
 {
-    if (!gibtClip(loop, kanal, clip) || !gibtKanal(loop, zielKanal)) return -1;
-    const LoopClip bewegt = loop.kanaele[static_cast<std::size_t>(kanal)].clips[static_cast<std::size_t>(clip)];
-    const int takte = loop.clipTakte(bewegt);
-    const int wunsch = std::max(0, startTakt);
-    const int ausser = zielKanal == kanal ? clip : -1;
+    if (!hasClip(loop, channel, clip) || !hasChannel(loop, targetChannel)) return -1;
+    const LoopClip moved = loop.channels[static_cast<std::size_t>(channel)].clips[static_cast<std::size_t>(clip)];
+    const int bars = loop.clipBars(moved);
+    const int request = std::max(0, startBar);
+    const int except = targetChannel == channel ? clip : -1;
 
     // der Wunsch selbst — und die Kanten der Clips im Zielkanal, davor und dahinter
-    std::vector<int> stellen = {wunsch};
-    const auto& andere = loop.kanaele[static_cast<std::size_t>(zielKanal)].clips;
-    for (int c = 0; c < static_cast<int>(andere.size()); ++c)
+    std::vector<int> positions = {request};
+    const auto& other = loop.channels[static_cast<std::size_t>(targetChannel)].clips;
+    for (int c = 0; c < static_cast<int>(other.size()); ++c)
     {
-        if (c == ausser) continue;
-        const LoopClip& anderer = andere[static_cast<std::size_t>(c)];
-        stellen.push_back(anderer.startTakt + loop.clipTakte(anderer));
-        stellen.push_back(anderer.startTakt - takte);
+        if (c == except) continue;
+        const LoopClip& otherClip = other[static_cast<std::size_t>(c)];
+        positions.push_back(otherClip.startBar + loop.clipBars(otherClip));
+        positions.push_back(otherClip.startBar - bars);
     }
-    int beste = -1;
-    for (const int stelle : stellen)
+    int best = -1;
+    for (const int position : positions)
     {
-        if (!istFrei(loop, zielKanal, stelle, takte, ausser)) continue;
-        if (beste < 0 || std::abs(stelle - wunsch) < std::abs(beste - wunsch)) beste = stelle;
+        if (!isFree(loop, targetChannel, position, bars, except)) continue;
+        if (best < 0 || std::abs(position - request) < std::abs(best - request)) best = position;
     }
-    if (beste < 0) return -1;
+    if (best < 0) return -1;
 
-    auto& quelle = loop.kanaele[static_cast<std::size_t>(kanal)].clips;
-    quelle.erase(quelle.begin() + clip);
-    LoopClip neu = bewegt;
-    neu.startTakt = beste;
-    Kanal& ziel = loop.kanaele[static_cast<std::size_t>(zielKanal)];
-    ziel.clips.push_back(neu);
-    return ordne(ziel, beste);
+    auto& source = loop.channels[static_cast<std::size_t>(channel)].clips;
+    source.erase(source.begin() + clip);
+    LoopClip fresh = moved;
+    fresh.startBar = best;
+    Channel& target = loop.channels[static_cast<std::size_t>(targetChannel)];
+    target.clips.push_back(fresh);
+    return arrange(target, best);
 }
 
-int setzeEnde(Loop& loop, int kanal, int clip, int endeTakt)
+int setEnd(Loop& loop, int channel, int clip, int endBar)
 {
-    if (!gibtClip(loop, kanal, clip)) return -1;
-    auto& clips = loop.kanaele[static_cast<std::size_t>(kanal)].clips;
-    LoopClip& ziel = clips[static_cast<std::size_t>(clip)];
-    const Muster* basis = loop.findeMuster(ziel.muster);
+    if (!hasClip(loop, channel, clip)) return -1;
+    auto& clips = loop.channels[static_cast<std::size_t>(channel)].clips;
+    LoopClip& target = clips[static_cast<std::size_t>(clip)];
+    const Pattern* basis = loop.findPattern(target.pattern);
     if (basis == nullptr) return -1;
-    const int takte = basis->takte;
+    const int bars = basis->bars;
     // so oft, dass das Ende moeglichst nah an der Maus liegt
-    int mal = (endeTakt - ziel.startTakt + takte / 2) / takte;
+    int times = (endBar - target.startBar + bars / 2) / bars;
     if (clip + 1 < static_cast<int>(clips.size()))
-        mal = std::min(mal, (clips[static_cast<std::size_t>(clip) + 1].startTakt - ziel.startTakt) / takte);
-    ziel.wiederholungen = std::max(1, mal);
+        times = std::min(times, (clips[static_cast<std::size_t>(clip) + 1].startBar - target.startBar) / bars);
+    target.repeats = std::max(1, times);
     return clip;
 }
 
-int setzeAnfang(Loop& loop, int kanal, int clip, int startTakt)
+int setStart(Loop& loop, int channel, int clip, int startBar)
 {
-    if (!gibtClip(loop, kanal, clip)) return -1;
-    auto& clips = loop.kanaele[static_cast<std::size_t>(kanal)].clips;
-    LoopClip& ziel = clips[static_cast<std::size_t>(clip)];
-    const Muster* basis = loop.findeMuster(ziel.muster);
+    if (!hasClip(loop, channel, clip)) return -1;
+    auto& clips = loop.channels[static_cast<std::size_t>(channel)].clips;
+    LoopClip& target = clips[static_cast<std::size_t>(clip)];
+    const Pattern* basis = loop.findPattern(target.pattern);
     if (basis == nullptr) return -1;
-    const int takte = basis->takte;
-    const int ende = ziel.startTakt + loop.clipTakte(ziel);
-    const int davor = clip > 0 ? clips[static_cast<std::size_t>(clip) - 1].startTakt +
-                                     loop.clipTakte(clips[static_cast<std::size_t>(clip) - 1])
+    const int bars = basis->bars;
+    const int end = target.startBar + loop.clipBars(target);
+    const int before = clip > 0 ? clips[static_cast<std::size_t>(clip) - 1].startBar +
+                                     loop.clipBars(clips[static_cast<std::size_t>(clip) - 1])
                                : 0;
-    int mal = (ende - startTakt + takte / 2) / takte;
-    mal = std::clamp(mal, 1, std::max(1, (ende - davor) / takte));
-    ziel.wiederholungen = mal;
-    const int alterStart = ziel.startTakt;
-    ziel.startTakt = ende - mal * takte;
+    int times = (end - startBar + bars / 2) / bars;
+    times = std::clamp(times, 1, std::max(1, (end - before) / bars));
+    target.repeats = times;
+    const int oldStart = target.startBar;
+    target.startBar = end - times * bars;
     // die Expression bleibt an ihrer Stelle im Arrangement (SK8 a); Punkte vor dem
     // neuen Anfang bleiben, wie die hinter dem Ende
-    for (SpurPunkt& p : ziel.expression) p.stelle += alterStart - ziel.startTakt;
+    for (LanePoint& p : target.expression) p.position += oldStart - target.startBar;
     return clip;
 }
 
-int dupliziere(Loop& loop, int kanal, int clip)
+int duplicate(Loop& loop, int channel, int clip)
 {
-    if (!gibtClip(loop, kanal, clip)) return -1;
-    Kanal& ziel = loop.kanaele[static_cast<std::size_t>(kanal)];
-    const LoopClip vorlage = ziel.clips[static_cast<std::size_t>(clip)];
-    const int takte = loop.clipTakte(vorlage);
+    if (!hasClip(loop, channel, clip)) return -1;
+    Channel& target = loop.channels[static_cast<std::size_t>(channel)];
+    const LoopClip templateValue = target.clips[static_cast<std::size_t>(clip)];
+    const int bars = loop.clipBars(templateValue);
     // hinter der Vorlage — oder hinter dem ersten spaeteren Clip, nach dem sie passt
-    int stelle = -1;
-    for (int c = clip; c < static_cast<int>(ziel.clips.size()) && stelle < 0; ++c)
+    int position = -1;
+    for (int c = clip; c < static_cast<int>(target.clips.size()) && position < 0; ++c)
     {
-        const LoopClip& nach = ziel.clips[static_cast<std::size_t>(c)];
-        const int kante = nach.startTakt + loop.clipTakte(nach);
-        if (istFrei(loop, kanal, kante, takte)) stelle = kante;
+        const LoopClip& to = target.clips[static_cast<std::size_t>(c)];
+        const int edge = to.startBar + loop.clipBars(to);
+        if (isFree(loop, channel, edge, bars)) position = edge;
     }
-    if (stelle < 0) return -1;
-    LoopClip kopie = vorlage;
-    kopie.startTakt = stelle;
-    ziel.clips.push_back(kopie);
-    return ordne(ziel, stelle);
+    if (position < 0) return -1;
+    LoopClip copy = templateValue;
+    copy.startBar = position;
+    target.clips.push_back(copy);
+    return arrange(target, position);
 }
 
-bool loescheClip(Loop& loop, int kanal, int clip)
+bool deleteClip(Loop& loop, int channel, int clip)
 {
-    if (!gibtClip(loop, kanal, clip)) return false;
-    auto& clips = loop.kanaele[static_cast<std::size_t>(kanal)].clips;
+    if (!hasClip(loop, channel, clip)) return false;
+    auto& clips = loop.channels[static_cast<std::size_t>(channel)].clips;
     clips.erase(clips.begin() + clip);
-    raeumeBasen(loop);
+    cleanUpBases(loop);
     return true;
 }
 
-int findeClip(const Loop& loop, ClipOrt ort)
+int findClip(const Loop& loop, ClipPlace place)
 {
-    if (!gibtKanal(loop, ort.kanal)) return -1;
-    const auto& clips = loop.kanaele[static_cast<std::size_t>(ort.kanal)].clips;
+    if (!hasChannel(loop, place.channel)) return -1;
+    const auto& clips = loop.channels[static_cast<std::size_t>(place.channel)].clips;
     for (std::size_t c = 0; c < clips.size(); ++c)
-        if (clips[c].startTakt == ort.startTakt) return static_cast<int>(c);
+        if (clips[c].startBar == place.startBar) return static_cast<int>(c);
     return -1;
 }
 
@@ -272,451 +272,451 @@ namespace
 
 /// Die genannten Clips aus dem Loop nehmen (jeden einmal); false = einen gibt
 /// es nicht. `orte` und `clips` laufen danach gleich.
-bool nimmHeraus(Loop& loop, std::vector<ClipOrt>& orte, std::vector<LoopClip>& clips)
+bool takeOut(Loop& loop, std::vector<ClipPlace>& places, std::vector<LoopClip>& clips)
 {
-    std::vector<ClipOrt> einmal;
-    for (const ClipOrt& ort : orte)
-        if (std::find(einmal.begin(), einmal.end(), ort) == einmal.end()) einmal.push_back(ort);
+    std::vector<ClipPlace> single;
+    for (const ClipPlace& place : places)
+        if (std::find(single.begin(), single.end(), place) == single.end()) single.push_back(place);
     clips.clear();
-    for (const ClipOrt& ort : einmal)
+    for (const ClipPlace& place : single)
     {
-        const int platz = findeClip(loop, ort);
-        if (platz < 0) return false;
-        auto& liste = loop.kanaele[static_cast<std::size_t>(ort.kanal)].clips;
-        clips.push_back(liste[static_cast<std::size_t>(platz)]);
-        liste.erase(liste.begin() + platz);
+        const int slot = findClip(loop, place);
+        if (slot < 0) return false;
+        auto& list = loop.channels[static_cast<std::size_t>(place.channel)].clips;
+        clips.push_back(list[static_cast<std::size_t>(slot)]);
+        list.erase(list.begin() + slot);
     }
-    orte = std::move(einmal);
+    places = std::move(single);
     return true;
 }
 
 /// Die Clips an ihre Orte legen; false = an einem ist kein Platz.
-bool legeHinein(Loop& loop, const std::vector<ClipOrt>& orte, const std::vector<LoopClip>& clips)
+bool putIn(Loop& loop, const std::vector<ClipPlace>& places, const std::vector<LoopClip>& clips)
 {
-    for (std::size_t i = 0; i < orte.size(); ++i)
+    for (std::size_t i = 0; i < places.size(); ++i)
     {
-        if (!istFrei(loop, orte[i].kanal, orte[i].startTakt, loop.clipTakte(clips[i]))) return false;
+        if (!isFree(loop, places[i].channel, places[i].startBar, loop.clipBars(clips[i]))) return false;
         LoopClip clip = clips[i];
-        clip.startTakt = orte[i].startTakt;
-        Kanal& ziel = loop.kanaele[static_cast<std::size_t>(orte[i].kanal)];
-        ziel.clips.push_back(clip);
-        (void)ordne(ziel, clip.startTakt);
+        clip.startBar = places[i].startBar;
+        Channel& target = loop.channels[static_cast<std::size_t>(places[i].channel)];
+        target.clips.push_back(clip);
+        (void)arrange(target, clip.startBar);
     }
     return true;
 }
 
 }  // namespace
 
-bool versetzeClips(Loop& loop, std::vector<ClipOrt>& orte, int kanalVersatz, int taktVersatz)
+bool shiftClips(Loop& loop, std::vector<ClipPlace>& places, int channelOffset, int barOffset)
 {
-    if (orte.empty()) return false;
+    if (places.empty()) return false;
     Loop probe = loop;
-    std::vector<ClipOrt> ziele = orte;
+    std::vector<ClipPlace> targets = places;
     std::vector<LoopClip> clips;
-    if (!nimmHeraus(probe, ziele, clips)) return false;
+    if (!takeOut(probe, targets, clips)) return false;
     // der Versatz, so weit er fuer alle geht
-    int ersterTakt = ziele.front().startTakt;
-    int ersterKanal = ziele.front().kanal;
-    int letzterKanal = ziele.front().kanal;
-    for (const ClipOrt& ort : ziele)
+    int firstBar = targets.front().startBar;
+    int firstChannel = targets.front().channel;
+    int lastChannel = targets.front().channel;
+    for (const ClipPlace& place : targets)
     {
-        ersterTakt = std::min(ersterTakt, ort.startTakt);
-        ersterKanal = std::min(ersterKanal, ort.kanal);
-        letzterKanal = std::max(letzterKanal, ort.kanal);
+        firstBar = std::min(firstBar, place.startBar);
+        firstChannel = std::min(firstChannel, place.channel);
+        lastChannel = std::max(lastChannel, place.channel);
     }
-    const int kanaele = static_cast<int>(loop.kanaele.size());
-    taktVersatz = std::max(taktVersatz, -ersterTakt);
-    kanalVersatz = std::clamp(kanalVersatz, -ersterKanal, kanaele - 1 - letzterKanal);
-    if (taktVersatz == 0 && kanalVersatz == 0) return false;
-    for (ClipOrt& ort : ziele)
+    const int channels = static_cast<int>(loop.channels.size());
+    barOffset = std::max(barOffset, -firstBar);
+    channelOffset = std::clamp(channelOffset, -firstChannel, channels - 1 - lastChannel);
+    if (barOffset == 0 && channelOffset == 0) return false;
+    for (ClipPlace& place : targets)
     {
-        ort.kanal += kanalVersatz;
-        ort.startTakt += taktVersatz;
+        place.channel += channelOffset;
+        place.startBar += barOffset;
     }
-    if (!legeHinein(probe, ziele, clips)) return false;
+    if (!putIn(probe, targets, clips)) return false;
     loop = std::move(probe);
-    orte = std::move(ziele);
+    places = std::move(targets);
     return true;
 }
 
-bool dupliziereClips(Loop& loop, std::vector<ClipOrt>& orte)
+bool duplicateClips(Loop& loop, std::vector<ClipPlace>& places)
 {
-    if (orte.empty()) return false;
-    Loop ohne = loop;
-    std::vector<ClipOrt> vorlagen = orte;
+    if (places.empty()) return false;
+    Loop without = loop;
+    std::vector<ClipPlace> templates = places;
     std::vector<LoopClip> clips;
-    if (!nimmHeraus(ohne, vorlagen, clips)) return false;
-    int anfang = vorlagen.front().startTakt;
-    int ende = 0;
-    for (std::size_t i = 0; i < vorlagen.size(); ++i)
+    if (!takeOut(without, templates, clips)) return false;
+    int start = templates.front().startBar;
+    int end = 0;
+    for (std::size_t i = 0; i < templates.size(); ++i)
     {
-        anfang = std::min(anfang, vorlagen[i].startTakt);
-        ende = std::max(ende, vorlagen[i].startTakt + loop.clipTakte(clips[i]));
+        start = std::min(start, templates[i].startBar);
+        end = std::max(end, templates[i].startBar + loop.clipBars(clips[i]));
     }
     // hinter dem Ende des ganzen Loops ist immer Platz: dort endet die Suche
-    const int weitester = std::max(ende, loop.durchlaufTakte()) - anfang;
-    for (int versatz = ende - anfang; versatz <= weitester; ++versatz)
+    const int furthest = std::max(end, loop.passBars()) - start;
+    for (int offset = end - start; offset <= furthest; ++offset)
     {
         Loop probe = loop;
-        std::vector<ClipOrt> kopien = vorlagen;
-        for (ClipOrt& ort : kopien) ort.startTakt += versatz;
-        if (!legeHinein(probe, kopien, clips)) continue;
+        std::vector<ClipPlace> copies = templates;
+        for (ClipPlace& place : copies) place.startBar += offset;
+        if (!putIn(probe, copies, clips)) continue;
         loop = std::move(probe);
-        orte = std::move(kopien);
+        places = std::move(copies);
         return true;
     }
     return false;
 }
 
-bool loescheClips(Loop& loop, const std::vector<ClipOrt>& orte)
+bool deleteClips(Loop& loop, const std::vector<ClipPlace>& places)
 {
-    if (orte.empty()) return false;
+    if (places.empty()) return false;
     Loop probe = loop;
-    std::vector<ClipOrt> weg = orte;
+    std::vector<ClipPlace> path = places;
     std::vector<LoopClip> clips;
-    if (!nimmHeraus(probe, weg, clips)) return false;
-    raeumeBasen(probe);
+    if (!takeOut(probe, path, clips)) return false;
+    cleanUpBases(probe);
     loop = std::move(probe);
     return true;
 }
 
-bool benenneBasisUm(Loop& loop, const QString& alt, const QString& neu)
+bool renameBase(Loop& loop, const QString& old, const QString& fresh)
 {
-    const QString name = neu.trimmed();
-    if (name.isEmpty() || name == alt || loop.findeMuster(name) != nullptr) return false;
+    const QString name = fresh.trimmed();
+    if (name.isEmpty() || name == old || loop.findPattern(name) != nullptr) return false;
     const auto basis =
-        std::find_if(loop.muster.begin(), loop.muster.end(), [&alt](const Muster& m) { return m.name == alt; });
-    if (basis == loop.muster.end()) return false;
+        std::find_if(loop.pattern.begin(), loop.pattern.end(), [&old](const Pattern& m) { return m.name == old; });
+    if (basis == loop.pattern.end()) return false;
     basis->name = name;
-    for (Kanal& kanal : loop.kanaele)
-        for (LoopClip& clip : kanal.clips)
-            if (clip.muster == alt) clip.muster = name;
+    for (Channel& channel : loop.channels)
+        for (LoopClip& clip : channel.clips)
+            if (clip.pattern == old) clip.pattern = name;
     return true;
 }
 
-Muster* musterIn(Loop& loop, const QString& name)
+Pattern* patternIn(Loop& loop, const QString& name)
 {
     const auto it =
-        std::find_if(loop.muster.begin(), loop.muster.end(), [&name](const Muster& m) { return m.name == name; });
-    return it == loop.muster.end() ? nullptr : &*it;
+        std::find_if(loop.pattern.begin(), loop.pattern.end(), [&name](const Pattern& m) { return m.name == name; });
+    return it == loop.pattern.end() ? nullptr : &*it;
 }
 
-QString neueBasisAus(Loop& loop, int kanal, int clip)
+QString newBaseFrom(Loop& loop, int channel, int clip)
 {
-    if (!gibtClip(loop, kanal, clip)) return {};
-    LoopClip& ziel = loop.kanaele[static_cast<std::size_t>(kanal)].clips[static_cast<std::size_t>(clip)];
-    const Muster* basis = loop.findeMuster(ziel.muster);
+    if (!hasClip(loop, channel, clip)) return {};
+    LoopClip& target = loop.channels[static_cast<std::size_t>(channel)].clips[static_cast<std::size_t>(clip)];
+    const Pattern* basis = loop.findPattern(target.pattern);
     if (basis == nullptr) return {};
-    Muster kopie = *basis;
-    kopie.name = QString();
-    for (int nr = 2; kopie.name.isEmpty(); ++nr)
+    Pattern copy = *basis;
+    copy.name = QString();
+    for (int nr = 2; copy.name.isEmpty(); ++nr)
     {
         const QString name = QStringLiteral("%1 %2").arg(basis->name).arg(nr);
-        if (loop.findeMuster(name) == nullptr) kopie.name = name;
+        if (loop.findPattern(name) == nullptr) copy.name = name;
     }
-    const QString alt = ziel.muster;
-    ziel.muster = kopie.name;
-    loop.muster.push_back(kopie);  // `basis` zeigt ab hier nicht mehr sicher auf das Original
-    const QString neu = loop.muster.back().name;
-    if (basisNutzer(loop, alt) == 0) raeumeBasen(loop);  // der Clip war der einzige: das Original geht
-    return neu;
+    const QString old = target.pattern;
+    target.pattern = copy.name;
+    loop.pattern.push_back(copy);  // `basis` zeigt ab hier nicht mehr sicher auf das Original
+    const QString fresh = loop.pattern.back().name;
+    if (baseUsers(loop, old) == 0) cleanUpBases(loop);  // der Clip war der einzige: das Original geht
+    return fresh;
 }
 
-bool setzeMusterTakte(Loop& loop, const QString& muster, int takte, bool wiederholen)
+bool setPatternBars(Loop& loop, const QString& pattern, int bars, bool repeat)
 {
-    Muster* ziel = musterIn(loop, muster);
-    if (ziel == nullptr) return false;
-    const int alt = ziel->takte;
-    ziel->takte = std::clamp(takte, kTakteMin, taktHoechstens(ziel->art));
-    const int neu = ziel->takte;
+    Pattern* target = patternIn(loop, pattern);
+    if (target == nullptr) return false;
+    const int old = target->bars;
+    target->bars = std::clamp(bars, kBarsMin, maxBars(target->art));
+    const int fresh = target->bars;
     // Zeilen auf die neue Laenge, und Clips, die jetzt ineinander reichten, ruecken nach hinten
-    loop.richte();
-    if (!wiederholen || neu <= alt || alt <= 0) return true;
+    loop.sanitize();
+    if (!repeat || fresh <= old || old <= 0) return true;
     // B2 a: die neuen Takte wiederholen die bisherigen der Reihe nach
-    ziel = musterIn(loop, muster);
-    const int jeTakt = loop.schritteJeTakt();
-    const int altSchritte = alt * jeTakt;
-    const int neuSchritte = neu * jeTakt;
-    for (std::vector<double>& zeile : ziel->zeilen)
-        for (int s = altSchritte; s < neuSchritte && s < static_cast<int>(zeile.size()); ++s)
-            zeile[static_cast<std::size_t>(s)] = zeile[static_cast<std::size_t>(s % altSchritte)];
-    std::vector<Note> dazu;
-    for (const Note& note : ziel->noten)
+    target = patternIn(loop, pattern);
+    const int perBar = loop.stepsPerBar();
+    const int oldSteps = old * perBar;
+    const int newSteps = fresh * perBar;
+    for (std::vector<double>& row : target->rows)
+        for (int s = oldSteps; s < newSteps && s < static_cast<int>(row.size()); ++s)
+            row[static_cast<std::size_t>(s)] = row[static_cast<std::size_t>(s % oldSteps)];
+    std::vector<Note> added;
+    for (const Note& note : target->notes)
     {
-        if (note.schritt >= altSchritte) continue;
-        for (int beginn = note.schritt + altSchritte; beginn < neuSchritte; beginn += altSchritte)
+        if (note.step >= oldSteps) continue;
+        for (int start = note.step + oldSteps; start < newSteps; start += oldSteps)
         {
-            Note kopie = note;
-            kopie.schritt = beginn;
-            kopie.laenge = std::min(kopie.laenge, neuSchritte - beginn);  // endet spaetestens mit dem Muster
-            dazu.push_back(kopie);
+            Note copy = note;
+            copy.step = start;
+            copy.length = std::min(copy.length, newSteps - start);  // endet spaetestens mit dem Muster
+            added.push_back(copy);
         }
     }
-    ziel->noten.insert(ziel->noten.end(), dazu.begin(), dazu.end());
+    target->notes.insert(target->notes.end(), added.begin(), added.end());
     // die Abweichungen der Akkorde wiederholen sich mit (S-W4 a)
-    std::vector<Anschlag> mit;
-    for (const Anschlag& anschlag : ziel->anschlaege)
+    std::vector<Stroke> with;
+    for (const Stroke& stroke : target->strokes)
     {
-        if (anschlag.schritt >= altSchritte) continue;
-        for (int beginn = anschlag.schritt + altSchritte; beginn < neuSchritte; beginn += altSchritte)
+        if (stroke.step >= oldSteps) continue;
+        for (int start = stroke.step + oldSteps; start < newSteps; start += oldSteps)
         {
-            Anschlag kopie = anschlag;
-            kopie.schritt = beginn;
-            mit.push_back(kopie);
+            Stroke copy = stroke;
+            copy.step = start;
+            with.push_back(copy);
         }
     }
-    ziel->anschlaege.insert(ziel->anschlaege.end(), mit.begin(), mit.end());
+    target->strokes.insert(target->strokes.end(), with.begin(), with.end());
     // die Spuren ueber der Zeit wiederholen sich mit den Noten (Stufe 28a)
     // Punkte und Atemzeichen (34m-10f-8: mit Dauer und Menge) gleich
-    const auto wiederhole = [altSchritte, neuSchritte](auto& punkte) {
-        std::remove_reference_t<decltype(punkte)> dazu;
-        for (const auto& p : punkte)
-            for (double beginn = p.stelle + altSchritte; beginn < neuSchritte; beginn += altSchritte)
+    const auto repeatPart = [oldSteps, newSteps](auto& points) {
+        std::remove_reference_t<decltype(points)> added;
+        for (const auto& p : points)
+            for (double start = p.position + oldSteps; start < newSteps; start += oldSteps)
             {
-                auto kopie = p;
-                kopie.stelle = beginn;
-                dazu.push_back(kopie);
+                auto copy = p;
+                copy.position = start;
+                added.push_back(copy);
             }
-        punkte.insert(punkte.end(), dazu.begin(), dazu.end());
+        points.insert(points.end(), added.begin(), added.end());
     };
-    for (std::vector<SpurPunkt>& punkte : ziel->zeitspuren.steuer) wiederhole(punkte);
-    for (SchalterSpur& schalter : ziel->zeitspuren.schalter) wiederhole(schalter.punkte);
-    for (LinienSpur& linie : ziel->zeitspuren.linien) wiederhole(linie.punkte);  // 34m-10e
-    wiederhole(ziel->zeitspuren.atem);                                            // 34m-10f-2
-    loop.richte();
+    for (std::vector<LanePoint>& points : target->timeLanes.controller) repeatPart(points);
+    for (SwitchLane& switchControl : target->timeLanes.switchControl) repeatPart(switchControl.points);
+    for (LineLane& line : target->timeLanes.lines) repeatPart(line.points);  // 34m-10e
+    repeatPart(target->timeLanes.breath);                                            // 34m-10f-2
+    loop.sanitize();
     return true;
 }
 
 namespace
 {
-const char* const kWiederholen = "loop/repeatWhenLengthening";  ///< B2 a
+const char* const kRepeat = "loop/repeatWhenLengthening";  ///< B2 a
 }  // namespace
 
-std::optional<ClipOrt> bezugsclip(const Loop& loop, const QString& muster, std::optional<ClipOrt> markiert)
+std::optional<ClipPlace> referenceClip(const Loop& loop, const QString& pattern, std::optional<ClipPlace> marked)
 {
-    if (markiert)
+    if (marked)
     {
-        const int clip = findeClip(loop, *markiert);
-        if (clip >= 0 && loop.kanaele[static_cast<std::size_t>(markiert->kanal)].clips[static_cast<std::size_t>(clip)].muster == muster)
-            return markiert;
+        const int clip = findClip(loop, *marked);
+        if (clip >= 0 && loop.channels[static_cast<std::size_t>(marked->channel)].clips[static_cast<std::size_t>(clip)].pattern == pattern)
+            return marked;
     }
-    for (std::size_t k = 0; k < loop.kanaele.size(); ++k)
-        for (const LoopClip& clip : loop.kanaele[k].clips)
-            if (clip.muster == muster) return ClipOrt{static_cast<int>(k), clip.startTakt};
+    for (std::size_t k = 0; k < loop.channels.size(); ++k)
+        for (const LoopClip& clip : loop.channels[k].clips)
+            if (clip.pattern == pattern) return ClipPlace{static_cast<int>(k), clip.startBar};
     return std::nullopt;
 }
 
-QString clipText(const Loop& loop, ClipOrt ort)
+QString clipText(const Loop& loop, ClipPlace place)
 {
-    if (ort.kanal < 0 || ort.kanal >= static_cast<int>(loop.kanaele.size())) return {};
-    return QStringLiteral("%1, bar %2").arg(loop.kanaele[static_cast<std::size_t>(ort.kanal)].name).arg(ort.startTakt + 1);
+    if (place.channel < 0 || place.channel >= static_cast<int>(loop.channels.size())) return {};
+    return QStringLiteral("%1, bar %2").arg(loop.channels[static_cast<std::size_t>(place.channel)].name).arg(place.startBar + 1);
 }
 
-Loop soloFassung(const Loop& loop, const QString& muster, std::optional<ClipOrt> markiert)
+Loop soloVersion(const Loop& loop, const QString& pattern, std::optional<ClipPlace> marked)
 {
-    const Muster* solo = loop.findeMuster(muster);
+    const Pattern* solo = loop.findPattern(pattern);
     if (solo == nullptr) return loop;
-    Loop allein = loop;
-    allein.muster = {*solo};
-    LoopClip clip{muster, 0, 1};
+    Loop alone = loop;
+    alone.pattern = {*solo};
+    LoopClip clip{pattern, 0, 1};
     // SPT-3: ohne Clip im Tempo des BPM-Felds, sonst im Tempo an der Stelle des Bezugsclips
-    allein.tempo.clear();
-    if (const std::optional<ClipOrt> bezug = bezugsclip(loop, muster, markiert))
+    alone.tempo.clear();
+    if (const std::optional<ClipPlace> reference = referenceClip(loop, pattern, marked))
     {
-        const LoopClip& vorbild =
-            loop.kanaele[static_cast<std::size_t>(bezug->kanal)].clips[static_cast<std::size_t>(findeClip(loop, *bezug))];
-        clip.effekte = vorbild.effekte;
-        clip.effekteAn = vorbild.effekteAn;
+        const LoopClip& model =
+            loop.channels[static_cast<std::size_t>(reference->channel)].clips[static_cast<std::size_t>(findClip(loop, *reference))];
+        clip.effects = model.effects;
+        clip.effectsOn = model.effectsOn;
         if (!loop.tempo.empty())
         {
-            const double von = static_cast<double>(vorbild.startTakt) * loop.schritteJeTakt();
-            const TempoAusschnitt aus = tempoAusschnitt(loop.tempo, loop.bpm, loop.schritteJeSchlag, von,
-                                                        von + static_cast<double>(solo->takte) * loop.schritteJeTakt());
-            allein.bpm = aus.bpm;
-            allein.tempo = aus.punkte;
+            const double from = static_cast<double>(model.startBar) * loop.stepsPerBar();
+            const TempoExcerpt out = tempoExcerpt(loop.tempo, loop.bpm, loop.stepsPerBeat, from,
+                                                        from + static_cast<double>(solo->bars) * loop.stepsPerBar());
+            alone.bpm = out.bpm;
+            alone.tempo = out.points;
         }
     }
-    allein.kanaele = {Kanal{QStringLiteral("Solo"), true, {clip}}};
-    return allein;
+    alone.channels = {Channel{QStringLiteral("Solo"), true, {clip}}};
+    return alone;
 }
 
-bool setzeEffekteAn(Loop& loop, ClipOrt ort, bool an)
+bool setEffectsOn(Loop& loop, ClipPlace place, bool an)
 {
-    const int clip = findeClip(loop, ort);
+    const int clip = findClip(loop, place);
     if (clip < 0) return false;
-    LoopClip& ziel = loop.kanaele[static_cast<std::size_t>(ort.kanal)].clips[static_cast<std::size_t>(clip)];
-    if (ziel.effekteAn == an) return false;
-    ziel.effekteAn = an;
+    LoopClip& target = loop.channels[static_cast<std::size_t>(place.channel)].clips[static_cast<std::size_t>(clip)];
+    if (target.effectsOn == an) return false;
+    target.effectsOn = an;
     return true;
 }
 
-bool wiederholenBeimVerlaengern()
+bool repeatWhenLengthening()
 {
-    return QSettings().value(QLatin1String(kWiederholen), true).toBool();
+    return QSettings().value(QLatin1String(kRepeat), true).toBool();
 }
 
-void setzeWiederholenBeimVerlaengern(bool an)
+void setRepeatWhenLengthening(bool an)
 {
-    QSettings().setValue(QLatin1String(kWiederholen), an);
+    QSettings().setValue(QLatin1String(kRepeat), an);
 }
 
-bool setzeRaster(Loop& loop, int schlaegeJeTakt, int schritteJeSchlag)
+bool setGrid(Loop& loop, int beatsPerBar, int stepsPerBeat)
 {
-    const int schlaege = std::clamp(schlaegeJeTakt, 1, kRasterMax);
-    const int schritte = std::clamp(schritteJeSchlag, 1, kRasterMax);
-    const int alteSchlaege = loop.schlaegeJeTakt;
-    const int alteSchritte = loop.schritteJeSchlag;
-    if (schlaege == alteSchlaege && schritte == alteSchritte) return false;
-    for (Muster& m : loop.muster)
+    const int beats = std::clamp(beatsPerBar, 1, kGridMax);
+    const int steps = std::clamp(stepsPerBeat, 1, kGridMax);
+    const int oldBeatsPerBar = loop.beatsPerBar;
+    const int oldStepsPerBeat = loop.stepsPerBeat;
+    if (beats == oldBeatsPerBar && steps == oldStepsPerBeat) return false;
+    for (Pattern& m : loop.pattern)
     {
         // Noten: der Einsatz bleibt an seiner Stelle im Takt, wo das neue Raster
         // sie kennt — sonst geht die Note; die Laenge bleibt dieselbe Zeit, auf
         // ganze Schritte gerundet
-        std::vector<Note> noten;
-        for (const Note& note : m.noten)
+        std::vector<Note> notes;
+        for (const Note& note : m.notes)
         {
-            const int takt = note.schritt / (alteSchlaege * alteSchritte);
-            const int imTakt = note.schritt % (alteSchlaege * alteSchritte);
-            const int schlag = imTakt / alteSchritte;
-            const int teil = imTakt % alteSchritte;
-            if (schlag >= schlaege || (teil * schritte) % alteSchritte != 0) continue;
-            Note neu = note;
-            neu.schritt = (takt * schlaege + schlag) * schritte + teil * schritte / alteSchritte;
-            neu.laenge = std::max(1, (note.laenge * schritte + alteSchritte / 2) / alteSchritte);
-            noten.push_back(neu);
+            const int bar = note.step / (oldBeatsPerBar * oldStepsPerBeat);
+            const int inBar = note.step % (oldBeatsPerBar * oldStepsPerBeat);
+            const int strike = inBar / oldStepsPerBeat;
+            const int part = inBar % oldStepsPerBeat;
+            if (strike >= beats || (part * steps) % oldStepsPerBeat != 0) continue;
+            Note fresh = note;
+            fresh.step = (bar * beats + strike) * steps + part * steps / oldStepsPerBeat;
+            fresh.length = std::max(1, (note.length * steps + oldStepsPerBeat / 2) / oldStepsPerBeat);
+            notes.push_back(fresh);
         }
-        m.noten = std::move(noten);
+        m.notes = std::move(notes);
         // die Abweichungen der Akkorde gehen mit ihren Noten — nach derselben Regel (S-W4 a)
-        std::vector<Anschlag> anschlaege;
-        for (const Anschlag& anschlag : m.anschlaege)
+        std::vector<Stroke> strokes;
+        for (const Stroke& stroke : m.strokes)
         {
-            const int takt = anschlag.schritt / (alteSchlaege * alteSchritte);
-            const int imTakt = anschlag.schritt % (alteSchlaege * alteSchritte);
-            const int schlag = imTakt / alteSchritte;
-            const int teil = imTakt % alteSchritte;
-            if (schlag >= schlaege || (teil * schritte) % alteSchritte != 0) continue;
-            Anschlag neu = anschlag;
-            neu.schritt = (takt * schlaege + schlag) * schritte + teil * schritte / alteSchritte;
-            anschlaege.push_back(neu);
+            const int bar = stroke.step / (oldBeatsPerBar * oldStepsPerBeat);
+            const int inBar = stroke.step % (oldBeatsPerBar * oldStepsPerBeat);
+            const int strike = inBar / oldStepsPerBeat;
+            const int part = inBar % oldStepsPerBeat;
+            if (strike >= beats || (part * steps) % oldStepsPerBeat != 0) continue;
+            Stroke fresh = stroke;
+            fresh.step = (bar * beats + strike) * steps + part * steps / oldStepsPerBeat;
+            strokes.push_back(fresh);
         }
-        m.anschlaege = std::move(anschlaege);
+        m.strokes = std::move(strokes);
         // die Spuren ueber der Zeit (Stufe 28a): jeder Punkt bleibt an derselben Stelle
         // im Schlag; einer in einem Schlag, den es nicht mehr gibt, geht
-        const auto umrechnen = [=](auto& punkte) {  // Punkte und Atemzeichen (34m-10f-8) gleich
-            std::remove_reference_t<decltype(punkte)> neu;
-            for (const auto& p : punkte)
+        const auto convert = [=](auto& points) {  // Punkte und Atemzeichen (34m-10f-8) gleich
+            std::remove_reference_t<decltype(points)> fresh;
+            for (const auto& p : points)
             {
-                const double schlagAlt = p.stelle / alteSchritte;  // Schlaege ab dem Anfang des Musters
-                const double takt = std::floor(schlagAlt / alteSchlaege);
-                const double imTakt = schlagAlt - takt * alteSchlaege;
-                if (imTakt >= schlaege) continue;
-                auto kopie = p;
-                kopie.stelle = (takt * schlaege + imTakt) * schritte;
-                neu.push_back(kopie);
+                const double oldBeat = p.position / oldStepsPerBeat;  // Schlaege ab dem Anfang des Musters
+                const double bar = std::floor(oldBeat / oldBeatsPerBar);
+                const double inBar = oldBeat - bar * oldBeatsPerBar;
+                if (inBar >= beats) continue;
+                auto copy = p;
+                copy.position = (bar * beats + inBar) * steps;
+                fresh.push_back(copy);
             }
-            punkte = std::move(neu);
+            points = std::move(fresh);
         };
-        for (std::vector<SpurPunkt>& punkte : m.zeitspuren.steuer) umrechnen(punkte);
-        for (SchalterSpur& schalter : m.zeitspuren.schalter) umrechnen(schalter.punkte);
-        for (LinienSpur& linie : m.zeitspuren.linien) umrechnen(linie.punkte);  // 34m-10e
-        umrechnen(m.zeitspuren.atem);                                            // 34m-10f-2
-        for (std::vector<double>& zeile : m.zeilen)
+        for (std::vector<LanePoint>& points : m.timeLanes.controller) convert(points);
+        for (SwitchLane& switchControl : m.timeLanes.switchControl) convert(switchControl.points);
+        for (LineLane& line : m.timeLanes.lines) convert(line.points);  // 34m-10e
+        convert(m.timeLanes.breath);                                            // 34m-10f-2
+        for (std::vector<double>& row : m.rows)
         {
-            std::vector<double> neu(static_cast<std::size_t>(m.takte * schlaege * schritte), 0.0);
-            for (int takt = 0; takt < m.takte; ++takt)
-                for (int schlag = 0; schlag < std::min(schlaege, alteSchlaege); ++schlag)
-                    for (int teil = 0; teil < schritte; ++teil)
+            std::vector<double> fresh(static_cast<std::size_t>(m.bars * beats * steps), 0.0);
+            for (int bar = 0; bar < m.bars; ++bar)
+                for (int strike = 0; strike < std::min(beats, oldBeatsPerBar); ++strike)
+                    for (int part = 0; part < steps; ++part)
                     {
                         // derselbe Bruchteil des Schlags — nur, wenn das alte Raster ihn kannte
-                        if ((teil * alteSchritte) % schritte != 0) continue;
-                        const auto alt = static_cast<std::size_t>((takt * alteSchlaege + schlag) * alteSchritte +
-                                                                  teil * alteSchritte / schritte);
-                        if (alt < zeile.size())
-                            neu[static_cast<std::size_t>((takt * schlaege + schlag) * schritte + teil)] = zeile[alt];
+                        if ((part * oldStepsPerBeat) % steps != 0) continue;
+                        const auto old = static_cast<std::size_t>((bar * oldBeatsPerBar + strike) * oldStepsPerBeat +
+                                                                  part * oldStepsPerBeat / steps);
+                        if (old < row.size())
+                            fresh[static_cast<std::size_t>((bar * beats + strike) * steps + part)] = row[old];
                     }
-            zeile = std::move(neu);
+            row = std::move(fresh);
         }
     }
-    loop.schlaegeJeTakt = schlaege;
-    loop.schritteJeSchlag = schritte;
-    loop.richte();  // eine Note, die jetzt ueber das Ende ihres Musters reichte, wird kuerzer
+    loop.beatsPerBar = beats;
+    loop.stepsPerBeat = steps;
+    loop.sanitize();  // eine Note, die jetzt ueber das Ende ihres Musters reichte, wird kuerzer
     return true;
 }
 
-bool setzeSwingOffset(Loop& loop, const QString& muster, double offset)
+bool setSwingOffset(Loop& loop, const QString& pattern, double offset)
 {
-    Muster* ziel = musterIn(loop, muster);
-    if (ziel == nullptr || !std::isfinite(offset)) return false;
-    const double neu = std::clamp(offset, -kSwingOffsetMax, kSwingOffsetMax);
-    if (neu == ziel->swingOffset) return false;
-    ziel->swingOffset = neu;
+    Pattern* target = patternIn(loop, pattern);
+    if (target == nullptr || !std::isfinite(offset)) return false;
+    const double fresh = std::clamp(offset, -kSwingOffsetMax, kSwingOffsetMax);
+    if (fresh == target->swingOffset) return false;
+    target->swingOffset = fresh;
     return true;
 }
 
-int spurHinzu(Loop& loop, const QString& muster, const QStringList& kitKlaenge)
+int addTrack(Loop& loop, const QString& pattern, const QStringList& kitSounds)
 {
-    Muster* ziel = musterIn(loop, muster);
-    if (ziel == nullptr) return -1;
-    Spur spur;
-    spur.name = freierName(QStringLiteral("Track"), [ziel](const QString& name) {
-        return std::any_of(ziel->spuren.begin(), ziel->spuren.end(), [&name](const Spur& s) { return s.name == name; });
+    Pattern* target = patternIn(loop, pattern);
+    if (target == nullptr) return -1;
+    Track lane;
+    lane.name = freeName(QStringLiteral("Track"), [target](const QString& name) {
+        return std::any_of(target->lanes.begin(), target->lanes.end(), [&name](const Track& s) { return s.name == name; });
     });
-    for (const QString& klang : kitKlaenge)
+    for (const QString& sound : kitSounds)
     {
-        const bool vergeben = std::any_of(ziel->spuren.begin(), ziel->spuren.end(),
-                                          [&klang](const Spur& s) { return s.klang == klang; });
-        if (!vergeben)
+        const bool assign = std::any_of(target->lanes.begin(), target->lanes.end(),
+                                          [&sound](const Track& s) { return s.sound == sound; });
+        if (!assign)
         {
-            spur.klang = klang;
+            lane.sound = sound;
             break;
         }
     }
-    ziel->spuren.push_back(spur);
-    ziel->zeilen.resize(ziel->spuren.size());
-    ziel->zeilen.back().assign(static_cast<std::size_t>(ziel->takte * loop.schritteJeTakt()), 0.0);
-    return static_cast<int>(ziel->spuren.size()) - 1;
+    target->lanes.push_back(lane);
+    target->rows.resize(target->lanes.size());
+    target->rows.back().assign(static_cast<std::size_t>(target->bars * loop.stepsPerBar()), 0.0);
+    return static_cast<int>(target->lanes.size()) - 1;
 }
 
-bool spurLoeschen(Loop& loop, const QString& muster, int spur)
+bool deleteTrack(Loop& loop, const QString& pattern, int lane)
 {
-    Muster* ziel = musterIn(loop, muster);
-    if (ziel == nullptr || spur < 0 || spur >= static_cast<int>(ziel->spuren.size())) return false;
-    ziel->spuren.erase(ziel->spuren.begin() + spur);
-    if (spur < static_cast<int>(ziel->zeilen.size())) ziel->zeilen.erase(ziel->zeilen.begin() + spur);
+    Pattern* target = patternIn(loop, pattern);
+    if (target == nullptr || lane < 0 || lane >= static_cast<int>(target->lanes.size())) return false;
+    target->lanes.erase(target->lanes.begin() + lane);
+    if (lane < static_cast<int>(target->rows.size())) target->rows.erase(target->rows.begin() + lane);
     return true;
 }
 
-int kanalHinzu(Loop& loop)
+int addChannel(Loop& loop)
 {
-    Kanal kanal;
-    kanal.name = freierName(QStringLiteral("Channel"), [&loop](const QString& name) {
-        return std::any_of(loop.kanaele.begin(), loop.kanaele.end(),
-                           [&name](const Kanal& k) { return k.name == name; });
+    Channel channel;
+    channel.name = freeName(QStringLiteral("Channel"), [&loop](const QString& name) {
+        return std::any_of(loop.channels.begin(), loop.channels.end(),
+                           [&name](const Channel& k) { return k.name == name; });
     });
-    kanal.kennung = freieKennung(loop);  // Stufe 15l (ST2 a)
-    loop.kanaele.push_back(kanal);
-    return static_cast<int>(loop.kanaele.size()) - 1;
+    channel.id = freeId(loop);  // Stufe 15l (ST2 a)
+    loop.channels.push_back(channel);
+    return static_cast<int>(loop.channels.size()) - 1;
 }
 
-bool kanalLoeschen(Loop& loop, int kanal)
+bool removeChannel(Loop& loop, int channel)
 {
-    if (!gibtKanal(loop, kanal)) return false;
-    loop.kanaele.erase(loop.kanaele.begin() + kanal);
-    raeumeBasen(loop);
+    if (!hasChannel(loop, channel)) return false;
+    loop.channels.erase(loop.channels.begin() + channel);
+    cleanUpBases(loop);
     return true;
 }
 
-bool kanalUmbenennen(Loop& loop, int kanal, const QString& name)
+bool renameChannel(Loop& loop, int channel, const QString& name)
 {
-    if (!gibtKanal(loop, kanal) || name.trimmed().isEmpty()) return false;
-    loop.kanaele[static_cast<std::size_t>(kanal)].name = name.trimmed();
+    if (!hasChannel(loop, channel) || name.trimmed().isEmpty()) return false;
+    loop.channels[static_cast<std::size_t>(channel)].name = name.trimmed();
     return true;
 }
 
-bool kanalSchalten(Loop& loop, int kanal, bool an)
+bool setChannelOn(Loop& loop, int channel, bool an)
 {
-    if (!gibtKanal(loop, kanal)) return false;
-    loop.kanaele[static_cast<std::size_t>(kanal)].an = an;
+    if (!hasChannel(loop, channel)) return false;
+    loop.channels[static_cast<std::size_t>(channel)].an = an;
     return true;
 }
 
@@ -724,37 +724,37 @@ namespace
 {
 /// Ein Element von `von` nach `nach` legen; die dazwischen ruecken nach.
 template <typename T>
-void lege(std::vector<T>& liste, int von, int nach)
+void place(std::vector<T>& list, int from, int to)
 {
-    T eins = std::move(liste[static_cast<std::size_t>(von)]);
-    liste.erase(liste.begin() + von);
-    liste.insert(liste.begin() + nach, std::move(eins));
+    T one = std::move(list[static_cast<std::size_t>(from)]);
+    list.erase(list.begin() + from);
+    list.insert(list.begin() + to, std::move(one));
 }
 }  // namespace
 
-int platzNachVerschieben(int platz, int von, int nach)
+int slotAfterMove(int slot, int from, int to)
 {
-    if (platz == von) return nach;
-    if (von < nach && platz > von && platz <= nach) return platz - 1;
-    if (nach < von && platz >= nach && platz < von) return platz + 1;
-    return platz;
+    if (slot == from) return to;
+    if (from < to && slot > from && slot <= to) return slot - 1;
+    if (to < from && slot >= to && slot < from) return slot + 1;
+    return slot;
 }
 
-bool kanalVerschieben(Loop& loop, int von, int nach)
+bool shiftChannel(Loop& loop, int from, int to)
 {
-    if (!gibtKanal(loop, von) || !gibtKanal(loop, nach) || von == nach) return false;
-    lege(loop.kanaele, von, nach);
+    if (!hasChannel(loop, from) || !hasChannel(loop, to) || from == to) return false;
+    place(loop.channels, from, to);
     return true;
 }
 
-bool spurVerschieben(Loop& loop, const QString& muster, int von, int nach)
+bool moveTrack(Loop& loop, const QString& pattern, int from, int to)
 {
-    Muster* ziel = musterIn(loop, muster);
-    if (ziel == nullptr || von == nach) return false;
-    const int zahl = static_cast<int>(ziel->spuren.size());
-    if (von < 0 || von >= zahl || nach < 0 || nach >= zahl) return false;
-    lege(ziel->spuren, von, nach);
-    if (static_cast<int>(ziel->zeilen.size()) == zahl) lege(ziel->zeilen, von, nach);
+    Pattern* target = patternIn(loop, pattern);
+    if (target == nullptr || from == to) return false;
+    const int number = static_cast<int>(target->lanes.size());
+    if (from < 0 || from >= number || to < 0 || to >= number) return false;
+    place(target->lanes, from, to);
+    if (static_cast<int>(target->rows.size()) == number) place(target->rows, from, to);
     return true;
 }
 

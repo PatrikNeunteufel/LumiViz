@@ -104,7 +104,7 @@ QString endungDer(pk::Art art, const QString& datei)
 
 QColor hinweisFarbe(const QWidget* w)
 {
-    return lp::SignalWeg::abweichFarbe(w->palette());  // das Bernstein der Hinweise, wie im Drum-Editor (K11 a)
+    return lp::SignalPath::deviationColor(w->palette());  // das Bernstein der Hinweise, wie im Drum-Editor (K11 a)
 }
 
 QColor grau(const QWidget* w)
@@ -138,20 +138,20 @@ int nutzerZahl(pk::Art art, const QString& name)
     const QString nennung = QStringLiteral("user:") + name;
     switch (art)
     {
-        case pk::Art::Sample: return static_cast<int>(lp::eigeneInstrumenteMitSample(nennung).size());
-        case pk::Art::Contour: return static_cast<int>(lp::eigeneInstrumenteMitForm(nennung).size());
-        case pk::Art::Kit: return static_cast<int>(lp::loopsMitKit(nennung, lp::zuletztGeoeffneteLoops()).size());
+        case pk::Art::Sample: return static_cast<int>(lp::ownInstrumentsWithSample(nennung).size());
+        case pk::Art::Contour: return static_cast<int>(lp::ownInstrumentsWithShape(nennung).size());
+        case pk::Art::Kit: return static_cast<int>(lp::loopsWithKit(nennung, lp::recentlyOpenedLoops()).size());
         case pk::Art::Instrument:
         {
             int zahl = 0;
-            for (const QString& datei : lp::zuletztGeoeffneteLoops())
+            for (const QString& datei : lp::recentlyOpenedLoops())
             {
                 lp::Loop loop;
-                if (!lp::ladeLoop(datei, loop)) continue;
-                const bool nennt = std::any_of(loop.muster.begin(), loop.muster.end(), [&nennung](const lp::Muster& m) {
+                if (!lp::loadLoop(datei, loop)) continue;
+                const bool nennt = std::any_of(loop.pattern.begin(), loop.pattern.end(), [&nennung](const lp::Pattern& m) {
                     return m.instrument == nennung ||
-                           std::any_of(m.spuren.begin(), m.spuren.end(),
-                                       [&nennung](const lp::Spur& s) { return s.instrument == nennung; });
+                           std::any_of(m.lanes.begin(), m.lanes.end(),
+                                       [&nennung](const lp::Track& s) { return s.instrument == nennung; });
                 });
                 zahl += nennt ? 1 : 0;
             }
@@ -211,15 +211,15 @@ PublishDialog::PublishDialog(pk::FoundItem fund, QWidget* parent, QSettings* ein
     if (m_fund.art == pk::Art::Loop && m_ton.rate > 0)
     {
         lp::Loop loop;
-        if (lp::ladeLoop(m_fund.mainFile, loop))
+        if (lp::loadLoop(m_fund.mainFile, loop))
         {
-            loop.richte();
-            const lp::InstrumentVon saiten = lp::instrumentAuskunft();
+            loop.sanitize();
+            const lp::InstrumentLookup saiten = lp::instrumentInfo();
             m_teile = pk::frozenParts(loop, m_ton.rate, saiten);
             for (const pk::FrozenPart& teil : m_teile)
             {
                 const std::optional<double> ms =
-                    teil.file.isEmpty() ? lp::clipRechenzeitMs(loop, teil.place, m_ton.rate, saiten) : std::nullopt;
+                    teil.file.isEmpty() ? lp::clipComputeTimeMs(loop, teil.place, m_ton.rate, saiten) : std::nullopt;
                 m_rechenzeit.push_back(ms ? QStringLiteral("%1 s").arg(*ms / 1000.0, 0, 'f', 1) : QString());
             }
             if (!m_teile.empty()) m_loop = std::move(loop);
@@ -316,7 +316,7 @@ PublishDialog::PublishDialog(pk::FoundItem fund, QWidget* parent, QSettings* ein
             if (teil.file.isEmpty()) m_freezeOrte.push_back(teil.place);
         if (!m_freezeOrte.empty())
         {
-            m_freeze = std::make_unique<lp::FreezeAuftrag>(*m_loop, m_freezeOrte, m_ton.rate, m_ton.dekodierer);
+            m_freeze = std::make_unique<lp::FreezeJob>(*m_loop, m_freezeOrte, m_ton.rate, m_ton.dekodierer);
             m_uhr = new QTimer(this);
             m_uhr->setInterval(100);
             connect(m_uhr, &QTimer::timeout, this, &PublishDialog::pruefeFreeze);
@@ -336,7 +336,7 @@ bool PublishDialog::frozenMitnehmen() const
 void PublishDialog::fuelleFrozenZeilen()
 {
     if (m_frozenGruppe == nullptr) return;
-    const lp::FreezeStand stand = m_freeze != nullptr ? m_freeze->stand() : lp::FreezeStand{};
+    const lp::FreezeStatus stand = m_freeze != nullptr ? m_freeze->status() : lp::FreezeStatus{};
     for (std::size_t i = 0; i < m_teile.size() && static_cast<int>(i) < m_frozenGruppe->childCount(); ++i)
     {
         const pk::FrozenPart& teil = m_teile[i];
@@ -349,7 +349,7 @@ void PublishDialog::fuelleFrozenZeilen()
             const auto platz = std::find(m_freezeOrte.begin(), m_freezeOrte.end(), teil.place);
             const int nr = static_cast<int>(platz - m_freezeOrte.begin());
             if (nr == stand.clip)
-                text = tr("computing… %1 %").arg(static_cast<int>(stand.anteil * 100.0));
+                text = tr("computing… %1 %").arg(static_cast<int>(stand.share * 100.0));
             else
                 text = m_rechenzeit[i].isEmpty() ? tr("to compute") : tr("to compute · %1").arg(m_rechenzeit[i]);
         }
@@ -365,11 +365,11 @@ void PublishDialog::aktualisiereSumme()
     if (m_wartet && m_freeze != nullptr)
     {
         // Publish wartet: im Fuss statt der Summe der Stand (FP2 a)
-        const lp::FreezeStand stand = m_freeze->stand();
+        const lp::FreezeStatus stand = m_freeze->status();
         m_summe->setText(tr("Freezing clip %1 of %2 … %3 %")
                              .arg(std::min(stand.clip + 1, std::max(stand.clips, 1)))
                              .arg(std::max(stand.clips, 1))
-                             .arg(static_cast<int>(stand.anteil * 100.0)));
+                             .arg(static_cast<int>(stand.share * 100.0)));
         return;
     }
     int zahl = 1 + static_cast<int>(m_fund.dependencies.size());
@@ -387,7 +387,7 @@ void PublishDialog::aktualisiereSumme()
 void PublishDialog::pruefeFreeze()
 {
     if (m_freeze == nullptr) return;
-    if (!m_freeze->beendet())
+    if (!m_freeze->finished())
     {
         fuelleFrozenZeilen();
         aktualisiereSumme();
@@ -396,7 +396,7 @@ void PublishDialog::pruefeFreeze()
     m_freeze.reset();
     if (m_uhr != nullptr) m_uhr->stop();
     // jetzt liegen die Dateien: neu nachsehen (was misslang, rechnet der Empfaenger)
-    m_teile = pk::frozenParts(*m_loop, m_ton.rate, lp::instrumentAuskunft());
+    m_teile = pk::frozenParts(*m_loop, m_ton.rate, lp::instrumentInfo());
     fuelleFrozenZeilen();
     aktualisiereSumme();
     if (m_wartet)
@@ -410,7 +410,7 @@ void PublishDialog::pruefeFreeze()
 void PublishDialog::warteAufFreeze()
 {
     if (m_freeze == nullptr) return;
-    m_freeze->warte();
+    m_freeze->wait();
     pruefeFreeze();
 }
 
@@ -1001,7 +1001,7 @@ void zeigePublishDatei(QWidget* parent, const FreezeTon& ton)
 {
     QSettings einstellungen;
     QStringList samples;
-    for (const QString& endung : lp::sampleEndungen()) samples << QStringLiteral("*.") + endung;
+    for (const QString& endung : lp::sampleExtensions()) samples << QStringLiteral("*.") + endung;
     const QString datei = QFileDialog::getOpenFileName(
         parent, QObject::tr("Publish a file"), startOrdner(einstellungen, kLetzterQuellOrdner),
         QObject::tr("Loops, instruments, kits, shapes, patterns, clips, tracks (*.lvloop *.lvinst *.lvkit *.lvcontour "

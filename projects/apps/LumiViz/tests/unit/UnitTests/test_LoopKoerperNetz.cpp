@@ -201,7 +201,7 @@ TEST_CASE("Loop Koerper 31c-2 Netz Fehler")
 TEST_CASE("Loop Koerper 31c-2 Netz Steinway D")
 {
     kp::BuildPlan plan;
-    REQUIRE_MESSAGE(ladeBauplan(QStringLiteral("asset/loop/instrument_bodies/steinway_d") + QLatin1String(kBauplanEndung), plan),
+    REQUIRE_MESSAGE(loadBuildPlan(QStringLiteral("asset/loop/instrument_bodies/steinway_d") + QLatin1String(kBuildPlanExtension), plan),
                     "die Test-Exe aus dem Projekt-Root starten");
     const kp::MeshJob a = kp::meshJob(plan, 5000.0);
     CHECK(a.edge == doctest::Approx(kp::elementEdge(plan, 5000.0)));

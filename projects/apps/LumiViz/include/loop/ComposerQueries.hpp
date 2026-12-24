@@ -27,24 +27,24 @@
 namespace lumi::loop
 {
 
-struct ComposerAbfragen
+struct ComposerQueries
 {
     /// Führt der Composer gerade den Ton?
-    std::function<bool()> fuehrtTon;
+    std::function<bool()> leadsAudio;
     /// Die Stellen im Durchlauf des Loops `datei`, wie der Composer ihn spielt (ms): der
     /// lauteste Clip zuerst, dann die leiseren (S130, W8 a); leer = er spielt ihn nicht.
-    std::function<std::vector<double>(const QString& datei)> loopStellenMs;
+    std::function<std::vector<double>(const QString& file)> loopPositionsMs;
     /// Rollt eine Achse mit der Marke seitenweise statt stetig (die Einstellung des Composers)?
-    std::function<bool()> mitlaufenSeitenweise;
+    std::function<bool()> followPlayheadPageWise;
 };
 
 /// Die Antworten des Composers anmelden; eine leere Funktion gilt als nicht angemeldet.
-void setzeComposerAbfragen(ComposerAbfragen abfragen);
+void setComposerQueries(ComposerQueries queries);
 
-[[nodiscard]] bool composerFuehrtTon();
-[[nodiscard]] std::vector<double> composerLoopStellenMs(const QString& datei);
+[[nodiscard]] bool composerLeadsAudio();
+[[nodiscard]] std::vector<double> composerLoopPositionsMs(const QString& file);
 /// Die erste davon (der lauteste Clip); -1 = keine.
-[[nodiscard]] double composerLoopStelleMs(const QString& datei);
-[[nodiscard]] bool mitlaufenSeitenweise();
+[[nodiscard]] double composerLoopPositionMs(const QString& file);
+[[nodiscard]] bool followPlayheadPageWise();
 
 }  // namespace lumi::loop

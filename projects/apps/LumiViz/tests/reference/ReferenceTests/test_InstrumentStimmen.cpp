@@ -257,14 +257,14 @@ TEST_CASE("Instrument Stimmen 31g: jeder eingebaute Stimmer endet bald nach dem 
     {
         CAPTURE(name);
         lumi::loop::Instrument inst;
-        REQUIRE_MESSAGE(lumi::loop::ladeInstrument(QStringLiteral("asset/loop/instruments/%1.lvinst").arg(QLatin1String(name)), inst),
+        REQUIRE_MESSAGE(lumi::loop::loadInstrument(QStringLiteral("asset/loop/instruments/%1.lvinst").arg(QLatin1String(name)), inst),
                         "nicht gefunden — aus dem Projekt-Root starten");
-        const lumi::loop::Schicht& schicht = inst.schichten.front();
-        Values w = schicht.kernWerte;
+        const lumi::loop::Layer& schicht = inst.layers.front();
+        Values w = schicht.coreValues;
         std::atomic<bool> signal{false}, fertig{false};
         lumi::measure::TuningReport b;
         std::thread faden([&] {
-            b = lumi::measure::tuneAndNormalize(cores(), lumi::measure::tuners(), schicht.kernName.toStdString(), w, true, true, &signal);
+            b = lumi::measure::tuneAndNormalize(cores(), lumi::measure::tuners(), schicht.coreName.toStdString(), w, true, true, &signal);
             fertig = true;
         });
         std::this_thread::sleep_for(std::chrono::milliseconds(1500));
@@ -275,7 +275,7 @@ TEST_CASE("Instrument Stimmen 31g: jeder eingebaute Stimmer endet bald nach dem 
         const double s = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
         CHECK_FALSE(zuFrueh);
         CHECK(b.cancelled);
-        CHECK(w == schicht.kernWerte);
+        CHECK(w == schicht.coreValues);
         // geprueft wird je gerechnetem Ton: ein gestrichener Ton des Vibraphons braucht im Testing-Bau (MSVC, Asserts) 4–5 s
 #ifdef NDEBUG
         CHECK(s < 2.0);
@@ -389,7 +389,7 @@ TEST_CASE("Instrument Stimmen 34f: der Waechter ueber die mitgelieferten Instrum
             const std::string kern = schicht.value(QStringLiteral("core")).toString().toStdString();
             const CoreType* typ = lumi::core_models::cores().type(kern);
             REQUIRE_MESSAGE(typ != nullptr, d.toStdString() << ": unbekannter Kern " << kern);
-            const Values w = lumi::loop::werteAusJson(typ->table, schicht.value(QStringLiteral("coreParams")).toObject());
+            const Values w = lumi::loop::valuesFromJson(typ->table, schicht.value(QStringLiteral("coreParams")).toObject());
             ++geprueft;
             bool gestimmt = false;
             for (const ParameterSpec& a : typ->table.values) gestimmt = gestimmt || a.tuned;
@@ -463,7 +463,7 @@ TEST_CASE("Instrument Stimmen 34k-7d: eine gestimmte Liste — stimmen, Abdruck,
 
     // durch die Datei (`coreParams` der .lvinst) und zurueck: Werte und Abdruecke gleich, nichts veraltet
     // (die Abdruecke stehen in der Datei als Objekt — sie kommen nach Namen geordnet zurueck, darum je Name verglichen)
-    const Values zurueck = lumi::loop::werteAusJson(t.table, lumi::loop::werteAlsJson(t.table, w));
+    const Values zurueck = lumi::loop::valuesFromJson(t.table, lumi::loop::valuesToJson(t.table, w));
     CHECK(zurueck.fields == w.fields);
     CHECK(zurueck.fingerprintOf("pitch") == w.fingerprintOf("pitch"));
     CHECK(zurueck.fingerprintOf("loopTable") == w.fingerprintOf("loopTable"));

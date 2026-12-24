@@ -48,22 +48,22 @@ QString ownPath(Art art, const QString& name, const QString& extension)
 {
     switch (art)
     {
-        case Art::Instrument: return lp::eigeneDatei(name);
-        case Art::Kit: return lp::eigeneKitDatei(name);
+        case Art::Instrument: return lp::ownFile(name);
+        case Art::Kit: return lp::ownKitFile(name);
         case Art::Contour: return sh::ownContourFile(name);
-        case Art::Chord: return lp::eigeneAkkordDatei(name);
+        case Art::Chord: return lp::ownChordFile(name);
         case Art::Sample:
         {
-            const QString folder = lp::eigenerSampleOrdner();
-            if (folder.isEmpty() || !lp::istEigenerName(name)) return {};
+            const QString folder = lp::ownSampleFolder();
+            if (folder.isEmpty() || !lp::isOwnName(name)) return {};
             return QDir(folder).filePath(name + QLatin1Char('.') + extension);
         }
         case Art::Pattern:
         case Art::Clip:
         case Art::Lane:
         {
-            const QString folder = lp::eigenerAustauschOrdner(*exchangeKind(art));
-            if (folder.isEmpty() || !lp::istEigenerName(name)) return {};
+            const QString folder = lp::ownExchangeFolder(*exchangeKind(art));
+            if (folder.isEmpty() || !lp::isOwnName(name)) return {};
             return QDir(folder).filePath(name + QLatin1Char('.') + artText(art));
         }
         case Art::Loop: break;
@@ -74,7 +74,7 @@ QString ownPath(Art art, const QString& name, const QString& extension)
 /// The own file with this name, if it exists — a sample under any extension.
 QString ownPresent(Art art, const QString& name, const QString& extension)
 {
-    if (art == Art::Sample) return lp::eigeneSampleDatei(name);
+    if (art == Art::Sample) return lp::ownSampleFile(name);
     const QString filePath = ownPath(art, name, extension);
     return !filePath.isEmpty() && QFileInfo(filePath).isFile() ? filePath : QString();
 }
@@ -88,9 +88,9 @@ QByteArray readFile(const QString& filePath)
 /// The path in the package matches kind and name (and nothing leads outside).
 bool pathFits(Art art, const QString& filePath, const QString& name)
 {
-    if (!lp::istEigenerName(name)) return false;
+    if (!lp::isOwnName(name)) return false;
     const QString extension = extensionOf(filePath);
-    if (art == Art::Sample ? !lp::sampleEndungen().contains(extension) : extension != artText(art)) return false;
+    if (art == Art::Sample ? !lp::sampleExtensions().contains(extension) : extension != artText(art)) return false;
     return filePath == QStringLiteral("data/") + areaFolder(art) + QLatin1Char('/') + name + QLatin1Char('.') + extension;
 }
 
@@ -277,7 +277,7 @@ QString newName(const Renaming& um, Art art, const QString& ref)
 
 void renameRefs(lp::Instrument& instrument, const Renaming& um)
 {
-    for (lp::Schicht& s : instrument.schichten)
+    for (lp::Layer& s : instrument.layers)
     {
         s.sample = newName(um, Art::Sample, s.sample);
         s.form = newName(um, Art::Contour, s.form);
@@ -286,23 +286,23 @@ void renameRefs(lp::Instrument& instrument, const Renaming& um)
 
 void renameRefs(lp::DrumKit& kit, const Renaming& um)
 {
-    for (lp::KitKlang& k : kit.klaenge)
+    for (lp::KitSound& k : kit.sounds)
     {
         k.instrument = newName(um, Art::Instrument, k.instrument);
-        k.klang = newName(um, Art::Sample, k.klang);
+        k.sound = newName(um, Art::Sample, k.sound);
     }
 }
 
 void renameRefs(lp::Loop& loop, const Renaming& um)
 {
-    for (lp::Muster& m : loop.muster)
+    for (lp::Pattern& m : loop.pattern)
     {
         m.instrument = newName(um, Art::Instrument, m.instrument);
         m.kit = newName(um, Art::Kit, m.kit);
-        for (lp::Spur& s : m.spuren)
+        for (lp::Track& s : m.lanes)
         {
             s.instrument = newName(um, Art::Instrument, s.instrument);
-            s.klang = newName(um, Art::Sample, s.klang);
+            s.sound = newName(um, Art::Sample, s.sound);
         }
     }
 }
@@ -324,23 +324,23 @@ bool write(Art art, const QByteArray& data, const QString& filePath, const Renam
         case Art::Instrument:
         {
             lp::Instrument instrument;
-            if (!lp::ausJson(json, instrument)) return false;
+            if (!lp::fromJson(json, instrument)) return false;
             renameRefs(instrument, um);
-            return lp::speichereInstrument(instrument, filePath);
+            return lp::saveInstrument(instrument, filePath);
         }
         case Art::Kit:
         {
             lp::DrumKit kit;
-            if (!lp::ausJson(json, kit)) return false;
+            if (!lp::fromJson(json, kit)) return false;
             renameRefs(kit, um);
-            return lp::speichereKit(filePath, kit);
+            return lp::saveKit(filePath, kit);
         }
         case Art::Loop:
         {
             lp::Loop loop;
-            if (!lp::ausJson(json, loop)) return false;
+            if (!lp::fromJson(json, loop)) return false;
             renameRefs(loop, um);
-            return lp::speichereLoop(loop, filePath);
+            return lp::saveLoop(loop, filePath);
         }
         case Art::Contour:
         {
@@ -351,18 +351,18 @@ bool write(Art art, const QByteArray& data, const QString& filePath, const Renam
         case Art::Sample: return writeRaw(filePath, data);
         case Art::Chord:
         {
-            lp::Akkord chord;
-            if (!lp::ausJson(json, chord)) return false;
-            return lp::speichereAkkord(filePath, chord);
+            lp::Chord chord;
+            if (!lp::fromJson(json, chord)) return false;
+            return lp::saveChord(filePath, chord);
         }
         case Art::Pattern:
         case Art::Clip:
         case Art::Lane:
         {
             lp::Loop part;
-            if (!lp::austauschAusText(data, *exchangeKind(art), part)) return false;
+            if (!lp::exchangeFromText(data, *exchangeKind(art), part)) return false;
             renameRefs(part, um);
-            return lp::speichereAustausch(*exchangeKind(art), part, filePath);
+            return lp::saveExchange(*exchangeKind(art), part, filePath);
         }
     }
     return false;
@@ -373,20 +373,20 @@ bool write(Art art, const QByteArray& data, const QString& filePath, const Renam
 void placeWaveforms(const ReadResult& g, const PackageSelection& choice, PackageResult& result)
 {
     lp::Loop loop;
-    if (choice.rate <= 0 || !lp::ladeLoop(choice.target, loop)) return;
-    loop.richte();
-    const lp::InstrumentVon strings = lp::instrumentAuskunft();
-    for (std::size_t k = 0; k < loop.kanaele.size(); ++k)
-        for (const lp::LoopClip& clip : loop.kanaele[k].clips)
+    if (choice.rate <= 0 || !lp::loadLoop(choice.target, loop)) return;
+    loop.sanitize();
+    const lp::InstrumentLookup strings = lp::instrumentInfo();
+    for (std::size_t k = 0; k < loop.channels.size(); ++k)
+        for (const lp::LoopClip& clip : loop.channels[k].clips)
         {
             if (clip.frozen.isEmpty()) continue;
             ++result.frozenClips;
-            const lp::ClipOrt place{static_cast<int>(k), clip.startTakt};
-            const auto fitting = g.frozen.find(lp::clipAbdruck(loop, place, choice.rate, strings));
+            const lp::ClipPlace place{static_cast<int>(k), clip.startBar};
+            const auto fitting = g.frozen.find(lp::clipFingerprint(loop, place, choice.rate, strings));
             if (fitting != g.frozen.end() &&
-                lp::legeFrozenDaten(fitting->first, fitting->second, choice.rate) == lp::FrozenAblage::Gelegt)
+                lp::storeFrozenData(fitting->first, fitting->second, choice.rate) == lp::FrozenStoreResult::Stored)
                 ++result.frozenPlaced;
-            if (lp::frozenZustand(loop, place, choice.rate, strings) == lp::FrozenZustand::Frozen) ++result.frozenReady;
+            if (lp::frozenState(loop, place, choice.rate, strings) == lp::FrozenState::Frozen) ++result.frozenReady;
         }
 }
 
@@ -537,7 +537,7 @@ PackageResult importPackage(const QString& file, const PackageSelection& choice)
             result.errorText = QStringLiteral("Can't write %1").arg(filePath);
             return result;
         }
-        if (d.art == Art::Sample) lp::vergissSampleDaten(kOwn + a.name);
+        if (d.art == Art::Sample) lp::forgetSampleData(kOwn + a.name);
     }
     if (p.needsTarget())
     {

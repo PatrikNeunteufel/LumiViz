@@ -162,7 +162,7 @@ struct Buehne
     ServiceContainer dienste;
     QString antwort;                             ///< was die Dateiwahl zurueckgibt
     QString filter;                              ///< womit sie gefragt wurde
-    std::function<int(MidiFenster&)> imFenster;  ///< bedient das Fenster
+    std::function<int(MidiWindow&)> imFenster;  ///< bedient das Fenster
     int fenster = 0;                             ///< so oft erschien es
     QStringList meldungen;
 
@@ -174,13 +174,13 @@ struct Buehne
         dienste.registerSingleton<IAudioEngine>([](ServiceContainer&) { return std::unique_ptr<IAudioEngine>(new MidiPappEngine); });
         dienste.registerSingleton<IAudioPlayer>([](ServiceContainer&) { return std::unique_ptr<IAudioPlayer>(new papp::PappPlayer); });
         dienste.registerSingleton<ICommandBus>([](ServiceContainer&) { return std::make_unique<CommandBus>(); });
-        Taktachse::setzeDateiwahlFuerTests([this](bool, const QString&, const QString&, const QString& f) {
+        BarRuler::setFileChoiceForTests([this](bool, const QString&, const QString&, const QString& f) {
             filter = f;
             return antwort;
         });
         lumi::ui::setzeDialogBeobachterFuerTests([this](QDialog& dialog) {
             if (auto* box = qobject_cast<QMessageBox*>(&dialog)) meldungen << box->text();
-            auto* f = qobject_cast<MidiFenster*>(&dialog);
+            auto* f = qobject_cast<MidiWindow*>(&dialog);
             if (f == nullptr) return static_cast<int>(QDialog::Rejected);
             ++fenster;
             return imFenster ? imFenster(*f) : static_cast<int>(QDialog::Rejected);
@@ -193,10 +193,10 @@ struct Buehne
     }
     ~Buehne()
     {
-        Taktachse::setzeDateiwahlFuerTests({});
+        BarRuler::setFileChoiceForTests({});
         lumi::ui::setzeDialogBeobachterFuerTests({});
         lumi::ui::setzeMenueBeobachterFuerTests({});
-        tonspeicher().leere();
+        toneCache().clear();
         QSettings().clear();
         QCoreApplication::setOrganizationName(org);
         QCoreApplication::setApplicationName(name);
@@ -234,35 +234,35 @@ void lege(QWidget& fenster, const QString& zusatz)
 
 TEST_CASE("Loop MIDI 35d: der Ausschnitt zum Anspielen beginnt, wo die Stimme beginnt")
 {
-    const auto datei = midi::liesMidi(band());
+    const auto datei = midi::readMidi(band());
     REQUIRE(datei);
-    REQUIRE(datei->stimmen.size() == 3);
-    midi::MidiOptionen o = midi::vorschlag(*datei);
-    CHECK(o.schritteJeSchlag == 4);
-    o.stimmen[0].an = false;  // auch eine abgewaehlte laesst sich anhoeren
+    REQUIRE(datei->voices.size() == 3);
+    midi::MidiOptions o = midi::suggestion(*datei);
+    CHECK(o.stepsPerBeat == 4);
+    o.voices[0].an = false;  // auch eine abgewaehlte laesst sich anhoeren
 
-    const midi::MidiVorschau lead = midi::vorschau(*datei, o, 0, 4);
-    CHECK(lead.startSchritt == 2 * 16);
-    CHECK(lead.dauerMs == doctest::Approx(16 * 60000.0 / 90.0 + 600.0));  // im Tempo ab Takt 3
-    REQUIRE(lead.loop.kanaele.size() == 2);
-    const Muster* muster = lead.loop.findeMuster(QStringLiteral("Lead"));
+    const midi::MidiPreview lead = midi::preview(*datei, o, 0, 4);
+    CHECK(lead.startStep == 2 * 16);
+    CHECK(lead.durationMs == doctest::Approx(16 * 60000.0 / 90.0 + 600.0));  // im Tempo ab Takt 3
+    REQUIRE(lead.loop.channels.size() == 2);
+    const Pattern* muster = lead.loop.findPattern(QStringLiteral("Lead"));
     REQUIRE(muster != nullptr);
     CHECK(muster->instrument == QStringLiteral("lead"));
-    CHECK(muster->noten.size() == 16);  // vier Takte Viertel
-    CHECK(std::all_of(muster->noten.begin(), muster->noten.end(), [](const Note& n) { return n.schritt >= 32 && n.schritt < 96; }));
-    CHECK(lead.loop.durchlaufTakte() == 12);  // zehn Takte und zwei stille
+    CHECK(muster->notes.size() == 16);  // vier Takte Viertel
+    CHECK(std::all_of(muster->notes.begin(), muster->notes.end(), [](const Note& n) { return n.step >= 32 && n.step < 96; }));
+    CHECK(lead.loop.passBars() == 12);  // zehn Takte und zwei stille
 
     // im offenen Loop: dessen Tempo, ohne Wechsel
-    const midi::MidiVorschau langsam = midi::vorschau(*datei, o, 0, 4, 60.0);
-    CHECK(langsam.dauerMs == doctest::Approx(16 * 1000.0 + 600.0));
+    const midi::MidiPreview langsam = midi::preview(*datei, o, 0, 4, 60.0);
+    CHECK(langsam.durationMs == doctest::Approx(16 * 1000.0 + 600.0));
     CHECK(langsam.loop.tempo.empty());
 
-    const midi::MidiVorschau drums = midi::vorschau(*datei, o, 2, 2);
-    CHECK(drums.startSchritt == 0);
-    const Muster* schlag = drums.loop.findeMuster(QStringLiteral("Drums"));
+    const midi::MidiPreview drums = midi::preview(*datei, o, 2, 2);
+    CHECK(drums.startStep == 0);
+    const Pattern* schlag = drums.loop.findPattern(QStringLiteral("Drums"));
     REQUIRE(schlag != nullptr);
     int schlaege = 0;
-    for (const std::vector<double>& zeile : schlag->zeilen)
+    for (const std::vector<double>& zeile : schlag->rows)
         for (std::size_t s = 0; s < zeile.size(); ++s)
             if (zeile[s] > 0.0)
             {
@@ -271,43 +271,43 @@ TEST_CASE("Loop MIDI 35d: der Ausschnitt zum Anspielen beginnt, wo die Stimme be
             }
     CHECK(schlaege == 9);
 
-    CHECK(midi::vorschau(*datei, o, 7, 4).loop.kanaele.empty());
+    CHECK(midi::preview(*datei, o, 7, 4).loop.channels.empty());
 }
 
 TEST_CASE("Loop MIDI 35e: das mitgelieferte Beispiel band_demo.mid")
 {
     // vom Arbeitsordner aus, wie die uebrigen mitgelieferten Dateien ohne Qt-Anwendung
     QString meldung;
-    const auto datei = liesMidiDatei(QStringLiteral("asset/loop/midi/band_demo.mid"), &meldung);
+    const auto datei = readMidiFile(QStringLiteral("asset/loop/midi/band_demo.mid"), &meldung);
     INFO(meldung.toStdString());
     REQUIRE(datei);
-    CHECK_FALSE(datei->beschaedigt);
-    CHECK(datei->ohneEnde == 0);
-    CHECK(midi::stimmenNamen(*datei) == QStringList{QStringLiteral("E-Piano"), QStringLiteral("Bass"), QStringLiteral("Saxophone"),
+    CHECK_FALSE(datei->damaged);
+    CHECK(datei->withoutEnd == 0);
+    CHECK(midi::voiceNames(*datei) == QStringList{QStringLiteral("E-Piano"), QStringLiteral("Bass"), QStringLiteral("Saxophone"),
                                                     QStringLiteral("Strings"), QStringLiteral("Drums")});
-    const midi::MidiOptionen o = midi::vorschlag(*datei);
-    CHECK(o.schritteJeSchlag == 4);
-    CHECK(midi::rasterAnteil(*datei, 4) < 0.5);  // gespielt, nicht notiert
-    CHECK(o.stimmen[0].instrument == QStringLiteral("tine_electric_piano"));
-    CHECK(o.stimmen[1].instrument == QStringLiteral("finger_bass"));
-    CHECK(o.stimmen[2].instrument == QStringLiteral("sax"));
-    CHECK(o.stimmen[3].instrument == QStringLiteral("strings"));
+    const midi::MidiOptions o = midi::suggestion(*datei);
+    CHECK(o.stepsPerBeat == 4);
+    CHECK(midi::gridShare(*datei, 4) < 0.5);  // gespielt, nicht notiert
+    CHECK(o.voices[0].instrument == QStringLiteral("tine_electric_piano"));
+    CHECK(o.voices[1].instrument == QStringLiteral("finger_bass"));
+    CHECK(o.voices[2].instrument == QStringLiteral("sax"));
+    CHECK(o.voices[3].instrument == QStringLiteral("strings"));
 
     // was der Import nicht so uebernimmt: der letzte Takt im 2/4 und zwei Schlaege der Triole — sonst nichts
     const auto [loop, m] = midi::alsLoop(*datei, o);
-    midi::MidiMeldungen erwartet;
-    erwartet.taktwechsel = 1;
-    erwartet.schlaegeVerschoben = 2;
+    midi::MidiMessages erwartet;
+    erwartet.timeSignatureChanges = 1;
+    erwartet.strikesShifted = 2;
     CHECK(m == erwartet);
-    CHECK(loop.durchlaufTakte() == 16);
+    CHECK(loop.passBars() == 16);
     CHECK(loop.tempo.size() == 10);  // fuenf Spruenge des Ritardandos
-    REQUIRE(loop.kanaele.size() == 5);
-    CHECK(loop.kanaele[2].gainDb == 0.0);  // die Melodie steht vorn
-    const Muster* sax = loop.findeMuster(QStringLiteral("Saxophone"));
+    REQUIRE(loop.channels.size() == 5);
+    CHECK(loop.channels[2].gainDb == 0.0);  // die Melodie steht vorn
+    const Pattern* sax = loop.findPattern(QStringLiteral("Saxophone"));
     REQUIRE(sax != nullptr);
-    CHECK_FALSE(sax->zeitspuren.von(Steuerspur::Pitch).empty());
-    CHECK_FALSE(sax->zeitspuren.von(Steuerspur::Expression).empty());
-    CHECK_FALSE(loop.findeMuster(QStringLiteral("E-Piano"))->zeitspuren.von(Steuerspur::Sustain).empty());
+    CHECK_FALSE(sax->timeLanes.from(ControlLane::Pitch).empty());
+    CHECK_FALSE(sax->timeLanes.from(ControlLane::Expression).empty());
+    CHECK_FALSE(loop.findPattern(QStringLiteral("E-Piano"))->timeLanes.from(ControlLane::Sustain).empty());
 }
 
 TEST_CASE("Loop MIDI 35d: Load... macht aus einer .mid einen neuen Loop")
@@ -320,7 +320,7 @@ TEST_CASE("Loop MIDI 35d: Load... macht aus einer .mid einen neuen Loop")
     REQUIRE(ordner.isValid());
     Buehne buehne;
     LoopPanel panel(buehne.dienste);  // nicht gezeigt
-    CHECK_FALSE(panel.geladen());
+    CHECK_FALSE(panel.loaded());
     auto& laden = teil<QPushButton>(panel, "loopLoad");
 
     // --- Cancel: es bleibt alles, wie es war
@@ -328,10 +328,10 @@ TEST_CASE("Loop MIDI 35d: Load... macht aus einer .mid einen neuen Loop")
     laden.click();
     CHECK(buehne.fenster == 1);
     CHECK(buehne.filter.contains(QStringLiteral("*.mid")));
-    CHECK_FALSE(panel.geladen());
+    CHECK_FALSE(panel.loaded());
 
     // --- das Fenster, bedient wie von Hand
-    buehne.imFenster = [&](MidiFenster& f) {
+    buehne.imFenster = [&](MidiWindow& f) {
         CHECK(f.windowTitle() == QStringLiteral("Import MIDI as new loop"));
         CHECK(teil<QLabel>(f, "midiFile").text() == QStringLiteral("band.mid"));
         // zwei Takte zu 2 s, acht zu 2,667 s
@@ -356,56 +356,56 @@ TEST_CASE("Loop MIDI 35d: Load... macht aus einer .mid einen neuen Loop")
         CHECK(teil<QLabel>(f, "midiCount").text() == QStringLiteral("3 of 3 tracks"));
         CHECK(f.findChild<QSpinBox*>(QStringLiteral("midiStart")) == nullptr);
         // die Meldungen stehen vor dem Import da
-        INFO(f.meldungen().join(QLatin1Char('\n')).toStdString());
-        CHECK(f.meldungen().contains(QStringLiteral("1 time signature change: bar lines follow the first (4/4)")));
-        CHECK(f.meldungen().contains(QStringLiteral("1 note outside A0 to C8 is left out")));
-        CHECK(f.meldungen().contains(QStringLiteral("1 drum hit moves to the nearest step")));
-        CHECK(f.meldungen().size() == 3);
+        INFO(f.messages().join(QLatin1Char('\n')).toStdString());
+        CHECK(f.messages().contains(QStringLiteral("1 time signature change: bar lines follow the first (4/4)")));
+        CHECK(f.messages().contains(QStringLiteral("1 note outside A0 to C8 is left out")));
+        CHECK(f.messages().contains(QStringLiteral("1 drum hit moves to the nearest step")));
+        CHECK(f.messages().size() == 3);
         lege(f, QString());
 
         // --- Anspielen: ▶ wird ■, die andere Stimme loest ab, ■ haelt an
         auto& leadSpiel = teil<QToolButton>(f, "midiTrackPlay0");
         auto& bassSpiel = teil<QToolButton>(f, "midiTrackPlay1");
         leadSpiel.click();
-        CHECK(panel.hoertVor());
-        CHECK(panel.spieler().loop().findeMuster(QStringLiteral("Lead")) != nullptr);
+        CHECK(panel.isPreviewing());
+        CHECK(panel.loopPlayer().loop().findPattern(QStringLiteral("Lead")) != nullptr);
         CHECK(leadSpiel.text() == QStringLiteral("■"));
         bassSpiel.click();
-        CHECK(panel.hoertVor());
-        CHECK(panel.spieler().loop().findeMuster(QStringLiteral("Bass")) != nullptr);
+        CHECK(panel.isPreviewing());
+        CHECK(panel.loopPlayer().loop().findPattern(QStringLiteral("Bass")) != nullptr);
         CHECK(leadSpiel.text() == QStringLiteral("▶"));
         CHECK(bassSpiel.text() == QStringLiteral("■"));
         bassSpiel.click();
-        CHECK_FALSE(panel.hoertVor());
+        CHECK_FALSE(panel.isPreviewing());
         CHECK(bassSpiel.text() == QStringLiteral("▶"));
 
         // --- das Raster und das Einrasten gelten sofort
         teil<QComboBox>(f, "midiSteps").setCurrentIndex(teil<QComboBox>(f, "midiSteps").findData(3));
-        CHECK(f.umsetzung().loop.schritteJeSchlag == 3);
+        CHECK(f.conversion().loop.stepsPerBeat == 3);
         teil<QComboBox>(f, "midiSteps").setCurrentIndex(teil<QComboBox>(f, "midiSteps").findData(4));
         teil<QRadioButton>(f, "midiSnap").click();
-        CHECK(f.optionen().einrasten);
+        CHECK(f.options().snap);
         teil<QRadioButton>(f, "midiAsPlayed").click();
-        CHECK_FALSE(f.optionen().einrasten);
+        CHECK_FALSE(f.options().snap);
 
         // --- das Instrument: aus der Liste, ueber Browse... (Use), nicht mit dem Mausrad
         auto& klang = teil<QComboBox>(f, "midiTrackSound0");
         waehle(klang, QStringLiteral("flute"));
-        CHECK(f.optionen().stimmen[0].instrument == QStringLiteral("flute"));
+        CHECK(f.options().voices[0].instrument == QStringLiteral("flute"));
         QWheelEvent rad(QPointF(5, 5), QPointF(5, 5), QPoint(), QPoint(0, -120), Qt::NoButton, Qt::NoModifier, Qt::NoScrollPhase, false);
         QCoreApplication::sendEvent(&klang, &rad);
         CHECK(klang.currentData().toString() == QStringLiteral("flute"));
-        f.waehleInstrument(0, false);
+        f.selectInstrument(0, false);
         REQUIRE(f.palette() != nullptr);
-        CHECK(f.palette()->gewaehlt() == QStringLiteral("flute"));
-        REQUIRE(f.palette()->waehle(QStringLiteral("violin")));
-        REQUIRE(f.palette()->spieleAn());  // ein Ton, auch ohne geladenen Loop
-        CHECK(panel.hoertVor());
+        CHECK(f.palette()->selected() == QStringLiteral("flute"));
+        REQUIRE(f.palette()->select(QStringLiteral("violin")));
+        REQUIRE(f.palette()->audition());  // ein Ton, auch ohne geladenen Loop
+        CHECK(panel.isPreviewing());
         CHECK(leadSpiel.text() == QStringLiteral("▶"));
-        REQUIRE(f.palette()->verwende());
+        REQUIRE(f.palette()->useSelected());
         CHECK(klang.currentData().toString() == QStringLiteral("violin"));
-        CHECK_FALSE(f.setzeKlang(0, QStringLiteral("gibt_es_nicht")));
-        CHECK_FALSE(f.setzeKlang(9, QStringLiteral("violin")));
+        CHECK_FALSE(f.setSound(0, QStringLiteral("gibt_es_nicht")));
+        CHECK_FALSE(f.setSound(9, QStringLiteral("violin")));
 
         // --- abwaehlen: ohne Spur kein Import
         for (const char* name : {"midiTrackOn0", "midiTrackOn1", "midiTrackOn2"}) teil<QCheckBox>(f, name).click();
@@ -418,34 +418,34 @@ TEST_CASE("Loop MIDI 35d: Load... macht aus einer .mid einen neuen Loop")
     };
     laden.click();
     CHECK(buehne.fenster == 2);
-    CHECK_FALSE(panel.hoertVor());  // mit dem Fenster endet das Anspielen
-    REQUIRE(panel.geladen());
-    CHECK(panel.datei().isEmpty());
-    CHECK(panel.ungespeichert());
+    CHECK_FALSE(panel.isPreviewing());  // mit dem Fenster endet das Anspielen
+    REQUIRE(panel.loaded());
+    CHECK(panel.file().isEmpty());
+    CHECK(panel.unsaved());
     const Loop& loop = panel.loop();
-    REQUIRE(loop.kanaele.size() == 2);
-    CHECK(loop.kanaele[0].name == QStringLiteral("Lead"));
-    CHECK(loop.kanaele[1].name == QStringLiteral("Drums"));
-    CHECK(loop.findeMuster(QStringLiteral("Lead"))->instrument == QStringLiteral("violin"));
+    REQUIRE(loop.channels.size() == 2);
+    CHECK(loop.channels[0].name == QStringLiteral("Lead"));
+    CHECK(loop.channels[1].name == QStringLiteral("Drums"));
+    CHECK(loop.findPattern(QStringLiteral("Lead"))->instrument == QStringLiteral("violin"));
     CHECK(loop.bpm == 120.0);
     CHECK(loop.tempo.size() == 2);
-    CHECK(loop.tags.titel == QStringLiteral("Band"));
-    CHECK(panel.taktachse()->loop() == loop);
+    CHECK(loop.tags.title == QStringLiteral("Band"));
+    CHECK(panel.barRuler()->loop() == loop);
 
     // --- keine MIDI-Datei: eine Meldung, der Loop bleibt
     const Loop vorher = loop;
-    CHECK_FALSE(panel.ladeMidi(lege(ordner, QStringLiteral("falsch.mid"), "kein MIDI")));
+    CHECK_FALSE(panel.loadMidi(lege(ordner, QStringLiteral("falsch.mid"), "kein MIDI")));
     CHECK(teil<QLabel>(panel, "loopReport").text().contains(QStringLiteral("falsch.mid is not a MIDI file.")));
     CHECK(panel.loop() == vorher);
     CHECK(buehne.fenster == 2);
 
     if (const QString echte = qEnvironmentVariable("LUMIVIZ_MIDI_FENSTER_DATEI"); !echte.isEmpty())
     {
-        buehne.imFenster = [&](MidiFenster& f) {
+        buehne.imFenster = [&](MidiWindow& f) {
             lege(f, QStringLiteral("_file"));
             return static_cast<int>(QDialog::Rejected);
         };
-        CHECK_FALSE(panel.ladeMidi(echte));
+        CHECK_FALSE(panel.loadMidi(echte));
     }
 }
 
@@ -459,19 +459,19 @@ TEST_CASE("Loop MIDI 35d: Import MIDI tracks... setzt Spuren in den offenen Loop
     REQUIRE(ordner.isValid());
     Buehne buehne;
     LoopPanel panel(buehne.dienste);
-    panel.neu();
+    panel.fresh();
     Loop basis = panel.loop();
     basis.bpm = 100.0;
-    basis.schlaegeJeTakt = 3;
-    basis.richte();
-    panel.setzeLoop(basis);
-    Taktachse* achse = panel.taktachse();
+    basis.beatsPerBar = 3;
+    basis.sanitize();
+    panel.setLoop(basis);
+    BarRuler* achse = panel.barRuler();
     achse->resize(1200, 300);
     ICommandBus* bus = buehne.dienste.tryResolve<ICommandBus>();
     REQUIRE(bus != nullptr);
 
     const auto rechtsAufTakt = [&](int takt) {
-        const QPoint ort(achse->xVonTakt(takt) + 3, achse->height() - 5);  // unter den Kanaelen
+        const QPoint ort(achse->xOfBar(takt) + 3, achse->height() - 5);  // unter den Kanaelen
         QContextMenuEvent ereignis(QContextMenuEvent::Mouse, ort, achse->mapToGlobal(ort));
         QCoreApplication::sendEvent(achse, &ereignis);
     };
@@ -483,36 +483,36 @@ TEST_CASE("Loop MIDI 35d: Import MIDI tracks... setzt Spuren in den offenen Loop
     CHECK(buehne.fenster == 0);
 
     buehne.antwort = lege(ordner, QStringLiteral("band.mid"), band());
-    buehne.imFenster = [&](MidiFenster& f) {
+    buehne.imFenster = [&](MidiWindow& f) {
         CHECK(f.windowTitle() == QStringLiteral("Import MIDI tracks into this loop"));
         // der Kopf beschreibt die Datei, nicht das Raster des Loops
         CHECK(teil<QLabel>(f, "midiInfo").text().startsWith(QStringLiteral("10 bars (0:25), 4/4, 120 BPM")));
         CHECK_FALSE(teil<QComboBox>(f, "midiSteps").isEnabled());
         CHECK(teil<QSpinBox>(f, "midiStart").value() == 3);  // der Takt unter der Maus
         CHECK(teil<QLabel>(f, "midiTempoStays").text().contains(QStringLiteral("100 BPM")));
-        INFO(f.meldungen().join(QLatin1Char('\n')).toStdString());
-        CHECK(f.meldungen().contains(QStringLiteral("The file is in 4/4, this loop has 3 beats per bar: bar lines follow this loop")));
-        CHECK(f.meldungen().contains(QStringLiteral("The tempo changes of the file are left out")));
-        CHECK(f.meldungen().size() == 4);  // der Wechsel der Taktart steht nicht noch einmal da
+        INFO(f.messages().join(QLatin1Char('\n')).toStdString());
+        CHECK(f.messages().contains(QStringLiteral("The file is in 4/4, this loop has 3 beats per bar: bar lines follow this loop")));
+        CHECK(f.messages().contains(QStringLiteral("The tempo changes of the file are left out")));
+        CHECK(f.messages().size() == 4);  // der Wechsel der Taktart steht nicht noch einmal da
         lege(f, QStringLiteral("_tracks"));
         teil<QToolButton>(f, "midiTrackPlay0").click();
-        CHECK(panel.hoertVor());
-        CHECK(panel.spieler().loop().bpm == 100.0);
+        CHECK(panel.isPreviewing());
+        CHECK(panel.loopPlayer().loop().bpm == 100.0);
         teil<QCheckBox>(f, "midiTrackOn2").click();
         teil<QSpinBox>(f, "midiStart").setValue(5);
         return static_cast<int>(QDialog::Accepted);
     };
     rechtsAufTakt(2);
     CHECK(buehne.fenster == 1);
-    CHECK_FALSE(panel.hoertVor());
-    REQUIRE(panel.loop().kanaele.size() == basis.kanaele.size() + 2);
+    CHECK_FALSE(panel.isPreviewing());
+    REQUIRE(panel.loop().channels.size() == basis.channels.size() + 2);
     CHECK(panel.loop().bpm == 100.0);
     CHECK(panel.loop().tempo.empty());
-    CHECK(panel.loop().schlaegeJeTakt == 3);
-    const Kanal& bass = panel.loop().kanaele.back();
+    CHECK(panel.loop().beatsPerBar == 3);
+    const Channel& bass = panel.loop().channels.back();
     CHECK(bass.name == QStringLiteral("Bass"));
     REQUIRE(bass.clips.size() == 1);
-    CHECK(bass.clips[0].startTakt == 4);
+    CHECK(bass.clips[0].startBar == 4);
 
     // --- ein Schritt fuer Undo, auch wieder vor
     const Loop danach = panel.loop();

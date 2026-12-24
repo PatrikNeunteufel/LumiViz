@@ -205,7 +205,7 @@ TEST_CASE("Loop Koerper 31c-1 Datei")
     plan.damping = {2.0e-5, 0.07, 4.5, "Test"};  // Fassung 3 (HU4-1 a)
 
     const QJsonObject json = alsJson(plan);
-    CHECK(json.value(QStringLiteral("format")).toString() == QLatin1String(kBauplanFormat));
+    CHECK(json.value(QStringLiteral("format")).toString() == QLatin1String(kBuildPlanFormat));
     CHECK(json.value(QStringLiteral("version")).toInt() == kp::kBuildPlanVersion);
     // jedes Feld steht da, auch ein leeres
     for (const char* feld : {"title", "description", "source", "units", "materials", "plate", "ribs", "bridges", "bridgePoints",
@@ -222,7 +222,7 @@ TEST_CASE("Loop Koerper 31c-1 Datei")
         zwei.remove(QStringLiteral("damping"));
         zwei[QStringLiteral("version")] = 2;
         kp::BuildPlan alt;
-        REQUIRE(ausJson(zwei, alt));
+        REQUIRE(fromJson(zwei, alt));
         CHECK_FALSE(alt.backSide.an());
         CHECK(alt.damping == kp::Damping{});
         CHECK(alt.damping.c == 0.0);
@@ -242,14 +242,14 @@ TEST_CASE("Loop Koerper 31c-1 Datei")
     CHECK(werte[1].isNull());
 
     kp::BuildPlan zurueck;
-    REQUIRE(ausJson(json, zurueck));
+    REQUIRE(fromJson(json, zurueck));
     CHECK(zurueck == plan);
 
     // ein leerer Bauplan geht auch hin und zurueck, mit allen Feldern
     const QJsonObject leer = alsJson(kp::BuildPlan{});
     CHECK(leer.value(QStringLiteral("plate")).toObject().contains(QStringLiteral("thicknessGrid")));
     kp::BuildPlan leerZurueck;
-    REQUIRE(ausJson(leer, leerZurueck));
+    REQUIRE(fromJson(leer, leerZurueck));
     CHECK(leerZurueck == kp::BuildPlan{});
 
     // falsches Format: abgewiesen, der Bauplan bleibt
@@ -257,7 +257,7 @@ TEST_CASE("Loop Koerper 31c-1 Datei")
     fremd[QStringLiteral("format")] = QStringLiteral("lumiviz-instrument");
     bool zuNeu = true;
     kp::BuildPlan bleibt = einfacherPlan();
-    CHECK_FALSE(ausJson(fremd, bleibt, &zuNeu));
+    CHECK_FALSE(fromJson(fremd, bleibt, &zuNeu));
     CHECK_FALSE(zuNeu);
     CHECK(bleibt == einfacherPlan());
 
@@ -266,7 +266,7 @@ TEST_CASE("Loop Koerper 31c-1 Datei")
     alt[QStringLiteral("version")] = 1;
     alt.remove(QStringLiteral("listeningPoints"));
     kp::BuildPlan ausAlt;
-    REQUIRE(ausJson(alt, ausAlt, &zuNeu));
+    REQUIRE(fromJson(alt, ausAlt, &zuNeu));
     CHECK_FALSE(zuNeu);
     CHECK(ausAlt.listeningPoints.empty());
     kp::BuildPlan ohneHoerorte = plan;
@@ -276,7 +276,7 @@ TEST_CASE("Loop Koerper 31c-1 Datei")
     // eine Fassung, die es noch nicht gibt
     QJsonObject neuer = json;
     neuer[QStringLiteral("version")] = kp::kBuildPlanVersion + 1;
-    CHECK_FALSE(ausJson(neuer, bleibt, &zuNeu));
+    CHECK_FALSE(fromJson(neuer, bleibt, &zuNeu));
     CHECK(zuNeu);
 
     // ein kaputter Punkt im Umriss
@@ -284,14 +284,14 @@ TEST_CASE("Loop Koerper 31c-1 Datei")
     QJsonObject kaputtePlatte = platte;
     kaputtePlatte[QStringLiteral("outline")] = QJsonArray{QJsonArray{0.0}};
     kaputt[QStringLiteral("plate")] = kaputtePlatte;
-    CHECK_FALSE(ausJson(kaputt, bleibt));
+    CHECK_FALSE(fromJson(kaputt, bleibt));
 }
 
 TEST_CASE("Loop Koerper 31c-1 Steinway D")
 {
     kp::BuildPlan plan;
     bool zuNeu = false;
-    REQUIRE_MESSAGE(ladeBauplan(QStringLiteral("asset/loop/instrument_bodies/steinway_d") + QLatin1String(kBauplanEndung), plan, &zuNeu),
+    REQUIRE_MESSAGE(loadBuildPlan(QStringLiteral("asset/loop/instrument_bodies/steinway_d") + QLatin1String(kBuildPlanExtension), plan, &zuNeu),
                     "die Test-Exe aus dem Projekt-Root starten");
     CHECK_FALSE(zuNeu);
     const std::vector<std::string> befunde = kp::check(plan);
@@ -403,11 +403,11 @@ TEST_CASE("Loop Koerper 31c-6 MAESSTRO Prueffall")
     // Tab. 1 und 2), Testdaten aus `make_steinway_d.py --maesstro`
     kp::BuildPlan plan;
     kp::BuildPlan steinway;
-    REQUIRE_MESSAGE(ladeBauplan(QStringLiteral("projects/apps/LumiViz/tests/common/TestSupport/koerper/maesstro_rp") +
-                                    QLatin1String(kBauplanEndung),
+    REQUIRE_MESSAGE(loadBuildPlan(QStringLiteral("projects/apps/LumiViz/tests/common/TestSupport/koerper/maesstro_rp") +
+                                    QLatin1String(kBuildPlanExtension),
                                 plan),
                     "die Test-Exe aus dem Projekt-Root starten");
-    REQUIRE(ladeBauplan(QStringLiteral("asset/loop/instrument_bodies/steinway_d") + QLatin1String(kBauplanEndung), steinway));
+    REQUIRE(loadBuildPlan(QStringLiteral("asset/loop/instrument_bodies/steinway_d") + QLatin1String(kBuildPlanExtension), steinway));
     const std::vector<std::string> befunde = kp::check(plan);
     for (const std::string& b : befunde) MESSAGE(b);
     CHECK(befunde.empty());
@@ -508,12 +508,12 @@ TEST_CASE("Loop Koerper 31c-8 MAESSTRO Varianten")
     // Testdaten aus `make_steinway_d.py --maesstro` — MP1 Platte 16 mm, MP2 jede zweite Rippe (Abb. 4 b), MP3 ohne Rippen
     const QString ordner = QStringLiteral("projects/apps/LumiViz/tests/common/TestSupport/koerper/");
     kp::BuildPlan rp;
-    REQUIRE_MESSAGE(ladeBauplan(ordner + QStringLiteral("maesstro_rp") + QLatin1String(kBauplanEndung), rp),
+    REQUIRE_MESSAGE(loadBuildPlan(ordner + QStringLiteral("maesstro_rp") + QLatin1String(kBuildPlanExtension), rp),
                     "die Test-Exe aus dem Projekt-Root starten");
     kp::BuildPlan mp[3];
     for (int i = 0; i < 3; ++i)
     {
-        REQUIRE(ladeBauplan(ordner + QStringLiteral("maesstro_mp%1").arg(i + 1) + QLatin1String(kBauplanEndung), mp[i]));
+        REQUIRE(loadBuildPlan(ordner + QStringLiteral("maesstro_mp%1").arg(i + 1) + QLatin1String(kBuildPlanExtension), mp[i]));
         CAPTURE(i + 1);
         const std::vector<std::string> befunde = kp::check(mp[i]);
         for (const std::string& b : befunde) MESSAGE(b);
@@ -573,7 +573,7 @@ TEST_CASE("Loop Koerper 31c-8 Glasboeden")
     // Holzbodens, einmal mit dem Verlauf mal 380/2500 (gleiche Masse der Platte); Rippen und Steg bleiben
     const QString ordner = QStringLiteral("asset/loop/instrument_bodies/");
     kp::BuildPlan steinway;
-    REQUIRE_MESSAGE(ladeBauplan(ordner + QStringLiteral("steinway_d") + QLatin1String(kBauplanEndung), steinway),
+    REQUIRE_MESSAGE(loadBuildPlan(ordner + QStringLiteral("steinway_d") + QLatin1String(kBuildPlanExtension), steinway),
                     "die Test-Exe aus dem Projekt-Root starten");
     const char* namen[2] = {"steinway_d_glass", "steinway_d_glass_same_mass"};
     const double faktor[2] = {1.0, 380.0 / 2500.0};
@@ -582,7 +582,7 @@ TEST_CASE("Loop Koerper 31c-8 Glasboeden")
         const std::string name = namen[i];
         CAPTURE(name);
         kp::BuildPlan glas;
-        REQUIRE(ladeBauplan(ordner + QLatin1String(namen[i]) + QLatin1String(kBauplanEndung), glas));
+        REQUIRE(loadBuildPlan(ordner + QLatin1String(namen[i]) + QLatin1String(kBuildPlanExtension), glas));
         const std::vector<std::string> befunde = kp::check(glas);
         for (const std::string& b : befunde) MESSAGE(b);
         CHECK(befunde.empty());
@@ -633,7 +633,7 @@ TEST_CASE("Loop Koerper 31c-8 Glasboeden")
 TEST_CASE("Loop Koerper 31c-1 Icons")
 {
     // dateiArtIcon(<endung>) laedt `lumiviz_<endung>.ico` aus dem Ordner der Format-Icons
-    for (const char* endung : {kBauplanEndung, kKoerperEndung})
+    for (const char* endung : {kBuildPlanExtension, kBodyExtension})
     {
         const QString datei = QStringLiteral("asset/img/logo/icons/lumiviz_") + QLatin1String(endung).mid(1) + QStringLiteral(".ico");
         CHECK_MESSAGE(QFileInfo::exists(datei), datei.toStdString(), " (die Test-Exe aus dem Projekt-Root starten)");

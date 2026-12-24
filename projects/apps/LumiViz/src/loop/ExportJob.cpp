@@ -20,211 +20,211 @@ namespace lumi::loop
 namespace
 {
 
-QString text(const char* quelle)
+QString text(const char* source)
 {
-    return QCoreApplication::translate("lumi::loop::ExportAuftrag", quelle);
+    return QCoreApplication::translate("lumi::loop::ExportJob", source);
 }
 
 /// Was in Dateinamen nicht geht, wird zu `_`.
-QString alsDateiname(QString name)
+QString toFileName(QString name)
 {
-    static const QRegularExpression verboten(QStringLiteral(R"([\\/:*?"<>|\x00-\x1f])"));
-    name.replace(verboten, QStringLiteral("_"));
+    static const QRegularExpression forbidden(QStringLiteral(R"([\\/:*?"<>|\x00-\x1f])"));
+    name.replace(forbidden, QStringLiteral("_"));
     name = name.trimmed();
     return name.isEmpty() ? QStringLiteral("loop") : name;
 }
 
 }  // namespace
 
-ExportAuftrag::ExportAuftrag(ExportWunsch wunsch, Dekodierer dekodierer)
-    : m_wunsch(std::move(wunsch)), m_dekodierer(std::move(dekodierer))
+ExportJob::ExportJob(ExportRequest request, Decoder decoder)
+    : m_request(std::move(request)), m_decoder(std::move(decoder))
 {
-    m_thread = std::thread([this] { arbeite(); });
+    m_thread = std::thread([this] { work(); });
 }
 
-ExportAuftrag::~ExportAuftrag()
+ExportJob::~ExportJob()
 {
-    brichAb();
-    warte();
+    abort();
+    wait();
 }
 
-void ExportAuftrag::brichAb()
+void ExportJob::abort()
 {
-    m_abbruch.store(true);
-    const std::lock_guard<std::mutex> halt(m_sperre);
-    if (m_toene != nullptr) m_toene->brichAb();
+    m_cancel.store(true);
+    const std::lock_guard<std::mutex> support(m_lock);
+    if (m_tones != nullptr) m_tones->abort();
 }
 
-void ExportAuftrag::warte()
+void ExportJob::wait()
 {
     if (m_thread.joinable()) m_thread.join();
 }
 
-ExportStand ExportAuftrag::stand() const
+ExportStatus ExportJob::status() const
 {
-    ExportStand stand;
-    stand.phase = static_cast<ExportPhase>(m_phase.load());
-    stand.toeneGesamt = m_toeneGesamt.load();
+    ExportStatus status;
+    status.phase = static_cast<ExportPhase>(m_phase.load());
+    status.tonesTotal = m_tonesTotal.load();
     {
-        const std::lock_guard<std::mutex> halt(m_sperre);
-        stand.toeneErledigt = m_toene != nullptr ? m_toene->erledigt() : m_toeneErledigt.load();
+        const std::lock_guard<std::mutex> support(m_lock);
+        status.tonesDone = m_tones != nullptr ? m_tones->doneCount() : m_tonesDone.load();
     }
-    stand.anteil = m_anteil.load();
-    return stand;
+    status.share = m_share.load();
+    return status;
 }
 
-bool ExportAuftrag::beendet() const
+bool ExportJob::finished() const
 {
     const auto phase = static_cast<ExportPhase>(m_phase.load());
-    return phase == ExportPhase::Fertig || phase == ExportPhase::Abgebrochen || phase == ExportPhase::Fehler;
+    return phase == ExportPhase::Done || phase == ExportPhase::Cancelled || phase == ExportPhase::Error;
 }
 
-std::optional<ExportErgebnis> ExportAuftrag::ergebnis() const
+std::optional<ExportResult> ExportJob::result() const
 {
-    const std::lock_guard<std::mutex> halt(m_sperre);
-    return m_ergebnis;
+    const std::lock_guard<std::mutex> support(m_lock);
+    return m_result;
 }
 
-void ExportAuftrag::endet(ExportPhase phase, ExportErgebnis ergebnis)
+void ExportJob::endWith(ExportPhase phase, ExportResult result)
 {
     {
-        const std::lock_guard<std::mutex> halt(m_sperre);
-        m_ergebnis = std::move(ergebnis);
+        const std::lock_guard<std::mutex> support(m_lock);
+        m_result = std::move(result);
     }
     m_phase.store(static_cast<int>(phase));  // zuletzt: wer `beendet` sieht, findet das Ergebnis
 }
 
-void ExportAuftrag::arbeite()
+void ExportJob::work()
 {
-    ExportErgebnis ergebnis;
-    ergebnis.rate = m_wunsch.rate;
+    ExportResult result;
+    result.rate = m_request.rate;
     // die Auskunft ueber die Saiten lebt auf diesem Thread — nur er fragt sie
-    const InstrumentVon saiten = instrumentAuskunft();
-    QStringList namen;
-    switch (m_wunsch.art)
+    const InstrumentLookup strings = instrumentInfo();
+    QStringList names;
+    switch (m_request.art)
     {
     case ExportArt::Clip:
-        if (const std::optional<Loop> fassung = clipFassung(m_wunsch.loop, m_wunsch.clip, saiten)) namen = fassung->klangNamen(saiten);
+        if (const std::optional<Loop> version = clipVersion(m_request.loop, m_request.clip, strings)) names = version->soundNames(strings);
         else
         {
-            ergebnis.fehler = text("The clip is not in the loop any more.");
-            endet(ExportPhase::Fehler, std::move(ergebnis));
+            result.errorText = text("The clip is not in the loop any more.");
+            endWith(ExportPhase::Error, std::move(result));
             return;
         }
         break;
     case ExportArt::Loop:
-        namen = loopKlangNamen(m_wunsch.loop, m_wunsch.ende, m_wunsch.durchlaeufe, saiten);
+        names = loopSoundNames(m_request.loop, m_request.end, m_request.passes, strings);
         break;
-    case ExportArt::Ausschnitt:
-        namen = m_wunsch.loop.klangNamen(saiten);
+    case ExportArt::Excerpt:
+        names = m_request.loop.soundNames(strings);
         break;
     }
 
     // --- die Toene: aus dem Speicher, sonst auf mehreren Kernen
-    std::shared_ptr<const Klaenge> klaenge;
+    std::shared_ptr<const Sounds> sounds;
     {
-        Tonauftrag toene(namen, m_wunsch.rate, m_dekodierer);
-        m_toeneGesamt.store(toene.gesamt());
-        if (!toene.ausSpeicher())
+        ToneJob tones(names, m_request.rate, m_decoder);
+        m_tonesTotal.store(tones.total());
+        if (!tones.fromCache())
         {
             {
-                const std::lock_guard<std::mutex> halt(m_sperre);
-                m_toene = &toene;
+                const std::lock_guard<std::mutex> support(m_lock);
+                m_tones = &tones;
             }
-            if (!m_abbruch.load()) toene.starte();
-            toene.warte();
-            const std::lock_guard<std::mutex> halt(m_sperre);
-            m_toeneErledigt.store(toene.erledigt());
-            m_toene = nullptr;
+            if (!m_cancel.load()) tones.start();
+            tones.wait();
+            const std::lock_guard<std::mutex> support(m_lock);
+            m_tonesDone.store(tones.doneCount());
+            m_tones = nullptr;
         }
         else
-            m_toeneErledigt.store(toene.gesamt());
-        if (m_abbruch.load())
+            m_tonesDone.store(tones.total());
+        if (m_cancel.load())
         {
-            endet(ExportPhase::Abgebrochen, std::move(ergebnis));
+            endWith(ExportPhase::Cancelled, std::move(result));
             return;
         }
-        klaenge = std::make_shared<const Klaenge>(toene.klaenge());
-        ergebnis.bericht = toene.bericht();
+        sounds = std::make_shared<const Sounds>(tones.sounds());
+        result.report = tones.report();
     }
 
     // --- die Wellenform
-    m_phase.store(static_cast<int>(ExportPhase::Rechnen));
-    const Fortschritt fortschritt = [this](double anteil) {
-        m_anteil.store(anteil);
-        return !m_abbruch.load();
+    m_phase.store(static_cast<int>(ExportPhase::Computing));
+    const Progress progress = [this](double share) {
+        m_share.store(share);
+        return !m_cancel.load();
     };
-    std::optional<Wellenform> welle;
-    switch (m_wunsch.art)
+    std::optional<Waveform> waveform;
+    switch (m_request.art)
     {
     case ExportArt::Clip:
-        welle = rechneClip(m_wunsch.loop, m_wunsch.clip, m_wunsch.rate, klaenge, saiten, fortschritt);
+        waveform = computeClip(m_request.loop, m_request.clip, m_request.rate, sounds, strings, progress);
         break;
     case ExportArt::Loop:
-        welle = rechneLoop(m_wunsch.loop, m_wunsch.ende, m_wunsch.durchlaeufe, m_wunsch.rate, klaenge, saiten, fortschritt);
+        waveform = computeLoop(m_request.loop, m_request.end, m_request.passes, m_request.rate, sounds, strings, progress);
         break;
-    case ExportArt::Ausschnitt:
-        welle = rechneAusschnitt(m_wunsch.loop, m_wunsch.versatzMs, m_wunsch.laengeMs, m_wunsch.rate, klaenge, saiten,
-                                 fortschritt);
+    case ExportArt::Excerpt:
+        waveform = computeExcerpt(m_request.loop, m_request.offsetMs, m_request.lengthMs, m_request.rate, sounds, strings,
+                                 progress);
         break;
     }
-    if (m_abbruch.load())
+    if (m_cancel.load())
     {
-        endet(ExportPhase::Abgebrochen, std::move(ergebnis));
+        endWith(ExportPhase::Cancelled, std::move(result));
         return;
     }
-    if (!welle || welle->klang.frames() == 0)
+    if (!waveform || waveform->sound.frames() == 0)
     {
-        ergebnis.fehler = text("There is nothing to export.");
-        endet(ExportPhase::Fehler, std::move(ergebnis));
+        result.errorText = text("There is nothing to export.");
+        endWith(ExportPhase::Error, std::move(result));
         return;
     }
 
     // --- die Datei: 16 Bit mit Dither (WX2 a)
-    m_phase.store(static_cast<int>(ExportPhase::Schreiben));
-    ergebnis.frames = welle->klang.frames();
-    ergebnis.clipFrames = welle->clipFrames;
-    ergebnis.nachklangGekappt = welle->nachklangGekappt;
-    ergebnis.wav = audio::writeWav(m_wunsch.datei, welle->klang.daten, m_wunsch.rate, m_wunsch.tiefe,
-                                      m_wunsch.tiefe == audio::WavDepth::Pcm16);
-    if (!ergebnis.wav.written)
+    m_phase.store(static_cast<int>(ExportPhase::Writing));
+    result.frames = waveform->sound.frames();
+    result.clipFrames = waveform->clipFrames;
+    result.tailTruncated = waveform->tailTruncated;
+    result.wav = audio::writeWav(m_request.file, waveform->sound.data, m_request.rate, m_request.depth,
+                                      m_request.depth == audio::WavDepth::Pcm16);
+    if (!result.wav.written)
     {
-        ergebnis.fehler = text("The file could not be written.");
-        endet(ExportPhase::Fehler, std::move(ergebnis));
+        result.errorText = text("The file could not be written.");
+        endWith(ExportPhase::Error, std::move(result));
         return;
     }
-    ergebnis.bytes = QFileInfo(m_wunsch.datei).size();
-    endet(ExportPhase::Fertig, std::move(ergebnis));
+    result.bytes = QFileInfo(m_request.file).size();
+    endWith(ExportPhase::Done, std::move(result));
 }
 
-QString exportName(const QString& loopName, const ExportWunsch& wunsch)
+QString exportName(const QString& loopName, const ExportRequest& request)
 {
-    const QString loop = alsDateiname(loopName);
-    switch (wunsch.art)
+    const QString loop = toFileName(loopName);
+    switch (request.art)
     {
     case ExportArt::Clip:
     {
-        const int nr = findeClip(wunsch.loop, wunsch.clip);
+        const int nr = findClip(request.loop, request.clip);
         const QString basis =
-            nr >= 0 ? wunsch.loop.kanaele[static_cast<std::size_t>(wunsch.clip.kanal)].clips[static_cast<std::size_t>(nr)].muster
+            nr >= 0 ? request.loop.channels[static_cast<std::size_t>(request.clip.channel)].clips[static_cast<std::size_t>(nr)].pattern
                     : QString();
-        return alsDateiname(QStringLiteral("%1_%2_bar%3").arg(loop, basis).arg(wunsch.clip.startTakt + 1)) +
+        return toFileName(QStringLiteral("%1_%2_bar%3").arg(loop, basis).arg(request.clip.startBar + 1)) +
                QStringLiteral(".wav");
     }
     case ExportArt::Loop:
         return loop + QStringLiteral(".wav");
-    case ExportArt::Ausschnitt:
+    case ExportArt::Excerpt:
     {
-        const auto sekunden = static_cast<qint64>(std::llround(wunsch.versatzMs / 1000.0));
-        return QStringLiteral("%1_%2-%3.wav").arg(loop).arg(sekunden / 60).arg(sekunden % 60, 2, 10, QLatin1Char('0'));
+        const auto seconds = static_cast<qint64>(std::llround(request.offsetMs / 1000.0));
+        return QStringLiteral("%1_%2-%3.wav").arg(loop).arg(seconds / 60).arg(seconds % 60, 2, 10, QLatin1Char('0'));
     }
     }
     return loop + QStringLiteral(".wav");
 }
 
-QString tiefeText(audio::WavDepth tiefe)
+QString depthText(audio::WavDepth depth)
 {
-    switch (tiefe)
+    switch (depth)
     {
     case audio::WavDepth::Float32: return text("32-bit float");
     case audio::WavDepth::Pcm24: return text("24-bit");

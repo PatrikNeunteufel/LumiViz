@@ -57,7 +57,7 @@ inline constexpr int kPackageVersion = 2;
 /// A frozen clip of the loop as Publish sees it (stage 30i, FP1 a).
 struct FrozenPart
 {
-    lumi::loop::ClipOrt place;
+    lumi::loop::ClipPlace place;
     QString label;      ///< "Bass · bar 5" — the channel, otherwise the pattern
     QByteArray fingerprint;   ///< the current one, not the saved one (FV2 a)
     QString file;        ///< the waveform; empty = it is not available
@@ -67,10 +67,10 @@ struct FrozenPart
 /// Per clip with a marker, by channel and bar: the current fingerprint for `rate` and whether its
 /// waveform is available. Writes nothing.
 [[nodiscard]] std::vector<FrozenPart> frozenParts(const lumi::loop::Loop& loop, int rate,
-                                                  const lumi::loop::InstrumentVon& strings);
+                                                  const lumi::loop::InstrumentLookup& strings);
 /// The same for the saved file (Publish uses it). Empty = not a readable loop file.
 [[nodiscard]] std::vector<FrozenPart> frozenParts(const QString& loopFile, int rate,
-                                                  const lumi::loop::InstrumentVon& strings);
+                                                  const lumi::loop::InstrumentLookup& strings);
 
 struct PackResult
 {

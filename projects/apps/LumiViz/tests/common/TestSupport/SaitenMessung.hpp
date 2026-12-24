@@ -25,7 +25,7 @@ inline constexpr int kSaitenRate = 44100;
 inline constexpr double kPi = 3.14159265358979323846;
 
 /// Der Betrag bei `hz` im Fenster ab `vonS`, `langS` lang (linke Seite, Hann-Fenster).
-inline double betrag(const lumi::loop::Klang& klang, double hz, double vonS, double langS)
+inline double betrag(const lumi::loop::Sound& klang, double hz, double vonS, double langS)
 {
     const auto von = static_cast<std::int64_t>(vonS * kSaitenRate);
     const auto lang = static_cast<std::int64_t>(langS * kSaitenRate);
@@ -34,7 +34,7 @@ inline double betrag(const lumi::loop::Klang& klang, double hz, double vonS, dou
     for (std::int64_t n = 0; n < lang && von + n < klang.frames(); ++n)
     {
         const double fenster = 0.5 - 0.5 * std::cos(2.0 * kPi * n / (lang - 1));
-        const double x = klang.daten[static_cast<std::size_t>(2 * (von + n))] * fenster;
+        const double x = klang.data[static_cast<std::size_t>(2 * (von + n))] * fenster;
         const double phase = 2.0 * kPi * hz * n / kSaitenRate;
         re += x * std::cos(phase);
         im -= x * std::sin(phase);
@@ -43,7 +43,7 @@ inline double betrag(const lumi::loop::Klang& klang, double hz, double vonS, dou
 }
 
 /// Die Frequenz des groessten Betrags um `ungefaehr` (± `centWeit`), in Schritten von 0,25 Cent.
-inline double spitze(const lumi::loop::Klang& klang, double ungefaehr, double centWeit, double vonS = 0.2, double langS = 1.0)
+inline double spitze(const lumi::loop::Sound& klang, double ungefaehr, double centWeit, double vonS = 0.2, double langS = 1.0)
 {
     double beste = ungefaehr;
     double besterBetrag = -1.0;
@@ -71,7 +71,7 @@ inline double db(double verhaeltnis)
 }
 
 /// Der Betrag des k-ten Teiltons zu Beginn (0,05 … 0,25 s), an seiner gemessenen Stelle.
-inline double teilton(const lumi::loop::Klang& klang, double f0, int k)
+inline double teilton(const lumi::loop::Sound& klang, double f0, int k)
 {
     const double hz = spitze(klang, f0 * k, 40.0, 0.05, 0.2);
     return betrag(klang, hz, 0.05, 0.2);

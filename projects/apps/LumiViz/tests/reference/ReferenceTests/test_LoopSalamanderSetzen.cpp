@@ -185,8 +185,8 @@ TEST_CASE("Loop Salamander 31d-4 das Modell trifft die gesetzten Kurven (UF5 a)"
     REQUIRE_MESSAGE(gelesen.has_value(), "werte/salamander_c5.txt nicht gefunden — die Test-Exe aus dem Projekt-Root starten");
     const std::vector<KeyValues> s = keyValuesFrom(*gelesen);
     REQUIRE(s.size() == 30);
-    REQUIRE_MESSAGE(lumi::loop::bodenVon(QStringLiteral("lib:steinway_d")), "steinway_d nicht gefunden — aus dem Projekt-Root starten");
-    lumi::loop::tonspeicher().leere();
+    REQUIRE_MESSAGE(lumi::loop::soundboardOf(QStringLiteral("lib:steinway_d")), "steinway_d nicht gefunden — aus dem Projekt-Root starten");
+    lumi::loop::toneCache().clear();
     std::vector<int> tasten;
     for (const KeyValues& w : s) tasten.push_back(w.midi);
     const lumi::core_models::hammer::HammerString& v = lumi::core_models::hammer::defaultHammerString();
@@ -250,8 +250,8 @@ TEST_CASE("Loop Salamander 31d-4 Setzen (LUMIVIZ_31D4_SETZEN)")
     REQUIRE(s.size() == 30);
     std::vector<int> tasten;
     for (const KeyValues& w : s) tasten.push_back(w.midi);
-    REQUIRE_MESSAGE(lumi::loop::bodenVon(QStringLiteral("lib:steinway_d")), "steinway_d nicht gefunden — aus dem Projekt-Root starten");
-    lumi::loop::tonspeicher().leere();
+    REQUIRE_MESSAGE(lumi::loop::soundboardOf(QStringLiteral("lib:steinway_d")), "steinway_d nicht gefunden — aus dem Projekt-Root starten");
+    lumi::loop::toneCache().clear();
 
     const std::size_t n = tasten.size();
     const auto neu = [n](std::string name, bool log) { return Parameter{std::move(name), log, std::vector<double>(n, 0.0), std::vector<bool>(n, false), std::vector<bool>(n, false)}; };
@@ -477,7 +477,7 @@ TEST_CASE("Loop Salamander 31d-4 Setzen (LUMIVIZ_31D4_SETZEN)")
                   << " s, Verstimmung " << verstimmung.wert[i] << " Cent\n";
             const KeyValues ausModen = modelltest::modenWerte(saite, midi, -10);
             lumi::loop::Instrument instrument = modelltest::fluegel(QStringLiteral("lib:steinway_d"), &saite);
-            fluegeltest::setzeUngedaempftAb(instrument.schichten[0], 89);
+            fluegeltest::setzeUngedaempftAb(instrument.layers[0], 89);
             const KeyValues ausTon = modelltest::verdichteAlle({midi}, modelltest::messeTasten(instrument, {midi})).front();
             const KeyValues& z = s[i];
             const auto stufe = [](const Value& frueh, const Value& spaet, const Value& anteil) {
@@ -555,7 +555,7 @@ TEST_CASE("Loop Salamander 31d-4 Setzen (LUMIVIZ_31D4_SETZEN)")
             ++runde;
             const lumi::core_models::hammer::HammerString saite = saiteAus();
             lumi::loop::Instrument instrument = modelltest::fluegel(QStringLiteral("lib:steinway_d"), &saite);
-            fluegeltest::setzeUngedaempftAb(instrument.schichten[0], 89);  // D1 a
+            fluegeltest::setzeUngedaempftAb(instrument.layers[0], 89);  // D1 a
             m = modelltest::verdichteAlle(tasten, modelltest::messeTasten(instrument, tasten));
 
             std::ostringstream tabelle;
@@ -685,7 +685,7 @@ TEST_CASE("Loop Salamander 31i Winkel nach den Kurven der Suche (LUMIVIZ_31I_WIN
     for (const KeySum& t : readReport(pfad)) suchTasten.push_back(t.midi);
     std::optional<lumi::core_models::hammer::HammerString> saite = modelltest::saiteAusErgebnis(pfad, suchTasten, *strukturen);
     REQUIRE_MESSAGE(saite.has_value(), pfad.string());
-    REQUIRE_MESSAGE(lumi::loop::bodenVon(QStringLiteral("lib:steinway_d")), "steinway_d nicht gefunden — aus dem Projekt-Root starten");
+    REQUIRE_MESSAGE(lumi::loop::soundboardOf(QStringLiteral("lib:steinway_d")), "steinway_d nicht gefunden — aus dem Projekt-Root starten");
 
     struct Punkt
     {
@@ -718,7 +718,7 @@ TEST_CASE("Loop Salamander 31i Winkel nach den Kurven der Suche (LUMIVIZ_31I_WIN
         std::vector<int> offen;
         for (const Punkt& p : punkte)
             if (!p.trifft) offen.push_back(p.ziel.midi);
-        lumi::loop::tonspeicher().leere();
+        lumi::loop::toneCache().clear();
         lumi::loop::Instrument instrument = modelltest::fluegel(QStringLiteral("lib:steinway_d"), &*saite);
         const std::vector<KeyValues> m = modelltest::verdichteAlle(offen, modelltest::messeTasten(instrument, offen));
         bool bewegt = false;
@@ -757,10 +757,10 @@ TEST_CASE("Loop Salamander 31i Winkel nach den Kurven der Suche (LUMIVIZ_31I_WIN
     std::ofstream(pfad.parent_path() / "winkel.txt", std::ios::binary) << s.str();
 
     lumi::loop::Instrument fluegel;
-    REQUIRE(lumi::loop::ladeInstrument(QStringLiteral("asset/loop/instruments/grand_piano.lvinst"), fluegel));
+    REQUIRE(lumi::loop::loadInstrument(QStringLiteral("asset/loop/instruments/grand_piano.lvinst"), fluegel));
     lumi::core_models::hammer::sanitizeHammerString(*saite);
-    fluegeltest::setzeSaite(fluegel.schichten[0], *saite);
-    fluegel.titel = QStringLiteral("Grand Piano 31i");
-    REQUIRE(lumi::loop::speichereInstrument(fluegel, QString::fromStdU16String((pfad.parent_path() / "grand_piano_31i.lvinst").u16string())));
+    fluegeltest::setzeSaite(fluegel.layers[0], *saite);
+    fluegel.title = QStringLiteral("Grand Piano 31i");
+    REQUIRE(lumi::loop::saveInstrument(fluegel, QString::fromStdU16String((pfad.parent_path() / "grand_piano_31i.lvinst").u16string())));
     MESSAGE(s.str());
 }

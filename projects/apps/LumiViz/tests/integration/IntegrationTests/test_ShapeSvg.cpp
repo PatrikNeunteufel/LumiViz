@@ -182,27 +182,27 @@ TEST_CASE("Shape SVG im Fenster: Open SVG... ersetzt oder fuegt hinzu — eingep
     const QString leer = schreibe(ordner, "leer.svg", svg("<g></g>"));
     const QString kaputt = schreibe(ordner, "kaputt.svg", QByteArray("kein svg"));
 
-    FormFenster fenster;
-    fenster.flaeche()->resize(400, 400);
+    ShapeWindow fenster;
+    fenster.area()->resize(400, 400);
     CHECK(fenster.findChild<QPushButton*>(QStringLiteral("shapeOpenSvg"))->isEnabled());
     CHECK(fenster.findChild<QPushButton*>(QStringLiteral("shapeOpenImage"))->isEnabled());  // seit 20c
 
     // --- in eine leere Zeichnung: in den eigenen Massen, die Herkunft wird SVG — auch wenn Add verlangt ist
-    REQUIRE(fenster.nimmSvg(potrace, FormFenster::Einfuegen::Hinzufuegen) == 2);
-    const shape::Drawing& z = fenster.zeichnung();
+    REQUIRE(fenster.takeSvg(potrace, ShapeWindow::InsertMode::Add) == 2);
+    const shape::Drawing& z = fenster.drawing();
     CHECK(z.origin.art == shape::OriginKind::Svg);
     CHECK(z.origin.source == QStringLiteral("potrace.svg"));
     CHECK(z.contours[0].path.boundingRect() == QRectF(10.0, 10.0, 80.0, 80.0));
     CHECK(z.contours[0].color == shape::contourColor(z.contours[0].id));  // schwarz in der Datei: die Reihe (O3 a)
     CHECK(z.contours[1].color == shape::contourColor(z.contours[1].id));
     CHECK(z.contours[0].color != z.contours[1].color);
-    CHECK(fenster.flaeche()->ansicht().contains(QRectF(10.0, 10.0, 80.0, 80.0)));
-    CHECK(fenster.aktuelle() == 1);
+    CHECK(fenster.area()->view().contains(QRectF(10.0, 10.0, 80.0, 80.0)));
+    CHECK(fenster.current() == 1);
     CHECK(fenster.form() != nullptr);
 
     // --- Add: ans Ende, eingepasst in den Ausschnitt ohne seinen Rand; die Herkunft bleibt
-    const QRectF ansicht = fenster.flaeche()->ansicht();
-    REQUIRE(fenster.nimmSvg(zwei, FormFenster::Einfuegen::Hinzufuegen) == 2);
+    const QRectF ansicht = fenster.area()->view();
+    REQUIRE(fenster.takeSvg(zwei, ShapeWindow::InsertMode::Add) == 2);
     REQUIRE(z.contours.size() == 4);
     CHECK(z.origin.source == QStringLiteral("potrace.svg"));
     const QRectF rechteck = z.contours[2].path.boundingRect();
@@ -211,14 +211,14 @@ TEST_CASE("Shape SVG im Fenster: Open SVG... ersetzt oder fuegt hinzu — eingep
     CHECK(rechteck.center().x() == doctest::Approx(ansicht.center().x()));
     CHECK(rechteck.center().y() == doctest::Approx(ansicht.center().y()));
     CHECK(z.contours[3].path.boundingRect().center().x() == doctest::Approx(ansicht.center().x()));
-    CHECK(fenster.aktuelle() == z.contours[2].id);
+    CHECK(fenster.current() == z.contours[2].id);
 
     // --- ein Schritt fuer Undo
-    REQUIRE(fenster.rueckgaengig());
-    CHECK(fenster.zeichnung().contours.size() == 2);
+    REQUIRE(fenster.undo());
+    CHECK(fenster.drawing().contours.size() == 2);
 
     // --- Replace: die bisherigen fallen weg, die Kennungen laufen weiter
-    REQUIRE(fenster.nimmSvg(zwei, FormFenster::Einfuegen::Ersetzen) == 2);
+    REQUIRE(fenster.takeSvg(zwei, ShapeWindow::InsertMode::Replace) == 2);
     REQUIRE(z.contours.size() == 2);
     CHECK(z.contours[0].id > 2);
     CHECK(z.origin.source == QStringLiteral("zwei.svg"));
@@ -228,30 +228,30 @@ TEST_CASE("Shape SVG im Fenster: Open SVG... ersetzt oder fuegt hinzu — eingep
     auto* zeile = fenster.findChild<QLabel*>(QStringLiteral("shapeLeftOut"));
     REQUIRE(zeile != nullptr);
     CHECK(zeile->text().isEmpty());
-    REQUIRE(fenster.nimmSvg(siebzig, FormFenster::Einfuegen::Ersetzen) == 64);
-    CHECK(fenster.weggefallen() == 6);
+    REQUIRE(fenster.takeSvg(siebzig, ShapeWindow::InsertMode::Replace) == 64);
+    CHECK(fenster.dropped() == 6);
     CHECK(zeile->text() == QStringLiteral("6 smaller ones left out"));
     int mitHaken = 0;
     for (const shape::Contour& k : z.contours) mitHaken += k.selected ? 1 : 0;
     CHECK(mitHaken == 1);
     // eine volle Zeichnung nimmt nichts mehr — die neuen zaehlen zu den weggefallenen
-    CHECK(fenster.nimmSvg(zwei, FormFenster::Einfuegen::Hinzufuegen) == 0);
+    CHECK(fenster.takeSvg(zwei, ShapeWindow::InsertMode::Add) == 0);
     CHECK(z.contours.size() == 64);
-    CHECK(fenster.weggefallen() == 8);
+    CHECK(fenster.dropped() == 8);
 
     // --- nichts zu sehen, oder kein SVG: nichts geschieht, auch kein Schritt fuer Undo
-    REQUIRE(fenster.rueckgaengig());  // zurueck vor das volle Hinzufuegen
-    const std::size_t vorher = fenster.zeichnung().contours.size();
-    CHECK(fenster.nimmSvg(leer, FormFenster::Einfuegen::Hinzufuegen) == 0);
-    CHECK(fenster.nimmSvg(kaputt, FormFenster::Einfuegen::Hinzufuegen) == -1);
-    CHECK(fenster.nimmSvg(QDir(ordner.path()).filePath(QStringLiteral("fehlt.svg")), FormFenster::Einfuegen::Ersetzen) == -1);
-    CHECK(fenster.zeichnung().contours.size() == vorher);
-    REQUIRE(fenster.rueckgaengig());
-    CHECK(fenster.zeichnung().origin.source == QStringLiteral("zwei.svg"));
+    REQUIRE(fenster.undo());  // zurueck vor das volle Hinzufuegen
+    const std::size_t vorher = fenster.drawing().contours.size();
+    CHECK(fenster.takeSvg(leer, ShapeWindow::InsertMode::Add) == 0);
+    CHECK(fenster.takeSvg(kaputt, ShapeWindow::InsertMode::Add) == -1);
+    CHECK(fenster.takeSvg(QDir(ordner.path()).filePath(QStringLiteral("fehlt.svg")), ShapeWindow::InsertMode::Replace) == -1);
+    CHECK(fenster.drawing().contours.size() == vorher);
+    REQUIRE(fenster.undo());
+    CHECK(fenster.drawing().origin.source == QStringLiteral("zwei.svg"));
 
     // --- eine neue Zeichnung beginnt ohne weggefallene
-    fenster.beginneNeu();
-    CHECK(fenster.weggefallen() == 0);
+    fenster.beginNew();
+    CHECK(fenster.dropped() == 0);
     CHECK(zeile->text().isEmpty());
 }
 
@@ -313,11 +313,11 @@ TEST_CASE("Shape SVG: Patriks Proben unter asset/shapes — jede gelesen, hoechs
                                     QStringLiteral("2/flow-lines-2026-10-13.svg")};
         for (int i = 0; i < proben.size(); ++i)
         {
-            FormFenster fenster;
+            ShapeWindow fenster;
             fenster.setAttribute(Qt::WA_DontShowOnScreen);
             fenster.show();  // das Layout steht erst nach dem Zeigen; auf den Bildschirm kommt nichts
             QCoreApplication::processEvents();
-            CHECK(fenster.nimmSvg(QDir(wurzel).filePath(proben[i]), FormFenster::Einfuegen::Ersetzen) > 0);
+            CHECK(fenster.takeSvg(QDir(wurzel).filePath(proben[i]), ShapeWindow::InsertMode::Replace) > 0);
             QCoreApplication::processEvents();
             const QString datei = QString(ziel).replace(QStringLiteral(".png"), QStringLiteral("_%1.png").arg(i + 1));
             CHECK(fenster.grab().save(datei));

@@ -41,1006 +41,1006 @@ namespace lumi::loop
 namespace
 {
 
-const char* const kFavoriten = "chordWindow/favorites";
-const char* const kZuletzt = "chordWindow/recent";
-const char* const kSpielart = "chordWindow/playAs";
-const char* const kGeometrie = "chordWindow/geometry";
+const char* const kFavorites = "chordWindow/favorites";
+const char* const kMostRecent = "chordWindow/recent";
+const char* const kPlayingStyle = "chordWindow/playAs";
+const char* const kGeometry = "chordWindow/geometry";
 
-constexpr int kRolleOrdner = Qt::UserRole + 1;
+constexpr int kFolderRole = Qt::UserRole + 1;
 
-bool eigenerAkkord(const QString& nennung)
+bool ownChord(const QString& ref)
 {
-    return nennung.startsWith(QLatin1String(kEigenVorsatz));
+    return ref.startsWith(QLatin1String(kOwnPrefix));
 }
 
-bool& spielartMerken()
+bool& rememberPlayingStyle()
 {
     static bool an = true;
     return an;
 }
 
-const QString kOrdnerFavoriten = QStringLiteral("favorites");
-const QString kOrdnerZuletzt = QStringLiteral("recent");
-const QString kOrdnerEigene = QStringLiteral("own");
+const QString kFolderFavorites = QStringLiteral("favorites");
+const QString kFolderMostRecent = QStringLiteral("recent");
+const QString kFolderOwn = QStringLiteral("own");
 
-QString wurzelOrdner(int grundton)
+QString rootNoteFolder(int rootNote)
 {
-    return QStringLiteral("root:%1").arg(grundton);
+    return QStringLiteral("root:%1").arg(rootNote);
 }
 
-QString artOrdner(int grundton, const QString& art)
+QString kindFolder(int rootNote, const QString& art)
 {
-    return QStringLiteral("root:%1:%2").arg(grundton).arg(art);
+    return QStringLiteral("root:%1:%2").arg(rootNote).arg(art);
 }
 
 /// Wo eine Art in der Reihe steht: die Arten der Tabelle in ihrer Reihenfolge,
 /// dahinter alle anderen (Slash, `alt`, `7sg`).
 /// Wo eine Lage eines Voicings in ihrer Gruppe steht: Grundstellung, Umkehrungen, weit.
-int rangDerLage(const Akkord& akkord)
+int rankOfPlacement(const Chord& chord)
 {
-    static const QStringList kReihe = {QStringLiteral("root"),     QStringLiteral("1st inv."), QStringLiteral("2nd inv."),
+    static const QStringList kOrder = {QStringLiteral("root"),     QStringLiteral("1st inv."), QStringLiteral("2nd inv."),
                                        QStringLiteral("3rd inv."), QStringLiteral("open"),     QStringLiteral("drop 2")};
-    const qsizetype platz = akkord.istGriffbild() ? -1 : kReihe.indexOf(lageText(akkord));
-    return platz < 0 ? static_cast<int>(kReihe.size()) : static_cast<int>(platz);
+    const qsizetype slot = chord.isChordDiagram() ? -1 : kOrder.indexOf(placementText(chord));
+    return slot < 0 ? static_cast<int>(kOrder.size()) : static_cast<int>(slot);
 }
 
-int rangDerArt(const QString& art)
+int rankOfKind(const QString& art)
 {
-    const std::vector<AkkordArt>& arten = akkordArten();
-    for (std::size_t i = 0; i < arten.size(); ++i)
-        if (arten[i].name == art) return static_cast<int>(i);
-    return static_cast<int>(arten.size());
+    const std::vector<ChordKind>& kinds = chordKinds();
+    for (std::size_t i = 0; i < kinds.size(); ++i)
+        if (kinds[i].name == art) return static_cast<int>(i);
+    return static_cast<int>(kinds.size());
 }
 
-bool artVor(const QString& a, const QString& b)
+bool kindBefore(const QString& a, const QString& b)
 {
-    const int ra = rangDerArt(a);
-    const int rb = rangDerArt(b);
+    const int ra = rankOfKind(a);
+    const int rb = rankOfKind(b);
     return ra != rb ? ra < rb : a < b;
 }
 
 /// Der Kopf einer Gruppe: „C major", „C minor", sonst das Akkordsymbol („C7", „C/E").
-QString kopfVon(const Akkord& akkord)
+QString headerOf(const Chord& chord)
 {
-    const QString ton = grundtonNamen().at(akkord.grundton);
-    if (akkord.art == QLatin1String("major")) return ton + QStringLiteral(" major");
-    if (akkord.art == QLatin1String("minor")) return ton + QStringLiteral(" minor");
-    return akkord.titel;
+    const QString tone = rootNoteNames().at(chord.rootNote);
+    if (chord.art == QLatin1String("major")) return tone + QStringLiteral(" major");
+    if (chord.art == QLatin1String("minor")) return tone + QStringLiteral(" minor");
+    return chord.title;
 }
 
-QString tonListe(const std::vector<int>& klassen)
+QString toneList(const std::vector<int>& pitchClasses)
 {
-    QStringList namen;
-    for (const int k : klassen) namen << grundtonNamen().at(k);
-    return namen.join(QStringLiteral(", "));
+    QStringList names;
+    for (const int k : pitchClasses) names << rootNoteNames().at(k);
+    return names.join(QStringLiteral(", "));
 }
 
 }  // namespace
 
 // --- die Galerie (D) ---------------------------------------------------------
 
-AkkordGalerie::AkkordGalerie(QWidget* parent) : QWidget(parent)
+ChordGallery::ChordGallery(QWidget* parent) : QWidget(parent)
 {
     setObjectName(QStringLiteral("chordGallery"));
     setMouseTracking(false);
 }
 
-void AkkordGalerie::setzeGruppen(std::vector<Gruppe> gruppen)
+void ChordGallery::setGroups(std::vector<Group> groups)
 {
-    m_gruppen = std::move(gruppen);
-    ordne();
+    m_groups = std::move(groups);
+    arrange();
     update();
 }
 
-void AkkordGalerie::setzeGewaehlt(const QString& nennung)
+void ChordGallery::setSelected(const QString& ref)
 {
-    m_gewaehlt = nennung;
+    m_selected = ref;
     update();
 }
 
-const Akkord* AkkordGalerie::akkordVon(const QString& nennung) const
+const Chord* ChordGallery::chordOf(const QString& ref) const
 {
-    for (const Gruppe& g : m_gruppen)
-        for (const Akkord& a : g.akkorde)
-            if (a.name == nennung) return &a;
+    for (const Group& g : m_groups)
+        for (const Chord& a : g.chords)
+            if (a.name == ref) return &a;
     return nullptr;
 }
 
-void AkkordGalerie::ordne()
+void ChordGallery::arrange()
 {
-    m_plaetze.clear();
-    const int spalten = std::max(1, (width() - 2 * kRand) / kZelleBreite);
-    int y = kRand;
-    for (std::size_t g = 0; g < m_gruppen.size(); ++g)
+    m_slots.clear();
+    const int columns = std::max(1, (width() - 2 * kBorder) / kCellWidth);
+    int y = kBorder;
+    for (std::size_t g = 0; g < m_groups.size(); ++g)
     {
-        m_plaetze.push_back({QRect(kRand, y, std::max(1, width() - 2 * kRand), kKopfHoehe), static_cast<int>(g), -1});
-        y += kKopfHoehe;
-        const int zahl = static_cast<int>(m_gruppen[g].akkorde.size());
-        for (int i = 0; i < zahl; ++i)
-            m_plaetze.push_back({QRect(kRand + (i % spalten) * kZelleBreite, y + (i / spalten) * kZelleHoehe, kZelleBreite,
-                                       kZelleHoehe),
+        m_slots.push_back({QRect(kBorder, y, std::max(1, width() - 2 * kBorder), kHeaderHeight), static_cast<int>(g), -1});
+        y += kHeaderHeight;
+        const int number = static_cast<int>(m_groups[g].chords.size());
+        for (int i = 0; i < number; ++i)
+            m_slots.push_back({QRect(kBorder + (i % columns) * kCellWidth, y + (i / columns) * kCellHeight, kCellWidth,
+                                       kCellHeight),
                                  static_cast<int>(g), i});
-        y += ((zahl + spalten - 1) / spalten) * kZelleHoehe + 4;
+        y += ((number + columns - 1) / columns) * kCellHeight + 4;
     }
-    const int hoehe = y + kRand;
-    if (minimumHeight() != hoehe) setMinimumHeight(hoehe);  // in der Rolle: so hoch wie der Inhalt
+    const int pitch = y + kBorder;
+    if (minimumHeight() != pitch) setMinimumHeight(pitch);  // in der Rolle: so hoch wie der Inhalt
 }
 
-QRect AkkordGalerie::zelle(const QString& nennung) const
+QRect ChordGallery::cell(const QString& ref) const
 {
-    for (const Platz& p : m_plaetze)
-        if (p.akkord >= 0 && m_gruppen[static_cast<std::size_t>(p.gruppe)].akkorde[static_cast<std::size_t>(p.akkord)].name == nennung)
-            return p.rechteck;
+    for (const Slot& p : m_slots)
+        if (p.chord >= 0 && m_groups[static_cast<std::size_t>(p.group)].chords[static_cast<std::size_t>(p.chord)].name == ref)
+            return p.rectangle;
     return {};
 }
 
-QString AkkordGalerie::nennungBei(QPoint ort) const
+QString ChordGallery::refAt(QPoint place) const
 {
-    for (const Platz& p : m_plaetze)
-        if (p.akkord >= 0 && p.rechteck.contains(ort))
-            return m_gruppen[static_cast<std::size_t>(p.gruppe)].akkorde[static_cast<std::size_t>(p.akkord)].name;
+    for (const Slot& p : m_slots)
+        if (p.chord >= 0 && p.rectangle.contains(place))
+            return m_groups[static_cast<std::size_t>(p.group)].chords[static_cast<std::size_t>(p.chord)].name;
     return {};
 }
 
-void AkkordGalerie::paintEvent(QPaintEvent*)
+void ChordGallery::paintEvent(QPaintEvent*)
 {
     QPainter p(this);
     p.fillRect(rect(), palette().color(QPalette::Base));
-    QColor blass = palette().color(QPalette::Text);
-    blass.setAlpha(150);
-    QFont fett = font();
-    fett.setBold(true);
-    QFont klein = font();
-    klein.setPointSizeF(std::max(6.0, font().pointSizeF() * 0.85));
-    for (const Platz& platz : m_plaetze)
+    QColor pale = palette().color(QPalette::Text);
+    pale.setAlpha(150);
+    QFont bold = font();
+    bold.setBold(true);
+    QFont tiny = font();
+    tiny.setPointSizeF(std::max(6.0, font().pointSizeF() * 0.85));
+    for (const Slot& slot : m_slots)
     {
-        const Gruppe& g = m_gruppen[static_cast<std::size_t>(platz.gruppe)];
-        if (platz.akkord < 0)
+        const Group& g = m_groups[static_cast<std::size_t>(slot.group)];
+        if (slot.chord < 0)
         {
-            p.setFont(fett);
+            p.setFont(bold);
             p.setPen(palette().color(QPalette::Text));
-            p.drawText(platz.rechteck.adjusted(2, 0, 0, 0), Qt::AlignLeft | Qt::AlignVCenter, g.titel);
+            p.drawText(slot.rectangle.adjusted(2, 0, 0, 0), Qt::AlignLeft | Qt::AlignVCenter, g.title);
             continue;
         }
-        const Akkord& a = g.akkorde[static_cast<std::size_t>(platz.akkord)];
-        const QRect r = platz.rechteck.adjusted(2, 2, -2, -2);
-        if (a.name == m_gewaehlt)
+        const Chord& a = g.chords[static_cast<std::size_t>(slot.chord)];
+        const QRect r = slot.rectangle.adjusted(2, 2, -2, -2);
+        if (a.name == m_selected)
         {
-            QColor wahl = palette().color(QPalette::Highlight);
-            wahl.setAlpha(60);
+            QColor choice = palette().color(QPalette::Highlight);
+            choice.setAlpha(60);
             p.setPen(QPen(palette().color(QPalette::Highlight), 1.5));
-            p.setBrush(wahl);
+            p.setBrush(choice);
             p.drawRoundedRect(QRectF(r).adjusted(0.5, 0.5, -0.5, -0.5), 5, 5);
         }
-        const QRectF bild(r.left() + (r.width() - kBildBreite) / 2.0, r.top() + 1, kBildBreite, kBildHoehe);
-        zeichneAkkordbild(p, bild, a, a.istGriffbild() ? 0 : vorgabeTiefster(a, m_oktav), GriffbildGroesse::Klein, palette());
-        p.setFont(klein);
+        const QRectF image(r.left() + (r.width() - kImageWidth) / 2.0, r.top() + 1, kImageWidth, kImageHeight);
+        drawChordImage(p, image, a, a.isChordDiagram() ? 0 : defaultLowest(a, m_octave), ChordDiagramSize::Small, palette());
+        p.setFont(tiny);
         p.setPen(palette().color(QPalette::Text));
-        const int zeile = p.fontMetrics().height();
-        p.drawText(QRect(r.left(), static_cast<int>(bild.bottom()) + 1, r.width(), zeile), Qt::AlignHCenter | Qt::AlignTop,
-                   p.fontMetrics().elidedText(galerieSymbol(a), Qt::ElideRight, r.width()));
-        p.setPen(blass);
-        p.drawText(QRect(r.left(), static_cast<int>(bild.bottom()) + 1 + zeile, r.width(), zeile),
-                   Qt::AlignHCenter | Qt::AlignTop, lageText(a));
+        const int row = p.fontMetrics().height();
+        p.drawText(QRect(r.left(), static_cast<int>(image.bottom()) + 1, r.width(), row), Qt::AlignHCenter | Qt::AlignTop,
+                   p.fontMetrics().elidedText(gallerySymbol(a), Qt::ElideRight, r.width()));
+        p.setPen(pale);
+        p.drawText(QRect(r.left(), static_cast<int>(image.bottom()) + 1 + row, r.width(), row),
+                   Qt::AlignHCenter | Qt::AlignTop, placementText(a));
     }
 }
 
-void AkkordGalerie::mousePressEvent(QMouseEvent* event)
+void ChordGallery::mousePressEvent(QMouseEvent* event)
 {
     if (event->button() != Qt::LeftButton) return QWidget::mousePressEvent(event);
-    const QString nennung = nennungBei(event->position().toPoint());
-    m_druck = event->position().toPoint();
-    m_druckNennung = nennung;
+    const QString ref = refAt(event->position().toPoint());
+    m_press = event->position().toPoint();
+    m_pressRef = ref;
     // markiert wird ueber das Fenster (es waehlt und setzt die Verschiebung zurueck)
-    if (!nennung.isEmpty()) Q_EMIT angeklickt(nennung);
+    if (!ref.isEmpty()) Q_EMIT clicked(ref);
 }
 
-void AkkordGalerie::mouseMoveEvent(QMouseEvent* event)
+void ChordGallery::mouseMoveEvent(QMouseEvent* event)
 {
-    if (!(event->buttons() & Qt::LeftButton) || m_druckNennung.isEmpty()) return;
-    if ((event->position().toPoint() - m_druck).manhattanLength() < QApplication::startDragDistance()) return;
-    const QString nennung = m_druckNennung;
-    m_druckNennung.clear();
-    Q_EMIT ziehen(nennung);
+    if (!(event->buttons() & Qt::LeftButton) || m_pressRef.isEmpty()) return;
+    if ((event->position().toPoint() - m_press).manhattanLength() < QApplication::startDragDistance()) return;
+    const QString ref = m_pressRef;
+    m_pressRef.clear();
+    Q_EMIT dragRequested(ref);
 }
 
-void AkkordGalerie::mouseDoubleClickEvent(QMouseEvent* event)
+void ChordGallery::mouseDoubleClickEvent(QMouseEvent* event)
 {
-    const QString nennung = nennungBei(event->position().toPoint());
-    if (event->button() == Qt::LeftButton && !nennung.isEmpty()) Q_EMIT aktiviert(nennung);
+    const QString ref = refAt(event->position().toPoint());
+    if (event->button() == Qt::LeftButton && !ref.isEmpty()) Q_EMIT activated(ref);
 }
 
-void AkkordGalerie::resizeEvent(QResizeEvent* event)
+void ChordGallery::resizeEvent(QResizeEvent* event)
 {
     QWidget::resizeEvent(event);
-    ordne();
+    arrange();
 }
 
-bool AkkordGalerie::event(QEvent* event)
+bool ChordGallery::event(QEvent* event)
 {
     if (event->type() == QEvent::ToolTip)
     {
-        auto* hilfe = static_cast<QHelpEvent*>(event);
-        const Akkord* a = akkordVon(nennungBei(hilfe->pos()));
+        auto* help = static_cast<QHelpEvent*>(event);
+        const Chord* a = chordOf(refAt(help->pos()));
         if (a == nullptr)
             QToolTip::hideText();
         else
-            QToolTip::showText(hilfe->globalPos(), QStringLiteral("%1 · %2").arg(a->titel, a->beschreibung), this);
+            QToolTip::showText(help->globalPos(), QStringLiteral("%1 · %2").arg(a->title, a->description), this);
         return true;
     }
     return QWidget::event(event);
 }
 
-QButtonGroup* baueSpielartKnoepfe(QWidget* eltern, QHBoxLayout* reihe)
+QButtonGroup* buildPlayingStyleButtons(QWidget* parent, QHBoxLayout* series)
 {
-    auto* gruppe = new QButtonGroup(eltern);
-    gruppe->setExclusive(true);
+    auto* group = new QButtonGroup(parent);
+    group->setExclusive(true);
     const struct
     {
-        AkkordSpielart art;
-        const char* zeichen;
+        ChordPlayingStyle art;
+        const char* character;
         const char* name;
-        const char* hilfe;
-    } kSymbole[] = {
-        {AkkordSpielart::Ab, "↓", "chordPlayDown", "Down — a click in the gallery plays this"},
-        {AkkordSpielart::Auf, "↑", "chordPlayUp", "Up"},
-        {AkkordSpielart::AbAuf, "↓↑", "chordPlayDownUp", "Down-up: down, then up half a beat later"},
-        {AkkordSpielart::Zugleich, "=", "chordPlayTogether", "Together: all strings at once"},
+        const char* help;
+    } kSymbols[] = {
+        {ChordPlayingStyle::Ab, "↓", "chordPlayDown", "Down — a click in the gallery plays this"},
+        {ChordPlayingStyle::Up, "↑", "chordPlayUp", "Up"},
+        {ChordPlayingStyle::DownUp, "↓↑", "chordPlayDownUp", "Down-up: down, then up half a beat later"},
+        {ChordPlayingStyle::Together, "=", "chordPlayTogether", "Together: all strings at once"},
     };
-    for (const auto& s : kSymbole)
+    for (const auto& s : kSymbols)
     {
-        auto* knopf = new QToolButton(eltern);
-        knopf->setObjectName(QLatin1String(s.name));
-        knopf->setText(QString::fromUtf8(s.zeichen));
-        knopf->setCheckable(true);
-        knopf->setMinimumWidth(30);
-        knopf->setToolTip(AkkordFenster::tr(s.hilfe) + AkkordFenster::tr("\nThe choice stays for the next clicks"));
-        gruppe->addButton(knopf, static_cast<int>(s.art));
-        reihe->addWidget(knopf);
+        auto* button = new QToolButton(parent);
+        button->setObjectName(QLatin1String(s.name));
+        button->setText(QString::fromUtf8(s.character));
+        button->setCheckable(true);
+        button->setMinimumWidth(30);
+        button->setToolTip(ChordWindow::tr(s.help) + ChordWindow::tr("\nThe choice stays for the next clicks"));
+        group->addButton(button, static_cast<int>(s.art));
+        series->addWidget(button);
     }
-    return gruppe;
+    return group;
 }
 
 // --- das Fenster ---------------------------------------------------------------
 
-void AkkordFenster::setzeSpielartMerken(bool an)
+void ChordWindow::setRememberPlayingStyle(bool an)
 {
-    spielartMerken() = an;
+    rememberPlayingStyle() = an;
 }
 
-AkkordFenster::AkkordFenster(QWidget* parent) : QWidget(parent, Qt::Window)
+ChordWindow::ChordWindow(QWidget* parent) : QWidget(parent, Qt::Window)
 {
     setObjectName(QStringLiteral("chordWindow"));
     setWindowTitle(tr("Chords"));
 
     // Ctrl+Z / Ctrl+Y: das Fenster ist ein eigenes (wie Instruments, Z1 a)
-    auto* zurueck = new QShortcut(QKeySequence::Undo, this);
-    connect(zurueck, &QShortcut::activated, this, &AkkordFenster::nimmZurueck);
-    auto* vor = new QShortcut(QKeySequence::Redo, this);
-    connect(vor, &QShortcut::activated, this, &AkkordFenster::stelleWiederHer);
+    auto* back = new QShortcut(QKeySequence::Undo, this);
+    connect(back, &QShortcut::activated, this, &ChordWindow::undo);
+    auto* before = new QShortcut(QKeySequence::Redo, this);
+    connect(before, &QShortcut::activated, this, &ChordWindow::redo);
 
-    auto* aussen = new QVBoxLayout(this);
+    auto* outer = new QVBoxLayout(this);
     // A: fuer wen
-    m_zielZeile = new QLabel(this);
-    m_zielZeile->setObjectName(QStringLiteral("chordTarget"));
-    m_zielZeile->setEnabled(false);
-    aussen->addWidget(m_zielZeile);
+    m_targetRow = new QLabel(this);
+    m_targetRow->setObjectName(QStringLiteral("chordTarget"));
+    m_targetRow->setEnabled(false);
+    outer->addWidget(m_targetRow);
     // B: suchen, Art
-    m_suche = new QLineEdit(this);
-    m_suche->setObjectName(QStringLiteral("chordSearch"));
-    m_suche->setPlaceholderText(tr("Search: Cm7, sus, C/E"));
-    m_suche->setClearButtonEnabled(true);
-    m_suche->setToolTip(tr("Searches all chords for this tuning: name, type and position"));
+    m_search = new QLineEdit(this);
+    m_search->setObjectName(QStringLiteral("chordSearch"));
+    m_search->setPlaceholderText(tr("Search: Cm7, sus, C/E"));
+    m_search->setClearButtonEnabled(true);
+    m_search->setToolTip(tr("Searches all chords for this tuning: name, type and position"));
     m_art = new QComboBox(this);
     m_art->setObjectName(QStringLiteral("chordType"));
     m_art->setMinimumWidth(110);
     m_art->setToolTip(tr("Show only chords of this type"));
     {
-        auto* reihe = new QHBoxLayout;
-        reihe->addWidget(m_suche, 1);
-        reihe->addWidget(new QLabel(tr("Type"), this));
-        reihe->addWidget(m_art);
-        aussen->addLayout(reihe);
+        auto* series = new QHBoxLayout;
+        series->addWidget(m_search, 1);
+        series->addWidget(new QLabel(tr("Type"), this));
+        series->addWidget(m_art);
+        outer->addLayout(series);
     }
     // C und D: Baum und Galerie
-    auto* teilung = new QSplitter(Qt::Horizontal, this);
-    m_baum = new QTreeWidget(teilung);
-    m_baum->setObjectName(QStringLiteral("chordFolders"));
-    m_baum->setHeaderHidden(true);
-    m_baum->setColumnCount(1);
-    m_baum->setUniformRowHeights(true);
-    m_rolle = new QScrollArea(teilung);
-    m_rolle->setWidgetResizable(true);
-    m_rolle->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
-    m_galerie = new AkkordGalerie(m_rolle);
-    m_rolle->setWidget(m_galerie);
-    teilung->addWidget(m_baum);
-    teilung->addWidget(m_rolle);
-    teilung->setStretchFactor(0, 0);
-    teilung->setStretchFactor(1, 1);
-    teilung->setSizes({170, 470});
-    aussen->addWidget(teilung, 1);
+    auto* division = new QSplitter(Qt::Horizontal, this);
+    m_tree = new QTreeWidget(division);
+    m_tree->setObjectName(QStringLiteral("chordFolders"));
+    m_tree->setHeaderHidden(true);
+    m_tree->setColumnCount(1);
+    m_tree->setUniformRowHeights(true);
+    m_scrollArea = new QScrollArea(division);
+    m_scrollArea->setWidgetResizable(true);
+    m_scrollArea->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+    m_gallery = new ChordGallery(m_scrollArea);
+    m_scrollArea->setWidget(m_gallery);
+    division->addWidget(m_tree);
+    division->addWidget(m_scrollArea);
+    division->setStretchFactor(0, 0);
+    division->setStretchFactor(1, 1);
+    division->setSizes({170, 470});
+    outer->addWidget(division, 1);
 
     // E, F, G: die Leiste
-    auto* leiste = new QHBoxLayout;
-    m_feld = new GriffbildFeld(this);
-    m_feld->setFixedSize(120, 140);
-    leiste->addWidget(m_feld);
-    auto* mitte = new QVBoxLayout;
-    m_titel = new QLabel(this);
-    m_titel->setObjectName(QStringLiteral("chordTitle"));
-    m_titel->setTextFormat(Qt::RichText);
-    m_toene = new QLabel(this);
-    m_toene->setObjectName(QStringLiteral("chordNotes"));
-    m_toene->setEnabled(false);
-    m_gerechnet = new QLabel(tr("computed"), this);
-    m_gerechnet->setObjectName(QStringLiteral("chordComputed"));
-    m_gerechnet->setToolTip(tr("No source has this tuning: the fingering is computed by a fixed rule\n"
+    auto* bar = new QHBoxLayout;
+    m_field = new ChordDiagramField(this);
+    m_field->setFixedSize(120, 140);
+    bar->addWidget(m_field);
+    auto* center = new QVBoxLayout;
+    m_title = new QLabel(this);
+    m_title->setObjectName(QStringLiteral("chordTitle"));
+    m_title->setTextFormat(Qt::RichText);
+    m_tones = new QLabel(this);
+    m_tones->setObjectName(QStringLiteral("chordNotes"));
+    m_tones->setEnabled(false);
+    m_computed = new QLabel(tr("computed"), this);
+    m_computed->setObjectName(QStringLiteral("chordComputed"));
+    m_computed->setToolTip(tr("No source has this tuning: the fingering is computed by a fixed rule\n"
                                "(chord tones only, root in the bass, at most four frets)"));
-    m_gerechnet->setStyleSheet(QStringLiteral("QLabel { color: #854F0B; }"));
-    m_ungewoehnlich = new QLabel(this);
-    m_ungewoehnlich->setObjectName(QStringLiteral("chordUnusual"));
-    m_ungewoehnlich->setToolTip(tr("This position from the source plays notes outside its chord type"));
-    m_ungewoehnlich->setStyleSheet(QStringLiteral("QLabel { color: #A32D2D; }"));
-    m_tiefer = new QPushButton(tr("−1 fret"), this);
-    m_tiefer->setObjectName(QStringLiteral("chordMoveDown"));
-    m_tiefer->setToolTip(tr("Move the shape one fret toward the nut"));
-    m_hoeher = new QPushButton(tr("+1 fret"), this);
-    m_hoeher->setObjectName(QStringLiteral("chordMoveUp"));
-    m_hoeher->setToolTip(tr("Move the shape one fret up the neck; open strings are fretted along"));
-    mitte->addWidget(m_titel);
-    mitte->addWidget(m_toene);
+    m_computed->setStyleSheet(QStringLiteral("QLabel { color: #854F0B; }"));
+    m_unusual = new QLabel(this);
+    m_unusual->setObjectName(QStringLiteral("chordUnusual"));
+    m_unusual->setToolTip(tr("This position from the source plays notes outside its chord type"));
+    m_unusual->setStyleSheet(QStringLiteral("QLabel { color: #A32D2D; }"));
+    m_lower = new QPushButton(tr("−1 fret"), this);
+    m_lower->setObjectName(QStringLiteral("chordMoveDown"));
+    m_lower->setToolTip(tr("Move the shape one fret toward the nut"));
+    m_higher = new QPushButton(tr("+1 fret"), this);
+    m_higher->setObjectName(QStringLiteral("chordMoveUp"));
+    m_higher->setToolTip(tr("Move the shape one fret up the neck; open strings are fretted along"));
+    center->addWidget(m_title);
+    center->addWidget(m_tones);
     {
-        auto* zeichen = new QHBoxLayout;
-        zeichen->addWidget(m_gerechnet);
-        zeichen->addWidget(m_ungewoehnlich);
-        zeichen->addStretch(1);
-        mitte->addLayout(zeichen);
+        auto* character = new QHBoxLayout;
+        character->addWidget(m_computed);
+        character->addWidget(m_unusual);
+        character->addStretch(1);
+        center->addLayout(character);
     }
     {
-        auto* schieben = new QHBoxLayout;
-        m_schiebenText = new QLabel(tr("Move"), this);
-        m_schiebenText->setObjectName(QStringLiteral("chordMoveLabel"));
-        m_oktTiefer = new QPushButton(tr("−8va"), this);
-        m_oktTiefer->setObjectName(QStringLiteral("chordOctaveDown"));
-        m_oktTiefer->setToolTip(tr("The whole voicing one octave down"));
-        m_oktHoeher = new QPushButton(tr("+8va"), this);
-        m_oktHoeher->setObjectName(QStringLiteral("chordOctaveUp"));
-        m_oktHoeher->setToolTip(tr("The whole voicing one octave up"));
-        schieben->addWidget(m_schiebenText);
-        schieben->addWidget(m_tiefer);
-        schieben->addWidget(m_hoeher);
-        schieben->addWidget(m_oktTiefer);
-        schieben->addWidget(m_oktHoeher);
-        schieben->addStretch(1);
-        mitte->addLayout(schieben);
+        auto* shiftRow = new QHBoxLayout;
+        m_shiftText = new QLabel(tr("Move"), this);
+        m_shiftText->setObjectName(QStringLiteral("chordMoveLabel"));
+        m_octaveLower = new QPushButton(tr("−8va"), this);
+        m_octaveLower->setObjectName(QStringLiteral("chordOctaveDown"));
+        m_octaveLower->setToolTip(tr("The whole voicing one octave down"));
+        m_octaveHigher = new QPushButton(tr("+8va"), this);
+        m_octaveHigher->setObjectName(QStringLiteral("chordOctaveUp"));
+        m_octaveHigher->setToolTip(tr("The whole voicing one octave up"));
+        shiftRow->addWidget(m_shiftText);
+        shiftRow->addWidget(m_lower);
+        shiftRow->addWidget(m_higher);
+        shiftRow->addWidget(m_octaveLower);
+        shiftRow->addWidget(m_octaveHigher);
+        shiftRow->addStretch(1);
+        center->addLayout(shiftRow);
     }
-    mitte->addStretch(1);
-    leiste->addLayout(mitte, 1);
-    auto* rechts = new QVBoxLayout;
+    center->addStretch(1);
+    bar->addLayout(center, 1);
+    auto* right = new QVBoxLayout;
     {
-        auto* spielen = new QHBoxLayout;
-        m_spielarten = baueSpielartKnoepfe(this, spielen);
+        auto* playRow = new QHBoxLayout;
+        m_playingStyles = buildPlayingStyleButtons(this, playRow);
         m_play = new QPushButton(tr("Play"), this);
         m_play->setObjectName(QStringLiteral("chordPlay"));
         m_play->setToolTip(tr("Play the voicing: all notes at once"));
-        spielen->addWidget(m_play);
-        m_favorit = new QToolButton(this);
-        m_favorit->setObjectName(QStringLiteral("chordFavorite"));
-        m_favorit->setCheckable(true);
-        m_favorit->setText(QString::fromUtf8("★"));
-        m_favorit->setToolTip(tr("Favorite this position (shown under Favorites)"));
-        spielen->addSpacing(8);
-        spielen->addWidget(m_favorit);
+        playRow->addWidget(m_play);
+        m_favorite = new QToolButton(this);
+        m_favorite->setObjectName(QStringLiteral("chordFavorite"));
+        m_favorite->setCheckable(true);
+        m_favorite->setText(QString::fromUtf8("★"));
+        m_favorite->setToolTip(tr("Favorite this position (shown under Favorites)"));
+        playRow->addSpacing(8);
+        playRow->addWidget(m_favorite);
         m_use = new QPushButton(tr("Use"), this);
         m_use->setObjectName(QStringLiteral("chordUse"));
         m_use->setDefault(true);
-        spielen->addWidget(m_use);
-        rechts->addLayout(spielen);
+        playRow->addWidget(m_use);
+        right->addLayout(playRow);
     }
     {
         // H (Stufe 26e-3): eigene Griffbilder
-        auto* eigene = new QHBoxLayout;
-        m_neu = new QPushButton(tr("New..."), this);
-        m_neu->setObjectName(QStringLiteral("chordNew"));
-        m_neu->setToolTip(tr("Draw your own chord shape for this tuning"));
-        m_bearbeiten = new QPushButton(tr("Edit..."), this);
-        m_bearbeiten->setObjectName(QStringLiteral("chordEdit"));
-        m_duplizieren = new QPushButton(tr("Duplicate"), this);
-        m_duplizieren->setObjectName(QStringLiteral("chordDuplicate"));
-        m_duplizieren->setToolTip(tr("Copy this position (as moved) into your chords"));
-        m_loeschen = new QPushButton(tr("Delete"), this);
-        m_loeschen->setObjectName(QStringLiteral("chordDelete"));
-        for (QPushButton* knopf : {m_neu, m_bearbeiten, m_duplizieren, m_loeschen}) eigene->addWidget(knopf);
-        rechts->addLayout(eigene);
-        connect(m_neu, &QPushButton::clicked, this, [this] { (void)neu(); });
-        connect(m_bearbeiten, &QPushButton::clicked, this, [this] { (void)bearbeite(); });
-        connect(m_duplizieren, &QPushButton::clicked, this, [this] { (void)dupliziere(); });
-        connect(m_loeschen, &QPushButton::clicked, this, [this] { (void)loescheGewaehlten(); });
+        auto* own = new QHBoxLayout;
+        m_new = new QPushButton(tr("New..."), this);
+        m_new->setObjectName(QStringLiteral("chordNew"));
+        m_new->setToolTip(tr("Draw your own chord shape for this tuning"));
+        m_edit = new QPushButton(tr("Edit..."), this);
+        m_edit->setObjectName(QStringLiteral("chordEdit"));
+        m_duplicate = new QPushButton(tr("Duplicate"), this);
+        m_duplicate->setObjectName(QStringLiteral("chordDuplicate"));
+        m_duplicate->setToolTip(tr("Copy this position (as moved) into your chords"));
+        m_delete = new QPushButton(tr("Delete"), this);
+        m_delete->setObjectName(QStringLiteral("chordDelete"));
+        for (QPushButton* button : {m_new, m_edit, m_duplicate, m_delete}) own->addWidget(button);
+        right->addLayout(own);
+        connect(m_new, &QPushButton::clicked, this, [this] { (void)fresh(); });
+        connect(m_edit, &QPushButton::clicked, this, [this] { (void)edit(); });
+        connect(m_duplicate, &QPushButton::clicked, this, [this] { (void)duplicate(); });
+        connect(m_delete, &QPushButton::clicked, this, [this] { (void)deleteSelected(); });
     }
-    rechts->addStretch(1);
-    leiste->addLayout(rechts);
-    aussen->addLayout(leiste);
-    auto* hinweis = new QLabel(tr("Click: listen · double-click or Use: insert at the insert marker · "
+    right->addStretch(1);
+    bar->addLayout(right);
+    outer->addLayout(bar);
+    auto* hint = new QLabel(tr("Click: listen · double-click or Use: insert at the insert marker · "
                                   "drag a shape onto the tab lines or the piano roll"),
                                this);
-    hinweis->setObjectName(QStringLiteral("chordHint"));
-    hinweis->setEnabled(false);
-    hinweis->setWordWrap(true);
-    aussen->addWidget(hinweis);
+    hint->setObjectName(QStringLiteral("chordHint"));
+    hint->setEnabled(false);
+    hint->setWordWrap(true);
+    outer->addWidget(hint);
 
     {
-        QSettings einstellungen;
-        m_favoriten = einstellungen.value(QLatin1String(kFavoriten)).toStringList();
-        m_zuletzt = einstellungen.value(QLatin1String(kZuletzt)).toStringList();
-        if (spielartMerken())
-            m_spielart = static_cast<AkkordSpielart>(
-                std::clamp(einstellungen.value(QLatin1String(kSpielart), 0).toInt(), 0, static_cast<int>(AkkordSpielart::Zugleich)));
-        const QByteArray geometrie = einstellungen.value(QLatin1String(kGeometrie)).toByteArray();
-        if (geometrie.isEmpty() || !restoreGeometry(geometrie)) resize(680, 620);
+        QSettings settings;
+        m_favorites = settings.value(QLatin1String(kFavorites)).toStringList();
+        m_mostRecent = settings.value(QLatin1String(kMostRecent)).toStringList();
+        if (rememberPlayingStyle())
+            m_playingStyle = static_cast<ChordPlayingStyle>(
+                std::clamp(settings.value(QLatin1String(kPlayingStyle), 0).toInt(), 0, static_cast<int>(ChordPlayingStyle::Together)));
+        const QByteArray geometry = settings.value(QLatin1String(kGeometry)).toByteArray();
+        if (geometry.isEmpty() || !restoreGeometry(geometry)) resize(680, 620);
     }
-    if (QAbstractButton* knopf = m_spielarten->button(static_cast<int>(m_spielart))) knopf->setChecked(true);
+    if (QAbstractButton* button = m_playingStyles->button(static_cast<int>(m_playingStyle))) button->setChecked(true);
 
-    connect(m_suche, &QLineEdit::textChanged, this, [this] { zeigeGalerie(); });
-    connect(m_art, &QComboBox::activated, this, [this] { zeigeGalerie(); });
-    connect(m_baum, &QTreeWidget::currentItemChanged, this, [this] { zeigeGalerie(); });
-    connect(m_galerie, &AkkordGalerie::angeklickt, this, [this](const QString& nennung) {
+    connect(m_search, &QLineEdit::textChanged, this, [this] { showGallery(); });
+    connect(m_art, &QComboBox::activated, this, [this] { showGallery(); });
+    connect(m_tree, &QTreeWidget::currentItemChanged, this, [this] { showGallery(); });
+    connect(m_gallery, &ChordGallery::clicked, this, [this](const QString& ref) {
         // ein anderes Bild: waehlen, die Verschiebung beginnt bei 0; dasselbe behaelt sie
-        if (nennung != gewaehlt()) (void)waehle(nennung);
-        (void)spieleAn();
+        if (ref != selected()) (void)select(ref);
+        (void)audition();
     });
-    connect(m_galerie, &AkkordGalerie::aktiviert, this, [this](const QString&) { (void)verwende(); });
-    connect(m_galerie, &AkkordGalerie::ziehen, this, [this](const QString& nennung) { zieheAb(nennung); });
-    connect(m_tiefer, &QPushButton::clicked, this, [this] { (void)verschiebe(-1); });
-    connect(m_hoeher, &QPushButton::clicked, this, [this] { (void)verschiebe(1); });
-    connect(m_oktTiefer, &QPushButton::clicked, this, [this] { (void)verschiebeOktave(-1); });
-    connect(m_oktHoeher, &QPushButton::clicked, this, [this] { (void)verschiebeOktave(1); });
-    connect(m_play, &QPushButton::clicked, this, [this] { (void)spieleAn(); });
-    connect(m_spielarten, &QButtonGroup::idClicked, this,
-            [this](int id) { setzeSpielart(static_cast<AkkordSpielart>(id), true); });
-    connect(m_favorit, &QToolButton::clicked, this, [this](bool an) { setzeFavorit(an); });
-    connect(m_use, &QPushButton::clicked, this, [this] { (void)verwende(); });
+    connect(m_gallery, &ChordGallery::activated, this, [this](const QString&) { (void)useSelected(); });
+    connect(m_gallery, &ChordGallery::dragRequested, this, [this](const QString& ref) { startDrag(ref); });
+    connect(m_lower, &QPushButton::clicked, this, [this] { (void)shiftFrets(-1); });
+    connect(m_higher, &QPushButton::clicked, this, [this] { (void)shiftFrets(1); });
+    connect(m_octaveLower, &QPushButton::clicked, this, [this] { (void)shiftOctave(-1); });
+    connect(m_octaveHigher, &QPushButton::clicked, this, [this] { (void)shiftOctave(1); });
+    connect(m_play, &QPushButton::clicked, this, [this] { (void)audition(); });
+    connect(m_playingStyles, &QButtonGroup::idClicked, this,
+            [this](int id) { setPlayingStyle(static_cast<ChordPlayingStyle>(id), true); });
+    connect(m_favorite, &QToolButton::clicked, this, [this](bool an) { setFavorite(an); });
+    connect(m_use, &QPushButton::clicked, this, [this] { (void)useSelected(); });
 
-    setzeZiel(QString(), QString(), Saitensatz{}, Strum{}, 4);
+    setTarget(QString(), QString(), StringSet{}, Strum{}, 4);
 }
 
-void AkkordFenster::setzeZiel(const QString& muster, const QString& instrumentTitel, const Saitensatz& saiten,
-                              const Strum& strum, int schritteJeSchlag, int oktavBeginn)
+void ChordWindow::setTarget(const QString& pattern, const QString& instrumentTitle, const StringSet& strings,
+                              const Strum& strum, int stepsPerBeat, int octaveStart)
 {
     // seit 34k-8f auch, wenn sich die Grenze der Buende ueber dem Capo aendert (ein Instrument des Kerns)
-    const bool andereStimmung = saiten.leer != m_saiten.leer || oktavBeginn != m_oktavBeginn || hoechsterBund(saiten) != hoechsterBund(m_saiten);
-    m_oktavBeginn = oktavBeginn;
-    m_galerie->setzeOktavBeginn(oktavBeginn);
-    m_muster = muster;
-    m_saiten = saiten;
+    const bool otherTuning = strings.openNote != m_strings.openNote || octaveStart != m_octaveStart || highestFret(strings) != highestFret(m_strings);
+    m_octaveStart = octaveStart;
+    m_gallery->setOctaveStart(octaveStart);
+    m_pattern = pattern;
+    m_strings = strings;
     m_strum = strum;
-    m_jeSchlag = std::max(1, schritteJeSchlag);
-    QStringList toene;
-    for (const int ton : saiten.leer) toene << tonName(ton);
-    m_zielZeile->setText(muster.isEmpty()                 ? tr("Open an instrument pattern to use a chord")
-                         : !saiten.istSaiteninstrument() ? tr("For: %1 · %2 — voicings (no strings)").arg(instrumentTitel, muster)
+    m_perBeat = std::max(1, stepsPerBeat);
+    QStringList tones;
+    for (const int tone : strings.openNote) tones << toneName(tone);
+    m_targetRow->setText(pattern.isEmpty()                 ? tr("Open an instrument pattern to use a chord")
+                         : !strings.isStringInstrument() ? tr("For: %1 · %2 — voicings (no strings)").arg(instrumentTitle, pattern)
                                                          : tr("For: %1 · %2 — %3, capo %4")
-                                                               .arg(instrumentTitel, muster, toene.join(QLatin1Char(' ')))
-                                                               .arg(saiten.capo));
-    if (QLabel* hinweis = findChild<QLabel*>(QStringLiteral("chordHint")))
-        hinweis->setText(zeigtVoicings() ? tr("Click: listen · double-click or Use: insert at the insert marker, lowest note as "
+                                                               .arg(instrumentTitle, pattern, tones.join(QLatin1Char(' ')))
+                                                               .arg(strings.capo));
+    if (QLabel* hint = findChild<QLabel*>(QStringLiteral("chordHint")))
+        hint->setText(showsVoicings() ? tr("Click: listen · double-click or Use: insert at the insert marker, lowest note as "
                                            "shown · drag onto the piano roll: the lowest note lands on the row you drop it on")
                                         : tr("Click: listen · double-click or Use: insert at the insert marker · "
                                            "drag a shape onto the tab lines or the piano roll"));
-    if (andereStimmung) liesNeu();
-    zeigeDetail();
+    if (otherTuning) reread();
+    showDetail();
 }
 
-void AkkordFenster::liesNeu()
+void ChordWindow::reread()
 {
     {
-        QSettings einstellungen;
-        m_favoriten = einstellungen.value(QLatin1String(kFavoriten)).toStringList();
-        m_zuletzt = einstellungen.value(QLatin1String(kZuletzt)).toStringList();
+        QSettings settings;
+        m_favorites = settings.value(QLatin1String(kFavorites)).toStringList();
+        m_mostRecent = settings.value(QLatin1String(kMostRecent)).toStringList();
     }
-    m_alle = mitgelieferteAkkorde(m_saiten);  // nur die Sammlungen dieser Stimmung (AK1 a)
-    for (Akkord& eigener : passendeAkkorde(eigeneAkkorde(), m_saiten)) m_alle.push_back(std::move(eigener));
+    m_all = bundledChords(m_strings);  // nur die Sammlungen dieser Stimmung (AK1 a)
+    for (Chord& own : fittingChords(ownChords(), m_strings)) m_all.push_back(std::move(own));
     {
         // die Arten, die es zu dieser Stimmung gibt — die Wahl bleibt, wenn es sie noch gibt
-        const QString vorher = m_art->currentData().toString();
-        std::vector<QString> arten;
-        for (const Akkord& a : m_alle)
-            if (std::find(arten.begin(), arten.end(), a.art) == arten.end()) arten.push_back(a.art);
-        std::sort(arten.begin(), arten.end(), artVor);
-        const QSignalBlocker ruhe(m_art);
+        const QString previous = m_art->currentData().toString();
+        std::vector<QString> kinds;
+        for (const Chord& a : m_all)
+            if (std::find(kinds.begin(), kinds.end(), a.art) == kinds.end()) kinds.push_back(a.art);
+        std::sort(kinds.begin(), kinds.end(), kindBefore);
+        const QSignalBlocker signalBlocker(m_art);
         m_art->clear();
         m_art->addItem(tr("All types"), QString());
-        for (const QString& art : arten) m_art->addItem(art, art);
-        m_art->setCurrentIndex(std::max(0, m_art->findData(vorher)));
+        for (const QString& art : kinds) m_art->addItem(art, art);
+        m_art->setCurrentIndex(std::max(0, m_art->findData(previous)));
     }
-    baueBaum();
+    buildTree();
 }
 
-void AkkordFenster::zeigeVorn()
+void ChordWindow::showInFront()
 {
-    liesNeu();
+    reread();
     show();
     raise();
     activateWindow();
-    m_suche->setFocus();
+    m_search->setFocus();
 }
 
-const Akkord* AkkordFenster::finde(const QString& nennung) const
+const Chord* ChordWindow::findChord(const QString& ref) const
 {
-    if (nennung.isEmpty()) return nullptr;
-    const auto treffer = std::find_if(m_alle.begin(), m_alle.end(), [&](const Akkord& a) { return a.name == nennung; });
-    return treffer == m_alle.end() ? nullptr : &*treffer;
+    if (ref.isEmpty()) return nullptr;
+    const auto matches = std::find_if(m_all.begin(), m_all.end(), [&](const Chord& a) { return a.name == ref; });
+    return matches == m_all.end() ? nullptr : &*matches;
 }
 
-bool AkkordFenster::passt(const Akkord& akkord) const
+bool ChordWindow::fits(const Chord& chord) const
 {
     const QString art = m_art->currentData().toString();
-    if (!art.isEmpty() && akkord.art != art) return false;
-    const QString heu = QStringList{akkord.titel, akkord.art, akkord.beschreibung, akkord.name, lageText(akkord)}.join(QLatin1Char(' '));
-    const QStringList worte = m_suche->text().split(QLatin1Char(' '), Qt::SkipEmptyParts);
-    return std::all_of(worte.begin(), worte.end(), [&heu](const QString& wort) { return heu.contains(wort, Qt::CaseInsensitive); });
+    if (!art.isEmpty() && chord.art != art) return false;
+    const QString heu = QStringList{chord.title, chord.art, chord.description, chord.name, placementText(chord)}.join(QLatin1Char(' '));
+    const QStringList words = m_search->text().split(QLatin1Char(' '), Qt::SkipEmptyParts);
+    return std::all_of(words.begin(), words.end(), [&heu](const QString& word) { return heu.contains(word, Qt::CaseInsensitive); });
 }
 
-std::vector<AkkordGalerie::Gruppe> AkkordFenster::gruppenVon(const QString& ordner) const
+std::vector<ChordGallery::Group> ChordWindow::groupsOf(const QString& folder) const
 {
-    std::vector<AkkordGalerie::Gruppe> gruppen;
-    const auto flach = [&](const QString& titel, const QStringList& nennungen) {
-        AkkordGalerie::Gruppe g{titel, {}};
-        for (const QString& n : nennungen)
-            if (const Akkord* a = finde(n); a != nullptr && passt(*a)) g.akkorde.push_back(*a);
-        if (!g.akkorde.empty()) gruppen.push_back(std::move(g));
+    std::vector<ChordGallery::Group> groups;
+    const auto flat = [&](const QString& title, const QStringList& refs) {
+        ChordGallery::Group g{title, {}};
+        for (const QString& n : refs)
+            if (const Chord* a = findChord(n); a != nullptr && fits(*a)) g.chords.push_back(*a);
+        if (!g.chords.empty()) groups.push_back(std::move(g));
     };
     // mit Suche ueber alle, gleich welcher Ordner gewaehlt ist
-    const bool suche = !m_suche->text().trimmed().isEmpty();
-    if (!suche && (ordner == kOrdnerFavoriten || ordner == kOrdnerZuletzt))
+    const bool search = !m_search->text().trimmed().isEmpty();
+    if (!search && (folder == kFolderFavorites || folder == kFolderMostRecent))
     {
-        flach(ordner == kOrdnerFavoriten ? tr("Favorites") : tr("Recently used"),
-              ordner == kOrdnerFavoriten ? m_favoriten : m_zuletzt);
-        return gruppen;
+        flat(folder == kFolderFavorites ? tr("Favorites") : tr("Recently used"),
+              folder == kFolderFavorites ? m_favorites : m_mostRecent);
+        return groups;
     }
 
     // sonst nach Grundton und Art, in der Reihenfolge der Arten
-    const QStringList teile = ordner.split(QLatin1Char(':'));
-    const int grundton = teile.size() >= 2 ? teile[1].toInt() : -1;
-    const QString nurArt = teile.size() >= 3 ? teile.mid(2).join(QLatin1Char(':')) : QString();
-    std::vector<const Akkord*> wahl;
-    for (const Akkord& a : m_alle)
+    const QStringList parts = folder.split(QLatin1Char(':'));
+    const int rootNote = parts.size() >= 2 ? parts[1].toInt() : -1;
+    const QString kindOnly = parts.size() >= 3 ? parts.mid(2).join(QLatin1Char(':')) : QString();
+    std::vector<const Chord*> choice;
+    for (const Chord& a : m_all)
     {
-        const bool eigen = eigenerAkkord(a.name);
-        if (!suche)
+        const bool own = ownChord(a.name);
+        if (!search)
         {
-            if (ordner == kOrdnerEigene ? !eigen : (eigen || a.grundton != grundton)) continue;
-            if (!nurArt.isEmpty() && a.art != nurArt) continue;
+            if (folder == kFolderOwn ? !own : (own || a.rootNote != rootNote)) continue;
+            if (!kindOnly.isEmpty() && a.art != kindOnly) continue;
         }
-        if (passt(a)) wahl.push_back(&a);
+        if (fits(a)) choice.push_back(&a);
     }
-    std::stable_sort(wahl.begin(), wahl.end(), [](const Akkord* a, const Akkord* b) {
-        if (a->grundton != b->grundton) return a->grundton < b->grundton;
-        if (a->art != b->art) return artVor(a->art, b->art);
-        return rangDerLage(*a) < rangDerLage(*b);
+    std::stable_sort(choice.begin(), choice.end(), [](const Chord* a, const Chord* b) {
+        if (a->rootNote != b->rootNote) return a->rootNote < b->rootNote;
+        if (a->art != b->art) return kindBefore(a->art, b->art);
+        return rankOfPlacement(*a) < rankOfPlacement(*b);
     });
-    for (const Akkord* a : wahl)
+    for (const Chord* a : choice)
     {
-        const QString kopf = kopfVon(*a);
-        if (gruppen.empty() || gruppen.back().akkorde.front().grundton != a->grundton || gruppen.back().akkorde.front().art != a->art)
-            gruppen.push_back({kopf, {}});
-        gruppen.back().akkorde.push_back(*a);
+        const QString header = headerOf(*a);
+        if (groups.empty() || groups.back().chords.front().rootNote != a->rootNote || groups.back().chords.front().art != a->art)
+            groups.push_back({header, {}});
+        groups.back().chords.push_back(*a);
     }
-    for (AkkordGalerie::Gruppe& g : gruppen) g.titel = QStringLiteral("%1 · %2").arg(g.titel).arg(g.akkorde.size());
-    return gruppen;
+    for (ChordGallery::Group& g : groups) g.title = QStringLiteral("%1 · %2").arg(g.title).arg(g.chords.size());
+    return groups;
 }
 
-void AkkordFenster::baueBaum()
+void ChordWindow::buildTree()
 {
-    const QString vorher = ordner();
-    const QSignalBlocker ruhe(m_baum);
-    m_baum->clear();
-    const auto eintrag = [](QTreeWidgetItem* eintrag, const QString& text, const QString& ordner) {
-        eintrag->setText(0, text);
-        eintrag->setData(0, kRolleOrdner, ordner);
-        return eintrag;
+    const QString previous = folder();
+    const QSignalBlocker signalBlocker(m_tree);
+    m_tree->clear();
+    const auto entry = [](QTreeWidgetItem* entry, const QString& text, const QString& folder) {
+        entry->setText(0, text);
+        entry->setData(0, kFolderRole, folder);
+        return entry;
     };
-    const auto zahlIn = [this](const QStringList& nennungen) {
-        return static_cast<int>(std::count_if(nennungen.begin(), nennungen.end(), [this](const QString& n) { return finde(n) != nullptr; }));
+    const auto countIn = [this](const QStringList& refs) {
+        return static_cast<int>(std::count_if(refs.begin(), refs.end(), [this](const QString& n) { return findChord(n) != nullptr; }));
     };
-    eintrag(new QTreeWidgetItem(m_baum), QString::fromUtf8("★ ") + tr("Favorites (%1)").arg(zahlIn(m_favoriten)),
-            kOrdnerFavoriten);
-    eintrag(new QTreeWidgetItem(m_baum), tr("Recently used (%1)").arg(zahlIn(m_zuletzt)), kOrdnerZuletzt);
-    for (int grundton = 0; grundton < 12; ++grundton)
+    entry(new QTreeWidgetItem(m_tree), QString::fromUtf8("★ ") + tr("Favorites (%1)").arg(countIn(m_favorites)),
+            kFolderFavorites);
+    entry(new QTreeWidgetItem(m_tree), tr("Recently used (%1)").arg(countIn(m_mostRecent)), kFolderMostRecent);
+    for (int rootNote = 0; rootNote < 12; ++rootNote)
     {
-        std::vector<QString> arten;
-        int zahl = 0;
-        for (const Akkord& a : m_alle)
-            if (a.grundton == grundton && !eigenerAkkord(a.name))
+        std::vector<QString> kinds;
+        int number = 0;
+        for (const Chord& a : m_all)
+            if (a.rootNote == rootNote && !ownChord(a.name))
             {
-                ++zahl;
-                if (std::find(arten.begin(), arten.end(), a.art) == arten.end()) arten.push_back(a.art);
+                ++number;
+                if (std::find(kinds.begin(), kinds.end(), a.art) == kinds.end()) kinds.push_back(a.art);
             }
-        if (zahl == 0) continue;
-        std::sort(arten.begin(), arten.end(), artVor);
-        QTreeWidgetItem* wurzel =
-            eintrag(new QTreeWidgetItem(m_baum), QStringLiteral("%1 (%2)").arg(grundtonNamen().at(grundton)).arg(zahl),
-                    wurzelOrdner(grundton));
-        for (const QString& art : arten)
+        if (number == 0) continue;
+        std::sort(kinds.begin(), kinds.end(), kindBefore);
+        QTreeWidgetItem* root =
+            entry(new QTreeWidgetItem(m_tree), QStringLiteral("%1 (%2)").arg(rootNoteNames().at(rootNote)).arg(number),
+                    rootNoteFolder(rootNote));
+        for (const QString& art : kinds)
         {
-            const int hier = static_cast<int>(std::count_if(m_alle.begin(), m_alle.end(), [&](const Akkord& a) {
-                return a.grundton == grundton && a.art == art && !eigenerAkkord(a.name);
+            const int here = static_cast<int>(std::count_if(m_all.begin(), m_all.end(), [&](const Chord& a) {
+                return a.rootNote == rootNote && a.art == art && !ownChord(a.name);
             }));
-            eintrag(new QTreeWidgetItem(wurzel), QStringLiteral("%1 (%2)").arg(art).arg(hier), artOrdner(grundton, art));
+            entry(new QTreeWidgetItem(root), QStringLiteral("%1 (%2)").arg(art).arg(here), kindFolder(rootNote, art));
         }
     }
-    const int eigene = static_cast<int>(std::count_if(m_alle.begin(), m_alle.end(), [](const Akkord& a) { return eigenerAkkord(a.name); }));
-    eintrag(new QTreeWidgetItem(m_baum), tr("Your chords (%1)").arg(eigene), kOrdnerEigene);
+    const int own = static_cast<int>(std::count_if(m_all.begin(), m_all.end(), [](const Chord& a) { return ownChord(a.name); }));
+    entry(new QTreeWidgetItem(m_tree), tr("Your chords (%1)").arg(own), kFolderOwn);
     // der vorige Ordner, sonst C
-    if (!waehleOrdner(vorher) && !waehleOrdner(wurzelOrdner(0)) && m_baum->topLevelItemCount() > 0)
-        m_baum->setCurrentItem(m_baum->topLevelItem(0));
-    zeigeGalerie();
+    if (!selectFolder(previous) && !selectFolder(rootNoteFolder(0)) && m_tree->topLevelItemCount() > 0)
+        m_tree->setCurrentItem(m_tree->topLevelItem(0));
+    showGallery();
 }
 
-bool AkkordFenster::waehleOrdner(const QString& ordner)
+bool ChordWindow::selectFolder(const QString& folder)
 {
-    if (ordner.isEmpty()) return false;
-    for (int i = 0; i < m_baum->topLevelItemCount(); ++i)
+    if (folder.isEmpty()) return false;
+    for (int i = 0; i < m_tree->topLevelItemCount(); ++i)
     {
-        QTreeWidgetItem* oben = m_baum->topLevelItem(i);
-        if (oben->data(0, kRolleOrdner).toString() == ordner)
+        QTreeWidgetItem* top = m_tree->topLevelItem(i);
+        if (top->data(0, kFolderRole).toString() == folder)
         {
-            m_baum->setCurrentItem(oben);
+            m_tree->setCurrentItem(top);
             return true;
         }
-        for (int k = 0; k < oben->childCount(); ++k)
-            if (oben->child(k)->data(0, kRolleOrdner).toString() == ordner)
+        for (int k = 0; k < top->childCount(); ++k)
+            if (top->child(k)->data(0, kFolderRole).toString() == folder)
             {
-                oben->setExpanded(true);
-                m_baum->setCurrentItem(oben->child(k));
+                top->setExpanded(true);
+                m_tree->setCurrentItem(top->child(k));
                 return true;
             }
     }
     return false;
 }
 
-QString AkkordFenster::ordner() const
+QString ChordWindow::folder() const
 {
-    const QTreeWidgetItem* aktuell = m_baum->currentItem();
-    return aktuell == nullptr ? QString() : aktuell->data(0, kRolleOrdner).toString();
+    const QTreeWidgetItem* current = m_tree->currentItem();
+    return current == nullptr ? QString() : current->data(0, kFolderRole).toString();
 }
 
-void AkkordFenster::zeigeGalerie()
+void ChordWindow::showGallery()
 {
-    m_galerie->setzeGruppen(gruppenVon(ordner()));
-    m_galerie->setzeGewaehlt(gewaehlt());
+    m_gallery->setGroups(groupsOf(folder()));
+    m_gallery->setSelected(selected());
 }
 
-void AkkordFenster::setzeSuche(const QString& text)
+void ChordWindow::setSearch(const QString& text)
 {
-    m_suche->setText(text);  // zeigt ueber textChanged
+    m_search->setText(text);  // zeigt ueber textChanged
 }
 
-void AkkordFenster::setzeArt(const QString& art)
+void ChordWindow::setKind(const QString& art)
 {
     m_art->setCurrentIndex(std::max(0, m_art->findData(art)));
-    zeigeGalerie();
+    showGallery();
 }
 
-bool AkkordFenster::waehle(const QString& nennung)
+bool ChordWindow::select(const QString& ref)
 {
-    if (finde(nennung) == nullptr) return false;
-    m_galerie->setzeGewaehlt(nennung);
-    m_verschiebung = 0;
-    if (const Akkord* a = finde(nennung); a != nullptr && !a->istGriffbild()) m_tiefster = vorgabeTiefster(*a, m_oktavBeginn);
-    const QRect zelle = m_galerie->zelle(nennung);
-    if (!zelle.isEmpty()) m_rolle->ensureVisible(zelle.center().x(), zelle.center().y(), 0, zelle.height());
-    zeigeDetail();
+    if (findChord(ref) == nullptr) return false;
+    m_gallery->setSelected(ref);
+    m_shift = 0;
+    if (const Chord* a = findChord(ref); a != nullptr && !a->isChordDiagram()) m_lowest = defaultLowest(*a, m_octaveStart);
+    const QRect cell = m_gallery->cell(ref);
+    if (!cell.isEmpty()) m_scrollArea->ensureVisible(cell.center().x(), cell.center().y(), 0, cell.height());
+    showDetail();
     return true;
 }
 
-QString AkkordFenster::gewaehlt() const
+QString ChordWindow::selected() const
 {
-    return finde(m_galerie->gewaehlt()) != nullptr ? m_galerie->gewaehlt() : QString();
+    return findChord(m_gallery->selected()) != nullptr ? m_gallery->selected() : QString();
 }
 
-std::optional<Akkord> AkkordFenster::lage() const
+std::optional<Chord> ChordWindow::placement() const
 {
-    const Akkord* a = finde(gewaehlt());
+    const Chord* a = findChord(selected());
     if (a == nullptr) return std::nullopt;
-    if (!a->istGriffbild()) return *a;
-    return verschobenesGriffbild(*a, m_verschiebung);
+    if (!a->isChordDiagram()) return *a;
+    return shiftedChordDiagram(*a, m_shift);
 }
 
-bool AkkordFenster::verschiebe(int buende)
+bool ChordWindow::shiftFrets(int frets)
 {
-    const Akkord* a = finde(gewaehlt());
-    if (a == nullptr || buende == 0) return false;
-    const int neu = m_verschiebung + buende;
-    if (!toeneDesGriffbilds(*a, m_saiten, neu)) return false;
-    m_verschiebung = neu;
-    zeigeDetail();
+    const Chord* a = findChord(selected());
+    if (a == nullptr || frets == 0) return false;
+    const int fresh = m_shift + frets;
+    if (!tonesOfChordDiagram(*a, m_strings, fresh)) return false;
+    m_shift = fresh;
+    showDetail();
     return true;
 }
 
-bool AkkordFenster::verschiebeOktave(int oktaven)
+bool ChordWindow::shiftOctave(int octaves)
 {
-    const Akkord* a = finde(gewaehlt());
-    if (a == nullptr || a->istGriffbild() || oktaven == 0) return false;
-    const int neu = m_tiefster + 12 * oktaven;
-    if (!toeneDesVoicings(*a, neu)) return false;
-    m_tiefster = neu;
-    zeigeDetail();
+    const Chord* a = findChord(selected());
+    if (a == nullptr || a->isChordDiagram() || octaves == 0) return false;
+    const int fresh = m_lowest + 12 * octaves;
+    if (!tonesOfVoicing(*a, fresh)) return false;
+    m_lowest = fresh;
+    showDetail();
     return true;
 }
 
-void AkkordFenster::setzeSpielart(AkkordSpielart art, bool anspielen)
+void ChordWindow::setPlayingStyle(ChordPlayingStyle art, bool withAudition)
 {
-    m_spielart = art;
-    if (QAbstractButton* knopf = m_spielarten->button(static_cast<int>(art)); knopf != nullptr && !knopf->isChecked())
-        knopf->setChecked(true);
-    if (spielartMerken()) QSettings().setValue(QLatin1String(kSpielart), static_cast<int>(art));
-    if (anspielen) (void)spieleAn();
+    m_playingStyle = art;
+    if (QAbstractButton* button = m_playingStyles->button(static_cast<int>(art)); button != nullptr && !button->isChecked())
+        button->setChecked(true);
+    if (rememberPlayingStyle()) QSettings().setValue(QLatin1String(kPlayingStyle), static_cast<int>(art));
+    if (withAudition) (void)audition();
 }
 
-bool AkkordFenster::spieleAn()
+bool ChordWindow::audition()
 {
-    const std::optional<Akkord> l = lage();
+    const std::optional<Chord> l = placement();
     if (!l) return false;
-    const Muster noten = akkordZumAnhoeren(*l, m_saiten, m_strum, m_spielart, m_jeSchlag, m_tiefster);
-    if (noten.noten.empty()) return false;
-    Q_EMIT vorhoerenVerlangt(noten);
+    const Pattern notes = chordForListening(*l, m_strings, m_strum, m_playingStyle, m_perBeat, m_lowest);
+    if (notes.notes.empty()) return false;
+    Q_EMIT previewRequested(notes);
     return true;
 }
 
-bool AkkordFenster::verwende()
+bool ChordWindow::useSelected()
 {
-    const std::optional<Akkord> l = lage();
-    if (!l || m_muster.isEmpty()) return false;
-    if (l->istGriffbild() ? !toeneDesGriffbilds(*l, m_saiten) : !toeneDesVoicings(*l, m_tiefster)) return false;
-    const QString nennung = gewaehlt();
-    Q_EMIT verwenden(*l, bezug());
-    merkeVerwendet(nennung);
+    const std::optional<Chord> l = placement();
+    if (!l || m_pattern.isEmpty()) return false;
+    if (l->isChordDiagram() ? !tonesOfChordDiagram(*l, m_strings) : !tonesOfVoicing(*l, m_lowest)) return false;
+    const QString ref = selected();
+    Q_EMIT useRequested(*l, reference());
+    rememberUsed(ref);
     return true;
 }
 
-void AkkordFenster::merkeVerwendet(const QString& nennung)
+void ChordWindow::rememberUsed(const QString& ref)
 {
-    if (finde(nennung) == nullptr) return;
-    m_zuletzt.removeAll(nennung);
-    m_zuletzt.prepend(nennung);
-    while (m_zuletzt.size() > kZuletztMax) m_zuletzt.removeLast();
-    merke();
-    baueBaum();
+    if (findChord(ref) == nullptr) return;
+    m_mostRecent.removeAll(ref);
+    m_mostRecent.prepend(ref);
+    while (m_mostRecent.size() > kMostRecentMax) m_mostRecent.removeLast();
+    remember();
+    buildTree();
 }
 
-bool AkkordFenster::istFavorit(const QString& nennung) const
+bool ChordWindow::isFavorite(const QString& ref) const
 {
-    return m_favoriten.contains(nennung);
+    return m_favorites.contains(ref);
 }
 
-void AkkordFenster::setzeFavorit(bool an)
+void ChordWindow::setFavorite(bool an)
 {
-    const QString nennung = gewaehlt();
-    if (nennung.isEmpty() || an == istFavorit(nennung)) return;
+    const QString ref = selected();
+    if (ref.isEmpty() || an == isFavorite(ref)) return;
     if (an)
-        m_favoriten.append(nennung);
+        m_favorites.append(ref);
     else
-        m_favoriten.removeAll(nennung);
-    merke();
-    baueBaum();
+        m_favorites.removeAll(ref);
+    remember();
+    buildTree();
 }
 
-void AkkordFenster::merke() const
+void ChordWindow::remember() const
 {
-    QSettings einstellungen;
-    einstellungen.setValue(QLatin1String(kFavoriten), m_favoriten);
-    einstellungen.setValue(QLatin1String(kZuletzt), m_zuletzt);
+    QSettings settings;
+    settings.setValue(QLatin1String(kFavorites), m_favorites);
+    settings.setValue(QLatin1String(kMostRecent), m_mostRecent);
 }
 
-void AkkordFenster::zieheAb(const QString& nennung)
+void ChordWindow::startDrag(const QString& ref)
 {
-    if (finde(nennung) == nullptr) return;
-    if (nennung != gewaehlt()) (void)waehle(nennung);
-    auto* daten = new QMimeData;
-    daten->setData(QLatin1String(kMimeTyp),
-                   QStringLiteral("%1\n%2").arg(nennung).arg(zeigtVoicings() ? m_tiefster : m_verschiebung).toUtf8());
-    auto* zug = new QDrag(m_galerie);
-    zug->setMimeData(daten);
-    if (const std::optional<Akkord> l = lage())
+    if (findChord(ref) == nullptr) return;
+    if (ref != selected()) (void)select(ref);
+    auto* data = new QMimeData;
+    data->setData(QLatin1String(kMimeType),
+                   QStringLiteral("%1\n%2").arg(ref).arg(showsVoicings() ? m_lowest : m_shift).toUtf8());
+    auto* tension = new QDrag(m_gallery);
+    tension->setMimeData(data);
+    if (const std::optional<Chord> l = placement())
     {
-        QPixmap bild(AkkordGalerie::kBildBreite, AkkordGalerie::kBildHoehe);
-        bild.fill(palette().color(QPalette::Base));
-        QPainter p(&bild);
-        zeichneAkkordbild(p, QRectF(bild.rect()), *l, m_tiefster, GriffbildGroesse::Klein, palette());
+        QPixmap image(ChordGallery::kImageWidth, ChordGallery::kImageHeight);
+        image.fill(palette().color(QPalette::Base));
+        QPainter p(&image);
+        drawChordImage(p, QRectF(image.rect()), *l, m_lowest, ChordDiagramSize::Small, palette());
         p.end();
-        zug->setPixmap(bild);
-        zug->setHotSpot(QPoint(bild.width() / 2, bild.height() / 2));
+        tension->setPixmap(image);
+        tension->setHotSpot(QPoint(image.width() / 2, image.height() / 2));
     }
-    if (zug->exec(Qt::CopyAction) == Qt::CopyAction) merkeVerwendet(nennung);
+    if (tension->exec(Qt::CopyAction) == Qt::CopyAction) rememberUsed(ref);
 }
 
-void AkkordFenster::zeigeDetail()
+void ChordWindow::showDetail()
 {
     if (m_use == nullptr) return;  // waehrend des Aufbaus
-    const Akkord* a = finde(gewaehlt());
-    const std::optional<Akkord> l = lage();
-    m_feld->setzeAkkord(l ? *l : Akkord{}, m_tiefster);
+    const Chord* a = findChord(selected());
+    const std::optional<Chord> l = placement();
+    m_field->setChord(l ? *l : Chord{}, m_lowest);
     // Griffbild oder Voicing (S-T14 a F, G): was zur Art gehoert, steht da
-    const bool voicing = zeigtVoicings();
-    m_tiefer->setVisible(!voicing);
-    m_hoeher->setVisible(!voicing);
-    m_oktTiefer->setVisible(voicing);
-    m_oktHoeher->setVisible(voicing);
+    const bool voicing = showsVoicings();
+    m_lower->setVisible(!voicing);
+    m_higher->setVisible(!voicing);
+    m_octaveLower->setVisible(voicing);
+    m_octaveHigher->setVisible(voicing);
     m_play->setVisible(voicing);
-    for (QAbstractButton* knopf : m_spielarten->buttons()) knopf->setVisible(!voicing);
-    m_schiebenText->setText(voicing && l ? tr("Lowest note %1").arg(tonName(m_tiefster)) : tr("Move"));
-    m_ungewoehnlich->setText(ungewoehnlichText());
-    m_ungewoehnlich->setVisible(!m_ungewoehnlich->text().isEmpty());
-    m_gerechnet->setVisible(a != nullptr && a->herkunft == QLatin1String(kHerkunftGerechnet));
+    for (QAbstractButton* button : m_playingStyles->buttons()) button->setVisible(!voicing);
+    m_shiftText->setText(voicing && l ? tr("Lowest note %1").arg(toneName(m_lowest)) : tr("Move"));
+    m_unusual->setText(unusualText());
+    m_unusual->setVisible(!m_unusual->text().isEmpty());
+    m_computed->setVisible(a != nullptr && a->origin == QLatin1String(kOriginComputed));
     if (a == nullptr || !l)
     {
-        m_titel->setText(tr("<i>Select a chord</i>"));
-        m_toene->clear();
+        m_title->setText(tr("<i>Select a chord</i>"));
+        m_tones->clear();
     }
     else
     {
-        const QString lage = m_verschiebung == 0 ? a->beschreibung
+        const QString placement = m_shift == 0 ? a->description
                                                  : tr("%1, moved %2 fret(s) — %3")
-                                                       .arg(a->beschreibung)
-                                                       .arg(m_verschiebung > 0 ? QStringLiteral("+%1").arg(m_verschiebung)
-                                                                               : QString::number(m_verschiebung))
-                                                       .arg(lageText(*l));
-        m_titel->setText(QStringLiteral("<b>%1</b> · %2").arg(galerieSymbol(*a).toHtmlEscaped(), lage.toHtmlEscaped()));
-        m_toene->setText(detailText());
+                                                       .arg(a->description)
+                                                       .arg(m_shift > 0 ? QStringLiteral("+%1").arg(m_shift)
+                                                                               : QString::number(m_shift))
+                                                       .arg(placementText(*l));
+        m_title->setText(QStringLiteral("<b>%1</b> · %2").arg(gallerySymbol(*a).toHtmlEscaped(), placement.toHtmlEscaped()));
+        m_tones->setText(detailText());
     }
     const bool da = l.has_value();
-    m_tiefer->setEnabled(da && a != nullptr && toeneDesGriffbilds(*a, m_saiten, m_verschiebung - 1).has_value());
-    m_hoeher->setEnabled(da && a != nullptr && toeneDesGriffbilds(*a, m_saiten, m_verschiebung + 1).has_value());
-    m_oktTiefer->setEnabled(da && a != nullptr && toeneDesVoicings(*a, m_tiefster - 12).has_value());
-    m_oktHoeher->setEnabled(da && a != nullptr && toeneDesVoicings(*a, m_tiefster + 12).has_value());
+    m_lower->setEnabled(da && a != nullptr && tonesOfChordDiagram(*a, m_strings, m_shift - 1).has_value());
+    m_higher->setEnabled(da && a != nullptr && tonesOfChordDiagram(*a, m_strings, m_shift + 1).has_value());
+    m_octaveLower->setEnabled(da && a != nullptr && tonesOfVoicing(*a, m_lowest - 12).has_value());
+    m_octaveHigher->setEnabled(da && a != nullptr && tonesOfVoicing(*a, m_lowest + 12).has_value());
     m_play->setEnabled(da);
-    for (QAbstractButton* knopf : m_spielarten->buttons()) knopf->setEnabled(da);
-    m_favorit->setEnabled(da);
+    for (QAbstractButton* button : m_playingStyles->buttons()) button->setEnabled(da);
+    m_favorite->setEnabled(da);
     {
-        const QSignalBlocker ruhe(m_favorit);
-        m_favorit->setChecked(da && istFavorit(gewaehlt()));
+        const QSignalBlocker signalBlocker(m_favorite);
+        m_favorite->setChecked(da && isFavorite(selected()));
     }
-    m_use->setEnabled(da && !m_muster.isEmpty());
+    m_use->setEnabled(da && !m_pattern.isEmpty());
     // H: Edit und Duplicate an jeder Lage, Delete nur an einem eigenen
-    m_neu->setEnabled(!m_muster.isEmpty() || m_saiten.istSaiteninstrument());
-    m_bearbeiten->setEnabled(da);
-    m_bearbeiten->setToolTip(a != nullptr && eigenerAkkord(a->name) ? tr("Edit your chord")
+    m_new->setEnabled(!m_pattern.isEmpty() || m_strings.isStringInstrument());
+    m_edit->setEnabled(da);
+    m_edit->setToolTip(a != nullptr && ownChord(a->name) ? tr("Edit your chord")
                                                                      : tr("Edit a copy of this position in your chords"));
-    m_duplizieren->setEnabled(da);
-    m_loeschen->setEnabled(da && a != nullptr && eigenerAkkord(a->name));
-    m_loeschen->setToolTip(m_loeschen->isEnabled() ? tr("Delete your chord") : tr("Only your own chords can be deleted"));
-    m_use->setToolTip(m_muster.isEmpty() ? tr("Open an instrument pattern first")
-                                         : tr("Insert at the insert marker of %1 (Shift+click in the bar row moves it)").arg(m_muster));
+    m_duplicate->setEnabled(da);
+    m_delete->setEnabled(da && a != nullptr && ownChord(a->name));
+    m_delete->setToolTip(m_delete->isEnabled() ? tr("Delete your chord") : tr("Only your own chords can be deleted"));
+    m_use->setToolTip(m_pattern.isEmpty() ? tr("Open an instrument pattern first")
+                                         : tr("Insert at the insert marker of %1 (Shift+click in the bar row moves it)").arg(m_pattern));
 }
 
-QString AkkordFenster::detailText() const
+QString ChordWindow::detailText() const
 {
-    const std::optional<Akkord> l = lage();
+    const std::optional<Chord> l = placement();
     if (!l) return {};
-    QStringList namen;
-    const auto toene = l->istGriffbild() ? toeneDesGriffbilds(*l, m_saiten) : toeneDesVoicings(*l, m_tiefster);
-    if (toene)
-        for (const AkkordTon& t : *toene) namen << tonName(t.hoehe);
-    return tr("Notes: %1").arg(namen.join(QLatin1Char(' ')));
+    QStringList names;
+    const auto tones = l->isChordDiagram() ? tonesOfChordDiagram(*l, m_strings) : tonesOfVoicing(*l, m_lowest);
+    if (tones)
+        for (const ChordTone& t : *tones) names << toneName(t.pitch);
+    return tr("Notes: %1").arg(names.join(QLatin1Char(' ')));
 }
 
-QString AkkordFenster::ungewoehnlichText() const
+QString ChordWindow::unusualText() const
 {
-    const Akkord* a = finde(gewaehlt());
+    const Chord* a = findChord(selected());
     if (a == nullptr) return {};
-    const std::optional<std::vector<int>> fremd = fremdeTonklassen(*a);
-    if (!fremd || fremd->empty()) return {};
-    return tr("unusual: %1 not in %2").arg(tonListe(*fremd), a->titel);
+    const std::optional<std::vector<int>> foreign = foreignPitchClasses(*a);
+    if (!foreign || foreign->empty()) return {};
+    return tr("unusual: %1 not in %2").arg(toneList(*foreign), a->title);
 }
 
-QStringList AkkordFenster::galerieZeilen() const
+QStringList ChordWindow::galleryRows() const
 {
-    QStringList zeilen;
-    for (const AkkordGalerie::Gruppe& g : m_galerie->gruppen())
+    QStringList rows;
+    for (const ChordGallery::Group& g : m_gallery->groups())
     {
-        zeilen << QStringLiteral("[%1]").arg(g.titel);
-        for (const Akkord& a : g.akkorde) zeilen << a.name;
+        rows << QStringLiteral("[%1]").arg(g.title);
+        for (const Chord& a : g.chords) rows << a.name;
     }
-    return zeilen;
+    return rows;
 }
 
-QStringList AkkordFenster::baumZeilen() const
+QStringList ChordWindow::treeRows() const
 {
-    QStringList zeilen;
-    for (int i = 0; i < m_baum->topLevelItemCount(); ++i)
+    QStringList rows;
+    for (int i = 0; i < m_tree->topLevelItemCount(); ++i)
     {
-        const QTreeWidgetItem* oben = m_baum->topLevelItem(i);
-        zeilen << oben->text(0);
-        for (int k = 0; k < oben->childCount(); ++k) zeilen << QStringLiteral("  ") + oben->child(k)->text(0);
+        const QTreeWidgetItem* top = m_tree->topLevelItem(i);
+        rows << top->text(0);
+        for (int k = 0; k < top->childCount(); ++k) rows << QStringLiteral("  ") + top->child(k)->text(0);
     }
-    return zeilen;
+    return rows;
 }
 
-bool AkkordFenster::oeffneDialog(const Akkord& vorlage)
+bool ChordWindow::openDialog(const Chord& chordTemplate)
 {
-    AkkordDialog dialog(vorlage, m_saiten, m_strum, m_jeSchlag, m_spielart, this, m_tiefster);
-    connect(&dialog, &AkkordDialog::vorhoerenVerlangt, this, &AkkordFenster::vorhoerenVerlangt);
-    connect(&dialog, &AkkordDialog::spielartGewaehlt, this, [this](AkkordSpielart art) { setzeSpielart(art); });
-    if (lumi::ui::fuehreDialogAus(dialog) != QDialog::Accepted || dialog.gespeichert().isEmpty()) return false;
-    zeigeEigenen(dialog.gespeichert());
+    ChordDialog dialog(chordTemplate, m_strings, m_strum, m_perBeat, m_playingStyle, this, m_lowest);
+    connect(&dialog, &ChordDialog::previewRequested, this, &ChordWindow::previewRequested);
+    connect(&dialog, &ChordDialog::playingStyleSelected, this, [this](ChordPlayingStyle art) { setPlayingStyle(art); });
+    if (lumi::ui::fuehreDialogAus(dialog) != QDialog::Accepted || dialog.saved().isEmpty()) return false;
+    showOwn(dialog.saved());
     return true;
 }
 
-void AkkordFenster::zeigeEigenen(const QString& nennung)
+void ChordWindow::showOwn(const QString& ref)
 {
-    liesNeu();
-    (void)waehleOrdner(kOrdnerEigene);
-    (void)waehle(nennung);
+    reread();
+    (void)selectFolder(kFolderOwn);
+    (void)select(ref);
 }
 
-bool AkkordFenster::neu()
+bool ChordWindow::fresh()
 {
-    Akkord leer;
-    leer.art = QStringLiteral("major");
-    if (zeigtVoicings())
+    Chord empty;
+    empty.art = QStringLiteral("major");
+    if (showsVoicings())
     {
-        m_tiefster = m_oktavBeginn;  // ein leeres Voicing: die Klaviatur ab seiner Oktave
-        return oeffneDialog(leer);
+        m_lowest = m_octaveStart;  // ein leeres Voicing: die Klaviatur ab seiner Oktave
+        return openDialog(empty);
     }
-    leer.leer = m_saiten.leer;
-    leer.buende.assign(m_saiten.leer.size(), -1);  // noch keine Saite spielt
-    leer.finger.assign(m_saiten.leer.size(), 0);
-    return oeffneDialog(leer);
+    empty.emptyStrings = m_strings.openNote;
+    empty.frets.assign(m_strings.openNote.size(), -1);  // noch keine Saite spielt
+    empty.finger.assign(m_strings.openNote.size(), 0);
+    return openDialog(empty);
 }
 
-bool AkkordFenster::bearbeite()
+bool ChordWindow::edit()
 {
-    const Akkord* a = finde(gewaehlt());
-    std::optional<Akkord> l = lage();
+    const Chord* a = findChord(selected());
+    std::optional<Chord> l = placement();
     if (a == nullptr || !l) return false;
-    if (!eigenerAkkord(a->name)) l->name.clear();  // eine Vorlage: eine eigene Kopie
-    return oeffneDialog(*l);
+    if (!ownChord(a->name)) l->name.clear();  // eine Vorlage: eine eigene Kopie
+    return openDialog(*l);
 }
 
-bool AkkordFenster::dupliziere()
+bool ChordWindow::duplicate()
 {
-    std::optional<Akkord> l = lage();
+    std::optional<Chord> l = placement();
     if (!l) return false;
-    l->herkunft.clear();
-    const QString name = freierAkkordName(l->titel);
-    const QString datei = eigeneAkkordDatei(name);
-    if (datei.isEmpty() || !speichereAkkord(datei, *l)) return false;
-    zeigeEigenen(QLatin1String(kEigenVorsatz) + name);
+    l->origin.clear();
+    const QString name = freeChordName(l->title);
+    const QString file = ownChordFile(name);
+    if (file.isEmpty() || !saveChord(file, *l)) return false;
+    showOwn(QLatin1String(kOwnPrefix) + name);
     return true;
 }
 
-bool AkkordFenster::loescheGewaehlten()
+bool ChordWindow::deleteSelected()
 {
-    const QString nennung = gewaehlt();
-    const Akkord* a = finde(nennung);
-    if (a == nullptr || !eigenerAkkord(nennung)) return false;
-    QMessageBox frage(QMessageBox::Question, tr("Chords"), tr("Delete your chord %1?").arg(a->titel),
+    const QString ref = selected();
+    const Chord* a = findChord(ref);
+    if (a == nullptr || !ownChord(ref)) return false;
+    QMessageBox prompt(QMessageBox::Question, tr("Chords"), tr("Delete your chord %1?").arg(a->title),
                       QMessageBox::Yes | QMessageBox::No, this);
-    frage.setObjectName(QStringLiteral("chordDeleteQuestion"));
-    if (lumi::ui::fuehreDialogAus(frage) != QMessageBox::Yes) return false;
-    if (!loescheEigenenAkkord(nennung)) return false;
-    m_favoriten.removeAll(nennung);
-    m_zuletzt.removeAll(nennung);
-    merke();
-    liesNeu();
-    zeigeDetail();
+    prompt.setObjectName(QStringLiteral("chordDeleteQuestion"));
+    if (lumi::ui::fuehreDialogAus(prompt) != QMessageBox::Yes) return false;
+    if (!deleteOwnChord(ref)) return false;
+    m_favorites.removeAll(ref);
+    m_mostRecent.removeAll(ref);
+    remember();
+    reread();
+    showDetail();
     return true;
 }
 
-void AkkordFenster::nimmZurueck()
+void ChordWindow::undo()
 {
-    Q_EMIT rueckgaengigVerlangt(false);
+    Q_EMIT undoRequested(false);
 }
 
-void AkkordFenster::stelleWiederHer()
+void ChordWindow::redo()
 {
-    Q_EMIT rueckgaengigVerlangt(true);
+    Q_EMIT undoRequested(true);
 }
 
-void AkkordFenster::hideEvent(QHideEvent* event)
+void ChordWindow::hideEvent(QHideEvent* event)
 {
-    QSettings().setValue(QLatin1String(kGeometrie), saveGeometry());
+    QSettings().setValue(QLatin1String(kGeometry), saveGeometry());
     QWidget::hideEvent(event);
 }
 

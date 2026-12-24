@@ -33,17 +33,17 @@ namespace lumi::loop
 {
 
 /// Eine Kurve als JSON (mit Belegkraft und Herkunft) und zurueck (ungerichtet; fehlt `evidence`, gilt *Open*).
-[[nodiscard]] QJsonObject kurveAlsJson(const core_models::Curve& kurve);
-[[nodiscard]] core_models::Curve kurveAusJson(const QJsonValue& wert);
+[[nodiscard]] QJsonObject curveToJson(const core_models::Curve& curve);
+[[nodiscard]] core_models::Curve curveFromJson(const QJsonValue& value);
 
 /// Die Werte nach der Tafel als `coreParams`; `tuned` dazu, wenn ein gestimmter Wert einen Abdruck hat.
-[[nodiscard]] QJsonObject werteAlsJson(const core_models::ParameterTable& tafel, const core_models::Values& werte);
+[[nodiscard]] QJsonObject valuesToJson(const core_models::ParameterTable& table, const core_models::Values& values);
 /// `coreParams` nach der Tafel lesen (ungerichtet, danach `kern::richteWerte`).
-[[nodiscard]] core_models::Values werteAusJson(const core_models::ParameterTable& tafel, const QJsonObject& o);
+[[nodiscard]] core_models::Values valuesFromJson(const core_models::ParameterTable& table, const QJsonObject& o);
 
 /// QM1 a: die Quellen der Werte ohne Kurve als `coreSources` (jeder Wert der Tafel, auch ohne Quellen: `[]`).
-[[nodiscard]] QJsonObject quellenAlsJson(const core_models::ParameterTable& tafel, const core_models::Values& werte);
+[[nodiscard]] QJsonObject sourcesToJson(const core_models::ParameterTable& table, const core_models::Values& values);
 /// `coreSources` in die Werte lesen (je Name der Tafel ohne Kurve, der in `o` steht; ungerichtet).
-void quellenAusJson(const core_models::ParameterTable& tafel, const QJsonObject& o, core_models::Values& werte);
+void sourcesFromJson(const core_models::ParameterTable& table, const QJsonObject& o, core_models::Values& values);
 
 }  // namespace lumi::loop

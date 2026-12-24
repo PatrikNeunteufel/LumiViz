@@ -51,22 +51,22 @@ struct Anwendung
 Loop probe(const QString& instrument)
 {
     Loop loop;
-    Muster mel;
+    Pattern mel;
     mel.name = QStringLiteral("Mel");
-    mel.art = MusterArt::Instrument;
+    mel.art = PatternKind::Instrument;
     mel.instrument = instrument;
-    mel.noten = {Note{0, 4, 40, 1.0, -1}, Note{0, 4, 45, 1.0, -1}, Note{0, 4, 50, 1.0, -1}, Note{4, 2, 36, 1.0, -1},
+    mel.notes = {Note{0, 4, 40, 1.0, -1}, Note{0, 4, 45, 1.0, -1}, Note{0, 4, 50, 1.0, -1}, Note{4, 2, 36, 1.0, -1},
                  Note{8, 4, 52, 1.0, 2},  Note{12, 2, 40, 1.0, -1}};
-    loop.muster = {mel};
-    loop.kanaele = {{QStringLiteral("Lead"), true, {{QStringLiteral("Mel"), 0, 1}}}};
-    loop.richte();
+    loop.pattern = {mel};
+    loop.channels = {{QStringLiteral("Lead"), true, {{QStringLiteral("Mel"), 0, 1}}}};
+    loop.sanitize();
     return loop;
 }
 
-int platzVon(const Muster& muster, int schritt, int hoehe)
+int platzVon(const Pattern& muster, int schritt, int hoehe)
 {
-    for (std::size_t i = 0; i < muster.noten.size(); ++i)
-        if (muster.noten[i].schritt == schritt && muster.noten[i].hoehe == hoehe) return static_cast<int>(i);
+    for (std::size_t i = 0; i < muster.notes.size(); ++i)
+        if (muster.notes[i].step == schritt && muster.notes[i].height == hoehe) return static_cast<int>(i);
     return -1;
 }
 
@@ -78,22 +78,22 @@ TEST_CASE("Loop Instrument Editor Saiten: String choice, die Nummern, Nadel, nic
     QTemporaryDir ordner;
     REQUIRE(ordner.isValid());
     Instrument gitarre;
-    gitarre.titel = QStringLiteral("Nylon");
-    gitarre.saiten = Saitensatz{{40, 45, 50, 55, 59, 64}, 0, Saitenwahl::JeKlang, 650.0};
-    gitarre.schichten[0].schwingung = Schwingung::Saite;
+    gitarre.title = QStringLiteral("Nylon");
+    gitarre.strings = StringSet{{40, 45, 50, 55, 59, 64}, 0, StringChoice::PerSound, 650.0};
+    gitarre.layers[0].oscillation = Oscillation::String;
     const QString datei = QDir(ordner.path()).filePath(QStringLiteral("nylon.lvinst"));
-    REQUIRE(speichereInstrument(gitarre, datei));
+    REQUIRE(saveInstrument(gitarre, datei));
 
     InstrumentEditor editor;  // nicht gezeigt: kein Fenster
     Loop loop = probe(datei);
     QStringList gemeldet;
-    QObject::connect(&editor, &InstrumentEditor::bearbeitet, &editor, [&](const Loop& neu, const QString& was) {
+    QObject::connect(&editor, &InstrumentEditor::edited, &editor, [&](const Loop& neu, const QString& was) {
         gemeldet << was;
         loop = neu;
         editor.setLoop(loop);
     });
-    REQUIRE(editor.zeige(loop, QStringLiteral("Mel")));
-    NotenRaster* raster = editor.raster();
+    REQUIRE(editor.showState(loop, QStringLiteral("Mel")));
+    NoteGrid* raster = editor.grid();
     auto* wahl = editor.findChild<QComboBox*>(QStringLiteral("instrumentStringChoice"));
     auto* hinweis = editor.findChild<QLabel*>(QStringLiteral("instrumentStringHint"));
     REQUIRE(wahl != nullptr);
@@ -103,36 +103,36 @@ TEST_CASE("Loop Instrument Editor Saiten: String choice, die Nummern, Nadel, nic
     CHECK_FALSE(wahl->isHidden());
     CHECK_FALSE(hinweis->isHidden());
     CHECK(wahl->currentText() == QStringLiteral("Per chord"));
-    CHECK(raster->saiten().anzahl() == 6);
+    CHECK(raster->strings().count() == 6);
 
     // C: die Nummern — gezaehlt wie am Instrument, die hohe E-Saite ist 1 (S-U2b a)
-    CHECK(NotenRaster::saitenNummer(raster->saiten(), 5) == 1);
-    CHECK(NotenRaster::saitenNummer(raster->saiten(), 0) == 6);
-    const Muster& mel = *loop.findeMuster(QStringLiteral("Mel"));
-    std::vector<Griff> griffe = raster->griffe();
-    REQUIRE(griffe.size() == mel.noten.size());
+    CHECK(NoteGrid::stringNumber(raster->strings(), 5) == 1);
+    CHECK(NoteGrid::stringNumber(raster->strings(), 0) == 6);
+    const Pattern& mel = *loop.findPattern(QStringLiteral("Mel"));
+    std::vector<Handle> griffe = raster->grips();
+    REQUIRE(griffe.size() == mel.notes.size());
     // der Akkord E2 A2 D3: drei leere Saiten 6, 5, 4
-    CHECK(NotenRaster::saitenNummer(raster->saiten(), griffe[static_cast<std::size_t>(platzVon(mel, 0, 40))].saite) == 6);
-    CHECK(NotenRaster::saitenNummer(raster->saiten(), griffe[static_cast<std::size_t>(platzVon(mel, 0, 45))].saite) == 5);
+    CHECK(NoteGrid::stringNumber(raster->strings(), griffe[static_cast<std::size_t>(platzVon(mel, 0, 40))].stringIndex) == 6);
+    CHECK(NoteGrid::stringNumber(raster->strings(), griffe[static_cast<std::size_t>(platzVon(mel, 0, 45))].stringIndex) == 5);
     // E: C2 liegt unter der tiefsten Saite — nicht greifbar
-    CHECK_FALSE(griffe[static_cast<std::size_t>(platzVon(mel, 4, 36))].greifbar);
+    CHECK_FALSE(griffe[static_cast<std::size_t>(platzVon(mel, 4, 36))].playable);
     // D: E3 auf der D-Saite (Stelle 2), selbst gesetzt: Saite 4, Bund 2
-    const Griff gesetzt = griffe[static_cast<std::size_t>(platzVon(mel, 8, 52))];
-    CHECK(gesetzt.greifbar);
-    CHECK(gesetzt.saite == 2);
-    CHECK(gesetzt.bund == 2);
+    const Handle gesetzt = griffe[static_cast<std::size_t>(platzVon(mel, 8, 52))];
+    CHECK(gesetzt.playable);
+    CHECK(gesetzt.stringIndex == 2);
+    CHECK(gesetzt.fret == 2);
 
     // A: String choice stellt die Regel dieses Musters (mit Undo)
-    wahl->setCurrentIndex(wahl->findData(static_cast<int>(Saitenwahl::Hand)));
+    wahl->setCurrentIndex(wahl->findData(static_cast<int>(StringChoice::Hand)));
     Q_EMIT wahl->activated(wahl->currentIndex());
-    CHECK(loop.findeMuster(QStringLiteral("Mel"))->saitenwahl == Saitenwahl::Hand);
+    CHECK(loop.findPattern(QStringLiteral("Mel"))->stringChoice == StringChoice::Hand);
     CHECK(gemeldet.back() == QStringLiteral("Change string choice"));
 
     // F: das Menue String an der einzelnen E2 (Schritt 12)
-    raster->resize(NotenRaster::kTastenBreite + 64 * NotenRaster::kSchrittBreite,
-                   NotenRaster::kKopfHoehe + 20 * NotenRaster::kZeilenHoehe + NotenRaster::kLautHoehe);
-    raster->zeigeHoehe(45);
-    raster->markiere({NotenOrt{12, 40}});
+    raster->resize(NoteGrid::kKeyboardWidth + 64 * NoteGrid::kStepWidth,
+                   NoteGrid::kHeaderHeight + 20 * NoteGrid::kRowHeight + NoteGrid::kLoudnessHeight);
+    raster->showPitch(45);
+    raster->mark({NotePlace{12, 40}});
     QStringList eintraege;
     bool autoGehakt = false;
     int gesperrt = 0;
@@ -149,7 +149,7 @@ TEST_CASE("Loop Instrument Editor Saiten: String choice, die Nummern, Nadel, nic
         }
         return wahlE2;
     });
-    const QPoint aufNote(raster->xVonSchritt(12) + 4, raster->yVonHoehe(40) + NotenRaster::kZeilenHoehe / 2);
+    const QPoint aufNote(raster->xFromStep(12) + 4, raster->yOfPitch(40) + NoteGrid::kRowHeight / 2);
     QContextMenuEvent rechts(QContextMenuEvent::Mouse, aufNote, raster->mapToGlobal(aufNote));
     QCoreApplication::sendEvent(raster, &rechts);
     lumi::ui::setzeMenueBeobachterFuerTests({});
@@ -161,24 +161,24 @@ TEST_CASE("Loop Instrument Editor Saiten: String choice, die Nummern, Nadel, nic
     CHECK(gesperrt == 5);  // E2 geht nur auf der tiefen E-Saite
     // gewaehlt: Saite 6 — die Note traegt sie jetzt selbst
     const auto saiteDerE2 = [&] {
-        const Muster& jetzt = *loop.findeMuster(QStringLiteral("Mel"));
-        return jetzt.noten[static_cast<std::size_t>(platzVon(jetzt, 12, 40))].saite;
+        const Pattern& jetzt = *loop.findPattern(QStringLiteral("Mel"));
+        return jetzt.notes[static_cast<std::size_t>(platzVon(jetzt, 12, 40))].stringIndex;
     };
     CHECK(saiteDerE2() == 0);
     CHECK(gemeldet.back() == QStringLiteral("String 6"));
     // und zurueck auf Auto
-    CHECK(raster->setzeSaite(-1));
+    CHECK(raster->setString(-1));
     CHECK(saiteDerE2() == -1);
 
     if (const QString ziel = qEnvironmentVariable("LUMIVIZ_EDITOR_SAITEN_BILD"); !ziel.isEmpty())
     {
         InstrumentEditor gezeigt;
-        REQUIRE(gezeigt.zeige(probe(datei), QStringLiteral("Mel")));
+        REQUIRE(gezeigt.showState(probe(datei), QStringLiteral("Mel")));
         gezeigt.setAttribute(Qt::WA_DontShowOnScreen);
         gezeigt.resize(1280, 520);
         gezeigt.show();  // das Layout steht erst nach dem Zeigen; auf den Bildschirm kommt nichts
         QCoreApplication::processEvents();
-        gezeigt.raster()->zeigeHoehe(46);
+        gezeigt.grid()->showPitch(46);
         QCoreApplication::processEvents();
         CHECK(gezeigt.grab().save(ziel));
     }
@@ -190,36 +190,36 @@ TEST_CASE("Loop Instrument Editor Saiten: ohne Saiten bleibt alles wie bisher �
     QTemporaryDir ordner;
     REQUIRE(ordner.isValid());
     Instrument klavier;
-    klavier.titel = QStringLiteral("Keys");
+    klavier.title = QStringLiteral("Keys");
     const QString datei = QDir(ordner.path()).filePath(QStringLiteral("keys.lvinst"));
-    REQUIRE(speichereInstrument(klavier, datei));
+    REQUIRE(saveInstrument(klavier, datei));
 
     InstrumentEditor editor;
-    REQUIRE(editor.zeige(probe(datei), QStringLiteral("Mel")));
+    REQUIRE(editor.showState(probe(datei), QStringLiteral("Mel")));
     CHECK(editor.findChild<QComboBox*>(QStringLiteral("instrumentStringChoice"))->isHidden());
     CHECK(editor.findChild<QLabel*>(QStringLiteral("instrumentStringHint"))->isHidden());
-    CHECK_FALSE(editor.raster()->saiten().istSaiteninstrument());
+    CHECK_FALSE(editor.grid()->strings().isStringInstrument());
     // im Menue kein String
-    NotenRaster* raster = editor.raster();
-    raster->resize(NotenRaster::kTastenBreite + 64 * NotenRaster::kSchrittBreite,
-                   NotenRaster::kKopfHoehe + 20 * NotenRaster::kZeilenHoehe + NotenRaster::kLautHoehe);
-    raster->zeigeHoehe(45);
-    raster->markiere({NotenOrt{12, 40}});
+    NoteGrid* raster = editor.grid();
+    raster->resize(NoteGrid::kKeyboardWidth + 64 * NoteGrid::kStepWidth,
+                   NoteGrid::kHeaderHeight + 20 * NoteGrid::kRowHeight + NoteGrid::kLoudnessHeight);
+    raster->showPitch(45);
+    raster->mark({NotePlace{12, 40}});
     bool hatString = true;
     lumi::ui::setzeMenueBeobachterFuerTests([&](QMenu& menue) -> QAction* {
         hatString = menue.findChild<QMenu*>(QStringLiteral("instrumentStringMenu")) != nullptr;
         return nullptr;
     });
-    const QPoint aufNote(raster->xVonSchritt(12) + 4, raster->yVonHoehe(40) + NotenRaster::kZeilenHoehe / 2);
+    const QPoint aufNote(raster->xFromStep(12) + 4, raster->yOfPitch(40) + NoteGrid::kRowHeight / 2);
     QContextMenuEvent rechts(QContextMenuEvent::Mouse, aufNote, raster->mapToGlobal(aufNote));
     QCoreApplication::sendEvent(raster, &rechts);
     lumi::ui::setzeMenueBeobachterFuerTests({});
     CHECK_FALSE(hatString);
-    CHECK_FALSE(raster->setzeSaite(0));
+    CHECK_FALSE(raster->setString(0));
 
     // die Zeile Tuning: jedes Feld nennt seine Nummer, die erste Saite der Liste ist die hoechste Nummer
-    SaitenZeile zeile;
-    zeile.zeige(Saitensatz{{40, 45, 50, 55, 59, 64}, 0, Saitenwahl::JeKlang, 648.0});
-    CHECK(zeile.findChild<TonFeld*>(QStringLiteral("creatorString1"))->toolTip().startsWith(QStringLiteral("String 6")));
-    CHECK(zeile.findChild<TonFeld*>(QStringLiteral("creatorString6"))->toolTip().startsWith(QStringLiteral("String 1")));
+    StringRow zeile;
+    zeile.showState(StringSet{{40, 45, 50, 55, 59, 64}, 0, StringChoice::PerSound, 648.0});
+    CHECK(zeile.findChild<ToneField*>(QStringLiteral("creatorString1"))->toolTip().startsWith(QStringLiteral("String 6")));
+    CHECK(zeile.findChild<ToneField*>(QStringLiteral("creatorString6"))->toolTip().startsWith(QStringLiteral("String 1")));
 }

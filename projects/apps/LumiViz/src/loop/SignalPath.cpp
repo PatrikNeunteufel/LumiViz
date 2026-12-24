@@ -22,352 +22,352 @@ namespace lumi::loop
 namespace
 {
 
-constexpr int kKastenBreite = 64;  ///< mindestens; sonst so breit wie sein Text
-constexpr int kKastenHoehe = 38;
-constexpr int kKastenInnen = 7;    ///< Luft links und rechts vom Text
-constexpr int kAddBreite = 56;
-constexpr int kPfeil = 14;         ///< der Platz zwischen zwei Kaesten: dort steht der Pfeil
-constexpr int kZeilenAbstand = 6;
-constexpr int kRand = 1;           ///< Luft fuer den kraeftigen Rand des gewaehlten Kastens
+constexpr int kBoxWidth = 64;  ///< mindestens; sonst so breit wie sein Text
+constexpr int kBoxHeight = 38;
+constexpr int kBoxPadding = 7;    ///< Luft links und rechts vom Text
+constexpr int kAddWidth = 56;
+constexpr int kArrow = 14;         ///< der Platz zwischen zwei Kaesten: dort steht der Pfeil
+constexpr int kRowSpacing = 6;
+constexpr int kBorder = 1;           ///< Luft fuer den kraeftigen Rand des gewaehlten Kastens
 
 }  // namespace
 
-SignalWeg::SignalWeg(QWidget* parent) : QWidget(parent)
+SignalPath::SignalPath(QWidget* parent) : QWidget(parent)
 {
     setMouseTracking(true);  // der Zeiger sagt, was sich greifen laesst
     setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
 }
 
-void SignalWeg::setKaesten(std::vector<WegKasten> kaesten, int gewaehlt, bool addMoeglich, const QString& addText)
+void SignalPath::setBoxes(std::vector<PathBox> boxes, int selected, bool addPossible, const QString& addText)
 {
-    m_kaesten = std::move(kaesten);
-    m_gewaehlt = gewaehlt >= 0 && gewaehlt < static_cast<int>(m_kaesten.size()) ? gewaehlt : -1;
-    m_addMoeglich = addMoeglich;
+    m_boxes = std::move(boxes);
+    m_selected = selected >= 0 && selected < static_cast<int>(m_boxes.size()) ? selected : -1;
+    m_addPossible = addPossible;
     m_addText = addText;
-    lege();
+    arrangeBoxes();
     update();
 }
 
-void SignalWeg::setKastenWert(int platz, const QString& wert)
+void SignalPath::setBoxValue(int slot, const QString& value)
 {
-    if (platz < 0 || platz >= static_cast<int>(m_kaesten.size())) return;
-    if (m_kaesten[static_cast<std::size_t>(platz)].wert == wert) return;
-    m_kaesten[static_cast<std::size_t>(platz)].wert = wert;
-    lege();
+    if (slot < 0 || slot >= static_cast<int>(m_boxes.size())) return;
+    if (m_boxes[static_cast<std::size_t>(slot)].value == value) return;
+    m_boxes[static_cast<std::size_t>(slot)].value = value;
+    arrangeBoxes();
     update();
 }
 
-void SignalWeg::lege()
+void SignalPath::arrangeBoxes()
 {
-    m_rects.assign(m_kaesten.size(), QRect());
+    m_rects.assign(m_boxes.size(), QRect());
     m_add = QRect();
-    const int breite = std::max(width(), kKastenBreite + 2 * kRand);
-    int x = kRand;
-    int zeile = 0;
-    const auto setze = [&](int b) {
-        if (x > kRand && x + b > breite - kRand)
+    const int totalWidth = std::max(width(), kBoxWidth + 2 * kBorder);
+    int x = kBorder;
+    int row = 0;
+    const auto set = [&](int b) {
+        if (x > kBorder && x + b > totalWidth - kBorder)
         {
-            x = kRand;
-            ++zeile;
+            x = kBorder;
+            ++row;
         }
-        const QRect r(x, kRand + zeile * (kKastenHoehe + kZeilenAbstand), b, kKastenHoehe);
-        x += b + kPfeil;
+        const QRect r(x, kBorder + row * (kBoxHeight + kRowSpacing), b, kBoxHeight);
+        x += b + kArrow;
         return r;
     };
     // jeder Kasten ist so breit wie sein Text: ein abgeschnittener Kurzwert sagt nichts
     // (im Bild aus dem Test gesehen: „High-pass …“)
-    const QFontMetrics fett(titelSchrift());
-    const QFontMetrics klein(wertSchrift());
-    for (std::size_t i = 0; i < m_kaesten.size(); ++i)
+    const QFontMetrics bold(titleFont());
+    const QFontMetrics tiny(valueFont());
+    for (std::size_t i = 0; i < m_boxes.size(); ++i)
     {
         // der Knopf Add steht vor dem letzten Kasten
-        if (i + 1 == m_kaesten.size() && m_kaesten.size() >= 2)
-            m_add = setze(std::max(kAddBreite, klein.horizontalAdvance(m_addText) + 2 * kKastenInnen));
-        const int text = std::max(fett.horizontalAdvance(m_kaesten[i].titel), klein.horizontalAdvance(m_kaesten[i].wert));
-        m_rects[i] = setze(std::max(kKastenBreite, text + 2 * kKastenInnen + 2));
+        if (i + 1 == m_boxes.size() && m_boxes.size() >= 2)
+            m_add = set(std::max(kAddWidth, tiny.horizontalAdvance(m_addText) + 2 * kBoxPadding));
+        const int text = std::max(bold.horizontalAdvance(m_boxes[i].title), tiny.horizontalAdvance(m_boxes[i].value));
+        m_rects[i] = set(std::max(kBoxWidth, text + 2 * kBoxPadding + 2));
     }
-    const int zeilen = zeile + 1;
-    if (zeilen != m_zeilen)
+    const int rows = row + 1;
+    if (rows != m_rows)
     {
-        m_zeilen = zeilen;
+        m_rows = rows;
         updateGeometry();
     }
 }
 
-QFont SignalWeg::titelSchrift() const
+QFont SignalPath::titleFont() const
 {
-    QFont fett = font();
-    fett.setBold(true);
-    return fett;
+    QFont bold = font();
+    bold.setBold(true);
+    return bold;
 }
 
-QFont SignalWeg::wertSchrift() const
+QFont SignalPath::valueFont() const
 {
-    QFont klein = font();
-    if (klein.pointSizeF() > 0.0) klein.setPointSizeF(std::max(6.5, klein.pointSizeF() - 1.0));
-    return klein;
+    QFont tiny = font();
+    if (tiny.pointSizeF() > 0.0) tiny.setPointSizeF(std::max(6.5, tiny.pointSizeF() - 1.0));
+    return tiny;
 }
 
-QSize SignalWeg::sizeHint() const
+QSize SignalPath::sizeHint() const
 {
-    return {4 * (kKastenBreite + kPfeil), 2 * kRand + m_zeilen * kKastenHoehe + (m_zeilen - 1) * kZeilenAbstand};
+    return {4 * (kBoxWidth + kArrow), 2 * kBorder + m_rows * kBoxHeight + (m_rows - 1) * kRowSpacing};
 }
 
-QSize SignalWeg::minimumSizeHint() const
+QSize SignalPath::minimumSizeHint() const
 {
-    return {kKastenBreite + 2 * kRand, sizeHint().height()};
+    return {kBoxWidth + 2 * kBorder, sizeHint().height()};
 }
 
-QRect SignalWeg::kastenRect(int platz) const
+QRect SignalPath::boxRect(int slot) const
 {
-    return platz >= 0 && platz < static_cast<int>(m_rects.size()) ? m_rects[static_cast<std::size_t>(platz)] : QRect();
+    return slot >= 0 && slot < static_cast<int>(m_rects.size()) ? m_rects[static_cast<std::size_t>(slot)] : QRect();
 }
 
-QRect SignalWeg::addRect() const
+QRect SignalPath::addRect() const
 {
     return m_add;
 }
 
-int SignalWeg::kastenBei(QPoint ort) const
+int SignalPath::boxAt(QPoint place) const
 {
     for (std::size_t i = 0; i < m_rects.size(); ++i)
-        if (m_rects[i].contains(ort)) return static_cast<int>(i);
+        if (m_rects[i].contains(place)) return static_cast<int>(i);
     return -1;
 }
 
-bool SignalWeg::ziehbar(int platz) const
+bool SignalPath::draggable(int slot) const
 {
-    return platz > 0 && platz + 1 < static_cast<int>(m_kaesten.size());
+    return slot > 0 && slot + 1 < static_cast<int>(m_boxes.size());
 }
 
-int SignalWeg::zielBei(QPoint ort) const
+int SignalPath::targetAt(QPoint place) const
 {
     // der Baustein, dessen Mitte dem Punkt am naechsten liegt
-    int bester = -1;
-    int abstand = std::numeric_limits<int>::max();
+    int best = -1;
+    int distance = std::numeric_limits<int>::max();
     for (int i = 1; i + 1 < static_cast<int>(m_rects.size()); ++i)
     {
-        const QPoint mitte = m_rects[static_cast<std::size_t>(i)].center();
+        const QPoint center = m_rects[static_cast<std::size_t>(i)].center();
         // die Zeile zaehlt mehr als die Spalte: wer in der zweiten Zeile zieht, meint sie
-        const int d = std::abs(mitte.x() - ort.x()) + 4 * std::abs(mitte.y() - ort.y());
-        if (d < abstand)
+        const int d = std::abs(center.x() - place.x()) + 4 * std::abs(center.y() - place.y());
+        if (d < distance)
         {
-            abstand = d;
-            bester = i;
+            distance = d;
+            best = i;
         }
     }
-    return bester;
+    return best;
 }
 
-void SignalWeg::zeigeZeiger(QPoint ort)
+void SignalPath::showCursor(QPoint place)
 {
-    if (m_zieht)
+    if (m_isDragging)
     {
         setCursor(Qt::ClosedHandCursor);
         return;
     }
-    const int platz = kastenBei(ort);
-    if (ziehbar(platz) && static_cast<int>(m_kaesten.size()) > 3)
+    const int slot = boxAt(place);
+    if (draggable(slot) && static_cast<int>(m_boxes.size()) > 3)
         setCursor(Qt::OpenHandCursor);  // er laesst sich ziehen
-    else if (platz >= 0 || (m_add.contains(ort) && m_addMoeglich))
+    else if (slot >= 0 || (m_add.contains(place) && m_addPossible))
         setCursor(Qt::PointingHandCursor);
     else
         unsetCursor();
 }
 
-void SignalWeg::resizeEvent(QResizeEvent* event)
+void SignalPath::resizeEvent(QResizeEvent* event)
 {
     QWidget::resizeEvent(event);
-    lege();
+    arrangeBoxes();
 }
 
-void SignalWeg::mousePressEvent(QMouseEvent* event)
+void SignalPath::mousePressEvent(QMouseEvent* event)
 {
     if (event->button() != Qt::LeftButton) return;
-    const QPoint ort = event->position().toPoint();
-    if (m_add.contains(ort))
+    const QPoint place = event->position().toPoint();
+    if (m_add.contains(place))
     {
-        if (m_addMoeglich) Q_EMIT addVerlangt(m_add.bottomLeft());
+        if (m_addPossible) Q_EMIT addRequested(m_add.bottomLeft());
         return;
     }
-    const int platz = kastenBei(ort);
-    if (platz < 0) return;
-    m_gedrueckt = platz;
-    m_druckOrt = ort;
-    if (platz != m_gewaehlt)
+    const int slot = boxAt(place);
+    if (slot < 0) return;
+    m_pressed = slot;
+    m_pressPlace = place;
+    if (slot != m_selected)
     {
-        m_gewaehlt = platz;
+        m_selected = slot;
         update();
-        Q_EMIT gewaehltGeaendert(platz);
+        Q_EMIT selectedChanged(slot);
     }
 }
 
-void SignalWeg::mouseMoveEvent(QMouseEvent* event)
+void SignalPath::mouseMoveEvent(QMouseEvent* event)
 {
-    const QPoint ort = event->position().toPoint();
-    if (m_gedrueckt >= 0 && ziehbar(m_gedrueckt) && !m_zieht &&
-        (ort - m_druckOrt).manhattanLength() >= QApplication::startDragDistance())
-        m_zieht = true;
-    if (m_zieht)
+    const QPoint place = event->position().toPoint();
+    if (m_pressed >= 0 && draggable(m_pressed) && !m_isDragging &&
+        (place - m_pressPlace).manhattanLength() >= QApplication::startDragDistance())
+        m_isDragging = true;
+    if (m_isDragging)
     {
-        const int ziel = zielBei(ort);
-        if (ziel != m_ziel)
+        const int target = targetAt(place);
+        if (target != m_target)
         {
-            m_ziel = ziel;
+            m_target = target;
             update();
         }
     }
-    zeigeZeiger(ort);
+    showCursor(place);
 }
 
-void SignalWeg::mouseReleaseEvent(QMouseEvent* event)
+void SignalPath::mouseReleaseEvent(QMouseEvent* event)
 {
     if (event->button() != Qt::LeftButton) return;
-    const int von = m_gedrueckt;
-    const int nach = m_zieht ? m_ziel : -1;
-    m_gedrueckt = -1;
-    m_zieht = false;
-    m_ziel = -1;
+    const int from = m_pressed;
+    const int to = m_isDragging ? m_target : -1;
+    m_pressed = -1;
+    m_isDragging = false;
+    m_target = -1;
     update();
-    zeigeZeiger(event->position().toPoint());
-    if (von >= 0 && nach >= 0 && nach != von) Q_EMIT verschoben(von, nach);
+    showCursor(event->position().toPoint());
+    if (from >= 0 && to >= 0 && to != from) Q_EMIT shifted(from, to);
 }
 
-void SignalWeg::leaveEvent(QEvent* event)
+void SignalPath::leaveEvent(QEvent* event)
 {
     QWidget::leaveEvent(event);
-    if (!m_zieht) unsetCursor();
+    if (!m_isDragging) unsetCursor();
 }
 
-bool SignalWeg::event(QEvent* event)
+bool SignalPath::event(QEvent* event)
 {
     if (event->type() == QEvent::ToolTip)
     {
-        const auto* hilfe = static_cast<QHelpEvent*>(event);
-        const int platz = kastenBei(hilfe->pos());
+        const auto* help = static_cast<QHelpEvent*>(event);
+        const int slot = boxAt(help->pos());
         QString text;
-        if (m_add.contains(hilfe->pos()))
-            text = m_addMoeglich ? tr("Add a block behind the selected one") : tr("The path is full");
-        else if (platz >= 0)
+        if (m_add.contains(help->pos()))
+            text = m_addPossible ? tr("Add a block behind the selected one") : tr("The path is full");
+        else if (slot >= 0)
         {
-            text = m_kaesten[static_cast<std::size_t>(platz)].hilfe;
+            text = m_boxes[static_cast<std::size_t>(slot)].help;
             if (text.isEmpty())
-                text = ziehbar(platz) ? tr("Click to show its controls — drag to move it along the path")
+                text = draggable(slot) ? tr("Click to show its controls — drag to move it along the path")
                                       : tr("Click to show its controls");
         }
         if (text.isEmpty())
             QToolTip::hideText();
         else
-            QToolTip::showText(hilfe->globalPos(), text, this);
+            QToolTip::showText(help->globalPos(), text, this);
         return true;
     }
     return QWidget::event(event);
 }
 
-QColor SignalWeg::abweichFarbe(const QPalette& farben)
+QColor SignalPath::deviationColor(const QPalette& colors)
 {
     // auf dunklem Grund ein helles Bernstein, auf hellem ein dunkles — beide heben sich vom Blau der Wahl ab
-    return farben.color(QPalette::Window).lightness() < 128 ? QColor(0xF0, 0xA0, 0x30) : QColor(0xA8, 0x62, 0x00);
+    return colors.color(QPalette::Window).lightness() < 128 ? QColor(0xF0, 0xA0, 0x30) : QColor(0xA8, 0x62, 0x00);
 }
 
-QColor SignalWeg::abweichFlaeche(const QPalette& farben)
+QColor SignalPath::deviationArea(const QPalette& colors)
 {
     // der Grund eines Kastens, zu einem guten Fuenftel in Bernstein getoent
-    constexpr double kAnteil = 0.22;
-    const QColor grund = farben.color(QPalette::Base);
-    const QColor ton = abweichFarbe(farben);
-    return QColor::fromRgbF(grund.redF() + (ton.redF() - grund.redF()) * kAnteil,
-                            grund.greenF() + (ton.greenF() - grund.greenF()) * kAnteil,
-                            grund.blueF() + (ton.blueF() - grund.blueF()) * kAnteil);
+    constexpr double kShare = 0.22;
+    const QColor reason = colors.color(QPalette::Base);
+    const QColor tone = deviationColor(colors);
+    return QColor::fromRgbF(reason.redF() + (tone.redF() - reason.redF()) * kShare,
+                            reason.greenF() + (tone.greenF() - reason.greenF()) * kShare,
+                            reason.blueF() + (tone.blueF() - reason.blueF()) * kShare);
 }
 
-QColor SignalWeg::abweichSchrift(const QPalette& farben)
+QColor SignalPath::deviationText(const QPalette& colors)
 {
     // auf der getoenten Flaeche muss der Kurzwert sauber zu lesen sein (Patrik S119): im dunklen
     // Design heller, im hellen dunkler als der Ton der Flaeche — der Test misst den Abstand
-    return farben.color(QPalette::Window).lightness() < 128 ? QColor(0xFF, 0xE0, 0xA8) : QColor(0x5C, 0x33, 0x00);
+    return colors.color(QPalette::Window).lightness() < 128 ? QColor(0xFF, 0xE0, 0xA8) : QColor(0x5C, 0x33, 0x00);
 }
 
-void SignalWeg::paintEvent(QPaintEvent*)
+void SignalPath::paintEvent(QPaintEvent*)
 {
     QPainter p(this);
     p.setRenderHint(QPainter::Antialiasing, true);
-    const QPalette farben = palette();
+    const QPalette colors = palette();
     // der Rand aus der Schriftfarbe: `Mid` war im dunklen Design kaum zu sehen — und mit ihm
     // nicht, dass die Envelope gestrichelt umrandet ist (im Bild aus dem Test gesehen)
-    QColor rand = farben.color(QPalette::WindowText);
-    rand.setAlpha(120);
-    const QColor wahl = farben.color(QPalette::Highlight);
-    const QColor schrift = farben.color(QPalette::WindowText);
-    const QColor matt = farben.color(QPalette::Disabled, QPalette::WindowText);
-    const QFont fett = titelSchrift();
-    const QFont klein = wertSchrift();
+    QColor rim = colors.color(QPalette::WindowText);
+    rim.setAlpha(120);
+    const QColor choice = colors.color(QPalette::Highlight);
+    const QColor textFont = colors.color(QPalette::WindowText);
+    const QColor matt = colors.color(QPalette::Disabled, QPalette::WindowText);
+    const QFont bold = titleFont();
+    const QFont tiny = valueFont();
 
     // --- die Pfeile: von jedem Stueck zum naechsten in derselben Zeile
-    std::vector<QRect> folge;
+    std::vector<QRect> sequence;
     for (std::size_t i = 0; i < m_rects.size(); ++i)
     {
-        if (i + 1 == m_rects.size() && !m_add.isNull()) folge.push_back(m_add);
-        folge.push_back(m_rects[i]);
+        if (i + 1 == m_rects.size() && !m_add.isNull()) sequence.push_back(m_add);
+        sequence.push_back(m_rects[i]);
     }
     p.setPen(QPen(matt, 1.2));
-    for (std::size_t i = 0; i + 1 < folge.size(); ++i)
+    for (std::size_t i = 0; i + 1 < sequence.size(); ++i)
     {
-        if (folge[i].top() != folge[i + 1].top()) continue;  // Umbruch: kein Pfeil ueber die Zeile
-        const int y = folge[i].center().y();
-        const int von = folge[i].right() + 3;
-        const int bis = folge[i + 1].left() - 3;
-        p.drawLine(von, y, bis, y);
-        p.drawLine(bis - 4, y - 3, bis, y);
-        p.drawLine(bis - 4, y + 3, bis, y);
+        if (sequence[i].top() != sequence[i + 1].top()) continue;  // Umbruch: kein Pfeil ueber die Zeile
+        const int y = sequence[i].center().y();
+        const int from = sequence[i].right() + 3;
+        const int to = sequence[i + 1].left() - 3;
+        p.drawLine(from, y, to, y);
+        p.drawLine(to - 4, y - 3, to, y);
+        p.drawLine(to - 4, y + 3, to, y);
     }
 
     // --- die Kaesten
-    for (std::size_t i = 0; i < m_kaesten.size(); ++i)
+    for (std::size_t i = 0; i < m_boxes.size(); ++i)
     {
-        const WegKasten& kasten = m_kaesten[i];
+        const PathBox& box = m_boxes[i];
         const QRect r = m_rects[i];
-        const bool fest = !ziehbar(static_cast<int>(i));
-        const bool gewaehlt = static_cast<int>(i) == m_gewaehlt;
-        QPen stift(gewaehlt ? wahl : rand, gewaehlt ? 2.0 : kasten.gestrichelt ? 1.4 : 1.0);
-        if (kasten.gestrichelt) stift.setStyle(Qt::DashLine);
-        p.setPen(stift);
+        const bool fixed = !draggable(static_cast<int>(i));
+        const bool selected = static_cast<int>(i) == m_selected;
+        QPen pen(selected ? choice : rim, selected ? 2.0 : box.dashed ? 1.4 : 1.0);
+        if (box.dashed) pen.setStyle(Qt::DashLine);
+        p.setPen(pen);
         // weicht ab: die Flaeche bernsteinfarben getoent — der Rand bleibt frei fuer die Wahl,
         // die Toenung ist auch am gewaehlten Kasten zu sehen (Vorschlag Patrik S119)
-        const QColor flaeche = kasten.weichtAb ? abweichFlaeche(farben) : farben.color(QPalette::Base);
-        p.setBrush(fest ? QBrush(Qt::NoBrush) : QBrush(flaeche));  // fest: ohne Flaeche, grau geschrieben
-        p.setOpacity(m_zieht && static_cast<int>(i) == m_gedrueckt ? 0.5 : 1.0);
+        const QColor area = box.deviates ? deviationArea(colors) : colors.color(QPalette::Base);
+        p.setBrush(fixed ? QBrush(Qt::NoBrush) : QBrush(area));  // fest: ohne Flaeche, grau geschrieben
+        p.setOpacity(m_isDragging && static_cast<int>(i) == m_pressed ? 0.5 : 1.0);
         p.drawRoundedRect(r, 5, 5);
-        const QRect innen = r.adjusted(kKastenInnen, 3, -kKastenInnen, -3);
-        p.setPen(fest || kasten.matt ? matt : schrift);
-        p.setFont(fett);
-        p.drawText(QRect(innen.left(), innen.top(), innen.width(), innen.height() / 2), Qt::AlignLeft | Qt::AlignVCenter,
-                   p.fontMetrics().elidedText(kasten.titel, Qt::ElideRight, innen.width()));
-        p.setPen(kasten.weichtAb ? abweichSchrift(farben) : fest || kasten.matt ? matt : schrift);
-        p.setFont(klein);
-        p.drawText(QRect(innen.left(), innen.center().y(), innen.width(), innen.height() / 2), Qt::AlignLeft | Qt::AlignVCenter,
-                   p.fontMetrics().elidedText(kasten.wert, Qt::ElideRight, innen.width()));
+        const QRect inner = r.adjusted(kBoxPadding, 3, -kBoxPadding, -3);
+        p.setPen(fixed || box.matt ? matt : textFont);
+        p.setFont(bold);
+        p.drawText(QRect(inner.left(), inner.top(), inner.width(), inner.height() / 2), Qt::AlignLeft | Qt::AlignVCenter,
+                   p.fontMetrics().elidedText(box.title, Qt::ElideRight, inner.width()));
+        p.setPen(box.deviates ? deviationText(colors) : fixed || box.matt ? matt : textFont);
+        p.setFont(tiny);
+        p.drawText(QRect(inner.left(), inner.center().y(), inner.width(), inner.height() / 2), Qt::AlignLeft | Qt::AlignVCenter,
+                   p.fontMetrics().elidedText(box.value, Qt::ElideRight, inner.width()));
         p.setOpacity(1.0);
     }
 
     // --- der Knopf Add
     if (!m_add.isNull())
     {
-        p.setPen(QPen(m_addMoeglich ? rand : matt, 1.0, m_addMoeglich ? Qt::SolidLine : Qt::DotLine));
+        p.setPen(QPen(m_addPossible ? rim : matt, 1.0, m_addPossible ? Qt::SolidLine : Qt::DotLine));
         p.setBrush(Qt::NoBrush);
         p.drawRoundedRect(m_add.adjusted(0, 6, 0, -6), 5, 5);
-        p.setPen(m_addMoeglich ? schrift : matt);
-        p.setFont(klein);
+        p.setPen(m_addPossible ? textFont : matt);
+        p.setFont(tiny);
         p.drawText(m_add, Qt::AlignCenter, m_addText);
     }
 
     // --- beim Ziehen: ein Strich, wo der Baustein hinkaeme
-    if (m_zieht && m_ziel >= 0 && m_ziel != m_gedrueckt)
+    if (m_isDragging && m_target >= 0 && m_target != m_pressed)
     {
-        const QRect ziel = m_rects[static_cast<std::size_t>(m_ziel)];
-        const int x = m_ziel < m_gedrueckt ? ziel.left() - kPfeil / 2 : ziel.right() + kPfeil / 2;
-        p.setPen(QPen(wahl, 3.0));
-        p.drawLine(x, ziel.top(), x, ziel.bottom());
+        const QRect target = m_rects[static_cast<std::size_t>(m_target)];
+        const int x = m_target < m_pressed ? target.left() - kArrow / 2 : target.right() + kArrow / 2;
+        p.setPen(QPen(choice, 3.0));
+        p.drawLine(x, target.top(), x, target.bottom());
     }
 }
 

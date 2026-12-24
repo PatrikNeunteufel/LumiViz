@@ -24,7 +24,7 @@ class QLabel;
 namespace lumi::loop
 {
 
-class RasterZeile : public QWidget
+class GridRow : public QWidget
 {
     Q_OBJECT
 
@@ -32,23 +32,23 @@ public:
     /// `kennung`: der Vorsatz der Objektnamen (`drum`, `instrument`) — die Teile
     /// heissen `<kennung>Grid`, `<kennung>SwingOffset`, `<kennung>SwingPlays`. Ohne
     /// `mitOffset` (Wave editor, Stufe 15d) nur das Raster.
-    explicit RasterZeile(const QString& kennung, QWidget* parent = nullptr, bool mitOffset = true);
+    explicit GridRow(const QString& id, QWidget* parent = nullptr, bool withOffset = true);
 
     /// Raster und Swing von `loop`, den Offset von `muster` zeigen — ohne `offsetGeaendert`.
-    void zeige(const Loop& loop, const Muster& muster);
+    void showState(const Loop& loop, const Pattern& pattern);
 
     /// Die Texte, wie sie dastehen (fuer Tests).
-    [[nodiscard]] QString rasterText() const;
-    [[nodiscard]] QString spieltText() const;
+    [[nodiscard]] QString gridText() const;
+    [[nodiscard]] QString playsText() const;
 
 Q_SIGNALS:
     /// Der Offset im Feld, als Bruchteil wie `Muster::swingOffset` (−1 … 1).
-    void offsetGeaendert(double offset);
+    void offsetChanged(double offset);
 
 private:
-    QLabel* m_raster = nullptr;
+    QLabel* m_grid = nullptr;
     QDoubleSpinBox* m_offset = nullptr;
-    QLabel* m_spielt = nullptr;
+    QLabel* m_playing = nullptr;
 };
 
 /// Wie ein Swing im Programm steht: „20 %“.

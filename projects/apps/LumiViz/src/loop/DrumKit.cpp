@@ -33,498 +33,498 @@ namespace
 
 const QString kFormat = QStringLiteral("lumiviz-kit");
 
-double inGrenzen(double wert, double von, double bis, double ersatz)
+double inLimits(double value, double from, double to, double fallback)
 {
-    return std::isfinite(wert) ? std::clamp(wert, von, bis) : ersatz;
+    return std::isfinite(value) ? std::clamp(value, from, to) : fallback;
 }
 
 /// Die Woerter eines Namens, klein: „drum_hat_open" → drum, hat, open; „Hi-Hat" → hi, hat.
-QStringList woerter(const QString& text)
+QStringList words(const QString& text)
 {
-    static const QRegularExpression trenner(QStringLiteral("[^a-z0-9]+"));
-    return text.toLower().split(trenner, Qt::SkipEmptyParts);
+    static const QRegularExpression separator(QStringLiteral("[^a-z0-9]+"));
+    return text.toLower().split(separator, Qt::SkipEmptyParts);
 }
 
-bool hatEines(const QStringList& w, std::initializer_list<const char*> liste)
+bool hasAny(const QStringList& w, std::initializer_list<const char*> list)
 {
-    return std::any_of(liste.begin(), liste.end(), [&w](const char* wort) { return w.contains(QLatin1String(wort)); });
+    return std::any_of(list.begin(), list.end(), [&w](const char* word) { return w.contains(QLatin1String(word)); });
 }
 
 /// Die Art aus den Woertern eines Namens; leer = keine.
-QString artAus(const QStringList& w)
+QString kindFrom(const QStringList& w)
 {
-    const bool hat = hatEines(w, {"hat", "hh", "hihat", "chh", "ohh", "openhat"});
-    if ((hat && w.contains(QStringLiteral("open"))) || hatEines(w, {"ohh", "openhat"})) return QStringLiteral("open hat");
-    if (hat) return QStringLiteral("hat");
-    if (hatEines(w, {"kick", "bd", "bassdrum", "boom"})) return QStringLiteral("kick");
-    if (hatEines(w, {"snare", "sn"})) return QStringLiteral("snare");
-    if (hatEines(w, {"clap", "snap", "claps"})) return QStringLiteral("clap");
-    if (hatEines(w, {"rim", "rimshot", "stick", "sidestick"})) return QStringLiteral("rim");
-    if (hatEines(w, {"ride"})) return QStringLiteral("ride");
-    if (hatEines(w, {"crash", "china", "splash", "cymbal"})) return QStringLiteral("crash");
-    if (hatEines(w, {"tom", "toms"})) return QStringLiteral("tom");
-    if (hatEines(w, {"shaker", "shake", "tambourine", "conga", "bongo", "djembe", "darbuka", "cowbell", "clave",
+    const bool isHiHat = hasAny(w, {"hat", "hh", "hihat", "chh", "ohh", "openhat"});
+    if ((isHiHat && w.contains(QStringLiteral("open"))) || hasAny(w, {"ohh", "openhat"})) return QStringLiteral("open hat");
+    if (isHiHat) return QStringLiteral("hat");
+    if (hasAny(w, {"kick", "bd", "bassdrum", "boom"})) return QStringLiteral("kick");
+    if (hasAny(w, {"snare", "sn"})) return QStringLiteral("snare");
+    if (hasAny(w, {"clap", "snap", "claps"})) return QStringLiteral("clap");
+    if (hasAny(w, {"rim", "rimshot", "stick", "sidestick"})) return QStringLiteral("rim");
+    if (hasAny(w, {"ride"})) return QStringLiteral("ride");
+    if (hasAny(w, {"crash", "china", "splash", "cymbal"})) return QStringLiteral("crash");
+    if (hasAny(w, {"tom", "toms"})) return QStringLiteral("tom");
+    if (hasAny(w, {"shaker", "shake", "tambourine", "conga", "bongo", "djembe", "darbuka", "cowbell", "clave",
                      "perc", "percussion", "agogo", "guiro", "timbales", "tabla"}))
         return QStringLiteral("perc");
-    if (hatEines(w, {"hey", "fx", "voice", "vox", "gliss", "laser"})) return QStringLiteral("fx");
+    if (hasAny(w, {"hey", "fx", "voice", "vox", "gliss", "laser"})) return QStringLiteral("fx");
     return {};
 }
 
 /// Der Name hinter einer Nennung: ohne Vorsatz, ohne Ordner und Endung.
-QString kern(const QString& nennung)
+QString core(const QString& soundRef)
 {
-    if (nennung.isEmpty()) return {};
-    const int doppelpunkt = static_cast<int>(nennung.indexOf(QLatin1Char(':')));
-    if (doppelpunkt > 1 && !nennung.contains(QLatin1Char('/')) && !nennung.contains(QLatin1Char('\\')))
-        return nennung.mid(doppelpunkt + 1);  // kit:, lib:, user:
-    return QFileInfo(nennung).completeBaseName();
+    if (soundRef.isEmpty()) return {};
+    const int colon = static_cast<int>(soundRef.indexOf(QLatin1Char(':')));
+    if (colon > 1 && !soundRef.contains(QLatin1Char('/')) && !soundRef.contains(QLatin1Char('\\')))
+        return soundRef.mid(colon + 1);  // kit:, lib:, user:
+    return QFileInfo(soundRef).completeBaseName();
 }
 
 /// Tief vor hoch: low und floor zuerst, high zuletzt (fuer die Nummern der Toms).
-int lage(const Spur& spur)
+int placement(const Track& lane)
 {
-    QStringList w = woerter(spur.name);
-    w << woerter(kern(spur.instrument)) << woerter(kern(spur.klang));
-    if (hatEines(w, {"low", "floor", "tief"})) return 0;
-    if (hatEines(w, {"high", "hi", "hoch"})) return 2;
+    QStringList w = words(lane.name);
+    w << words(core(lane.instrument)) << words(core(lane.sound));
+    if (hasAny(w, {"low", "floor", "tief"})) return 0;
+    if (hasAny(w, {"high", "hi", "hoch"})) return 2;
     return 1;
 }
 
-QString fuerDateiEintrag(const QString& klang, const QString& basis)
+QString forFileEntry(const QString& sound, const QString& basis)
 {
-    return istMitgelieferterKlang(klang) || istEigenerKlang(klang) || klang.isEmpty() ? klang : pfadFuerDatei(klang, basis);
+    return isBundledSound(sound) || isOwnSound(sound) || sound.isEmpty() ? sound : pathForFile(sound, basis);
 }
 
-QString ausDateiEintrag(const QString& klang, const QString& basis)
+QString fromFileEntry(const QString& sound, const QString& basis)
 {
-    return istMitgelieferterKlang(klang) || istEigenerKlang(klang) || klang.isEmpty() ? klang : pfadAusDatei(klang, basis);
+    return isBundledSound(sound) || isOwnSound(sound) || sound.isEmpty() ? sound : pathFromFile(sound, basis);
 }
 
-QString& eigenerOrdnerImTest()
+QString& ownFolderInTest()
 {
-    static QString ordner;
-    return ordner;
+    static QString folder;
+    return folder;
 }
 
-std::vector<DrumKit> leseOrdner(const QString& ordner, const QString& vorsatz)
+std::vector<DrumKit> readFolder(const QString& folder, const QString& prefix)
 {
-    std::vector<DrumKit> alle;
-    if (ordner.isEmpty() || !QFileInfo(ordner).isDir()) return alle;
-    const QStringList dateien = QDir(ordner).entryList({QStringLiteral("*.lvkit")}, QDir::Files, QDir::Name);
-    for (const QString& datei : dateien)
+    std::vector<DrumKit> all;
+    if (folder.isEmpty() || !QFileInfo(folder).isDir()) return all;
+    const QStringList files = QDir(folder).entryList({QStringLiteral("*.lvkit")}, QDir::Files, QDir::Name);
+    for (const QString& file : files)
     {
-        const QString name = QFileInfo(datei).completeBaseName();
-        if (!istEigenerName(name)) continue;  // ein Name, den kein Muster nennen kann
+        const QString name = QFileInfo(file).completeBaseName();
+        if (!isOwnName(name)) continue;  // ein Name, den kein Muster nennen kann
         DrumKit kit;
-        if (!ladeKit(QDir(ordner).filePath(datei), kit)) continue;
-        kit.name = vorsatz + name;
-        alle.push_back(std::move(kit));
+        if (!loadKit(QDir(folder).filePath(file), kit)) continue;
+        kit.name = prefix + name;
+        all.push_back(std::move(kit));
     }
-    std::stable_sort(alle.begin(), alle.end(),
-                     [](const DrumKit& a, const DrumKit& b) { return a.titel.compare(b.titel, Qt::CaseInsensitive) < 0; });
-    return alle;
+    std::stable_sort(all.begin(), all.end(),
+                     [](const DrumKit& a, const DrumKit& b) { return a.title.compare(b.title, Qt::CaseInsensitive) < 0; });
+    return all;
 }
 
 }  // namespace
 
 // --- Rollen ------------------------------------------------------------------
 
-const QStringList& rollenArten()
+const QStringList& roleKinds()
 {
-    static const QStringList kArten = {QStringLiteral("kick"),     QStringLiteral("snare"), QStringLiteral("clap"),
+    static const QStringList kKinds = {QStringLiteral("kick"),     QStringLiteral("snare"), QStringLiteral("clap"),
                                        QStringLiteral("rim"),      QStringLiteral("hat"),   QStringLiteral("open hat"),
                                        QStringLiteral("ride"),     QStringLiteral("crash"), QStringLiteral("tom"),
                                        QStringLiteral("perc"),     QStringLiteral("fx")};
-    return kArten;
+    return kKinds;
 }
 
-std::optional<Rolle> leseRolle(const QString& text)
+std::optional<Role> readRole(const QString& text)
 {
-    QStringList teile = text.trimmed().toLower().split(QLatin1Char(' '), Qt::SkipEmptyParts);
-    if (teile.isEmpty()) return std::nullopt;
-    Rolle rolle;
-    bool zahl = false;
-    const int nummer = teile.last().toInt(&zahl);
-    if (zahl)
+    QStringList parts = text.trimmed().toLower().split(QLatin1Char(' '), Qt::SkipEmptyParts);
+    if (parts.isEmpty()) return std::nullopt;
+    Role role;
+    bool isNumber = false;
+    const int number = parts.last().toInt(&isNumber);
+    if (isNumber)
     {
-        if (nummer < 1 || nummer > 99 || teile.size() < 2) return std::nullopt;
-        rolle.nummer = nummer;
-        teile.removeLast();
+        if (number < 1 || number > 99 || parts.size() < 2) return std::nullopt;
+        role.number = number;
+        parts.removeLast();
     }
-    rolle.art = teile.join(QLatin1Char(' '));
-    if (!rollenArten().contains(rolle.art)) return std::nullopt;
-    return rolle;
+    role.art = parts.join(QLatin1Char(' '));
+    if (!roleKinds().contains(role.art)) return std::nullopt;
+    return role;
 }
 
-QString rollenText(const Rolle& rolle)
+QString roleText(const Role& role)
 {
-    const bool immerMitNummer = rolle.art == QLatin1String("tom") || rolle.art == QLatin1String("perc");
-    return immerMitNummer || rolle.nummer > 1 ? QStringLiteral("%1 %2").arg(rolle.art).arg(rolle.nummer) : rolle.art;
+    const bool alwaysWithNumber = role.art == QLatin1String("tom") || role.art == QLatin1String("perc");
+    return alwaysWithNumber || role.number > 1 ? QStringLiteral("%1 %2").arg(role.art).arg(role.number) : role.art;
 }
 
-QString rateRollenArt(const Spur& spur)
+QString guessRoleKind(const Track& lane)
 {
-    for (const QString& quelle : {kern(spur.instrument), kern(spur.klang), spur.name})
-        if (const QString art = artAus(woerter(quelle)); !art.isEmpty()) return art;
+    for (const QString& source : {core(lane.instrument), core(lane.sound), lane.name})
+        if (const QString art = kindFrom(words(source)); !art.isEmpty()) return art;
     return {};
 }
 
-void rateRollen(Muster& muster)
+void guessRoles(Pattern& pattern)
 {
-    std::map<QString, std::set<int>> vergeben;
-    std::map<QString, std::vector<std::size_t>> ohne;  // je Art die Spuren ohne gueltige Rolle
-    for (std::size_t i = 0; i < muster.spuren.size(); ++i)
+    std::map<QString, std::set<int>> taken;
+    std::map<QString, std::vector<std::size_t>> without;  // je Art die Spuren ohne gueltige Rolle
+    for (std::size_t i = 0; i < pattern.lanes.size(); ++i)
     {
-        const Spur& spur = muster.spuren[i];
-        if (const std::optional<Rolle> rolle = leseRolle(spur.rolle))
-            vergeben[rolle->art].insert(rolle->nummer);
-        else if (const QString art = rateRollenArt(spur); !art.isEmpty())
-            ohne[art].push_back(i);
+        const Track& lane = pattern.lanes[i];
+        if (const std::optional<Role> role = readRole(lane.role))
+            taken[role->art].insert(role->number);
+        else if (const QString art = guessRoleKind(lane); !art.isEmpty())
+            without[art].push_back(i);
     }
-    for (auto& [art, spuren] : ohne)
+    for (auto& [art, lanes] : without)
     {
         if (art == QLatin1String("tom"))
-            std::stable_sort(spuren.begin(), spuren.end(),
-                             [&muster](std::size_t a, std::size_t b) { return lage(muster.spuren[a]) < lage(muster.spuren[b]); });
-        std::set<int>& belegt = vergeben[art];
-        for (const std::size_t i : spuren)
+            std::stable_sort(lanes.begin(), lanes.end(),
+                             [&pattern](std::size_t a, std::size_t b) { return placement(pattern.lanes[a]) < placement(pattern.lanes[b]); });
+        std::set<int>& occupied = taken[art];
+        for (const std::size_t i : lanes)
         {
-            int nummer = 1;
-            while (belegt.count(nummer) != 0) ++nummer;
-            belegt.insert(nummer);
-            muster.spuren[i].rolle = rollenText({art, nummer});
+            int number = 1;
+            while (occupied.count(number) != 0) ++number;
+            occupied.insert(number);
+            pattern.lanes[i].role = roleText({art, number});
         }
     }
 }
 
 // --- Das Kit -----------------------------------------------------------------
 
-const KitKlang* DrumKit::fuer(const Rolle& rolle) const
+const KitSound* DrumKit::findFor(const Role& role) const
 {
-    const KitKlang* hoechste = nullptr;
-    int hoechsteNummer = 0;
-    for (const KitKlang& klang : klaenge)
+    const KitSound* highest = nullptr;
+    int highestNumber = 0;
+    for (const KitSound& sound : sounds)
     {
-        const std::optional<Rolle> eigene = leseRolle(klang.rolle);
-        if (!eigene || eigene->art != rolle.art) continue;
-        if (eigene->nummer == rolle.nummer) return &klang;
-        if (eigene->nummer > hoechsteNummer)
+        const std::optional<Role> own = readRole(sound.role);
+        if (!own || own->art != role.art) continue;
+        if (own->number == role.number) return &sound;
+        if (own->number > highestNumber)
         {
-            hoechsteNummer = eigene->nummer;
-            hoechste = &klang;
+            highestNumber = own->number;
+            highest = &sound;
         }
     }
-    return hoechste;
+    return highest;
 }
 
-QJsonObject alsJson(const DrumKit& kit, const QString& basisOrdner)
+QJsonObject alsJson(const DrumKit& kit, const QString& baseFolder)
 {
     QJsonObject o;
     o[QStringLiteral("format")] = kFormat;
-    o[QStringLiteral("version")] = kKitFassung;
-    o[QStringLiteral("title")] = kit.titel;
-    o[QStringLiteral("description")] = kit.beschreibung;
-    QJsonArray rollen;
-    for (const KitKlang& klang : kit.klaenge)
+    o[QStringLiteral("version")] = kKitFormatVersion;
+    o[QStringLiteral("title")] = kit.title;
+    o[QStringLiteral("description")] = kit.description;
+    QJsonArray roles;
+    for (const KitSound& sound : kit.sounds)
     {
         QJsonObject r;
-        r[QStringLiteral("role")] = klang.rolle;
-        r[QStringLiteral("sound")] = fuerDateiEintrag(klang.klang, basisOrdner);
-        if (!klang.instrument.isEmpty())
+        r[QStringLiteral("role")] = sound.role;
+        r[QStringLiteral("sound")] = forFileEntry(sound.sound, baseFolder);
+        if (!sound.instrument.isEmpty())
         {
             r[QStringLiteral("instrument")] =
-                istInstrumentDatei(klang.instrument) ? pfadFuerDatei(klang.instrument, basisOrdner) : klang.instrument;
-            r[QStringLiteral("note")] = klang.hoehe;
-            r[QStringLiteral("length")] = klang.dauerMs;
-            r[QStringLiteral("coreTracks")] = kernSpurenAlsJson(klang.kernSpuren);  // seit Fassung 2, immer geschrieben
+                isInstrumentFile(sound.instrument) ? pathForFile(sound.instrument, baseFolder) : sound.instrument;
+            r[QStringLiteral("note")] = sound.height;
+            r[QStringLiteral("length")] = sound.durationMs;
+            r[QStringLiteral("coreTracks")] = coreLanesToJson(sound.coreTracks);  // seit Fassung 2, immer geschrieben
         }
-        r[QStringLiteral("volume")] = klang.laut;
-        r[QStringLiteral("pan")] = klang.pan;
-        rollen.append(r);
+        r[QStringLiteral("volume")] = sound.loudness;
+        r[QStringLiteral("pan")] = sound.pan;
+        roles.append(r);
     }
-    o[QStringLiteral("roles")] = rollen;
+    o[QStringLiteral("roles")] = roles;
     return o;
 }
 
-bool ausJson(const QJsonObject& wurzel, DrumKit& kit, const QString& basisOrdner, bool* zuNeu)
+bool fromJson(const QJsonObject& root, DrumKit& kit, const QString& baseFolder, bool* tooNew)
 {
-    if (zuNeu != nullptr) *zuNeu = false;
-    if (wurzel.value(QStringLiteral("format")).toString() != kFormat) return false;
-    if (wurzel.value(QStringLiteral("version")).toInt(1) > kKitFassung)
+    if (tooNew != nullptr) *tooNew = false;
+    if (root.value(QStringLiteral("format")).toString() != kFormat) return false;
+    if (root.value(QStringLiteral("version")).toInt(1) > kKitFormatVersion)
     {
-        if (zuNeu != nullptr) *zuNeu = true;  // eine Fassung von morgen: lieber nichts als etwas Falsches
+        if (tooNew != nullptr) *tooNew = true;  // eine Fassung von morgen: lieber nichts als etwas Falsches
         return false;
     }
-    DrumKit neu;
-    neu.name = kit.name;
-    neu.titel = wurzel.value(QStringLiteral("title")).toString().trimmed();
-    neu.beschreibung = wurzel.value(QStringLiteral("description")).toString().trimmed();
-    QStringList gesehen;
-    for (const QJsonValue& wert : wurzel.value(QStringLiteral("roles")).toArray())
+    DrumKit fresh;
+    fresh.name = kit.name;
+    fresh.title = root.value(QStringLiteral("title")).toString().trimmed();
+    fresh.description = root.value(QStringLiteral("description")).toString().trimmed();
+    QStringList seen;
+    for (const QJsonValue& value : root.value(QStringLiteral("roles")).toArray())
     {
-        const QJsonObject r = wert.toObject();
-        const std::optional<Rolle> rolle = leseRolle(r.value(QStringLiteral("role")).toString());
-        if (!rolle) continue;  // eine Rolle, die dieses Programm nicht kennt
-        KitKlang klang;
-        klang.rolle = rollenText(*rolle);
-        if (gesehen.contains(klang.rolle)) continue;  // doppelt: die erste gilt
-        gesehen << klang.rolle;
-        klang.klang = ausDateiEintrag(r.value(QStringLiteral("sound")).toString(), basisOrdner);
-        klang.instrument = r.value(QStringLiteral("instrument")).toString();
-        if (istInstrumentDatei(klang.instrument)) klang.instrument = pfadAusDatei(klang.instrument, basisOrdner);
-        klang.hoehe = std::clamp(r.value(QStringLiteral("note")).toInt(klang.hoehe), 0, 127);
-        klang.dauerMs = std::clamp(r.value(QStringLiteral("length")).toInt(klang.dauerMs), kSpurDauerMinMs, kSpurDauerMaxMs);
-        if (!klang.instrument.isEmpty()) klang.kernSpuren = kernSpurenAusJson(r.value(QStringLiteral("coreTracks")).toObject());
-        klang.laut = inGrenzen(r.value(QStringLiteral("volume")).toDouble(1.0), 0.0, 1.0, 1.0);
-        klang.pan = inGrenzen(r.value(QStringLiteral("pan")).toDouble(0.0), -1.0, 1.0, 0.0);
-        neu.klaenge.push_back(std::move(klang));
+        const QJsonObject r = value.toObject();
+        const std::optional<Role> role = readRole(r.value(QStringLiteral("role")).toString());
+        if (!role) continue;  // eine Rolle, die dieses Programm nicht kennt
+        KitSound sound;
+        sound.role = roleText(*role);
+        if (seen.contains(sound.role)) continue;  // doppelt: die erste gilt
+        seen << sound.role;
+        sound.sound = fromFileEntry(r.value(QStringLiteral("sound")).toString(), baseFolder);
+        sound.instrument = r.value(QStringLiteral("instrument")).toString();
+        if (isInstrumentFile(sound.instrument)) sound.instrument = pathFromFile(sound.instrument, baseFolder);
+        sound.height = std::clamp(r.value(QStringLiteral("note")).toInt(sound.height), 0, 127);
+        sound.durationMs = std::clamp(r.value(QStringLiteral("length")).toInt(sound.durationMs), kTrackDurationMinMs, kTrackDurationMaxMs);
+        if (!sound.instrument.isEmpty()) sound.coreTracks = coreLanesFromJson(r.value(QStringLiteral("coreTracks")).toObject());
+        sound.loudness = inLimits(r.value(QStringLiteral("volume")).toDouble(1.0), 0.0, 1.0, 1.0);
+        sound.pan = inLimits(r.value(QStringLiteral("pan")).toDouble(0.0), -1.0, 1.0, 0.0);
+        fresh.sounds.push_back(std::move(sound));
     }
-    kit = std::move(neu);
+    kit = std::move(fresh);
     return true;
 }
 
-bool ladeKit(const QString& pfad, DrumKit& kit, bool* zuNeu)
+bool loadKit(const QString& filePath, DrumKit& kit, bool* tooNew)
 {
-    if (zuNeu != nullptr) *zuNeu = false;
-    QFile datei(pfad);
-    if (!datei.open(QIODevice::ReadOnly)) return false;
-    QJsonParseError fehler;
-    const QJsonDocument doc = QJsonDocument::fromJson(datei.readAll(), &fehler);
-    if (fehler.error != QJsonParseError::NoError || !doc.isObject()) return false;
-    DrumKit neu;
-    if (!ausJson(doc.object(), neu, QFileInfo(pfad).absolutePath(), zuNeu)) return false;
-    neu.name = pfad;
-    if (neu.titel.isEmpty()) neu.titel = QFileInfo(pfad).completeBaseName();
-    kit = std::move(neu);
+    if (tooNew != nullptr) *tooNew = false;
+    QFile file(filePath);
+    if (!file.open(QIODevice::ReadOnly)) return false;
+    QJsonParseError errorText;
+    const QJsonDocument doc = QJsonDocument::fromJson(file.readAll(), &errorText);
+    if (errorText.error != QJsonParseError::NoError || !doc.isObject()) return false;
+    DrumKit fresh;
+    if (!fromJson(doc.object(), fresh, QFileInfo(filePath).absolutePath(), tooNew)) return false;
+    fresh.name = filePath;
+    if (fresh.title.isEmpty()) fresh.title = QFileInfo(filePath).completeBaseName();
+    kit = std::move(fresh);
     return true;
 }
 
-bool speichereKit(const QString& pfad, const DrumKit& kit)
+bool saveKit(const QString& filePath, const DrumKit& kit)
 {
-    if (!QDir().mkpath(QFileInfo(pfad).absolutePath())) return false;
-    QSaveFile datei(pfad);
-    if (!datei.open(QIODevice::WriteOnly)) return false;
-    const QJsonDocument doc(alsJson(kit, QFileInfo(pfad).absolutePath()));
-    return datei.write(doc.toJson(QJsonDocument::Indented)) >= 0 && datei.commit();
+    if (!QDir().mkpath(QFileInfo(filePath).absolutePath())) return false;
+    QSaveFile file(filePath);
+    if (!file.open(QIODevice::WriteOnly)) return false;
+    const QJsonDocument doc(alsJson(kit, QFileInfo(filePath).absolutePath()));
+    return file.write(doc.toJson(QJsonDocument::Indented)) >= 0 && file.commit();
 }
 
 // --- Ablage ------------------------------------------------------------------
 
-QString mitgelieferterKitOrdner()
+QString bundledKitFolder()
 {
     const QString loop = lumi::core::bundled::folder(QStringLiteral("loop"));
     if (loop.isEmpty()) return {};
-    const QString ordner = loop + QStringLiteral("/kits");
-    return QFileInfo(ordner).isDir() ? ordner : QString();
+    const QString folder = loop + QStringLiteral("/kits");
+    return QFileInfo(folder).isDir() ? folder : QString();
 }
 
-const std::vector<DrumKit>& mitgelieferteKits()
+const std::vector<DrumKit>& bundledKits()
 {
     // einmal gelesen und gemerkt — aber nur, wenn der Ordner da war
-    static std::vector<DrumKit> alle;
-    if (alle.empty()) alle = leseOrdner(mitgelieferterKitOrdner(), QString());
-    return alle;
+    static std::vector<DrumKit> all;
+    if (all.empty()) all = readFolder(bundledKitFolder(), QString());
+    return all;
 }
 
-QString eigenerKitOrdner()
+QString ownKitFolder()
 {
-    if (!eigenerOrdnerImTest().isEmpty()) return eigenerOrdnerImTest();
+    if (!ownFolderInTest().isEmpty()) return ownFolderInTest();
     const QString basis = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
     return basis.isEmpty() ? QString() : QDir(basis).filePath(QStringLiteral("kits"));
 }
 
-void setzeEigenenKitOrdnerFuerTests(const QString& ordner)
+void setOwnKitFolderForTests(const QString& folder)
 {
-    eigenerOrdnerImTest() = ordner;
+    ownFolderInTest() = folder;
 }
 
-QString eigeneKitDatei(const QString& name)
+QString ownKitFile(const QString& name)
 {
-    const QString ordner = eigenerKitOrdner();
-    if (ordner.isEmpty() || !istEigenerName(name)) return {};
-    return QDir(ordner).filePath(name + QLatin1String(kKitDateiEndung));
+    const QString folder = ownKitFolder();
+    if (folder.isEmpty() || !isOwnName(name)) return {};
+    return QDir(folder).filePath(name + QLatin1String(kKitFileExtension));
 }
 
-std::vector<DrumKit> eigeneKits()
+std::vector<DrumKit> ownKits()
 {
-    return leseOrdner(eigenerKitOrdner(), QLatin1String(kEigenVorsatz));
+    return readFolder(ownKitFolder(), QLatin1String(kOwnPrefix));
 }
 
-bool holeKit(const QString& nennung, DrumKit& kit)
+bool holeKit(const QString& soundRef, DrumKit& kit)
 {
-    if (nennung.startsWith(QLatin1String(kEigenVorsatz)))
+    if (soundRef.startsWith(QLatin1String(kOwnPrefix)))
     {
-        const QString datei = eigeneKitDatei(nennung.mid(static_cast<int>(qstrlen(kEigenVorsatz))));
-        DrumKit eigenes;
-        if (datei.isEmpty() || !ladeKit(datei, eigenes)) return false;
-        eigenes.name = nennung;
-        kit = std::move(eigenes);
+        const QString file = ownKitFile(soundRef.mid(static_cast<int>(qstrlen(kOwnPrefix))));
+        DrumKit own;
+        if (file.isEmpty() || !loadKit(file, own)) return false;
+        own.name = soundRef;
+        kit = std::move(own);
         return true;
     }
-    if (nennung.endsWith(QLatin1String(kKitDateiEndung), Qt::CaseInsensitive) || QFileInfo(nennung).isAbsolute())
-        return ladeKit(nennung, kit);
-    const std::vector<DrumKit>& alle = mitgelieferteKits();
-    const auto it = std::find_if(alle.begin(), alle.end(), [&nennung](const DrumKit& k) { return k.name == nennung; });
-    if (it == alle.end()) return false;
+    if (soundRef.endsWith(QLatin1String(kKitFileExtension), Qt::CaseInsensitive) || QFileInfo(soundRef).isAbsolute())
+        return loadKit(soundRef, kit);
+    const std::vector<DrumKit>& all = bundledKits();
+    const auto it = std::find_if(all.begin(), all.end(), [&soundRef](const DrumKit& k) { return k.name == soundRef; });
+    if (it == all.end()) return false;
     kit = *it;
     return true;
 }
 
 // --- Kitwechsel --------------------------------------------------------------
 
-KitWechsel wendeKitAn(Muster& muster, const DrumKit& kit)
+KitChange applyKit(Pattern& pattern, const DrumKit& kit)
 {
-    KitWechsel wechsel;
-    rateRollen(muster);
-    QStringList belegt;
-    for (Spur& spur : muster.spuren)
+    KitChange changes;
+    guessRoles(pattern);
+    QStringList occupied;
+    for (Track& lane : pattern.lanes)
     {
-        const std::optional<Rolle> rolle = leseRolle(spur.rolle);
-        if (!rolle) continue;  // nicht zu erraten: die Spur bleibt, wie sie ist
-        belegt << rollenText(*rolle);
-        const KitKlang* klang = kit.fuer(*rolle);
-        if (klang == nullptr)
+        const std::optional<Role> role = readRole(lane.role);
+        if (!role) continue;  // nicht zu erraten: die Spur bleibt, wie sie ist
+        occupied << roleText(*role);
+        const KitSound* sound = kit.findFor(*role);
+        if (sound == nullptr)
         {
-            wechsel.ohneGegenstueck << spur.rolle;
+            changes.withoutCounterpart << lane.role;
             continue;
         }
-        if (!klang->klang.isEmpty()) spur.klang = klang->klang;  // neben einem Instrument bleibt der alte stehen, wenn das Kit keinen nennt
-        spur.instrument = klang->instrument;
-        spur.kernSpuren = klang->kernSpuren;  // Stufe 34h-5: die Spielweise wandert mit (ohne Instrument leer)
-        if (!klang->instrument.isEmpty())
+        if (!sound->sound.isEmpty()) lane.sound = sound->sound;  // neben einem Instrument bleibt der alte stehen, wenn das Kit keinen nennt
+        lane.instrument = sound->instrument;
+        lane.coreTracks = sound->coreTracks;  // Stufe 34h-5: die Spielweise wandert mit (ohne Instrument leer)
+        if (!sound->instrument.isEmpty())
         {
-            spur.hoehe = klang->hoehe;
-            spur.dauerMs = klang->dauerMs;
+            lane.height = sound->height;
+            lane.durationMs = sound->durationMs;
         }
-        spur.laut = klang->laut;
-        spur.pan = klang->pan;
-        ++wechsel.getroffen;
+        lane.loudness = sound->loudness;
+        lane.pan = sound->pan;
+        ++changes.hit;
     }
-    for (const KitKlang& klang : kit.klaenge)
-        if (!belegt.contains(klang.rolle)) wechsel.fehlend << klang.rolle;
-    muster.kit = kit.name;
-    return wechsel;
+    for (const KitSound& sound : kit.sounds)
+        if (!occupied.contains(sound.role)) changes.missing << sound.role;
+    pattern.kit = kit.name;
+    return changes;
 }
 
-Spur spurAusKitKlang(const KitKlang& klang)
+Track trackFromKitSound(const KitSound& sound)
 {
-    Spur spur;
-    spur.name = klang.rolle.isEmpty() ? klang.rolle : klang.rolle.left(1).toUpper() + klang.rolle.mid(1);
-    spur.rolle = klang.rolle;
-    spur.klang = klang.klang;
-    spur.instrument = klang.instrument;
-    spur.kernSpuren = klang.kernSpuren;
-    if (!klang.instrument.isEmpty())
+    Track lane;
+    lane.name = sound.role.isEmpty() ? sound.role : sound.role.left(1).toUpper() + sound.role.mid(1);
+    lane.role = sound.role;
+    lane.sound = sound.sound;
+    lane.instrument = sound.instrument;
+    lane.coreTracks = sound.coreTracks;
+    if (!sound.instrument.isEmpty())
     {
-        spur.hoehe = klang.hoehe;
-        spur.dauerMs = klang.dauerMs;
+        lane.height = sound.height;
+        lane.durationMs = sound.durationMs;
     }
-    spur.laut = klang.laut;
-    spur.pan = klang.pan;
-    return spur;
+    lane.loudness = sound.loudness;
+    lane.pan = sound.pan;
+    return lane;
 }
 
-QString freierSpurName(const Muster& muster, const QString& rolle)
+QString freeTrackName(const Pattern& pattern, const QString& role)
 {
-    const QString basis = rolle.isEmpty() ? rolle : rolle.left(1).toUpper() + rolle.mid(1);
-    const auto vergeben = [&muster](const QString& name) {
-        return std::any_of(muster.spuren.begin(), muster.spuren.end(), [&name](const Spur& s) { return s.name == name; });
+    const QString basis = role.isEmpty() ? role : role.left(1).toUpper() + role.mid(1);
+    const auto taken = [&pattern](const QString& name) {
+        return std::any_of(pattern.lanes.begin(), pattern.lanes.end(), [&name](const Track& s) { return s.name == name; });
     };
     QString name = basis;
-    for (int n = 2; vergeben(name); ++n) name = basis + QStringLiteral(" (%1)").arg(n);
+    for (int n = 2; taken(name); ++n) name = basis + QStringLiteral(" (%1)").arg(n);
     return name;
 }
 
-KitWechsel wendeKitAn(Loop& loop, const QString& muster, const DrumKit& kit, const KitOptionen& optionen)
+KitChange applyKit(Loop& loop, const QString& pattern, const DrumKit& kit, const KitOptions& options)
 {
-    Muster* ziel = musterIn(loop, muster);
-    if (ziel == nullptr) return {};
-    KitWechsel wechsel = wendeKitAn(*ziel, kit);
-    ziel->zeilen.resize(ziel->spuren.size());  // je Spur eine Zeile, auch in einer unordentlichen Datei
+    Pattern* target = patternIn(loop, pattern);
+    if (target == nullptr) return {};
+    KitChange changes = applyKit(*target, kit);
+    target->rows.resize(target->lanes.size());  // je Spur eine Zeile, auch in einer unordentlichen Datei
     // der Platz einer Rolle im Kit; was das Kit nicht kennt, steht hinten
-    const auto platzImKit = [&kit](const QString& rolle) {
-        for (std::size_t i = 0; i < kit.klaenge.size(); ++i)
-            if (kit.klaenge[i].rolle == rolle) return static_cast<int>(i);
-        return static_cast<int>(kit.klaenge.size());
+    const auto slotInKit = [&kit](const QString& role) {
+        for (std::size_t i = 0; i < kit.sounds.size(); ++i)
+            if (kit.sounds[i].role == role) return static_cast<int>(i);
+        return static_cast<int>(kit.sounds.size());
     };
-    if (optionen.leereEntfernen)
-        for (int s = static_cast<int>(ziel->spuren.size()) - 1; s >= 0; --s)
+    if (options.removeEmpty)
+        for (int s = static_cast<int>(target->lanes.size()) - 1; s >= 0; --s)
         {
-            const Spur& spur = ziel->spuren[static_cast<std::size_t>(s)];
-            const std::optional<Rolle> rolle = leseRolle(spur.rolle);
-            if (!rolle || kit.fuer(*rolle) != nullptr) continue;  // ohne Rolle oder im Kit: bleibt
-            const std::vector<double>& zeile = ziel->zeilen[static_cast<std::size_t>(s)];
-            if (std::any_of(zeile.begin(), zeile.end(), [](double w) { return w > 0.0; })) continue;  // traegt Schritte
-            wechsel.ohneGegenstueck.removeOne(spur.rolle);
-            wechsel.entfernt.prepend(spur.name);
-            ziel->spuren.erase(ziel->spuren.begin() + s);
-            ziel->zeilen.erase(ziel->zeilen.begin() + s);
+            const Track& lane = target->lanes[static_cast<std::size_t>(s)];
+            const std::optional<Role> role = readRole(lane.role);
+            if (!role || kit.findFor(*role) != nullptr) continue;  // ohne Rolle oder im Kit: bleibt
+            const std::vector<double>& row = target->rows[static_cast<std::size_t>(s)];
+            if (std::any_of(row.begin(), row.end(), [](double w) { return w > 0.0; })) continue;  // traegt Schritte
+            changes.withoutCounterpart.removeOne(lane.role);
+            changes.removed.prepend(lane.name);
+            target->lanes.erase(target->lanes.begin() + s);
+            target->rows.erase(target->rows.begin() + s);
         }
-    if (optionen.alleRollen)
+    if (options.allRoles)
     {
-        const int schritte = ziel->takte * loop.schritteJeTakt();
-        for (const QString& rolle : std::as_const(wechsel.fehlend))
+        const int steps = target->bars * loop.stepsPerBar();
+        for (const QString& role : std::as_const(changes.missing))
         {
-            const auto klang = std::find_if(kit.klaenge.begin(), kit.klaenge.end(), [&rolle](const KitKlang& k) { return k.rolle == rolle; });
-            if (klang == kit.klaenge.end()) continue;
-            Spur neu = spurAusKitKlang(*klang);
-            neu.name = freierSpurName(*ziel, rolle);
-            const int eigener = platzImKit(rolle);
-            const auto vor = std::find_if(ziel->spuren.begin(), ziel->spuren.end(),
-                                          [&](const Spur& s) { return platzImKit(s.rolle) > eigener; });
-            const auto platz = vor - ziel->spuren.begin();
-            ziel->spuren.insert(vor, neu);
-            ziel->zeilen.insert(ziel->zeilen.begin() + platz, std::vector<double>(static_cast<std::size_t>(schritte), 0.0));
-            wechsel.angelegt << rolle;
+            const auto sound = std::find_if(kit.sounds.begin(), kit.sounds.end(), [&role](const KitSound& k) { return k.role == role; });
+            if (sound == kit.sounds.end()) continue;
+            Track fresh = trackFromKitSound(*sound);
+            fresh.name = freeTrackName(*target, role);
+            const int own = slotInKit(role);
+            const auto before = std::find_if(target->lanes.begin(), target->lanes.end(),
+                                          [&](const Track& s) { return slotInKit(s.role) > own; });
+            const auto slot = before - target->lanes.begin();
+            target->lanes.insert(before, fresh);
+            target->rows.insert(target->rows.begin() + slot, std::vector<double>(static_cast<std::size_t>(steps), 0.0));
+            changes.created << role;
         }
-        wechsel.fehlend.clear();
+        changes.missing.clear();
     }
-    return wechsel;
+    return changes;
 }
 
-bool weichtAb(const Muster& muster, const DrumKit& kit)
+bool deviates(const Pattern& pattern, const DrumKit& kit)
 {
-    for (const Spur& spur : muster.spuren)
+    for (const Track& lane : pattern.lanes)
     {
-        const std::optional<Rolle> rolle = leseRolle(spur.rolle);
-        if (!rolle) continue;
-        const KitKlang* klang = kit.fuer(*rolle);
-        if (klang == nullptr) continue;
-        if (spur.instrument != klang->instrument) return true;
-        if (klang->instrument.isEmpty() ? spur.klang != klang->klang
-                                         : (spur.hoehe != klang->hoehe || spur.dauerMs != klang->dauerMs || spur.kernSpuren != klang->kernSpuren))
+        const std::optional<Role> role = readRole(lane.role);
+        if (!role) continue;
+        const KitSound* sound = kit.findFor(*role);
+        if (sound == nullptr) continue;
+        if (lane.instrument != sound->instrument) return true;
+        if (sound->instrument.isEmpty() ? lane.sound != sound->sound
+                                         : (lane.height != sound->height || lane.durationMs != sound->durationMs || lane.coreTracks != sound->coreTracks))
             return true;
-        if (std::abs(spur.laut - klang->laut) > 1e-9 || std::abs(spur.pan - klang->pan) > 1e-9) return true;
+        if (std::abs(lane.loudness - sound->loudness) > 1e-9 || std::abs(lane.pan - sound->pan) > 1e-9) return true;
     }
     return false;
 }
 
-DrumKit kitAusMuster(const Muster& muster, const QString& titel)
+DrumKit kitFromPattern(const Pattern& pattern, const QString& title)
 {
-    Muster kopie = muster;
-    rateRollen(kopie);
+    Pattern copy = pattern;
+    guessRoles(copy);
     DrumKit kit;
-    kit.titel = titel;
-    for (const Spur& spur : kopie.spuren)
+    kit.title = title;
+    for (const Track& lane : copy.lanes)
     {
-        const std::optional<Rolle> rolle = leseRolle(spur.rolle);
-        if (!rolle) continue;
-        const QString text = rollenText(*rolle);
-        if (std::any_of(kit.klaenge.begin(), kit.klaenge.end(), [&text](const KitKlang& k) { return k.rolle == text; }))
+        const std::optional<Role> role = readRole(lane.role);
+        if (!role) continue;
+        const QString text = roleText(*role);
+        if (std::any_of(kit.sounds.begin(), kit.sounds.end(), [&text](const KitSound& k) { return k.role == text; }))
             continue;  // zwei Spuren mit derselben Rolle: die erste gilt
-        KitKlang klang;
-        klang.rolle = text;
-        klang.klang = spur.klang;
-        klang.instrument = spur.instrument;
-        if (!spur.instrument.isEmpty())
+        KitSound sound;
+        sound.role = text;
+        sound.sound = lane.sound;
+        sound.instrument = lane.instrument;
+        if (!lane.instrument.isEmpty())
         {
-            klang.hoehe = spur.hoehe;
-            klang.dauerMs = spur.dauerMs;
-            klang.kernSpuren = spur.kernSpuren;
+            sound.height = lane.height;
+            sound.durationMs = lane.durationMs;
+            sound.coreTracks = lane.coreTracks;
         }
-        klang.laut = spur.laut;
-        klang.pan = spur.pan;
-        kit.klaenge.push_back(std::move(klang));
+        sound.loudness = lane.loudness;
+        sound.pan = lane.pan;
+        kit.sounds.push_back(std::move(sound));
     }
     return kit;
 }
@@ -533,77 +533,77 @@ DrumKit kitAusMuster(const Muster& muster, const QString& titel)
 
 namespace
 {
-const char* const kZuletztLoops = "loop/recentFiles";
+const char* const kRecentLoops = "loop/recentFiles";
 }  // namespace
 
-void merkeGeoeffnetenLoop(const QString& pfad)
+void rememberOpenedLoop(const QString& filePath)
 {
-    if (pfad.isEmpty()) return;
-    const QString sauber = QFileInfo(pfad).absoluteFilePath();
-    QSettings einstellungen;
-    QStringList liste = einstellungen.value(QLatin1String(kZuletztLoops)).toStringList();
-    liste.removeAll(sauber);
-    liste.prepend(sauber);
-    while (liste.size() > kZuletztLoopsMax) liste.removeLast();
-    einstellungen.setValue(QLatin1String(kZuletztLoops), liste);
+    if (filePath.isEmpty()) return;
+    const QString clean = QFileInfo(filePath).absoluteFilePath();
+    QSettings settings;
+    QStringList list = settings.value(QLatin1String(kRecentLoops)).toStringList();
+    list.removeAll(clean);
+    list.prepend(clean);
+    while (list.size() > kRecentLoopsMax) list.removeLast();
+    settings.setValue(QLatin1String(kRecentLoops), list);
 }
 
-QStringList zuletztGeoeffneteLoops()
+QStringList recentlyOpenedLoops()
 {
-    QStringList liste;
-    for (const QString& pfad : QSettings().value(QLatin1String(kZuletztLoops)).toStringList())
-        if (QFileInfo::exists(pfad)) liste << pfad;
-    return liste;
+    QStringList list;
+    for (const QString& filePath : QSettings().value(QLatin1String(kRecentLoops)).toStringList())
+        if (QFileInfo::exists(filePath)) list << filePath;
+    return list;
 }
 
 namespace
 {
 
-std::optional<QStringList>& mitgelieferteLoopsImTest()
+std::optional<QStringList>& bundledLoopsInTest()
 {
-    static std::optional<QStringList> dateien;
-    return dateien;
+    static std::optional<QStringList> files;
+    return files;
 }
 
 }  // namespace
 
-void setzeMitgelieferteLoopsFuerTests(std::optional<QStringList> dateien)
+void setBundledLoopsForTests(std::optional<QStringList> files)
 {
-    mitgelieferteLoopsImTest() = std::move(dateien);
+    bundledLoopsInTest() = std::move(files);
 }
 
-QStringList mitgelieferteLoopDateien()
+QStringList bundledLoopFiles()
 {
-    if (const auto& imTest = mitgelieferteLoopsImTest()) return *imTest;
-    const QString ordner = lumi::core::bundled::folder(QStringLiteral("loop"));
-    if (ordner.isEmpty()) return {};
-    QStringList dateien;
-    QDirIterator suche(ordner, {QStringLiteral("*.lvloop")}, QDir::Files, QDirIterator::Subdirectories);
-    while (suche.hasNext()) dateien << suche.next();
-    dateien.sort(Qt::CaseInsensitive);
-    return dateien;
+    if (const auto& imTest = bundledLoopsInTest()) return *imTest;
+    const QString folder = lumi::core::bundled::folder(QStringLiteral("loop"));
+    if (folder.isEmpty()) return {};
+    QStringList files;
+    QDirIterator dirIterator(folder, {QStringLiteral("*.lvloop")}, QDir::Files, QDirIterator::Subdirectories);
+    while (dirIterator.hasNext()) files << dirIterator.next();
+    files.sort(Qt::CaseInsensitive);
+    return files;
 }
 
-bool nenntKit(const Loop& loop, const QString& nennung)
+bool namesKit(const Loop& loop, const QString& soundRef)
 {
-    return !nennung.isEmpty() && std::any_of(loop.muster.begin(), loop.muster.end(), [&nennung](const Muster& m) {
-               return m.art == MusterArt::Drumkit && m.kit == nennung;
+    return !soundRef.isEmpty() && std::any_of(loop.pattern.begin(), loop.pattern.end(), [&soundRef](const Pattern& m) {
+               return m.art == PatternKind::Drumkit && m.kit == soundRef;
            });
 }
 
-QStringList loopsMitKit(const QString& nennung, const QStringList& dateien)
+QStringList loopsWithKit(const QString& soundRef, const QStringList& files)
 {
-    QStringList namen;
-    QStringList gesehen;
-    for (const QString& datei : dateien)
+    QStringList names;
+    QStringList seen;
+    for (const QString& file : files)
     {
-        const QString sauber = QFileInfo(datei).absoluteFilePath();
-        if (gesehen.contains(sauber, Qt::CaseInsensitive)) continue;
-        gesehen << sauber;
+        const QString clean = QFileInfo(file).absoluteFilePath();
+        if (seen.contains(clean, Qt::CaseInsensitive)) continue;
+        seen << clean;
         Loop loop;
-        if (ladeLoop(datei, loop) && nenntKit(loop, nennung)) namen << QFileInfo(datei).completeBaseName();
+        if (loadLoop(file, loop) && namesKit(loop, soundRef)) names << QFileInfo(file).completeBaseName();
     }
-    return namen;
+    return names;
 }
 
 }  // namespace lumi::loop

@@ -25,52 +25,52 @@ class QTimer;
 namespace lumi::loop
 {
 
-class LatenzFenster : public QWidget
+class LatencyWindow : public QWidget
 {
     Q_OBJECT
 
 public:
-    explicit LatenzFenster(QWidget* parent = nullptr);
-    ~LatenzFenster() override;
+    explicit LatencyWindow(QWidget* parent = nullptr);
+    ~LatencyWindow() override;
 
     /// Die Engine (nullptr = keine: Measure ist aus) und der Eingang, von dem gemessen
     /// wird; `ausgang` ist der Name des Ausgabegeraets — unter beiden wird der Wert gemerkt.
-    void setze(IAudioEngine* engine, int eingang, const QString& eingangName, const QString& ausgang);
+    void set(IAudioEngine* engine, int input, const QString& inputName, const QString& output);
 
     // --- was die Knoepfe ausloesen (auch fuer Tests) -------------------------------
     /// **Measure.** false = keine Engine, oder Mixer oder Eingang lassen sich nicht oeffnen.
-    bool starteMessung();
-    [[nodiscard]] bool misst() const { return m_geber != nullptr; }
+    bool startMeasurement();
+    [[nodiscard]] bool isMeasuring() const { return m_provider != nullptr; }
     /// Ein Takt: ist die Messung durch, wird sie ausgewertet.
-    void takt();
-    [[nodiscard]] const Latenzmessung& ergebnis() const { return m_ergebnis; }
-    [[nodiscard]] QString ergebnisText() const;
+    void bar();
+    [[nodiscard]] const LatencyMeasurement& result() const { return m_result; }
+    [[nodiscard]] QString resultText() const;
     /// **Use:** den Wert merken und melden, das Fenster schliesst. false = kein Ergebnis.
-    bool nimm();
+    bool take();
     /// Der Klickgeber der laufenden Messung (fuer Tests); nullptr = keine.
-    [[nodiscard]] KlickGeber* geber() const { return m_geber.get(); }
+    [[nodiscard]] ClickProvider* provider() const { return m_provider.get(); }
 
 Q_SIGNALS:
-    void latenzGewaehlt(double ms);
+    void latencySelected(double ms);
 
 private:
-    void beende();
-    void zeige();
+    void finish();
+    void showState();
 
     IAudioEngine* m_engine = nullptr;
-    int m_eingang = -1;
-    QString m_eingangName;
-    QString m_ausgang;
-    std::unique_ptr<KlickGeber> m_geber;
+    int m_input = -1;
+    QString m_inputName;
+    QString m_output;
+    std::unique_ptr<ClickProvider> m_provider;
     AudioStreamHandle m_mixer = INVALID_STREAM;
-    AudioStreamHandle m_quelle = INVALID_STREAM;
-    Latenzmessung m_ergebnis;
-    QString m_meldung;
+    AudioStreamHandle m_source = INVALID_STREAM;
+    LatencyMeasurement m_result;
+    QString m_message;
 
     QLabel* m_text = nullptr;
-    QPushButton* m_messen = nullptr;
-    QPushButton* m_nehmen = nullptr;
-    QTimer* m_takt = nullptr;
+    QPushButton* m_measure = nullptr;
+    QPushButton* m_take = nullptr;
+    QTimer* m_tickTimer = nullptr;
 };
 
 }  // namespace lumi::loop

@@ -70,15 +70,15 @@ void klick(QWidget& ziel, QPoint ort, Qt::KeyboardModifiers dazu = Qt::NoModifie
 Loop drumLoop(int takte, std::vector<std::pair<int, double>> schritte)
 {
     Loop loop;
-    Muster d;
+    Pattern d;
     d.name = QStringLiteral("D");
-    d.takte = takte;
-    d.spuren = {{QStringLiteral("Kick"), QStringLiteral("kit:kick"), 1.0, 0.0, false}};
-    d.zeilen = {std::vector<double>(static_cast<std::size_t>(takte * 16), 0.0)};
-    for (const auto& [s, w] : schritte) d.zeilen[0][static_cast<std::size_t>(s)] = w;
-    loop.muster = {d};
-    loop.kanaele = {{QStringLiteral("Drums"), true, {{QStringLiteral("D"), 0, 1}}}};
-    loop.richte();
+    d.bars = takte;
+    d.lanes = {{QStringLiteral("Kick"), QStringLiteral("kit:kick"), 1.0, 0.0, false}};
+    d.rows = {std::vector<double>(static_cast<std::size_t>(takte * 16), 0.0)};
+    for (const auto& [s, w] : schritte) d.rows[0][static_cast<std::size_t>(s)] = w;
+    loop.pattern = {d};
+    loop.channels = {{QStringLiteral("Drums"), true, {{QStringLiteral("D"), 0, 1}}}};
+    loop.sanitize();
     return loop;
 }
 
@@ -88,63 +88,63 @@ TEST_SUITE("LoopTakteSprung")
 {
     TEST_CASE("Loop Takte: ein Muster ab 1 Takt, neue mit 4; Repeat when lengthening (B1 a, B2 a)")
     {
-        CHECK(kTakteMin == 1);
-        CHECK(kTakteNeu == 4);
-        CHECK(Muster().takte == kTakteNeu);
+        CHECK(kBarsMin == 1);
+        CHECK(kBarsNew == 4);
+        CHECK(Pattern().bars == kBarsNew);
 
         // --- Drum: 1 Takt mit zwei Schritten, auf 4 verlaengert — viermal derselbe Takt
         Loop loop = drumLoop(1, {{0, 1.0}, {6, 0.5}});
-        REQUIRE(setzeMusterTakte(loop, QStringLiteral("D"), 4, true));
-        const Muster* d = loop.findeMuster(QStringLiteral("D"));
+        REQUIRE(setPatternBars(loop, QStringLiteral("D"), 4, true));
+        const Pattern* d = loop.findPattern(QStringLiteral("D"));
         REQUIRE(d != nullptr);
-        CHECK(d->takte == 4);
+        CHECK(d->bars == 4);
         for (int takt = 0; takt < 4; ++takt)
         {
             CAPTURE(takt);
-            CHECK(d->zeilen[0][static_cast<std::size_t>(takt * 16)] == 1.0);
-            CHECK(d->zeilen[0][static_cast<std::size_t>(takt * 16 + 6)] == 0.5);
-            CHECK(d->zeilen[0][static_cast<std::size_t>(takt * 16 + 1)] == 0.0);
+            CHECK(d->rows[0][static_cast<std::size_t>(takt * 16)] == 1.0);
+            CHECK(d->rows[0][static_cast<std::size_t>(takt * 16 + 6)] == 0.5);
+            CHECK(d->rows[0][static_cast<std::size_t>(takt * 16 + 1)] == 0.0);
         }
         // --- 3 Takte auf 4: die Takte 1, 2, 3, 1
         loop = drumLoop(3, {{0, 1.0}, {16, 0.7}, {32, 0.4}});
-        REQUIRE(setzeMusterTakte(loop, QStringLiteral("D"), 4, true));
-        CHECK(loop.findeMuster(QStringLiteral("D"))->zeilen[0][48] == 1.0);
+        REQUIRE(setPatternBars(loop, QStringLiteral("D"), 4, true));
+        CHECK(loop.findPattern(QStringLiteral("D"))->rows[0][48] == 1.0);
         // --- ohne Wiederholen: Stille wie bisher
         loop = drumLoop(1, {{0, 1.0}});
-        REQUIRE(setzeMusterTakte(loop, QStringLiteral("D"), 2, false));
-        CHECK(loop.findeMuster(QStringLiteral("D"))->zeilen[0][16] == 0.0);
+        REQUIRE(setPatternBars(loop, QStringLiteral("D"), 2, false));
+        CHECK(loop.findPattern(QStringLiteral("D"))->rows[0][16] == 0.0);
         // --- kuerzer: schneidet ab, das Wiederholen tut nichts
         loop = drumLoop(4, {{0, 1.0}, {20, 1.0}});
-        REQUIRE(setzeMusterTakte(loop, QStringLiteral("D"), 1, true));
-        CHECK(loop.findeMuster(QStringLiteral("D"))->takte == 1);
-        CHECK(loop.findeMuster(QStringLiteral("D"))->zeilen[0].size() == 16u);
+        REQUIRE(setPatternBars(loop, QStringLiteral("D"), 1, true));
+        CHECK(loop.findPattern(QStringLiteral("D"))->bars == 1);
+        CHECK(loop.findPattern(QStringLiteral("D"))->rows[0].size() == 16u);
 
         // --- Noten: 1 Takt auf 3, eine Note reicht ueber das Ende des Takts hinaus? Nein — sie wird
         // bei der letzten Wiederholung am Ende des Musters gekuerzt, wenn sie hinausreichte
         Loop noten;
-        Muster mel;
+        Pattern mel;
         mel.name = QStringLiteral("M");
-        mel.art = MusterArt::Instrument;
+        mel.art = PatternKind::Instrument;
         mel.instrument = QStringLiteral("piano");
-        mel.takte = 1;
-        mel.noten = {{0, 4, 60, 1.0}, {12, 4, 64, 0.5}};
-        noten.muster = {mel};
-        noten.kanaele = {{QStringLiteral("Lead"), true, {{QStringLiteral("M"), 0, 1}}}};
-        noten.richte();
-        REQUIRE(setzeMusterTakte(noten, QStringLiteral("M"), 3, true));
-        const Muster* m = noten.findeMuster(QStringLiteral("M"));
+        mel.bars = 1;
+        mel.notes = {{0, 4, 60, 1.0}, {12, 4, 64, 0.5}};
+        noten.pattern = {mel};
+        noten.channels = {{QStringLiteral("Lead"), true, {{QStringLiteral("M"), 0, 1}}}};
+        noten.sanitize();
+        REQUIRE(setPatternBars(noten, QStringLiteral("M"), 3, true));
+        const Pattern* m = noten.findPattern(QStringLiteral("M"));
         REQUIRE(m != nullptr);
-        CHECK(m->noten.size() == 6u);
-        CHECK(findeNote(*m, {16, 60}) >= 0);
-        CHECK(findeNote(*m, {28, 64}) >= 0);
-        CHECK(findeNote(*m, {44, 64}) >= 0);
-        CHECK(m->noten[static_cast<std::size_t>(findeNote(*m, {44, 64}))].laenge == 4);  // endet genau mit dem Muster
+        CHECK(m->notes.size() == 6u);
+        CHECK(findNote(*m, {16, 60}) >= 0);
+        CHECK(findNote(*m, {28, 64}) >= 0);
+        CHECK(findNote(*m, {44, 64}) >= 0);
+        CHECK(m->notes[static_cast<std::size_t>(findNote(*m, {44, 64}))].length == 4);  // endet genau mit dem Muster
 
         // --- ein neuer Clip ist 4 Takte lang
         Loop leer;
-        (void)kanalHinzu(leer);
-        REQUIRE(neuerClip(leer, 0, 0, MusterArt::Drumkit) == 0);
-        CHECK(leer.muster[0].takte == kTakteNeu);
+        (void)addChannel(leer);
+        REQUIRE(newClip(leer, 0, 0, PatternKind::Drumkit) == 0);
+        CHECK(leer.pattern[0].bars == kBarsNew);
     }
 
     TEST_CASE("Loop Takte: der Haken Repeat when lengthening in beiden Editoren (B2 a)")
@@ -154,28 +154,28 @@ TEST_SUITE("LoopTakteSprung")
         char* argv[2] = {arg0, nullptr};
         QApplication app{argc, argv};
         EigeneEinstellungen einstellungen;  // leer: der Haken ist an (die Vorgabe)
-        CHECK(wiederholenBeimVerlaengern());
+        CHECK(repeatWhenLengthening());
 
         DrumEditor editor;
-        QObject::connect(&editor, &DrumEditor::bearbeitet, &editor, [&](const Loop& neu, const QString&) { editor.setLoop(neu); });
-        REQUIRE(editor.zeige(drumLoop(1, {{0, 1.0}, {8, 0.6}}), QStringLiteral("D")));
+        QObject::connect(&editor, &DrumEditor::edited, &editor, [&](const Loop& neu, const QString&) { editor.setLoop(neu); });
+        REQUIRE(editor.showPattern(drumLoop(1, {{0, 1.0}, {8, 0.6}}), QStringLiteral("D")));
         auto* haken = editor.findChild<QCheckBox*>(QStringLiteral("drumRepeatBars"));
         REQUIRE(haken != nullptr);
         CHECK(haken->isChecked());
-        editor.setzeTakte(2);
-        CHECK(editor.loop().findeMuster(QStringLiteral("D"))->zeilen[0][24] == 0.6);
+        editor.setBars(2);
+        CHECK(editor.loop().findPattern(QStringLiteral("D"))->rows[0][24] == 0.6);
         // aus: die neuen Takte bleiben leer — und der Instrument-Editor sieht dieselbe Stellung
         haken->setChecked(false);
-        CHECK_FALSE(wiederholenBeimVerlaengern());
-        editor.setzeTakte(3);
-        CHECK(editor.loop().findeMuster(QStringLiteral("D"))->zeilen[0][32] == 0.0);
+        CHECK_FALSE(repeatWhenLengthening());
+        editor.setBars(3);
+        CHECK(editor.loop().findPattern(QStringLiteral("D"))->rows[0][32] == 0.0);
         InstrumentEditor instrument;
         auto* andererHaken = instrument.findChild<QCheckBox*>(QStringLiteral("instrumentRepeatBars"));
         REQUIRE(andererHaken != nullptr);
         CHECK_FALSE(andererHaken->isChecked());
         // das Feld Bars geht bis 1 hinunter
-        editor.setzeTakte(1);
-        CHECK(editor.loop().findeMuster(QStringLiteral("D"))->takte == 1);
+        editor.setBars(1);
+        CHECK(editor.loop().findPattern(QStringLiteral("D"))->bars == 1);
     }
 
     TEST_CASE("Loop Kopie: der Zeitraum des Rahmens geht mit — auch leere Raender (B3 a)")
@@ -186,60 +186,60 @@ TEST_SUITE("LoopTakteSprung")
         QApplication app{argc, argv};
 
         // --- das Modell: mit Zeitraum beginnt die Kopie am Rahmen
-        Muster mel;
-        mel.art = MusterArt::Instrument;
-        mel.takte = 4;
-        mel.noten = {{4, 2, 60, 1.0}, {10, 1, 62, 1.0}};
-        NotenKopie ohne = kopiereNoten(mel, {{4, 60}, {10, 62}});
-        CHECK(ohne.schritte == 7);  // von der ersten Note bis zum Ende der letzten
-        CHECK(ohne.noten.front().schritt == 0);
-        NotenKopie mit = kopiereNoten(mel, {{4, 60}, {10, 62}}, std::pair<int, int>{0, 16});
-        CHECK(mit.schritte == 16);
-        CHECK(mit.noten.front().schritt == 4);
+        Pattern mel;
+        mel.art = PatternKind::Instrument;
+        mel.bars = 4;
+        mel.notes = {{4, 2, 60, 1.0}, {10, 1, 62, 1.0}};
+        NoteCopy ohne = copyNotes(mel, {{4, 60}, {10, 62}});
+        CHECK(ohne.steps == 7);  // von der ersten Note bis zum Ende der letzten
+        CHECK(ohne.notes.front().step == 0);
+        NoteCopy mit = copyNotes(mel, {{4, 60}, {10, 62}}, std::pair<int, int>{0, 16});
+        CHECK(mit.steps == 16);
+        CHECK(mit.notes.front().step == 4);
 
         // --- das Noten-Raster: Shift+Ziehen ueber Takt 1, darin eine Note bei Schritt 4
-        NotenRaster raster;
-        raster.resize(NotenRaster::kTastenBreite + 70 * NotenRaster::kSchrittBreite, 420);
-        raster.setMuster(mel, 4, 4);
-        raster.zeigeHoehe(61);
-        Muster zuletzt = mel;
-        QObject::connect(&raster, &NotenRaster::geaendert, &raster, [&](const Muster& neu, const QString&) {
+        NoteGrid raster;
+        raster.resize(NoteGrid::kKeyboardWidth + 70 * NoteGrid::kStepWidth, 420);
+        raster.setPattern(mel, 4, 4);
+        raster.showPitch(61);
+        Pattern zuletzt = mel;
+        QObject::connect(&raster, &NoteGrid::changed, &raster, [&](const Pattern& neu, const QString&) {
             zuletzt = neu;
-            raster.setMuster(neu, 4, 4);
+            raster.setPattern(neu, 4, 4);
         });
-        const int y = raster.yVonHoehe(60) + 3;
-        maus(raster, QEvent::MouseButtonPress, QPoint(raster.xVonSchritt(0) + 1, y), Qt::LeftButton, Qt::ShiftModifier);
-        maus(raster, QEvent::MouseMove, QPoint(raster.xVonSchritt(16) - 1, y + 4), Qt::LeftButton, Qt::ShiftModifier);
-        maus(raster, QEvent::MouseButtonRelease, QPoint(raster.xVonSchritt(16) - 1, y + 4), Qt::NoButton, Qt::ShiftModifier);
-        REQUIRE(raster.markierte() == std::vector<NotenOrt>{{4, 60}});
-        REQUIRE(raster.zeitraum().has_value());
-        CHECK(*raster.zeitraum() == std::pair<int, int>{0, 16});
-        REQUIRE(raster.kopiere());
-        raster.setzeEinfuegemarke(16);
-        REQUIRE(raster.fuegeEin());
-        CHECK(findeNote(zuletzt, {20, 60}) >= 0);  // 4 hinter dem Anfang des Rahmens, nicht am Rahmen
-        CHECK(raster.einfuegemarke() == 32);       // um die Breite des Rahmens weiter
+        const int y = raster.yOfPitch(60) + 3;
+        maus(raster, QEvent::MouseButtonPress, QPoint(raster.xFromStep(0) + 1, y), Qt::LeftButton, Qt::ShiftModifier);
+        maus(raster, QEvent::MouseMove, QPoint(raster.xFromStep(16) - 1, y + 4), Qt::LeftButton, Qt::ShiftModifier);
+        maus(raster, QEvent::MouseButtonRelease, QPoint(raster.xFromStep(16) - 1, y + 4), Qt::NoButton, Qt::ShiftModifier);
+        REQUIRE(raster.marked() == std::vector<NotePlace>{{4, 60}});
+        REQUIRE(raster.timeSpan().has_value());
+        CHECK(*raster.timeSpan() == std::pair<int, int>{0, 16});
+        REQUIRE(raster.copy());
+        raster.setInsertMarker(16);
+        REQUIRE(raster.paste());
+        CHECK(findNote(zuletzt, {20, 60}) >= 0);  // 4 hinter dem Anfang des Rahmens, nicht am Rahmen
+        CHECK(raster.insertMarker() == 32);       // um die Breite des Rahmens weiter
         // Ctrl+A: das ganze Muster ist der Zeitraum
-        raster.markiereAlle();
-        CHECK(*raster.zeitraum() == std::pair<int, int>{0, 64});
+        raster.markAll();
+        CHECK(*raster.timeSpan() == std::pair<int, int>{0, 64});
         // eine Note einzeln markiert: kein Zeitraum mehr — die Kopie beginnt an der Note
-        raster.markiere({{4, 60}});
-        CHECK_FALSE(raster.zeitraum().has_value());
+        raster.mark({{4, 60}});
+        CHECK_FALSE(raster.timeSpan().has_value());
 
         // --- das Drum-Raster: ein Rahmen mit leeren Raendern (Befund Patrik S124) — der Versatz stimmt
         Loop loop = drumLoop(4, {{4, 1.0}, {9, 0.5}});
-        SchrittRaster drum;
-        drum.setMuster(*loop.findeMuster(QStringLiteral("D")), 4, 4);
-        std::vector<SchrittOrt> rahmen;
+        StepGrid drum;
+        drum.setPattern(*loop.findPattern(QStringLiteral("D")), 4, 4);
+        std::vector<StepPlace> rahmen;
         for (int s = 0; s < 16; ++s) rahmen.push_back({0, s});  // Takt 1, Schritt 0 und 15 leer
-        drum.markiere(rahmen);
-        REQUIRE(drum.kopiere());
-        drum.setzeEinfuegemarke(16);
-        REQUIRE(drum.fuegeEin());
-        CHECK(drum.muster().zeilen[0][20] == 1.0);
-        CHECK(drum.muster().zeilen[0][25] == 0.5);
-        CHECK(drum.muster().zeilen[0][16] == 0.0);
-        CHECK(drum.einfuegemarke() == 32);
+        drum.mark(rahmen);
+        REQUIRE(drum.copy());
+        drum.setInsertMarker(16);
+        REQUIRE(drum.paste());
+        CHECK(drum.pattern().rows[0][20] == 1.0);
+        CHECK(drum.pattern().rows[0][25] == 0.5);
+        CHECK(drum.pattern().rows[0][16] == 0.0);
+        CHECK(drum.insertMarker() == 32);
     }
 
     TEST_CASE("Loop Sprung: Klick ins Lineal und in die Taktzeile; zwei Marken in den Editoren (B4 b)")
@@ -252,77 +252,77 @@ TEST_SUITE("LoopTakteSprung")
 
         // --- Drum-Raster: Klick = Abspielstelle, Shift+Klick = Einfuegemarke
         Loop loop = drumLoop(4, {{0, 1.0}});
-        SchrittRaster drum;
+        StepGrid drum;
         drum.resize(drum.sizeHint());
-        drum.setMuster(*loop.findeMuster(QStringLiteral("D")), 4, 4);
+        drum.setPattern(*loop.findPattern(QStringLiteral("D")), 4, 4);
         std::vector<int> gewaehlt;
-        QObject::connect(&drum, &SchrittRaster::abspielstelleGewaehlt, &drum, [&](int s) { gewaehlt.push_back(s); });
-        CHECK(drum.abspielstelle() == 0);
-        klick(drum, QPoint(drum.xVonSchritt(8) + 3, 5));
-        CHECK(drum.abspielstelle() == 8);
-        CHECK(drum.einfuegemarke() == 0);
+        QObject::connect(&drum, &StepGrid::playheadSelected, &drum, [&](int s) { gewaehlt.push_back(s); });
+        CHECK(drum.playhead() == 0);
+        klick(drum, QPoint(drum.xFromStep(8) + 3, 5));
+        CHECK(drum.playhead() == 8);
+        CHECK(drum.insertMarker() == 0);
         CHECK(gewaehlt == std::vector<int>{8});
-        klick(drum, QPoint(drum.xVonSchritt(8) + 3, 5));  // derselbe Schritt noch einmal: wieder springen
+        klick(drum, QPoint(drum.xFromStep(8) + 3, 5));  // derselbe Schritt noch einmal: wieder springen
         CHECK(gewaehlt == std::vector<int>{8, 8});
-        klick(drum, QPoint(drum.xVonSchritt(20) + 3, 5), Qt::ShiftModifier);
-        CHECK(drum.einfuegemarke() == 20);
-        CHECK(drum.abspielstelle() == 8);
+        klick(drum, QPoint(drum.xFromStep(20) + 3, 5), Qt::ShiftModifier);
+        CHECK(drum.insertMarker() == 20);
+        CHECK(drum.playhead() == 8);
         // ein kuerzeres Muster: die Abspielstelle bleibt im Muster
-        Muster kurz = *loop.findeMuster(QStringLiteral("D"));
-        kurz.takte = 1;
-        kurz.zeilen[0].resize(16);
-        drum.setzeAbspielstelle(40);
-        drum.setMuster(kurz, 4, 4);
-        CHECK(drum.abspielstelle() == 15);
+        Pattern kurz = *loop.findPattern(QStringLiteral("D"));
+        kurz.bars = 1;
+        kurz.rows[0].resize(16);
+        drum.setPlayhead(40);
+        drum.setPattern(kurz, 4, 4);
+        CHECK(drum.playhead() == 15);
 
         // --- Noten-Raster: dasselbe
-        Muster mel;
-        mel.art = MusterArt::Instrument;
-        mel.takte = 4;
-        NotenRaster noten;
-        noten.resize(NotenRaster::kTastenBreite + 70 * NotenRaster::kSchrittBreite, 420);
-        noten.setMuster(mel, 4, 4);
-        klick(noten, QPoint(noten.xVonSchritt(12) + 2, 5));
-        CHECK(noten.abspielstelle() == 12);
-        CHECK(noten.einfuegemarke() == 0);
-        klick(noten, QPoint(noten.xVonSchritt(24) + 1, 5), Qt::ShiftModifier);
-        CHECK(noten.einfuegemarke() == 24);
-        CHECK(noten.abspielstelle() == 12);
+        Pattern mel;
+        mel.art = PatternKind::Instrument;
+        mel.bars = 4;
+        NoteGrid noten;
+        noten.resize(NoteGrid::kKeyboardWidth + 70 * NoteGrid::kStepWidth, 420);
+        noten.setPattern(mel, 4, 4);
+        klick(noten, QPoint(noten.xFromStep(12) + 2, 5));
+        CHECK(noten.playhead() == 12);
+        CHECK(noten.insertMarker() == 0);
+        klick(noten, QPoint(noten.xFromStep(24) + 1, 5), Qt::ShiftModifier);
+        CHECK(noten.insertMarker() == 24);
+        CHECK(noten.playhead() == 12);
 
         // --- die Taktachse: ein Klick ins Lineal waehlt eine Stelle in Schritten
-        Taktachse achse;
+        BarRuler achse;
         achse.resize(900, 260);
         Loop lang = drumLoop(4, {{0, 1.0}});
-        lang.kanaele[0].clips = {{QStringLiteral("D"), 0, 2}};  // zwei Durchgaenge: 8 Takte
-        lang.richte();
+        lang.channels[0].clips = {{QStringLiteral("D"), 0, 2}};  // zwei Durchgaenge: 8 Takte
+        lang.sanitize();
         achse.setLoop(lang, true);
         std::vector<int> stellen;
-        QObject::connect(&achse, &Taktachse::stelleGewaehlt, &achse, [&](int s) { stellen.push_back(s); });
+        QObject::connect(&achse, &BarRuler::positionSelected, &achse, [&](int s) { stellen.push_back(s); });
         // auf die Linie: seit dem breiteren Kopf (27e-2) ist ein Pixel daneben schon ueber einen halben Schritt
-        klick(achse, QPoint(achse.xVonTakt(2), 5));
+        klick(achse, QPoint(achse.xOfBar(2), 5));
         REQUIRE(stellen.size() == 1u);
         CHECK(stellen[0] == 32);  // Takt 3 beginnt bei Schritt 32
-        maus(achse, QEvent::MouseButtonPress, QPoint(achse.xVonTakt(1) + 1, 5), Qt::LeftButton, Qt::NoModifier);
-        maus(achse, QEvent::MouseMove, QPoint(achse.xVonTakt(5) + 1, 5), Qt::LeftButton, Qt::NoModifier);
-        maus(achse, QEvent::MouseButtonRelease, QPoint(achse.xVonTakt(5) + 1, 5), Qt::NoButton, Qt::NoModifier);
+        maus(achse, QEvent::MouseButtonPress, QPoint(achse.xOfBar(1) + 1, 5), Qt::LeftButton, Qt::NoModifier);
+        maus(achse, QEvent::MouseMove, QPoint(achse.xOfBar(5) + 1, 5), Qt::LeftButton, Qt::NoModifier);
+        maus(achse, QEvent::MouseButtonRelease, QPoint(achse.xOfBar(5) + 1, 5), Qt::NoButton, Qt::NoModifier);
         CHECK(stellen.back() == 80);  // Ziehen: die Stelle folgt
-        CHECK(achse.schrittBeiX(achse.xVonTakt(100)) == lang.durchlaufSchritte());  // nicht ueber das Ende
+        CHECK(achse.stepAtX(achse.xOfBar(100)) == lang.passSteps());  // nicht ueber das Ende
 
         // --- das Panel: die Startstelle steht als Marke im Lineal
         ServiceContainer dienste;
         dienste.registerSingleton<ICommandBus>([](ServiceContainer&) { return std::make_unique<CommandBus>(); });
         LoopPanel panel(dienste);
-        panel.neu();
-        panel.setzeLoop(lang);
-        CHECK(panel.startstelle() == 0);
-        Q_EMIT panel.taktachse()->stelleGewaehlt(48);
-        CHECK(panel.startstelle() == 48);
-        CHECK(panel.taktachse()->startmarke() == 48.0);
-        CHECK_FALSE(panel.spiele());  // ohne Audio-Engine spielt nichts — die Stelle bleibt
-        CHECK(panel.startstelle() == 48);
+        panel.fresh();
+        panel.setLoop(lang);
+        CHECK(panel.startPosition() == 0);
+        Q_EMIT panel.barRuler()->positionSelected(48);
+        CHECK(panel.startPosition() == 48);
+        CHECK(panel.barRuler()->startMarker() == 48.0);
+        CHECK_FALSE(panel.play());  // ohne Audio-Engine spielt nichts — die Stelle bleibt
+        CHECK(panel.startPosition() == 48);
 
         // --- der Spieler springt nur, wenn er spielt
-        Spieler spieler;
-        CHECK_FALSE(spieler.springe(8.0));
+        LoopPlayer spieler;
+        CHECK_FALSE(spieler.jumpTo(8.0));
     }
 }

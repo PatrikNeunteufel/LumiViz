@@ -186,11 +186,11 @@ std::vector<float> liesEbene(const std::filesystem::path& salamander, int midi, 
 /// Ein Ton des Modells, `halten` s gehalten, wie im Programm.
 std::vector<float> rechne(const lumi::loop::Instrument& instrument, int midi, int stufe, double halten)
 {
-    lumi::loop::TonAngabe angabe;
-    angabe.hoehe = midi;
-    angabe.dauerMs = static_cast<int>(1000.0 * halten);
-    angabe.anschlagStufe = stufe;
-    return lumi::loop::rendereTon(instrument, angabe, kRate).daten;
+    lumi::loop::ToneSpec angabe;
+    angabe.height = midi;
+    angabe.durationMs = static_cast<int>(1000.0 * halten);
+    angabe.velocityLevel = stufe;
+    return lumi::loop::renderTone(instrument, angabe, kRate).data;
 }
 
 /// Die Ebene von Salamander zur Stufe des Modells: ihr Pegel zu Beginn liegt gegen v16 so wie die Stufe
@@ -310,12 +310,12 @@ TEST_CASE("Loop Salamander 31d-5 Hoerproben (LUMIVIZ_31D_WAV)")
     const std::filesystem::path ziel = zielVariable.toStdU16String();
     const std::filesystem::path salamander = salamanderVariable.toStdU16String();
     std::filesystem::create_directories(ziel);
-    REQUIRE_MESSAGE(lumi::loop::bodenVon(QStringLiteral("lib:steinway_d")), "steinway_d nicht gefunden — aus dem Projekt-Root starten");
-    lumi::loop::tonspeicher().leere();
+    REQUIRE_MESSAGE(lumi::loop::soundboardOf(QStringLiteral("lib:steinway_d")), "steinway_d nicht gefunden — aus dem Projekt-Root starten");
+    lumi::loop::toneCache().clear();
 
     const lumi::core_models::hammer::HammerString vorSaite = vorgabeVor31d();
     lumi::loop::Instrument vor = modelltest::fluegel(QStringLiteral("lib:steinway_d"), &vorSaite);
-    fluegeltest::setzeUngedaempftAb(vor.schichten[0], 91);  // die Vorgabe vor D1 a
+    fluegeltest::setzeUngedaempftAb(vor.layers[0], 91);  // die Vorgabe vor D1 a
     const lumi::loop::Instrument nach = modelltest::fluegel(QStringLiteral("lib:steinway_d"));
     const auto liesEbene = [&](int midi, int ebene) { return ::liesEbene(salamander, midi, ebene); };
 
@@ -422,8 +422,8 @@ TEST_CASE("Loop Salamander 31d-8 Hoerproben u, gamma, delta (LUMIVIZ_31D8_WAV)")
     const std::filesystem::path ziel = zielVariable.toStdU16String();
     const std::filesystem::path salamander = salamanderVariable.toStdU16String();
     std::filesystem::create_directories(ziel);
-    REQUIRE_MESSAGE(lumi::loop::bodenVon(QStringLiteral("lib:steinway_d")), "steinway_d nicht gefunden — aus dem Projekt-Root starten");
-    lumi::loop::tonspeicher().leere();
+    REQUIRE_MESSAGE(lumi::loop::soundboardOf(QStringLiteral("lib:steinway_d")), "steinway_d nicht gefunden — aus dem Projekt-Root starten");
+    lumi::loop::toneCache().clear();
 
     const lumi::core_models::hammer::HammerString basis = lumi::core_models::hammer::defaultHammerString();
     const lumi::loop::Instrument vorgabe = modelltest::fluegel(QStringLiteral("lib:steinway_d"));
@@ -533,9 +533,9 @@ TEST_CASE("Loop Salamander HU1 Diagnose (LUMIVIZ_HU1_WAV)")
     }
     const std::filesystem::path ziel = zielVariable.toStdU16String();
     std::filesystem::create_directories(ziel);
-    const std::shared_ptr<const lumi::loop::BodenImKlang> boden = lumi::loop::bodenVon(QStringLiteral("lib:steinway_d"));
+    const std::shared_ptr<const lumi::loop::SoundboardInSound> boden = lumi::loop::soundboardOf(QStringLiteral("lib:steinway_d"));
     REQUIRE_MESSAGE(boden, "steinway_d nicht gefunden — aus dem Projekt-Root starten");
-    lumi::loop::tonspeicher().leere();
+    lumi::loop::toneCache().clear();
     const std::optional<SalamanderValues> gelesen = readValues("projects/apps/LumiViz/tests/common/TestSupport/werte/salamander_c5.txt");
     REQUIRE(gelesen.has_value());
     const std::vector<KeyValues> salamander = keyValuesFrom(*gelesen);
@@ -598,9 +598,9 @@ TEST_CASE("Loop Salamander HU1 Diagnose (LUMIVIZ_HU1_WAV)")
             fassungen.emplace_back("spaet_sal_hoch", hoch);
         }
         // die Antwort des Bodens an dieser Taste
-        const std::shared_ptr<const lumi::loop::Klang> antwort = lumi::loop::bodenAntwortFuer(*boden, midi, kRate);
+        const std::shared_ptr<const lumi::loop::Sound> antwort = lumi::loop::soundboardResponseFor(*boden, midi, kRate);
         REQUIRE(antwort);
-        schreibe("k" + std::to_string(midi) + "_boden.wav", antwort->daten);
+        schreibe("k" + std::to_string(midi) + "_boden.wav", antwort->data);
         liste << "MIDI " << midi << ": gehalten " << haltenS << " s; Vorgabe decay " << decayVorgabe << " s, lateDecay "
               << lumi::core_models::valueAtNote(vorgabe.decayLateS, midi, lumi::core_models::Scale::Logarithmic) << " s, highDecay "
               << lumi::core_models::valueAtNote(vorgabe.decayHigh, midi, lumi::core_models::Scale::Logarithmic) << ", detune "
@@ -651,8 +651,8 @@ TEST_CASE("Loop Salamander PV1 Hoerproben Vorgabe und Suche (LUMIVIZ_PV1_WAV)")
     const std::filesystem::path ziel = zielVariable.toStdU16String();
     const std::filesystem::path salamander = salamanderVariable.toStdU16String();
     std::filesystem::create_directories(ziel);
-    REQUIRE_MESSAGE(lumi::loop::bodenVon(QStringLiteral("lib:steinway_d")), "steinway_d nicht gefunden — aus dem Projekt-Root starten");
-    lumi::loop::tonspeicher().leere();
+    REQUIRE_MESSAGE(lumi::loop::soundboardOf(QStringLiteral("lib:steinway_d")), "steinway_d nicht gefunden — aus dem Projekt-Root starten");
+    lumi::loop::toneCache().clear();
 
     // der Punkt der Suche und ihr Raum; ergebnis_1.txt traegt die Zeile `optionen` nicht (sie steht in
     // ergebnis_bester.txt, dort ist der beste je Taste Startpunkt 1 — derselbe Punkt)
@@ -848,11 +848,11 @@ TEST_CASE("Loop Salamander 31i Spruenge von Taste zu Taste (LUMIVIZ_31I_SPRUENGE
         return;
     }
     lumi::loop::Instrument fassungen[2];
-    REQUIRE(lumi::loop::ladeInstrument(QStringLiteral("asset/loop/instruments/grand_piano.lvinst"), fassungen[0]));
-    REQUIRE(lumi::loop::ladeInstrument(neuDatei, fassungen[1]));
+    REQUIRE(lumi::loop::loadInstrument(QStringLiteral("asset/loop/instruments/grand_piano.lvinst"), fassungen[0]));
+    REQUIRE(lumi::loop::loadInstrument(neuDatei, fassungen[1]));
     // Gegenprobe: ohne Boden bleibt nur, was Saite und Hammer von Taste zu Taste aendern
     if (qEnvironmentVariable("LUMIVIZ_31I_OHNE_BODEN") == QStringLiteral("1"))
-        for (lumi::loop::Instrument& f : fassungen) f.schichten[0].koerper.clear();
+        for (lumi::loop::Instrument& f : fassungen) f.layers[0].bodyRef.clear();
     const auto messe = [](const std::vector<float>& stereo) {
         std::vector<double> mono(stereo.size() / 2);
         for (std::size_t i = 0; i < mono.size(); ++i) mono[i] = 0.5 * (static_cast<double>(stereo[2 * i]) + stereo[2 * i + 1]);
@@ -906,8 +906,8 @@ TEST_CASE("Loop Salamander 31i Hoerliste (LUMIVIZ_31I_WAV) - Vorgabe gegen den S
     const QTemporaryDir eigene;
     REQUIRE(eigene.isValid());
     REQUIRE(QFile::copy(neuDatei, QDir(eigene.path()).filePath(QStringLiteral("grand_piano_31i.lvinst"))));
-    setzeEigenenInstrumentOrdnerFuerTests(eigene.path());
-    tonspeicher().leere();
+    setOwnInstrumentFolderForTests(eigene.path());
+    toneCache().clear();
 
     struct Fassung
     {
@@ -916,8 +916,8 @@ TEST_CASE("Loop Salamander 31i Hoerliste (LUMIVIZ_31I_WAV) - Vorgabe gegen den S
         Instrument instrument;
     };
     Fassung fassungen[] = {{QStringLiteral("vorgabe"), QStringLiteral("grand_piano"), {}}, {QStringLiteral("suche"), QStringLiteral("user:grand_piano_31i"), {}}};
-    REQUIRE(ladeInstrument(QStringLiteral("asset/loop/instruments/grand_piano.lvinst"), fassungen[0].instrument));
-    REQUIRE(ladeInstrument(neuDatei, fassungen[1].instrument));
+    REQUIRE(loadInstrument(QStringLiteral("asset/loop/instruments/grand_piano.lvinst"), fassungen[0].instrument));
+    REQUIRE(loadInstrument(neuDatei, fassungen[1].instrument));
 
     QJsonArray klaenge, messwerte, punkte;
     std::vector<hoerliste::Klang> gerechnet;
@@ -965,10 +965,10 @@ TEST_CASE("Loop Salamander 31i Hoerliste (LUMIVIZ_31I_WAV) - Vorgabe gegen den S
             QString ids[2];
             for (int f = 0; f < 2; ++f)
                 ids[f] = ablegen(stamm + fassungen[f].name, schneide(rechne(fassungen[f].instrument, t.midi, stufe, static_cast<double>(frames) / kRate + 0.1), frames),
-                                 tonName(t.midi), staerke, fassungen[f].name);
+                                 toneName(t.midi), staerke, fassungen[f].name);
             paar(ids[0], ids[1], "Welcher Ton klingt mehr nach einem echten Flügel?");
             if (ebene != 10) continue;
-            const QString echt = ablegen(stamm + QStringLiteral("salamander"), schneide(std::move(aufnahme), frames), tonName(t.midi), staerke, QStringLiteral("salamander"));
+            const QString echt = ablegen(stamm + QStringLiteral("salamander"), schneide(std::move(aufnahme), frames), toneName(t.midi), staerke, QStringLiteral("salamander"));
             for (const QString& id : ids) paar(echt, id, "Welcher ist die Aufnahme eines echten Flügels?");
         }
     // (B) Tasten zwischen den gemessenen: dort steht der Satz nur interpoliert
@@ -977,18 +977,18 @@ TEST_CASE("Loop Salamander 31i Hoerliste (LUMIVIZ_31I_WAV) - Vorgabe gegen den S
         QString ids[2];
         for (int f = 0; f < 2; ++f)
             ids[f] = ablegen(QStringLiteral("k%1_a-12_").arg(midi) + fassungen[f].name,
-                             schneide(rechne(fassungen[f].instrument, midi, -12, kTonS + 0.1), static_cast<std::size_t>(kTonS * kRate)), tonName(midi), QStringLiteral("a-12"),
+                             schneide(rechne(fassungen[f].instrument, midi, -12, kTonS + 0.1), static_cast<std::size_t>(kTonS * kRate)), toneName(midi), QStringLiteral("a-12"),
                              fassungen[f].name);
         paar(ids[0], ids[1], "Welcher Ton klingt mehr nach einem echten Flügel?");
     }
 
     /// Die ersten `schritte` eines Loops, gerechnet wie im Programm.
     const auto rendere = [&](const Loop& loop, double schritte) {
-        const Ablauf ablauf = plane(loop, kRate, instrumentAuskunft());
-        const Klaenge toene = looptest::klaengeOhneEngine(ablauf);
-        const auto frames = static_cast<std::size_t>(std::llround(schritte * 60.0 / loop.bpm / loop.schritteJeSchlag * kRate));
+        const Procedure ablauf = plane(loop, kRate, instrumentInfo());
+        const Sounds toene = looptest::klaengeOhneEngine(ablauf);
+        const auto frames = static_cast<std::size_t>(std::llround(schritte * 60.0 / loop.bpm / loop.stepsPerBeat * kRate));
         std::vector<float> aus(2 * frames, 0.0f);
-        lumi::loop::rechne(ablauf, toene, 0, static_cast<int>(frames), aus.data());
+        lumi::loop::compute(ablauf, toene, 0, static_cast<int>(frames), aus.data());
         return schneide(std::move(aus), frames);
     };
     // (C) chromatisch ueber eine Oktave: Spruenge von Taste zu Taste
@@ -999,17 +999,17 @@ TEST_CASE("Loop Salamander 31i Hoerliste (LUMIVIZ_31I_WAV) - Vorgabe gegen den S
         {
             Loop loop;
             loop.bpm = 120.0;  // ein Schritt = 125 ms
-            Muster m;
+            Pattern m;
             m.name = QStringLiteral("Scale");
-            m.art = MusterArt::Instrument;
+            m.art = PatternKind::Instrument;
             m.instrument = fassungen[f].nennung;
-            m.takte = 4;
-            for (int i = 0; i <= 12; ++i) m.noten.push_back(Note{4 * i, 4, von + i, std::pow(10.0, -10 / 20.0)});
-            loop.muster = {m};
-            loop.kanaele = {{m.name, true, {{m.name, 0, 1}}}};
-            loop.richte();
+            m.bars = 4;
+            for (int i = 0; i <= 12; ++i) m.notes.push_back(Note{4 * i, 4, von + i, std::pow(10.0, -10 / 20.0)});
+            loop.pattern = {m};
+            loop.channels = {{m.name, true, {{m.name, 0, 1}}}};
+            loop.sanitize();
             ids[f] = ablegen(QStringLiteral("leiter_%1_").arg(von) + fassungen[f].name, rendere(loop, 56.0),
-                             QStringLiteral("chromatisch ab ") + tonName(von), QStringLiteral("a-10"), fassungen[f].name);
+                             QStringLiteral("chromatisch ab ") + toneName(von), QStringLiteral("a-10"), fassungen[f].name);
         }
         paar(ids[0], ids[1], "Welche Tonleiter klingt gleichmäßiger, ohne dass einzelne Tasten herausfallen?");
     }
@@ -1028,20 +1028,20 @@ TEST_CASE("Loop Salamander 31i Hoerliste (LUMIVIZ_31I_WAV) - Vorgabe gegen den S
         for (int f = 0; f < 2; ++f)
         {
             Loop loop;
-            REQUIRE_MESSAGE(ladeLoop(QString::fromUtf8(stueck.datei), loop), stueck.datei);
-            REQUIRE(loop.muster.size() == 1);
-            const double ende = static_cast<double>(stueck.takte) * loop.schritteJeTakt();
-            Muster& m = loop.muster.front();
+            REQUIRE_MESSAGE(loadLoop(QString::fromUtf8(stueck.datei), loop), stueck.datei);
+            REQUIRE(loop.pattern.size() == 1);
+            const double ende = static_cast<double>(stueck.takte) * loop.stepsPerBar();
+            Pattern& m = loop.pattern.front();
             m.instrument = fassungen[f].nennung;
             // nur, was im Ausschnitt klingt — das ganze Stueck zu rechnen braucht Minuten
-            std::erase_if(m.noten, [ende](const Note& n) { return n.schritt >= ende; });
-            loop.richte();
+            std::erase_if(m.notes, [ende](const Note& n) { return n.step >= ende; });
+            loop.sanitize();
             ids[f] = ablegen(QString::fromUtf8(stueck.name) + QLatin1Char('_') + fassungen[f].name, rendere(loop, ende), QString::fromUtf8(stueck.name), QStringLiteral("loop"),
                              fassungen[f].name);
         }
         paar(ids[0], ids[1], "Welche Fassung klingt mehr nach einem echten Flügel?");
     }
-    setzeEigenenInstrumentOrdnerFuerTests(QString());
+    setOwnInstrumentFolderForTests(QString());
 
     const qsizetype geplant = punkte.size();
     const hoerliste::Bereinigt bereinigt = hoerliste::bereinige(klaenge, messwerte, punkte, gerechnet, kRate);

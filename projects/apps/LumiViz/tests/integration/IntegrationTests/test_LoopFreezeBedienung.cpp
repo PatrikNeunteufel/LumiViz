@@ -98,20 +98,20 @@ void rechts(QWidget& ziel, QPoint ort)
 /// Drums (ohne Klang) in einem.
 Loop probeLoop()
 {
-    Muster keys;
+    Pattern keys;
     keys.name = QStringLiteral("Keys");
-    keys.art = MusterArt::Instrument;
+    keys.art = PatternKind::Instrument;
     keys.instrument = QStringLiteral("piano");
-    keys.takte = 4;
-    keys.noten = {Note{0, 4, 60}, Note{8, 4, 64}};
-    Muster leer;
+    keys.bars = 4;
+    keys.notes = {Note{0, 4, 60}, Note{8, 4, 64}};
+    Pattern leer;
     leer.name = QStringLiteral("Beat");
-    leer.takte = 2;
+    leer.bars = 2;
     Loop loop;
-    loop.muster = {keys, leer};
-    loop.kanaele = {{QStringLiteral("Keys"), true, {{QStringLiteral("Keys"), 0, 1}, {QStringLiteral("Keys"), 4, 1}}},
+    loop.pattern = {keys, leer};
+    loop.channels = {{QStringLiteral("Keys"), true, {{QStringLiteral("Keys"), 0, 1}, {QStringLiteral("Keys"), 4, 1}}},
                     {QStringLiteral("Drums"), true, {{QStringLiteral("Beat"), 0, 2}}}};
-    loop.richte();
+    loop.sanitize();
     return loop;
 }
 
@@ -128,11 +128,11 @@ TEST_SUITE("Loop Freeze Bedienung")
         EigeneEinstellungen einstellungen;
         QTemporaryDir ordner;
         REQUIRE(ordner.isValid());
-        setzeFrozenOrdnerFuerTests(ordner.filePath(QStringLiteral("frozen")));
-        tonspeicher().leere();
+        setFrozenFolderForTests(ordner.filePath(QStringLiteral("frozen")));
+        toneCache().clear();
 
         const QString pfad = ordner.filePath(QStringLiteral("probe.lvloop"));
-        REQUIRE(speichereLoop(probeLoop(), pfad));
+        REQUIRE(saveLoop(probeLoop(), pfad));
 
         ServiceContainer dienste;
         dienste.registerSingleton<ICommandBus>([](ServiceContainer&) { return std::make_unique<CommandBus>(); });
@@ -141,42 +141,42 @@ TEST_SUITE("Loop Freeze Bedienung")
         {
             LoopPanel panel(dienste);  // nicht gezeigt: kein Fenster
             panel.resize(1000, 320);
-            REQUIRE(panel.lade(pfad));
-            Taktachse& achse = *panel.taktachse();
+            REQUIRE(panel.load(pfad));
+            BarRuler& achse = *panel.barRuler();
             achse.resize(1000, 240);
             MenueFang fang;
-            CHECK(achse.freezeMarke(0, 0).zustand == FrozenZustand::Aus);
+            CHECK(achse.freezeMarker(0, 0).state == FrozenState::Off);
 
             // --- B: im Menue des Clips „Freeze clip" — gewaehlt friert er ein, sofort im Hintergrund
-            achse.waehle(0, 0);
+            achse.select(0, 0);
             fang.waehle = QStringLiteral("Freeze clip");
-            rechts(achse, achse.clipRechteck(0, 0).center());
+            rechts(achse, achse.clipRectangle(0, 0).center());
             CHECK(fang.texte.contains(QStringLiteral("Freeze clip")));
             CHECK(fang.texte.indexOf(QStringLiteral("Freeze clip")) == fang.texte.indexOf(QStringLiteral("Export audio...")) + 1);
-            CHECK_FALSE(panel.loop().kanaele[0].clips[0].frozen.isEmpty());
+            CHECK_FALSE(panel.loop().channels[0].clips[0].frozen.isEmpty());
             CHECK(bus->undoDescription() == "Freeze clip");
-            CHECK(panel.friert());
-            CHECK(panel.freezeHinweis().startsWith(QStringLiteral("Freezing clip 1 of 1")));
-            panel.warteAufFreeze();
-            CHECK_FALSE(panel.friert());
-            CHECK(panel.freezeHinweis().isEmpty());
-            CHECK(achse.freezeMarke(0, 0).zustand == FrozenZustand::Frozen);
-            CHECK(Taktachse::freezeText(achse.freezeMarke(0, 0)) == QString(QChar(0x2744)) + QStringLiteral(" frozen"));
-            CHECK(frozenStand().dateien == 1);
-            CHECK(panel.ungespeichert());  // die Marke ist eine Aenderung am Loop
+            CHECK(panel.isFreezing());
+            CHECK(panel.freezeHint().startsWith(QStringLiteral("Freezing clip 1 of 1")));
+            panel.waitForFreeze();
+            CHECK_FALSE(panel.isFreezing());
+            CHECK(panel.freezeHint().isEmpty());
+            CHECK(achse.freezeMarker(0, 0).state == FrozenState::Frozen);
+            CHECK(BarRuler::freezeText(achse.freezeMarker(0, 0)) == QString(QChar(0x2744)) + QStringLiteral(" frozen"));
+            CHECK(frozenStatus().files == 1);
+            CHECK(panel.unsaved());  // die Marke ist eine Aenderung am Loop
 
             // --- der zweite, gleiche Clip: seine Datei liegt schon vor, nichts zu rechnen
-            achse.waehle(0, 1);
-            REQUIRE(panel.friereEin(true));
-            CHECK_FALSE(panel.friert());
-            CHECK(achse.freezeMarke(0, 4).zustand == FrozenZustand::Frozen);
+            achse.select(0, 1);
+            REQUIRE(panel.freeze(true));
+            CHECK_FALSE(panel.isFreezing());
+            CHECK(achse.freezeMarker(0, 4).state == FrozenState::Frozen);
 
             // --- an einem eingefrorenen Clip: „Unfreeze clip"; bei zwei markierten die Zahl
             fang.waehle.clear();
-            rechts(achse, achse.clipRechteck(0, 1).center());
+            rechts(achse, achse.clipRectangle(0, 1).center());
             CHECK(fang.texte.contains(QStringLiteral("Unfreeze clip")));
-            achse.markiere({ClipOrt{0, 0}, ClipOrt{1, 0}});
-            rechts(achse, achse.clipRechteck(0, 0).center());
+            achse.mark({ClipPlace{0, 0}, ClipPlace{1, 0}});
+            rechts(achse, achse.clipRectangle(0, 0).center());
             CHECK(fang.texte.contains(QStringLiteral("Freeze 2 clips")));  // nicht alle sind eingefroren
 
             // --- `LUMIVIZ_FREEZE_BILD`: die Marken im Bild (eingefroren, gleich danach veraendert und rechnend)
@@ -185,12 +185,12 @@ TEST_SUITE("Loop Freeze Bedienung")
 
             // --- C: bearbeitet — veraendert, spielt live; Undo — sofort wieder eingefroren
             Loop geaendert = panel.loop();
-            for (Muster& m : geaendert.muster)
-                if (m.name == QStringLiteral("Keys")) m.noten[1].hoehe = 67;
-            panel.bearbeite(geaendert, QStringLiteral("Edit notes"));
-            CHECK(achse.freezeMarke(0, 0).zustand == FrozenZustand::Veraendert);
-            CHECK(Taktachse::freezeText(achse.freezeMarke(0, 0)) == QString(QChar(0x2744)) + QStringLiteral(" frozen · changed"));
-            CHECK_FALSE(panel.friert());  // nicht mitten im Bearbeiten (F2 a)
+            for (Pattern& m : geaendert.pattern)
+                if (m.name == QStringLiteral("Keys")) m.notes[1].height = 67;
+            panel.edit(geaendert, QStringLiteral("Edit notes"));
+            CHECK(achse.freezeMarker(0, 0).state == FrozenState::Changed);
+            CHECK(BarRuler::freezeText(achse.freezeMarker(0, 0)) == QString(QChar(0x2744)) + QStringLiteral(" frozen · changed"));
+            CHECK_FALSE(panel.isFreezing());  // nicht mitten im Bearbeiten (F2 a)
             if (!bild.isEmpty())
             {
                 QString zweites = bild;
@@ -198,48 +198,48 @@ TEST_SUITE("Loop Freeze Bedienung")
                 CHECK(achse.grab().save(zweites));
             }
             REQUIRE(bus->undo());
-            CHECK(achse.freezeMarke(0, 0).zustand == FrozenZustand::Frozen);
+            CHECK(achse.freezeMarker(0, 0).state == FrozenState::Frozen);
             REQUIRE(bus->redo());
-            CHECK(achse.freezeMarke(0, 0).zustand == FrozenZustand::Veraendert);
+            CHECK(achse.freezeMarker(0, 0).state == FrozenState::Changed);
 
             // --- Speichern: die Marken bekommen den jetzigen Abdruck, der neue Stand friert ein
-            REQUIRE(panel.speichere(pfad));
-            CHECK(panel.friert());
-            CHECK(achse.freezeMarke(0, 0).rechnet);
-            CHECK(Taktachse::freezeText(achse.freezeMarke(0, 0)).startsWith(QStringLiteral("computing")));
+            REQUIRE(panel.save(pfad));
+            CHECK(panel.isFreezing());
+            CHECK(achse.freezeMarker(0, 0).isComputing);
+            CHECK(BarRuler::freezeText(achse.freezeMarker(0, 0)).startsWith(QStringLiteral("computing")));
             if (!bild.isEmpty())
             {
                 QString drittes = bild;
                 drittes.insert(drittes.lastIndexOf(QLatin1Char('.')), QStringLiteral("_computing"));
                 CHECK(achse.grab().save(drittes));
             }
-            panel.warteAufFreeze();
-            CHECK(achse.freezeMarke(0, 0).zustand == FrozenZustand::Frozen);
-            CHECK(achse.freezeMarke(0, 4).zustand == FrozenZustand::Frozen);
-            CHECK_FALSE(panel.ungespeichert());
-            CHECK(frozenStand().dateien == 2);  // ueberschrieben wird nie (F1 a)
+            panel.waitForFreeze();
+            CHECK(achse.freezeMarker(0, 0).state == FrozenState::Frozen);
+            CHECK(achse.freezeMarker(0, 4).state == FrozenState::Frozen);
+            CHECK_FALSE(panel.unsaved());
+            CHECK(frozenStatus().files == 2);  // ueberschrieben wird nie (F1 a)
             Loop gelesen;
-            REQUIRE(ladeLoop(pfad, gelesen));
-            CHECK(gelesen.kanaele[0].clips[0].frozen == panel.loop().kanaele[0].clips[0].frozen);
+            REQUIRE(loadLoop(pfad, gelesen));
+            CHECK(gelesen.channels[0].clips[0].frozen == panel.loop().channels[0].clips[0].frozen);
 
             // --- F5 a: geraeumt — beim naechsten Blick fehlt sie und wird neu gerechnet
-            CHECK(leereFrozen() == 2);
-            REQUIRE(panel.lade(pfad));
-            CHECK(panel.friert());
-            panel.warteAufFreeze();
-            CHECK(achse.freezeMarke(0, 0).zustand == FrozenZustand::Frozen);
+            CHECK(clearFrozen() == 2);
+            REQUIRE(panel.load(pfad));
+            CHECK(panel.isFreezing());
+            panel.waitForFreeze();
+            CHECK(achse.freezeMarker(0, 0).state == FrozenState::Frozen);
 
             // --- Unfreeze clip: die Marke geht (mit Undo), die Datei bleibt
-            achse.markiere({ClipOrt{0, 0}, ClipOrt{0, 4}});
-            REQUIRE(panel.friereEin(false));
+            achse.mark({ClipPlace{0, 0}, ClipPlace{0, 4}});
+            REQUIRE(panel.freeze(false));
             CHECK(bus->undoDescription() == "Unfreeze clips");
-            CHECK(achse.freezeMarke(0, 0).zustand == FrozenZustand::Aus);
-            CHECK(panel.loop().kanaele[0].clips[0].frozen.isEmpty());
-            CHECK(frozenStand().dateien == 1);
-            CHECK_FALSE(panel.friereEin(false));  // nichts mehr zu loesen
+            CHECK(achse.freezeMarker(0, 0).state == FrozenState::Off);
+            CHECK(panel.loop().channels[0].clips[0].frozen.isEmpty());
+            CHECK(frozenStatus().files == 1);
+            CHECK_FALSE(panel.freeze(false));  // nichts mehr zu loesen
         }
-        setzeFrozenOrdnerFuerTests({});
-        tonspeicher().leere();
+        setFrozenFolderForTests({});
+        toneCache().clear();
     }
 
     TEST_CASE("Loop Freeze 30g-2: die Kurzform auf schmalen Clips — Flocke im Quadrat, im Dreieck, Prozent")
@@ -249,28 +249,28 @@ TEST_SUITE("Loop Freeze Bedienung")
         char* argv[2] = {arg0, nullptr};
         QApplication app{argc, argv};
         // vier Clips zu einem Takt: frozen, changed, computing, missing
-        Muster m;
+        Pattern m;
         m.name = QStringLiteral("Keys");
-        m.takte = 1;
+        m.bars = 1;
         Loop loop;
-        loop.muster = {m};
-        loop.kanaele = {{QStringLiteral("Keys"), true,
+        loop.pattern = {m};
+        loop.channels = {{QStringLiteral("Keys"), true,
                          {{QStringLiteral("Keys"), 0, 1}, {QStringLiteral("Keys"), 2, 1},
                           {QStringLiteral("Keys"), 4, 1}, {QStringLiteral("Keys"), 6, 1}}}};
-        loop.richte();
-        Taktachse achse;  // nicht gezeigt
+        loop.sanitize();
+        BarRuler achse;  // nicht gezeigt
         achse.resize(1000, 200);
         achse.setLoop(loop, true);
         const QImage ohne = achse.grab().toImage();
-        achse.setzeFreezeMarken({{{0, 0}, FreezeMarke{FrozenZustand::Frozen, false, 0.0}},
-                                 {{0, 2}, FreezeMarke{FrozenZustand::Veraendert, false, 0.0}},
-                                 {{0, 4}, FreezeMarke{FrozenZustand::Fehlt, true, 0.4}},
-                                 {{0, 6}, FreezeMarke{FrozenZustand::Fehlt, false, 0.0}}});
+        achse.setFreezeMarkers({{{0, 0}, FreezeMarker{FrozenState::Frozen, false, 0.0}},
+                                 {{0, 2}, FreezeMarker{FrozenState::Changed, false, 0.0}},
+                                 {{0, 4}, FreezeMarker{FrozenState::Missing, true, 0.4}},
+                                 {{0, 6}, FreezeMarker{FrozenState::Missing, false, 0.0}}});
         const QImage mit = achse.grab().toImage();
         CHECK(mit != ohne);
         // die Flocke im Dreieck und die im Quadrat sehen verschieden aus
-        const QRect a = achse.clipRechteck(0, 0);
-        const QRect b = achse.clipRechteck(0, 1);
+        const QRect a = achse.clipRectangle(0, 0);
+        const QRect b = achse.clipRectangle(0, 1);
         CHECK(mit.copy(a.adjusted(a.width() / 2, 0, 0, 0)) != mit.copy(b.adjusted(b.width() / 2, 0, 0, 0)));
         if (const QString bild = qEnvironmentVariable("LUMIVIZ_FREEZE_BILD"); !bild.isEmpty())
         {
@@ -287,42 +287,42 @@ TEST_SUITE("Loop Freeze Bedienung")
         char* argv[2] = {arg0, nullptr};
         QApplication app{argc, argv};
         MenueFang fang;
-        Muster m;
+        Pattern m;
         m.name = QStringLiteral("Riff");
-        m.takte = 4;
-        Muster schmal;
+        m.bars = 4;
+        Pattern schmal;
         schmal.name = QStringLiteral("Fill");
-        schmal.takte = 1;
+        schmal.bars = 1;
         Loop loop;
-        loop.muster = {m, schmal};
-        loop.kanaele = {{QStringLiteral("Guitar"), true, {{QStringLiteral("Riff"), 0, 1}, {QStringLiteral("Fill"), 4, 1}}}};
-        loop.richte();
-        Taktachse achse;  // nicht gezeigt
+        loop.pattern = {m, schmal};
+        loop.channels = {{QStringLiteral("Guitar"), true, {{QStringLiteral("Riff"), 0, 1}, {QStringLiteral("Fill"), 4, 1}}}};
+        loop.sanitize();
+        BarRuler achse;  // nicht gezeigt
         achse.resize(1000, 200);
         achse.setLoop(loop, true);
 
-        FreezeMarke zeit;
-        zeit.zeigeZeit = true;
-        zeit.arbeitMs = 3200.0;
+        FreezeMarker zeit;
+        zeit.showTime = true;
+        zeit.workMs = 3200.0;
         zeit.threads = 7;
-        CHECK(Taktachse::zeitText(zeit) == QString(QChar(0x23F3)) + QStringLiteral(" 3.2 s"));
-        CHECK(Taktachse::freezeTooltip(zeit) ==
+        CHECK(BarRuler::timeText(zeit) == QString(QChar(0x23F3)) + QStringLiteral(" 3.2 s"));
+        CHECK(BarRuler::freezeTooltip(zeit) ==
               QStringLiteral("Computing this clip takes 3.2 s of work (about 0.5 s waiting on 7 threads) — "
                              "Freeze clip to start it at once"));
-        FreezeMarke wartend = zeit;
-        wartend.warten = true;
-        CHECK(Taktachse::zeitText(wartend) == QString(QChar(0x23F3)) + QStringLiteral(" 0.5 s"));
-        FreezeMarke eingefroren = zeit;
-        eingefroren.zustand = FrozenZustand::Frozen;
-        CHECK(Taktachse::zeitText(eingefroren).isEmpty());  // eingefroren: keine Sanduhr
+        FreezeMarker wartend = zeit;
+        wartend.waiting = true;
+        CHECK(BarRuler::timeText(wartend) == QString(QChar(0x23F3)) + QStringLiteral(" 0.5 s"));
+        FreezeMarker eingefroren = zeit;
+        eingefroren.state = FrozenState::Frozen;
+        CHECK(BarRuler::timeText(eingefroren).isEmpty());  // eingefroren: keine Sanduhr
 
         const QImage ohne = achse.grab().toImage();
-        achse.setzeFreezeMarken({{{0, 0}, zeit}, {{0, 4}, zeit}});
+        achse.setFreezeMarkers({{{0, 0}, zeit}, {{0, 4}, zeit}});
         const QImage mit = achse.grab().toImage();
         CHECK(mit != ohne);
         // im Menue die Zeit
-        achse.waehle(0, 0);
-        rechts(achse, achse.clipRechteck(0, 0).center());
+        achse.select(0, 0);
+        rechts(achse, achse.clipRectangle(0, 0).center());
         CHECK(fang.texte.contains(QStringLiteral("Freeze clip (3.2 s to compute)")));
         if (const QString bild = qEnvironmentVariable("LUMIVIZ_FREEZE_BILD"); !bild.isEmpty())
         {
@@ -341,32 +341,32 @@ TEST_SUITE("Loop Freeze Bedienung")
         EigeneEinstellungen einstellungen;
         QTemporaryDir ordner;
         REQUIRE(ordner.isValid());
-        setzeFrozenOrdnerFuerTests(ordner.filePath(QStringLiteral("frozen")));
-        tonspeicher().leere();
-        const InstrumentVon saiten = instrumentAuskunft();
+        setFrozenFolderForTests(ordner.filePath(QStringLiteral("frozen")));
+        toneCache().clear();
+        const InstrumentLookup saiten = instrumentInfo();
 
         // --- Settings: Vorgabe 1 s und computing work, geklemmt, gemerkt
-        CHECK(gemerkterFreezeHinweisS() == doctest::Approx(1.0));
-        CHECK(gemerkteFreezeHinweisArt() == FreezeHinweisArt::Arbeit);
-        merkeFreezeHinweisS(100.0);
-        CHECK(gemerkterFreezeHinweisS() == doctest::Approx(60.0));
-        merkeFreezeHinweisArt(FreezeHinweisArt::Warten);
-        CHECK(gemerkteFreezeHinweisArt() == FreezeHinweisArt::Warten);
-        merkeFreezeHinweisArt(FreezeHinweisArt::Arbeit);
-        merkeFreezeHinweisS(kFreezeHinweisVorgabeS);
+        CHECK(rememberedFreezeHintS() == doctest::Approx(1.0));
+        CHECK(rememberedFreezeHintKind() == FreezeHintKind::Work);
+        rememberFreezeHintS(100.0);
+        CHECK(rememberedFreezeHintS() == doctest::Approx(60.0));
+        rememberFreezeHintKind(FreezeHintKind::Waiting);
+        CHECK(rememberedFreezeHintKind() == FreezeHintKind::Waiting);
+        rememberFreezeHintKind(FreezeHintKind::Work);
+        rememberFreezeHintS(kFreezeHintDefaultS);
         CHECK_FALSE(QSettings().contains(QStringLiteral("loop/freezeHintS")));  // die Vorgabe wird nicht eingetragen
 
         // --- vor dem ersten Rechnen keine Zahl; danach die Summe, bei gleichen Clips dieselbe
         const Loop loop = probeLoop();
-        CHECK_FALSE(clipRechenzeitMs(loop, ClipOrt{0, 0}, 44100, saiten).has_value());
+        CHECK_FALSE(clipComputeTimeMs(loop, ClipPlace{0, 0}, 44100, saiten).has_value());
         {
-            const std::optional<Loop> fassung = clipFassung(loop, ClipOrt{0, 0}, saiten);
+            const std::optional<Loop> fassung = clipVersion(loop, ClipPlace{0, 0}, saiten);
             REQUIRE(fassung.has_value());
-            Tonauftrag rechne(fassung->klangNamen(saiten), 44100,
+            ToneJob rechne(fassung->soundNames(saiten), 44100,
                               [](const QString&, int, double) { return std::vector<float>{}; });
-            rechne.rechneHier();
+            rechne.computeHere();
         }
-        const std::optional<double> gemessen = clipRechenzeitMs(loop, ClipOrt{0, 0}, 44100, saiten);
+        const std::optional<double> gemessen = clipComputeTimeMs(loop, ClipPlace{0, 0}, 44100, saiten);
         REQUIRE(gemessen.has_value());
         CHECK(*gemessen > 0.0);
         MESSAGE("Rechenzeit der Keys, gemessen: " << *gemessen << " ms");
@@ -374,63 +374,63 @@ TEST_SUITE("Loop Freeze Bedienung")
         // im Speicher 600 ms — die Summe ist dann genau bekannt
         int toene = 0;
         {
-            const std::optional<Loop> fassung = clipFassung(loop, ClipOrt{0, 0}, saiten);
+            const std::optional<Loop> fassung = clipVersion(loop, ClipPlace{0, 0}, saiten);
             REQUIRE(fassung.has_value());
-            for (const QString& name : fassung->klangNamen(saiten))
+            for (const QString& name : fassung->soundNames(saiten))
             {
-                TonAngabe ton;
-                REQUIRE(zerlegeTon(name, ton));
+                ToneSpec ton;
+                REQUIRE(parseTone(name, ton));
                 Instrument instrument;
                 REQUIRE(holeInstrument(ton.instrument, instrument));
-                const QString schluessel = tonSchluessel(name, 44100, instrumentAbdruck(instrument));
-                const std::shared_ptr<const Klang> klang = tonspeicher().hole(schluessel);
+                const QString schluessel = toneKey(name, 44100, instrumentFingerprint(instrument));
+                const std::shared_ptr<const Sound> klang = toneCache().hole(schluessel);
                 REQUIRE(klang != nullptr);
-                tonspeicher().lege(schluessel, klang, 600.0);
+                toneCache().store(schluessel, klang, 600.0);
                 ++toene;
             }
         }
         REQUIRE(toene == 2);
         const double arbeit = 600.0 * toene;
-        CHECK(clipRechenzeitMs(loop, ClipOrt{0, 0}, 44100, saiten) == doctest::Approx(arbeit));
-        CHECK(clipRechenzeitMs(loop, ClipOrt{0, 4}, 44100, saiten) == doctest::Approx(arbeit));  // dieselben Toene
-        CHECK(clipRechenzeitMs(loop, ClipOrt{1, 0}, 44100, saiten) == doctest::Approx(0.0));  // ohne Klang
+        CHECK(clipComputeTimeMs(loop, ClipPlace{0, 0}, 44100, saiten) == doctest::Approx(arbeit));
+        CHECK(clipComputeTimeMs(loop, ClipPlace{0, 4}, 44100, saiten) == doctest::Approx(arbeit));  // dieselben Toene
+        CHECK(clipComputeTimeMs(loop, ClipPlace{1, 0}, 44100, saiten) == doctest::Approx(0.0));  // ohne Klang
 
         // --- im Panel: ueber der Schwelle die Sanduhr, darunter nicht; eingefroren keine
         const QString pfad = ordner.filePath(QStringLiteral("probe.lvloop"));
-        REQUIRE(speichereLoop(loop, pfad));
+        REQUIRE(saveLoop(loop, pfad));
         ServiceContainer dienste;
         dienste.registerSingleton<ICommandBus>([](ServiceContainer&) { return std::make_unique<CommandBus>(); });
         {
             LoopPanel panel(dienste);
-            REQUIRE(panel.lade(pfad));  // Schwelle 1 s, computing work: 1,2 s
-            Taktachse& achse = *panel.taktachse();
-            const FreezeMarke marke = achse.freezeMarke(0, 0);
-            CHECK(marke.zeigeZeit);
-            CHECK(marke.arbeitMs == doctest::Approx(arbeit));
-            CHECK(marke.threads == Tonauftrag::rechenThreads());
-            CHECK(Taktachse::zeitText(marke) == QString(QChar(0x23F3)) + QStringLiteral(" 1.2 s"));
-            CHECK_FALSE(achse.freezeMarke(1, 0).zeigeZeit);  // 0 s
+            REQUIRE(panel.load(pfad));  // Schwelle 1 s, computing work: 1,2 s
+            BarRuler& achse = *panel.barRuler();
+            const FreezeMarker marke = achse.freezeMarker(0, 0);
+            CHECK(marke.showTime);
+            CHECK(marke.workMs == doctest::Approx(arbeit));
+            CHECK(marke.threads == ToneJob::computeThreads());
+            CHECK(BarRuler::timeText(marke) == QString(QChar(0x23F3)) + QStringLiteral(" 1.2 s"));
+            CHECK_FALSE(achse.freezeMarker(1, 0).showTime);  // 0 s
 
             // waiting time: 1,2 s geteilt durch die Threads — unter 1 s, sobald es mehr als einer ist
-            merkeFreezeHinweisArt(FreezeHinweisArt::Warten);
-            REQUIRE(panel.lade(pfad));
-            CHECK(achse.freezeMarke(0, 0).zeigeZeit == (arbeit / 1000.0 / Tonauftrag::rechenThreads() >= 1.0));
-            merkeFreezeHinweisArt(FreezeHinweisArt::Arbeit);
+            rememberFreezeHintKind(FreezeHintKind::Waiting);
+            REQUIRE(panel.load(pfad));
+            CHECK(achse.freezeMarker(0, 0).showTime == (arbeit / 1000.0 / ToneJob::computeThreads() >= 1.0));
+            rememberFreezeHintKind(FreezeHintKind::Work);
 
-            merkeFreezeHinweisS(60.0);
-            REQUIRE(panel.lade(pfad));
-            CHECK_FALSE(achse.freezeMarke(0, 0).zeigeZeit);  // unter 60 s
-            merkeFreezeHinweisS(kFreezeHinweisVorgabeS);
-            REQUIRE(panel.lade(pfad));
-            REQUIRE(achse.freezeMarke(0, 0).zeigeZeit);
+            rememberFreezeHintS(60.0);
+            REQUIRE(panel.load(pfad));
+            CHECK_FALSE(achse.freezeMarker(0, 0).showTime);  // unter 60 s
+            rememberFreezeHintS(kFreezeHintDefaultS);
+            REQUIRE(panel.load(pfad));
+            REQUIRE(achse.freezeMarker(0, 0).showTime);
 
-            achse.waehle(0, 0);
-            REQUIRE(panel.friereEin(true));
-            panel.warteAufFreeze();
-            CHECK_FALSE(achse.freezeMarke(0, 0).zeigeZeit);  // eingefroren: keine Sanduhr
+            achse.select(0, 0);
+            REQUIRE(panel.freeze(true));
+            panel.waitForFreeze();
+            CHECK_FALSE(achse.freezeMarker(0, 0).showTime);  // eingefroren: keine Sanduhr
         }
-        setzeFrozenOrdnerFuerTests({});
-        tonspeicher().leere();
+        setFrozenFolderForTests({});
+        toneCache().clear();
     }
 }
 
@@ -445,25 +445,25 @@ TEST_CASE("Loop Freeze FZ8 a: jeder Clip allein nennt die Klaenge des Spielers")
     QCoreApplication app{argc, argv};
     const QStringList loops = looptest::mitgelieferteLoops();
     REQUIRE(loops.size() > 50);
-    const InstrumentVon saiten = instrumentAuskunft();
+    const InstrumentLookup saiten = instrumentInfo();
     int clips = 0;
     for (const QString& pfad : loops)
     {
         Loop loop;
-        REQUIRE_MESSAGE(ladeLoop(pfad, loop), pfad.toStdString());
-        loop.richte();
-        const QStringList imLoop = loop.klangNamen(saiten);
+        REQUIRE_MESSAGE(loadLoop(pfad, loop), pfad.toStdString());
+        loop.sanitize();
+        const QStringList imLoop = loop.soundNames(saiten);
         const QSet<QString> bekannt(imLoop.begin(), imLoop.end());
-        for (std::size_t k = 0; k < loop.kanaele.size(); ++k)
-            for (const LoopClip& clip : loop.kanaele[k].clips)
+        for (std::size_t k = 0; k < loop.channels.size(); ++k)
+            for (const LoopClip& clip : loop.channels[k].clips)
             {
-                const std::optional<Loop> fassung = clipFassung(loop, ClipOrt{static_cast<int>(k), clip.startTakt}, saiten);
+                const std::optional<Loop> fassung = clipVersion(loop, ClipPlace{static_cast<int>(k), clip.startBar}, saiten);
                 REQUIRE(fassung.has_value());
                 QStringList fremd;
-                for (const QString& name : fassung->klangNamen(saiten))
+                for (const QString& name : fassung->soundNames(saiten))
                     if (!bekannt.contains(name)) fremd << name;
                 CHECK_MESSAGE(fremd.isEmpty(), QFileInfo(pfad).fileName().toStdString()
-                                                   << " Kanal " << k << " Takt " << clip.startTakt << ": "
+                                                   << " Kanal " << k << " Takt " << clip.startBar << ": "
                                                    << fremd.size() << " fremd, etwa " << fremd.value(0).toStdString());
                 ++clips;
             }
@@ -491,44 +491,44 @@ TEST_CASE("Loop Freeze S259: Sanduhr fragt andere Klaenge als der Spieler (Messf
         loops = {QStringLiteral("classical_guitar.lvloop"), QStringLiteral("lute.lvloop"), QStringLiteral("oud.lvloop"),
                  QStringLiteral("concert_harp.lvloop")};
     const QDir basis(QStringLiteral("asset/loop/modelled_instruments"));
-    const InstrumentVon saiten = instrumentAuskunft();
+    const InstrumentLookup saiten = instrumentInfo();
     constexpr int kRate = 48000;
     const auto fehlt = [](const QString& name) {
-        Tonauftrag nachsehen({name}, kRate, {});
-        return !nachsehen.rechenzeitImSpeicherMs().has_value();
+        ToneJob nachsehen({name}, kRate, {});
+        return !nachsehen.cachedComputeTimeMs().has_value();
     };
     for (const QString& relativ : loops)
     {
         Loop roh;
-        REQUIRE_MESSAGE(ladeLoop(basis.filePath(relativ), roh), relativ.toStdString());
+        REQUIRE_MESSAGE(loadLoop(basis.filePath(relativ), roh), relativ.toStdString());
         Loop gerichtet = roh;
-        gerichtet.richte();
-        tonspeicher().leere();
-        tonspeicher().setzeGrenze(std::size_t{48} << 30);
-        const QStringList namen = gerichtet.klangNamen(saiten);
+        gerichtet.sanitize();
+        toneCache().clear();
+        toneCache().setLimit(std::size_t{48} << 30);
+        const QStringList namen = gerichtet.soundNames(saiten);
         {
-            Tonauftrag auftrag(namen, kRate, [](const QString&, int, double) { return std::vector<float>{}; });
-            auftrag.starte(Tonauftrag::rechenThreads());
-            auftrag.warte();
+            ToneJob auftrag(namen, kRate, [](const QString&, int, double) { return std::vector<float>{}; });
+            auftrag.start(ToneJob::computeThreads());
+            auftrag.wait();
         }
-        const TonspeicherStand stand = tonspeicher().stand();
-        MESSAGE(relativ.toStdString() << ": " << namen.size() << " Klaenge, im Speicher " << stand.toene << ", "
+        const ToneCacheStatus stand = toneCache().status();
+        MESSAGE(relativ.toStdString() << ": " << namen.size() << " Klaenge, im Speicher " << stand.tones << ", "
                                       << static_cast<double>(stand.bytes) / (1 << 20) << " MB");
-        for (std::size_t k = 0; k < roh.kanaele.size(); ++k)
-            for (const LoopClip& clip : roh.kanaele[k].clips)
+        for (std::size_t k = 0; k < roh.channels.size(); ++k)
+            for (const LoopClip& clip : roh.channels[k].clips)
             {
-                const ClipOrt ort{static_cast<int>(k), clip.startTakt};
+                const ClipPlace ort{static_cast<int>(k), clip.startBar};
                 for (const bool richten : {false, true})
                 {
                     const Loop& quelle = richten ? gerichtet : roh;
-                    const std::optional<Loop> fassung = clipFassung(quelle, ort, saiten);
+                    const std::optional<Loop> fassung = clipVersion(quelle, ort, saiten);
                     REQUIRE(fassung.has_value());
-                    const QStringList clipNamen = fassung->klangNamen(saiten);
+                    const QStringList clipNamen = fassung->soundNames(saiten);
                     QStringList ohne;
                     for (const QString& n : clipNamen)
                         if (fehlt(n)) ohne << n;
-                    const std::optional<double> ms = clipRechenzeitMs(quelle, ort, kRate, saiten);
-                    MESSAGE("  Kanal " << k << " Clip " << clip.muster.toStdString()
+                    const std::optional<double> ms = clipComputeTimeMs(quelle, ort, kRate, saiten);
+                    MESSAGE("  Kanal " << k << " Clip " << clip.pattern.toStdString()
                                        << std::string(richten ? " gerichtet" : " wie im Panel")
                                        << ": " << clipNamen.size() << " Namen, " << ohne.size() << " nicht beim Spieler; Sanduhr "
                                        << (ms ? std::to_string(*ms / 1000.0) + " s" : std::string("keine")));
@@ -544,6 +544,6 @@ TEST_CASE("Loop Freeze S259: Sanduhr fragt andere Klaenge als der Spieler (Messf
                 }
             }
     }
-    tonspeicher().leere();
-    tonspeicher().setzeGrenze(kTonspeicherVorgabeBytes);
+    toneCache().clear();
+    toneCache().setLimit(kToneCacheDefaultBytes);
 }

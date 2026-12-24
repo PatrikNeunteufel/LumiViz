@@ -150,8 +150,8 @@ TEST_SUITE("Publish")
         const QString paket = packeTitan(b);
         const Empfaenger e(b.tmp.path());
         lp::Instrument seiner;
-        seiner.titel = QStringLiteral("Empfaenger Bass");
-        REQUIRE(lp::speichereInstrument(seiner, QDir(e.instrumente).filePath(QStringLiteral("bass.lvinst"))));
+        seiner.title = QStringLiteral("Empfaenger Bass");
+        REQUIRE(lp::saveInstrument(seiner, QDir(e.instrumente).filePath(QStringLiteral("bass.lvinst"))));
         lege(QDir(e.samples).filePath(QStringLiteral("kick.wav")), "eigener kick");
         lege(QDir(e.samples).filePath(QStringLiteral("snare_hit.flac")), "andere snare");
         QSettings einstellungen(QDir(b.tmp.path()).filePath(QStringLiteral("einstellungen.ini")), QSettings::IniFormat);
@@ -226,8 +226,8 @@ TEST_SUITE("Publish")
         CHECK(ergebnis.ownTaken == 1);
         CHECK(ergebnis.renamed == 1);
         lp::Loop loop;
-        REQUIRE(lp::ladeLoop(ziel, loop));
-        CHECK(loop.muster.at(2).instrument == QStringLiteral("user:bass"));
+        REQUIRE(lp::loadLoop(ziel, loop));
+        CHECK(loop.pattern.at(2).instrument == QStringLiteral("user:bass"));
         CHECK(QDir::fromNativeSeparators(einstellungen.value(QStringLiteral("data/lastPackageDir")).toString()) == e.loops);
     }
 
@@ -235,9 +235,9 @@ TEST_SUITE("Publish")
     {
         const DialogApp app;
         lp::InstrumentCreator creator;
-        lp::KitFenster kits;
-        lp::FormFenster form;
-        lp::AufnahmeFenster aufnahme;
+        lp::KitWindow kits;
+        lp::ShapeWindow form;
+        lp::RecordingWindow aufnahme;
         const std::vector<std::pair<QWidget*, const char*>> orte = {
             {&creator, "creatorPublish"}, {&kits, "kitsPublish"}, {&form, "shapePublish"}, {&aufnahme, "recordPublish"}};
         for (const auto& [fenster, name] : orte)
@@ -280,7 +280,7 @@ TEST_SUITE("Publish")
         const FreezeEinstellungen freezeEinstellungen;
         const FrozenBestand b;
         const FrozenOrdner ordner(b.absender);
-        REQUIRE(lp::legeFrozen(b.bass, welle(0.25f), kFreezeRate));  // Drums fehlt noch
+        REQUIRE(lp::storeFrozen(b.bass, welle(0.25f), kFreezeRate));  // Drums fehlt noch
         QSettings einstellungen(QDir(b.tmp.path()).filePath(QStringLiteral("einstellungen.ini")), QSettings::IniFormat);
         const pb::FoundItem fund = pb::collect(b.loopDatei);
         REQUIRE(fund.ok);
@@ -339,7 +339,7 @@ TEST_SUITE("Publish")
         const pb::PackageContent inhalt = pb::openPackage(dialog.paketDatei());
         REQUIRE_MESSAGE(inhalt.ok, inhalt.errorText.toStdString());
         CHECK(inhalt.frozen == 2);
-        CHECK(QFileInfo::exists(lp::frozenDatei(b.drums)));  // Gerechnetes bleibt im Ordner frozen
+        CHECK(QFileInfo::exists(lp::frozenFile(b.drums)));  // Gerechnetes bleibt im Ordner frozen
 
         // ein zweites Oeffnen: alles liegt vor, nichts rechnet; ohne Haken geht keine Wellenform mit
         PublishDialog zweiter(fund, nullptr, &einstellungen, stillerTon());
@@ -361,8 +361,8 @@ TEST_SUITE("Publish")
         QString paket;
         {
             const FrozenOrdner ordner(b.absender);
-            REQUIRE(lp::legeFrozen(b.bass, welle(0.25f), kFreezeRate));
-            REQUIRE(lp::legeFrozen(b.drums, welle(-0.5f), kFreezeRate));
+            REQUIRE(lp::storeFrozen(b.bass, welle(0.25f), kFreezeRate));
+            REQUIRE(lp::storeFrozen(b.drums, welle(-0.5f), kFreezeRate));
             paket = packeMit(b, {b.bass, b.drums}, QStringLiteral("titan.lvloop.lvdata"));
         }
         const Empfaenger e(b.tmp.path());

@@ -336,10 +336,10 @@ Q_SIGNALS:
     void loopExportieren(int kanal, int clip);
 
 protected:
-    [[nodiscard]] bool istGeladen() const override { return m_geladen; }
+    [[nodiscard]] bool isLoaded() const override { return m_geladen; }
     /// Die Kanaele — im Bearbeiten eine Zeile mehr (die Flaeche, auf der ein
     /// neuer Kanal entsteht), mindestens zwei.
-    [[nodiscard]] int zeilenZahl() const override;
+    [[nodiscard]] int rowCount() const override;
     void dragEnterEvent(QDragEnterEvent* event) override;
     void dragMoveEvent(QDragMoveEvent* event) override;
     void dragLeaveEvent(QDragLeaveEvent* event) override;

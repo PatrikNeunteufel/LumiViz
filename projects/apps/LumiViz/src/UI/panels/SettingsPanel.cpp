@@ -966,16 +966,16 @@ QWidget* SettingsPanel::createPanelsTab()
     {
         auto* wahl = new QComboBox(widget);
         wahl->setObjectName(QStringLiteral("sampleCopyChoice"));
-        wahl->addItem(tr("Ask each time"), static_cast<int>(lumi::loop::SampleKopie::Fragen));
-        wahl->addItem(tr("Copy to My samples"), static_cast<int>(lumi::loop::SampleKopie::Kopieren));
-        wahl->addItem(tr("Use it where it is"), static_cast<int>(lumi::loop::SampleKopie::AmOrt));
-        wahl->setCurrentIndex(wahl->findData(static_cast<int>(lumi::loop::sampleKopieWahl())));
+        wahl->addItem(tr("Ask each time"), static_cast<int>(lumi::loop::SampleCopy::Ask));
+        wahl->addItem(tr("Copy to My samples"), static_cast<int>(lumi::loop::SampleCopy::Copy));
+        wahl->addItem(tr("Use it where it is"), static_cast<int>(lumi::loop::SampleCopy::InPlace));
+        wahl->setCurrentIndex(wahl->findData(static_cast<int>(lumi::loop::sampleCopyChoice())));
         wahl->setToolTip(
             tr("What happens to a sound file chosen with File... in the Instrument Creator. A copy "
                "in My samples goes along with an export and stays when the original moves; without "
                "a copy the instrument names the file where it lies."));
         connect(wahl, QOverload<int>::of(&QComboBox::activated), widget, [wahl](int index) {
-            lumi::loop::setzeSampleKopieWahl(static_cast<lumi::loop::SampleKopie>(wahl->itemData(index).toInt()));
+            lumi::loop::setSampleCopyChoice(static_cast<lumi::loop::SampleCopy>(wahl->itemData(index).toInt()));
         });
         layout->addRow(tr("Chosen Sample Files:"), wahl);
     }
@@ -989,30 +989,30 @@ QWidget* SettingsPanel::createPanelsTab()
         zeilenLayout->setContentsMargins(0, 0, 0, 0);
         auto* grenze = new QDoubleSpinBox(zeile);
         grenze->setObjectName(QStringLiteral("loopSoundMemoryLimit"));
-        grenze->setRange(lumi::loop::kTonspeicherMinMb / 1024.0, lumi::loop::kTonspeicherMaxMb / 1024.0);
+        grenze->setRange(lumi::loop::kToneCacheMinMb / 1024.0, lumi::loop::kToneCacheMaxMb / 1024.0);
         grenze->setSingleStep(0.25);
         grenze->setDecimals(2);
         grenze->setSuffix(tr(" GB"));
         grenze->setKeyboardTracking(false);
-        grenze->setValue(lumi::loop::gemerkteTonspeicherGrenzeMb() / 1024.0);
+        grenze->setValue(lumi::loop::rememberedToneCacheLimitMb() / 1024.0);
         const QString tipp =
             tr("Sounds the Loop has computed or decoded are kept in memory, so opening a loop or composition again "
                "starts at once. When the limit is reached, the sounds not used for the longest time go. Clear "
                "forgets all of them; they are computed again when needed. Nothing is kept after a restart.");
         grenze->setToolTip(tipp);
         connect(grenze, QOverload<double>::of(&QDoubleSpinBox::valueChanged), zeile, [](double gb) {
-            lumi::loop::merkeTonspeicherGrenzeMb(static_cast<int>(std::lround(gb * 1024.0)));
+            lumi::loop::rememberToneCacheLimitMb(static_cast<int>(std::lround(gb * 1024.0)));
         });
 
         auto* belegt = new QLabel(zeile);
         belegt->setObjectName(QStringLiteral("loopSoundMemoryInUse"));
         belegt->setToolTip(tipp);
         const auto zeigeStand = [belegt]() {
-            const lumi::loop::TonspeicherStand stand = lumi::loop::tonspeicher().stand();
+            const lumi::loop::ToneCacheStatus stand = lumi::loop::toneCache().status();
             const double mb = static_cast<double>(stand.bytes) / (1024.0 * 1024.0);
             const QString menge = mb >= 1024.0 ? tr("%1 GB").arg(mb / 1024.0, 0, 'f', 2)
                                                : tr("%1 MB").arg(static_cast<qint64>(std::llround(mb)));
-            const QString toene = stand.toene == 1 ? tr("1 sound") : tr("%1 sounds").arg(stand.toene);
+            const QString toene = stand.tones == 1 ? tr("1 sound") : tr("%1 sounds").arg(stand.tones);
             const QString text = tr("in use: %1 · %2").arg(menge, toene);
             if (belegt->text() != text) belegt->setText(text);
         };
@@ -1027,7 +1027,7 @@ QWidget* SettingsPanel::createPanelsTab()
         leeren->setToolTip(tr("Forget all kept sounds. A loop that is playing keeps the sounds it holds; everything "
                               "else is computed again when needed."));
         connect(leeren, &QPushButton::clicked, belegt, [zeigeStand]() {
-            lumi::loop::tonspeicher().leere();
+            lumi::loop::toneCache().clear();
             zeigeStand();
         });
 
@@ -1051,26 +1051,26 @@ QWidget* SettingsPanel::createPanelsTab()
         grenze->setDecimals(2);
         grenze->setSuffix(tr(" GB"));
         grenze->setKeyboardTracking(false);
-        grenze->setValue(lumi::loop::gemerkteFrozenGrenzeMb() / 1024.0);
+        grenze->setValue(lumi::loop::rememberedFrozenLimitMb() / 1024.0);
         const QString tipp =
             tr("Frozen clips play a computed waveform instead of computing their sounds. The files lie in "
                "your user folder (%1) and can be computed again at any time — they are not part of Export... "
                "of your data. When the limit is reached, the clips not played for the longest time go.")
-                .arg(QDir::toNativeSeparators(lumi::loop::frozenOrdner()));
+                .arg(QDir::toNativeSeparators(lumi::loop::frozenFolder()));
         grenze->setToolTip(tipp);
         connect(grenze, QOverload<double>::of(&QDoubleSpinBox::valueChanged), zeile, [](double gb) {
-            lumi::loop::merkeFrozenGrenzeMb(static_cast<int>(std::lround(gb * 1024.0)));
+            lumi::loop::rememberFrozenLimitMb(static_cast<int>(std::lround(gb * 1024.0)));
         });
 
         auto* belegt = new QLabel(zeile);
         belegt->setObjectName(QStringLiteral("loopFrozenOnDisk"));
         belegt->setToolTip(tipp);
         const auto zeigeStand = [belegt]() {
-            const lumi::loop::FrozenStand stand = lumi::loop::frozenStand();
+            const lumi::loop::FrozenStatus stand = lumi::loop::frozenStatus();
             const double mb = static_cast<double>(stand.bytes) / (1024.0 * 1024.0);
             const QString menge = mb >= 1024.0 ? tr("%1 GB").arg(mb / 1024.0, 0, 'f', 2)
                                                : tr("%1 MB").arg(static_cast<qint64>(std::llround(mb)));
-            const QString clips = stand.dateien == 1 ? tr("1 clip") : tr("%1 clips").arg(stand.dateien);
+            const QString clips = stand.files == 1 ? tr("1 clip") : tr("%1 clips").arg(stand.files);
             const QString text = tr("on disk: %1 · %2").arg(menge, clips);
             if (belegt->text() != text) belegt->setText(text);
         };
@@ -1091,7 +1091,7 @@ QWidget* SettingsPanel::createPanelsTab()
             frage.setObjectName(QStringLiteral("loopFrozenClearQuestion"));
             frage.setDefaultButton(QMessageBox::Cancel);
             if (lumi::ui::fuehreDialogAus(frage) != QMessageBox::Yes) return;
-            (void)lumi::loop::leereFrozen();
+            (void)lumi::loop::clearFrozen();
             zeigeStand();
         });
 
@@ -1114,25 +1114,25 @@ QWidget* SettingsPanel::createPanelsTab()
         auto* von = new QLabel(tr("from"), zeile);
         auto* schwelle = new QDoubleSpinBox(zeile);
         schwelle->setObjectName(QStringLiteral("loopFreezeHint"));
-        schwelle->setRange(lumi::loop::kFreezeHinweisMinS, lumi::loop::kFreezeHinweisMaxS);
+        schwelle->setRange(lumi::loop::kFreezeHintMinS, lumi::loop::kFreezeHintMaxS);
         schwelle->setSingleStep(0.1);
         schwelle->setDecimals(1);
         schwelle->setSuffix(tr(" s"));
         schwelle->setKeyboardTracking(false);
-        schwelle->setValue(lumi::loop::gemerkterFreezeHinweisS());
+        schwelle->setValue(lumi::loop::rememberedFreezeHintS());
         schwelle->setToolTip(tipp);
         connect(schwelle, QOverload<double>::of(&QDoubleSpinBox::valueChanged), zeile,
-                [](double s) { lumi::loop::merkeFreezeHinweisS(s); });
+                [](double s) { lumi::loop::rememberFreezeHintS(s); });
         auto* of = new QLabel(tr("of"), zeile);
         auto* art = new QComboBox(zeile);
         art->setObjectName(QStringLiteral("loopFreezeHintKind"));
         art->addItem(tr("computing work"));
         art->addItem(tr("waiting time"));
-        art->setCurrentIndex(lumi::loop::gemerkteFreezeHinweisArt() == lumi::loop::FreezeHinweisArt::Warten ? 1 : 0);
+        art->setCurrentIndex(lumi::loop::rememberedFreezeHintKind() == lumi::loop::FreezeHintKind::Waiting ? 1 : 0);
         art->setToolTip(tipp);
         connect(art, QOverload<int>::of(&QComboBox::currentIndexChanged), zeile, [](int i) {
-            lumi::loop::merkeFreezeHinweisArt(i == 1 ? lumi::loop::FreezeHinweisArt::Warten
-                                                     : lumi::loop::FreezeHinweisArt::Arbeit);
+            lumi::loop::rememberFreezeHintKind(i == 1 ? lumi::loop::FreezeHintKind::Waiting
+                                                     : lumi::loop::FreezeHintKind::Work);
         });
         zeilenLayout->addWidget(von);
         zeilenLayout->addWidget(schwelle);

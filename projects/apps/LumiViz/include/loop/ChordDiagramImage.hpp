@@ -34,125 +34,125 @@ namespace lumi::loop
 /// Welche Buende ein Griffbild zeigt (von Claude gesetzt): mindestens vier, sonst
 /// so viele wie der Griff braucht; ab dem Sattel, solange der hoechste gegriffene
 /// Bund hineinpasst, sonst ab dem tiefsten gegriffenen.
-struct GriffbildFenster
+struct ChordDiagramWindow
 {
-    int erster = 1;  ///< der erste gezeigte Bund; 1 = am Sattel
-    int anzahl = 4;
+    int first = 1;  ///< der erste gezeigte Bund; 1 = am Sattel
+    int count = 4;
 
-    [[nodiscard]] bool amSattel() const { return erster == 1; }
-    [[nodiscard]] bool operator==(const GriffbildFenster&) const = default;
+    [[nodiscard]] bool atNut() const { return first == 1; }
+    [[nodiscard]] bool operator==(const ChordDiagramWindow&) const = default;
 };
-[[nodiscard]] GriffbildFenster griffbildFenster(const Akkord& akkord);
+[[nodiscard]] ChordDiagramWindow chordDiagramWindow(const Chord& chord);
 
 /// Die Lage der Teile eines Griffbilds in einem Feld.
-class GriffbildLage
+class ChordDiagramPlacement
 {
 public:
-    GriffbildLage(const QRectF& feld, int saiten, GriffbildFenster fenster);
+    ChordDiagramPlacement(const QRectF& field, int strings, ChordDiagramWindow fretWindow);
 
     /// Die Saite senkrecht (x), die tiefste ist 0.
-    [[nodiscard]] double xSaite(int saite) const;
+    [[nodiscard]] double xOfString(int stringIndex) const;
     /// Die Linie unter dem Bund `bund` (y); der Sattel liegt bei `erster − 1`.
-    [[nodiscard]] double yLinie(int bund) const;
+    [[nodiscard]] double yOfLine(int fret) const;
     /// Der Punkt eines gegriffenen Bunds: in der Mitte zwischen zwei Linien.
-    [[nodiscard]] QPointF punkt(int saite, int bund) const;
+    [[nodiscard]] QPointF point(int stringIndex, int fret) const;
     /// Die Mitte des Zeichens ueber dem Sattel (× oder ○).
-    [[nodiscard]] QPointF oben(int saite) const;
+    [[nodiscard]] QPointF top(int stringIndex) const;
     /// Was liegt unter `ort`? Saite und Bund (0 = ueber dem Sattel); nichts ausserhalb.
-    struct Treffer
+    struct Match
     {
-        int saite = -1;
-        int bund = -1;
+        int stringIndex = -1;
+        int fret = -1;
 
-        [[nodiscard]] bool operator==(const Treffer&) const = default;
+        [[nodiscard]] bool operator==(const Match&) const = default;
     };
-    [[nodiscard]] std::optional<Treffer> trifft(QPointF ort) const;
+    [[nodiscard]] std::optional<Match> hits(QPointF place) const;
     /// Der Halbmesser eines Punkts.
-    [[nodiscard]] double halbmesser() const;
-    [[nodiscard]] const QRectF& griffbrett() const { return m_brett; }
-    [[nodiscard]] const GriffbildFenster& fenster() const { return m_fenster; }
+    [[nodiscard]] double radius() const;
+    [[nodiscard]] const QRectF& fretboard() const { return m_brett; }
+    [[nodiscard]] const ChordDiagramWindow& fretWindow() const { return m_window; }
 
 private:
     QRectF m_brett;  ///< von der tiefsten zur hoechsten Saite, vom Sattel bis zur letzten Linie
-    int m_saiten = 6;
-    GriffbildFenster m_fenster;
-    double m_obenHoehe = 0.0;
+    int m_strings = 6;
+    ChordDiagramWindow m_window;
+    double m_topHeight = 0.0;
 };
 
 /// Wie gross gezeichnet wird.
-enum class GriffbildGroesse : int
+enum class ChordDiagramSize : int
 {
-    Klein = 0,  ///< in der Galerie: ohne Finger, die Bundzahl klein
-    Gross = 1,  ///< in der Leiste und im Dialog: mit Fingern
+    Small = 0,  ///< in der Galerie: ohne Finger, die Bundzahl klein
+    Large = 1,  ///< in der Leiste und im Dialog: mit Fingern
 };
 
 /// Das Feld, in dem das Griffbild in `aussen` liegt (mit Rand fuer × / ○ und die
 /// Bundzahl).
-[[nodiscard]] GriffbildLage griffbildLageIn(const QRectF& aussen, const Akkord& akkord, GriffbildGroesse groesse,
-                                            std::optional<GriffbildFenster> fenster = std::nullopt);
+[[nodiscard]] ChordDiagramPlacement chordDiagramPlacementIn(const QRectF& outer, const Chord& chord, ChordDiagramSize size,
+                                            std::optional<ChordDiagramWindow> fretWindow = std::nullopt);
 
 /// Das Griffbild in `aussen` zeichnen; Farben aus der Palette (Text fuer Linien,
 /// Highlight fuer die Punkte). Ein Voicing zeichnet nichts.
-void zeichneGriffbild(QPainter& p, const QRectF& aussen, const Akkord& akkord, GriffbildGroesse groesse,
-                      const QPalette& palette, std::optional<GriffbildFenster> fenster = std::nullopt);
+void drawChordDiagram(QPainter& p, const QRectF& outer, const Chord& chord, ChordDiagramSize size,
+                      const QPalette& palette, std::optional<ChordDiagramWindow> fretWindow = std::nullopt);
 
 // --- Voicings: eine Klaviatur (Stufe 26f, S-T14 a D, E, H) --------------------
 
 /// Die Lage der Tasten einer Klaviatur von `von` bis `bis` (beide Toene, `von` ein C)
 /// in einem Feld: weisse Tasten gleich breit, schwarze daruber.
-class KlaviaturLage
+class KeyboardPlacement
 {
 public:
-    KlaviaturLage(const QRectF& feld, int von, int bis);
-    [[nodiscard]] static bool schwarz(int ton);
+    KeyboardPlacement(const QRectF& field, int from, int to);
+    [[nodiscard]] static bool black(int tone);
     /// Das Rechteck einer Taste; leer ausserhalb.
-    [[nodiscard]] QRectF taste(int ton) const;
+    [[nodiscard]] QRectF key(int tone) const;
     /// Wo der Punkt eines Tons sitzt: unten in seiner Taste.
-    [[nodiscard]] QPointF punkt(int ton) const;
+    [[nodiscard]] QPointF point(int tone) const;
     /// Der Ton unter dem Punkt (die schwarze Taste zuerst); nichts ausserhalb.
-    [[nodiscard]] std::optional<int> tonBei(QPointF ort) const;
-    [[nodiscard]] int von() const { return m_von; }
-    [[nodiscard]] int bis() const { return m_bis; }
+    [[nodiscard]] std::optional<int> toneAt(QPointF place) const;
+    [[nodiscard]] int from() const { return m_from; }
+    [[nodiscard]] int to() const { return m_to; }
 
 private:
-    QRectF m_feld;
-    int m_von = 48;
-    int m_bis = 71;
-    double m_weiss = 1.0;  ///< Breite einer weissen Taste
+    QRectF m_field;
+    int m_from = 48;
+    int m_to = 71;
+    double m_whiteWidth = 1.0;  ///< Breite einer weissen Taste
 };
 /// Welche Toene eine Klaviatur fuer diese Toene zeigt: ab dem C unter dem tiefsten
 /// mindestens `oktaven` Oktaven, bis zum B ueber dem hoechsten.
-[[nodiscard]] std::pair<int, int> klaviaturBereich(const std::vector<int>& toene, int oktaven, int ohneToene = 48);
+[[nodiscard]] std::pair<int, int> keyboardRange(const std::vector<int>& tones, int octaves, int withoutTones = 48);
 /// Eine Klaviatur mit Punkten auf `toene` zeichnen.
-void zeichneKlaviatur(QPainter& p, const QRectF& feld, int von, int bis, const std::vector<int>& toene,
-                      GriffbildGroesse groesse, const QPalette& palette);
+void drawKeyboard(QPainter& p, const QRectF& field, int from, int to, const std::vector<int>& tones,
+                      ChordDiagramSize size, const QPalette& palette);
 /// Ein Akkord als Bild: ein Griffbild (schon verschoben) oder ein Voicing als
 /// Klaviatur mit dem tiefsten Ton auf `tiefster` (klein zwei, gross drei Oktaven).
-void zeichneAkkordbild(QPainter& p, const QRectF& aussen, const Akkord& akkord, int tiefster, GriffbildGroesse groesse,
+void drawChordImage(QPainter& p, const QRectF& outer, const Chord& chord, int lowest, ChordDiagramSize size,
                        const QPalette& palette);
 
 /// Ein Griffbild gross, als Widget — in der Leiste des Fensters *Chords* (S-T8 a E)
 /// und im Dialog *Edit chord* (S-T11 a); ein Voicing als Klaviatur (S-T14 a E).
-class GriffbildFeld : public QWidget
+class ChordDiagramField : public QWidget
 {
     Q_OBJECT
 
 public:
-    explicit GriffbildFeld(QWidget* parent = nullptr);
+    explicit ChordDiagramField(QWidget* parent = nullptr);
     /// `tiefster`: bei einem Voicing der tiefste Ton (sonst ohne Bedeutung).
-    void setzeAkkord(const Akkord& akkord, int tiefster = 48);
-    [[nodiscard]] const Akkord& akkord() const { return m_akkord; }
-    [[nodiscard]] int tiefster() const { return m_tiefster; }
+    void setChord(const Chord& chord, int lowest = 48);
+    [[nodiscard]] const Chord& chord() const { return m_chord; }
+    [[nodiscard]] int lowest() const { return m_lowest; }
     /// Bei einem Voicing: die Toene, wie sie klingen.
-    [[nodiscard]] std::vector<int> toene() const;
+    [[nodiscard]] std::vector<int> tones() const;
     /// Bei einem Voicing: welche Toene die Klaviatur zeigt; nichts = wie die Toene es brauchen.
-    void setzeKlaviatur(std::optional<std::pair<int, int>> bereich);
-    [[nodiscard]] KlaviaturLage klaviaturLage() const;
+    void setKeyboard(std::optional<std::pair<int, int>> range);
+    [[nodiscard]] KeyboardPlacement keyboardPlacement() const;
     /// Welche Buende es zeigt; nichts = wie der Griff es braucht (`griffbildFenster`).
-    void setzeFenster(std::optional<GriffbildFenster> fenster);
-    [[nodiscard]] const std::optional<GriffbildFenster>& fenster() const { return m_fenster; }
+    void setDiagramWindow(std::optional<ChordDiagramWindow> fretWindow);
+    [[nodiscard]] const std::optional<ChordDiagramWindow>& fretWindow() const { return m_window; }
     /// Die Lage der Teile, wie sie gerade gezeichnet sind.
-    [[nodiscard]] GriffbildLage lage() const;
+    [[nodiscard]] ChordDiagramPlacement placement() const;
     [[nodiscard]] QSize sizeHint() const override { return {150, 176}; }
     [[nodiscard]] QSize minimumSizeHint() const override { return {110, 130}; }
 
@@ -160,10 +160,10 @@ protected:
     void paintEvent(QPaintEvent* event) override;
 
 private:
-    Akkord m_akkord;
-    int m_tiefster = 48;
-    std::optional<GriffbildFenster> m_fenster;
-    std::optional<std::pair<int, int>> m_klaviatur;
+    Chord m_chord;
+    int m_lowest = 48;
+    std::optional<ChordDiagramWindow> m_window;
+    std::optional<std::pair<int, int>> m_keyboard;
 };
 
 }  // namespace lumi::loop

@@ -14,92 +14,92 @@
 namespace lumi::loop
 {
 
-BounceAuftrag::BounceAuftrag(Loop loop, ClipOrt ort, int rate, Dekodierer dekodierer)
-    : m_loop(std::move(loop)), m_ort(ort), m_rate(rate), m_dekodierer(std::move(dekodierer))
+BounceJob::BounceJob(Loop loop, ClipPlace place, int rate, Decoder decoder)
+    : m_loop(std::move(loop)), m_place(place), m_rate(rate), m_decoder(std::move(decoder))
 {
-    m_thread = std::thread([this] { arbeite(); });
+    m_thread = std::thread([this] { work(); });
 }
 
-BounceAuftrag::~BounceAuftrag()
+BounceJob::~BounceJob()
 {
-    brichAb();
-    warte();
+    abort();
+    wait();
 }
 
-void BounceAuftrag::brichAb()
+void BounceJob::abort()
 {
-    m_abbruch.store(true);
-    const std::lock_guard<std::mutex> halt(m_sperre);
-    if (m_toene != nullptr) m_toene->brichAb();
+    m_cancel.store(true);
+    const std::lock_guard<std::mutex> support(m_lock);
+    if (m_tones != nullptr) m_tones->abort();
 }
 
-void BounceAuftrag::warte()
+void BounceJob::wait()
 {
     if (m_thread.joinable()) m_thread.join();
 }
 
-double BounceAuftrag::anteil() const
+double BounceJob::share() const
 {
-    const std::lock_guard<std::mutex> halt(m_sperre);
-    if (m_toene != nullptr && m_toene->gesamt() > 0) return 0.5 * static_cast<double>(m_toene->erledigt()) / m_toene->gesamt();
-    return m_anteil.load();
+    const std::lock_guard<std::mutex> support(m_lock);
+    if (m_tones != nullptr && m_tones->total() > 0) return 0.5 * static_cast<double>(m_tones->doneCount()) / m_tones->total();
+    return m_share.load();
 }
 
-std::optional<Wellenform> BounceAuftrag::welle() const
+std::optional<Waveform> BounceJob::waveform() const
 {
-    const std::lock_guard<std::mutex> halt(m_sperre);
-    return m_welle;
+    const std::lock_guard<std::mutex> support(m_lock);
+    return m_waveform;
 }
 
-QStringList BounceAuftrag::bericht() const
+QStringList BounceJob::report() const
 {
-    const std::lock_guard<std::mutex> halt(m_sperre);
-    return m_bericht;
+    const std::lock_guard<std::mutex> support(m_lock);
+    return m_report;
 }
 
-void BounceAuftrag::arbeite()
+void BounceJob::work()
 {
     // die Auskunft ueber die Saiten lebt auf diesem Thread — nur er fragt sie (wie bei Freeze)
-    const InstrumentVon saiten = instrumentAuskunft();
-    std::optional<Wellenform> welle;
-    QStringList bericht;
-    if (const std::optional<Loop> fassung = clipFassung(m_loop, m_ort, saiten))
+    const InstrumentLookup strings = instrumentInfo();
+    std::optional<Waveform> waveform;
+    QStringList report;
+    if (const std::optional<Loop> version = clipVersion(m_loop, m_place, strings))
     {
-        std::shared_ptr<const Klaenge> klaenge;
+        std::shared_ptr<const Sounds> sounds;
         {
-            Tonauftrag toene(fassung->klangNamen(saiten), m_rate, m_dekodierer);
-            if (!toene.ausSpeicher())
+            ToneJob tones(version->soundNames(strings), m_rate, m_decoder);
+            if (!tones.fromCache())
             {
                 {
-                    const std::lock_guard<std::mutex> halt(m_sperre);
-                    m_toene = &toene;
+                    const std::lock_guard<std::mutex> support(m_lock);
+                    m_tones = &tones;
                 }
-                if (!m_abbruch.load()) toene.starte();
-                toene.warte();
-                const std::lock_guard<std::mutex> halt(m_sperre);
-                m_toene = nullptr;
+                if (!m_cancel.load()) tones.start();
+                tones.wait();
+                const std::lock_guard<std::mutex> support(m_lock);
+                m_tones = nullptr;
             }
-            klaenge = std::make_shared<const Klaenge>(toene.klaenge());
-            bericht << toene.bericht();
+            sounds = std::make_shared<const Sounds>(tones.sounds());
+            report << tones.report();
         }
-        if (!m_abbruch.load())
+        if (!m_cancel.load())
         {
-            m_anteil.store(0.5);
-            welle = rechneClip(m_loop, m_ort, m_rate, klaenge, saiten, [this](double anteil) {
-                m_anteil.store(0.5 + 0.5 * anteil);
-                return !m_abbruch.load();
+            m_share.store(0.5);
+            waveform = computeClip(m_loop, m_place, m_rate, sounds, strings, [this](double share) {
+                m_share.store(0.5 + 0.5 * share);
+                return !m_cancel.load();
             });
         }
     }
     else
-        bericht << QCoreApplication::translate("lumi::loop::BounceAuftrag", "Clip not found: bar %1").arg(m_ort.startTakt + 1);
-    if (m_abbruch.load()) welle.reset();
+        report << QCoreApplication::translate("lumi::loop::BounceJob", "Clip not found: bar %1").arg(m_place.startBar + 1);
+    if (m_cancel.load()) waveform.reset();
     {
-        const std::lock_guard<std::mutex> halt(m_sperre);
-        m_welle = std::move(welle);
-        m_bericht = std::move(bericht);
+        const std::lock_guard<std::mutex> support(m_lock);
+        m_waveform = std::move(waveform);
+        m_report = std::move(report);
     }
-    m_beendet.store(true);  // zuletzt: wer `beendet` sieht, findet das Ergebnis
+    m_finished.store(true);  // zuletzt: wer `beendet` sieht, findet das Ergebnis
 }
 
 }  // namespace lumi::loop

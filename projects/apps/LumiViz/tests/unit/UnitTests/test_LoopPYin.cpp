@@ -92,12 +92,12 @@ struct Abweichung
     [[nodiscard]] double groesste() const { return cent.empty() ? 1e9 : *std::max_element(cent.begin(), cent.end()); }
 };
 
-Abweichung abweichung(const Tonhoehenverlauf& v, double von, double bis, const std::function<double(double)>& soll)
+Abweichung abweichung(const PitchContour& v, double von, double bis, const std::function<double(double)>& soll)
 {
     Abweichung a;
     for (std::size_t k = 0; k < v.hz.size(); ++k)
     {
-        const double t = v.zeitS(k);
+        const double t = v.timeS(k);
         if (t < von || t >= bis) continue;
         if (v.hz[k] <= 0.0f)
             ++a.fehlt;
@@ -116,7 +116,7 @@ TEST_SUITE("LoopPYin")
         const std::vector<float> stereo = ton([](double) { return 220.0; }, 0.5);
         std::vector<double> mono(stereo.size() / 2);
         for (std::size_t i = 0; i < mono.size(); ++i) mono[i] = stereo[2 * i];
-        const std::vector<PYinKandidat> k = pyinKandidaten(mono, kRate, kRate / 4);
+        const std::vector<PYinCandidate> k = pyinCandidates(mono, kRate, kRate / 4);
         REQUIRE(!k.empty());
         const auto bester = std::max_element(k.begin(), k.end(), [](const auto& a, const auto& b) { return a.p < b.p; });
         CHECK(std::abs(cent(bester->hz, 220.0)) < 2.0);
@@ -124,18 +124,18 @@ TEST_SUITE("LoopPYin")
         for (const auto& c : k) summe += c.p;
         CHECK(summe > 0.9);  // ein klarer Ton: fast alles stimmhaft
         CHECK(summe <= 1.0 + 1e-9);
-        CHECK(pyinStufeHz(0) == doctest::Approx(55.0));
-        CHECK(pyinStufeHz(479) == doctest::Approx(55.0 * std::pow(2.0, 479.0 / 120.0)));
+        CHECK(pyinStepHz(0) == doctest::Approx(55.0));
+        CHECK(pyinStepHz(479) == doctest::Approx(55.0 * std::pow(2.0, 479.0 / 120.0)));
     }
 
     TEST_CASE("Loop PYin 15g Verlauf: ein gehaltener Ton zwischen Stille")
     {
         const std::vector<float> stereo = ton([](double) { return 196.0; }, 1.0, kRate, {1.0, 0.5, 0.3}, 0.5);
-        const Tonhoehenverlauf v = messeTonhoehenverlauf(stereo, kRate);
+        const PitchContour v = measurePitchContour(stereo, kRate);
         CHECK(v.rate == kRate);
-        CHECK(v.schritt == 256);
+        CHECK(v.step == 256);
         CHECK(v.hz.size() == static_cast<std::size_t>((stereo.size() / 2 + 255) / 256));
-        CHECK(v.zeitS(172) == doctest::Approx(172.0 * 256.0 / kRate));
+        CHECK(v.timeS(172) == doctest::Approx(172.0 * 256.0 / kRate));
         // im Ton (ein Rahmen Abstand zu den Raendern): gesungen, auf wenige Cent
         const Abweichung im = abweichung(v, 0.55, 1.45, [](double) { return 196.0; });
         CHECK(im.fehlt == 0);
@@ -143,7 +143,7 @@ TEST_SUITE("LoopPYin")
         // in der Stille: nicht gesungen
         int laut = 0;
         for (std::size_t k = 0; k < v.hz.size(); ++k)
-            if ((v.zeitS(k) < 0.45 || v.zeitS(k) > 1.55) && v.hz[k] > 0.0f) ++laut;
+            if ((v.timeS(k) < 0.45 || v.timeS(k) > 1.55) && v.hz[k] > 0.0f) ++laut;
         CHECK(laut == 0);
     }
 
@@ -151,14 +151,14 @@ TEST_SUITE("LoopPYin")
     {
         // eine Oktave in 1 s, gleichmaessig in Cent
         const auto gleiten = [](double t) { return 220.0 * std::pow(2.0, std::clamp(t - 0.25, 0.0, 1.0)); };
-        const Tonhoehenverlauf g = messeTonhoehenverlauf(ton(gleiten, 1.5), kRate);
+        const PitchContour g = measurePitchContour(ton(gleiten, 1.5), kRate);
         const Abweichung ag = abweichung(g, 0.1, 1.4, gleiten);
         CHECK(ag.fehlt == 0);
         CHECK(ag.median() < 5.0);
         CHECK(ag.groesste() < 30.0);
         // Vibrato: ±50 Cent mit 5,5 Hz um 330 Hz
         const auto vibrato = [](double t) { return 330.0 * std::pow(2.0, 0.5 / 12.0 * std::sin(2.0 * std::numbers::pi * 5.5 * t)); };
-        const Tonhoehenverlauf vb = messeTonhoehenverlauf(ton(vibrato, 1.5), kRate);
+        const PitchContour vb = measurePitchContour(ton(vibrato, 1.5), kRate);
         const Abweichung av = abweichung(vb, 0.1, 1.4, vibrato);
         CHECK(av.fehlt == 0);
         CHECK(av.median() < 10.0);
@@ -169,7 +169,7 @@ TEST_SUITE("LoopPYin")
     {
         // der zweite Teilton dreimal so stark wie der erste
         const std::vector<float> stereo = ton([](double) { return 150.0; }, 1.0, kRate, {0.3, 1.0, 0.5});
-        const Tonhoehenverlauf v = messeTonhoehenverlauf(stereo, kRate);
+        const PitchContour v = measurePitchContour(stereo, kRate);
         const Abweichung a = abweichung(v, 0.1, 0.9, [](double) { return 150.0; });
         CHECK(a.fehlt == 0);
         CHECK(a.groesste() < 5.0);
@@ -180,7 +180,7 @@ TEST_SUITE("LoopPYin")
         // 440 Hz, der zweite Teilton zehnmal so stark: d′ hat ein tiefes Tal bei der halben Periode
         // (880 Hz, ueber der obersten Stufe 875 Hz) — ab τ = 2 gesucht galt jeder Rahmen als stumm
         const std::vector<float> stereo = ton([](double) { return 440.0; }, 1.0, kRate, {0.1, 1.0, 0.0});
-        const Tonhoehenverlauf v = messeTonhoehenverlauf(stereo, kRate);
+        const PitchContour v = measurePitchContour(stereo, kRate);
         const Abweichung a = abweichung(v, 0.1, 0.9, [](double) { return 440.0; });
         CHECK(a.fehlt == 0);
         CHECK(a.groesste() < 5.0);
@@ -189,62 +189,62 @@ TEST_SUITE("LoopPYin")
     TEST_CASE("Loop PYin 15g Rate und Wiederholung: 48 kHz misst dieselben Zeiten, zweimal gleich")
     {
         const auto gleiten = [](double t) { return 180.0 * std::pow(2.0, 0.5 * t); };
-        const Tonhoehenverlauf a = messeTonhoehenverlauf(ton(gleiten, 1.0, 48000), 48000);
-        CHECK(a.schritt == 279);  // 256 · 48 000 / 44 100, gerundet
+        const PitchContour a = measurePitchContour(ton(gleiten, 1.0, 48000), 48000);
+        CHECK(a.step == 279);  // 256 · 48 000 / 44 100, gerundet
         const Abweichung ab = abweichung(a, 0.1, 0.9, gleiten);
         CHECK(ab.fehlt == 0);
         CHECK(ab.median() < 5.0);
-        CHECK(messeTonhoehenverlauf(ton(gleiten, 1.0, 48000), 48000) == a);
-        CHECK(messeTonhoehenverlauf({}, kRate).hz.empty());
+        CHECK(measurePitchContour(ton(gleiten, 1.0, 48000), 48000) == a);
+        CHECK(measurePitchContour({}, kRate).hz.empty());
     }
 
     TEST_CASE("Loop PYin 15g Speicher: je Datei einmal gemessen, gemerkt unter dem Inhalt")
     {
         QTemporaryDir ordner;
         REQUIRE(ordner.isValid());
-        setzeTonhoehenOrdnerFuerTests(ordner.filePath(QStringLiteral("pitch")));
-        vergissTonhoehenverlaeufe();
+        setPitchFolderForTests(ordner.filePath(QStringLiteral("pitch")));
+        forgetPitchContours();
         const QString wav = ordner.filePath(QStringLiteral("stimme.wav"));
         const std::vector<float> stereo = ton([](double) { return 247.0; }, 0.5);
         REQUIRE(lumi::audio::writeWav(wav, stereo, kRate, lumi::audio::WavDepth::Float32).written);
         int gerufen = 0;
-        const Dekodierer dekodierer = [&gerufen](const QString& pfad, int, double) {
+        const Decoder dekodierer = [&gerufen](const QString& pfad, int, double) {
             ++gerufen;
             const auto inhalt = lumi::audio::readWav(pfad);
             return inhalt ? inhalt->stereo : std::vector<float>{};
         };
-        const auto erst = tonhoehenverlaufVon(wav, dekodierer, kRate);
+        const auto erst = pitchContourOf(wav, dekodierer, kRate);
         REQUIRE(erst.has_value());
         CHECK(gerufen == 1);
-        CHECK(*erst == messeTonhoehenverlauf(stereo, kRate));
+        CHECK(*erst == measurePitchContour(stereo, kRate));
         // die Datei im Ordner pitch, unter dem Abdruck
-        const QByteArray abdruck = tonhoehenAbdruck(wav);
+        const QByteArray abdruck = pitchFingerprint(wav);
         CHECK(abdruck.size() == 40);
         const QString gemerktDatei = QDir(ordner.filePath(QStringLiteral("pitch"))).filePath(QString::fromLatin1(abdruck) + QStringLiteral(".lvpitch"));
         CHECK(QFileInfo::exists(gemerktDatei));
-        CHECK(liesTonhoehenverlauf(gemerktDatei) == erst);
+        CHECK(readPitchContour(gemerktDatei) == erst);
         // noch einmal: aus dem Arbeitsspeicher, dann (nach dem Vergessen) aus der Datei
-        CHECK(tonhoehenverlaufVon(wav, dekodierer, kRate) == erst);
-        vergissTonhoehenverlaeufe();
-        CHECK(tonhoehenverlaufVon(wav, dekodierer, kRate) == erst);
+        CHECK(pitchContourOf(wav, dekodierer, kRate) == erst);
+        forgetPitchContours();
+        CHECK(pitchContourOf(wav, dekodierer, kRate) == erst);
         CHECK(gerufen == 1);
         // umbenannt: derselbe Inhalt, kein neues Messen; geaendert: neu
         const QString anders = ordner.filePath(QStringLiteral("umbenannt.wav"));
         REQUIRE(QFile::copy(wav, anders));
-        CHECK(tonhoehenAbdruck(anders) == abdruck);
+        CHECK(pitchFingerprint(anders) == abdruck);
         REQUIRE(lumi::audio::writeWav(wav, ton([](double) { return 330.0; }, 0.5), kRate, lumi::audio::WavDepth::Float32).written);
-        CHECK(tonhoehenAbdruck(wav) != abdruck);
-        (void)tonhoehenverlaufVon(wav, dekodierer, kRate);
+        CHECK(pitchFingerprint(wav) != abdruck);
+        (void)pitchContourOf(wav, dekodierer, kRate);
         CHECK(gerufen == 2);
         // eine kaputte Datei gilt nicht
         QFile kaputt(gemerktDatei);
         REQUIRE(kaputt.open(QIODevice::WriteOnly | QIODevice::Truncate));
         kaputt.write("LVPITCHxx");
         kaputt.close();
-        CHECK_FALSE(liesTonhoehenverlauf(gemerktDatei).has_value());
-        CHECK_FALSE(tonhoehenverlaufVon(ordner.filePath(QStringLiteral("fehlt.wav")), dekodierer, kRate).has_value());
-        vergissTonhoehenverlaeufe();
-        setzeTonhoehenOrdnerFuerTests(QString());
+        CHECK_FALSE(readPitchContour(gemerktDatei).has_value());
+        CHECK_FALSE(pitchContourOf(ordner.filePath(QStringLiteral("fehlt.wav")), dekodierer, kRate).has_value());
+        forgetPitchContours();
+        setPitchFolderForTests(QString());
     }
 
     TEST_CASE("Loop PYin 15g Rechenzeit (meldet nur Zahlen)")
@@ -252,7 +252,7 @@ TEST_SUITE("LoopPYin")
         const auto gleiten = [](double t) { return 200.0 * std::pow(2.0, 0.1 * std::sin(t)); };
         const std::vector<float> stereo = ton(gleiten, 30.0);
         const auto anfang = std::chrono::steady_clock::now();
-        const Tonhoehenverlauf v = messeTonhoehenverlauf(stereo, kRate);
+        const PitchContour v = measurePitchContour(stereo, kRate);
         const double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - anfang).count();
         CHECK(!v.hz.empty());
         MESSAGE("pYIN: 30 s bei 44,1 kHz in " << ms << " ms (" << ms / 300.0 << " % der Echtzeit)");
@@ -270,7 +270,7 @@ TEST_SUITE("LoopPYin")
         {
             long long gesungen = 0, getroffen50 = 0, getroffen100 = 0, erkannt = 0, stumm = 0, fehlalarm = 0, oktave = 0, beide = 0;
         };
-        const auto auswerten = [](Zahl& z, const Tonhoehenverlauf& v, const std::vector<double>& soll, int versatz) {
+        const auto auswerten = [](Zahl& z, const PitchContour& v, const std::vector<double>& soll, int versatz) {
             for (std::size_t k = 0; k < soll.size(); ++k)
             {
                 const auto i = static_cast<std::int64_t>(k) + versatz;
@@ -337,10 +337,10 @@ TEST_SUITE("LoopPYin")
             std::array<Zahl, 3> hier{};
             for (std::size_t m = 0; m < mittel.size(); ++m)
             {
-                PYinEinstellungen e;
-                e.schwelleMittel = mittel[m];
+                PYinSettings e;
+                e.thresholdMean = mittel[m];
                 const auto anfang = std::chrono::steady_clock::now();
-                const Tonhoehenverlauf v = messeTonhoehenverlauf(inhalt->stereo, inhalt->rate, e);
+                const PitchContour v = measurePitchContour(inhalt->stereo, inhalt->rate, e);
                 ms += std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - anfang).count();
                 auswerten(hier[m], v, soll, 0);
                 auswerten(gesamt[m], v, soll, 0);

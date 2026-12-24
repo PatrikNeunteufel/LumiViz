@@ -319,14 +319,14 @@ TEST_CASE("Loop Koerper 34k-5 Luftraum Bauplan und Datei")
     const QJsonObject c = json.value(QStringLiteral("cavity")).toObject();
     for (const char* feld : {"volume", "endCorrection", "q", "source"}) CHECK_MESSAGE(c.contains(QLatin1String(feld)), feld);
     kp::BuildPlan zurueck;
-    REQUIRE(ausJson(json, zurueck));
+    REQUIRE(fromJson(json, zurueck));
     CHECK(zurueck == plan);
     CHECK(alsJson(kp::BuildPlan{}).contains(QStringLiteral("cavity")));
     QJsonObject drei = json;
     drei.remove(QStringLiteral("cavity"));
     drei[QStringLiteral("version")] = 3;
     kp::BuildPlan alt;
-    REQUIRE(ausJson(drei, alt));
+    REQUIRE(fromJson(drei, alt));
     CHECK_FALSE(alt.cavity.an());
     CHECK(alt.cavity == kp::Cavity{});
 
@@ -410,7 +410,7 @@ TEST_CASE("Loop Koerper 34k-5 Luftraum Oeffnungen ausserhalb der Platte (KQ17 a)
     const QJsonObject eins = c.value(QStringLiteral("openings")).toArray()[0].toObject();
     for (const char* feld : {"x", "y", "z", "area", "lipLength", "source"}) CHECK_MESSAGE(eins.contains(QLatin1String(feld)), feld);
     kp::BuildPlan zurueck;
-    REQUIRE(ausJson(json, zurueck));
+    REQUIRE(fromJson(json, zurueck));
     CHECK(zurueck == zwei);
     CHECK(alsJson(kp::BuildPlan{}).value(QStringLiteral("cavity")).toObject().contains(QStringLiteral("openings")));
     QJsonObject vier = json;
@@ -419,11 +419,11 @@ TEST_CASE("Loop Koerper 34k-5 Luftraum Oeffnungen ausserhalb der Platte (KQ17 a)
     vier[QStringLiteral("cavity")] = cVier;
     vier[QStringLiteral("version")] = 4;
     kp::BuildPlan alt;
-    REQUIRE(ausJson(vier, alt));
+    REQUIRE(fromJson(vier, alt));
     CHECK(alt.cavity.openings.empty());
     CHECK(alt.cavity.volumeM3 == doctest::Approx(0.027));
     // ein Bauplan mit Oeffnung hat einen anderen Abdruck als ohne
-    CHECK(bauplanAbdruck(zwei) != bauplanAbdruck(plan));
+    CHECK(buildPlanFingerprint(zwei) != buildPlanFingerprint(plan));
 
     // die Pruefung
     const auto befundMit = [](const kp::BuildPlan& p, const char* stueck) {
@@ -525,7 +525,7 @@ TEST_CASE("Loop Koerper 34k-5 Luftraum die mitgelieferte Oud (KQ10 a, KQ42 a bis
 {
     const QString stamm = QStringLiteral("asset/loop/instrument_bodies/oud");
     kp::BuildPlan plan;
-    REQUIRE_MESSAGE(ladeBauplan(stamm + QLatin1String(kBauplanEndung), plan), "die Test-Exe aus dem Projekt-Root starten");
+    REQUIRE_MESSAGE(loadBuildPlan(stamm + QLatin1String(kBuildPlanExtension), plan), "die Test-Exe aus dem Projekt-Root starten");
     const std::vector<std::string> befunde = kp::check(plan);
     for (const std::string& b : befunde) MESSAGE(b);
     CHECK(befunde.empty());
@@ -621,7 +621,7 @@ TEST_CASE("Loop Koerper 34k-5 Luftraum die mitgelieferte Oud (KQ10 a, KQ42 a bis
     // +0,3 / +0,2 / −1,9 / −3,0 / +1,1 %. Die Spitze bei 101 Hz hat kein Gegenstueck (KQ42 a). Hier festgehalten
     // sind die Lagen des Instruments, je auf 1 %.
     kp::Body k;
-    REQUIRE(ladeKoerper(stamm + QLatin1String(kKoerperEndung), k));
+    REQUIRE(loadBody(stamm + QLatin1String(kBodyExtension), k));
     REQUIRE(k.modes.size() > 100);
     const double lagen[5] = {141.1, 214.1, 274.7, 372.5, 389.2};
     for (std::size_t j = 0; j < 5; ++j)
@@ -685,7 +685,7 @@ TEST_CASE("Loop Koerper 34k-5 Luftraum die mitgelieferte Laute (KQ11 a, KQ12 a, 
 {
     const QString stamm = QStringLiteral("asset/loop/instrument_bodies/lute");
     kp::BuildPlan plan;
-    REQUIRE_MESSAGE(ladeBauplan(stamm + QLatin1String(kBauplanEndung), plan), "die Test-Exe aus dem Projekt-Root starten");
+    REQUIRE_MESSAGE(loadBuildPlan(stamm + QLatin1String(kBuildPlanExtension), plan), "die Test-Exe aus dem Projekt-Root starten");
     const std::vector<std::string> befunde = kp::check(plan);
     for (const std::string& b : befunde) MESSAGE(b);
     CHECK(befunde.empty());
@@ -724,7 +724,7 @@ TEST_CASE("Loop Koerper 34k-5 Luftraum die mitgelieferte Laute (KQ11 a, KQ12 a, 
     CHECK(plan.rim.torsionSpring == doctest::Approx(2.58e4).epsilon(0.01));
 
     kp::Body k;
-    REQUIRE(ladeKoerper(stamm + QLatin1String(kKoerperEndung), k));
+    REQUIRE(loadBody(stamm + QLatin1String(kBodyExtension), k));
     // die Decke von LK5 a ist steifer als die vorige (2,86 statt 1,8 mm): 87 Moden bis 5 kHz
     REQUIRE(k.modes.size() > 80);
     // die unterste ist die Mode der Luft
@@ -839,7 +839,7 @@ TEST_CASE("Loop Koerper 34k-5 Luftraum das mitgelieferte Cembalo (KQ13 a, KQ15 a
 {
     const QString stamm = QStringLiteral("asset/loop/instrument_bodies/harpsichord");
     kp::BuildPlan plan;
-    REQUIRE_MESSAGE(ladeBauplan(stamm + QLatin1String(kBauplanEndung), plan), "die Test-Exe aus dem Projekt-Root starten");
+    REQUIRE_MESSAGE(loadBuildPlan(stamm + QLatin1String(kBuildPlanExtension), plan), "die Test-Exe aus dem Projekt-Root starten");
     const std::vector<std::string> befunde = kp::check(plan);
     for (const std::string& b : befunde) MESSAGE(b);
     CHECK(befunde.empty());
@@ -901,7 +901,7 @@ TEST_CASE("Loop Koerper 34k-5 Luftraum das mitgelieferte Cembalo (KQ13 a, KQ15 a
     }
 
     kp::Body k;
-    REQUIRE(ladeKoerper(stamm + QLatin1String(kKoerperEndung), k));
+    REQUIRE(loadBody(stamm + QLatin1String(kBodyExtension), k));
     REQUIRE(k.modes.size() > 100);
     // die unterste ist die Mode der Luft; mit dem nachgiebigen Boden liegt sie unter den gemessenen 37 Hz —
     // die bekannte Abweichung nach KQ15 a (−14 %), hier festgehalten, damit sie nicht unbemerkt wandert
@@ -930,7 +930,7 @@ TEST_CASE("Loop Koerper 34k-5 Luftraum die mitgelieferte Harfe (KQ19 a, KQ21 a, 
 {
     const QString stamm = QStringLiteral("asset/loop/instrument_bodies/concert_harp");
     kp::BuildPlan plan;
-    REQUIRE_MESSAGE(ladeBauplan(stamm + QLatin1String(kBauplanEndung), plan), "die Test-Exe aus dem Projekt-Root starten");
+    REQUIRE_MESSAGE(loadBuildPlan(stamm + QLatin1String(kBuildPlanExtension), plan), "die Test-Exe aus dem Projekt-Root starten");
     const std::vector<std::string> befunde = kp::check(plan);
     for (const std::string& b : befunde) MESSAGE(b);
     CHECK(befunde.empty());
@@ -1019,7 +1019,7 @@ TEST_CASE("Loop Koerper 34k-5 Luftraum die mitgelieferte Harfe (KQ19 a, KQ21 a, 
     CHECK(summeFedern == doctest::Approx(5.394e5).epsilon(1e-3));
 
     kp::Body k;
-    REQUIRE(ladeKoerper(stamm + QLatin1String(kKoerperEndung), k));
+    REQUIRE(loadBody(stamm + QLatin1String(kBodyExtension), k));
     REQUIRE(k.modes.size() > 100);
     // KQ31-1 a: Deck- und Zugleiste liegen beidseits des Bodens auf derselben Linie, ihre Hoehen zaehlen zusammen
     CHECK(plan.ribStacking == kp::RibStacking::Add);

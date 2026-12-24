@@ -39,98 +39,98 @@ namespace lumi::loop
 class InstrumentPalette;
 
 /// Liest eine MIDI-Datei. nichts = nicht zu lesen; `meldung` sagt dann, warum (ein ganzer Satz mit dem Dateinamen).
-[[nodiscard]] std::optional<midi::MidiDatei> liesMidiDatei(const QString& pfad, QString* meldung = nullptr);
+[[nodiscard]] std::optional<midi::MidiFile> readMidiFile(const QString& filePath, QString* message = nullptr);
 /// Ist das eine MIDI-Datei, nach ihrer Endung (`.mid`, `.midi`, `.rmi`)?
-[[nodiscard]] bool istMidiDatei(const QString& pfad);
+[[nodiscard]] bool isMidiFile(const QString& filePath);
 /// Der Filter fuer die Dateiwahl.
 [[nodiscard]] QString midiFilter();
 
-class MidiFenster : public QDialog
+class MidiWindow : public QDialog
 {
     Q_OBJECT
 
 public:
     /// `pfad` gibt den Namen und, traegt die Datei keinen, den Titel des Loops. `ziel` = der offene Loop, in den die Spuren
     /// kommen, ab `takt` (0 = der erste); nullptr = ein neuer Loop.
-    MidiFenster(midi::MidiDatei datei, const QString& pfad, const Loop* ziel = nullptr, int takt = 0,
+    MidiWindow(midi::MidiFile file, const QString& filePath, const Loop* target = nullptr, int bar = 0,
                 QWidget* parent = nullptr);
 
     /// Was gerade gewaehlt ist, umgesetzt.
-    [[nodiscard]] const midi::MidiUmsetzung& umsetzung() const { return m_umsetzung; }
-    [[nodiscard]] const midi::MidiOptionen& optionen() const { return m_optionen; }
+    [[nodiscard]] const midi::MidiConversion& conversion() const { return m_conversion; }
+    [[nodiscard]] const midi::MidiOptions& options() const { return m_options; }
     /// Der Takt aus *Start at bar*, ab 0 gezaehlt; bei einem neuen Loop 0.
-    [[nodiscard]] int startTakt() const;
+    [[nodiscard]] int startBar() const;
     /// Die Saetze unter *Timing*, wie das Fenster sie zeigt.
-    [[nodiscard]] const QStringList& meldungen() const { return m_meldungen; }
+    [[nodiscard]] const QStringList& messages() const { return m_messages; }
 
     // --- was die Bedienelemente ausloesen (auch fuer Tests) ---
     /// Das Instrument (oder am Schlagzeug das Kit) einer Stimme setzen. false = es gibt die Stimme oder die Nennung nicht.
-    bool setzeKlang(int stimme, const QString& nennung);
+    bool setSound(int voice, const QString& soundRef);
     /// Das Fenster *Instruments* fuer eine Stimme oeffnen; `zeigen` false fuellt es nur (fuer Tests).
-    void waehleInstrument(int stimme, bool zeigen = true);
+    void selectInstrument(int voice, bool showWindow = true);
     [[nodiscard]] InstrumentPalette* palette() const { return m_palette; }
 
     /// Der Stand des Anspielens, vom Panel gemeldet: `spielt` = der Ausschnitt oder ein Ton klingt (noch); `gesperrt` =
     /// warum gerade nichts anzuspielen ist (leer = es geht).
-    void setzeAnspielen(bool spielt, const QString& gesperrt);
+    void setAudition(bool isPlaying, const QString& locked);
 
 Q_SIGNALS:
     /// Diesen Loop ab `startSchritt` so lange spielen (die ersten Takte einer Stimme).
-    void anspielenVerlangt(const lumi::loop::Loop& loop, int startSchritt, int dauerMs);
+    void auditionRequested(const lumi::loop::Loop& loop, int startStep, int durationMs);
     /// Das Anspielen beenden.
-    void haltVerlangt();
+    void stopRequested();
     /// Einen Ton anspielen (aus dem Fenster *Instruments*).
-    void tonVerlangt(const QString& nennung, int hoehe);
+    void toneRequested(const QString& soundRef, int height);
 
 protected:
-    bool eventFilter(QObject* objekt, QEvent* ereignis) override;
+    bool eventFilter(QObject* object, QEvent* event) override;
 
 private:
-    struct Zeile
+    struct Row
     {
         QCheckBox* an = nullptr;
-        QToolButton* spiel = nullptr;
+        QToolButton* performance = nullptr;
         QLabel* name = nullptr;
-        QLabel* zusatz = nullptr;
-        QLabel* noten = nullptr;
-        QComboBox* klang = nullptr;
+        QLabel* extra = nullptr;
+        QLabel* notes = nullptr;
+        QComboBox* sound = nullptr;
     };
 
-    void baue(const QString& kopf);
-    [[nodiscard]] QWidget* baueSpuren();
-    void fuelleInstrumente(QComboBox& liste) const;
-    void fuelleKits(QComboBox& liste) const;
-    [[nodiscard]] bool istSchlagzeug(int stimme) const;
-    void klangGewaehlt(int stimme);
-    void spieleAn(int stimme);
+    void build(const QString& header);
+    [[nodiscard]] QWidget* buildTracks();
+    void fillInstruments(QComboBox& list) const;
+    void fillKits(QComboBox& list) const;
+    [[nodiscard]] bool isDrums(int voice) const;
+    void soundSelected(int voice);
+    void audition(int voice);
     /// Neu umsetzen und Raster-Satz, Meldungen, Zahl der Spuren und *Import* zeigen.
-    void rechne();
-    [[nodiscard]] QStringList meldungsTexte() const;
-    [[nodiscard]] QString kopfText() const;
+    void compute();
+    [[nodiscard]] QStringList messageTexts() const;
+    [[nodiscard]] QString headerText() const;
     /// So viele Schlaege haette ein Takt, wuerde die Datei ein neuer Loop.
-    [[nodiscard]] int vorschlagTakt() const;
+    [[nodiscard]] int suggestedBar() const;
 
-    midi::MidiDatei m_datei;
-    midi::MidiOptionen m_optionen;
-    midi::MidiUmsetzung m_umsetzung;
-    QStringList m_meldungen;
-    QStringList m_namen;     ///< je Stimme
-    QString m_dateiName;
-    QString m_titel;         ///< der Titel des Loops, wenn die Datei keinen traegt
+    midi::MidiFile m_file;
+    midi::MidiOptions m_options;
+    midi::MidiConversion m_conversion;
+    QStringList m_messages;
+    QStringList m_names;     ///< je Stimme
+    QString m_fileName;
+    QString m_title;         ///< der Titel des Loops, wenn die Datei keinen traegt
     bool m_inLoop = false;   ///< in einen offenen Loop
-    double m_zielBpm = 120.0;
-    double m_anteil = 0.0;   ///< Anteil der Noten auf dem Raster
-    int m_spielt = -1;       ///< die Stimme, die angespielt wird; -1 = keine
-    int m_paletteFuer = -1;  ///< die Stimme, fuer die *Instruments* waehlt
+    double m_targetBpm = 120.0;
+    double m_share = 0.0;   ///< Anteil der Noten auf dem Raster
+    int m_playing = -1;       ///< die Stimme, die angespielt wird; -1 = keine
+    int m_paletteFor = -1;  ///< die Stimme, fuer die *Instruments* waehlt
 
-    std::vector<Zeile> m_zeilen;
-    QRadioButton* m_genau = nullptr;
-    QRadioButton* m_einrasten = nullptr;
-    QComboBox* m_schritte = nullptr;
-    QLabel* m_raster = nullptr;
+    std::vector<Row> m_rows;
+    QRadioButton* m_exact = nullptr;
+    QRadioButton* m_snap = nullptr;
+    QComboBox* m_steps = nullptr;
+    QLabel* m_grid = nullptr;
     QSpinBox* m_start = nullptr;
-    QLabel* m_hinweise = nullptr;
-    QLabel* m_zahl = nullptr;
+    QLabel* m_hints = nullptr;
+    QLabel* m_count = nullptr;
     QPushButton* m_import = nullptr;
     InstrumentPalette* m_palette = nullptr;
 };

@@ -29,31 +29,31 @@ namespace lumi::loop
 {
 
 /// Der Vorsatz eines eigenen Samples: `user:table_knock`.
-inline constexpr const char* kSampleVorsatz = "user:";
+inline constexpr const char* kSamplePrefix = "user:";
 
 /// Nennt `nennung` ein eigenes Sample (`user:<name>`)?
-[[nodiscard]] bool istEigenesSample(const QString& nennung);
+[[nodiscard]] bool isOwnSample(const QString& soundRef);
 /// Der Ordner der eigenen Samples (wird nicht angelegt); leer = Qt nennt
 /// keinen Benutzerordner.
-[[nodiscard]] QString eigenerSampleOrdner();
+[[nodiscard]] QString ownSampleFolder();
 /// Nur fuer Tests: ein anderer Ordner; leer = wieder der echte.
-void setzeEigenenSampleOrdnerFuerTests(const QString& ordner);
+void setOwnSampleFolderForTests(const QString& folder);
 /// Die Endungen, die im Ordner als Sample gelten (klein, ohne Punkt).
-[[nodiscard]] const QStringList& sampleEndungen();
+[[nodiscard]] const QStringList& sampleExtensions();
 /// Die Datei eines eigenen Samples — die im Ordner liegt, mit welcher Endung
 /// auch immer. Leer = kein gueltiger Name (`istEigenerName`), kein Ordner oder
 /// keine solche Datei.
-[[nodiscard]] QString eigeneSampleDatei(const QString& name);
+[[nodiscard]] QString ownSampleFile(const QString& name);
 /// Die eigenen Samples als `user:<name>`, nach Namen sortiert. Jedes Mal neu
 /// gelesen. Dateien mit einem Namen, den keine Schicht nennen kann, fehlen.
-[[nodiscard]] QStringList eigeneSamples();
+[[nodiscard]] QStringList ownSamples();
 /// Die Datei zu dem, was eine Schicht nennt: ein eigenes beim Namen, ein
 /// Klang des mitgelieferten Kits (`kit:kick`, seit Stufe 11c), ein
 /// mitgeliefertes Sample (`lib:<name>`, S123), sonst die Nennung selbst als
 /// Pfad. Leer = nichts genannt oder nicht gefunden.
-[[nodiscard]] QString sampleDatei(const QString& nennung);
+[[nodiscard]] QString sampleFile(const QString& soundRef);
 /// Wie ein Sample im Programm heisst: „table_knock" bzw. der Dateiname.
-[[nodiscard]] QString sampleTitel(const QString& nennung);
+[[nodiscard]] QString sampleTitle(const QString& soundRef);
 
 /// Eine Tondatei zu den eigenen Samples kopieren (S2 a: „Copy the file to My
 /// samples"). Der Name entsteht aus dem Dateinamen (`eigenerName`); liegt
@@ -61,21 +61,21 @@ void setzeEigenenSampleOrdnerFuerTests(const QString& ordner);
 /// anderem Inhalt bekommt die Kopie eine Zahl dahinter (`cello_2`).
 /// Leer = die Quelle fehlt, ihr Name ergibt keinen, oder das Schreiben
 /// gelang nicht; sonst die Nennung `user:<name>`.
-[[nodiscard]] QString nimmZuEigenen(const QString& quelle);
+[[nodiscard]] QString addToOwn(const QString& source);
 /// Ein eigenes Sample loeschen. false = es gab keins.
-bool loescheEigenesSample(const QString& name);
+bool deleteOwnSample(const QString& name);
 
 /// Was mit einer ueber „File..." gewaehlten Tondatei geschieht (Entscheid
 /// S2 a): gefragt wird, bis „Don't ask again" die Wahl merkt
 /// (`loop/sampleCopyChoice`); in den Settings laesst sie sich aendern.
-enum class SampleKopie : int
+enum class SampleCopy : int
 {
-    Fragen = 0,
-    Kopieren,  ///< zu den eigenen Samples, `user:<name>`
-    AmOrt,     ///< die Datei bleibt, wo sie ist, und steht beim Pfad
+    Ask = 0,
+    Copy,  ///< zu den eigenen Samples, `user:<name>`
+    InPlace,     ///< die Datei bleibt, wo sie ist, und steht beim Pfad
 };
-[[nodiscard]] SampleKopie sampleKopieWahl();
-void setzeSampleKopieWahl(SampleKopie wahl);
+[[nodiscard]] SampleCopy sampleCopyChoice();
+void setSampleCopyChoice(SampleCopy choice);
 
 // --- die geladenen Daten ------------------------------------------------------
 
@@ -83,19 +83,19 @@ void setzeSampleKopieWahl(SampleKopie wahl);
 inline constexpr int kSampleRate = 48000;
 
 /// Die Daten eines Samples, wie sie dekodiert wurden.
-struct SampleDaten
+struct SampleData
 {
     int rate = 0;  ///< Abtastrate von `klang`
-    Klang klang;   ///< Stereo
+    Sound sound;   ///< Stereo
 };
 
 /// Die gemerkten Daten zu einer Nennung; nullptr = (noch) nicht geladen, oder
 /// die Datei hat sich seither geaendert — dann sind sie vergessen.
-[[nodiscard]] std::shared_ptr<const SampleDaten> sampleDaten(const QString& nennung);
+[[nodiscard]] std::shared_ptr<const SampleData> sampleData(const QString& soundRef);
 /// Daten merken — wer dekodiert hat (`ladeKlaenge`), eine Aufnahme, ein Test.
 /// Leere Daten werden nicht gemerkt.
-void merkeSampleDaten(const QString& nennung, int rate, std::vector<float> stereo);
+void rememberSampleData(const QString& soundRef, int rate, std::vector<float> stereo);
 /// Vergessen: eines, oder mit leerer Nennung alle.
-void vergissSampleDaten(const QString& nennung = {});
+void forgetSampleData(const QString& soundRef = {});
 
 }  // namespace lumi::loop

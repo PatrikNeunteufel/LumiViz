@@ -125,8 +125,8 @@ public:
     [[nodiscard]] bool wartetAufToene() const { return m_wartetAufToene; }
     /// Wie weit die Toene aller Loop-Clips vorbereitet sind: fertige und alle; 0 und 0 =
     /// nichts offen.
-    [[nodiscard]] int toeneVorbereitet() const { return m_toene != nullptr ? m_toene->erledigt() : 0; }
-    [[nodiscard]] int toeneVorzubereiten() const { return m_toene != nullptr ? m_toene->gesamt() : 0; }
+    [[nodiscard]] int toeneVorbereitet() const { return m_toene != nullptr ? m_toene->doneCount() : 0; }
+    [[nodiscard]] int toeneVorzubereiten() const { return m_toene != nullptr ? m_toene->total() : 0; }
     /// Was die Tonfuehrung waehrend des Spielens rechnet (TV7 a C und D).
     [[nodiscard]] Tonfuehrung::Vorbereitung tonVorbereitung() const { return m_ton.vorbereitung(); }
     /// Warten, bis die Toene der Loop-Clips vorbereitet sind — blockiert. Fuer Tests.
@@ -340,14 +340,14 @@ private:
 
     Tonfuehrung m_ton;
     /// Rechnet die Toene aller Loop-Clips (Stufe 29e); nullptr = nichts offen.
-    std::unique_ptr<lumi::loop::Tonauftrag> m_toene;
+    std::unique_ptr<lumi::loop::ToneJob> m_toene;
     QStringList m_toeneNamen;          ///< wozu `m_toene` (oder der fertige Stand) gehoert
     int m_toeneRate = 0;
     std::uint64_t m_toeneFassung = 0;
     bool m_toeneGeprueft = false;      ///< `m_toeneNamen` ist einmal ermittelt
     bool m_wartetAufToene = false;
     /// Abgebrochene Auftraege, die auslaufen; sie enden spaetestens mit der Sitzung.
-    std::vector<std::unique_ptr<lumi::loop::Tonauftrag>> m_toeneVerworfen;
+    std::vector<std::unique_ptr<lumi::loop::ToneJob>> m_toeneVerworfen;
     bool m_tonVersagt = false;  ///< die Engine hat keinen Mixer: nicht je Takt neu versuchen
     bool m_liefVorAus = false;  ///< die Komposition lief, als der Composer ausgeschaltet wurde
     bool m_songLief = false;    ///< zuletzt an den Renderer gemeldet

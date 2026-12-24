@@ -111,8 +111,8 @@ TEST_CASE("Loop Leiser Anschlag LV6 a (LUMIVIZ_LV6A_MESSUNG) — Kontakt und Nac
         QFile f(QStringLiteral("asset/loop/instruments/grand_piano.lvinst"));
         REQUIRE_MESSAGE(f.open(QIODevice::ReadOnly), "asset/loop/instruments/grand_piano.lvinst vom Projekt-Root aus");
         lumi::loop::Instrument i;
-        REQUIRE(lumi::loop::ausJson(QJsonDocument::fromJson(f.readAll()).object(), i));
-        saiten.emplace_back("grand_piano", fluegeltest::saiteVon(i.schichten[0]));
+        REQUIRE(lumi::loop::fromJson(QJsonDocument::fromJson(f.readAll()).object(), i));
+        saiten.emplace_back("grand_piano", fluegeltest::saiteVon(i.layers[0]));
     }
     // Probe: der Vorgabe-Fluegel mit fester Hysterese ε (Stulov Gl. 9 zeigt im Bild „+ 8,8·10⁻⁵ n²“, der Kern rechnet
     // „−“ seit HU3-1 c) — wirkt die Hysterese auf den Ton im Diskant?

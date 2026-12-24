@@ -131,7 +131,7 @@ void PlayerPanel::onActivate()
         }
     }
     // dasselbe fuer einen Loop, den das Panel Loop als laufenden Song meldet (S127, 7a)
-    else if (const TrackInfo* loop = lumi::loop::laufenderLoop())
+    else if (const TrackInfo* loop = lumi::loop::runningLoop())
     {
         updatePlayButton(true);
         onTrackChanged(loop->title, loop->artist, loop->durationMs);
@@ -144,7 +144,7 @@ void PlayerPanel::onActivate()
     // Song, gilt der Ruhezustand — nicht, was vor dem Verdecken hier stand.
     const auto* player = services().tryResolve<IAudioPlayer>();
     if ((player == nullptr || !player->hasTrack()) && !(stand.fuehrt && stand.hatSong) &&
-        lumi::loop::laufenderLoop() == nullptr)
+        lumi::loop::runningLoop() == nullptr)
     {
         zeigeRuhezustand();
     }
@@ -376,7 +376,7 @@ void PlayerPanel::onTrackChanged(const QString& title, const QString& artist, in
     if (lumi::composer::fuehrtTon())
         displayTitle = tr("Composer - %1").arg(displayTitle);
     // S127, Entscheid Patrik 7a: spielt das Panel Loop den ganzen Loop, ist er der laufende Song
-    else if (lumi::loop::laufenderLoop() != nullptr)
+    else if (lumi::loop::runningLoop() != nullptr)
         displayTitle = tr("Loop - %1").arg(displayTitle);
     m_pTrackLabel->setText(displayTitle);
     

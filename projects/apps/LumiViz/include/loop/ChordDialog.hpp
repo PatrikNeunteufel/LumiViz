@@ -34,24 +34,24 @@ namespace lumi::loop
 {
 
 /// Das Griffbrett zum Setzen (N): meldet Klicks, Rechtsklicks und gezogene Barres.
-class GriffbildEingabe : public GriffbildFeld
+class ChordDiagramInput : public ChordDiagramField
 {
     Q_OBJECT
 
 public:
-    explicit GriffbildEingabe(QWidget* parent = nullptr);
+    explicit ChordDiagramInput(QWidget* parent = nullptr);
     [[nodiscard]] QSize sizeHint() const override { return {220, 260}; }
     [[nodiscard]] QSize minimumSizeHint() const override { return {180, 210}; }
     /// Das Feld unter der Maus (gestrichelt); nichts = keins.
-    [[nodiscard]] const std::optional<GriffbildLage::Treffer>& zeiger() const { return m_zeiger; }
+    [[nodiscard]] const std::optional<ChordDiagramPlacement::Match>& cursorHit() const { return m_cursor; }
 
 Q_SIGNALS:
-    void bundGeklickt(int saite, int bund);
-    void obenGeklickt(int saite);
-    void fingerVerlangt(int saite, QPoint global);
-    void barreGezogen(int von, int bis, int bund);
+    void fretClicked(int stringIndex, int fret);
+    void topClicked(int stringIndex);
+    void fingerRequested(int stringIndex, QPoint global);
+    void barreDragged(int from, int to, int fret);
     /// Ein Voicing (S-T14 a H): eine Taste der Klaviatur.
-    void tonGeklickt(int hoehe);
+    void toneClicked(int pitch);
 
 protected:
     void paintEvent(QPaintEvent* event) override;
@@ -61,13 +61,13 @@ protected:
     void leaveEvent(QEvent* event) override;
 
 private:
-    std::optional<GriffbildLage::Treffer> m_zeiger;
-    std::optional<GriffbildLage::Treffer> m_druck;  ///< wo die linke Taste gedrueckt wurde
-    std::optional<int> m_zeigerTon;  ///< Voicing: die Taste unter der Maus
-    std::optional<int> m_druckTon;
+    std::optional<ChordDiagramPlacement::Match> m_cursor;
+    std::optional<ChordDiagramPlacement::Match> m_press;  ///< wo die linke Taste gedrueckt wurde
+    std::optional<int> m_cursorTone;  ///< Voicing: die Taste unter der Maus
+    std::optional<int> m_pressTone;
 };
 
-class AkkordDialog : public QDialog
+class ChordDialog : public QDialog
 {
     Q_OBJECT
 
@@ -77,86 +77,86 @@ public:
     /// `schritteJeSchlag` und `spielart` fuer das Anhoeren (M).
     /// Ein Voicing (S-T14 a H) zeigt eine Klaviatur; `tiefster` ist sein tiefster Ton
     /// (bei einem leeren die Oktave, in der die Klaviatur beginnt).
-    AkkordDialog(const Akkord& vorlage, const Saitensatz& saiten, const Strum& strum, int schritteJeSchlag,
-                 AkkordSpielart spielart, QWidget* parent = nullptr, int tiefster = 48);
+    ChordDialog(const Chord& chordTemplate, const StringSet& strings, const Strum& strum, int stepsPerBeat,
+                 ChordPlayingStyle playingStyle, QWidget* parent = nullptr, int lowest = 48);
 
     // --- was die Bedienelemente ausloesen (auch fuer Tests) -------------------
-    [[nodiscard]] const Akkord& akkord() const { return m_akkord; }
-    void klickeBund(int saite, int bund);
-    void klickeOben(int saite);
-    void waehleFinger(int saite, int finger);
-    void zieheBarre(int von, int bis, int bund);
+    [[nodiscard]] const Chord& chord() const { return m_chord; }
+    void clickFret(int stringIndex, int fret);
+    void clickTop(int stringIndex);
+    void selectFinger(int stringIndex, int finger);
+    void dragBarre(int from, int to, int fret);
     /// H bei einem Voicing: einen Ton setzen oder nehmen.
-    void klickeTon(int hoehe);
-    [[nodiscard]] int tiefster() const { return m_tiefster; }
+    void clickTone(int pitch);
+    [[nodiscard]] int lowest() const { return m_lowest; }
     /// Bei einem Voicing: ab welchem Ton (einem C) die Klaviatur drei Oktaven zeigt.
-    void setzeKlaviaturAb(int ton);
-    [[nodiscard]] int klaviaturAb() const { return m_klaviaturAb; }
-    [[nodiscard]] bool istVoicing() const { return !m_akkord.istGriffbild(); }
+    void setKeyboardFrom(int tone);
+    [[nodiscard]] int keyboardFrom() const { return m_keyboardFrom; }
+    [[nodiscard]] bool isVoicing() const { return !m_chord.isChordDiagram(); }
     /// J: der erste gezeigte Bund (1 … `kBuendeMax`).
-    void setzeErstenBund(int bund);
-    [[nodiscard]] int ersterBund() const { return m_erster; }
+    void setFirstFret(int fret);
+    [[nodiscard]] int firstFret() const { return m_first; }
     /// O: einen Schritt zurueck oder wieder vor. false = es gibt keinen.
-    bool nimmZurueck();
-    bool stelleWiederHer();
-    void setzeTitel(const QString& titel);
-    void setzeGrundton(int grundton);
-    void setzeArt(const QString& art);
-    void setzeBeschreibung(const QString& text);
+    bool undo();
+    bool redo();
+    void setTitle(const QString& title);
+    void setRootNote(int rootNote);
+    void setKind(const QString& art);
+    void setDescription(const QString& text);
     /// L: wie die gesetzten Toene klingen; nichts = kein Vorschlag.
-    [[nodiscard]] std::optional<AkkordName> vorschlag() const;
+    [[nodiscard]] std::optional<ChordName> suggestion() const;
     /// **Use name**: Grundton, Art und Titel aus dem Vorschlag. false = keiner.
-    bool uebernimmVorschlag();
-    bool spieleAn();
-    void setzeSpielart(AkkordSpielart art, bool anspielen = false);
+    bool applySuggestion();
+    bool audition();
+    void setPlayingStyle(ChordPlayingStyle art, bool withAudition = false);
     /// P: speichern — false (mit Hinweis im Dialog), wenn keine Saite spielt oder die
     /// Datei nicht zu schreiben ist; sonst schliesst der Dialog angenommen.
-    bool speichere();
+    bool save();
     /// Was gespeichert wurde: `user:<name>`; leer = nichts.
-    [[nodiscard]] const QString& gespeichert() const { return m_gespeichert; }
-    [[nodiscard]] QString hinweis() const;
-    [[nodiscard]] GriffbildEingabe* eingabe() const { return m_eingabe; }
+    [[nodiscard]] const QString& saved() const { return m_saved; }
+    [[nodiscard]] QString hint() const;
+    [[nodiscard]] ChordDiagramInput* input() const { return m_input; }
     /// So viele Buende zeigt das Griffbrett (von Claude gesetzt).
-    static constexpr int kBuendeImDialog = 5;
+    static constexpr int kFretsInDialog = 5;
 
 Q_SIGNALS:
-    void vorhoerenVerlangt(const lumi::loop::Muster& noten);
+    void previewRequested(const lumi::loop::Pattern& notes);
     /// Die Spielart ist im Dialog gewechselt — das Fenster merkt sie (S-T10 a).
-    void spielartGewaehlt(lumi::loop::AkkordSpielart art);
+    void playingStyleSelected(lumi::loop::ChordPlayingStyle art);
 
 private:
     /// Eine Aenderung am Griffbild: den Stand vorher fuer Ctrl+Z merken.
-    void aendere(const Akkord& neu, int tiefster);
-    void zeige();
-    void frageFinger(int saite, QPoint global);
+    void change(const Chord& fresh, int lowest);
+    void showState();
+    void askFinger(int stringIndex, QPoint global);
 
-    Akkord m_akkord;
-    QString m_eigenName;  ///< ein eigenes, das sich ersetzt; leer = ein neues
-    Saitensatz m_saiten;
+    Chord m_chord;
+    QString m_ownName;  ///< ein eigenes, das sich ersetzt; leer = ein neues
+    StringSet m_strings;
     Strum m_strum;
-    int m_jeSchlag = 4;
-    AkkordSpielart m_spielart = AkkordSpielart::Ab;
-    int m_erster = 1;
-    int m_tiefster = 48;     ///< Voicing
-    int m_klaviaturAb = 36;  ///< Voicing: der erste Ton der Klaviatur
-    std::vector<std::pair<Akkord, int>> m_zurueck;  ///< je Schritt das Griffbild und der tiefste Ton
-    std::vector<std::pair<Akkord, int>> m_vor;
-    QString m_gespeichert;
+    int m_perBeat = 4;
+    ChordPlayingStyle m_playingStyle = ChordPlayingStyle::Ab;
+    int m_first = 1;
+    int m_lowest = 48;     ///< Voicing
+    int m_keyboardFrom = 36;  ///< Voicing: der erste Ton der Klaviatur
+    std::vector<std::pair<Chord, int>> m_undoStack;  ///< je Schritt das Griffbild und der tiefste Ton
+    std::vector<std::pair<Chord, int>> m_before;
+    QString m_saved;
 
-    GriffbildEingabe* m_eingabe = nullptr;
-    QLabel* m_stimmung = nullptr;
-    QLabel* m_ersterText = nullptr;
-    QLabel* m_ersterName = nullptr;
+    ChordDiagramInput* m_input = nullptr;
+    QLabel* m_tuning = nullptr;
+    QLabel* m_firstText = nullptr;
+    QLabel* m_firstName = nullptr;
     QPushButton* m_play = nullptr;
-    QLineEdit* m_titel = nullptr;
-    QComboBox* m_grundton = nullptr;
+    QLineEdit* m_title = nullptr;
+    QComboBox* m_rootNote = nullptr;
     QComboBox* m_art = nullptr;
-    QLineEdit* m_beschreibung = nullptr;
-    QLabel* m_toene = nullptr;
-    QLabel* m_vorschlag = nullptr;
-    QPushButton* m_nameNehmen = nullptr;
-    QButtonGroup* m_spielarten = nullptr;
-    QLabel* m_hinweis = nullptr;
+    QLineEdit* m_description = nullptr;
+    QLabel* m_tones = nullptr;
+    QLabel* m_suggestion = nullptr;
+    QPushButton* m_takeName = nullptr;
+    QButtonGroup* m_playingStyles = nullptr;
+    QLabel* m_hint = nullptr;
 };
 
 }  // namespace lumi::loop

@@ -39,99 +39,99 @@ namespace lumi::loop::midi
 inline constexpr std::string_view kTextInstrument = "lumiviz:instrument=";
 inline constexpr std::string_view kTextKit = "lumiviz:kit=";
 /// Die Schalter-Spur *Una corda* (Stufe 31f, wie `kern::hammer::kSpurUnaCorda`), auf die Regler 67 geht (ME3 a, ME4 a).
-inline constexpr const char* kSpurUnaCorda = "unaCorda";
+inline constexpr const char* kLaneUnaCorda = "unaCorda";
 
 /// Was mit einer Stimme der Datei geschieht (MI3 a).
-struct MidiWahl
+struct MidiSelection
 {
     bool an = true;
     QString instrument;  ///< Nennung wie in einem Muster; beim Schlagzeug leer
     QString kit;         ///< nur beim Schlagzeug (Kanal 10): die Nennung eines Kits
 
-    [[nodiscard]] bool operator==(const MidiWahl&) const = default;
+    [[nodiscard]] bool operator==(const MidiSelection&) const = default;
 };
 
-struct MidiOptionen
+struct MidiOptions
 {
-    std::vector<MidiWahl> stimmen;  ///< je Stimme der Datei eine; fehlt eine, ist sie aus
-    bool einrasten = false;         ///< *Snap to grid* statt *As played*
-    int schritteJeSchlag = 4;
+    std::vector<MidiSelection> voices;  ///< je Stimme der Datei eine; fehlt eine, ist sie aus
+    bool snap = false;         ///< *Snap to grid* statt *As played*
+    int stepsPerBeat = 4;
     /// 0 = die Taktart der Datei. Sonst die des offenen Loops: ein Viertel der Datei ist ein Schlag — ausser beide
     /// haben gleich viele Schlaege im Takt, dann ihr Schlag.
-    int schlaegeJeTakt = 0;
+    int beatsPerBar = 0;
 
-    [[nodiscard]] bool operator==(const MidiOptionen&) const = default;
+    [[nodiscard]] bool operator==(const MidiOptions&) const = default;
 };
 
 /// Was der Import nicht so uebernimmt, wie es in der Datei steht. 0 = nichts davon.
-struct MidiMeldungen
+struct MidiMessages
 {
-    int taktwechsel = 0;          ///< Wechsel der Taktart, die nicht mitkommen (MI4 a)
-    bool taktartErsetzt = false;  ///< die erste Taktart passt nicht ins Raster des Loops: 4/4
-    bool tempoGeklemmt = false;   ///< ein Tempo liegt ausserhalb 20 … 400 BPM, oder es sind zu viele Wechsel
-    int ausserhalb = 0;           ///< Noten ausserhalb A0 … C8: weggelassen
-    int doppelt = 0;              ///< dieselbe Tonhoehe zur selben Stelle: die lautere bleibt
-    int gekuerzt = 0;             ///< Noten, die ueber das Ende eines Musters reichen und dort enden
-    int schlaegeVerschoben = 0;   ///< Drum-Schlaege, die nicht auf einem Schritt liegen
-    int schlaegeZusammen = 0;     ///< Drum-Schlaege, die mit einem anderen auf einen Schritt fallen
-    int schlaegeOhneKlang = 0;    ///< Drum-Schlaege, fuer die das Kit nichts hat: weggelassen
-    QStringList rollenErsetzt;    ///< „Crash → open hat“: das Kit hat die Rolle nicht
-    int programmwechsel = 0;      ///< Wechsel des Instruments mitten in einer Stimme
+    int timeSignatureChanges = 0;          ///< Wechsel der Taktart, die nicht mitkommen (MI4 a)
+    bool timeSignatureReplaced = false;  ///< die erste Taktart passt nicht ins Raster des Loops: 4/4
+    bool tempoClamped = false;   ///< ein Tempo liegt ausserhalb 20 … 400 BPM, oder es sind zu viele Wechsel
+    int outside = 0;           ///< Noten ausserhalb A0 … C8: weggelassen
+    int doubled = 0;              ///< dieselbe Tonhoehe zur selben Stelle: die lautere bleibt
+    int shortened = 0;             ///< Noten, die ueber das Ende eines Musters reichen und dort enden
+    int strikesShifted = 0;   ///< Drum-Schlaege, die nicht auf einem Schritt liegen
+    int strikesMerged = 0;     ///< Drum-Schlaege, die mit einem anderen auf einen Schritt fallen
+    int strikesWithoutSound = 0;    ///< Drum-Schlaege, fuer die das Kit nichts hat: weggelassen
+    QStringList rolesReplaced;    ///< „Crash → open hat“: das Kit hat die Rolle nicht
+    int programChanges = 0;      ///< Wechsel des Instruments mitten in einer Stimme
     int softPedal = 0;            ///< getretenes Una corda (67) an einem Instrument ohne die Spur `unaCorda`: weggelassen
     int modulation = 0;           ///< Stimmen mit Modulation (1): nicht uebernommen
 
-    [[nodiscard]] bool operator==(const MidiMeldungen&) const = default;
+    [[nodiscard]] bool operator==(const MidiMessages&) const = default;
 };
 
-struct MidiUmsetzung
+struct MidiConversion
 {
     Loop loop;
-    MidiMeldungen meldungen;
+    MidiMessages messages;
 };
 
 /// Das mitgelieferte Instrument zu einer Programmnummer (0 … 127, General MIDI); ausserhalb: `grand_piano`.
-[[nodiscard]] QString instrumentFuerProgramm(int programm);
+[[nodiscard]] QString instrumentForProgram(int program);
 /// Der Name des Programms nach General MIDI, etwa „Acoustic Grand Piano“; leer ausserhalb.
-[[nodiscard]] QString programmName(int programm);
+[[nodiscard]] QString programName(int program);
 /// Der Name einer Taste des Schlagzeugs nach General MIDI, etwa „Cowbell“; sonst „Drum 24“.
-[[nodiscard]] QString schlagzeugName(int hoehe);
+[[nodiscard]] QString drumName(int height);
 /// Die Rolle einer Taste des Schlagzeugs nach General MIDI (36 kick, 38 snare, 42 hat …); eine Taste ohne eigene Rolle
 /// ist `perc` mit Nummer 0 — der Import nummeriert sie nach dem, was die Datei spielt. Der Export kehrt das um.
-[[nodiscard]] Rolle rolleDerTaste(int hoehe);
+[[nodiscard]] Role roleForKey(int height);
 /// Kennt das Instrument (Nennung wie in einem Muster) die Schalter-Spur *Una corda* (`unaCorda`, Stufe 31f)?
-[[nodiscard]] bool hatUnaCorda(const QString& instrument);
+[[nodiscard]] bool hasUnaCorda(const QString& instrument);
 
 /// Das Programm, mit dem eine Stimme beginnt; −1 = keine Angabe.
-[[nodiscard]] int programmVon(const MidiDatei& datei, const MidiStimme& stimme);
+[[nodiscard]] int programOf(const MidiFile& file, const MidiVoice& voice);
 /// So heisst die Stimme im Loop: der Name der Spur — tragen mehrere Stimmen ihn, mit dem Kanal —, sonst das Programm,
 /// sonst „Channel 3“. Je Stimme ein eigener.
-[[nodiscard]] QStringList stimmenNamen(const MidiDatei& datei);
+[[nodiscard]] QStringList voiceNames(const MidiFile& file);
 
 /// Der Anteil der Noten (ohne Schlagzeug, falls es andere gibt), die auf dem Raster anfangen, 0 … 1.
-[[nodiscard]] double rasterAnteil(const MidiDatei& datei, int schritteJeSchlag, int schlaegeJeTakt = 0);
+[[nodiscard]] double gridShare(const MidiFile& file, int stepsPerBeat, int beatsPerBar = 0);
 /// Die Vorauswahl des Fensters: jede Stimme an, Instrument nach dem Text der Spur (ME4 a), sonst nach Programm, das Kit
 /// nach dem Text, sonst das, das am meisten Schlaege mit eigenem Klang spielt, und das Raster: 4, wenn darauf 95 % der Noten liegen, sonst das erste aus 3, 6, 8, 12, 16, sonst 4.
-[[nodiscard]] MidiOptionen vorschlag(const MidiDatei& datei);
+[[nodiscard]] MidiOptions suggestion(const MidiFile& file);
 
 /// Die Datei als Loop: je Stimme ein Kanal. `titel` fuer die Tags, wenn die Datei keinen traegt.
-[[nodiscard]] MidiUmsetzung alsLoop(const MidiDatei& datei, const MidiOptionen& optionen, const QString& titel = {});
+[[nodiscard]] MidiConversion alsLoop(const MidiFile& file, const MidiOptions& options, const QString& title = {});
 
 /// Ein Ausschnitt zum Anspielen im Fenster (Stufe 35d).
-struct MidiVorschau
+struct MidiPreview
 {
     Loop loop;             ///< nur diese Stimme, nur die Noten des Ausschnitts, danach still; leer = nichts zu hoeren
-    int startSchritt = 0;  ///< der Takt, in dem die Stimme beginnt
-    double dauerMs = 0.0;  ///< der Ausschnitt und 600 ms Ausklang
+    int startStep = 0;  ///< der Takt, in dem die Stimme beginnt
+    double durationMs = 0.0;  ///< der Ausschnitt und 600 ms Ausklang
 };
 
 /// Die ersten `takte` Takte einer Stimme, ab dem Takt, in dem sie beginnt — mit ihrem Instrument und den Spuren, wie
 /// `alsLoop` sie umsetzt, auch wenn sie abgewaehlt ist. `bpm` = das Tempo des offenen Loops, sonst das der Datei.
-[[nodiscard]] MidiVorschau vorschau(const MidiDatei& datei, const MidiOptionen& optionen, std::size_t stimme, int takte,
+[[nodiscard]] MidiPreview preview(const MidiFile& file, const MidiOptions& options, std::size_t voice, int bars,
                                     std::optional<double> bpm = std::nullopt);
 
 /// Setzt jeden Kanal von `teil` (aus `alsLoop` mit dem Raster von `ziel`) als neuen Kanal in `ziel`, `takt` Takte
 /// spaeter; Muster gleichen Namens mit anderem Inhalt heissen `_2`. Tempo, Tags und Lautstaerke von `ziel` bleiben.
 /// Gibt die Zahl der neuen Kanaele zurueck; 0 (und nichts geaendert), wenn das Raster nicht das von `ziel` ist.
-int setzeSpurenEin(Loop& ziel, const Loop& teil, int takt);
+int insertTracks(Loop& target, const Loop& part, int bar);
 
 }  // namespace lumi::loop::midi

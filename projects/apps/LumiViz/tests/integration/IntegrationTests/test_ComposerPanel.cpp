@@ -3233,8 +3233,8 @@ TEST_SUITE("ComposerPanel")
         REQUIRE(QFileInfo::exists(effekte));
         lumi::loop::Loop drumsLoop;
         lumi::loop::Loop effektLoop;
-        REQUIRE(lumi::loop::ladeLoop(drums, drumsLoop));
-        REQUIRE(lumi::loop::ladeLoop(effekte, effektLoop));
+        REQUIRE(lumi::loop::loadLoop(drums, drumsLoop));
+        REQUIRE(lumi::loop::loadLoop(effekte, effektLoop));
 
         Komposition k;
         Kanal bildKanal;
@@ -3286,7 +3286,7 @@ TEST_SUITE("ComposerPanel")
         CHECK(c.datei == drums);
         CHECK(istLoop(c.datei));
         CHECK(c.startMs == 5000);  // auf dem Raster
-        CHECK(c.dauerMs() == static_cast<std::int64_t>(std::llround(drumsLoop.durchlaufMs())));
+        CHECK(c.dauerMs() == static_cast<std::int64_t>(std::llround(drumsLoop.passMs())));
         CHECK(c.quellMs == 0);
         CHECK(bus->undoDescription() == "Add song");  // ein Ton-Clip, wie ein Song
 
@@ -3295,7 +3295,7 @@ TEST_SUITE("ComposerPanel")
         REQUIRE(achse->lasseFallen(QPoint(achse->xVon(hinter), achse->yVonZeile(1)), {effekte}));
         REQUIRE(tonClips().size() == 2);
         CHECK(tonClips()[1].datei == effekte);
-        CHECK(tonClips()[1].dauerMs() == static_cast<std::int64_t>(std::llround(effektLoop.durchlaufMs())));
+        CHECK(tonClips()[1].dauerMs() == static_cast<std::int64_t>(std::llround(effektLoop.passMs())));
         // das Ende der Komposition folgt ihm
         CHECK(sitzung->laengeMs() == tonClips()[1].endeMs);
 
@@ -3336,15 +3336,15 @@ TEST_SUITE("ComposerPanel")
         REQUIRE(dir.isValid());
         // ein Loop, dessen Klang eine Datei ist, die es nicht gibt: er liegt nie im Tonspeicher
         lumi::loop::Loop loop;
-        loop.schlaegeJeTakt = 1;
-        lumi::loop::Muster m;
+        loop.beatsPerBar = 1;
+        lumi::loop::Pattern m;
         m.name = QStringLiteral("M");
-        m.spuren = {{QStringLiteral("A"), dir.filePath(QStringLiteral("klopf.wav")), 1.0, 0.0, false}};
-        m.zeilen = {{1, 0, 0, 0}};
-        loop.muster = {m};
-        loop.kanaele = {{QStringLiteral("K"), true, {{QStringLiteral("M"), 0, 1}}}};
+        m.lanes = {{QStringLiteral("A"), dir.filePath(QStringLiteral("klopf.wav")), 1.0, 0.0, false}};
+        m.rows = {{1, 0, 0, 0}};
+        loop.pattern = {m};
+        loop.channels = {{QStringLiteral("K"), true, {{QStringLiteral("M"), 0, 1}}}};
         const QString loopDatei = dir.filePath(QStringLiteral("beat.lvloop"));
-        REQUIRE(lumi::loop::speichereLoop(loop, loopDatei));
+        REQUIRE(lumi::loop::saveLoop(loop, loopDatei));
         Komposition k;
         Kanal ton;
         ton.name = QStringLiteral("A1");
@@ -3383,7 +3383,7 @@ TEST_SUITE("ComposerPanel")
         Sitzung* sitzung = panel.sitzung();
 
         // --- laden: die Toene werden gleich vorab gerechnet (H1 a) — hier haengen sie
-        lumi::loop::tonspeicher().leere();
+        lumi::loop::toneCache().clear();
         engine->halten = true;
         REQUIRE(sitzung->lade(datei));
         REQUIRE(warte([&] { return engine->gefragt.load() > 0; }));
@@ -3412,6 +3412,6 @@ TEST_SUITE("ComposerPanel")
         // gibt, liegt nie im Speicher — dann klingt der Clip, sobald auch sein Auftrag fertig ist (D)
         REQUIRE(warte([&] { return sitzung->tonVorbereitung().gesamt == 0; }));
         sitzung->stoppe();
-        lumi::loop::tonspeicher().leere();
+        lumi::loop::toneCache().clear();
     }
 }

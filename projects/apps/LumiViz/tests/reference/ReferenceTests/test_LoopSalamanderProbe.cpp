@@ -202,13 +202,13 @@ std::vector<ToneCurves> jeEbene(const std::function<ToneCurves(int)>& einer)
 /// Die Kurven einer Ebene des gerechneten Tons wie im Programm (K4 a), gehalten `dauerMs`.
 ToneCurves kurvenEbene(const lumi::loop::Instrument& instrument, int midi, int e, int dauerMs)
 {
-    lumi::loop::TonAngabe a;
-    a.hoehe = midi;
-    a.dauerMs = dauerMs;
-    a.anschlagStufe = modelltest::stufeVonEbene(e);
-    const lumi::loop::Klang klang = lumi::loop::rendereTon(instrument, a, modelltest::kRate);
+    lumi::loop::ToneSpec a;
+    a.height = midi;
+    a.durationMs = dauerMs;
+    a.velocityLevel = modelltest::stufeVonEbene(e);
+    const lumi::loop::Sound klang = lumi::loop::renderTone(instrument, a, modelltest::kRate);
     ToneCurves k;
-    (void)measureTone(klang.daten, modelltest::kRate, keyFrequency(midi), lumi::core_models::fft(), false, &k);
+    (void)measureTone(klang.data, modelltest::kRate, keyFrequency(midi), lumi::core_models::fft(), false, &k);
     return k;
 }
 
@@ -341,8 +341,8 @@ TEST_CASE("Loop Salamander 31d-7 B Probe Spruenge (LUMIVIZ_75_SPRUNG)")
     REQUIRE_MESSAGE(gelesen.has_value(), "werte/salamander_c5.txt nicht gefunden — aus dem Projekt-Root starten");
     const std::optional<CurveReference> bezug = readCurves(kKurvenDatei);
     REQUIRE(bezug.has_value());
-    REQUIRE(lumi::loop::bodenVon(QStringLiteral("lib:steinway_d")));
-    lumi::loop::tonspeicher().leere();
+    REQUIRE(lumi::loop::soundboardOf(QStringLiteral("lib:steinway_d")));
+    lumi::loop::toneCache().clear();
     const std::vector<KeyValues> alle = keyValuesFrom(*gelesen);
     const lumi::core_models::hammer::HammerString basis = lumi::core_models::hammer::defaultHammerString();
     std::ofstream datei(ziel / "spruenge75.txt", std::ios::binary);
@@ -379,7 +379,7 @@ TEST_CASE("Loop Salamander 31d-7 B Probe Spruenge (LUMIVIZ_75_SPRUNG)")
             datei.flush();
         }
     }
-    lumi::loop::tonspeicher().leere();
+    lumi::loop::toneCache().clear();
 }
 
 TEST_CASE("Loop Salamander 31d-7 B Probe 7.5.4 (LUMIVIZ_75_PROBE)")
@@ -397,8 +397,8 @@ TEST_CASE("Loop Salamander 31d-7 B Probe 7.5.4 (LUMIVIZ_75_PROBE)")
     REQUIRE_MESSAGE(gelesen.has_value(), "werte/salamander_c5.txt nicht gefunden — aus dem Projekt-Root starten");
     const std::optional<CurveReference> bezug = readCurves(kKurvenDatei);
     REQUIRE_MESSAGE(bezug.has_value(), "werte/salamander_kurven.txt nicht gefunden");
-    REQUIRE_MESSAGE(lumi::loop::bodenVon(QStringLiteral("lib:steinway_d")), "steinway_d nicht gefunden — aus dem Projekt-Root starten");
-    lumi::loop::tonspeicher().leere();
+    REQUIRE_MESSAGE(lumi::loop::soundboardOf(QStringLiteral("lib:steinway_d")), "steinway_d nicht gefunden — aus dem Projekt-Root starten");
+    lumi::loop::toneCache().clear();
     const std::vector<KeyValues> alle = keyValuesFrom(*gelesen);
     const lumi::core_models::hammer::HammerString basis = lumi::core_models::hammer::defaultHammerString();
 
@@ -717,8 +717,8 @@ TEST_CASE("Loop Salamander Probe S156 Pool wie nacheinander")
 {
     const std::optional<CurveReference> bezug = readCurves(kKurvenDatei);
     REQUIRE_MESSAGE(bezug.has_value(), "werte/salamander_kurven.txt nicht gefunden — aus dem Projekt-Root starten");
-    REQUIRE_MESSAGE(lumi::loop::bodenVon(QStringLiteral("lib:steinway_d")), "steinway_d nicht gefunden — aus dem Projekt-Root starten");
-    lumi::loop::tonspeicher().leere();
+    REQUIRE_MESSAGE(lumi::loop::soundboardOf(QStringLiteral("lib:steinway_d")), "steinway_d nicht gefunden — aus dem Projekt-Root starten");
+    lumi::loop::toneCache().clear();
     const lumi::core_models::hammer::HammerString basis = lumi::core_models::hammer::defaultHammerString();
     for (const int midi : {48, 84})
     {
@@ -741,7 +741,7 @@ TEST_CASE("Loop Salamander Probe S156 Pool wie nacheinander")
         }
         CHECK(pool[0].gesamt != pool[1].gesamt);  // die Verstimmung wirkt: zwei verschiedene Auswertungen
     }
-    lumi::loop::tonspeicher().leere();
+    lumi::loop::toneCache().clear();
 }
 
 /// Vor dem Pool (S156): wohin die Zeit einer Auswertung geht. Je Taste 33, 60, 84 an Ebene v11 auf einem
@@ -760,12 +760,12 @@ TEST_CASE("Loop Salamander 31d-7 B Probe Zeit (LUMIVIZ_75_ZEIT)")
     std::filesystem::create_directories(ziel);
     const std::optional<CurveReference> bezug = readCurves(kKurvenDatei);
     REQUIRE_MESSAGE(bezug.has_value(), "werte/salamander_kurven.txt nicht gefunden — aus dem Projekt-Root starten");
-    REQUIRE_MESSAGE(lumi::loop::bodenVon(QStringLiteral("lib:steinway_d")), "steinway_d nicht gefunden — aus dem Projekt-Root starten");
-    lumi::loop::tonspeicher().leere();
+    REQUIRE_MESSAGE(lumi::loop::soundboardOf(QStringLiteral("lib:steinway_d")), "steinway_d nicht gefunden — aus dem Projekt-Root starten");
+    lumi::loop::toneCache().clear();
     const lumi::core_models::hammer::HammerString basis = lumi::core_models::hammer::defaultHammerString();
     lumi::loop::Instrument instrument = modelltest::fluegel(QStringLiteral("lib:steinway_d"), &basis);
-    fluegeltest::setzeUngedaempftAb(instrument.schichten[0], 89);  // D1 a
-    const lumi::core_models::hammer::HammerString saite = fluegeltest::saiteVon(instrument.schichten[0]);
+    fluegeltest::setzeUngedaempftAb(instrument.layers[0], 89);  // D1 a
+    const lumi::core_models::hammer::HammerString saite = fluegeltest::saiteVon(instrument.layers[0]);
 
     std::ofstream datei(ziel / "zeit75.txt", std::ios::binary);
     std::ostringstream bericht;
@@ -784,16 +784,16 @@ TEST_CASE("Loop Salamander 31d-7 B Probe Zeit (LUMIVIZ_75_ZEIT)")
     for (const int midi : {33, 60, 84})
     {
         const int dauerMs = dauerAn(midi, *bezug);
-        lumi::loop::TonAngabe angabe;
-        angabe.hoehe = midi;
-        angabe.dauerMs = dauerMs;
-        angabe.anschlagStufe = modelltest::stufeVonEbene(kEbene);
-        (void)lumi::loop::rendereTon(instrument, angabe, modelltest::kRate);  // die Antwort des Bodens liegt danach bereit
+        lumi::loop::ToneSpec angabe;
+        angabe.height = midi;
+        angabe.durationMs = dauerMs;
+        angabe.velocityLevel = modelltest::stufeVonEbene(kEbene);
+        (void)lumi::loop::renderTone(instrument, angabe, modelltest::kRate);  // die Antwort des Bodens liegt danach bereit
 
         lumi::core_models::hammer::HammerStrike hammer;
         hammer.key = midi;
         hammer.hz = keyFrequency(midi);
-        hammer.velocityLevel = angabe.anschlagStufe;
+        hammer.velocityLevel = angabe.velocityLevel;
         hammer.rate = modelltest::kRate;
         hammer.damped = midi < 89;
         const auto frames = static_cast<std::int64_t>(std::llround(dauerMs / 1000.0 * modelltest::kRate));
@@ -806,11 +806,11 @@ TEST_CASE("Loop Salamander 31d-7 B Probe Zeit (LUMIVIZ_75_ZEIT)")
         for (int d = 1; d <= kDurchgaenge; ++d)
         {
             auto t0 = Uhr::now();
-            const lumi::loop::Klang klang = lumi::loop::rendereTon(instrument, angabe, modelltest::kRate);
+            const lumi::loop::Sound klang = lumi::loop::renderTone(instrument, angabe, modelltest::kRate);
             const double ton = sekunden(t0);
             t0 = Uhr::now();
             ToneCurves k;
-            (void)measureTone(klang.daten, modelltest::kRate, keyFrequency(midi), lumi::core_models::fft(), false, &k);
+            (void)measureTone(klang.data, modelltest::kRate, keyFrequency(midi), lumi::core_models::fft(), false, &k);
             const double messung = sekunden(t0);
             std::vector<float> mono;
             t0 = Uhr::now();

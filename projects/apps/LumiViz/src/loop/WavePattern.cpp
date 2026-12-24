@@ -17,115 +17,115 @@ namespace lumi::loop
 namespace
 {
 
-double inGrenzen(double wert, double von, double bis, double ersatz)
+double inLimits(double value, double from, double to, double fallback)
 {
-    return std::isfinite(wert) ? std::clamp(wert, von, bis) : ersatz;
+    return std::isfinite(value) ? std::clamp(value, from, to) : fallback;
 }
 
-double abNull(double wert)
+double abNull(double value)
 {
-    return std::isfinite(wert) ? std::max(0.0, wert) : 0.0;
+    return std::isfinite(value) ? std::max(0.0, value) : 0.0;
 }
 
 }  // namespace
 
-Herkunft::Herkunft(Loop clip)
+Origin::Origin(Loop clip)
     : m_clip(std::make_shared<const Loop>(std::move(clip)))
 {
 }
 
-bool Herkunft::operator==(const Herkunft& andere) const
+bool Origin::operator==(const Origin& other) const
 {
-    if (m_clip == andere.m_clip) return true;  // dieselbe oder beide leer
-    if (!m_clip || !andere.m_clip) return false;
-    return *m_clip == *andere.m_clip;
+    if (m_clip == other.m_clip) return true;  // dieselbe oder beide leer
+    if (!m_clip || !other.m_clip) return false;
+    return *m_clip == *other.m_clip;
 }
 
-void richteAutotune(Autotune& autotune)
+void sanitizeAutotune(Autotune& autotune)
 {
-    autotune.grundton = std::clamp(autotune.grundton, 0, 11);
-    const int skala = static_cast<int>(autotune.skala);
-    if (skala < static_cast<int>(Skala::Chromatisch) || skala > static_cast<int>(Skala::Moll))
-        autotune.skala = Skala::Chromatisch;
-    autotune.staerke = inGrenzen(autotune.staerke, 0.0, 1.0, 1.0);
-    autotune.speedMs = inGrenzen(autotune.speedMs, 0.0, kAutotuneSpeedMaxMs, 20.0);
+    autotune.rootNote = std::clamp(autotune.rootNote, 0, 11);
+    const int scale = static_cast<int>(autotune.scale);
+    if (scale < static_cast<int>(Scale::Chromatic) || scale > static_cast<int>(Scale::Moll))
+        autotune.scale = Scale::Chromatic;
+    autotune.strength = inLimits(autotune.strength, 0.0, 1.0, 1.0);
+    autotune.speedMs = inLimits(autotune.speedMs, 0.0, kAutotuneSpeedMaxMs, 20.0);
 
-    std::vector<AutotuneAbschnitt>& liste = autotune.abschnitte;
-    for (AutotuneAbschnitt& a : liste)
+    std::vector<AutotuneSection>& list = autotune.sections;
+    for (AutotuneSection& a : list)
     {
-        a.anfang = abNull(a.anfang);
-        a.ende = abNull(a.ende);
-        a.zielHoehe = std::clamp(a.zielHoehe, 0, 127);
-        a.zielCent = std::clamp(a.zielCent, -kAutotuneCentMax, kAutotuneCentMax);
-        a.staerke = inGrenzen(a.staerke, 0.0, 1.0, autotune.staerke);
-        a.speedMs = inGrenzen(a.speedMs, 0.0, kAutotuneSpeedMaxMs, autotune.speedMs);
+        a.start = abNull(a.start);
+        a.end = abNull(a.end);
+        a.targetPitch = std::clamp(a.targetPitch, 0, 127);
+        a.targetCent = std::clamp(a.targetCent, -kAutotuneCentMax, kAutotuneCentMax);
+        a.strength = inLimits(a.strength, 0.0, 1.0, autotune.strength);
+        a.speedMs = inLimits(a.speedMs, 0.0, kAutotuneSpeedMaxMs, autotune.speedMs);
     }
-    std::stable_sort(liste.begin(), liste.end(),
-                     [](const AutotuneAbschnitt& a, const AutotuneAbschnitt& b) { return a.anfang < b.anfang; });
+    std::stable_sort(list.begin(), list.end(),
+                     [](const AutotuneSection& a, const AutotuneSection& b) { return a.start < b.start; });
     // Ueberlappung: der spaetere beginnt, wo der fruehere endet; was dann keine Laenge hat, geht
-    double frei = 0.0;
-    for (AutotuneAbschnitt& a : liste)
+    double free = 0.0;
+    for (AutotuneSection& a : list)
     {
-        a.anfang = std::max(a.anfang, frei);
-        if (a.ende > a.anfang) frei = a.ende;
+        a.start = std::max(a.start, free);
+        if (a.end > a.start) free = a.end;
     }
-    liste.erase(std::remove_if(liste.begin(), liste.end(),
-                               [](const AutotuneAbschnitt& a) { return !(a.ende > a.anfang); }),
-                liste.end());
-    if (liste.size() > static_cast<std::size_t>(kAutotuneAbschnitteMax))
-        liste.resize(static_cast<std::size_t>(kAutotuneAbschnitteMax));
+    list.erase(std::remove_if(list.begin(), list.end(),
+                               [](const AutotuneSection& a) { return !(a.end > a.start); }),
+                list.end());
+    if (list.size() > static_cast<std::size_t>(kAutotuneSectionsMax))
+        list.resize(static_cast<std::size_t>(kAutotuneSectionsMax));
 }
 
-double waveTempoFaktor(const WaveAngaben& wave, double loopBpm)
+double waveTempoFactor(const WaveSpec& wave, double loopBpm)
 {
-    if (!wave.folgtTempo || !(wave.bezugBpm > 0.0) || !(loopBpm > 0.0)) return 1.0;
-    return loopBpm / wave.bezugBpm;
+    if (!wave.followsTempo || !(wave.referenceBpm > 0.0) || !(loopBpm > 0.0)) return 1.0;
+    return loopBpm / wave.referenceBpm;
 }
 
-void richteWave(WaveAngaben& wave, double schritte)
+void sanitizeWave(WaveSpec& wave, double steps)
 {
-    wave.datei = wave.datei.trimmed();
+    wave.file = wave.file.trimmed();
     wave.start = abNull(wave.start);
-    wave.ende = abNull(wave.ende);
-    if (wave.ende > 0.0 && wave.ende <= wave.start) wave.ende = 0.0;  // ein leerer Ausschnitt: bis zum Ende
-    const double weit = std::max(0.0, schritte);
-    wave.versatz = inGrenzen(wave.versatz, -weit, weit, 0.0);
-    wave.gainDb = inGrenzen(wave.gainDb, kWaveGainMinDb, kWaveGainMaxDb, 0.0);
-    wave.fadeInMs = inGrenzen(wave.fadeInMs, 0.0, kWaveBlendeMaxMs, 0.0);
-    wave.fadeOutMs = inGrenzen(wave.fadeOutMs, 0.0, kWaveBlendeMaxMs, 0.0);
-    wave.bezugBpm = inGrenzen(wave.bezugBpm, kBpmMin, kBpmMax, 120.0);
-    const int art = static_cast<int>(wave.tonhoehenArt);
-    if (art < static_cast<int>(TonhoehenArt::Allgemein) || art > static_cast<int>(TonhoehenArt::Stimme))
-        wave.tonhoehenArt = TonhoehenArt::Allgemein;
-    richteAutotune(wave.autotune);
+    wave.end = abNull(wave.end);
+    if (wave.end > 0.0 && wave.end <= wave.start) wave.end = 0.0;  // ein leerer Ausschnitt: bis zum Ende
+    const double farEnd = std::max(0.0, steps);
+    wave.offset = inLimits(wave.offset, -farEnd, farEnd, 0.0);
+    wave.gainDb = inLimits(wave.gainDb, kWaveGainMinDb, kWaveGainMaxDb, 0.0);
+    wave.fadeInMs = inLimits(wave.fadeInMs, 0.0, kWaveFadeMaxMs, 0.0);
+    wave.fadeOutMs = inLimits(wave.fadeOutMs, 0.0, kWaveFadeMaxMs, 0.0);
+    wave.referenceBpm = inLimits(wave.referenceBpm, kBpmMin, kBpmMax, 120.0);
+    const int art = static_cast<int>(wave.pitchKind);
+    if (art < static_cast<int>(PitchKind::General) || art > static_cast<int>(PitchKind::Voice))
+        wave.pitchKind = PitchKind::General;
+    sanitizeAutotune(wave.autotune);
 }
 
-QString tonhoehenArtName(TonhoehenArt art)
+QString pitchKindName(PitchKind art)
 {
-    return art == TonhoehenArt::Stimme ? QStringLiteral("voice") : QStringLiteral("general");
+    return art == PitchKind::Voice ? QStringLiteral("voice") : QStringLiteral("general");
 }
 
-TonhoehenArt tonhoehenArtAusName(const QString& name)
+PitchKind pitchKindFromName(const QString& name)
 {
-    return name == QLatin1String("voice") ? TonhoehenArt::Stimme : TonhoehenArt::Allgemein;
+    return name == QLatin1String("voice") ? PitchKind::Voice : PitchKind::General;
 }
 
-QString skalaName(Skala skala)
+QString scaleName(Scale scale)
 {
-    switch (skala)
+    switch (scale)
     {
-    case Skala::Dur: return QStringLiteral("major");
-    case Skala::Moll: return QStringLiteral("minor");
-    case Skala::Chromatisch: break;
+    case Scale::Dur: return QStringLiteral("major");
+    case Scale::Moll: return QStringLiteral("minor");
+    case Scale::Chromatic: break;
     }
     return QStringLiteral("chromatic");
 }
 
-Skala skalaAusName(const QString& name)
+Scale scaleFromName(const QString& name)
 {
-    if (name == QLatin1String("major")) return Skala::Dur;
-    if (name == QLatin1String("minor")) return Skala::Moll;
-    return Skala::Chromatisch;
+    if (name == QLatin1String("major")) return Scale::Dur;
+    if (name == QLatin1String("minor")) return Scale::Moll;
+    return Scale::Chromatic;
 }
 
 }  // namespace lumi::loop

@@ -21,114 +21,114 @@
 namespace lumi::loop
 {
 
-KlangAuswahl::KlangAuswahl(QWidget* parent) : QComboBox(parent) {}
+SoundSelection::SoundSelection(QWidget* parent) : QComboBox(parent) {}
 
-void KlangAuswahl::fuelle(const Spur& spur, const QStringList& kitKlaenge, const QStringList& eigene,
-                          const QStringList& bibliothek, bool mitAufnahme)
+void SoundSelection::fill(const Track& lane, const QStringList& kitSounds, const QStringList& own,
+                          const QStringList& library, bool withRecording)
 {
-    const QSignalBlocker ruhe(this);
+    const QSignalBlocker rest(this);
     clear();
-    m_instrument = spur.instrument;
-    const auto kopf = [this](const QString& text) {
-        addItem(text, kKlangWahlKopf);
+    m_instrument = lane.instrument;
+    const auto header = [this](const QString& text) {
+        addItem(text, kSoundSelectionHeader);
         // eine Ueberschrift: grau, nicht zu waehlen
-        if (auto* modell = qobject_cast<QStandardItemModel*>(model()))
-            if (QStandardItem* eintrag = modell->item(count() - 1)) eintrag->setFlags(Qt::NoItemFlags);
+        if (auto* itemModel = qobject_cast<QStandardItemModel*>(model()))
+            if (QStandardItem* entry = itemModel->item(count() - 1)) entry->setFlags(Qt::NoItemFlags);
     };
-    const QString& klang = spur.klang;
-    const bool instrument = !spur.instrument.isEmpty();
+    const QString& sound = lane.sound;
+    const bool instrument = !lane.instrument.isEmpty();
     // ganz oben, was die Spur spielt, wenn es kein Klang der Listen darunter ist
     if (instrument)
-        addItem(InstrumentEditor::instrumentAnzeige(spur.instrument), kKlangWahlJetzt);
-    else if (klang.isEmpty())
+        addItem(InstrumentEditor::instrumentDisplay(lane.instrument), kSoundSelectionCurrent);
+    else if (sound.isEmpty())
         addItem(tr("(none)"), QString());
-    kopf(tr("Kit"));
-    for (const QString& kit : kitKlaenge) addItem(kit.mid(4), kit);  // ohne den Vorsatz „kit:"
-    if (istKitKlang(klang) && !kitKlaenge.contains(klang)) addItem(klang.mid(4), klang);
+    header(tr("Kit"));
+    for (const QString& kit : kitSounds) addItem(kit.mid(4), kit);  // ohne den Vorsatz „kit:"
+    if (isKitSound(sound) && !kitSounds.contains(sound)) addItem(sound.mid(4), sound);
     // die mitgelieferten Samples (`lib:`, Entscheid 1 a, S123)
-    const bool mitgeliefertFehlt = istBibliotheksKlang(klang) && !bibliothek.contains(klang);
-    if (!bibliothek.isEmpty() || mitgeliefertFehlt)
+    const bool bundledMissing = isLibrarySound(sound) && !library.contains(sound);
+    if (!library.isEmpty() || bundledMissing)
     {
-        kopf(tr("Samples"));
-        for (const QString& nennung : bibliothek) addItem(sampleTitel(nennung), nennung);
-        if (mitgeliefertFehlt) addItem(tr("%1 (not found)").arg(sampleTitel(klang)), klang);
+        header(tr("Samples"));
+        for (const QString& soundRef : library) addItem(sampleTitle(soundRef), soundRef);
+        if (bundledMissing) addItem(tr("%1 (not found)").arg(sampleTitle(sound)), sound);
     }
-    const bool eigenerFehlt = istEigenerKlang(klang) && !eigene.contains(klang);
-    if (!eigene.isEmpty() || eigenerFehlt)
+    const bool ownMissing = isOwnSound(sound) && !own.contains(sound);
+    if (!own.isEmpty() || ownMissing)
     {
-        kopf(tr("My samples"));
-        for (const QString& nennung : eigene) addItem(sampleTitel(nennung), nennung);
-        if (eigenerFehlt) addItem(tr("%1 (not found)").arg(sampleTitel(klang)), klang);
+        header(tr("My samples"));
+        for (const QString& soundRef : own) addItem(sampleTitle(soundRef), soundRef);
+        if (ownMissing) addItem(tr("%1 (not found)").arg(sampleTitle(sound)), sound);
     }
-    if (!klang.isEmpty() && !istMitgelieferterKlang(klang) && !istEigenerKlang(klang))
+    if (!sound.isEmpty() && !isBundledSound(sound) && !isOwnSound(sound))
     {
         // eine Tondatei an freiem Ort
-        kopf(tr("File"));
-        addItem(QFileInfo(klang).fileName(), klang);
+        header(tr("File"));
+        addItem(QFileInfo(sound).fileName(), sound);
     }
     insertSeparator(count());
-    addItem(tr("Instrument..."), kKlangWahlInstrument);
-    addItem(tr("Sample file..."), kKlangWahlDatei);
-    if (mitAufnahme) addItem(tr("Record sample..."), kKlangWahlAufnahme);
-    setCurrentIndex(instrument ? 0 : findData(klang));
+    addItem(tr("Instrument..."), kSoundSelectionInstrument);
+    addItem(tr("Sample file..."), kSoundSelectionFile);
+    if (withRecording) addItem(tr("Record sample..."), kSoundSelectionRecording);
+    setCurrentIndex(instrument ? 0 : findData(sound));
     // der ganze Name steht im Tooltip — im Feld kann er gekuerzt sein
     if (instrument)
         setToolTip(tr("Plays the instrument %1 — note %2, held %3 ms")
-                       .arg(InstrumentEditor::instrumentAnzeige(spur.instrument), tonName(spur.hoehe))
-                       .arg(spur.dauerMs));
-    else if (klang.isEmpty())
+                       .arg(InstrumentEditor::instrumentDisplay(lane.instrument), toneName(lane.height))
+                       .arg(lane.durationMs));
+    else if (sound.isEmpty())
         setToolTip(QString());
     else
-        setToolTip(QStringLiteral("%1\n%2").arg(currentText(), istMitgelieferterKlang(klang) || istEigenerKlang(klang)
-                                                                    ? klang
-                                                                    : QDir::toNativeSeparators(klang)));
+        setToolTip(QStringLiteral("%1\n%2").arg(currentText(), isBundledSound(sound) || isOwnSound(sound)
+                                                                    ? sound
+                                                                    : QDir::toNativeSeparators(sound)));
 }
 
-QStringList KlangAuswahl::zeilen() const
+QStringList SoundSelection::rows() const
 {
-    QStringList liste;
+    QStringList list;
     for (int i = 0; i < count(); ++i)
     {
         if (itemData(i, Qt::AccessibleDescriptionRole).toString() == QLatin1String("separator")) continue;
-        const QString wert = itemData(i).toString();
-        if (wert == kKlangWahlKopf)
-            liste << QStringLiteral("[%1]").arg(itemText(i));
-        else if (wert == kKlangWahlJetzt)
-            liste << QStringLiteral("instrument:") + m_instrument;
-        else if (wert == kKlangWahlInstrument || wert == kKlangWahlDatei || wert == kKlangWahlAufnahme || wert.isEmpty())
-            liste << itemText(i);
+        const QString value = itemData(i).toString();
+        if (value == kSoundSelectionHeader)
+            list << QStringLiteral("[%1]").arg(itemText(i));
+        else if (value == kSoundSelectionCurrent)
+            list << QStringLiteral("instrument:") + m_instrument;
+        else if (value == kSoundSelectionInstrument || value == kSoundSelectionFile || value == kSoundSelectionRecording || value.isEmpty())
+            list << itemText(i);
         else
-            liste << wert;
+            list << value;
     }
-    return liste;
+    return list;
 }
 
-QString KlangAuswahl::sichtbarerText() const
+QString SoundSelection::visibleText() const
 {
     QStyleOptionComboBox option;
     initStyleOption(&option);
-    const QRect feld = style()->subControlRect(QStyle::CC_ComboBox, &option, QStyle::SC_ComboBoxEditField, this);
-    return fontMetrics().elidedText(currentText(), Qt::ElideRight, std::max(0, feld.width() - 4));
+    const QRect field = style()->subControlRect(QStyle::CC_ComboBox, &option, QStyle::SC_ComboBoxEditField, this);
+    return fontMetrics().elidedText(currentText(), Qt::ElideRight, std::max(0, field.width() - 4));
 }
 
-void KlangAuswahl::paintEvent(QPaintEvent*)
+void SoundSelection::paintEvent(QPaintEvent*)
 {
     // wie QComboBox, nur dass ein zu langer Name mit „…" endet, statt abgeschnitten zu werden
-    QStylePainter maler(this);
-    maler.setPen(palette().color(QPalette::Text));
+    QStylePainter painter(this);
+    painter.setPen(palette().color(QPalette::Text));
     QStyleOptionComboBox option;
     initStyleOption(&option);
-    maler.drawComplexControl(QStyle::CC_ComboBox, option);
-    option.currentText = sichtbarerText();
-    maler.drawControl(QStyle::CE_ComboBoxLabel, option);
+    painter.drawComplexControl(QStyle::CC_ComboBox, option);
+    option.currentText = visibleText();
+    painter.drawControl(QStyle::CE_ComboBoxLabel, option);
 }
 
-void KlangAuswahl::showPopup()
+void SoundSelection::showPopup()
 {
     // die Liste so breit wie ihr laengster Eintrag, mindestens so breit wie das Feld
-    int breite = width();
-    for (int i = 0; i < count(); ++i) breite = std::max(breite, fontMetrics().horizontalAdvance(itemText(i)) + 48);
-    view()->setMinimumWidth(breite);
+    int totalWidth = width();
+    for (int i = 0; i < count(); ++i) totalWidth = std::max(totalWidth, fontMetrics().horizontalAdvance(itemText(i)) + 48);
+    view()->setMinimumWidth(totalWidth);
     QComboBox::showPopup();
 }
 

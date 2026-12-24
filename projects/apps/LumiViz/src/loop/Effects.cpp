@@ -17,482 +17,482 @@ namespace
 
 constexpr double kPi = 3.14159265358979323846;
 /// Unter diesem Betrag gilt ein Nachklang als verklungen (60 dB).
-constexpr double kVerklungen = 0.001;
+constexpr double kDecayed = 0.001;
 
 /// Sehr kleine Werte in den Rueckfuehrungen bremsen den Prozessor aus
 /// (Denormale); ein Wert weit unter der Hoerschwelle haelt sie fern.
-constexpr float kWinzig = 1.0e-18f;
+constexpr float kTiny = 1.0e-18f;
 
 /// Der Beiwert eines Tiefpasses erster Ordnung fuer eine Grenzfrequenz:
 /// `y += beiwert * (x - y)`.
-float tiefpassBeiwert(double hertz, int rate)
+float lowPassCoefficient(double hertz, int rate)
 {
     if (rate <= 0) return 1.0f;
-    const double beiwert = 1.0 - std::exp(-2.0 * kPi * hertz / rate);
-    return static_cast<float>(std::clamp(beiwert, 0.0, 1.0));
+    const double coefficient = 1.0 - std::exp(-2.0 * kPi * hertz / rate);
+    return static_cast<float>(std::clamp(coefficient, 0.0, 1.0));
 }
 
 // Die Laengen von Freeverb, fuer 44100 Hz; rechts um `kSpreizung` laenger.
-constexpr int kKammLaengen[] = {1116, 1188, 1277, 1356, 1422, 1491, 1557, 1617};
-constexpr int kAllpassLaengen[] = {556, 441, 341, 225};
-constexpr int kSpreizung = 23;
+constexpr int kCombLengths[] = {1116, 1188, 1277, 1356, 1422, 1491, 1557, 1617};
+constexpr int kAllpassLengths[] = {556, 441, 341, 225};
+constexpr int kSpread = 23;
 constexpr float kAllpassFeedback = 0.5f;
 /// Acht Kaemme addieren sich: die Eingabe kommt so leise hinein, dass der
 /// Hall bei vollem Mix in der Groessenordnung der Eingabe bleibt.
-constexpr float kHallEingang = 0.015f;
-constexpr float kHallAusgang = 3.0f;
+constexpr float kReverbInput = 0.015f;
+constexpr float kReverbOutput = 3.0f;
 
 }  // namespace
 
-double nachklangSekunden(const ClipEffekte& effekte, double bpm)
+double tailSeconds(const ClipEffects& effects, double bpm)
 {
     // jeder Baustein, der nachklingt, haengt seinen Nachklang an den davor
-    double sekunden = 0.0;
-    for (const ClipBaustein& baustein : effekte.reihe)
+    double seconds = 0.0;
+    for (const ClipEffectBlock& effectBlock : effects.series)
     {
-        if (const auto* echo = std::get_if<ClipEcho>(&baustein); echo != nullptr && echo->an && bpm > 0.0)
+        if (const auto* echo = std::get_if<ClipEcho>(&effectBlock); echo != nullptr && echo->an && bpm > 0.0)
         {
-            const double zeit = echoSchlaege(echo->zeit) * 60.0 / bpm;
+            const double time = echoBeats(echo->time) * 60.0 / bpm;
             // so viele Wiederholungen, bis feedback^n unter 60 dB liegt
             const double feedback = std::clamp(echo->feedback, 0.0, kEchoFeedbackMax);
-            const double wiederholungen =
-                feedback > 0.0 ? std::ceil(std::log(kVerklungen) / std::log(feedback)) : 0.0;
-            sekunden += zeit * (1.0 + wiederholungen);
+            const double repeats =
+                feedback > 0.0 ? std::ceil(std::log(kDecayed) / std::log(feedback)) : 0.0;
+            seconds += time * (1.0 + repeats);
         }
-        else if (const auto* hall = std::get_if<ClipHall>(&baustein); hall != nullptr && hall->an)
-            sekunden += hall->sekunden;
-        else if (const auto* filter = std::get_if<ClipFilter>(&baustein); filter != nullptr && filter->an)
+        else if (const auto* hall = std::get_if<ClipHall>(&effectBlock); hall != nullptr && hall->an)
+            seconds += hall->seconds;
+        else if (const auto* filter = std::get_if<ClipFilter>(&effectBlock); filter != nullptr && filter->an)
         {
             // ein Filter mit Resonanz schwingt nach: um 60 dB gefallen nach ln(1000) * Guete / (pi * Grenze)
-            const double guete = 0.70710678118654752 * std::exp2(4.0 * std::clamp(filter->resonanz, 0.0, 1.0));
-            sekunden += std::log(1.0 / kVerklungen) * guete / (kPi * std::clamp(filter->hz, kClipFilterHzMin, kClipFilterHzMax));
+            const double qFactor = 0.70710678118654752 * std::exp2(4.0 * std::clamp(filter->resonance, 0.0, 1.0));
+            seconds += std::log(1.0 / kDecayed) * qFactor / (kPi * std::clamp(filter->hz, kClipFilterHzMin, kClipFilterHzMax));
         }
     }
-    return sekunden;
+    return seconds;
 }
 
 // --- Filter ---
 
-void FilterEffekt::richteEin(const ClipFilter& werte, int rate)
+void FilterEffect::setUp(const ClipFilter& values, int rate)
 {
-    m_an = werte.an && rate > 0;
-    leere();
+    m_an = values.an && rate > 0;
+    clear();
     if (!m_an) return;
     // die Formeln des Filters einer Schicht (Instrument.cpp), mit fester Grenze
-    constexpr double kGueteOhne = 0.70710678118654752;
-    const double resonanz = std::isfinite(werte.resonanz) ? std::clamp(werte.resonanz, 0.0, 1.0) : 0.0;
-    const double guete = kGueteOhne * std::exp2(4.0 * resonanz);
-    const double hz = std::clamp(std::isfinite(werte.hz) ? werte.hz : kClipFilterHzMax, kClipFilterHzMin,
+    constexpr double kNeutralQFactor = 0.70710678118654752;
+    const double resonance = std::isfinite(values.resonance) ? std::clamp(values.resonance, 0.0, 1.0) : 0.0;
+    const double qFactor = kNeutralQFactor * std::exp2(4.0 * resonance);
+    const double hz = std::clamp(std::isfinite(values.hz) ? values.hz : kClipFilterHzMax, kClipFilterHzMin,
                                  std::min(kClipFilterHzMax, rate * 0.45));
     const double w = 2.0 * kPi * hz / rate;
-    const double alpha = std::sin(w) / (2.0 * guete);
+    const double alpha = std::sin(w) / (2.0 * qFactor);
     const double c = std::cos(w);
     const double a0 = 1.0 + alpha;
-    m_laut = 1.0;
-    switch (werte.art)
+    m_loudness = 1.0;
+    switch (values.art)
     {
-    case FilterArt::Hochpass:
+    case FilterArt::HighPass:
         m_b0 = (1.0 + c) / 2.0 / a0;
         m_b1 = -(1.0 + c) / a0;
         m_b2 = m_b0;
-        m_laut = 1.0 / std::sqrt(guete / kGueteOhne);
+        m_loudness = 1.0 / std::sqrt(qFactor / kNeutralQFactor);
         break;
     case FilterArt::Bandpass:
         m_b0 = alpha / a0;
         m_b1 = 0.0;
         m_b2 = -alpha / a0;
         break;
-    case FilterArt::Tiefpass:
+    case FilterArt::LowPass:
     default:
         m_b0 = (1.0 - c) / 2.0 / a0;
         m_b1 = (1.0 - c) / a0;
         m_b2 = m_b0;
-        m_laut = 1.0 / std::sqrt(guete / kGueteOhne);
+        m_loudness = 1.0 / std::sqrt(qFactor / kNeutralQFactor);
         break;
     }
     m_a1 = -2.0 * c / a0;
     m_a2 = (1.0 - alpha) / a0;
 }
 
-void FilterEffekt::leere()
+void FilterEffect::clear()
 {
-    m_zustand = {};
+    m_state = {};
 }
 
-void FilterEffekt::rechne(float* stereo, int frames)
+void FilterEffect::compute(float* stereo, int frames)
 {
     if (!m_an) return;
     for (int f = 0; f < frames; ++f)
     {
-        for (int seite = 0; seite < 2; ++seite)
+        for (int side = 0; side < 2; ++side)
         {
-            Zustand& z = m_zustand[static_cast<std::size_t>(seite)];
-            float& wert = stereo[2 * f + seite];
-            const double ein = wert;
-            const double aus = m_b0 * ein + m_b1 * z.x1 + m_b2 * z.x2 - m_a1 * z.y1 - m_a2 * z.y2 + kWinzig;
+            State& z = m_state[static_cast<std::size_t>(side)];
+            float& value = stereo[2 * f + side];
+            const double in = value;
+            const double out = m_b0 * in + m_b1 * z.x1 + m_b2 * z.x2 - m_a1 * z.y1 - m_a2 * z.y2 + kTiny;
             z.x2 = z.x1;
-            z.x1 = ein;
+            z.x1 = in;
             z.y2 = z.y1;
-            z.y1 = aus;
-            wert = static_cast<float>(aus * m_laut);
+            z.y1 = out;
+            value = static_cast<float>(out * m_loudness);
         }
     }
 }
 
 // --- Verzerrer ---
 
-void Verzerrer::richteEin(const ClipVerzerrung& werte, int rate)
+void Distortion::setUp(const ClipDistortion& values, int rate)
 {
-    m_an = werte.an && werte.mix > 0.0 && werte.drive > 0.0;
+    m_an = values.an && values.mix > 0.0 && values.drive > 0.0;
     // dieselbe Kennlinie wie Drive je Schicht im Instrument (§4f)
-    m_staerke = static_cast<float>(8.0 * werte.drive);
-    m_norm = m_staerke > 0.0f ? 1.0f / std::tanh(m_staerke) : 1.0f;
+    m_strength = static_cast<float>(8.0 * values.drive);
+    m_norm = m_strength > 0.0f ? 1.0f / std::tanh(m_strength) : 1.0f;
     // Tone 0 = 800 Hz, 1 = 18 kHz, dazwischen gleichmaessig in Oktaven
-    m_tief = tiefpassBeiwert(800.0 * std::pow(18000.0 / 800.0, werte.ton), rate);
-    m_mix = static_cast<float>(werte.mix);
-    leere();
+    m_low = lowPassCoefficient(800.0 * std::pow(18000.0 / 800.0, values.tone), rate);
+    m_mix = static_cast<float>(values.mix);
+    clear();
 }
 
-void Verzerrer::leere()
+void Distortion::clear()
 {
-    m_zustand = {};
+    m_state = {};
 }
 
-void Verzerrer::rechne(float* stereo, int frames)
+void Distortion::compute(float* stereo, int frames)
 {
     if (!m_an) return;
     for (int f = 0; f < frames; ++f)
     {
-        for (int seite = 0; seite < 2; ++seite)
+        for (int side = 0; side < 2; ++side)
         {
-            float& wert = stereo[2 * f + seite];
-            const float verzerrt = std::tanh(m_staerke * wert) * m_norm;
-            float& zustand = m_zustand[static_cast<std::size_t>(seite)];
-            zustand += m_tief * (verzerrt - zustand) + kWinzig;
-            wert += m_mix * (zustand - wert);
+            float& value = stereo[2 * f + side];
+            const float distorted = std::tanh(m_strength * value) * m_norm;
+            float& state = m_state[static_cast<std::size_t>(side)];
+            state += m_low * (distorted - state) + kTiny;
+            value += m_mix * (state - value);
         }
     }
 }
 
 // --- Echo ---
 
-void EchoEffekt::richteEin(const ClipEcho& werte, int rate, double bpm, double langsamstesBpm)
+void EchoEffect::setUp(const ClipEcho& values, int rate, double bpm, double slowestBpm)
 {
-    m_laenge = 0;
-    m_gleitend = false;
-    if (rate > 0 && bpm > 0.0 && langsamstesBpm > 0.0)
+    m_length = 0;
+    m_sliding = false;
+    if (rate > 0 && bpm > 0.0 && slowestBpm > 0.0)
     {
         // SPT-3 (TP1 a): gleitend — der Speicher fuer das langsamste Tempo, zwei Abtastwerte Rand fuer das Lesen
-        m_gleitend = true;
-        m_schlaegeMalRate = echoSchlaege(werte.zeit) * 60.0 * rate;
-        m_laenge = static_cast<int>(std::ceil(m_schlaegeMalRate / std::min(bpm, langsamstesBpm))) + 2;
-        m_verzoegerungVon = m_schlaegeMalRate / bpm;
-        m_verzoegerungBis = m_verzoegerungVon;
+        m_sliding = true;
+        m_beatsTimesRate = echoBeats(values.time) * 60.0 * rate;
+        m_length = static_cast<int>(std::ceil(m_beatsTimesRate / std::min(bpm, slowestBpm))) + 2;
+        m_delayFrom = m_beatsTimesRate / bpm;
+        m_delayTo = m_delayFrom;
     }
     else if (rate > 0 && bpm > 0.0)
-        m_laenge = std::max(1, static_cast<int>(std::lround(echoSchlaege(werte.zeit) * 60.0 / bpm * rate)));
-    m_an = werte.an && werte.mix > 0.0 && m_laenge > 0;
-    m_feedback = static_cast<float>(std::clamp(werte.feedback, 0.0, kEchoFeedbackMax));
+        m_length = std::max(1, static_cast<int>(std::lround(echoBeats(values.time) * 60.0 / bpm * rate)));
+    m_an = values.an && values.mix > 0.0 && m_length > 0;
+    m_feedback = static_cast<float>(std::clamp(values.feedback, 0.0, kEchoFeedbackMax));
     // Damping 0 = offen (jede Wiederholung klingt wie die davor), 1 = 1 kHz
-    m_daempfung = werte.daempfung <= 0.0
+    m_damping = values.damping <= 0.0
                       ? 1.0f
-                      : tiefpassBeiwert(18000.0 * std::pow(1000.0 / 18000.0, werte.daempfung), rate);
-    m_mix = static_cast<float>(werte.mix);
-    m_speicher.assign(m_an ? 2 * static_cast<std::size_t>(m_laenge) : 0, 0.0f);
-    leere();
+                      : lowPassCoefficient(18000.0 * std::pow(1000.0 / 18000.0, values.damping), rate);
+    m_mix = static_cast<float>(values.mix);
+    m_memory.assign(m_an ? 2 * static_cast<std::size_t>(m_length) : 0, 0.0f);
+    clear();
 }
 
-void EchoEffekt::leere()
+void EchoEffect::clear()
 {
-    std::fill(m_speicher.begin(), m_speicher.end(), 0.0f);
-    m_stelle = 0;
-    m_zustand = {};
+    std::fill(m_memory.begin(), m_memory.end(), 0.0f);
+    m_position = 0;
+    m_state = {};
 }
 
-void EchoEffekt::setzeTempo(double bpmAnfang, double bpmEnde)
+void EchoEffect::setTempo(double bpmStart, double bpmEnd)
 {
-    if (!m_gleitend || bpmAnfang <= 0.0 || bpmEnde <= 0.0) return;
-    const double hoechstens = static_cast<double>(m_laenge) - 2.0;
-    m_verzoegerungVon = std::clamp(m_schlaegeMalRate / bpmAnfang, 1.0, hoechstens);
-    m_verzoegerungBis = std::clamp(m_schlaegeMalRate / bpmEnde, 1.0, hoechstens);
+    if (!m_sliding || bpmStart <= 0.0 || bpmEnd <= 0.0) return;
+    const double maximum = static_cast<double>(m_length) - 2.0;
+    m_delayFrom = std::clamp(m_beatsTimesRate / bpmStart, 1.0, maximum);
+    m_delayTo = std::clamp(m_beatsTimesRate / bpmEnd, 1.0, maximum);
 }
 
-int EchoEffekt::verzoegerung() const
+int EchoEffect::delay() const
 {
     if (!m_an) return 0;
-    return m_gleitend ? static_cast<int>(std::lround(m_verzoegerungVon)) : m_laenge;
+    return m_sliding ? static_cast<int>(std::lround(m_delayFrom)) : m_length;
 }
 
-void EchoEffekt::rechneGleitend(float* stereo, int frames)
+void EchoEffect::computeSliding(float* stereo, int frames)
 {
-    float* speicher = m_speicher.data();
-    const double schritt = frames > 0 ? (m_verzoegerungBis - m_verzoegerungVon) / frames : 0.0;
+    float* memory = m_memory.data();
+    const double step = frames > 0 ? (m_delayTo - m_delayFrom) / frames : 0.0;
     for (int f = 0; f < frames; ++f)
     {
         // gelesen vor der Verzoegerung an diesem Abtastwert, linear zwischen den Nachbarn
-        const double d = m_verzoegerungVon + schritt * f;
-        double lese = static_cast<double>(m_stelle) - d;
-        if (lese < 0.0) lese += m_laenge;
-        const int a = static_cast<int>(lese);
-        const int b = a + 1 < m_laenge ? a + 1 : 0;
-        const auto anteil = static_cast<float>(lese - a);
-        for (int seite = 0; seite < 2; ++seite)
+        const double d = m_delayFrom + step * f;
+        double readPosition = static_cast<double>(m_position) - d;
+        if (readPosition < 0.0) readPosition += m_length;
+        const int a = static_cast<int>(readPosition);
+        const int b = a + 1 < m_length ? a + 1 : 0;
+        const auto share = static_cast<float>(readPosition - a);
+        for (int side = 0; side < 2; ++side)
         {
-            float& wert = stereo[2 * f + seite];
-            const float echo = speicher[2 * a + seite] + anteil * (speicher[2 * b + seite] - speicher[2 * a + seite]);
-            float& zustand = m_zustand[static_cast<std::size_t>(seite)];
-            zustand += m_daempfung * (echo - zustand) + kWinzig;
-            speicher[2 * m_stelle + seite] = wert + zustand * m_feedback;
-            wert += m_mix * (echo - wert);
+            float& value = stereo[2 * f + side];
+            const float echo = memory[2 * a + side] + share * (memory[2 * b + side] - memory[2 * a + side]);
+            float& state = m_state[static_cast<std::size_t>(side)];
+            state += m_damping * (echo - state) + kTiny;
+            memory[2 * m_position + side] = value + state * m_feedback;
+            value += m_mix * (echo - value);
         }
-        if (++m_stelle >= m_laenge) m_stelle = 0;
+        if (++m_position >= m_length) m_position = 0;
     }
-    m_verzoegerungVon = m_verzoegerungBis;
+    m_delayFrom = m_delayTo;
 }
 
-void EchoEffekt::rechne(float* stereo, int frames)
+void EchoEffect::compute(float* stereo, int frames)
 {
     if (!m_an) return;
-    if (m_gleitend)
+    if (m_sliding)
     {
-        rechneGleitend(stereo, frames);
+        computeSliding(stereo, frames);
         return;
     }
-    float* speicher = m_speicher.data();
+    float* memory = m_memory.data();
     for (int f = 0; f < frames; ++f)
     {
-        for (int seite = 0; seite < 2; ++seite)
+        for (int side = 0; side < 2; ++side)
         {
-            float& wert = stereo[2 * f + seite];
-            float& platz = speicher[2 * m_stelle + seite];
-            const float echo = platz;  // was vor einer Echo-Zeit hineinging
-            float& zustand = m_zustand[static_cast<std::size_t>(seite)];
-            zustand += m_daempfung * (echo - zustand) + kWinzig;
-            platz = wert + zustand * m_feedback;
-            wert += m_mix * (echo - wert);
+            float& value = stereo[2 * f + side];
+            float& slot = memory[2 * m_position + side];
+            const float echo = slot;  // was vor einer Echo-Zeit hineinging
+            float& state = m_state[static_cast<std::size_t>(side)];
+            state += m_damping * (echo - state) + kTiny;
+            slot = value + state * m_feedback;
+            value += m_mix * (echo - value);
         }
-        if (++m_stelle >= m_laenge) m_stelle = 0;
+        if (++m_position >= m_length) m_position = 0;
     }
 }
 
 // --- Hall ---
 
-void HallEffekt::richteEin(const ClipHall& werte, int rate)
+void ReverbEffect::setUp(const ClipHall& values, int rate)
 {
-    m_an = werte.an && werte.mix > 0.0 && rate > 0;
-    m_mix = static_cast<float>(werte.mix);
+    m_an = values.an && values.mix > 0.0 && rate > 0;
+    m_mix = static_cast<float>(values.mix);
     // Damping: der Anteil, den der Tiefpass im Kamm vom alten Wert behaelt
-    m_daempfung = static_cast<float>(std::clamp(werte.daempfung, 0.0, 1.0) * 0.8);
+    m_damping = static_cast<float>(std::clamp(values.damping, 0.0, 1.0) * 0.8);
     // Size streckt die Laengen: 0 = 0,6-fach, 1 = 1,4-fach
-    const double strecke = (0.6 + 0.8 * std::clamp(werte.groesse, 0.0, 1.0)) * (rate > 0 ? rate / 44100.0 : 1.0);
-    const double sekunden = std::clamp(werte.sekunden, kHallSekMin, kHallSekMax);
-    for (int seite = 0; seite < 2; ++seite)
+    const double stretch = (0.6 + 0.8 * std::clamp(values.size, 0.0, 1.0)) * (rate > 0 ? rate / 44100.0 : 1.0);
+    const double seconds = std::clamp(values.seconds, kReverbSecMin, kReverbSecMax);
+    for (int side = 0; side < 2; ++side)
     {
-        for (int i = 0; i < kKaemme; ++i)
+        for (int i = 0; i < kCombs; ++i)
         {
-            Kamm& kamm = m_kaemme[static_cast<std::size_t>(seite)][static_cast<std::size_t>(i)];
-            const int laenge =
-                std::max(1, static_cast<int>(std::lround((kKammLaengen[i] + seite * kSpreizung) * strecke)));
-            kamm.speicher.assign(m_an ? static_cast<std::size_t>(laenge) : 0, 0.0f);
+            Comb& comb = m_combs[static_cast<std::size_t>(side)][static_cast<std::size_t>(i)];
+            const int length =
+                std::max(1, static_cast<int>(std::lround((kCombLengths[i] + side * kSpread) * stretch)));
+            comb.memory.assign(m_an ? static_cast<std::size_t>(length) : 0, 0.0f);
             // nach `sekunden` um 60 dB gefallen: je Umlauf 10^(-3 * Laenge / (Sekunden * Rate))
-            kamm.feedback = m_an ? static_cast<float>(std::pow(10.0, -3.0 * laenge / (sekunden * rate))) : 0.0f;
+            comb.feedback = m_an ? static_cast<float>(std::pow(10.0, -3.0 * length / (seconds * rate))) : 0.0f;
         }
-        for (int i = 0; i < kAllpaesse; ++i)
+        for (int i = 0; i < kAllPasses; ++i)
         {
-            Allpass& allpass = m_allpaesse[static_cast<std::size_t>(seite)][static_cast<std::size_t>(i)];
-            const int laenge =
-                std::max(1, static_cast<int>(std::lround((kAllpassLaengen[i] + seite * kSpreizung) * strecke)));
-            allpass.speicher.assign(m_an ? static_cast<std::size_t>(laenge) : 0, 0.0f);
+            Allpass& allpass = m_allPasses[static_cast<std::size_t>(side)][static_cast<std::size_t>(i)];
+            const int length =
+                std::max(1, static_cast<int>(std::lround((kAllpassLengths[i] + side * kSpread) * stretch)));
+            allpass.memory.assign(m_an ? static_cast<std::size_t>(length) : 0, 0.0f);
         }
     }
-    leere();
+    clear();
 }
 
-void HallEffekt::leere()
+void ReverbEffect::clear()
 {
-    for (auto& seite : m_kaemme)
-        for (Kamm& kamm : seite)
+    for (auto& side : m_combs)
+        for (Comb& comb : side)
         {
-            std::fill(kamm.speicher.begin(), kamm.speicher.end(), 0.0f);
-            kamm.stelle = 0;
-            kamm.zustand = 0.0f;
+            std::fill(comb.memory.begin(), comb.memory.end(), 0.0f);
+            comb.position = 0;
+            comb.state = 0.0f;
         }
-    for (auto& seite : m_allpaesse)
-        for (Allpass& allpass : seite)
+    for (auto& side : m_allPasses)
+        for (Allpass& allpass : side)
         {
-            std::fill(allpass.speicher.begin(), allpass.speicher.end(), 0.0f);
-            allpass.stelle = 0;
+            std::fill(allpass.memory.begin(), allpass.memory.end(), 0.0f);
+            allpass.position = 0;
         }
 }
 
-void HallEffekt::rechne(float* stereo, int frames)
+void ReverbEffect::compute(float* stereo, int frames)
 {
     if (!m_an) return;
     for (int f = 0; f < frames; ++f)
     {
         // der Raum hoert beide Seiten zusammen
-        const float eingang = (stereo[2 * f] + stereo[2 * f + 1]) * kHallEingang + kWinzig;
-        for (int seite = 0; seite < 2; ++seite)
+        const float input = (stereo[2 * f] + stereo[2 * f + 1]) * kReverbInput + kTiny;
+        for (int side = 0; side < 2; ++side)
         {
-            float summe = 0.0f;
-            for (Kamm& kamm : m_kaemme[static_cast<std::size_t>(seite)])
+            float sum = 0.0f;
+            for (Comb& comb : m_combs[static_cast<std::size_t>(side)])
             {
-                float& platz = kamm.speicher[static_cast<std::size_t>(kamm.stelle)];
-                const float aus = platz;
-                kamm.zustand = aus * (1.0f - m_daempfung) + kamm.zustand * m_daempfung;
-                platz = eingang + kamm.zustand * kamm.feedback;
-                if (++kamm.stelle >= static_cast<int>(kamm.speicher.size())) kamm.stelle = 0;
-                summe += aus;
+                float& slot = comb.memory[static_cast<std::size_t>(comb.position)];
+                const float out = slot;
+                comb.state = out * (1.0f - m_damping) + comb.state * m_damping;
+                slot = input + comb.state * comb.feedback;
+                if (++comb.position >= static_cast<int>(comb.memory.size())) comb.position = 0;
+                sum += out;
             }
-            for (Allpass& allpass : m_allpaesse[static_cast<std::size_t>(seite)])
+            for (Allpass& allpass : m_allPasses[static_cast<std::size_t>(side)])
             {
-                float& platz = allpass.speicher[static_cast<std::size_t>(allpass.stelle)];
-                const float gespeichert = platz;
-                platz = summe + gespeichert * kAllpassFeedback;
-                if (++allpass.stelle >= static_cast<int>(allpass.speicher.size())) allpass.stelle = 0;
-                summe = gespeichert - summe;
+                float& slot = allpass.memory[static_cast<std::size_t>(allpass.position)];
+                const float saved = slot;
+                slot = sum + saved * kAllpassFeedback;
+                if (++allpass.position >= static_cast<int>(allpass.memory.size())) allpass.position = 0;
+                sum = saved - sum;
             }
-            float& wert = stereo[2 * f + seite];
-            wert += m_mix * (summe * kHallAusgang - wert);
+            float& value = stereo[2 * f + side];
+            value += m_mix * (sum * kReverbOutput - value);
         }
     }
 }
 
 // --- Kette ---
 
-void EffektKette::setzeTempo(double bpmAnfang, double bpmEnde)
+void ClipEffectChain::setTempo(double bpmStart, double bpmEnd)
 {
-    for (Glied& glied : m_glieder)
-        if (auto* echo = std::get_if<EchoEffekt>(&glied)) echo->setzeTempo(bpmAnfang, bpmEnde);
+    for (ChainLink& link : m_chainMembers)
+        if (auto* echo = std::get_if<EchoEffect>(&link)) echo->setTempo(bpmStart, bpmEnd);
 }
 
-void EffektKette::richteEin(const ClipEffekte& effekte, int rate, double bpm, double langsamstesBpm)
+void ClipEffectChain::setUp(const ClipEffects& effects, int rate, double bpm, double slowestBpm)
 {
-    m_glieder.clear();
-    m_glieder.reserve(effekte.reihe.size());
-    for (const ClipBaustein& baustein : effekte.reihe)
+    m_chainMembers.clear();
+    m_chainMembers.reserve(effects.series.size());
+    for (const ClipEffectBlock& effectBlock : effects.series)
     {
-        if (const auto* filter = std::get_if<ClipFilter>(&baustein))
-            std::get<FilterEffekt>(m_glieder.emplace_back(FilterEffekt{})).richteEin(*filter, rate);
-        else if (const auto* verzerrung = std::get_if<ClipVerzerrung>(&baustein))
-            std::get<Verzerrer>(m_glieder.emplace_back(Verzerrer{})).richteEin(*verzerrung, rate);
-        else if (const auto* echo = std::get_if<ClipEcho>(&baustein))
-            std::get<EchoEffekt>(m_glieder.emplace_back(EchoEffekt{})).richteEin(*echo, rate, bpm, langsamstesBpm);
-        else if (const auto* hall = std::get_if<ClipHall>(&baustein))
-            std::get<HallEffekt>(m_glieder.emplace_back(HallEffekt{})).richteEin(*hall, rate);
-        else if (const auto* sidechain = std::get_if<ClipSidechain>(&baustein))
-            std::get<SidechainEffekt>(m_glieder.emplace_back(SidechainEffekt{})).richteEin(*sidechain, rate);
+        if (const auto* filter = std::get_if<ClipFilter>(&effectBlock))
+            std::get<FilterEffect>(m_chainMembers.emplace_back(FilterEffect{})).setUp(*filter, rate);
+        else if (const auto* distortion = std::get_if<ClipDistortion>(&effectBlock))
+            std::get<Distortion>(m_chainMembers.emplace_back(Distortion{})).setUp(*distortion, rate);
+        else if (const auto* echo = std::get_if<ClipEcho>(&effectBlock))
+            std::get<EchoEffect>(m_chainMembers.emplace_back(EchoEffect{})).setUp(*echo, rate, bpm, slowestBpm);
+        else if (const auto* hall = std::get_if<ClipHall>(&effectBlock))
+            std::get<ReverbEffect>(m_chainMembers.emplace_back(ReverbEffect{})).setUp(*hall, rate);
+        else if (const auto* sidechain = std::get_if<ClipSidechain>(&effectBlock))
+            std::get<SidechainEffect>(m_chainMembers.emplace_back(SidechainEffect{})).setUp(*sidechain, rate);
     }
-    m_an = effekte.einerAn();
+    m_an = effects.anyOn();
 }
 
 // --- Sidechain (Stufe 15l) ---
 
-void SidechainEffekt::richteEin(const ClipSidechain& werte, int rate)
+void SidechainEffect::setUp(const ClipSidechain& values, int rate)
 {
-    m_an = werte.an;
-    m_tiefe = static_cast<float>(std::log(10.0) / 20.0 * std::clamp(werte.tiefeDb, 0.0, kSidechainTiefeMaxDb));
+    m_an = values.an;
+    m_depth = static_cast<float>(std::log(10.0) / 20.0 * std::clamp(values.depthDb, 0.0, kSidechainDepthMaxDb));
     // ein Tiefpass erster Ordnung mit der Zeitkonstante Attack bzw. Release
-    const auto beiwert = [rate](double ms) {
+    const auto coefficient = [rate](double ms) {
         return rate > 0 ? static_cast<float>(1.0 - std::exp(-1000.0 / (ms * rate))) : 1.0f;
     };
-    m_attack = beiwert(std::clamp(werte.attackMs, kSidechainAttackMinMs, kSidechainAttackMaxMs));
-    m_release = beiwert(std::clamp(werte.releaseMs, kSidechainReleaseMinMs, kSidechainReleaseMaxMs));
-    m_huelle = 0.0f;
+    m_attack = coefficient(std::clamp(values.attackMs, kSidechainAttackMinMs, kSidechainAttackMaxMs));
+    m_release = coefficient(std::clamp(values.releaseMs, kSidechainReleaseMinMs, kSidechainReleaseMaxMs));
+    m_envelope = 0.0f;
 }
 
-void SidechainEffekt::rechne(float* stereo, int frames, const float* steuer)
+void SidechainEffect::compute(float* stereo, int frames, const float* controller)
 {
-    if (!m_an || steuer == nullptr) return;
+    if (!m_an || controller == nullptr) return;
     for (int f = 0; f < frames; ++f)
     {
-        const float spitze = std::max(std::abs(steuer[2 * f]), std::abs(steuer[2 * f + 1]));
-        m_huelle += (spitze > m_huelle ? m_attack : m_release) * (spitze - m_huelle);
-        if (m_huelle < kWinzig) m_huelle = 0.0f;
-        const float faktor = std::exp(-m_tiefe * std::min(m_huelle, 1.0f));
-        stereo[2 * f] *= faktor;
-        stereo[2 * f + 1] *= faktor;
+        const float peak = std::max(std::abs(controller[2 * f]), std::abs(controller[2 * f + 1]));
+        m_envelope += (peak > m_envelope ? m_attack : m_release) * (peak - m_envelope);
+        if (m_envelope < kTiny) m_envelope = 0.0f;
+        const float factor = std::exp(-m_depth * std::min(m_envelope, 1.0f));
+        stereo[2 * f] *= factor;
+        stereo[2 * f + 1] *= factor;
     }
 }
 
-void EchoEffekt::uebernimm(EchoEffekt& alt)
+void EchoEffect::apply(EchoEffect& old)
 {
-    if (!m_an || !alt.m_an || m_gleitend != alt.m_gleitend || m_laenge != alt.m_laenge ||
-        m_speicher.size() != alt.m_speicher.size())
+    if (!m_an || !old.m_an || m_sliding != old.m_sliding || m_length != old.m_length ||
+        m_memory.size() != old.m_memory.size())
         return;
-    m_speicher.swap(alt.m_speicher);
-    m_stelle = alt.m_stelle;
-    m_zustand = alt.m_zustand;
-    if (m_gleitend) m_verzoegerungVon = alt.m_verzoegerungVon;
+    m_memory.swap(old.m_memory);
+    m_position = old.m_position;
+    m_state = old.m_state;
+    if (m_sliding) m_delayFrom = old.m_delayFrom;
 }
 
-void HallEffekt::uebernimm(HallEffekt& alt)
+void ReverbEffect::apply(ReverbEffect& old)
 {
-    if (!m_an || !alt.m_an) return;
-    for (std::size_t seite = 0; seite < 2; ++seite)
+    if (!m_an || !old.m_an) return;
+    for (std::size_t side = 0; side < 2; ++side)
     {
-        for (std::size_t i = 0; i < m_kaemme[seite].size(); ++i)
-            if (m_kaemme[seite][i].speicher.size() != alt.m_kaemme[seite][i].speicher.size()) return;
-        for (std::size_t i = 0; i < m_allpaesse[seite].size(); ++i)
-            if (m_allpaesse[seite][i].speicher.size() != alt.m_allpaesse[seite][i].speicher.size()) return;
+        for (std::size_t i = 0; i < m_combs[side].size(); ++i)
+            if (m_combs[side][i].memory.size() != old.m_combs[side][i].memory.size()) return;
+        for (std::size_t i = 0; i < m_allPasses[side].size(); ++i)
+            if (m_allPasses[side][i].memory.size() != old.m_allPasses[side][i].memory.size()) return;
     }
-    for (std::size_t seite = 0; seite < 2; ++seite)
+    for (std::size_t side = 0; side < 2; ++side)
     {
-        for (std::size_t i = 0; i < m_kaemme[seite].size(); ++i)
+        for (std::size_t i = 0; i < m_combs[side].size(); ++i)
         {
-            Kamm& kamm = m_kaemme[seite][i];
-            Kamm& vorher = alt.m_kaemme[seite][i];
-            kamm.speicher.swap(vorher.speicher);
-            kamm.stelle = vorher.stelle;
-            kamm.zustand = vorher.zustand;
+            Comb& comb = m_combs[side][i];
+            Comb& previous = old.m_combs[side][i];
+            comb.memory.swap(previous.memory);
+            comb.position = previous.position;
+            comb.state = previous.state;
         }
-        for (std::size_t i = 0; i < m_allpaesse[seite].size(); ++i)
+        for (std::size_t i = 0; i < m_allPasses[side].size(); ++i)
         {
-            m_allpaesse[seite][i].speicher.swap(alt.m_allpaesse[seite][i].speicher);
-            m_allpaesse[seite][i].stelle = alt.m_allpaesse[seite][i].stelle;
+            m_allPasses[side][i].memory.swap(old.m_allPasses[side][i].memory);
+            m_allPasses[side][i].position = old.m_allPasses[side][i].position;
         }
     }
 }
 
-void EffektKette::uebernimm(EffektKette& alt)
+void ClipEffectChain::apply(ClipEffectChain& old)
 {
     // der n-te Baustein einer Art hier gehoert zum n-ten derselben Art dort
-    std::array<std::size_t, std::variant_size_v<Glied>> gesehen{};
-    for (Glied& glied : m_glieder)
+    std::array<std::size_t, std::variant_size_v<ChainLink>> seen{};
+    for (ChainLink& link : m_chainMembers)
     {
-        const std::size_t art = glied.index();
-        std::size_t nummer = gesehen[art]++;
-        for (Glied& vorher : alt.m_glieder)
+        const std::size_t art = link.index();
+        std::size_t number = seen[art]++;
+        for (ChainLink& previous : old.m_chainMembers)
         {
-            if (vorher.index() != art) continue;
-            if (nummer-- > 0) continue;
+            if (previous.index() != art) continue;
+            if (number-- > 0) continue;
             std::visit(
-                [&vorher](auto& neu) { neu.uebernimm(std::get<std::remove_reference_t<decltype(neu)>>(vorher)); }, glied);
+                [&previous](auto& fresh) { fresh.apply(std::get<std::remove_reference_t<decltype(fresh)>>(previous)); }, link);
             break;
         }
     }
 }
 
-void EffektKette::leere()
+void ClipEffectChain::clear()
 {
-    for (Glied& glied : m_glieder)
-        std::visit([](auto& effekt) { effekt.leere(); }, glied);
+    for (ChainLink& link : m_chainMembers)
+        std::visit([](auto& effect) { effect.clear(); }, link);
 }
 
-void EffektKette::rechne(float* stereo, int frames, const float* const* steuer)
+void ClipEffectChain::compute(float* stereo, int frames, const float* const* controller)
 {
     if (!m_an || frames <= 0) return;
-    for (std::size_t i = 0; i < m_glieder.size(); ++i)
+    for (std::size_t i = 0; i < m_chainMembers.size(); ++i)
     {
-        if (auto* sidechain = std::get_if<SidechainEffekt>(&m_glieder[i]))
-            sidechain->rechne(stereo, frames, steuer != nullptr ? steuer[i] : nullptr);
+        if (auto* sidechain = std::get_if<SidechainEffect>(&m_chainMembers[i]))
+            sidechain->compute(stereo, frames, controller != nullptr ? controller[i] : nullptr);
         else
             std::visit(
-                [stereo, frames](auto& effekt) {
-                    if constexpr (!std::is_same_v<std::decay_t<decltype(effekt)>, SidechainEffekt>)
-                        effekt.rechne(stereo, frames);
+                [stereo, frames](auto& effect) {
+                    if constexpr (!std::is_same_v<std::decay_t<decltype(effect)>, SidechainEffect>)
+                        effect.compute(stereo, frames);
                 },
-                m_glieder[i]);
+                m_chainMembers[i]);
     }
 }
 

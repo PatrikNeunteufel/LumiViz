@@ -26,36 +26,36 @@ namespace lumi::loop
 
 /// Das Loop-Panel hat diese Datei mit dieser Fassung offen. Eine leere Datei
 /// heisst: keine (nichts geladen, oder der Loop ist noch nie gespeichert).
-void meldeOffen(const QString& datei, const Loop& loop);
+void reportOpen(const QString& file, const Loop& loop);
 /// Zaehlt jede Meldung — wer sie sich merkt, sieht billig, ob sich etwas getan hat.
-[[nodiscard]] std::uint64_t offenFassung();
+[[nodiscard]] std::uint64_t openVersion();
 /// Die offene Fassung dieser Datei. false = das Panel hat sie nicht offen;
 /// `loop` bleibt dann, wie er war.
-bool offenerLoop(const QString& datei, Loop& loop);
+bool getOpenLoop(const QString& file, Loop& loop);
 
 // --- der Loop als laufender Song (S127, Entscheid Patrik 7a) -------------------
 
 /// Der Loop als Song, wie Player-Panel, Text-Vorlagen und Karaoke ihn lesen
 /// (Entscheid Patrik S109): die Tags, ohne Titel der Dateiname; die Laenge ein
 /// Durchlauf. Fuer den Loop-Clip im Composer und das Panel Loop.
-[[nodiscard]] TrackInfo loopAlsSong(const Loop& loop, const QString& datei, int rate);
+[[nodiscard]] TrackInfo loopAlsSong(const Loop& loop, const QString& file, int rate);
 /// Das Panel Loop spielt den ganzen Loop allein und meldet ihn als laufenden
 /// Song (`song`), oder nicht mehr (nullptr). Das Player-Panel zeigt dann
 /// „Loop - <Titel>“.
-void meldeLaufendenLoop(const TrackInfo* song);
+void reportRunningLoop(const TrackInfo* song);
 /// Der Loop, den das Panel Loop gerade als laufenden Song meldet; nullptr = keiner.
-[[nodiscard]] const TrackInfo* laufenderLoop();
+[[nodiscard]] const TrackInfo* runningLoop();
 
 // --- vor dem Beenden der App --------------------------------------------------
 
 /// Das Loop-Panel traegt hier ein, wie es vor dem Beenden nach Ungespeichertem
 /// fragt (`wer` = das Panel selbst). Ein zweites Panel loest das erste ab.
-void meldeBeendenFrage(const void* wer, std::function<bool(const QString& titel)> frage);
+void registerQuitPrompt(const void* who, std::function<bool(const QString& title)> prompt);
 /// Das Panel geht: seine Frage gilt nicht mehr. Die eines anderen Panels bleibt.
-void vergissBeendenFrage(const void* wer);
+void forgetQuitPrompt(const void* who);
 /// Darf die App beenden? true = es gibt kein Panel, nichts Ungespeichertes, oder
 /// es ist gespeichert oder verworfen; false = bleiben. `titel` ist der Titel
 /// der Rueckfrage.
-[[nodiscard]] bool darfBeenden(const QString& titel);
+[[nodiscard]] bool mayQuit(const QString& title);
 
 }  // namespace lumi::loop

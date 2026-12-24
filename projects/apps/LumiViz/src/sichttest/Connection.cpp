@@ -163,7 +163,7 @@ bool Connector::action(const QString& name, const QString& description, const QS
                        Action action, unsigned flags)
 {
 #ifdef SICHTTEST_VORHANDEN
-    const bool angemeldet = m->steuerung->aktion(
+    const bool registered = m->steuerung->aktion(
         name, description, parameter,
         [name, action = std::move(action)](const QJsonObject& arguments) -> ::sichttest::Ergebnis {
             const Result e = action(arguments);
@@ -183,12 +183,12 @@ bool Connector::action(const QString& name, const QString& description, const QS
             return ::sichttest::ungueltig(text);
         },
         static_cast<uint32_t>(flags));
-    if (angemeldet)
+    if (registered)
         m->names << name;
     else
         BasicLogger::logWarning("Sichttest: action " + name.toStdString() + " not registered: " +
                                 lastError().toStdString());
-    return angemeldet;
+    return registered;
 #else
     (void)name;
     (void)description;

@@ -23,29 +23,29 @@ QString text(std::string_view s)
     return QString::fromUtf8(s.data(), static_cast<qsizetype>(s.size()));
 }
 
-QJsonArray paareAlsJson(const std::vector<core_models::NoteValue>& paare)
+QJsonArray pairsToJson(const std::vector<core_models::NoteValue>& pairs)
 {
-    QJsonArray liste;
-    for (const core_models::NoteValue& p : paare) liste.append(QJsonArray{p.note, p.value});
-    return liste;
+    QJsonArray list;
+    for (const core_models::NoteValue& p : pairs) list.append(QJsonArray{p.note, p.value});
+    return list;
 }
 
-std::vector<core_models::NoteValue> paareAus(const QJsonValue& wert)
+std::vector<core_models::NoteValue> pairsFrom(const QJsonValue& value)
 {
-    std::vector<core_models::NoteValue> paare;
-    for (const QJsonValue& eintrag : wert.toArray())
+    std::vector<core_models::NoteValue> pairs;
+    for (const QJsonValue& entry : value.toArray())
     {
-        const QJsonArray paar = eintrag.toArray();
-        if (paar.size() != 2 || !paar[0].isDouble() || !paar[1].isDouble()) continue;
-        paare.push_back(core_models::NoteValue{paar[0].toInt(), paar[1].toDouble()});
+        const QJsonArray pair = entry.toArray();
+        if (pair.size() != 2 || !pair[0].isDouble() || !pair[1].isDouble()) continue;
+        pairs.push_back(core_models::NoteValue{pair[0].toInt(), pair[1].toDouble()});
     }
-    return paare;
+    return pairs;
 }
 
-QJsonObject angabenAlsJson(const std::vector<core_models::ParameterSpec>& angaben, const core_models::Values& werte);
-core_models::Values angabenAusJson(const std::vector<core_models::ParameterSpec>& angaben, const QJsonObject& o);
+QJsonObject specsToJson(const std::vector<core_models::ParameterSpec>& specs, const core_models::Values& values);
+core_models::Values specsFromJson(const std::vector<core_models::ParameterSpec>& specs, const QJsonObject& o);
 
-QJsonValue wertAlsJson(const core_models::ParameterSpec& a, const core_models::Value& w)
+QJsonValue valueToJson(const core_models::ParameterSpec& a, const core_models::Value& w)
 {
     switch (a.art)
     {
@@ -62,21 +62,21 @@ QJsonValue wertAlsJson(const core_models::ParameterSpec& a, const core_models::V
         if (const auto* s = std::get_if<std::string>(&w)) return QString::fromStdString(*s);
         break;
     case core_models::ValueKind::Curve:
-        if (const auto* k = std::get_if<core_models::Curve>(&w)) return kurveAlsJson(*k);
+        if (const auto* k = std::get_if<core_models::Curve>(&w)) return curveToJson(*k);
         break;
     case core_models::ValueKind::List:
         if (const auto* l = std::get_if<core_models::List>(&w))
         {
-            QJsonArray eintraege;
-            for (const core_models::Values& e : l->entries) eintraege.append(angabenAlsJson(a.fields, e));
-            return eintraege;
+            QJsonArray entries;
+            for (const core_models::Values& e : l->entries) entries.append(specsToJson(a.fields, e));
+            return entries;
         }
         break;
     }
     return QJsonValue();  // eine Art, die nicht passt: null — beim Lesen fehlt der Wert dann
 }
 
-bool wertAusJson(const core_models::ParameterSpec& a, const QJsonValue& v, core_models::Value& w)
+bool valueFromJson(const core_models::ParameterSpec& a, const QJsonValue& v, core_models::Value& w)
 {
     switch (a.art)
     {
@@ -102,13 +102,13 @@ bool wertAusJson(const core_models::ParameterSpec& a, const QJsonValue& v, core_
         return true;
     case core_models::ValueKind::Curve:
         if (!v.isObject()) return false;
-        w = kurveAusJson(v);
+        w = curveFromJson(v);
         return true;
     case core_models::ValueKind::List:
     {
         if (!v.isArray()) return false;
         core_models::List l;
-        for (const QJsonValue& e : v.toArray()) l.entries.push_back(angabenAusJson(a.fields, e.toObject()));
+        for (const QJsonValue& e : v.toArray()) l.entries.push_back(specsFromJson(a.fields, e.toObject()));
         w = std::move(l);
         return true;
     }
@@ -116,115 +116,115 @@ bool wertAusJson(const core_models::ParameterSpec& a, const QJsonValue& v, core_
     return false;
 }
 
-QJsonObject angabenAlsJson(const std::vector<core_models::ParameterSpec>& angaben, const core_models::Values& werte)
+QJsonObject specsToJson(const std::vector<core_models::ParameterSpec>& specs, const core_models::Values& values)
 {
     QJsonObject o;
-    for (const core_models::ParameterSpec& a : angaben)
-        if (const core_models::Value* w = werte.find(a.name)) o[QString::fromStdString(a.name)] = wertAlsJson(a, *w);
+    for (const core_models::ParameterSpec& a : specs)
+        if (const core_models::Value* w = values.find(a.name)) o[QString::fromStdString(a.name)] = valueToJson(a, *w);
     return o;
 }
 
-core_models::Values angabenAusJson(const std::vector<core_models::ParameterSpec>& angaben, const QJsonObject& o)
+core_models::Values specsFromJson(const std::vector<core_models::ParameterSpec>& specs, const QJsonObject& o)
 {
-    core_models::Values werte;
-    for (const core_models::ParameterSpec& a : angaben)
+    core_models::Values values;
+    for (const core_models::ParameterSpec& a : specs)
     {
         const QJsonValue v = o.value(QString::fromStdString(a.name));
         core_models::Value w;
-        if (wertAusJson(a, v, w)) werte.fields.emplace_back(a.name, std::move(w));
+        if (valueFromJson(a, v, w)) values.fields.emplace_back(a.name, std::move(w));
     }
     // was die Tafel nicht kennt, wird mitgelesen — `richteWerte` meldet es (als Zahl, damit der Name erhalten bleibt)
     for (auto it = o.begin(); it != o.end(); ++it)
     {
         const std::string name = it.key().toStdString();
-        const bool bekannt = std::any_of(angaben.begin(), angaben.end(), [&](const core_models::ParameterSpec& a) { return a.name == name; });
-        if (!bekannt) werte.fields.emplace_back(name, it.value().toDouble(0.0));
+        const bool known = std::any_of(specs.begin(), specs.end(), [&](const core_models::ParameterSpec& a) { return a.name == name; });
+        if (!known) values.fields.emplace_back(name, it.value().toDouble(0.0));
     }
-    return werte;
+    return values;
 }
 
 /// WZ1 a: die Schluessel der Quellen, immer geschrieben (auch leer)
-QJsonArray schluesselAlsJson(const std::vector<std::string>& quellen)
+QJsonArray keysToJson(const std::vector<std::string>& sources)
 {
     QJsonArray a;
-    for (const std::string& q : quellen) a.append(QString::fromStdString(q));
+    for (const std::string& q : sources) a.append(QString::fromStdString(q));
     return a;
 }
 
-std::vector<std::string> schluesselAusJson(const QJsonValue& v)
+std::vector<std::string> keysFromJson(const QJsonValue& v)
 {
-    std::vector<std::string> quellen;
-    for (const QJsonValue& q : v.toArray()) quellen.push_back(q.toString().toStdString());
-    return quellen;
+    std::vector<std::string> sources;
+    for (const QJsonValue& q : v.toArray()) sources.push_back(q.toString().toStdString());
+    return sources;
 }
 
 }  // namespace
 
-QJsonObject kurveAlsJson(const core_models::Curve& kurve)
+QJsonObject curveToJson(const core_models::Curve& curve)
 {
-    return QJsonObject{{QStringLiteral("points"), paareAlsJson(kurve.points)},
-                       {QStringLiteral("overrides"), paareAlsJson(kurve.deviations)},
-                       {QStringLiteral("evidence"), text(core_models::evidenceLevelName(kurve.evidenceLevel))},
-                       {QStringLiteral("source"), QString::fromStdString(kurve.origin)},
-                       {QStringLiteral("sources"), schluesselAlsJson(kurve.sources)}};
+    return QJsonObject{{QStringLiteral("points"), pairsToJson(curve.points)},
+                       {QStringLiteral("overrides"), pairsToJson(curve.deviations)},
+                       {QStringLiteral("evidence"), text(core_models::evidenceLevelName(curve.evidenceLevel))},
+                       {QStringLiteral("source"), QString::fromStdString(curve.origin)},
+                       {QStringLiteral("sources"), keysToJson(curve.sources)}};
 }
 
-core_models::Curve kurveAusJson(const QJsonValue& wert)
+core_models::Curve curveFromJson(const QJsonValue& value)
 {
-    const QJsonObject o = wert.toObject();
-    core_models::Curve kurve;
-    kurve.points = paareAus(o.value(QStringLiteral("points")));
-    kurve.deviations = paareAus(o.value(QStringLiteral("overrides")));
-    kurve.evidenceLevel = core_models::EvidenceLevel::Open;
-    (void)core_models::evidenceLevelFromName(o.value(QStringLiteral("evidence")).toString().toStdString(), kurve.evidenceLevel);
-    kurve.origin = o.value(QStringLiteral("source")).toString().toStdString();
-    kurve.sources = schluesselAusJson(o.value(QStringLiteral("sources")));
-    return kurve;
+    const QJsonObject o = value.toObject();
+    core_models::Curve curve;
+    curve.points = pairsFrom(o.value(QStringLiteral("points")));
+    curve.deviations = pairsFrom(o.value(QStringLiteral("overrides")));
+    curve.evidenceLevel = core_models::EvidenceLevel::Open;
+    (void)core_models::evidenceLevelFromName(o.value(QStringLiteral("evidence")).toString().toStdString(), curve.evidenceLevel);
+    curve.origin = o.value(QStringLiteral("source")).toString().toStdString();
+    curve.sources = keysFromJson(o.value(QStringLiteral("sources")));
+    return curve;
 }
 
-QJsonObject quellenAlsJson(const core_models::ParameterTable& tafel, const core_models::Values& werte)
+QJsonObject sourcesToJson(const core_models::ParameterTable& table, const core_models::Values& values)
 {
     QJsonObject o;
-    for (const core_models::ParameterSpec& a : tafel.values)
+    for (const core_models::ParameterSpec& a : table.values)
     {
         if (a.art == core_models::ValueKind::Curve) continue;
-        const std::vector<std::string>* q = werte.sourcesOf(a.name);
-        o[QString::fromStdString(a.name)] = schluesselAlsJson(q != nullptr ? *q : std::vector<std::string>{});
+        const std::vector<std::string>* q = values.sourcesOf(a.name);
+        o[QString::fromStdString(a.name)] = keysToJson(q != nullptr ? *q : std::vector<std::string>{});
     }
     return o;
 }
 
-void quellenAusJson(const core_models::ParameterTable& tafel, const QJsonObject& o, core_models::Values& werte)
+void sourcesFromJson(const core_models::ParameterTable& table, const QJsonObject& o, core_models::Values& values)
 {
-    for (const core_models::ParameterSpec& a : tafel.values)
+    for (const core_models::ParameterSpec& a : table.values)
     {
         if (a.art == core_models::ValueKind::Curve) continue;
         const QString name = QString::fromStdString(a.name);
-        if (o.contains(name)) werte.setSources(a.name, schluesselAusJson(o.value(name)));
+        if (o.contains(name)) values.setSources(a.name, keysFromJson(o.value(name)));
     }
 }
 
-QJsonObject werteAlsJson(const core_models::ParameterTable& tafel, const core_models::Values& werte)
+QJsonObject valuesToJson(const core_models::ParameterTable& table, const core_models::Values& values)
 {
-    QJsonObject o = angabenAlsJson(tafel.values, werte);
-    if (!werte.tunedFrom.empty())
+    QJsonObject o = specsToJson(table.values, values);
+    if (!values.tunedFrom.empty())
     {
-        QJsonObject gestimmt;
-        for (const auto& [name, abdruck] : werte.tunedFrom) gestimmt[QString::fromStdString(name)] = QString::fromStdString(abdruck);
-        o[QStringLiteral("tuned")] = gestimmt;
+        QJsonObject tuned;
+        for (const auto& [name, fingerprint] : values.tunedFrom) tuned[QString::fromStdString(name)] = QString::fromStdString(fingerprint);
+        o[QStringLiteral("tuned")] = tuned;
     }
     return o;
 }
 
-core_models::Values werteAusJson(const core_models::ParameterTable& tafel, const QJsonObject& o)
+core_models::Values valuesFromJson(const core_models::ParameterTable& table, const QJsonObject& o)
 {
-    QJsonObject ohne = o;
-    ohne.remove(QStringLiteral("tuned"));
-    core_models::Values werte = angabenAusJson(tafel.values, ohne);
-    const QJsonObject gestimmt = o.value(QStringLiteral("tuned")).toObject();
-    for (auto it = gestimmt.begin(); it != gestimmt.end(); ++it)
-        werte.rememberFingerprint(it.key().toStdString(), it.value().toString().toStdString());
-    return werte;
+    QJsonObject without = o;
+    without.remove(QStringLiteral("tuned"));
+    core_models::Values values = specsFromJson(table.values, without);
+    const QJsonObject tuned = o.value(QStringLiteral("tuned")).toObject();
+    for (auto it = tuned.begin(); it != tuned.end(); ++it)
+        values.rememberFingerprint(it.key().toStdString(), it.value().toString().toStdString());
+    return values;
 }
 
 }  // namespace lumi::loop

@@ -52,7 +52,7 @@ enum class Art : int
 /// `lvloop`, `lvcontour`, `sample`, `lvchord`, `lvpattern`, `lvclip`, `lvtrack`.
 [[nodiscard]] QString artText(Art art);
 /// Pattern, clip and track as the kind of the files in the loop (`loop/Exchange.hpp`); nothing = none of them.
-[[nodiscard]] std::optional<loop::AustauschArt> exchangeKind(Art art);
+[[nodiscard]] std::optional<loop::ExchangeKind> exchangeKind(Art art);
 /// The kind of a file by its extension; a sample by any extension of
 /// `loop::sampleExtensions`. Empty = not a kind that can be published.
 [[nodiscard]] std::optional<Art> kindOfFile(const QString& file);

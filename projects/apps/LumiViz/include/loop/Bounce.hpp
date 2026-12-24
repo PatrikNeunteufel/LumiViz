@@ -30,35 +30,35 @@ namespace lumi::loop
 
 /// Wird der Nachklang am naechsten Clip abgeschnitten, blendet das Wave-Muster so lange aus (von
 /// Claude gesetzt): sonst knackte es dort.
-inline constexpr double kBounceBlendeMs = 20.0;
+inline constexpr double kBounceFadeMs = 20.0;
 
 /// Laesst sich der Clip an `ort` bouncen? Ein Drum- oder Instrument-Clip, dessen Muster es gibt.
-[[nodiscard]] bool bounceMoeglich(const Loop& loop, ClipOrt ort);
+[[nodiscard]] bool bouncePossible(const Loop& loop, ClipPlace place);
 
 /// So viele Takte bekommt das Wave-Muster: Clip plus Nachklang, aufgerundet; hoechstens bis zum
 /// naechsten Clip im Kanal, mindestens die Laenge des Clips. `abgeschnitten` sagt, ob der
 /// Nachklang dort endet.
-[[nodiscard]] int bounceTakte(const Loop& loop, ClipOrt ort, const Wellenform& welle, bool* abgeschnitten = nullptr);
+[[nodiscard]] int bounceBars(const Loop& loop, ClipPlace place, const Waveform& waveform, bool* cutOff = nullptr);
 
 /// Den Clip an `ort` durch einen Wave-Clip ersetzen, der `nennung` (die gebouncte Datei, etwa
 /// `user:<name>`) spielt; das Wave-Muster heisst wie das Muster mit „ bounce“ (frei gemacht).
 /// Gibt den Namen des Wave-Musters zurueck; leer = nicht moeglich.
-QString setzeBounceEin(Loop& loop, ClipOrt ort, const QString& nennung, const Wellenform& welle);
+QString insertBounce(Loop& loop, ClipPlace place, const QString& soundRef, const Waveform& waveform);
 
 /// *Bounce again*: das Wave-Muster `wave` nennt die neue Datei, Laenge und Herkunft neu — aus
 /// `quelle`, dem Loop, in dem an `ort` wieder der Ursprungsclip steht (`setzeQuelleZurueck`).
 /// false = das gibt es nicht.
-bool erneuereBounce(Loop& loop, const QString& wave, const Loop& quelle, ClipOrt ort, const QString& nennung,
-                    const Wellenform& welle);
+bool renewBounce(Loop& loop, const QString& wave, const Loop& source, ClipPlace place, const QString& soundRef,
+                    const Waveform& waveform);
 
 /// Hat das Wave-Muster eine Herkunft?
-[[nodiscard]] bool hatQuelle(const Muster& wave);
+[[nodiscard]] bool hasSource(const Pattern& wave);
 /// Weicht das gleichnamige Muster im Loop von der Herkunft ab, oder fehlt es (*source changed*)?
-[[nodiscard]] bool quelleGeaendert(const Loop& loop, const Muster& wave);
+[[nodiscard]] bool sourceChanged(const Loop& loop, const Pattern& wave);
 
 /// *Revert to source*: an `ort` (ein Wave-Clip mit Herkunft) wieder der Ursprungsclip, mit dem
 /// jetzigen gleichnamigen Muster; fehlt es, kommt es aus der Herkunft zurueck. Das Wave-Muster
 /// bleibt im Loop. false = kein Wave-Clip mit Herkunft, oder der Platz reicht nicht.
-bool setzeQuelleZurueck(Loop& loop, ClipOrt ort);
+bool restoreSource(Loop& loop, ClipPlace place);
 
 }  // namespace lumi::loop

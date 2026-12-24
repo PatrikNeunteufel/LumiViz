@@ -196,7 +196,7 @@ TEST_CASE("Loop Koerper KQ59 Rohr im Bauplan und in der Datei")
     CHECK(c.value(QStringLiteral("kind")).toString() == QStringLiteral("tube"));
     CHECK(c.value(QStringLiteral("tube")).toObject().contains(QStringLiteral("sections")));
     kp::BuildPlan zurueck;
-    REQUIRE(ausJson(json, zurueck));
+    REQUIRE(fromJson(json, zurueck));
     CHECK(zurueck == plan);
     const QJsonObject ohne = alsJson(kp::BuildPlan{}).value(QStringLiteral("cavity")).toObject();
     CHECK(ohne.value(QStringLiteral("kind")).toString() == QStringLiteral("singlePressure"));
@@ -209,7 +209,7 @@ TEST_CASE("Loop Koerper KQ59 Rohr im Bauplan und in der Datei")
     neun[QStringLiteral("cavity")] = c9;
     neun[QStringLiteral("version")] = 9;
     kp::BuildPlan alt;
-    REQUIRE(ausJson(neun, alt));
+    REQUIRE(fromJson(neun, alt));
     CHECK(alt.cavity.art == kp::CavityKind::SinglePressure);
     CHECK(alt.cavity.tube == kp::Tube{});
     // eine unbekannte Art: nicht raten
@@ -218,7 +218,7 @@ TEST_CASE("Loop Koerper KQ59 Rohr im Bauplan und in der Datei")
     cf[QStringLiteral("kind")] = QStringLiteral("horn");
     fremd[QStringLiteral("cavity")] = cf;
     kp::BuildPlan nichts;
-    CHECK_FALSE(ausJson(fremd, nichts));
+    CHECK_FALSE(fromJson(fremd, nichts));
 }
 
 TEST_CASE("Loop Koerper KQ71 die Oeffnungen aus ihrer Geometrie: Integrale, Massen, Abstrahlung")
@@ -370,7 +370,7 @@ TEST_CASE("Loop Koerper KQ71 die Oeffnungen aus ihrer Geometrie im Bauplan und i
     CHECK(c.value(QStringLiteral("innerLoss")).toObject().value(QStringLiteral("points")).toArray().size() == 2);
     CHECK(c.value(QStringLiteral("openings")).toArray().at(0).toObject().value(QStringLiteral("length")).toDouble() == 0.08);
     kp::BuildPlan zurueck;
-    REQUIRE(ausJson(json, zurueck));
+    REQUIRE(fromJson(json, zurueck));
     CHECK(zurueck == plan);
     const QJsonObject ohne = alsJson(kp::BuildPlan{}).value(QStringLiteral("cavity")).toObject();
     CHECK(ohne.value(QStringLiteral("openingModel")).toString() == QStringLiteral("endCorrection"));
@@ -393,7 +393,7 @@ TEST_CASE("Loop Koerper KQ71 die Oeffnungen aus ihrer Geometrie im Bauplan und i
     zehn[QStringLiteral("cavity")] = c10;
     zehn[QStringLiteral("version")] = 10;
     kp::BuildPlan alt;
-    REQUIRE(ausJson(zehn, alt));
+    REQUIRE(fromJson(zehn, alt));
     CHECK(alt.cavity.model == kp::OpeningModel::MouthOpening);
     CHECK(alt.cavity.environment == kp::OpeningEnvironment::Wall);
     CHECK(alt.cavity.inner == kp::InnerLoss{});
@@ -406,14 +406,14 @@ TEST_CASE("Loop Koerper KQ71 die Oeffnungen aus ihrer Geometrie im Bauplan und i
         cf[QLatin1String(feld)] = QStringLiteral("baffle");
         fremd[QStringLiteral("cavity")] = cf;
         kp::BuildPlan nichts;
-        CHECK_FALSE(ausJson(fremd, nichts));
+        CHECK_FALSE(fromJson(fremd, nichts));
     }
 }
 
 TEST_CASE("Loop Koerper KQ71 die Luft der mitgelieferten Harfe gegen Bell 1988 Kap. 4")
 {
     kp::BuildPlan plan;
-    REQUIRE_MESSAGE(ladeBauplan(QStringLiteral("asset/loop/instrument_bodies/concert_harp") + QLatin1String(kBauplanEndung), plan),
+    REQUIRE_MESSAGE(loadBuildPlan(QStringLiteral("asset/loop/instrument_bodies/concert_harp") + QLatin1String(kBuildPlanExtension), plan),
                     "die Test-Exe aus dem Projekt-Root starten");
     REQUIRE(kp::check(plan).empty());
     REQUIRE(plan.cavity.asTube());

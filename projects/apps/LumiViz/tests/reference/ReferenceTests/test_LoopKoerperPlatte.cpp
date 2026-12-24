@@ -457,7 +457,7 @@ TEST_CASE("Loop Koerper KQ18 Rand im Bauplan")
     CHECK(r.value(QStringLiteral("support")).toString() == QStringLiteral("elastic"));
     CHECK(r.value(QStringLiteral("rotationalStiffness")).toDouble() == 40.0);
     kp::BuildPlan zurueck;
-    REQUIRE(ausJson(json, zurueck));
+    REQUIRE(fromJson(json, zurueck));
     CHECK(zurueck == plan);
     CHECK(alsJson(kp::BuildPlan{}).value(QStringLiteral("rim")).toObject().value(QStringLiteral("support")).toString() ==
           QStringLiteral("clamped"));
@@ -465,18 +465,18 @@ TEST_CASE("Loop Koerper KQ18 Rand im Bauplan")
     fuenf.remove(QStringLiteral("rim"));
     fuenf[QStringLiteral("version")] = 5;
     kp::BuildPlan alt;
-    REQUIRE(ausJson(fuenf, alt));
+    REQUIRE(fromJson(fuenf, alt));
     CHECK(alt.rim == kp::Rim{});
     // ein unbekannter Halt wird nicht geraten
     QJsonObject fremd = json;
     QJsonObject rFremd = r;
     rFremd[QStringLiteral("support")] = QStringLiteral("hinged");
     fremd[QStringLiteral("rim")] = rFremd;
-    CHECK_FALSE(ausJson(fremd, alt));
+    CHECK_FALSE(fromJson(fremd, alt));
     // der Abdruck haengt am Rand
     kp::BuildPlan haerter = plan;
     haerter.rim.torsionSpring = 41.0;
-    CHECK(bauplanAbdruck(haerter) != bauplanAbdruck(plan));
+    CHECK(buildPlanFingerprint(haerter) != buildPlanFingerprint(plan));
 
     // die Pruefung
     const auto befundMit = [](const kp::BuildPlan& p, const char* stueck) {
@@ -588,7 +588,7 @@ TEST_CASE("Loop Koerper KQ20 Randabschnitte")
         CHECK_MESSAGE(ab.contains(QLatin1String(feld)), feld);
     CHECK(ab.value(QStringLiteral("translationalStiffness")).toDouble() == 1.0e4);
     kp::BuildPlan zurueck;
-    REQUIRE(ausJson(json, zurueck));
+    REQUIRE(fromJson(json, zurueck));
     CHECK(zurueck == plan);
     CHECK(alsJson(kp::BuildPlan{}).value(QStringLiteral("rim")).toObject().contains(QStringLiteral("sections")));
     QJsonObject sechs = json;
@@ -597,7 +597,7 @@ TEST_CASE("Loop Koerper KQ20 Randabschnitte")
     sechs[QStringLiteral("rim")] = rSechs;
     sechs[QStringLiteral("version")] = 6;
     kp::BuildPlan alt;
-    REQUIRE(ausJson(sechs, alt));
+    REQUIRE(fromJson(sechs, alt));
     CHECK(alt.rim.sections.empty());
     CHECK(alt.rim.isElastic());
     // ein Abschnitt ohne zwei Kanten wird nicht geraten
@@ -611,11 +611,11 @@ TEST_CASE("Loop Koerper KQ20 Randabschnitte")
     liste.append(abKaputt);
     rKaputt[QStringLiteral("sections")] = liste;
     kaputt[QStringLiteral("rim")] = rKaputt;
-    CHECK_FALSE(ausJson(kaputt, alt));
+    CHECK_FALSE(fromJson(kaputt, alt));
     // der Abdruck haengt an den Abschnitten
     kp::BuildPlan weicher = plan;
     weicher.rim.sections[0].translationSpring = 0.9e4;
-    CHECK(bauplanAbdruck(weicher) != bauplanAbdruck(plan));
+    CHECK(buildPlanFingerprint(weicher) != buildPlanFingerprint(plan));
 
     // die Pruefung
     const auto befundMit = [](const kp::BuildPlan& p, const char* stueck) {
@@ -641,7 +641,7 @@ TEST_CASE("Loop Koerper KQ20 Randabschnitte")
 TEST_CASE("Loop Koerper 31c-3 Steinway D")
 {
     kp::BuildPlan plan;
-    REQUIRE_MESSAGE(ladeBauplan(QStringLiteral("asset/loop/instrument_bodies/steinway_d") + QLatin1String(kBauplanEndung), plan),
+    REQUIRE_MESSAGE(loadBuildPlan(QStringLiteral("asset/loop/instrument_bodies/steinway_d") + QLatin1String(kBuildPlanExtension), plan),
                     "die Test-Exe aus dem Projekt-Root starten");
     const bool messung = qEnvironmentVariableIntValue("LUMIVIZ_PLATTE_MESSUNG") == 1;
     const double fmax = messung ? 5000.0 : 1000.0;
@@ -753,20 +753,20 @@ TEST_CASE("Loop Koerper KQ31-1 Leisten uebereinander")
     CHECK(json.value(QStringLiteral("version")).toInt() == kp::kBuildPlanVersion);
     CHECK(json.value(QStringLiteral("barOverlap")).toString() == QStringLiteral("add"));
     kp::BuildPlan zurueck;
-    REQUIRE(ausJson(json, zurueck));
+    REQUIRE(fromJson(json, zurueck));
     CHECK(zurueck == summe);
     QJsonObject sieben = json;
     sieben.remove(QStringLiteral("barOverlap"));
     sieben[QStringLiteral("version")] = 7;
     kp::BuildPlan alt;
-    REQUIRE(ausJson(sieben, alt));
+    REQUIRE(fromJson(sieben, alt));
     CHECK(alt.ribStacking == kp::RibStacking::OnlyFirst);
     // eine unbekannte Art wird nicht geraten
     QJsonObject fremd = json;
     fremd[QStringLiteral("barOverlap")] = QStringLiteral("max");
-    CHECK_FALSE(ausJson(fremd, alt));
+    CHECK_FALSE(fromJson(fremd, alt));
     // der Abdruck haengt am Feld
-    CHECK(bauplanAbdruck(summe) != bauplanAbdruck(plan));
+    CHECK(buildPlanFingerprint(summe) != buildPlanFingerprint(plan));
 }
 
 namespace
@@ -1023,15 +1023,15 @@ TEST_CASE("Loop Koerper KQ46 Punktfedern")
     for (const char* feld : {"x", "y", "stiffness", "lossFactor", "source"}) CHECK(liste.at(1).toObject().contains(QLatin1String(feld)));
     CHECK(liste.at(1).toObject().value(QStringLiteral("lossFactor")).toDouble() == 0.01);
     kp::BuildPlan zurueck;
-    REQUIRE(ausJson(json, zurueck));
+    REQUIRE(fromJson(json, zurueck));
     CHECK(zurueck == gefedert);
     QJsonObject acht = json;
     acht.remove(QStringLiteral("pointSprings"));
     acht[QStringLiteral("version")] = 8;
     kp::BuildPlan alt;
-    REQUIRE(ausJson(acht, alt));
+    REQUIRE(fromJson(acht, alt));
     CHECK(alt.pointSprings.empty());
     CHECK(alt == plan);
     // der Abdruck haengt an den Federn
-    CHECK(bauplanAbdruck(gefedert) != bauplanAbdruck(plan));
+    CHECK(buildPlanFingerprint(gefedert) != buildPlanFingerprint(plan));
 }

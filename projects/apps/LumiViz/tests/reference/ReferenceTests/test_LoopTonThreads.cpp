@@ -59,12 +59,12 @@ struct Abdruck
     bool operator==(const Abdruck&) const = default;
 };
 
-Abdruck abdruck(const Klang& klang)
+Abdruck abdruck(const Sound& klang)
 {
     Abdruck a;
     a.frames = klang.frames();
     std::uint64_t summe = 1469598103934665603ull;
-    for (const float wert : klang.daten)
+    for (const float wert : klang.data)
     {
         unsigned char bytes[sizeof(float)];
         std::memcpy(bytes, &wert, sizeof(float));
@@ -79,40 +79,40 @@ Abdruck abdruck(const Klang& klang)
 }
 
 /// Ein Ton wie im Programm: das Instrument holen, dann rechnen. Nicht gefunden = −1 Frames.
-Abdruck rechne(const TonAngabe& ton)
+Abdruck rechne(const ToneSpec& ton)
 {
     Instrument instrument;
     if (!holeInstrument(ton.instrument, instrument)) return {};
-    return abdruck(rendereTon(instrument, ton, kRate));
+    return abdruck(renderTone(instrument, ton, kRate));
 }
 
 /// Alle Toene: die der mitgelieferten Loops ohne die ganzen Stuecke und je Instrument eine Probe (C4, 400 ms).
-std::vector<TonAngabe> alleToene()
+std::vector<ToneSpec> alleToene()
 {
-    std::vector<TonAngabe> toene;
+    std::vector<ToneSpec> toene;
     QStringList gesehen;
-    const InstrumentVon saiten = instrumentAuskunft();
+    const InstrumentLookup saiten = instrumentInfo();
     // nie die ganzen Stuecke (S304): dieselben Kerne wie in den uebrigen Loops, auf einem Thread kosteten sie 3,5 h
     for (const QString& pfad : looptest::mitgelieferteLoops())
     {
         if (looptest::istGanzesStueck(pfad)) continue;
         Loop loop;
-        if (!ladeLoop(pfad, loop)) continue;
-        loop.richte();
-        for (const QString& name : loop.klangNamen(saiten))
+        if (!loadLoop(pfad, loop)) continue;
+        loop.sanitize();
+        for (const QString& name : loop.soundNames(saiten))
         {
-            TonAngabe ton;
-            if (gesehen.contains(name) || !zerlegeTon(name, ton)) continue;
+            ToneSpec ton;
+            if (gesehen.contains(name) || !parseTone(name, ton)) continue;
             gesehen << name;
             toene.push_back(std::move(ton));
         }
     }
-    for (const Instrument& instrument : instrumente())
+    for (const Instrument& instrument : instruments())
     {
-        TonAngabe ton;
+        ToneSpec ton;
         ton.instrument = instrument.name;
-        ton.hoehe = 60;
-        ton.dauerMs = 400;
+        ton.height = 60;
+        ton.durationMs = 400;
         toene.push_back(std::move(ton));
     }
     return toene;
@@ -123,13 +123,13 @@ std::vector<TonAngabe> alleToene()
 TEST_CASE("Loop Ton Threads 29a: auf mehreren Threads wie allein")
 {
     ThreadApp app;
-    const std::vector<TonAngabe> toene = alleToene();
-    REQUIRE(toene.size() > instrumente().size());  // die Loops tragen Toene bei
-    for (const Instrument& instrument : instrumente()) looptest::merkeSamplesOhneEngine(instrument);
+    const std::vector<ToneSpec> toene = alleToene();
+    REQUIRE(toene.size() > instruments().size());  // die Loops tragen Toene bei
+    for (const Instrument& instrument : instruments()) looptest::merkeSamplesOhneEngine(instrument);
 
     std::vector<Abdruck> allein;
     allein.reserve(toene.size());
-    for (const TonAngabe& ton : toene) allein.push_back(rechne(ton));
+    for (const ToneSpec& ton : toene) allein.push_back(rechne(ton));
     const auto gerechnet = std::count_if(allein.begin(), allein.end(), [](const Abdruck& a) { return a.frames > 0; });
     REQUIRE(gerechnet == static_cast<std::ptrdiff_t>(toene.size()));  // jedes Instrument gefunden
 
@@ -149,7 +149,7 @@ TEST_CASE("Loop Ton Threads 29a: auf mehreren Threads wie allein")
         if (!(zusammen[i] == allein[i]))
         {
             ++anders;
-            MESSAGE("anders: " << toene[i].instrument.toStdString() << " " << toene[i].hoehe << " " << toene[i].dauerMs << " ms");
+            MESSAGE("anders: " << toene[i].instrument.toStdString() << " " << toene[i].height << " " << toene[i].durationMs << " ms");
         }
     MESSAGE(toene.size() << " Toene auf " << zahl << " Threads");
     CHECK(anders == 0);

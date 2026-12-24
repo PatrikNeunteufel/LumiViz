@@ -241,7 +241,7 @@ MainWindow::MainWindow(QWidget* parent)
 
     // Loop, Stufe 29f (TS1 a): die Grenze des Tonspeichers aus den Settings — vor
     // allem, was Toene vorlaedt (die Komposition darunter, ein Loop als Argument)
-    lumi::loop::tonspeicher().setzeGrenze(static_cast<std::size_t>(lumi::loop::gemerkteTonspeicherGrenzeMb()) << 20);
+    lumi::loop::toneCache().setLimit(static_cast<std::size_t>(lumi::loop::rememberedToneCacheLimitMb()) << 20);
 
     // Composer-Naht N4 (docs/ui/Composer_Konzept.md §12.2): war beim Beenden
     // eine Komposition geladen, kommt sie wieder ins Panel — mit „Resume after
@@ -300,7 +300,7 @@ MainWindow::MainWindow(QWidget* parent)
                 lumi::sichttest::registerAppActions(*m_pSichttest, *widget);
             }
             // das Panel Loop: laden, Play und Stop, Drum-Editor
-            lumi::loop::meldeSichttestAktionen(*m_pSichttest);
+            lumi::loop::registerSichttestActions(*m_pSichttest);
             BasicLogger::logInfo("Sichttest: --testing, " +
                                  std::to_string(m_pSichttest->actions().size()) +
                                  " actions registered, project root " +
@@ -1359,7 +1359,7 @@ void MainWindow::onAudioUpdate()
                 // Loop (docs/audio/Loop_Konzept.md, L4): spielt das Loop-Panel
                 // allein, kommen Spektrum und Wellenform von seinem Mixer. Der
                 // Composer steht darueber — fuehrt er, spielt der Loop nicht.
-                else if (const AudioStreamHandle loopMixer = lumi::loop::tonMixer();
+                else if (const AudioStreamHandle loopMixer = lumi::loop::audioMixer();
                          loopMixer != INVALID_STREAM)
                 {
                     stream = loopMixer;
@@ -1821,7 +1821,7 @@ void MainWindow::closeEvent(QCloseEvent* event)
         return;
     }
     // und fuer einen bearbeiteten Loop im Loop-Panel (docs/audio/Loop_Konzept.md §4c)
-    if (!lumi::loop::darfBeenden(tr("Quit LumiViz")))
+    if (!lumi::loop::mayQuit(tr("Quit LumiViz")))
     {
         event->ignore();
         return;

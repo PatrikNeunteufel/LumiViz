@@ -20,317 +20,317 @@ namespace lumi::loop
 namespace
 {
 
-Spieler* g_spielender = nullptr;
+LoopPlayer* g_playingInstance = nullptr;
 
 /// LS2-1 a (S253): auf die geschaetzte Restzeit eines Tons kommt so viel Zuschlag, bevor er als rechtzeitig gilt.
-constexpr double kVorausZuschlag = 1.2;
-constexpr double kNie = std::numeric_limits<double>::infinity();
+constexpr double kAheadMargin = 1.2;
+constexpr double kNever = std::numeric_limits<double>::infinity();
 
 /// S276: der Frame im Durchlauf zu einer Stelle in Schritten — mit Tempo-Spur ueber die Zeitachse wie der Rechenkern
 /// (SPT-3), ohne `schritt * schrittFrames` wie bisher.
-double frameVonSchritt(const std::vector<TempoPunkt>& tempo, double bpm, int jeSchlag, int rate, double schrittFrames,
-                       double schritt)
+double frameOfStep(const std::vector<TempoPoint>& tempo, double bpm, int perBeat, int rate, double stepFrames,
+                       double step)
 {
-    if (tempo.empty() || rate <= 0 || bpm <= 0.0 || jeSchlag <= 0) return schritt * schrittFrames;
-    return Tempoachse(bpm, jeSchlag, tempo).frameBei(schritt, rate);
+    if (tempo.empty() || rate <= 0 || bpm <= 0.0 || perBeat <= 0) return step * stepFrames;
+    return TempoMap(bpm, perBeat, tempo).frameAt(step, rate);
 }
 
 /// Dekodieren ueber die Engine (TV3 a) — auf den Threads eines Auftrags.
-Dekodierer dekodiererVon(IAudioEngine& engine)
+Decoder decoderOf(IAudioEngine& engine)
 {
-    return [&engine](const QString& datei, int rate, double maxSekunden) { return engine.decodeStereo(datei, rate, maxSekunden); };
+    return [&engine](const QString& file, int rate, double maxSeconds) { return engine.decodeStereo(file, rate, maxSeconds); };
 }
 
 }  // namespace
 
-Spieler::Spieler(Vorrang vorrang) : m_vorrang(std::move(vorrang))
+LoopPlayer::LoopPlayer(Priority priority) : m_priority(std::move(priority))
 {
-    m_loop.richte();
+    m_loop.sanitize();
 }
 
-Spieler::~Spieler()
+LoopPlayer::~LoopPlayer()
 {
-    halte(false);
+    stop(false);
     // die Threads der Auftraege enden hier — vor der Engine (Bootstrap_Integration.md §6.7)
-    m_vorab.reset();
-    m_verworfen.clear();
+    m_aheadJob.reset();
+    m_discarded.clear();
 }
 
-Spieler* Spieler::spielender()
+LoopPlayer* LoopPlayer::playingInstance()
 {
-    return g_spielender;
+    return g_playingInstance;
 }
 
-AudioStreamHandle tonMixer()
+AudioStreamHandle audioMixer()
 {
-    return g_spielender != nullptr ? g_spielender->mixer() : INVALID_STREAM;
+    return g_playingInstance != nullptr ? g_playingInstance->mixer() : INVALID_STREAM;
 }
 
-void Spieler::setzeLoop(const Loop& loop)
+void LoopPlayer::setLoop(const Loop& loop)
 {
     m_loop = loop;
-    m_loop.richte();
-    if (spielt()) ladeProgramm(false);
+    m_loop.sanitize();
+    if (isPlaying()) loadProgram(false);
 }
 
-Spieler::Satz Spieler::satzJetzt(int rate) const
+LoopPlayer::SoundSet LoopPlayer::currentSet(int rate) const
 {
     // die Saiten der Instrumente (Stufe 23b): dieselbe Auskunft fuer Namen und Programm;
     // eine neu gespeicherte Instrument-Datei gibt andere Toene; eingefrorene Clips (Stufe 30f)
     // spielen ihre Wellenform, wenn sie zum jetzigen Abdruck vorliegt
-    const InstrumentVon saiten = instrumentAuskunft();
-    Eingefroren eingefroren = eingefrorenVon(m_loop, rate, saiten);
-    QStringList namen = m_loop.klangNamen(saiten, eingefroren);
-    return {std::move(namen), rate, instrumentFassung(), std::move(eingefroren)};
+    const InstrumentLookup strings = instrumentInfo();
+    Frozen frozen = frozenOf(m_loop, rate, strings);
+    QStringList names = m_loop.soundNames(strings, frozen);
+    return {std::move(names), rate, instrumentRevision(), std::move(frozen)};
 }
 
-Spieler::Einsaetze Spieler::einsaetzeVon(const Satz& satz) const
+LoopPlayer::Onsets LoopPlayer::onsetsOf(const SoundSet& set) const
 {
-    Einsaetze e;
-    const Ablauf ablauf = plane(m_loop, satz.rate, instrumentAuskunft(), satz.eingefroren);
-    e.durchlauf = ablauf.durchlaufFrames;
-    e.schrittFrames = ablauf.schrittFrames;
-    e.tempo = ablauf.tempo;
-    e.bpm = ablauf.bpm;
-    e.schritteJeSchlag = ablauf.schritteJeSchlag;
-    e.rate = ablauf.rate;
-    if (ablauf.klangNamen != satz.namen)
+    Onsets e;
+    const Procedure procedure = plane(m_loop, set.rate, instrumentInfo(), set.frozen);
+    e.pass = procedure.passFrames;
+    e.stepFrames = procedure.stepFrames;
+    e.tempo = procedure.tempo;
+    e.bpm = procedure.bpm;
+    e.stepsPerBeat = procedure.stepsPerBeat;
+    e.rate = procedure.rate;
+    if (procedure.soundNames != set.names)
     {
         // nicht dieselben Namen (sollte nicht vorkommen): auf alle warten wie nach H2 a
-        e.frames.assign(static_cast<std::size_t>(satz.namen.size()), 0.0);
+        e.frames.assign(static_cast<std::size_t>(set.names.size()), 0.0);
         return e;
     }
-    e.frames.assign(static_cast<std::size_t>(satz.namen.size()), kNie);
-    for (const Stimme& stimme : ablauf.stimmen)
-        if (stimme.klang >= 0 && !stimme.schlaege.empty())
+    e.frames.assign(static_cast<std::size_t>(set.names.size()), kNever);
+    for (const Voice& voice : procedure.voices)
+        if (voice.sound >= 0 && !voice.strikes.empty())
         {
-            double& f = e.frames[static_cast<std::size_t>(stimme.klang)];
-            f = std::min(f, static_cast<double>(stimme.schlaege.front().frame));
+            double& f = e.frames[static_cast<std::size_t>(voice.sound)];
+            f = std::min(f, static_cast<double>(voice.strikes.front().frame));
         }
     return e;
 }
 
-std::unique_ptr<Tonauftrag> Spieler::neuerAuftrag(const Satz& satz, IAudioEngine& engine, Einsaetze& einsatz) const
+std::unique_ptr<ToneJob> LoopPlayer::newJob(const SoundSet& set, IAudioEngine& engine, Onsets& onset) const
 {
-    auto auftrag = std::make_unique<Tonauftrag>(satz.namen, satz.rate, dekodiererVon(engine));
-    einsatz = einsaetzeVon(satz);
-    auftrag->setzeFolge(einsatz.frames);  // LS2 a: was zuerst klingt, wird zuerst gerechnet
-    return auftrag;
+    auto job = std::make_unique<ToneJob>(set.names, set.rate, decoderOf(engine));
+    onset = onsetsOf(set);
+    job->setSequence(onset.frames);  // LS2 a: was zuerst klingt, wird zuerst gerechnet
+    return job;
 }
 
-std::optional<double> Spieler::abStart(std::size_t i) const
+std::optional<double> LoopPlayer::abStart(std::size_t i) const
 {
-    if (i >= m_auftragEinsatz.frames.size() || !std::isfinite(m_auftragEinsatz.frames[i])) return std::nullopt;
-    const double e = m_auftragEinsatz.frames[i];
-    const auto d = static_cast<double>(m_auftragEinsatz.durchlauf);
+    if (i >= m_jobOnsets.frames.size() || !std::isfinite(m_jobOnsets.frames[i])) return std::nullopt;
+    const double e = m_jobOnsets.frames[i];
+    const auto d = static_cast<double>(m_jobOnsets.pass);
     if (d <= 0.0) return e;
     return std::fmod(e - static_cast<double>(m_startFrame) + d, d);
 }
 
-bool Spieler::sicherVoraus(const Tonauftrag::Schaetzung& s) const
+bool LoopPlayer::safelyAhead(const ToneJob::Estimate& s) const
 {
-    const double rate = std::max(1, m_auftragSatz.rate);
-    for (std::size_t i = 0; i < s.endeS.size(); ++i)
+    const double rate = std::max(1, m_jobSet.rate);
+    for (std::size_t i = 0; i < s.endS.size(); ++i)
     {
         const std::optional<double> ab = abStart(i);
         if (!ab) continue;                 // nie gebraucht
-        if (!s.endeS[i]) return false;      // noch nicht zu schaetzen
-        if (*s.endeS[i] > 0.0 && *s.endeS[i] * kVorausZuschlag > *ab / rate) return false;
+        if (!s.endS[i]) return false;      // noch nicht zu schaetzen
+        if (*s.endS[i] > 0.0 && *s.endS[i] * kAheadMargin > *ab / rate) return false;
     }
     return true;
 }
 
-void Spieler::spieleVorab(const Tonauftrag::Schaetzung& s)
+void LoopPlayer::playAhead(const ToneJob::Estimate& s)
 {
     // die Grenze: der erste Einsatz eines Tons, der noch nicht da ist
-    std::int64_t bis = std::numeric_limits<std::int64_t>::max();
-    for (std::size_t i = 0; i < s.endeS.size(); ++i)
+    std::int64_t to = std::numeric_limits<std::int64_t>::max();
+    for (std::size_t i = 0; i < s.endS.size(); ++i)
     {
-        if (s.endeS[i] && *s.endeS[i] <= 0.0) continue;  // fertig
-        if (const std::optional<double> ab = abStart(i)) bis = std::min(bis, m_startFrame + static_cast<std::int64_t>(std::floor(*ab)));
+        if (s.endS[i] && *s.endS[i] <= 0.0) continue;  // fertig
+        if (const std::optional<double> ab = abStart(i)) to = std::min(to, m_startFrame + static_cast<std::int64_t>(std::floor(*ab)));
     }
-    auto klaenge = std::make_shared<const Klaenge>(m_auftrag->klaengeBisher());
-    m_erzeuger.setzeProgramm(baueProgramm(m_loop, m_auftragSatz.rate, std::move(klaenge), instrumentAuskunft(), m_auftragSatz.eingefroren, bis));
+    auto sounds = std::make_shared<const Sounds>(m_job->soundsSoFar());
+    m_generator.setProgram(buildProgram(m_loop, m_jobSet.rate, std::move(sounds), instrumentInfo(), m_jobSet.frozen, to));
 }
 
-void Spieler::pruefeVorab()
+void LoopPlayer::checkAhead()
 {
-    if (m_auftrag == nullptr || m_auftrag->fertig() || !(m_wartet || m_teilweise)) return;  // fertig: `schalteUm`
-    const int erledigt = m_auftrag->erledigt();
-    if (m_wartet)
+    if (m_job == nullptr || m_job->done() || !(m_isWaiting || m_partial)) return;  // fertig: `schalteUm`
+    const int doneCount = m_job->doneCount();
+    if (m_isWaiting)
     {
-        const Tonauftrag::Schaetzung s = m_auftrag->schaetze();
-        if (!sicherVoraus(s)) return;
+        const ToneJob::Estimate s = m_job->estimate();
+        if (!safelyAhead(s)) return;
         // LS2 a: sicher voraus — von der Startstelle an spielen, was da ist
-        m_wartet = false;
-        m_teilweise = true;
-        const Einsaetze& e = m_auftragEinsatz;
+        m_isWaiting = false;
+        m_partial = true;
+        const Onsets& e = m_jobOnsets;
         std::int64_t start = std::llround(
-            frameVonSchritt(e.tempo, e.bpm, e.schritteJeSchlag, e.rate, e.schrittFrames, std::max(0.0, m_startSchritt)));
-        if (m_auftragEinsatz.durchlauf > 0) start %= m_auftragEinsatz.durchlauf;
+            frameOfStep(e.tempo, e.bpm, e.stepsPerBeat, e.rate, e.stepFrames, std::max(0.0, m_startStep)));
+        if (m_jobOnsets.pass > 0) start %= m_jobOnsets.pass;
         m_startFrame = start;
-        spieleVorab(m_auftrag->schaetze());
-        m_erzeuger.setzeStelle(m_startFrame);
-        m_teilweiseErledigt = erledigt;
+        playAhead(m_job->estimate());
+        m_generator.setPosition(m_startFrame);
+        m_partialDoneCount = doneCount;
         return;
     }
-    if (erledigt != m_teilweiseErledigt)
+    if (doneCount != m_partialDoneCount)
     {
-        spieleVorab(m_auftrag->schaetze());
-        m_teilweiseErledigt = erledigt;
+        playAhead(m_job->estimate());
+        m_partialDoneCount = doneCount;
     }
 }
 
-double Spieler::vorbereitungsAnteil() const
+double LoopPlayer::preparationShare() const
 {
-    return m_auftrag != nullptr ? m_auftrag->schaetze().anteil : 1.0;
+    return m_job != nullptr ? m_job->estimate().share : 1.0;
 }
 
-std::optional<double> Spieler::vorbereitungRestS() const
+std::optional<double> LoopPlayer::preparationRemainingS() const
 {
-    return m_auftrag != nullptr ? m_auftrag->schaetze().restS : std::nullopt;
+    return m_job != nullptr ? m_job->estimate().restS : std::nullopt;
 }
 
-bool Spieler::haeltAn() const
+bool LoopPlayer::isHalted() const
 {
-    if (!spieltVorab()) return false;
-    const std::shared_ptr<const Programm> p = m_erzeuger.programm();
-    return p != nullptr && m_erzeuger.stelle() >= p->bereitBis;
+    if (!isPlayingAhead()) return false;
+    const std::shared_ptr<const Program> p = m_generator.program();
+    return p != nullptr && m_generator.position() >= p->readyUntil;
 }
 
-bool Spieler::nimmKlaenge(Tonauftrag& auftrag, const Satz& satz)
+bool LoopPlayer::takeSounds(ToneJob& job, const SoundSet& set)
 {
-    m_bericht = auftrag.bericht();
-    Klaenge klaenge = auftrag.klaenge();
-    if (frozenFehlt(satz.namen, klaenge))
+    m_report = job.report();
+    Sounds sounds = job.sounds();
+    if (frozenMissing(set.names, sounds))
     {
         // eine Wellenform liess sich nicht lesen (30f): neu planen, der Clip spielt live
-        m_klaenge.reset();
-        m_satz = {};
+        m_sounds.reset();
+        m_set = {};
         return false;
     }
-    m_klaenge = std::make_shared<const Klaenge>(std::move(klaenge));
-    m_satz = satz;
+    m_sounds = std::make_shared<const Sounds>(std::move(sounds));
+    m_set = set;
     return true;
 }
 
-void Spieler::verwirf(std::unique_ptr<Tonauftrag>& auftrag)
+void LoopPlayer::discard(std::unique_ptr<ToneJob>& job)
 {
-    if (auftrag == nullptr) return;
-    auftrag->brichAb();
-    m_verworfen.push_back(std::move(auftrag));
+    if (job == nullptr) return;
+    job->abort();
+    m_discarded.push_back(std::move(job));
 }
 
-void Spieler::raeumeAuf()
+void LoopPlayer::cleanUp()
 {
     // wer ruht, blockiert nicht mehr beim Zerstoeren
-    std::erase_if(m_verworfen, [](const std::unique_ptr<Tonauftrag>& a) { return a->ruht(); });
+    std::erase_if(m_discarded, [](const std::unique_ptr<ToneJob>& a) { return a->isResting(); });
 }
 
-void Spieler::ladeProgramm(bool vonVorn)
+void LoopPlayer::loadProgram(bool fromStart)
 {
     // der Begrenzer am Mixer des Loops (27e-3, LL7 a): wie der Loop es sagt
     m_engine->setMixerLimiter(m_mixer, m_loop.limiter);
-    m_frozenGesehen = frozenFassung();
+    m_frozenSeen = frozenRevision();
     const int rate = m_engine->getSampleRate();
-    const Satz satz = satzJetzt(rate);
-    if (m_klaenge != nullptr && satz == m_satz)
+    const SoundSet set = currentSet(rate);
+    if (m_sounds != nullptr && set == m_set)
     {
         // dieselben Klaenge: das Programm gleich, ein laufender Auftrag ist ueberholt
-        verwirf(m_auftrag);
-        m_wartet = false;
-        m_teilweise = false;
-        m_erzeuger.setzeProgramm(baueProgramm(m_loop, rate, m_klaenge, instrumentAuskunft(), m_satz.eingefroren));
+        discard(m_job);
+        m_isWaiting = false;
+        m_partial = false;
+        m_generator.setProgram(buildProgram(m_loop, rate, m_sounds, instrumentInfo(), m_set.frozen));
         return;
     }
-    if (m_auftrag == nullptr || !(m_auftragSatz == satz))
+    if (m_job == nullptr || !(m_jobSet == set))
     {
-        verwirf(m_auftrag);
-        if (m_vorab != nullptr && m_vorabSatz == satz)
+        discard(m_job);
+        if (m_aheadJob != nullptr && m_aheadSet == set)
         {
             // was vorab rechnet, ist genau das: uebernehmen statt neu anzufangen
-            m_auftrag = std::move(m_vorab);
-            m_auftragEinsatz = std::move(m_vorabEinsatz);
+            m_job = std::move(m_aheadJob);
+            m_jobOnsets = std::move(m_aheadOnsets);
         }
         else
         {
-            Einsaetze einsatz;
-            std::unique_ptr<Tonauftrag> auftrag = neuerAuftrag(satz, *m_engine, einsatz);
-            if (auftrag->ausSpeicher())
+            Onsets onset;
+            std::unique_ptr<ToneJob> job = newJob(set, *m_engine, onset);
+            if (job->fromCache())
             {
                 // TV6 a: alles im Speicher — sofort, ohne Hintergrund (eine eingefrorene
                 // Wellenform kommt dann aus dem Speicher: `nimmKlaenge` gelingt)
-                (void)nimmKlaenge(*auftrag, satz);
-                m_wartet = false;
-                m_teilweise = false;
-                m_erzeuger.setzeProgramm(baueProgramm(m_loop, rate, m_klaenge, instrumentAuskunft(), m_satz.eingefroren));
+                (void)takeSounds(*job, set);
+                m_isWaiting = false;
+                m_partial = false;
+                m_generator.setProgram(buildProgram(m_loop, rate, m_sounds, instrumentInfo(), m_set.frozen));
                 return;
             }
-            auftrag->starte();
-            m_auftrag = std::move(auftrag);
-            m_auftragEinsatz = std::move(einsatz);
+            job->start();
+            m_job = std::move(job);
+            m_jobOnsets = std::move(onset);
         }
-        m_auftragSatz = satz;
-        m_teilweiseErledigt = -1;  // spielt er vorab, reicht er die Klaenge des neuen Auftrags nach
+        m_jobSet = set;
+        m_partialDoneCount = -1;  // spielt er vorab, reicht er die Klaenge des neuen Auftrags nach
     }
-    if (vonVorn)
+    if (fromStart)
     {
         // bis die Toene da sind, still (H2 a); das alte Programm gehoerte zu einem anderen Loop
-        m_erzeuger.setzeProgramm(nullptr);
-        m_wartet = true;
-        m_teilweise = false;
-        m_startSchritt = 0.0;
+        m_generator.setProgram(nullptr);
+        m_isWaiting = true;
+        m_partial = false;
+        m_startStep = 0.0;
     }
-    if (m_teilweise) m_teilweiseErledigt = -1;  // der Loop hat sich geaendert: das Programm vorab neu bauen
-    schalteUm();  // vielleicht ist er schon fertig
+    if (m_partial) m_partialDoneCount = -1;  // der Loop hat sich geaendert: das Programm vorab neu bauen
+    switchOver();  // vielleicht ist er schon fertig
 }
 
-void Spieler::schalteUm()
+void LoopPlayer::switchOver()
 {
-    if (m_auftrag == nullptr || !m_auftrag->fertig()) return;
-    const bool genommen = nimmKlaenge(*m_auftrag, m_auftragSatz);
-    verwirf(m_auftrag);  // fertig: seine Threads laufen gerade aus
-    if (!genommen)
+    if (m_job == nullptr || !m_job->done()) return;
+    const bool taken = takeSounds(*m_job, m_jobSet);
+    discard(m_job);  // fertig: seine Threads laufen gerade aus
+    if (!taken)
     {
         // eine eingefrorene Wellenform fehlte (30f): neu planen — `eingefrorenVon` nennt ihren
         // Clip nicht mehr, er spielt live; bis dahin klingt, was klang
-        const bool wartete = m_wartet;
-        ladeProgramm(false);
-        if (wartete && !m_wartet)
+        const bool wasWaiting = m_isWaiting;
+        loadProgram(false);
+        if (wasWaiting && !m_isWaiting)
         {
             // gleich aus dem Speicher: beginnen, wie nach dem Warten
-            m_erzeuger.setzeStelle(0);
-            if (m_startSchritt > 0.0) (void)springe(m_startSchritt);
+            m_generator.setPosition(0);
+            if (m_startStep > 0.0) (void)jumpTo(m_startStep);
         }
         return;
     }
-    const int rate = m_satz.rate;
-    m_erzeuger.setzeProgramm(baueProgramm(m_loop, rate, m_klaenge, instrumentAuskunft(), m_satz.eingefroren));
-    m_teilweise = false;  // LS2 a: alles da — ohne Grenze weiter, die Stelle bleibt
-    if (m_wartet)
+    const int rate = m_set.rate;
+    m_generator.setProgram(buildProgram(m_loop, rate, m_sounds, instrumentInfo(), m_set.frozen));
+    m_partial = false;  // LS2 a: alles da — ohne Grenze weiter, die Stelle bleibt
+    if (m_isWaiting)
     {
-        m_wartet = false;
-        m_erzeuger.setzeStelle(0);
-        if (m_startSchritt > 0.0) (void)springe(m_startSchritt);
+        m_isWaiting = false;
+        m_generator.setPosition(0);
+        if (m_startStep > 0.0) (void)jumpTo(m_startStep);
     }
 }
 
-bool Spieler::starte(IAudioEngine& engine, IAudioPlayer& player)
+bool LoopPlayer::start(IAudioEngine& engine, IAudioPlayer& player)
 {
-    if (!darfSpielen()) return false;
-    if (spielt())
+    if (!mayPlay()) return false;
+    if (isPlaying())
     {
-        m_erzeuger.setzeStelle(0);
-        m_startSchritt = 0.0;
+        m_generator.setPosition(0);
+        m_startStep = 0.0;
         return true;
     }
     // es gibt nur einen Ton: ein anderer Spieler gibt ihn ab
-    if (g_spielender != nullptr) g_spielender->halte(false);
+    if (g_playingInstance != nullptr) g_playingInstance->stop(false);
 
     const AudioStreamHandle mixer = engine.createMixer();
     if (mixer == INVALID_STREAM) return false;
-    const AudioStreamHandle quelle = engine.mixerAddGenerator(mixer, &m_erzeuger);
-    if (quelle == INVALID_STREAM)
+    const AudioStreamHandle source = engine.mixerAddGenerator(mixer, &m_generator);
+    if (source == INVALID_STREAM)
     {
         engine.freeStream(mixer);
         return false;
@@ -338,132 +338,132 @@ bool Spieler::starte(IAudioEngine& engine, IAudioPlayer& player)
     m_engine = &engine;
     m_player = &player;
     m_mixer = mixer;
-    m_quelle = quelle;
-    m_playerSpielte = player.isPlaying();
-    if (m_playerSpielte) player.pause();
-    m_laut = -1.0f;
-    g_spielender = this;
+    m_source = source;
+    m_playerWasPlaying = player.isPlaying();
+    if (m_playerWasPlaying) player.pause();
+    m_loudness = -1.0f;
+    g_playingInstance = this;
 
-    ladeProgramm(true);
-    if (!m_wartet) m_erzeuger.setzeStelle(0);
-    takt();  // die Lautstaerke steht, bevor der erste Block zu hoeren ist
-    engine.setSourcePaused(m_quelle, false);
+    loadProgram(true);
+    if (!m_isWaiting) m_generator.setPosition(0);
+    bar();  // die Lautstaerke steht, bevor der erste Block zu hoeren ist
+    engine.setSourcePaused(m_source, false);
     engine.play(m_mixer);
     return true;
 }
 
-void Spieler::ladeVor(IAudioEngine& engine)
+void LoopPlayer::preload(IAudioEngine& engine)
 {
-    if (spielt()) return;
-    const Satz satz = satzJetzt(engine.getSampleRate());
-    if ((m_klaenge != nullptr && satz == m_satz) || (m_vorab != nullptr && m_vorabSatz == satz)) return;
-    verwirf(m_vorab);
-    Einsaetze einsatz;
-    std::unique_ptr<Tonauftrag> auftrag = neuerAuftrag(satz, engine, einsatz);
-    if (auftrag->ausSpeicher())
+    if (isPlaying()) return;
+    const SoundSet set = currentSet(engine.getSampleRate());
+    if ((m_sounds != nullptr && set == m_set) || (m_aheadJob != nullptr && m_aheadSet == set)) return;
+    discard(m_aheadJob);
+    Onsets onset;
+    std::unique_ptr<ToneJob> job = newJob(set, engine, onset);
+    if (job->fromCache())
     {
-        (void)nimmKlaenge(*auftrag, satz);
+        (void)takeSounds(*job, set);
         return;
     }
-    auftrag->starte();
-    m_vorab = std::move(auftrag);
-    m_vorabSatz = satz;
-    m_vorabEinsatz = std::move(einsatz);
+    job->start();
+    m_aheadJob = std::move(job);
+    m_aheadSet = set;
+    m_aheadOnsets = std::move(onset);
 }
 
-void Spieler::warteAufToene()
+void LoopPlayer::waitForTones()
 {
-    if (m_auftrag == nullptr) return;
-    m_auftrag->warte();
-    schalteUm();
+    if (m_job == nullptr) return;
+    m_job->wait();
+    switchOver();
 }
 
-void Spieler::halte(bool playerWeiter)
+void LoopPlayer::stop(bool playerResumes)
 {
-    if (!spielt()) return;
-    verwirf(m_auftrag);
-    m_wartet = false;
-    m_teilweise = false;
-    m_engine->mixerRemoveSource(m_quelle);
+    if (!isPlaying()) return;
+    discard(m_job);
+    m_isWaiting = false;
+    m_partial = false;
+    m_engine->mixerRemoveSource(m_source);
     m_engine->freeStream(m_mixer);
     IAudioPlayer* player = m_player;
-    const bool weiter = playerWeiter && m_playerSpielte;
+    const bool advance = playerResumes && m_playerWasPlaying;
     m_engine = nullptr;
     m_player = nullptr;
     m_mixer = INVALID_STREAM;
-    m_quelle = INVALID_STREAM;
-    m_playerSpielte = false;
-    if (g_spielender == this) g_spielender = nullptr;
-    if (weiter) player->play();
+    m_source = INVALID_STREAM;
+    m_playerWasPlaying = false;
+    if (g_playingInstance == this) g_playingInstance = nullptr;
+    if (advance) player->play();
 }
 
-void Spieler::takt()
+void LoopPlayer::bar()
 {
-    raeumeAuf();
-    if (m_vorab != nullptr && m_vorab->fertig())
+    cleanUp();
+    if (m_aheadJob != nullptr && m_aheadJob->done())
     {
         // vorab gerechnet: die Klaenge stehen fuer das naechste Play bereit
-        (void)nimmKlaenge(*m_vorab, m_vorabSatz);  // fehlte eine Wellenform: Play plant neu
-        verwirf(m_vorab);
+        (void)takeSounds(*m_aheadJob, m_aheadSet);  // fehlte eine Wellenform: Play plant neu
+        discard(m_aheadJob);
     }
-    if (!spielt()) return;
-    if (!darfSpielen())
+    if (!isPlaying()) return;
+    if (!mayPlay())
     {
         // der Composer hat uebernommen: er fuehrt jetzt auch den Player
-        halte(false);
+        stop(false);
         return;
     }
-    schalteUm();
-    pruefeVorab();  // LS2 a: frueher beginnen, vorab nachreichen
+    switchOver();
+    checkAhead();  // LS2 a: frueher beginnen, vorab nachreichen
     // eine eingefrorene Wellenform liegt neu vor oder ging (Stufe 30g): neu planen
-    if (spielt() && m_frozenGesehen != frozenFassung()) ladeProgramm(false);
+    if (isPlaying() && m_frozenSeen != frozenRevision()) loadProgram(false);
     // der Player schweigt; seine Lautstaerke, sein Mute und sein Pegel gelten
     // fuer den Mixer des Loops
     if (m_player->isPlaying()) m_player->pause();
-    const float laut = m_player->isMuted() ? 0.0f : m_player->volume() * m_player->level();
-    if (laut != m_laut)
+    const float loudness = m_player->isMuted() ? 0.0f : m_player->volume() * m_player->level();
+    if (loudness != m_loudness)
     {
-        m_engine->setVolume(m_mixer, laut);
-        m_laut = laut;
+        m_engine->setVolume(m_mixer, loudness);
+        m_loudness = loudness;
     }
 }
 
-bool Spieler::springe(double schritt)
+bool LoopPlayer::jumpTo(double step)
 {
-    if (!spielt()) return false;
-    if (m_wartet)
+    if (!isPlaying()) return false;
+    if (m_isWaiting)
     {
         // noch kein Programm: dort beginnt er, wenn die Toene da sind
-        m_startSchritt = std::max(0.0, schritt);
+        m_startStep = std::max(0.0, step);
         return true;
     }
-    const std::shared_ptr<const Programm> programm = m_erzeuger.programm();
-    if (programm == nullptr || programm->ablauf.schrittFrames <= 0.0) return false;
-    const Ablauf& a = programm->ablauf;
+    const std::shared_ptr<const Program> program = m_generator.program();
+    if (program == nullptr || program->procedure.stepFrames <= 0.0) return false;
+    const Procedure& a = program->procedure;
     std::int64_t frame =
-        std::llround(frameVonSchritt(a.tempo, a.bpm, a.schritteJeSchlag, a.rate, a.schrittFrames, std::max(0.0, schritt)));
-    if (programm->ablauf.durchlaufFrames > 0) frame %= programm->ablauf.durchlaufFrames;
-    if (m_teilweise && m_auftrag != nullptr)
+        std::llround(frameOfStep(a.tempo, a.bpm, a.stepsPerBeat, a.rate, a.stepFrames, std::max(0.0, step)));
+    if (program->procedure.passFrames > 0) frame %= program->procedure.passFrames;
+    if (m_partial && m_job != nullptr)
     {
         // LS2 a: vorab gilt die Grenze ab der neuen Stelle
         m_startFrame = frame;
-        spieleVorab(m_auftrag->schaetze());
+        playAhead(m_job->estimate());
     }
-    m_erzeuger.setzeStelle(frame);
+    m_generator.setPosition(frame);
     return true;
 }
 
-double Spieler::stelleSchritte() const
+double LoopPlayer::positionSteps() const
 {
-    if (!spielt()) return 0.0;
-    const std::shared_ptr<const Programm> programm = m_erzeuger.programm();
-    if (programm == nullptr || programm->ablauf.schrittFrames <= 0.0) return 0.0;
-    const Ablauf& a = programm->ablauf;
-    const auto frame = static_cast<double>(m_erzeuger.stelleImDurchlauf());
+    if (!isPlaying()) return 0.0;
+    const std::shared_ptr<const Program> program = m_generator.program();
+    if (program == nullptr || program->procedure.stepFrames <= 0.0) return 0.0;
+    const Procedure& a = program->procedure;
+    const auto frame = static_cast<double>(m_generator.positionInPass());
     // S276: mit Tempo-Spur ueber die Zeitachse (Rechenkern.hpp, `Ablauf::tempo`) — sonst lief die Marke im
     // schnelleren Teil des Guilmant zu langsam und sprang bei drei Vierteln der Spuren zum Anfang
-    if (a.tempo.empty() || a.rate <= 0) return frame / a.schrittFrames;
-    return a.zeitachse().schrittBeiMs(frame * 1000.0 / a.rate);
+    if (a.tempo.empty() || a.rate <= 0) return frame / a.stepFrames;
+    return a.timeline().stepAtMs(frame * 1000.0 / a.rate);
 }
 
 }  // namespace lumi::loop

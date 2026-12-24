@@ -35,20 +35,20 @@ namespace lumi::composer
 
 struct Tonfuehrung::LoopQuelle
 {
-    lumi::loop::Klangerzeuger erzeuger;  ///< die Quelle im Mixer; lebt laenger als sie
+    lumi::loop::SoundGenerator erzeuger;  ///< die Quelle im Mixer; lebt laenger als sie
     QString datei;
     lumi::loop::Loop loop;               ///< gerichtet — was gerade spielt
     std::uint64_t gesehen = 0;           ///< `offenFassung` beim letzten Blick ins Loop-Panel
-    std::shared_ptr<const lumi::loop::Klaenge> klaenge;
+    std::shared_ptr<const lumi::loop::Sounds> klaenge;
     QStringList klangNamen;              ///< die Klaenge, zu denen `klaenge` gehoert
     std::uint64_t instrumente = 0;       ///< `instrumentFassung()` beim Laden der Klaenge
     int rate = 0;
     double durchlaufMs = 0.0;            ///< ein Durchlauf, wie der Klangerzeuger ihn spielt
     /// Rechnet Toene, die nicht im Speicher lagen (Stufe 29e) — zu `auftragNamen`.
-    std::unique_ptr<lumi::loop::Tonauftrag> auftrag;
+    std::unique_ptr<lumi::loop::ToneJob> auftrag;
     QStringList auftragNamen;
     std::uint64_t auftragInstrumente = 0;
-    lumi::loop::Eingefroren auftragEingefroren;  ///< die eingefrorenen Clips zu `auftragNamen` (Stufe 30f)
+    lumi::loop::Frozen auftragEingefroren;  ///< die eingefrorenen Clips zu `auftragNamen` (Stufe 30f)
     /// Eine eingefrorene Wellenform liess sich nicht laden (30f): im naechsten Takt neu
     /// planen — ihr Clip spielt dann live.
     bool neuPlanen = false;
@@ -63,10 +63,10 @@ struct Tonfuehrung::LoopQuelle
     /// ungespeicherte, L7 a) — sonst die Datei. false = kein Loop.
     bool lies()
     {
-        gesehen = lumi::loop::offenFassung();
+        gesehen = lumi::loop::openVersion();
         lumi::loop::Loop neu;
-        if (!lumi::loop::offenerLoop(datei, neu) && !lumi::loop::ladeLoop(datei, neu)) return false;
-        neu.richte();
+        if (!lumi::loop::getOpenLoop(datei, neu) && !lumi::loop::loadLoop(datei, neu)) return false;
+        neu.sanitize();
         loop = neu;
         return true;
     }
@@ -77,20 +77,20 @@ struct Tonfuehrung::LoopQuelle
     /// den Rest im Hintergrund. Bis er da ist, klingt das bisherige Programm
     /// (C); gab es keines, spielt der Clip ohne die fehlenden Noten (D).
     /// `verworfen`: wohin ein ueberholter Auftrag geht, um auszulaufen.
-    void baue(IAudioEngine& engine, std::vector<std::unique_ptr<lumi::loop::Tonauftrag>>& verworfen)
+    void baue(IAudioEngine& engine, std::vector<std::unique_ptr<lumi::loop::ToneJob>>& verworfen)
     {
         rate = engine.getSampleRate();
-        frozenGesehen = lumi::loop::frozenFassung();
+        frozenGesehen = lumi::loop::frozenRevision();
         // die Saiten der Instrumente (Stufe 23b): dieselbe Auskunft fuer Namen und Programm
-        const lumi::loop::InstrumentVon saiten = lumi::loop::instrumentAuskunft();
+        const lumi::loop::InstrumentLookup saiten = lumi::loop::instrumentInfo();
         // eingefrorene Clips (Stufe 30f) spielen ihre Wellenform, wenn sie zum jetzigen Abdruck vorliegt
-        const lumi::loop::Eingefroren eingefroren = lumi::loop::eingefrorenVon(loop, rate, saiten);
-        const QStringList namen = loop.klangNamen(saiten, eingefroren);
+        const lumi::loop::Frozen eingefroren = lumi::loop::frozenOf(loop, rate, saiten);
+        const QStringList namen = loop.soundNames(saiten, eingefroren);
         // auch wenn eine Instrument-Datei neu gespeichert wurde
-        const std::uint64_t fassung = lumi::loop::instrumentFassung();
-        const auto verwirf = [&verworfen](std::unique_ptr<lumi::loop::Tonauftrag>& a) {
+        const std::uint64_t fassung = lumi::loop::instrumentRevision();
+        const auto verwirf = [&verworfen](std::unique_ptr<lumi::loop::ToneJob>& a) {
             if (a == nullptr) return;
-            a->brichAb();
+            a->abort();
             verworfen.push_back(std::move(a));
         };
         // gehoeren die Klaenge zu diesen Namen? Nur dann passt ein neues Programm zu ihnen —
@@ -102,13 +102,13 @@ struct Tonfuehrung::LoopQuelle
         else if (auftrag == nullptr || namen != auftragNamen || fassung != auftragInstrumente)
         {
             verwirf(auftrag);
-            auto neu = std::make_unique<lumi::loop::Tonauftrag>(
+            auto neu = std::make_unique<lumi::loop::ToneJob>(
                 namen, rate, [&engine](const QString& datei, int r, double maxSekunden) {
                     return engine.decodeStereo(datei, r, maxSekunden);
                 });
-            if (neu->ausSpeicher())
+            if (neu->fromCache())
             {
-                setzeKlaenge(neu->klaenge(), namen, fassung);
+                setzeKlaenge(neu->sounds(), namen, fassung);
                 passt = true;
             }
             else
@@ -116,11 +116,11 @@ struct Tonfuehrung::LoopQuelle
                 // D: noch nichts zu spielen — was im Speicher lag, klingt schon, der Rest schweigt
                 if (klaenge == nullptr)
                 {
-                    klaenge = std::make_shared<const lumi::loop::Klaenge>(neu->klaenge());
+                    klaenge = std::make_shared<const lumi::loop::Sounds>(neu->sounds());
                     lueckenhaft = true;
                     passt = true;  // die Klaenge dieser Namen, mit Luecken
                 }
-                neu->starte();
+                neu->start();
                 auftrag = std::move(neu);
                 auftragNamen = namen;
                 auftragInstrumente = fassung;
@@ -130,31 +130,31 @@ struct Tonfuehrung::LoopQuelle
         // C: die Klaenge gehoeren zu einer frueheren Fassung — es klingt das bisherige Programm,
         // bis der Auftrag fertig ist (`pruefe`)
         if (!passt) return;
-        const auto programm = lumi::loop::baueProgramm(loop, rate, klaenge, saiten, eingefroren);
-        durchlaufMs = rate > 0 ? 1000.0 * static_cast<double>(programm->ablauf.durchlaufFrames) / rate : 0.0;
-        erzeuger.setzeProgramm(programm);
+        const auto programm = lumi::loop::buildProgram(loop, rate, klaenge, saiten, eingefroren);
+        durchlaufMs = rate > 0 ? 1000.0 * static_cast<double>(programm->procedure.passFrames) / rate : 0.0;
+        erzeuger.setProgram(programm);
     }
 
     /// Ist der Auftrag fertig, mit seinen Klaengen neu uebersetzen (je Takt).
     /// true = umgeschaltet.
-    bool pruefe(std::vector<std::unique_ptr<lumi::loop::Tonauftrag>>& verworfen)
+    bool pruefe(std::vector<std::unique_ptr<lumi::loop::ToneJob>>& verworfen)
     {
-        if (auftrag == nullptr || !auftrag->fertig()) return false;
-        setzeKlaenge(auftrag->klaenge(), auftragNamen, auftragInstrumente);
-        auftrag->brichAb();  // fertig: seine Threads laufen gerade aus
+        if (auftrag == nullptr || !auftrag->done()) return false;
+        setzeKlaenge(auftrag->sounds(), auftragNamen, auftragInstrumente);
+        auftrag->abort();  // fertig: seine Threads laufen gerade aus
         verworfen.push_back(std::move(auftrag));
         // fehlt eine eingefrorene Wellenform, schweigt ihr Clip bis zum naechsten Takt (30f)
-        neuPlanen = lumi::loop::frozenFehlt(auftragNamen, *klaenge);
+        neuPlanen = lumi::loop::frozenMissing(auftragNamen, *klaenge);
         const auto programm =
-            lumi::loop::baueProgramm(loop, rate, klaenge, lumi::loop::instrumentAuskunft(), auftragEingefroren);
-        durchlaufMs = rate > 0 ? 1000.0 * static_cast<double>(programm->ablauf.durchlaufFrames) / rate : 0.0;
-        erzeuger.setzeProgramm(programm);
+            lumi::loop::buildProgram(loop, rate, klaenge, lumi::loop::instrumentInfo(), auftragEingefroren);
+        durchlaufMs = rate > 0 ? 1000.0 * static_cast<double>(programm->procedure.passFrames) / rate : 0.0;
+        erzeuger.setProgram(programm);
         return true;
     }
 
-    void setzeKlaenge(lumi::loop::Klaenge neu, const QStringList& namen, std::uint64_t fassung)
+    void setzeKlaenge(lumi::loop::Sounds neu, const QStringList& namen, std::uint64_t fassung)
     {
-        klaenge = std::make_shared<const lumi::loop::Klaenge>(std::move(neu));
+        klaenge = std::make_shared<const lumi::loop::Sounds>(std::move(neu));
         klangNamen = namen;
         instrumente = fassung;
         lueckenhaft = false;
@@ -170,7 +170,7 @@ struct Tonfuehrung::LoopQuelle
 
     void setze(std::int64_t sollMs)
     {
-        erzeuger.setzeStelle(std::llround(imDurchlauf(sollMs) * rate / 1000.0));
+        erzeuger.setPosition(std::llround(imDurchlauf(sollMs) * rate / 1000.0));
     }
 
     /// Wie weit der Klangerzeuger neben der Stelle liegt — im Kreis gemessen:
@@ -178,7 +178,7 @@ struct Tonfuehrung::LoopQuelle
     [[nodiscard]] std::int64_t daneben(std::int64_t sollMs) const
     {
         if (durchlaufMs <= 0.0 || rate <= 0) return 0;
-        const double ist = 1000.0 * static_cast<double>(erzeuger.stelleImDurchlauf()) / rate;
+        const double ist = 1000.0 * static_cast<double>(erzeuger.positionInPass()) / rate;
         double abstand = ist - imDurchlauf(sollMs);
         if (abstand > durchlaufMs / 2.0) abstand -= durchlaufMs;
         if (abstand < -durchlaufMs / 2.0) abstand += durchlaufMs;
@@ -209,9 +209,9 @@ TrackInfo liesAusgeschalteten(IAudioEngine& engine, const QString& datei)
     if (istLoop(datei))
     {
         lumi::loop::Loop loop;
-        if (lumi::loop::offenerLoop(datei, loop) || lumi::loop::ladeLoop(datei, loop))
+        if (lumi::loop::getOpenLoop(datei, loop) || lumi::loop::loadLoop(datei, loop))
         {
-            loop.richte();
+            loop.sanitize();
             return lumi::loop::loopAlsSong(loop, datei, engine.getSampleRate());
         }
     }
@@ -282,7 +282,7 @@ void Tonfuehrung::gibFrei(bool playerWeiter)
 void Tonfuehrung::verwirfAuftrag(LoopQuelle& loop)
 {
     if (loop.auftrag == nullptr) return;
-    loop.auftrag->brichAb();
+    loop.auftrag->abort();
     m_verworfen.push_back(std::move(loop.auftrag));
 }
 
@@ -292,8 +292,8 @@ Tonfuehrung::Vorbereitung Tonfuehrung::vorbereitung() const
     for (const Quelle& q : m_quellen)
     {
         if (q.loop == nullptr || q.loop->auftrag == nullptr) continue;
-        v.erledigt += q.loop->auftrag->erledigt();
-        v.gesamt += q.loop->auftrag->gesamt();
+        v.erledigt += q.loop->auftrag->doneCount();
+        v.gesamt += q.loop->auftrag->total();
         v.luecken = v.luecken || q.loop->lueckenhaft;
     }
     return v;
@@ -304,7 +304,7 @@ void Tonfuehrung::warteAufToene()
     for (Quelle& q : m_quellen)
     {
         if (q.loop == nullptr || q.loop->auftrag == nullptr) continue;
-        q.loop->auftrag->warte();
+        q.loop->auftrag->wait();
         (void)q.loop->pruefe(m_verworfen);
     }
 }
@@ -386,7 +386,7 @@ Tonfuehrung::Ergebnis Tonfuehrung::takt(const Komposition& komposition, std::int
     m_liefZuletzt = laeuft;
 
     // --- Auftraege, die ausgelaufen sind (Stufe 29e): wer ruht, blockiert nicht mehr
-    std::erase_if(m_verworfen, [](const std::unique_ptr<lumi::loop::Tonauftrag>& a) { return a->ruht(); });
+    std::erase_if(m_verworfen, [](const std::unique_ptr<lumi::loop::ToneJob>& a) { return a->isResting(); });
 
     // --- Klangerzeuger, deren Quelle vor ein paar Takten ging: jetzt duerfen sie gehen
     for (Abgeloest& a : m_abgeloest) --a.takte;
@@ -547,7 +547,7 @@ Tonfuehrung::Ergebnis Tonfuehrung::takt(const Komposition& komposition, std::int
         {
             const double vorher = q.loop->durchlaufMs;
             if (q.loop->pruefe(m_verworfen) && q.loop->durchlaufMs != vorher) sprang = true;
-            if (q.loop->neuPlanen || q.loop->frozenGesehen != lumi::loop::frozenFassung())
+            if (q.loop->neuPlanen || q.loop->frozenGesehen != lumi::loop::frozenRevision())
             {
                 // eine eingefrorene Wellenform fehlte (30f), oder eine liegt neu vor (30g)
                 q.loop->neuPlanen = false;
@@ -558,13 +558,13 @@ Tonfuehrung::Ergebnis Tonfuehrung::takt(const Komposition& komposition, std::int
         // geaendert hat sich nur etwas, wenn das Panel seit dem letzten Blick
         // gemeldet hat. Ist der Durchlauf danach anders lang (Tempo, Clips),
         // liegt dieselbe Stelle der Uhr woanders im Loop — dann wird gesetzt.
-        if (q.loop != nullptr && lumi::loop::offenFassung() != q.loop->gesehen)
+        if (q.loop != nullptr && lumi::loop::openVersion() != q.loop->gesehen)
         {
-            q.loop->gesehen = lumi::loop::offenFassung();
+            q.loop->gesehen = lumi::loop::openVersion();
             lumi::loop::Loop neu;
-            if (lumi::loop::offenerLoop(clip->datei, neu))
+            if (lumi::loop::getOpenLoop(clip->datei, neu))
             {
-                neu.richte();
+                neu.sanitize();
                 if (!(neu == q.loop->loop))
                 {
                     const double vorher = q.loop->durchlaufMs;

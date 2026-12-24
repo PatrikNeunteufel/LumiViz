@@ -27,55 +27,55 @@ class QToolButton;
 namespace lumi::loop
 {
 
-class StimmenZeile : public QWidget
+class VoiceRow : public QWidget
 {
     Q_OBJECT
 
 public:
     /// Was das Menue einer Stimme anbietet.
-    enum class Aktion
+    enum class Action
     {
-        Markieren,
-        NurDiese,
-        AlleZeigen,
-        Umbenennen,
-        Entfernen,
+        Mark,
+        OnlyThis,
+        ShowAll,
+        Rename,
+        Remove,
     };
-    Q_ENUM(Aktion)
+    Q_ENUM(Action)
 
     /// Ab so vielen Feldern steht nur noch die Nummer da.
-    static constexpr int kKurzAb = 7;
+    static constexpr int kShortFrom = 7;
 
-    explicit StimmenZeile(QWidget* parent = nullptr);
+    explicit VoiceRow(QWidget* parent = nullptr);
 
     /// Zeigen: die Stimmen des Musters, je Nummer (0 = ohne Stimme) sichtbar oder nicht, und die fuer neue Noten.
-    void zeige(const Muster& muster, const std::array<bool, kStimmenMax + 1>& sichtbar, int aktiv);
+    void showState(const Pattern& pattern, const std::array<bool, kVoicesMax + 1>& visible, int active);
     /// Die Nummern der gezeigten Felder, in ihrer Reihenfolge (fuer Tests).
-    [[nodiscard]] std::vector<int> nummern() const;
+    [[nodiscard]] std::vector<int> numbers() const;
     /// Der Knopf mit dem Namen und das Auge einer Stimme (fuer Tests); nullptr = sie steht nicht da.
-    [[nodiscard]] QToolButton* knopf(int nr) const;
-    [[nodiscard]] QToolButton* auge(int nr) const;
-    [[nodiscard]] QPushButton* neu() const { return m_neu; }
+    [[nodiscard]] QToolButton* button(int nr) const;
+    [[nodiscard]] QToolButton* eye(int nr) const;
+    [[nodiscard]] QPushButton* fresh() const { return m_new; }
 
 Q_SIGNALS:
-    void gewaehlt(int nr);
-    void sichtbarVerlangt(int nr, bool sichtbar);
-    void neueVerlangt();
-    void aktionVerlangt(int nr, lumi::loop::StimmenZeile::Aktion aktion);
+    void selected(int nr);
+    void visibleRequested(int nr, bool visible);
+    void newRequested();
+    void actionRequested(int nr, lumi::loop::VoiceRow::Action action);
 
 private:
-    struct Feld
+    struct Field
     {
         int nr = -1;
-        QFrame* rahmen = nullptr;
+        QFrame* frame = nullptr;
         QToolButton* name = nullptr;
-        QToolButton* auge = nullptr;
+        QToolButton* eye = nullptr;
     };
-    void zeigeMenue(int nr, QPoint global);
+    void showMenu(int nr, QPoint global);
 
-    std::vector<Feld> m_felder;
-    QHBoxLayout* m_reihe = nullptr;
-    QPushButton* m_neu = nullptr;
+    std::vector<Field> m_fields;
+    QHBoxLayout* m_row = nullptr;
+    QPushButton* m_new = nullptr;
 };
 
 }  // namespace lumi::loop

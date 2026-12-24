@@ -59,14 +59,14 @@ namespace
 Loop probe()
 {
     Loop loop;
-    Muster a;
+    Pattern a;
     a.name = QStringLiteral("A");
-    a.takte = 4;
-    Muster b;
+    a.bars = 4;
+    Pattern b;
     b.name = QStringLiteral("B");
-    b.takte = 8;
-    loop.muster = {a, b};
-    loop.kanaele = {{QStringLiteral("Drums"), true, {{QStringLiteral("A"), 0, 2}, {QStringLiteral("B"), 8, 1}}},
+    b.bars = 8;
+    loop.pattern = {a, b};
+    loop.channels = {{QStringLiteral("Drums"), true, {{QStringLiteral("A"), 0, 2}, {QStringLiteral("B"), 8, 1}}},
                     {QStringLiteral("Perc"), true, {{QStringLiteral("A"), 4, 1}}}};
     return loop;
 }
@@ -147,7 +147,7 @@ struct Aufbau
     ServiceContainer dienste;
     ICommandBus* bus = nullptr;
     std::unique_ptr<LoopPanel> panel;
-    Taktachse* achse = nullptr;
+    BarRuler* achse = nullptr;
     QLabel* clipZeile = nullptr;
 
     Aufbau()
@@ -159,18 +159,18 @@ struct Aufbau
         panel->resize(1200, 300);
         clipZeile = panel->findChild<QLabel*>(QStringLiteral("loopClip"));
         REQUIRE(clipZeile != nullptr);
-        panel->neu();  // wie im Programm: erst New (oder Load), dann ist die Achse bereit
-        panel->setzeLoop(probe());
-        achse = panel->taktachse();
+        panel->fresh();  // wie im Programm: erst New (oder Load), dann ist die Achse bereit
+        panel->setLoop(probe());
+        achse = panel->barRuler();
         achse->resize(1200, 220);
     }
-    [[nodiscard]] const std::vector<SpurPunkt>& kurve(int k, int c) const
+    [[nodiscard]] const std::vector<LanePoint>& kurve(int k, int c) const
     {
-        return panel->loop().kanaele[static_cast<std::size_t>(k)].clips[static_cast<std::size_t>(c)].expression;
+        return panel->loop().channels[static_cast<std::size_t>(k)].clips[static_cast<std::size_t>(c)].expression;
     }
     [[nodiscard]] const LoopClip& clip(int k, int c) const
     {
-        return achse->loop().kanaele[static_cast<std::size_t>(k)].clips[static_cast<std::size_t>(c)];
+        return achse->loop().channels[static_cast<std::size_t>(k)].clips[static_cast<std::size_t>(c)];
     }
 };
 
@@ -181,25 +181,25 @@ TEST_SUITE("LoopClipExpression")
     TEST_CASE("Loop Clip Expression 28g: ohne Ueberlagerung verschiebt ein Zug an der Linie den Clip (Befund S280)")
     {
         Aufbau a;
-        Taktachse& achse = *a.achse;
-        achse.waehle(0, 1);  // B allein markiert — wie vor S280 die Bedingung fuer die Linie
-        const QRect r = achse.clipRechteck(0, 1);
-        CHECK(achse.ueberlagerung().isEmpty());
-        CHECK_FALSE(achse.kurveGreifbar(0, 1));
+        BarRuler& achse = *a.achse;
+        achse.select(0, 1);  // B allein markiert — wie vor S280 die Bedingung fuer die Linie
+        const QRect r = achse.clipRectangle(0, 1);
+        CHECK(achse.overlay().isEmpty());
+        CHECK_FALSE(achse.curveGrabbable(0, 1));
         // der Griff 4 px unter der Oberkante, wo bis S280 die Linie „Expression 1“ lag: nach links
         // unten gezogen — in den Kanal Perc, an Takt 12 (dort ist Platz)
-        const QPoint oben(r.center().x(), Taktachse::yVonAusdruck(r, 1.0));
-        const QRect perc = achse.clipRechteck(1, 0);
-        const QPoint ziel(oben.x() + achse.xVonTakt(4) - achse.xVonTakt(0), perc.bottom() + 30);
+        const QPoint oben(r.center().x(), BarRuler::yOfExpression(r, 1.0));
+        const QRect perc = achse.clipRectangle(1, 0);
+        const QPoint ziel(oben.x() + achse.xOfBar(4) - achse.xOfBar(0), perc.bottom() + 30);
         ziehe(achse, oben, ziel);
         CHECK(a.bus->undoDescription() == "Move clip");
-        REQUIRE(a.panel->loop().kanaele[1].clips.size() == 2);
-        for (const Kanal& kanal : a.panel->loop().kanaele)
+        REQUIRE(a.panel->loop().channels[1].clips.size() == 2);
+        for (const Channel& kanal : a.panel->loop().channels)
             for (const LoopClip& clip : kanal.clips) CHECK(clip.expression.empty());
         // auch ein Klick setzt keinen Punkt, und der Doppelklick oeffnet den Editor wie immer
         int editoren = 0;
-        QObject::connect(&achse, &Taktachse::editorVerlangt, &achse, [&editoren](const QString&) { ++editoren; });
-        const QPoint mitte = achse.clipRechteck(0, 0).center();
+        QObject::connect(&achse, &BarRuler::editorRequested, &achse, [&editoren](const QString&) { ++editoren; });
+        const QPoint mitte = achse.clipRectangle(0, 0).center();
         klick(achse, mitte);
         maus(achse, QEvent::MouseButtonDblClick, mitte, Qt::LeftButton, Qt::LeftButton);
         maus(achse, QEvent::MouseButtonRelease, mitte, Qt::LeftButton, Qt::NoButton);
@@ -210,67 +210,67 @@ TEST_SUITE("LoopClipExpression")
     TEST_CASE("Loop Clip Expression 28g: die Ueberlagerung ein und aus — Taste E, Knopf, Menue, Esc")
     {
         Aufbau a;
-        Taktachse& achse = *a.achse;
+        BarRuler& achse = *a.achse;
         QStringList gemeldet;
-        QObject::connect(&achse, &Taktachse::ueberlagerungGeaendert, &achse,
+        QObject::connect(&achse, &BarRuler::overlayChanged, &achse,
                          [&gemeldet](const QString& kennung) { gemeldet << kennung; });
-        REQUIRE(clipKurven().size() == 1);
-        CHECK(clipKurven().front().kennung == kennungExpression());
+        REQUIRE(clipCurves().size() == 1);
+        CHECK(clipCurves().front().id == expressionId());
         // die Taste E schaltet ein und wieder aus
         taste(achse, Qt::Key_E);
-        CHECK(achse.ueberlagerung() == kennungExpression());
+        CHECK(achse.overlay() == expressionId());
         CHECK(a.clipZeile->text().startsWith(QStringLiteral("Expression overlay")));
         taste(achse, Qt::Key_E);
-        CHECK(achse.ueberlagerung().isEmpty());
+        CHECK(achse.overlay().isEmpty());
         // Ctrl+E ist nicht die Taste (Ü2 a: ohne Modifier)
         taste(achse, Qt::Key_E, Qt::ControlModifier);
-        CHECK(achse.ueberlagerung().isEmpty());
+        CHECK(achse.overlay().isEmpty());
         // der Knopf im Kopf: links neben dem Lineal, ganz in der Namensspalte
-        const QRect knopf = achse.ueberlagerungKnopf(0);
+        const QRect knopf = achse.overlayButton(0);
         REQUIRE(knopf.isValid());
-        CHECK(knopf.right() < achse.kopfBreite());
+        CHECK(knopf.right() < achse.headerWidth());
         CHECK(knopf.bottom() < 24);
         klick(achse, knopf.center());
-        CHECK(achse.ueberlagerung() == kennungExpression());
+        CHECK(achse.overlay() == expressionId());
         // Esc schaltet aus
         taste(achse, Qt::Key_Escape);
-        CHECK(achse.ueberlagerung().isEmpty());
+        CHECK(achse.overlay().isEmpty());
         // das Menue eines Clips bietet sie an
-        const QStringList eintraege = menueAm(achse, achse.clipRechteck(0, 0).center(), QStringLiteral("Edit expression (E)"));
+        const QStringList eintraege = menueAm(achse, achse.clipRectangle(0, 0).center(), QStringLiteral("Edit expression (E)"));
         CHECK(eintraege.contains(QStringLiteral("Edit expression (E)")));
         CHECK(eintraege.contains(QStringLiteral("Clear expression (off)")));
-        CHECK(achse.ueberlagerung() == kennungExpression());
+        CHECK(achse.overlay() == expressionId());
         klick(achse, knopf.center());
-        CHECK(achse.ueberlagerung().isEmpty());
-        CHECK(gemeldet == QStringList{kennungExpression(), QString(), kennungExpression(), QString(), kennungExpression(), QString()});
+        CHECK(achse.overlay().isEmpty());
+        CHECK(gemeldet == QStringList{expressionId(), QString(), expressionId(), QString(), expressionId(), QString()});
     }
 
     TEST_CASE("Loop Clip Expression 28g: in der Ueberlagerung setzen, ziehen, loeschen, Clear expression, Undo")
     {
         Aufbau a;
-        Taktachse& achse = *a.achse;
+        BarRuler& achse = *a.achse;
         int editoren = 0;
-        QObject::connect(&achse, &Taktachse::editorVerlangt, &achse, [&editoren](const QString&) { ++editoren; });
+        QObject::connect(&achse, &BarRuler::editorRequested, &achse, [&editoren](const QString&) { ++editoren; });
 
         // --- Geometrie: Wert und Stelle hin und zurueck
-        const QRect r = achse.clipRechteck(0, 0);
+        const QRect r = achse.clipRectangle(0, 0);
         REQUIRE(r.height() >= 20);
-        CHECK(Taktachse::ausdruckBei(r, Taktachse::yVonAusdruck(r, 0.5)) == doctest::Approx(0.5));
-        CHECK(Taktachse::yVonAusdruck(r, 1.0) < Taktachse::yVonAusdruck(r, 0.0));
-        CHECK(Taktachse::ausdruckBei(r, r.top()) == 1.0);
-        CHECK(achse.clipStelleBei(a.clip(0, 0), achse.xVonClipStelle(a.clip(0, 0), 2.5), false) == 2.5);
-        CHECK(achse.clipStelleBei(a.clip(0, 0), achse.xVonClipStelle(a.clip(0, 0), 3.0), false) == 3.0);
+        CHECK(BarRuler::expressionAt(r, BarRuler::yOfExpression(r, 0.5)) == doctest::Approx(0.5));
+        CHECK(BarRuler::yOfExpression(r, 1.0) < BarRuler::yOfExpression(r, 0.0));
+        CHECK(BarRuler::expressionAt(r, r.top()) == 1.0);
+        CHECK(achse.clipPositionAt(a.clip(0, 0), achse.xOfClipPosition(a.clip(0, 0), 2.5), false) == 2.5);
+        CHECK(achse.clipPositionAt(a.clip(0, 0), achse.xOfClipPosition(a.clip(0, 0), 3.0), false) == 3.0);
 
         // --- in der Ueberlagerung ist jeder Clip greifbar, auch ohne Markierung
-        const QPoint aufLinie(achse.xVonClipStelle(a.clip(0, 0), 2.0), Taktachse::yVonAusdruck(r, 1.0));
-        CHECK_FALSE(achse.aufAusdruck(0, 0, aufLinie));
+        const QPoint aufLinie(achse.xOfClipPosition(a.clip(0, 0), 2.0), BarRuler::yOfExpression(r, 1.0));
+        CHECK_FALSE(achse.onExpression(0, 0, aufLinie));
         taste(achse, Qt::Key_E);
-        REQUIRE(achse.ueberlagerung() == kennungExpression());
-        CHECK(achse.kurveGreifbar(0, 0));
-        CHECK(achse.kurveGreifbar(0, 1));
-        CHECK(achse.kurveGreifbar(1, 0));
-        CHECK(achse.aufAusdruck(0, 0, aufLinie));
-        CHECK(achse.aufAusdruck(0, 0, aufLinie + QPoint(0, 10)));  // irgendwo im Clip
+        REQUIRE(achse.overlay() == expressionId());
+        CHECK(achse.curveGrabbable(0, 0));
+        CHECK(achse.curveGrabbable(0, 1));
+        CHECK(achse.curveGrabbable(1, 0));
+        CHECK(achse.onExpression(0, 0, aufLinie));
+        CHECK(achse.onExpression(0, 0, aufLinie + QPoint(0, 10)));  // irgendwo im Clip
         // ueber dem Clip: Zeiger und Hinweis
         maus(achse, QEvent::MouseMove, aufLinie, Qt::NoButton, Qt::NoButton);
         CHECK(achse.cursor().shape() == Qt::CrossCursor);
@@ -279,15 +279,15 @@ TEST_SUITE("LoopClipExpression")
         // --- ein Klick setzt einen Punkt — ein Undo-Schritt, im Loop angekommen
         klick(achse, aufLinie);
         CHECK(a.bus->undoDescription() == "Add expression point");
-        CHECK(a.kurve(0, 0) == std::vector<SpurPunkt>{{2.0, 1.0}});
-        CHECK(a.clip(0, 0).startTakt == 0);  // der Clip ist nicht verschoben
+        CHECK(a.kurve(0, 0) == std::vector<LanePoint>{{2.0, 1.0}});
+        CHECK(a.clip(0, 0).startBar == 0);  // der Clip ist nicht verschoben
 
         // --- ziehen: auf Takt 3, halbe Staerke
-        const QPoint ziel(achse.xVonClipStelle(a.clip(0, 0), 3.0), Taktachse::yVonAusdruck(r, 0.5));
+        const QPoint ziel(achse.xOfClipPosition(a.clip(0, 0), 3.0), BarRuler::yOfExpression(r, 0.5));
         ziehe(achse, aufLinie, ziel);
         CHECK(a.bus->undoDescription() == "Move expression point");
-        CHECK(a.kurve(0, 0) == std::vector<SpurPunkt>{{3.0, 0.5}});
-        CHECK(a.clip(0, 0).startTakt == 0);
+        CHECK(a.kurve(0, 0) == std::vector<LanePoint>{{3.0, 0.5}});
+        CHECK(a.clip(0, 0).startBar == 0);
         // ueber dem Punkt: der Hinweis nennt den Pegel (SK9 a)
         maus(achse, QEvent::MouseMove, ziel, Qt::NoButton, Qt::NoButton);
         CHECK(achse.cursor().shape() == Qt::SizeAllCursor);
@@ -295,20 +295,20 @@ TEST_SUITE("LoopClipExpression")
         // mit Alt frei
         const QPoint frei(ziel.x() + 3, ziel.y());
         ziehe(achse, ziel, frei, Qt::AltModifier);
-        CHECK(a.kurve(0, 0).front().stelle == achse.clipStelleBei(a.clip(0, 0), frei.x(), true));
-        const double stelleFrei = a.kurve(0, 0).front().stelle;
+        CHECK(a.kurve(0, 0).front().position == achse.clipPositionAt(a.clip(0, 0), frei.x(), true));
+        const double stelleFrei = a.kurve(0, 0).front().position;
 
         // --- ein zweiter Punkt; er bleibt beim Ziehen hinter dem ersten
-        const QPoint zweiter(achse.xVonClipStelle(a.clip(0, 0), 6.0), Taktachse::yVonAusdruck(r, 0.5));
+        const QPoint zweiter(achse.xOfClipPosition(a.clip(0, 0), 6.0), BarRuler::yOfExpression(r, 0.5));
         klick(achse, zweiter);
         REQUIRE(a.kurve(0, 0).size() == 2);
         // (der Zug geht ueber Takt 3,5 — dort war noch Platz, dort bleibt er; Takt 1 laege davor)
-        ziehe(achse, zweiter, QPoint(achse.xVonClipStelle(a.clip(0, 0), 1.0), zweiter.y()));
+        ziehe(achse, zweiter, QPoint(achse.xOfClipPosition(a.clip(0, 0), 1.0), zweiter.y()));
         REQUIRE(a.kurve(0, 0).size() == 2);
-        CHECK(a.kurve(0, 0).back().stelle == 3.5);
-        CHECK(a.kurve(0, 0).back().stelle > a.kurve(0, 0).front().stelle);
+        CHECK(a.kurve(0, 0).back().position == 3.5);
+        CHECK(a.kurve(0, 0).back().position > a.kurve(0, 0).front().position);
         REQUIRE(a.bus->undo());  // wieder auf Takt 6
-        REQUIRE(a.kurve(0, 0).back().stelle == 6.0);
+        REQUIRE(a.kurve(0, 0).back().position == 6.0);
 
         // --- ein Doppelklick auf den Punkt loescht ihn — und oeffnet keinen Editor
         maus(achse, QEvent::MouseButtonPress, zweiter, Qt::LeftButton, Qt::LeftButton);
@@ -316,7 +316,7 @@ TEST_SUITE("LoopClipExpression")
         maus(achse, QEvent::MouseButtonDblClick, zweiter, Qt::LeftButton, Qt::LeftButton);
         maus(achse, QEvent::MouseButtonRelease, zweiter, Qt::LeftButton, Qt::NoButton);
         CHECK(a.bus->undoDescription() == "Delete expression point");
-        CHECK(a.kurve(0, 0) == std::vector<SpurPunkt>{{stelleFrei, 0.5}});
+        CHECK(a.kurve(0, 0) == std::vector<LanePoint>{{stelleFrei, 0.5}});
         CHECK(editoren == 0);
         REQUIRE(a.bus->undo());  // Undo bringt ihn zurueck
         CHECK(a.kurve(0, 0).size() == 2);
@@ -326,8 +326,8 @@ TEST_SUITE("LoopClipExpression")
               QStringList{QStringLiteral("Delete point"), QStringLiteral("Clear expression"), QStringLiteral("Back to the clips (E)")});
         CHECK(a.bus->undoDescription() == "Delete expression point");
         REQUIRE(a.bus->undo());
-        const QPoint mitte = achse.clipRechteck(0, 0).center() + QPoint(0, -2);
-        REQUIRE(achse.ausdruckPunktBei(0, 0, mitte) < 0);
+        const QPoint mitte = achse.clipRectangle(0, 0).center() + QPoint(0, -2);
+        REQUIRE(achse.expressionPointAt(0, 0, mitte) < 0);
         CHECK(menueAm(achse, mitte, QStringLiteral("Clear expression")).front() == QStringLiteral("Delete point (off)"));
         CHECK(a.bus->undoDescription() == "Clear expression");
         CHECK(a.kurve(0, 0).empty());
@@ -336,37 +336,37 @@ TEST_SUITE("LoopClipExpression")
         REQUIRE(a.kurve(0, 0).size() == 2);
 
         // --- Clips werden nicht verschoben oder markiert: ein Zug setzt einen Punkt in Perc
-        achse.waehle(0, 0);
-        const QRect perc = achse.clipRechteck(1, 0);
+        achse.select(0, 0);
+        const QRect perc = achse.clipRectangle(1, 0);
         const QPoint percMitte = perc.center();
-        ziehe(achse, percMitte, percMitte + QPoint(achse.xVonTakt(1) - achse.xVonTakt(0), 0));
+        ziehe(achse, percMitte, percMitte + QPoint(achse.xOfBar(1) - achse.xOfBar(0), 0));
         CHECK(a.bus->undoDescription() == "Add expression point");
-        CHECK(a.clip(1, 0).startTakt == 4);
+        CHECK(a.clip(1, 0).startBar == 4);
         CHECK(a.kurve(1, 0).size() == 1);
         // auf freier Flaeche kein Rahmen und keine Abwahl; Entf und Ctrl+D tun nichts
-        klick(achse, QPoint(achse.xVonTakt(20), perc.center().y()));
-        CHECK(achse.gewaehlterKanal() == 1);
-        const std::size_t clipsVorher = a.panel->loop().kanaele[1].clips.size();
+        klick(achse, QPoint(achse.xOfBar(20), perc.center().y()));
+        CHECK(achse.selectedChannel() == 1);
+        const std::size_t clipsVorher = a.panel->loop().channels[1].clips.size();
         taste(achse, Qt::Key_D, Qt::ControlModifier);
         taste(achse, Qt::Key_Delete);
-        CHECK(a.panel->loop().kanaele[1].clips.size() == clipsVorher);
+        CHECK(a.panel->loop().channels[1].clips.size() == clipsVorher);
         CHECK(a.bus->undoDescription() == "Add expression point");
 
         // --- Esc waehrend eines Zugs bricht nur den Zug ab, der zweite Esc verlaesst die Ueberlagerung
         maus(achse, QEvent::MouseButtonPress, percMitte, Qt::LeftButton, Qt::LeftButton);
         taste(achse, Qt::Key_Escape);
         maus(achse, QEvent::MouseButtonRelease, percMitte, Qt::LeftButton, Qt::NoButton);
-        CHECK(achse.ueberlagerung() == kennungExpression());
+        CHECK(achse.overlay() == expressionId());
         taste(achse, Qt::Key_Escape);
-        CHECK(achse.ueberlagerung().isEmpty());
-        CHECK_FALSE(achse.kurveGreifbar(0, 0));
+        CHECK(achse.overlay().isEmpty());
+        CHECK_FALSE(achse.curveGrabbable(0, 0));
 
         if (const QString bild = qEnvironmentVariable("LUMIVIZ_LOOP_EXPRESSION_BILD"); !bild.isEmpty())
         {
             // ohne Ueberlagerung: A x 2 mit Kurve, B ohne, Perc still auf ganzer Laenge („silent“)
             Loop mitKurven = a.panel->loop();
-            mitKurven.kanaele[1].clips[0].expression = {{0.0, 0.0}};
-            a.panel->setzeLoop(mitKurven);
+            mitKurven.channels[1].clips[0].expression = {{0.0, 0.0}};
+            a.panel->setLoop(mitKurven);
             achse.resize(1200, 160);
             CHECK(achse.grab().save(bild));
             taste(achse, Qt::Key_E);
@@ -379,18 +379,18 @@ TEST_SUITE("LoopClipExpression")
     TEST_CASE("Loop Clip Expression 28g: still auf ganzer Laenge — „silent“ am Namen")
     {
         LoopClip clip{QStringLiteral("A"), 0, 2};
-        CHECK_FALSE(stillAufGanzerLaenge(clip, 8.0));  // ohne Kurve: 1
+        CHECK_FALSE(silentOverWholeLength(clip, 8.0));  // ohne Kurve: 1
         clip.expression = {{0.0, 0.0}};                 // der Fall aus dem Kuehreihen (S280)
-        CHECK(stillAufGanzerLaenge(clip, 8.0));
+        CHECK(silentOverWholeLength(clip, 8.0));
         clip.expression = {{-2.0, 0.0}, {9.0, 0.0}};    // Punkte nur ausserhalb, beide 0
-        CHECK(stillAufGanzerLaenge(clip, 8.0));
+        CHECK(silentOverWholeLength(clip, 8.0));
         clip.expression = {{1.0, 0.0}};                 // davor gilt die Vorgabe 1
-        CHECK_FALSE(stillAufGanzerLaenge(clip, 8.0));
+        CHECK_FALSE(silentOverWholeLength(clip, 8.0));
         clip.expression = {{0.0, 1.0}, {2.0, 0.0}};     // erst laut, dann still
-        CHECK_FALSE(stillAufGanzerLaenge(clip, 8.0));
+        CHECK_FALSE(silentOverWholeLength(clip, 8.0));
         clip.expression = {{0.0, 0.0}, {4.0, 0.0}, {4.0, 0.3}};  // ein Sprung nach oben
-        CHECK_FALSE(stillAufGanzerLaenge(clip, 8.0));
+        CHECK_FALSE(silentOverWholeLength(clip, 8.0));
         clip.expression = {{0.0, 0.0}, {9.0, 0.5}};     // steigt im Clip
-        CHECK_FALSE(stillAufGanzerLaenge(clip, 8.0));
+        CHECK_FALSE(silentOverWholeLength(clip, 8.0));
     }
 }

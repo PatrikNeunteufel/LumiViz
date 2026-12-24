@@ -58,11 +58,11 @@ namespace lumi::loop
 /// 9 (S302, 31e-2, MS1 a): der Fluegel mit Koerper schwingt mit — je Pedalfenster ein Klang des Mitschwingens.
 /// 10 (S304, MS1-4 a): ein Fenster des Mitschwingens ist hoechstens 4 s lang, die Stuecke ueberblenden 1 s.
 /// 11 (S307, 31i-8, LT2 a): der Resonanzboden des Fluegels traegt die Last der Saiten und bremst sie.
-inline constexpr int kKlangfassung = 11;
+inline constexpr int kSoundRevision = 11;
 
 /// Der Fingerabdruck des Clips an `ort` fuer `rate`, als Hex (40 Zeichen); leer = den
 /// Clip gibt es nicht. `saiten` wie beim Planen (`instrumentAuskunft`).
-[[nodiscard]] QByteArray clipAbdruck(const Loop& loop, ClipOrt ort, int rate, const InstrumentVon& saiten);
+[[nodiscard]] QByteArray clipFingerprint(const Loop& loop, ClipPlace place, int rate, const InstrumentLookup& strings);
 
 /// Was `clipAbdruck` rechnet, ohne die Schluessel der Klaenge: der Clip allein auf Takt 0,
 /// ohne Tags und Namen (fuer Tests und zum Nachsehen). Leer = den Clip gibt es nicht.
@@ -70,7 +70,7 @@ inline constexpr int kKlangfassung = 11;
 /// allen Clips darin, und der Clip bleibt an seinem Takt — wo er zu ihnen liegt, klingt;
 /// Namen und Kennungen werden fest (eigener Kanal 1, die genannten 2 …). Die Toene der Saiten stammen aus dem ganzen
 /// Loop (FZ8 a, `clipFassung` mit `saiten`): wo eine Saite im Loop abgedaempft wird, geht ueber die Namen mit ein.
-[[nodiscard]] std::optional<Loop> abdruckFassung(const Loop& loop, ClipOrt ort, const InstrumentVon& saiten);
+[[nodiscard]] std::optional<Loop> fingerprintVersion(const Loop& loop, ClipPlace place, const InstrumentLookup& strings);
 
 // --- die Dateien (Stufe 30e; Entscheide F5 a, FZ3 a) ---------------------------------
 //
@@ -81,49 +81,49 @@ inline constexpr int kKlangfassung = 11;
 // die wie ein Abdruck heissen (40 Hex-Zeichen, `.wav`), gehoeren dazu.
 
 /// Was in den Settings fuer die Grenze einstellbar ist (FZ3 a): 0,25 bis 256 GB, Vorgabe 2 GB.
-inline constexpr int kFrozenVorgabeMb = 2048;
+inline constexpr int kFrozenDefaultMb = 2048;
 inline constexpr int kFrozenMinMb = 256;
 inline constexpr int kFrozenMaxMb = 256 * 1024;
 
 /// Der Ordner `frozen` im Benutzerbereich; leer = keiner.
-[[nodiscard]] QString frozenOrdner();
+[[nodiscard]] QString frozenFolder();
 /// Nur fuer Tests: ein Wegwerf-Ordner statt des Benutzerbereichs; leer = wieder der echte.
-void setzeFrozenOrdnerFuerTests(const QString& ordner);
+void setFrozenFolderForTests(const QString& folder);
 /// Die Datei zum Abdruck (ob es sie gibt oder nicht); leer = kein Ordner oder kein Abdruck.
-[[nodiscard]] QString frozenDatei(const QByteArray& abdruck);
+[[nodiscard]] QString frozenFile(const QByteArray& fingerprint);
 /// Eine Wellenform ablegen (32-bit float), danach gilt die Grenze. false = nicht geschrieben.
-bool legeFrozen(const QByteArray& abdruck, const std::vector<float>& stereo, int rate);
+bool storeFrozen(const QByteArray& fingerprint, const std::vector<float>& stereo, int rate);
 /// Die Wellenform zum Abdruck lesen — sie zaehlt dann als gerade gespielt. Leer = keine da,
 /// oder sie hat eine andere Rate.
-[[nodiscard]] std::optional<std::vector<float>> holeFrozen(const QByteArray& abdruck, int rate);
+[[nodiscard]] std::optional<std::vector<float>> holeFrozen(const QByteArray& fingerprint, int rate);
 
 /// Was `legeFrozenDaten` tat.
-enum class FrozenAblage : int
+enum class FrozenStoreResult : int
 {
-    Gelegt,     ///< die Datei liegt jetzt unter dem Abdruck
-    SchonDa,    ///< eine lesbare lag schon da — sie bleibt (FP3 a)
-    Ungueltig,  ///< kein Abdruck, keine lesbare WAV oder eine andere Rate — nichts geschrieben
+    Stored,     ///< die Datei liegt jetzt unter dem Abdruck
+    AlreadyThere,    ///< eine lesbare lag schon da — sie bleibt (FP3 a)
+    Invalid,  ///< kein Abdruck, keine lesbare WAV oder eine andere Rate — nichts geschrieben
 };
 /// Eine fertige Wellenform als Bytes einer WAV ablegen (Publish, Stufe 30i, FP3 a): nur eine,
 /// die sich lesen laesst und `rate` traegt; eine vorhandene Datei bleibt. Danach gilt die Grenze.
-[[nodiscard]] FrozenAblage legeFrozenDaten(const QByteArray& abdruck, const QByteArray& wav, int rate);
+[[nodiscard]] FrozenStoreResult storeFrozenData(const QByteArray& fingerprint, const QByteArray& wav, int rate);
 
-struct FrozenStand
+struct FrozenStatus
 {
-    int dateien = 0;
+    int files = 0;
     qint64 bytes = 0;
 };
-[[nodiscard]] FrozenStand frozenStand();
+[[nodiscard]] FrozenStatus frozenStatus();
 /// Alle eingefrorenen Wellenformen loeschen; zurueck die Zahl der geloeschten.
-int leereFrozen();
+int clearFrozen();
 /// Die Grenze halten: die am laengsten nicht gespielten gehen, bis alles darunter liegt —
 /// auch die zuletzt gelegte, wenn sie allein darueber liegt. Ohne Angabe die aus den Settings.
-void halteFrozenGrenze();
-void halteFrozenGrenze(qint64 grenzeBytes);
+void enforceFrozenLimit();
+void enforceFrozenLimit(qint64 limitBytes);
 /// Die Grenze aus den Settings (`loop/frozenMB`), ohne Eintrag die Vorgabe; geklemmt.
-[[nodiscard]] int gemerkteFrozenGrenzeMb();
+[[nodiscard]] int rememberedFrozenLimitMb();
 /// Merken (geklemmt; die Vorgabe wird nicht eingetragen) und gleich halten.
-void merkeFrozenGrenzeMb(int mb);
+void rememberFrozenLimitMb(int mb);
 
 // --- abspielen (Stufe 30f; Entscheide F3 a, FV1 a, FV2 a) ------------------------------
 
@@ -131,74 +131,74 @@ void merkeFrozenGrenzeMb(int mb);
 /// Abdruck als Datei vorliegt (FV2 a) — ob er dem gespeicherten gleicht oder nicht; die
 /// Datei zaehlt dann als gerade gebraucht. Die anderen spielen live. Ein Abdruck, der sich
 /// nicht lesen liess (`vergissFrozen`), zaehlt nicht mehr, bis er neu abgelegt wird.
-[[nodiscard]] Eingefroren eingefrorenVon(const Loop& loop, int rate, const InstrumentVon& saiten);
+[[nodiscard]] Frozen frozenOf(const Loop& loop, int rate, const InstrumentLookup& strings);
 /// Waechst, sobald eine Wellenform abgelegt, vergessen oder geraeumt wird (Stufe 30g): wer
 /// eingefrorene Clips spielt, plant dann neu — `eingefrorenVon` kann anders antworten, auch
 /// wenn sich der Loop nicht geaendert hat. Von jedem Thread aus.
-[[nodiscard]] std::uint64_t frozenFassung();
+[[nodiscard]] std::uint64_t frozenRevision();
 /// Eine Wellenform, die sich nicht lesen liess: die Datei geht (ein Speicher, kein Werk —
 /// F5 a), und bis `legeFrozen` sie neu ablegt, spielt ihr Clip live. Von jedem Thread aus.
-void vergissFrozen(const QByteArray& abdruck);
+void forgetFrozen(const QByteArray& fingerprint);
 /// Fehlt unter `klaenge` (je Name einer) eine eingefrorene Wellenform aus `namen` — liess
 /// sie sich nicht laden? Dann ist neu zu planen: `eingefrorenVon` nennt ihren Clip nicht mehr.
-[[nodiscard]] bool frozenFehlt(const QStringList& namen, const Klaenge& klaenge);
+[[nodiscard]] bool frozenMissing(const QStringList& names, const Sounds& sounds);
 
 // --- bedienen (Stufe 30g; Entscheide F2 a, F5 a, FV2 a, FZ4 a) -------------------------
 
 /// Wie ein Clip zu Freeze steht. Das Rechnen („computing…“) weiss nur, wer den Auftrag haelt.
-enum class FrozenZustand
+enum class FrozenState
 {
-    Aus,        ///< keine Marke: live
+    Off,        ///< keine Marke: live
     Frozen,     ///< die Wellenform zum jetzigen Abdruck liegt vor
-    Veraendert, ///< seit dem Einfrieren veraendert — der jetzige Abdruck ist nicht der gespeicherte („frozen · changed“), live
-    Fehlt,      ///< unveraendert, aber die Datei fehlt (geraeumt, unlesbar, noch nie gerechnet) — neu zu rechnen (F5 a)
+    Changed, ///< seit dem Einfrieren veraendert — der jetzige Abdruck ist nicht der gespeicherte („frozen · changed“), live
+    Missing,      ///< unveraendert, aber die Datei fehlt (geraeumt, unlesbar, noch nie gerechnet) — neu zu rechnen (F5 a)
 };
 
-[[nodiscard]] FrozenZustand frozenZustand(const Loop& loop, ClipOrt ort, int rate, const InstrumentVon& saiten);
+[[nodiscard]] FrozenState frozenState(const Loop& loop, ClipPlace place, int rate, const InstrumentLookup& strings);
 
 /// Die Marken der Clips an `orte` auf ihren jetzigen Abdruck setzen (*Freeze clip*, FZ4 a).
 /// Zurueck die Clips, deren Wellenform dazu fehlt — sie sind zu rechnen.
-std::vector<ClipOrt> setzeFrozenMarken(Loop& loop, const std::vector<ClipOrt>& orte, int rate, const InstrumentVon& saiten);
+std::vector<ClipPlace> setFrozenMarkers(Loop& loop, const std::vector<ClipPlace>& places, int rate, const InstrumentLookup& strings);
 /// Beim Speichern (F2 a): die Marken aller eingefrorenen Clips auf ihren jetzigen Abdruck.
 /// Zurueck die Clips, deren Wellenform dazu fehlt.
-std::vector<ClipOrt> frischeFrozenMarken(Loop& loop, int rate, const InstrumentVon& saiten);
+std::vector<ClipPlace> refreshFrozenMarkers(Loop& loop, int rate, const InstrumentLookup& strings);
 /// Die Marken der Clips an `orte` wegnehmen (*Unfreeze clip*); die Dateien bleiben im Speicher.
-void loeseFrozenMarken(Loop& loop, const std::vector<ClipOrt>& orte);
+void removeFrozenMarkers(Loop& loop, const std::vector<ClipPlace>& places);
 /// Die eingefrorenen Clips, deren Datei fehlt, obwohl sie unveraendert sind (`FrozenZustand::Fehlt`).
-[[nodiscard]] std::vector<ClipOrt> fehlendeFrozen(const Loop& loop, int rate, const InstrumentVon& saiten);
+[[nodiscard]] std::vector<ClipPlace> missingFrozen(const Loop& loop, int rate, const InstrumentLookup& strings);
 
 // --- messen (Stufe 30h; Entscheide F4 a, FZ5 a bis FZ7 a) ------------------------------
 
 /// Die Rechenzeit eines Clips (FZ6 a): die Summe der gemessenen Zeiten seiner Klaenge aus dem
 /// Tonspeicher, in ms — die Arbeit auf einem Kern. Leer = den Clip gibt es nicht, oder einer
 /// seiner Klaenge liegt nicht (mehr) im Speicher. Laedt und rechnet nichts.
-[[nodiscard]] std::optional<double> clipRechenzeitMs(const Loop& loop, ClipOrt ort, int rate, const InstrumentVon& saiten);
+[[nodiscard]] std::optional<double> clipComputeTimeMs(const Loop& loop, ClipPlace place, int rate, const InstrumentLookup& strings);
 
 /// FZ9 a (S259): die Rechenzeit eines Clips fuer die Sanduhr — gemessen, sobald jeder seiner Klaenge eine Zeit hat; vorher
 /// geschaetzt: die gemessenen und je fehlenden Klang ihr Mittel.
-struct ClipRechenzeit
+struct ClipComputeTime
 {
     double ms = 0.0;
-    bool geschaetzt = false;
+    bool estimated = false;
 };
 /// Leer = den Clip gibt es nicht, oder noch keiner seiner Klaenge ist gemessen. Laedt und rechnet nichts.
-[[nodiscard]] std::optional<ClipRechenzeit> clipRechenzeit(const Loop& loop, ClipOrt ort, int rate, const InstrumentVon& saiten);
+[[nodiscard]] std::optional<ClipComputeTime> clipComputeTime(const Loop& loop, ClipPlace place, int rate, const InstrumentLookup& strings);
 
 /// Welche Zahl die Sanduhr zeigt (FZ6 a mit Zusatz, FZ7 a).
-enum class FreezeHinweisArt
+enum class FreezeHintKind
 {
-    Arbeit,  ///< *computing work*: die Summe (Vorgabe)
-    Warten,  ///< *waiting time*: die Summe geteilt durch die Threads, die rechnen
+    Work,  ///< *computing work*: die Summe (Vorgabe)
+    Waiting,  ///< *waiting time*: die Summe geteilt durch die Threads, die rechnen
 };
 
 /// Die Schwelle in den Settings (FZ5 a D): 0,1 bis 60 s, Vorgabe 1 s.
-inline constexpr double kFreezeHinweisVorgabeS = 1.0;
-inline constexpr double kFreezeHinweisMinS = 0.1;
-inline constexpr double kFreezeHinweisMaxS = 60.0;
+inline constexpr double kFreezeHintDefaultS = 1.0;
+inline constexpr double kFreezeHintMinS = 0.1;
+inline constexpr double kFreezeHintMaxS = 60.0;
 
-[[nodiscard]] double gemerkterFreezeHinweisS();  ///< `loop/freezeHintS`, geklemmt
-void merkeFreezeHinweisS(double sekunden);       ///< geklemmt; die Vorgabe wird nicht eingetragen
-[[nodiscard]] FreezeHinweisArt gemerkteFreezeHinweisArt();  ///< `loop/freezeHintWaiting`
-void merkeFreezeHinweisArt(FreezeHinweisArt art);
+[[nodiscard]] double rememberedFreezeHintS();  ///< `loop/freezeHintS`, geklemmt
+void rememberFreezeHintS(double seconds);       ///< geklemmt; die Vorgabe wird nicht eingetragen
+[[nodiscard]] FreezeHintKind rememberedFreezeHintKind();  ///< `loop/freezeHintWaiting`
+void rememberFreezeHintKind(FreezeHintKind art);
 
 }  // namespace lumi::loop

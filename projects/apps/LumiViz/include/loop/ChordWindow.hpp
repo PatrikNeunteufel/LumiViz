@@ -43,48 +43,48 @@ class QTreeWidget;
 namespace lumi::loop
 {
 
-class GriffbildFeld;
+class ChordDiagramField;
 
 /// G (S-T9 a) und M (S-T11 a): die vier Symbole zum Anhoeren ↓ ↑ ↓↑ = in `reihe`,
 /// je ein Knopf mit der Spielart als id der Gruppe; Namen `chordPlayDown`, `chordPlayUp`,
 /// `chordPlayDownUp`, `chordPlayTogether`.
-QButtonGroup* baueSpielartKnoepfe(QWidget* eltern, QHBoxLayout* reihe);
+QButtonGroup* buildPlayingStyleButtons(QWidget* parent, QHBoxLayout* series);
 
 /// Die Galerie (D): kleine Griffbilder in Reihen, unter Koepfen.
-class AkkordGalerie : public QWidget
+class ChordGallery : public QWidget
 {
     Q_OBJECT
 
 public:
-    struct Gruppe
+    struct Group
     {
-        QString titel;
-        std::vector<Akkord> akkorde;
+        QString title;
+        std::vector<Chord> chords;
     };
-    explicit AkkordGalerie(QWidget* parent = nullptr);
-    void setzeGruppen(std::vector<Gruppe> gruppen);
-    [[nodiscard]] const std::vector<Gruppe>& gruppen() const { return m_gruppen; }
-    void setzeGewaehlt(const QString& nennung);
-    [[nodiscard]] const QString& gewaehlt() const { return m_gewaehlt; }
+    explicit ChordGallery(QWidget* parent = nullptr);
+    void setGroups(std::vector<Group> groups);
+    [[nodiscard]] const std::vector<Group>& groups() const { return m_groups; }
+    void setSelected(const QString& ref);
+    [[nodiscard]] const QString& selected() const { return m_selected; }
     /// Voicings (S-T14 a D): ab welcher Oktave ihr tiefster Ton gezeichnet wird.
-    void setzeOktavBeginn(int ton) { m_oktav = ton; update(); }
+    void setOctaveStart(int tone) { m_octave = tone; update(); }
     /// Die Zelle eines Akkords (fuer Tests und das Rollen); leer = nicht zu sehen.
-    [[nodiscard]] QRect zelle(const QString& nennung) const;
+    [[nodiscard]] QRect cell(const QString& ref) const;
     /// Der Akkord unter dem Punkt; leer = keiner.
-    [[nodiscard]] QString nennungBei(QPoint ort) const;
+    [[nodiscard]] QString refAt(QPoint place) const;
 
-    static constexpr int kBildBreite = 62;
-    static constexpr int kBildHoehe = 72;
-    static constexpr int kZelleBreite = 78;
-    static constexpr int kZelleHoehe = kBildHoehe + 32;  ///< mit zwei Zeilen Schrift
-    static constexpr int kKopfHoehe = 24;
-    static constexpr int kRand = 6;
+    static constexpr int kImageWidth = 62;
+    static constexpr int kImageHeight = 72;
+    static constexpr int kCellWidth = 78;
+    static constexpr int kCellHeight = kImageHeight + 32;  ///< mit zwei Zeilen Schrift
+    static constexpr int kHeaderHeight = 24;
+    static constexpr int kBorder = 6;
 
 Q_SIGNALS:
-    void angeklickt(const QString& nennung);
-    void aktiviert(const QString& nennung);
+    void clicked(const QString& ref);
+    void activated(const QString& ref);
     /// Die Maus zieht ein Bild (D: auf Tab-Linien oder Piano-Roll).
-    void ziehen(const QString& nennung);
+    void dragRequested(const QString& ref);
 
 protected:
     void paintEvent(QPaintEvent* event) override;
@@ -95,173 +95,173 @@ protected:
     bool event(QEvent* event) override;
 
 private:
-    struct Platz
+    struct Slot
     {
-        QRect rechteck;
-        int gruppe = -1;
-        int akkord = -1;  ///< −1 = der Kopf
+        QRect rectangle;
+        int group = -1;
+        int chord = -1;  ///< −1 = der Kopf
     };
-    void ordne();
-    [[nodiscard]] const Akkord* akkordVon(const QString& nennung) const;
+    void arrange();
+    [[nodiscard]] const Chord* chordOf(const QString& ref) const;
 
-    std::vector<Gruppe> m_gruppen;
-    std::vector<Platz> m_plaetze;
-    QString m_gewaehlt;
-    int m_oktav = 48;
-    QPoint m_druck;
-    QString m_druckNennung;
+    std::vector<Group> m_groups;
+    std::vector<Slot> m_slots;
+    QString m_selected;
+    int m_octave = 48;
+    QPoint m_press;
+    QString m_pressRef;
 };
 
-class AkkordFenster : public QWidget
+class ChordWindow : public QWidget
 {
     Q_OBJECT
 
 public:
-    explicit AkkordFenster(QWidget* parent = nullptr);
+    explicit ChordWindow(QWidget* parent = nullptr);
 
     /// Fuer welches Muster das Fenster waehlt: Name, Titel des Instruments, seine
     /// Saiten (die Stimmung entscheidet, was passt), Strum des Musters (Spread beim
     /// Anhoeren) und die Schritte je Schlag (Down-up). Ohne Muster ist **Use** aus.
     /// Ohne Saiten zeigt es die Voicings (S-T14 a); `oktavBeginn` ist dann die Oktave
     /// ihres tiefsten Tons (48 = C3, ein Bass 36).
-    void setzeZiel(const QString& muster, const QString& instrumentTitel, const Saitensatz& saiten, const Strum& strum,
-                   int schritteJeSchlag, int oktavBeginn = 48);
+    void setTarget(const QString& pattern, const QString& instrumentTitle, const StringSet& strings, const Strum& strum,
+                   int stepsPerBeat, int octaveStart = 48);
     /// Zeigt das Fenster Voicings (das Instrument hat keine Saiten)?
-    [[nodiscard]] bool zeigtVoicings() const { return !m_saiten.istSaiteninstrument(); }
+    [[nodiscard]] bool showsVoicings() const { return !m_strings.isStringInstrument(); }
     /// Die Akkorde neu lesen (eigene aendern sich), dazu Favoriten und Zuletzt.
-    void liesNeu();
-    void zeigeVorn();
+    void reread();
+    void showInFront();
 
     // --- was die Bedienelemente ausloesen (auch fuer Tests) -------------------
-    void setzeSuche(const QString& text);
+    void setSearch(const QString& text);
     /// Leer = *All types*.
-    void setzeArt(const QString& art);
+    void setKind(const QString& art);
     /// Einen Ordner des Baums waehlen: `favorites`, `recent`, `own`, `root:<0…11>`,
     /// `root:<0…11>:<art>`. false = es gibt ihn gerade nicht.
-    bool waehleOrdner(const QString& ordner);
-    [[nodiscard]] QString ordner() const;
+    bool selectFolder(const QString& folder);
+    [[nodiscard]] QString folder() const;
     /// Einen Akkord waehlen, ohne ihn anzuspielen; die Verschiebung beginnt bei 0.
-    bool waehle(const QString& nennung);
-    [[nodiscard]] QString gewaehlt() const;
+    bool select(const QString& ref);
+    [[nodiscard]] QString selected() const;
     /// F: die gewaehlte Lage um `buende` verschieben. false = es geht nicht weiter.
-    bool verschiebe(int buende);
-    [[nodiscard]] int verschiebung() const { return m_verschiebung; }
+    bool shiftFrets(int frets);
+    [[nodiscard]] int shift() const { return m_shift; }
     /// F bei Voicings (S-T14 a): um `oktaven` Oktaven. false = es geht nicht weiter.
-    bool verschiebeOktave(int oktaven);
+    bool shiftOctave(int octaves);
     /// Der tiefste Ton des gewaehlten Voicings.
-    [[nodiscard]] int tiefster() const { return m_tiefster; }
+    [[nodiscard]] int lowest() const { return m_lowest; }
     /// Was mit der Lage zu den Noten gehoert (`akkordNoten`): ein Griffbild ist schon
     /// verschoben (0), ein Voicing traegt seinen tiefsten Ton.
-    [[nodiscard]] int bezug() const { return zeigtVoicings() ? m_tiefster : 0; }
+    [[nodiscard]] int reference() const { return showsVoicings() ? m_lowest : 0; }
     /// Die gewaehlte Lage mit ihrer Verschiebung; nichts = keine gewaehlt.
-    [[nodiscard]] std::optional<Akkord> lage() const;
+    [[nodiscard]] std::optional<Chord> placement() const;
     /// G: die Spielart; `anspielen` spielt gleich (wie ein Klick auf das Symbol).
-    void setzeSpielart(AkkordSpielart art, bool anspielen = false);
-    [[nodiscard]] AkkordSpielart spielart() const { return m_spielart; }
-    bool spieleAn();
-    bool verwende();
-    void setzeFavorit(bool an);
-    [[nodiscard]] bool istFavorit(const QString& nennung) const;
-    [[nodiscard]] QStringList favoriten() const { return m_favoriten; }
-    [[nodiscard]] QStringList zuletzt() const { return m_zuletzt; }
+    void setPlayingStyle(ChordPlayingStyle art, bool withAudition = false);
+    [[nodiscard]] ChordPlayingStyle playingStyle() const { return m_playingStyle; }
+    bool audition();
+    bool useSelected();
+    void setFavorite(bool an);
+    [[nodiscard]] bool isFavorite(const QString& ref) const;
+    [[nodiscard]] QStringList favorites() const { return m_favorites; }
+    [[nodiscard]] QStringList mostRecent() const { return m_mostRecent; }
     /// Nach einem Ziehen ins Raster: unter *Recently used* merken.
-    void merkeVerwendet(const QString& nennung);
-    void nimmZurueck();
-    void stelleWiederHer();
+    void rememberUsed(const QString& ref);
+    void undo();
+    void redo();
 
     // --- H (Stufe 26e-3, S-T8 a H, S-T11 a): eigene Griffbilder ------------------
     /// *New...*: der Dialog *Edit chord* mit einem leeren Griffbild dieser Stimmung.
     /// true = gespeichert (es steht dann gewaehlt unter *Your chords*).
-    bool neu();
+    bool fresh();
     /// *Edit...*: die gewaehlte Lage (mit Verschiebung) im Dialog — ein eigenes
     /// ersetzt sich, eine Vorlage wird eine eigene Kopie.
-    bool bearbeite();
+    bool edit();
     /// *Duplicate*: die gewaehlte Lage als eigene Kopie, ohne Dialog (`_2` wie *Keep both*).
-    bool dupliziere();
+    bool duplicate();
     /// *Delete*: das gewaehlte eigene nach Rueckfrage loeschen (`chordDeleteQuestion`,
     /// ueber `fuehreDialogAus`). false = kein eigenes oder abgelehnt.
-    bool loescheGewaehlten();
+    bool deleteSelected();
 
     /// Was die Galerie zeigt, von oben nach unten: die Koepfe als `[C major]`,
     /// dazwischen die Nennungen.
-    [[nodiscard]] QStringList galerieZeilen() const;
+    [[nodiscard]] QStringList galleryRows() const;
     /// Die Ordner des Baums, wie sie zu sehen sind: je Zeile `Text` (eingerueckt mit zwei Leerzeichen).
-    [[nodiscard]] QStringList baumZeilen() const;
+    [[nodiscard]] QStringList treeRows() const;
     /// Was die Leiste ueber die gewaehlte Lage sagt (E).
     [[nodiscard]] QString detailText() const;
-    [[nodiscard]] QString ungewoehnlichText() const;
-    [[nodiscard]] AkkordGalerie* galerie() const { return m_galerie; }
-    [[nodiscard]] GriffbildFeld* feld() const { return m_feld; }
+    [[nodiscard]] QString unusualText() const;
+    [[nodiscard]] ChordGallery* gallery() const { return m_gallery; }
+    [[nodiscard]] ChordDiagramField* field() const { return m_field; }
 
     /// Die Spielart ueber einen Neustart merken (S-T10 a); die Test-Exe schaltet es ab.
-    static void setzeSpielartMerken(bool an);
-    static constexpr int kZuletztMax = 12;
+    static void setRememberPlayingStyle(bool an);
+    static constexpr int kMostRecentMax = 12;
     /// Was ein gezogenes Bild traegt: `<nennung>\n<bezug>` (Griffbild: die
     /// Verschiebung; Voicing: der tiefste Ton, falls es nicht auf einer Zeile landet).
-    static constexpr const char* kMimeTyp = "application/x-lumiviz-chord";
+    static constexpr const char* kMimeType = "application/x-lumiviz-chord";
 
 Q_SIGNALS:
     /// Diese Lage (ein Griffbild schon verschoben) an die Einfuegemarke setzen; `bezug`
     /// wie `akkordNoten` (beim Voicing der tiefste Ton).
-    void verwenden(const lumi::loop::Akkord& lage, int bezug);
+    void useRequested(const lumi::loop::Chord& placement, int reference);
     /// Diese Noten mit dem Instrument des Musters anspielen.
-    void vorhoerenVerlangt(const lumi::loop::Muster& noten);
-    void rueckgaengigVerlangt(bool wiederholen);
+    void previewRequested(const lumi::loop::Pattern& notes);
+    void undoRequested(bool redo);
 
 protected:
     void hideEvent(QHideEvent* event) override;
 
 private:
-    void baueBaum();
-    void zeigeGalerie();
-    void zeigeDetail();
-    void merke() const;
-    void zieheAb(const QString& nennung);
+    void buildTree();
+    void showGallery();
+    void showDetail();
+    void remember() const;
+    void startDrag(const QString& ref);
     /// Den Dialog *Edit chord* fuer `vorlage` zeigen; true = gespeichert und gewaehlt.
-    bool oeffneDialog(const Akkord& vorlage);
+    bool openDialog(const Chord& chordTemplate);
     /// Nach Speichern oder Loeschen: neu lesen, den eigenen waehlen.
-    void zeigeEigenen(const QString& nennung);
-    [[nodiscard]] const Akkord* finde(const QString& nennung) const;
-    [[nodiscard]] bool passt(const Akkord& akkord) const;
+    void showOwn(const QString& ref);
+    [[nodiscard]] const Chord* findChord(const QString& ref) const;
+    [[nodiscard]] bool fits(const Chord& chord) const;
     /// Die Akkorde eines Ordners als Gruppen der Galerie.
-    [[nodiscard]] std::vector<AkkordGalerie::Gruppe> gruppenVon(const QString& ordner) const;
+    [[nodiscard]] std::vector<ChordGallery::Group> groupsOf(const QString& folder) const;
 
-    QString m_muster;
-    Saitensatz m_saiten;
+    QString m_pattern;
+    StringSet m_strings;
     Strum m_strum;
-    int m_jeSchlag = 4;
-    std::vector<Akkord> m_alle;  ///< was zur Stimmung passt: mitgelieferte, dann eigene
-    QStringList m_favoriten;
-    QStringList m_zuletzt;
-    int m_verschiebung = 0;
-    int m_tiefster = 48;     ///< Voicing: der tiefste Ton
-    int m_oktavBeginn = 48;  ///< Voicing: wo er zuerst liegt
-    AkkordSpielart m_spielart = AkkordSpielart::Ab;
+    int m_perBeat = 4;
+    std::vector<Chord> m_all;  ///< was zur Stimmung passt: mitgelieferte, dann eigene
+    QStringList m_favorites;
+    QStringList m_mostRecent;
+    int m_shift = 0;
+    int m_lowest = 48;     ///< Voicing: der tiefste Ton
+    int m_octaveStart = 48;  ///< Voicing: wo er zuerst liegt
+    ChordPlayingStyle m_playingStyle = ChordPlayingStyle::Ab;
 
-    QLabel* m_zielZeile = nullptr;
-    QLineEdit* m_suche = nullptr;
+    QLabel* m_targetRow = nullptr;
+    QLineEdit* m_search = nullptr;
     QComboBox* m_art = nullptr;
-    QTreeWidget* m_baum = nullptr;
-    QScrollArea* m_rolle = nullptr;
-    AkkordGalerie* m_galerie = nullptr;
-    GriffbildFeld* m_feld = nullptr;
-    QLabel* m_titel = nullptr;
-    QLabel* m_toene = nullptr;
-    QLabel* m_gerechnet = nullptr;
-    QLabel* m_ungewoehnlich = nullptr;
-    QPushButton* m_tiefer = nullptr;
-    QPushButton* m_hoeher = nullptr;
-    QLabel* m_schiebenText = nullptr;
-    QPushButton* m_oktTiefer = nullptr;  ///< Voicing: −8va
-    QPushButton* m_oktHoeher = nullptr;  ///< Voicing: +8va
+    QTreeWidget* m_tree = nullptr;
+    QScrollArea* m_scrollArea = nullptr;
+    ChordGallery* m_gallery = nullptr;
+    ChordDiagramField* m_field = nullptr;
+    QLabel* m_title = nullptr;
+    QLabel* m_tones = nullptr;
+    QLabel* m_computed = nullptr;
+    QLabel* m_unusual = nullptr;
+    QPushButton* m_lower = nullptr;
+    QPushButton* m_higher = nullptr;
+    QLabel* m_shiftText = nullptr;
+    QPushButton* m_octaveLower = nullptr;  ///< Voicing: −8va
+    QPushButton* m_octaveHigher = nullptr;  ///< Voicing: +8va
     QPushButton* m_play = nullptr;       ///< Voicing: ein Knopf statt der Spielarten
-    QButtonGroup* m_spielarten = nullptr;
-    QToolButton* m_favorit = nullptr;
+    QButtonGroup* m_playingStyles = nullptr;
+    QToolButton* m_favorite = nullptr;
     QPushButton* m_use = nullptr;
-    QPushButton* m_neu = nullptr;
-    QPushButton* m_bearbeiten = nullptr;
-    QPushButton* m_duplizieren = nullptr;
-    QPushButton* m_loeschen = nullptr;
+    QPushButton* m_new = nullptr;
+    QPushButton* m_edit = nullptr;
+    QPushButton* m_duplicate = nullptr;
+    QPushButton* m_delete = nullptr;
 };
 
 }  // namespace lumi::loop

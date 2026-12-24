@@ -34,74 +34,74 @@
 namespace lumi::loop
 {
 
-enum class AustauschArt : int
+enum class ExchangeKind : int
 {
-    Muster,  ///< `.lvpattern`
+    Pattern,  ///< `.lvpattern`
     Clip,    ///< `.lvclip`
-    Spur,    ///< `.lvtrack`
+    Lane,    ///< `.lvtrack`
 };
 
-inline constexpr int kAustauschFassung = 1;
-inline constexpr const char* kMusterDateiEndung = ".lvpattern";
-inline constexpr const char* kClipDateiEndung = ".lvclip";
-inline constexpr const char* kSpurDateiEndung = ".lvtrack";
+inline constexpr int kExchangeFormatVersion = 1;
+inline constexpr const char* kPatternFileExtension = ".lvpattern";
+inline constexpr const char* kClipFileExtension = ".lvclip";
+inline constexpr const char* kTrackFileExtension = ".lvtrack";
 
 /// `.lvpattern`, `.lvclip`, `.lvtrack`.
-[[nodiscard]] QString austauschEndung(AustauschArt art);
+[[nodiscard]] QString exchangeExtension(ExchangeKind art);
 /// Die Art nach der Endung einer Datei; nichts = keine dieser drei.
-[[nodiscard]] std::optional<AustauschArt> austauschArtVonDatei(const QString& datei);
+[[nodiscard]] std::optional<ExchangeKind> exchangeKindOfFile(const QString& file);
 
 /// Der Ordner im Benutzerordner, den die Dialoge vorschlagen (PE1): `patterns` fuer
 /// `.lvpattern`, `tracks` fuer `.lvclip` und `.lvtrack`. Leer = kein Benutzerordner.
-[[nodiscard]] QString eigenerAustauschOrdner(AustauschArt art);
+[[nodiscard]] QString ownExchangeFolder(ExchangeKind art);
 /// In Tests: statt des Benutzerordners `basis` (darunter `patterns`, `tracks`); leer = zurueck.
-void setzeAustauschBasisFuerTests(const QString& basis);
+void setExchangeBaseForTests(const QString& basis);
 
 // --- herausloesen -------------------------------------------------------------
 // Der kleine Loop traegt Tempo, Taktart, Raster und Swing des Loops, keine Tags;
 // Lautstaerke und Limiter bleiben bei ihren Vorgaben (der Import uebernimmt sie nicht).
 
 /// Das Muster `name` allein. nichts = es gibt kein Muster dieses Namens.
-[[nodiscard]] std::optional<Loop> musterDatei(const Loop& loop, const QString& name);
+[[nodiscard]] std::optional<Loop> patternFile(const Loop& loop, const QString& name);
 /// Der Clip `clip` im Kanal `kanal` ab Takt 0, mit Effekten, *FX*, Expression und
 /// Freeze-Abdruck, und sein Muster; der Kanal traegt nur seinen Namen.
 /// nichts = kein solcher Clip oder sein Muster fehlt.
-[[nodiscard]] std::optional<Loop> clipDatei(const Loop& loop, int kanal, int clip);
+[[nodiscard]] std::optional<Loop> clipFile(const Loop& loop, int channel, int clip);
 /// Der Kanal `kanal` (Name, an, Fader, alle Clips an ihren Takten) und jedes Muster,
 /// das einer seiner Clips nennt, in der Reihenfolge des Loops. nichts = kein solcher Kanal.
-[[nodiscard]] std::optional<Loop> spurDatei(const Loop& loop, int kanal);
+[[nodiscard]] std::optional<Loop> trackFile(const Loop& loop, int channel);
 
 // --- Datei --------------------------------------------------------------------
 
 /// Schreibt den kleinen Loop in die Huelle der Art. Pfade eigener Dateien relativ
 /// zur Datei, wenn sie darunter liegen — wie bei einer `.lvloop`.
-bool speichereAustausch(AustauschArt art, const Loop& teil, const QString& pfad);
+bool saveExchange(ExchangeKind art, const Loop& part, const QString& filePath);
 /// Liest eine Datei der Art `art`. false = keine solche Datei: anderes Format, eine
 /// Fassung von morgen (`zuNeu`), kein Loop darin, oder nicht die Gestalt der Art
 /// (`.lvpattern` ein Muster ohne Kanal, `.lvclip` ein Kanal mit einem Clip,
 /// `.lvtrack` ein Kanal). Fehlt eine genannte Datei, steht das im `bericht`.
-bool ladeAustausch(const QString& pfad, AustauschArt art, Loop& teil, QStringList* bericht = nullptr,
-                   bool* zuNeu = nullptr);
+bool loadExchange(const QString& filePath, ExchangeKind art, Loop& part, QStringList* report = nullptr,
+                   bool* tooNew = nullptr);
 /// Dasselbe ohne Datei — der Text, wie `speichereAustausch` ihn schreibt (Publish packt
 /// Bytes); Pfade relativ zu `basisOrdner`.
-[[nodiscard]] QByteArray austauschText(AustauschArt art, const Loop& teil, const QString& basisOrdner = {});
-bool austauschAusText(const QByteArray& text, AustauschArt art, Loop& teil, const QString& basisOrdner = {},
-                      QStringList* bericht = nullptr, bool* zuNeu = nullptr);
+[[nodiscard]] QByteArray exchangeText(ExchangeKind art, const Loop& part, const QString& baseFolder = {});
+bool exchangeFromText(const QByteArray& text, ExchangeKind art, Loop& part, const QString& baseFolder = {},
+                      QStringList* report = nullptr, bool* tooNew = nullptr);
 /// Dasselbe als JSON-Objekt — die Huelle in einer anderen Datei, etwa die Herkunft eines
 /// Wave-Musters in der `.lvloop` (Stufe 15b, WV7 a).
-[[nodiscard]] QJsonObject austauschAlsJson(AustauschArt art, const Loop& teil, const QString& basisOrdner = {});
-bool austauschAusJson(const QJsonObject& huelle, AustauschArt art, Loop& teil, const QString& basisOrdner = {},
-                      QStringList* bericht = nullptr, bool* zuNeu = nullptr);
+[[nodiscard]] QJsonObject exchangeToJson(ExchangeKind art, const Loop& part, const QString& baseFolder = {});
+bool exchangeFromJson(const QJsonObject& envelope, ExchangeKind art, Loop& part, const QString& baseFolder = {},
+                      QStringList* report = nullptr, bool* tooNew = nullptr);
 
 // --- Umrechnung (PE2 a) ---------------------------------------------------------
 
 /// Was die Umrechnung an einem Drum-Muster runden musste.
-struct Umrechnung
+struct Conversion
 {
-    int verschoben = 0;      ///< Schlaege, die nicht genau auf einen Schritt fielen
-    int zusammengelegt = 0;  ///< Schlaege, die auf einen Schritt mit einem anderen fielen (der lautere blieb)
+    int shifted = 0;      ///< Schlaege, die nicht genau auf einen Schritt fielen
+    int merged = 0;  ///< Schlaege, die auf einen Schritt mit einem anderen fielen (der lautere blieb)
 
-    [[nodiscard]] bool operator==(const Umrechnung&) const = default;
+    [[nodiscard]] bool operator==(const Conversion&) const = default;
 };
 
 /// Rechnet den kleinen Loop auf eine andere Taktart und ein anderes Raster um — nach
@@ -117,22 +117,22 @@ struct Umrechnung
 /// - Ein Wave-Muster (Stufe 15b): die Lage in Schritten ebenso; Ausschnitt und Autotune
 ///   stehen in Sekunden der Datei und bleiben.
 /// Gleiche Taktart und gleiches Raster: nichts aendert sich, Bit fuer Bit.
-Umrechnung rechneUm(Loop& teil, int schlaegeJeTakt, int schritteJeSchlag);
+Conversion convertGrid(Loop& part, int beatsPerBar, int stepsPerBeat);
 
 // --- Einsetzen ------------------------------------------------------------------
 
 /// Was beim Einsetzen geschah — fuer die Meldung an der Oberflaeche.
-struct Einsetzung
+struct Insertion
 {
-    Umrechnung umrechnung;
-    bool umgerechnet = false;  ///< Taktart oder Raster wichen ab
+    Conversion conversion;
+    bool converted = false;  ///< Taktart oder Raster wichen ab
     /// Je Muster, das unter anderem Namen steht, „alt → neu“ (gleicher Name, anderer Inhalt).
-    QStringList umbenannt;
-    int kanal = -1;            ///< der Kanal, in dem es nun steht
-    bool neuerKanal = false;   ///< ein Clip passte nicht an seine Stelle (oder eine Spur)
+    QStringList renamed;
+    int channel = -1;            ///< der Kanal, in dem es nun steht
+    bool newChannel = false;   ///< ein Clip passte nicht an seine Stelle (oder eine Spur)
     /// Bausteine, die einen Kanal ausserhalb der Datei als Steuersignal nannten und nun
     /// keinen mehr nennen (Stufe 15l, ST2 a).
-    int ohneSteuersignal = 0;
+    int withoutControlSignal = 0;
 };
 
 /// Setzt den kleinen Loop einer Datei der Art `art` in `ziel` ein:
@@ -149,6 +149,6 @@ struct Einsetzung
 ///    Kanals, in den der Clip kommt), ein Baustein, der ihn nennt, folgt; nennt einer einen
 ///    anderen Kanal, nennt er danach keinen (`ohneSteuersignal`).
 /// Danach ist `ziel` gerichtet. Ein `teil` ohne die Gestalt seiner Art aendert nichts (kanal −1).
-Einsetzung setzeEin(Loop& ziel, Loop teil, AustauschArt art, int kanal = -1, int takt = 0);
+Insertion insertInto(Loop& target, Loop part, ExchangeKind art, int channel = -1, int bar = 0);
 
 }  // namespace lumi::loop

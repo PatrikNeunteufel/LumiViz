@@ -25,37 +25,37 @@ namespace lumi::loop
 {
 
 /// Eine Kurve am Clip, wie eine Ueberlagerung sie bearbeitet.
-struct ClipKurve
+struct ClipCurve
 {
-    QString kennung;        ///< fest und eindeutig, etwa „expression“
+    QString id;        ///< fest und eindeutig, etwa „expression“
     QString name;           ///< fuer Knopf, Hinweis und Undo, etwa „Expression“
-    int taste = 0;          ///< `Qt::Key`, ohne Modifier (Ü2 a)
+    int key = 0;          ///< `Qt::Key`, ohne Modifier (Ü2 a)
     double minimum = 0.0;   ///< unten im Clip
     double maximum = 1.0;   ///< oben im Clip
-    double vorgabe = 1.0;   ///< der Wert ohne Punkte (und vor dem ersten)
+    double defaultValue = 1.0;   ///< der Wert ohne Punkte (und vor dem ersten)
     /// Die Punkte dieser Kurve am Clip, zum Lesen und zum Aendern.
-    std::function<const std::vector<SpurPunkt>&(const LoopClip&)> lies;
-    std::function<std::vector<SpurPunkt>&(LoopClip&)> aendere;
+    std::function<const std::vector<LanePoint>&(const LoopClip&)> read;
+    std::function<std::vector<LanePoint>&(LoopClip&)> change;
     /// Ein Wert, wie der Hinweis ihn nennt: „−12.0 dB“, „silent“.
-    std::function<QString(double)> wertText;
+    std::function<QString(double)> valueText;
 
     /// Der Wert als Anteil des Bereichs (0 unten, 1 oben) und zurueck.
-    [[nodiscard]] double anteil(double wert) const
+    [[nodiscard]] double share(double value) const
     {
-        return maximum > minimum ? (wert - minimum) / (maximum - minimum) : 0.0;
+        return maximum > minimum ? (value - minimum) / (maximum - minimum) : 0.0;
     }
-    [[nodiscard]] double wertVonAnteil(double anteil) const { return minimum + anteil * (maximum - minimum); }
+    [[nodiscard]] double valueFromShare(double share) const { return minimum + share * (maximum - minimum); }
 };
 
 /// Alle Kurven am Clip, in der Reihenfolge der Knoepfe; heute nur die Expression.
-[[nodiscard]] const std::vector<ClipKurve>& clipKurven();
+[[nodiscard]] const std::vector<ClipCurve>& clipCurves();
 /// Die Kurve mit dieser Kennung; nullptr = keine.
-[[nodiscard]] const ClipKurve* clipKurve(const QString& kennung);
+[[nodiscard]] const ClipCurve* clipCurve(const QString& id);
 /// Die Kennung der Expression.
-[[nodiscard]] QString kennungExpression();
+[[nodiscard]] QString expressionId();
 
 /// Ist die Expression des Clips ueber seine ganze Laenge 0 — er klingt nicht (Befund S280)?
 /// `takte` ist die Laenge des Clips mit allen Wiederholungen. Ohne Punkte nie.
-[[nodiscard]] bool stillAufGanzerLaenge(const LoopClip& clip, double takte);
+[[nodiscard]] bool silentOverWholeLength(const LoopClip& clip, double bars);
 
 }  // namespace lumi::loop

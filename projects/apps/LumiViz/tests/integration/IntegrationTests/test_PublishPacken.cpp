@@ -100,31 +100,31 @@ TEST_SUITE("Publish")
         // --- der Loop nennt seine Zugehoerigen beim Namen, Mitgeliefertes und Fehlendes wie vorher
         lp::Loop loop;
         QStringList bericht;
-        REQUIRE(lp::ausJson(json(inhalt.at(QStringLiteral("package/titan.lvloop"))), loop, {}, &bericht));
-        const lp::Muster& drums = loop.muster.at(0);
+        REQUIRE(lp::fromJson(json(inhalt.at(QStringLiteral("package/titan.lvloop"))), loop, {}, &bericht));
+        const lp::Pattern& drums = loop.pattern.at(0);
         CHECK(drums.kit == QStringLiteral("user:mein"));
         QStringList spielt;
-        for (const lp::Spur& s : drums.spuren) spielt << (s.instrument.isEmpty() ? s.klang : s.instrument);
+        for (const lp::Track& s : drums.lanes) spielt << (s.instrument.isEmpty() ? s.sound : s.instrument);
         CHECK(spielt == QStringList{QStringLiteral("user:kick"), QStringLiteral("user:pump_bass"),
                                     QStringLiteral("lib:clap_707"), QStringLiteral("kit:hat_closed"),
                                     QStringLiteral("user:kick_2"), QStringLiteral("user:gibt_es_nicht")});
-        CHECK(loop.muster.at(1).instrument == QStringLiteral("piano"));
-        CHECK(loop.muster.at(2).instrument == QStringLiteral("user:bass"));
+        CHECK(loop.pattern.at(1).instrument == QStringLiteral("piano"));
+        CHECK(loop.pattern.at(2).instrument == QStringLiteral("user:bass"));
         // kein Pfad des Absenders steht mehr darin
         CHECK_FALSE(inhalt.at(QStringLiteral("package/titan.lvloop")).contains(QDir::fromNativeSeparators(b.tmp.path()).toUtf8()));
 
         // --- das Instrument neben dem Loop nennt das Sample von der Platte als user:snare_hit
         lp::Instrument pumpInstrument;
-        REQUIRE(lp::ausJson(json(inhalt.at(QStringLiteral("data/instruments/pump_bass.lvinst"))), pumpInstrument));
-        CHECK(pumpInstrument.titel == QStringLiteral("Pump Bass"));
-        CHECK(pumpInstrument.schichten.at(0).sample == QStringLiteral("user:snare_hit"));
-        CHECK(pumpInstrument.schichten.at(1).form == QStringLiteral("heart"));
+        REQUIRE(lp::fromJson(json(inhalt.at(QStringLiteral("data/instruments/pump_bass.lvinst"))), pumpInstrument));
+        CHECK(pumpInstrument.title == QStringLiteral("Pump Bass"));
+        CHECK(pumpInstrument.layers.at(0).sample == QStringLiteral("user:snare_hit"));
+        CHECK(pumpInstrument.layers.at(1).form == QStringLiteral("heart"));
 
         lp::DrumKit kit;
-        REQUIRE(lp::ausJson(json(inhalt.at(QStringLiteral("data/kits/mein.lvkit"))), kit));
-        REQUIRE(kit.klaenge.size() == 2);
-        CHECK(kit.klaenge[0].klang == QStringLiteral("user:kick"));
-        CHECK(kit.klaenge[1].instrument == QStringLiteral("user:bass"));
+        REQUIRE(lp::fromJson(json(inhalt.at(QStringLiteral("data/kits/mein.lvkit"))), kit));
+        REQUIRE(kit.sounds.size() == 2);
+        CHECK(kit.sounds[0].sound == QStringLiteral("user:kick"));
+        CHECK(kit.sounds[1].instrument == QStringLiteral("user:bass"));
 
         // Samples und Formen gehen Byte fuer Byte mit
         CHECK(inhalt.at(QStringLiteral("data/samples/kick.wav")) == "eigener kick");
@@ -154,8 +154,8 @@ TEST_SUITE("Publish")
                                            QStringLiteral("data/samples/snare_hit.wav"),
                                            QStringLiteral("manifest.json")});
         lp::Instrument pump;
-        REQUIRE(lp::ausJson(json(inhalt.at(QStringLiteral("data/instruments/pump_bass.lvinst"))), pump));
-        CHECK(pump.schichten.at(0).sample == QStringLiteral("user:snare_hit"));
+        REQUIRE(lp::fromJson(json(inhalt.at(QStringLiteral("data/instruments/pump_bass.lvinst"))), pump));
+        CHECK(pump.layers.at(0).sample == QStringLiteral("user:snare_hit"));
 
         // ein Fund, der nicht ok ist, schreibt nichts
         const pb::FoundItem kaputt = pb::collect(QDir(b.frei).filePath(QStringLiteral("gibt_es_nicht.lvinst")));

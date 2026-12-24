@@ -22,19 +22,19 @@ namespace lumi::loop
 namespace
 {
 
-std::int64_t framesVon(const std::vector<float>& stereo)
+std::int64_t framesOf(const std::vector<float>& stereo)
 {
     return static_cast<std::int64_t>(stereo.size() / 2);
 }
 
-Ausschnitt begrenzt(Ausschnitt ausschnitt, std::int64_t frames)
+Excerpt limited(Excerpt excerpt, std::int64_t frames)
 {
-    ausschnitt.von = std::clamp<std::int64_t>(ausschnitt.von, 0, frames);
-    ausschnitt.bis = std::clamp<std::int64_t>(ausschnitt.bis, ausschnitt.von, frames);
-    return ausschnitt;
+    excerpt.from = std::clamp<std::int64_t>(excerpt.from, 0, frames);
+    excerpt.to = std::clamp<std::int64_t>(excerpt.to, excerpt.from, frames);
+    return excerpt;
 }
 
-float betrag(const std::vector<float>& stereo, std::int64_t frame)
+float magnitude(const std::vector<float>& stereo, std::int64_t frame)
 {
     const auto i = static_cast<std::size_t>(2 * frame);
     return std::max(std::abs(stereo[i]), std::abs(stereo[i + 1]));
@@ -42,109 +42,109 @@ float betrag(const std::vector<float>& stereo, std::int64_t frame)
 
 }  // namespace
 
-float spitzeIn(const std::vector<float>& stereo, Ausschnitt ausschnitt)
+float peakIn(const std::vector<float>& stereo, Excerpt excerpt)
 {
-    const Ausschnitt a = begrenzt(ausschnitt, framesVon(stereo));
-    float groesster = 0.0f;
-    for (std::int64_t f = a.von; f < a.bis; ++f) groesster = std::max(groesster, betrag(stereo, f));
-    return groesster;
+    const Excerpt a = limited(excerpt, framesOf(stereo));
+    float largest = 0.0f;
+    for (std::int64_t f = a.from; f < a.to; ++f) largest = std::max(largest, magnitude(stereo, f));
+    return largest;
 }
 
-Ausschnitt ohneStille(const std::vector<float>& stereo, int rate)
+Excerpt withoutSilence(const std::vector<float>& stereo, int rate)
 {
-    const std::int64_t frames = framesVon(stereo);
-    const Ausschnitt ganz{0, frames};
-    const float spitze = spitzeIn(stereo, ganz);
-    if (frames == 0 || rate <= 0 || spitze <= 0.0f) return ganz;
-    const auto schwelle = static_cast<float>(spitze * kStilleAnteil);
-    std::int64_t erster = 0;
-    while (erster < frames && betrag(stereo, erster) < schwelle) ++erster;
-    std::int64_t letzter = frames - 1;
-    while (letzter > erster && betrag(stereo, letzter) < schwelle) --letzter;
-    const auto vor = static_cast<std::int64_t>(kStilleVorMs * rate / 1000.0);
-    const auto nach = static_cast<std::int64_t>(kStilleNachMs * rate / 1000.0);
-    return begrenzt({erster - vor, letzter + 1 + nach}, frames);
+    const std::int64_t frames = framesOf(stereo);
+    const Excerpt whole{0, frames};
+    const float peak = peakIn(stereo, whole);
+    if (frames == 0 || rate <= 0 || peak <= 0.0f) return whole;
+    const auto threshold = static_cast<float>(peak * kSilenceShare);
+    std::int64_t first = 0;
+    while (first < frames && magnitude(stereo, first) < threshold) ++first;
+    std::int64_t last = frames - 1;
+    while (last > first && magnitude(stereo, last) < threshold) --last;
+    const auto before = static_cast<std::int64_t>(kSilenceBeforeMs * rate / 1000.0);
+    const auto to = static_cast<std::int64_t>(kSilenceAfterMs * rate / 1000.0);
+    return limited({first - before, last + 1 + to}, frames);
 }
 
-std::vector<float> schneideAus(const std::vector<float>& stereo, int rate, Ausschnitt ausschnitt, bool normalisieren, Blenden blenden)
+std::vector<float> cutOut(const std::vector<float>& stereo, int rate, Excerpt excerpt, bool normalize, Fades fades)
 {
-    const Ausschnitt a = begrenzt(ausschnitt, framesVon(stereo));
+    const Excerpt a = limited(excerpt, framesOf(stereo));
     const std::int64_t frames = a.frames();
     if (frames <= 0 || rate <= 0) return {};
-    std::vector<float> aus(stereo.begin() + 2 * a.von, stereo.begin() + 2 * a.bis);
+    std::vector<float> out(stereo.begin() + 2 * a.from, stereo.begin() + 2 * a.to);
 
-    if (normalisieren)
+    if (normalize)
     {
-        const float spitze = spitzeIn(aus, {0, frames});
-        if (spitze > 0.0f)
+        const float peak = peakIn(out, {0, frames});
+        if (peak > 0.0f)
         {
-            const auto faktor = static_cast<float>(kNormalSpitze / spitze);
-            for (float& wert : aus) wert *= faktor;
+            const auto factor = static_cast<float>(kNormalPeak / peak);
+            for (float& value : out) value *= factor;
         }
     }
     // an beiden Enden kurz auf null: ein Schnitt mitten im Ton knackt sonst
-    const std::int64_t blende = std::min<std::int64_t>(static_cast<std::int64_t>(kSchnittBlendeMs * rate / 1000.0), frames / 2);
-    for (std::int64_t f = 0; f < blende; ++f)
+    const std::int64_t fade = std::min<std::int64_t>(static_cast<std::int64_t>(kCutFadeMs * rate / 1000.0), frames / 2);
+    for (std::int64_t f = 0; f < fade; ++f)
     {
-        const float anteil = static_cast<float>(f) / static_cast<float>(blende);
-        for (const std::int64_t stelle : {f, frames - 1 - f})
+        const float share = static_cast<float>(f) / static_cast<float>(fade);
+        for (const std::int64_t position : {f, frames - 1 - f})
         {
             // ein Ende, an dem nicht geschnitten wurde, bleibt wie es ist — der Anschlag eines Schlags etwa
-            if (stelle == f ? !blenden.vorn : !blenden.hinten) continue;
-            aus[static_cast<std::size_t>(2 * stelle)] *= anteil;
-            aus[static_cast<std::size_t>(2 * stelle + 1)] *= anteil;
+            if (position == f ? !fades.front : !fades.back) continue;
+            out[static_cast<std::size_t>(2 * position)] *= share;
+            out[static_cast<std::size_t>(2 * position + 1)] *= share;
         }
     }
-    return aus;
+    return out;
 }
 
-bool schreibeWav(const QString& pfad, const std::vector<float>& stereo, int rate)
+bool writeWav(const QString& filePath, const std::vector<float>& stereo, int rate)
 {
     // derselbe Schreiber wie Export audio… und Freeze (Stufe 30b) — 16 Bit ohne Dither, wie seit 11b
-    if (framesVon(stereo) <= 0 || rate <= 0) return false;
-    return audio::writeWav(pfad, stereo, rate, audio::WavDepth::Pcm16).written;
+    if (framesOf(stereo) <= 0 || rate <= 0) return false;
+    return audio::writeWav(filePath, stereo, rate, audio::WavDepth::Pcm16).written;
 }
 
-QString vorschlagAufnahmeTitel()
+QString suggestRecordingTitle()
 {
-    const QString grund = QStringLiteral("Recording");
-    for (int zahl = 1;; ++zahl)
+    const QString reason = QStringLiteral("Recording");
+    for (int number = 1;; ++number)
     {
-        const QString titel = zahl == 1 ? grund : QStringLiteral("%1 %2").arg(grund).arg(zahl);
-        if (eigeneSampleDatei(eigenerName(titel)).isEmpty()) return titel;
+        const QString title = number == 1 ? reason : QStringLiteral("%1 %2").arg(reason).arg(number);
+        if (ownSampleFile(ownName(title)).isEmpty()) return title;
     }
 }
 
-QString vorschlagKopieTitel(const QString& titel)
+QString suggestCopyTitle(const QString& title)
 {
     // der Name ohne Endung: aus „cello.mp3" wird „cello 2", nicht „cello.mp3 2"
-    const QString grund = QFileInfo(titel).completeBaseName();
-    if (eigenerName(grund).isEmpty()) return vorschlagAufnahmeTitel();
-    for (int zahl = 2;; ++zahl)
+    const QString reason = QFileInfo(title).completeBaseName();
+    if (ownName(reason).isEmpty()) return suggestRecordingTitle();
+    for (int number = 2;; ++number)
     {
-        const QString kopie = QStringLiteral("%1 %2").arg(grund).arg(zahl);
-        if (eigeneSampleDatei(eigenerName(kopie)).isEmpty()) return kopie;
+        const QString copy = QStringLiteral("%1 %2").arg(reason).arg(number);
+        if (ownSampleFile(ownName(copy)).isEmpty()) return copy;
     }
 }
 
-QString speichereAufnahme(const std::vector<float>& stereo, int rate, const QString& titel)
+QString saveRecording(const std::vector<float>& stereo, int rate, const QString& title)
 {
-    const QString name = eigenerName(titel);
-    const QString ordner = eigenerSampleOrdner();
-    if (name.isEmpty() || ordner.isEmpty() || framesVon(stereo) <= 0 || rate <= 0) return {};
-    if (!QDir().mkpath(ordner)) return {};
-    const QString nennung = QLatin1String(kSampleVorsatz) + name;
-    const QString ziel = QDir(ordner).filePath(name + QStringLiteral(".wav"));
+    const QString name = ownName(title);
+    const QString folder = ownSampleFolder();
+    if (name.isEmpty() || folder.isEmpty() || framesOf(stereo) <= 0 || rate <= 0) return {};
+    if (!QDir().mkpath(folder)) return {};
+    const QString soundRef = QLatin1String(kSamplePrefix) + name;
+    const QString target = QDir(folder).filePath(name + QStringLiteral(".wav"));
 
     // was unter dem Namen gemerkt ist, gilt nicht mehr — solange die alte Datei noch da ist: ihr Schluessel
-    vergissSampleDaten(nennung);
-    if (!schreibeWav(ziel, stereo, rate)) return {};
+    forgetSampleData(soundRef);
+    if (!writeWav(target, stereo, rate)) return {};
     // derselbe Name mit anderer Endung waere ein zweites Sample dieses Namens: weg damit
-    for (const QString& endung : sampleEndungen())
-        if (endung != QLatin1String("wav")) QFile::remove(QDir(ordner).filePath(name + QLatin1Char('.') + endung));
-    vergissSampleDaten(nennung);
-    zaehleInstrumentFassung();  // wer Toene mit diesem Sample gerechnet hat, rechnet neu
-    return nennung;
+    for (const QString& extension : sampleExtensions())
+        if (extension != QLatin1String("wav")) QFile::remove(QDir(folder).filePath(name + QLatin1Char('.') + extension));
+    forgetSampleData(soundRef);
+    countInstrumentRevision();  // wer Toene mit diesem Sample gerechnet hat, rechnet neu
+    return soundRef;
 }
 
 }  // namespace lumi::loop

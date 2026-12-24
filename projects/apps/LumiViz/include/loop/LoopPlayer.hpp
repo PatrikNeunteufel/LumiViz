@@ -51,62 +51,62 @@ class IAudioPlayer;
 namespace lumi::loop
 {
 
-class Spieler
+class LoopPlayer
 {
 public:
     /// Hat ein Hoeherer den Ton (der Composer)? Leer = es gibt keinen.
-    using Vorrang = std::function<bool()>;
+    using Priority = std::function<bool()>;
 
-    explicit Spieler(Vorrang vorrang = {});
-    ~Spieler();
-    Spieler(const Spieler&) = delete;
-    Spieler& operator=(const Spieler&) = delete;
+    explicit LoopPlayer(Priority priority = {});
+    ~LoopPlayer();
+    LoopPlayer(const LoopPlayer&) = delete;
+    LoopPlayer& operator=(const LoopPlayer&) = delete;
 
     /// Den Loop setzen, der gespielt wird (er wird gerichtet). Spielt der
     /// Spieler, gilt er ab dem naechsten Block; die Klaenge werden nur neu
     /// geladen, wenn sich die Klaenge der Spuren geaendert haben.
-    void setzeLoop(const Loop& loop);
+    void setLoop(const Loop& loop);
     [[nodiscard]] const Loop& loop() const { return m_loop; }
 
     /// Den Ton uebernehmen und von vorn spielen. false = der Composer hat
     /// den Ton, oder die Engine hat keinen Mixer — dann bleibt alles, wie es
     /// war. Spielt er schon, beginnt er von vorn. Fehlen Toene, spielt er still,
     /// bis sie da sind (`wartet`).
-    bool starte(IAudioEngine& engine, IAudioPlayer& player);
+    bool start(IAudioEngine& engine, IAudioPlayer& player);
     /// Die Toene des gesetzten Loops vorab rechnen, ohne zu spielen (H1 a: beim
     /// Oeffnen eines Loops). Spielt er schon, tut es nichts.
-    void ladeVor(IAudioEngine& engine);
+    void preload(IAudioEngine& engine);
     /// Er hat den Ton, aber noch kein Programm: die Toene werden gerechnet (TV5 a, A).
-    [[nodiscard]] bool wartet() const { return spielt() && m_wartet; }
+    [[nodiscard]] bool isWaiting() const { return isPlaying() && m_isWaiting; }
     /// Ein Auftrag rechnet fuer das Spielen — beim Warten oder nach einer Bearbeitung
     /// (TV5 a, A und C). Nicht beim Vorladen.
-    [[nodiscard]] bool bereitet() const { return spielt() && m_auftrag != nullptr; }
+    [[nodiscard]] bool isPreparing() const { return isPlaying() && m_job != nullptr; }
     /// Rechnet ein Auftrag aus `ladeVor`?
-    [[nodiscard]] bool laedtVor() const { return m_vorab != nullptr; }
+    [[nodiscard]] bool isPreloading() const { return m_aheadJob != nullptr; }
     /// Wie weit der Auftrag ist: fertige und alle Klaenge; 0 und 0 ohne Auftrag.
-    [[nodiscard]] int vorbereitet() const { return m_auftrag != nullptr ? m_auftrag->erledigt() : 0; }
-    [[nodiscard]] int vorzubereiten() const { return m_auftrag != nullptr ? m_auftrag->gesamt() : 0; }
+    [[nodiscard]] int prepared() const { return m_job != nullptr ? m_job->doneCount() : 0; }
+    [[nodiscard]] int toPrepare() const { return m_job != nullptr ? m_job->total() : 0; }
     /// LS1 a (S253): wie weit der Auftrag ist, nach der geschaetzten Rechenzeit gewichtet (0 … 1); 1 ohne Auftrag.
-    [[nodiscard]] double vorbereitungsAnteil() const;
+    [[nodiscard]] double preparationShare() const;
     /// LS1-1 a: so viele Sekunden noch, bis alle Toene da sind; leer = noch nicht zu schaetzen oder kein Auftrag.
-    [[nodiscard]] std::optional<double> vorbereitungRestS() const;
+    [[nodiscard]] std::optional<double> preparationRemainingS() const;
     /// LS2 a: er spielt schon, waehrend noch Toene gerechnet werden (`wartet` ist dann false).
-    [[nodiscard]] bool spieltVorab() const { return spielt() && m_teilweise; }
+    [[nodiscard]] bool isPlayingAhead() const { return isPlaying() && m_partial; }
     /// LS2 a: er steht an der Stelle, an der ein Ton noch fehlt, und wartet still auf ihn.
-    [[nodiscard]] bool haeltAn() const;
+    [[nodiscard]] bool isHalted() const;
     /// Warten, bis der laufende Auftrag fertig ist, und umschalten — blockiert. Fuer
     /// Tests und Messungen.
-    void warteAufToene();
+    void waitForTones();
     /// Anhalten und den Ton freigeben. Mit `playerWeiter` spielt der Player
     /// weiter, wenn er beim Uebernehmen spielte.
-    void halte(bool playerWeiter = true);
-    [[nodiscard]] bool spielt() const { return m_engine != nullptr; }
+    void stop(bool playerResumes = true);
+    [[nodiscard]] bool isPlaying() const { return m_engine != nullptr; }
     /// Darf er gerade spielen — oder hat ein Hoeherer den Ton?
-    [[nodiscard]] bool darfSpielen() const { return !(m_vorrang && m_vorrang()); }
+    [[nodiscard]] bool mayPlay() const { return !(m_priority && m_priority()); }
 
     /// Ein Takt (rund 30-mal je Sekunde): haelt an, wenn der Composer den Ton
     /// uebernommen hat; haelt den Player still; fuehrt die Lautstaerke nach.
-    void takt();
+    void bar();
 
     /// Der Mixer des Loops — Spektrum und Wellenform fuer die Visuals.
     /// INVALID_STREAM = er spielt nicht.
@@ -114,100 +114,100 @@ public:
     /// An diese Stelle des Durchlaufs springen, in Schritten (Entscheid Patrik
     /// B4, S124). Echo und Hall vergessen dabei, was sie gehoert haben
     /// (`kSprungMs`). false = er spielt nicht.
-    bool springe(double schritt);
+    bool jumpTo(double step);
     /// Die Stelle im laufenden Durchlauf, in Schritten (mit Bruchteil); 0,
     /// wenn er nicht spielt.
-    [[nodiscard]] double stelleSchritte() const;
+    [[nodiscard]] double positionSteps() const;
     /// Stufe 15k-1 (WV10-1 a): die Uhr der Wiedergabe — die Stelle des Klangerzeugers in
     /// Abtastwerten seit dem Anfang, ohne Umbruch am Ende des Durchlaufs. Im Ton-Thread
     /// geschrieben, in jedem Thread lesbar (die Uhr einer Aufnahme).
-    [[nodiscard]] std::int64_t uhr() const { return m_erzeuger.stelle(); }
+    [[nodiscard]] std::int64_t clock() const { return m_generator.position(); }
     /// Der groesste Betrag der Summe seit dem letzten Aufruf — vor der
     /// Lautstaerke des Players. Ueber 1 uebersteuert der Loop (L6 a).
-    [[nodiscard]] float nimmSpitze() { return m_erzeuger.nimmSpitze(); }
+    [[nodiscard]] float takePeak() { return m_generator.takePeak(); }
     /// Was beim letzten Laden der Klaenge auffiel (`Sound not loaded: …`).
-    [[nodiscard]] const QStringList& bericht() const { return m_bericht; }
+    [[nodiscard]] const QStringList& report() const { return m_report; }
 
     /// Der Spieler, der gerade spielt — es gibt nur einen Ton, also
     /// hoechstens einen. nullptr = keiner.
-    [[nodiscard]] static Spieler* spielender();
+    [[nodiscard]] static LoopPlayer* playingInstance();
 
 private:
     /// Was ein Auftrag laedt — und wozu ein fertiger Satz Klaenge gehoert.
-    struct Satz
+    struct SoundSet
     {
-        QStringList namen;
+        QStringList names;
         int rate = 0;
-        std::uint64_t fassung = 0;  ///< `instrumentFassung()` beim Anstossen
-        Eingefroren eingefroren;    ///< die Clips, die ihre Wellenform spielen (Stufe 30f)
-        bool operator==(const Satz&) const = default;
+        std::uint64_t version = 0;  ///< `instrumentFassung()` beim Anstossen
+        Frozen frozen;    ///< die Clips, die ihre Wellenform spielen (Stufe 30f)
+        bool operator==(const SoundSet&) const = default;
     };
     /// `vonVorn`: er beginnt gerade — fehlen Toene, spielt er still bis dahin.
     /// LS2 a: je Name der erste Einsatz im Durchlauf ab Schritt 0 (Abtastwerte; ∞ = nie gebraucht).
-    struct Einsaetze
+    struct Onsets
     {
         std::vector<double> frames;
-        std::int64_t durchlauf = 0;
-        double schrittFrames = 0.0;
+        std::int64_t pass = 0;
+        double stepFrames = 0.0;
         /// Fuer die Startstelle mit Tempo-Spur (S276): wie im Ablauf; leer = `schrittFrames` gilt ueberall.
-        std::vector<TempoPunkt> tempo;
+        std::vector<TempoPoint> tempo;
         double bpm = 0.0;
-        int schritteJeSchlag = 0;
+        int stepsPerBeat = 0;
         int rate = 0;
     };
-    [[nodiscard]] Einsaetze einsaetzeVon(const Satz& satz) const;
+    [[nodiscard]] Onsets onsetsOf(const SoundSet& set) const;
     /// Ein neuer Auftrag fuer `satz`, in der Folge der Einsaetze (LS2 a); seine Einsaetze nach `einsatz`.
-    [[nodiscard]] std::unique_ptr<Tonauftrag> neuerAuftrag(const Satz& satz, IAudioEngine& engine, Einsaetze& einsatz) const;
+    [[nodiscard]] std::unique_ptr<ToneJob> newJob(const SoundSet& set, IAudioEngine& engine, Onsets& onset) const;
     /// Der Abstand vom Start bis zum ersten Einsatz des Namens `i` in Abtastwerten; leer = nie gebraucht.
     [[nodiscard]] std::optional<double> abStart(std::size_t i) const;
     /// LS2-1 a: ist jeder Ton nach der Schaetzung mit Zuschlag vor seinem Einsatz fertig?
-    [[nodiscard]] bool sicherVoraus(const Tonauftrag::Schaetzung& s) const;
+    [[nodiscard]] bool safelyAhead(const ToneJob::Estimate& s) const;
     /// LS2 a: das Programm mit den Klaengen, die schon da sind, und der Grenze vor dem ersten fehlenden.
-    void spieleVorab(const Tonauftrag::Schaetzung& s);
+    void playAhead(const ToneJob::Estimate& s);
     /// LS2 a: beim Warten den Start pruefen, beim Spielen vorab neue Klaenge nachreichen.
-    void pruefeVorab();
-    void ladeProgramm(bool vonVorn);
+    void checkAhead();
+    void loadProgram(bool fromStart);
     /// Den Satz, den der Loop jetzt braucht.
-    [[nodiscard]] Satz satzJetzt(int rate) const;
+    [[nodiscard]] SoundSet currentSet(int rate) const;
     /// Einen fertigen Auftrag uebernehmen: seine Klaenge, sein Bericht. false = eine
     /// eingefrorene Wellenform liess sich nicht laden (Stufe 30f): keine Klaenge, neu planen.
-    bool nimmKlaenge(Tonauftrag& auftrag, const Satz& satz);
+    bool takeSounds(ToneJob& job, const SoundSet& set);
     /// Ist der Auftrag fertig: umschalten (und beim Warten von vorn beginnen).
-    void schalteUm();
+    void switchOver();
     /// Einen Auftrag abbrechen; er ruht, sobald sein letzter Name geladen ist.
-    void verwirf(std::unique_ptr<Tonauftrag>& auftrag);
-    void raeumeAuf();
+    void discard(std::unique_ptr<ToneJob>& job);
+    void cleanUp();
 
-    Vorrang m_vorrang;
+    Priority m_priority;
     Loop m_loop;
-    Klangerzeuger m_erzeuger;  ///< lebt laenger als seine Quelle im Mixer
-    std::shared_ptr<const Klaenge> m_klaenge;
-    Satz m_satz;               ///< wozu `m_klaenge` gehoert
-    QStringList m_bericht;
-    std::unique_ptr<Tonauftrag> m_auftrag;  ///< rechnet fuer das Spielen
-    Satz m_auftragSatz;
-    Einsaetze m_auftragEinsatz;             ///< die Einsaetze zu `m_auftragSatz`
-    std::unique_ptr<Tonauftrag> m_vorab;    ///< rechnet vorab (`ladeVor`)
-    Satz m_vorabSatz;
-    Einsaetze m_vorabEinsatz;
-    bool m_teilweise = false;               ///< LS2 a: spielt, waehrend `m_auftrag` noch rechnet
-    int m_teilweiseErledigt = -1;           ///< so viele waren fertig beim letzten Programm vorab
+    SoundGenerator m_generator;  ///< lebt laenger als seine Quelle im Mixer
+    std::shared_ptr<const Sounds> m_sounds;
+    SoundSet m_set;               ///< wozu `m_klaenge` gehoert
+    QStringList m_report;
+    std::unique_ptr<ToneJob> m_job;  ///< rechnet fuer das Spielen
+    SoundSet m_jobSet;
+    Onsets m_jobOnsets;             ///< die Einsaetze zu `m_auftragSatz`
+    std::unique_ptr<ToneJob> m_aheadJob;    ///< rechnet vorab (`ladeVor`)
+    SoundSet m_aheadSet;
+    Onsets m_aheadOnsets;
+    bool m_partial = false;               ///< LS2 a: spielt, waehrend `m_auftrag` noch rechnet
+    int m_partialDoneCount = -1;           ///< so viele waren fertig beim letzten Programm vorab
     std::int64_t m_startFrame = 0;          ///< die Stelle, ab der er vorab spielt (im Durchlauf)
-    std::vector<std::unique_ptr<Tonauftrag>> m_verworfen;  ///< abgebrochen, ihre Threads laufen noch aus
-    bool m_wartet = false;
-    double m_startSchritt = 0.0;  ///< wohin er beim Umschalten nach dem Warten springt
-    std::uint64_t m_frozenGesehen = 0;  ///< `frozenFassung()` beim letzten Planen (Stufe 30g)
+    std::vector<std::unique_ptr<ToneJob>> m_discarded;  ///< abgebrochen, ihre Threads laufen noch aus
+    bool m_isWaiting = false;
+    double m_startStep = 0.0;  ///< wohin er beim Umschalten nach dem Warten springt
+    std::uint64_t m_frozenSeen = 0;  ///< `frozenFassung()` beim letzten Planen (Stufe 30g)
 
     IAudioEngine* m_engine = nullptr;
     IAudioPlayer* m_player = nullptr;
     AudioStreamHandle m_mixer = INVALID_STREAM;
-    AudioStreamHandle m_quelle = INVALID_STREAM;
-    bool m_playerSpielte = false;
-    float m_laut = -1.0f;  ///< zuletzt am Mixer gesetzt
+    AudioStreamHandle m_source = INVALID_STREAM;
+    bool m_playerWasPlaying = false;
+    float m_loudness = -1.0f;  ///< zuletzt am Mixer gesetzt
 };
 
 /// Der Mixer des spielenden Loops; INVALID_STREAM = es spielt keiner. Fuer
 /// die Stelle, an der die Visuals ihren Ton holen (wie `composer::tonMixer`).
-[[nodiscard]] AudioStreamHandle tonMixer();
+[[nodiscard]] AudioStreamHandle audioMixer();
 
 }  // namespace lumi::loop

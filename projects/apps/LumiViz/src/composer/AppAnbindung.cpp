@@ -260,7 +260,7 @@ bool mitlaufenSeitenweise()
 
 void meldeLoopAbfragenAn()
 {
-    loop::setzeComposerAbfragen({[] { return fuehrtTon(); },
+    loop::setComposerQueries({[] { return fuehrtTon(); },
                                  [](const QString& datei) { return loopStellenMs(datei); },
                                  [] { return mitlaufenSeitenweise(); }});
 }

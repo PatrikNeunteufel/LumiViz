@@ -54,27 +54,27 @@ TEST_SUITE("Loop Vorab")
     TEST_CASE("Loop Vorab LS1 a: Tonstand am Thread")
     {
         // ohne Stand: ins Leere, nie abgebrochen
-        meldeTonAnteil(0.5);
-        CHECK_FALSE(tonAbgebrochen());
+        reportToneShare(0.5);
+        CHECK_FALSE(toneCancelled());
 
         std::atomic<bool> abbruch{false};
-        Tonstand stand;
-        stand.abbruch = &abbruch;
+        ToneState stand;
+        stand.cancel = &abbruch;
         {
-            const TonstandAmThread am(&stand);
-            meldeTonAnteil(0.4);
-            CHECK(stand.anteil.load() == doctest::Approx(0.4));
-            meldeTonAnteil(1.7);
-            CHECK(stand.anteil.load() == doctest::Approx(1.0));  // geklemmt
-            CHECK_FALSE(tonAbgebrochen());
+            const ToneStateOnThread am(&stand);
+            reportToneShare(0.4);
+            CHECK(stand.share.load() == doctest::Approx(0.4));
+            reportToneShare(1.7);
+            CHECK(stand.share.load() == doctest::Approx(1.0));  // geklemmt
+            CHECK_FALSE(toneCancelled());
             abbruch = true;
-            CHECK(tonAbgebrochen());
+            CHECK(toneCancelled());
             // ein anderer Thread hat seinen eigenen Stand (keinen)
             bool drueben = true;
-            std::thread([&] { drueben = tonAbgebrochen(); }).join();
+            std::thread([&] { drueben = toneCancelled(); }).join();
             CHECK_FALSE(drueben);
         }
-        CHECK_FALSE(tonAbgebrochen());  // abgehaengt
+        CHECK_FALSE(toneCancelled());  // abgehaengt
     }
 
     TEST_CASE("Loop Vorab LS2 a: Folge nach dem ersten Einsatz")
@@ -90,25 +90,25 @@ TEST_SUITE("Loop Vorab")
         namen << namen[3];  // doppelt: der kleinere Rang gilt
         std::mutex sperre;
         QStringList reihe;
-        const Dekodierer dekodierer = [&](const QString& datei, int rate, double) {
+        const Decoder dekodierer = [&](const QString& datei, int rate, double) {
             const std::lock_guard<std::mutex> halt(sperre);
             reihe << QFileInfo(datei).fileName();
             return stille(rate);
         };
-        tonspeicher().leere();
-        Tonauftrag auftrag(namen, kRate, dekodierer);
-        auftrag.setzeFolge({4.0, 3.0, 2.0, 5.0, 0.0, 1.0});
-        auftrag.rechneHier();
+        toneCache().clear();
+        ToneJob auftrag(namen, kRate, dekodierer);
+        auftrag.setSequence({4.0, 3.0, 2.0, 5.0, 0.0, 1.0});
+        auftrag.computeHere();
         CHECK(reihe == QStringList{QStringLiteral("k4.wav"), QStringLiteral("k3.wav"), QStringLiteral("k2.wav"),
                                    QStringLiteral("k1.wav"), QStringLiteral("k0.wav")});
         // ohne Folge: die Reihenfolge der Namen
-        tonspeicher().leere();
+        toneCache().clear();
         reihe.clear();
-        Tonauftrag ohne(namen, kRate, dekodierer);
-        ohne.rechneHier();
+        ToneJob ohne(namen, kRate, dekodierer);
+        ohne.computeHere();
         CHECK(reihe.front() == QStringLiteral("k0.wav"));
         CHECK(reihe.back() == QStringLiteral("k4.wav"));
-        tonspeicher().leere();
+        toneCache().clear();
     }
 
     TEST_CASE("Loop Vorab LS1-1 a: Schaetzung waehrend des Rechnens")
@@ -124,7 +124,7 @@ TEST_SUITE("Loop Vorab")
         std::atomic<int> zaehler{0};
         std::atomic<bool> frei{false};
         std::atomic<bool> drin{false};
-        const Dekodierer dekodierer = [&](const QString&, int rate, double) {
+        const Decoder dekodierer = [&](const QString&, int rate, double) {
             if (zaehler++ == 0)
                 std::this_thread::sleep_for(std::chrono::milliseconds(60));  // der erste: 60 ms
             else
@@ -134,34 +134,34 @@ TEST_SUITE("Loop Vorab")
             }
             return stille(rate);
         };
-        tonspeicher().leere();
-        Tonauftrag auftrag(namen, kRate, dekodierer);
+        toneCache().clear();
+        ToneJob auftrag(namen, kRate, dekodierer);
         {
-            const Tonauftrag::Schaetzung vorher = auftrag.schaetze();
-            CHECK(vorher.anteil == doctest::Approx(0.0));
+            const ToneJob::Estimate vorher = auftrag.estimate();
+            CHECK(vorher.share == doctest::Approx(0.0));
             CHECK_FALSE(vorher.restS.has_value());  // nichts zu schaetzen
-            REQUIRE(vorher.endeS.size() == 4);
-            for (const auto& e : vorher.endeS) CHECK_FALSE(e.has_value());
+            REQUIRE(vorher.endS.size() == 4);
+            for (const auto& e : vorher.endS) CHECK_FALSE(e.has_value());
         }
-        auftrag.starte(1);
+        auftrag.start(1);
         while (!drin) std::this_thread::yield();
         {
             // der erste ist fertig (60 ms), der zweite rechnet, zwei warten — je wie der fertige derselben Art
-            const Tonauftrag::Schaetzung s = auftrag.schaetze();
-            REQUIRE(s.endeS.size() == 4);
-            REQUIRE(s.endeS[0].has_value());
-            CHECK(*s.endeS[0] == doctest::Approx(0.0));
-            REQUIRE(s.endeS[1].has_value());
-            REQUIRE(s.endeS[2].has_value());
-            REQUIRE(s.endeS[3].has_value());
-            CHECK(*s.endeS[2] > *s.endeS[1]);  // ein Thread: nacheinander
-            CHECK(*s.endeS[3] > *s.endeS[2]);
-            CHECK(*s.endeS[3] - *s.endeS[2] == doctest::Approx(*s.endeS[2] - *s.endeS[1]).epsilon(1e-9));
+            const ToneJob::Estimate s = auftrag.estimate();
+            REQUIRE(s.endS.size() == 4);
+            REQUIRE(s.endS[0].has_value());
+            CHECK(*s.endS[0] == doctest::Approx(0.0));
+            REQUIRE(s.endS[1].has_value());
+            REQUIRE(s.endS[2].has_value());
+            REQUIRE(s.endS[3].has_value());
+            CHECK(*s.endS[2] > *s.endS[1]);  // ein Thread: nacheinander
+            CHECK(*s.endS[3] > *s.endS[2]);
+            CHECK(*s.endS[3] - *s.endS[2] == doctest::Approx(*s.endS[2] - *s.endS[1]).epsilon(1e-9));
             REQUIRE(s.restS.has_value());
-            CHECK(*s.restS == doctest::Approx(*s.endeS[3]));
-            CHECK(s.anteil > 0.15);
-            CHECK(s.anteil < 0.6);
-            const Klaenge bisher = auftrag.klaengeBisher();
+            CHECK(*s.restS == doctest::Approx(*s.endS[3]));
+            CHECK(s.share > 0.15);
+            CHECK(s.share < 0.6);
+            const Sounds bisher = auftrag.soundsSoFar();
             REQUIRE(bisher.size() == 4);
             CHECK(bisher[0] != nullptr);
             CHECK(bisher[1] == nullptr);
@@ -170,66 +170,66 @@ TEST_SUITE("Loop Vorab")
         {
             // S304: der zweite rechnet laengst ueber den Mittelwert — er ist trotzdem nicht fertig (0 s hiesse „da“)
             std::this_thread::sleep_for(std::chrono::milliseconds(200));
-            const Tonauftrag::Schaetzung s = auftrag.schaetze();
-            REQUIRE(s.endeS[1].has_value());
-            CHECK(*s.endeS[1] > 0.1);
-            CHECK(auftrag.klaengeBisher()[1] == nullptr);
+            const ToneJob::Estimate s = auftrag.estimate();
+            REQUIRE(s.endS[1].has_value());
+            CHECK(*s.endS[1] > 0.1);
+            CHECK(auftrag.soundsSoFar()[1] == nullptr);
         }
         frei = true;
-        auftrag.warte();
-        const Tonauftrag::Schaetzung nachher = auftrag.schaetze();
-        CHECK(nachher.anteil == doctest::Approx(1.0));
+        auftrag.wait();
+        const ToneJob::Estimate nachher = auftrag.estimate();
+        CHECK(nachher.share == doctest::Approx(1.0));
         REQUIRE(nachher.restS.has_value());
         CHECK(*nachher.restS == doctest::Approx(0.0));
-        for (const auto& e : nachher.endeS) CHECK(e.value_or(-1.0) == doctest::Approx(0.0));
-        for (const auto& k : auftrag.klaengeBisher()) CHECK(k != nullptr);
-        tonspeicher().leere();
+        for (const auto& e : nachher.endS) CHECK(e.value_or(-1.0) == doctest::Approx(0.0));
+        for (const auto& k : auftrag.soundsSoFar()) CHECK(k != nullptr);
+        toneCache().clear();
     }
 
     TEST_CASE("Loop Vorab LS2 a: der Klangerzeuger haelt an der Grenze an")
     {
-        auto klang = std::make_shared<Klang>();
-        klang->daten.assign(2 * 2000, 0.5f);
-        auto klaenge = std::make_shared<const Klaenge>(Klaenge{klang});
-        Ablauf ablauf;
+        auto klang = std::make_shared<Sound>();
+        klang->data.assign(2 * 2000, 0.5f);
+        auto klaenge = std::make_shared<const Sounds>(Sounds{klang});
+        Procedure ablauf;
         ablauf.rate = kRate;
-        ablauf.schrittFrames = 100.0;
-        ablauf.durchlaufFrames = 1000;
-        ablauf.klangNamen = {QStringLiteral("probe")};
-        Stimme stimme;
-        stimme.klang = 0;
-        Schlag schlag;
+        ablauf.stepFrames = 100.0;
+        ablauf.passFrames = 1000;
+        ablauf.soundNames = {QStringLiteral("probe")};
+        Voice stimme;
+        stimme.sound = 0;
+        Strike schlag;
         schlag.frame = 0;
-        schlag.links = schlag.rechts = 1.0f;
-        stimme.schlaege = {schlag};
-        ablauf.stimmen = {stimme};
+        schlag.left = schlag.right = 1.0f;
+        stimme.strikes = {schlag};
+        ablauf.voices = {stimme};
 
         const auto mit = [&](std::int64_t bereitBis) {
-            auto p = std::make_shared<Programm>();
-            p->ablauf = ablauf;
-            p->klaenge = klaenge;
-            p->bereitBis = bereitBis;
-            return std::shared_ptr<const Programm>(std::move(p));
+            auto p = std::make_shared<Program>();
+            p->procedure = ablauf;
+            p->sounds = klaenge;
+            p->readyUntil = bereitBis;
+            return std::shared_ptr<const Program>(std::move(p));
         };
-        Klangerzeuger erzeuger;
-        erzeuger.setzeProgramm(mit(100));
+        SoundGenerator erzeuger;
+        erzeuger.setProgram(mit(100));
         std::vector<float> aus(2 * 256, -1.0f);
         erzeuger.render(aus.data(), 256);
         CHECK(aus[0] != 0.0f);
         CHECK(aus[2 * 99] != 0.0f);
         CHECK(aus[2 * 100] == 0.0f);  // ab der Grenze still
         CHECK(aus[2 * 255 + 1] == 0.0f);
-        CHECK(erzeuger.stelle() == 100);  // die Stelle steht an der Grenze
+        CHECK(erzeuger.position() == 100);  // die Stelle steht an der Grenze
 
         std::fill(aus.begin(), aus.end(), -1.0f);
         erzeuger.render(aus.data(), 256);
         for (const float w : aus) CHECK(w == 0.0f);
-        CHECK(erzeuger.stelle() == 100);
+        CHECK(erzeuger.position() == 100);
 
         // ein neues Programm mit spaeterer Grenze: es geht dort weiter, wo es stand
-        erzeuger.setzeProgramm(mit(std::numeric_limits<std::int64_t>::max()));
+        erzeuger.setProgram(mit(std::numeric_limits<std::int64_t>::max()));
         erzeuger.render(aus.data(), 256);
         CHECK(aus[0] == doctest::Approx(0.5f));  // der Klang an Frame 100
-        CHECK(erzeuger.stelle() == 356);
+        CHECK(erzeuger.position() == 356);
     }
 }

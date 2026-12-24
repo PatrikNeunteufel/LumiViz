@@ -20,29 +20,29 @@ namespace lumi::loop
 /// So viele Bausteine traegt eine Reihe hoechstens, an Schicht und Clip gleich
 /// (K4 a); Envelope zaehlt mit, ausgeschaltete auch. Eine Datei mit mehr wird
 /// nach dem achten abgeschnitten.
-inline constexpr int kBausteineMax = 8;
+inline constexpr int kEffectBlocksMax = 8;
 
 /// Die Art eines Filters (Stufe 11e; Skizze gebilligt, Patrik S116). Der
 /// Tiefpass laesst durch, was unter der Grenze liegt, der Hochpass, was
 /// darueber liegt, der Bandpass, was um sie herum liegt.
 enum class FilterArt : int
 {
-    Tiefpass = 0,
-    Hochpass,
+    LowPass = 0,
+    HighPass,
     Bandpass,
 };
 
 /// Wie die Art in einer Datei steht: `lowpass`, `highpass`, `bandpass`.
 [[nodiscard]] inline QLatin1String filterArtName(FilterArt art)
 {
-    return QLatin1String(art == FilterArt::Hochpass ? "highpass" : art == FilterArt::Bandpass ? "bandpass" : "lowpass");
+    return QLatin1String(art == FilterArt::HighPass ? "highpass" : art == FilterArt::Bandpass ? "bandpass" : "lowpass");
 }
 /// Fehlt die Art oder ist sie unbekannt, gilt der Tiefpass.
-[[nodiscard]] inline FilterArt filterArtAus(const QString& name)
+[[nodiscard]] inline FilterArt filterKindFrom(const QString& name)
 {
-    return name == QLatin1String("highpass")   ? FilterArt::Hochpass
+    return name == QLatin1String("highpass")   ? FilterArt::HighPass
            : name == QLatin1String("bandpass") ? FilterArt::Bandpass
-                                               : FilterArt::Tiefpass;
+                                               : FilterArt::LowPass;
 }
 
 }  // namespace lumi::loop

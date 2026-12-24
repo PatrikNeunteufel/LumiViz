@@ -137,19 +137,19 @@ const std::map<QString, RoundTrip>& roundTrips()
          [](const QString& from, const QString& to, QStringList& report)
          {
              lp::Loop loop;
-             return lp::ladeLoop(from, loop, &report) && lp::speichereLoop(loop, to);
+             return lp::loadLoop(from, loop, &report) && lp::saveLoop(loop, to);
          }},
         {QStringLiteral("lvinst"),
          [](const QString& from, const QString& to, QStringList& report)
          {
              lp::Instrument instrument;
              bool tooNew = false;
-             if (!lp::ladeInstrument(from, instrument, &tooNew)) return false;
+             if (!lp::loadInstrument(from, instrument, &tooNew)) return false;
              if (tooNew) report << QStringLiteral("too new");
-             return lp::speichereInstrument(instrument, to);
+             return lp::saveInstrument(instrument, to);
          }},
-        {QStringLiteral("lvkit"), pathFirst<lp::DrumKit, lp::ladeKit, lp::speichereKit>},
-        {QStringLiteral("lvchord"), pathFirst<lp::Akkord, lp::ladeAkkord, lp::speichereAkkord>},
+        {QStringLiteral("lvkit"), pathFirst<lp::DrumKit, lp::loadKit, lp::saveKit>},
+        {QStringLiteral("lvchord"), pathFirst<lp::Chord, lp::loadChord, lp::saveChord>},
         {QStringLiteral("lvcontour"),
          [](const QString& from, const QString& to, QStringList&)
          {
@@ -160,13 +160,13 @@ const std::map<QString, RoundTrip>& roundTrips()
          [](const QString& from, const QString& to, QStringList&)
          {
              lumi::body::Body body;
-             return lp::ladeKoerper(from, body) && lp::speichereKoerper(body, to);
+             return lp::loadBody(from, body) && lp::saveBody(body, to);
          }},
         {QStringLiteral("lvinstbodyplan"),
          [](const QString& from, const QString& to, QStringList&)
          {
              lumi::body::BuildPlan plan;
-             return lp::ladeBauplan(from, plan) && lp::speichereBauplan(plan, to);
+             return lp::loadBuildPlan(from, plan) && lp::saveBuildPlan(plan, to);
          }},
         {QStringLiteral("lvcomp"),
          [](const QString& from, const QString& to, QStringList& report)
@@ -434,8 +434,8 @@ TEST_SUITE("Lang snapshot")
             if (!file.endsWith(QStringLiteral(".lvloop")) || file.contains(QStringLiteral("/full/"))) continue;
             CAPTURE(file.toStdString());
             lp::Loop loop;
-            if (!lp::ladeLoop(langsnapshot::repository() + QLatin1Char('/') + file, loop)) continue;
-            QStringList names = loop.klangNamen(lp::instrumentAuskunft());
+            if (!lp::loadLoop(langsnapshot::repository() + QLatin1Char('/') + file, loop)) continue;
+            QStringList names = loop.soundNames(lp::instrumentInfo());
             names.sort();
             writer.line(file, QString::number(names.size()) + QLatin1Char(' ') +
                                   sha256(names.join(QLatin1Char('\n')).toUtf8()));

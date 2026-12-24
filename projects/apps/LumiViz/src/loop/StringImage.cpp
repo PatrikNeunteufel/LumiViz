@@ -18,19 +18,19 @@ namespace lumi::loop
 namespace
 {
 
-constexpr int kRand = 14;            ///< links und rechts: Platz fuer Sattel, Steg und Beschriftung
-constexpr int kAnschlagFarbe = 0xe8a33d;
-constexpr double kLageMin = 0.002;   ///< wie die Abnahme sie begrenzt (Instrument.cpp)
-constexpr double kLageMax = 0.998;
+constexpr int kBorder = 14;            ///< links und rechts: Platz fuer Sattel, Steg und Beschriftung
+constexpr int kStrokeColor = 0xe8a33d;
+constexpr double kPlacementMin = 0.002;   ///< wie die Abnahme sie begrenzt (Instrument.cpp)
+constexpr double kPlacementMax = 0.998;
 
-QColor farbe(int rgb)
+QColor color(int rgb)
 {
     return QColor::fromRgb(static_cast<QRgb>(rgb));
 }
 
 }  // namespace
 
-SaitenBild::SaitenBild(QWidget* parent) : QWidget(parent)
+StringImage::StringImage(QWidget* parent) : QWidget(parent)
 {
     setObjectName(QStringLiteral("creatorStringPicture"));
     setMouseTracking(true);  // der Zeiger wechselt schon ueber einer Marke, nicht erst beim Druecken
@@ -39,206 +39,206 @@ SaitenBild::SaitenBild(QWidget* parent) : QWidget(parent)
     setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
 }
 
-void SaitenBild::setze(double anschlagOrt, double mensurMm, const std::array<Abnehmer, 2>& abnehmer, bool mitAbnehmern)
+void StringImage::set(double pluckPosition, double scaleLengthMm, const std::array<Pickup, 2>& pickup, bool withPickups)
 {
-    m_anschlag = std::clamp(anschlagOrt, kAnschlagOrtMin, kAnschlagOrtMax);
-    m_mensur = mensurMm > 0.0 ? mensurMm : kMensurVorgabeMm;
-    m_abnehmer = abnehmer;
-    m_mitAbnehmern = mitAbnehmern;
+    m_stroke = std::clamp(pluckPosition, kPluckPositionMin, kPluckPositionMax);
+    m_scaleLength = scaleLengthMm > 0.0 ? scaleLengthMm : kScaleLengthDefaultMm;
+    m_pickups = pickup;
+    m_withPickups = withPickups;
     update();
 }
 
-int SaitenBild::links() const
+int StringImage::left() const
 {
-    return kRand;
+    return kBorder;
 }
 
-int SaitenBild::rechts() const
+int StringImage::right() const
 {
-    return std::max(links() + 1, width() - kRand);
+    return std::max(left() + 1, width() - kBorder);
 }
 
-int SaitenBild::saiteY() const
+int StringImage::stringY() const
 {
     return 36;
 }
 
-int SaitenBild::xVon(double anteilVomSteg) const
+int StringImage::xOf(double shareFromBridge) const
 {
-    return static_cast<int>(std::lround(rechts() - anteilVomSteg * (rechts() - links())));
+    return static_cast<int>(std::lround(right() - shareFromBridge * (right() - left())));
 }
 
-double SaitenBild::anteilBei(int x) const
+double StringImage::shareAt(int x) const
 {
-    return static_cast<double>(rechts() - x) / static_cast<double>(rechts() - links());
+    return static_cast<double>(right() - x) / static_cast<double>(right() - left());
 }
 
-bool SaitenBild::ziehbar(int platz) const
+bool StringImage::draggable(int slot) const
 {
-    const AbnehmerArt art = m_abnehmer[static_cast<std::size_t>(platz)].art;
-    return m_mitAbnehmern && art != AbnehmerArt::Keiner && art != AbnehmerArt::Piezo;
+    const PickupKind art = m_pickups[static_cast<std::size_t>(slot)].art;
+    return m_withPickups && art != PickupKind::None && art != PickupKind::Piezo;
 }
 
-QPoint SaitenBild::ortVon(Griff griff) const
+QPoint StringImage::placeOf(Handle handle) const
 {
-    if (griff == GriffAnschlag) return {xVon(m_anschlag), saiteY() - 8};
-    if (griff == GriffHals || griff == GriffSteg)
+    if (handle == HandleStroke) return {xOf(m_stroke), stringY() - 8};
+    if (handle == HandleNeck || handle == HandleBridge)
     {
-        const int platz = griff == GriffHals ? 0 : 1;
-        if (!ziehbar(platz)) return {-1, -1};
-        return {xVon(m_abnehmer[static_cast<std::size_t>(platz)].mmVomSteg / m_mensur), saiteY() + 14};
+        const int slot = handle == HandleNeck ? 0 : 1;
+        if (!draggable(slot)) return {-1, -1};
+        return {xOf(m_pickups[static_cast<std::size_t>(slot)].mmFromBridge / m_scaleLength), stringY() + 14};
     }
     return {-1, -1};
 }
 
-SaitenBild::Griff SaitenBild::griffBei(QPoint ort) const
+StringImage::Handle StringImage::gripAt(QPoint place) const
 {
     // ueber der Saite die Marke pluck, darunter die Tonabnehmer
-    if (ort.y() <= saiteY() + 2)
-        return std::abs(ort.x() - xVon(m_anschlag)) <= kGriffWeite ? GriffAnschlag : KeinGriff;
-    Griff bester = KeinGriff;
-    int naechst = kGriffWeite + 1;
-    for (const Griff griff : {GriffHals, GriffSteg})
+    if (place.y() <= stringY() + 2)
+        return std::abs(place.x() - xOf(m_stroke)) <= kHandleReach ? HandleStroke : NoHandle;
+    Handle best = NoHandle;
+    int nearest = kHandleReach + 1;
+    for (const Handle handle : {HandleNeck, HandleBridge})
     {
-        const int platz = griff == GriffHals ? 0 : 1;
-        if (!ziehbar(platz)) continue;
-        const Abnehmer& a = m_abnehmer[static_cast<std::size_t>(platz)];
-        int abstand = std::abs(ort.x() - xVon(a.mmVomSteg / m_mensur));
+        const int slot = handle == HandleNeck ? 0 : 1;
+        if (!draggable(slot)) continue;
+        const Pickup& a = m_pickups[static_cast<std::size_t>(slot)];
+        int distance = std::abs(place.x() - xOf(a.mmFromBridge / m_scaleLength));
         // ein Humbucker greift man auch an seiner zweiten Spule
-        if (a.art == AbnehmerArt::Humbucker)
-            abstand = std::min(abstand, std::abs(ort.x() - xVon((a.mmVomSteg + kHumbuckerAbstandMm) / m_mensur)));
-        if (abstand < naechst)
+        if (a.art == PickupKind::Humbucker)
+            distance = std::min(distance, std::abs(place.x() - xOf((a.mmFromBridge + kHumbuckerDistanceMm) / m_scaleLength)));
+        if (distance < nearest)
         {
-            naechst = abstand;
-            bester = griff;
+            nearest = distance;
+            best = handle;
         }
     }
-    return bester;
+    return best;
 }
 
-void SaitenBild::zeigeZeiger(Griff griff)
+void StringImage::showCursor(Handle handle)
 {
-    if (griff == KeinGriff)
+    if (handle == NoHandle)
         unsetCursor();
     else
         setCursor(Qt::SizeHorCursor);
 }
 
-void SaitenBild::mousePressEvent(QMouseEvent* event)
+void StringImage::mousePressEvent(QMouseEvent* event)
 {
     if (event->button() != Qt::LeftButton) return QWidget::mousePressEvent(event);
-    m_gezogen = griffBei(event->position().toPoint());
-    if (m_gezogen != KeinGriff) mouseMoveEvent(event);
+    m_dragged = gripAt(event->position().toPoint());
+    if (m_dragged != NoHandle) mouseMoveEvent(event);
 }
 
-void SaitenBild::mouseMoveEvent(QMouseEvent* event)
+void StringImage::mouseMoveEvent(QMouseEvent* event)
 {
-    const QPoint ort = event->position().toPoint();
-    if (m_gezogen == KeinGriff)
+    const QPoint place = event->position().toPoint();
+    if (m_dragged == NoHandle)
     {
-        zeigeZeiger(griffBei(ort));
+        showCursor(gripAt(place));
         return;
     }
-    const double anteil = anteilBei(ort.x());
-    if (m_gezogen == GriffAnschlag)
+    const double share = shareAt(place.x());
+    if (m_dragged == HandleStroke)
     {
-        const double neu = std::clamp(anteil, kAnschlagOrtMin, kAnschlagOrtMax);
-        m_anschlag = neu;
+        const double fresh = std::clamp(share, kPluckPositionMin, kPluckPositionMax);
+        m_stroke = fresh;
         update();
-        Q_EMIT anschlagGezogen(neu);
+        Q_EMIT strokeDragged(fresh);
         return;
     }
-    const int platz = m_gezogen == GriffHals ? 0 : 1;
-    const double mm = std::round(std::clamp(anteil, kLageMin, kLageMax) * m_mensur);
-    m_abnehmer[static_cast<std::size_t>(platz)].mmVomSteg = mm;
+    const int slot = m_dragged == HandleNeck ? 0 : 1;
+    const double mm = std::round(std::clamp(share, kPlacementMin, kPlacementMax) * m_scaleLength);
+    m_pickups[static_cast<std::size_t>(slot)].mmFromBridge = mm;
     update();
-    Q_EMIT abnehmerGezogen(platz, mm);
+    Q_EMIT pickupDragged(slot, mm);
 }
 
-void SaitenBild::mouseReleaseEvent(QMouseEvent* event)
+void StringImage::mouseReleaseEvent(QMouseEvent* event)
 {
-    m_gezogen = KeinGriff;
-    zeigeZeiger(griffBei(event->position().toPoint()));
+    m_dragged = NoHandle;
+    showCursor(gripAt(event->position().toPoint()));
 }
 
-void SaitenBild::leaveEvent(QEvent* event)
+void StringImage::leaveEvent(QEvent* event)
 {
-    if (m_gezogen == KeinGriff) unsetCursor();
+    if (m_dragged == NoHandle) unsetCursor();
     QWidget::leaveEvent(event);
 }
 
-void SaitenBild::paintEvent(QPaintEvent* /*event*/)
+void StringImage::paintEvent(QPaintEvent* /*event*/)
 {
-    QPainter maler(this);
-    maler.setRenderHint(QPainter::Antialiasing);
+    QPainter painter(this);
+    painter.setRenderHint(QPainter::Antialiasing);
     const QColor text = palette().color(QPalette::WindowText);
     QColor matt = text;
     matt.setAlphaF(0.55);
-    const QColor abnehmerFarbe = palette().color(QPalette::Highlight);
-    const int y = saiteY();
-    QFont klein = font();
-    klein.setPointSizeF(klein.pointSizeF() * 0.85);
-    maler.setFont(klein);
-    const QFontMetrics masse(klein);
+    const QColor pickupColor = palette().color(QPalette::Highlight);
+    const int y = stringY();
+    QFont tiny = font();
+    tiny.setPointSizeF(tiny.pointSizeF() * 0.85);
+    painter.setFont(tiny);
+    const QFontMetrics mass(tiny);
     // eine Beschriftung mittig unter oder ueber x, aber im Bild
-    const auto beschrifte = [&](int x, int grundlinie, const QString& wort, const QColor& f) {
-        const int breite = masse.horizontalAdvance(wort);
-        const int links = std::clamp(x - breite / 2, 0, std::max(0, width() - breite));
-        maler.setPen(f);
-        maler.drawText(links, grundlinie, wort);
+    const auto drawLabel = [&](int x, int baseline, const QString& word, const QColor& f) {
+        const int totalWidth = mass.horizontalAdvance(word);
+        const int left = std::clamp(x - totalWidth / 2, 0, std::max(0, width() - totalWidth));
+        painter.setPen(f);
+        painter.drawText(left, baseline, word);
     };
 
     // Sattel und Steg
-    maler.setPen(QPen(text, 4, Qt::SolidLine, Qt::FlatCap));
-    maler.drawLine(links(), y - 9, links(), y + 9);
-    maler.drawLine(rechts(), y - 9, rechts(), y + 9);
+    painter.setPen(QPen(text, 4, Qt::SolidLine, Qt::FlatCap));
+    painter.drawLine(left(), y - 9, left(), y + 9);
+    painter.drawLine(right(), y - 9, right(), y + 9);
     // die Saite
-    maler.setPen(QPen(matt, 1.6));
-    maler.drawLine(links(), y, rechts(), y);
+    painter.setPen(QPen(matt, 1.6));
+    painter.drawLine(left(), y, right(), y);
 
     // die Tonabnehmer: unter der Saite, ein Strich je Spule
-    if (m_mitAbnehmern)
-        for (int platz = 0; platz < 2; ++platz)
+    if (m_withPickups)
+        for (int slot = 0; slot < 2; ++slot)
         {
-            const Abnehmer& a = m_abnehmer[static_cast<std::size_t>(platz)];
-            if (a.art == AbnehmerArt::Keiner) continue;
-            const QString name = platz == 0 ? tr("neck") : tr("bridge");
-            if (a.art == AbnehmerArt::Piezo)
+            const Pickup& a = m_pickups[static_cast<std::size_t>(slot)];
+            if (a.art == PickupKind::None) continue;
+            const QString name = slot == 0 ? tr("neck") : tr("bridge");
+            if (a.art == PickupKind::Piezo)
             {
                 // fest am Steg, nicht zu ziehen
-                maler.fillRect(QRect(rechts() - 6, y + 4, 6, 10), matt);
-                beschrifte(rechts() - 3, y + 30, tr("piezo"), matt);
+                painter.fillRect(QRect(right() - 6, y + 4, 6, 10), matt);
+                drawLabel(right() - 3, y + 30, tr("piezo"), matt);
                 continue;
             }
-            std::vector<double> spulen = {a.mmVomSteg};
-            if (a.art == AbnehmerArt::Humbucker) spulen.push_back(a.mmVomSteg + kHumbuckerAbstandMm);
-            for (const double mm : spulen)
-                maler.fillRect(QRect(xVon(mm / m_mensur) - 2, y + 4, 5, 18), abnehmerFarbe);
-            beschrifte(xVon(a.mmVomSteg / m_mensur), y + 36,
-                       QStringLiteral("%1 %2 mm").arg(name).arg(static_cast<int>(std::lround(a.mmVomSteg))), abnehmerFarbe);
+            std::vector<double> coils = {a.mmFromBridge};
+            if (a.art == PickupKind::Humbucker) coils.push_back(a.mmFromBridge + kHumbuckerDistanceMm);
+            for (const double mm : coils)
+                painter.fillRect(QRect(xOf(mm / m_scaleLength) - 2, y + 4, 5, 18), pickupColor);
+            drawLabel(xOf(a.mmFromBridge / m_scaleLength), y + 36,
+                       QStringLiteral("%1 %2 mm").arg(name).arg(static_cast<int>(std::lround(a.mmFromBridge))), pickupColor);
         }
 
     // die Marke pluck: ein Dreieck ueber der Saite, die Spitze auf ihr
     {
-        const int x = xVon(m_anschlag);
-        QPainterPath dreieck;
-        dreieck.moveTo(x, y - 2);
-        dreieck.lineTo(x - 7, y - 16);
-        dreieck.lineTo(x + 7, y - 16);
-        dreieck.closeSubpath();
-        maler.fillPath(dreieck, farbe(kAnschlagFarbe));
-        beschrifte(x, y - 20, QStringLiteral("pluck %1 %").arg(static_cast<int>(std::lround(m_anschlag * 100.0))),
-                   farbe(kAnschlagFarbe));
+        const int x = xOf(m_stroke);
+        QPainterPath triangle;
+        triangle.moveTo(x, y - 2);
+        triangle.lineTo(x - 7, y - 16);
+        triangle.lineTo(x + 7, y - 16);
+        triangle.closeSubpath();
+        painter.fillPath(triangle, color(kStrokeColor));
+        drawLabel(x, y - 20, QStringLiteral("pluck %1 %").arg(static_cast<int>(std::lround(m_stroke * 100.0))),
+                   color(kStrokeColor));
     }
 
     // unten: was wo ist, und dass sich etwas ziehen laesst
-    const int unten = height() - 4;
-    maler.setPen(matt);
-    maler.drawText(links() - 4, unten, tr("nut"));
-    const QString steg = tr("bridge");
-    maler.drawText(rechts() + 4 - masse.horizontalAdvance(steg), unten, steg);
-    const QString hinweis = tr("drag the marks · scale %1 mm").arg(static_cast<int>(std::lround(m_mensur)));
-    maler.drawText((width() - masse.horizontalAdvance(hinweis)) / 2, unten, hinweis);
+    const int bottom = height() - 4;
+    painter.setPen(matt);
+    painter.drawText(left() - 4, bottom, tr("nut"));
+    const QString bridge = tr("bridge");
+    painter.drawText(right() + 4 - mass.horizontalAdvance(bridge), bottom, bridge);
+    const QString hint = tr("drag the marks · scale %1 mm").arg(static_cast<int>(std::lround(m_scaleLength)));
+    painter.drawText((width() - mass.horizontalAdvance(hint)) / 2, bottom, hint);
 }
 
 }  // namespace lumi::loop

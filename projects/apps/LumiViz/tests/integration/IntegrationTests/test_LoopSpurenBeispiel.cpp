@@ -66,60 +66,60 @@ TEST_SUITE("LoopSpurenBeispiel")
         }
         Loop loop;
         QStringList bericht;
-        REQUIRE(ladeLoop(pfad, loop, &bericht));
+        REQUIRE(loadLoop(pfad, loop, &bericht));
         CHECK(bericht.isEmpty());
         QTemporaryDir ordner;
         REQUIRE(ordner.isValid());
         const QString kopie = ordner.filePath(QStringLiteral("lanes_demo.lvloop"));
-        REQUIRE(speichereLoop(loop, kopie));
+        REQUIRE(saveLoop(loop, kopie));
         Loop wieder;
-        REQUIRE(ladeLoop(kopie, wieder));
+        REQUIRE(loadLoop(kopie, wieder));
         CHECK(wieder == loop);
 
         // --- jede Spur tut etwas
-        const auto spur = [&loop](const char* muster, Steuerspur s) -> const std::vector<SpurPunkt>& {
-            const Muster* m = loop.findeMuster(QString::fromLatin1(muster));
+        const auto spur = [&loop](const char* muster, ControlLane s) -> const std::vector<LanePoint>& {
+            const Pattern* m = loop.findPattern(QString::fromLatin1(muster));
             REQUIRE(m != nullptr);
-            return m->zeitspuren.von(s);
+            return m->timeLanes.from(s);
         };
         // acht Stufen in der Datei (Fassung 12); seit Fassung 19 als Linie gelesen: sieben Spruenge, 15 Punkte (SPT-1)
-        CHECK(spur("Keys", Steuerspur::Sustain).size() == 15);
-        CHECK_FALSE(spur("Pad", Steuerspur::Expression).empty());
-        CHECK_FALSE(spur("Lead", Steuerspur::Vibrato).empty());
-        CHECK_FALSE(spur("Lead", Steuerspur::Pitch).empty());
-        CHECK_FALSE(spur("Guitar", Steuerspur::Expression).empty());
-        CHECK_FALSE(spur("Bass", Steuerspur::Pitch).empty());
-        const Kanal* pad = nullptr;
-        for (const Kanal& k : loop.kanaele)
+        CHECK(spur("Keys", ControlLane::Sustain).size() == 15);
+        CHECK_FALSE(spur("Pad", ControlLane::Expression).empty());
+        CHECK_FALSE(spur("Lead", ControlLane::Vibrato).empty());
+        CHECK_FALSE(spur("Lead", ControlLane::Pitch).empty());
+        CHECK_FALSE(spur("Guitar", ControlLane::Expression).empty());
+        CHECK_FALSE(spur("Bass", ControlLane::Pitch).empty());
+        const Channel* pad = nullptr;
+        for (const Channel& k : loop.channels)
             if (k.name == QStringLiteral("Pad")) pad = &k;
         REQUIRE(pad != nullptr);
         REQUIRE(pad->clips.size() == 1);
-        CHECK(pad->clips.front().expression == std::vector<SpurPunkt>{{0.0, 0.2}, {2.0, 1.0}});
+        CHECK(pad->clips.front().expression == std::vector<LanePoint>{{0.0, 0.2}, {2.0, 1.0}});
 
         // --- jedes Instrument traegt die Spuren, die es bekommt (SF6 a, SF7 a)
-        const auto traegt = [](const char* name, Steuerspur s) {
+        const auto traegt = [](const char* name, ControlLane s) {
             Instrument instrument;
             REQUIRE(holeInstrument(QString::fromLatin1(name), instrument));
-            return traegtSpur(instrument, s);
+            return carriesLane(instrument, s);
         };
-        CHECK(traegt("piano", Steuerspur::Sustain));
-        CHECK(traegt("warm_pad", Steuerspur::Expression));
-        CHECK(traegt("lead", Steuerspur::Vibrato));
-        CHECK(traegt("clean_guitar", Steuerspur::Expression));  // ueber den Tonabnehmer
-        CHECK(traegt("round_bass", Steuerspur::Pitch));
+        CHECK(traegt("piano", ControlLane::Sustain));
+        CHECK(traegt("warm_pad", ControlLane::Expression));
+        CHECK(traegt("lead", ControlLane::Vibrato));
+        CHECK(traegt("clean_guitar", ControlLane::Expression));  // ueber den Tonabnehmer
+        CHECK(traegt("round_bass", ControlLane::Pitch));
 
         // --- die Planung wie im Programm
-        const InstrumentVon saiten = instrumentAuskunft();
-        const Muster* keys = loop.findeMuster(QStringLiteral("Keys"));
+        const InstrumentLookup saiten = instrumentInfo();
+        const Pattern* keys = loop.findPattern(QStringLiteral("Keys"));
         REQUIRE(keys != nullptr);
-        CHECK(gehaltenMs(loop, *keys, 2, 0, 0) > loop.notenMs(keys->noten.front()));  // das Pedal haelt
-        const QStringList namen = loop.klangNamen(saiten);
+        CHECK(heldMs(loop, *keys, 2, 0, 0) > loop.noteMs(keys->notes.front()));  // das Pedal haelt
+        const QStringList namen = loop.soundNames(saiten);
         bool gitarreMitExpression = false;
         for (const QString& name : namen)
             if (name.contains(QStringLiteral("clean_guitar")) && name.contains(QStringLiteral(":x"))) gitarreMitExpression = true;
         CHECK(gitarreMitExpression);
-        const Ablauf ablauf = plane(loop, 44100, saiten);
-        CHECK_FALSE(ablauf.ausdruecke.empty());  // das Pad (und die Keys, der Lead) im Rechenkern
-        for (const Stimme& stimme : ablauf.stimmen) CHECK(stimme.klang >= 0);
+        const Procedure ablauf = plane(loop, 44100, saiten);
+        CHECK_FALSE(ablauf.expressions.empty());  // das Pad (und die Keys, der Lead) im Rechenkern
+        for (const Voice& stimme : ablauf.voices) CHECK(stimme.sound >= 0);
     }
 }

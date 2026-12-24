@@ -32,29 +32,29 @@ namespace lumi::loop
 struct Instrument;
 
 /// Traegt der Name den Vorsatz `noise:`?
-[[nodiscard]] bool istGeraeuschKlang(const QString& klang);
+[[nodiscard]] bool isNoiseSound(const QString& sound);
 /// Der Dateiname ohne Endung zu einem Geraeusch; leer = kein Geraeusch oder ein Name mit unerlaubten Zeichen.
-[[nodiscard]] QString geraeuschName(const QString& klang);
+[[nodiscard]] QString noiseName(const QString& sound);
 
 /// Die Auskunft fuer ein Instrument; leer ohne Tastatur oder ohne Geraeusche.
-[[nodiscard]] std::optional<GeraeuschAuskunft> geraeuschAuskunft(const Instrument& instrument);
+[[nodiscard]] std::optional<NoiseInfo> noiseInfo(const Instrument& instrument);
 
 /// Der Faktor des Loslassens einer Note mit der Lautstaerke `laut` nach `haltenS` Sekunden, ohne Muster und Fader.
-[[nodiscard]] double loslassFaktor(const GeraeuschAuskunft& auskunft, double laut, double haltenS);
+[[nodiscard]] double releaseFactor(const NoiseInfo& info, double loudness, double holdS);
 /// Der Faktor des Pedalgeraeuschs, `ab` = getreten.
-[[nodiscard]] double pedalFaktor(const GeraeuschAuskunft& auskunft, bool ab);
+[[nodiscard]] double pedalFactor(const NoiseInfo& info, bool ab);
 
 /// Ein Geraeusch, wie `plane` es braucht.
-struct GeplantesGeraeusch
+struct PlannedNoise
 {
     QString name;
-    double schritt = 0.0;  ///< seine Stelle im Durchlauf, in Schritten
-    double faktor = 0.0;   ///< Pegel mal Lautstaerke des Musters
+    double step = 0.0;  ///< seine Stelle im Durchlauf, in Schritten
+    double factor = 0.0;   ///< Pegel mal Lautstaerke des Musters
     std::size_t clip = 0;  ///< sein Clip im Kanal
 };
 
 /// Die Geraeusche eines Kanals, nach Stelle geordnet. Eingefrorene Clips und stumme Muster haben keine.
-[[nodiscard]] std::vector<GeplantesGeraeusch> geraeuscheImKanal(const Loop& loop, std::size_t kanal, const InstrumentVon& saiten,
-                                                                const Eingefroren& eingefroren = {});
+[[nodiscard]] std::vector<PlannedNoise> noisesInChannel(const Loop& loop, std::size_t channel, const InstrumentLookup& strings,
+                                                                const Frozen& frozen = {});
 
 }  // namespace lumi::loop

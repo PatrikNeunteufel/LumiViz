@@ -83,25 +83,25 @@ double median(std::vector<double> werte)
 
 /// Ein Klang des Kits als Schlag: das Instrument auf seiner Note und Laenge,
 /// sonst die WAV-Datei; mit dem Volume der Rolle. `kLufsStille`, wenn er fehlt.
-double schlagDesKits(const KitKlang& k)
+double schlagDesKits(const KitSound& k)
 {
-    Klang klang;
+    Sound klang;
     if (!k.instrument.isEmpty())
     {
         Instrument instrument;
         if (!holeInstrument(k.instrument, instrument)) return lumi::audio::kLufsSilence;
         looptest::merkeSamplesOhneEngine(instrument);
-        klang = rendereTon(instrument, k.hoehe, k.dauerMs, kRate);
+        klang = renderTone(instrument, k.height, k.durationMs, kRate);
     }
     else
     {
-        const QString wav = looptest::mitgelieferteWav(k.klang);
+        const QString wav = looptest::mitgelieferteWav(k.sound);
         if (wav.isEmpty()) return lumi::audio::kLufsSilence;
         klang = looptest::liesWav(wav);
     }
-    const lumi::audio::Loudness l = messeSchlag(klang, kRate);
-    if (l.momentaryMaxLufs <= lumi::audio::kLufsSilence || k.laut <= 0.0) return lumi::audio::kLufsSilence;
-    return l.momentaryMaxLufs + 20.0 * std::log10(k.laut);
+    const lumi::audio::Loudness l = measureStrike(klang, kRate);
+    if (l.momentaryMaxLufs <= lumi::audio::kLufsSilence || k.loudness <= 0.0) return lumi::audio::kLufsSilence;
+    return l.momentaryMaxLufs + 20.0 * std::log10(k.loudness);
 }
 
 }  // namespace
@@ -111,26 +111,26 @@ TEST_SUITE("LoopPegel")
     TEST_CASE("Loop Pegel: die Standardprobe — Tonleiter und Akkord, Grundton je Art, vier Takte")
     {
         const Loop probe = standardProbe(QStringLiteral("piano"), QStringLiteral("keys"));
-        REQUIRE(probe.muster.size() == 1);
-        const Muster& m = probe.muster.front();
+        REQUIRE(probe.pattern.size() == 1);
+        const Pattern& m = probe.pattern.front();
         CHECK(m.instrument == QStringLiteral("piano"));
-        CHECK(m.takte == 4);
-        CHECK(m.noten.size() == 19);
-        CHECK(std::min_element(m.noten.begin(), m.noten.end(), [](const Note& a, const Note& b) {
-                  return a.hoehe < b.hoehe;
-              })->hoehe == 60);
-        CHECK(probe.laut == 1.0);
-        CHECK(probe.durchlaufMs() == doctest::Approx(8000.0));
+        CHECK(m.bars == 4);
+        CHECK(m.notes.size() == 19);
+        CHECK(std::min_element(m.notes.begin(), m.notes.end(), [](const Note& a, const Note& b) {
+                  return a.height < b.height;
+              })->height == 60);
+        CHECK(probe.loudness == 1.0);
+        CHECK(probe.passMs() == doctest::Approx(8000.0));
         // der Akkord: vier Noten am selben Schritt, einen Takt lang
         int imAkkord = 0;
-        for (const Note& n : m.noten)
-            if (n.laenge == 16) ++imAkkord;
+        for (const Note& n : m.notes)
+            if (n.length == 16) ++imAkkord;
         CHECK(imAkkord == 4);
 
         const Loop bass = standardProbe(QStringLiteral("bass"), QStringLiteral("bass"));
-        CHECK(std::min_element(bass.muster.front().noten.begin(), bass.muster.front().noten.end(),
-                               [](const Note& a, const Note& b) { return a.hoehe < b.hoehe; })
-                  ->hoehe == 36);
+        CHECK(std::min_element(bass.pattern.front().notes.begin(), bass.pattern.front().notes.end(),
+                               [](const Note& a, const Note& b) { return a.height < b.height; })
+                  ->height == 36);
     }
 
     TEST_CASE("Loop Pegel: die Messung folgt der Lautstaerke des Instruments, auch mit Saiten")
@@ -141,10 +141,10 @@ TEST_SUITE("LoopPegel")
             CAPTURE(name);
             Instrument instrument;
             REQUIRE(holeInstrument(QString::fromLatin1(name), instrument));
-            instrument.laut = 1.0;
-            const lumi::audio::Loudness voll = messeInstrument(instrument, kRate);
-            instrument.laut = 0.5;
-            const lumi::audio::Loudness halb = messeInstrument(instrument, kRate);
+            instrument.loudness = 1.0;
+            const lumi::audio::Loudness voll = measureInstrument(instrument, kRate);
+            instrument.loudness = 0.5;
+            const lumi::audio::Loudness halb = measureInstrument(instrument, kRate);
             REQUIRE(voll.shortTermMaxLufs > -70.0);
             MESSAGE(name << ": " << voll.shortTermMaxLufs << " LUFS bei Volume 1, " << halb.shortTermMaxLufs << " bei 0,5");
             CHECK(std::abs(voll.shortTermMaxLufs - halb.shortTermMaxLufs - 20.0 * std::log10(2.0)) <= 0.05);
@@ -152,7 +152,7 @@ TEST_SUITE("LoopPegel")
         // eine Probe ist acht Sekunden, Stereo
         Instrument organ;
         REQUIRE(holeInstrument(QStringLiteral("organ"), organ));
-        CHECK(rechneStandardprobe(organ, kRate).size() == static_cast<std::size_t>(8 * kRate * 2));
+        CHECK(computeStandardProbe(organ, kRate).size() == static_cast<std::size_t>(8 * kRate * 2));
     }
 
     // Stufe 27c (LL2 a): die mitgelieferten Instrumente stehen auf dem Bezug. Wer eines im Klang
@@ -166,19 +166,19 @@ TEST_SUITE("LoopPegel")
         const QRegularExpressionMatch treffer =
             QRegularExpression(QStringLiteral("\\nBEZUG_LUFS = (-?[0-9.]+)\\n")).match(QString::fromUtf8(skript.readAll()));
         REQUIRE(treffer.hasMatch());
-        CHECK(treffer.captured(1).toDouble() == kInstrumentBezugLufs);
+        CHECK(treffer.captured(1).toDouble() == kInstrumentReferenceLufs);
 
         int geprueft = 0;
         int ueberEins = 0;
-        for (const Instrument& instrument : instrumente())
+        for (const Instrument& instrument : instruments())
         {
             if (instrument.art == QLatin1String("drums")) continue;
             CAPTURE(instrument.name.toStdString());
             looptest::merkeSamplesOhneEngine(instrument);
-            const double wert = messeInstrument(instrument, kRate).shortTermMaxLufs;
-            CHECK(std::abs(wert - kInstrumentBezugLufs) <= 1.0);
+            const double wert = measureInstrument(instrument, kRate).shortTermMaxLufs;
+            CHECK(std::abs(wert - kInstrumentReferenceLufs) <= 1.0);
             ++geprueft;
-            if (instrument.laut > 1.0) ++ueberEins;
+            if (instrument.loudness > 1.0) ++ueberEins;
         }
         MESSAGE(geprueft << " Instrumente auf dem Bezug, davon " << ueberEins << " mit Volume ueber 1");
         CHECK(geprueft > 80);
@@ -230,9 +230,9 @@ TEST_SUITE("LoopPegel")
         const int dauerMs = qEnvironmentVariableIsSet("LUMIVIZ_LP3_DAUER_MS") ? qEnvironmentVariableIntValue("LUMIVIZ_LP3_DAUER_MS") : 500;
         int geprueft = 0;
         std::set<QString> gesehen;
-        for (const Instrument& instrument : instrumente())
+        for (const Instrument& instrument : instruments())
         {
-            if (!istKernSchicht(instrument.schichten[0])) continue;
+            if (!isCoreLayer(instrument.layers[0])) continue;
             QFile datei(looptest::repoWurzel().filePath(QStringLiteral("asset/loop/instruments/") + instrument.name + QStringLiteral(".lvinst")));
             REQUIRE_MESSAGE(datei.open(QIODevice::ReadOnly), instrument.name.toStdString());
             const QJsonObject werte = QJsonDocument::fromJson(datei.readAll())
@@ -252,28 +252,28 @@ TEST_SUITE("LoopPegel")
             if (bis - von < 3) continue;  // eine Trommel mit einer Tonhoehe
             CAPTURE(instrument.name.toStdString());
             Note note;
-            note.laut = 0.7;
+            note.loudness = 0.7;
             double tiefst = 1e9, hoechst = -1e9;
             int tiefAn = von, hochAn = von;
             const auto eigen = eigeneGrenze.find(instrument.name);
             const int ab = eigen != eigeneGrenze.end() ? std::max(von, eigen->second.ab) : von;
             // NT1 a (34m-9): Tasten, die der Kern nicht spielt (die Luecke der Posaune), misst der Waechter nicht
-            const std::vector<lumi::core_models::PlayableKey> spielbar = kernSpielbareTasten(instrument);
+            const std::vector<lumi::core_models::PlayableKey> spielbar = corePlayableKeys(instrument);
             const double grenze = eigen != eigeneGrenze.end() ? eigen->second.lu : kGrenzeLu;
             double tiefstVoll = 1e9, hoechstVoll = -1e9;
             const int start = ab - 3 * ((ab - von) / 3);  // das Raster trifft die erste gepruefte Taste
             for (int h = start; h <= bis; h += 3)
             {
-                if (!tasteKlingt(spielbar, h)) continue;
-                TonAngabe t;
+                if (!keyIsSounding(spielbar, h)) continue;
+                ToneSpec t;
                 t.instrument = instrument.name;
-                t.hoehe = h;
+                t.height = h;
                 const auto eigeneDauer = dauerJe.find(instrument.name);
-                t.dauerMs = qEnvironmentVariableIsSet("LUMIVIZ_LP3_DAUER_MS") || eigeneDauer == dauerJe.end() ? dauerMs : eigeneDauer->second;
-                note.hoehe = h;
-                t.anschlagStufe = stufeDerNote(note, true);
-                const double l = messeSchlag(rendereTon(instrument, t, kRate), kRate).momentaryMaxLufs;
-                if (jeTaste) MESSAGE(instrument.name.toStdString() << " Taste " << h << ": " << l << " LUFS (Stufe " << t.anschlagStufe << ", " << t.dauerMs << " ms)");
+                t.durationMs = qEnvironmentVariableIsSet("LUMIVIZ_LP3_DAUER_MS") || eigeneDauer == dauerJe.end() ? dauerMs : eigeneDauer->second;
+                note.height = h;
+                t.velocityLevel = velocityLevelOfNote(note, true);
+                const double l = measureStrike(renderTone(instrument, t, kRate), kRate).momentaryMaxLufs;
+                if (jeTaste) MESSAGE(instrument.name.toStdString() << " Taste " << h << ": " << l << " LUFS (Stufe " << t.velocityLevel << ", " << t.durationMs << " ms)");
                 tiefstVoll = std::min(tiefstVoll, l);
                 hoechstVoll = std::max(hoechstVoll, l);
                 if (h < ab) continue;
@@ -314,12 +314,12 @@ TEST_SUITE("LoopPegel")
             double laut;
         };
         std::vector<Zeile> zeilen;
-        for (const Instrument& instrument : instrumente())
+        for (const Instrument& instrument : instruments())
         {
             looptest::merkeSamplesOhneEngine(instrument);
             const bool drum = instrument.art == QLatin1String("drums");
-            const lumi::audio::Loudness l = drum ? messeDrumInstrument(instrument, kRate) : messeInstrument(instrument, kRate);
-            zeilen.push_back({instrument.name, instrument.art, drum ? l.momentaryMaxLufs : l.shortTermMaxLufs, instrument.laut});
+            const lumi::audio::Loudness l = drum ? measureDrumInstrument(instrument, kRate) : measureInstrument(instrument, kRate);
+            zeilen.push_back({instrument.name, instrument.art, drum ? l.momentaryMaxLufs : l.shortTermMaxLufs, instrument.loudness});
         }
         std::sort(zeilen.begin(), zeilen.end(), [](const Zeile& a, const Zeile& b) { return a.wert < b.wert; });
         std::vector<double> ohneDrums;
@@ -346,22 +346,22 @@ TEST_SUITE("LoopPegel")
         };
         std::vector<KitZeile> kitZeilen;
         std::map<QString, std::vector<double>> abstandJeArt;
-        for (const DrumKit& kit : mitgelieferteKits())
+        for (const DrumKit& kit : bundledKits())
         {
             double kick = lumi::audio::kLufsSilence;
-            for (const KitKlang& k : kit.klaenge)
-                if (k.rolle.startsWith(QLatin1String("kick")))
+            for (const KitSound& k : kit.sounds)
+                if (k.role.startsWith(QLatin1String("kick")))
                 {
                     kick = schlagDesKits(k);
                     break;
                 }
-            for (const KitKlang& k : kit.klaenge)
+            for (const KitSound& k : kit.sounds)
             {
                 const double wert = schlagDesKits(k);
-                kitZeilen.push_back({kit.name, k.rolle, k.instrument.isEmpty() ? k.klang : k.instrument, wert});
-                const QString art = QString(k.rolle).remove(QRegularExpression(QStringLiteral(" \\d+$")));
-                MESSAGE("Kit " << kit.name.toStdString() << ", " << k.rolle.toStdString() << " ("
-                               << (k.instrument.isEmpty() ? k.klang : k.instrument).toStdString() << ", Volume " << k.laut
+                kitZeilen.push_back({kit.name, k.role, k.instrument.isEmpty() ? k.sound : k.instrument, wert});
+                const QString art = QString(k.role).remove(QRegularExpression(QStringLiteral(" \\d+$")));
+                MESSAGE("Kit " << kit.name.toStdString() << ", " << k.role.toStdString() << " ("
+                               << (k.instrument.isEmpty() ? k.sound : k.instrument).toStdString() << ", Volume " << k.loudness
                                << "): " << wert << " LUFS M max, Abstand zur Kick " << (wert - kick));
                 if (wert > lumi::audio::kLufsSilence && kick > lumi::audio::kLufsSilence) abstandJeArt[art].push_back(wert - kick);
             }

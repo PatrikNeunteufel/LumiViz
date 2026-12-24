@@ -22,7 +22,7 @@ namespace lumi::loop
 
 class LoopPanel;
 
-namespace sichttestaktion
+namespace sichttestaction
 {
 
 /// `loop_laden datei=<pfad>` — eine `.lvloop` ohne Dialog ins Panel Loop
@@ -31,18 +31,18 @@ namespace sichttestaktion
 /// Ungespeichertes geht ohne Rueckfrage verloren (der Tester fragt vorher,
 /// Schalter `FragtNach`). Bemerkungen des Ladens (ein fehlendes Sample) kommen
 /// nicht in die Antwort — sie stehen im Bericht des Panels.
-[[nodiscard]] lumi::sichttest::Result loopLaden(LoopPanel& panel, const QString& root,
-                                                  const QJsonObject& argumente);
+[[nodiscard]] lumi::sichttest::Result loadLoop(LoopPanel& panel, const QString& root,
+                                                  const QJsonObject& arguments);
 /// `loop_wiedergabe start|stopp` — Play und Stop des Panels Loop. `start`
 /// spielt den ganzen Loop von vorn; hat der Composer den Ton, scheitert es
 /// und sagt, warum (Entscheid L7 a).
-[[nodiscard]] lumi::sichttest::Result wiedergabe(LoopPanel& panel, const QJsonObject& argumente);
+[[nodiscard]] lumi::sichttest::Result playback(LoopPanel& panel, const QJsonObject& arguments);
 /// `loop_editor basis=<Name>` — den Editor dieser Basis oeffnen, wie **Edit
 /// base** am Clip: den Drum-Editor oder, bei einem Instrument-Muster, den
 /// Instrument-Editor. Gibt es die Basis nicht, nennt die Antwort die, die
 /// es gibt. `zeigen` false fuellt den Editor nur (fuer Tests ohne Fenster).
-[[nodiscard]] lumi::sichttest::Result editor(LoopPanel& panel, const QJsonObject& argumente,
-                                               bool zeigen = true);
+[[nodiscard]] lumi::sichttest::Result editor(LoopPanel& panel, const QJsonObject& arguments,
+                                               bool showWindow = true);
 
 /// Das Panel Loop des Programms — in einem Dock oder abgedockt. nullptr = es
 /// gibt keines.
@@ -52,6 +52,6 @@ namespace sichttestaktion
 
 /// Die Aktionen des Loops bei der Sichttest-Steuerung anmelden. Vor
 /// `Anbindung::verbinde()` rufen.
-void meldeSichttestAktionen(lumi::sichttest::Connector& anbindung);
+void registerSichttestActions(lumi::sichttest::Connector& connector);
 
 }  // namespace lumi::loop

@@ -45,22 +45,22 @@ namespace
 {
 
 /// So viele Takte spielt ▶ an.
-constexpr int kAnspielTakte = 4;
+constexpr int kAuditionBars = 4;
 /// So viele Zeilen sind ohne Rollen zu sehen.
-constexpr int kZeilenSichtbar = 8;
+constexpr int kVisibleRows = 8;
 /// Der Eintrag *Browse...* in der Auswahl des Instruments (statt einer Nennung).
-const char* const kSuchen = "browse:";
+const char* const kBrowse = "browse:";
 
 /// „1 note“, „2 notes“ — `tr` mit `%n` setzt ohne Uebersetzungsdatei keine Mehrzahl ein.
-QString zahl(int n, const QString& einzahl, const QString& mehrzahl)
+QString number(int n, const QString& singular, const QString& plural)
 {
-    return QStringLiteral("%1 %2").arg(QLocale(QLocale::English).toString(n).replace(QLatin1Char(','), QLatin1Char(' ')), n == 1 ? einzahl : mehrzahl);
+    return QStringLiteral("%1 %2").arg(QLocale(QLocale::English).toString(n).replace(QLatin1Char(','), QLatin1Char(' ')), n == 1 ? singular : plural);
 }
 
-QString taktartText(const MidiDatei& datei)
+QString timeSignatureText(const MidiFile& file)
 {
-    if (datei.taktarten.empty()) return QStringLiteral("4/4");
-    return QStringLiteral("%1/%2").arg(datei.taktarten.front().zaehler).arg(datei.taktarten.front().nenner);
+    if (file.timeSignatures.empty()) return QStringLiteral("4/4");
+    return QStringLiteral("%1/%2").arg(file.timeSignatures.front().numerator).arg(file.timeSignatures.front().denominator);
 }
 
 QString bpmText(double bpm)
@@ -69,528 +69,528 @@ QString bpmText(double bpm)
 }
 
 /// Eine Ueberschrift in der Liste: nicht zu waehlen.
-void ueberschrift(QComboBox& liste, const QString& text)
+void addHeading(QComboBox& list, const QString& text)
 {
-    liste.addItem(text);
-    if (auto* modell = qobject_cast<QStandardItemModel*>(liste.model()))
-        if (QStandardItem* eintrag = modell->item(liste.count() - 1)) eintrag->setEnabled(false);
+    list.addItem(text);
+    if (auto* model = qobject_cast<QStandardItemModel*>(list.model()))
+        if (QStandardItem* entry = model->item(list.count() - 1)) entry->setEnabled(false);
 }
 
 /// Was die Stimme ausser Noten mitbringt: „with Sustain, Expression“.
-QString mitText(const MidiDatei& datei, const MidiStimme& stimme)
+QString withText(const MidiFile& file, const MidiVoice& voice)
 {
-    if (stimme.kanal == kSchlagzeugKanal) return MidiFenster::tr("channel 10");
-    const MidiKanal* kanal = datei.findeKanal(stimme.anschluss, stimme.kanal);
-    if (kanal == nullptr) return {};
-    const auto hat = [kanal](int nummer, int unter) {
-        return std::any_of(kanal->regler.begin(), kanal->regler.end(),
-                           [&](const MidiWert& w) { return w.nummer == nummer && w.wert > 0 && w.wert < unter; });
+    if (voice.channel == kDrumChannel) return MidiWindow::tr("channel 10");
+    const MidiChannel* channel = file.findChannel(voice.port, voice.channel);
+    if (channel == nullptr) return {};
+    const auto has = [channel](int number, int below) {
+        return std::any_of(channel->controllers.begin(), channel->controllers.end(),
+                           [&](const MidiValue& w) { return w.number == number && w.value > 0 && w.value < below; });
     };
-    QStringList mit;
-    if (hat(64, 128)) mit << MidiFenster::tr("Sustain");
-    if (hat(66, 128)) mit << MidiFenster::tr("Sostenuto");
-    if (hat(11, 127)) mit << MidiFenster::tr("Expression");  // immer 127 = keine
-    if (std::any_of(kanal->biegung.begin(), kanal->biegung.end(), [](const MidiWert& w) { return w.wert != 0; }))
-        mit << MidiFenster::tr("Pitch");
-    return mit.isEmpty() ? QString() : MidiFenster::tr("with %1").arg(mit.join(QStringLiteral(", ")));
+    QStringList with;
+    if (has(64, 128)) with << MidiWindow::tr("Sustain");
+    if (has(66, 128)) with << MidiWindow::tr("Sostenuto");
+    if (has(11, 127)) with << MidiWindow::tr("Expression");  // immer 127 = keine
+    if (std::any_of(channel->bend.begin(), channel->bend.end(), [](const MidiValue& w) { return w.value != 0; }))
+        with << MidiWindow::tr("Pitch");
+    return with.isEmpty() ? QString() : MidiWindow::tr("with %1").arg(with.join(QStringLiteral(", ")));
 }
 
 }  // namespace
 
-std::optional<MidiDatei> liesMidiDatei(const QString& pfad, QString* meldung)
+std::optional<MidiFile> readMidiFile(const QString& filePath, QString* message)
 {
-    const QString name = QFileInfo(pfad).fileName();
-    const auto sage = [meldung](const QString& text) {
-        if (meldung != nullptr) *meldung = text;
+    const QString name = QFileInfo(filePath).fileName();
+    const auto say = [message](const QString& text) {
+        if (message != nullptr) *message = text;
     };
-    QFile datei(pfad);
-    if (!datei.open(QIODevice::ReadOnly))
+    QFile file(filePath);
+    if (!file.open(QIODevice::ReadOnly))
     {
-        sage(MidiFenster::tr("Could not read %1").arg(QDir::toNativeSeparators(pfad)));
+        say(MidiWindow::tr("Could not read %1").arg(QDir::toNativeSeparators(filePath)));
         return std::nullopt;
     }
-    const QByteArray bytes = datei.readAll();
-    MidiFehler fehler = MidiFehler::Keiner;
-    std::optional<MidiDatei> aus =
-        liesMidi(std::string_view(bytes.constData(), static_cast<std::size_t>(bytes.size())), &fehler);
-    if (aus) return aus;
-    switch (fehler)
+    const QByteArray bytes = file.readAll();
+    MidiError errorText = MidiError::None;
+    std::optional<MidiFile> out =
+        readMidi(std::string_view(bytes.constData(), static_cast<std::size_t>(bytes.size())), &errorText);
+    if (out) return out;
+    switch (errorText)
     {
-    case MidiFehler::Format2:
-        sage(MidiFenster::tr("%1 is a MIDI file of format 2 (independent sequences) — it cannot be imported.").arg(name));
+    case MidiError::Format2:
+        say(MidiWindow::tr("%1 is a MIDI file of format 2 (independent sequences) — it cannot be imported.").arg(name));
         break;
-    case MidiFehler::KeineNoten: sage(MidiFenster::tr("%1 has no notes.").arg(name)); break;
-    default: sage(MidiFenster::tr("%1 is not a MIDI file.").arg(name)); break;
+    case MidiError::NoNotes: say(MidiWindow::tr("%1 has no notes.").arg(name)); break;
+    default: say(MidiWindow::tr("%1 is not a MIDI file.").arg(name)); break;
     }
     return std::nullopt;
 }
 
-bool istMidiDatei(const QString& pfad)
+bool isMidiFile(const QString& filePath)
 {
-    const QString endung = QFileInfo(pfad).suffix().toLower();
-    return endung == QLatin1String("mid") || endung == QLatin1String("midi") || endung == QLatin1String("rmi");
+    const QString extension = QFileInfo(filePath).suffix().toLower();
+    return extension == QLatin1String("mid") || extension == QLatin1String("midi") || extension == QLatin1String("rmi");
 }
 
 QString midiFilter()
 {
-    return MidiFenster::tr("MIDI file (*.mid *.midi *.rmi)");
+    return MidiWindow::tr("MIDI file (*.mid *.midi *.rmi)");
 }
 
-MidiFenster::MidiFenster(MidiDatei datei, const QString& pfad, const Loop* ziel, int takt, QWidget* parent)
-    : QDialog(parent), m_datei(std::move(datei)), m_optionen(vorschlag(m_datei)), m_namen(stimmenNamen(m_datei)),
-      m_dateiName(QFileInfo(pfad).fileName()), m_titel(QFileInfo(pfad).completeBaseName()), m_inLoop(ziel != nullptr)
+MidiWindow::MidiWindow(MidiFile file, const QString& filePath, const Loop* target, int bar, QWidget* parent)
+    : QDialog(parent), m_file(std::move(file)), m_options(suggestion(m_file)), m_names(voiceNames(m_file)),
+      m_fileName(QFileInfo(filePath).fileName()), m_title(QFileInfo(filePath).completeBaseName()), m_inLoop(target != nullptr)
 {
     setObjectName(QStringLiteral("importMidi"));
     setWindowTitle(m_inLoop ? tr("Import MIDI tracks into this loop") : tr("Import MIDI as new loop"));
     // der Kopf beschreibt die Datei, auch wenn der offene Loop ein anderes Raster hat
-    const QString kopf = kopfText();
-    if (ziel != nullptr)
+    const QString header = headerText();
+    if (target != nullptr)
     {
-        m_optionen.schlaegeJeTakt = ziel->schlaegeJeTakt;
-        m_optionen.schritteJeSchlag = ziel->schritteJeSchlag;
-        m_zielBpm = ziel->bpm;
+        m_options.beatsPerBar = target->beatsPerBar;
+        m_options.stepsPerBeat = target->stepsPerBeat;
+        m_targetBpm = target->bpm;
     }
-    baue(kopf);
-    if (m_start != nullptr) m_start->setValue(std::max(0, takt) + 1);
-    rechne();
+    build(header);
+    if (m_start != nullptr) m_start->setValue(std::max(0, bar) + 1);
+    compute();
     resize(std::max(560, sizeHint().width()), sizeHint().height());
 }
 
-QString MidiFenster::kopfText() const
+QString MidiWindow::headerText() const
 {
-    const Loop loop = alsLoop(m_datei, m_optionen).loop;
-    const int takte = loop.durchlaufTakte();
-    const auto sekunden = static_cast<int>(std::lround(loop.sekundenDerTakte(0, takte)));
-    const double bpm = !m_datei.tempo.empty() && m_datei.tempo.front().tick == 0 ? m_datei.tempo.front().bpm : 120.0;
-    int wechsel = 0;
-    double jetzt = bpm;
-    for (const MidiTempo& t : m_datei.tempo)
-        if (t.tick <= m_datei.ende && t.bpm != jetzt)
+    const Loop loop = alsLoop(m_file, m_options).loop;
+    const int bars = loop.passBars();
+    const auto seconds = static_cast<int>(std::lround(loop.secondsOfBars(0, bars)));
+    const double bpm = !m_file.tempo.empty() && m_file.tempo.front().tick == 0 ? m_file.tempo.front().bpm : 120.0;
+    int changes = 0;
+    double now = bpm;
+    for (const MidiTempo& t : m_file.tempo)
+        if (t.tick <= m_file.end && t.bpm != now)
         {
-            ++wechsel;
-            jetzt = t.bpm;
+            ++changes;
+            now = t.bpm;
         }
     QString text = tr("%1 (%2:%3), %4, %5 BPM")
-                       .arg(zahl(takte, tr("bar"), tr("bars")))
-                       .arg(sekunden / 60)
-                       .arg(sekunden % 60, 2, 10, QLatin1Char('0'))
-                       .arg(taktartText(m_datei), bpmText(bpm));
-    if (wechsel > 0) text += tr(" with %1").arg(zahl(wechsel, tr("tempo change"), tr("tempo changes")));
+                       .arg(number(bars, tr("bar"), tr("bars")))
+                       .arg(seconds / 60)
+                       .arg(seconds % 60, 2, 10, QLatin1Char('0'))
+                       .arg(timeSignatureText(m_file), bpmText(bpm));
+    if (changes > 0) text += tr(" with %1").arg(number(changes, tr("tempo change"), tr("tempo changes")));
     return text;
 }
 
-bool MidiFenster::istSchlagzeug(int stimme) const
+bool MidiWindow::isDrums(int voice) const
 {
-    return m_datei.stimmen[static_cast<std::size_t>(stimme)].kanal == kSchlagzeugKanal;
+    return m_file.voices[static_cast<std::size_t>(voice)].channel == kDrumChannel;
 }
 
-void MidiFenster::fuelleInstrumente(QComboBox& liste) const
+void MidiWindow::fillInstruments(QComboBox& list) const
 {
-    for (const InstrumentArt& art : instrumentArten())
+    for (const InstrumentArt& art : instrumentKinds())
     {
-        const QString schluessel = QLatin1String(art.schluessel);
-        bool kopf = false;
-        for (const Instrument& i : instrumente())
+        const QString key = QLatin1String(art.key);
+        bool header = false;
+        for (const Instrument& i : instruments())
         {
-            if (gueltigeArt(i.art) != schluessel) continue;
-            if (!std::exchange(kopf, true)) ueberschrift(liste, artTitel(schluessel));
-            liste.addItem(i.titel, i.name);
+            if (validKind(i.art) != key) continue;
+            if (!std::exchange(header, true)) addHeading(list, kindTitle(key));
+            list.addItem(i.title, i.name);
         }
     }
-    const std::vector<Instrument> eigene = eigeneInstrumente();
-    if (!eigene.empty()) ueberschrift(liste, tr("My files"));
-    for (const Instrument& i : eigene) liste.addItem(i.titel, i.name);
-    liste.insertSeparator(liste.count());
-    liste.addItem(tr("Browse..."), QLatin1String(kSuchen));
+    const std::vector<Instrument> own = ownInstruments();
+    if (!own.empty()) addHeading(list, tr("My files"));
+    for (const Instrument& i : own) list.addItem(i.title, i.name);
+    list.insertSeparator(list.count());
+    list.addItem(tr("Browse..."), QLatin1String(kBrowse));
 }
 
-void MidiFenster::fuelleKits(QComboBox& liste) const
+void MidiWindow::fillKits(QComboBox& list) const
 {
-    for (const DrumKit& kit : mitgelieferteKits()) liste.addItem(tr("Kit: %1").arg(kit.titel), kit.name);
-    for (const DrumKit& kit : eigeneKits()) liste.addItem(tr("Kit: %1 (mine)").arg(kit.titel), kit.name);
+    for (const DrumKit& kit : bundledKits()) list.addItem(tr("Kit: %1").arg(kit.title), kit.name);
+    for (const DrumKit& kit : ownKits()) list.addItem(tr("Kit: %1 (mine)").arg(kit.title), kit.name);
 }
 
-QWidget* MidiFenster::baueSpuren()
+QWidget* MidiWindow::buildTracks()
 {
-    auto* flaeche = new QWidget(this);
-    auto* gitter = new QGridLayout(flaeche);
-    gitter->setContentsMargins(0, 0, 0, 0);
-    gitter->setHorizontalSpacing(8);
+    auto* area = new QWidget(this);
+    auto* gridValue = new QGridLayout(area);
+    gridValue->setContentsMargins(0, 0, 0, 0);
+    gridValue->setHorizontalSpacing(8);
     // SK-MI1 a: die Auswahl des Instruments nimmt rund die halbe Breite ein und waechst mit dem Fenster
-    gitter->setColumnStretch(2, 40);
-    gitter->setColumnStretch(4, 60);
-    int spalte = 2;
+    gridValue->setColumnStretch(2, 40);
+    gridValue->setColumnStretch(4, 60);
+    int column = 2;
     for (const QString& text : {tr("MIDI track"), tr("Notes"), tr("Instrument")})
     {
-        auto* kopf = new QLabel(text, flaeche);
-        kopf->setEnabled(false);
-        gitter->addWidget(kopf, 0, spalte++);
+        auto* header = new QLabel(text, area);
+        header->setEnabled(false);
+        gridValue->addWidget(header, 0, column++);
     }
-    for (int i = 0; i < static_cast<int>(m_datei.stimmen.size()); ++i)
+    for (int i = 0; i < static_cast<int>(m_file.voices.size()); ++i)
     {
-        const MidiStimme& stimme = m_datei.stimmen[static_cast<std::size_t>(i)];
+        const MidiVoice& voice = m_file.voices[static_cast<std::size_t>(i)];
         const QString nr = QString::number(i);
-        Zeile z;
-        z.an = new QCheckBox(flaeche);
+        Row z;
+        z.an = new QCheckBox(area);
         z.an->setObjectName(QStringLiteral("midiTrackOn") + nr);
         z.an->setChecked(true);
         z.an->setToolTip(tr("Import this track"));
-        z.spiel = new QToolButton(flaeche);
-        z.spiel->setObjectName(QStringLiteral("midiTrackPlay") + nr);
-        z.spiel->setText(QStringLiteral("▶"));
-        z.spiel->setAutoRaise(true);
-        auto* namen = new QWidget(flaeche);
-        auto* namenLayout = new QVBoxLayout(namen);
-        namenLayout->setContentsMargins(0, 2, 0, 2);
-        namenLayout->setSpacing(0);
-        z.name = new QLabel(m_namen[i], namen);
+        z.performance = new QToolButton(area);
+        z.performance->setObjectName(QStringLiteral("midiTrackPlay") + nr);
+        z.performance->setText(QStringLiteral("▶"));
+        z.performance->setAutoRaise(true);
+        auto* names = new QWidget(area);
+        auto* namesLayout = new QVBoxLayout(names);
+        namesLayout->setContentsMargins(0, 2, 0, 2);
+        namesLayout->setSpacing(0);
+        z.name = new QLabel(m_names[i], names);
         z.name->setObjectName(QStringLiteral("midiTrackName") + nr);
         z.name->setTextFormat(Qt::PlainText);
         z.name->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);  // ein langer Name zieht das Fenster nicht auf
-        z.name->setToolTip(m_namen[i].toHtmlEscaped());
-        namenLayout->addWidget(z.name);
-        if (const QString mit = mitText(m_datei, stimme); !mit.isEmpty())
+        z.name->setToolTip(m_names[i].toHtmlEscaped());
+        namesLayout->addWidget(z.name);
+        if (const QString with = withText(m_file, voice); !with.isEmpty())
         {
-            z.zusatz = new QLabel(mit, namen);
-            z.zusatz->setObjectName(QStringLiteral("midiTrackExtra") + nr);
-            z.zusatz->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
-            z.zusatz->setToolTip(mit);
-            QFont klein = z.zusatz->font();
-            klein.setPointSizeF(klein.pointSizeF() * 0.85);
-            z.zusatz->setFont(klein);
-            z.zusatz->setForegroundRole(QPalette::PlaceholderText);  // `mid` ist auf dunklem Grund nicht zu lesen
-            namenLayout->addWidget(z.zusatz);
+            z.extra = new QLabel(with, names);
+            z.extra->setObjectName(QStringLiteral("midiTrackExtra") + nr);
+            z.extra->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
+            z.extra->setToolTip(with);
+            QFont tiny = z.extra->font();
+            tiny.setPointSizeF(tiny.pointSizeF() * 0.85);
+            z.extra->setFont(tiny);
+            z.extra->setForegroundRole(QPalette::PlaceholderText);  // `mid` ist auf dunklem Grund nicht zu lesen
+            namesLayout->addWidget(z.extra);
         }
-        z.noten = new QLabel(QLocale(QLocale::English).toString(static_cast<qlonglong>(stimme.noten.size())).replace(QLatin1Char(','), QLatin1Char(' ')),
-                             flaeche);
-        z.noten->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
-        z.klang = new QComboBox(flaeche);
-        z.klang->setObjectName(QStringLiteral("midiTrackSound") + nr);
-        z.klang->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
-        z.klang->setMinimumContentsLength(20);
-        z.klang->setMaxVisibleItems(24);
-        z.klang->setFocusPolicy(Qt::StrongFocus);
-        z.klang->installEventFilter(this);  // das Mausrad rollt die Liste, statt das Instrument zu wechseln
-        if (istSchlagzeug(i))
-            fuelleKits(*z.klang);
+        z.notes = new QLabel(QLocale(QLocale::English).toString(static_cast<qlonglong>(voice.notes.size())).replace(QLatin1Char(','), QLatin1Char(' ')),
+                             area);
+        z.notes->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
+        z.sound = new QComboBox(area);
+        z.sound->setObjectName(QStringLiteral("midiTrackSound") + nr);
+        z.sound->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
+        z.sound->setMinimumContentsLength(20);
+        z.sound->setMaxVisibleItems(24);
+        z.sound->setFocusPolicy(Qt::StrongFocus);
+        z.sound->installEventFilter(this);  // das Mausrad rollt die Liste, statt das Instrument zu wechseln
+        if (isDrums(i))
+            fillKits(*z.sound);
         else
-            fuelleInstrumente(*z.klang);
-        gitter->addWidget(z.an, i + 1, 0);
-        gitter->addWidget(z.spiel, i + 1, 1);
-        gitter->addWidget(namen, i + 1, 2);
-        gitter->addWidget(z.noten, i + 1, 3);
-        gitter->addWidget(z.klang, i + 1, 4);
-        m_zeilen.push_back(z);
-        const MidiWahl& wahl = m_optionen.stimmen[static_cast<std::size_t>(i)];
-        z.klang->setCurrentIndex(z.klang->findData(istSchlagzeug(i) ? wahl.kit : wahl.instrument));
+            fillInstruments(*z.sound);
+        gridValue->addWidget(z.an, i + 1, 0);
+        gridValue->addWidget(z.performance, i + 1, 1);
+        gridValue->addWidget(names, i + 1, 2);
+        gridValue->addWidget(z.notes, i + 1, 3);
+        gridValue->addWidget(z.sound, i + 1, 4);
+        m_rows.push_back(z);
+        const MidiSelection& choice = m_options.voices[static_cast<std::size_t>(i)];
+        z.sound->setCurrentIndex(z.sound->findData(isDrums(i) ? choice.kit : choice.instrument));
 
         connect(z.an, &QCheckBox::toggled, this, [this, i](bool an) {
-            m_optionen.stimmen[static_cast<std::size_t>(i)].an = an;
-            rechne();
+            m_options.voices[static_cast<std::size_t>(i)].an = an;
+            compute();
         });
-        connect(z.spiel, &QToolButton::clicked, this, [this, i] { spieleAn(i); });
-        connect(z.klang, &QComboBox::activated, this, [this, i] { klangGewaehlt(i); });
+        connect(z.performance, &QToolButton::clicked, this, [this, i] { audition(i); });
+        connect(z.sound, &QComboBox::activated, this, [this, i] { soundSelected(i); });
     }
-    gitter->setRowStretch(static_cast<int>(m_datei.stimmen.size()) + 1, 1);
-    return flaeche;
+    gridValue->setRowStretch(static_cast<int>(m_file.voices.size()) + 1, 1);
+    return area;
 }
 
-void MidiFenster::baue(const QString& kopf)
+void MidiWindow::build(const QString& header)
 {
-    auto* aussen = new QVBoxLayout(this);
-    auto* name = new QLabel(m_dateiName, this);
+    auto* outer = new QVBoxLayout(this);
+    auto* name = new QLabel(m_fileName, this);
     name->setObjectName(QStringLiteral("midiFile"));
     name->setTextFormat(Qt::PlainText);
-    QFont fett = name->font();
-    fett.setBold(true);
-    name->setFont(fett);
-    aussen->addWidget(name);
-    auto* angaben = new QLabel(kopf, this);
-    angaben->setObjectName(QStringLiteral("midiInfo"));
-    aussen->addWidget(angaben);
+    QFont bold = name->font();
+    bold.setBold(true);
+    name->setFont(bold);
+    outer->addWidget(name);
+    auto* specs = new QLabel(header, this);
+    specs->setObjectName(QStringLiteral("midiInfo"));
+    outer->addWidget(specs);
 
-    auto* rolle = new QScrollArea(this);
-    rolle->setObjectName(QStringLiteral("midiTracks"));
-    rolle->setWidgetResizable(true);
-    rolle->setFrameShape(QFrame::NoFrame);
-    rolle->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
-    QWidget* spuren = baueSpuren();
-    rolle->setWidget(spuren);
-    const int zeilen = static_cast<int>(m_zeilen.size());
-    const int hoehe = spuren->sizeHint().height();
-    rolle->setMinimumHeight(zeilen <= kZeilenSichtbar ? hoehe + 2 : hoehe * kZeilenSichtbar / zeilen);
-    aussen->addWidget(rolle, 1);
+    auto* role = new QScrollArea(this);
+    role->setObjectName(QStringLiteral("midiTracks"));
+    role->setWidgetResizable(true);
+    role->setFrameShape(QFrame::NoFrame);
+    role->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+    QWidget* lanes = buildTracks();
+    role->setWidget(lanes);
+    const int rows = static_cast<int>(m_rows.size());
+    const int height = lanes->sizeHint().height();
+    role->setMinimumHeight(rows <= kVisibleRows ? height + 2 : height * kVisibleRows / rows);
+    outer->addWidget(role, 1);
 
-    auto* zeit = new QHBoxLayout;
-    zeit->addWidget(new QLabel(tr("Timing"), this));
-    m_genau = new QRadioButton(tr("As played"), this);
-    m_genau->setObjectName(QStringLiteral("midiAsPlayed"));
-    m_genau->setToolTip(tr("Every note keeps its exact time"));
-    m_genau->setChecked(true);
-    m_einrasten = new QRadioButton(tr("Snap to grid"), this);
-    m_einrasten->setObjectName(QStringLiteral("midiSnap"));
-    m_einrasten->setToolTip(tr("Every note moves to the nearest step"));
-    auto* gruppe = new QButtonGroup(this);
-    gruppe->addButton(m_genau);
-    gruppe->addButton(m_einrasten);
-    m_schritte = new QComboBox(this);
-    m_schritte->setObjectName(QStringLiteral("midiSteps"));
-    for (int schritte = 1; schritte <= kRasterMax; ++schritte)
-        if (schritte == m_optionen.schritteJeSchlag || schritte == 3 || schritte == 4 || schritte == 6 || schritte == 8 ||
-            schritte == 12 || schritte == 16)
-            m_schritte->addItem(QString::number(schritte), schritte);
-    m_schritte->setCurrentIndex(m_schritte->findData(m_optionen.schritteJeSchlag));
-    m_schritte->setEnabled(!m_inLoop);
-    m_schritte->setToolTip(m_inLoop ? tr("The grid of the open loop") : tr("The grid of the new loop"));
-    zeit->addWidget(m_genau);
-    zeit->addWidget(m_einrasten);
-    zeit->addSpacing(12);
-    zeit->addWidget(new QLabel(tr("Steps per beat"), this));
-    zeit->addWidget(m_schritte);
-    zeit->addStretch(1);
-    aussen->addLayout(zeit);
-    m_raster = new QLabel(this);
-    m_raster->setObjectName(QStringLiteral("midiGrid"));
-    m_raster->setWordWrap(true);
-    aussen->addWidget(m_raster);
+    auto* time = new QHBoxLayout;
+    time->addWidget(new QLabel(tr("Timing"), this));
+    m_exact = new QRadioButton(tr("As played"), this);
+    m_exact->setObjectName(QStringLiteral("midiAsPlayed"));
+    m_exact->setToolTip(tr("Every note keeps its exact time"));
+    m_exact->setChecked(true);
+    m_snap = new QRadioButton(tr("Snap to grid"), this);
+    m_snap->setObjectName(QStringLiteral("midiSnap"));
+    m_snap->setToolTip(tr("Every note moves to the nearest step"));
+    auto* group = new QButtonGroup(this);
+    group->addButton(m_exact);
+    group->addButton(m_snap);
+    m_steps = new QComboBox(this);
+    m_steps->setObjectName(QStringLiteral("midiSteps"));
+    for (int steps = 1; steps <= kGridMax; ++steps)
+        if (steps == m_options.stepsPerBeat || steps == 3 || steps == 4 || steps == 6 || steps == 8 ||
+            steps == 12 || steps == 16)
+            m_steps->addItem(QString::number(steps), steps);
+    m_steps->setCurrentIndex(m_steps->findData(m_options.stepsPerBeat));
+    m_steps->setEnabled(!m_inLoop);
+    m_steps->setToolTip(m_inLoop ? tr("The grid of the open loop") : tr("The grid of the new loop"));
+    time->addWidget(m_exact);
+    time->addWidget(m_snap);
+    time->addSpacing(12);
+    time->addWidget(new QLabel(tr("Steps per beat"), this));
+    time->addWidget(m_steps);
+    time->addStretch(1);
+    outer->addLayout(time);
+    m_grid = new QLabel(this);
+    m_grid->setObjectName(QStringLiteral("midiGrid"));
+    m_grid->setWordWrap(true);
+    outer->addWidget(m_grid);
 
     if (m_inLoop)
     {
-        auto* ort = new QHBoxLayout;
-        ort->addWidget(new QLabel(tr("Start at bar"), this));
+        auto* place = new QHBoxLayout;
+        place->addWidget(new QLabel(tr("Start at bar"), this));
         m_start = new QSpinBox(this);
         m_start->setObjectName(QStringLiteral("midiStart"));
         m_start->setRange(1, 9999);
-        ort->addWidget(m_start);
-        ort->addSpacing(12);
-        auto* tempo = new QLabel(tr("The tempo of the open loop stays: %1 BPM").arg(bpmText(m_zielBpm)), this);
+        place->addWidget(m_start);
+        place->addSpacing(12);
+        auto* tempo = new QLabel(tr("The tempo of the open loop stays: %1 BPM").arg(bpmText(m_targetBpm)), this);
         tempo->setObjectName(QStringLiteral("midiTempoStays"));
-        ort->addWidget(tempo);
-        ort->addStretch(1);
-        aussen->addLayout(ort);
+        place->addWidget(tempo);
+        place->addStretch(1);
+        outer->addLayout(place);
     }
 
-    m_hinweise = new QLabel(this);
-    m_hinweise->setObjectName(QStringLiteral("midiNotes"));
-    m_hinweise->setTextFormat(Qt::PlainText);
-    m_hinweise->setWordWrap(true);
-    aussen->addWidget(m_hinweise);
+    m_hints = new QLabel(this);
+    m_hints->setObjectName(QStringLiteral("midiNotes"));
+    m_hints->setTextFormat(Qt::PlainText);
+    m_hints->setWordWrap(true);
+    outer->addWidget(m_hints);
 
-    auto* knoepfe = new QHBoxLayout;
-    m_zahl = new QLabel(this);
-    m_zahl->setObjectName(QStringLiteral("midiCount"));
-    auto* abbrechen = new QPushButton(tr("Cancel"), this);
-    abbrechen->setObjectName(QStringLiteral("midiCancel"));
-    abbrechen->setAutoDefault(false);
+    auto* buttons = new QHBoxLayout;
+    m_count = new QLabel(this);
+    m_count->setObjectName(QStringLiteral("midiCount"));
+    auto* cancel = new QPushButton(tr("Cancel"), this);
+    cancel->setObjectName(QStringLiteral("midiCancel"));
+    cancel->setAutoDefault(false);
     m_import = new QPushButton(tr("Import"), this);
     m_import->setObjectName(QStringLiteral("midiImport"));
     m_import->setDefault(true);
-    knoepfe->addWidget(m_zahl);
-    knoepfe->addStretch(1);
-    knoepfe->addWidget(abbrechen);
-    knoepfe->addWidget(m_import);
-    aussen->addLayout(knoepfe);
+    buttons->addWidget(m_count);
+    buttons->addStretch(1);
+    buttons->addWidget(cancel);
+    buttons->addWidget(m_import);
+    outer->addLayout(buttons);
 
-    connect(m_einrasten, &QRadioButton::toggled, this, [this](bool an) {
-        m_optionen.einrasten = an;
-        rechne();
+    connect(m_snap, &QRadioButton::toggled, this, [this](bool an) {
+        m_options.snap = an;
+        compute();
     });
-    connect(m_schritte, &QComboBox::currentIndexChanged, this, [this] {
-        m_optionen.schritteJeSchlag = m_schritte->currentData().toInt();
-        rechne();
+    connect(m_steps, &QComboBox::currentIndexChanged, this, [this] {
+        m_options.stepsPerBeat = m_steps->currentData().toInt();
+        compute();
     });
-    connect(abbrechen, &QPushButton::clicked, this, &QDialog::reject);
+    connect(cancel, &QPushButton::clicked, this, &QDialog::reject);
     connect(m_import, &QPushButton::clicked, this, &QDialog::accept);
-    setzeAnspielen(false, QString());
+    setAudition(false, QString());
 }
 
-int MidiFenster::startTakt() const
+int MidiWindow::startBar() const
 {
     return m_start != nullptr ? m_start->value() - 1 : 0;
 }
 
-bool MidiFenster::setzeKlang(int stimme, const QString& nennung)
+bool MidiWindow::setSound(int voice, const QString& soundRef)
 {
-    if (stimme < 0 || stimme >= static_cast<int>(m_zeilen.size())) return false;
-    MidiWahl& wahl = m_optionen.stimmen[static_cast<std::size_t>(stimme)];
-    QComboBox* liste = m_zeilen[static_cast<std::size_t>(stimme)].klang;
-    if (istSchlagzeug(stimme))
+    if (voice < 0 || voice >= static_cast<int>(m_rows.size())) return false;
+    MidiSelection& choice = m_options.voices[static_cast<std::size_t>(voice)];
+    QComboBox* list = m_rows[static_cast<std::size_t>(voice)].sound;
+    if (isDrums(voice))
     {
-        if (liste->findData(nennung) < 0) return false;
-        wahl.kit = nennung;
+        if (list->findData(soundRef) < 0) return false;
+        choice.kit = soundRef;
     }
     else
     {
         Instrument instrument;
-        if (!holeInstrument(nennung, instrument)) return false;
-        if (liste->findData(nennung) < 0) liste->insertItem(0, instrument.titel, nennung);  // eben erst gespeichert, oder ein Pfad
-        wahl.instrument = nennung;
+        if (!holeInstrument(soundRef, instrument)) return false;
+        if (list->findData(soundRef) < 0) list->insertItem(0, instrument.title, soundRef);  // eben erst gespeichert, oder ein Pfad
+        choice.instrument = soundRef;
     }
-    const QSignalBlocker still(liste);
-    liste->setCurrentIndex(liste->findData(nennung));
-    rechne();
+    const QSignalBlocker still(list);
+    list->setCurrentIndex(list->findData(soundRef));
+    compute();
     return true;
 }
 
-void MidiFenster::klangGewaehlt(int stimme)
+void MidiWindow::soundSelected(int voice)
 {
-    QComboBox* liste = m_zeilen[static_cast<std::size_t>(stimme)].klang;
-    const QString nennung = liste->currentData().toString();
-    if (nennung == QLatin1String(kSuchen))
+    QComboBox* list = m_rows[static_cast<std::size_t>(voice)].sound;
+    const QString soundRef = list->currentData().toString();
+    if (soundRef == QLatin1String(kBrowse))
     {
         // die Auswahl zeigt weiter, was gilt — bis *Use* etwas anderes setzt
-        liste->setCurrentIndex(liste->findData(m_optionen.stimmen[static_cast<std::size_t>(stimme)].instrument));
-        waehleInstrument(stimme);
+        list->setCurrentIndex(list->findData(m_options.voices[static_cast<std::size_t>(voice)].instrument));
+        selectInstrument(voice);
         return;
     }
-    (void)setzeKlang(stimme, nennung);
+    (void)setSound(voice, soundRef);
 }
 
-void MidiFenster::waehleInstrument(int stimme, bool zeigen)
+void MidiWindow::selectInstrument(int voice, bool showWindow)
 {
-    if (stimme < 0 || stimme >= static_cast<int>(m_zeilen.size()) || istSchlagzeug(stimme)) return;
+    if (voice < 0 || voice >= static_cast<int>(m_rows.size()) || isDrums(voice)) return;
     if (m_palette == nullptr)
     {
         m_palette = new InstrumentPalette(this);  // ein Kind: das modale Fenster sperrt es nicht
-        connect(m_palette, &InstrumentPalette::verwenden, this,
-                [this](const QString& nennung) { (void)setzeKlang(m_paletteFuer, nennung); });
-        connect(m_palette, &InstrumentPalette::tonVerlangt, this, [this](const QString& nennung, int hoehe) {
-            m_spielt = -1;  // der Ton loest den Ausschnitt ab
-            Q_EMIT tonVerlangt(nennung, hoehe);
+        connect(m_palette, &InstrumentPalette::useRequested, this,
+                [this](const QString& soundRef) { (void)setSound(m_paletteFor, soundRef); });
+        connect(m_palette, &InstrumentPalette::toneRequested, this, [this](const QString& soundRef, int height) {
+            m_playing = -1;  // der Ton loest den Ausschnitt ab
+            Q_EMIT toneRequested(soundRef, height);
         });
     }
-    m_paletteFuer = stimme;
-    m_palette->setzeZiel(m_dateiName, m_namen[stimme]);
-    if (zeigen)
-        m_palette->zeigeVorn();
+    m_paletteFor = voice;
+    m_palette->setTarget(m_fileName, m_names[voice]);
+    if (showWindow)
+        m_palette->showInFront();
     else
-        m_palette->liesNeu();
-    (void)m_palette->waehle(m_optionen.stimmen[static_cast<std::size_t>(stimme)].instrument);
+        m_palette->reread();
+    (void)m_palette->select(m_options.voices[static_cast<std::size_t>(voice)].instrument);
 }
 
-void MidiFenster::spieleAn(int stimme)
+void MidiWindow::audition(int voice)
 {
-    if (m_spielt == stimme)
+    if (m_playing == voice)
     {
-        Q_EMIT haltVerlangt();
+        Q_EMIT stopRequested();
         return;
     }
-    const MidiVorschau v = vorschau(m_datei, m_optionen, static_cast<std::size_t>(stimme), kAnspielTakte,
-                                    m_inLoop ? std::optional<double>(m_zielBpm) : std::nullopt);
-    if (v.loop.kanaele.empty()) return;
-    m_spielt = stimme;  // vor der Bitte: das Panel meldet den Stand, waehrend es beginnt
-    Q_EMIT anspielenVerlangt(v.loop, v.startSchritt, static_cast<int>(std::lround(v.dauerMs)));
+    const MidiPreview v = preview(m_file, m_options, static_cast<std::size_t>(voice), kAuditionBars,
+                                    m_inLoop ? std::optional<double>(m_targetBpm) : std::nullopt);
+    if (v.loop.channels.empty()) return;
+    m_playing = voice;  // vor der Bitte: das Panel meldet den Stand, waehrend es beginnt
+    Q_EMIT auditionRequested(v.loop, v.startStep, static_cast<int>(std::lround(v.durationMs)));
 }
 
-void MidiFenster::setzeAnspielen(bool spielt, const QString& gesperrt)
+void MidiWindow::setAudition(bool isPlaying, const QString& locked)
 {
-    if (!spielt) m_spielt = -1;
-    for (std::size_t i = 0; i < m_zeilen.size(); ++i)
+    if (!isPlaying) m_playing = -1;
+    for (std::size_t i = 0; i < m_rows.size(); ++i)
     {
-        QToolButton* knopf = m_zeilen[i].spiel;
-        const bool dieser = static_cast<int>(i) == m_spielt;
-        const QString text = dieser ? QStringLiteral("■") : QStringLiteral("▶");
-        if (knopf->text() != text) knopf->setText(text);
-        const QString hilfe = !gesperrt.isEmpty() ? gesperrt : dieser ? tr("Stop") : tr("Play the first bars of this track");
-        if (knopf->toolTip() != hilfe) knopf->setToolTip(hilfe);
-        knopf->setEnabled(gesperrt.isEmpty());
+        QToolButton* button = m_rows[i].performance;
+        const bool thisOne = static_cast<int>(i) == m_playing;
+        const QString text = thisOne ? QStringLiteral("■") : QStringLiteral("▶");
+        if (button->text() != text) button->setText(text);
+        const QString help = !locked.isEmpty() ? locked : thisOne ? tr("Stop") : tr("Play the first bars of this track");
+        if (button->toolTip() != help) button->setToolTip(help);
+        button->setEnabled(locked.isEmpty());
     }
 }
 
-void MidiFenster::rechne()
+void MidiWindow::compute()
 {
-    m_umsetzung = alsLoop(m_datei, m_optionen, m_titel);
-    m_anteil = rasterAnteil(m_datei, m_optionen.schritteJeSchlag, m_optionen.schlaegeJeTakt);
+    m_conversion = alsLoop(m_file, m_options, m_title);
+    m_share = gridShare(m_file, m_options.stepsPerBeat, m_options.beatsPerBar);
 
     // abgerundet: „100 %“ steht nur da, wenn es alle sind
-    const bool alle = m_anteil >= 1.0;
-    const bool nurSchlagzeug = std::all_of(m_datei.stimmen.begin(), m_datei.stimmen.end(),
-                                           [](const MidiStimme& s) { return s.kanal == kSchlagzeugKanal; });
-    m_raster->setText(alle ? tr("All notes lie on this grid.")
+    const bool all = m_share >= 1.0;
+    const bool drumsOnly = std::all_of(m_file.voices.begin(), m_file.voices.end(),
+                                           [](const MidiVoice& s) { return s.channel == kDrumChannel; });
+    m_grid->setText(all ? tr("All notes lie on this grid.")
                            : tr("%1 % of the notes lie on this grid. %2")
-                                 .arg(static_cast<int>(std::floor(100.0 * m_anteil)))
-                                 .arg(m_optionen.einrasten || nurSchlagzeug ? tr("The others move to the nearest step.")
+                                 .arg(static_cast<int>(std::floor(100.0 * m_share)))
+                                 .arg(m_options.snap || drumsOnly ? tr("The others move to the nearest step.")
                                                                             : tr("The others keep their exact time.")));
     int an = 0;
-    for (std::size_t i = 0; i < m_zeilen.size(); ++i)
+    for (std::size_t i = 0; i < m_rows.size(); ++i)
     {
-        const bool gewaehlt = m_optionen.stimmen[i].an;
-        if (gewaehlt) ++an;
-        m_zeilen[i].name->setEnabled(gewaehlt);
-        m_zeilen[i].noten->setEnabled(gewaehlt);
+        const bool selected = m_options.voices[i].an;
+        if (selected) ++an;
+        m_rows[i].name->setEnabled(selected);
+        m_rows[i].notes->setEnabled(selected);
     }
-    m_zahl->setText(tr("%1 of %2").arg(an).arg(zahl(static_cast<int>(m_zeilen.size()), tr("track"), tr("tracks"))));
-    m_import->setEnabled(!m_umsetzung.loop.kanaele.empty());
-    m_meldungen = meldungsTexte();
-    QStringList punkte;
-    for (const QString& text : m_meldungen) punkte << QStringLiteral("• ") + text;
-    m_hinweise->setText(punkte.join(QLatin1Char('\n')));
-    m_hinweise->setVisible(!punkte.isEmpty());
+    m_count->setText(tr("%1 of %2").arg(an).arg(number(static_cast<int>(m_rows.size()), tr("track"), tr("tracks"))));
+    m_import->setEnabled(!m_conversion.loop.channels.empty());
+    m_messages = messageTexts();
+    QStringList points;
+    for (const QString& text : m_messages) points << QStringLiteral("• ") + text;
+    m_hints->setText(points.join(QLatin1Char('\n')));
+    m_hints->setVisible(!points.isEmpty());
 }
 
-QStringList MidiFenster::meldungsTexte() const
+QStringList MidiWindow::messageTexts() const
 {
-    const MidiMeldungen& m = m_umsetzung.meldungen;
-    const Loop& loop = m_umsetzung.loop;
-    const auto noten = [](int n) { return zahl(n, tr("note"), tr("notes")); };
-    const auto schlaege = [](int n) { return zahl(n, tr("drum hit"), tr("drum hits")); };
-    QStringList texte;
-    if (m_datei.beschaedigt) texte << tr("The file is damaged: only what could be read is imported");
-    if (m_datei.ohneEnde > 0) texte << tr("%1 without an end: held to the end of the track").arg(noten(m_datei.ohneEnde));
-    if (m.taktartErsetzt) texte << tr("The time signature %1 does not fit into a loop: bars of 4/4").arg(taktartText(m_datei));
+    const MidiMessages& m = m_conversion.messages;
+    const Loop& loop = m_conversion.loop;
+    const auto notes = [](int n) { return number(n, tr("note"), tr("notes")); };
+    const auto beats = [](int n) { return number(n, tr("drum hit"), tr("drum hits")); };
+    QStringList texts;
+    if (m_file.damaged) texts << tr("The file is damaged: only what could be read is imported");
+    if (m_file.withoutEnd > 0) texts << tr("%1 without an end: held to the end of the track").arg(notes(m_file.withoutEnd));
+    if (m.timeSignatureReplaced) texts << tr("The time signature %1 does not fit into a loop: bars of 4/4").arg(timeSignatureText(m_file));
     // hat der offene Loop ohnehin andere Takte, sagt das ein Satz weiter unten
-    const bool andererTakt = m_inLoop && vorschlagTakt() != loop.schlaegeJeTakt;
-    if (m.taktwechsel > 0 && !andererTakt)
+    const bool differentBar = m_inLoop && suggestedBar() != loop.beatsPerBar;
+    if (m.timeSignatureChanges > 0 && !differentBar)
     {
-        const QString wechsel = zahl(m.taktwechsel, tr("time signature change"), tr("time signature changes"));
-        texte << (m_inLoop ? tr("%1: bar lines follow this loop").arg(wechsel)
-                           : tr("%1: bar lines follow the first (%2)").arg(wechsel, taktartText(m_datei)));
+        const QString changes = number(m.timeSignatureChanges, tr("time signature change"), tr("time signature changes"));
+        texts << (m_inLoop ? tr("%1: bar lines follow this loop").arg(changes)
+                           : tr("%1: bar lines follow the first (%2)").arg(changes, timeSignatureText(m_file)));
     }
     if (m_inLoop)
     {
-        if (andererTakt)
-            texte << tr("The file is in %1, this loop has %2 per bar: bar lines follow this loop")
-                         .arg(taktartText(m_datei), zahl(loop.schlaegeJeTakt, tr("beat"), tr("beats")));
-        if (!loop.tempo.empty()) texte << tr("The tempo changes of the file are left out");
+        if (differentBar)
+            texts << tr("The file is in %1, this loop has %2 per bar: bar lines follow this loop")
+                         .arg(timeSignatureText(m_file), number(loop.beatsPerBar, tr("beat"), tr("beats")));
+        if (!loop.tempo.empty()) texts << tr("The tempo changes of the file are left out");
     }
-    else if (m.tempoGeklemmt)
-        texte << tr("The tempo is limited to %1 to %2 BPM, and to %3 changes").arg(kBpmMin).arg(kBpmMax).arg(kZeitspurPunkteMax / 2);
-    if (m.ausserhalb > 0)
-        texte << (m.ausserhalb == 1 ? tr("1 note outside A0 to C8 is left out") : tr("%1 outside A0 to C8 are left out").arg(noten(m.ausserhalb)));
-    if (m.doppelt > 0) texte << tr("%1 doubled at the same place: the louder one stays").arg(noten(m.doppelt));
-    if (m.gekuerzt > 0) texte << tr("%1 cut where a long piece is split into patterns").arg(noten(m.gekuerzt));
-    if (m.programmwechsel > 0)
-        texte << tr("%1 within a track: one instrument plays throughout")
-                     .arg(zahl(m.programmwechsel, tr("instrument change"), tr("instrument changes")));
-    if (m.schlaegeVerschoben > 0)
-        texte << (m.schlaegeVerschoben == 1 ? tr("1 drum hit moves to the nearest step")
-                                            : tr("%1 move to the nearest step").arg(schlaege(m.schlaegeVerschoben)));
-    if (m.schlaegeZusammen > 0) texte << tr("%1 fall together with another one").arg(schlaege(m.schlaegeZusammen));
-    if (m.schlaegeOhneKlang > 0) texte << tr("%1 without a sound in the kit: left out").arg(schlaege(m.schlaegeOhneKlang));
-    if (!m.rollenErsetzt.isEmpty())
-        texte << tr("Not in the kit, played by another sound: %1").arg(m.rollenErsetzt.join(QStringLiteral(", ")));
+    else if (m.tempoClamped)
+        texts << tr("The tempo is limited to %1 to %2 BPM, and to %3 changes").arg(kBpmMin).arg(kBpmMax).arg(kTimeLanePointsMax / 2);
+    if (m.outside > 0)
+        texts << (m.outside == 1 ? tr("1 note outside A0 to C8 is left out") : tr("%1 outside A0 to C8 are left out").arg(notes(m.outside)));
+    if (m.doubled > 0) texts << tr("%1 doubled at the same place: the louder one stays").arg(notes(m.doubled));
+    if (m.shortened > 0) texts << tr("%1 cut where a long piece is split into patterns").arg(notes(m.shortened));
+    if (m.programChanges > 0)
+        texts << tr("%1 within a track: one instrument plays throughout")
+                     .arg(number(m.programChanges, tr("instrument change"), tr("instrument changes")));
+    if (m.strikesShifted > 0)
+        texts << (m.strikesShifted == 1 ? tr("1 drum hit moves to the nearest step")
+                                            : tr("%1 move to the nearest step").arg(beats(m.strikesShifted)));
+    if (m.strikesMerged > 0) texts << tr("%1 fall together with another one").arg(beats(m.strikesMerged));
+    if (m.strikesWithoutSound > 0) texts << tr("%1 without a sound in the kit: left out").arg(beats(m.strikesWithoutSound));
+    if (!m.rolesReplaced.isEmpty())
+        texts << tr("Not in the kit, played by another sound: %1").arg(m.rolesReplaced.join(QStringLiteral(", ")));
     if (m.softPedal > 0)
-        texte << tr("Soft pedal, pressed %1, on an instrument without una corda: left out")
-                     .arg(zahl(m.softPedal, tr("time"), tr("times")));
-    if (m.modulation > 0) texte << tr("Modulation in %1: not imported").arg(zahl(m.modulation, tr("track"), tr("tracks")));
-    return texte;
+        texts << tr("Soft pedal, pressed %1, on an instrument without una corda: left out")
+                     .arg(number(m.softPedal, tr("time"), tr("times")));
+    if (m.modulation > 0) texts << tr("Modulation in %1: not imported").arg(number(m.modulation, tr("track"), tr("tracks")));
+    return texts;
 }
 
-int MidiFenster::vorschlagTakt() const
+int MidiWindow::suggestedBar() const
 {
     // so viele Schlaege haette ein Takt als neuer Loop
-    MidiOptionen leer;
-    return alsLoop(m_datei, leer).loop.schlaegeJeTakt;
+    MidiOptions empty;
+    return alsLoop(m_file, empty).loop.beatsPerBar;
 }
 
-bool MidiFenster::eventFilter(QObject* objekt, QEvent* ereignis)
+bool MidiWindow::eventFilter(QObject* object, QEvent* event)
 {
-    if (ereignis->type() == QEvent::Wheel && qobject_cast<QComboBox*>(objekt) != nullptr)
+    if (event->type() == QEvent::Wheel && qobject_cast<QComboBox*>(object) != nullptr)
     {
-        ereignis->ignore();  // weiter an die Rollflaeche
+        event->ignore();  // weiter an die Rollflaeche
         return true;
     }
-    return QDialog::eventFilter(objekt, ereignis);
+    return QDialog::eventFilter(object, event);
 }
 
 }  // namespace lumi::loop

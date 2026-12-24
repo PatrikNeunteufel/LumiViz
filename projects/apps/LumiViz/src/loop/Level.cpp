@@ -23,190 +23,190 @@ namespace lumi::loop
 namespace
 {
 
-constexpr int kStufen[] = {0, 2, 4, 5, 7, 9, 11, 12, 14, 16, 17, 19, 21, 23, 24};
-constexpr int kAkkord[] = {0, 4, 7, 12};
-constexpr int kTakte = 4;  // drei Takte Probe, einer Ausklang
+constexpr int kSteps[] = {0, 2, 4, 5, 7, 9, 11, 12, 14, 16, 17, 19, 21, 23, 24};
+constexpr int kChord[] = {0, 4, 7, 12};
+constexpr int kBars = 4;  // drei Takte Probe, einer Ausklang
 
 }  // namespace
 
 Loop standardProbe(const QString& instrument, const QString& art)
 {
-    const int grund = art == QLatin1String("bass") ? 36 : 60;
-    Muster m;
+    const int reason = art == QLatin1String("bass") ? 36 : 60;
+    Pattern m;
     m.name = QStringLiteral("Probe");
-    m.art = MusterArt::Instrument;
+    m.art = PatternKind::Instrument;
     m.instrument = instrument;
-    m.takte = kTakte;
-    int schritt = 0;
-    for (const int stufe : kStufen)
+    m.bars = kBars;
+    int step = 0;
+    for (const int velocityLevel : kSteps)
     {
-        m.noten.push_back({schritt, 2, grund + stufe, 0.9});
-        schritt += 2;
+        m.notes.push_back({step, 2, reason + velocityLevel, 0.9});
+        step += 2;
     }
-    schritt += 2;
-    for (const int stufe : kAkkord) m.noten.push_back({schritt, 16, grund + stufe, 0.7});
+    step += 2;
+    for (const int velocityLevel : kChord) m.notes.push_back({step, 16, reason + velocityLevel, 0.7});
 
     Loop loop;
-    loop.laut = 1.0;
-    loop.muster = {m};
-    loop.kanaele = {{QStringLiteral("Probe"), true, {{QStringLiteral("Probe"), 0, 1}}}};
-    loop.richte();
+    loop.loudness = 1.0;
+    loop.pattern = {m};
+    loop.channels = {{QStringLiteral("Probe"), true, {{QStringLiteral("Probe"), 0, 1}}}};
+    loop.sanitize();
     return loop;
 }
 
-std::vector<float> rechneStandardprobe(const Instrument& instrument, int rate)
+std::vector<float> computeStandardProbe(const Instrument& instrument, int rate)
 {
     const QString name = instrument.name.isEmpty() ? QStringLiteral("probe") : instrument.name;
     const Loop probe = standardProbe(name, instrument.art);
-    const InstrumentAuskunft auskunft = auskunftVon(instrument);
-    const InstrumentVon auskunftBeimNamen = [auskunft](const QString&) { return auskunft; };
-    const Ablauf ablauf = plane(probe, rate, auskunftBeimNamen);
+    const InstrumentInfo info = infoOf(instrument);
+    const InstrumentLookup infoByName = [info](const QString&) { return info; };
+    const Procedure procedure = plane(probe, rate, infoByName);
     // das Instrument, wie es gerade ist (auch ungespeichert): ohne den Tonspeicher gerechnet
-    Klaenge klaenge;
-    klaenge.reserve(static_cast<std::size_t>(ablauf.klangNamen.size()));
-    for (const QString& klangName : ablauf.klangNamen)
+    Sounds sounds;
+    sounds.reserve(static_cast<std::size_t>(procedure.soundNames.size()));
+    for (const QString& soundName : procedure.soundNames)
     {
-        TonAngabe ton;
-        klaenge.push_back(zerlegeTon(klangName, ton) ? std::make_shared<const Klang>(rendereTon(instrument, ton, rate)) : nullptr);
+        ToneSpec tone;
+        sounds.push_back(parseTone(soundName, tone) ? std::make_shared<const Sound>(renderTone(instrument, tone, rate)) : nullptr);
     }
-    const auto frames = static_cast<int>(ablauf.durchlaufFrames);
-    std::vector<float> aus(static_cast<std::size_t>(std::max(0, frames)) * 2);
-    if (frames > 0) rechne(ablauf, klaenge, 0, frames, aus.data());
-    return aus;
+    const auto frames = static_cast<int>(procedure.passFrames);
+    std::vector<float> out(static_cast<std::size_t>(std::max(0, frames)) * 2);
+    if (frames > 0) compute(procedure, sounds, 0, frames, out.data());
+    return out;
 }
 
-audio::Loudness messeInstrument(const Instrument& instrument, int rate)
+audio::Loudness measureInstrument(const Instrument& instrument, int rate)
 {
-    return audio::measureLoudness(rechneStandardprobe(instrument, rate), rate);
+    return audio::measureLoudness(computeStandardProbe(instrument, rate), rate);
 }
 
-bool pegelMessbar(const Instrument& instrument)
+bool levelMeasurable(const Instrument& instrument)
 {
     if (instrument.art == QLatin1String("drums")) return false;
-    for (const Schicht& schicht : instrument.schichten)
-        if (schicht.an && schicht.schwingung == Schwingung::Sample && sampleDaten(schicht.sample) == nullptr)
+    for (const Layer& layer : instrument.layers)
+        if (layer.an && layer.oscillation == Oscillation::Sample && sampleData(layer.sample) == nullptr)
             return false;
     return true;
 }
 
-std::optional<double> abstandZumBezug(const Instrument& instrument, int rate)
+std::optional<double> distanceToReference(const Instrument& instrument, int rate)
 {
-    if (!pegelMessbar(instrument)) return std::nullopt;
-    const double wert = messeInstrument(instrument, rate).shortTermMaxLufs;
-    if (wert <= audio::kLufsSilence) return std::nullopt;
-    return wert - kInstrumentBezugLufs;
+    if (!levelMeasurable(instrument)) return std::nullopt;
+    const double value = measureInstrument(instrument, rate).shortTermMaxLufs;
+    if (value <= audio::kLufsSilence) return std::nullopt;
+    return value - kInstrumentReferenceLufs;
 }
 
 namespace
 {
 
 // IP1 a: die gemerkten Abstaende, fuer das ganze Programm
-std::mutex& abstandSchloss()
+std::mutex& distanceMutex()
 {
-    static std::mutex schloss;
-    return schloss;
+    static std::mutex lockIcon;
+    return lockIcon;
 }
 
-std::map<QByteArray, std::optional<double>>& gemerkteAbstaende()
+std::map<QByteArray, std::optional<double>>& rememberedDistances()
 {
-    static std::map<QByteArray, std::optional<double>> gemerkt;
-    return gemerkt;
+    static std::map<QByteArray, std::optional<double>> remembered;
+    return remembered;
 }
 
-std::atomic<int>& abstandMessungen()
+std::atomic<int>& distanceMeasurements()
 {
-    static std::atomic<int> zahl{0};
-    return zahl;
+    static std::atomic<int> number{0};
+    return number;
 }
 
-QByteArray abstandSchluessel(const Instrument& instrument, int rate)
+QByteArray distanceKey(const Instrument& instrument, int rate)
 {
-    return instrumentAbdruck(instrument) + '|' + QByteArray::number(kKlangfassung) + '|' + QByteArray::number(rate);
+    return instrumentFingerprint(instrument) + '|' + QByteArray::number(kSoundRevision) + '|' + QByteArray::number(rate);
 }
 
 }  // namespace
 
-std::optional<std::optional<double>> gemerkterAbstand(const Instrument& instrument, int rate)
+std::optional<std::optional<double>> rememberedDistance(const Instrument& instrument, int rate)
 {
-    const QByteArray schluessel = abstandSchluessel(instrument, rate);
-    const std::lock_guard<std::mutex> halte(abstandSchloss());
-    const auto ort = gemerkteAbstaende().find(schluessel);
-    if (ort == gemerkteAbstaende().end()) return std::nullopt;
-    return ort->second;
+    const QByteArray key = distanceKey(instrument, rate);
+    const std::lock_guard<std::mutex> hold(distanceMutex());
+    const auto place = rememberedDistances().find(key);
+    if (place == rememberedDistances().end()) return std::nullopt;
+    return place->second;
 }
 
-std::optional<double> abstandZumBezugGemerkt(const Instrument& instrument, int rate)
+std::optional<double> rememberedDistanceToReference(const Instrument& instrument, int rate)
 {
-    if (!pegelMessbar(instrument)) return std::nullopt;
-    const QByteArray schluessel = abstandSchluessel(instrument, rate);
+    if (!levelMeasurable(instrument)) return std::nullopt;
+    const QByteArray key = distanceKey(instrument, rate);
     {
-        const std::lock_guard<std::mutex> halte(abstandSchloss());
-        const auto ort = gemerkteAbstaende().find(schluessel);
-        if (ort != gemerkteAbstaende().end()) return ort->second;
+        const std::lock_guard<std::mutex> hold(distanceMutex());
+        const auto place = rememberedDistances().find(key);
+        if (place != rememberedDistances().end()) return place->second;
     }
     // ausserhalb der Sperre gemessen: zwei Threads koennen dasselbe messen, das Ergebnis ist gleich
-    const std::optional<double> abstand = abstandZumBezug(instrument, rate);
-    ++abstandMessungen();
-    const std::lock_guard<std::mutex> halte(abstandSchloss());
-    gemerkteAbstaende()[schluessel] = abstand;
-    return abstand;
+    const std::optional<double> distance = distanceToReference(instrument, rate);
+    ++distanceMeasurements();
+    const std::lock_guard<std::mutex> hold(distanceMutex());
+    rememberedDistances()[key] = distance;
+    return distance;
 }
 
-int gemesseneAbstaende()
+int measuredDistanceCount()
 {
-    return abstandMessungen().load();
+    return distanceMeasurements().load();
 }
 
-void vergissGemerkteAbstaende()
+void forgetRememberedDistances()
 {
-    const std::lock_guard<std::mutex> halte(abstandSchloss());
-    gemerkteAbstaende().clear();
+    const std::lock_guard<std::mutex> hold(distanceMutex());
+    rememberedDistances().clear();
 }
 
-std::optional<double> lautAufBezug(const Instrument& instrument, int rate)
+std::optional<double> volumeAtReference(const Instrument& instrument, int rate)
 {
-    const std::optional<double> abstand = abstandZumBezug(instrument, rate);
-    if (!abstand) return std::nullopt;
-    return std::clamp(instrument.laut * std::pow(10.0, -*abstand / 20.0), 0.0, kInstrumentLautMax);
+    const std::optional<double> distance = distanceToReference(instrument, rate);
+    if (!distance) return std::nullopt;
+    return std::clamp(instrument.loudness * std::pow(10.0, -*distance / 20.0), 0.0, kInstrumentLoudnessMax);
 }
 
-audio::Loudness messeSchlag(const Klang& klang, int rate)
+audio::Loudness measureStrike(const Sound& sound, int rate)
 {
-    std::vector<float> ton = klang.daten;
-    ton.resize(ton.size() + 2 * static_cast<std::size_t>(std::max(1, rate)), 0.0f);
-    return audio::measureLoudness(ton, rate);
+    std::vector<float> tone = sound.data;
+    tone.resize(tone.size() + 2 * static_cast<std::size_t>(std::max(1, rate)), 0.0f);
+    return audio::measureLoudness(tone, rate);
 }
 
-audio::Loudness messeDrumInstrument(const Instrument& instrument, int rate)
+audio::Loudness measureDrumInstrument(const Instrument& instrument, int rate)
 {
-    return messeSchlag(rendereTon(instrument, 36, kSpurDauerMs, rate), rate);
+    return measureStrike(renderTone(instrument, 36, kTrackDurationMs, rate), rate);
 }
 
-std::vector<float> rechneDrumProbe(const Klang& schlag, int rate)
+std::vector<float> computeDrumProbe(const Sound& strike, int rate)
 {
-    Muster m;
+    Pattern m;
     m.name = QStringLiteral("Probe");
-    m.art = MusterArt::Drumkit;
-    m.takte = 3;  // zwei Takte Probe, einer Ausklang
-    m.spuren = {Spur(QStringLiteral("Probe"), QStringLiteral("kit:probe"), 1.0, 0.0)};
-    m.zeilen = {std::vector<double>(static_cast<std::size_t>(3 * 16), 0.0)};
-    for (int schritt = 0; schritt < 2 * 16; schritt += 4) m.zeilen[0][static_cast<std::size_t>(schritt)] = 1.0;
+    m.art = PatternKind::Drumkit;
+    m.bars = 3;  // zwei Takte Probe, einer Ausklang
+    m.lanes = {Track(QStringLiteral("Probe"), QStringLiteral("kit:probe"), 1.0, 0.0)};
+    m.rows = {std::vector<double>(static_cast<std::size_t>(3 * 16), 0.0)};
+    for (int step = 0; step < 2 * 16; step += 4) m.rows[0][static_cast<std::size_t>(step)] = 1.0;
     Loop probe;
-    probe.laut = 1.0;
-    probe.muster = {m};
-    probe.kanaele = {{QStringLiteral("Probe"), true, {{QStringLiteral("Probe"), 0, 1}}}};
-    probe.richte();
-    const Ablauf ablauf = plane(probe, rate);
-    const Klaenge klaenge(static_cast<std::size_t>(ablauf.klangNamen.size()), std::make_shared<const Klang>(schlag));
-    const auto frames = static_cast<int>(ablauf.durchlaufFrames);
-    std::vector<float> aus(static_cast<std::size_t>(std::max(0, frames)) * 2);
-    if (frames > 0) rechne(ablauf, klaenge, 0, frames, aus.data());
-    return aus;
+    probe.loudness = 1.0;
+    probe.pattern = {m};
+    probe.channels = {{QStringLiteral("Probe"), true, {{QStringLiteral("Probe"), 0, 1}}}};
+    probe.sanitize();
+    const Procedure procedure = plane(probe, rate);
+    const Sounds sounds(static_cast<std::size_t>(procedure.soundNames.size()), std::make_shared<const Sound>(strike));
+    const auto frames = static_cast<int>(procedure.passFrames);
+    std::vector<float> out(static_cast<std::size_t>(std::max(0, frames)) * 2);
+    if (frames > 0) compute(procedure, sounds, 0, frames, out.data());
+    return out;
 }
 
-audio::Loudness messeDrumProbe(const Klang& schlag, int rate)
+audio::Loudness measureDrumProbe(const Sound& strike, int rate)
 {
-    return audio::measureLoudness(rechneDrumProbe(schlag, rate), rate);
+    return audio::measureLoudness(computeDrumProbe(strike, rate), rate);
 }
 
 }  // namespace lumi::loop

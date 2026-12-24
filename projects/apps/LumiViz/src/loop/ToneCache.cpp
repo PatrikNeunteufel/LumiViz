@@ -27,218 +27,218 @@ namespace lumi::loop
 namespace
 {
 
-constexpr char kGrenzeEinstellung[] = "loop/soundMemoryMB";
+constexpr char kLimitSetting[] = "loop/soundMemoryMB";
 
 /// Ort, Groesse und Aenderungszeit einer Datei — wie `sampleDaten` sie vergleicht.
-QByteArray dateiStand(const QString& datei)
+QByteArray fileRevision(const QString& file)
 {
-    const QFileInfo info(datei);
-    if (datei.isEmpty() || !info.isFile()) return QByteArrayLiteral("-");
+    const QFileInfo info(file);
+    if (file.isEmpty() || !info.isFile()) return QByteArrayLiteral("-");
     return QDir::cleanPath(info.absoluteFilePath()).toUtf8() + '|' + QByteArray::number(info.size()) + '|' +
            QByteArray::number(info.lastModified().toMSecsSinceEpoch());
 }
 
 }  // namespace
 
-std::shared_ptr<const Klang> Tonspeicher::hole(const QString& schluessel)
+std::shared_ptr<const Sound> ToneCache::hole(const QString& key)
 {
-    const std::lock_guard<std::mutex> halt(m_sperre);
-    const auto ort = m_orte.find(schluessel);
-    if (ort == m_orte.end())
+    const std::lock_guard<std::mutex> support(m_lock);
+    const auto place = m_places.find(key);
+    if (place == m_places.end())
     {
         // FZ9 a: an der Grenze gegangen, aber noch gehalten (vom Spieler, einem Auftrag)
-        const auto gehalten = m_gehalten.find(schluessel);
-        if (gehalten == m_gehalten.end()) return nullptr;
-        std::shared_ptr<const Klang> klang = gehalten->second.lock();
-        if (klang == nullptr)
+        const auto held = m_held.find(key);
+        if (held == m_held.end()) return nullptr;
+        std::shared_ptr<const Sound> sound = held->second.lock();
+        if (sound == nullptr)
         {
-            m_gehalten.erase(gehalten);
+            m_held.erase(held);
             return nullptr;
         }
-        ++m_stand.treffer;
-        return klang;
+        ++m_status.matches;
+        return sound;
     }
-    m_reihe.splice(m_reihe.begin(), m_reihe, ort->second);  // gerade gebraucht: nach vorn
-    ++m_stand.treffer;
-    return ort->second->klang;
+    m_recentOrder.splice(m_recentOrder.begin(), m_recentOrder, place->second);  // gerade gebraucht: nach vorn
+    ++m_status.matches;
+    return place->second->sound;
 }
 
-void Tonspeicher::lege(const QString& schluessel, std::shared_ptr<const Klang> klang, double rechenzeitMs)
+void ToneCache::store(const QString& key, std::shared_ptr<const Sound> sound, double computeTimeMs)
 {
-    if (klang == nullptr) return;
-    const std::size_t bytes = klang->daten.size() * sizeof(float);
-    const std::lock_guard<std::mutex> halt(m_sperre);
-    if (const auto ort = m_orte.find(schluessel); ort != m_orte.end())
+    if (sound == nullptr) return;
+    const std::size_t bytes = sound->data.size() * sizeof(float);
+    const std::lock_guard<std::mutex> support(m_lock);
+    if (const auto place = m_places.find(key); place != m_places.end())
     {
-        m_stand.bytes -= ort->second->bytes;
-        m_reihe.erase(ort->second);
-        m_orte.erase(ort);
+        m_status.bytes -= place->second->bytes;
+        m_recentOrder.erase(place->second);
+        m_places.erase(place);
     }
-    m_gehalten[schluessel] = klang;
-    m_zeiten[schluessel] = rechenzeitMs;
-    m_reihe.push_front({schluessel, std::move(klang), bytes, rechenzeitMs});
-    m_orte[schluessel] = m_reihe.begin();
-    m_stand.bytes += bytes;
-    ++m_stand.gelegt;
-    haltGrenze();
+    m_held[key] = sound;
+    m_times[key] = computeTimeMs;
+    m_recentOrder.push_front({key, std::move(sound), bytes, computeTimeMs});
+    m_places[key] = m_recentOrder.begin();
+    m_status.bytes += bytes;
+    ++m_status.stored;
+    enforceLimit();
     // FZ9 a: losgelassene Toene aus der Liste der gehaltenen, wenn sie deutlich laenger ist als der Speicher
-    if (m_gehalten.size() > 2 * m_orte.size() + 1024)
-        std::erase_if(m_gehalten, [](const auto& eintrag) { return eintrag.second.expired(); });
+    if (m_held.size() > 2 * m_places.size() + 1024)
+        std::erase_if(m_held, [](const auto& entry) { return entry.second.expired(); });
 }
 
-std::optional<double> Tonspeicher::rechenzeitMs(const QString& schluessel) const
+std::optional<double> ToneCache::computeTimeMs(const QString& key) const
 {
-    const std::lock_guard<std::mutex> halt(m_sperre);
-    const auto ort = m_zeiten.find(schluessel);
-    if (ort == m_zeiten.end()) return std::nullopt;
-    return ort->second;
+    const std::lock_guard<std::mutex> support(m_lock);
+    const auto place = m_times.find(key);
+    if (place == m_times.end()) return std::nullopt;
+    return place->second;
 }
 
-void Tonspeicher::setzeGrenze(std::size_t bytes)
+void ToneCache::setLimit(std::size_t bytes)
 {
-    const std::lock_guard<std::mutex> halt(m_sperre);
-    m_grenze = bytes;
-    haltGrenze();
+    const std::lock_guard<std::mutex> support(m_lock);
+    m_limit = bytes;
+    enforceLimit();
 }
 
-std::size_t Tonspeicher::grenze() const
+std::size_t ToneCache::limit() const
 {
-    const std::lock_guard<std::mutex> halt(m_sperre);
-    return m_grenze;
+    const std::lock_guard<std::mutex> support(m_lock);
+    return m_limit;
 }
 
-TonspeicherStand Tonspeicher::stand() const
+ToneCacheStatus ToneCache::status() const
 {
-    const std::lock_guard<std::mutex> halt(m_sperre);
-    TonspeicherStand stand = m_stand;
-    stand.toene = m_reihe.size();
-    return stand;
+    const std::lock_guard<std::mutex> support(m_lock);
+    ToneCacheStatus status = m_status;
+    status.tones = m_recentOrder.size();
+    return status;
 }
 
-void Tonspeicher::leere()
+void ToneCache::clear()
 {
-    const std::lock_guard<std::mutex> halt(m_sperre);
-    m_reihe.clear();
-    m_orte.clear();
-    m_zeiten.clear();
-    m_gehalten.clear();
-    m_stand = {};
+    const std::lock_guard<std::mutex> support(m_lock);
+    m_recentOrder.clear();
+    m_places.clear();
+    m_times.clear();
+    m_held.clear();
+    m_status = {};
 }
 
-void Tonspeicher::haltGrenze()
+void ToneCache::enforceLimit()
 {
     // hinten der am laengsten nicht gebrauchte; auch der eben gelegte geht, wenn er allein
     // ueber der Grenze liegt — wer ihn gelegt hat, haelt ihn noch
-    while (m_stand.bytes > m_grenze && !m_reihe.empty())
+    while (m_status.bytes > m_limit && !m_recentOrder.empty())
     {
-        const Eintrag& letzter = m_reihe.back();
-        m_stand.bytes -= letzter.bytes;
-        m_orte.erase(letzter.schluessel);
-        m_reihe.pop_back();
-        ++m_stand.verworfen;
+        const Entry& last = m_recentOrder.back();
+        m_status.bytes -= last.bytes;
+        m_places.erase(last.key);
+        m_recentOrder.pop_back();
+        ++m_status.discarded;
     }
 }
 
-Tonspeicher& tonspeicher()
+ToneCache& toneCache()
 {
-    static Tonspeicher eine;
-    return eine;
+    static ToneCache one;
+    return one;
 }
 
-std::shared_ptr<const Klang> rechneEinmal(const QString& schluessel, const std::function<Klang()>& rechne, const std::function<bool()>& gilt)
+std::shared_ptr<const Sound> computeOnce(const QString& key, const std::function<Sound()>& compute, const std::function<bool()>& valid)
 {
-    static std::mutex schutz;
-    static std::map<QString, std::shared_future<std::shared_ptr<const Klang>>> laufend;
-    std::promise<std::shared_ptr<const Klang>> versprochen;
+    static std::mutex guard;
+    static std::map<QString, std::shared_future<std::shared_ptr<const Sound>>> running;
+    std::promise<std::shared_ptr<const Sound>> promised;
     {
-        std::unique_lock<std::mutex> sperre(schutz);
-        if (const auto ort = laufend.find(schluessel); ort != laufend.end())
+        std::unique_lock<std::mutex> lock(guard);
+        if (const auto place = running.find(key); place != running.end())
         {
-            const std::shared_future<std::shared_ptr<const Klang>> warte = ort->second;
-            sperre.unlock();
-            return warte.get();
+            const std::shared_future<std::shared_ptr<const Sound>> pending = place->second;
+            lock.unlock();
+            return pending.get();
         }
-        laufend.emplace(schluessel, versprochen.get_future().share());
+        running.emplace(key, promised.get_future().share());
     }
-    std::shared_ptr<const Klang> klang;
+    std::shared_ptr<const Sound> sound;
     try
     {
-        const auto anfang = std::chrono::steady_clock::now();
-        klang = std::make_shared<const Klang>(rechne());
-        if (!gilt || gilt())
-            tonspeicher().lege(schluessel, klang, std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - anfang).count());
+        const auto start = std::chrono::steady_clock::now();
+        sound = std::make_shared<const Sound>(compute());
+        if (!valid || valid())
+            toneCache().store(key, sound, std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count());
     }
     catch (...)
     {
         {
-            const std::lock_guard<std::mutex> sperre(schutz);
-            laufend.erase(schluessel);
+            const std::lock_guard<std::mutex> lock(guard);
+            running.erase(key);
         }
-        versprochen.set_exception(std::current_exception());
+        promised.set_exception(std::current_exception());
         throw;
     }
     {
-        const std::lock_guard<std::mutex> sperre(schutz);
-        laufend.erase(schluessel);
+        const std::lock_guard<std::mutex> lock(guard);
+        running.erase(key);
     }
-    versprochen.set_value(klang);
-    return klang;
+    promised.set_value(sound);
+    return sound;
 }
 
-int gemerkteTonspeicherGrenzeMb()
+int rememberedToneCacheLimitMb()
 {
-    constexpr int vorgabe = static_cast<int>(kTonspeicherVorgabeBytes >> 20);
-    const int mb = QSettings().value(QLatin1String(kGrenzeEinstellung), vorgabe).toInt();
-    return std::clamp(mb, kTonspeicherMinMb, kTonspeicherMaxMb);
+    constexpr int defaultValue = static_cast<int>(kToneCacheDefaultBytes >> 20);
+    const int mb = QSettings().value(QLatin1String(kLimitSetting), defaultValue).toInt();
+    return std::clamp(mb, kToneCacheMinMb, kToneCacheMaxMb);
 }
 
-void merkeTonspeicherGrenzeMb(int mb)
+void rememberToneCacheLimitMb(int mb)
 {
-    mb = std::clamp(mb, kTonspeicherMinMb, kTonspeicherMaxMb);
-    QSettings einstellungen;
-    if (mb == static_cast<int>(kTonspeicherVorgabeBytes >> 20))
-        einstellungen.remove(QLatin1String(kGrenzeEinstellung));
+    mb = std::clamp(mb, kToneCacheMinMb, kToneCacheMaxMb);
+    QSettings settings;
+    if (mb == static_cast<int>(kToneCacheDefaultBytes >> 20))
+        settings.remove(QLatin1String(kLimitSetting));
     else
-        einstellungen.setValue(QLatin1String(kGrenzeEinstellung), mb);
-    tonspeicher().setzeGrenze(static_cast<std::size_t>(mb) << 20);
+        settings.setValue(QLatin1String(kLimitSetting), mb);
+    toneCache().setLimit(static_cast<std::size_t>(mb) << 20);
 }
 
-QByteArray instrumentAbdruck(const Instrument& instrument)
+QByteArray instrumentFingerprint(const Instrument& instrument)
 {
     QCryptographicHash hash(QCryptographicHash::Sha1);
     hash.addData(QJsonDocument(alsJson(instrument)).toJson(QJsonDocument::Compact));
-    for (const Schicht& schicht : instrument.schichten)
+    for (const Layer& layer : instrument.layers)
     {
         // 34k-7e (GZ7 a): der Koerper einer Kern-Schicht, aus dem Inhalt seiner Datei
-        if (istKernSchicht(schicht) && !schicht.koerper.isEmpty())
+        if (isCoreLayer(layer) && !layer.bodyRef.isEmpty())
         {
             hash.addData(QByteArrayView("|body|"));
-            if (const std::shared_ptr<const BodenImKlang> boden = bodenVon(schicht.koerper)) hash.addData(boden->abdruck.toLatin1());
+            if (const std::shared_ptr<const SoundboardInSound> noiseFloor = soundboardOf(layer.bodyRef)) hash.addData(noiseFloor->fingerprint.toLatin1());
         }
-        if (schicht.schwingung == Schwingung::Sample)
+        if (layer.oscillation == Oscillation::Sample)
         {
             hash.addData(QByteArrayView("|sample|"));
-            hash.addData(dateiStand(sampleDatei(schicht.sample)));
+            hash.addData(fileRevision(sampleFile(layer.sample)));
         }
-        else if (schicht.schwingung == Schwingung::Form)
+        else if (layer.oscillation == Oscillation::Form)
         {
             hash.addData(QByteArrayView("|shape|"));
-            shape::Drawing zeichnung;
-            if (shape::getDrawing(schicht.form, zeichnung))
-                hash.addData(QJsonDocument(shape::alsJson(zeichnung)).toJson(QJsonDocument::Compact));
+            shape::Drawing drawing;
+            if (shape::getDrawing(layer.form, drawing))
+                hash.addData(QJsonDocument(shape::alsJson(drawing)).toJson(QJsonDocument::Compact));
         }
     }
     return hash.result().toHex();
 }
 
-QString tonSchluessel(const QString& tonName, int rate, const QByteArray& abdruck)
+QString toneKey(const QString& toneName, int rate, const QByteArray& fingerprint)
 {
-    return tonName + QLatin1Char('|') + QString::number(rate) + QLatin1Char('|') + QString::fromLatin1(abdruck);
+    return toneName + QLatin1Char('|') + QString::number(rate) + QLatin1Char('|') + QString::fromLatin1(fingerprint);
 }
 
-QString klangSchluessel(const QString& klangName, const QString& datei, int rate)
+QString soundKey(const QString& soundName, const QString& file, int rate)
 {
-    return klangName + QLatin1Char('|') + QString::number(rate) + QLatin1Char('|') + QString::fromUtf8(dateiStand(datei));
+    return soundName + QLatin1Char('|') + QString::number(rate) + QLatin1Char('|') + QString::fromUtf8(fileRevision(file));
 }
 
 }  // namespace lumi::loop

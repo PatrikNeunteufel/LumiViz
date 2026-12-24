@@ -121,7 +121,7 @@ double grundton(const std::vector<float>& d, std::int64_t von, std::int64_t bis)
 {
     const std::vector<float> stueck(d.begin() + static_cast<std::ptrdiff_t>(2 * von), d.begin() + static_cast<std::ptrdiff_t>(2 * bis));
     std::vector<float> hz;
-    for (const float f : messeTonhoehenverlauf(stueck, kRate).hz)
+    for (const float f : measurePitchContour(stueck, kRate).hz)
         if (f > 0.0f) hz.push_back(f);
     if (hz.empty()) return 0.0;
     std::nth_element(hz.begin(), hz.begin() + static_cast<std::ptrdiff_t>(hz.size() / 2), hz.end());
@@ -146,7 +146,7 @@ std::vector<float> rauschen(std::int64_t frames, std::uint64_t samen)
 
 /// Die Bezugsdatei einer Umsetzung: die Vorgabe `dehner_bezug.txt`, jede weitere
 /// `dehner_bezug_<name>.txt` (Kleinbuchstaben und Ziffern, sonst `-`).
-QString bezugsDatei(const Dehner& u, bool vorgabe)
+QString bezugsDatei(const TimeStretcher& u, bool vorgabe)
 {
     QString datei = QStringLiteral("werte/dehner_bezug.txt");
     if (!vorgabe)
@@ -169,14 +169,14 @@ TEST_SUITE("LoopDehner")
         const std::int64_t n = 2 * kRate;
         const std::vector<float> ein = sinus(440.0, n);
         const double pegelEin = effektiv(ein, kRate / 2, 3 * kRate / 2);
-        for (const auto& u : dehnerUmsetzungen())
+        for (const auto& u : timeStretcherImplementations())
         {
-            if (u->behaeltFormanten()) continue;  // dafuer der Fall mit Obertoenen
+            if (u->keepsFormants()) continue;  // dafuer der Fall mit Obertoenen
             CAPTURE(u->name());
             for (const double ht : {12.0, -12.0, 7.0, 0.0})
             {
                 CAPTURE(ht);
-                const std::vector<float> aus = u->rechne(ein, kRate, n, konstant(ht));
+                const std::vector<float> aus = u->compute(ein, kRate, n, konstant(ht));
                 REQUIRE(aus.size() == ein.size());
                 CHECK(frequenz(aus, kRate / 2, 3 * kRate / 2) == doctest::Approx(440.0 * std::pow(2.0, ht / 12.0)).epsilon(0.005));
                 // der Pegel bleibt in ±1,5 dB
@@ -191,13 +191,13 @@ TEST_SUITE("LoopDehner")
     {
         const std::int64_t n = 2 * kRate;
         const std::vector<float> ein = obertoene(220.0, n);
-        for (const auto& u : dehnerUmsetzungen())
+        for (const auto& u : timeStretcherImplementations())
         {
             CAPTURE(u->name());
             for (const double ht : {12.0, -12.0, 7.0, 0.0})
             {
                 CAPTURE(ht);
-                const std::vector<float> aus = u->rechne(ein, kRate, n, konstant(ht));
+                const std::vector<float> aus = u->compute(ein, kRate, n, konstant(ht));
                 REQUIRE(aus.size() == ein.size());
                 CHECK(grundton(aus, kRate / 2, 3 * kRate / 2) == doctest::Approx(220.0 * std::pow(2.0, ht / 12.0)).epsilon(0.005));
             }
@@ -208,13 +208,13 @@ TEST_SUITE("LoopDehner")
     {
         const std::int64_t n = 2 * kRate;
         const std::vector<float> ein = sinus(440.0, n);
-        for (const auto& u : dehnerUmsetzungen())
+        for (const auto& u : timeStretcherImplementations())
         {
             CAPTURE(u->name());
-            const std::vector<float> lang = u->rechne(ein, kRate, 2 * n, {});
+            const std::vector<float> lang = u->compute(ein, kRate, 2 * n, {});
             REQUIRE(lang.size() == 2 * ein.size());
             CHECK(frequenz(lang, kRate, 3 * kRate) == doctest::Approx(440.0).epsilon(0.005));
-            const std::vector<float> kurz = u->rechne(ein, kRate, n / 2, {});
+            const std::vector<float> kurz = u->compute(ein, kRate, n / 2, {});
             REQUIRE(kurz.size() == ein.size() / 2);
             CHECK(frequenz(kurz, kRate / 4, 3 * kRate / 4) == doctest::Approx(440.0).epsilon(0.005));
         }
@@ -225,11 +225,11 @@ TEST_SUITE("LoopDehner")
         // seit 15h am Klang mit Obertoenen, gemessen mit pYIN — so gilt der Fall fuer jede Umsetzung
         const std::int64_t n = 2 * kRate;
         const std::vector<float> ein = obertoene(220.0, n);
-        for (const auto& u : dehnerUmsetzungen())
+        for (const auto& u : timeStretcherImplementations())
         {
             CAPTURE(u->name());
             std::vector<std::int64_t> gefragt;
-            const std::vector<float> aus = u->rechne(ein, kRate, n, [&gefragt](std::int64_t k) {
+            const std::vector<float> aus = u->compute(ein, kRate, n, [&gefragt](std::int64_t k) {
                 gefragt.push_back(k);
                 return k < kRate ? 0.0 : 7.0;
             });
@@ -237,24 +237,24 @@ TEST_SUITE("LoopDehner")
             CHECK(grundton(aus, 6 * kRate / 5, 9 * kRate / 5) == doctest::Approx(220.0 * std::pow(2.0, 7.0 / 12.0)).epsilon(0.005));
             // je Block einmal gefragt, in der Mitte des Blocks
             REQUIRE(!gefragt.empty());
-            CHECK(gefragt.front() == kDehnerBlock / 2);
-            CHECK(gefragt.size() == static_cast<std::size_t>((n + kDehnerBlock - 1) / kDehnerBlock));
+            CHECK(gefragt.front() == kTimeStretcherBlock / 2);
+            CHECK(gefragt.size() == static_cast<std::size_t>((n + kTimeStretcherBlock - 1) / kTimeStretcherBlock));
         }
     }
 
     TEST_CASE("Loop Dehner 15f gleich: zweimal Bit fuer Bit, kurze und leere Klaenge")
     {
         const std::vector<float> ein = rauschen(kRate / 2, 7);
-        for (const auto& u : dehnerUmsetzungen())
+        for (const auto& u : timeStretcherImplementations())
         {
             CAPTURE(u->name());
             const auto kurve = [](std::int64_t k) { return 3.0 * std::sin(static_cast<double>(k) / 4000.0); };
-            CHECK(u->rechne(ein, kRate, kRate / 2, kurve) == u->rechne(ein, kRate, kRate / 2, kurve));
+            CHECK(u->compute(ein, kRate, kRate / 2, kurve) == u->compute(ein, kRate, kRate / 2, kurve));
             // kuerzer als die Latenz des Verfahrens, und leer
             const std::vector<float> wenig = sinus(1000.0, 300);
-            CHECK(u->rechne(wenig, kRate, 300, konstant(5.0)).size() == 600);
-            CHECK(u->rechne({}, kRate, 100, {}) == std::vector<float>(200, 0.0f));
-            CHECK(u->rechne(wenig, kRate, 0, {}).empty());
+            CHECK(u->compute(wenig, kRate, 300, konstant(5.0)).size() == 600);
+            CHECK(u->compute({}, kRate, 100, {}) == std::vector<float>(200, 0.0f));
+            CHECK(u->compute(wenig, kRate, 0, {}).empty());
         }
     }
 
@@ -266,13 +266,13 @@ TEST_SUITE("LoopDehner")
         const std::vector<float> rest = rauschen(kRate, 11);
         for (std::size_t i = 0; i < ein.size(); ++i) ein[i] += zweiter[i] + 0.02f * rest[i];
         const auto kurve = [](std::int64_t k) { return 5.0 * static_cast<double>(k) / kRate; };
-        const std::vector<std::unique_ptr<Dehner>> alle = dehnerUmsetzungen();
+        const std::vector<std::unique_ptr<TimeStretcher>> alle = timeStretcherImplementations();
         for (std::size_t nr = 0; nr < alle.size(); ++nr)
         {
-            const Dehner& u = *alle[nr];
+            const TimeStretcher& u = *alle[nr];
             CAPTURE(u.name());
             const QString pfad = bezugsDatei(u, nr == 0);
-            const std::vector<float> aus = u.rechne(ein, kRate, kRate * 5 / 4, kurve);
+            const std::vector<float> aus = u.compute(ein, kRate, kRate * 5 / 4, kurve);
             REQUIRE(aus.size() == static_cast<std::size_t>(2 * kRate * 5 / 4));
             // der Effektivwert je Viertel und zehn einzelne Abtastwerte, links und rechts
             std::vector<double> werte;
@@ -319,10 +319,10 @@ TEST_SUITE("LoopDehner")
     TEST_CASE("Loop Dehner 15f Rechenzeit (meldet nur Zahlen)")
     {
         const std::vector<float> ein = sinus(440.0, 10 * kRate);
-        for (const auto& u : dehnerUmsetzungen())
+        for (const auto& u : timeStretcherImplementations())
         {
             const auto anfang = std::chrono::steady_clock::now();
-            const std::vector<float> aus = u->rechne(ein, kRate, 10 * kRate, konstant(3.0));
+            const std::vector<float> aus = u->compute(ein, kRate, 10 * kRate, konstant(3.0));
             const double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - anfang).count();
             CHECK(aus.size() == ein.size());
             MESSAGE(u->name() << ": 10 s Stereo, +3 Halbtoene, in " << ms << " ms (" << ms / 100.0 << " % der Echtzeit)");

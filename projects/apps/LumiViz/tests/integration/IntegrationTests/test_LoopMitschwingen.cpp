@@ -73,18 +73,18 @@ struct MitApp
 Loop klavierLoop(const QString& instrument, std::vector<Note> noten)
 {
     Loop loop;
-    loop.laut = 1.0;
-    Muster m;
+    loop.loudness = 1.0;
+    Pattern m;
     m.name = QStringLiteral("P");
-    m.art = MusterArt::Instrument;
-    m.takte = 2;
+    m.art = PatternKind::Instrument;
+    m.bars = 2;
     m.instrument = instrument;
-    m.noten = std::move(noten);
-    std::vector<SpurPunkt> pedal = {{0.0, 1.0}, {6.0, 1.0}, {6.0, 0.0}, {8.0, 0.0}, {8.0, 1.0}, {14.0, 1.0}, {14.0, 0.0}};
-    m.zeitspuren.von(Steuerspur::Sustain) = pedal;
-    loop.muster = {m};
-    loop.kanaele = {Kanal{QStringLiteral("K"), true, {LoopClip(QStringLiteral("P"), 0, 1)}}};
-    loop.richte();
+    m.notes = std::move(noten);
+    std::vector<LanePoint> pedal = {{0.0, 1.0}, {6.0, 1.0}, {6.0, 0.0}, {8.0, 0.0}, {8.0, 1.0}, {14.0, 1.0}, {14.0, 0.0}};
+    m.timeLanes.from(ControlLane::Sustain) = pedal;
+    loop.pattern = {m};
+    loop.channels = {Channel{QStringLiteral("K"), true, {LoopClip(QStringLiteral("P"), 0, 1)}}};
+    loop.sanitize();
     return loop;
 }
 
@@ -97,7 +97,7 @@ std::vector<QString> mitNamen(const QStringList& namen)
 {
     std::vector<QString> mit;
     for (const QString& n : namen)
-        if (istMitschwingKlang(n)) mit.push_back(n);
+        if (isSympatheticSound(n)) mit.push_back(n);
     return mit;
 }
 
@@ -114,78 +114,78 @@ TEST_SUITE("LoopMitschwingen")
 {
     TEST_CASE("Loop Mitschwingen 31e-2: der Name eines Fensters hin und zurueck")
     {
-        MitschwingFenster f;
+        SympatheticWindow f;
         f.instrument = QStringLiteral("grand_piano");
-        f.ende = 54321;
-        f.toene = {{QStringLiteral("inst:grand_piano:60:500:a-8"), -120, 3000, 0.731},
+        f.end = 54321;
+        f.tones = {{QStringLiteral("inst:grand_piano:60:500:a-8"), -120, 3000, 0.731},
                    {QStringLiteral("inst:C:/weg;mit;strich/x.lvinst:62:250"), 40, 900, 1.0}};
-        f.offen = {{48, {{0, 600}, {1200, 54321}}}, {60, {{3, 4}}}};
-        const QString name = mitschwingKlang(f);
-        CHECK(istMitschwingKlang(name));
-        CHECK_FALSE(istTon(name));
-        MitschwingFenster zurueck;
-        REQUIRE(zerlegeMitschwingKlang(name, zurueck));
+        f.open = {{48, {{0, 600}, {1200, 54321}}}, {60, {{3, 4}}}};
+        const QString name = sympatheticSound(f);
+        CHECK(isSympatheticSound(name));
+        CHECK_FALSE(isTone(name));
+        SympatheticWindow zurueck;
+        REQUIRE(parseSympatheticSound(name, zurueck));
         CHECK(zurueck == f);
-        CHECK_FALSE(zerlegeMitschwingKlang(QStringLiteral("inst:grand_piano:60:500"), zurueck));
-        CHECK_FALSE(zerlegeMitschwingKlang(QStringLiteral("mit:9|grand_piano|1"), zurueck));  // eine fremde Fassung
+        CHECK_FALSE(parseSympatheticSound(QStringLiteral("inst:grand_piano:60:500"), zurueck));
+        CHECK_FALSE(parseSympatheticSound(QStringLiteral("mit:9|grand_piano|1"), zurueck));  // eine fremde Fassung
     }
 
     TEST_CASE("Loop Mitschwingen 31e-2: je Treten ein Fenster, dieselben Namen in klangNamen und plane, die Toene unveraendert")
     {
         MitApp app;
         const Loop loop = klavierLoop(QStringLiteral("grand_piano"), akkorde());
-        const InstrumentVon saiten = instrumentAuskunft();
-        const InstrumentAuskunft auskunft = saiten(QStringLiteral("grand_piano"));
-        REQUIRE(auskunft.mitschwingen.has_value());
-        CHECK(auskunft.mitschwingen->modell->undampedFrom() == km::kDefaultUndampedFrom);
+        const InstrumentLookup saiten = instrumentInfo();
+        const InstrumentInfo auskunft = saiten(QStringLiteral("grand_piano"));
+        REQUIRE(auskunft.sympatheticResonance.has_value());
+        CHECK(auskunft.sympatheticResonance->model->undampedFrom() == km::kDefaultUndampedFrom);
 
-        const QStringList namen = loop.klangNamen(saiten);
+        const QStringList namen = loop.soundNames(saiten);
         const std::vector<QString> mit = mitNamen(namen);
         REQUIRE(mit.size() == 2);  // Treten bei Schritt 0 und 8
-        const Ablauf ablauf = plane(loop, kRate, saiten);
-        CHECK(ablauf.klangNamen == namen);
+        const Procedure ablauf = plane(loop, kRate, saiten);
+        CHECK(ablauf.soundNames == namen);
         int fenster = 0;
         std::set<std::int64_t> anfaenge;
-        for (const Stimme& s : ablauf.stimmen)
-            if (s.klang >= 0 && istMitschwingKlang(ablauf.klangNamen[s.klang]))
+        for (const Voice& s : ablauf.voices)
+            if (s.sound >= 0 && isSympatheticSound(ablauf.soundNames[s.sound]))
             {
                 ++fenster;
-                CHECK_FALSE(s.schneidet);
-                REQUIRE(s.schlaege.size() == 1);
-                anfaenge.insert(s.schlaege.front().frame);
+                CHECK_FALSE(s.cuts);
+                REQUIRE(s.strikes.size() == 1);
+                anfaenge.insert(s.strikes.front().frame);
             }
         CHECK(fenster == 2);
         CHECK(anfaenge == std::set<std::int64_t>{0, 48000});  // Schritt 8 = 1 s
 
         // das erste Fenster: die Toene ab dem Anfang, die Saiten mit Daempfer bis zu seinem Ende; die Taste 72 ist im ersten
         // Fenster nicht angeschlagen
-        MitschwingFenster erstes;
-        REQUIRE(zerlegeMitschwingKlang(mit.front(), erstes));
+        SympatheticWindow erstes;
+        REQUIRE(parseSympatheticSound(mit.front(), erstes));
         CHECK(erstes.instrument == QStringLiteral("grand_piano"));
-        CHECK(std::all_of(erstes.toene.begin(), erstes.toene.end(), [](const MitschwingTon& t) { return t.ab >= 0 && t.bis <= kR; }));
-        CHECK(erstes.toene.size() == 3);
-        CHECK(erstes.ende > kR);
+        CHECK(std::all_of(erstes.tones.begin(), erstes.tones.end(), [](const SympatheticTone& t) { return t.ab >= 0 && t.to <= kR; }));
+        CHECK(erstes.tones.size() == 3);
+        CHECK(erstes.end > kR);
 
         // ohne das Mitschwingen in der Auskunft: dieselben Toene, dieselben Schlaege — nur die Fenster fehlen
-        const InstrumentVon ohne = [saiten](const QString& n) {
-            InstrumentAuskunft a = saiten(n);
-            a.mitschwingen.reset();
+        const InstrumentLookup ohne = [saiten](const QString& n) {
+            InstrumentInfo a = saiten(n);
+            a.sympatheticResonance.reset();
             return a;
         };
-        const Ablauf vorher = plane(loop, kRate, ohne);
-        CHECK(mitNamen(vorher.klangNamen).empty());
+        const Procedure vorher = plane(loop, kRate, ohne);
+        CHECK(mitNamen(vorher.soundNames).empty());
         QStringList toene = namen;
-        toene.removeIf([](const QString& n) { return istMitschwingKlang(n); });
-        CHECK(vorher.klangNamen == toene);
-        REQUIRE(vorher.stimmen.size() + 2 == ablauf.stimmen.size());
-        for (std::size_t i = 0; i < vorher.stimmen.size(); ++i)
+        toene.removeIf([](const QString& n) { return isSympatheticSound(n); });
+        CHECK(vorher.soundNames == toene);
+        REQUIRE(vorher.voices.size() + 2 == ablauf.voices.size());
+        for (std::size_t i = 0; i < vorher.voices.size(); ++i)
         {
-            CHECK(vorher.stimmen[i].klang == ablauf.stimmen[i].klang);
-            REQUIRE(vorher.stimmen[i].schlaege.size() == ablauf.stimmen[i].schlaege.size());
-            for (std::size_t k = 0; k < vorher.stimmen[i].schlaege.size(); ++k)
+            CHECK(vorher.voices[i].sound == ablauf.voices[i].sound);
+            REQUIRE(vorher.voices[i].strikes.size() == ablauf.voices[i].strikes.size());
+            for (std::size_t k = 0; k < vorher.voices[i].strikes.size(); ++k)
             {
-                CHECK(vorher.stimmen[i].schlaege[k].frame == ablauf.stimmen[i].schlaege[k].frame);
-                CHECK(vorher.stimmen[i].schlaege[k].links == ablauf.stimmen[i].schlaege[k].links);
+                CHECK(vorher.voices[i].strikes[k].frame == ablauf.voices[i].strikes[k].frame);
+                CHECK(vorher.voices[i].strikes[k].left == ablauf.voices[i].strikes[k].left);
             }
         }
     }
@@ -193,65 +193,65 @@ TEST_SUITE("LoopMitschwingen")
     TEST_CASE("Loop Mitschwingen 31e-2: ohne Koerper oder ohne Kern keine Fenster")
     {
         MitApp app;
-        const InstrumentVon saiten = instrumentAuskunft();
+        const InstrumentLookup saiten = instrumentInfo();
         for (const char* name : {"upright_piano", "honky_tonk_piano", "electric_grand_piano", "house_piano"})
         {
             CAPTURE(name);
-            CHECK_FALSE(saiten(QLatin1String(name)).mitschwingen.has_value());
+            CHECK_FALSE(saiten(QLatin1String(name)).sympatheticResonance.has_value());
             const Loop loop = klavierLoop(QLatin1String(name), akkorde());
-            CHECK(mitNamen(loop.klangNamen(saiten)).empty());
+            CHECK(mitNamen(loop.soundNames(saiten)).empty());
         }
         for (const char* name : {"grand_piano_glass", "grand_piano_glass_thin"})
         {
             CAPTURE(name);
-            CHECK(saiten(QLatin1String(name)).mitschwingen.has_value());
+            CHECK(saiten(QLatin1String(name)).sympatheticResonance.has_value());
         }
     }
 
     TEST_CASE("Loop Mitschwingen 31e-2: die Fenster summieren sich zum Klang eines Fensters ueber alles (MS1 a)")
     {
         MitApp app;
-        tonspeicher().leere();
+        toneCache().clear();
         const Loop loop = klavierLoop(QStringLiteral("grand_piano"), akkorde());
-        const InstrumentVon saiten = instrumentAuskunft();
+        const InstrumentLookup saiten = instrumentInfo();
         Instrument klavier;
         REQUIRE(holeInstrument(QStringLiteral("grand_piano"), klavier));
-        const QByteArray abdruck = instrumentAbdruck(klavier);
-        const Ablauf ablauf = plane(loop, kRate, saiten);
+        const QByteArray abdruck = instrumentFingerprint(klavier);
+        const Procedure ablauf = plane(loop, kRate, saiten);
 
         // die Fenster, wie geplant, und eines ueber alles: jeder Ton einmal ganz, die Strecken vereinigt
-        MitschwingFenster ganz;
+        SympatheticWindow ganz;
         ganz.instrument = QStringLiteral("grand_piano");
-        std::map<QString, MitschwingTon> toene;
+        std::map<QString, SympatheticTone> toene;
         std::map<int, std::vector<km::OpenStretch>> offen;
         std::vector<float> summe;
         const auto t0 = std::chrono::steady_clock::now();
         double nurFenster = 0.0;
-        for (const Stimme& s : ablauf.stimmen)
+        for (const Voice& s : ablauf.voices)
         {
-            if (s.klang < 0 || !istMitschwingKlang(ablauf.klangNamen[s.klang])) continue;
-            MitschwingFenster f;
-            REQUIRE(zerlegeMitschwingKlang(ablauf.klangNamen[s.klang], f));
-            const std::int64_t takt = s.schlaege.front().frame * kR / kRate;
-            for (const MitschwingTon& t : f.toene)
+            if (s.sound < 0 || !isSympatheticSound(ablauf.soundNames[s.sound])) continue;
+            SympatheticWindow f;
+            REQUIRE(parseSympatheticSound(ablauf.soundNames[s.sound], f));
+            const std::int64_t takt = s.strikes.front().frame * kR / kRate;
+            for (const SympatheticTone& t : f.tones)
             {
-                const QString schluessel = t.ton + QLatin1Char('@') + QString::number(t.ab + takt);
-                auto [ort, neu] = toene.try_emplace(schluessel, MitschwingTon{t.ton, t.ab + takt, t.bis + takt, t.faktor});
-                if (!neu) ort->second.bis = std::max(ort->second.bis, t.bis + takt);
+                const QString schluessel = t.tone + QLatin1Char('@') + QString::number(t.ab + takt);
+                auto [ort, neu] = toene.try_emplace(schluessel, SympatheticTone{t.tone, t.ab + takt, t.to + takt, t.factor});
+                if (!neu) ort->second.to = std::max(ort->second.to, t.to + takt);
             }
-            for (const auto& [taste, strecken] : f.offen)
+            for (const auto& [taste, strecken] : f.open)
                 for (const km::OpenStretch& x : strecken) offen[taste].push_back({x.from + takt, x.to + takt});
-            ganz.ende = std::max(ganz.ende, f.ende + takt);
+            ganz.end = std::max(ganz.end, f.end + takt);
             const auto f0 = std::chrono::steady_clock::now();
-            const Klang klang = rendereMitschwingen(klavier, abdruck, f, kRate);
+            const Sound klang = renderSympatheticResonance(klavier, abdruck, f, kRate);
             nurFenster += std::chrono::duration<double>(std::chrono::steady_clock::now() - f0).count();
-            REQUIRE(!klang.daten.empty());
-            const auto ab = static_cast<std::size_t>(2 * s.schlaege.front().frame);
-            if (summe.size() < ab + klang.daten.size()) summe.resize(ab + klang.daten.size(), 0.0f);
-            for (std::size_t i = 0; i < klang.daten.size(); ++i) summe[ab + i] += klang.daten[i];
+            REQUIRE(!klang.data.empty());
+            const auto ab = static_cast<std::size_t>(2 * s.strikes.front().frame);
+            if (summe.size() < ab + klang.data.size()) summe.resize(ab + klang.data.size(), 0.0f);
+            for (std::size_t i = 0; i < klang.data.size(); ++i) summe[ab + i] += klang.data[i];
         }
         const double alles = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
-        for (auto& [schluessel, t] : toene) ganz.toene.push_back(t);
+        for (auto& [schluessel, t] : toene) ganz.tones.push_back(t);
         for (auto& [taste, strecken] : offen)
         {
             std::sort(strecken.begin(), strecken.end(), [](const km::OpenStretch& a, const km::OpenStretch& b) { return a.from < b.from; });
@@ -261,30 +261,30 @@ TEST_SUITE("LoopMitschwingen")
                     zusammen.back().to = std::max(zusammen.back().to, x.to);
                 else
                     zusammen.push_back(x);
-            ganz.offen.emplace_back(taste, std::move(zusammen));
+            ganz.open.emplace_back(taste, std::move(zusammen));
         }
-        const Klang einer = rendereMitschwingen(klavier, abdruck, ganz, kRate);
-        REQUIRE(!einer.daten.empty());
+        const Sound einer = renderSympatheticResonance(klavier, abdruck, ganz, kRate);
+        REQUIRE(!einer.data.empty());
         double fehler = 0.0;
-        for (std::size_t i = 0; i < std::max(summe.size(), einer.daten.size()); ++i)
+        for (std::size_t i = 0; i < std::max(summe.size(), einer.data.size()); ++i)
         {
-            const double d = (i < summe.size() ? summe[i] : 0.0f) - (i < einer.daten.size() ? einer.daten[i] : 0.0f);
+            const double d = (i < summe.size() ? summe[i] : 0.0f) - (i < einer.data.size() ? einer.data[i] : 0.0f);
             fehler += d * d;
         }
-        const double db = 10.0 * std::log10(fehler / energie(einer.daten) + 1e-30);
+        const double db = 10.0 * std::log10(fehler / energie(einer.data) + 1e-30);
         MESSAGE("Summe der Fenster gegen eines ueber alles: " << db << " dB; Fenster " << nurFenster << " s, mit den Toenen " << alles
-                                                              << " s; Spitze " << *std::max_element(einer.daten.begin(), einer.daten.end()));
+                                                              << " s; Spitze " << *std::max_element(einer.data.begin(), einer.data.end()));
         CHECK(db < -60.0);
 
         // im Ablauf: der Klang der Fenster gegen den der Toene (Energie ueber den Durchlauf und seinen Nachklang)
-        const Klaenge klaenge = looptest::klaengeOhneEngine(ablauf);
-        Ablauf nurToene = ablauf, nurMit = ablauf;
-        std::erase_if(nurToene.stimmen, [&](const Stimme& s) { return s.klang >= 0 && istMitschwingKlang(ablauf.klangNamen[s.klang]); });
-        std::erase_if(nurMit.stimmen, [&](const Stimme& s) { return s.klang < 0 || !istMitschwingKlang(ablauf.klangNamen[s.klang]); });
-        const int frames = static_cast<int>(ablauf.durchlaufFrames) * 2;
+        const Sounds klaenge = looptest::klaengeOhneEngine(ablauf);
+        Procedure nurToene = ablauf, nurMit = ablauf;
+        std::erase_if(nurToene.voices, [&](const Voice& s) { return s.sound >= 0 && isSympatheticSound(ablauf.soundNames[s.sound]); });
+        std::erase_if(nurMit.voices, [&](const Voice& s) { return s.sound < 0 || !isSympatheticSound(ablauf.soundNames[s.sound]); });
+        const int frames = static_cast<int>(ablauf.passFrames) * 2;
         std::vector<float> a(static_cast<std::size_t>(2 * frames)), b(static_cast<std::size_t>(2 * frames));
-        rechne(nurToene, klaenge, 0, frames, a.data());
-        rechne(nurMit, klaenge, 0, frames, b.data());
+        compute(nurToene, klaenge, 0, frames, a.data());
+        compute(nurMit, klaenge, 0, frames, b.data());
         const double pegel = 10.0 * std::log10(energie(b) / energie(a));
         MESSAGE("Mitschwingen gegen die Toene ueber zwei Durchlaeufe: " << pegel << " dB");
         CHECK(pegel < -3.0);
@@ -295,81 +295,81 @@ TEST_SUITE("LoopMitschwingen")
     {
         MitApp app;
         Loop loop = klavierLoop(QStringLiteral("grand_piano"), akkorde());
-        loop.tempo = {TempoPunkt{4.0, 120.0, 3}, TempoPunkt{12.0, 60.0, 3}};
-        loop.richte();
-        const InstrumentVon saiten = instrumentAuskunft();
+        loop.tempo = {TempoPoint{4.0, 120.0, 3}, TempoPoint{12.0, 60.0, 3}};
+        loop.sanitize();
+        const InstrumentLookup saiten = instrumentInfo();
         // ohne die Grenze aus MS1-4 a: mit 60 BPM dauert das zweite Fenster ueber 4 s
-        const std::vector<GeplantesMitschwingen> plan = mitschwingenImKanal(loop, 0, saiten, {}, km::kSympatheticThresholdDb, 0.0);
+        const std::vector<PlannedSympatheticResonance> plan = sympatheticResonanceInChannel(loop, 0, saiten, {}, km::kSympatheticThresholdDb, 0.0);
         REQUIRE(plan.size() == 2);
-        const Tempoachse achse = loop.zeitachse();
-        const auto aufRaster = [](double takt) { return (std::llround(takt) + kMitschwingRaster / 2) / kMitschwingRaster * kMitschwingRaster; };
-        CHECK(plan[0].takt == 0);
-        CHECK(plan[1].takt == aufRaster(achse.frameBei(8.0, kR)));
+        const TempoMap achse = loop.timeline();
+        const auto aufRaster = [](double takt) { return (std::llround(takt) + kSympatheticGrid / 2) / kSympatheticGrid * kSympatheticGrid; };
+        CHECK(plan[0].bar == 0);
+        CHECK(plan[1].bar == aufRaster(achse.frameAt(8.0, kR)));
         // der Ton auf Schritt 10 (Taste 55) liegt im zweiten Fenster an seiner Stelle auf der Achse
-        MitschwingFenster f;
-        REQUIRE(zerlegeMitschwingKlang(plan[1].name, f));
-        const auto ton = std::find_if(f.toene.begin(), f.toene.end(), [](const MitschwingTon& t) { return t.ton.contains(QStringLiteral(":55:")); });
-        REQUIRE(ton != f.toene.end());
-        CHECK(ton->ab == std::llround(achse.frameBei(10.0, kR)) - plan[1].takt);
+        SympatheticWindow f;
+        REQUIRE(parseSympatheticSound(plan[1].name, f));
+        const auto ton = std::find_if(f.tones.begin(), f.tones.end(), [](const SympatheticTone& t) { return t.tone.contains(QStringLiteral(":55:")); });
+        REQUIRE(ton != f.tones.end());
+        CHECK(ton->ab == std::llround(achse.frameAt(10.0, kR)) - plan[1].bar);
         // ohne Tempo-Spur andere Namen
         const Loop fest = klavierLoop(QStringLiteral("grand_piano"), akkorde());
-        CHECK(mitschwingenImKanal(fest, 0, saiten)[1].name != plan[1].name);
+        CHECK(sympatheticResonanceInChannel(fest, 0, saiten)[1].name != plan[1].name);
     }
 
     TEST_CASE("Loop Mitschwingen MS1-4 a: eine lange Strecke ohne Treten zerfaellt in Stuecke, die ueberblenden")
     {
         MitApp app;
-        tonspeicher().leere();
+        toneCache().clear();
         Loop loop = klavierLoop(QStringLiteral("grand_piano"), akkorde());
-        loop.muster[0].takte = 4;  // 8 s; Treten bei 0 und 1 s, danach 7 s ohne
+        loop.pattern[0].bars = 4;  // 8 s; Treten bei 0 und 1 s, danach 7 s ohne
         // ein Ton, der ueber die Teilung klingt, und einer mitten in der Ueberblendung
-        loop.muster[0].noten.push_back(Note{33, 8, 43, 0.7});
-        loop.muster[0].noten.push_back(Note{39, 6, 67, 0.6});
-        loop.richte();
-        const InstrumentVon saiten = instrumentAuskunft();
-        const std::vector<GeplantesMitschwingen> plan = mitschwingenImKanal(loop, 0, saiten);
-        const std::vector<GeplantesMitschwingen> ohne = mitschwingenImKanal(loop, 0, saiten, {}, km::kSympatheticThresholdDb, 0.0);
+        loop.pattern[0].notes.push_back(Note{33, 8, 43, 0.7});
+        loop.pattern[0].notes.push_back(Note{39, 6, 67, 0.6});
+        loop.sanitize();
+        const InstrumentLookup saiten = instrumentInfo();
+        const std::vector<PlannedSympatheticResonance> plan = sympatheticResonanceInChannel(loop, 0, saiten);
+        const std::vector<PlannedSympatheticResonance> ohne = sympatheticResonanceInChannel(loop, 0, saiten, {}, km::kSympatheticThresholdDb, 0.0);
         REQUIRE(ohne.size() == 2);
         REQUIRE(plan.size() == 3);
         CHECK(plan[0].name == ohne[0].name);  // eine kurze Strecke bleibt, wie sie war
-        CHECK(plan[1].takt == kR);
-        CHECK(plan[2].takt == kR + 7 * kR / 2);  // die Haelfte von 7 s, auf dem Raster
-        CHECK(plan[2].takt % kMitschwingRaster == 0);
-        MitschwingFenster vorn, hinten;
-        REQUIRE(zerlegeMitschwingKlang(plan[1].name, vorn));
-        REQUIRE(zerlegeMitschwingKlang(plan[2].name, hinten));
-        CHECK(mitschwingKlang(vorn) == plan[1].name);
-        CHECK(vorn.blendeEin == 0);  // am Treten hart
-        CHECK(vorn.blendeAusAb == plan[2].takt - plan[1].takt);
-        CHECK(vorn.blendeAus == std::llround(kMitschwingBlendeS * kR));
-        CHECK(hinten.blendeEin == vorn.blendeAus);
-        CHECK(hinten.blendeAus == 0);
-        CHECK(std::all_of(vorn.toene.begin(), vorn.toene.end(), [&](const MitschwingTon& t) { return t.bis <= vorn.blendeAusAb + vorn.blendeAus; }));
+        CHECK(plan[1].bar == kR);
+        CHECK(plan[2].bar == kR + 7 * kR / 2);  // die Haelfte von 7 s, auf dem Raster
+        CHECK(plan[2].bar % kSympatheticGrid == 0);
+        SympatheticWindow vorn, hinten;
+        REQUIRE(parseSympatheticSound(plan[1].name, vorn));
+        REQUIRE(parseSympatheticSound(plan[2].name, hinten));
+        CHECK(sympatheticSound(vorn) == plan[1].name);
+        CHECK(vorn.fadeIn == 0);  // am Treten hart
+        CHECK(vorn.fadeOutFrom == plan[2].bar - plan[1].bar);
+        CHECK(vorn.fadeOut == std::llround(kSympatheticFadeS * kR));
+        CHECK(hinten.fadeIn == vorn.fadeOut);
+        CHECK(hinten.fadeOut == 0);
+        CHECK(std::all_of(vorn.tones.begin(), vorn.tones.end(), [&](const SympatheticTone& t) { return t.to <= vorn.fadeOutFrom + vorn.fadeOut; }));
 
         // die Summe der zwei Stuecke ist das Fenster ohne Grenze
         Instrument klavier;
         REQUIRE(holeInstrument(QStringLiteral("grand_piano"), klavier));
-        const QByteArray abdruck = instrumentAbdruck(klavier);
-        const auto klangVon = [&](const GeplantesMitschwingen& g) {
-            MitschwingFenster f;
-            REQUIRE(zerlegeMitschwingKlang(g.name, f));
-            return rendereMitschwingen(klavier, abdruck, f, kRate);
+        const QByteArray abdruck = instrumentFingerprint(klavier);
+        const auto klangVon = [&](const PlannedSympatheticResonance& g) {
+            SympatheticWindow f;
+            REQUIRE(parseSympatheticSound(g.name, f));
+            return renderSympatheticResonance(klavier, abdruck, f, kRate);
         };
-        const Klang ganz = klangVon(ohne[1]);
-        REQUIRE(!ganz.daten.empty());
-        std::vector<float> rest = ganz.daten;
-        for (const GeplantesMitschwingen& g : {plan[1], plan[2]})
+        const Sound ganz = klangVon(ohne[1]);
+        REQUIRE(!ganz.data.empty());
+        std::vector<float> rest = ganz.data;
+        for (const PlannedSympatheticResonance& g : {plan[1], plan[2]})
         {
-            const Klang k = klangVon(g);
-            REQUIRE(!k.daten.empty());
-            const auto ab = static_cast<std::size_t>(2 * (g.takt - plan[1].takt) * kRate / kR);
-            if (rest.size() < ab + k.daten.size()) rest.resize(ab + k.daten.size(), 0.0f);
-            for (std::size_t i = 0; i < k.daten.size(); ++i) rest[ab + i] -= k.daten[i];
+            const Sound k = klangVon(g);
+            REQUIRE(!k.data.empty());
+            const auto ab = static_cast<std::size_t>(2 * (g.bar - plan[1].bar) * kRate / kR);
+            if (rest.size() < ab + k.data.size()) rest.resize(ab + k.data.size(), 0.0f);
+            for (std::size_t i = 0; i < k.data.size(); ++i) rest[ab + i] -= k.data[i];
         }
-        const double db = 10.0 * std::log10(energie(rest) / energie(ganz.daten) + 1e-30);
+        const double db = 10.0 * std::log10(energie(rest) / energie(ganz.data) + 1e-30);
         MESSAGE("zwei Stuecke mit Ueberblendung gegen ein Fenster: " << db << " dB");
         CHECK(db < -70.0);
-        tonspeicher().leere();
+        toneCache().clear();
     }
 
     TEST_CASE("Loop Mitschwingen S304 Messfall: kuerzere Fenster gegen je Treten eines (nur Zahlen)")
@@ -382,19 +382,19 @@ TEST_SUITE("LoopMitschwingen")
             return;
         }
         MitApp app;
-        tonspeicher().leere();
-        tonspeicher().setzeGrenze(std::size_t{16} << 30);
+        toneCache().clear();
+        toneCache().setLimit(std::size_t{16} << 30);
         Loop loop;
-        REQUIRE(ladeLoop(pfad, loop));
-        const InstrumentVon saiten = instrumentAuskunft();
+        REQUIRE(loadLoop(pfad, loop));
+        const InstrumentLookup saiten = instrumentInfo();
         std::vector<std::int64_t> naehte;  // Anfaenge der Fenster des letzten Laufs, Frames
         const auto summe = [&](double hoechstens) {
-            std::vector<GeplantesMitschwingen> plan;
-            for (std::size_t k = 0; k < loop.kanaele.size(); ++k)
-                for (GeplantesMitschwingen& g : mitschwingenImKanal(loop, k, saiten, {}, km::kSympatheticThresholdDb, hoechstens)) plan.push_back(std::move(g));
+            std::vector<PlannedSympatheticResonance> plan;
+            for (std::size_t k = 0; k < loop.channels.size(); ++k)
+                for (PlannedSympatheticResonance& g : sympatheticResonanceInChannel(loop, k, saiten, {}, km::kSympatheticThresholdDb, hoechstens)) plan.push_back(std::move(g));
             naehte.clear();
-            for (const GeplantesMitschwingen& g : plan) naehte.push_back(g.takt * kRate / kR);
-            std::vector<Klang> klang(plan.size());
+            for (const PlannedSympatheticResonance& g : plan) naehte.push_back(g.bar * kRate / kR);
+            std::vector<Sound> klang(plan.size());
             std::vector<double> zeit(plan.size(), 0.0);
             std::atomic<std::size_t> naechster{0};
             std::vector<std::thread> threads;
@@ -402,11 +402,11 @@ TEST_SUITE("LoopMitschwingen")
                 threads.emplace_back([&] {
                     for (std::size_t i = naechster++; i < plan.size(); i = naechster++)
                     {
-                        MitschwingFenster f;
+                        SympatheticWindow f;
                         Instrument klavier;
-                        if (!zerlegeMitschwingKlang(plan[i].name, f) || !holeInstrument(f.instrument, klavier)) continue;
+                        if (!parseSympatheticSound(plan[i].name, f) || !holeInstrument(f.instrument, klavier)) continue;
                         const auto t0 = std::chrono::steady_clock::now();
-                        klang[i] = rendereMitschwingen(klavier, instrumentAbdruck(klavier), f, kRate);
+                        klang[i] = renderSympatheticResonance(klavier, instrumentFingerprint(klavier), f, kRate);
                         zeit[i] = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
                     }
                 });
@@ -415,10 +415,10 @@ TEST_SUITE("LoopMitschwingen")
             std::size_t bytes = 0;
             for (std::size_t i = 0; i < plan.size(); ++i)
             {
-                bytes += klang[i].daten.size() * sizeof(float);
-                const auto ab = static_cast<std::size_t>(2 * plan[i].takt * kRate / kR);
-                if (s.size() < ab + klang[i].daten.size()) s.resize(ab + klang[i].daten.size(), 0.0);
-                for (std::size_t j = 0; j < klang[i].daten.size(); ++j) s[ab + j] += klang[i].daten[j];
+                bytes += klang[i].data.size() * sizeof(float);
+                const auto ab = static_cast<std::size_t>(2 * plan[i].bar * kRate / kR);
+                if (s.size() < ab + klang[i].data.size()) s.resize(ab + klang[i].data.size(), 0.0);
+                for (std::size_t j = 0; j < klang[i].data.size(); ++j) s[ab + j] += klang[i].data[j];
             }
             MESSAGE("hoechstens " << hoechstens << " s (0 = ohne Grenze): " << plan.size() << " Fenster, zusammen " << std::accumulate(zeit.begin(), zeit.end(), 0.0)
                                   << " s Rechnung, das laengste " << *std::max_element(zeit.begin(), zeit.end()) << " s, " << bytes / 1048576 << " MB");
@@ -429,7 +429,7 @@ TEST_SUITE("LoopMitschwingen")
         double e = 0.0;
         for (const double v : ganz) e += v * v;
         const std::vector<std::int64_t> tritte = naehte;
-        for (const double h : {8.0, kMitschwingHoechstensS, 2.0})
+        for (const double h : {8.0, kSympatheticMaxS, 2.0})
         {
             const std::vector<double> kurz = summe(h);
             // an den neuen Naehten: der groesste Unterschied in ±50 ms gegen die Spitze des Mitschwingens dort
@@ -454,7 +454,7 @@ TEST_SUITE("LoopMitschwingen")
             }
             MESSAGE("hoechstens " << h << " s: Unterschied " << 10.0 * std::log10(fehler / e + 1e-30) << " dB gegen das Mitschwingen");
         }
-        tonspeicher().leere();
+        toneCache().clear();
     }
 
     TEST_CASE("Loop Mitschwingen 31e-2 Messfall: nocturne_demo (nur Zahlen)")
@@ -466,29 +466,29 @@ TEST_SUITE("LoopMitschwingen")
             return;
         }
         MitApp app;
-        tonspeicher().leere();
-        const std::size_t grenze = tonspeicher().grenze();
-        tonspeicher().setzeGrenze(std::size_t{4} << 30);  // das ganze Stueck passt nicht in die Vorgabe (1 GB)
+        toneCache().clear();
+        const std::size_t grenze = toneCache().limit();
+        toneCache().setLimit(std::size_t{4} << 30);  // das ganze Stueck passt nicht in die Vorgabe (1 GB)
         const QString pfad = qEnvironmentVariableIsSet("LUMIVIZ_MITSCHWINGEN_LOOP")
                                  ? qEnvironmentVariable("LUMIVIZ_MITSCHWINGEN_LOOP")
                                  : QStringLiteral("asset/loop/modelled_instruments/full/nocturne_demo.lvloop");
         const int threads = qEnvironmentVariableIsSet("LUMIVIZ_MITSCHWINGEN_THREADS") ? qEnvironmentVariableIntValue("LUMIVIZ_MITSCHWINGEN_THREADS") : 4;
         Loop loop;
-        REQUIRE(ladeLoop(pfad, loop));
-        const InstrumentVon saiten = instrumentAuskunft();
+        REQUIRE(loadLoop(pfad, loop));
+        const InstrumentLookup saiten = instrumentInfo();
         using Uhr = std::chrono::steady_clock;
         const auto sek = [](Uhr::time_point a) { return std::chrono::duration<double>(Uhr::now() - a).count(); };
         auto t = Uhr::now();
-        const Ablauf ablauf = plane(loop, kRate, saiten);
+        const Procedure ablauf = plane(loop, kRate, saiten);
         const double planS = sek(t);
-        const std::vector<QString> mit = mitNamen(ablauf.klangNamen);
-        const double klangS = static_cast<double>(ablauf.durchlaufFrames) / kRate;
+        const std::vector<QString> mit = mitNamen(ablauf.soundNames);
+        const double klangS = static_cast<double>(ablauf.passFrames) / kRate;
         QStringList zeilen;
         zeilen << QStringLiteral("# Mitschwingen 31e-2, Messfall") << QString()
                << QStringLiteral("Loop `%1`, %2 s, %3 Toene, %4 Fenster; Planung %5 s; %6 Threads.")
                       .arg(pfad)
                       .arg(klangS, 0, 'f', 1)
-                      .arg(ablauf.klangNamen.size() - static_cast<qsizetype>(mit.size()))
+                      .arg(ablauf.soundNames.size() - static_cast<qsizetype>(mit.size()))
                       .arg(mit.size())
                       .arg(planS, 0, 'f', 2)
                       .arg(threads)
@@ -499,12 +499,12 @@ TEST_SUITE("LoopMitschwingen")
         std::size_t laengsterName = 0;
         for (const QString& n : mit)
         {
-            MitschwingFenster f;
-            REQUIRE(zerlegeMitschwingKlang(n, f));
+            SympatheticWindow f;
+            REQUIRE(parseSympatheticSound(n, f));
             std::int64_t k = 0;
-            for (const MitschwingTon& x : f.toene) k = std::max(k, x.bis);
+            for (const SympatheticTone& x : f.tones) k = std::max(k, x.to);
             kraftS += static_cast<double>(k) / kR;
-            gerechnetS += static_cast<double>(f.ende) / kR;
+            gerechnetS += static_cast<double>(f.end) / kR;
             laengsterName = std::max<std::size_t>(laengsterName, static_cast<std::size_t>(n.size()));
         }
         zeilen << QStringLiteral("Fenster: Kraefte zusammen %1 s, gerechnet bis zur Reichweite zusammen %2 s (%3-fach das Stueck); "
@@ -515,77 +515,77 @@ TEST_SUITE("LoopMitschwingen")
                       .arg(laengsterName);
 
         // wie im Programm: ein Auftrag auf `threads` Threads in der Folge des ersten Einsatzes
-        const auto einsaetze = [](const Ablauf& a) {
-            std::vector<double> e(static_cast<std::size_t>(a.klangNamen.size()), std::numeric_limits<double>::infinity());
-            for (const Stimme& s : a.stimmen)
-                if (s.klang >= 0 && !s.schlaege.empty())
-                    e[static_cast<std::size_t>(s.klang)] = std::min(e[static_cast<std::size_t>(s.klang)], static_cast<double>(s.schlaege.front().frame));
+        const auto einsaetze = [](const Procedure& a) {
+            std::vector<double> e(static_cast<std::size_t>(a.soundNames.size()), std::numeric_limits<double>::infinity());
+            for (const Voice& s : a.voices)
+                if (s.sound >= 0 && !s.strikes.empty())
+                    e[static_cast<std::size_t>(s.sound)] = std::min(e[static_cast<std::size_t>(s.sound)], static_cast<double>(s.strikes.front().frame));
             return e;
         };
         const std::vector<double> einsatz = einsaetze(ablauf);
         // zuerst wie bis 31e-1: derselbe Auftrag ohne Fenster, in einem leeren Tonspeicher
         double ohneS = 0.0, ohneErsterS = -1.0;
         {
-            const InstrumentVon ohne = [saiten](const QString& n) {
-                InstrumentAuskunft a = saiten(n);
-                a.mitschwingen.reset();
+            const InstrumentLookup ohne = [saiten](const QString& n) {
+                InstrumentInfo a = saiten(n);
+                a.sympatheticResonance.reset();
                 return a;
             };
-            const Ablauf vorher = plane(loop, kRate, ohne);
+            const Procedure vorher = plane(loop, kRate, ohne);
             t = Uhr::now();
-            Tonauftrag a0(vorher.klangNamen, kRate, {});
-            a0.setzeFolge(einsaetze(vorher));
-            a0.starte(threads);
-            while (!a0.fertig())
+            ToneJob a0(vorher.soundNames, kRate, {});
+            a0.setSequence(einsaetze(vorher));
+            a0.start(threads);
+            while (!a0.done())
             {
-                const Klaenge bisher = a0.klaengeBisher();
+                const Sounds bisher = a0.soundsSoFar();
                 if (ohneErsterS < 0.0 && std::any_of(bisher.begin(), bisher.end(), [](const auto& k) { return k != nullptr; })) ohneErsterS = sek(t);
                 std::this_thread::sleep_for(std::chrono::milliseconds(20));
             }
-            a0.warte();
+            a0.wait();
             ohneS = sek(t);
-            tonspeicher().leere();
+            toneCache().clear();
         }
         zeilen << QStringLiteral("Ohne Mitschwingen (wie bis 31e-1): Auftrag %1 s, erster Klang nach %2 s.").arg(ohneS, 0, 'f', 1).arg(ohneErsterS, 0, 'f', 2);
         t = Uhr::now();
-        Tonauftrag auftrag(ablauf.klangNamen, kRate, {});
-        auftrag.setzeFolge(einsatz);
-        auftrag.starte(threads);
+        ToneJob auftrag(ablauf.soundNames, kRate, {});
+        auftrag.setSequence(einsatz);
+        auftrag.start(threads);
         // bis zum ersten Ton: das erste Fenster und die Toene, die vor seinem Ende anschlagen, sind da
         double erstesFensterS = -1.0, ersterTonS = -1.0;
-        const qsizetype erstes = ablauf.klangNamen.indexOf(mit.empty() ? QString() : mit.front());
-        while (!auftrag.fertig())
+        const qsizetype erstes = ablauf.soundNames.indexOf(mit.empty() ? QString() : mit.front());
+        while (!auftrag.done())
         {
-            const Klaenge bisher = auftrag.klaengeBisher();
+            const Sounds bisher = auftrag.soundsSoFar();
             if (ersterTonS < 0.0 && std::any_of(bisher.begin(), bisher.end(), [](const auto& k) { return k != nullptr; })) ersterTonS = sek(t);
             if (erstesFensterS < 0.0 && erstes >= 0 && bisher[static_cast<std::size_t>(erstes)] != nullptr) erstesFensterS = sek(t);
             std::this_thread::sleep_for(std::chrono::milliseconds(20));
         }
-        auftrag.warte();
+        auftrag.wait();
         const double auftragS = sek(t);
         if (erstesFensterS < 0.0) erstesFensterS = auftragS;
-        const Klaenge klaenge = auftrag.klaenge();
+        const Sounds klaenge = auftrag.sounds();
         std::size_t bytesToene = 0, bytesMit = 0;
-        for (qsizetype i = 0; i < ablauf.klangNamen.size(); ++i)
+        for (qsizetype i = 0; i < ablauf.soundNames.size(); ++i)
         {
             const auto& k = klaenge[static_cast<std::size_t>(i)];
             if (k == nullptr) continue;
-            (istMitschwingKlang(ablauf.klangNamen[i]) ? bytesMit : bytesToene) += k->daten.size() * sizeof(float);
+            (isSympatheticSound(ablauf.soundNames[i]) ? bytesMit : bytesToene) += k->data.size() * sizeof(float);
         }
-        const TonspeicherStand stand = tonspeicher().stand();
+        const ToneCacheStatus stand = toneCache().status();
         // die Rechenzeit der Fenster allein: noch einmal, die Kraefte liegen im Speicher
         t = Uhr::now();
         Instrument klavier;
-        MitschwingFenster f0;
-        REQUIRE(zerlegeMitschwingKlang(mit.front(), f0));
+        SympatheticWindow f0;
+        REQUIRE(parseSympatheticSound(mit.front(), f0));
         REQUIRE(holeInstrument(f0.instrument, klavier));
-        const QByteArray abdruck = instrumentAbdruck(klavier);
-        std::vector<std::shared_ptr<const Klang>> fensterKlaenge;
+        const QByteArray abdruck = instrumentFingerprint(klavier);
+        std::vector<std::shared_ptr<const Sound>> fensterKlaenge;
         for (const QString& n : mit)
         {
-            MitschwingFenster f;
-            (void)zerlegeMitschwingKlang(n, f);
-            fensterKlaenge.push_back(std::make_shared<const Klang>(rendereMitschwingen(klavier, abdruck, f, kRate)));
+            SympatheticWindow f;
+            (void)parseSympatheticSound(n, f);
+            fensterKlaenge.push_back(std::make_shared<const Sound>(renderSympatheticResonance(klavier, abdruck, f, kRate)));
         }
         const double fensterS = sek(t);
         zeilen << QStringLiteral("Auftrag (Toene und Fenster): %1 s; erster Klang nach %2 s, erstes Fenster nach %3 s.")
@@ -600,17 +600,17 @@ TEST_SUITE("LoopMitschwingen")
                       .arg(static_cast<double>(bytesMit) / 1048576.0, 0, 'f', 1)
                       .arg(100.0 * static_cast<double>(bytesMit) / std::max<double>(1.0, static_cast<double>(bytesToene)), 0, 'f', 1)
                       .arg(static_cast<double>(stand.bytes) / 1048576.0, 0, 'f', 1)
-                      .arg(stand.toene);
+                      .arg(stand.tones);
 
         // der Pegel ueber den Durchlauf
-        Ablauf nurToene = ablauf, nurMit = ablauf;
-        std::erase_if(nurToene.stimmen, [&](const Stimme& s) { return s.klang >= 0 && istMitschwingKlang(ablauf.klangNamen[s.klang]); });
-        std::erase_if(nurMit.stimmen, [&](const Stimme& s) { return s.klang < 0 || !istMitschwingKlang(ablauf.klangNamen[s.klang]); });
-        const auto frames = static_cast<int>(ablauf.durchlaufFrames);
+        Procedure nurToene = ablauf, nurMit = ablauf;
+        std::erase_if(nurToene.voices, [&](const Voice& s) { return s.sound >= 0 && isSympatheticSound(ablauf.soundNames[s.sound]); });
+        std::erase_if(nurMit.voices, [&](const Voice& s) { return s.sound < 0 || !isSympatheticSound(ablauf.soundNames[s.sound]); });
+        const auto frames = static_cast<int>(ablauf.passFrames);
         std::vector<float> a(static_cast<std::size_t>(2 * frames)), b(static_cast<std::size_t>(2 * frames)), c(static_cast<std::size_t>(2 * frames));
-        rechne(nurToene, klaenge, 0, frames, a.data());
-        rechne(nurMit, klaenge, 0, frames, b.data());
-        rechne(ablauf, klaenge, 0, frames, c.data());
+        compute(nurToene, klaenge, 0, frames, a.data());
+        compute(nurMit, klaenge, 0, frames, b.data());
+        compute(ablauf, klaenge, 0, frames, c.data());
         float spitze = 0.0f, spitzeOhne = 0.0f;
         for (float v : c) spitze = std::max(spitze, std::abs(v));
         for (float v : a) spitzeOhne = std::max(spitzeOhne, std::abs(v));
@@ -622,29 +622,29 @@ TEST_SUITE("LoopMitschwingen")
                       .arg(10.0 * std::log10(energie(c) / energie(a)), 0, 'f', 2);
 
         // Bearbeitungen: wie viele Fenster aendern ihren Namen (und werden neu gerechnet)? Je Horizont der Strecken im Namen
-        const Muster* muster = nullptr;
+        const Pattern* muster = nullptr;
         std::size_t kanalNr = 0;
-        for (const Muster& m : loop.muster)
-            if (m.art == MusterArt::Instrument && saiten(m.instrument).mitschwingen) muster = &m;
+        for (const Pattern& m : loop.pattern)
+            if (m.art == PatternKind::Instrument && saiten(m.instrument).sympatheticResonance) muster = &m;
         REQUIRE(muster != nullptr);
-        for (std::size_t k = 0; k < loop.kanaele.size(); ++k)
-            for (const LoopClip& c : loop.kanaele[k].clips)
-                if (c.muster == muster->name) kanalNr = k;
+        for (std::size_t k = 0; k < loop.channels.size(); ++k)
+            for (const LoopClip& c : loop.channels[k].clips)
+                if (c.pattern == muster->name) kanalNr = k;
         const auto namenBei = [&](const Loop& l, double horizont) {
             std::set<QString> n;
-            for (const GeplantesMitschwingen& g : mitschwingenImKanal(l, kanalNr, saiten, {}, horizont)) n.insert(g.name);
+            for (const PlannedSympatheticResonance& g : sympatheticResonanceInChannel(l, kanalNr, saiten, {}, horizont)) n.insert(g.name);
             return n;
         };
-        const auto zaehle = [&](double horizont, const std::function<void(Muster&, std::size_t)>& aendere, std::size_t faelle, std::size_t von) {
+        const auto zaehle = [&](double horizont, const std::function<void(Pattern&, std::size_t)>& aendere, std::size_t faelle, std::size_t von) {
             const std::set<QString> vorher = namenBei(loop, horizont);
             std::vector<int> neu;
             const std::size_t schritt = std::max<std::size_t>(1, von / faelle);
             for (std::size_t i = 0; i < von; i += schritt)
             {
                 Loop anders = loop;
-                for (Muster& m : anders.muster)
+                for (Pattern& m : anders.pattern)
                     if (m.name == muster->name) aendere(m, i);
-                anders.richte();
+                anders.sanitize();
                 int geaendert = 0;
                 for (const QString& n : namenBei(anders, horizont))
                     if (!vorher.contains(n)) ++geaendert;
@@ -653,35 +653,35 @@ TEST_SUITE("LoopMitschwingen")
             std::sort(neu.begin(), neu.end());
             return QStringLiteral("Median %1, hoechstens %2 von %3 (%4 Faelle)").arg(neu[neu.size() / 2]).arg(neu.back()).arg(vorher.size()).arg(neu.size());
         };
-        const std::vector<SpurPunkt>& pedal = muster->zeitspuren.von(Steuerspur::Sustain);
+        const std::vector<LanePoint>& pedal = muster->timeLanes.from(ControlLane::Sustain);
         for (const double horizont : {120.0, 60.0})
         {
             zeilen << QStringLiteral("Bearbeitung, Strecken im Namen bis %1 dB:").arg(-horizont)
                    << QStringLiteral("- eine Note eine Stufe lauter: ") +
-                          zaehle(horizont, [](Muster& m, std::size_t i) { m.noten[i].laut = std::min(1.0, m.noten[i].laut + 0.1); }, 30,
-                                 muster->noten.size())
+                          zaehle(horizont, [](Pattern& m, std::size_t i) { m.notes[i].loudness = std::min(1.0, m.notes[i].loudness + 0.1); }, 30,
+                                 muster->notes.size())
                    << QStringLiteral("- eine Note einen Schritt laenger: ") +
-                          zaehle(horizont, [](Muster& m, std::size_t i) { m.noten[i].laenge += 1; }, 30, muster->noten.size())
+                          zaehle(horizont, [](Pattern& m, std::size_t i) { m.notes[i].length += 1; }, 30, muster->notes.size())
                    << QStringLiteral("- ein Punkt des Pedals einen Schritt spaeter: ") +
-                          zaehle(horizont, [](Muster& m, std::size_t i) { m.zeitspuren.von(Steuerspur::Sustain)[i].stelle += 1.0; }, 20,
+                          zaehle(horizont, [](Pattern& m, std::size_t i) { m.timeLanes.from(ControlLane::Sustain)[i].position += 1.0; }, 20,
                                  pedal.size());
         }
         // der Klang mit dem Horizont −60 dB gegen −120 dB (die Fenster am Stueck summiert)
         {
-            const std::vector<GeplantesMitschwingen> genau = mitschwingenImKanal(loop, kanalNr, saiten);
-            const std::vector<GeplantesMitschwingen> knapp = mitschwingenImKanal(loop, kanalNr, saiten, {}, 60.0);
-            const auto summe = [&](const std::vector<GeplantesMitschwingen>& plan, double stilleDb, std::size_t& bytes) {
+            const std::vector<PlannedSympatheticResonance> genau = sympatheticResonanceInChannel(loop, kanalNr, saiten);
+            const std::vector<PlannedSympatheticResonance> knapp = sympatheticResonanceInChannel(loop, kanalNr, saiten, {}, 60.0);
+            const auto summe = [&](const std::vector<PlannedSympatheticResonance>& plan, double stilleDb, std::size_t& bytes) {
                 std::vector<float> s;
                 bytes = 0;
-                for (const GeplantesMitschwingen& g : plan)
+                for (const PlannedSympatheticResonance& g : plan)
                 {
-                    MitschwingFenster f;
-                    (void)zerlegeMitschwingKlang(g.name, f);
-                    const Klang k = rendereMitschwingen(klavier, abdruck, f, kRate, stilleDb);
-                    bytes += k.daten.size() * sizeof(float);
-                    const auto ab = static_cast<std::size_t>(2 * g.takt * kRate / kR);
-                    if (s.size() < ab + k.daten.size()) s.resize(ab + k.daten.size(), 0.0f);
-                    for (std::size_t i = 0; i < k.daten.size(); ++i) s[ab + i] += k.daten[i];
+                    SympatheticWindow f;
+                    (void)parseSympatheticSound(g.name, f);
+                    const Sound k = renderSympatheticResonance(klavier, abdruck, f, kRate, stilleDb);
+                    bytes += k.data.size() * sizeof(float);
+                    const auto ab = static_cast<std::size_t>(2 * g.bar * kRate / kR);
+                    if (s.size() < ab + k.data.size()) s.resize(ab + k.data.size(), 0.0f);
+                    for (std::size_t i = 0; i < k.data.size(); ++i) s[ab + i] += k.data[i];
                 }
                 return s;
             };
@@ -720,25 +720,25 @@ TEST_SUITE("LoopMitschwingen")
                               .arg(abstandDb(s120, s), 0, 'f', 1);
             }
             // dasselbe in einem Zug (die Summe von 31e-1): jeder Ton einmal ganz, die Strecken vereinigt
-            MitschwingFenster ganz;
+            SympatheticWindow ganz;
             ganz.instrument = f0.instrument;
-            std::map<QString, MitschwingTon> toene;
+            std::map<QString, SympatheticTone> toene;
             std::map<int, std::vector<km::OpenStretch>> offen;
-            for (const GeplantesMitschwingen& g : genau)
+            for (const PlannedSympatheticResonance& g : genau)
             {
-                MitschwingFenster f;
-                (void)zerlegeMitschwingKlang(g.name, f);
-                for (const MitschwingTon& x : f.toene)
+                SympatheticWindow f;
+                (void)parseSympatheticSound(g.name, f);
+                for (const SympatheticTone& x : f.tones)
                 {
-                    auto [ort, neu] = toene.try_emplace(x.ton + QLatin1Char('@') + QString::number(x.ab + g.takt),
-                                                        MitschwingTon{x.ton, x.ab + g.takt, x.bis + g.takt, x.faktor});
-                    if (!neu) ort->second.bis = std::max(ort->second.bis, x.bis + g.takt);
+                    auto [ort, neu] = toene.try_emplace(x.tone + QLatin1Char('@') + QString::number(x.ab + g.bar),
+                                                        SympatheticTone{x.tone, x.ab + g.bar, x.to + g.bar, x.factor});
+                    if (!neu) ort->second.to = std::max(ort->second.to, x.to + g.bar);
                 }
-                for (const auto& [taste, strecken] : f.offen)
-                    for (const km::OpenStretch& x : strecken) offen[taste].push_back({x.from + g.takt, x.to + g.takt});
-                ganz.ende = std::max(ganz.ende, f.ende + g.takt);
+                for (const auto& [taste, strecken] : f.open)
+                    for (const km::OpenStretch& x : strecken) offen[taste].push_back({x.from + g.bar, x.to + g.bar});
+                ganz.end = std::max(ganz.end, f.end + g.bar);
             }
-            for (auto& [s, x] : toene) ganz.toene.push_back(x);
+            for (auto& [s, x] : toene) ganz.tones.push_back(x);
             for (auto& [taste, strecken] : offen)
             {
                 std::sort(strecken.begin(), strecken.end(), [](const km::OpenStretch& a, const km::OpenStretch& b) { return a.from < b.from; });
@@ -748,28 +748,28 @@ TEST_SUITE("LoopMitschwingen")
                         zusammen.back().to = std::max(zusammen.back().to, x.to);
                     else
                         zusammen.push_back(x);
-                ganz.offen.emplace_back(taste, std::move(zusammen));
+                ganz.open.emplace_back(taste, std::move(zusammen));
             }
             t = Uhr::now();
-            const Klang einer = rendereMitschwingen(klavier, abdruck, ganz, kRate);
+            const Sound einer = renderSympatheticResonance(klavier, abdruck, ganz, kRate);
             const double zugS = sek(t);
             double abweichung = 0.0;
-            for (std::size_t i = 0; i < std::max(s120.size(), einer.daten.size()); ++i)
+            for (std::size_t i = 0; i < std::max(s120.size(), einer.data.size()); ++i)
             {
-                const double d = (i < s120.size() ? s120[i] : 0.0f) - (i < einer.daten.size() ? einer.daten[i] : 0.0f);
+                const double d = (i < s120.size() ? s120[i] : 0.0f) - (i < einer.data.size() ? einer.data[i] : 0.0f);
                 abweichung += d * d;
             }
             zeilen << QStringLiteral("In einem Zug (Summe wie 31e-1, ein Thread): %1 s = %2 s je s Klang, %3 MB; gegen die Summe der Fenster %4 dB.")
                           .arg(zugS, 0, 'f', 2)
                           .arg(zugS / klangS, 0, 'f', 4)
-                          .arg(static_cast<double>(einer.daten.size() * sizeof(float)) / 1048576.0, 0, 'f', 1)
+                          .arg(static_cast<double>(einer.data.size() * sizeof(float)) / 1048576.0, 0, 'f', 1)
                           .arg(10.0 * std::log10(abweichung / energie(s120) + 1e-30), 0, 'f', 1);
         }
         QFile datei(QString::fromLocal8Bit(ziel));
         REQUIRE(datei.open(QIODevice::WriteOnly | QIODevice::Text));
         QTextStream(&datei) << zeilen.join(QLatin1Char('\n')) << '\n';
         for (const QString& z : zeilen) MESSAGE(z.toStdString());
-        tonspeicher().leere();
-        tonspeicher().setzeGrenze(grenze);
+        toneCache().clear();
+        toneCache().setLimit(grenze);
     }
 }

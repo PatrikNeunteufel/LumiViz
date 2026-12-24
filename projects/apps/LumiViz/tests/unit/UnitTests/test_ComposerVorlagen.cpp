@@ -214,14 +214,14 @@ TEST_SUITE("ComposerVorlagen")
             CHECK_FALSE(istLoop(k.kanaele[2].clips[0].datei));
             lumi::loop::Loop loop;
             QStringList bericht;
-            REQUIRE(lumi::loop::ladeLoop(loopClip.datei, loop, &bericht));
+            REQUIRE(lumi::loop::loadLoop(loopClip.datei, loop, &bericht));
             CHECK(bericht.isEmpty());
-            CHECK(loop.tags.titel == QStringLiteral("Sichttest Beat"));
-            CHECK(loop.tags.kuenstler == QStringLiteral("LumiViz"));
-            CHECK(loop.durchlaufTakte() == 16);
-            CHECK(loop.durchlaufMs() == doctest::Approx(32000.0));
+            CHECK(loop.tags.title == QStringLiteral("Sichttest Beat"));
+            CHECK(loop.tags.artist == QStringLiteral("LumiViz"));
+            CHECK(loop.passBars() == 16);
+            CHECK(loop.passMs() == doctest::Approx(32000.0));
             // der Clip (50 s) laeuft ueber das Ende des Durchlaufs hinaus: er wiederholt sich
-            CHECK(loopClip.dauerMs() > static_cast<std::int64_t>(loop.durchlaufMs()));
+            CHECK(loopClip.dauerMs() > static_cast<std::int64_t>(loop.passMs()));
         }
 
         SUBCASE("L Lautstaerke: kein Gain, keine Blende, der Limiter an, alles an — der Sichttest beginnt bei 0 dB")

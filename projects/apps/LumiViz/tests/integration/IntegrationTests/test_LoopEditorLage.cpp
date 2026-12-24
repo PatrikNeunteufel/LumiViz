@@ -22,7 +22,7 @@ using namespace lumi::loop;
 namespace
 {
 
-const bool kLageNichtMerken = (DrumEditor::setzeLageMerken(false), InstrumentEditor::setzeLageMerken(false), true);
+const bool kLageNichtMerken = (DrumEditor::setGeometryRemembered(false), InstrumentEditor::setGeometryRemembered(false), true);
 
 struct EigeneEinstellungen
 {
@@ -33,13 +33,13 @@ struct EigeneEinstellungen
         QCoreApplication::setOrganizationName(QStringLiteral("LumiVizTest"));
         QCoreApplication::setApplicationName(QStringLiteral("LoopEditorLage"));
         QSettings().clear();
-        DrumEditor::setzeLageMerken(true);
-        InstrumentEditor::setzeLageMerken(true);
+        DrumEditor::setGeometryRemembered(true);
+        InstrumentEditor::setGeometryRemembered(true);
     }
     ~EigeneEinstellungen()
     {
-        DrumEditor::setzeLageMerken(false);
-        InstrumentEditor::setzeLageMerken(false);
+        DrumEditor::setGeometryRemembered(false);
+        InstrumentEditor::setGeometryRemembered(false);
         QSettings().clear();
         QCoreApplication::setOrganizationName(org);
         QCoreApplication::setApplicationName(name);
@@ -68,10 +68,10 @@ TEST_SUITE("Loop Editoren")
         {
             DrumEditor drum;
             drum.resize(720, 410);
-            drum.merkeLage();
+            drum.rememberGeometry();
             InstrumentEditor noten;
             noten.resize(980, 600);
-            noten.merkeLage();
+            noten.rememberGeometry();
         }
         DrumEditor drum;
         CHECK(drum.size() == QSize(720, 410));
@@ -79,12 +79,12 @@ TEST_SUITE("Loop Editoren")
         CHECK(noten.size() == QSize(980, 600));
 
         // abgeschaltet: weder gelesen noch gemerkt
-        DrumEditor::setzeLageMerken(false);
+        DrumEditor::setGeometryRemembered(false);
         DrumEditor ohne;
         CHECK(ohne.size() == QSize(944, 330));
         ohne.resize(500, 300);
-        ohne.merkeLage();
-        DrumEditor::setzeLageMerken(true);
+        ohne.rememberGeometry();
+        DrumEditor::setGeometryRemembered(true);
         DrumEditor wieder;
         CHECK(wieder.size() == QSize(720, 410));
     }

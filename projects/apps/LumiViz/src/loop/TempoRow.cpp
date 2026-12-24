@@ -13,60 +13,60 @@
 namespace lumi::loop
 {
 
-TempoBereich tempoBereich(double bpm, const std::vector<TempoPunkt>& punkte)
+TempoRange tempoRange(double bpm, const std::vector<TempoPoint>& points)
 {
-    double klein = bpm;
-    double gross = bpm;
-    for (const TempoPunkt& p : punkte)
+    double tiny = bpm;
+    double large = bpm;
+    for (const TempoPoint& p : points)
     {
-        klein = std::min(klein, p.bpm);
-        gross = std::max(gross, p.bpm);
+        tiny = std::min(tiny, p.bpm);
+        large = std::max(large, p.bpm);
     }
-    const double rand = kTempoRandAnteil * (gross - klein);
-    TempoBereich bereich;
-    bereich.unten = std::clamp(std::min(klein - rand, bpm - kTempoRandMinBpm), kBpmMin, kBpmMax);
-    bereich.oben = std::clamp(std::max(gross + rand, bpm + kTempoRandMinBpm), kBpmMin, kBpmMax);
-    return bereich;
+    const double rim = kTempoMarginShare * (large - tiny);
+    TempoRange range;
+    range.bottom = std::clamp(std::min(tiny - rim, bpm - kTempoMarginMinBpm), kBpmMin, kBpmMax);
+    range.top = std::clamp(std::max(large + rim, bpm + kTempoMarginMinBpm), kBpmMin, kBpmMax);
+    return range;
 }
 
-bool imTempoSprung(const std::vector<TempoPunkt>& punkte, std::size_t i)
+bool inTempoJump(const std::vector<TempoPoint>& points, std::size_t i)
 {
-    if (i >= punkte.size()) return false;
-    return (i > 0 && punkte[i - 1].stelle == punkte[i].stelle) ||
-           (i + 1 < punkte.size() && punkte[i + 1].stelle == punkte[i].stelle);
+    if (i >= points.size()) return false;
+    return (i > 0 && points[i - 1].position == points[i].position) ||
+           (i + 1 < points.size() && points[i + 1].position == points[i].position);
 }
 
-bool beginntTempoRampe(const std::vector<TempoPunkt>& punkte, std::size_t i)
+bool beginsTempoRamp(const std::vector<TempoPoint>& points, std::size_t i)
 {
-    return i + 1 < punkte.size() && punkte[i + 1].stelle != punkte[i].stelle && punkte[i + 1].bpm != punkte[i].bpm;
+    return i + 1 < points.size() && points[i + 1].position != points[i].position && points[i + 1].bpm != points[i].bpm;
 }
 
-int legeTempoPunkt(std::vector<TempoPunkt>& punkte, TempoPunkt punkt)
+int placeTempoPoint(std::vector<TempoPoint>& points, TempoPoint point)
 {
-    if (punkt.stelle < 0.0) return -1;
+    if (point.position < 0.0) return -1;
     // an einer Stelle mit Punkt: er nimmt dessen Tempo — an einem Sprung der zweite
-    const auto ort =
-        std::find_if(punkte.rbegin(), punkte.rend(), [&](const TempoPunkt& p) { return p.stelle == punkt.stelle; });
-    if (ort != punkte.rend())
+    const auto place =
+        std::find_if(points.rbegin(), points.rend(), [&](const TempoPoint& p) { return p.position == point.position; });
+    if (place != points.rend())
     {
-        ort->bpm = punkt.bpm;
-        return static_cast<int>(std::prev(ort.base()) - punkte.begin());
+        place->bpm = point.bpm;
+        return static_cast<int>(std::prev(place.base()) - points.begin());
     }
-    if (static_cast<int>(punkte.size()) >= kZeitspurPunkteMax) return -1;
-    const auto danach = std::upper_bound(punkte.begin(), punkte.end(), punkt,
-                                         [](const TempoPunkt& a, const TempoPunkt& b) { return a.stelle < b.stelle; });
+    if (static_cast<int>(points.size()) >= kTimeLanePointsMax) return -1;
+    const auto after = std::upper_bound(points.begin(), points.end(), point,
+                                         [](const TempoPoint& a, const TempoPoint& b) { return a.position < b.position; });
     // mitten in einer Rampe: beide Teile behalten ihre Form (TP1-1 a)
-    if (danach != punkte.begin() && danach != punkte.end()) punkt.q = std::prev(danach)->q;
-    const auto neu = punkte.insert(danach, punkt);
-    return static_cast<int>(neu - punkte.begin());
+    if (after != points.begin() && after != points.end()) point.q = std::prev(after)->q;
+    const auto fresh = points.insert(after, point);
+    return static_cast<int>(fresh - points.begin());
 }
 
-int legeTempoSprung(std::vector<TempoPunkt>& punkte, int index)
+int placeTempoJump(std::vector<TempoPoint>& points, int index)
 {
-    if (index < 0 || index >= static_cast<int>(punkte.size())) return -1;
-    if (imTempoSprung(punkte, static_cast<std::size_t>(index)) || static_cast<int>(punkte.size()) >= kZeitspurPunkteMax)
+    if (index < 0 || index >= static_cast<int>(points.size())) return -1;
+    if (inTempoJump(points, static_cast<std::size_t>(index)) || static_cast<int>(points.size()) >= kTimeLanePointsMax)
         return -1;
-    punkte.insert(punkte.begin() + index + 1, punkte[static_cast<std::size_t>(index)]);
+    points.insert(points.begin() + index + 1, points[static_cast<std::size_t>(index)]);
     return index + 1;
 }
 

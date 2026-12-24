@@ -27,6 +27,6 @@ namespace lumi::loop::midi
 {
 
 /// Die Bytes der Datei (Format 1, `ticksJeViertel` gerundet auf 1 … 32767).
-[[nodiscard]] std::string schreibeMidi(const MidiDatei& datei);
+[[nodiscard]] std::string writeMidi(const MidiFile& file);
 
 }  // namespace lumi::loop::midi

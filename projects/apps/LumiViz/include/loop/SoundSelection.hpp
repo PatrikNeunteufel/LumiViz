@@ -24,31 +24,31 @@ namespace lumi::loop
 {
 
 // Die Eintraege, die kein Klang sind (ihr Wert in `itemData`):
-inline const QString kKlangWahlDatei = QStringLiteral("?file");              ///< „Sample file...": fragt nach einer Tondatei
-inline const QString kKlangWahlInstrument = QStringLiteral("?instrument");   ///< „Instrument...": das Fenster Instruments
-inline const QString kKlangWahlAufnahme = QStringLiteral("?record");         ///< „Record sample...": das Fenster Record sample
-inline const QString kKlangWahlJetzt = QStringLiteral("?current");           ///< das Instrument, das gerade spielt
-inline const QString kKlangWahlKopf = QStringLiteral("?head");               ///< eine Ueberschrift, nicht zu waehlen
+inline const QString kSoundSelectionFile = QStringLiteral("?file");              ///< „Sample file...": fragt nach einer Tondatei
+inline const QString kSoundSelectionInstrument = QStringLiteral("?instrument");   ///< „Instrument...": das Fenster Instruments
+inline const QString kSoundSelectionRecording = QStringLiteral("?record");         ///< „Record sample...": das Fenster Record sample
+inline const QString kSoundSelectionCurrent = QStringLiteral("?current");           ///< das Instrument, das gerade spielt
+inline const QString kSoundSelectionHeader = QStringLiteral("?head");               ///< eine Ueberschrift, nicht zu waehlen
 
-class KlangAuswahl : public QComboBox
+class SoundSelection : public QComboBox
 {
     Q_OBJECT
 
 public:
-    explicit KlangAuswahl(QWidget* parent = nullptr);
+    explicit SoundSelection(QWidget* parent = nullptr);
 
     /// Die Auswahl fuer diese Spur fuellen; gewaehlt ist, was sie spielt.
     /// `kitKlaenge` als `kit:<Name>`, `eigene` und `bibliothek` wie
     /// `eigeneSamples` und `bibliotheksKlaenge` — einmal gelesen, fuer alle
     /// Auswahlen eines Fensters. `mitAufnahme` = „Record sample..." anbieten.
-    void fuelle(const Spur& spur, const QStringList& kitKlaenge, const QStringList& eigene, const QStringList& bibliothek,
-                bool mitAufnahme);
+    void fill(const Track& lane, const QStringList& kitSounds, const QStringList& own, const QStringList& library,
+                bool withRecording);
     /// Was die Auswahl anbietet, von oben nach unten: je Klang seine Nennung,
     /// die Ueberschriften als `[Kit]`, `[My samples]`, die Wege bei ihrem Text,
     /// ein Instrument als `instrument:<Nennung>`. Trennlinien fehlen.
-    [[nodiscard]] QStringList zeilen() const;
+    [[nodiscard]] QStringList rows() const;
     /// Der Text im geschlossenen Feld, wie er dasteht (gekuerzt mit „…").
-    [[nodiscard]] QString sichtbarerText() const;
+    [[nodiscard]] QString visibleText() const;
 
 protected:
     void paintEvent(QPaintEvent* event) override;

@@ -18,25 +18,25 @@ namespace lumi::loop
 {
 
 /// So viele eigene Farben gibt es; die Stimmen darueber wiederholen sie mit einem Streifen.
-inline constexpr int kStimmenFarben = 8;
+inline constexpr int kVoiceColors = 8;
 
 /// So viele Stimmen kennt das Muster: die benannten — oder mehr, wenn eine Note eine hoehere traegt.
-[[nodiscard]] int stimmenZahl(const Muster& muster);
+[[nodiscard]] int voiceCount(const Pattern& pattern);
 /// Der Name der Stimme `nr` (1 …); ohne eigenen „Voice <nr>"; 0 = „No voice".
-[[nodiscard]] QString stimmenName(const Muster& muster, int nr);
+[[nodiscard]] QString voiceName(const Pattern& pattern, int nr);
 /// Die Farbe der Stimme; 0 = grau. Rot gibt es nicht: es heisst „nicht spielbar".
-[[nodiscard]] QColor stimmenFarbe(int nr);
+[[nodiscard]] QColor voiceColor(int nr);
 /// Traegt die Stimme den Streifen links an der Note?
-[[nodiscard]] inline bool stimmeMitStreifen(int nr)
+[[nodiscard]] inline bool voiceWithStrip(int nr)
 {
-    return nr > kStimmenFarben;
+    return nr > kVoiceColors;
 }
 
 /// Eine Stimme anhaengen; ihre Nummer, 0 = es sind schon `kStimmenMax`.
-int legeStimmeAn(Muster& muster, const QString& name);
+int createVoice(Pattern& pattern, const QString& name);
 /// Der Stimme einen Namen geben. false = es gibt sie nicht.
-bool benenneStimme(Muster& muster, int nr, const QString& name);
+bool renameVoice(Pattern& pattern, int nr, const QString& name);
 /// Die Stimme weg: ihre Noten bleiben und tragen keine mehr, die hoeheren ruecken nach. false = es gibt sie nicht.
-bool entferneStimme(Muster& muster, int nr);
+bool removeVoice(Pattern& pattern, int nr);
 
 }  // namespace lumi::loop

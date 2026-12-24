@@ -53,12 +53,12 @@ public:
             case Art::Instrument:
             {
                 lp::Instrument instrument;
-                if (!lp::ladeInstrument(file, instrument)) return {};
-                for (lp::Schicht& layer : instrument.schichten)
+                if (!lp::loadInstrument(file, instrument)) return {};
+                for (lp::Layer& layer : instrument.layers)
                 {
-                    if (layer.schwingung == lp::Schwingung::Sample)
+                    if (layer.oscillation == lp::Oscillation::Sample)
                         layer.sample = fresh(Art::Sample, layer.sample, basis);
-                    else if (layer.schwingung == lp::Schwingung::Form)
+                    else if (layer.oscillation == lp::Oscillation::Form)
                         layer.form = fresh(Art::Contour, layer.form, basis);
                 }
                 return QJsonDocument(lp::alsJson(instrument)).toJson(QJsonDocument::Indented);
@@ -66,20 +66,20 @@ public:
             case Art::Kit:
             {
                 lp::DrumKit kit;
-                if (!lp::ladeKit(file, kit)) return {};
-                for (lp::KitKlang& sound : kit.klaenge)
+                if (!lp::loadKit(file, kit)) return {};
+                for (lp::KitSound& sound : kit.sounds)
                 {
                     if (!sound.instrument.isEmpty())
                         sound.instrument = fresh(Art::Instrument, sound.instrument, basis);
                     else
-                        sound.klang = fresh(Art::Sample, sound.klang, basis);
+                        sound.sound = fresh(Art::Sample, sound.sound, basis);
                 }
                 return QJsonDocument(lp::alsJson(kit)).toJson(QJsonDocument::Indented);
             }
             case Art::Loop:
             {
                 lp::Loop loop;
-                if (!lp::ladeLoop(file, loop)) return {};
+                if (!lp::loadLoop(file, loop)) return {};
                 rewritePatterns(loop, basis);
                 return QJsonDocument(lp::alsJson(loop)).toJson(QJsonDocument::Indented);
             }
@@ -88,9 +88,9 @@ public:
             case Art::Lane:
             {
                 lp::Loop part;
-                if (!lp::ladeAustausch(file, *exchangeKind(art), part)) return {};
+                if (!lp::loadExchange(file, *exchangeKind(art), part)) return {};
                 rewritePatterns(part, basis);
-                return lp::austauschText(*exchangeKind(art), part);
+                return lp::exchangeText(*exchangeKind(art), part);
             }
             case Art::Contour:
             case Art::Sample:
@@ -105,32 +105,32 @@ private:
     /// What the patterns of a loop name, changed to the names at the receiver.
     void rewritePatterns(lp::Loop& loop, const QString& basis) const
     {
-        for (lp::Muster& pattern : loop.muster)
+        for (lp::Pattern& pattern : loop.pattern)
         {
-            if (pattern.art == lp::MusterArt::Wave)
+            if (pattern.art == lp::PatternKind::Wave)
             {
                 // Stage 15e (WV2 a): the file like a sample; the origin rewritten in the same way
-                pattern.wave.datei = fresh(Art::Sample, pattern.wave.datei, basis);
-                if (!pattern.wave.herkunft.leer())
+                pattern.wave.file = fresh(Art::Sample, pattern.wave.file, basis);
+                if (!pattern.wave.origin.empty())
                 {
-                    lp::Loop origin = pattern.wave.herkunft.clip();
+                    lp::Loop origin = pattern.wave.origin.clip();
                     rewritePatterns(origin, basis);
-                    pattern.wave.herkunft = lp::Herkunft(std::move(origin));
+                    pattern.wave.origin = lp::Origin(std::move(origin));
                 }
                 continue;
             }
-            if (pattern.art == lp::MusterArt::Instrument)
+            if (pattern.art == lp::PatternKind::Instrument)
             {
                 pattern.instrument = fresh(Art::Instrument, pattern.instrument, basis);
                 continue;
             }
             pattern.kit = fresh(Art::Kit, pattern.kit, basis);
-            for (lp::Spur& lane : pattern.spuren)
+            for (lp::Track& lane : pattern.lanes)
             {
                 if (!lane.instrument.isEmpty())
                     lane.instrument = fresh(Art::Instrument, lane.instrument, basis);
                 else
-                    lane.klang = fresh(Art::Sample, lane.klang, basis);
+                    lane.sound = fresh(Art::Sample, lane.sound, basis);
             }
         }
     }
@@ -197,7 +197,7 @@ QString areaId(Art art)
 QString packageName(const FoundItem& foundItem)
 {
     QString name = foundItem.mainName;
-    if (name.isEmpty()) name = lp::eigenerName(QFileInfo(foundItem.mainFile).completeBaseName());
+    if (name.isEmpty()) name = lp::ownName(QFileInfo(foundItem.mainFile).completeBaseName());
     if (name.isEmpty()) name = QStringLiteral("package");
     return name + QLatin1Char('.') + artText(foundItem.art) + QLatin1String(ds::kExtension);
 }
@@ -215,24 +215,24 @@ QString packagePath(const Dependency& z)
            extensionOf(z.art, z.file);
 }
 
-std::vector<FrozenPart> frozenParts(const lp::Loop& loop, int rate, const lp::InstrumentVon& strings)
+std::vector<FrozenPart> frozenParts(const lp::Loop& loop, int rate, const lp::InstrumentLookup& strings)
 {
     std::vector<FrozenPart> parts;
-    for (std::size_t k = 0; k < loop.kanaele.size(); ++k)
+    for (std::size_t k = 0; k < loop.channels.size(); ++k)
     {
-        const lp::Kanal& channel = loop.kanaele[k];
+        const lp::Channel& channel = loop.channels[k];
         for (const lp::LoopClip& clip : channel.clips)
         {
             if (clip.frozen.isEmpty()) continue;
             FrozenPart part;
-            part.place = lp::ClipOrt{static_cast<int>(k), clip.startTakt};
+            part.place = lp::ClipPlace{static_cast<int>(k), clip.startBar};
             part.label = QStringLiteral("%1 · bar %2")
-                               .arg(channel.name.isEmpty() ? clip.muster : channel.name)
-                               .arg(clip.startTakt + 1);
-            part.fingerprint = lp::clipAbdruck(loop, part.place, rate, strings);
-            if (lp::frozenZustand(loop, part.place, rate, strings) == lp::FrozenZustand::Frozen)
+                               .arg(channel.name.isEmpty() ? clip.pattern : channel.name)
+                               .arg(clip.startBar + 1);
+            part.fingerprint = lp::clipFingerprint(loop, part.place, rate, strings);
+            if (lp::frozenState(loop, part.place, rate, strings) == lp::FrozenState::Frozen)
             {
-                part.file = lp::frozenDatei(part.fingerprint);
+                part.file = lp::frozenFile(part.fingerprint);
                 part.size = QFileInfo(part.file).size();
             }
             parts.push_back(std::move(part));
@@ -241,11 +241,11 @@ std::vector<FrozenPart> frozenParts(const lp::Loop& loop, int rate, const lp::In
     return parts;
 }
 
-std::vector<FrozenPart> frozenParts(const QString& loopFile, int rate, const lp::InstrumentVon& strings)
+std::vector<FrozenPart> frozenParts(const QString& loopFile, int rate, const lp::InstrumentLookup& strings)
 {
     lp::Loop loop;
-    if (!lp::ladeLoop(loopFile, loop)) return {};
-    loop.richte();
+    if (!lp::loadLoop(loopFile, loop)) return {};
+    loop.sanitize();
     return frozenParts(loop, rate, strings);
 }
 
@@ -307,7 +307,7 @@ PackResult pack(const FoundItem& foundItem, const QString& target, const QString
     std::set<QByteArray> taken;
     for (const QByteArray& fingerprint : frozen)
     {
-        const QString file = lp::frozenDatei(fingerprint);
+        const QString file = lp::frozenFile(fingerprint);
         if (foundItem.art != Art::Loop || file.isEmpty() || !taken.insert(fingerprint).second) continue;
         QFile f(file);
         if (!f.open(QIODevice::ReadOnly)) continue;  // cleaned up in the meantime: the receiver computes

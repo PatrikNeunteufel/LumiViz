@@ -4893,3 +4893,18 @@ daten samples
 [namespace]
 gemeinsam common
 sichttestaktion sichttestaction
+# Literals of this step.
+[projects/apps/LumiViz/src/loop/BounceAuftrag.cpp]
+"lumi::loop::BounceAuftrag" "lumi::loop::BounceJob"
+[projects/apps/LumiViz/src/loop/ClipKurve.cpp]
+"lumi::loop::Taktachse" "lumi::loop::BarRuler"
+[projects/apps/LumiViz/src/loop/ExportAuftrag.cpp]
+"lumi::loop::ExportAuftrag" "lumi::loop::ExportJob"
+[projects/apps/LumiViz/src/loop/FreezeAuftrag.cpp]
+"lumi::loop::FreezeAuftrag" "lumi::loop::FreezeJob"
+[projects/apps/LumiViz/src/loop/InstrumentEditorSpuren.cpp]
+"lumi::loop::NotenRaster" "lumi::loop::NoteGrid"
+[projects/apps/LumiViz/src/loop/Stimmen.cpp]
+"lumi::loop::Stimmen" "lumi::loop::Voices"
+[projects/apps/LumiViz/src/loop/SampleFrage.cpp]
+"lumi::loop::SampleFrage" "lumi::loop::SamplePrompt"

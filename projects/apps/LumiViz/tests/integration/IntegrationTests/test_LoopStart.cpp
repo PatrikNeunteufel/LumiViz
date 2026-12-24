@@ -101,15 +101,15 @@ TEST_CASE("Loop Start S253: Wartezeit bis zum ersten Ton (Messfall)")
                  QStringLiteral("concert_harp.lvloop"),         QStringLiteral("harpsichord.lvloop"),
                  QStringLiteral("full/nocturne_demo.lvloop")};
     const QDir basis(QStringLiteral("asset/loop/modelled_instruments"));
-    const InstrumentVon saiten = instrumentAuskunft();
+    const InstrumentLookup saiten = instrumentInfo();
     constexpr int kRate = 48000;
-    const std::vector<int> appThreads = {Tonauftrag::rechenThreads(), 8};
+    const std::vector<int> appThreads = {ToneJob::computeThreads(), 8};
 
     QString bericht;
     QTextStream aus(&bericht);
     aus << "# Wartezeit bis zum ersten Ton im Loop-Panel (S253)\n\n"
         << "Gemessen auf " << messThreads << " Threads, Rate " << kRate << " Hz; die App rechnet auf "
-        << Tonauftrag::rechenThreads() << " Threads. Zeiten in s. *heute*: Ende des letzten Klangs in der Reihenfolge "
+        << ToneJob::computeThreads() << " Threads. Zeiten in s. *heute*: Ende des letzten Klangs in der Reihenfolge "
         << "der Namen; *nach Einsatz*: nach erstem Einsatz geordnet, Start sobald jeder Klang vor seinem Einsatz fertig "
         << "ist.\n\n"
         << "| Loop | Klaenge | Durchlauf | Arbeit | laengster Klang (Einsatz) | gemessen auf " << messThreads
@@ -120,44 +120,44 @@ TEST_CASE("Loop Start S253: Wartezeit bis zum ersten Ton (Messfall)")
         const QString pfad = basis.filePath(relativ);
         Loop loop;
         QStringList fehler;
-        REQUIRE_MESSAGE(ladeLoop(pfad, loop, &fehler), pfad.toStdString());
-        loop.richte();
-        const Ablauf ablauf = plane(loop, kRate, saiten);
+        REQUIRE_MESSAGE(loadLoop(pfad, loop, &fehler), pfad.toStdString());
+        loop.sanitize();
+        const Procedure ablauf = plane(loop, kRate, saiten);
 
         // je Klang (eindeutig) der erste Einsatz
         std::vector<KlangZeit> klaenge;
         std::map<QString, std::size_t> index;
-        std::vector<std::size_t> vonAblauf(static_cast<std::size_t>(ablauf.klangNamen.size()));
-        for (int i = 0; i < ablauf.klangNamen.size(); ++i)
+        std::vector<std::size_t> vonAblauf(static_cast<std::size_t>(ablauf.soundNames.size()));
+        for (int i = 0; i < ablauf.soundNames.size(); ++i)
         {
-            const QString& name = ablauf.klangNamen[i];
+            const QString& name = ablauf.soundNames[i];
             const auto [ort, neu] = index.emplace(name, klaenge.size());
             if (neu) klaenge.push_back({name});
             vonAblauf[static_cast<std::size_t>(i)] = ort->second;
         }
-        for (const Stimme& stimme : ablauf.stimmen)
+        for (const Voice& stimme : ablauf.voices)
         {
-            if (stimme.klang < 0 || stimme.schlaege.empty()) continue;
-            KlangZeit& k = klaenge[vonAblauf[static_cast<std::size_t>(stimme.klang)]];
-            k.einsatzS = std::min(k.einsatzS, static_cast<double>(stimme.schlaege.front().frame) / kRate);
+            if (stimme.sound < 0 || stimme.strikes.empty()) continue;
+            KlangZeit& k = klaenge[vonAblauf[static_cast<std::size_t>(stimme.sound)]];
+            k.einsatzS = std::min(k.einsatzS, static_cast<double>(stimme.strikes.front().frame) / kRate);
         }
 
         // alle rechnen, dann je Klang die Zeit aus dem Speicher
-        tonspeicher().leere();
-        tonspeicher().setzeGrenze(std::size_t{48} << 30);
+        toneCache().clear();
+        toneCache().setLimit(std::size_t{48} << 30);
         const auto anfang = std::chrono::steady_clock::now();
         if (!qEnvironmentVariableIsSet("LUMIVIZ_START_NUR_AUFTRAG"))  // nur den Teil „LS2 a am Auftrag“ (halbe Zeit)
         {
-            Tonauftrag auftrag(ablauf.klangNamen, kRate, [](const QString&, int, double) { return std::vector<float>{}; });
-            auftrag.starte(messThreads);
-            auftrag.warte();
+            ToneJob auftrag(ablauf.soundNames, kRate, [](const QString&, int, double) { return std::vector<float>{}; });
+            auftrag.start(messThreads);
+            auftrag.wait();
         }
         const double wand = std::chrono::duration<double>(std::chrono::steady_clock::now() - anfang).count();
         int ohneZeit = 0;
         for (KlangZeit& k : klaenge)
         {
-            Tonauftrag nachsehen({k.name}, kRate, {});
-            const std::optional<double> ms = nachsehen.rechenzeitImSpeicherMs();
+            ToneJob nachsehen({k.name}, kRate, {});
+            const std::optional<double> ms = nachsehen.cachedComputeTimeMs();
             if (ms) k.rechenS = *ms / 1000.0;
             else ++ohneZeit;
         }
@@ -182,7 +182,7 @@ TEST_CASE("Loop Start S253: Wartezeit bis zum ersten Ton (Messfall)")
                 if (std::isfinite(klaenge[i].einsatzS)) warten = std::max(warten, endeEinsatz[i] - klaenge[i].einsatzS);
             const double letzter = endeHeute.empty() ? 0.0 : *std::max_element(endeHeute.begin(), endeHeute.end());
             if (erste)
-                aus << "| " << relativ << " | " << klaenge.size() << " | " << zahl(static_cast<double>(ablauf.durchlaufFrames) / kRate)
+                aus << "| " << relativ << " | " << klaenge.size() << " | " << zahl(static_cast<double>(ablauf.passFrames) / kRate)
                     << " | " << zahl(arbeit) << " | "
                     << (laengster == klaenge.end() ? QStringLiteral("-")
                                                    : zahl(laengster->rechenS) + QStringLiteral(" (") + zahl(laengster->einsatzS) +
@@ -201,9 +201,9 @@ TEST_CASE("Loop Start S253: Wartezeit bis zum ersten Ton (Messfall)")
         for (std::size_t r = 0; r < std::min<std::size_t>(5, teuer.size()); ++r)
         {
             const KlangZeit& k = klaenge[teuer[r]];
-            Tonauftrag holen({k.name}, kRate, {});
-            (void)holen.ausSpeicher();
-            const Klaenge ergebnis = holen.klaenge();
+            ToneJob holen({k.name}, kRate, {});
+            (void)holen.fromCache();
+            const Sounds ergebnis = holen.sounds();
             const double laengeS = !ergebnis.empty() && ergebnis.front() != nullptr
                                        ? static_cast<double>(ergebnis.front()->frames()) / kRate
                                        : 0.0;
@@ -216,19 +216,19 @@ TEST_CASE("Loop Start S253: Wartezeit bis zum ersten Ton (Messfall)")
         // sobald jeder Klang mit Zuschlag 1,2 vor seinem Einsatz fertig waere — dann ablesen, wie lange der Spieler danach
         // anhalten muesste (die Klaenge nach ihrem Einsatz der Reihe nach, jede Verspaetung schiebt den Rest)
         {
-            tonspeicher().leere();
+            toneCache().clear();
             std::vector<double> rang;
-            for (int i = 0; i < ablauf.klangNamen.size(); ++i)
+            for (int i = 0; i < ablauf.soundNames.size(); ++i)
                 rang.push_back(klaenge[vonAblauf[static_cast<std::size_t>(i)]].einsatzS);
-            Tonauftrag auftrag(ablauf.klangNamen, kRate, [](const QString&, int, double) { return std::vector<float>{}; });
+            ToneJob auftrag(ablauf.soundNames, kRate, [](const QString&, int, double) { return std::vector<float>{}; });
             // in Frames wie der Spieler: das Fenster des Mitschwingens rueckt um die Strecke seiner Kraefte (31e-2)
             std::vector<double> folge = rang;
             for (double& r : folge) r *= kRate;
-            auftrag.setzeFolge(folge);
+            auftrag.setSequence(folge);
             const auto beginn = std::chrono::steady_clock::now();
             const auto seit = [&] { return std::chrono::duration<double>(std::chrono::steady_clock::now() - beginn).count(); };
-            auftrag.starte(messThreads);
-            std::vector<double> fertigS(static_cast<std::size_t>(ablauf.klangNamen.size()), -1.0);
+            auftrag.start(messThreads);
+            std::vector<double> fertigS(static_cast<std::size_t>(ablauf.soundNames.size()), -1.0);
             double startS = -1.0;
             std::optional<double> ersteSchaetzung;
             // was den Start aufhaelt: der erste Klang (nach Einsatz), der nicht zu schaetzen oder zu spaet ist — je Wechsel eine Zeile
@@ -238,26 +238,26 @@ TEST_CASE("Loop Start S253: Wartezeit bis zum ersten Ton (Messfall)")
             while (true)
             {
                 const double jetzt = seit();
-                const Klaenge bisher = auftrag.klaengeBisher();
-                const Tonauftrag::Schaetzung s = auftrag.schaetze();
+                const Sounds bisher = auftrag.soundsSoFar();
+                const ToneJob::Estimate s = auftrag.estimate();
                 for (std::size_t i = 0; i < fertigS.size(); ++i)
-                    if (fertigS[i] < 0.0 && s.endeS[i] && *s.endeS[i] <= 0.0) fertigS[i] = jetzt;
+                    if (fertigS[i] < 0.0 && s.endS[i] && *s.endS[i] <= 0.0) fertigS[i] = jetzt;
                 // MS1-2 b: ab wann waeren die Toene allein sicher (die Fenster kaemen spaeter dazu)?
                 if (nurToeneS < 0.0)
                 {
                     bool gut = true;
-                    for (std::size_t i = 0; i < s.endeS.size() && gut; ++i)
-                        gut = !std::isfinite(rang[i]) || istMitschwingKlang(ablauf.klangNamen[static_cast<int>(i)]) ||
-                              (s.endeS[i] && (*s.endeS[i] <= 0.0 || *s.endeS[i] * 1.2 <= rang[i]));
+                    for (std::size_t i = 0; i < s.endS.size() && gut; ++i)
+                        gut = !std::isfinite(rang[i]) || isSympatheticSound(ablauf.soundNames[static_cast<int>(i)]) ||
+                              (s.endS[i] && (*s.endS[i] <= 0.0 || *s.endS[i] * 1.2 <= rang[i]));
                     if (gut) nurToeneS = jetzt;
                 }
                 if (startS < 0.0)
                 {
                     std::ptrdiff_t halter = -1;
-                    for (std::size_t i = 0; i < s.endeS.size(); ++i)
+                    for (std::size_t i = 0; i < s.endS.size(); ++i)
                     {
                         if (!std::isfinite(rang[i])) continue;
-                        if (s.endeS[i] && (*s.endeS[i] <= 0.0 || *s.endeS[i] * 1.2 <= rang[i])) continue;
+                        if (s.endS[i] && (*s.endS[i] <= 0.0 || *s.endS[i] * 1.2 <= rang[i])) continue;
                         if (halter < 0 || rang[i] < rang[static_cast<std::size_t>(halter)]) halter = static_cast<std::ptrdiff_t>(i);
                     }
                     const bool sicher = halter < 0;
@@ -265,8 +265,8 @@ TEST_CASE("Loop Start S253: Wartezeit bis zum ersten Ton (Messfall)")
                     {
                         const auto h = static_cast<std::size_t>(halter);
                         aufgehalten << QStringLiteral("- ab %1 s: `%2`, Einsatz %3 s, geschaetztes Ende %4")
-                                           .arg(zahl(jetzt, 2), ablauf.klangNamen[static_cast<int>(h)].left(60), zahl(rang[h], 2),
-                                                s.endeS[h] ? zahl(jetzt + *s.endeS[h], 2) + QStringLiteral(" s") : QStringLiteral("unbekannt"));
+                                           .arg(zahl(jetzt, 2), ablauf.soundNames[static_cast<int>(h)].left(60), zahl(rang[h], 2),
+                                                s.endS[h] ? zahl(jetzt + *s.endS[h], 2) + QStringLiteral(" s") : QStringLiteral("unbekannt"));
                         zuletzt = halter;
                     }
                     if (sicher)
@@ -275,18 +275,18 @@ TEST_CASE("Loop Start S253: Wartezeit bis zum ersten Ton (Messfall)")
                         ersteSchaetzung = s.restS;
                     }
                 }
-                if (auftrag.fertig()) break;
+                if (auftrag.done()) break;
                 std::this_thread::sleep_for(std::chrono::milliseconds(20));
             }
-            auftrag.warte();
+            auftrag.wait();
             const double alleS = seit();
             if (startS < 0.0) startS = alleS;
-            const TonspeicherStand stand = tonspeicher().stand();
+            const ToneCacheStatus stand = toneCache().status();
             int fensterZahl = 0;
-            for (const KlangZeit& k : klaenge) fensterZahl += istMitschwingKlang(k.name) ? 1 : 0;
+            for (const KlangZeit& k : klaenge) fensterZahl += isSympatheticSound(k.name) ? 1 : 0;
             double erstesMitS = -1.0;
             for (std::size_t i = 0; i < fertigS.size(); ++i)
-                if (istMitschwingKlang(ablauf.klangNamen[static_cast<int>(i)]) && rang[i] <= 0.0) erstesMitS = std::max(erstesMitS, fertigS[i]);
+                if (isSympatheticSound(ablauf.soundNames[static_cast<int>(i)]) && rang[i] <= 0.0) erstesMitS = std::max(erstesMitS, fertigS[i]);
             aus << "Toene allein sicher nach " << zahl(nurToeneS) << " s, das erste Fenster fertig nach " << zahl(erstesMitS) << " s.\n\n";
             aus << "Mitschwingen: " << fensterZahl << " Fenster; Tonspeicher " << stand.bytes / 1048576 << " MB.\n\n";
             std::vector<std::size_t> nachEinsatz2(fertigS.size());
@@ -316,5 +316,5 @@ TEST_CASE("Loop Start S253: Wartezeit bis zum ersten Ton (Messfall)")
         REQUIRE(datei.open(QIODevice::WriteOnly | QIODevice::Truncate));
         datei.write(bericht.toUtf8());  // nach jedem Loop: ein Zwischenstand
     }
-    tonspeicher().leere();
+    toneCache().clear();
 }

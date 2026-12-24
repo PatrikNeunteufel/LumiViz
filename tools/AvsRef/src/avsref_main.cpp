@@ -437,7 +437,7 @@ int main(int argc, char** argv)
         // ns-eel itself? If a function already fails here, it is the
         // build, and the tool is blind at this point. If it computes
         // correctly here and still fails in the preset, the cause lies further up.
-        struct FnProbe { const char* ausdruck; double expected; double tolerance; };
+        struct FnProbe { const char* expression; double expected; double tolerance; };
         static const FnProbe proben[] = {
             {"r=sin(0.5)",    0.479425538604203, 1e-9},
             {"r=cos(0.5)",    0.877582561890373, 1e-9},
@@ -494,15 +494,15 @@ int main(int argc, char** argv)
             // Print and flush BEFORE the compile: if the JIT runs into
             // 0xCC fill bytes (STATUS_BREAKPOINT), the process dies without any
             // further message — then the last line printed is the culprit.
-            fprintf(stderr, "[eel] pruefe %s ...\n", probe.ausdruck);
+            fprintf(stderr, "[eel] pruefe %s ...\n", probe.expression);
             fflush(stderr);
             NSEEL_VMCTX fvm = NSEEL_VM_alloc();
             double* rvar = NSEEL_VM_regvar(fvm, "r");
             *rvar = -12345.0;
-            const int fh = AVS_EEL_IF_Compile((int)fvm, (char*)probe.ausdruck);
+            const int fh = AVS_EEL_IF_Compile((int)fvm, (char*)probe.expression);
             if (fh == 0)
             {
-                fprintf(stderr, "[eel] %-14s COMPILE-FEHLER: %s\n", probe.ausdruck,
+                fprintf(stderr, "[eel] %-14s COMPILE-FEHLER: %s\n", probe.expression,
                         last_error_string);
                 ++errorText;
             }
@@ -510,11 +510,11 @@ int main(int argc, char** argv)
             {
                 char zv[2][2][576] = {};
                 AVS_EEL_IF_Execute((void*)fh, zv);
-                const double abweichung = fabs(*rvar - probe.expected);
-                if (abweichung > probe.tolerance)
+                const double deviation = fabs(*rvar - probe.expected);
+                if (deviation > probe.tolerance)
                 {
                     fprintf(stderr, "[eel] %-14s FALSCH: %.15g statt %.15g\n",
-                            probe.ausdruck, *rvar, probe.expected);
+                            probe.expression, *rvar, probe.expected);
                     ++errorText;
                 }
                 NSEEL_code_free((NSEEL_CODEHANDLE)fh);

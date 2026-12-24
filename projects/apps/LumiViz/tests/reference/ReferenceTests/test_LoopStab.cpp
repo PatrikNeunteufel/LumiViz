@@ -68,14 +68,14 @@ QString dateiVon(const tonebar::Preset& v)
 }
 
 /// Ein Pedal rechts (Sustain) nur fuer Instrumente mit Daempfer (den Umfang traegt seit KL4 a die Tafel).
-Tastatur tastaturVon(const tonebar::ToneBarPerformance& s)
+Keyboard tastaturVon(const tonebar::ToneBarPerformance& s)
 {
-    Tastatur t;
-    t.links = PedalArt::Keins;
-    t.mitte = PedalArt::Keins;
-    t.rechts = s.damper != tonebar::DamperKind::None ? PedalArt::Sustain : PedalArt::Keins;
-    t.bassSustainBis = s.noteMin;
-    richteTastatur(t);
+    Keyboard t;
+    t.left = PedalArt::None;
+    t.center = PedalArt::None;
+    t.right = s.damper != tonebar::DamperKind::None ? PedalArt::Sustain : PedalArt::None;
+    t.bassSustainTo = s.noteMin;
+    sanitizeKeyboard(t);
     return t;
 }
 
@@ -83,17 +83,17 @@ Tastatur tastaturVon(const tonebar::ToneBarPerformance& s)
 Instrument instrumentVon(const tonebar::Preset& v)
 {
     Instrument i;
-    i.titel = QString::fromStdString(v.title);
-    Schicht s;
+    i.title = QString::fromStdString(v.title);
+    Layer s;
     s.name = QString::fromStdString(v.title);
-    s.kernName = QString::fromUtf8(tonebar::kCoreName.data(), static_cast<qsizetype>(tonebar::kCoreName.size()));
-    s.kernWerte = tonebar::valuesOf(v);  // mit den Quellen der Vorlage (QM1 a)
+    s.coreName = QString::fromUtf8(tonebar::kCoreName.data(), static_cast<qsizetype>(tonebar::kCoreName.size()));
+    s.coreValues = tonebar::valuesOf(v);  // mit den Quellen der Vorlage (QM1 a)
     // gerichtet, wie das Programm schreibt (eine leere Kurve bekommt die Vorgabe der Tafel im Umfang des Instruments);
     // die gestimmten sind noch leer — das meldet das Richten, sie stimmt danach das Werkzeug
     std::vector<std::string> fehler;
-    richteSchicht(s, &fehler);
-    i.schichten[0] = s;
-    i.tastatur = tastaturVon(v.performance);
+    sanitizeLayer(s, &fehler);
+    i.layers[0] = s;
+    i.keyboard = tastaturVon(v.performance);
     return i;
 }
 
@@ -160,16 +160,16 @@ TEST_CASE("Loop Stab 34g die mitgelieferten Stabspiele tragen ihre Vorlage")
         }
         REQUIRE_MESSAGE(datei.open(QIODevice::ReadOnly), "nicht gefunden — LUMIVIZ_STAB_INSTRUMENTE_SCHREIBEN=1, dann InstrumentTuneTool");
         Instrument ist;
-        REQUIRE_MESSAGE(ausJson(QJsonDocument::fromJson(datei.readAll()).object(), ist),
+        REQUIRE_MESSAGE(fromJson(QJsonDocument::fromJson(datei.readAll()).object(), ist),
                         "nicht lesbar (nicht gestimmt?) — InstrumentTuneTool <datei> --all --reference");
-        REQUIRE(ist.schichten.size() == 1);
-        const Schicht& s = ist.schichten[0];
-        REQUIRE(istKernSchicht(s));
-        CHECK(s.kernName == QStringLiteral("bar"));
-        CHECK(s.koerper.isEmpty());
-        REQUIRE(ist.tastatur.has_value());
-        CHECK(*ist.tastatur == tastaturVon(v.performance));
-        CHECK(core_models::isUnmeasured(tafel, s.kernWerte));
+        REQUIRE(ist.layers.size() == 1);
+        const Layer& s = ist.layers[0];
+        REQUIRE(isCoreLayer(s));
+        CHECK(s.coreName == QStringLiteral("bar"));
+        CHECK(s.bodyRef.isEmpty());
+        REQUIRE(ist.keyboard.has_value());
+        CHECK(*ist.keyboard == tastaturVon(v.performance));
+        CHECK(core_models::isUnmeasured(tafel, s.coreValues));
         ++geprueft;
 
         // die Werte der Vorlage (gerichtet), ohne die gestimmten und den Bezug
@@ -179,18 +179,18 @@ TEST_CASE("Loop Stab 34g die mitgelieferten Stabspiele tragen ihre Vorlage")
         {
             if (a.tuned || a.name == tafel.referenceValue) continue;
             CAPTURE(a.name);
-            const core_models::Value* w = s.kernWerte.find(a.name);
+            const core_models::Value* w = s.coreValues.find(a.name);
             REQUIRE(w != nullptr);
             CHECK_MESSAGE(*w == *soll.find(a.name), "veraltet — LUMIVIZ_STAB_INSTRUMENTE_SCHREIBEN=1, InstrumentTuneTool, instrument_katalog.py");
         }
 
         // die Fenster des Bogens, vom Werkzeug am Modell gestimmt, Bit fuer Bit wie IC `Stimmung.inc` (KS3 a)
-        const tonebar::ToneBarPerformance spiel = tonebar::performanceFrom(s.kernWerte);
+        const tonebar::ToneBarPerformance spiel = tonebar::performanceFrom(s.coreValues);
         if (spiel.bow)
             for (const auto& [name, punkte] : icb.fenster)
             {
                 CAPTURE(name);
-                CHECK(s.kernWerte.curve(name).points == punkte);
+                CHECK(s.coreValues.curve(name).points == punkte);
             }
 
         // der Ton aus den Werten der Datei Bit fuer Bit wie IC (wie test_InstrumentModelsStab: Mitte, Stufe −12)
@@ -234,7 +234,7 @@ TEST_CASE("Loop Stab 34g Hoerproben (LUMIVIZ_34G_WAV) — Liste fuer HoerTest_He
         QFile f(QStringLiteral("asset/loop/instruments/") + name + QStringLiteral(".lvinst"));
         Instrument i;
         REQUIRE_MESSAGE(f.open(QIODevice::ReadOnly), name.toStdString());
-        REQUIRE(ausJson(QJsonDocument::fromJson(f.readAll()).object(), i));
+        REQUIRE(fromJson(QJsonDocument::fromJson(f.readAll()).object(), i));
         i.name = name;
         return i;
     };
@@ -251,18 +251,18 @@ TEST_CASE("Loop Stab 34g Hoerproben (LUMIVIZ_34G_WAV) — Liste fuer HoerTest_He
         const QString id = inst.name + QStringLiteral("_") + QString::number(hoehe) + QStringLiteral("_") + QString::fromLatin1(st.name);
         if (ids.contains(id)) return id;  // derselbe Klang aus der Reihe der Lagen und aus einem Vergleich
         ids << id;
-        TonAngabe t;
+        ToneSpec t;
         t.instrument = inst.name;
-        t.hoehe = hoehe;
-        t.dauerMs = kHaltenMs;
-        t.anschlagStufe = st.stufe;
-        Klang k = rendereTon(inst, t, kRate);
-        const lumi::audio::Loudness vorher = lumi::audio::measureLoudness(k.daten, kRate);
+        t.height = hoehe;
+        t.durationMs = kHaltenMs;
+        t.velocityLevel = st.stufe;
+        Sound k = renderTone(inst, t, kRate);
+        const lumi::audio::Loudness vorher = lumi::audio::measureLoudness(k.data, kRate);
         const QString datei = QStringLiteral("klaenge/") + id + QStringLiteral(".wav");
-        gerechnet.push_back(hoerliste::Klang{id, datei, std::move(k.daten)});
+        gerechnet.push_back(hoerliste::Klang{id, datei, std::move(k.data)});
         const QJsonObject achsen{{QStringLiteral("instrument"), instrument},
                                  {QStringLiteral("taste"), hoehe},
-                                 {QStringLiteral("ton"), tonName(hoehe)},
+                                 {QStringLiteral("ton"), toneName(hoehe)},
                                  {QStringLiteral("staerke"), QString::fromLatin1(st.name)}};
         klaenge.append(QJsonObject{{QStringLiteral("id"), id},
                                    {QStringLiteral("datei"), datei},
@@ -284,11 +284,11 @@ TEST_CASE("Loop Stab 34g Hoerproben (LUMIVIZ_34G_WAV) — Liste fuer HoerTest_He
         for (const int hoehe : lagen)
             for (const Staerke& st : staerken)
             {
-                const QString id = ablegen(inst, inst.titel, hoehe, st, fassung);
+                const QString id = ablegen(inst, inst.title, hoehe, st, fassung);
                 punkte.append(QJsonObject{{QStringLiteral("id"), punktId()},
                                           {QStringLiteral("art"), QStringLiteral("einzel")},
                                           {QStringLiteral("klang"), id},
-                                          {QStringLiteral("frage"), QStringLiteral("Klingt es nach %1 (ungemessen)? Farbe ueber die Staerke glaubhaft?").arg(inst.titel)},
+                                          {QStringLiteral("frage"), QStringLiteral("Klingt es nach %1 (ungemessen)? Farbe ueber die Staerke glaubhaft?").arg(inst.title)},
                                           {QStringLiteral("pole"), QJsonArray{QStringLiteral("nein"), QStringLiteral("ja")}}});
             }
     };
@@ -300,15 +300,15 @@ TEST_CASE("Loop Stab 34g Hoerproben (LUMIVIZ_34G_WAV) — Liste fuer HoerTest_He
     {
         const Instrument ic = lies(QString::fromLatin1(name));
         const Instrument synth = lies(QStringLiteral("synth_") + QString::fromLatin1(name));
-        const tonebar::ToneBarPerformance s = tonebar::performanceFrom(ic.schichten[0].kernWerte);
+        const tonebar::ToneBarPerformance s = tonebar::performanceFrom(ic.layers[0].coreValues);
         for (const int hoehe : {s.noteMin + 12, (s.noteMin + s.noteMax) / 2, s.noteMax - 12})
         {
-            const QString a = ablegen(ic, ic.titel, hoehe, staerken[1], QStringLiteral("ic"));
-            const QString b = ablegen(synth, ic.titel, hoehe, staerken[1], QStringLiteral("synth"));
+            const QString a = ablegen(ic, ic.title, hoehe, staerken[1], QStringLiteral("ic"));
+            const QString b = ablegen(synth, ic.title, hoehe, staerken[1], QStringLiteral("synth"));
             punkte.append(QJsonObject{{QStringLiteral("id"), punktId()},
                                       {QStringLiteral("art"), QStringLiteral("paar")},
                                       {QStringLiteral("klaenge"), QJsonArray{a, b}},
-                                      {QStringLiteral("vorzug"), QStringLiteral("Welcher klingt mehr nach %1?").arg(ic.titel)}});
+                                      {QStringLiteral("vorzug"), QStringLiteral("Welcher klingt mehr nach %1?").arg(ic.title)}});
             ++paare;
         }
     }

@@ -225,7 +225,7 @@ private:
     std::vector<Abgeloest> m_abgeloest;
     /// Auftraege der Loops, die abgebrochen sind und auslaufen (Stufe 29e); sie
     /// enden spaetestens mit der Fuehrung — vor der Engine (Bootstrap_Integration §6.7).
-    std::vector<std::unique_ptr<lumi::loop::Tonauftrag>> m_verworfen;
+    std::vector<std::unique_ptr<lumi::loop::ToneJob>> m_verworfen;
     /// Den Auftrag eines Loops abbrechen und auslaufen lassen.
     void verwirfAuftrag(LoopQuelle& loop);
     float m_laut = -1.0f;             ///< zuletzt am Mixer gesetzt

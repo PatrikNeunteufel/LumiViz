@@ -266,7 +266,7 @@ TEST_CASE("Loop Koerper 34k-5 Loch Datei")
     REQUIRE(platte.value(QStringLiteral("holes")).toArray().size() == 1);
     CHECK(platte.value(QStringLiteral("holes")).toArray()[0].toArray().size() == 4);
     kp::BuildPlan zurueck;
-    REQUIRE(ausJson(json, zurueck));
+    REQUIRE(fromJson(json, zurueck));
     CHECK(zurueck == plan);
 
     // immer geschrieben, auch leer
@@ -283,7 +283,7 @@ TEST_CASE("Loop Koerper 34k-5 Loch Datei")
     drei[QStringLiteral("plate")] = platteDrei;
     drei[QStringLiteral("version")] = 3;
     kp::BuildPlan alt;
-    REQUIRE(ausJson(drei, alt));
+    REQUIRE(fromJson(drei, alt));
     CHECK(alt == ohne);
 
     // ein kaputter Punkt in einem Loch
@@ -297,10 +297,10 @@ TEST_CASE("Loop Koerper 34k-5 Loch Datei")
     kaputtePlatte[QStringLiteral("holes")] = kaputteLoecher;
     kaputt[QStringLiteral("plate")] = kaputtePlatte;
     kp::BuildPlan bleibt;
-    CHECK_FALSE(ausJson(kaputt, bleibt));
+    CHECK_FALSE(fromJson(kaputt, bleibt));
 
     // ein Loch aendert den Abdruck
-    CHECK(bauplanAbdruck(plan) != bauplanAbdruck(ohne));
+    CHECK(buildPlanFingerprint(plan) != buildPlanFingerprint(ohne));
 }
 
 TEST_CASE("Loop Koerper 34k-5 Loch Netz")

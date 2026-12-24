@@ -23,13 +23,13 @@ struct TonhoehenOrdner
     TonhoehenOrdner()
     {
         REQUIRE(ordner.isValid());
-        lumi::loop::setzeTonhoehenOrdnerFuerTests(ordner.path());
-        lumi::loop::vergissTonhoehenverlaeufe();
+        lumi::loop::setPitchFolderForTests(ordner.path());
+        lumi::loop::forgetPitchContours();
     }
     ~TonhoehenOrdner()
     {
-        lumi::loop::vergissTonhoehenverlaeufe();
-        lumi::loop::setzeTonhoehenOrdnerFuerTests({});
+        lumi::loop::forgetPitchContours();
+        lumi::loop::setPitchFolderForTests({});
     }
     TonhoehenOrdner(const TonhoehenOrdner&) = delete;
     TonhoehenOrdner& operator=(const TonhoehenOrdner&) = delete;

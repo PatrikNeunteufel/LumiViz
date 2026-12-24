@@ -42,265 +42,265 @@ namespace
 
 /// Namen, die nicht klingen, werden fest — so teilen gleiche Clips einen Abdruck.
 constexpr char kClipName[] = "clip";
-constexpr char kPlatzName[] = "~tail";
+constexpr char kPlaceholderName[] = "~tail";
 
 /// Der Inhalts-Hash einer Datei, gemerkt zu Ort, Groesse und Aenderungszeit (FZ2 a): gelesen
 /// wird nur, wenn sich davon etwas geaendert hat. Von jedem Thread aus benutzbar.
-struct DateiStand
+struct FileRevision
 {
-    qint64 groesse = -1;
-    qint64 zeit = -1;
+    qint64 size = -1;
+    qint64 time = -1;
     QByteArray hash;
 };
 
-std::mutex& inhaltSperre()
+std::mutex& contentLock()
 {
-    static std::mutex sperre;
-    return sperre;
+    static std::mutex lock;
+    return lock;
 }
 
-std::map<QString, DateiStand>& inhalte()
+std::map<QString, FileRevision>& contents()
 {
-    static std::map<QString, DateiStand> gemerkt;
-    return gemerkt;
+    static std::map<QString, FileRevision> remembered;
+    return remembered;
 }
 
 /// Leer = keine Datei.
-QByteArray inhaltVon(const QString& datei)
+QByteArray contentOf(const QString& file)
 {
-    const QFileInfo info(datei);
-    if (datei.isEmpty() || !info.isFile()) return {};
-    const QString pfad = QDir::cleanPath(info.absoluteFilePath());
-    const qint64 groesse = info.size();
-    const qint64 zeit = info.lastModified().toMSecsSinceEpoch();
+    const QFileInfo info(file);
+    if (file.isEmpty() || !info.isFile()) return {};
+    const QString filePath = QDir::cleanPath(info.absoluteFilePath());
+    const qint64 size = info.size();
+    const qint64 time = info.lastModified().toMSecsSinceEpoch();
     {
-        const std::lock_guard<std::mutex> halt(inhaltSperre());
-        const auto ort = inhalte().find(pfad);
-        if (ort != inhalte().end() && ort->second.groesse == groesse && ort->second.zeit == zeit) return ort->second.hash;
+        const std::lock_guard<std::mutex> support(contentLock());
+        const auto place = contents().find(filePath);
+        if (place != contents().end() && place->second.size == size && place->second.time == time) return place->second.hash;
     }
-    QFile lesen(pfad);
-    if (!lesen.open(QIODevice::ReadOnly)) return {};
+    QFile readFile(filePath);
+    if (!readFile.open(QIODevice::ReadOnly)) return {};
     QCryptographicHash hash(QCryptographicHash::Sha1);
-    if (!hash.addData(&lesen)) return {};
-    const QByteArray ergebnis = hash.result().toHex();
-    const std::lock_guard<std::mutex> halt(inhaltSperre());
-    inhalte()[pfad] = DateiStand{groesse, zeit, ergebnis};
-    return ergebnis;
+    if (!hash.addData(&readFile)) return {};
+    const QByteArray result = hash.result().toHex();
+    const std::lock_guard<std::mutex> support(contentLock());
+    contents()[filePath] = FileRevision{size, time, result};
+    return result;
 }
 
 /// Ein Verweis auf eine Datei, ersetzt durch ihren Inhalt; fehlt sie, bleibt die Nennung.
-QString verweis(const QString& nennung, const QString& datei)
+QString link(const QString& soundRef, const QString& file)
 {
-    const QByteArray hash = inhaltVon(datei);
-    return hash.isEmpty() ? QStringLiteral("missing:") + nennung : QStringLiteral("content:") + QString::fromLatin1(hash);
+    const QByteArray hash = contentOf(file);
+    return hash.isEmpty() ? QStringLiteral("missing:") + soundRef : QStringLiteral("content:") + QString::fromLatin1(hash);
 }
 
 /// SPT-4 (TP1-4 a): klingt nach dem Ende des Clips ein Echo, das dem Tempo folgt? Sein eigenes,
 /// oder eines in den Kanaelen, die ihn steuern (Stufe 15l) — sie laufen mit, solange er nachklingt.
-bool echoKlingtNach(const Loop& loop, int kanal, const LoopClip& clip, const std::vector<int>& quellen)
+bool echoRingsOn(const Loop& loop, int channel, const LoopClip& clip, const std::vector<int>& sources)
 {
-    const auto mitEcho = [](const LoopClip& c) {
-        if (!c.effekteWirken()) return false;
-        return std::any_of(c.effekte.reihe.begin(), c.effekte.reihe.end(), [](const ClipBaustein& b) {
+    const auto withEcho = [](const LoopClip& c) {
+        if (!c.effectsActive()) return false;
+        return std::any_of(c.effects.series.begin(), c.effects.series.end(), [](const ClipEffectBlock& b) {
             const auto* echo = std::get_if<ClipEcho>(&b);
             return echo != nullptr && echo->an;
         });
     };
-    if (mitEcho(clip)) return true;
-    for (const int quelle : quellen)
+    if (withEcho(clip)) return true;
+    for (const int source : sources)
     {
-        if (quelle == kanal || quelle < 0 || quelle >= static_cast<int>(loop.kanaele.size())) continue;
-        const auto& clips = loop.kanaele[static_cast<std::size_t>(quelle)].clips;
-        if (std::any_of(clips.begin(), clips.end(), mitEcho)) return true;
+        if (source == channel || source < 0 || source >= static_cast<int>(loop.channels.size())) continue;
+        const auto& clips = loop.channels[static_cast<std::size_t>(source)].clips;
+        if (std::any_of(clips.begin(), clips.end(), withEcho)) return true;
     }
     return false;
 }
 
 /// Je Instrument einmal: es selbst mit seinen Samples und Zeichnungen, aus dem Inhalt.
-class Instrumente
+class Instruments
 {
 public:
-    QString inhalt(const QString& nennung)
+    QString content(const QString& soundRef)
     {
-        const auto [ort, neu] = m_gemerkt.try_emplace(nennung);
-        if (!neu) return ort->second;
+        const auto [place, fresh] = m_remembered.try_emplace(soundRef);
+        if (!fresh) return place->second;
         Instrument instrument;
-        if (!holeInstrument(nennung, instrument))
+        if (!holeInstrument(soundRef, instrument))
         {
-            ort->second = QStringLiteral("missing:") + nennung;
-            return ort->second;
+            place->second = QStringLiteral("missing:") + soundRef;
+            return place->second;
         }
-        for (Schicht& schicht : instrument.schichten)
+        for (Layer& layer : instrument.layers)
         {
-            if (schicht.schwingung == Schwingung::Sample) schicht.sample = verweis(schicht.sample, sampleDatei(schicht.sample));
+            if (layer.oscillation == Oscillation::Sample) layer.sample = link(layer.sample, sampleFile(layer.sample));
             // 34k-7e: der Koerper einer Kern-Schicht, wie jede Datei aus ihrem Inhalt (FZ2 a)
-            if (istKernSchicht(schicht) && !schicht.koerper.isEmpty()) schicht.koerper = verweis(schicht.koerper, bodenDatei(schicht.koerper));
-            if (schicht.schwingung == Schwingung::Form)
+            if (isCoreLayer(layer) && !layer.bodyRef.isEmpty()) layer.bodyRef = link(layer.bodyRef, soundboardFile(layer.bodyRef));
+            if (layer.oscillation == Oscillation::Form)
             {
-                shape::Drawing zeichnung;
-                schicht.form = shape::getDrawing(schicht.form, zeichnung)
+                shape::Drawing drawing;
+                layer.form = shape::getDrawing(layer.form, drawing)
                                    ? QStringLiteral("shape:") +
                                          QString::fromLatin1(QCryptographicHash::hash(
-                                                                 QJsonDocument(shape::alsJson(zeichnung)).toJson(QJsonDocument::Compact),
+                                                                 QJsonDocument(shape::alsJson(drawing)).toJson(QJsonDocument::Compact),
                                                                  QCryptographicHash::Sha1)
                                                                  .toHex())
-                                   : QStringLiteral("missing:") + schicht.form;
+                                   : QStringLiteral("missing:") + layer.form;
             }
         }
-        ort->second = QStringLiteral("instrument:") +
+        place->second = QStringLiteral("instrument:") +
                       QString::fromLatin1(QCryptographicHash::hash(QJsonDocument(alsJson(instrument)).toJson(QJsonDocument::Compact),
                                                                    QCryptographicHash::Sha1)
                                               .toHex());
-        return ort->second;
+        return place->second;
     }
 
 private:
-    std::map<QString, QString> m_gemerkt;
+    std::map<QString, QString> m_remembered;
 };
 
 }  // namespace
 
-std::optional<Loop> abdruckFassung(const Loop& loop, ClipOrt ort, const InstrumentVon& saiten)
+std::optional<Loop> fingerprintVersion(const Loop& loop, ClipPlace place, const InstrumentLookup& strings)
 {
-    const int nr = findeClip(loop, ort);
+    const int nr = findClip(loop, place);
     if (nr < 0) return std::nullopt;
-    Loop kopie = loop;
+    Loop copy = loop;
     // FZ8 a (S259): die Toene der Saiten an der Stelle im ganzen Loop — sie gehen ueber die Namen in den Abdruck
-    const std::optional<Loop> imLoop = clipFassung(loop, ort, saiten);
+    const std::optional<Loop> imLoop = clipVersion(loop, place, strings);
     if (!imLoop) return std::nullopt;
-    LoopClip clip = imLoop->kanaele.front().clips.front();
-    const int startImLoop = clip.startTakt;
+    LoopClip clip = imLoop->channels.front().clips.front();
+    const int startImLoop = clip.startBar;
     // die Stelle im Loop klingt nicht: der Clip allein auf Takt 0 — ausser er bekommt ein
     // Steuersignal (Stufe 15l): dann klingt, wo er zu den genannten Kanaelen liegt
-    const std::vector<int> quellen = steuerQuellen(loop, ort.kanal, clip);
-    if (quellen.empty()) clip.startTakt = 0;
+    const std::vector<int> sources = controlSources(loop, place.channel, clip);
+    if (sources.empty()) clip.startBar = 0;
     clip.frozen.clear();  // die Marke klingt nicht (30f) — sonst aenderte das Einfrieren den Abdruck
-    kopie.kanaele[static_cast<std::size_t>(ort.kanal)].clips = {clip};
+    copy.channels[static_cast<std::size_t>(place.channel)].clips = {clip};
     // SPT-4 (TP1-4 a): von der Tempo-Spur nur, was der Clip hoert — die Takte mit allen
     // Wiederholungen, verschoben auf seinen Anfang, mit dem Tempo dort als Vorgabe. Klingt ein
     // Echo nach (sein Abstand ist ein Notenwert, er gleitet mit dem Tempo), reicht der
     // Ausschnitt ueber den Nachklang. Ohne Spur bleibt alles wie bis Fassung 19.
     if (!loop.tempo.empty())
     {
-        const double jeTakt = loop.schritteJeTakt();
-        const double anfang = static_cast<double>(startImLoop) * jeTakt;
-        const double ende = anfang + static_cast<double>(loop.clipTakte(clip)) * jeTakt;
-        double bis = ende;
-        if (echoKlingtNach(loop, ort.kanal, clip, quellen))
+        const double perBar = loop.stepsPerBar();
+        const double start = static_cast<double>(startImLoop) * perBar;
+        const double end = start + static_cast<double>(loop.clipBars(clip)) * perBar;
+        double to = end;
+        if (echoRingsOn(loop, place.channel, clip, sources))
         {
-            const Tempoachse achse = loop.zeitachse();
-            bis = achse.schrittBeiMs(achse.msBei(ende) + static_cast<double>(kNachklangHoechstensMs));
+            const TempoMap axis = loop.timeline();
+            to = axis.stepAtMs(axis.msAt(end) + static_cast<double>(kTailMaxMs));
         }
         // mit Steuersignal bleibt der Clip an seinem Takt — die Spur dann ab dem Anfang des Loops
-        const double von = quellen.empty() ? anfang : 0.0;
-        const TempoAusschnitt aus = tempoAusschnitt(loop.tempo, loop.bpm, loop.schritteJeSchlag, von, bis);
-        kopie.bpm = aus.bpm;
-        kopie.tempo = aus.punkte;
+        const double from = sources.empty() ? start : 0.0;
+        const TempoExcerpt out = tempoExcerpt(loop.tempo, loop.bpm, loop.stepsPerBeat, from, to);
+        copy.bpm = out.bpm;
+        copy.tempo = out.points;
     }
-    std::optional<Loop> fassung = clipFassung(kopie, ClipOrt{ort.kanal, clip.startTakt}, saiten);
-    if (!fassung || fassung->muster.size() < 2 || fassung->kanaele.size() < 2) return std::nullopt;
+    std::optional<Loop> version = clipVersion(copy, ClipPlace{place.channel, clip.startBar}, strings);
+    if (!version || version->pattern.size() < 2 || version->channels.size() < 2) return std::nullopt;
 
     // was nicht klingt, faellt weg oder wird fest: der eigene Kanal mit dem Muster `clip`
     // und Kennung 1, die genannten Kanaele (15l) mit `clip~1` … und Kennung 2 …, dahinter der
     // Platz `~tail` ohne Kennung — Namen, Kennungen und Marken anderswo im Loop klingen nicht
-    fassung->tags = {};
-    fassung->limiter = true;
-    const QString platzMuster = fassung->kanaele.back().clips.front().muster;
-    std::map<QString, QString> musterNeu;
-    for (std::size_t i = 0; i < fassung->muster.size(); ++i)
+    version->tags = {};
+    version->limiter = true;
+    const QString placeholderPattern = version->channels.back().clips.front().pattern;
+    std::map<QString, QString> newPatternNames;
+    for (std::size_t i = 0; i < version->pattern.size(); ++i)
     {
-        Muster& muster = fassung->muster[i];
-        const QString neu = i == 0                         ? QString::fromLatin1(kClipName)
-                            : muster.name == platzMuster ? QString::fromLatin1(kPlatzName)
+        Pattern& pattern = version->pattern[i];
+        const QString fresh = i == 0                         ? QString::fromLatin1(kClipName)
+                            : pattern.name == placeholderPattern ? QString::fromLatin1(kPlaceholderName)
                                                          : QStringLiteral("%1~%2").arg(QLatin1String(kClipName)).arg(i);
-        musterNeu[muster.name] = neu;
-        muster.name = neu;
-        muster.kit.clear();
+        newPatternNames[pattern.name] = fresh;
+        pattern.name = fresh;
+        pattern.kit.clear();
     }
-    std::map<int, int> kennungNeu;
-    for (std::size_t k = 0; k + 1 < fassung->kanaele.size(); ++k)
-        kennungNeu[fassung->kanaele[k].kennung] = static_cast<int>(k) + 1;
-    for (std::size_t k = 0; k < fassung->kanaele.size(); ++k)
+    std::map<int, int> newIds;
+    for (std::size_t k = 0; k + 1 < version->channels.size(); ++k)
+        newIds[version->channels[k].id] = static_cast<int>(k) + 1;
+    for (std::size_t k = 0; k < version->channels.size(); ++k)
     {
-        Kanal& kanal = fassung->kanaele[k];
-        kanal.name.clear();
-        kanal.kennung = k + 1 < fassung->kanaele.size() ? static_cast<int>(k) + 1 : 0;
-        for (LoopClip& c : kanal.clips)
+        Channel& channel = version->channels[k];
+        channel.name.clear();
+        channel.id = k + 1 < version->channels.size() ? static_cast<int>(k) + 1 : 0;
+        for (LoopClip& c : channel.clips)
         {
-            c.muster = musterNeu[c.muster];
+            c.pattern = newPatternNames[c.pattern];
             c.frozen.clear();
-            for (ClipBaustein& baustein : c.effekte.reihe)
-                if (auto* sidechain = std::get_if<ClipSidechain>(&baustein))
+            for (ClipEffectBlock& effectBlock : c.effects.series)
+                if (auto* sidechain = std::get_if<ClipSidechain>(&effectBlock))
                 {
-                    const auto treffer = kennungNeu.find(sidechain->kanal);
-                    sidechain->kanal = treffer != kennungNeu.end() ? treffer->second : 0;
+                    const auto matches = newIds.find(sidechain->channel);
+                    sidechain->channel = matches != newIds.end() ? matches->second : 0;
                 }
         }
     }
-    return fassung;
+    return version;
 }
 
-QByteArray clipAbdruck(const Loop& loop, ClipOrt ort, int rate, const InstrumentVon& saiten)
+QByteArray clipFingerprint(const Loop& loop, ClipPlace place, int rate, const InstrumentLookup& strings)
 {
-    const std::optional<Loop> fassung = abdruckFassung(loop, ort, saiten);
-    if (!fassung || rate <= 0) return {};
-    const QStringList namen = fassung->klangNamen(saiten);  // mit den Nennungen: zum Nachschlagen
+    const std::optional<Loop> version = fingerprintVersion(loop, place, strings);
+    if (!version || rate <= 0) return {};
+    const QStringList names = version->soundNames(strings);  // mit den Nennungen: zum Nachschlagen
 
     // jeder Verweis auf eine Datei wird ihr Inhalt (FZ2 a)
-    Instrumente instrumente;
-    Loop inhalt = *fassung;
-    for (Muster& muster : inhalt.muster)
+    Instruments instruments;
+    Loop content = *version;
+    for (Pattern& pattern : content.pattern)
     {
-        if (!muster.instrument.isEmpty()) muster.instrument = instrumente.inhalt(muster.instrument);
+        if (!pattern.instrument.isEmpty()) pattern.instrument = instruments.content(pattern.instrument);
         // ein Wave-Muster (Stufe 15c): seine Datei als Inhalt; die Herkunft klingt nicht
-        if (!muster.wave.datei.isEmpty()) muster.wave.datei = verweis(muster.wave.datei, klangDatei(muster.wave.datei));
-        muster.wave.herkunft = Herkunft{};
-        for (Spur& spur : muster.spuren)
+        if (!pattern.wave.file.isEmpty()) pattern.wave.file = link(pattern.wave.file, soundFile(pattern.wave.file));
+        pattern.wave.origin = Origin{};
+        for (Track& lane : pattern.lanes)
         {
-            if (!spur.instrument.isEmpty())
-                spur.instrument = instrumente.inhalt(spur.instrument);
-            else if (!spur.klang.isEmpty())
-                spur.klang = verweis(spur.klang, klangDatei(spur.klang));
+            if (!lane.instrument.isEmpty())
+                lane.instrument = instruments.content(lane.instrument);
+            else if (!lane.sound.isEmpty())
+                lane.sound = link(lane.sound, soundFile(lane.sound));
         }
     }
 
     QCryptographicHash hash(QCryptographicHash::Sha1);
     hash.addData(QByteArrayView("lumiviz-freeze|"));
-    hash.addData(QByteArray::number(kKlangfassung) + '|' + QByteArray::number(rate) + '|');
-    hash.addData(QJsonDocument(alsJson(inhalt)).toJson(QJsonDocument::Compact));
-    for (const QString& name : namen)
+    hash.addData(QByteArray::number(kSoundRevision) + '|' + QByteArray::number(rate) + '|');
+    hash.addData(QJsonDocument(alsJson(content)).toJson(QJsonDocument::Compact));
+    for (const QString& name : names)
     {
         hash.addData(QByteArrayView("|"));
-        if (istTon(name))
+        if (isTone(name))
         {
-            TonAngabe ton;
-            if (!zerlegeTon(name, ton))
+            ToneSpec tone;
+            if (!parseTone(name, tone))
             {
                 hash.addData(name.toUtf8());
                 continue;
             }
-            ton.instrument = instrumente.inhalt(ton.instrument);
-            hash.addData(tonKlang(ton).toUtf8());
+            tone.instrument = instruments.content(tone.instrument);
+            hash.addData(toneSound(tone).toUtf8());
         }
-        else if (MitschwingFenster fenster; zerlegeMitschwingKlang(name, fenster))
+        else if (SympatheticWindow window; parseSympatheticSound(name, window))
         {
             // 31e-2: ein Fenster des Mitschwingens — das Instrument und jeder seiner Toene als Inhalt, wie ein Ton
-            fenster.instrument = instrumente.inhalt(fenster.instrument);
-            for (MitschwingTon& t : fenster.toene)
-                if (TonAngabe ton; zerlegeTon(t.ton, ton))
+            window.instrument = instruments.content(window.instrument);
+            for (SympatheticTone& t : window.tones)
+                if (ToneSpec tone; parseTone(t.tone, tone))
                 {
-                    ton.instrument = instrumente.inhalt(ton.instrument);
-                    t.ton = tonKlang(ton);
+                    tone.instrument = instruments.content(tone.instrument);
+                    t.tone = toneSound(tone);
                 }
-            hash.addData(mitschwingKlang(fenster).toUtf8());
+            hash.addData(sympatheticSound(window).toUtf8());
         }
-        else if (WaveKlang wave; zerlegeWaveKlang(name, wave))
+        else if (WaveSound wave; parseWaveSound(name, wave))
         {
-            wave.datei = verweis(wave.datei, klangDatei(wave.datei));  // Stufe 15c
-            hash.addData(waveKlangName(wave).toUtf8());
+            wave.file = link(wave.file, soundFile(wave.file));  // Stufe 15c
+            hash.addData(waveSoundName(wave).toUtf8());
         }
         else
-            hash.addData(verweis(name, klangDatei(name)).toUtf8());
+            hash.addData(link(name, soundFile(name)).toUtf8());
     }
     return hash.result().toHex();
 }
@@ -310,241 +310,241 @@ QByteArray clipAbdruck(const Loop& loop, ClipOrt ort, int rate, const Instrument
 namespace
 {
 
-constexpr char kFrozenGrenze[] = "loop/frozenMB";
+constexpr char kFrozenLimit[] = "loop/frozenMB";
 
-QString& frozenOrdnerImTest()
+QString& frozenFolderInTest()
 {
-    static QString ordner;
-    return ordner;
+    static QString folder;
+    return folder;
 }
 
 /// Heisst die Datei wie ein Abdruck (40 Hex-Zeichen, `.wav`)?
-bool istFrozenName(const QString& name)
+bool isFrozenName(const QString& name)
 {
-    static const QRegularExpression muster(QStringLiteral("^[0-9a-f]{40}\\.wav$"));
-    return muster.match(name).hasMatch();
+    static const QRegularExpression pattern(QStringLiteral("^[0-9a-f]{40}\\.wav$"));
+    return pattern.match(name).hasMatch();
 }
 
 /// Die eingefrorenen Wellenformen im Ordner, die am laengsten nicht gespielte zuerst.
-QFileInfoList frozenDateien()
+QFileInfoList frozenFiles()
 {
-    const QString ordner = frozenOrdner();
-    if (ordner.isEmpty()) return {};
-    QFileInfoList alle = QDir(ordner).entryInfoList({QStringLiteral("*.wav")}, QDir::Files, QDir::Time | QDir::Reversed);
-    alle.erase(std::remove_if(alle.begin(), alle.end(), [](const QFileInfo& i) { return !istFrozenName(i.fileName()); }),
-               alle.end());
-    return alle;
+    const QString folder = frozenFolder();
+    if (folder.isEmpty()) return {};
+    QFileInfoList all = QDir(folder).entryInfoList({QStringLiteral("*.wav")}, QDir::Files, QDir::Time | QDir::Reversed);
+    all.erase(std::remove_if(all.begin(), all.end(), [](const QFileInfo& i) { return !isFrozenName(i.fileName()); }),
+               all.end());
+    return all;
 }
 
 }  // namespace
 
-QString frozenOrdner()
+QString frozenFolder()
 {
-    if (!frozenOrdnerImTest().isEmpty()) return frozenOrdnerImTest();
+    if (!frozenFolderInTest().isEmpty()) return frozenFolderInTest();
     const QString basis = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
     return basis.isEmpty() ? QString() : QDir(basis).filePath(QStringLiteral("frozen"));
 }
 
-void setzeFrozenOrdnerFuerTests(const QString& ordner)
+void setFrozenFolderForTests(const QString& folder)
 {
-    frozenOrdnerImTest() = ordner;
+    frozenFolderInTest() = folder;
 }
 
-QString frozenDatei(const QByteArray& abdruck)
+QString frozenFile(const QByteArray& fingerprint)
 {
-    const QString ordner = frozenOrdner();
-    const QString name = QString::fromLatin1(abdruck) + QStringLiteral(".wav");
-    if (ordner.isEmpty() || !istFrozenName(name)) return {};
-    return QDir(ordner).filePath(name);
+    const QString folder = frozenFolder();
+    const QString name = QString::fromLatin1(fingerprint) + QStringLiteral(".wav");
+    if (folder.isEmpty() || !isFrozenName(name)) return {};
+    return QDir(folder).filePath(name);
 }
 
 namespace
 {
 
 /// Abdruecke, deren Datei sich nicht lesen liess (30f) — bis sie neu abgelegt werden.
-std::mutex& unlesbarSperre()
+std::mutex& unreadableLock()
 {
-    static std::mutex sperre;
-    return sperre;
+    static std::mutex lock;
+    return lock;
 }
 
-std::set<QByteArray>& unlesbar()
+std::set<QByteArray>& unreadable()
 {
-    static std::set<QByteArray> abdruecke;
-    return abdruecke;
+    static std::set<QByteArray> fingerprints;
+    return fingerprints;
 }
 
-std::atomic<std::uint64_t>& frozenZaehler()
+std::atomic<std::uint64_t>& frozenCounter()
 {
-    static std::atomic<std::uint64_t> zaehler{0};
-    return zaehler;
+    static std::atomic<std::uint64_t> counter{0};
+    return counter;
 }
 
 /// Liegt die Wellenform zum Abdruck vor — und liess sie sich bisher lesen?
-bool liegtVor(const QByteArray& abdruck)
+bool isPresent(const QByteArray& fingerprint)
 {
     {
-        const std::lock_guard<std::mutex> halt(unlesbarSperre());
-        if (unlesbar().contains(abdruck)) return false;
+        const std::lock_guard<std::mutex> support(unreadableLock());
+        if (unreadable().contains(fingerprint)) return false;
     }
-    const QString datei = frozenDatei(abdruck);
-    return !datei.isEmpty() && QFileInfo(datei).isFile();
+    const QString file = frozenFile(fingerprint);
+    return !file.isEmpty() && QFileInfo(file).isFile();
 }
 
 }  // namespace
 
-bool legeFrozen(const QByteArray& abdruck, const std::vector<float>& stereo, int rate)
+bool storeFrozen(const QByteArray& fingerprint, const std::vector<float>& stereo, int rate)
 {
-    const QString datei = frozenDatei(abdruck);
-    if (datei.isEmpty() || !QDir().mkpath(QFileInfo(datei).absolutePath())) return false;
-    if (!audio::writeWav(datei, stereo, rate, audio::WavDepth::Float32).written) return false;
+    const QString file = frozenFile(fingerprint);
+    if (file.isEmpty() || !QDir().mkpath(QFileInfo(file).absolutePath())) return false;
+    if (!audio::writeWav(file, stereo, rate, audio::WavDepth::Float32).written) return false;
     {
-        const std::lock_guard<std::mutex> halt(unlesbarSperre());
-        unlesbar().erase(abdruck);
+        const std::lock_guard<std::mutex> support(unreadableLock());
+        unreadable().erase(fingerprint);
     }
-    halteFrozenGrenze();
-    ++frozenZaehler();
+    enforceFrozenLimit();
+    ++frozenCounter();
     return true;
 }
 
-FrozenAblage legeFrozenDaten(const QByteArray& abdruck, const QByteArray& wav, int rate)
+FrozenStoreResult storeFrozenData(const QByteArray& fingerprint, const QByteArray& wav, int rate)
 {
-    const QString datei = frozenDatei(abdruck);
-    if (datei.isEmpty() || rate <= 0 || !QDir().mkpath(QFileInfo(datei).absolutePath())) return FrozenAblage::Ungueltig;
-    if (liegtVor(abdruck)) return FrozenAblage::SchonDa;
+    const QString file = frozenFile(fingerprint);
+    if (file.isEmpty() || rate <= 0 || !QDir().mkpath(QFileInfo(file).absolutePath())) return FrozenStoreResult::Invalid;
+    if (isPresent(fingerprint)) return FrozenStoreResult::AlreadyThere;
     // erst neben dem Ziel unter einem Namen, der nicht wie ein Abdruck heisst, lesen, dann umbenennen
-    const QString teil = datei + QStringLiteral(".part");
+    const QString part = file + QStringLiteral(".part");
     {
-        QFile schreiben(teil);
-        if (!schreiben.open(QIODevice::WriteOnly) || schreiben.write(wav) != wav.size()) return FrozenAblage::Ungueltig;
+        QFile target(part);
+        if (!target.open(QIODevice::WriteOnly) || target.write(wav) != wav.size()) return FrozenStoreResult::Invalid;
     }
-    const std::optional<audio::WavContent> inhalt = audio::readWav(teil);
-    if (!inhalt || inhalt->rate != rate || inhalt->stereo.empty())
+    const std::optional<audio::WavContent> content = audio::readWav(part);
+    if (!content || content->rate != rate || content->stereo.empty())
     {
-        (void)QFile::remove(teil);
-        return FrozenAblage::Ungueltig;
+        (void)QFile::remove(part);
+        return FrozenStoreResult::Invalid;
     }
-    (void)QFile::remove(datei);  // eine, die sich nicht lesen liess
-    if (!QFile::rename(teil, datei))
+    (void)QFile::remove(file);  // eine, die sich nicht lesen liess
+    if (!QFile::rename(part, file))
     {
-        (void)QFile::remove(teil);
-        return FrozenAblage::Ungueltig;
+        (void)QFile::remove(part);
+        return FrozenStoreResult::Invalid;
     }
     {
-        const std::lock_guard<std::mutex> halt(unlesbarSperre());
-        unlesbar().erase(abdruck);
+        const std::lock_guard<std::mutex> support(unreadableLock());
+        unreadable().erase(fingerprint);
     }
-    halteFrozenGrenze();
-    ++frozenZaehler();
-    return FrozenAblage::Gelegt;
+    enforceFrozenLimit();
+    ++frozenCounter();
+    return FrozenStoreResult::Stored;
 }
 
-std::uint64_t frozenFassung()
+std::uint64_t frozenRevision()
 {
-    return frozenZaehler().load();
+    return frozenCounter().load();
 }
 
-std::optional<std::vector<float>> holeFrozen(const QByteArray& abdruck, int rate)
+std::optional<std::vector<float>> holeFrozen(const QByteArray& fingerprint, int rate)
 {
-    const QString datei = frozenDatei(abdruck);
-    if (datei.isEmpty() || !QFileInfo(datei).isFile()) return std::nullopt;
-    std::optional<audio::WavContent> inhalt = audio::readWav(datei);
-    if (!inhalt || inhalt->rate != rate) return std::nullopt;
+    const QString file = frozenFile(fingerprint);
+    if (file.isEmpty() || !QFileInfo(file).isFile()) return std::nullopt;
+    std::optional<audio::WavContent> content = audio::readWav(file);
+    if (!content || content->rate != rate) return std::nullopt;
     // gerade gespielt: die Aenderungszeit ist der letzte Gebrauch
-    QFile zeit(datei);
-    if (zeit.open(QIODevice::ReadWrite)) (void)zeit.setFileTime(QDateTime::currentDateTime(), QFileDevice::FileModificationTime);
-    return std::move(inhalt->stereo);
+    QFile time(file);
+    if (time.open(QIODevice::ReadWrite)) (void)time.setFileTime(QDateTime::currentDateTime(), QFileDevice::FileModificationTime);
+    return std::move(content->stereo);
 }
 
-FrozenStand frozenStand()
+FrozenStatus frozenStatus()
 {
-    FrozenStand stand;
-    for (const QFileInfo& info : frozenDateien())
+    FrozenStatus status;
+    for (const QFileInfo& info : frozenFiles())
     {
-        ++stand.dateien;
-        stand.bytes += info.size();
+        ++status.files;
+        status.bytes += info.size();
     }
-    return stand;
+    return status;
 }
 
-int leereFrozen()
+int clearFrozen()
 {
-    int geloescht = 0;
-    for (const QFileInfo& info : frozenDateien())
-        if (QFile::remove(info.absoluteFilePath())) ++geloescht;
-    ++frozenZaehler();
-    return geloescht;
+    int deleted = 0;
+    for (const QFileInfo& info : frozenFiles())
+        if (QFile::remove(info.absoluteFilePath())) ++deleted;
+    ++frozenCounter();
+    return deleted;
 }
 
-void halteFrozenGrenze()
+void enforceFrozenLimit()
 {
-    halteFrozenGrenze(static_cast<qint64>(gemerkteFrozenGrenzeMb()) << 20);
+    enforceFrozenLimit(static_cast<qint64>(rememberedFrozenLimitMb()) << 20);
 }
 
-void halteFrozenGrenze(qint64 grenze)
+void enforceFrozenLimit(qint64 limit)
 {
-    const QFileInfoList alle = frozenDateien();
-    qint64 summe = 0;
-    for (const QFileInfo& info : alle) summe += info.size();
-    for (const QFileInfo& info : alle)
+    const QFileInfoList all = frozenFiles();
+    qint64 sum = 0;
+    for (const QFileInfo& info : all) sum += info.size();
+    for (const QFileInfo& info : all)
     {
-        if (summe <= grenze) break;
+        if (sum <= limit) break;
         if (QFile::remove(info.absoluteFilePath()))
         {
-            summe -= info.size();
-            ++frozenZaehler();
+            sum -= info.size();
+            ++frozenCounter();
         }
     }
 }
 
-int gemerkteFrozenGrenzeMb()
+int rememberedFrozenLimitMb()
 {
-    const int mb = QSettings().value(QLatin1String(kFrozenGrenze), kFrozenVorgabeMb).toInt();
+    const int mb = QSettings().value(QLatin1String(kFrozenLimit), kFrozenDefaultMb).toInt();
     return std::clamp(mb, kFrozenMinMb, kFrozenMaxMb);
 }
 
-void merkeFrozenGrenzeMb(int mb)
+void rememberFrozenLimitMb(int mb)
 {
     mb = std::clamp(mb, kFrozenMinMb, kFrozenMaxMb);
-    QSettings einstellungen;
-    if (mb == kFrozenVorgabeMb)
-        einstellungen.remove(QLatin1String(kFrozenGrenze));
+    QSettings settings;
+    if (mb == kFrozenDefaultMb)
+        settings.remove(QLatin1String(kFrozenLimit));
     else
-        einstellungen.setValue(QLatin1String(kFrozenGrenze), mb);
-    halteFrozenGrenze();
+        settings.setValue(QLatin1String(kFrozenLimit), mb);
+    enforceFrozenLimit();
 }
 
 // --- abspielen (Stufe 30f) -------------------------------------------------------------
 
-Eingefroren eingefrorenVon(const Loop& loop, int rate, const InstrumentVon& saiten)
+Frozen frozenOf(const Loop& loop, int rate, const InstrumentLookup& strings)
 {
-    Eingefroren eingefroren;
-    for (std::size_t k = 0; k < loop.kanaele.size(); ++k)
-        for (const LoopClip& clip : loop.kanaele[k].clips)
+    Frozen frozen;
+    for (std::size_t k = 0; k < loop.channels.size(); ++k)
+        for (const LoopClip& clip : loop.channels[k].clips)
         {
             if (clip.frozen.isEmpty()) continue;
-            const ClipOrt ort{static_cast<int>(k), clip.startTakt};
+            const ClipPlace place{static_cast<int>(k), clip.startBar};
             // der jetzige Abdruck, nicht der gespeicherte (FV2 a)
-            const QByteArray abdruck = clipAbdruck(loop, ort, rate, saiten);
-            if (!liegtVor(abdruck)) continue;
-            const QString datei = frozenDatei(abdruck);
+            const QByteArray fingerprint = clipFingerprint(loop, place, rate, strings);
+            if (!isPresent(fingerprint)) continue;
+            const QString file = frozenFile(fingerprint);
             // gebraucht: die Aenderungszeit ist der letzte Gebrauch (auch wenn der Klang
             // dann aus dem Tonspeicher kommt)
-            QFile zeit(datei);
-            if (zeit.open(QIODevice::ReadWrite)) (void)zeit.setFileTime(QDateTime::currentDateTime(), QFileDevice::FileModificationTime);
-            eingefroren[{ort.kanal, ort.startTakt}] = QString::fromLatin1(abdruck);
+            QFile time(file);
+            if (time.open(QIODevice::ReadWrite)) (void)time.setFileTime(QDateTime::currentDateTime(), QFileDevice::FileModificationTime);
+            frozen[{place.channel, place.startBar}] = QString::fromLatin1(fingerprint);
         }
-    return eingefroren;
+    return frozen;
 }
 
-void vergissFrozen(const QByteArray& abdruck)
+void forgetFrozen(const QByteArray& fingerprint)
 {
     {
-        const std::lock_guard<std::mutex> halt(unlesbarSperre());
-        unlesbar().insert(abdruck);
+        const std::lock_guard<std::mutex> support(unreadableLock());
+        unreadable().insert(fingerprint);
     }
-    if (const QString datei = frozenDatei(abdruck); !datei.isEmpty()) (void)QFile::remove(datei);
-    ++frozenZaehler();
+    if (const QString file = frozenFile(fingerprint); !file.isEmpty()) (void)QFile::remove(file);
+    ++frozenCounter();
 }
 
 // --- bedienen (Stufe 30g) --------------------------------------------------------------
@@ -552,132 +552,132 @@ void vergissFrozen(const QByteArray& abdruck)
 namespace
 {
 
-LoopClip* clipAn(Loop& loop, ClipOrt ort)
+LoopClip* clipAn(Loop& loop, ClipPlace place)
 {
-    const int nr = findeClip(loop, ort);
-    return nr < 0 ? nullptr : &loop.kanaele[static_cast<std::size_t>(ort.kanal)].clips[static_cast<std::size_t>(nr)];
+    const int nr = findClip(loop, place);
+    return nr < 0 ? nullptr : &loop.channels[static_cast<std::size_t>(place.channel)].clips[static_cast<std::size_t>(nr)];
 }
 
 }  // namespace
 
-FrozenZustand frozenZustand(const Loop& loop, ClipOrt ort, int rate, const InstrumentVon& saiten)
+FrozenState frozenState(const Loop& loop, ClipPlace place, int rate, const InstrumentLookup& strings)
 {
-    const int nr = findeClip(loop, ort);
-    if (nr < 0) return FrozenZustand::Aus;
-    const LoopClip& clip = loop.kanaele[static_cast<std::size_t>(ort.kanal)].clips[static_cast<std::size_t>(nr)];
-    if (clip.frozen.isEmpty()) return FrozenZustand::Aus;
-    const QByteArray jetzt = clipAbdruck(loop, ort, rate, saiten);
-    if (liegtVor(jetzt)) return FrozenZustand::Frozen;
-    return QString::fromLatin1(jetzt) == clip.frozen ? FrozenZustand::Fehlt : FrozenZustand::Veraendert;
+    const int nr = findClip(loop, place);
+    if (nr < 0) return FrozenState::Off;
+    const LoopClip& clip = loop.channels[static_cast<std::size_t>(place.channel)].clips[static_cast<std::size_t>(nr)];
+    if (clip.frozen.isEmpty()) return FrozenState::Off;
+    const QByteArray now = clipFingerprint(loop, place, rate, strings);
+    if (isPresent(now)) return FrozenState::Frozen;
+    return QString::fromLatin1(now) == clip.frozen ? FrozenState::Missing : FrozenState::Changed;
 }
 
-std::vector<ClipOrt> setzeFrozenMarken(Loop& loop, const std::vector<ClipOrt>& orte, int rate, const InstrumentVon& saiten)
+std::vector<ClipPlace> setFrozenMarkers(Loop& loop, const std::vector<ClipPlace>& places, int rate, const InstrumentLookup& strings)
 {
-    std::vector<ClipOrt> zuRechnen;
-    for (const ClipOrt& ort : orte)
+    std::vector<ClipPlace> toCompute;
+    for (const ClipPlace& place : places)
     {
-        LoopClip* clip = clipAn(loop, ort);
+        LoopClip* clip = clipAn(loop, place);
         if (clip == nullptr) continue;
         // der Abdruck sieht die Marke nicht: es ist gleich, ob sie vorher schon stand
-        const QByteArray jetzt = clipAbdruck(loop, ort, rate, saiten);
-        if (jetzt.isEmpty()) continue;
-        clip->frozen = QString::fromLatin1(jetzt);
-        if (!liegtVor(jetzt)) zuRechnen.push_back(ort);
+        const QByteArray now = clipFingerprint(loop, place, rate, strings);
+        if (now.isEmpty()) continue;
+        clip->frozen = QString::fromLatin1(now);
+        if (!isPresent(now)) toCompute.push_back(place);
     }
-    return zuRechnen;
+    return toCompute;
 }
 
-std::vector<ClipOrt> frischeFrozenMarken(Loop& loop, int rate, const InstrumentVon& saiten)
+std::vector<ClipPlace> refreshFrozenMarkers(Loop& loop, int rate, const InstrumentLookup& strings)
 {
-    std::vector<ClipOrt> markiert;
-    for (std::size_t k = 0; k < loop.kanaele.size(); ++k)
-        for (const LoopClip& clip : loop.kanaele[k].clips)
-            if (!clip.frozen.isEmpty()) markiert.push_back(ClipOrt{static_cast<int>(k), clip.startTakt});
-    return setzeFrozenMarken(loop, markiert, rate, saiten);
+    std::vector<ClipPlace> marked;
+    for (std::size_t k = 0; k < loop.channels.size(); ++k)
+        for (const LoopClip& clip : loop.channels[k].clips)
+            if (!clip.frozen.isEmpty()) marked.push_back(ClipPlace{static_cast<int>(k), clip.startBar});
+    return setFrozenMarkers(loop, marked, rate, strings);
 }
 
-void loeseFrozenMarken(Loop& loop, const std::vector<ClipOrt>& orte)
+void removeFrozenMarkers(Loop& loop, const std::vector<ClipPlace>& places)
 {
-    for (const ClipOrt& ort : orte)
-        if (LoopClip* clip = clipAn(loop, ort)) clip->frozen.clear();
+    for (const ClipPlace& place : places)
+        if (LoopClip* clip = clipAn(loop, place)) clip->frozen.clear();
 }
 
-std::vector<ClipOrt> fehlendeFrozen(const Loop& loop, int rate, const InstrumentVon& saiten)
+std::vector<ClipPlace> missingFrozen(const Loop& loop, int rate, const InstrumentLookup& strings)
 {
-    std::vector<ClipOrt> fehlend;
-    for (std::size_t k = 0; k < loop.kanaele.size(); ++k)
-        for (const LoopClip& clip : loop.kanaele[k].clips)
+    std::vector<ClipPlace> missing;
+    for (std::size_t k = 0; k < loop.channels.size(); ++k)
+        for (const LoopClip& clip : loop.channels[k].clips)
         {
-            const ClipOrt ort{static_cast<int>(k), clip.startTakt};
-            if (!clip.frozen.isEmpty() && frozenZustand(loop, ort, rate, saiten) == FrozenZustand::Fehlt)
-                fehlend.push_back(ort);
+            const ClipPlace place{static_cast<int>(k), clip.startBar};
+            if (!clip.frozen.isEmpty() && frozenState(loop, place, rate, strings) == FrozenState::Missing)
+                missing.push_back(place);
         }
-    return fehlend;
+    return missing;
 }
 
 // --- messen (Stufe 30h) ----------------------------------------------------------------
 
-std::optional<double> clipRechenzeitMs(const Loop& loop, ClipOrt ort, int rate, const InstrumentVon& saiten)
+std::optional<double> clipComputeTimeMs(const Loop& loop, ClipPlace place, int rate, const InstrumentLookup& strings)
 {
-    const std::optional<Loop> fassung = clipFassung(loop, ort, saiten);
-    if (!fassung || rate <= 0) return std::nullopt;
+    const std::optional<Loop> version = clipVersion(loop, place, strings);
+    if (!version || rate <= 0) return std::nullopt;
     // die Klaenge, wie der Clip sie live braucht — die Schluessel findet der Tonauftrag, ohne zu laden
-    Tonauftrag nachsehen(fassung->klangNamen(saiten), rate, {});
-    return nachsehen.rechenzeitImSpeicherMs();
+    ToneJob lookUp(version->soundNames(strings), rate, {});
+    return lookUp.cachedComputeTimeMs();
 }
 
-std::optional<ClipRechenzeit> clipRechenzeit(const Loop& loop, ClipOrt ort, int rate, const InstrumentVon& saiten)
+std::optional<ClipComputeTime> clipComputeTime(const Loop& loop, ClipPlace place, int rate, const InstrumentLookup& strings)
 {
-    const std::optional<Loop> fassung = clipFassung(loop, ort, saiten);
-    if (!fassung || rate <= 0) return std::nullopt;
-    Tonauftrag nachsehen(fassung->klangNamen(saiten), rate, {});
-    const Tonauftrag::Rechenzeit r = nachsehen.rechenzeitBisher();
-    if (r.gemessen == 0) return r.offen == 0 ? std::optional<ClipRechenzeit>(ClipRechenzeit{}) : std::nullopt;
-    return ClipRechenzeit{r.gemessenMs + r.offen * r.gemessenMs / r.gemessen, r.offen > 0};
+    const std::optional<Loop> version = clipVersion(loop, place, strings);
+    if (!version || rate <= 0) return std::nullopt;
+    ToneJob lookUp(version->soundNames(strings), rate, {});
+    const ToneJob::ComputeTime r = lookUp.computeTimeSoFar();
+    if (r.measuredCount == 0) return r.open == 0 ? std::optional<ClipComputeTime>(ClipComputeTime{}) : std::nullopt;
+    return ClipComputeTime{r.measuredMs + r.open * r.measuredMs / r.measuredCount, r.open > 0};
 }
 
 namespace
 {
-constexpr char kFreezeHinweis[] = "loop/freezeHintS";
-constexpr char kFreezeHinweisWarten[] = "loop/freezeHintWaiting";
+constexpr char kFreezeHint[] = "loop/freezeHintS";
+constexpr char kFreezeHintWaiting[] = "loop/freezeHintWaiting";
 }  // namespace
 
-double gemerkterFreezeHinweisS()
+double rememberedFreezeHintS()
 {
-    const double s = QSettings().value(QLatin1String(kFreezeHinweis), kFreezeHinweisVorgabeS).toDouble();
-    return std::clamp(s, kFreezeHinweisMinS, kFreezeHinweisMaxS);
+    const double s = QSettings().value(QLatin1String(kFreezeHint), kFreezeHintDefaultS).toDouble();
+    return std::clamp(s, kFreezeHintMinS, kFreezeHintMaxS);
 }
 
-void merkeFreezeHinweisS(double sekunden)
+void rememberFreezeHintS(double seconds)
 {
-    sekunden = std::clamp(sekunden, kFreezeHinweisMinS, kFreezeHinweisMaxS);
-    QSettings einstellungen;
-    if (std::abs(sekunden - kFreezeHinweisVorgabeS) < 1e-9)
-        einstellungen.remove(QLatin1String(kFreezeHinweis));
+    seconds = std::clamp(seconds, kFreezeHintMinS, kFreezeHintMaxS);
+    QSettings settings;
+    if (std::abs(seconds - kFreezeHintDefaultS) < 1e-9)
+        settings.remove(QLatin1String(kFreezeHint));
     else
-        einstellungen.setValue(QLatin1String(kFreezeHinweis), sekunden);
+        settings.setValue(QLatin1String(kFreezeHint), seconds);
 }
 
-FreezeHinweisArt gemerkteFreezeHinweisArt()
+FreezeHintKind rememberedFreezeHintKind()
 {
-    return QSettings().value(QLatin1String(kFreezeHinweisWarten), false).toBool() ? FreezeHinweisArt::Warten
-                                                                                  : FreezeHinweisArt::Arbeit;
+    return QSettings().value(QLatin1String(kFreezeHintWaiting), false).toBool() ? FreezeHintKind::Waiting
+                                                                                  : FreezeHintKind::Work;
 }
 
-void merkeFreezeHinweisArt(FreezeHinweisArt art)
+void rememberFreezeHintKind(FreezeHintKind art)
 {
-    QSettings einstellungen;
-    if (art == FreezeHinweisArt::Arbeit)
-        einstellungen.remove(QLatin1String(kFreezeHinweisWarten));
+    QSettings settings;
+    if (art == FreezeHintKind::Work)
+        settings.remove(QLatin1String(kFreezeHintWaiting));
     else
-        einstellungen.setValue(QLatin1String(kFreezeHinweisWarten), true);
+        settings.setValue(QLatin1String(kFreezeHintWaiting), true);
 }
 
-bool frozenFehlt(const QStringList& namen, const Klaenge& klaenge)
+bool frozenMissing(const QStringList& names, const Sounds& sounds)
 {
-    for (qsizetype i = 0; i < namen.size(); ++i)
-        if (!abdruckVonKlang(namen[i]).isEmpty() &&
-            (static_cast<std::size_t>(i) >= klaenge.size() || klaenge[static_cast<std::size_t>(i)] == nullptr))
+    for (qsizetype i = 0; i < names.size(); ++i)
+        if (!fingerprintOfSound(names[i]).isEmpty() &&
+            (static_cast<std::size_t>(i) >= sounds.size() || sounds[static_cast<std::size_t>(i)] == nullptr))
             return true;
     return false;
 }

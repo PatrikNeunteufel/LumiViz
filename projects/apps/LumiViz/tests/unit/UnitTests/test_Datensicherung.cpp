@@ -324,13 +324,13 @@ TEST_CASE("Datensicherung: Keep both — der neue Name ist ein eigener Name, das
     namespace lp = lumi::loop;
     const Ordner ordner;
     lp::Instrument ihres;
-    ihres.titel = QStringLiteral("Bass aus der Sicherung");
+    ihres.title = QStringLiteral("Bass aus der Sicherung");
     lp::Instrument meines;
-    meines.titel = QStringLiteral("Mein Bass");
+    meines.title = QStringLiteral("Mein Bass");
     REQUIRE(QDir().mkpath(QDir(ordner.quelle).filePath(QStringLiteral("instruments"))));
     REQUIRE(QDir().mkpath(QDir(ordner.ziel).filePath(QStringLiteral("instruments"))));
-    REQUIRE(lp::speichereInstrument(ihres, QDir(ordner.quelle).filePath(QStringLiteral("instruments/bass.lvinst"))));
-    REQUIRE(lp::speichereInstrument(meines, QDir(ordner.ziel).filePath(QStringLiteral("instruments/bass.lvinst"))));
+    REQUIRE(lp::saveInstrument(ihres, QDir(ordner.quelle).filePath(QStringLiteral("instruments/bass.lvinst"))));
+    REQUIRE(lp::saveInstrument(meines, QDir(ordner.ziel).filePath(QStringLiteral("instruments/bass.lvinst"))));
     const QStringList andere = {QStringLiteral("samples/kick.wav"), QStringLiteral("kits/rock.lvkit"),
                                 QStringLiteral("contours/herz.lvcontour")};
     for (const QString& rel : andere)
@@ -354,18 +354,18 @@ TEST_CASE("Datensicherung: Keep both — der neue Name ist ein eigener Name, das
         for (const QString& datei : dateien)
         {
             CAPTURE(datei.toStdString());
-            CHECK(lp::istEigenerName(QFileInfo(datei).completeBaseName()));
+            CHECK(lp::isOwnName(QFileInfo(datei).completeBaseName()));
         }
     }
 
     // die Liste der eigenen Instrumente zeigt beide
-    lp::setzeEigenenInstrumentOrdnerFuerTests(QDir(ordner.ziel).filePath(QStringLiteral("instruments")));
+    lp::setOwnInstrumentFolderForTests(QDir(ordner.ziel).filePath(QStringLiteral("instruments")));
     struct Zurueck
     {
-        ~Zurueck() { lumi::loop::setzeEigenenInstrumentOrdnerFuerTests(QString()); }
+        ~Zurueck() { lumi::loop::setOwnInstrumentFolderForTests(QString()); }
     } zurueck;
     QStringList titel;
-    for (const lp::Instrument& instrument : lp::eigeneInstrumente()) titel << instrument.titel;
+    for (const lp::Instrument& instrument : lp::ownInstruments()) titel << instrument.title;
     titel.sort();
     CHECK(titel == QStringList{QStringLiteral("Bass aus der Sicherung"), QStringLiteral("Mein Bass")});
 }
@@ -415,7 +415,7 @@ TEST_CASE("Datensicherung: nameMitZahl — `_<zahl>` vor der Endung, die erste f
     const QString lang(64, QLatin1Char('b'));
     const QString neu = ds::nameWithNumber(QStringLiteral("instruments/") + lang + QStringLiteral(".lvinst"), nie);
     CHECK(neu == QStringLiteral("instruments/") + QString(60, QLatin1Char('b')) + QStringLiteral("_2.lvinst"));
-    CHECK(lumi::loop::istEigenerName(QFileInfo(neu).completeBaseName()));
+    CHECK(lumi::loop::isOwnName(QFileInfo(neu).completeBaseName()));
 }
 
 TEST_CASE("Datensicherung: ein Archiv schreibt nur in die Ordner der Bereiche")

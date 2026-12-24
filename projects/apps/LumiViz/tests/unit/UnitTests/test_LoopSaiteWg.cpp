@@ -47,17 +47,17 @@ template <class F>
 Instrument wgSaite(F stelle)
 {
     Instrument instrument;
-    instrument.saiten = Saitensatz{stimmungsvorlagen()[0].leer, 0, Saitenwahl::JeKlang, 648.0};
-    Schicht& s = instrument.schichten[0];
-    s.schwingung = Schwingung::Saite;
-    s.saitenModell = SaitenModell::Wellenleiter;
-    s.anstiegMs = 1.0;
-    s.ausklangMs = 200.0;
-    s.hoehenDaempfung = 0.0;
-    s.steifheit = 0.0;
-    s.anschlagHaerte = 1.0;
-    s.klingSekunden = 6.0;
-    s.saitenUnterschied = 0.0;
+    instrument.strings = StringSet{tuningTemplates()[0].openNote, 0, StringChoice::PerSound, 648.0};
+    Layer& s = instrument.layers[0];
+    s.oscillation = Oscillation::String;
+    s.stringModel = StringModel::Waveguide;
+    s.attackMs = 1.0;
+    s.releaseMs = 200.0;
+    s.highDamping = 0.0;
+    s.stiffness = 0.0;
+    s.pluckHardness = 1.0;
+    s.ringSeconds = 6.0;
+    s.stringVariation = 0.0;
     stelle(s);
     return instrument;
 }
@@ -66,10 +66,10 @@ Instrument wgSaite(F stelle)
 
 TEST_CASE("Loop Saite WG: die Datei — Waveguide, Tonabnehmer, Mensur")
 {
-    Instrument wg = wgSaite([](Schicht& s) {
-        s.abnehmerHals = Abnehmer{AbnehmerArt::SingleCoil, 152.0};
-        s.abnehmerSteg = Abnehmer{AbnehmerArt::Humbucker, 41.0};
-        s.abnehmerWahl = AbnehmerWahl::Steg;
+    Instrument wg = wgSaite([](Layer& s) {
+        s.pickupNeck = Pickup{PickupKind::SingleCoil, 152.0};
+        s.pickupBridge = Pickup{PickupKind::Humbucker, 41.0};
+        s.pickupSelection = PickupSelection::Bridge;
     });
     const QJsonObject json = alsJson(wg);
     const QJsonObject schicht = json.value(QStringLiteral("layers")).toArray().at(0).toObject();
@@ -79,25 +79,25 @@ TEST_CASE("Loop Saite WG: die Datei — Waveguide, Tonabnehmer, Mensur")
     CHECK(schicht.value(QStringLiteral("pickupSelect")).toString() == QStringLiteral("bridge"));
     CHECK(json.value(QStringLiteral("strings")).toObject().value(QStringLiteral("scale")).toDouble() == 648.0);
     Instrument gelesen;
-    REQUIRE(ausJson(json, gelesen));
+    REQUIRE(fromJson(json, gelesen));
     CHECK(gelesen == wg);
 
     // Extended KS traegt keine Tonabnehmer; eine Mensur von 0 steht nicht in der Datei
     Instrument ks = wg;
-    ks.schichten[0].saitenModell = SaitenModell::ErweiterterKs;
-    ks.saiten.mensurMm = 0.0;
+    ks.layers[0].stringModel = StringModel::ExtendedKs;
+    ks.strings.scaleLengthMm = 0.0;
     const QJsonObject ksJson = alsJson(ks);
     CHECK_FALSE(ksJson.value(QStringLiteral("layers")).toArray().at(0).toObject().contains(QStringLiteral("pickupNeck")));
     CHECK_FALSE(ksJson.value(QStringLiteral("strings")).toObject().contains(QStringLiteral("scale")));
-    CHECK(mensurVon(ks.saiten) == kMensurVorgabeMm);
+    CHECK(scaleLengthOf(ks.strings) == kScaleLengthDefaultMm);
     // Grenzen
-    Saitensatz wild = wg.saiten;
-    wild.mensurMm = 5000.0;
-    richteSaiten(wild);
-    CHECK(wild.mensurMm == kMensurMaxMm);
-    wild.mensurMm = -3.0;
-    richteSaiten(wild);
-    CHECK(wild.mensurMm == 0.0);
+    StringSet wild = wg.strings;
+    wild.scaleLengthMm = 5000.0;
+    sanitizeStrings(wild);
+    CHECK(wild.scaleLengthMm == kScaleLengthMaxMm);
+    wild.scaleLengthMm = -3.0;
+    sanitizeStrings(wild);
+    CHECK(wild.scaleLengthMm == 0.0);
 }
 
 TEST_CASE("Loop Saite WG: Tonhoehe und Ring time wie Extended KS")
@@ -105,51 +105,51 @@ TEST_CASE("Loop Saite WG: Tonhoehe und Ring time wie Extended KS")
     for (const int hoehe : {40, 57, 76})
     {
         CAPTURE(hoehe);
-        const Klang ton = rendereTon(wgSaite([](Schicht& s) { s.klingSekunden = 2.0; }), hoehe, 3000.0, kRate);
-        const double soll = tonHz(hoehe);
+        const Sound ton = renderTone(wgSaite([](Layer& s) { s.ringSeconds = 2.0; }), hoehe, 3000.0, kRate);
+        const double soll = toneHz(hoehe);
         const double f0 = spitze(ton, soll, 60.0);
         CHECK(std::abs(cent(f0, soll)) < 3.0);
         const double t60 = 60.0 / ((db(betrag(ton, f0, 0.2, 0.2)) - db(betrag(ton, f0, 0.8, 0.2))) / 0.6);
-        MESSAGE("Waveguide " << tonName(hoehe).toStdString() << ": Ring time 2 s, gemessen " << t60 << " s");
+        MESSAGE("Waveguide " << toneName(hoehe).toStdString() << ": Ring time 2 s, gemessen " << t60 << " s");
         CHECK(t60 == doctest::Approx(2.0).epsilon(0.15));
     }
 }
 
 TEST_CASE("Loop Saite WG: die Anschlagstelle und die Lage des Tonabnehmers loeschen ihre Teiltoene")
 {
-    const double f0 = tonHz(45);
+    const double f0 = toneHz(45);
     // angeschlagen bei einem Viertel, abgenommen am Steg: der vierte Teilton fehlt
-    const Klang viertel = rendereTon(wgSaite([](Schicht& s) { s.anschlagOrt = 0.25; }), 45, 1000.0, kRate);
+    const Sound viertel = renderTone(wgSaite([](Layer& s) { s.pluckPosition = 0.25; }), 45, 1000.0, kRate);
     const double a = db(teilton(viertel, f0, 4) / teilton(viertel, f0, 3));
     MESSAGE("Waveguide, Anschlag 1/4: Teilton 4 gegen 3 " << a << " dB");
     CHECK(a < -15.0);
     // ein Single coil bei einem Fuenftel der Mensur (vom Steg): der fuenfte fehlt, angeschlagen woanders
-    const Klang abnehmer = rendereTon(wgSaite([](Schicht& s) {
-                                          s.anschlagOrt = 0.13;
-                                          s.abnehmerSteg = Abnehmer{AbnehmerArt::SingleCoil, 648.0 / 5.0};
+    const Sound abnehmer = renderTone(wgSaite([](Layer& s) {
+                                          s.pluckPosition = 0.13;
+                                          s.pickupBridge = Pickup{PickupKind::SingleCoil, 648.0 / 5.0};
                                       }),
                                       45, 1000.0, kRate);
     const double b = db(teilton(abnehmer, f0, 5) / teilton(abnehmer, f0, 4));
     MESSAGE("Single coil bei 1/5: Teilton 5 gegen 4 " << b << " dB");
     CHECK(b < -15.0);
     // dieselbe Saite ohne Tonabnehmer hat den fuenften
-    const Klang akustisch = rendereTon(wgSaite([](Schicht& s) { s.anschlagOrt = 0.13; }), 45, 1000.0, kRate);
+    const Sound akustisch = renderTone(wgSaite([](Layer& s) { s.pluckPosition = 0.13; }), 45, 1000.0, kRate);
     CHECK(db(teilton(akustisch, f0, 5) / teilton(akustisch, f0, 4)) > -10.0);
 }
 
 TEST_CASE("Loop Saite WG: ein Humbucker nimmt die Teiltoene, deren halbe Wellenlaenge 18 mm ist")
 {
     // E2 auf 648 mm: der Teilton n hat eine halbe Wellenlaenge von 648/n mm; bei n = 36 sind es 18 mm
-    const double f0 = tonHz(40);
-    const auto ton = [](AbnehmerArt art) {
-        return rendereTon(wgSaite([&](Schicht& s) {
-                              s.anschlagOrt = 0.11;
-                              s.abnehmerSteg = Abnehmer{art, 40.0};
+    const double f0 = toneHz(40);
+    const auto ton = [](PickupKind art) {
+        return renderTone(wgSaite([&](Layer& s) {
+                              s.pluckPosition = 0.11;
+                              s.pickupBridge = Pickup{art, 40.0};
                           }),
                           40, 1000.0, kRate);
     };
-    const Klang einfach = ton(AbnehmerArt::SingleCoil);
-    const Klang doppelt = ton(AbnehmerArt::Humbucker);
+    const Sound einfach = ton(PickupKind::SingleCoil);
+    const Sound doppelt = ton(PickupKind::Humbucker);
     const double luecke = db(teilton(doppelt, f0, 36) / teilton(einfach, f0, 36));
     const double tief = db(teilton(doppelt, f0, 3) / teilton(einfach, f0, 3));
     MESSAGE("Humbucker gegen Single coil: Teilton 3 " << tief << " dB, Teilton 36 " << luecke << " dB");
@@ -160,29 +160,29 @@ TEST_CASE("Loop Saite WG: ein Humbucker nimmt die Teiltoene, deren halbe Wellenl
 
 TEST_CASE("Loop Saite WG: Pickup select — Neck, Bridge, Both; einer auf None")
 {
-    const auto ton = [](AbnehmerWahl wahl, AbnehmerArt hals = AbnehmerArt::SingleCoil) {
-        return rendereTon(wgSaite([&](Schicht& s) {
-                              s.abnehmerHals = Abnehmer{hals, 160.0};
-                              s.abnehmerSteg = Abnehmer{AbnehmerArt::SingleCoil, 40.0};
-                              s.abnehmerWahl = wahl;
+    const auto ton = [](PickupSelection wahl, PickupKind hals = PickupKind::SingleCoil) {
+        return renderTone(wgSaite([&](Layer& s) {
+                              s.pickupNeck = Pickup{hals, 160.0};
+                              s.pickupBridge = Pickup{PickupKind::SingleCoil, 40.0};
+                              s.pickupSelection = wahl;
                           }),
                           45, 600.0, kRate);
     };
-    const Klang hals = ton(AbnehmerWahl::Hals);
-    const Klang steg = ton(AbnehmerWahl::Steg);
-    const Klang beide = ton(AbnehmerWahl::Beide);
-    CHECK(hals.daten != steg.daten);
-    REQUIRE(beide.daten.size() == hals.daten.size());
+    const Sound hals = ton(PickupSelection::Neck);
+    const Sound steg = ton(PickupSelection::Bridge);
+    const Sound beide = ton(PickupSelection::Both);
+    CHECK(hals.data != steg.data);
+    REQUIRE(beide.data.size() == hals.data.size());
     double abweichung = 0.0;
-    for (std::size_t i = 0; i < beide.daten.size(); ++i)
-        abweichung = std::max(abweichung, std::abs(static_cast<double>(beide.daten[i]) -
-                                                   0.5 * (static_cast<double>(hals.daten[i]) + steg.daten[i])));
+    for (std::size_t i = 0; i < beide.data.size(); ++i)
+        abweichung = std::max(abweichung, std::abs(static_cast<double>(beide.data[i]) -
+                                                   0.5 * (static_cast<double>(hals.data[i]) + steg.data[i])));
     CHECK(abweichung < 1e-5);  // Both ist die Haelfte von jedem
     // steht der Hals auf None, gilt Neck fuer den Steg
-    CHECK(ton(AbnehmerWahl::Hals, AbnehmerArt::Keiner).daten == steg.daten);
+    CHECK(ton(PickupSelection::Neck, PickupKind::None).data == steg.data);
     // der Steg-Tonabnehmer klingt heller als der am Hals (mehr hohe Teiltoene)
-    const double f0 = tonHz(45);
-    const auto hell = [&](const Klang& k) { return db(teilton(k, f0, 9) / teilton(k, f0, 1)); };
+    const double f0 = toneHz(45);
+    const auto hell = [&](const Sound& k) { return db(teilton(k, f0, 9) / teilton(k, f0, 1)); };
     MESSAGE("Teilton 9 gegen 1: Neck " << hell(hals) << " dB, Bridge " << hell(steg) << " dB");
     CHECK(hell(steg) > hell(hals) + 3.0);
 }
@@ -190,12 +190,12 @@ TEST_CASE("Loop Saite WG: Pickup select — Neck, Bridge, Both; einer auf None")
 TEST_CASE("Loop Saite WG: der Piezo nimmt die Kraft am Steg, durch seinen Hochpass bei 106 Hz")
 {
     // E1 (41,2 Hz): der Hochpass laesst |H| = f / sqrt(f^2 + 106^2) durch, rund −8,7 dB
-    const double f0 = tonHz(28);
-    const auto ton = [](AbnehmerArt art) {
-        return rendereTon(wgSaite([&](Schicht& s) { s.abnehmerSteg = Abnehmer{art, 0.0}; }), 28, 2000.0, kRate);
+    const double f0 = toneHz(28);
+    const auto ton = [](PickupKind art) {
+        return renderTone(wgSaite([&](Layer& s) { s.pickupBridge = Pickup{art, 0.0}; }), 28, 2000.0, kRate);
     };
-    const Klang akustisch = ton(AbnehmerArt::Keiner);
-    const Klang piezo = ton(AbnehmerArt::Piezo);
+    const Sound akustisch = ton(PickupKind::None);
+    const Sound piezo = ton(PickupKind::Piezo);
     const double grund = db(betrag(piezo, f0, 0.3, 0.6) / betrag(akustisch, f0, 0.3, 0.6));
     const double soll = db(f0 / std::sqrt(f0 * f0 + 106.0 * 106.0));
     MESSAGE("Piezo gegen akustisch beim Grundton E1: " << grund << " dB (Hochpass erster Ordnung: " << soll << " dB)");
@@ -207,28 +207,28 @@ TEST_CASE("Loop Saite WG: der Piezo nimmt die Kraft am Steg, durch seinen Hochpa
 TEST_CASE("Loop Saite WG: Cable — die Resonanz eines magnetischen Tonabnehmers aus Messwerten")
 {
     // die Bezugswerte (Saiten_Konzept §6b): Single coil 3,5 kHz bei 600 pF, +4 dB; Humbucker 3 kHz bei 450 pF, Q 1,83
-    const Resonanz single = abnehmerResonanz(AbnehmerArt::SingleCoil, 600.0);
+    const Resonance single = pickupResonance(PickupKind::SingleCoil, 600.0);
     CHECK(single.hz == doctest::Approx(3500.0));
-    CHECK(db(single.guete) == doctest::Approx(4.0));
-    const Resonanz humbucker = abnehmerResonanz(AbnehmerArt::Humbucker, 450.0);
+    CHECK(db(single.qFactor) == doctest::Approx(4.0));
+    const Resonance humbucker = pickupResonance(PickupKind::Humbucker, 450.0);
     CHECK(humbucker.hz == doctest::Approx(3000.0));
-    CHECK(humbucker.guete == doctest::Approx(1.83));
+    CHECK(humbucker.qFactor == doctest::Approx(1.83));
     // viermal die Kapazitaet: die halbe Frequenz (f ∝ 1/√C), die Guete bleibt
-    CHECK(abnehmerResonanz(AbnehmerArt::Humbucker, 1800.0).hz == doctest::Approx(1500.0));
-    CHECK(abnehmerResonanz(AbnehmerArt::Humbucker, 1800.0).guete == doctest::Approx(1.83));
+    CHECK(pickupResonance(PickupKind::Humbucker, 1800.0).hz == doctest::Approx(1500.0));
+    CHECK(pickupResonance(PickupKind::Humbucker, 1800.0).qFactor == doctest::Approx(1.83));
     // Piezo und None haben keine
-    CHECK(abnehmerResonanz(AbnehmerArt::Piezo, 500.0).hz == 0.0);
-    CHECK(abnehmerResonanz(AbnehmerArt::Keiner, 500.0).hz == 0.0);
+    CHECK(pickupResonance(PickupKind::Piezo, 500.0).hz == 0.0);
+    CHECK(pickupResonance(PickupKind::None, 500.0).hz == 0.0);
     // Grenzen: das Kabel wird auf kKabelMinPf … kKabelMaxPf begrenzt
-    CHECK(abnehmerResonanz(AbnehmerArt::SingleCoil, 1.0).hz == doctest::Approx(3500.0 * std::sqrt(600.0 / kKabelMinPf)));
-    CHECK(abnehmerResonanz(AbnehmerArt::SingleCoil, 1e6).hz == doctest::Approx(3500.0 * std::sqrt(600.0 / kKabelMaxPf)));
+    CHECK(pickupResonance(PickupKind::SingleCoil, 1.0).hz == doctest::Approx(3500.0 * std::sqrt(600.0 / kCableMinPf)));
+    CHECK(pickupResonance(PickupKind::SingleCoil, 1e6).hz == doctest::Approx(3500.0 * std::sqrt(600.0 / kCableMaxPf)));
 
     // im Ton: ein kurzes Kabel laesst um 5 kHz deutlich mehr durch als ein langes
-    const double f0 = tonHz(52);
+    const double f0 = toneHz(52);
     const auto hell = [&](double pf) {
-        const Klang ton = rendereTon(wgSaite([&](Schicht& s) {
-                                         s.abnehmerSteg = Abnehmer{AbnehmerArt::SingleCoil, 41.0};
-                                         s.kabelPf = pf;
+        const Sound ton = renderTone(wgSaite([&](Layer& s) {
+                                         s.pickupBridge = Pickup{PickupKind::SingleCoil, 41.0};
+                                         s.cablePf = pf;
                                      }),
                                      52, 1000.0, kRate);
         const int k = static_cast<int>(std::lround(5000.0 / f0));
@@ -239,29 +239,29 @@ TEST_CASE("Loop Saite WG: Cable — die Resonanz eines magnetischen Tonabnehmers
     MESSAGE("Single coil, Teilton um 5 kHz gegen den Grundton: 300 pF " << kurz << " dB, 1500 pF " << lang << " dB");
     CHECK(kurz > lang + 10.0);
     // die Datei traegt Cable
-    Instrument mitKabel = wgSaite([](Schicht& s) { s.kabelPf = 820.0; });
+    Instrument mitKabel = wgSaite([](Layer& s) { s.cablePf = 820.0; });
     Instrument gelesen;
-    REQUIRE(ausJson(alsJson(mitKabel), gelesen));
-    CHECK(gelesen.schichten[0].kabelPf == 820.0);
+    REQUIRE(fromJson(alsJson(mitKabel), gelesen));
+    CHECK(gelesen.layers[0].cablePf == 820.0);
 }
 
 TEST_CASE("Loop Saite WG: jeder Ton im Umfang bleibt endlich und im Rahmen")
 {
-    for (const int hoehe : {kHoeheMin, 40, 64, 88, kHoeheMax})
-        for (const AbnehmerArt art : {AbnehmerArt::Keiner, AbnehmerArt::SingleCoil, AbnehmerArt::Humbucker, AbnehmerArt::Piezo})
+    for (const int hoehe : {kPitchMin, 40, 64, 88, kPitchMax})
+        for (const PickupKind art : {PickupKind::None, PickupKind::SingleCoil, PickupKind::Humbucker, PickupKind::Piezo})
         {
             CAPTURE(hoehe);
             CAPTURE(static_cast<int>(art));
-            const Instrument instrument = wgSaite([&](Schicht& s) {
-                s.hoehenDaempfung = 0.5;
-                s.steifheit = 1.0;
-                s.abnehmerHals = Abnehmer{art, 160.0};
-                s.abnehmerSteg = Abnehmer{art, 5.0};
+            const Instrument instrument = wgSaite([&](Layer& s) {
+                s.highDamping = 0.5;
+                s.stiffness = 1.0;
+                s.pickupNeck = Pickup{art, 160.0};
+                s.pickupBridge = Pickup{art, 5.0};
             });
-            const Klang ton = rendereTon(instrument, hoehe, 500.0, 48000);
+            const Sound ton = renderTone(instrument, hoehe, 500.0, 48000);
             bool endlich = true;
             float groesster = 0.0f;
-            for (const float x : ton.daten)
+            for (const float x : ton.data)
             {
                 if (!std::isfinite(x)) endlich = false;
                 groesster = std::max(groesster, std::abs(x));
@@ -269,54 +269,54 @@ TEST_CASE("Loop Saite WG: jeder Ton im Umfang bleibt endlich und im Rahmen")
             CHECK(endlich);
             CHECK(groesster <= 0.9f);
             CHECK(groesster > 0.0005f);
-            CHECK(std::abs(ton.daten[ton.daten.size() - 2]) < 0.002f);
+            CHECK(std::abs(ton.data[ton.data.size() - 2]) < 0.002f);
         }
 }
 
 TEST_CASE("Loop Saite WG: ein magnetischer Tonabnehmer ist so laut wie akustisch, die Spitze hoechstens 0,9 (S-K11 a)")
 {
-    const auto effektivAnfang = [](const Klang& ton, float& spitze) {
-        const std::size_t frames = ton.daten.size() / 2;
+    const auto effektivAnfang = [](const Sound& ton, float& spitze) {
+        const std::size_t frames = ton.data.size() / 2;
         const std::size_t anfang = std::min(frames, static_cast<std::size_t>(kRate / 10));
         double q = 0.0;
         spitze = 0.0f;
         for (std::size_t i = 0; i < frames; ++i)
         {
-            const double x = ton.daten[2 * i];
+            const double x = ton.data[2 * i];
             if (i < anfang) q += x * x;
-            spitze = std::max(spitze, std::abs(ton.daten[2 * i]));
+            spitze = std::max(spitze, std::abs(ton.data[2 * i]));
         }
         return std::sqrt(q / static_cast<double>(anfang));
     };
-    const std::vector<std::pair<const char*, Abnehmer>> arten = {
-        {"Single Neck", {AbnehmerArt::SingleCoil, 152.0}},
-        {"Single Bridge", {AbnehmerArt::SingleCoil, 41.0}},
-        {"Humbucker Bridge", {AbnehmerArt::Humbucker, 41.0}},
+    const std::vector<std::pair<const char*, Pickup>> arten = {
+        {"Single Neck", {PickupKind::SingleCoil, 152.0}},
+        {"Single Bridge", {PickupKind::SingleCoil, 41.0}},
+        {"Humbucker Bridge", {PickupKind::Humbucker, 41.0}},
     };
     // die Vorgaben der Schicht (Anschlag, Hoehendaempfung, Steife), wie im Programm
-    const auto vorgabe = [](Schicht& s) {
-        const Schicht leer;
-        s.anschlagOrt = leer.anschlagOrt;
-        s.anschlagHaerte = leer.anschlagHaerte;
-        s.klingSekunden = leer.klingSekunden;
-        s.hoehenDaempfung = leer.hoehenDaempfung;
-        s.steifheit = leer.steifheit;
+    const auto vorgabe = [](Layer& s) {
+        const Layer leer;
+        s.pluckPosition = leer.pluckPosition;
+        s.pluckHardness = leer.pluckHardness;
+        s.ringSeconds = leer.ringSeconds;
+        s.highDamping = leer.highDamping;
+        s.stiffness = leer.stiffness;
     };
     for (const int hoehe : {28, 40, 52, 64, 76})
     {
         float spitzeAkustisch = 0.0f;
-        const double akustisch = effektivAnfang(rendereTon(wgSaite(vorgabe), hoehe, 600.0, kRate), spitzeAkustisch);
+        const double akustisch = effektivAnfang(renderTone(wgSaite(vorgabe), hoehe, 600.0, kRate), spitzeAkustisch);
         for (const auto& art : arten)
         {
             const char* const name = art.first;
-            const Abnehmer abnehmer = art.second;
+            const Pickup abnehmer = art.second;
             CAPTURE(hoehe);
             CAPTURE(name);
             float spitze = 0.0f;
-            const double pegel = effektivAnfang(rendereTon(wgSaite([&](Schicht& s) {
+            const double pegel = effektivAnfang(renderTone(wgSaite([&](Layer& s) {
                                                                 vorgabe(s);
-                                                                s.abnehmerSteg = abnehmer;
-                                                                s.abnehmerWahl = AbnehmerWahl::Steg;
+                                                                s.pickupBridge = abnehmer;
+                                                                s.pickupSelection = PickupSelection::Bridge;
                                                             }),
                                                             hoehe, 600.0, kRate),
                                                 spitze);
@@ -333,13 +333,13 @@ TEST_CASE("Loop Saite WG: Messung — die Bemessung der Tonabnehmer gegen die ak
     // meldet nur Zahlen (S133, S-P2 a): je Tonabnehmer und Note der fertige Ton gegen den akustischen,
     // im ersten Zehntel (dort wird bemessen) und ueber den ganzen Ton; dazu die Spitze, die ein
     // reiner Abgleich des Effektivwerts im ersten Zehntel ergaebe
-    const auto vorgabe = [](Schicht& s) {
-        const Schicht leer;
-        s.anschlagOrt = leer.anschlagOrt;
-        s.anschlagHaerte = leer.anschlagHaerte;
-        s.klingSekunden = leer.klingSekunden;
-        s.hoehenDaempfung = leer.hoehenDaempfung;
-        s.steifheit = leer.steifheit;
+    const auto vorgabe = [](Layer& s) {
+        const Layer leer;
+        s.pluckPosition = leer.pluckPosition;
+        s.pluckHardness = leer.pluckHardness;
+        s.ringSeconds = leer.ringSeconds;
+        s.highDamping = leer.highDamping;
+        s.stiffness = leer.stiffness;
     };
     struct Art
     {
@@ -348,25 +348,25 @@ TEST_CASE("Loop Saite WG: Messung — die Bemessung der Tonabnehmer gegen die ak
     };
     const std::vector<Art> arten = {
         {"akustisch", wgSaite(vorgabe)},
-        {"Single Neck", wgSaite([&](Schicht& s) { vorgabe(s); s.abnehmerHals = {AbnehmerArt::SingleCoil, 152.0}; s.abnehmerWahl = AbnehmerWahl::Hals; })},
-        {"Single Bridge", wgSaite([&](Schicht& s) { vorgabe(s); s.abnehmerSteg = {AbnehmerArt::SingleCoil, 41.0}; s.abnehmerWahl = AbnehmerWahl::Steg; })},
-        {"Humbucker Bridge", wgSaite([&](Schicht& s) { vorgabe(s); s.abnehmerSteg = {AbnehmerArt::Humbucker, 41.0}; s.abnehmerWahl = AbnehmerWahl::Steg; })},
-        {"Both", wgSaite([&](Schicht& s) { vorgabe(s); s.abnehmerHals = {AbnehmerArt::SingleCoil, 152.0}; s.abnehmerSteg = {AbnehmerArt::SingleCoil, 41.0}; })},
-        {"Piezo", wgSaite([&](Schicht& s) { vorgabe(s); s.abnehmerSteg = {AbnehmerArt::Piezo, 0.0}; s.abnehmerWahl = AbnehmerWahl::Steg; })},
+        {"Single Neck", wgSaite([&](Layer& s) { vorgabe(s); s.pickupNeck = {PickupKind::SingleCoil, 152.0}; s.pickupSelection = PickupSelection::Neck; })},
+        {"Single Bridge", wgSaite([&](Layer& s) { vorgabe(s); s.pickupBridge = {PickupKind::SingleCoil, 41.0}; s.pickupSelection = PickupSelection::Bridge; })},
+        {"Humbucker Bridge", wgSaite([&](Layer& s) { vorgabe(s); s.pickupBridge = {PickupKind::Humbucker, 41.0}; s.pickupSelection = PickupSelection::Bridge; })},
+        {"Both", wgSaite([&](Layer& s) { vorgabe(s); s.pickupNeck = {PickupKind::SingleCoil, 152.0}; s.pickupBridge = {PickupKind::SingleCoil, 41.0}; })},
+        {"Piezo", wgSaite([&](Layer& s) { vorgabe(s); s.pickupBridge = {PickupKind::Piezo, 0.0}; s.pickupSelection = PickupSelection::Bridge; })},
     };
     struct Werte
     {
         double rmsAnfang = 0.0, rmsGanz = 0.0, spitze = 0.0;
     };
-    const auto miss = [](const Klang& ton) {
+    const auto miss = [](const Sound& ton) {
         Werte w;
-        const std::size_t frames = ton.daten.size() / 2;
+        const std::size_t frames = ton.data.size() / 2;
         const auto anfang = static_cast<std::size_t>(kRate / 10);
         double qa = 0.0;
         double qg = 0.0;
         for (std::size_t i = 0; i < frames; ++i)
         {
-            const double x = ton.daten[2 * i];
+            const double x = ton.data[2 * i];
             qg += x * x;
             if (i < anfang) qa += x * x;
             w.spitze = std::max(w.spitze, std::abs(x));
@@ -377,13 +377,13 @@ TEST_CASE("Loop Saite WG: Messung — die Bemessung der Tonabnehmer gegen die ak
     };
     for (const int hoehe : {28, 40, 45, 52, 57, 64, 76})
     {
-        const Werte akustisch = miss(rendereTon(arten[0].instrument, hoehe, 2000.0, kRate));
+        const Werte akustisch = miss(renderTone(arten[0].instrument, hoehe, 2000.0, kRate));
         std::ostringstream zeile;
         zeile << "Note " << hoehe << ": akustisch RMS Anfang " << db(akustisch.rmsAnfang) << " dBFS, ganz " << db(akustisch.rmsGanz)
               << ", Spitze " << db(akustisch.spitze);
         for (std::size_t k = 1; k < arten.size(); ++k)
         {
-            const Werte w = miss(rendereTon(arten[k].instrument, hoehe, 2000.0, kRate));
+            const Werte w = miss(renderTone(arten[k].instrument, hoehe, 2000.0, kRate));
             const double abgleich = akustisch.rmsAnfang / w.rmsAnfang;  // was ein reiner RMS-Abgleich noch draufgaebe
             zeile << "\n    " << arten[k].name << ": Anfang " << db(w.rmsAnfang / akustisch.rmsAnfang) << " dB, ganz "
                   << db(w.rmsGanz / akustisch.rmsGanz) << " dB, Spitze " << db(w.spitze) << " dBFS"
@@ -408,21 +408,21 @@ TEST_CASE("Loop Saite WG: Hoerproben (LUMIVIZ_23D_WAV)")
         const char* name;
         Instrument instrument;
     };
-    const auto vorgabe = [](Schicht& s) {
-        const Schicht leer;
-        s.anschlagOrt = leer.anschlagOrt;
-        s.anschlagHaerte = leer.anschlagHaerte;
-        s.klingSekunden = leer.klingSekunden;
-        s.hoehenDaempfung = leer.hoehenDaempfung;
-        s.steifheit = leer.steifheit;
+    const auto vorgabe = [](Layer& s) {
+        const Layer leer;
+        s.pluckPosition = leer.pluckPosition;
+        s.pluckHardness = leer.pluckHardness;
+        s.ringSeconds = leer.ringSeconds;
+        s.highDamping = leer.highDamping;
+        s.stiffness = leer.stiffness;
     };
     const std::vector<Probe> proben = {
         {"01_wg_akustisch", wgSaite(vorgabe)},
-        {"02_wg_single_neck", wgSaite([&](Schicht& s) { vorgabe(s); s.abnehmerHals = {AbnehmerArt::SingleCoil, 152.0}; s.abnehmerWahl = AbnehmerWahl::Hals; })},
-        {"03_wg_single_bridge", wgSaite([&](Schicht& s) { vorgabe(s); s.abnehmerSteg = {AbnehmerArt::SingleCoil, 41.0}; s.abnehmerWahl = AbnehmerWahl::Steg; })},
-        {"04_wg_humbucker_bridge", wgSaite([&](Schicht& s) { vorgabe(s); s.abnehmerSteg = {AbnehmerArt::Humbucker, 41.0}; s.abnehmerWahl = AbnehmerWahl::Steg; })},
-        {"05_wg_both", wgSaite([&](Schicht& s) { vorgabe(s); s.abnehmerHals = {AbnehmerArt::SingleCoil, 152.0}; s.abnehmerSteg = {AbnehmerArt::SingleCoil, 41.0}; })},
-        {"06_wg_piezo", wgSaite([&](Schicht& s) { vorgabe(s); s.abnehmerSteg = {AbnehmerArt::Piezo, 0.0}; s.abnehmerWahl = AbnehmerWahl::Steg; })},
+        {"02_wg_single_neck", wgSaite([&](Layer& s) { vorgabe(s); s.pickupNeck = {PickupKind::SingleCoil, 152.0}; s.pickupSelection = PickupSelection::Neck; })},
+        {"03_wg_single_bridge", wgSaite([&](Layer& s) { vorgabe(s); s.pickupBridge = {PickupKind::SingleCoil, 41.0}; s.pickupSelection = PickupSelection::Bridge; })},
+        {"04_wg_humbucker_bridge", wgSaite([&](Layer& s) { vorgabe(s); s.pickupBridge = {PickupKind::Humbucker, 41.0}; s.pickupSelection = PickupSelection::Bridge; })},
+        {"05_wg_both", wgSaite([&](Layer& s) { vorgabe(s); s.pickupNeck = {PickupKind::SingleCoil, 152.0}; s.pickupBridge = {PickupKind::SingleCoil, 41.0}; })},
+        {"06_wg_piezo", wgSaite([&](Layer& s) { vorgabe(s); s.pickupBridge = {PickupKind::Piezo, 0.0}; s.pickupSelection = PickupSelection::Bridge; })},
     };
     for (const Probe& probe : proben)
     {
@@ -430,12 +430,12 @@ TEST_CASE("Loop Saite WG: Hoerproben (LUMIVIZ_23D_WAV)")
         int nr = 0;
         for (const int hoehe : {40, 45, 52, 57, 64})
         {
-            const Klang ton = rendereTon(probe.instrument, hoehe, 2000.0, kRate);
+            const Sound ton = renderTone(probe.instrument, hoehe, 2000.0, kRate);
             const auto ab = static_cast<std::size_t>(2 * nr * kRate / 2);
-            for (std::size_t i = 0; i < ton.daten.size() && ab + i < folge.size(); ++i) folge[ab + i] += ton.daten[i] * 0.5f;
+            for (std::size_t i = 0; i < ton.data.size() && ab + i < folge.size(); ++i) folge[ab + i] += ton.data[i] * 0.5f;
             ++nr;
         }
-        REQUIRE(schreibeWav(QDir(ordner).filePath(QString::fromLatin1(probe.name) + QStringLiteral(".wav")), folge, kRate));
+        REQUIRE(writeWav(QDir(ordner).filePath(QString::fromLatin1(probe.name) + QStringLiteral(".wav")), folge, kRate));
     }
     MESSAGE(proben.size() << " Hoerproben in " << ordner.toStdString());
 }

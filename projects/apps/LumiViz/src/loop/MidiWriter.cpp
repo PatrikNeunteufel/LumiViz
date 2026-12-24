@@ -18,160 +18,160 @@ namespace
 {
 
 /// Die Folge zu einer Zeit (siehe Kopf).
-enum Rang : int
+enum Rank : int
 {
     kMeta = 0,
-    kDirigent = 1,
-    kNoteAus = 2,
-    kProgramm = 3,
-    kRegler = 4,
-    kBiegung = 5,
+    kConductor = 1,
+    kNoteOff = 2,
+    kProgram = 3,
+    kController = 4,
+    kBend = 5,
     kNoteAn = 6,
 };
 
-struct Ereignis
+struct MidiEvent
 {
     std::int64_t tick = 0;
-    int rang = kMeta;
-    std::size_t folge = 0;
+    int rank = kMeta;
+    std::size_t sequence = 0;
     std::string bytes;
 };
 
-void gross(std::string& ziel, std::uint32_t wert, int laenge)
+void large(std::string& target, std::uint32_t value, int length)
 {
-    for (int i = laenge - 1; i >= 0; --i) ziel += static_cast<char>((wert >> (8 * i)) & 0xFF);
+    for (int i = length - 1; i >= 0; --i) target += static_cast<char>((value >> (8 * i)) & 0xFF);
 }
 
 /// Eine Zahl veraenderlicher Laenge.
-void laenge(std::string& ziel, std::uint64_t wert)
+void length(std::string& target, std::uint64_t value)
 {
-    wert = std::min<std::uint64_t>(wert, 0x0FFFFFFF);  // die Norm traegt hoechstens vier Bytes
-    std::string teil(1, static_cast<char>(wert & 0x7F));
-    for (wert >>= 7; wert > 0; wert >>= 7) teil.insert(teil.begin(), static_cast<char>((wert & 0x7F) | 0x80));
-    ziel += teil;
+    value = std::min<std::uint64_t>(value, 0x0FFFFFFF);  // die Norm traegt hoechstens vier Bytes
+    std::string part(1, static_cast<char>(value & 0x7F));
+    for (value >>= 7; value > 0; value >>= 7) part.insert(part.begin(), static_cast<char>((value & 0x7F) | 0x80));
+    target += part;
 }
 
-std::string meta(int art, const std::string& inhalt)
+std::string meta(int art, const std::string& content)
 {
-    std::string aus{static_cast<char>(0xFF), static_cast<char>(art)};
-    laenge(aus, inhalt.size());
-    return aus + inhalt;
+    std::string out{static_cast<char>(0xFF), static_cast<char>(art)};
+    length(out, content.size());
+    return out + content;
 }
 
-std::string kanalNachricht(int status, int kanal, int a, int b, bool zwei = true)
+std::string channelMessage(int status, int channel, int a, int b, bool two = true)
 {
-    std::string aus{static_cast<char>(status | (kanal & 0x0F)), static_cast<char>(std::clamp(a, 0, 127))};
-    if (zwei) aus += static_cast<char>(std::clamp(b, 0, 127));
-    return aus;
+    std::string out{static_cast<char>(status | (channel & 0x0F)), static_cast<char>(std::clamp(a, 0, 127))};
+    if (two) out += static_cast<char>(std::clamp(b, 0, 127));
+    return out;
 }
 
 /// Eine Spur als Block `MTrk`.
-std::string spurBlock(std::vector<Ereignis> ereignisse)
+std::string trackBlock(std::vector<MidiEvent> events)
 {
-    std::stable_sort(ereignisse.begin(), ereignisse.end(), [](const Ereignis& x, const Ereignis& y)
-                     { return std::tie(x.tick, x.rang, x.folge) < std::tie(y.tick, y.rang, y.folge); });
-    std::string inhalt;
-    std::int64_t jetzt = 0;
-    for (const Ereignis& e : ereignisse)
+    std::stable_sort(events.begin(), events.end(), [](const MidiEvent& x, const MidiEvent& y)
+                     { return std::tie(x.tick, x.rank, x.sequence) < std::tie(y.tick, y.rank, y.sequence); });
+    std::string content;
+    std::int64_t now = 0;
+    for (const MidiEvent& e : events)
     {
-        const std::int64_t tick = std::max(e.tick, jetzt);
-        laenge(inhalt, static_cast<std::uint64_t>(tick - jetzt));
-        inhalt += e.bytes;
-        jetzt = tick;
+        const std::int64_t tick = std::max(e.tick, now);
+        length(content, static_cast<std::uint64_t>(tick - now));
+        content += e.bytes;
+        now = tick;
     }
-    inhalt += '\0';
-    inhalt += meta(0x2F, {});
-    std::string aus = "MTrk";
-    gross(aus, static_cast<std::uint32_t>(inhalt.size()), 4);
-    return aus + inhalt;
+    content += '\0';
+    content += meta(0x2F, {});
+    std::string out = "MTrk";
+    large(out, static_cast<std::uint32_t>(content.size()), 4);
+    return out + content;
 }
 
 }  // namespace
 
-std::string schreibeMidi(const MidiDatei& datei)
+std::string writeMidi(const MidiFile& file)
 {
-    int spuren = std::max(1, datei.spuren);
-    for (const MidiStimme& s : datei.stimmen) spuren = std::max(spuren, s.spur + 1);
-    std::vector<std::vector<Ereignis>> inhalt(static_cast<std::size_t>(spuren));
-    const auto dazu = [&inhalt](int spur, std::int64_t tick, int rang, std::string bytes)
+    int lanes = std::max(1, file.lanes);
+    for (const MidiVoice& s : file.voices) lanes = std::max(lanes, s.track + 1);
+    std::vector<std::vector<MidiEvent>> content(static_cast<std::size_t>(lanes));
+    const auto add = [&content](int lane, std::int64_t tick, int rank, std::string bytes)
     {
-        std::vector<Ereignis>& liste = inhalt[static_cast<std::size_t>(std::max(0, spur))];
-        liste.push_back({std::max<std::int64_t>(0, tick), rang, liste.size(), std::move(bytes)});
+        std::vector<MidiEvent>& list = content[static_cast<std::size_t>(std::max(0, lane))];
+        list.push_back({std::max<std::int64_t>(0, tick), rank, list.size(), std::move(bytes)});
     };
 
     // Kopf jeder Spur: Name, Texte, Ausgang
-    for (int spur = 0; spur < spuren; ++spur)
+    for (int lane = 0; lane < lanes; ++lane)
     {
-        std::string name = spur == 0 ? datei.titel : std::string();
-        std::vector<std::string> texte;
-        int anschluss = 0;
-        bool erste = true;
-        for (const MidiStimme& s : datei.stimmen)
+        std::string name = lane == 0 ? file.title : std::string();
+        std::vector<std::string> texts;
+        int port = 0;
+        bool first = true;
+        for (const MidiVoice& s : file.voices)
         {
-            if (s.spur != spur) continue;
-            if (erste)
+            if (s.track != lane) continue;
+            if (first)
             {
-                if (spur != 0) name = s.name;
-                anschluss = s.anschluss;
-                erste = false;
+                if (lane != 0) name = s.name;
+                port = s.port;
+                first = false;
             }
-            for (const std::string& t : s.texte)
-                if (std::find(texte.begin(), texte.end(), t) == texte.end()) texte.push_back(t);
+            for (const std::string& t : s.texts)
+                if (std::find(texts.begin(), texts.end(), t) == texts.end()) texts.push_back(t);
         }
-        if (!name.empty()) dazu(spur, 0, kMeta, meta(0x03, name));
-        for (const std::string& t : texte) dazu(spur, 0, kMeta, meta(0x01, t));
-        if (anschluss != 0) dazu(spur, 0, kMeta, meta(0x21, std::string(1, static_cast<char>(anschluss & 0x7F))));
+        if (!name.empty()) add(lane, 0, kMeta, meta(0x03, name));
+        for (const std::string& t : texts) add(lane, 0, kMeta, meta(0x01, t));
+        if (port != 0) add(lane, 0, kMeta, meta(0x21, std::string(1, static_cast<char>(port & 0x7F))));
     }
 
     // Tempo und Taktart in Spur 0
-    for (const MidiTempo& t : datei.tempo)
+    for (const MidiTempo& t : file.tempo)
     {
         if (t.bpm <= 0.0) continue;
-        const auto mikro = static_cast<std::uint32_t>(std::clamp(std::llround(60'000'000.0 / t.bpm), 1LL, 0xFFFFFFLL));
-        std::string inhaltTempo;
-        gross(inhaltTempo, mikro, 3);
-        dazu(0, t.tick, kDirigent, meta(0x51, inhaltTempo));
+        const auto micros = static_cast<std::uint32_t>(std::clamp(std::llround(60'000'000.0 / t.bpm), 1LL, 0xFFFFFFLL));
+        std::string tempoContent;
+        large(tempoContent, micros, 3);
+        add(0, t.tick, kConductor, meta(0x51, tempoContent));
     }
-    for (const MidiTaktart& t : datei.taktarten)
+    for (const MidiTimeSignature& t : file.timeSignatures)
     {
-        int hoch = 0;
-        while ((1 << hoch) < t.nenner && hoch < 6) ++hoch;
-        const std::string werte{static_cast<char>(std::clamp(t.zaehler, 1, 255)), static_cast<char>(hoch), static_cast<char>(24),
+        int high = 0;
+        while ((1 << high) < t.denominator && high < 6) ++high;
+        const std::string values{static_cast<char>(std::clamp(t.numerator, 1, 255)), static_cast<char>(high), static_cast<char>(24),
                                 static_cast<char>(8)};
-        dazu(0, t.tick, kDirigent, meta(0x58, werte));
+        add(0, t.tick, kConductor, meta(0x58, values));
     }
 
     // Noten je Stimme
-    for (const MidiStimme& s : datei.stimmen)
-        for (const MidiNote& n : s.noten)
+    for (const MidiVoice& s : file.voices)
+        for (const MidiNote& n : s.notes)
         {
-            dazu(s.spur, n.anfang, kNoteAn, kanalNachricht(0x90, s.kanal, n.hoehe, std::clamp(n.staerke, 1, 127)));
-            dazu(s.spur, std::max(n.ende, n.anfang), kNoteAus, kanalNachricht(0x80, s.kanal, n.hoehe, 0));
+            add(s.track, n.start, kNoteAn, channelMessage(0x90, s.channel, n.height, std::clamp(n.strength, 1, 127)));
+            add(s.track, std::max(n.end, n.start), kNoteOff, channelMessage(0x80, s.channel, n.height, 0));
         }
 
     // Regler, Pitch Bend, Programme in der Spur der ersten Stimme des Kanals
-    for (const MidiKanal& k : datei.kanaele)
+    for (const MidiChannel& k : file.channels)
     {
-        int spur = 0;
-        const auto erste = std::find_if(datei.stimmen.begin(), datei.stimmen.end(), [&k](const MidiStimme& s)
-                                        { return s.anschluss == k.anschluss && s.kanal == k.kanal; });
-        if (erste != datei.stimmen.end()) spur = erste->spur;
-        for (const MidiWert& w : k.programme) dazu(spur, w.tick, kProgramm, kanalNachricht(0xC0, k.kanal, w.wert, 0, false));
-        for (const MidiWert& w : k.regler) dazu(spur, w.tick, kRegler, kanalNachricht(0xB0, k.kanal, w.nummer, w.wert));
-        for (const MidiWert& w : k.biegung)
+        int lane = 0;
+        const auto first = std::find_if(file.voices.begin(), file.voices.end(), [&k](const MidiVoice& s)
+                                        { return s.port == k.port && s.channel == k.channel; });
+        if (first != file.voices.end()) lane = first->track;
+        for (const MidiValue& w : k.programme) add(lane, w.tick, kProgram, channelMessage(0xC0, k.channel, w.value, 0, false));
+        for (const MidiValue& w : k.controllers) add(lane, w.tick, kController, channelMessage(0xB0, k.channel, w.number, w.value));
+        for (const MidiValue& w : k.bend)
         {
-            const int wert = std::clamp(w.wert, -8192, 8191) + 8192;
-            dazu(spur, w.tick, kBiegung, kanalNachricht(0xE0, k.kanal, wert & 0x7F, wert >> 7));
+            const int value = std::clamp(w.value, -8192, 8191) + 8192;
+            add(lane, w.tick, kBend, channelMessage(0xE0, k.channel, value & 0x7F, value >> 7));
         }
     }
 
-    std::string aus = "MThd";
-    gross(aus, 6, 4);
-    gross(aus, 1, 2);
-    gross(aus, static_cast<std::uint32_t>(spuren), 2);
-    gross(aus, static_cast<std::uint32_t>(std::clamp(std::lround(datei.ticksJeViertel), 1L, 0x7FFFL)), 2);
-    for (std::vector<Ereignis>& spur : inhalt) aus += spurBlock(std::move(spur));
-    return aus;
+    std::string out = "MThd";
+    large(out, 6, 4);
+    large(out, 1, 2);
+    large(out, static_cast<std::uint32_t>(lanes), 2);
+    large(out, static_cast<std::uint32_t>(std::clamp(std::lround(file.ticksPerQuarter), 1L, 0x7FFFL)), 2);
+    for (std::vector<MidiEvent>& lane : content) out += trackBlock(std::move(lane));
+    return out;
 }
 
 }  // namespace lumi::loop::midi

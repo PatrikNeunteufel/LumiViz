@@ -566,7 +566,7 @@ void Sitzung::starteUhr()
 
 void Sitzung::warteAufToene()
 {
-    if (m_toene != nullptr) m_toene->warte();
+    if (m_toene != nullptr) m_toene->wait();
     if (m_wartetAufToene && toeneDa())
     {
         m_wartetAufToene = false;
@@ -577,25 +577,25 @@ void Sitzung::warteAufToene()
 void Sitzung::verwirfToene()
 {
     if (m_toene == nullptr) return;
-    m_toene->brichAb();
+    m_toene->abort();
     m_toeneVerworfen.push_back(std::move(m_toene));
 }
 
 bool Sitzung::toeneDa()
 {
     if (m_toene == nullptr) return true;
-    if (!m_toene->fertig()) return false;
+    if (!m_toene->done()) return false;
     verwirfToene();  // fertig: die Toene liegen im Speicher, seine Threads laufen aus
     return true;
 }
 
 void Sitzung::bereiteToeneVor()
 {
-    std::erase_if(m_toeneVerworfen, [](const std::unique_ptr<lumi::loop::Tonauftrag>& a) { return a->ruht(); });
+    std::erase_if(m_toeneVerworfen, [](const std::unique_ptr<lumi::loop::ToneJob>& a) { return a->isResting(); });
     IAudioEngine* engine = m_widget.dienste().tryResolve<IAudioEngine>();
     if (engine == nullptr || !m_geladen) return;  // ohne Engine kein Ton: nichts zu warten
     // die Toene aller Loop-Clips der eingeschalteten Audio-Kanaele, je Loop-Datei einmal gelesen
-    const lumi::loop::InstrumentVon saiten = lumi::loop::instrumentAuskunft();
+    const lumi::loop::InstrumentLookup saiten = lumi::loop::instrumentInfo();
     const int rate = engine->getSampleRate();
     QStringList namen;
     QStringList gelesen;
@@ -607,13 +607,13 @@ void Sitzung::bereiteToeneVor()
             if (!clip.an || !istLoop(clip.datei) || gelesen.contains(clip.datei)) continue;
             gelesen << clip.datei;
             lumi::loop::Loop loop;
-            if (!lumi::loop::offenerLoop(clip.datei, loop) && !lumi::loop::ladeLoop(clip.datei, loop)) continue;
-            loop.richte();
+            if (!lumi::loop::getOpenLoop(clip.datei, loop) && !lumi::loop::loadLoop(clip.datei, loop)) continue;
+            loop.sanitize();
             // eingefrorene Clips (Stufe 30f): ihre Wellenform statt ihrer Toene
-            namen << loop.klangNamen(saiten, lumi::loop::eingefrorenVon(loop, rate, saiten));
+            namen << loop.soundNames(saiten, lumi::loop::frozenOf(loop, rate, saiten));
         }
     }
-    const std::uint64_t fassung = lumi::loop::instrumentFassung();
+    const std::uint64_t fassung = lumi::loop::instrumentRevision();
     if (m_toeneGeprueft && namen == m_toeneNamen && rate == m_toeneRate && fassung == m_toeneFassung) return;
     verwirfToene();
     m_toeneGeprueft = true;
@@ -621,10 +621,10 @@ void Sitzung::bereiteToeneVor()
     m_toeneRate = rate;
     m_toeneFassung = fassung;
     if (namen.isEmpty()) return;
-    auto auftrag = std::make_unique<lumi::loop::Tonauftrag>(
+    auto auftrag = std::make_unique<lumi::loop::ToneJob>(
         namen, rate, [engine](const QString& datei, int r, double maxSekunden) { return engine->decodeStereo(datei, r, maxSekunden); });
-    if (auftrag->ausSpeicher()) return;  // alles im Speicher: nichts zu warten
-    auftrag->starte();
+    if (auftrag->fromCache()) return;  // alles im Speicher: nichts zu warten
+    auftrag->start();
     m_toene = std::move(auftrag);
 }
 

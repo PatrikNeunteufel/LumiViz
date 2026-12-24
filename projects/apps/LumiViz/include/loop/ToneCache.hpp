@@ -36,90 +36,90 @@ namespace lumi::loop
 {
 
 /// Die Grenze, solange nichts anderes eingestellt ist (H3 a): 1 GB.
-inline constexpr std::size_t kTonspeicherVorgabeBytes = std::size_t{1} << 30;
+inline constexpr std::size_t kToneCacheDefaultBytes = std::size_t{1} << 30;
 
 /// Was der Speicher gerade haelt und was er bisher getan hat.
-struct TonspeicherStand
+struct ToneCacheStatus
 {
-    std::size_t toene = 0;        ///< Eintraege
+    std::size_t tones = 0;        ///< Eintraege
     std::size_t bytes = 0;        ///< ihre Abtastwerte zusammen
-    std::uint64_t treffer = 0;    ///< `hole` fand den Ton
-    std::uint64_t gelegt = 0;     ///< `lege` nahm einen neuen auf
-    std::uint64_t verworfen = 0;  ///< an der Grenze gegangen
+    std::uint64_t matches = 0;    ///< `hole` fand den Ton
+    std::uint64_t stored = 0;     ///< `lege` nahm einen neuen auf
+    std::uint64_t discarded = 0;  ///< an der Grenze gegangen
 };
 
-class Tonspeicher
+class ToneCache
 {
 public:
     /// Der Ton zum Schluessel, nullptr = keiner. Ein gefundener gilt als gerade gebraucht. FZ9 a (S259): auch einer, der
     /// an der Grenze ging, den aber ein Programm oder Auftrag noch haelt — er kommt nicht zurueck in den Speicher (sonst
     /// verdraengte er andere), wird aber nicht ein zweites Mal gerechnet.
-    [[nodiscard]] std::shared_ptr<const Klang> hole(const QString& schluessel);
+    [[nodiscard]] std::shared_ptr<const Sound> hole(const QString& key);
     /// Einen Ton aufnehmen (ein vorhandener zum selben Schluessel wird ersetzt), mit der
     /// Zeit, die er zum Rechnen oder Dekodieren brauchte. Danach gilt die Grenze.
-    void lege(const QString& schluessel, std::shared_ptr<const Klang> klang, double rechenzeitMs);
+    void store(const QString& key, std::shared_ptr<const Sound> sound, double computeTimeMs);
     /// Die gemessene Zeit des Tons (Grundlage fuer F4 a); leer = nie gemessen. FZ9 a (S259): die Zeit bleibt, wenn der Ton
     /// an der Grenze geht — sie ist eine Messung, kein Speicher; erst `leere` vergisst sie.
-    [[nodiscard]] std::optional<double> rechenzeitMs(const QString& schluessel) const;
+    [[nodiscard]] std::optional<double> computeTimeMs(const QString& key) const;
 
-    void setzeGrenze(std::size_t bytes);
-    [[nodiscard]] std::size_t grenze() const;
-    [[nodiscard]] TonspeicherStand stand() const;
+    void setLimit(std::size_t bytes);
+    [[nodiscard]] std::size_t limit() const;
+    [[nodiscard]] ToneCacheStatus status() const;
     /// Alles vergessen, auch die Zaehler (fuer Tests und nach einem Import).
-    void leere();
+    void clear();
 
 private:
-    struct Eintrag
+    struct Entry
     {
-        QString schluessel;
-        std::shared_ptr<const Klang> klang;
+        QString key;
+        std::shared_ptr<const Sound> sound;
         std::size_t bytes = 0;
-        double rechenzeitMs = 0.0;
+        double computeTimeMs = 0.0;
     };
-    void haltGrenze();  ///< unter der Sperre
+    void enforceLimit();  ///< unter der Sperre
 
-    mutable std::mutex m_sperre;
-    std::list<Eintrag> m_reihe;  ///< vorn der zuletzt gebrauchte
-    std::map<QString, std::list<Eintrag>::iterator> m_orte;
+    mutable std::mutex m_lock;
+    std::list<Entry> m_recentOrder;  ///< vorn der zuletzt gebrauchte
+    std::map<QString, std::list<Entry>::iterator> m_places;
     /// FZ9 a: je Schluessel die gemessene Zeit — auch fuer Toene, die an der Grenze gingen
-    std::map<QString, double> m_zeiten;
+    std::map<QString, double> m_times;
     /// FZ9 a: je Schluessel der Ton, solange ihn jemand haelt — auch nachdem er an der Grenze ging
-    std::map<QString, std::weak_ptr<const Klang>> m_gehalten;
-    std::size_t m_grenze = kTonspeicherVorgabeBytes;
-    TonspeicherStand m_stand;
+    std::map<QString, std::weak_ptr<const Sound>> m_held;
+    std::size_t m_limit = kToneCacheDefaultBytes;
+    ToneCacheStatus m_status;
 };
 
 /// Der eine Speicher des Programms.
-[[nodiscard]] Tonspeicher& tonspeicher();
+[[nodiscard]] ToneCache& toneCache();
 
 /// 31e-2: einen Ton einmal rechnen — rechnet ihn gerade ein anderer Thread unter demselben Schluessel, wartet es auf dessen
 /// Ergebnis, statt ihn ein zweites Mal zu rechnen (ein Fenster des Mitschwingens braucht die Kraft der Toene, die der Auftrag
 /// zugleich rechnet). Das Ergebnis kommt in den Speicher, wenn `gilt` leer ist oder wahr sagt (LS1 a: ein abgebrochener Ton
 /// gilt nicht).
-[[nodiscard]] std::shared_ptr<const Klang> rechneEinmal(const QString& schluessel, const std::function<Klang()>& rechne,
-                                                        const std::function<bool()>& gilt = {});
+[[nodiscard]] std::shared_ptr<const Sound> computeOnce(const QString& key, const std::function<Sound()>& compute,
+                                                        const std::function<bool()>& valid = {});
 
 /// Was in den Settings fuer die Grenze einstellbar ist (Stufe 29f, TS1 a): 0,25 bis 64 GB.
-inline constexpr int kTonspeicherMinMb = 256;
-inline constexpr int kTonspeicherMaxMb = 64 * 1024;
+inline constexpr int kToneCacheMinMb = 256;
+inline constexpr int kToneCacheMaxMb = 64 * 1024;
 
 /// Die Grenze aus den Settings (`loop/soundMemoryMB`) in MB, ohne Eintrag die Vorgabe;
 /// auf den einstellbaren Bereich geklemmt.
-[[nodiscard]] int gemerkteTonspeicherGrenzeMb();
+[[nodiscard]] int rememberedToneCacheLimitMb();
 /// Die Grenze in den Settings merken (geklemmt) und dem Speicher geben — eine kleinere
 /// gilt sofort. Die Vorgabe selbst wird nicht eingetragen.
-void merkeTonspeicherGrenzeMb(int mb);
+void rememberToneCacheLimitMb(int mb);
 
 /// Der Fingerabdruck eines Instruments (TV2 a): ein Hash ueber das Instrument, wie es
 /// in die Datei geschrieben wuerde, je Sample-Schicht Ort, Groesse und Aenderungszeit
 /// der Datei und je Shape-Schicht der Inhalt der Zeichnung.
-[[nodiscard]] QByteArray instrumentAbdruck(const Instrument& instrument);
+[[nodiscard]] QByteArray instrumentFingerprint(const Instrument& instrument);
 
 /// Der Schluessel eines gerechneten Tons (`inst:…`).
-[[nodiscard]] QString tonSchluessel(const QString& tonName, int rate, const QByteArray& abdruck);
+[[nodiscard]] QString toneKey(const QString& toneName, int rate, const QByteArray& fingerprint);
 
 /// Der Schluessel eines dekodierten Klangs (`kit:`, `lib:`, eigenes Sample, Datei):
 /// Name, Rate, Ort, Groesse und Aenderungszeit der Datei.
-[[nodiscard]] QString klangSchluessel(const QString& klangName, const QString& datei, int rate);
+[[nodiscard]] QString soundKey(const QString& soundName, const QString& file, int rate);
 
 }  // namespace lumi::loop

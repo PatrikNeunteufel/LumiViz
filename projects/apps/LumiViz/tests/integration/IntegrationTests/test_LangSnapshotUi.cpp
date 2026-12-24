@@ -514,19 +514,19 @@ TEST_SUITE("Lang snapshot")
             lumi::loop::LoopPanel panel(services);
             panel.resize(1200, 600);
             show(panel);
-            REQUIRE(panel.lade(asset(file)));
+            REQUIRE(panel.load(asset(file)));
             QCoreApplication::processEvents();
             Reader reader(writer);
             const QString key = QFileInfo(QString::fromUtf8(file)).completeBaseName();
             snapshot(reader, panel, (key + QStringLiteral(" panel")).toUtf8());
-            for (const lumi::loop::Muster& pattern : panel.loop().muster)
+            for (const lumi::loop::Pattern& pattern : panel.loop().pattern)
             {
-                REQUIRE(panel.oeffneEditor(pattern.name, false));
+                REQUIRE(panel.openEditor(pattern.name, false));
                 QCoreApplication::processEvents();
                 const QString part = key + QLatin1Char(' ') + pattern.name;
                 QWidget* editor = panel.editor();
-                if (pattern.art == lumi::loop::MusterArt::Instrument) editor = panel.instrumentEditor();
-                if (pattern.art == lumi::loop::MusterArt::Wave) editor = panel.waveEditor();
+                if (pattern.art == lumi::loop::PatternKind::Instrument) editor = panel.instrumentEditor();
+                if (pattern.art == lumi::loop::PatternKind::Wave) editor = panel.waveEditor();
                 REQUIRE(editor != nullptr);
                 snapshot(reader, *editor, (part + QLatin1Char(' ') + classOf(*editor)).toUtf8());
             }
@@ -550,13 +550,13 @@ TEST_SUITE("Lang snapshot")
             }
             CAPTURE(name);
             lumi::loop::Instrument instrument;
-            REQUIRE(lumi::loop::ladeInstrument(file, instrument));
+            REQUIRE(lumi::loop::loadInstrument(file, instrument));
             lumi::loop::InstrumentCreator creator;
             creator.resize(1200, 900);
             show(creator);
-            creator.oeffne(instrument);
-            creator.starteMessung();
-            creator.warteAufAbstand(); // the level it shows; the harp alone would take 40 s
+            creator.openInstrument(instrument);
+            creator.startMeasurement();
+            creator.waitForDistance(); // the level it shows; the harp alone would take 40 s
             QCoreApplication::processEvents();
             Reader reader(writer);
             snapshot(reader, creator, name);
@@ -579,32 +579,32 @@ TEST_SUITE("Lang snapshot")
             snapshot(reader, *window, name);
         };
         namespace lp = lumi::loop;
-        simple([] { return std::make_unique<lp::AkkordFenster>(); }, "chords");
-        simple([] { return std::make_unique<lp::AufnahmeFenster>(); }, "record sample");
-        simple([] { return std::make_unique<lp::ClipEffektFenster>(); }, "clip effects");
+        simple([] { return std::make_unique<lp::ChordWindow>(); }, "chords");
+        simple([] { return std::make_unique<lp::RecordingWindow>(); }, "record sample");
+        simple([] { return std::make_unique<lp::ClipEffectWindow>(); }, "clip effects");
         simple([] { return std::make_unique<lp::DrumEditor>(); }, "drum editor");
         simple([] { return std::make_unique<lp::InstrumentEditor>(); }, "instrument editor");
         simple([] { return std::make_unique<lp::InstrumentCreator>(); }, "instrument creator");
         simple([] { return std::make_unique<lp::InstrumentPalette>(); }, "instruments");
         simple([] { return std::make_unique<lp::WaveEditor>(); }, "wave editor");
-        simple([] { return std::make_unique<lp::LatenzFenster>(); }, "latency");
-        simple([] { return std::make_unique<lp::FormFenster>(); }, "shape");
+        simple([] { return std::make_unique<lp::LatencyWindow>(); }, "latency");
+        simple([] { return std::make_unique<lp::ShapeWindow>(); }, "shape");
         simple([] { return std::make_unique<lumi::composer::KurvenFenster>(); }, "curve");
         simple([] { return std::make_unique<lumi::composer::MuteProfilDialog>(); }, "mute profile");
         simple([] { return std::make_unique<lumi::ui::EffectPaletteWindow>(); }, "effect palette");
         simple(
             []
             {
-                auto kits = std::make_unique<lp::KitFenster>();
-                kits->oeffne(QString());
+                auto kits = std::make_unique<lp::KitWindow>();
+                kits->openFile(QString());
                 return kits;
             },
             "kits");
         simple(
             []
             {
-                return std::make_unique<lp::AkkordDialog>(lp::Akkord{}, lp::Saitensatz{}, lp::Strum{}, 4,
-                                                          lp::AkkordSpielart::Ab);
+                return std::make_unique<lp::ChordDialog>(lp::Chord{}, lp::StringSet{}, lp::Strum{}, 4,
+                                                          lp::ChordPlayingStyle::Ab);
             },
             "chord");
         QSettings settings(temp.filePath(QStringLiteral("settings.ini")), QSettings::IniFormat);
@@ -636,22 +636,22 @@ TEST_SUITE("Lang snapshot")
             REQUIRE(file.open(QIODevice::ReadOnly));
             const QByteArray bytes = file.readAll();
             const auto midi =
-                lp::midi::liesMidi(std::string_view(bytes.constData(), static_cast<std::size_t>(bytes.size())));
+                lp::midi::readMidi(std::string_view(bytes.constData(), static_cast<std::size_t>(bytes.size())));
             REQUIRE(midi.has_value());
-            simple([&] { return std::make_unique<lp::MidiFenster>(*midi, file.fileName()); }, "midi");
+            simple([&] { return std::make_unique<lp::MidiWindow>(*midi, file.fileName()); }, "midi");
         }
         {
-            lp::ExportWunsch wish;
-            REQUIRE(lp::ladeLoop(asset("loop/effects_demo.lvloop"), wish.loop));
+            lp::ExportRequest wish;
+            REQUIRE(lp::loadLoop(asset("loop/effects_demo.lvloop"), wish.loop));
             for (const lp::ExportArt kind : {lp::ExportArt::Clip, lp::ExportArt::Loop})
             {
                 wish.art = kind;
-                wish.clip = lp::ClipOrt{2, 4};
+                wish.clip = lp::ClipPlace{2, 4};
                 simple(
                     [&]
                     {
-                        return std::make_unique<lp::ExportFenster>(wish, QStringLiteral("effects_demo"),
-                                                                   QStringLiteral("Keys"), lp::Dekodierer{});
+                        return std::make_unique<lp::ExportWindow>(wish, QStringLiteral("effects_demo"),
+                                                                   QStringLiteral("Keys"), lp::Decoder{});
                     },
                     kind == lp::ExportArt::Clip ? "export clip" : "export loop");
             }

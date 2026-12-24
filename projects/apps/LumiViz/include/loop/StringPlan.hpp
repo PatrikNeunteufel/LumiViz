@@ -31,52 +31,52 @@ namespace lumi::loop
 /// So lange blendet ein Ton aus, den die naechste Note auf derselben Saite
 /// abdaempft — er ist still, wenn sie anschlaegt (S-M3 a; die Zahl von Claude
 /// gesetzt).
-inline constexpr int kAbdaempfenMs = 5;
+inline constexpr int kDampOutMs = 5;
 
 /// Wie eine Note gegriffen wird.
-struct Griff
+struct Handle
 {
-    int saite = -1;         ///< die Stelle in `Saitensatz::leer`
-    int bund = 0;           ///< ab dem Capo; nur bei `greifbar` in 0 … `kBuendeMax`
+    int stringIndex = -1;         ///< die Stelle in `Saitensatz::leer`
+    int fret = 0;           ///< ab dem Capo; nur bei `greifbar` in 0 … `kBuendeMax`
     /// false: auf keiner freien Saite greifbar (zu tief, zu hoch, mehr Noten
     /// zugleich als Saiten). Die Note klingt trotzdem, auf der naechstbesten
     /// Saite — sie daempft keine andere und wird von keiner gedaempft.
-    bool greifbar = false;
+    bool playable = false;
     /// Ein Flageolett (Stufe 24b, S-W7 a): der Teilton, der klingt; 1 = keines.
     /// Bei einem natuerlichen ist `bund` 0 (die Hand greift nicht), bei einem
     /// kuenstlichen der gegriffene Bund.
-    int teilton = 1;
+    int partial = 1;
     /// Stufe 25b (S-L1 a): bei *Legato* oder *Slide* die Note, von der sie kommt —
     /// ihr Platz im Muster; −1 = keine. Sie liegt auf derselben Saite.
-    int vorige = -1;
+    int previous = -1;
     /// Die Note traegt *Legato* oder *Slide*, hat aber keine vorige Note auf einer
     /// Saite, auf der beide spielbar sind — sie schlaegt normal an (gezeigt mit „!“).
-    bool verbindungFehlt = false;
+    bool connectionMissing = false;
 
-    [[nodiscard]] bool operator==(const Griff&) const = default;
+    [[nodiscard]] bool operator==(const Handle&) const = default;
 };
 
 /// Eine Kette verbundener Noten auf einer Saite (Stufe 25b, S-L1 a): die erste
 /// schlaegt an, die weiteren kommen per Legato oder Slide von der jeweils
 /// vorigen. Plaetze im Muster, in der Reihe der Kette.
-struct Kette
+struct Chain
 {
-    std::size_t kopf = 0;
-    std::vector<std::size_t> glieder;  ///< ohne den Kopf; leer = eine Note allein
+    std::size_t header = 0;
+    std::vector<std::size_t> members;  ///< ohne den Kopf; leer = eine Note allein
 
-    [[nodiscard]] bool operator==(const Kette&) const = default;
+    [[nodiscard]] bool operator==(const Chain&) const = default;
 };
 /// Die Ketten eines Musters aus seinen Griffen: je Note, die nicht von einer
 /// anderen kommt, eine Kette (auch eine allein), in der Reihe der Koepfe.
-[[nodiscard]] std::vector<Kette> kettenImMuster(const Muster& muster, const std::vector<Griff>& griffe);
+[[nodiscard]] std::vector<Chain> chainsInPattern(const Pattern& pattern, const std::vector<Handle>& grips);
 /// Den Ton des Kopfes zur Kette machen (Stufe 25b, S-L1 a, S-L2 a): `verlauf` je
 /// Glied (ms ab dem Anschlag des Kopfes, die Tonhoehe, Slide oder Legato),
 /// `biegung` aus den Bends aller Noten der Kette, `dauerMs` bis zum Ende des
 /// letzten Glieds. Die Zeiten wie in der Planung: Schritte mal Schrittlaenge,
 /// mit Swing. Fuer eine Note allein nur ihr Bend. Mit der Tempo-Spur (SPT-3) an der Stelle
 /// der Wiederholung `runde` eines Clips ab `startTakt`; ohne Spur wirken beide nicht.
-void setzeKette(TonAngabe& ton, const Loop& loop, const Muster& muster, const Kette& kette, int startTakt = 0,
-                int runde = 0);
+void setChain(ToneSpec& tone, const Loop& loop, const Pattern& pattern, const Chain& chain, int startBar = 0,
+                int round = 0);
 
 /// Je Note des Musters (in seiner Reihenfolge) der Griff. Ohne Saiten: lauter
 /// leere Griffe. Das Muster muss gerichtet sein (`Loop::richte`).
@@ -91,48 +91,48 @@ void setzeKette(TonAngabe& ton, const Loop& loop, const Muster& muster, const Ke
 /// *Follow hand* danach die Naehe zur Lage des vorigen Anschlags, dann die
 /// tiefste. Eine Note mit *Harmonic*, die sich nirgends als Flageolett bilden
 /// laesst, ist nicht greifbar und klingt als gewoehnlicher Ton.
-[[nodiscard]] std::vector<Griff> greifeNoten(const Muster& muster, const Saitensatz& saiten);
+[[nodiscard]] std::vector<Handle> gripNotes(const Pattern& pattern, const StringSet& strings);
 
 /// Wie eine Note angeschlagen wird (Stufe 24b, S-W2 a bis S-W4 a, S-W10 a).
-struct Anschlagplan
+struct StrokePlan
 {
-    Richtung richtung = Richtung::Ab;
+    Direction direction = Direction::Ab;
     /// So viel spaeter als ihr Schritt schlaegt sie an, in ms: bei Down die
     /// erste Saite des Akkords nach der Reihenfolge am Instrument zuerst, bei Up
     /// die letzte; je Saite dazwischen um *Spread* spaeter (S-W12 a: der
     /// Abstand zweier benachbarter Saiten).
-    double versatzMs = 0.0;
+    double offsetMs = 0.0;
 
-    [[nodiscard]] bool operator==(const Anschlagplan&) const = default;
+    [[nodiscard]] bool operator==(const StrokePlan&) const = default;
 };
 /// Je Note des Musters (in seiner Reihenfolge) der Anschlag — aus der
 /// Abweichung ihres Akkords (`Muster::anschlaege`) oder aus Strum des Musters
 /// (Spread, Muster der Hand an ihrer Stelle). *Together*: kein Versatz,
 /// Richtung Down. Ohne Saiten: lauter Down ohne Versatz.
-[[nodiscard]] std::vector<Anschlagplan> schlageAn(const Muster& muster, const Saitensatz& saiten,
-                                                  const std::vector<Griff>& griffe, int schlaegeJeTakt,
-                                                  int schritteJeSchlag);
+[[nodiscard]] std::vector<StrokePlan> planStrokes(const Pattern& pattern, const StringSet& strings,
+                                                  const std::vector<Handle>& grips, int beatsPerBar,
+                                                  int stepsPerBeat);
 
 /// Ein Ton, wie die Planung ihn setzt: die Angabe (`TonAngabe`, sie macht den
 /// Klang und seinen Namen) und wann er nach seinem Schritt anschlaegt.
-struct GeplanterTon : TonAngabe
+struct PlannedTone : ToneSpec
 {
-    double versatzMs = 0.0;  ///< Strum (Stufe 24b) — nicht im Namen
+    double offsetMs = 0.0;  ///< Strum (Stufe 24b) — nicht im Namen
     /// Stufe 25c (S-L12 a): beim Kopf einer Kette der Ton der Saite ueber die ganze
     /// Kette (`TonTeil::Folgend`, mit Verlauf und Bend: die Saite und jede Schicht mit
     /// *Follow string*, seit 25c-4) — er schlaegt mit dem Kopf an; der Ton oben spielt
     /// dann nur die Schichten mit *Own note*. Leer = keiner.
-    std::vector<TonAngabe> zusatz{};
+    std::vector<ToneSpec> extra{};
 };
 
 /// Die Toene eines Clips: `[Wiederholung][Note]`.
-using ClipToene = std::vector<std::vector<GeplanterTon>>;
+using ClipTones = std::vector<std::vector<PlannedTone>>;
 
 /// Je Clip des Kanals (in seiner Reihenfolge) die Toene — leer fuer einen Clip,
 /// dessen Muster kein Instrument mit Saiten spielt oder fehlt. Ohne `saiten`
 /// (leere Funktion) lauter leere. Seit Stufe 24b mit Richtung, Versatz und den
 /// Artikulationen; eine Note mit *Let ring* wird gehalten, bis die naechste auf
 /// ihrer Saite sie abdaempft.
-[[nodiscard]] std::vector<ClipToene> toeneImKanal(const Loop& loop, std::size_t kanal, const InstrumentVon& saiten);
+[[nodiscard]] std::vector<ClipTones> tonesInChannel(const Loop& loop, std::size_t channel, const InstrumentLookup& strings);
 
 }  // namespace lumi::loop

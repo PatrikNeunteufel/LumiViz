@@ -30,72 +30,72 @@ namespace lumi::loop
 {
 
 /// Ein Kasten der Zeile.
-struct WegKasten
+struct PathBox
 {
-    QString titel;             ///< „Filter"
-    QString wert;              ///< die Zeile darunter: „High-pass ×2.3"
-    bool gestrichelt = false;  ///< gestrichelt umrandet: es gibt ihn genau einmal (Envelope)
+    QString title;             ///< „Filter"
+    QString value;              ///< die Zeile darunter: „High-pass ×2.3"
+    bool dashed = false;  ///< gestrichelt umrandet: es gibt ihn genau einmal (Envelope)
     bool matt = false;         ///< grau geschrieben: er tut gerade nichts (ausgeschaltet, uebersprungen)
-    QString hilfe;             ///< Tooltip; leer = der allgemeine
+    QString help;             ///< Tooltip; leer = der allgemeine
     /// Der Kasten steht fuer mehrere, die nicht in allem gleich sind (Clip
     /// effects mit mehreren Clips; Befund Patrik S119, Entscheide X5 a und
     /// X5b a): seine Flaeche ist bernsteinfarben getoent
     /// (`SignalWeg::abweichFlaeche`), sein Kurzwert steht in
     /// `abweichSchrift`; der Rand bleibt frei fuer die Wahl. Das Zeichen im
     /// Kurzwert setzt, wer ihn nennt.
-    bool weichtAb = false;
+    bool deviates = false;
 
-    [[nodiscard]] bool operator==(const WegKasten&) const = default;
+    [[nodiscard]] bool operator==(const PathBox&) const = default;
 };
 
-class SignalWeg : public QWidget
+class SignalPath : public QWidget
 {
     Q_OBJECT
 
 public:
-    explicit SignalWeg(QWidget* parent = nullptr);
+    explicit SignalPath(QWidget* parent = nullptr);
 
     /// Die Kaesten setzen: der erste und der letzte sind fest (grau hinterlegt,
     /// lassen sich nicht ziehen), die dazwischen sind die Bausteine. `gewaehlt`
     /// ist der Platz des gewaehlten Kastens (-1 = keiner). `addText` steht auf
     /// dem Knopf vor dem letzten Kasten; `addMoeglich` = false zeigt ihn grau.
-    void setKaesten(std::vector<WegKasten> kaesten, int gewaehlt, bool addMoeglich, const QString& addText);
-    [[nodiscard]] const std::vector<WegKasten>& kaesten() const { return m_kaesten; }
+    void setBoxes(std::vector<PathBox> boxes, int selected, bool addPossible, const QString& addText);
+    [[nodiscard]] const std::vector<PathBox>& boxes() const { return m_boxes; }
     /// Nur den Kurzwert eines Kastens neu setzen — fuer einen Wert, der sich laufend aendert
     /// (die Spitze im Kasten Out), ohne Auswahl und Zug anzufassen.
-    void setKastenWert(int platz, const QString& wert);
-    [[nodiscard]] int gewaehlt() const { return m_gewaehlt; }
-    [[nodiscard]] bool addMoeglich() const { return m_addMoeglich; }
+    void setBoxValue(int slot, const QString& value);
+    [[nodiscard]] int selected() const { return m_selected; }
+    [[nodiscard]] bool addPossible() const { return m_addPossible; }
     [[nodiscard]] const QString& addText() const { return m_addText; }
 
     /// Wo ein Kasten steht, und wo der Knopf Add.
-    [[nodiscard]] QRect kastenRect(int platz) const;
+    [[nodiscard]] QRect boxRect(int slot) const;
     [[nodiscard]] QRect addRect() const;
     /// Der Kasten unter einem Punkt; -1 = keiner.
-    [[nodiscard]] int kastenBei(QPoint ort) const;
+    [[nodiscard]] int boxAt(QPoint place) const;
     /// Laesst sich dieser Kasten ziehen? Der erste und der letzte nicht.
-    [[nodiscard]] bool ziehbar(int platz) const;
+    [[nodiscard]] bool draggable(int slot) const;
     /// So viele Zeilen braucht die Reihe in der heutigen Breite.
-    [[nodiscard]] int zeilen() const { return m_zeilen; }
+    [[nodiscard]] int rows() const { return m_rows; }
 
     /// Der Ton fuer „weicht ab": Bernstein, im dunklen Design heller.
-    [[nodiscard]] static QColor abweichFarbe(const QPalette& farben);
+    [[nodiscard]] static QColor deviationColor(const QPalette& colors);
     /// Die Flaeche eines Kastens, der abweicht: sein Grund, in diesem Ton getoent.
-    [[nodiscard]] static QColor abweichFlaeche(const QPalette& farben);
+    [[nodiscard]] static QColor deviationArea(const QPalette& colors);
     /// Die Schrift seines Kurzwerts — auf der getoenten Flaeche gut zu lesen.
-    [[nodiscard]] static QColor abweichSchrift(const QPalette& farben);
+    [[nodiscard]] static QColor deviationText(const QPalette& colors);
 
     [[nodiscard]] QSize sizeHint() const override;
     [[nodiscard]] QSize minimumSizeHint() const override;
 
 Q_SIGNALS:
     /// Ein Kasten wurde angeklickt.
-    void gewaehltGeaendert(int platz);
+    void selectedChanged(int slot);
     /// Ein Baustein wurde gezogen: er soll von `von` an den Platz `nach`
     /// (beides Plaetze unter den Kaesten, die festen mitgezaehlt).
-    void verschoben(int von, int nach);
+    void shifted(int from, int to);
     /// Der Knopf Add wurde gedrueckt; `unten` ist die Stelle fuer ein Menue.
-    void addVerlangt(QPoint unten);
+    void addRequested(QPoint bottom);
 
 protected:
     void paintEvent(QPaintEvent* event) override;
@@ -108,25 +108,25 @@ protected:
 
 private:
     /// Kaesten und Knopf in die Breite legen; die Hoehe folgt der Zahl der Zeilen.
-    void lege();
+    void arrangeBoxes();
     /// Der Platz, an den ein gezogener Baustein unter diesem Punkt kaeme.
-    [[nodiscard]] int zielBei(QPoint ort) const;
-    void zeigeZeiger(QPoint ort);
-    [[nodiscard]] QFont titelSchrift() const;  ///< fett: der Name eines Kastens
-    [[nodiscard]] QFont wertSchrift() const;   ///< etwas kleiner: sein Kurzwert
+    [[nodiscard]] int targetAt(QPoint place) const;
+    void showCursor(QPoint place);
+    [[nodiscard]] QFont titleFont() const;  ///< fett: der Name eines Kastens
+    [[nodiscard]] QFont valueFont() const;   ///< etwas kleiner: sein Kurzwert
 
-    std::vector<WegKasten> m_kaesten;
+    std::vector<PathBox> m_boxes;
     std::vector<QRect> m_rects;  ///< je Kasten
     QRect m_add;
-    int m_gewaehlt = -1;
-    bool m_addMoeglich = true;
+    int m_selected = -1;
+    bool m_addPossible = true;
     QString m_addText;
-    int m_zeilen = 1;
+    int m_rows = 1;
 
-    int m_gedrueckt = -1;  ///< der Kasten unter der gedrueckten Maus
-    QPoint m_druckOrt;
-    bool m_zieht = false;
-    int m_ziel = -1;       ///< waehrend des Ziehens: hierhin kaeme er
+    int m_pressed = -1;  ///< der Kasten unter der gedrueckten Maus
+    QPoint m_pressPlace;
+    bool m_isDragging = false;
+    int m_target = -1;       ///< waehrend des Ziehens: hierhin kaeme er
 };
 
 }  // namespace lumi::loop

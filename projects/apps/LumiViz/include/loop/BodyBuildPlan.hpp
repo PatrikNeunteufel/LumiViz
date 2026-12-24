@@ -28,23 +28,23 @@ namespace lumi::loop
 {
 
 /// Die Endung eines Bauplans, mit Punkt (BM3-2 a).
-inline constexpr const char* kBauplanEndung = ".lvinstbodyplan";
+inline constexpr const char* kBuildPlanExtension = ".lvinstbodyplan";
 /// Die Endung eines gerechneten Koerpers, mit Punkt (BM3-2 a).
-inline constexpr const char* kKoerperEndung = ".lvinstbody";
+inline constexpr const char* kBodyExtension = ".lvinstbody";
 /// `format` im Bauplan.
-inline constexpr const char* kBauplanFormat = "lumiviz-instrument-body-plan";
+inline constexpr const char* kBuildPlanFormat = "lumiviz-instrument-body-plan";
 
 /// Der Bauplan als JSON, alle Felder.
 [[nodiscard]] QJsonObject alsJson(const body::BuildPlan& plan);
 /// Liest einen Bauplan. false = kein Bauplan (falsches `format`) oder eine
 /// Fassung, die dieses Programm nicht kennt — dann ist `zuNeu` gesetzt; `plan`
 /// bleibt, wie er war. Ob der Bauplan in sich stimmt, sagt `koerper::pruefe`.
-bool ausJson(const QJsonObject& wurzel, body::BuildPlan& plan, bool* zuNeu = nullptr);
-bool speichereBauplan(const body::BuildPlan& plan, const QString& pfad);
-bool ladeBauplan(const QString& pfad, body::BuildPlan& plan, bool* zuNeu = nullptr);
+bool fromJson(const QJsonObject& root, body::BuildPlan& plan, bool* tooNew = nullptr);
+bool saveBuildPlan(const body::BuildPlan& plan, const QString& filePath);
+bool loadBuildPlan(const QString& filePath, body::BuildPlan& plan, bool* tooNew = nullptr);
 
 /// Der Ordner der mitgelieferten Koerper: `asset/loop/instrument_bodies`.
 /// Leer = nicht gefunden.
-[[nodiscard]] QString mitgelieferterKoerperOrdner();
+[[nodiscard]] QString bundledBodyFolder();
 
 }  // namespace lumi::loop

@@ -23,59 +23,59 @@
 namespace lumi::loop
 {
 
-template <class Schluessel, class Wert>
-class EinmalJe
+template <class Key, class Value>
+class OncePer
 {
 public:
-    using Zeiger = std::shared_ptr<const Wert>;
+    using Pointer = std::shared_ptr<const Value>;
 
     /// Hoechstens so viele Ergebnisse bleiben gemerkt; sind es mehr, fallen alle fertigen weg (0 = ohne Grenze).
-    explicit EinmalJe(std::size_t hoechstens = 0) : m_hoechstens(hoechstens) {}
+    explicit OncePer(std::size_t maximum = 0) : m_maximum(maximum) {}
 
     /// Das gemerkte Ergebnis oder das von `rechne()`. Ein leeres (nullptr) und eine Ausnahme gehen an alle, die warten, und
     /// bleiben nicht gemerkt: der naechste Aufruf rechnet wieder.
-    template <class Rechne>
-    [[nodiscard]] Zeiger hole(const Schluessel& schluessel, Rechne&& rechne)
+    template <class Compute>
+    [[nodiscard]] Pointer hole(const Key& key, Compute&& compute)
     {
-        std::promise<Zeiger> versprochen;
+        std::promise<Pointer> promised;
         {
-            std::unique_lock<std::mutex> sperre(m_schutz);
-            if (const auto ort = m_gemerkt.find(schluessel); ort != m_gemerkt.end())
+            std::unique_lock<std::mutex> lock(m_mutex);
+            if (const auto place = m_remembered.find(key); place != m_remembered.end())
             {
-                const std::shared_future<Zeiger> warte = ort->second;
-                sperre.unlock();
-                return warte.get();
+                const std::shared_future<Pointer> pending = place->second;
+                lock.unlock();
+                return pending.get();
             }
-            if (m_hoechstens > 0 && m_gemerkt.size() >= m_hoechstens)
-                std::erase_if(m_gemerkt, [](const auto& e) { return e.second.wait_for(std::chrono::seconds(0)) == std::future_status::ready; });
-            m_gemerkt.emplace(schluessel, versprochen.get_future().share());
+            if (m_maximum > 0 && m_remembered.size() >= m_maximum)
+                std::erase_if(m_remembered, [](const auto& e) { return e.second.wait_for(std::chrono::seconds(0)) == std::future_status::ready; });
+            m_remembered.emplace(key, promised.get_future().share());
         }
-        Zeiger ergebnis;
+        Pointer result;
         try
         {
-            ergebnis = std::forward<Rechne>(rechne)();
+            result = std::forward<Compute>(compute)();
         }
         catch (...)
         {
-            vergiss(schluessel);
-            versprochen.set_exception(std::current_exception());
+            forget(key);
+            promised.set_exception(std::current_exception());
             throw;
         }
-        if (ergebnis == nullptr) vergiss(schluessel);
-        versprochen.set_value(ergebnis);
-        return ergebnis;
+        if (result == nullptr) forget(key);
+        promised.set_value(result);
+        return result;
     }
 
 private:
-    void vergiss(const Schluessel& schluessel)
+    void forget(const Key& key)
     {
-        const std::lock_guard<std::mutex> sperre(m_schutz);
-        m_gemerkt.erase(schluessel);
+        const std::lock_guard<std::mutex> lock(m_mutex);
+        m_remembered.erase(key);
     }
 
-    std::size_t m_hoechstens;
-    std::mutex m_schutz;
-    std::map<Schluessel, std::shared_future<Zeiger>> m_gemerkt;
+    std::size_t m_maximum;
+    std::mutex m_mutex;
+    std::map<Key, std::shared_future<Pointer>> m_remembered;
 };
 
 }  // namespace lumi::loop

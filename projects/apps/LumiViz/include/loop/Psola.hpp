@@ -43,21 +43,21 @@ namespace lumi::loop
 {
 
 /// In stummen Stellen eine Marke alle so viele Sekunden (von Claude gesetzt).
-inline constexpr double kPsolaStummAbstandS = 0.005;
+inline constexpr double kPsolaUnvoicedDistanceS = 0.005;
 
 /// Eine Marke: die Stelle im Klang (in Abtastwerten, mit Bruchteil) und ob dort gesungen wird.
-struct PsolaMarke
+struct PsolaMarker
 {
-    double stelle = 0.0;
-    bool gesungen = false;
-    [[nodiscard]] bool operator==(const PsolaMarke&) const = default;
+    double position = 0.0;
+    bool sung = false;
+    [[nodiscard]] bool operator==(const PsolaMarker&) const = default;
 };
 
 /// Die Marken von `mono` in `rate` nach dem Verlauf `verlauf` (aus `messeTonhoehenverlauf` mit
 /// derselben Rate); aufsteigend, die erste bei 0 oder am ersten Gipfel.
-[[nodiscard]] std::vector<PsolaMarke> psolaMarken(const std::vector<double>& mono, int rate, const Tonhoehenverlauf& verlauf);
+[[nodiscard]] std::vector<PsolaMarker> psolaMarkers(const std::vector<double>& mono, int rate, const PitchContour& contour);
 
 /// Der Dehner mit TD-PSOLA (*Voice*, WV6 a); die Marken misst pYIN mit `pyin`.
-[[nodiscard]] std::unique_ptr<Dehner> dehnerPsola(const PYinEinstellungen& pyin = {});
+[[nodiscard]] std::unique_ptr<TimeStretcher> timeStretcherPsola(const PYinSettings& pyin = {});
 
 }  // namespace lumi::loop

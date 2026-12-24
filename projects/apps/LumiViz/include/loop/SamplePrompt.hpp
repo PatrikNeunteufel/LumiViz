@@ -23,7 +23,7 @@ namespace lumi::loop
 /// liegt, gilt ohne Frage als kopiert. `ohneKopie` ist der Satz vor dem Pfad
 /// („Without a copy the instrument names the file at"), `objektName` der Name
 /// des Dialogs.
-[[nodiscard]] SampleKopie waehleSampleKopie(QWidget* eltern, const QString& pfad, const QString& ohneKopie,
-                                            const QString& objektName);
+[[nodiscard]] SampleCopy selectSampleCopy(QWidget* parent, const QString& filePath, const QString& withoutCopy,
+                                            const QString& targetObjectName);
 
 }  // namespace lumi::loop

@@ -50,7 +50,7 @@ namespace
 
 // die Test-Exe merkt die Spielart nicht (S-T10 a) — sonst hinge der Ausgang am Programm
 const bool kSpielartNichtMerken = [] {
-    AkkordFenster::setzeSpielartMerken(false);
+    ChordWindow::setRememberPlayingStyle(false);
     return true;
 }();
 
@@ -69,24 +69,24 @@ struct Anwendung
     ~Anwendung() { QSettings().clear(); }
 };
 
-Saitensatz standard()
+StringSet standard()
 {
-    Saitensatz s;
-    s.leer = {40, 45, 50, 55, 59, 64};
+    StringSet s;
+    s.openNote = {40, 45, 50, 55, 59, 64};
     return s;
 }
 
-Akkord holeOderLeer(const QString& nennung)
+Chord holeOderLeer(const QString& nennung)
 {
-    Akkord a;
-    REQUIRE(holeAkkord(nennung, a));
+    Chord a;
+    REQUIRE(getChord(nennung, a));
     return a;
 }
 
-std::vector<int> hoehen(const Muster& m)
+std::vector<int> hoehen(const Pattern& m)
 {
     std::vector<int> h;
-    for (const Note& n : m.noten) h.push_back(n.hoehe);
+    for (const Note& n : m.notes) h.push_back(n.height);
     return h;
 }
 
@@ -105,30 +105,30 @@ TEST_CASE("Loop Akkord Fenster S158: Zeit fuer das Oeffnen je Instrument (LUMIVI
     for (const char* name : {"guitar", "house_piano", "grand_piano", "guitar", "grand_piano"})
     {
         Loop loop;
-        Muster mel;
+        Pattern mel;
         mel.name = QStringLiteral("Mel");
-        mel.art = MusterArt::Instrument;
+        mel.art = PatternKind::Instrument;
         mel.instrument = QLatin1String(name);
-        mel.noten = {Note{0, 4, 60, 0.8}};
-        loop.muster = {mel};
-        loop.kanaele = {{QStringLiteral("Lead"), true, {{QStringLiteral("Mel"), 0, 1}}}};
-        loop.richte();
+        mel.notes = {Note{0, 4, 60, 0.8}};
+        loop.pattern = {mel};
+        loop.channels = {{QStringLiteral("Lead"), true, {{QStringLiteral("Mel"), 0, 1}}}};
+        loop.sanitize();
         QElapsedTimer uhr;
         uhr.start();
         InstrumentEditor editor;
-        REQUIRE(editor.zeige(loop, QStringLiteral("Mel")));
+        REQUIRE(editor.showState(loop, QStringLiteral("Mel")));
         const qint64 zeigen = uhr.restart();
-        editor.oeffneAkkorde(false);
+        editor.openChords(false);
         const qint64 akkorde1 = uhr.restart();
-        editor.oeffneAkkorde(false);
+        editor.openChords(false);
         const qint64 akkorde2 = uhr.restart();
-        const bool creator = editor.oeffneCreator(false);
+        const bool creator = editor.openCreator(false);
         const qint64 bearbeiten = uhr.restart();
         // was der Creator ueber seinen Takt (m_messTakt) danach im Vordergrund misst
         Instrument instrument;
         REQUIRE(holeInstrument(mel.instrument, instrument));
         uhr.restart();
-        const auto abstand = abstandZumBezug(instrument, 44100);
+        const auto abstand = distanceToReference(instrument, 44100);
         const qint64 messen = uhr.restart();
         MESSAGE(std::string(name) << ": zeige " << zeigen << " ms, Chords " << akkorde1 << " ms, noch einmal "
                                   << akkorde2 << " ms, Creator " << bearbeiten << " ms"
@@ -139,57 +139,57 @@ TEST_CASE("Loop Akkord Fenster S158: Zeit fuer das Oeffnen je Instrument (LUMIVI
 
 TEST_CASE("Loop Akkord Fenster 26e-2: anhoeren in vier Spielarten, fremde Toene, Lage")
 {
-    Akkord c;
-    c.titel = QStringLiteral("C");
-    c.grundton = 0;
+    Chord c;
+    c.title = QStringLiteral("C");
+    c.rootNote = 0;
     c.art = QStringLiteral("major");
-    c.leer = standard().leer;
-    c.buende = {-1, 3, 2, 0, 1, 0};
+    c.emptyStrings = standard().openNote;
+    c.frets = {-1, 3, 2, 0, 1, 0};
     Strum strum;
     strum.spreadMs = 12.0;
 
-    const Muster ab = akkordZumAnhoeren(c, standard(), strum, AkkordSpielart::Ab, 4);
+    const Pattern ab = chordForListening(c, standard(), strum, ChordPlayingStyle::Ab, 4);
     CHECK(hoehen(ab) == std::vector<int>{48, 52, 55, 60, 64});
-    CHECK(ab.noten.front() == Note{0, 8, 48, 1.0, 1});  // auf ihrer Saite, zwei Schlaege lang
-    CHECK(ab.anschlaege == std::vector<Anschlag>{Anschlag{0, Anschlagart::Ab}});
+    CHECK(ab.notes.front() == Note{0, 8, 48, 1.0, 1});  // auf ihrer Saite, zwei Schlaege lang
+    CHECK(ab.strokes == std::vector<Stroke>{Stroke{0, StrokeKind::Ab}});
     CHECK(ab.strum.spreadMs == 12.0);
-    CHECK(akkordZumAnhoeren(c, standard(), strum, AkkordSpielart::Auf, 4).anschlaege ==
-          std::vector<Anschlag>{Anschlag{0, Anschlagart::Auf}});
-    CHECK(akkordZumAnhoeren(c, standard(), strum, AkkordSpielart::Zugleich, 4).anschlaege ==
-          std::vector<Anschlag>{Anschlag{0, Anschlagart::Zugleich}});
+    CHECK(chordForListening(c, standard(), strum, ChordPlayingStyle::Up, 4).strokes ==
+          std::vector<Stroke>{Stroke{0, StrokeKind::Up}});
+    CHECK(chordForListening(c, standard(), strum, ChordPlayingStyle::Together, 4).strokes ==
+          std::vector<Stroke>{Stroke{0, StrokeKind::Together}});
     // Down-up: Down, eine halbe Zaehlzeit spaeter Up
-    const Muster abAuf = akkordZumAnhoeren(c, standard(), strum, AkkordSpielart::AbAuf, 4);
-    REQUIRE(abAuf.noten.size() == 10);
-    CHECK(abAuf.noten[0].schritt == 0);
-    CHECK(abAuf.noten[0].laenge == 2);
-    CHECK(abAuf.noten[5].schritt == 2);
-    CHECK(abAuf.anschlaege == std::vector<Anschlag>{Anschlag{0, Anschlagart::Ab}, Anschlag{2, Anschlagart::Auf}});
-    CHECK(akkordZumAnhoeren(c, standard(), strum, AkkordSpielart::AbAuf, 3).anschlaege.back().schritt == 1);
+    const Pattern abAuf = chordForListening(c, standard(), strum, ChordPlayingStyle::DownUp, 4);
+    REQUIRE(abAuf.notes.size() == 10);
+    CHECK(abAuf.notes[0].step == 0);
+    CHECK(abAuf.notes[0].length == 2);
+    CHECK(abAuf.notes[5].step == 2);
+    CHECK(abAuf.strokes == std::vector<Stroke>{Stroke{0, StrokeKind::Ab}, Stroke{2, StrokeKind::Up}});
+    CHECK(chordForListening(c, standard(), strum, ChordPlayingStyle::DownUp, 3).strokes.back().step == 1);
     // mit Capo zwei: alles zwei Halbtoene hoeher, dieselben Saiten
-    Saitensatz capo = standard();
+    StringSet capo = standard();
     capo.capo = 2;
-    CHECK(hoehen(akkordZumAnhoeren(c, capo, strum, AkkordSpielart::Ab, 4)) == std::vector<int>{50, 54, 57, 62, 66});
+    CHECK(hoehen(chordForListening(c, capo, strum, ChordPlayingStyle::Ab, 4)) == std::vector<int>{50, 54, 57, 62, 66});
     // eine andere Stimmung: nichts
-    Saitensatz dropD = standard();
-    dropD.leer[0] = 38;
-    CHECK(akkordZumAnhoeren(c, dropD, strum, AkkordSpielart::Ab, 4).noten.empty());
+    StringSet dropD = standard();
+    dropD.openNote[0] = 38;
+    CHECK(chordForListening(c, dropD, strum, ChordPlayingStyle::Ab, 4).notes.empty());
 
     // die Lage, wie die Galerie sie nennt
-    CHECK(lageText(c) == QStringLiteral("open"));
-    Akkord barre = c;
-    barre.buende = {-1, 3, 5, 5, 5, 3};
-    CHECK(lageText(barre) == QStringLiteral("fr 3"));
+    CHECK(placementText(c) == QStringLiteral("open"));
+    Chord barre = c;
+    barre.frets = {-1, 3, 5, 5, 5, 3};
+    CHECK(placementText(barre) == QStringLiteral("fr 3"));
 
     // fremde Toene (S-T12 b): chords-db bb_6_4 spielt C#, F#, A zu Bb6
-    CHECK(fremdeTonklassen(c) == std::vector<int>{});
-    CHECK(fremdeTonklassen(holeOderLeer(QStringLiteral("guitar/bb_6_4"))) == std::vector<int>{1, 6, 9});
+    CHECK(foreignPitchClasses(c) == std::vector<int>{});
+    CHECK(foreignPitchClasses(holeOderLeer(QStringLiteral("guitar/bb_6_4"))) == std::vector<int>{1, 6, 9});
     // ein Slash: der Bass gehoert dazu (A/G#)
-    CHECK(fremdeTonklassen(holeOderLeer(QStringLiteral("guitar/a_over_ab_1"))) == std::vector<int>{});
+    CHECK(foreignPitchClasses(holeOderLeer(QStringLiteral("guitar/a_over_ab_1"))) == std::vector<int>{});
     // alt: unbekannt, kein Urteil
-    for (const Akkord& a : mitgelieferteAkkorde())
+    for (const Chord& a : bundledChords())
         if (a.art == QLatin1String("alt"))
         {
-            CHECK_FALSE(fremdeTonklassen(a).has_value());
+            CHECK_FALSE(foreignPitchClasses(a).has_value());
             break;
         }
 }
@@ -197,126 +197,126 @@ TEST_CASE("Loop Akkord Fenster 26e-2: anhoeren in vier Spielarten, fremde Toene,
 TEST_CASE("Loop Akkord Fenster 26e-2: Baum, Galerie, Leiste, Spielart, Favoriten (LUMIVIZ_CHORD_WINDOW_BILD)")
 {
     Anwendung anwendung;
-    AkkordFenster fenster;
+    ChordWindow fenster;
     Strum strum;
-    fenster.setzeZiel(QStringLiteral("Mel"), QStringLiteral("Steel"), standard(), strum, 4);
-    fenster.liesNeu();
-    std::vector<Muster> gehoert;
-    QObject::connect(&fenster, &AkkordFenster::vorhoerenVerlangt, &fenster, [&](const Muster& m) { gehoert.push_back(m); });
-    std::vector<Akkord> verwendet;
-    QObject::connect(&fenster, &AkkordFenster::verwenden, &fenster, [&](const Akkord& a) { verwendet.push_back(a); });
+    fenster.setTarget(QStringLiteral("Mel"), QStringLiteral("Steel"), standard(), strum, 4);
+    fenster.reread();
+    std::vector<Pattern> gehoert;
+    QObject::connect(&fenster, &ChordWindow::previewRequested, &fenster, [&](const Pattern& m) { gehoert.push_back(m); });
+    std::vector<Chord> verwendet;
+    QObject::connect(&fenster, &ChordWindow::useRequested, &fenster, [&](const Chord& a) { verwendet.push_back(a); });
 
     // C: der Baum — oben Favoriten und Zuletzt, dann die Grundtoene der Gitarre (nur sie: die Stimmung)
-    const QStringList baum = fenster.baumZeilen();
+    const QStringList baum = fenster.treeRows();
     REQUIRE(baum.size() > 14);
     CHECK(baum[0] == QString::fromUtf8("★ Favorites (0)"));
     CHECK(baum[1] == QStringLiteral("Recently used (0)"));
     CHECK(baum[2].startsWith(QStringLiteral("C (")));
     CHECK(baum[3] == QStringLiteral("  major (4)"));
     CHECK(baum.back() == QStringLiteral("Your chords (0)"));
-    CHECK(fenster.ordner() == QStringLiteral("root:0"));  // zu Beginn C
+    CHECK(fenster.folder() == QStringLiteral("root:0"));  // zu Beginn C
 
     // D: die Galerie zu „C major" — die vier Lagen der Gitarre, keine von Drop D
-    REQUIRE(fenster.waehleOrdner(QStringLiteral("root:0:major")));
-    CHECK(fenster.galerieZeilen() == QStringList{QStringLiteral("[C major · 4]"), QStringLiteral("guitar/c_major_1"),
+    REQUIRE(fenster.selectFolder(QStringLiteral("root:0:major")));
+    CHECK(fenster.galleryRows() == QStringList{QStringLiteral("[C major · 4]"), QStringLiteral("guitar/c_major_1"),
                                                  QStringLiteral("guitar/c_major_2"), QStringLiteral("guitar/c_major_3"),
                                                  QStringLiteral("guitar/c_major_4")});
     // C allein: alle Arten unter Koepfen, Dur und Moll vorn
-    REQUIRE(fenster.waehleOrdner(QStringLiteral("root:0")));
-    const QStringList alle = fenster.galerieZeilen();
+    REQUIRE(fenster.selectFolder(QStringLiteral("root:0")));
+    const QStringList alle = fenster.galleryRows();
     CHECK(alle.front() == QStringLiteral("[C major · 4]"));
     CHECK(alle.indexOf(QStringLiteral("[C minor · 4]")) == 5);
     CHECK(std::any_of(alle.begin(), alle.end(), [](const QString& z) { return z.startsWith(QStringLiteral("[C/E · ")); }));
 
     // E: waehlen zeigt Titel und Toene; F: verschieben
-    REQUIRE(fenster.waehle(QStringLiteral("guitar/c_major_1")));
+    REQUIRE(fenster.select(QStringLiteral("guitar/c_major_1")));
     CHECK(fenster.detailText() == QStringLiteral("Notes: C3 E3 G3 C4 E4"));
-    CHECK(fenster.feld()->akkord().buende == std::vector<int>{-1, 3, 2, 0, 1, 0});
-    REQUIRE(fenster.verschiebe(2));
+    CHECK(fenster.field()->chord().frets == std::vector<int>{-1, 3, 2, 0, 1, 0});
+    REQUIRE(fenster.shiftFrets(2));
     CHECK(fenster.detailText() == QStringLiteral("Notes: D3 F#3 A3 D4 F#4"));
-    CHECK(fenster.feld()->akkord().buende == std::vector<int>{-1, 5, 4, 2, 3, 2});
-    CHECK_FALSE(fenster.verschiebe(-3));  // unter den Sattel nicht
-    CHECK(fenster.verschiebung() == 2);
+    CHECK(fenster.field()->chord().frets == std::vector<int>{-1, 5, 4, 2, 3, 2});
+    CHECK_FALSE(fenster.shiftFrets(-3));  // unter den Sattel nicht
+    CHECK(fenster.shift() == 2);
 
     // G: anhoeren — zu Beginn Down; die Spielart bleibt fuer den naechsten Klick
-    CHECK(fenster.spielart() == AkkordSpielart::Ab);
-    REQUIRE(fenster.spieleAn());
+    CHECK(fenster.playingStyle() == ChordPlayingStyle::Ab);
+    REQUIRE(fenster.audition());
     REQUIRE(gehoert.size() == 1);
-    CHECK(gehoert.back().anschlaege == std::vector<Anschlag>{Anschlag{0, Anschlagart::Ab}});
+    CHECK(gehoert.back().strokes == std::vector<Stroke>{Stroke{0, StrokeKind::Ab}});
     CHECK(hoehen(gehoert.back()) == std::vector<int>{50, 54, 57, 62, 66});  // die verschobene Lage
     auto* abAuf = fenster.findChild<QToolButton*>(QStringLiteral("chordPlayDownUp"));
     REQUIRE(abAuf != nullptr);
     abAuf->click();
-    CHECK(fenster.spielart() == AkkordSpielart::AbAuf);
+    CHECK(fenster.playingStyle() == ChordPlayingStyle::DownUp);
     REQUIRE(gehoert.size() == 2);
-    CHECK(gehoert.back().anschlaege.size() == 2);
+    CHECK(gehoert.back().strokes.size() == 2);
     // ein Klick auf ein anderes Bild der Galerie: waehlt (Verschiebung 0) und spielt Down-up
     fenster.resize(680, 620);
-    fenster.galerie()->resize(470, fenster.galerie()->minimumHeight());
-    const QRect zelle = fenster.galerie()->zelle(QStringLiteral("guitar/c_major_2"));
+    fenster.gallery()->resize(470, fenster.gallery()->minimumHeight());
+    const QRect zelle = fenster.gallery()->cell(QStringLiteral("guitar/c_major_2"));
     REQUIRE(!zelle.isEmpty());
-    QMouseEvent druck(QEvent::MouseButtonPress, zelle.center(), fenster.galerie()->mapToGlobal(zelle.center()), Qt::LeftButton,
+    QMouseEvent druck(QEvent::MouseButtonPress, zelle.center(), fenster.gallery()->mapToGlobal(zelle.center()), Qt::LeftButton,
                       Qt::LeftButton, Qt::NoModifier);
-    QCoreApplication::sendEvent(fenster.galerie(), &druck);
-    CHECK(fenster.gewaehlt() == QStringLiteral("guitar/c_major_2"));
-    CHECK(fenster.verschiebung() == 0);
+    QCoreApplication::sendEvent(fenster.gallery(), &druck);
+    CHECK(fenster.selected() == QStringLiteral("guitar/c_major_2"));
+    CHECK(fenster.shift() == 0);
     REQUIRE(gehoert.size() == 3);
-    CHECK(gehoert.back().anschlaege == std::vector<Anschlag>{Anschlag{0, Anschlagart::Ab}, Anschlag{2, Anschlagart::Auf}});
+    CHECK(gehoert.back().strokes == std::vector<Stroke>{Stroke{0, StrokeKind::Ab}, Stroke{2, StrokeKind::Up}});
     // nicht gemerkt in der Test-Exe
     CHECK_FALSE(QSettings().contains(QStringLiteral("chordWindow/playAs")));
 
     // ★ und Recently used
-    fenster.setzeFavorit(true);
-    CHECK(fenster.favoriten() == QStringList{QStringLiteral("guitar/c_major_2")});
-    CHECK(fenster.baumZeilen().front() == QString::fromUtf8("★ Favorites (1)"));
-    REQUIRE(fenster.verwende());
+    fenster.setFavorite(true);
+    CHECK(fenster.favorites() == QStringList{QStringLiteral("guitar/c_major_2")});
+    CHECK(fenster.treeRows().front() == QString::fromUtf8("★ Favorites (1)"));
+    REQUIRE(fenster.useSelected());
     REQUIRE(verwendet.size() == 1);
-    CHECK(verwendet.back().buende == holeOderLeer(QStringLiteral("guitar/c_major_2")).buende);
-    CHECK(fenster.zuletzt() == QStringList{QStringLiteral("guitar/c_major_2")});
-    REQUIRE(fenster.waehleOrdner(QStringLiteral("recent")));
-    CHECK(fenster.galerieZeilen() == QStringList{QStringLiteral("[Recently used]"), QStringLiteral("guitar/c_major_2")});
+    CHECK(verwendet.back().frets == holeOderLeer(QStringLiteral("guitar/c_major_2")).frets);
+    CHECK(fenster.mostRecent() == QStringList{QStringLiteral("guitar/c_major_2")});
+    REQUIRE(fenster.selectFolder(QStringLiteral("recent")));
+    CHECK(fenster.galleryRows() == QStringList{QStringLiteral("[Recently used]"), QStringLiteral("guitar/c_major_2")});
     // gemerkt in den Einstellungen; ein neues Fenster liest sie
-    AkkordFenster zweites;
-    zweites.setzeZiel(QStringLiteral("Mel"), QStringLiteral("Steel"), standard(), strum, 4);
-    CHECK(zweites.favoriten() == QStringList{QStringLiteral("guitar/c_major_2")});
-    CHECK(zweites.zuletzt() == QStringList{QStringLiteral("guitar/c_major_2")});
+    ChordWindow zweites;
+    zweites.setTarget(QStringLiteral("Mel"), QStringLiteral("Steel"), standard(), strum, 4);
+    CHECK(zweites.favorites() == QStringList{QStringLiteral("guitar/c_major_2")});
+    CHECK(zweites.mostRecent() == QStringList{QStringLiteral("guitar/c_major_2")});
 
     // B: suchen ueber alle Grundtoene, die Art filtert
-    fenster.setzeSuche(QStringLiteral("Cm7"));
-    CHECK(fenster.galerieZeilen().contains(QStringLiteral("guitar/c_m7_1")));
-    CHECK_FALSE(fenster.galerieZeilen().contains(QStringLiteral("guitar/c_major_1")));
-    fenster.setzeSuche(QString());
-    REQUIRE(fenster.waehleOrdner(QStringLiteral("root:7")));
-    fenster.setzeArt(QStringLiteral("sus4"));
-    CHECK(fenster.galerieZeilen().front().startsWith(QStringLiteral("[Gsus4 · ")));
-    CHECK(fenster.galerieZeilen().size() > 1);
-    fenster.setzeArt(QString());
+    fenster.setSearch(QStringLiteral("Cm7"));
+    CHECK(fenster.galleryRows().contains(QStringLiteral("guitar/c_m7_1")));
+    CHECK_FALSE(fenster.galleryRows().contains(QStringLiteral("guitar/c_major_1")));
+    fenster.setSearch(QString());
+    REQUIRE(fenster.selectFolder(QStringLiteral("root:7")));
+    fenster.setKind(QStringLiteral("sus4"));
+    CHECK(fenster.galleryRows().front().startsWith(QStringLiteral("[Gsus4 · ")));
+    CHECK(fenster.galleryRows().size() > 1);
+    fenster.setKind(QString());
 
     // S-T12 b: unusual
-    REQUIRE(fenster.waehle(QStringLiteral("guitar/bb_6_4")));
-    CHECK(fenster.ungewoehnlichText() == QStringLiteral("unusual: C#, F#, A not in Bb6"));
-    REQUIRE(fenster.waehle(QStringLiteral("guitar/c_major_1")));
-    CHECK(fenster.ungewoehnlichText().isEmpty());
+    REQUIRE(fenster.select(QStringLiteral("guitar/bb_6_4")));
+    CHECK(fenster.unusualText() == QStringLiteral("unusual: C#, F#, A not in Bb6"));
+    REQUIRE(fenster.select(QStringLiteral("guitar/c_major_1")));
+    CHECK(fenster.unusualText().isEmpty());
 
     // S-T4 a: computed bei einer anderen Stimmung — Drop D
-    Saitensatz dropD = standard();
-    dropD.leer[0] = 38;
-    fenster.setzeZiel(QStringLiteral("Mel"), QStringLiteral("Drop D"), dropD, strum, 4);
-    CHECK(fenster.gewaehlt().isEmpty());  // c_major_1 der Gitarre gibt es hier nicht
-    REQUIRE(fenster.waehle(QStringLiteral("drop_d/d_major_1")));
+    StringSet dropD = standard();
+    dropD.openNote[0] = 38;
+    fenster.setTarget(QStringLiteral("Mel"), QStringLiteral("Drop D"), dropD, strum, 4);
+    CHECK(fenster.selected().isEmpty());  // c_major_1 der Gitarre gibt es hier nicht
+    REQUIRE(fenster.select(QStringLiteral("drop_d/d_major_1")));
     auto* gerechnet = fenster.findChild<QLabel*>(QStringLiteral("chordComputed"));
     REQUIRE(gerechnet != nullptr);
     CHECK(gerechnet->isVisibleTo(&fenster));
 
     // ohne Muster: Use ist aus
-    fenster.setzeZiel(QString(), QString(), dropD, strum, 4);
-    CHECK_FALSE(fenster.verwende());
+    fenster.setTarget(QString(), QString(), dropD, strum, 4);
+    CHECK_FALSE(fenster.useSelected());
 
     if (const QString ziel = qEnvironmentVariable("LUMIVIZ_CHORD_WINDOW_BILD"); !ziel.isEmpty())
     {
-        fenster.setzeZiel(QStringLiteral("Mel"), QStringLiteral("Steel"), standard(), strum, 4);
-        REQUIRE(fenster.waehleOrdner(QStringLiteral("root:0")));
-        REQUIRE(fenster.waehle(QStringLiteral("guitar/c_major_1")));
+        fenster.setTarget(QStringLiteral("Mel"), QStringLiteral("Steel"), standard(), strum, 4);
+        REQUIRE(fenster.selectFolder(QStringLiteral("root:0")));
+        REQUIRE(fenster.select(QStringLiteral("guitar/c_major_1")));
         fenster.setAttribute(Qt::WA_DontShowOnScreen);
         fenster.show();
         QCoreApplication::processEvents();
@@ -332,76 +332,76 @@ TEST_CASE("Loop Akkord Fenster 26e-2: ueber den Editor — Chords..., Use an die
     QTemporaryDir ordner;
     REQUIRE(ordner.isValid());
     Instrument steel;
-    steel.titel = QStringLiteral("Steel");
-    steel.saiten.leer = standard().leer;
-    steel.schichten[0].schwingung = Schwingung::Saite;
+    steel.title = QStringLiteral("Steel");
+    steel.strings.openNote = standard().openNote;
+    steel.layers[0].oscillation = Oscillation::String;
     const QString datei = QDir(ordner.path()).filePath(QStringLiteral("steel.lvinst"));
-    REQUIRE(speichereInstrument(steel, datei));
+    REQUIRE(saveInstrument(steel, datei));
 
     Loop loop;
-    Muster mel;
+    Pattern mel;
     mel.name = QStringLiteral("Mel");
-    mel.art = MusterArt::Instrument;
+    mel.art = PatternKind::Instrument;
     mel.instrument = datei;
-    mel.noten = {Note{4, 2, 40, 1.0, 0}, Note{4, 2, 55, 1.0, 3}};  // E2 auf der tiefen E-Saite und G3 auf der G-Saite an Schritt 4
-    loop.muster = {mel};
-    loop.kanaele = {{QStringLiteral("Lead"), true, {{QStringLiteral("Mel"), 0, 1}}}};
-    loop.richte();
+    mel.notes = {Note{4, 2, 40, 1.0, 0}, Note{4, 2, 55, 1.0, 3}};  // E2 auf der tiefen E-Saite und G3 auf der G-Saite an Schritt 4
+    loop.pattern = {mel};
+    loop.channels = {{QStringLiteral("Lead"), true, {{QStringLiteral("Mel"), 0, 1}}}};
+    loop.sanitize();
 
     InstrumentEditor editor;
     QStringList gemeldet;
-    QObject::connect(&editor, &InstrumentEditor::bearbeitet, &editor, [&](const Loop& neu, const QString& was) {
+    QObject::connect(&editor, &InstrumentEditor::edited, &editor, [&](const Loop& neu, const QString& was) {
         gemeldet << was;
         loop = neu;
         editor.setLoop(loop);
     });
     QStringList angespielt;
-    QObject::connect(&editor, &InstrumentEditor::akkordVorhoerenVerlangt, &editor,
-                     [&](const QString& nennung, const Muster&) { angespielt << nennung; });
-    REQUIRE(editor.zeige(loop, QStringLiteral("Mel")));
+    QObject::connect(&editor, &InstrumentEditor::chordPreviewRequested, &editor,
+                     [&](const QString& nennung, const Pattern&) { angespielt << nennung; });
+    REQUIRE(editor.showState(loop, QStringLiteral("Mel")));
     const auto* knopf = editor.findChild<QPushButton*>(QStringLiteral("instrumentChords"));
     REQUIRE(knopf != nullptr);
     CHECK_FALSE(knopf->isHidden());  // ein Saiteninstrument
 
-    editor.oeffneAkkorde(false);
-    AkkordFenster* fenster = editor.akkordFenster();
+    editor.openChords(false);
+    ChordWindow* fenster = editor.chordWindow();
     REQUIRE(fenster != nullptr);
     CHECK(fenster->findChild<QLabel*>(QStringLiteral("chordTarget"))->text() ==
           QStringLiteral("For: Steel · Mel — E2 A2 D3 G3 B3 E4, capo 0"));
-    REQUIRE(fenster->waehle(QStringLiteral("guitar/c_major_1")));
-    REQUIRE(fenster->spieleAn());
+    REQUIRE(fenster->select(QStringLiteral("guitar/c_major_1")));
+    REQUIRE(fenster->audition());
     CHECK(angespielt == QStringList{datei});  // mit dem Instrument des Musters
 
     // Use an die Einfuegemarke (Schritt 4): was dort auf seinen Saiten liegt, weicht — E2 auf der freien Saite bleibt
-    NotenRaster* raster = editor.raster();
-    raster->setzeEinfuegemarke(4);
-    REQUIRE(fenster->verwende());
+    NoteGrid* raster = editor.grid();
+    raster->setInsertMarker(4);
+    REQUIRE(fenster->useSelected());
     REQUIRE(!gemeldet.isEmpty());
     CHECK(gemeldet.back() == QStringLiteral("Chord C"));
-    const Muster* jetzt = loop.findeMuster(QStringLiteral("Mel"));
+    const Pattern* jetzt = loop.findPattern(QStringLiteral("Mel"));
     REQUIRE(jetzt != nullptr);
     std::vector<std::pair<int, int>> anVier;  // (Hoehe, Saite)
-    for (const Note& n : jetzt->noten)
-        if (n.schritt == 4) anVier.emplace_back(n.hoehe, n.saite);
+    for (const Note& n : jetzt->notes)
+        if (n.step == 4) anVier.emplace_back(n.height, n.stringIndex);
     std::sort(anVier.begin(), anVier.end());
     CHECK(anVier == std::vector<std::pair<int, int>>{{40, 0}, {48, 1}, {52, 2}, {55, 3}, {60, 4}, {64, 5}});
-    CHECK(raster->markierte().size() == 5);
+    CHECK(raster->marked().size() == 5);
 
     // ziehen: ein Griffbild landet am Schritt unter der Maus, mit seiner Verschiebung
-    raster->resize(NotenRaster::kTastenBreite + 32 * NotenRaster::kSchrittBreite, 600);
+    raster->resize(NoteGrid::kKeyboardWidth + 32 * NoteGrid::kStepWidth, 600);
     QMimeData daten;
-    daten.setData(QLatin1String(AkkordFenster::kMimeTyp), QByteArrayLiteral("guitar/c_major_1\n2"));
-    const QPointF ort(raster->xVonSchritt(10) + 4, raster->tabLinieY(2));
+    daten.setData(QLatin1String(ChordWindow::kMimeType), QByteArrayLiteral("guitar/c_major_1\n2"));
+    const QPointF ort(raster->xFromStep(10) + 4, raster->tabLineY(2));
     QDragEnterEvent hinein(ort.toPoint(), Qt::CopyAction, &daten, Qt::LeftButton, Qt::NoModifier);
     QCoreApplication::sendEvent(raster, &hinein);
     CHECK(hinein.isAccepted());
     QDropEvent fallen(ort, Qt::CopyAction, &daten, Qt::LeftButton, Qt::NoModifier);
     QCoreApplication::sendEvent(raster, &fallen);
     CHECK(fallen.isAccepted());
-    jetzt = loop.findeMuster(QStringLiteral("Mel"));
+    jetzt = loop.findPattern(QStringLiteral("Mel"));
     std::vector<int> anZehn;
-    for (const Note& n : jetzt->noten)
-        if (n.schritt == 10) anZehn.push_back(n.hoehe);
+    for (const Note& n : jetzt->notes)
+        if (n.step == 10) anZehn.push_back(n.height);
     std::sort(anZehn.begin(), anZehn.end());
     CHECK(anZehn == std::vector<int>{50, 54, 57, 62, 66});  // D-Dur: zwei Buende hoeher
     // etwas anderes laesst das Raster fallen
@@ -413,10 +413,10 @@ TEST_CASE("Loop Akkord Fenster 26e-2: ueber den Editor — Chords..., Use an die
 
     // ohne Saiten: der Knopf bleibt, das Fenster zeigt Voicings (26f, S-T14 a)
     Instrument flach;
-    flach.titel = QStringLiteral("Pad");
+    flach.title = QStringLiteral("Pad");
     const QString flachDatei = QDir(ordner.path()).filePath(QStringLiteral("pad.lvinst"));
-    REQUIRE(speichereInstrument(flach, flachDatei));
-    editor.setzeInstrument(flachDatei);
+    REQUIRE(saveInstrument(flach, flachDatei));
+    editor.setInstrument(flachDatei);
     CHECK_FALSE(knopf->isHidden());
-    CHECK(fenster->zeigtVoicings());
+    CHECK(fenster->showsVoicings());
 }

@@ -42,9 +42,9 @@ namespace lumi::loop
 
 /// Der Nachklang endet, wenn die Summe so lange unter dieser Grenze bleibt — hoechstens
 /// so lange nach dem Ende des Clips (Stufe 30a, WX4 a; Werte von Claude gesetzt).
-inline constexpr double kNachklangStilleDb = -96.0;
-inline constexpr int kNachklangStilleMs = 500;
-inline constexpr int kNachklangHoechstensMs = 30000;
+inline constexpr double kTailSilenceDb = -96.0;
+inline constexpr int kTailSilenceMs = 500;
+inline constexpr int kTailMaxMs = 30000;
 
 /// Was `rechneClip` spielt: der Loop mit nur diesem Clip in seinem Kanal, Fader 0 dB,
 /// Lautstaerke 1, nur sein Muster — und ein Durchlauf, der fuer den laengsten Nachklang
@@ -55,45 +55,45 @@ inline constexpr int kNachklangHoechstensMs = 30000;
 /// allen Clips an ihrer Stelle und ihren Mustern, hinter dem eigenen, in der Folge der
 /// Kanaele: er steuert, klingt aber nicht. Mit `saiten` (wie beim Planen, `instrumentAuskunft`) traegt der Clip die Toene
 /// seiner Saiten aus dem ganzen Loop (`LoopClip::saitenImLoop`, FZ8 a): er spielt allein dieselben Klaenge wie im Loop.
-[[nodiscard]] std::optional<Loop> clipFassung(const Loop& loop, ClipOrt ort, const InstrumentVon& saiten);
+[[nodiscard]] std::optional<Loop> clipVersion(const Loop& loop, ClipPlace place, const InstrumentLookup& strings);
 
 /// Ein gerechneter Clip.
-struct Wellenform
+struct Waveform
 {
-    Klang klang;                        ///< Stereo, links und rechts im Wechsel
+    Sound sound;                        ///< Stereo, links und rechts im Wechsel
     int rate = 0;
     std::int64_t clipFrames = 0;        ///< bis zum Ende des Clips; dahinter der Nachklang
-    bool nachklangGekappt = false;      ///< nach `kNachklangHoechstensMs` noch nicht still
+    bool tailTruncated = false;      ///< nach `kNachklangHoechstensMs` noch nicht still
 };
 
 /// Fortschritt 0 … 1; false = abbrechen.
-using Fortschritt = std::function<bool(double)>;
+using Progress = std::function<bool(double)>;
 
 /// Den Clip an `ort` rechnen (F3 a, siehe oben). `klaenge` gehoeren zu
 /// `clipFassung(loop, ort, saiten)->klangNamen(saiten)`. Leer = den Clip gibt es nicht, oder
 /// `fortschritt` hat abgebrochen.
-[[nodiscard]] std::optional<Wellenform> rechneClip(const Loop& loop, ClipOrt ort, int rate,
-                                                   std::shared_ptr<const Klaenge> klaenge, const InstrumentVon& saiten,
-                                                   const Fortschritt& fortschritt = {});
+[[nodiscard]] std::optional<Waveform> computeClip(const Loop& loop, ClipPlace place, int rate,
+                                                   std::shared_ptr<const Sounds> sounds, const InstrumentLookup& strings,
+                                                   const Progress& progress = {});
 
 /// Wie der ganze Loop endet (WX9 a).
-enum class LoopEnde
+enum class LoopEnd
 {
-    Nahtlos,    ///< Durchlaeufe, wie sie ab dem zweiten klingen — wiederholbar ohne Luecke
-    Nachklang,  ///< aus der Stille, hinten klingt es aus
+    Seamless,    ///< Durchlaeufe, wie sie ab dem zweiten klingen — wiederholbar ohne Luecke
+    Tail,  ///< aus der Stille, hinten klingt es aus
 };
 
 /// Hoechstens so viele Durchlaeufe am Stueck (*Passes*, WX9 a).
-inline constexpr int kDurchlaeufeMax = 64;
+inline constexpr int kPassesMax = 64;
 
 /// Was `rechneLoop` mit Nachklang spielt: die Clips jedes Kanals `durchlaeufe`-mal
 /// hintereinander (die Saitenplanung laeuft so ueber die Durchlaeufe wie im Kreis),
 /// dahinter Platz fuer den laengsten Nachklang. Ohne Clips leer.
-[[nodiscard]] std::optional<Loop> loopFassung(const Loop& loop, int durchlaeufe);
+[[nodiscard]] std::optional<Loop> loopVersion(const Loop& loop, int passes);
 
 /// Die Klaenge, die `rechneLoop` braucht — je nach Ende andere (mit Nachklang die der
 /// `loopFassung`).
-[[nodiscard]] QStringList loopKlangNamen(const Loop& loop, LoopEnde ende, int durchlaeufe, const InstrumentVon& saiten);
+[[nodiscard]] QStringList loopSoundNames(const Loop& loop, LoopEnd end, int passes, const InstrumentLookup& strings);
 
 /// Den ganzen Loop rechnen, wie das Loop-Panel ihn spielt (WX7 a, WX9 a): mit Fadern,
 /// Schaltern, Lautstaerke und — wenn er an ist — seinem Limiter. `Nahtlos`: ein Durchlauf
@@ -102,15 +102,15 @@ inline constexpr int kDurchlaeufeMax = 64;
 /// Durchlauf ihr eigenes Gedaechtnis (ein Drive ueber den Nachklang des vorigen hinweg
 /// kann sich darum leicht von live unterscheiden). `clipFrames` = die Durchlaeufe.
 /// `klaenge` gehoeren zu `loopKlangNamen`.
-[[nodiscard]] std::optional<Wellenform> rechneLoop(const Loop& loop, LoopEnde ende, int durchlaeufe, int rate,
-                                                   std::shared_ptr<const Klaenge> klaenge, const InstrumentVon& saiten,
-                                                   const Fortschritt& fortschritt = {});
+[[nodiscard]] std::optional<Waveform> computeLoop(const Loop& loop, LoopEnd end, int passes, int rate,
+                                                   std::shared_ptr<const Sounds> sounds, const InstrumentLookup& strings,
+                                                   const Progress& progress = {});
 
 /// Einen Loop-Clip des Composers rechnen (WX3 a): `loop` ab `versatzMs` ueber `laengeMs`,
 /// wie die Tonfuehrung ihn spielt (der Durchlauf wiederholt sich). `klaenge` gehoeren zu
 /// `loop.klangNamen(saiten)`. Leer = nichts zu rechnen, oder abgebrochen.
-[[nodiscard]] std::optional<Wellenform> rechneAusschnitt(const Loop& loop, double versatzMs, double laengeMs, int rate,
-                                                         std::shared_ptr<const Klaenge> klaenge,
-                                                         const InstrumentVon& saiten, const Fortschritt& fortschritt = {});
+[[nodiscard]] std::optional<Waveform> computeExcerpt(const Loop& loop, double offsetMs, double lengthMs, int rate,
+                                                         std::shared_ptr<const Sounds> sounds,
+                                                         const InstrumentLookup& strings, const Progress& progress = {});
 
 }  // namespace lumi::loop

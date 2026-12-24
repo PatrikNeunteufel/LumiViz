@@ -40,12 +40,12 @@ std::string text(const QJsonValue& v)
     return v.toString().toStdString();
 }
 
-QJsonArray punktAlsJson(Point2 p)
+QJsonArray pointToJson(Point2 p)
 {
     return QJsonArray{p.x, p.y};
 }
 
-bool punktAusJson(const QJsonValue& v, Point2& p)
+bool pointFromJson(const QJsonValue& v, Point2& p)
 {
     const QJsonArray a = v.toArray();
     if (a.size() != 2 || !a[0].isDouble() || !a[1].isDouble()) return false;
@@ -53,39 +53,39 @@ bool punktAusJson(const QJsonValue& v, Point2& p)
     return true;
 }
 
-QJsonArray linieAlsJson(const std::vector<Point2>& linie)
+QJsonArray lineToJson(const std::vector<Point2>& line)
 {
     QJsonArray a;
-    for (const Point2& p : linie) a.append(punktAlsJson(p));
+    for (const Point2& p : line) a.append(pointToJson(p));
     return a;
 }
 
-bool linieAusJson(const QJsonValue& v, std::vector<Point2>& linie)
+bool lineFromJson(const QJsonValue& v, std::vector<Point2>& line)
 {
-    linie.clear();
+    line.clear();
     for (const QJsonValue& e : v.toArray())
     {
         Point2 p;
-        if (!punktAusJson(e, p)) return false;
-        linie.push_back(p);
+        if (!pointFromJson(e, p)) return false;
+        line.push_back(p);
     }
     return true;
 }
 
-QJsonArray zahlenAlsJson(const std::vector<double>& zahlen)
+QJsonArray numbersToJson(const std::vector<double>& numbers)
 {
     // NaN kennt JSON nicht: es steht als null in der Datei
     QJsonArray a;
-    for (const double z : zahlen) a.append(std::isnan(z) ? QJsonValue() : QJsonValue(z));
+    for (const double z : numbers) a.append(std::isnan(z) ? QJsonValue() : QJsonValue(z));
     return a;
 }
 
-std::vector<double> zahlenAusJson(const QJsonValue& v)
+std::vector<double> numbersFromJson(const QJsonValue& v)
 {
-    std::vector<double> zahlen;
+    std::vector<double> numbers;
     for (const QJsonValue& e : v.toArray())
-        zahlen.push_back(e.isDouble() ? e.toDouble() : std::numeric_limits<double>::quiet_NaN());
-    return zahlen;
+        numbers.push_back(e.isDouble() ? e.toDouble() : std::numeric_limits<double>::quiet_NaN());
+    return numbers;
 }
 
 QJsonObject materialAlsJson(const Material& m)
@@ -105,7 +105,7 @@ QJsonObject materialAlsJson(const Material& m)
     };
 }
 
-Material materialAusJson(const QJsonObject& o)
+Material materialFromJson(const QJsonObject& o)
 {
     Material m;
     m.name = text(o.value(QStringLiteral("name")));
@@ -122,64 +122,64 @@ Material materialAusJson(const QJsonObject& o)
     return m;
 }
 
-QJsonObject rasterAlsJson(const Grid& r)
+QJsonObject gridToJson(const Grid& r)
 {
     return QJsonObject{
-        {QStringLiteral("origin"), punktAlsJson(r.originPoint)},
+        {QStringLiteral("origin"), pointToJson(r.originPoint)},
         {QStringLiteral("step"), r.step},
         {QStringLiteral("nx"), r.nx},
         {QStringLiteral("ny"), r.ny},
-        {QStringLiteral("values"), zahlenAlsJson(r.values)},
+        {QStringLiteral("values"), numbersToJson(r.values)},
     };
 }
 
-Grid rasterAusJson(const QJsonObject& o)
+Grid gridFromJson(const QJsonObject& o)
 {
     Grid r;
-    punktAusJson(o.value(QStringLiteral("origin")), r.originPoint);
+    pointFromJson(o.value(QStringLiteral("origin")), r.originPoint);
     r.step = o.value(QStringLiteral("step")).toDouble();
     r.nx = o.value(QStringLiteral("nx")).toInt();
     r.ny = o.value(QStringLiteral("ny")).toInt();
-    r.values = zahlenAusJson(o.value(QStringLiteral("values")));
+    r.values = numbersFromJson(o.value(QStringLiteral("values")));
     return r;
 }
 
-QJsonObject leisteAlsJson(const Rib& l)
+QJsonObject ribToJson(const Rib& l)
 {
     return QJsonObject{
         {QStringLiteral("name"), text(l.name)},
         {QStringLiteral("material"), text(l.material)},
-        {QStringLiteral("line"), linieAlsJson(l.line)},
-        {QStringLiteral("height"), zahlenAlsJson(l.height)},
-        {QStringLiteral("width"), zahlenAlsJson(l.width)},
+        {QStringLiteral("line"), lineToJson(l.line)},
+        {QStringLiteral("height"), numbersToJson(l.height)},
+        {QStringLiteral("width"), numbersToJson(l.width)},
     };
 }
 
-bool leisteAusJson(const QJsonValue& v, Rib& l)
+bool ribFromJson(const QJsonValue& v, Rib& l)
 {
     const QJsonObject o = v.toObject();
     l.name = text(o.value(QStringLiteral("name")));
     l.material = text(o.value(QStringLiteral("material")));
-    l.height = zahlenAusJson(o.value(QStringLiteral("height")));
-    l.width = zahlenAusJson(o.value(QStringLiteral("width")));
-    return linieAusJson(o.value(QStringLiteral("line")), l.line);
+    l.height = numbersFromJson(o.value(QStringLiteral("height")));
+    l.width = numbersFromJson(o.value(QStringLiteral("width")));
+    return lineFromJson(o.value(QStringLiteral("line")), l.line);
 }
 
-QJsonArray leistenAlsJson(const std::vector<Rib>& leisten)
+QJsonArray ribsToJson(const std::vector<Rib>& ribList)
 {
     QJsonArray a;
-    for (const Rib& l : leisten) a.append(leisteAlsJson(l));
+    for (const Rib& l : ribList) a.append(ribToJson(l));
     return a;
 }
 
-bool leistenAusJson(const QJsonValue& v, std::vector<Rib>& leisten)
+bool ribsFromJson(const QJsonValue& v, std::vector<Rib>& ribList)
 {
-    leisten.clear();
+    ribList.clear();
     for (const QJsonValue& e : v.toArray())
     {
         Rib l;
-        if (!leisteAusJson(e, l)) return false;
-        leisten.push_back(std::move(l));
+        if (!ribFromJson(e, l)) return false;
+        ribList.push_back(std::move(l));
     }
     return true;
 }
@@ -188,12 +188,12 @@ bool leistenAusJson(const QJsonValue& v, std::vector<Rib>& leisten)
 
 QJsonObject alsJson(const BuildPlan& plan)
 {
-    QJsonArray materialien;
-    for (const Material& m : plan.materials) materialien.append(materialAlsJson(m));
-    QJsonArray punkte;
+    QJsonArray materials;
+    for (const Material& m : plan.materials) materials.append(materialAlsJson(m));
+    QJsonArray points;
     for (const BridgePoint& s : plan.bridgePoints)
     {
-        punkte.append(QJsonObject{
+        points.append(QJsonObject{
             {QStringLiteral("key"), s.key},
             {QStringLiteral("bridge"), s.bridge},  // seit Fassung 12 (GZ12 a), immer geschrieben
             {QStringLiteral("x"), s.place.x},
@@ -201,10 +201,10 @@ QJsonObject alsJson(const BuildPlan& plan)
             {QStringLiteral("source"), text(s.source)},
         });
     }
-    QJsonArray hoerorte;
+    QJsonArray listeningPoints;
     for (const body::ListeningPoint& h : plan.listeningPoints)
     {
-        hoerorte.append(QJsonObject{
+        listeningPoints.append(QJsonObject{
             {QStringLiteral("name"), text(h.name)},
             {QStringLiteral("x"), h.place.x},
             {QStringLiteral("y"), h.place.y},
@@ -213,12 +213,12 @@ QJsonObject alsJson(const BuildPlan& plan)
         });
     }
     const body::Plate& p = plan.plate;
-    QJsonArray loecher;
-    for (const auto& loch : p.holes) loecher.append(linieAlsJson(loch));
-    QJsonArray oeffnungen;
+    QJsonArray holes;
+    for (const auto& hole : p.holes) holes.append(lineToJson(hole));
+    QJsonArray openings;
     for (const body::Opening& o : plan.cavity.openings)
     {
-        oeffnungen.append(QJsonObject{
+        openings.append(QJsonObject{
             {QStringLiteral("x"), o.place.x},
             {QStringLiteral("y"), o.place.y},
             {QStringLiteral("z"), o.height},
@@ -228,32 +228,32 @@ QJsonObject alsJson(const BuildPlan& plan)
             {QStringLiteral("source"), text(o.source)},
         });
     }
-    QJsonArray querschnitte;
+    QJsonArray crossSections;
     for (const body::CrossSection& q : plan.cavity.tube.crossSections)
-        querschnitte.append(QJsonObject{{QStringLiteral("y"), q.y}, {QStringLiteral("area"), q.area}});
+        crossSections.append(QJsonObject{{QStringLiteral("y"), q.y}, {QStringLiteral("area"), q.area}});
     // seit Fassung 11 (KQ71 a): der innere Verlust, gemessen mit den Oeffnungen `openings` offen
-    QJsonArray innenOffen, innenPunkte;
-    for (const int i : plan.cavity.inner.open) innenOffen.append(i);
+    QJsonArray innerOpen, innerPoints;
+    for (const int i : plan.cavity.inner.open) innerOpen.append(i);
     for (const body::QFactorPoint& g : plan.cavity.inner.points)
-        innenPunkte.append(QJsonObject{{QStringLiteral("f"), g.hz}, {QStringLiteral("q"), g.q}});
-    QJsonArray abschnitte;
+        innerPoints.append(QJsonObject{{QStringLiteral("f"), g.hz}, {QStringLiteral("q"), g.q}});
+    QJsonArray sections;
     for (const body::RimSection& a : plan.rim.sections)
     {
-        QJsonArray kanten;
-        kanten.append(a.edgeFrom);
-        kanten.append(a.edgeTo);
-        abschnitte.append(QJsonObject{
+        QJsonArray edges;
+        edges.append(a.edgeFrom);
+        edges.append(a.edgeTo);
+        sections.append(QJsonObject{
             {QStringLiteral("name"), text(a.name)},
-            {QStringLiteral("edges"), kanten},
+            {QStringLiteral("edges"), edges},
             {QStringLiteral("translationalStiffness"), a.translationSpring},
             {QStringLiteral("rotationalStiffness"), a.torsionSpring},
             {QStringLiteral("source"), text(a.source)},
         });
     }
-    QJsonArray punktfedern;
+    QJsonArray pointSprings;
     for (const body::PointSpring& f : plan.pointSprings)
     {
-        punktfedern.append(QJsonObject{
+        pointSprings.append(QJsonObject{
             {QStringLiteral("x"), f.place.x},
             {QStringLiteral("y"), f.place.y},
             {QStringLiteral("stiffness"), f.stiffness},
@@ -262,27 +262,27 @@ QJsonObject alsJson(const BuildPlan& plan)
         });
     }
     return QJsonObject{
-        {QStringLiteral("format"), QLatin1String(kBauplanFormat)},
+        {QStringLiteral("format"), QLatin1String(kBuildPlanFormat)},
         {QStringLiteral("version"), body::kBuildPlanVersion},
         {QStringLiteral("title"), text(plan.title)},
         {QStringLiteral("description"), text(plan.description)},
         {QStringLiteral("source"), text(plan.source)},
         {QStringLiteral("units"), QStringLiteral("SI: m, kg/m^3, Pa")},
-        {QStringLiteral("materials"), materialien},
+        {QStringLiteral("materials"), materials},
         {QStringLiteral("plate"),
          QJsonObject{
              {QStringLiteral("material"), text(p.material)},
              {QStringLiteral("grainAngle"), p.grainAngleDegrees},
-             {QStringLiteral("outline"), linieAlsJson(p.outline)},
+             {QStringLiteral("outline"), lineToJson(p.outline)},
              {QStringLiteral("thickness"), p.thickness},
-             {QStringLiteral("thicknessGrid"), rasterAlsJson(p.thicknessGrid)},
+             {QStringLiteral("thicknessGrid"), gridToJson(p.thicknessGrid)},
              // seit Fassung 4 (KQ7 a), immer geschrieben
-             {QStringLiteral("holes"), loecher},
+             {QStringLiteral("holes"), holes},
          }},
-        {QStringLiteral("ribs"), leistenAlsJson(plan.ribs)},
-        {QStringLiteral("bridges"), leistenAlsJson(plan.bridges)},
-        {QStringLiteral("bridgePoints"), punkte},
-        {QStringLiteral("listeningPoints"), hoerorte},
+        {QStringLiteral("ribs"), ribsToJson(plan.ribs)},
+        {QStringLiteral("bridges"), ribsToJson(plan.bridges)},
+        {QStringLiteral("bridgePoints"), points},
+        {QStringLiteral("listeningPoints"), listeningPoints},
         // seit Fassung 3 (HU4 a, HU4-1 a), immer geschrieben
         {QStringLiteral("backside"),
          QJsonObject{
@@ -306,12 +306,12 @@ QJsonObject alsJson(const BuildPlan& plan)
              {QStringLiteral("q"), plan.cavity.qFactor},
              {QStringLiteral("source"), text(plan.cavity.source)},
              // seit Fassung 5 (KQ17 a), immer geschrieben
-             {QStringLiteral("openings"), oeffnungen},
+             {QStringLiteral("openings"), openings},
              // seit Fassung 10 (KQ59 a, KQ61 a, KQ63 a), immer geschrieben
              {QStringLiteral("kind"), plan.cavity.art == body::CavityKind::Tube ? QStringLiteral("tube") : QStringLiteral("singlePressure")},
              {QStringLiteral("tube"),
               QJsonObject{
-                  {QStringLiteral("sections"), querschnitte},
+                  {QStringLiteral("sections"), crossSections},
                   {QStringLiteral("q"), plan.cavity.tube.qFactor},
                   {QStringLiteral("source"), text(plan.cavity.tube.source)},
               }},
@@ -322,8 +322,8 @@ QJsonObject alsJson(const BuildPlan& plan)
               plan.cavity.environment == body::OpeningEnvironment::Free ? QStringLiteral("free") : QStringLiteral("wall")},
              {QStringLiteral("innerLoss"),
               QJsonObject{
-                  {QStringLiteral("openings"), innenOffen},
-                  {QStringLiteral("points"), innenPunkte},
+                  {QStringLiteral("openings"), innerOpen},
+                  {QStringLiteral("points"), innerPoints},
                   {QStringLiteral("source"), text(plan.cavity.inner.source)},
               }},
          }},
@@ -334,86 +334,86 @@ QJsonObject alsJson(const BuildPlan& plan)
              {QStringLiteral("rotationalStiffness"), plan.rim.torsionSpring},
              {QStringLiteral("source"), text(plan.rim.source)},
              // seit Fassung 7 (KQ20 a), immer geschrieben
-             {QStringLiteral("sections"), abschnitte},
+             {QStringLiteral("sections"), sections},
          }},
         // seit Fassung 8 (KQ31-1 a), immer geschrieben
         {QStringLiteral("barOverlap"), plan.ribStacking == body::RibStacking::Add ? QStringLiteral("add")
                                                                                                            : QStringLiteral("first")},
         // seit Fassung 9 (KQ46 a, KQ49 a), immer geschrieben: Federn an Punkten, N/m gegen w
-        {QStringLiteral("pointSprings"), punktfedern},
+        {QStringLiteral("pointSprings"), pointSprings},
     };
 }
 
-bool ausJson(const QJsonObject& wurzel, BuildPlan& plan, bool* zuNeu)
+bool fromJson(const QJsonObject& root, BuildPlan& plan, bool* tooNew)
 {
-    if (zuNeu != nullptr) *zuNeu = false;
-    if (wurzel.value(QStringLiteral("format")).toString() != QLatin1String(kBauplanFormat)) return false;
-    if (wurzel.value(QStringLiteral("version")).toInt() > body::kBuildPlanVersion)
+    if (tooNew != nullptr) *tooNew = false;
+    if (root.value(QStringLiteral("format")).toString() != QLatin1String(kBuildPlanFormat)) return false;
+    if (root.value(QStringLiteral("version")).toInt() > body::kBuildPlanVersion)
     {
-        if (zuNeu != nullptr) *zuNeu = true;
+        if (tooNew != nullptr) *tooNew = true;
         return false;
     }
-    BuildPlan neu;
-    neu.title = text(wurzel.value(QStringLiteral("title")));
-    neu.description = text(wurzel.value(QStringLiteral("description")));
-    neu.source = text(wurzel.value(QStringLiteral("source")));
-    for (const QJsonValue& e : wurzel.value(QStringLiteral("materials")).toArray()) neu.materials.push_back(materialAusJson(e.toObject()));
-    const QJsonObject platte = wurzel.value(QStringLiteral("plate")).toObject();
-    neu.plate.material = text(platte.value(QStringLiteral("material")));
-    neu.plate.grainAngleDegrees = platte.value(QStringLiteral("grainAngle")).toDouble();
-    if (!linieAusJson(platte.value(QStringLiteral("outline")), neu.plate.outline)) return false;
-    neu.plate.thickness = platte.value(QStringLiteral("thickness")).toDouble();
-    neu.plate.thicknessGrid = rasterAusJson(platte.value(QStringLiteral("thicknessGrid")).toObject());
+    BuildPlan fresh;
+    fresh.title = text(root.value(QStringLiteral("title")));
+    fresh.description = text(root.value(QStringLiteral("description")));
+    fresh.source = text(root.value(QStringLiteral("source")));
+    for (const QJsonValue& e : root.value(QStringLiteral("materials")).toArray()) fresh.materials.push_back(materialFromJson(e.toObject()));
+    const QJsonObject plate = root.value(QStringLiteral("plate")).toObject();
+    fresh.plate.material = text(plate.value(QStringLiteral("material")));
+    fresh.plate.grainAngleDegrees = plate.value(QStringLiteral("grainAngle")).toDouble();
+    if (!lineFromJson(plate.value(QStringLiteral("outline")), fresh.plate.outline)) return false;
+    fresh.plate.thickness = plate.value(QStringLiteral("thickness")).toDouble();
+    fresh.plate.thicknessGrid = gridFromJson(plate.value(QStringLiteral("thicknessGrid")).toObject());
     // seit Fassung 4 (KQ7 a); fehlt die Liste, hat die Platte keine Loecher
-    for (const QJsonValue& e : platte.value(QStringLiteral("holes")).toArray())
+    for (const QJsonValue& e : plate.value(QStringLiteral("holes")).toArray())
     {
-        std::vector<Point2> loch;
-        if (!linieAusJson(e, loch)) return false;
-        neu.plate.holes.push_back(std::move(loch));
+        std::vector<Point2> hole;
+        if (!lineFromJson(e, hole)) return false;
+        fresh.plate.holes.push_back(std::move(hole));
     }
-    if (!leistenAusJson(wurzel.value(QStringLiteral("ribs")), neu.ribs)) return false;
-    if (!leistenAusJson(wurzel.value(QStringLiteral("bridges")), neu.bridges)) return false;
-    for (const QJsonValue& e : wurzel.value(QStringLiteral("bridgePoints")).toArray())
+    if (!ribsFromJson(root.value(QStringLiteral("ribs")), fresh.ribs)) return false;
+    if (!ribsFromJson(root.value(QStringLiteral("bridges")), fresh.bridges)) return false;
+    for (const QJsonValue& e : root.value(QStringLiteral("bridgePoints")).toArray())
     {
         const QJsonObject o = e.toObject();
-        neu.bridgePoints.push_back({o.value(QStringLiteral("key")).toInt(),
+        fresh.bridgePoints.push_back({o.value(QStringLiteral("key")).toInt(),
                                   {o.value(QStringLiteral("x")).toDouble(), o.value(QStringLiteral("y")).toDouble()},
                                   text(o.value(QStringLiteral("source"))),
                                   o.value(QStringLiteral("bridge")).toInt()});  // seit Fassung 12; davor der Hauptsteg
     }
     // seit Fassung 2; in Fassung 1 fehlt die Liste — dann keine Hoerorte
-    for (const QJsonValue& e : wurzel.value(QStringLiteral("listeningPoints")).toArray())
+    for (const QJsonValue& e : root.value(QStringLiteral("listeningPoints")).toArray())
     {
         const QJsonObject o = e.toObject();
-        neu.listeningPoints.push_back({text(o.value(QStringLiteral("name"))),
+        fresh.listeningPoints.push_back({text(o.value(QStringLiteral("name"))),
                                 {o.value(QStringLiteral("x")).toDouble(), o.value(QStringLiteral("y")).toDouble()},
                                 o.value(QStringLiteral("z")).toDouble(),
                                 text(o.value(QStringLiteral("source")))});
     }
     // seit Fassung 3; fehlt der Block, bleibt die Rueckseite aus (Schallwand wie bis Fassung 2)
-    const QJsonObject rueck = wurzel.value(QStringLiteral("backside")).toObject();
-    neu.backSide.rimDepth = rueck.value(QStringLiteral("rimDepth")).toDouble();
-    neu.backSide.shadowHz = rueck.value(QStringLiteral("shadowHz")).toDouble();
-    neu.backSide.source = text(rueck.value(QStringLiteral("source")));
+    const QJsonObject back = root.value(QStringLiteral("backside")).toObject();
+    fresh.backSide.rimDepth = back.value(QStringLiteral("rimDepth")).toDouble();
+    fresh.backSide.shadowHz = back.value(QStringLiteral("shadowHz")).toDouble();
+    fresh.backSide.source = text(back.value(QStringLiteral("source")));
     // seit Fassung 3 (HU4-1 a); fehlt der Block, gilt RT-0425 Gl. 1 mit c = 0 wie bis Fassung 2
-    if (wurzel.contains(QStringLiteral("damping")))
+    if (root.contains(QStringLiteral("damping")))
     {
-        const QJsonObject d = wurzel.value(QStringLiteral("damping")).toObject();
-        const body::Damping vorgabe;
-        neu.damping.a = d.value(QStringLiteral("a")).toDouble(vorgabe.a);
-        neu.damping.b = d.value(QStringLiteral("b")).toDouble(vorgabe.b);
-        neu.damping.c = d.value(QStringLiteral("c")).toDouble(vorgabe.c);
-        neu.damping.source = text(d.value(QStringLiteral("source")));
+        const QJsonObject d = root.value(QStringLiteral("damping")).toObject();
+        const body::Damping defaultValue;
+        fresh.damping.a = d.value(QStringLiteral("a")).toDouble(defaultValue.a);
+        fresh.damping.b = d.value(QStringLiteral("b")).toDouble(defaultValue.b);
+        fresh.damping.c = d.value(QStringLiteral("c")).toDouble(defaultValue.c);
+        fresh.damping.source = text(d.value(QStringLiteral("source")));
     }
     // seit Fassung 4 (F-K1 a); fehlt der Block, gibt es keinen Hohlraum (die Platte allein wie bis Fassung 3)
-    if (wurzel.contains(QStringLiteral("cavity")))
+    if (root.contains(QStringLiteral("cavity")))
     {
-        const QJsonObject c = wurzel.value(QStringLiteral("cavity")).toObject();
-        const body::Cavity vorgabe;
-        neu.cavity.volumeM3 = c.value(QStringLiteral("volume")).toDouble();
-        neu.cavity.mouthOpening = c.value(QStringLiteral("endCorrection")).toDouble(vorgabe.mouthOpening);
-        neu.cavity.qFactor = c.value(QStringLiteral("q")).toDouble(vorgabe.qFactor);
-        neu.cavity.source = text(c.value(QStringLiteral("source")));
+        const QJsonObject c = root.value(QStringLiteral("cavity")).toObject();
+        const body::Cavity defaultValue;
+        fresh.cavity.volumeM3 = c.value(QStringLiteral("volume")).toDouble();
+        fresh.cavity.mouthOpening = c.value(QStringLiteral("endCorrection")).toDouble(defaultValue.mouthOpening);
+        fresh.cavity.qFactor = c.value(QStringLiteral("q")).toDouble(defaultValue.qFactor);
+        fresh.cavity.source = text(c.value(QStringLiteral("source")));
         // seit Fassung 5 (KQ17 a); fehlt die Liste, tritt die Luft nur durch die Loecher der Platte
         for (const QJsonValue& e : c.value(QStringLiteral("openings")).toArray())
         {
@@ -425,71 +425,71 @@ bool ausJson(const QJsonObject& wurzel, BuildPlan& plan, bool* zuNeu)
             oe.lip = o.value(QStringLiteral("lipLength")).toDouble();
             oe.length = o.value(QStringLiteral("length")).toDouble();  // seit Fassung 11 (KQ71 a); davor 0
             oe.source = text(o.value(QStringLiteral("source")));
-            neu.cavity.openings.push_back(std::move(oe));
+            fresh.cavity.openings.push_back(std::move(oe));
         }
         // seit Fassung 10 (KQ59 a); fehlt das Feld, ein Druck wie bis Fassung 9. Eine unbekannte Art: nicht raten
         const QString art = c.value(QStringLiteral("kind")).toString(QStringLiteral("singlePressure"));
-        if (art == QLatin1String("tube")) neu.cavity.art = body::CavityKind::Tube;
+        if (art == QLatin1String("tube")) fresh.cavity.art = body::CavityKind::Tube;
         else if (art != QLatin1String("singlePressure")) return false;
-        const QJsonObject rohr = c.value(QStringLiteral("tube")).toObject();
-        neu.cavity.tube.qFactor = rohr.value(QStringLiteral("q")).toDouble(vorgabe.tube.qFactor);
-        neu.cavity.tube.source = text(rohr.value(QStringLiteral("source")));
-        for (const QJsonValue& e : rohr.value(QStringLiteral("sections")).toArray())
+        const QJsonObject tube = c.value(QStringLiteral("tube")).toObject();
+        fresh.cavity.tube.qFactor = tube.value(QStringLiteral("q")).toDouble(defaultValue.tube.qFactor);
+        fresh.cavity.tube.source = text(tube.value(QStringLiteral("source")));
+        for (const QJsonValue& e : tube.value(QStringLiteral("sections")).toArray())
         {
             const QJsonObject o = e.toObject();
-            neu.cavity.tube.crossSections.push_back({o.value(QStringLiteral("y")).toDouble(), o.value(QStringLiteral("area")).toDouble()});
+            fresh.cavity.tube.crossSections.push_back({o.value(QStringLiteral("y")).toDouble(), o.value(QStringLiteral("area")).toDouble()});
         }
         // seit Fassung 11 (KQ71 a); fehlen die Felder, Muendungskorrektur und Gueten wie bis Fassung 10. Unbekannte
         // Werte: nicht raten
-        const QString modell = c.value(QStringLiteral("openingModel")).toString(QStringLiteral("endCorrection"));
-        if (modell == QLatin1String("geometry")) neu.cavity.model = body::OpeningModel::Geometry;
-        else if (modell != QLatin1String("endCorrection")) return false;
-        const QString umgebung = c.value(QStringLiteral("surroundings")).toString(QStringLiteral("wall"));
-        if (umgebung == QLatin1String("free")) neu.cavity.environment = body::OpeningEnvironment::Free;
-        else if (umgebung != QLatin1String("wall")) return false;
-        const QJsonObject innen = c.value(QStringLiteral("innerLoss")).toObject();
-        for (const QJsonValue& e : innen.value(QStringLiteral("openings")).toArray()) neu.cavity.inner.open.push_back(e.toInt());
-        for (const QJsonValue& e : innen.value(QStringLiteral("points")).toArray())
+        const QString model = c.value(QStringLiteral("openingModel")).toString(QStringLiteral("endCorrection"));
+        if (model == QLatin1String("geometry")) fresh.cavity.model = body::OpeningModel::Geometry;
+        else if (model != QLatin1String("endCorrection")) return false;
+        const QString environment = c.value(QStringLiteral("surroundings")).toString(QStringLiteral("wall"));
+        if (environment == QLatin1String("free")) fresh.cavity.environment = body::OpeningEnvironment::Free;
+        else if (environment != QLatin1String("wall")) return false;
+        const QJsonObject inner = c.value(QStringLiteral("innerLoss")).toObject();
+        for (const QJsonValue& e : inner.value(QStringLiteral("openings")).toArray()) fresh.cavity.inner.open.push_back(e.toInt());
+        for (const QJsonValue& e : inner.value(QStringLiteral("points")).toArray())
         {
             const QJsonObject o = e.toObject();
-            neu.cavity.inner.points.push_back({o.value(QStringLiteral("f")).toDouble(), o.value(QStringLiteral("q")).toDouble()});
+            fresh.cavity.inner.points.push_back({o.value(QStringLiteral("f")).toDouble(), o.value(QStringLiteral("q")).toDouble()});
         }
-        neu.cavity.inner.source = text(innen.value(QStringLiteral("source")));
+        fresh.cavity.inner.source = text(inner.value(QStringLiteral("source")));
     }
     // seit Fassung 6 (KQ18 a); fehlt der Block, ist der Rand eingespannt wie bis Fassung 5
-    if (wurzel.contains(QStringLiteral("rim")))
+    if (root.contains(QStringLiteral("rim")))
     {
-        const QJsonObject r = wurzel.value(QStringLiteral("rim")).toObject();
-        const QString halt = r.value(QStringLiteral("support")).toString();
-        if (halt == QLatin1String("elastic")) neu.rim.support = body::Rim::Support::Elastic;
-        else if (halt != QLatin1String("clamped")) return false;  // ein unbekannter Halt: nicht raten
-        neu.rim.torsionSpring = r.value(QStringLiteral("rotationalStiffness")).toDouble();
-        neu.rim.source = text(r.value(QStringLiteral("source")));
+        const QJsonObject r = root.value(QStringLiteral("rim")).toObject();
+        const QString support = r.value(QStringLiteral("support")).toString();
+        if (support == QLatin1String("elastic")) fresh.rim.support = body::Rim::Support::Elastic;
+        else if (support != QLatin1String("clamped")) return false;  // ein unbekannter Halt: nicht raten
+        fresh.rim.torsionSpring = r.value(QStringLiteral("rotationalStiffness")).toDouble();
+        fresh.rim.source = text(r.value(QStringLiteral("source")));
         // seit Fassung 7 (KQ20 a); fehlt die Liste, traegt der ganze Rand den einen Halt
         for (const QJsonValue& e : r.value(QStringLiteral("sections")).toArray())
         {
             const QJsonObject o = e.toObject();
-            const QJsonArray kanten = o.value(QStringLiteral("edges")).toArray();
-            if (kanten.size() != 2) return false;
+            const QJsonArray edges = o.value(QStringLiteral("edges")).toArray();
+            if (edges.size() != 2) return false;
             body::RimSection a;
             a.name = text(o.value(QStringLiteral("name")));
-            a.edgeFrom = kanten.at(0).toInt(-1);
-            a.edgeTo = kanten.at(1).toInt(-1);
+            a.edgeFrom = edges.at(0).toInt(-1);
+            a.edgeTo = edges.at(1).toInt(-1);
             a.translationSpring = o.value(QStringLiteral("translationalStiffness")).toDouble();
             a.torsionSpring = o.value(QStringLiteral("rotationalStiffness")).toDouble();
             a.source = text(o.value(QStringLiteral("source")));
-            neu.rim.sections.push_back(std::move(a));
+            fresh.rim.sections.push_back(std::move(a));
         }
     }
     // seit Fassung 8 (KQ31-1 a); fehlt das Feld, zaehlt nur die erste Leiste wie bis Fassung 7
-    if (wurzel.contains(QStringLiteral("barOverlap")))
+    if (root.contains(QStringLiteral("barOverlap")))
     {
-        const QString art = wurzel.value(QStringLiteral("barOverlap")).toString();
-        if (art == QLatin1String("add")) neu.ribStacking = body::RibStacking::Add;
+        const QString art = root.value(QStringLiteral("barOverlap")).toString();
+        if (art == QLatin1String("add")) fresh.ribStacking = body::RibStacking::Add;
         else if (art != QLatin1String("first")) return false;  // eine unbekannte Art: nicht raten
     }
     // seit Fassung 9 (KQ46 a, KQ49 a); fehlt die Liste, gibt es keine Federn an Punkten
-    for (const QJsonValue& e : wurzel.value(QStringLiteral("pointSprings")).toArray())
+    for (const QJsonValue& e : root.value(QStringLiteral("pointSprings")).toArray())
     {
         const QJsonObject o = e.toObject();
         body::PointSpring f;
@@ -497,38 +497,38 @@ bool ausJson(const QJsonObject& wurzel, BuildPlan& plan, bool* zuNeu)
         f.stiffness = o.value(QStringLiteral("stiffness")).toDouble();
         f.lossFactor = o.value(QStringLiteral("lossFactor")).toDouble();
         f.source = text(o.value(QStringLiteral("source")));
-        neu.pointSprings.push_back(std::move(f));
+        fresh.pointSprings.push_back(std::move(f));
     }
-    plan = std::move(neu);
+    plan = std::move(fresh);
     return true;
 }
 
-bool speichereBauplan(const BuildPlan& plan, const QString& pfad)
+bool saveBuildPlan(const BuildPlan& plan, const QString& filePath)
 {
-    if (!QDir().mkpath(QFileInfo(pfad).absolutePath())) return false;
-    QSaveFile datei(pfad);
-    if (!datei.open(QIODevice::WriteOnly)) return false;
+    if (!QDir().mkpath(QFileInfo(filePath).absolutePath())) return false;
+    QSaveFile file(filePath);
+    if (!file.open(QIODevice::WriteOnly)) return false;
     const QJsonDocument doc(alsJson(plan));
-    return datei.write(doc.toJson(QJsonDocument::Indented)) >= 0 && datei.commit();
+    return file.write(doc.toJson(QJsonDocument::Indented)) >= 0 && file.commit();
 }
 
-bool ladeBauplan(const QString& pfad, BuildPlan& plan, bool* zuNeu)
+bool loadBuildPlan(const QString& filePath, BuildPlan& plan, bool* tooNew)
 {
-    if (zuNeu != nullptr) *zuNeu = false;
-    QFile datei(pfad);
-    if (!datei.open(QIODevice::ReadOnly)) return false;
-    QJsonParseError fehler;
-    const QJsonDocument doc = QJsonDocument::fromJson(datei.readAll(), &fehler);
-    if (fehler.error != QJsonParseError::NoError || !doc.isObject()) return false;
-    return ausJson(doc.object(), plan, zuNeu);
+    if (tooNew != nullptr) *tooNew = false;
+    QFile file(filePath);
+    if (!file.open(QIODevice::ReadOnly)) return false;
+    QJsonParseError errorText;
+    const QJsonDocument doc = QJsonDocument::fromJson(file.readAll(), &errorText);
+    if (errorText.error != QJsonParseError::NoError || !doc.isObject()) return false;
+    return fromJson(doc.object(), plan, tooNew);
 }
 
-QString mitgelieferterKoerperOrdner()
+QString bundledBodyFolder()
 {
     const QString loop = lumi::core::bundled::folder(QStringLiteral("loop"));
     if (loop.isEmpty()) return {};
-    const QString ordner = loop + QStringLiteral("/instrument_bodies");
-    return QFileInfo(ordner).isDir() ? ordner : QString();
+    const QString folder = loop + QStringLiteral("/instrument_bodies");
+    return QFileInfo(folder).isDir() ? folder : QString();
 }
 
 }  // namespace lumi::loop

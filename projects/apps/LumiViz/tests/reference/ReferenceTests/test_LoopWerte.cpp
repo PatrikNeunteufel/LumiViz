@@ -116,20 +116,20 @@ constexpr Probe kProben[] = {{36, 250}, {60, 500}, {81, 120}};
 std::vector<float> rechneLoop(const QString& pfad, bool ohneStrum = false, int durchlaeufe = 1)
 {
     Loop loop;
-    if (!ladeLoop(pfad, loop)) return {};
+    if (!loadLoop(pfad, loop)) return {};
     if (ohneStrum)
-        for (Muster& m : loop.muster)
+        for (Pattern& m : loop.pattern)
         {
             m.strum.spreadMs = 0.0;
-            m.anschlaege.clear();
+            m.strokes.clear();
         }
-    const InstrumentVon saiten = instrumentAuskunft();
-    const Ablauf ablauf = plane(loop, kRate, saiten);
+    const InstrumentLookup saiten = instrumentInfo();
+    const Procedure ablauf = plane(loop, kRate, saiten);
     // S259 (GS19 a): parallel und ueber die Faelle gemerkt — *Loop Werte* und LV1 a rechnen dieselben Klaenge
-    const auto klaenge = std::make_shared<const Klaenge>(looptest::klaengeOhneEngine(ablauf, true));
-    Klangerzeuger erzeuger;
-    erzeuger.setzeProgramm(baueProgramm(loop, kRate, klaenge, saiten));
-    const int frames = static_cast<int>(ablauf.durchlaufFrames) * durchlaeufe;
+    const auto klaenge = std::make_shared<const Sounds>(looptest::klaengeOhneEngine(ablauf, true));
+    SoundGenerator erzeuger;
+    erzeuger.setProgram(buildProgram(loop, kRate, klaenge, saiten));
+    const int frames = static_cast<int>(ablauf.passFrames) * durchlaeufe;
     std::vector<float> durchlauf(static_cast<std::size_t>(frames) * 2);
     for (int stelle = 0; stelle < frames; stelle += 441)
         erzeuger.render(durchlauf.data() + 2 * static_cast<std::ptrdiff_t>(stelle), std::min(441, frames - stelle));
@@ -165,13 +165,13 @@ bool gewaehlt(const QString& name)
 std::map<QString, Wert> rechneAlles()
 {
     std::map<QString, Wert> alles;
-    for (const Instrument& instrument : instrumente())
+    for (const Instrument& instrument : instruments())
     {
         if (!gewaehlt(QStringLiteral("inst:%1:").arg(instrument.name))) continue;
         looptest::merkeSamplesOhneEngine(instrument);  // Sample-Schichten (S123)
         for (const Probe& probe : kProben)
             alles[QStringLiteral("inst:%1:%2:%3").arg(instrument.name).arg(probe.hoehe).arg(probe.dauerMs)] =
-                messe(rendereTon(instrument, probe.hoehe, probe.dauerMs, kRate).daten);
+                messe(renderTone(instrument, probe.hoehe, probe.dauerMs, kRate).data);
     }
 
     // nur die mitgelieferten (asset/Asset.cmake), keine Arbeitsdateien (S129, W1 a, W2 a)
@@ -182,7 +182,7 @@ std::map<QString, Wert> rechneAlles()
     {
         if (!gewaehlt(QStringLiteral("loop:") + wurzel.relativeFilePath(pfad))) continue;
         Loop loop;
-        if (!ladeLoop(pfad, loop)) continue;
+        if (!loadLoop(pfad, loop)) continue;
         // durch den Klangerzeuger: dort sitzen die Effekte der Clips
         alles[QStringLiteral("loop:") + wurzel.relativeFilePath(pfad)] = messe(rechneLoop(pfad));
     }
@@ -226,7 +226,7 @@ TEST_CASE("Loop Werte: ein Loop als WAV (LUMIVIZ_LOOP_WAV)")
         const std::vector<float> durchlauf = rechneLoop(pfad, ohneStrum);
         REQUIRE_FALSE(durchlauf.empty());
         const QString wav = QDir(ziel).filePath(QFileInfo(pfad).completeBaseName() + QStringLiteral(".wav"));
-        CHECK(schreibeWav(wav, durchlauf, kRate));
+        CHECK(writeWav(wav, durchlauf, kRate));
         MESSAGE(QFileInfo(wav).fileName().toStdString() << ": " << durchlauf.size() / 2 / kRate << " s, groesster Betrag "
                                                        << messe(durchlauf).spitze);
     }
@@ -391,10 +391,10 @@ TEST_CASE("Loop Spitze LV1 a: kein mitgelieferter Loop ueber -1 dBFS")
         const QString name = wurzel.relativeFilePath(pfad);
         CAPTURE(name.toStdString());
         Loop loop;
-        REQUIRE(ladeLoop(pfad, loop));
+        REQUIRE(loadLoop(pfad, loop));
         const Wert wert = messe(rechneLoop(pfad, false, 2));
         const double db = wert.spitze > 0.0 ? 20.0 * std::log10(wert.spitze) : -1000.0;
-        if (schreiben) aus << name << '\t' << QString::number(db, 'f', 3) << '\t' << QString::number(loop.laut, 'g', 6) << '\n';
+        if (schreiben) aus << name << '\t' << QString::number(db, 'f', 3) << '\t' << QString::number(loop.loudness, 'g', 6) << '\n';
         ++geprueft;
         if (const auto ausnahme = ausnahmen.find(name); ausnahme != ausnahmen.end())
         {

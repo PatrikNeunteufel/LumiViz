@@ -15,7 +15,7 @@
 namespace lumi::loop
 {
 
-BendKurve::BendKurve(QWidget* parent) : QWidget(parent)
+BendCurve::BendCurve(QWidget* parent) : QWidget(parent)
 {
     setObjectName(QStringLiteral("bendCurve"));
     setMouseTracking(true);
@@ -23,51 +23,51 @@ BendKurve::BendKurve(QWidget* parent) : QWidget(parent)
                   "Left to right: the length of the note; up: the bend, in whole tones as in tabs"));
 }
 
-void BendKurve::setzePunkte(const std::vector<BendPunkt>& punkte)
+void BendCurve::setPoints(const std::vector<BendPoint>& points)
 {
-    m_punkte = punkte;
+    m_points = points;
     // ohne Bend: eine flache Linie zum Ziehen — zwei Punkte, ohne Biegung
-    if (m_punkte.empty()) m_punkte = {{0.0, 0.0}, {1.0, 0.0}};
+    if (m_points.empty()) m_points = {{0.0, 0.0}, {1.0, 0.0}};
     update();
 }
 
-QRectF BendKurve::feld() const
+QRectF BendCurve::field() const
 {
-    return QRectF(kRand + 10, kRand / 2.0, width() - kRand - 10 - kRand / 2.0, height() - kRand);
+    return QRectF(kBorder + 10, kBorder / 2.0, width() - kBorder - 10 - kBorder / 2.0, height() - kBorder);
 }
 
-QPointF BendKurve::ortVon(const BendPunkt& punkt) const
+QPointF BendCurve::placeOf(const BendPoint& point) const
 {
-    const QRectF f = feld();
-    return {f.left() + punkt.zeit * f.width(), f.bottom() - punkt.halbtoene / kBendHalbtoeneMax * f.height()};
+    const QRectF f = field();
+    return {f.left() + point.time * f.width(), f.bottom() - point.semitones / kBendSemitonesMax * f.height()};
 }
 
-BendPunkt BendKurve::punktBei(QPointF ort) const
+BendPoint BendCurve::pointAt(QPointF place) const
 {
-    const QRectF f = feld();
-    const double zeit = std::clamp((ort.x() - f.left()) / std::max(1.0, f.width()), 0.0, 1.0);
-    const double hoch = std::clamp((f.bottom() - ort.y()) / std::max(1.0, f.height()), 0.0, 1.0) * kBendHalbtoeneMax;
-    return {zeit, std::round(hoch / kBendRaster) * kBendRaster};
+    const QRectF f = field();
+    const double time = std::clamp((place.x() - f.left()) / std::max(1.0, f.width()), 0.0, 1.0);
+    const double high = std::clamp((f.bottom() - place.y()) / std::max(1.0, f.height()), 0.0, 1.0) * kBendSemitonesMax;
+    return {time, std::round(high / kBendGrid) * kBendGrid};
 }
 
-int BendKurve::punktNahe(QPointF ort) const
+int BendCurve::pointNear(QPointF place) const
 {
-    int bester = -1;
-    double abstand = 7.0;
-    for (std::size_t i = 0; i < m_punkte.size(); ++i)
+    int best = -1;
+    double distance = 7.0;
+    for (std::size_t i = 0; i < m_points.size(); ++i)
     {
-        const QPointF d = ortVon(m_punkte[i]) - ort;
-        const double weit = std::hypot(d.x(), d.y());
-        if (weit <= abstand)
+        const QPointF d = placeOf(m_points[i]) - place;
+        const double distanceHere = std::hypot(d.x(), d.y());
+        if (distanceHere <= distance)
         {
-            abstand = weit;
-            bester = static_cast<int>(i);
+            distance = distanceHere;
+            best = static_cast<int>(i);
         }
     }
-    return bester;
+    return best;
 }
 
-void BendKurve::paintEvent(QPaintEvent*)
+void BendCurve::paintEvent(QPaintEvent*)
 {
     QPainter p(this);
     p.setRenderHint(QPainter::Antialiasing);
@@ -75,97 +75,97 @@ void BendKurve::paintEvent(QPaintEvent*)
     const QColor text = pal.color(QPalette::Text);
     const QColor an = pal.color(QPalette::Highlight);
     p.fillRect(rect(), pal.color(QPalette::Base));
-    const QRectF f = feld();
+    const QRectF f = field();
     // je Viertelton eine feine Linie, je Halbton eine kraeftigere mit der Hoehe in Ganztoenen
-    for (int viertel = 0; viertel <= static_cast<int>(kBendHalbtoeneMax / kBendRaster); ++viertel)
+    for (int quarter = 0; quarter <= static_cast<int>(kBendSemitonesMax / kBendGrid); ++quarter)
     {
-        const double h = viertel * kBendRaster;
-        const double y = ortVon({0.0, h}).y();
-        const bool halbton = viertel % 4 == 0;
-        QColor linie = text;
-        linie.setAlpha(halbton ? 90 : 30);
-        p.setPen(QPen(linie, 1.0));
+        const double h = quarter * kBendGrid;
+        const double y = placeOf({0.0, h}).y();
+        const bool semitone = quarter % 4 == 0;
+        QColor line = text;
+        line.setAlpha(semitone ? 90 : 30);
+        p.setPen(QPen(line, 1.0));
         p.drawLine(QPointF(f.left(), y), QPointF(f.right(), y));
-        if (halbton)
+        if (semitone)
         {
             p.setPen(text);
-            p.drawText(QRectF(0, y - 9, kRand + 6, 18), Qt::AlignRight | Qt::AlignVCenter, h == 0.0 ? QStringLiteral("0") : bendText(h));
+            p.drawText(QRectF(0, y - 9, kBorder + 6, 18), Qt::AlignRight | Qt::AlignVCenter, h == 0.0 ? QStringLiteral("0") : bendText(h));
         }
     }
-    for (int teil = 0; teil <= 4; ++teil)
+    for (int part = 0; part <= 4; ++part)
     {
-        QColor linie = text;
-        linie.setAlpha(teil == 0 || teil == 4 ? 90 : 30);
-        p.setPen(QPen(linie, 1.0));
-        const double x = f.left() + f.width() * teil / 4.0;
+        QColor line = text;
+        line.setAlpha(part == 0 || part == 4 ? 90 : 30);
+        p.setPen(QPen(line, 1.0));
+        const double x = f.left() + f.width() * part / 4.0;
         p.drawLine(QPointF(x, f.top()), QPointF(x, f.bottom()));
     }
     // die Kurve: vor dem ersten Punkt und nach dem letzten waagrecht weiter
-    QPainterPath kurve;
-    kurve.moveTo(ortVon({0.0, m_punkte.front().halbtoene}));
-    for (const BendPunkt& punkt : m_punkte) kurve.lineTo(ortVon(punkt));
-    kurve.lineTo(ortVon({1.0, m_punkte.back().halbtoene}));
+    QPainterPath curve;
+    curve.moveTo(placeOf({0.0, m_points.front().semitones}));
+    for (const BendPoint& point : m_points) curve.lineTo(placeOf(point));
+    curve.lineTo(placeOf({1.0, m_points.back().semitones}));
     p.setPen(QPen(an, 2.0));
-    p.drawPath(kurve);
-    for (std::size_t i = 0; i < m_punkte.size(); ++i)
+    p.drawPath(curve);
+    for (std::size_t i = 0; i < m_points.size(); ++i)
     {
         p.setPen(QPen(text, 1.2));
-        p.setBrush(static_cast<int>(i) == m_gezogen ? an : pal.color(QPalette::Base));
-        p.drawEllipse(ortVon(m_punkte[i]), 4.5, 4.5);
+        p.setBrush(static_cast<int>(i) == m_dragged ? an : pal.color(QPalette::Base));
+        p.drawEllipse(placeOf(m_points[i]), 4.5, 4.5);
     }
 }
 
-void BendKurve::mousePressEvent(QMouseEvent* event)
+void BendCurve::mousePressEvent(QMouseEvent* event)
 {
     if (event->button() != Qt::LeftButton) return;
-    m_gezogen = punktNahe(event->position());
+    m_dragged = pointNear(event->position());
     update();
 }
 
-void BendKurve::mouseMoveEvent(QMouseEvent* event)
+void BendCurve::mouseMoveEvent(QMouseEvent* event)
 {
-    if (m_gezogen < 0 || (event->buttons() & Qt::LeftButton) == 0)
+    if (m_dragged < 0 || (event->buttons() & Qt::LeftButton) == 0)
     {
-        setCursor(punktNahe(event->position()) >= 0 ? Qt::SizeAllCursor : Qt::CrossCursor);
+        setCursor(pointNear(event->position()) >= 0 ? Qt::SizeAllCursor : Qt::CrossCursor);
         return;
     }
-    BendPunkt neu = punktBei(event->position());
+    BendPoint fresh = pointAt(event->position());
     // zwischen den Nachbarn: die Reihe der Punkte bleibt, wie sie ist
-    const auto i = static_cast<std::size_t>(m_gezogen);
-    if (i > 0) neu.zeit = std::max(neu.zeit, m_punkte[i - 1].zeit);
-    if (i + 1 < m_punkte.size()) neu.zeit = std::min(neu.zeit, m_punkte[i + 1].zeit);
-    if (neu == m_punkte[i]) return;
-    m_punkte[i] = neu;
+    const auto i = static_cast<std::size_t>(m_dragged);
+    if (i > 0) fresh.time = std::max(fresh.time, m_points[i - 1].time);
+    if (i + 1 < m_points.size()) fresh.time = std::min(fresh.time, m_points[i + 1].time);
+    if (fresh == m_points[i]) return;
+    m_points[i] = fresh;
     update();
-    Q_EMIT geaendert();
+    Q_EMIT changed();
 }
 
-void BendKurve::mouseReleaseEvent(QMouseEvent* event)
+void BendCurve::mouseReleaseEvent(QMouseEvent* event)
 {
     if (event->button() != Qt::LeftButton) return;
-    m_gezogen = -1;
+    m_dragged = -1;
     update();
 }
 
-void BendKurve::mouseDoubleClickEvent(QMouseEvent* event)
+void BendCurve::mouseDoubleClickEvent(QMouseEvent* event)
 {
     if (event->button() != Qt::LeftButton) return;
-    if (const int nahe = punktNahe(event->position()); nahe >= 0)
+    if (const int nearest = pointNear(event->position()); nearest >= 0)
     {
         // einen nehmen — einer bleibt immer
-        if (m_punkte.size() > 1) m_punkte.erase(m_punkte.begin() + nahe);
+        if (m_points.size() > 1) m_points.erase(m_points.begin() + nearest);
     }
     else
     {
-        if (m_punkte.size() >= static_cast<std::size_t>(kBendPunkteMax)) return;
-        const BendPunkt neu = punktBei(event->position());
-        const auto stelle = std::upper_bound(m_punkte.begin(), m_punkte.end(), neu,
-                                             [](const BendPunkt& a, const BendPunkt& b) { return a.zeit < b.zeit; });
-        m_punkte.insert(stelle, neu);
+        if (m_points.size() >= static_cast<std::size_t>(kBendPointsMax)) return;
+        const BendPoint fresh = pointAt(event->position());
+        const auto position = std::upper_bound(m_points.begin(), m_points.end(), fresh,
+                                             [](const BendPoint& a, const BendPoint& b) { return a.time < b.time; });
+        m_points.insert(position, fresh);
     }
-    m_gezogen = -1;
+    m_dragged = -1;
     update();
-    Q_EMIT geaendert();
+    Q_EMIT changed();
 }
 
 }  // namespace lumi::loop

@@ -57,9 +57,9 @@ double energie(const std::vector<float>& x, std::size_t ab = 0)
 const SympatheticBody& steinway()
 {
     static const SympatheticBody k = [] {
-        const std::shared_ptr<const lumi::loop::BodenImKlang> boden = lumi::loop::bodenVon(QStringLiteral("lib:steinway_d"));
+        const std::shared_ptr<const lumi::loop::SoundboardInSound> boden = lumi::loop::soundboardOf(QStringLiteral("lib:steinway_d"));
         REQUIRE(boden != nullptr);
-        return lumi::loop::mitschwingKoerperAus(*boden);
+        return lumi::loop::sympatheticBodyFrom(*boden);
     }();
     return k;
 }
@@ -260,17 +260,17 @@ TEST_CASE("InstrumentModels S306 Mitschwingen mit halbem Pedal: die Saiten kling
     // die Stufe steht nur in den Strecken: ohne Angabe ist eine frei
     CHECK(OpenStretch{0, 10} == OpenStretch{0, 10, kDamperSteps});
     // der Name eines Fensters traegt die Stufe nur halb getreten
-    lumi::loop::MitschwingFenster f;
+    lumi::loop::SympatheticWindow f;
     f.instrument = QStringLiteral("probe");
-    f.ende = 100;
-    f.toene = {{QStringLiteral("inst:probe:60:500"), 0, 50, 1.0}};
-    f.offen = {{60, {{0, 10}, {10, 40, 8}}}};
-    const QString name = lumi::loop::mitschwingKlang(f);
+    f.end = 100;
+    f.tones = {{QStringLiteral("inst:probe:60:500"), 0, 50, 1.0}};
+    f.open = {{60, {{0, 10}, {10, 40, 8}}}};
+    const QString name = lumi::loop::sympatheticSound(f);
     CHECK(name.endsWith(QStringLiteral("|O60:0-10,10-40s8")));
-    lumi::loop::MitschwingFenster zurueck;
-    REQUIRE(lumi::loop::zerlegeMitschwingKlang(name, zurueck));
+    lumi::loop::SympatheticWindow zurueck;
+    REQUIRE(lumi::loop::parseSympatheticSound(name, zurueck));
     CHECK(zurueck == f);
-    CHECK_FALSE(lumi::loop::zerlegeMitschwingKlang(QStringLiteral("mit:1|probe|100|O60:0-10s17"), zurueck));
+    CHECK_FALSE(lumi::loop::parseSympatheticSound(QStringLiteral("mit:1|probe|100|O60:0-10s17"), zurueck));
 }
 
 TEST_CASE("InstrumentModels 31e-2 Mitschwingen: linear, ohne Kraft still, ohne Stegpunkt keine Kopplung")

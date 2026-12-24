@@ -21,123 +21,123 @@ namespace lumi::loop
 namespace
 {
 
-QString& ordnerImTest()
+QString& folderInTest()
 {
-    static QString ordner;
-    return ordner;
+    static QString folder;
+    return folder;
 }
 
-std::mutex& sperre()
+std::mutex& cacheLock()
 {
     static std::mutex m;
     return m;
 }
 
-std::map<QByteArray, Tonhoehenverlauf>& gemerkt()
+std::map<QByteArray, PitchContour>& remembered()
 {
-    static std::map<QByteArray, Tonhoehenverlauf> verlaeufe;
-    return verlaeufe;
+    static std::map<QByteArray, PitchContour> contours;
+    return contours;
 }
 
-const QByteArray kKopf = QByteArrayLiteral("LVPITCH");
+const QByteArray kHeader = QByteArrayLiteral("LVPITCH");
 
 }  // namespace
 
-QString tonhoehenOrdner()
+QString pitchFolder()
 {
-    if (!ordnerImTest().isEmpty()) return ordnerImTest();
+    if (!folderInTest().isEmpty()) return folderInTest();
     const QString basis = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
     return basis.isEmpty() ? QString() : QDir(basis).filePath(QStringLiteral("pitch"));
 }
 
-void setzeTonhoehenOrdnerFuerTests(const QString& ordner)
+void setPitchFolderForTests(const QString& folder)
 {
-    ordnerImTest() = ordner;
+    folderInTest() = folder;
 }
 
-QByteArray tonhoehenAbdruck(const QString& pfad)
+QByteArray pitchFingerprint(const QString& filePath)
 {
-    QFile datei(pfad);
-    if (!datei.open(QIODevice::ReadOnly)) return {};
+    QFile file(filePath);
+    if (!file.open(QIODevice::ReadOnly)) return {};
     QCryptographicHash hash(QCryptographicHash::Sha1);
-    hash.addData(QByteArray::number(kTonhoehenFassung));
+    hash.addData(QByteArray::number(kPitchVersion));
     hash.addData(QByteArrayLiteral("|"));
-    if (!hash.addData(&datei)) return {};
+    if (!hash.addData(&file)) return {};
     return hash.result().toHex();
 }
 
-bool schreibeTonhoehenverlauf(const QString& datei, const Tonhoehenverlauf& verlauf)
+bool writePitchContour(const QString& file, const PitchContour& contour)
 {
-    if (verlauf.hz.size() != verlauf.stimmhaft.size()) return false;
-    QSaveFile aus(datei);
-    if (!aus.open(QIODevice::WriteOnly)) return false;
-    QDataStream s(&aus);
+    if (contour.hz.size() != contour.voiced.size()) return false;
+    QSaveFile out(file);
+    if (!out.open(QIODevice::WriteOnly)) return false;
+    QDataStream s(&out);
     s.setByteOrder(QDataStream::LittleEndian);
     s.setFloatingPointPrecision(QDataStream::SinglePrecision);
-    s.writeRawData(kKopf.constData(), static_cast<int>(kKopf.size()));
-    s << static_cast<qint32>(kTonhoehenFassung) << static_cast<qint32>(verlauf.rate) << static_cast<qint32>(verlauf.schritt)
-      << static_cast<qint64>(verlauf.hz.size());
-    for (std::size_t i = 0; i < verlauf.hz.size(); ++i) s << verlauf.hz[i] << verlauf.stimmhaft[i];
-    return s.status() == QDataStream::Ok && aus.commit();
+    s.writeRawData(kHeader.constData(), static_cast<int>(kHeader.size()));
+    s << static_cast<qint32>(kPitchVersion) << static_cast<qint32>(contour.rate) << static_cast<qint32>(contour.step)
+      << static_cast<qint64>(contour.hz.size());
+    for (std::size_t i = 0; i < contour.hz.size(); ++i) s << contour.hz[i] << contour.voiced[i];
+    return s.status() == QDataStream::Ok && out.commit();
 }
 
-std::optional<Tonhoehenverlauf> liesTonhoehenverlauf(const QString& datei)
+std::optional<PitchContour> readPitchContour(const QString& file)
 {
-    QFile ein(datei);
-    if (!ein.open(QIODevice::ReadOnly)) return std::nullopt;
-    QDataStream s(&ein);
+    QFile in(file);
+    if (!in.open(QIODevice::ReadOnly)) return std::nullopt;
+    QDataStream s(&in);
     s.setByteOrder(QDataStream::LittleEndian);
     s.setFloatingPointPrecision(QDataStream::SinglePrecision);
-    QByteArray kopf(kKopf.size(), '\0');
-    if (s.readRawData(kopf.data(), static_cast<int>(kopf.size())) != kKopf.size() || kopf != kKopf) return std::nullopt;
-    qint32 fassung = 0;
+    QByteArray header(kHeader.size(), '\0');
+    if (s.readRawData(header.data(), static_cast<int>(header.size())) != kHeader.size() || header != kHeader) return std::nullopt;
+    qint32 version = 0;
     qint32 rate = 0;
-    qint32 schritt = 0;
-    qint64 rahmen = 0;
-    s >> fassung >> rate >> schritt >> rahmen;
+    qint32 step = 0;
+    qint64 frame = 0;
+    s >> version >> rate >> step >> frame;
     // eine andere Fassung oder unsinnige Zahlen: nicht diese Messung
-    if (s.status() != QDataStream::Ok || fassung != kTonhoehenFassung || rate <= 0 || schritt <= 0 || rahmen < 0 ||
-        rahmen * 8 > ein.size())
+    if (s.status() != QDataStream::Ok || version != kPitchVersion || rate <= 0 || step <= 0 || frame < 0 ||
+        frame * 8 > in.size())
         return std::nullopt;
-    Tonhoehenverlauf v;
+    PitchContour v;
     v.rate = rate;
-    v.schritt = schritt;
-    v.hz.resize(static_cast<std::size_t>(rahmen));
-    v.stimmhaft.resize(static_cast<std::size_t>(rahmen));
-    for (qint64 i = 0; i < rahmen; ++i) s >> v.hz[static_cast<std::size_t>(i)] >> v.stimmhaft[static_cast<std::size_t>(i)];
+    v.step = step;
+    v.hz.resize(static_cast<std::size_t>(frame));
+    v.voiced.resize(static_cast<std::size_t>(frame));
+    for (qint64 i = 0; i < frame; ++i) s >> v.hz[static_cast<std::size_t>(i)] >> v.voiced[static_cast<std::size_t>(i)];
     if (s.status() != QDataStream::Ok) return std::nullopt;
     return v;
 }
 
-std::optional<Tonhoehenverlauf> tonhoehenverlaufVon(const QString& pfad, const Dekodierer& dekodierer, int rate)
+std::optional<PitchContour> pitchContourOf(const QString& filePath, const Decoder& decoder, int rate)
 {
-    const QByteArray abdruck = tonhoehenAbdruck(pfad);
-    if (abdruck.isEmpty()) return std::nullopt;
+    const QByteArray fingerprint = pitchFingerprint(filePath);
+    if (fingerprint.isEmpty()) return std::nullopt;
     {
-        const std::lock_guard<std::mutex> lock(sperre());
-        if (const auto da = gemerkt().find(abdruck); da != gemerkt().end()) return da->second;
+        const std::lock_guard<std::mutex> lock(cacheLock());
+        if (const auto da = remembered().find(fingerprint); da != remembered().end()) return da->second;
     }
-    const QString ordner = tonhoehenOrdner();
-    const QString datei = ordner.isEmpty() ? QString() : QDir(ordner).filePath(QString::fromLatin1(abdruck) + QStringLiteral(".lvpitch"));
-    std::optional<Tonhoehenverlauf> verlauf = datei.isEmpty() ? std::nullopt : liesTonhoehenverlauf(datei);
-    if (!verlauf)
+    const QString folder = pitchFolder();
+    const QString file = folder.isEmpty() ? QString() : QDir(folder).filePath(QString::fromLatin1(fingerprint) + QStringLiteral(".lvpitch"));
+    std::optional<PitchContour> contour = file.isEmpty() ? std::nullopt : readPitchContour(file);
+    if (!contour)
     {
         // neu messen — ausserhalb der Sperre, die Messung dauert
-        if (!dekodierer) return std::nullopt;
-        const std::vector<float> stereo = dekodierer(pfad, rate, 3600.0 * 24.0);
+        if (!decoder) return std::nullopt;
+        const std::vector<float> stereo = decoder(filePath, rate, 3600.0 * 24.0);
         if (stereo.empty()) return std::nullopt;
-        verlauf = messeTonhoehenverlauf(stereo, rate);
-        if (!datei.isEmpty() && QDir().mkpath(ordner)) (void)schreibeTonhoehenverlauf(datei, *verlauf);
+        contour = measurePitchContour(stereo, rate);
+        if (!file.isEmpty() && QDir().mkpath(folder)) (void)writePitchContour(file, *contour);
     }
-    const std::lock_guard<std::mutex> lock(sperre());
-    gemerkt()[abdruck] = *verlauf;
-    return verlauf;
+    const std::lock_guard<std::mutex> lock(cacheLock());
+    remembered()[fingerprint] = *contour;
+    return contour;
 }
 
-void vergissTonhoehenverlaeufe()
+void forgetPitchContours()
 {
-    const std::lock_guard<std::mutex> lock(sperre());
-    gemerkt().clear();
+    const std::lock_guard<std::mutex> lock(cacheLock());
+    remembered().clear();
 }
 
 }  // namespace lumi::loop

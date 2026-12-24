@@ -43,40 +43,40 @@ namespace
 {
 
 /// Gitarre in Standardstimmung, von der tiefen E-Saite an (wie `Saitensatz::leer`).
-Saitensatz gitarre()
+StringSet gitarre()
 {
-    Saitensatz s;
-    s.leer = {40, 45, 50, 55, 59, 64};
+    StringSet s;
+    s.openNote = {40, 45, 50, 55, 59, 64};
     return s;
 }
 
 /// C-Dur in der ersten Lage, wie chords-db ihn schreibt: `x32010`, Finger `032010`.
-Akkord cDur()
+Chord cDur()
 {
-    Akkord a;
-    a.titel = QStringLiteral("C major");
-    a.grundton = 0;
+    Chord a;
+    a.title = QStringLiteral("C major");
+    a.rootNote = 0;
     a.art = QStringLiteral("major");
-    a.leer = gitarre().leer;
-    a.buende = {-1, 3, 2, 0, 1, 0};
+    a.emptyStrings = gitarre().openNote;
+    a.frets = {-1, 3, 2, 0, 1, 0};
     a.finger = {0, 3, 2, 0, 1, 0};
     return a;
 }
 
-Akkord voicing(std::vector<int> abstaende)
+Chord voicing(std::vector<int> abstaende)
 {
-    Akkord a;
-    a.titel = QStringLiteral("C major");
-    a.grundton = 0;
+    Chord a;
+    a.title = QStringLiteral("C major");
+    a.rootNote = 0;
     a.art = QStringLiteral("major");
-    a.abstaende = std::move(abstaende);
+    a.intervals = std::move(abstaende);
     return a;
 }
 
-std::vector<int> hoehen(const std::vector<AkkordTon>& toene)
+std::vector<int> hoehen(const std::vector<ChordTone>& toene)
 {
     std::vector<int> h;
-    for (const AkkordTon& t : toene) h.push_back(t.hoehe);
+    for (const ChordTone& t : toene) h.push_back(t.pitch);
     return h;
 }
 
@@ -84,8 +84,8 @@ std::vector<int> hoehen(const std::vector<AkkordTon>& toene)
 struct EigenerOrdner
 {
     QTemporaryDir ordner;
-    EigenerOrdner() { setzeEigenenAkkordOrdnerFuerTests(ordner.path() + QStringLiteral("/chords")); }
-    ~EigenerOrdner() { setzeEigenenAkkordOrdnerFuerTests({}); }
+    EigenerOrdner() { setOwnChordFolderForTests(ordner.path() + QStringLiteral("/chords")); }
+    ~EigenerOrdner() { setOwnChordFolderForTests({}); }
 };
 
 }  // namespace
@@ -94,28 +94,28 @@ TEST_SUITE("LoopAkkord")
 {
     TEST_CASE("Loop Akkord 26a: Grundtoene — Namen mit # und b, enharmonisch gelesen")
     {
-        CHECK(grundtonNamen().size() == 12);
-        CHECK(grundtonNamen().at(1) == QStringLiteral("C#"));
-        CHECK(grundtonNamen().at(10) == QStringLiteral("Bb"));
-        for (int ton = 0; ton < 12; ++ton) CHECK(grundtonAusName(grundtonNamen().at(ton)) == ton);
-        CHECK(grundtonAusName(QStringLiteral("Db")) == 1);
-        CHECK(grundtonAusName(QStringLiteral("a#")) == 10);
-        CHECK(grundtonAusName(QStringLiteral("Cb")) == 11);
-        CHECK(grundtonAusName(QStringLiteral(" B# ")) == 0);
-        CHECK_FALSE(grundtonAusName(QStringLiteral("H")));
-        CHECK_FALSE(grundtonAusName(QStringLiteral("C##")));
-        CHECK_FALSE(grundtonAusName(QString()));
+        CHECK(rootNoteNames().size() == 12);
+        CHECK(rootNoteNames().at(1) == QStringLiteral("C#"));
+        CHECK(rootNoteNames().at(10) == QStringLiteral("Bb"));
+        for (int ton = 0; ton < 12; ++ton) CHECK(rootNoteFromName(rootNoteNames().at(ton)) == ton);
+        CHECK(rootNoteFromName(QStringLiteral("Db")) == 1);
+        CHECK(rootNoteFromName(QStringLiteral("a#")) == 10);
+        CHECK(rootNoteFromName(QStringLiteral("Cb")) == 11);
+        CHECK(rootNoteFromName(QStringLiteral(" B# ")) == 0);
+        CHECK_FALSE(rootNoteFromName(QStringLiteral("H")));
+        CHECK_FALSE(rootNoteFromName(QStringLiteral("C##")));
+        CHECK_FALSE(rootNoteFromName(QString()));
     }
 
     TEST_CASE("Loop Akkord 26a: Griffbild — .lvchord Fassung 1, Grenzen, was nicht gilt")
     {
-        Akkord c = cDur();
+        Chord c = cDur();
         c.barre = {3};
-        c.herkunft = QString::fromLatin1(kHerkunftGerechnet);
-        c.beschreibung = QStringLiteral("Open position");
+        c.origin = QString::fromLatin1(kOriginComputed);
+        c.description = QStringLiteral("Open position");
         const QJsonObject json = alsJson(c);
         CHECK(json.value(QStringLiteral("format")).toString() == QStringLiteral("lumiviz-chord"));
-        CHECK(json.value(QStringLiteral("version")).toInt() == kAkkordFassung);
+        CHECK(json.value(QStringLiteral("version")).toInt() == kChordVersion);
         CHECK(json.value(QStringLiteral("root")).toString() == QStringLiteral("C"));
         CHECK(json.value(QStringLiteral("type")).toString() == QStringLiteral("major"));
         CHECK(json.value(QStringLiteral("origin")).toString() == QStringLiteral("computed"));
@@ -123,10 +123,10 @@ TEST_SUITE("LoopAkkord")
         const QJsonObject saiten = json.value(QStringLiteral("strings")).toObject();
         CHECK(saiten.value(QStringLiteral("frets")).toArray() == QJsonArray{-1, 3, 2, 0, 1, 0});
         CHECK(saiten.value(QStringLiteral("open")).toArray() == QJsonArray{40, 45, 50, 55, 59, 64});
-        Akkord zurueck;
-        REQUIRE(ausJson(json, zurueck));
+        Chord zurueck;
+        REQUIRE(fromJson(json, zurueck));
         CHECK(zurueck == c);
-        CHECK(zurueck.istGriffbild());
+        CHECK(zurueck.isChordDiagram());
 
         // ohne Herkunft steht kein `origin` in der Datei
         CHECK_FALSE(alsJson(cDur()).contains(QStringLiteral("origin")));
@@ -138,9 +138,9 @@ TEST_SUITE("LoopAkkord")
         s[QStringLiteral("fingers")] = QJsonArray{7, -1};
         s[QStringLiteral("barres")] = QJsonArray{5, 0, 3, 5, 40};
         wild[QStringLiteral("strings")] = s;
-        Akkord gerichtet;
-        REQUIRE(ausJson(wild, gerichtet));
-        CHECK(gerichtet.buende == std::vector<int>{-1, kBuendeMax, 2, -1, -1, -1});
+        Chord gerichtet;
+        REQUIRE(fromJson(wild, gerichtet));
+        CHECK(gerichtet.frets == std::vector<int>{-1, kFretsMax, 2, -1, -1, -1});
         CHECK(gerichtet.finger == std::vector<int>{4, 0, 0, 0, 0, 0});
         CHECK(gerichtet.barre == std::vector<int>{3, 5});
 
@@ -148,157 +148,157 @@ TEST_SUITE("LoopAkkord")
         bool zuNeu = true;
         QJsonObject fremd = json;
         fremd[QStringLiteral("format")] = QStringLiteral("lumiviz-kit");
-        CHECK_FALSE(ausJson(fremd, gerichtet, &zuNeu));
+        CHECK_FALSE(fromJson(fremd, gerichtet, &zuNeu));
         CHECK_FALSE(zuNeu);
         QJsonObject morgen = json;
-        morgen[QStringLiteral("version")] = kAkkordFassung + 1;
-        CHECK_FALSE(ausJson(morgen, gerichtet, &zuNeu));
+        morgen[QStringLiteral("version")] = kChordVersion + 1;
+        CHECK_FALSE(fromJson(morgen, gerichtet, &zuNeu));
         CHECK(zuNeu);
         QJsonObject ohneGrund = json;
         ohneGrund[QStringLiteral("root")] = QStringLiteral("H");
-        CHECK_FALSE(ausJson(ohneGrund, gerichtet));
+        CHECK_FALSE(fromJson(ohneGrund, gerichtet));
         QJsonObject stumm = json;
         QJsonObject alleAus = saiten;
         alleAus[QStringLiteral("frets")] = QJsonArray{-1, -1, -1, -1, -1, -1};
         stumm[QStringLiteral("strings")] = alleAus;
-        CHECK_FALSE(ausJson(stumm, gerichtet));
+        CHECK_FALSE(fromJson(stumm, gerichtet));
         CHECK(gerichtet.barre == std::vector<int>{3, 5});  // bleibt, wie es war
     }
 
     TEST_CASE("Loop Akkord 26a: Voicing — die Abstaende, aufsteigend ab 0, in der Datei")
     {
-        const Akkord grund = voicing({0, 4, 7});
+        const Chord grund = voicing({0, 4, 7});
         const QJsonObject json = alsJson(grund);
         CHECK_FALSE(json.contains(QStringLiteral("strings")));
         CHECK(json.value(QStringLiteral("voicing")).toArray() == QJsonArray{0, 4, 7});
-        Akkord zurueck;
-        REQUIRE(ausJson(json, zurueck));
+        Chord zurueck;
+        REQUIRE(fromJson(json, zurueck));
         CHECK(zurueck == grund);
-        CHECK_FALSE(zurueck.istGriffbild());
+        CHECK_FALSE(zurueck.isChordDiagram());
 
         // ungeordnet, doppelt, nicht ab 0: geordnet und auf den tiefsten Ton gerueckt
-        Akkord a = voicing({16, 7, 4, 7, 60, -2});
-        richteAkkord(a);
-        CHECK(a.abstaende == std::vector<int>{0, 3, 12});
+        Chord a = voicing({16, 7, 4, 7, 60, -2});
+        sanitizeChord(a);
+        CHECK(a.intervals == std::vector<int>{0, 3, 12});
         // hoechstens zehn Toene
-        Akkord viele = voicing({0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11});
-        richteAkkord(viele);
-        CHECK(viele.abstaende.size() == static_cast<std::size_t>(kVoicingToeneMax));
+        Chord viele = voicing({0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11});
+        sanitizeChord(viele);
+        CHECK(viele.intervals.size() == static_cast<std::size_t>(kVoicingTonesMax));
         // ohne Ton gilt es nicht
         QJsonObject leer = json;
         leer[QStringLiteral("voicing")] = QJsonArray{};
-        CHECK_FALSE(ausJson(leer, zurueck));
+        CHECK_FALSE(fromJson(leer, zurueck));
     }
 
     TEST_CASE("Loop Akkord 26a: die Toene eines Griffbilds — Saiten, Capo, auf dem Griffbrett verschoben")
     {
-        const Akkord c = cDur();
-        Saitensatz s = gitarre();
-        REQUIRE(passtZu(c, s));
-        const auto toene = toeneDesGriffbilds(c, s);
+        const Chord c = cDur();
+        StringSet s = gitarre();
+        REQUIRE(fitsWith(c, s));
+        const auto toene = tonesOfChordDiagram(c, s);
         REQUIRE(toene);
         // A-Saite 3. Bund C3, D 2. E3, G leer G3, H 1. C4, e leer E4
-        CHECK(*toene == std::vector<AkkordTon>{{48, 1}, {52, 2}, {55, 3}, {60, 4}, {64, 5}});
+        CHECK(*toene == std::vector<ChordTone>{{48, 1}, {52, 2}, {55, 3}, {60, 4}, {64, 5}});
 
         // mit Capo im 2. Bund klingt alles zwei Halbtoene hoeher (der Griff zaehlt ab dem Capo)
         s.capo = 2;
-        CHECK(hoehen(*toeneDesGriffbilds(c, s)) == std::vector<int>{50, 54, 57, 62, 66});
+        CHECK(hoehen(*tonesOfChordDiagram(c, s)) == std::vector<int>{50, 54, 57, 62, 66});
         s.capo = 0;
 
         // um zwei Buende verschoben: der Griff wandert, die leeren Saiten werden gegriffen — D-Dur
-        const auto d = toeneDesGriffbilds(c, s, 2);
+        const auto d = tonesOfChordDiagram(c, s, 2);
         REQUIRE(d);
         CHECK(hoehen(*d) == std::vector<int>{50, 54, 57, 62, 66});
-        for (const AkkordTon& t : *d) CHECK((t.hoehe % 12 == 2 || t.hoehe % 12 == 6 || t.hoehe % 12 == 9));
+        for (const ChordTone& t : *d) CHECK((t.pitch % 12 == 2 || t.pitch % 12 == 6 || t.pitch % 12 == 9));
         // ueber den letzten Bund hinaus oder unter den Sattel: nichts
-        CHECK_FALSE(toeneDesGriffbilds(c, s, kBuendeMax - 1));
-        CHECK_FALSE(toeneDesGriffbilds(c, s, -1));
+        CHECK_FALSE(tonesOfChordDiagram(c, s, kFretsMax - 1));
+        CHECK_FALSE(tonesOfChordDiagram(c, s, -1));
 
         // eine andere Stimmung passt nicht (Drop D), ein Voicing passt zu keinem Saiteninstrument
-        Saitensatz dropD = gitarre();
-        dropD.leer[0] = 38;
-        CHECK_FALSE(passtZu(c, dropD));
-        CHECK_FALSE(toeneDesGriffbilds(c, dropD));
-        CHECK_FALSE(passtZu(voicing({0, 4, 7}), s));
-        CHECK(passtZu(voicing({0, 4, 7}), Saitensatz{}));
-        CHECK_FALSE(passtZu(c, Saitensatz{}));
-        const std::vector<Akkord> alle = {c, voicing({0, 4, 7})};
-        CHECK(passendeAkkorde(alle, s).size() == 1);
-        CHECK(passendeAkkorde(alle, Saitensatz{}).front().abstaende == std::vector<int>{0, 4, 7});
-        CHECK(passendeAkkorde(alle, dropD).empty());
+        StringSet dropD = gitarre();
+        dropD.openNote[0] = 38;
+        CHECK_FALSE(fitsWith(c, dropD));
+        CHECK_FALSE(tonesOfChordDiagram(c, dropD));
+        CHECK_FALSE(fitsWith(voicing({0, 4, 7}), s));
+        CHECK(fitsWith(voicing({0, 4, 7}), StringSet{}));
+        CHECK_FALSE(fitsWith(c, StringSet{}));
+        const std::vector<Chord> alle = {c, voicing({0, 4, 7})};
+        CHECK(fittingChords(alle, s).size() == 1);
+        CHECK(fittingChords(alle, StringSet{}).front().intervals == std::vector<int>{0, 4, 7});
+        CHECK(fittingChords(alle, dropD).empty());
     }
 
     TEST_CASE("Loop Akkord 26a: die Toene eines Voicings und die Noten fuer ein Muster")
     {
-        const Akkord erste = voicing({0, 3, 8});  // C-Dur, erste Umkehrung auf E
-        CHECK(hoehen(*toeneDesVoicings(erste, 64)) == std::vector<int>{64, 67, 72});
-        for (const AkkordTon& t : *toeneDesVoicings(erste, 64)) CHECK(t.saite == -1);
-        CHECK_FALSE(toeneDesVoicings(erste, kHoeheMax - 2));
-        CHECK_FALSE(toeneDesVoicings(erste, kHoeheMin - 1));
-        CHECK_FALSE(toeneDesVoicings(cDur(), 60));      // ein Griffbild ist kein Voicing
-        CHECK_FALSE(toeneDesGriffbilds(erste, gitarre()));
+        const Chord erste = voicing({0, 3, 8});  // C-Dur, erste Umkehrung auf E
+        CHECK(hoehen(*tonesOfVoicing(erste, 64)) == std::vector<int>{64, 67, 72});
+        for (const ChordTone& t : *tonesOfVoicing(erste, 64)) CHECK(t.stringIndex == -1);
+        CHECK_FALSE(tonesOfVoicing(erste, kPitchMax - 2));
+        CHECK_FALSE(tonesOfVoicing(erste, kPitchMin - 1));
+        CHECK_FALSE(tonesOfVoicing(cDur(), 60));      // ein Griffbild ist kein Voicing
+        CHECK_FALSE(tonesOfChordDiagram(erste, gitarre()));
 
         // die Noten: alle am Schritt, so lang, Lautstaerke 1; das Griffbild setzt die Saiten (S-M2 a)
-        const std::vector<Note> griff = akkordNoten(cDur(), gitarre(), 8, 4, 0);
+        const std::vector<Note> griff = chordNotes(cDur(), gitarre(), 8, 4, 0);
         REQUIRE(griff.size() == 5);
         for (const Note& n : griff)
         {
-            CHECK(n.schritt == 8);
-            CHECK(n.laenge == 4);
-            CHECK(n.laut == 1.0);
-            CHECK(n.saite >= 1);
+            CHECK(n.step == 8);
+            CHECK(n.length == 4);
+            CHECK(n.loudness == 1.0);
+            CHECK(n.stringIndex >= 1);
         }
-        CHECK(griff.front().hoehe == 48);
-        CHECK(griff.front().saite == 1);
-        const std::vector<Note> tasten = akkordNoten(erste, Saitensatz{}, 0, 2, 52);
+        CHECK(griff.front().height == 48);
+        CHECK(griff.front().stringIndex == 1);
+        const std::vector<Note> tasten = chordNotes(erste, StringSet{}, 0, 2, 52);
         REQUIRE(tasten.size() == 3);
-        CHECK(tasten[0].hoehe == 52);
-        CHECK(tasten[2].saite == -1);
+        CHECK(tasten[0].height == 52);
+        CHECK(tasten[2].stringIndex == -1);
         // nicht zu setzen: leer
-        CHECK(akkordNoten(cDur(), Saitensatz{}, 0, 1, 0).empty());
+        CHECK(chordNotes(cDur(), StringSet{}, 0, 1, 0).empty());
         // Schritt und Laenge in ihren Grenzen
-        const std::vector<Note> grenze = akkordNoten(erste, Saitensatz{}, -3, 0, 60);
-        CHECK(grenze.front().schritt == 0);
-        CHECK(grenze.front().laenge == 1);
+        const std::vector<Note> grenze = chordNotes(erste, StringSet{}, -3, 0, 60);
+        CHECK(grenze.front().step == 0);
+        CHECK(grenze.front().length == 1);
     }
 
     TEST_CASE("Loop Akkord 26a: Ablage — eigene als user:<name>, beim Pfad, Titel aus dem Dateinamen")
     {
         EigenerOrdner wegwerf;
         REQUIRE(wegwerf.ordner.isValid());
-        CHECK(eigenerAkkordOrdner().endsWith(QStringLiteral("/chords")));
-        CHECK(eigeneAkkorde().empty());
-        CHECK(eigeneAkkordDatei(QStringLiteral("Mein C")).isEmpty());  // kein gueltiger Name
-        const QString datei = eigeneAkkordDatei(QStringLiteral("mein_c"));
+        CHECK(ownChordFolder().endsWith(QStringLiteral("/chords")));
+        CHECK(ownChords().empty());
+        CHECK(ownChordFile(QStringLiteral("Mein C")).isEmpty());  // kein gueltiger Name
+        const QString datei = ownChordFile(QStringLiteral("mein_c"));
         CHECK(datei.endsWith(QStringLiteral("/chords/mein_c.lvchord")));
-        REQUIRE(speichereAkkord(datei, cDur()));
-        Akkord jazz = voicing({0, 4, 10, 14});
-        jazz.titel = QStringLiteral("C9 shell");
+        REQUIRE(saveChord(datei, cDur()));
+        Chord jazz = voicing({0, 4, 10, 14});
+        jazz.title = QStringLiteral("C9 shell");
         jazz.art = QStringLiteral("9");
-        REQUIRE(speichereAkkord(eigeneAkkordDatei(QStringLiteral("c9_shell")), jazz));
+        REQUIRE(saveChord(ownChordFile(QStringLiteral("c9_shell")), jazz));
 
-        const std::vector<Akkord> eigene = eigeneAkkorde();
+        const std::vector<Chord> eigene = ownChords();
         REQUIRE(eigene.size() == 2);
-        CHECK(eigene[0].titel == QStringLiteral("C major"));  // nach Titel
+        CHECK(eigene[0].title == QStringLiteral("C major"));  // nach Titel
         CHECK(eigene[0].name == QStringLiteral("user:mein_c"));
         CHECK(eigene[1].name == QStringLiteral("user:c9_shell"));
 
-        Akkord geholt;
-        REQUIRE(holeAkkord(QStringLiteral("user:c9_shell"), geholt));
-        CHECK(geholt.abstaende == std::vector<int>{0, 4, 10, 14});
+        Chord geholt;
+        REQUIRE(getChord(QStringLiteral("user:c9_shell"), geholt));
+        CHECK(geholt.intervals == std::vector<int>{0, 4, 10, 14});
         CHECK(geholt.name == QStringLiteral("user:c9_shell"));
-        REQUIRE(holeAkkord(datei, geholt));
+        REQUIRE(getChord(datei, geholt));
         CHECK(geholt.name == datei);
-        CHECK_FALSE(holeAkkord(QStringLiteral("user:gibt_es_nicht"), geholt));
-        CHECK_FALSE(holeAkkord(QStringLiteral("guitar/gibt_es_nicht"), geholt));
+        CHECK_FALSE(getChord(QStringLiteral("user:gibt_es_nicht"), geholt));
+        CHECK_FALSE(getChord(QStringLiteral("guitar/gibt_es_nicht"), geholt));
 
         // ohne Titel in der Datei gilt der Dateiname
-        Akkord ohneTitel = cDur();
-        ohneTitel.titel.clear();
+        Chord ohneTitel = cDur();
+        ohneTitel.title.clear();
         const QString frei = wegwerf.ordner.filePath(QStringLiteral("frei/g_shape.lvchord"));
-        REQUIRE(speichereAkkord(frei, ohneTitel));
-        REQUIRE(ladeAkkord(frei, geholt));
-        CHECK(geholt.titel == QStringLiteral("g_shape"));
+        REQUIRE(saveChord(frei, ohneTitel));
+        REQUIRE(loadChord(frei, geholt));
+        CHECK(geholt.title == QStringLiteral("g_shape"));
     }
 
     TEST_CASE("Loop Akkord 26b: die mitgelieferten Vorlagen — Zahl je Ordner, jede liest sich und klingt ihre Art")
@@ -334,45 +334,45 @@ TEST_SUITE("LoopAkkord")
         for (const Ordner& o : ordner)
         {
             CAPTURE(o.name);
-            AkkordSammlung sammlung;
-            REQUIRE(ladeAkkordSammlung(basis.filePath(QLatin1String(o.name) + QLatin1String(kAkkordSammlungEndung)), sammlung));
+            ChordCollection sammlung;
+            REQUIRE(loadChordCollection(basis.filePath(QLatin1String(o.name) + QLatin1String(kChordCollectionExtension)), sammlung));
             CHECK(sammlung.name == QLatin1String(o.name));
-            CHECK(sammlung.leer == o.leer);
-            CHECK_FALSE(sammlung.beschreibung.isEmpty());
-            CHECK(static_cast<int>(sammlung.akkorde.size()) == o.zahl);
-            zusammen += static_cast<int>(sammlung.akkorde.size());
-            Saitensatz saiten;
-            saiten.leer = o.leer;
-            for (const Akkord& a : sammlung.akkorde)
+            CHECK(sammlung.emptyStrings == o.leer);
+            CHECK_FALSE(sammlung.description.isEmpty());
+            CHECK(static_cast<int>(sammlung.chords.size()) == o.zahl);
+            zusammen += static_cast<int>(sammlung.chords.size());
+            StringSet saiten;
+            saiten.openNote = o.leer;
+            for (const Chord& a : sammlung.chords)
             {
                 CAPTURE(a.name.toStdString());
                 CHECK(a.name.startsWith(QLatin1String(o.name) + QLatin1Char('/')));
-                CHECK(istEigenerName(a.name.section(QLatin1Char('/'), 1)));
-                CHECK(a.herkunft == (o.gerechnet ? QString::fromLatin1(kHerkunftGerechnet) : QString()));
+                CHECK(isOwnName(a.name.section(QLatin1Char('/'), 1)));
+                CHECK(a.origin == (o.gerechnet ? QString::fromLatin1(kOriginComputed) : QString()));
                 if (o.leer.empty())
                 {
-                    CHECK_FALSE(a.istGriffbild());
-                    CHECK(toeneDesVoicings(a, 48).has_value());
+                    CHECK_FALSE(a.isChordDiagram());
+                    CHECK(tonesOfVoicing(a, 48).has_value());
                     continue;
                 }
-                REQUIRE(a.leer == o.leer);
-                const auto toene = toeneDesGriffbilds(a, saiten);
+                REQUIRE(a.emptyStrings == o.leer);
+                const auto toene = tonesOfChordDiagram(a, saiten);
                 REQUIRE(toene.has_value());
                 if (!o.gerechnet) continue;
                 // gerechnet (S-T4 a): nur Toene der Art, der Grundton im Bass, hoechstens vier Buende
                 REQUIRE(abstaende.count(a.art) == 1);
                 std::vector<int> stufen;
-                for (const int s : abstaende.at(a.art)) stufen.push_back((a.grundton + s) % 12);
+                for (const int s : abstaende.at(a.art)) stufen.push_back((a.rootNote + s) % 12);
                 int tiefster = 1000;
-                for (const AkkordTon& t : *toene)
+                for (const ChordTone& t : *toene)
                 {
-                    CHECK(std::find(stufen.begin(), stufen.end(), t.hoehe % 12) != stufen.end());
-                    tiefster = std::min(tiefster, t.hoehe);
+                    CHECK(std::find(stufen.begin(), stufen.end(), t.pitch % 12) != stufen.end());
+                    tiefster = std::min(tiefster, t.pitch);
                 }
-                CHECK(tiefster % 12 == a.grundton);
+                CHECK(tiefster % 12 == a.rootNote);
                 int tief = 99;
                 int hoch = 0;
-                for (const int b : a.buende)
+                for (const int b : a.frets)
                     if (b > 0)
                     {
                         tief = std::min(tief, b);
@@ -385,28 +385,28 @@ TEST_SUITE("LoopAkkord")
 
         // bekannte Griffe: C-Dur in der ersten Lage (chords-db x32010), ein Voicing — das Programm
         // findet sie bei der Nennung `<sammlung>/<name>` (vom Arbeitsordner aus)
-        Akkord c;
-        REQUIRE(holeAkkord(QStringLiteral("guitar/c_major_1"), c));
-        CHECK(c.buende == std::vector<int>{-1, 3, 2, 0, 1, 0});
-        CHECK(c.titel == QStringLiteral("C"));
-        CHECK(c.beschreibung == QStringLiteral("Position 1, open"));
-        Akkord g7;
-        REQUIRE(holeAkkord(QStringLiteral("voicings/g_7_inv1"), g7));
-        CHECK(g7.titel == QStringLiteral("G7"));
-        CHECK(g7.abstaende == std::vector<int>{0, 3, 6, 8});  // B D F G
-        Akkord fehlt;
-        CHECK_FALSE(holeAkkord(QStringLiteral("guitar/kein_akkord"), fehlt));
-        CHECK_FALSE(holeAkkord(QStringLiteral("keine_sammlung/c_major_1"), fehlt));
+        Chord c;
+        REQUIRE(getChord(QStringLiteral("guitar/c_major_1"), c));
+        CHECK(c.frets == std::vector<int>{-1, 3, 2, 0, 1, 0});
+        CHECK(c.title == QStringLiteral("C"));
+        CHECK(c.description == QStringLiteral("Position 1, open"));
+        Chord g7;
+        REQUIRE(getChord(QStringLiteral("voicings/g_7_inv1"), g7));
+        CHECK(g7.title == QStringLiteral("G7"));
+        CHECK(g7.intervals == std::vector<int>{0, 3, 6, 8});  // B D F G
+        Chord fehlt;
+        CHECK_FALSE(getChord(QStringLiteral("guitar/kein_akkord"), fehlt));
+        CHECK_FALSE(getChord(QStringLiteral("keine_sammlung/c_major_1"), fehlt));
 
-        CHECK(static_cast<int>(mitgelieferteAkkorde().size()) == zusammen);
+        CHECK(static_cast<int>(bundledChords().size()) == zusammen);
         // je Stimmung nur ihre Sammlung — gleich dem Filter ueber alle
-        CHECK(mitgelieferteAkkorde(gitarre()) == passendeAkkorde(mitgelieferteAkkorde(), gitarre()));
-        CHECK(mitgelieferteAkkorde(gitarre()).size() == 2069);
-        CHECK(mitgelieferteAkkorde(Saitensatz{}) == passendeAkkorde(mitgelieferteAkkorde(), Saitensatz{}));
-        CHECK(mitgelieferteAkkorde(Saitensatz{}).size() == 876);
-        Saitensatz fremd;
-        fremd.leer = {41, 46, 51, 56, 60, 65};  // eine Stimmung ohne Sammlung
-        CHECK(mitgelieferteAkkorde(fremd).empty());
+        CHECK(bundledChords(gitarre()) == fittingChords(bundledChords(), gitarre()));
+        CHECK(bundledChords(gitarre()).size() == 2069);
+        CHECK(bundledChords(StringSet{}) == fittingChords(bundledChords(), StringSet{}));
+        CHECK(bundledChords(StringSet{}).size() == 876);
+        StringSet fremd;
+        fremd.openNote = {41, 46, 51, 56, 60, 65};  // eine Stimmung ohne Sammlung
+        CHECK(bundledChords(fremd).empty());
     }
 
     TEST_CASE("Loop Akkord AK1: die Sammlung .lvchords — Kopf, Stimmung, was wegfaellt")
@@ -432,34 +432,34 @@ TEST_SUITE("LoopAkkord")
         {"name": "ohne_titel", )" + griff + R"(, "strings": {"open": [40, 45, 50, 55, 59, 64], "frets": [-1, 3, 2, 0, 1, 0]}}
     ]
 })");
-        AkkordSammlung s;
-        REQUIRE(ladeAkkordSammlung(pfad, s));
+        ChordCollection s;
+        REQUIRE(loadChordCollection(pfad, s));
         CHECK(s.name == QStringLiteral("probe"));
-        CHECK(s.beschreibung == QStringLiteral("Probe"));
-        CHECK(s.leer == std::vector<int>{40, 45, 50, 55, 59, 64});
+        CHECK(s.description == QStringLiteral("Probe"));
+        CHECK(s.emptyStrings == std::vector<int>{40, 45, 50, 55, 59, 64});
         // der doppelte, die fremde Stimmung, das Voicing in einer Sammlung mit Stimmung, der Name ohne Nennung: weg
-        REQUIRE(s.akkorde.size() == 2);
-        CHECK(s.akkorde[0].name == QStringLiteral("probe/c_eins"));
-        CHECK(s.akkorde[0].titel == QStringLiteral("C"));
-        CHECK(s.akkorde[1].titel == QStringLiteral("ohne_titel"));
+        REQUIRE(s.chords.size() == 2);
+        CHECK(s.chords[0].name == QStringLiteral("probe/c_eins"));
+        CHECK(s.chords[0].title == QStringLiteral("C"));
+        CHECK(s.chords[1].title == QStringLiteral("ohne_titel"));
 
         // Voicings: ohne `open`, ein Griffbild faellt weg
-        REQUIRE(ladeAkkordSammlung(schreibe(QStringLiteral("v.lvchords"), QByteArray(R"({"format": "lumiviz-chord-collection", "version": 1,
+        REQUIRE(loadChordCollection(schreibe(QStringLiteral("v.lvchords"), QByteArray(R"({"format": "lumiviz-chord-collection", "version": 1,
             "chords": [{"name": "c_root", )") + griff + R"(, "voicing": [0, 4, 7]},
                        {"name": "griff", )" + griff + R"(, "strings": {"open": [40, 45, 50, 55, 59, 64], "frets": [-1, 3, 2, 0, 1, 0]}}]})"),
                                    s));
-        CHECK(s.leer.empty());
-        REQUIRE(s.akkorde.size() == 1);
-        CHECK(s.akkorde[0].abstaende == std::vector<int>{0, 4, 7});
+        CHECK(s.emptyStrings.empty());
+        REQUIRE(s.chords.size() == 1);
+        CHECK(s.chords[0].intervals == std::vector<int>{0, 4, 7});
 
         // eine Fassung von morgen, ein fremdes Format, kein JSON
         bool zuNeu = false;
-        CHECK_FALSE(ladeAkkordSammlung(schreibe(QStringLiteral("neu.lvchords"),
+        CHECK_FALSE(loadChordCollection(schreibe(QStringLiteral("neu.lvchords"),
                                                 R"({"format": "lumiviz-chord-collection", "version": 2, "chords": []})"),
                                        s, &zuNeu));
         CHECK(zuNeu);
-        CHECK_FALSE(ladeAkkordSammlung(schreibe(QStringLiteral("fremd.lvchords"), R"({"format": "lumiviz-chord", "version": 1})"), s));
-        CHECK_FALSE(ladeAkkordSammlung(schreibe(QStringLiteral("kaputt.lvchords"), "{ kein json"), s));
+        CHECK_FALSE(loadChordCollection(schreibe(QStringLiteral("fremd.lvchords"), R"({"format": "lumiviz-chord", "version": 1})"), s));
+        CHECK_FALSE(loadChordCollection(schreibe(QStringLiteral("kaputt.lvchords"), "{ kein json"), s));
         CHECK(s.name == QStringLiteral("v"));  // bleibt, wenn nichts gelesen wurde
     }
 
@@ -478,8 +478,8 @@ TEST_SUITE("LoopAkkord")
 
         // ein eigener Akkord als Hauptding: er nennt nichts, heisst beim Empfaenger wie hier
         EigenerOrdner wegwerf;
-        const QString datei = eigeneAkkordDatei(QStringLiteral("mein_c"));
-        REQUIRE(speichereAkkord(datei, cDur()));
+        const QString datei = ownChordFile(QStringLiteral("mein_c"));
+        REQUIRE(saveChord(datei, cDur()));
         const pk::FoundItem fund = pk::collect(datei);
         REQUIRE(fund.ok);
         CHECK(fund.art == pk::Art::Chord);

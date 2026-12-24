@@ -107,10 +107,10 @@ TEST_SUITE("Publish")
 
         // ein eigenes Sample, als Pfad genannt, zaehlt als eigen und behaelt seinen Namen
         lp::Instrument perPfad;
-        perPfad.titel = QStringLiteral("Per Pfad");
-        perPfad.schichten = {sampleSchicht(QDir(b.samples).filePath(QStringLiteral("kick.wav")))};
+        perPfad.title = QStringLiteral("Per Pfad");
+        perPfad.layers = {sampleSchicht(QDir(b.samples).filePath(QStringLiteral("kick.wav")))};
         const QString datei = QDir(b.frei).filePath(QStringLiteral("per_pfad.lvinst"));
-        REQUIRE(lp::speichereInstrument(perPfad, datei));
+        REQUIRE(lp::saveInstrument(perPfad, datei));
         const pb::FoundItem fund = pb::collect(datei);
         REQUIRE(fund.dependencies.size() == 1);
         CHECK(fund.dependencies.front().origin == pb::Origin::Own);

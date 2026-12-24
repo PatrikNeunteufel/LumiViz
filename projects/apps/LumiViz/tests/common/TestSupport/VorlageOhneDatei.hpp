@@ -32,15 +32,15 @@ namespace vorlage
 /// Das Instrument gestimmt und mit Bezug, wie aus einer Datei gelesen; `name` wird sein Name (Kennung der Klaenge).
 inline lumi::loop::Instrument wieAusDerDatei(lumi::loop::Instrument roh, const QString& name)
 {
-    for (lumi::loop::Schicht& s : roh.schichten)
+    for (lumi::loop::Layer& s : roh.layers)
     {
-        if (!lumi::loop::istKernSchicht(s)) continue;
+        if (!lumi::loop::isCoreLayer(s)) continue;
         const lumi::measure::TuningReport b = lumi::measure::tuneAndNormalize(lumi::core_models::cores(), lumi::measure::tuners(),
-                                                                               s.kernName.toStdString(), s.kernWerte, true, true);
+                                                                               s.coreName.toStdString(), s.coreValues, true, true);
         for (const std::string& e : b.errorText) FAIL_CHECK(name.toStdString() << ": " << e);
     }
     lumi::loop::Instrument i;
-    REQUIRE_MESSAGE(lumi::loop::ausJson(lumi::loop::alsJson(roh), i), name.toStdString() << " nach dem Stimmen nicht lesbar");
+    REQUIRE_MESSAGE(lumi::loop::fromJson(lumi::loop::alsJson(roh), i), name.toStdString() << " nach dem Stimmen nicht lesbar");
     i.name = name;
     return i;
 }

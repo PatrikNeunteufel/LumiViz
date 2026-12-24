@@ -67,13 +67,13 @@ TEST_SUITE("LoopDurchlauf")
         {
             CAPTURE(wurzel.relativeFilePath(pfad).toStdString());
             lumi::loop::Loop loop;
-            if (!lumi::loop::ladeLoop(pfad, loop)) continue;
-            const lumi::loop::Ablauf ablauf = lumi::loop::plane(loop, rate);
+            if (!lumi::loop::loadLoop(pfad, loop)) continue;
+            const lumi::loop::Procedure ablauf = lumi::loop::plane(loop, rate);
             const auto klaenge =
-                std::make_shared<const lumi::loop::Klaenge>(looptest::klaengeOhneEngine(ablauf));
-            lumi::loop::Klangerzeuger erzeuger;
-            erzeuger.setzeProgramm(lumi::loop::baueProgramm(loop, rate, klaenge));
-            const auto frames = static_cast<std::size_t>(ablauf.durchlaufFrames);
+                std::make_shared<const lumi::loop::Sounds>(looptest::klaengeOhneEngine(ablauf));
+            lumi::loop::SoundGenerator erzeuger;
+            erzeuger.setProgram(lumi::loop::buildProgram(loop, rate, klaenge));
+            const auto frames = static_cast<std::size_t>(ablauf.passFrames);
             if (frames == 0) continue;
             std::vector<float> drei(frames * 2 * 3);
             for (std::size_t stelle = 0; stelle < 3 * frames; stelle += 441)

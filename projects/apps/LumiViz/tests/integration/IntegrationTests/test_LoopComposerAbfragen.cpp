@@ -32,47 +32,47 @@ using namespace lumi;
 
 TEST_CASE("Loop S128 N1 b: ComposerAbfragen — ohne Anmeldung die Vorgaben, angemeldet die Antworten, leer wieder die Vorgaben")
 {
-    loop::setzeComposerAbfragen({});
-    CHECK_FALSE(loop::composerFuehrtTon());
-    CHECK(loop::composerLoopStelleMs(QStringLiteral("a.lvloop")) == -1.0);
-    CHECK(loop::composerLoopStellenMs(QStringLiteral("a.lvloop")).empty());
-    CHECK_FALSE(loop::mitlaufenSeitenweise());
+    loop::setComposerQueries({});
+    CHECK_FALSE(loop::composerLeadsAudio());
+    CHECK(loop::composerLoopPositionMs(QStringLiteral("a.lvloop")) == -1.0);
+    CHECK(loop::composerLoopPositionsMs(QStringLiteral("a.lvloop")).empty());
+    CHECK_FALSE(loop::followPlayheadPageWise());
 
     bool fuehrt = true;
     QString gefragt;
-    loop::setzeComposerAbfragen({[&fuehrt] { return fuehrt; },
+    loop::setComposerQueries({[&fuehrt] { return fuehrt; },
                                  [&gefragt](const QString& datei) {
                                      gefragt = datei;
                                      return std::vector<double>{1250.0, 300.0};  // der lauteste zuerst (S130, W8 a)
                                  },
                                  [] { return true; }});
-    CHECK(loop::composerFuehrtTon());
+    CHECK(loop::composerLeadsAudio());
     fuehrt = false;
-    CHECK_FALSE(loop::composerFuehrtTon());  // gefragt wird jedes Mal, nicht einmal gemerkt
-    CHECK(loop::composerLoopStelleMs(QStringLiteral("beat.lvloop")) == 1250.0);
-    CHECK(loop::composerLoopStellenMs(QStringLiteral("beat.lvloop")) == std::vector<double>{1250.0, 300.0});
+    CHECK_FALSE(loop::composerLeadsAudio());  // gefragt wird jedes Mal, nicht einmal gemerkt
+    CHECK(loop::composerLoopPositionMs(QStringLiteral("beat.lvloop")) == 1250.0);
+    CHECK(loop::composerLoopPositionsMs(QStringLiteral("beat.lvloop")) == std::vector<double>{1250.0, 300.0});
     CHECK(gefragt == QStringLiteral("beat.lvloop"));
-    CHECK(loop::mitlaufenSeitenweise());
+    CHECK(loop::followPlayheadPageWise());
 
     // nur eine der drei angemeldet: die anderen geben die Vorgabe
-    loop::setzeComposerAbfragen({[] { return true; }, {}, {}});
-    CHECK(loop::composerFuehrtTon());
-    CHECK(loop::composerLoopStelleMs(QStringLiteral("beat.lvloop")) == -1.0);
-    CHECK_FALSE(loop::mitlaufenSeitenweise());
+    loop::setComposerQueries({[] { return true; }, {}, {}});
+    CHECK(loop::composerLeadsAudio());
+    CHECK(loop::composerLoopPositionMs(QStringLiteral("beat.lvloop")) == -1.0);
+    CHECK_FALSE(loop::followPlayheadPageWise());
 
-    loop::setzeComposerAbfragen({});
-    CHECK_FALSE(loop::composerFuehrtTon());
+    loop::setComposerQueries({});
+    CHECK_FALSE(loop::composerLeadsAudio());
 }
 
 TEST_CASE("Loop S128 N1 b: der Composer meldet an — der Loop bekommt dieselben Antworten wie AppAnbindung")
 {
     composer::meldeLoopAbfragenAn();
     // ohne geladene Komposition fuehrt keine Sitzung den Ton
-    CHECK(loop::composerFuehrtTon() == composer::fuehrtTon());
-    CHECK_FALSE(loop::composerFuehrtTon());
-    CHECK(loop::composerLoopStellenMs(QStringLiteral("beat.lvloop")) == composer::loopStellenMs(QStringLiteral("beat.lvloop")));
-    CHECK(loop::composerLoopStelleMs(QStringLiteral("beat.lvloop")) == -1.0);
-    loop::setzeComposerAbfragen({});  // die anderen Faelle laufen ohne Anmeldung
+    CHECK(loop::composerLeadsAudio() == composer::fuehrtTon());
+    CHECK_FALSE(loop::composerLeadsAudio());
+    CHECK(loop::composerLoopPositionsMs(QStringLiteral("beat.lvloop")) == composer::loopStellenMs(QStringLiteral("beat.lvloop")));
+    CHECK(loop::composerLoopPositionMs(QStringLiteral("beat.lvloop")) == -1.0);
+    loop::setComposerQueries({});  // die anderen Faelle laufen ohne Anmeldung
 }
 
 TEST_CASE("Loop S128 N1 b: die Farbreihen — kuehl und warm, laufen um, der Composer nimmt dieselben")

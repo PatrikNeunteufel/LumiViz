@@ -86,14 +86,14 @@ QString dateiVon(const reed::Preset& v)
 }
 
 /// Ohne Pedale (eine Zunge hat keinen Daempfer; den Umfang traegt die Tafel, KL4 a).
-Tastatur tastaturVon(const reed::ReedPerformance& s)
+Keyboard tastaturVon(const reed::ReedPerformance& s)
 {
-    Tastatur t;
-    t.links = PedalArt::Keins;
-    t.mitte = PedalArt::Keins;
-    t.rechts = PedalArt::Keins;
-    t.bassSustainBis = s.noteMin;
-    richteTastatur(t);
+    Keyboard t;
+    t.left = PedalArt::None;
+    t.center = PedalArt::None;
+    t.right = PedalArt::None;
+    t.bassSustainTo = s.noteMin;
+    sanitizeKeyboard(t);
     return t;
 }
 
@@ -101,15 +101,15 @@ Tastatur tastaturVon(const reed::ReedPerformance& s)
 Instrument zumSchreiben(const reed::Preset& v)
 {
     Instrument i;
-    i.titel = QString::fromStdString(v.title);
-    Schicht s;
-    s.name = i.titel;
-    s.kernName = QString::fromUtf8(reed::kCoreName.data(), static_cast<qsizetype>(reed::kCoreName.size()));
-    s.kernWerte = reed::valuesOf(v);  // mit den Quellen der Vorlage (QM1 a)
+    i.title = QString::fromStdString(v.title);
+    Layer s;
+    s.name = i.title;
+    s.coreName = QString::fromUtf8(reed::kCoreName.data(), static_cast<qsizetype>(reed::kCoreName.size()));
+    s.coreValues = reed::valuesOf(v);  // mit den Quellen der Vorlage (QM1 a)
     std::vector<std::string> fehler;
-    richteSchicht(s, &fehler);  // meldet die leeren gestimmten — die stimmt das Werkzeug
-    i.schichten[0] = s;
-    i.tastatur = tastaturVon(v.performance);
+    sanitizeLayer(s, &fehler);  // meldet die leeren gestimmten — die stimmt das Werkzeug
+    i.layers[0] = s;
+    i.keyboard = tastaturVon(v.performance);
     return i;
 }
 
@@ -119,7 +119,7 @@ Instrument liesDatei(const reed::Preset& v)
     QFile datei(dateiVon(v));
     Instrument i;
     REQUIRE_MESSAGE(datei.open(QIODevice::ReadOnly), v.name << " nicht gefunden — LUMIVIZ_ZUNGE_INSTRUMENTE_SCHREIBEN=1, dann InstrumentTuneTool");
-    REQUIRE_MESSAGE(ausJson(QJsonDocument::fromJson(datei.readAll()).object(), i),
+    REQUIRE_MESSAGE(fromJson(QJsonDocument::fromJson(datei.readAll()).object(), i),
                     v.name << " nicht lesbar (nicht gestimmt?) — InstrumentTuneTool <datei> --all --reference");
     i.name = QString::fromStdString(v.name);
     return i;
@@ -191,10 +191,10 @@ const Instrument& melodica()
 }
 
 /// Der linke Kanal eines Tons.
-std::vector<double> links(const Klang& k)
+std::vector<double> links(const Sound& k)
 {
     std::vector<double> m;
-    for (std::size_t i = 0; i + 1 < k.daten.size(); i += 2) m.push_back(k.daten[i]);
+    for (std::size_t i = 0; i + 1 < k.data.size(); i += 2) m.push_back(k.data[i]);
     return m;
 }
 
@@ -236,11 +236,11 @@ double tonhoeheHz(const std::vector<double>& x, double vonS, double bisS)
     return hz[hz.size() / 2];
 }
 
-TonAngabe ton(int hoehe, int dauerMs)
+ToneSpec ton(int hoehe, int dauerMs)
 {
-    TonAngabe t;
-    t.hoehe = hoehe;
-    t.dauerMs = dauerMs;
+    ToneSpec t;
+    t.height = hoehe;
+    t.durationMs = dauerMs;
     return t;
 }
 
@@ -265,15 +265,15 @@ TEST_CASE("Loop Zunge 34j-8 die mitgelieferten Zungeninstrumente tragen ihre Vor
     {
         CAPTURE(v.name);
         const Instrument ist = liesDatei(v);
-        REQUIRE(ist.schichten.size() == 1);
-        const Schicht& s = ist.schichten[0];
-        REQUIRE(istKernSchicht(s));
-        CHECK(s.kernName == QStringLiteral("freeReed"));
-        CHECK(s.koerper.isEmpty());
-        REQUIRE(ist.tastatur.has_value());
-        CHECK(*ist.tastatur == tastaturVon(v.performance));
-        CHECK(core_models::isUnmeasured(tafel, s.kernWerte));
-        core_models::Values gerichtet = s.kernWerte;
+        REQUIRE(ist.layers.size() == 1);
+        const Layer& s = ist.layers[0];
+        REQUIRE(isCoreLayer(s));
+        CHECK(s.coreName == QStringLiteral("freeReed"));
+        CHECK(s.bodyRef.isEmpty());
+        REQUIRE(ist.keyboard.has_value());
+        CHECK(*ist.keyboard == tastaturVon(v.performance));
+        CHECK(core_models::isUnmeasured(tafel, s.coreValues));
+        core_models::Values gerichtet = s.coreValues;
         CHECK(core_models::sanitizeValues(tafel, gerichtet).empty());  // vollstaendig gestimmt, mit Bezug
         ++geprueft;
 
@@ -284,7 +284,7 @@ TEST_CASE("Loop Zunge 34j-8 die mitgelieferten Zungeninstrumente tragen ihre Vor
         {
             if (a.tuned || a.name == tafel.referenceValue) continue;
             CAPTURE(a.name);
-            const core_models::Value* w = s.kernWerte.find(a.name);
+            const core_models::Value* w = s.coreValues.find(a.name);
             REQUIRE(w != nullptr);
             CHECK_MESSAGE(*w == *soll.find(a.name), "veraltet — LUMIVIZ_ZUNGE_INSTRUMENTE_SCHREIBEN=1, InstrumentTuneTool, instrument_katalog.py");
         }
@@ -292,11 +292,11 @@ TEST_CASE("Loop Zunge 34j-8 die mitgelieferten Zungeninstrumente tragen ihre Vor
         for (const std::string& n : reed::tunedNames())
         {
             CAPTURE(n);
-            CHECK_MESSAGE(s.kernWerte.curve(n).points == b.kurven.at(v.performance.name).at(n), "veraltet — InstrumentTuneTool <datei> --all --reference");
+            CHECK_MESSAGE(s.coreValues.curve(n).points == b.kurven.at(v.performance.name).at(n), "veraltet — InstrumentTuneTool <datei> --all --reference");
         }
-        CHECK(hexVon(s.kernWerte.number(tafel.referenceValue)) == b.bezugLv.at(v.performance.name));
+        CHECK(hexVon(s.coreValues.number(tafel.referenceValue)) == b.bezugLv.at(v.performance.name));
         // der Ton ueber den Kern aus den Werten der Datei: ff an der Mitte, 0,4 s gehalten, wie der Abdruck `_e1`
-        const std::shared_ptr<const core_models::ToneCore> k = core_models::cores().create(reed::kCoreName, s.kernWerte);
+        const std::shared_ptr<const core_models::ToneCore> k = core_models::cores().create(reed::kCoreName, s.coreValues);
         REQUIRE(k != nullptr);
         const int tief = std::max(v.performance.noteMin, v.performance.bassAb), mitte = (tief + v.performance.noteMax) / 2;
         std::vector<float> ton;
@@ -309,23 +309,23 @@ TEST_CASE("Loop Zunge 34j-8 die mitgelieferten Zungeninstrumente tragen ihre Vor
 TEST_CASE("Loop Zunge 34j-7: die Expression ist der Wind, kein Pegel (ZV3 a, SK4 a)")
 {
     const Instrument& a = akkordeon();
-    REQUIRE(anregungDauernd(a.schichten[0]));
+    REQUIRE(continuousExcitation(a.layers[0]));
     // die Expression des Musters, fest 0,5, gleich dem festen Wert der Spur des Kerns — beide gehen als Spur in den
     // Auftrag, keine wird als Pegel hinter den Ton gelegt
-    TonAngabe muster = ton(69, 800);
-    muster.ausdruckMuster = {{0, 500}};
-    TonAngabe fest = ton(69, 800);
-    fest.kernSpuren = {{QStringLiteral("expression"), 0.5}};
-    const Klang km = rendereTon(a, muster, kRate), kf = rendereTon(a, fest, kRate);
-    REQUIRE_FALSE(km.daten.empty());
-    CHECK(km.daten == kf.daten);
+    ToneSpec muster = ton(69, 800);
+    muster.patternExpression = {{0, 500}};
+    ToneSpec fest = ton(69, 800);
+    fest.coreTracks = {{QStringLiteral("expression"), 0.5}};
+    const Sound km = renderTone(a, muster, kRate), kf = renderTone(a, fest, kRate);
+    REQUIRE_FALSE(km.data.empty());
+    CHECK(km.data == kf.data);
     // Muster mal Clip: 0,5 mal 1 ist dasselbe; 0,5 mal 0,5 ist um e² = −12 dB leiser — seit XB1 a (S296) wirkt sie auf der Stufe
     // in dB, aus Balg und (unter der Dynamik) Rest; bis S295 nur wie der Balg bei der Staerke 0,25 (rund −4 dB)
-    TonAngabe beide = muster;
-    beide.ausdruckClip = {{0, 1000}};
-    CHECK(rendereTon(a, beide, kRate).daten == km.daten);
-    beide.ausdruckClip = {{0, 500}};
-    const std::vector<double> l05 = links(km), l025 = links(rendereTon(a, beide, kRate));
+    ToneSpec beide = muster;
+    beide.clipExpression = {{0, 1000}};
+    CHECK(renderTone(a, beide, kRate).data == km.data);
+    beide.clipExpression = {{0, 500}};
+    const std::vector<double> l05 = links(km), l025 = links(renderTone(a, beide, kRate));
     const double unterschied = rmsDb(l025, 0.4, 0.8) - rmsDb(l05, 0.4, 0.8);
     MESSAGE("Akkordeon A4: Expression 0,25 gegen 0,5 " << unterschied << " dB");
     CHECK(unterschied < -10.5);
@@ -337,9 +337,9 @@ TEST_CASE("Loop Zunge 34j-7: die Expression ist der Wind, kein Pegel (ZV3 a, SK4
 TEST_CASE("Loop Zunge 34j-7: ein Crescendo am gehaltenen Ton wird lauter und heller")
 {
     const Instrument& m = melodica();
-    TonAngabe t = ton(69, 2000);
-    t.ausdruckMuster = {{0, 0}, {1500, 1000}};
-    const std::vector<double> x = links(rendereTon(m, t, kRate));
+    ToneSpec t = ton(69, 2000);
+    t.patternExpression = {{0, 0}, {1500, 1000}};
+    const std::vector<double> x = links(renderTone(m, t, kRate));
     const double leise = rmsDb(x, 0.25, 0.45), laut = rmsDb(x, 1.55, 1.75);
     // ZV14 a (S192): die Teiltoene an der gespielten Tonhoehe gelesen — sie folgt dem Wind (ZV5 a); an der Sollfrequenz
     // fielen bei ff die hohen Teiltoene aus dem Fenster (Befund S191 „lauter wird dunkler“, ZV12 a)
@@ -353,41 +353,41 @@ TEST_CASE("Loop Zunge 34j-7: ein Crescendo am gehaltenen Ton wird lauter und hel
     // Mass; gemessen S192 1,08-fach (das Fenster bei 0,25 s liegt bei Expression rund 0,17; Staerke 0 → 1 am Kern 1,22)
     CHECK(hellLaut > 1.03 * hellLeise);
     // ohne Verlauf, fest bei 0 und bei 1: das Crescendo liegt zwischen beiden
-    TonAngabe pp = ton(69, 2000), ff = ton(69, 2000);
-    pp.ausdruckMuster = {{0, 0}};
-    ff.ausdruckMuster = {{0, 1000}};
-    CHECK(rmsDb(links(rendereTon(m, pp, kRate)), 1.55, 1.75) < laut);
-    CHECK(rmsDb(links(rendereTon(m, ff, kRate)), 1.55, 1.75) > leise);
+    ToneSpec pp = ton(69, 2000), ff = ton(69, 2000);
+    pp.patternExpression = {{0, 0}};
+    ff.patternExpression = {{0, 1000}};
+    CHECK(rmsDb(links(renderTone(m, pp, kRate)), 1.55, 1.75) < laut);
+    CHECK(rmsDb(links(renderTone(m, ff, kRate)), 1.55, 1.75) > leise);
 }
 
 TEST_CASE("Loop Zunge 34j-7: die Spur Pitch senkt die Tonhoehe ueber das Ventil, das Vibrato laeuft mit")
 {
     const Instrument& m = melodica();
     // nahe am mittleren Druck, wo der Stimmer die Kurve misst (ZV8 a) — seit XB1 a (S296) bei Expression 0,75 (−5 dB)
-    TonAngabe t = ton(60, 2000);
-    t.ausdruckMuster = {{0, 750}};
-    t.tonhoehe = {{0, 0}, {600, 0}, {1200, -20}};
-    const std::vector<double> x = links(rendereTon(m, t, kRate));
+    ToneSpec t = ton(60, 2000);
+    t.patternExpression = {{0, 750}};
+    t.pitch = {{0, 0}, {600, 0}, {1200, -20}};
+    const std::vector<double> x = links(renderTone(m, t, kRate));
     const double vorher = tonhoeheHz(x, 0.3, 0.6), nachher = tonhoeheHz(x, 1.4, 1.9);
     const double cent = 1200.0 * std::log2(nachher / vorher);
     // mit vollem Wind (ohne Expression) wird derselbe Bend tiefer (ZV7 a)
-    TonAngabe ff = t;
-    ff.ausdruckMuster.clear();
-    const std::vector<double> xf = links(rendereTon(m, ff, kRate));
+    ToneSpec ff = t;
+    ff.patternExpression.clear();
+    const std::vector<double> xf = links(renderTone(m, ff, kRate));
     const double centFf = 1200.0 * std::log2(tonhoeheHz(xf, 1.4, 1.9) / tonhoeheHz(xf, 0.3, 0.6));
     MESSAGE("Melodica C4: Pitch −20 Cent ueber die Spur ergibt " << cent << " Cent in der Mitte, " << centFf << " Cent bei vollem Wind");
     CHECK(cent < -15.0);
     CHECK(cent > -25.0);
     CHECK(centFf < cent);
     // ohne Spur Pitch derselbe Ton bis 600 ms (die Spur steht dort bei 0)
-    TonAngabe ohneSpur = ton(60, 2000);
-    ohneSpur.ausdruckMuster = {{0, 750}};
-    const std::vector<double> ohne = links(rendereTon(m, ohneSpur, kRate));
+    ToneSpec ohneSpur = ton(60, 2000);
+    ohneSpur.patternExpression = {{0, 750}};
+    const std::vector<double> ohne = links(renderTone(m, ohneSpur, kRate));
     CHECK(std::equal(x.begin(), x.begin() + 600 * kRate / 1000, ohne.begin()));
     // das Vibrato als Spur: aendert den Ton erst, wo es einsetzt
-    TonAngabe v = ohneSpur;
+    ToneSpec v = ohneSpur;
     v.vibrato = {{0, 0}, {1000, 0}, {1001, 30}};
-    const std::vector<double> xv = links(rendereTon(m, v, kRate));
+    const std::vector<double> xv = links(renderTone(m, v, kRate));
     CHECK(std::equal(xv.begin(), xv.begin() + kRate, ohne.begin()));
     CHECK_FALSE(std::equal(xv.begin(), xv.end(), ohne.begin()));
 }
@@ -438,19 +438,19 @@ TEST_CASE("Loop Zunge 34j-9 Hoerproben (LUMIVIZ_34J_WAV) — Liste fuer HoerTest
                                                                                       {QStringLiteral("einheit"), QStringLiteral("LUFS")}}}}});
     };
     const auto achsenVon = [](const Instrument& inst, int hoehe, const QString& staerke, const QString& spielweise) {
-        QJsonObject a{{QStringLiteral("instrument"), inst.titel}, {QStringLiteral("taste"), hoehe}, {QStringLiteral("ton"), tonName(hoehe)},
+        QJsonObject a{{QStringLiteral("instrument"), inst.title}, {QStringLiteral("taste"), hoehe}, {QStringLiteral("ton"), toneName(hoehe)},
                       {QStringLiteral("staerke"), staerke}};
         if (!spielweise.isEmpty()) a[QStringLiteral("spielweise")] = spielweise;
         return a;
     };
     // ein Ton wie im Programm; `spielweise` leer: nur Lage und Staerke
-    const auto ablegen = [&](const Instrument& inst, const TonAngabe& t, const Staerke& st, const QString& fassung, const QString& spielweise = {}) {
-        const QString id = inst.name + QStringLiteral("_") + QString::number(t.hoehe) + QStringLiteral("_") + QString::fromLatin1(st.name) +
+    const auto ablegen = [&](const Instrument& inst, const ToneSpec& t, const Staerke& st, const QString& fassung, const QString& spielweise = {}) {
+        const QString id = inst.name + QStringLiteral("_") + QString::number(t.height) + QStringLiteral("_") + QString::fromLatin1(st.name) +
                            (spielweise.isEmpty() ? QString() : QStringLiteral("_") + spielweise);
-        TonAngabe a = t;
+        ToneSpec a = t;
         a.instrument = inst.name;
-        a.anschlagStufe = st.stufe;
-        eintragen(id, rendereTon(inst, a, kRate).daten, achsenVon(inst, t.hoehe, QString::fromLatin1(st.name), spielweise), fassung);
+        a.velocityLevel = st.stufe;
+        eintragen(id, renderTone(inst, a, kRate).data, achsenVon(inst, t.height, QString::fromLatin1(st.name), spielweise), fassung);
         return id;
     };
     const auto punktId = [&] { return QStringLiteral("p%1").arg(punkte.size() + 1, 3, 10, QLatin1Char('0')); };
@@ -476,7 +476,7 @@ TEST_CASE("Loop Zunge 34j-9 Hoerproben (LUMIVIZ_34J_WAV) — Liste fuer HoerTest
         for (const int hoehe : {s.noteMin + 5, (s.noteMin + s.noteMax) / 2, s.noteMax - 5})
             for (const Staerke& st : staerken)
                 einzel(ablegen(inst, ton(hoehe, kHaltenMs), st, QStringLiteral("vorgabe")),
-                       QStringLiteral("Klingt es nach %1 (ungemessen)? Farbe ueber die Staerke glaubhaft?").arg(inst.titel));
+                       QStringLiteral("Klingt es nach %1 (ungemessen)? Farbe ueber die Staerke glaubhaft?").arg(inst.title));
     }
     // der Wind: Crescendo und Vibrato an der Mitte; die Befunde aus ZV14 a an G3 (Akkordeon E3–A3, Melodica F3–A3 werden
     // mit dem Wind leicht dunkler)
@@ -489,13 +489,13 @@ TEST_CASE("Loop Zunge 34j-9 Hoerproben (LUMIVIZ_34J_WAV) — Liste fuer HoerTest
         if (name == "accordion" || name == "melodica") tasten.push_back(55);
         for (const int hoehe : tasten)
         {
-            TonAngabe t = ton(hoehe, 3000);
-            t.ausdruckMuster = {{0, 0}, {2500, 1000}};
+            ToneSpec t = ton(hoehe, 3000);
+            t.patternExpression = {{0, 0}, {2500, 1000}};
             einzel(ablegen(inst, t, staerken[2], QStringLiteral("wind"), QStringLiteral("crescendo")),
                    hoehe == mitte ? QStringLiteral("Waechst der Ton glaubhaft mit dem Wind (lauter, heller)?")
                                   : QStringLiteral("Waechst der Ton glaubhaft mit dem Wind? (Befund ZV14 a: hier wird er leicht dunkler)"));
         }
-        TonAngabe v = ton(mitte, kHaltenMs);
+        ToneSpec v = ton(mitte, kHaltenMs);
         v.vibrato = {{0, 20}};
         einzel(ablegen(inst, v, staerken[1], QStringLiteral("wind"), QStringLiteral("vibrato")),
                QStringLiteral("Klingt das Vibrato (Wind, 5 Hz) glaubhaft?"));
@@ -504,7 +504,7 @@ TEST_CASE("Loop Zunge 34j-9 Hoerproben (LUMIVIZ_34J_WAV) — Liste fuer HoerTest
     // der Balgwechsel ueber den Kern (der Loop kennt die Spur erst mit 31g): 1 s ziehen, dann schieben
     {
         const int hoehe = 69;
-        const std::shared_ptr<const core_models::ToneCore> k = core_models::cores().create(reed::kCoreName, akk.schichten[0].kernWerte);
+        const std::shared_ptr<const core_models::ToneCore> k = core_models::cores().create(reed::kCoreName, akk.layers[0].coreValues);
         REQUIRE(k != nullptr);
         core_models::ToneJob a = core_models::singleNote(hoehe, 440.0, -9, 2 * kRate, 0, kRate);
         a.frames = 2 * kRate + k->tail(a, 4 * kRate);
@@ -525,7 +525,7 @@ TEST_CASE("Loop Zunge 34j-9 Hoerproben (LUMIVIZ_34J_WAV) — Liste fuer HoerTest
     Instrument einChor = akk;
     einChor.name = QStringLiteral("accordion_ein_chor");
     {
-        core_models::Value* w = einChor.schichten[0].kernWerte.find("ranks");
+        core_models::Value* w = einChor.layers[0].coreValues.find("ranks");
         REQUIRE(w != nullptr);
         auto* liste = std::get_if<core_models::List>(w);
         REQUIRE(liste != nullptr);
@@ -537,10 +537,10 @@ TEST_CASE("Loop Zunge 34j-9 Hoerproben (LUMIVIZ_34J_WAV) — Liste fuer HoerTest
     {
         const QString musette = ablegen(akk, ton(hoehe, kHaltenMs), staerken[1], QStringLiteral("musette"), QStringLiteral("musette"));
         const QString id = einChor.name + QStringLiteral("_") + QString::number(hoehe) + QStringLiteral("_a-9");
-        TonAngabe t = ton(hoehe, kHaltenMs);
+        ToneSpec t = ton(hoehe, kHaltenMs);
         t.instrument = einChor.name;
-        t.anschlagStufe = -9;
-        eintragen(id, rendereTon(einChor, t, kRate).daten, achsenVon(akk, hoehe, QStringLiteral("a-9"), QStringLiteral("ein_chor")),
+        t.velocityLevel = -9;
+        eintragen(id, renderTone(einChor, t, kRate).data, achsenVon(akk, hoehe, QStringLiteral("a-9"), QStringLiteral("ein_chor")),
                   QStringLiteral("ein_chor"));
         paar(musette, id, QStringLiteral("Welcher klingt mehr nach einem Akkordeon (Musette: zwei Choere, schwebend)?"));
         ++paare;
@@ -612,7 +612,7 @@ TEST_CASE("Loop Zunge 34j-9 Rechenzeit: Akkordeon (Musette und Bass-Seite) und d
     std::string welcher;
     const auto miss = [&](const std::string& name, int note, const std::string& was) {
         const Instrument inst = instrumentVon(name);
-        const std::shared_ptr<const core_models::ToneCore> k = core_models::cores().create(reed::kCoreName, inst.schichten[0].kernWerte);
+        const std::shared_ptr<const core_models::ToneCore> k = core_models::cores().create(reed::kCoreName, inst.layers[0].coreValues);
         REQUIRE(k != nullptr);
         core_models::ToneJob a = core_models::singleNote(note, 440.0 * std::exp2((note - 69) / 12.0), 0, 2 * kRate, 0, kRate);
         a.frames = 2 * kRate + k->tail(a, 4 * kRate);

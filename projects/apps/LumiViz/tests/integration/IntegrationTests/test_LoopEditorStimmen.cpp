@@ -58,7 +58,7 @@ struct Anwendung
 Note note(int schritt, int hoehe, int stimme, double laut = 1.0)
 {
     Note n{schritt, 2, hoehe, laut};
-    n.stimme = stimme;
+    n.voice = stimme;
     return n;
 }
 
@@ -66,14 +66,14 @@ Note note(int schritt, int hoehe, int stimme, double laut = 1.0)
 Loop probe(std::vector<Note> noten, const QStringList& stimmen)
 {
     Loop loop;
-    Muster mel;
+    Pattern mel;
     mel.name = QStringLiteral("Mel");
-    mel.art = MusterArt::Instrument;
-    mel.noten = std::move(noten);
-    mel.stimmen = stimmen;
-    loop.muster = {mel};
-    loop.kanaele = {{QStringLiteral("Lead"), true, {{QStringLiteral("Mel"), 0, 1}}}};
-    loop.richte();
+    mel.art = PatternKind::Instrument;
+    mel.notes = std::move(noten);
+    mel.voices = stimmen;
+    loop.pattern = {mel};
+    loop.channels = {{QStringLiteral("Lead"), true, {{QStringLiteral("Mel"), 0, 1}}}};
+    loop.sanitize();
     return loop;
 }
 
@@ -91,9 +91,9 @@ void klick(QWidget* ziel, QPoint ort)
 }
 
 /// Die Mitte des Schritts auf dieser Tonhoehe.
-QPoint stelle(NotenRaster* raster, int schritt, int hoehe)
+QPoint stelle(NoteGrid* raster, int schritt, int hoehe)
 {
-    return {raster->xVonSchritt(schritt) + raster->schrittBreite() / 2, raster->yVonHoehe(hoehe) + raster->zeilenHoehe() / 2};
+    return {raster->xFromStep(schritt) + raster->stepWidth() / 2, raster->yOfPitch(hoehe) + raster->rowHeight() / 2};
 }
 
 /// Im Menue (oder dem Untermenue mit diesem Namen) den Eintrag mit diesem Text waehlen; er schreibt alle Eintraege mit.
@@ -120,11 +120,11 @@ void rechtsklick(QWidget* ziel, QPoint ort)
     lumi::ui::setzeMenueBeobachterFuerTests({});
 }
 
-void stimmenMenue(StimmenZeile* zeile, int nr, const QString& text, QStringList* alle = nullptr)
+void stimmenMenue(VoiceRow* zeile, int nr, const QString& text, QStringList* alle = nullptr)
 {
     waehleImMenue({}, text, alle);
-    REQUIRE(zeile->knopf(nr) != nullptr);
-    Q_EMIT zeile->knopf(nr)->customContextMenuRequested(QPoint(3, 3));
+    REQUIRE(zeile->button(nr) != nullptr);
+    Q_EMIT zeile->button(nr)->customContextMenuRequested(QPoint(3, 3));
     lumi::ui::setzeMenueBeobachterFuerTests({});
 }
 
@@ -144,41 +144,41 @@ TEST_SUITE("LoopEditorStimmen")
 {
     TEST_CASE("Loop Editor Stimmen 31g: Zahl, Namen, Farben, entfernen")
     {
-        Muster m;
-        CHECK(stimmenZahl(m) == 0);
-        CHECK(stimmenName(m, 0) == QStringLiteral("No voice"));
-        m.stimmen = {QStringLiteral("Left")};
-        m.noten = {note(0, 40, 1), note(2, 60, 3), note(4, 62, 0)};
-        CHECK(stimmenZahl(m) == 3);  // eine Note traegt mehr, als benannt ist
-        CHECK(stimmenName(m, 1) == QStringLiteral("Left"));
-        CHECK(stimmenName(m, 3) == QStringLiteral("Voice 3"));
+        Pattern m;
+        CHECK(voiceCount(m) == 0);
+        CHECK(voiceName(m, 0) == QStringLiteral("No voice"));
+        m.voices = {QStringLiteral("Left")};
+        m.notes = {note(0, 40, 1), note(2, 60, 3), note(4, 62, 0)};
+        CHECK(voiceCount(m) == 3);  // eine Note traegt mehr, als benannt ist
+        CHECK(voiceName(m, 1) == QStringLiteral("Left"));
+        CHECK(voiceName(m, 3) == QStringLiteral("Voice 3"));
 
-        CHECK(legeStimmeAn(m, QStringLiteral("Tenor")) == 4);
-        CHECK(m.stimmen == QStringList{QStringLiteral("Left"), QString(), QString(), QStringLiteral("Tenor")});
-        CHECK(benenneStimme(m, 3, QStringLiteral("Right")));
-        CHECK_FALSE(benenneStimme(m, 5, QStringLiteral("x")));
+        CHECK(createVoice(m, QStringLiteral("Tenor")) == 4);
+        CHECK(m.voices == QStringList{QStringLiteral("Left"), QString(), QString(), QStringLiteral("Tenor")});
+        CHECK(renameVoice(m, 3, QStringLiteral("Right")));
+        CHECK_FALSE(renameVoice(m, 5, QStringLiteral("x")));
 
         // entfernen: die Noten bleiben ohne Stimme, die hoeheren ruecken nach
-        CHECK(entferneStimme(m, 1));
-        CHECK(m.noten.size() == 3);
-        CHECK(m.noten[0].stimme == 0);
-        CHECK(m.noten[1].stimme == 2);
-        CHECK(stimmenName(m, 2) == QStringLiteral("Right"));
-        CHECK_FALSE(entferneStimme(m, 9));
+        CHECK(removeVoice(m, 1));
+        CHECK(m.notes.size() == 3);
+        CHECK(m.notes[0].voice == 0);
+        CHECK(m.notes[1].voice == 2);
+        CHECK(voiceName(m, 2) == QStringLiteral("Right"));
+        CHECK_FALSE(removeVoice(m, 9));
 
         // acht Farben, danach dieselben mit Streifen; keine ist das Rot der nicht spielbaren Noten
         std::set<QRgb> farben;
-        for (int nr = 1; nr <= kStimmenFarben; ++nr) farben.insert(stimmenFarbe(nr).rgb());
-        CHECK(farben.size() == static_cast<std::size_t>(kStimmenFarben));
+        for (int nr = 1; nr <= kVoiceColors; ++nr) farben.insert(voiceColor(nr).rgb());
+        CHECK(farben.size() == static_cast<std::size_t>(kVoiceColors));
         CHECK(farben.count(QColor(226, 75, 74).rgb()) == 0);
-        CHECK(farben.count(stimmenFarbe(0).rgb()) == 0);
-        CHECK(stimmenFarbe(9) == stimmenFarbe(1));
-        CHECK_FALSE(stimmeMitStreifen(8));
-        CHECK(stimmeMitStreifen(9));
+        CHECK(farben.count(voiceColor(0).rgb()) == 0);
+        CHECK(voiceColor(9) == voiceColor(1));
+        CHECK_FALSE(voiceWithStrip(8));
+        CHECK(voiceWithStrip(9));
 
         // mehr als sechzehn gibt es nicht
-        while (stimmenZahl(m) < kStimmenMax) REQUIRE(legeStimmeAn(m, QString()) > 0);
-        CHECK(legeStimmeAn(m, QStringLiteral("zu viel")) == 0);
+        while (voiceCount(m) < kVoicesMax) REQUIRE(createVoice(m, QString()) > 0);
+        CHECK(createVoice(m, QStringLiteral("zu viel")) == 0);
     }
 
     TEST_CASE("Loop Editor Stimmen 31g: Zeile, Ansicht und Noten durch den Editor")
@@ -188,52 +188,52 @@ TEST_SUITE("LoopEditorStimmen")
         InstrumentEditor editor;
         std::vector<QString> gemeldet;
         Loop zuletzt = loop;
-        QObject::connect(&editor, &InstrumentEditor::bearbeitet, &editor, [&](const Loop& neu, const QString& was) {
+        QObject::connect(&editor, &InstrumentEditor::edited, &editor, [&](const Loop& neu, const QString& was) {
             gemeldet.push_back(was);
             zuletzt = neu;
             editor.setLoop(neu);  // wie das Loop-Panel
         });
-        REQUIRE(editor.zeige(loop, QStringLiteral("Mel")));
+        REQUIRE(editor.showState(loop, QStringLiteral("Mel")));
         editor.setAttribute(Qt::WA_DontShowOnScreen);
         editor.resize(1200, 760);
         editor.show();
         QCoreApplication::processEvents();
-        NotenRaster* raster = editor.raster();
-        raster->zeigeHoehe(64);
-        StimmenZeile* zeile = editor.stimmenZeile();
-        const auto noten = [&]() -> const std::vector<Note>& { return zuletzt.muster.front().noten; };
+        NoteGrid* raster = editor.grid();
+        raster->showPitch(64);
+        VoiceRow* zeile = editor.voiceRow();
+        const auto noten = [&]() -> const std::vector<Note>& { return zuletzt.pattern.front().notes; };
 
         // das Muster traegt Stimmen: der Haken ist an, die erste ist gewaehlt, Noten ohne Stimme haben ihr Feld
-        CHECK(editor.stimmenHaken()->isChecked());
+        CHECK(editor.voicesCheckBox()->isChecked());
         CHECK_FALSE(zeile->isHidden());
-        CHECK(zeile->nummern() == std::vector<int>{1, 2, 0});
-        CHECK(zeile->knopf(1)->text() == QStringLiteral("1 Right hand"));
-        CHECK(raster->aktiveStimme() == 1);
+        CHECK(zeile->numbers() == std::vector<int>{1, 2, 0});
+        CHECK(zeile->button(1)->text() == QStringLiteral("1 Right hand"));
+        CHECK(raster->activeVoice() == 1);
 
         // eine neue Note bekommt die gewaehlte Stimme
-        zeile->knopf(2)->click();
-        CHECK(raster->aktiveStimme() == 2);
+        zeile->button(2)->click();
+        CHECK(raster->activeVoice() == 2);
         klick(raster, stelle(raster, 12, 65));
         REQUIRE(noten().size() == 4);
-        CHECK(noten()[3].stimme == 2);
+        CHECK(noten()[3].voice == 2);
 
         // ausblenden: nichts am Muster aendert sich, die Note ist nicht zu treffen und nicht zu markieren
         const std::size_t vorher = gemeldet.size();
-        zeile->auge(2)->click();
+        zeile->eye(2)->click();
         CHECK(gemeldet.size() == vorher);
-        CHECK(raster->verdeckt(noten()[1]));
-        CHECK(raster->aktiveStimme() == 0);  // in eine ausgeblendete Stimme kommt keine neue Note
-        raster->markiereAlle();
-        CHECK(raster->markierte().size() == 2);
+        CHECK(raster->covered(noten()[1]));
+        CHECK(raster->activeVoice() == 0);  // in eine ausgeblendete Stimme kommt keine neue Note
+        raster->markAll();
+        CHECK(raster->marked().size() == 2);
         // ein Klick auf den Umriss setzt nichts und sagt, warum
         klick(raster, stelle(raster, 4, 64));
         CHECK(noten().size() == 4);
         CHECK(gemeldet.size() == vorher);
-        CHECK(raster->meldung().contains(QStringLiteral("hidden")));
+        CHECK(raster->message().contains(QStringLiteral("hidden")));
         // auch ueber eine andere Note laesst sie sich nicht ersetzen: 60 auf Schritt 0 nach 64 auf Schritt 4
-        raster->markiere({{0, 60}});
-        CHECK_FALSE(raster->versetze(4, 4));
-        CHECK(zuletzt.muster.front().noten.size() == 4);
+        raster->mark({{0, 60}});
+        CHECK_FALSE(raster->shift(4, 4));
+        CHECK(zuletzt.pattern.front().notes.size() == 4);
         CHECK(gemeldet.size() == vorher);
 
         // das Menue einer Stimme
@@ -242,12 +242,12 @@ TEST_SUITE("LoopEditorStimmen")
         CHECK(eintraege == QStringList{QStringLiteral("Select its notes"), QStringLiteral("Show only this voice"),
                                        QStringLiteral("Show all voices"), QStringLiteral("Rename..."),
                                        QStringLiteral("Remove voice (its notes stay)")});
-        CHECK(raster->verdeckt(noten()[2]));
-        CHECK_FALSE(raster->verdeckt(noten()[0]));
+        CHECK(raster->covered(noten()[2]));
+        CHECK_FALSE(raster->covered(noten()[0]));
         stimmenMenue(zeile, 1, QStringLiteral("Show all voices"));
-        CHECK_FALSE(raster->verdeckt(noten()[2]));
+        CHECK_FALSE(raster->covered(noten()[2]));
         stimmenMenue(zeile, 2, QStringLiteral("Select its notes"));
-        CHECK(raster->markierte().size() == 2);
+        CHECK(raster->marked().size() == 2);
 
         // Rechtsklick auf eine der markierten Noten: Voice > ... fuer alle zugleich
         eintraege.clear();
@@ -257,43 +257,43 @@ TEST_SUITE("LoopEditorStimmen")
                                        QStringLiteral("New voice...")});
         CHECK(gemeldet.back() == QStringLiteral("Voice: Right hand"));
         CHECK(gemeldet.size() == vorher + 1);
-        CHECK(noten()[1].stimme == 1);
-        CHECK(noten()[3].stimme == 1);
+        CHECK(noten()[1].voice == 1);
+        CHECK(noten()[3].voice == 1);
         // eine Stimme ohne Noten bleibt
-        CHECK(zeile->nummern() == std::vector<int>{1, 2, 0});
+        CHECK(zeile->numbers() == std::vector<int>{1, 2, 0});
 
         // New voice... an der Note: anlegen und zuweisen in einem Schritt, der Name kommt in den Loop
-        raster->markiere({{8, 67}});
+        raster->mark({{8, 67}});
         antworte(QStringLiteral("Solo & more"));
         waehleImMenue(QStringLiteral("instrumentVoiceMenu"), QStringLiteral("New voice..."));
         rechtsklick(raster, stelle(raster, 8, 67));
         lumi::ui::setzeDialogBeobachterFuerTests({});
         CHECK(gemeldet.size() == vorher + 2);
-        CHECK(zuletzt.muster.front().stimmen.value(2) == QStringLiteral("Solo & more"));
-        CHECK(noten()[2].stimme == 3);
-        CHECK(raster->aktiveStimme() == 3);
-        CHECK(zeile->nummern() == std::vector<int>{1, 2, 3});  // keine Note mehr ohne Stimme
+        CHECK(zuletzt.pattern.front().voices.value(2) == QStringLiteral("Solo & more"));
+        CHECK(noten()[2].voice == 3);
+        CHECK(raster->activeVoice() == 3);
+        CHECK(zeile->numbers() == std::vector<int>{1, 2, 3});  // keine Note mehr ohne Stimme
 
         // umbenennen und entfernen
         antworte(QStringLiteral("Bass"));
         stimmenMenue(zeile, 2, QStringLiteral("Rename..."));
         lumi::ui::setzeDialogBeobachterFuerTests({});
-        CHECK(zuletzt.muster.front().stimmen.value(1) == QStringLiteral("Bass"));
+        CHECK(zuletzt.pattern.front().voices.value(1) == QStringLiteral("Bass"));
         stimmenMenue(zeile, 1, QStringLiteral("Remove voice (its notes stay)"));
         CHECK(noten().size() == 4);
-        CHECK(noten()[0].stimme == 0);
-        CHECK(noten()[2].stimme == 2);
-        CHECK(raster->aktiveStimme() == 2);
-        CHECK(zuletzt.muster.front().stimmen == QStringList{QStringLiteral("Bass"), QStringLiteral("Solo & more")});
+        CHECK(noten()[0].voice == 0);
+        CHECK(noten()[2].voice == 2);
+        CHECK(raster->activeVoice() == 2);
+        CHECK(zuletzt.pattern.front().voices == QStringList{QStringLiteral("Bass"), QStringLiteral("Solo & more")});
 
         // Haken aus: alles greifbar wie ohne Stimmen, neue Noten ohne Stimme
-        zeile->auge(2)->click();
-        editor.stimmenHaken()->setChecked(false);
+        zeile->eye(2)->click();
+        editor.voicesCheckBox()->setChecked(false);
         CHECK(zeile->isHidden());
-        CHECK_FALSE(raster->verdeckt(noten()[2]));
+        CHECK_FALSE(raster->covered(noten()[2]));
         klick(raster, stelle(raster, 14, 62));
         REQUIRE(noten().size() == 5);
-        CHECK(noten().back().stimme == 0);
+        CHECK(noten().back().voice == 0);
     }
 
     TEST_CASE("Loop Editor Stimmen 31g: ohne Stimmen, + Voice und zurueck durch Undo")
@@ -302,55 +302,55 @@ TEST_SUITE("LoopEditorStimmen")
         const Loop loop = probe({note(0, 60, 0)}, {});
         InstrumentEditor editor;
         Loop zuletzt = loop;
-        QObject::connect(&editor, &InstrumentEditor::bearbeitet, &editor, [&](const Loop& neu, const QString&) {
+        QObject::connect(&editor, &InstrumentEditor::edited, &editor, [&](const Loop& neu, const QString&) {
             zuletzt = neu;
             editor.setLoop(neu);
         });
-        REQUIRE(editor.zeige(loop, QStringLiteral("Mel")));
-        CHECK_FALSE(editor.stimmenHaken()->isChecked());
-        CHECK(editor.stimmenZeile()->isHidden());
-        CHECK(editor.stimmenZeile()->nummern().empty());
+        REQUIRE(editor.showState(loop, QStringLiteral("Mel")));
+        CHECK_FALSE(editor.voicesCheckBox()->isChecked());
+        CHECK(editor.voiceRow()->isHidden());
+        CHECK(editor.voiceRow()->numbers().empty());
 
-        editor.stimmenHaken()->setChecked(true);
-        CHECK_FALSE(editor.stimmenZeile()->isHidden());
-        editor.stimmenZeile()->neu()->click();
-        CHECK(zuletzt.muster.front().stimmen == QStringList{QStringLiteral("Voice 1")});
-        CHECK(editor.raster()->aktiveStimme() == 1);
+        editor.voicesCheckBox()->setChecked(true);
+        CHECK_FALSE(editor.voiceRow()->isHidden());
+        editor.voiceRow()->fresh()->click();
+        CHECK(zuletzt.pattern.front().voices == QStringList{QStringLiteral("Voice 1")});
+        CHECK(editor.grid()->activeVoice() == 1);
         // die Note ohne Stimme ausblenden, dann die Stimme zuruecknehmen: sie ist wieder zu sehen
-        editor.stimmenZeile()->auge(0)->click();
-        CHECK(editor.raster()->verdeckt(loop.muster.front().noten.front()));
+        editor.voiceRow()->eye(0)->click();
+        CHECK(editor.grid()->covered(loop.pattern.front().notes.front()));
         editor.setLoop(loop);
-        CHECK(editor.stimmenZeile()->nummern().empty());
-        CHECK_FALSE(editor.raster()->verdeckt(loop.muster.front().noten.front()));
-        CHECK(editor.raster()->aktiveStimme() == 0);
+        CHECK(editor.voiceRow()->numbers().empty());
+        CHECK_FALSE(editor.grid()->covered(loop.pattern.front().notes.front()));
+        CHECK(editor.grid()->activeVoice() == 0);
 
         // bis sechzehn; ab sieben Feldern nur die Nummer
-        for (int i = 0; i < kStimmenMax; ++i) editor.stimmenZeile()->neu()->click();
-        CHECK(zuletzt.muster.front().stimmen.size() == kStimmenMax);
-        CHECK_FALSE(editor.stimmenZeile()->neu()->isEnabled());
-        CHECK(editor.stimmenZeile()->knopf(12)->text() == QStringLiteral("12"));
-        CHECK(editor.stimmenZeile()->knopf(12)->toolTip().contains(QStringLiteral("Voice 12")));
+        for (int i = 0; i < kVoicesMax; ++i) editor.voiceRow()->fresh()->click();
+        CHECK(zuletzt.pattern.front().voices.size() == kVoicesMax);
+        CHECK_FALSE(editor.voiceRow()->fresh()->isEnabled());
+        CHECK(editor.voiceRow()->button(12)->text() == QStringLiteral("12"));
+        CHECK(editor.voiceRow()->button(12)->toolTip().contains(QStringLiteral("Voice 12")));
     }
 
     TEST_CASE("Loop Editor Stimmen 31g: Stimmen am selben Schritt teilen sich den Balken in Note vol.")
     {
         Anwendung anwendung;
         InstrumentEditor editor;
-        REQUIRE(editor.zeige(probe({note(4, 60, 1), note(4, 64, 2)}, {}), QStringLiteral("Mel")));
+        REQUIRE(editor.showState(probe({note(4, 60, 1), note(4, 64, 2)}, {}), QStringLiteral("Mel")));
         editor.setAttribute(Qt::WA_DontShowOnScreen);
         editor.resize(1200, 760);
         editor.show();
         QCoreApplication::processEvents();
-        NotenRaster* raster = editor.raster();
+        NoteGrid* raster = editor.grid();
         const QPixmap bild = raster->grab();
         const QImage punkte = bild.toImage();
         const auto farbe = [&](int x) {
             const double dichte = bild.devicePixelRatio();
             return punkte.pixelColor(static_cast<int>(x * dichte), static_cast<int>((raster->height() - 12) * dichte));
         };
-        const int breite = raster->schrittBreite() - 5;
+        const int breite = raster->stepWidth() - 5;
         REQUIRE(breite >= 6);
-        const int links = raster->xVonSchritt(4) + 2;
+        const int links = raster->xFromStep(4) + 2;
         const QColor erste = farbe(links + 1);
         const QColor zweite = farbe(links + breite - 2);
         CHECK(erste.blue() > erste.red());    // Stimme 1: blau
@@ -364,13 +364,13 @@ TEST_SUITE("LoopEditorStimmen")
         Anwendung anwendung;
         const auto bild = [&](const Loop& loop, const QString& zusatz, int verdeckt) {
             InstrumentEditor editor;
-            REQUIRE(editor.zeige(loop, QStringLiteral("Mel")));
+            REQUIRE(editor.showState(loop, QStringLiteral("Mel")));
             editor.setAttribute(Qt::WA_DontShowOnScreen);
             editor.resize(1280, 760);
             editor.show();
             QCoreApplication::processEvents();
-            editor.raster()->zeigeHoehe(62);
-            if (verdeckt > 0) editor.raster()->setzeStimmeSichtbar(verdeckt, false);
+            editor.grid()->showPitch(62);
+            if (verdeckt > 0) editor.grid()->setVoiceVisible(verdeckt, false);
             QCoreApplication::processEvents();
             QString datei = ziel;
             datei.insert(datei.lastIndexOf(QLatin1Char('.')), zusatz);

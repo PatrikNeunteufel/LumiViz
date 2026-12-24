@@ -62,7 +62,7 @@ TEST_SUITE("Publish")
         const FrozenBestand b;
         const QString& absender = b.absender;
         const QString& empfaenger = b.empfaenger;
-        const lp::InstrumentVon saiten = lp::instrumentAuskunft();
+        const lp::InstrumentLookup saiten = lp::instrumentInfo();
 
         // beim Absender: zwei Clips mit Marke, die Wellenformen fehlen noch
         std::vector<pb::FrozenPart> teile;
@@ -76,12 +76,12 @@ TEST_SUITE("Publish")
             CHECK(teile[1].label == QStringLiteral("Drums · bar 1"));
             CHECK(teile[1].fingerprint == b.drums);
 
-            REQUIRE(lp::legeFrozen(b.bass, welle(0.25f), kRate));
-            REQUIRE(lp::legeFrozen(b.drums, welle(-0.5f, 1500), kRate));
+            REQUIRE(lp::storeFrozen(b.bass, welle(0.25f), kRate));
+            REQUIRE(lp::storeFrozen(b.drums, welle(-0.5f, 1500), kRate));
             teile = pb::frozenParts(b.loopDatei, kRate, saiten);
             REQUIRE(teile.size() == 2);
-            CHECK(teile[0].file == lp::frozenDatei(b.bass));
-            CHECK(teile[0].size == QFileInfo(lp::frozenDatei(b.bass)).size());
+            CHECK(teile[0].file == lp::frozenFile(b.bass));
+            CHECK(teile[0].size == QFileInfo(lp::frozenFile(b.bass)).size());
             CHECK(teile[1].size > teile[0].size);
             // eine andere Rate: ein anderer Abdruck, keine Datei
             const std::vector<pb::FrozenPart> anders = pb::frozenParts(b.loopDatei, 48000, saiten);
@@ -120,15 +120,15 @@ TEST_SUITE("Publish")
         CHECK(ergebnis.frozenClips == 2);
         CHECK(ergebnis.frozenPlaced == 2);
         CHECK(ergebnis.frozenReady == 2);
-        CHECK(liesBytes(lp::frozenDatei(b.bass)) == liesBytes(QDir(absender).filePath(QString::fromLatin1(b.bass) + ".wav")));
+        CHECK(liesBytes(lp::frozenFile(b.bass)) == liesBytes(QDir(absender).filePath(QString::fromLatin1(b.bass) + ".wav")));
         CHECK(lp::holeFrozen(b.drums, kRate).has_value());
 
         // der Loop beim Empfaenger nennt andere Dateien — und ergibt dieselben Abdruecke
         lp::Loop loop;
-        REQUIRE(lp::ladeLoop(loopZiel, loop));
-        loop.richte();
-        CHECK(lp::clipAbdruck(loop, lp::ClipOrt{0, 4}, kRate, lp::instrumentAuskunft()) == b.bass);
-        CHECK(lp::eingefrorenVon(loop, kRate, lp::instrumentAuskunft()).size() == 2);
+        REQUIRE(lp::loadLoop(loopZiel, loop));
+        loop.sanitize();
+        CHECK(lp::clipFingerprint(loop, lp::ClipPlace{0, 4}, kRate, lp::instrumentInfo()) == b.bass);
+        CHECK(lp::frozenOf(loop, kRate, lp::instrumentInfo()).size() == 2);
 
         // ein zweiter Import: die Dateien liegen schon da und bleiben
         const pb::PackageResult zweiter = pb::importPackage(paket, wahl);
@@ -154,16 +154,16 @@ TEST_SUITE("Publish")
         QString paket;
         {
             const FrozenOrdner ordner(absender);
-            REQUIRE(lp::legeFrozen(b.bass, welle(0.25f), kRate));
-            REQUIRE(lp::legeFrozen(b.drums, welle(-0.5f), kRate));
+            REQUIRE(lp::storeFrozen(b.bass, welle(0.25f), kRate));
+            REQUIRE(lp::storeFrozen(b.drums, welle(-0.5f), kRate));
             paket = packeMit(b, {b.bass, b.drums}, QStringLiteral("titan.lvloop.lvdata"));
         }
         const Empfaenger e(b.tmp.path());
         const FrozenOrdner ordner(empfaenger);
         // beim Empfaenger ein anderer bass: der Name ist vergeben
         lp::Instrument seiner;
-        seiner.titel = QStringLiteral("Empfaenger Bass");
-        REQUIRE(lp::speichereInstrument(seiner, QDir(e.instrumente).filePath(QStringLiteral("bass.lvinst"))));
+        seiner.title = QStringLiteral("Empfaenger Bass");
+        REQUIRE(lp::saveInstrument(seiner, QDir(e.instrumente).filePath(QStringLiteral("bass.lvinst"))));
         const QString loopZiel = QDir(e.loops).filePath(QStringLiteral("titan.lvloop"));
         const QString bassPfad = QStringLiteral("data/instruments/bass.lvinst");
 
@@ -187,8 +187,8 @@ TEST_SUITE("Publish")
             CHECK(ergebnis.frozenClips == 2);
             CHECK(ergebnis.frozenPlaced == 1);
             CHECK(ergebnis.frozenReady == 1);
-            CHECK_FALSE(QFileInfo::exists(lp::frozenDatei(b.bass)));
-            CHECK(QFileInfo::exists(lp::frozenDatei(b.drums)));
+            CHECK_FALSE(QFileInfo::exists(lp::frozenFile(b.bass)));
+            CHECK(QFileInfo::exists(lp::frozenFile(b.drums)));
         }
         SUBCASE("eine andere Ausgaberate: kein Abdruck passt, nichts wird abgelegt")
         {
@@ -199,19 +199,19 @@ TEST_SUITE("Publish")
             CHECK(ergebnis.frozenClips == 2);
             CHECK(ergebnis.frozenPlaced == 0);
             CHECK(ergebnis.frozenReady == 0);
-            CHECK(lp::frozenStand().dateien == 0);
+            CHECK(lp::frozenStatus().files == 0);
         }
         SUBCASE("eine eigene Datei gleichen Namens bleibt")
         {
-            REQUIRE(lp::legeFrozen(b.drums, welle(0.75f, 3000), kRate));
-            const QByteArray eigene = liesBytes(lp::frozenDatei(b.drums));
+            REQUIRE(lp::storeFrozen(b.drums, welle(0.75f, 3000), kRate));
+            const QByteArray eigene = liesBytes(lp::frozenFile(b.drums));
             pb::PackageSelection wahl{{}, loopZiel};
             wahl.rate = kRate;
             const pb::PackageResult ergebnis = pb::importPackage(paket, wahl);
             REQUIRE(ergebnis.ok);
             CHECK(ergebnis.frozenPlaced == 1);
             CHECK(ergebnis.frozenReady == 2);
-            CHECK(liesBytes(lp::frozenDatei(b.drums)) == eigene);
+            CHECK(liesBytes(lp::frozenFile(b.drums)) == eigene);
         }
         SUBCASE("eine Wellenform, die zu keinem Clip gehoert, bleibt draussen; eine kaputte auch")
         {
@@ -240,9 +240,9 @@ TEST_SUITE("Publish")
             REQUIRE(ergebnis.ok);
             CHECK(ergebnis.frozenPlaced == 1);  // nur Bass
             CHECK(ergebnis.frozenReady == 1);
-            CHECK_FALSE(QFileInfo::exists(lp::frozenDatei(fremd)));
-            CHECK_FALSE(QFileInfo::exists(lp::frozenDatei(kaputt)));
-            CHECK(lp::frozenStand().dateien == 1);
+            CHECK_FALSE(QFileInfo::exists(lp::frozenFile(fremd)));
+            CHECK_FALSE(QFileInfo::exists(lp::frozenFile(kaputt)));
+            CHECK(lp::frozenStatus().files == 1);
             CHECK(QDir(empfaenger).entryList(QDir::Files).size() == 1);  // kein `.part` liegt herum
         }
         SUBCASE("ein Eintrag, dessen Pfad nicht zum Abdruck passt: das Paket ist beschaedigt")
@@ -286,7 +286,7 @@ TEST_SUITE("Publish")
         const FreezeEinstellungen einstellungen;
         const FrozenBestand b;
         const FrozenOrdner ordner(b.absender);
-        REQUIRE(lp::legeFrozen(b.drums, welle(-0.5f), kRate));
+        REQUIRE(lp::storeFrozen(b.drums, welle(-0.5f), kRate));
         pb::PackResult ergebnis;
         (void)packeMit(b, {b.bass, b.drums}, QStringLiteral("titan.lvloop.lvdata"), &ergebnis);
         CHECK(ergebnis.frozen == 1);

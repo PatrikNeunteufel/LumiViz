@@ -68,24 +68,24 @@ namespace lumi::loop
 namespace
 {
 
-const char* const kSampleOrdner = "loop/lastSampleDir";
-const char* const kRechtsLoescht = "loop/drumRightClickDeletes";
-const char* const kKitAlleRollen = "loop/kitAddAllRoles";        ///< K10 a
-const char* const kKitLeereEntfernen = "loop/kitRemoveEmpty";    ///< K10 a
-const char* const kLage = "loop/drumEditorGeometry";  ///< ein Pfad der Fensterlage: geht nie in einen Export
+const char* const kSampleFolder = "loop/lastSampleDir";
+const char* const kRightClickDeletes = "loop/drumRightClickDeletes";
+const char* const kKitAllRoles = "loop/kitAddAllRoles";        ///< K10 a
+const char* const kKitRemoveEmpty = "loop/kitRemoveEmpty";    ///< K10 a
+const char* const kGeometry = "loop/drumEditorGeometry";  ///< ein Pfad der Fensterlage: geht nie in einen Export
 
-bool& lageMerken()
+bool& geometryRemembered()
 {
     static bool an = true;
     return an;
 }
 
-const char* const kSpurNr = "spur";
-constexpr int kKlangBreite = 124;    ///< die Auswahl „Sound" — breit genug fuer den Titel eines Instruments
-constexpr int kMehrBreite = 22;      ///< der Knopf „…" einer Instrument-Spur
-constexpr int kRolleBreite = 64;     ///< das Etikett Role (Stufe 21b)
-constexpr int kSpaltenBreite = 438;  ///< die Kopfzeilen der Spuren, links vom Raster
-constexpr int kRand = 4;             ///< vor dem ersten und hinter dem letzten Schritt
+const char* const kTrackIndex = "spur";
+constexpr int kSoundWidth = 124;    ///< die Auswahl „Sound" — breit genug fuer den Titel eines Instruments
+constexpr int kMoreWidth = 22;      ///< der Knopf „…" einer Instrument-Spur
+constexpr int kRoleWidth = 64;     ///< das Etikett Role (Stufe 21b)
+constexpr int kColumnWidth = 438;  ///< die Kopfzeilen der Spuren, links vom Raster
+constexpr int kBorder = 4;             ///< vor dem ersten und hinter dem letzten Schritt
 
 }  // namespace
 
@@ -93,719 +93,719 @@ constexpr int kRand = 4;             ///< vor dem ersten und hinter dem letzten 
 // SchrittRaster
 // =============================================================================
 
-SchrittRaster::SchrittRaster(QWidget* parent) : QWidget(parent)
+StepGrid::StepGrid(QWidget* parent) : QWidget(parent)
 {
     setObjectName(QStringLiteral("loopSteps"));
     setFocusPolicy(Qt::StrongFocus);  // Ctrl+C, Pfeiltasten: die Tasten gelten dem Raster
 }
 
-void SchrittRaster::setMuster(const Muster& muster, int schlaegeJeTakt, int schritteJeSchlag)
+void StepGrid::setPattern(const Pattern& pattern, int beatsPerBar, int stepsPerBeat)
 {
-    m_muster = muster;
-    m_schlaege = std::max(1, schlaegeJeTakt);
-    m_jeSchlag = std::max(1, schritteJeSchlag);
-    m_zug = Zug::Keiner;
+    m_pattern = pattern;
+    m_beats = std::max(1, beatsPerBar);
+    m_perBeat = std::max(1, stepsPerBeat);
+    m_drag = Drag::None;
     // die Marken bleiben, wo es ihre Schritte noch gibt (kuerzeres Muster, weniger Spuren)
-    const int zahl = schritte();
-    const int spurZahl = static_cast<int>(m_muster.spuren.size());
-    m_marken.erase(std::remove_if(m_marken.begin(), m_marken.end(),
-                                  [zahl, spurZahl](const SchrittOrt& ort) {
-                                      return ort.spur >= spurZahl || ort.schritt >= zahl;
+    const int number = steps();
+    const int trackCount = static_cast<int>(m_pattern.lanes.size());
+    m_markers.erase(std::remove_if(m_markers.begin(), m_markers.end(),
+                                  [number, trackCount](const StepPlace& place) {
+                                      return place.lane >= trackCount || place.step >= number;
                                   }),
-                   m_marken.end());
-    m_einfuegen = std::clamp(m_einfuegen, 0, zahl);
-    m_abspiel = std::clamp(m_abspiel, 0, std::max(0, zahl - 1));
+                   m_markers.end());
+    m_insertMarker = std::clamp(m_insertMarker, 0, number);
+    m_playhead = std::clamp(m_playhead, 0, std::max(0, number - 1));
     // kommt nicht die Fassung zurueck, die das Verschieben erzeugt hat, beginnt es neu
-    if (m_schiebeGilt && m_muster.zeilen != m_schiebeErgebnis.zeilen) m_schiebeGilt = false;
-    if (m_spur >= static_cast<int>(m_muster.spuren.size())) m_spur = static_cast<int>(m_muster.spuren.size()) - 1;
-    if (m_spur < 0 && !m_muster.spuren.empty()) m_spur = 0;
+    if (m_moveValid && m_pattern.rows != m_moveResult.rows) m_moveValid = false;
+    if (m_track >= static_cast<int>(m_pattern.lanes.size())) m_track = static_cast<int>(m_pattern.lanes.size()) - 1;
+    if (m_track < 0 && !m_pattern.lanes.empty()) m_track = 0;
     resize(sizeHint());
     updateGeometry();
     update();
 }
 
-void SchrittRaster::setSpur(int spur)
+void StepGrid::setTrack(int track)
 {
-    if (spur < 0 || spur >= static_cast<int>(m_muster.spuren.size()) || spur == m_spur) return;
-    m_spur = spur;
+    if (track < 0 || track >= static_cast<int>(m_pattern.lanes.size()) || track == m_track) return;
+    m_track = track;
     update();
 }
 
-void SchrittRaster::setMarke(double schritt)
+void StepGrid::setMarker(double step)
 {
-    if (schritt == m_marke) return;
-    m_marke = schritt;
+    if (step == m_marker) return;
+    m_marker = step;
     update();
 }
 
-void SchrittRaster::setNebenMarken(std::vector<double> schritte)
+void StepGrid::setSecondaryMarkers(std::vector<double> steps)
 {
-    if (schritte == m_neben) return;
-    m_neben = std::move(schritte);
+    if (steps == m_secondaryMarkers) return;
+    m_secondaryMarkers = std::move(steps);
     update();
 }
 
-int SchrittRaster::schritte() const
+int StepGrid::steps() const
 {
-    return m_muster.takte * m_schlaege * m_jeSchlag;
+    return m_pattern.bars * m_beats * m_perBeat;
 }
 
-int SchrittRaster::xVonSchritt(int schritt) const
+int StepGrid::xFromStep(int step) const
 {
-    return kRand + schritt * (schrittBreite() + kSchrittLuft) + (schritt / m_jeSchlag) * kSchlagLuft;
+    return kBorder + step * (stepWidth() + kStepGap) + (step / m_perBeat) * kBeatGap;
 }
 
-int SchrittRaster::schrittBei(int x) const
+int StepGrid::stepAt(int x) const
 {
-    const int schlagBreite = m_jeSchlag * (schrittBreite() + kSchrittLuft) + kSchlagLuft;
-    if (x < kRand) return -1;
-    const int schlag = (x - kRand) / schlagBreite;
-    const int rest = (x - kRand) - schlag * schlagBreite;
-    const int teil = rest / (schrittBreite() + kSchrittLuft);
-    if (teil >= m_jeSchlag || rest % (schrittBreite() + kSchrittLuft) >= schrittBreite()) return -1;  // eine Luecke
-    const int schritt = schlag * m_jeSchlag + teil;
-    return schritt < schritte() ? schritt : -1;
+    const int beatWidth = m_perBeat * (stepWidth() + kStepGap) + kBeatGap;
+    if (x < kBorder) return -1;
+    const int strike = (x - kBorder) / beatWidth;
+    const int rest = (x - kBorder) - strike * beatWidth;
+    const int part = rest / (stepWidth() + kStepGap);
+    if (part >= m_perBeat || rest % (stepWidth() + kStepGap) >= stepWidth()) return -1;  // eine Luecke
+    const int step = strike * m_perBeat + part;
+    return step < steps() ? step : -1;
 }
 
 // --- Zoom (Entscheid Patrik E-Z1 a, S135) ---------------------------------------
 
-double SchrittRaster::schrittMass() const
+double StepGrid::stepExtent() const
 {
-    return m_schrittBreite + kSchrittLuft + static_cast<double>(kSchlagLuft) / std::max(1, m_jeSchlag);
+    return m_stepWidth + kStepGap + static_cast<double>(kBeatGap) / std::max(1, m_perBeat);
 }
 
-void SchrittRaster::zoomeZeit(double faktor, int xFest)
+void StepGrid::zoomTime(double factor, int fixedX)
 {
-    const double neu = std::clamp(m_schrittBreite * faktor, kSchrittBreiteMin, kSchrittBreiteMax);
-    if (neu == m_schrittBreite) return;
+    const double fresh = std::clamp(m_stepWidth * factor, kStepWidthMin, kStepWidthMax);
+    if (fresh == m_stepWidth) return;
     // die Stelle unter xFest in Schritten (mit Bruchteil), vorher und nachher im Raster
-    const double stelle = std::max(0.0, (xFest - kRand) / schrittMass());
-    m_schrittBreite = neu;
-    const int nachher = kRand + static_cast<int>(std::lround(stelle * schrittMass()));
+    const double position = std::max(0.0, (fixedX - kBorder) / stepExtent());
+    m_stepWidth = fresh;
+    const int after = kBorder + static_cast<int>(std::lround(position * stepExtent()));
     resize(sizeHint());
     updateGeometry();
     update();
-    Q_EMIT gezoomt(xFest, nachher);
+    Q_EMIT zoomed(fixedX, after);
 }
 
-void SchrittRaster::setZeilenProzent(int prozent)
+void StepGrid::setRowPercent(int percent)
 {
-    const int neu = std::clamp(prozent, kZeilenProzentMin, lumi::ui::Achse::kHoeheMax);
-    if (neu == m_zeilenProzent) return;
-    m_zeilenProzent = neu;
+    const int fresh = std::clamp(percent, kRowPercentMin, lumi::ui::Achse::kHoeheMax);
+    if (fresh == m_rowPercent) return;
+    m_rowPercent = fresh;
     resize(sizeHint());
     updateGeometry();
     update();
-    Q_EMIT hoeheGeaendert();
+    Q_EMIT heightChanged();
 }
 
-void SchrittRaster::passeEin(int sichtBreite)
+void StepGrid::fitTo(int viewWidth)
 {
     // so breit, dass alle Schritte mit Luft und Rand hineinpassen
-    const int zahl = std::max(1, schritte());
-    const int schlaege = (zahl + m_jeSchlag - 1) / std::max(1, m_jeSchlag);
-    const double frei = sichtBreite - 2.0 * kRand - static_cast<double>(schlaege) * kSchlagLuft;
-    m_schrittBreite = std::clamp(std::floor(frei / zahl) - kSchrittLuft, kSchrittBreiteMin, kSchrittBreiteMax);
-    const bool hoeher = m_zeilenProzent != 100;
-    m_zeilenProzent = 100;
+    const int number = std::max(1, steps());
+    const int beats = (number + m_perBeat - 1) / std::max(1, m_perBeat);
+    const double free = viewWidth - 2.0 * kBorder - static_cast<double>(beats) * kBeatGap;
+    m_stepWidth = std::clamp(std::floor(free / number) - kStepGap, kStepWidthMin, kStepWidthMax);
+    const bool higher = m_rowPercent != 100;
+    m_rowPercent = 100;
     resize(sizeHint());
     updateGeometry();
     update();
-    Q_EMIT gezoomt(0, 0);
-    if (hoeher) Q_EMIT hoeheGeaendert();
+    Q_EMIT zoomed(0, 0);
+    if (higher) Q_EMIT heightChanged();
 }
 
-void SchrittRaster::wheelEvent(QWheelEvent* event)
+void StepGrid::wheelEvent(QWheelEvent* event)
 {
-    const Qt::KeyboardModifiers tasten =
+    const Qt::KeyboardModifiers keys =
         event->modifiers() & (Qt::ControlModifier | Qt::ShiftModifier | Qt::AltModifier);
-    const int rasten = event->angleDelta().y() != 0 ? event->angleDelta().y() : event->angleDelta().x();
-    const bool zeit = tasten == Qt::ControlModifier || tasten == (Qt::ControlModifier | Qt::AltModifier);
-    const bool hoehe = tasten == Qt::AltModifier || tasten == (Qt::ControlModifier | Qt::AltModifier);
-    if (rasten == 0 || (!zeit && !hoehe))
+    const int notches = event->angleDelta().y() != 0 ? event->angleDelta().y() : event->angleDelta().x();
+    const bool time = keys == Qt::ControlModifier || keys == (Qt::ControlModifier | Qt::AltModifier);
+    const bool height = keys == Qt::AltModifier || keys == (Qt::ControlModifier | Qt::AltModifier);
+    if (notches == 0 || (!time && !height))
     {
         event->ignore();  // das Rad allein und Shift+Rad rollt die Flaeche, in der das Raster liegt
         return;
     }
-    if (zeit)
-        zoomeZeit(std::pow(lumi::ui::Achse::kZoomSchritt, rasten / 120.0), static_cast<int>(event->position().x()));
-    if (hoehe)
+    if (time)
+        zoomTime(std::pow(lumi::ui::Achse::kZoomSchritt, notches / 120.0), static_cast<int>(event->position().x()));
+    if (height)
     {
         // die Hoehe geht in ganzen Schritten: ein feines Rad sammelt, bis es eine Raste ist
-        m_radRest += rasten;
-        const int ganze = m_radRest / 120;
-        m_radRest -= ganze * 120;
-        if (ganze != 0) setZeilenProzent(m_zeilenProzent + ganze * lumi::ui::Achse::kHoeheSchritt);
+        m_radRest += notches;
+        const int whole = m_radRest / 120;
+        m_radRest -= whole * 120;
+        if (whole != 0) setRowPercent(m_rowPercent + whole * lumi::ui::Achse::kHoeheSchritt);
         lumi::ui::Achse::loeseAltVomMenue(*event);
     }
     event->accept();
 }
 
-int SchrittRaster::lautOben() const
+int StepGrid::loudnessTop() const
 {
-    return kKopfHoehe + static_cast<int>(m_muster.spuren.size()) * zeilenHoehe() + kLuftHoehe;
+    return kHeaderHeight + static_cast<int>(m_pattern.lanes.size()) * rowHeight() + kGapHeight;
 }
 
-QSize SchrittRaster::sizeHint() const
+QSize StepGrid::sizeHint() const
 {
-    return {xVonSchritt(schritte()) + kRand, lautOben() + kLautHoehe};
+    return {xFromStep(steps()) + kBorder, loudnessTop() + kLoudnessHeight};
 }
 
-void SchrittRaster::paintEvent(QPaintEvent*)
+void StepGrid::paintEvent(QPaintEvent*)
 {
     QPainter p(this);
     const QPalette pal = palette();
     p.fillRect(rect(), pal.color(QPalette::Base));
     const QColor text = pal.color(QPalette::Text);
-    QColor leise = text;
-    leise.setAlpha(130);
-    QColor zelle = text;
+    QColor soft = text;
+    soft.setAlpha(130);
+    QColor cell = text;
     QColor an = pal.color(QPalette::Highlight);
-    const int zahl = schritte();
-    const int jeTakt = m_schlaege * m_jeSchlag;
-    const int spuren = static_cast<int>(m_muster.spuren.size());
+    const int number = steps();
+    const int perBar = m_beats * m_perBeat;
+    const int tracks = static_cast<int>(m_pattern.lanes.size());
 
     // --- der Kopf: die Takte
-    QFont klein = font();
-    klein.setPointSizeF(std::max(6.5, klein.pointSizeF() - 1.0));
-    p.setFont(klein);
-    p.setPen(leise);
-    for (int takt = 0; takt < m_muster.takte; ++takt)
-        p.drawText(QRect(xVonSchritt(takt * jeTakt), 0, 80, kKopfHoehe), Qt::AlignLeft | Qt::AlignVCenter,
-                   tr("Bar %1").arg(takt + 1));
+    QFont tiny = font();
+    tiny.setPointSizeF(std::max(6.5, tiny.pointSizeF() - 1.0));
+    p.setFont(tiny);
+    p.setPen(soft);
+    for (int bar = 0; bar < m_pattern.bars; ++bar)
+        p.drawText(QRect(xFromStep(bar * perBar), 0, 80, kHeaderHeight), Qt::AlignLeft | Qt::AlignVCenter,
+                   tr("Bar %1").arg(bar + 1));
     p.setFont(font());
 
     // --- die angeklickte Spur: ihre Zeile leicht hervorgehoben
-    if (m_spur >= 0 && m_spur < spuren)
+    if (m_track >= 0 && m_track < tracks)
     {
-        QColor zeile = an;
-        zeile.setAlpha(28);
-        p.fillRect(QRect(0, yVonSpur(m_spur), width(), zeilenHoehe()), zeile);
+        QColor row = an;
+        row.setAlpha(28);
+        p.fillRect(QRect(0, yFromTrack(m_track), width(), rowHeight()), row);
     }
 
     // --- die Schritte: jeder zweite Schlag heller; ein gesetzter Schritt so
     //     kraeftig, wie er laut ist
     p.setPen(Qt::NoPen);
-    for (int s = 0; s < spuren; ++s)
+    for (int s = 0; s < tracks; ++s)
     {
-        const std::vector<double>& zeile = m_muster.zeilen[static_cast<std::size_t>(s)];
-        const bool stumm = m_muster.spuren[static_cast<std::size_t>(s)].stumm;
-        for (int i = 0; i < zahl && i < static_cast<int>(zeile.size()); ++i)
+        const std::vector<double>& row = m_pattern.rows[static_cast<std::size_t>(s)];
+        const bool muted = m_pattern.lanes[static_cast<std::size_t>(s)].muted;
+        for (int i = 0; i < number && i < static_cast<int>(row.size()); ++i)
         {
-            const QRect r(xVonSchritt(i), yVonSpur(s) + 4, schrittBreite(), zeilenHoehe() - 8);
-            const double wert = zeile[static_cast<std::size_t>(i)];
-            if (wert > 0.0)
+            const QRect r(xFromStep(i), yFromTrack(s) + 4, stepWidth(), rowHeight() - 8);
+            const double value = row[static_cast<std::size_t>(i)];
+            if (value > 0.0)
             {
-                QColor farbe = stumm ? text : an;
-                farbe.setAlphaF((stumm ? 0.2 : 0.35) + (stumm ? 0.25 : 0.65) * wert);
-                p.setBrush(farbe);
+                QColor color = muted ? text : an;
+                color.setAlphaF((muted ? 0.2 : 0.35) + (muted ? 0.25 : 0.65) * value);
+                p.setBrush(color);
             }
             else
             {
-                zelle.setAlpha((i / m_jeSchlag) % 2 == 0 ? 58 : 24);
-                p.setBrush(zelle);
+                cell.setAlpha((i / m_perBeat) % 2 == 0 ? 58 : 24);
+                p.setBrush(cell);
             }
             p.drawRoundedRect(r, 2, 2);
         }
     }
 
     // --- die Marken: ein heller Rand um jeden markierten Schritt
-    if (!m_marken.empty())
+    if (!m_markers.empty())
     {
         p.setBrush(Qt::NoBrush);
         p.setPen(QPen(text, 1.6));
-        for (const SchrittOrt& ort : m_marken)
-            p.drawRoundedRect(QRect(xVonSchritt(ort.schritt), yVonSpur(ort.spur) + 4, schrittBreite(), zeilenHoehe() - 8)
+        for (const StepPlace& place : m_markers)
+            p.drawRoundedRect(QRect(xFromStep(place.step), yFromTrack(place.lane) + 4, stepWidth(), rowHeight() - 8)
                                   .adjusted(-1, -1, 1, 1),
                               2, 2);
         p.setPen(Qt::NoPen);
     }
 
     // --- die Abspielstelle (B4 b): dort beginnt Play pattern — gruen, im Kopf und als Linie
-    if (spuren > 0)
+    if (tracks > 0)
     {
-        const int x = xVonSchritt(m_abspiel) - 2;
-        const QColor gruen(80, 200, 120);
-        p.setPen(QPen(gruen, 1.2));
-        p.drawLine(x, 8, x, yVonSpur(spuren));
+        const int x = xFromStep(m_playhead) - 2;
+        const QColor green(80, 200, 120);
+        p.setPen(QPen(green, 1.2));
+        p.drawLine(x, 8, x, yFromTrack(tracks));
         p.setPen(Qt::NoPen);
-        p.setBrush(gruen);
-        const QPoint flagge[3] = {QPoint(x, 1), QPoint(x + 8, 5), QPoint(x, 9)};
-        p.drawPolygon(flagge, 3);
+        p.setBrush(green);
+        const QPoint flag[3] = {QPoint(x, 1), QPoint(x + 8, 5), QPoint(x, 9)};
+        p.drawPolygon(flag, 3);
     }
 
     // --- die Einfuegemarke: dort landet Ctrl+V
-    if (spuren > 0)
+    if (tracks > 0)
     {
-        const int x = xVonSchritt(m_einfuegen) - 2;
-        QColor marke = an.lighter(150);
-        p.setPen(QPen(marke, 1.4, Qt::DashLine));
-        p.drawLine(x, 2, x, yVonSpur(spuren));
+        const int x = xFromStep(m_insertMarker) - 2;
+        QColor marker = an.lighter(150);
+        p.setPen(QPen(marker, 1.4, Qt::DashLine));
+        p.drawLine(x, 2, x, yFromTrack(tracks));
         p.setPen(Qt::NoPen);
-        p.setBrush(marke);
-        const QPoint spitze[3] = {QPoint(x - 4, 1), QPoint(x + 4, 1), QPoint(x, 7)};
-        p.drawPolygon(spitze, 3);
+        p.setBrush(marker);
+        const QPoint peak[3] = {QPoint(x - 4, 1), QPoint(x + 4, 1), QPoint(x, 7)};
+        p.drawPolygon(peak, 3);
     }
 
     // --- die Lautstaerke je Schritt der angeklickten Spur
-    const int oben = lautOben();
-    p.setPen(leise);
-    p.drawLine(0, oben + kLautHoehe - 1, width(), oben + kLautHoehe - 1);
+    const int top = loudnessTop();
+    p.setPen(soft);
+    p.drawLine(0, top + kLoudnessHeight - 1, width(), top + kLoudnessHeight - 1);
     p.setPen(Qt::NoPen);
-    if (m_spur >= 0 && m_spur < spuren)
+    if (m_track >= 0 && m_track < tracks)
     {
-        const std::vector<double>& zeile = m_muster.zeilen[static_cast<std::size_t>(m_spur)];
-        for (int i = 0; i < zahl && i < static_cast<int>(zeile.size()); ++i)
+        const std::vector<double>& row = m_pattern.rows[static_cast<std::size_t>(m_track)];
+        for (int i = 0; i < number && i < static_cast<int>(row.size()); ++i)
         {
-            const double wert = zeile[static_cast<std::size_t>(i)];
-            if (wert <= 0.0) continue;
-            const int hoch = std::max(2, static_cast<int>(wert * (kLautHoehe - 6) + 0.5));
+            const double value = row[static_cast<std::size_t>(i)];
+            if (value <= 0.0) continue;
+            const int high = std::max(2, static_cast<int>(value * (kLoudnessHeight - 6) + 0.5));
             p.setBrush(an);
-            p.drawRect(QRect(xVonSchritt(i), oben + kLautHoehe - 1 - hoch, schrittBreite(), hoch));
+            p.drawRect(QRect(xFromStep(i), top + kLoudnessHeight - 1 - high, stepWidth(), high));
         }
     }
 
     // --- W8 a (S130): die Stellen der leiseren Clips desselben Loops im Composer, blasser
     p.setPen(QPen(QColor(255, 90, 70, 120), 2.0));
-    for (const double neben : m_neben)
+    for (const double beside : m_secondaryMarkers)
     {
-        if (neben < 0.0 || neben >= zahl) continue;
-        const int ganz = static_cast<int>(neben);
-        const int x = xVonSchritt(ganz) + static_cast<int>((neben - ganz) * (schrittBreite() + kSchrittLuft));
+        if (beside < 0.0 || beside >= number) continue;
+        const int whole = static_cast<int>(beside);
+        const int x = xFromStep(whole) + static_cast<int>((beside - whole) * (stepWidth() + kStepGap));
         p.drawLine(x, 0, x, height());
     }
     // --- die Abspielmarke
-    if (m_marke >= 0.0 && m_marke < zahl)
+    if (m_marker >= 0.0 && m_marker < number)
     {
-        const int ganz = static_cast<int>(m_marke);
-        const int x = xVonSchritt(ganz) + static_cast<int>((m_marke - ganz) * (schrittBreite() + kSchrittLuft));
+        const int whole = static_cast<int>(m_marker);
+        const int x = xFromStep(whole) + static_cast<int>((m_marker - whole) * (stepWidth() + kStepGap));
         p.setPen(QPen(QColor(255, 90, 70), 2.0));
         p.drawLine(x, 0, x, height());
     }
 }
 
-void SchrittRaster::maleBei(QPoint ort)
+void StepGrid::paintAt(QPoint place)
 {
-    const int schritt = schrittBei(ort.x());
-    if (schritt < 0 || m_zugSpur < 0 || m_zugSpur >= static_cast<int>(m_muster.zeilen.size())) return;
-    std::vector<double>& zeile = m_muster.zeilen[static_cast<std::size_t>(m_zugSpur)];
-    if (schritt >= static_cast<int>(zeile.size())) return;
-    double& wert = zeile[static_cast<std::size_t>(schritt)];
-    switch (m_zug)
+    const int step = stepAt(place.x());
+    if (step < 0 || m_dragTrack < 0 || m_dragTrack >= static_cast<int>(m_pattern.rows.size())) return;
+    std::vector<double>& row = m_pattern.rows[static_cast<std::size_t>(m_dragTrack)];
+    if (step >= static_cast<int>(row.size())) return;
+    double& value = row[static_cast<std::size_t>(step)];
+    switch (m_drag)
     {
-        case Zug::Setzen:
-            if (wert <= 0.0) wert = 1.0;  // ein neuer Schritt beginnt mit voller Lautstaerke
+        case Drag::Set:
+            if (value <= 0.0) value = 1.0;  // ein neuer Schritt beginnt mit voller Lautstaerke
             break;
-        case Zug::Loeschen:
-            wert = 0.0;
+        case Drag::Delete:
+            value = 0.0;
             break;
-        case Zug::Laut:
+        case Drag::Loudness:
         {
-            const double hoehe = 1.0 - static_cast<double>(ort.y() - lautOben() - 3) / (kLautHoehe - 6);
+            const double height = 1.0 - static_cast<double>(place.y() - loudnessTop() - 3) / (kLoudnessHeight - 6);
             // ganz unten ist der Schritt aus
-            wert = hoehe < 0.04 ? 0.0 : std::clamp(std::round(hoehe * 100.0) / 100.0, 0.0, 1.0);
+            value = height < 0.04 ? 0.0 : std::clamp(std::round(height * 100.0) / 100.0, 0.0, 1.0);
             break;
         }
-        case Zug::Rahmen:  // markiert nur, malt nicht
-        case Zug::Keiner:
+        case Drag::Frame:  // markiert nur, malt nicht
+        case Drag::None:
             return;
     }
     update();
 }
 
-int SchrittRaster::schrittNahe(int x) const
+int StepGrid::stepNear(int x) const
 {
-    const int zahl = schritte();
-    if (zahl <= 0) return 0;
-    for (int i = 0; i < zahl; ++i)
-        if (x < xVonSchritt(i) + schrittBreite() + kSchrittLuft) return i;
-    return zahl - 1;
+    const int number = steps();
+    if (number <= 0) return 0;
+    for (int i = 0; i < number; ++i)
+        if (x < xFromStep(i) + stepWidth() + kStepGap) return i;
+    return number - 1;
 }
 
-int SchrittRaster::spurNahe(int y) const
+int StepGrid::trackNear(int y) const
 {
-    const int spuren = static_cast<int>(m_muster.spuren.size());
-    if (spuren == 0) return -1;
-    return std::clamp((y - kKopfHoehe) / zeilenHoehe(), 0, spuren - 1);
+    const int tracks = static_cast<int>(m_pattern.lanes.size());
+    if (tracks == 0) return -1;
+    return std::clamp((y - kHeaderHeight) / rowHeight(), 0, tracks - 1);
 }
 
-bool SchrittRaster::istMarkiert(int spur, int schritt) const
+bool StepGrid::isMarked(int track, int step) const
 {
-    return std::find(m_marken.begin(), m_marken.end(), SchrittOrt{spur, schritt}) != m_marken.end();
+    return std::find(m_markers.begin(), m_markers.end(), StepPlace{track, step}) != m_markers.end();
 }
 
-void SchrittRaster::markiere(const std::vector<SchrittOrt>& orte)
+void StepGrid::mark(const std::vector<StepPlace>& places)
 {
-    const int zahl = schritte();
-    const int spuren = static_cast<int>(m_muster.spuren.size());
-    std::vector<SchrittOrt> neu;
-    for (const SchrittOrt& ort : orte)
-        if (ort.spur >= 0 && ort.spur < spuren && ort.schritt >= 0 && ort.schritt < zahl &&
-            std::find(neu.begin(), neu.end(), ort) == neu.end())
-            neu.push_back(ort);
-    if (neu == m_marken) return;
-    m_marken = std::move(neu);
+    const int number = steps();
+    const int tracks = static_cast<int>(m_pattern.lanes.size());
+    std::vector<StepPlace> fresh;
+    for (const StepPlace& place : places)
+        if (place.lane >= 0 && place.lane < tracks && place.step >= 0 && place.step < number &&
+            std::find(fresh.begin(), fresh.end(), place) == fresh.end())
+            fresh.push_back(place);
+    if (fresh == m_markers) return;
+    m_markers = std::move(fresh);
     update();
-    Q_EMIT auswahlGeaendert();
+    Q_EMIT selectionChanged();
 }
 
-void SchrittRaster::markiereUm(int spur, int schritt)
+void StepGrid::toggleMark(int track, int step)
 {
-    std::vector<SchrittOrt> neu = m_marken;
-    const auto platz = std::find(neu.begin(), neu.end(), SchrittOrt{spur, schritt});
-    if (platz == neu.end())
-        neu.push_back({spur, schritt});
+    std::vector<StepPlace> fresh = m_markers;
+    const auto slot = std::find(fresh.begin(), fresh.end(), StepPlace{track, step});
+    if (slot == fresh.end())
+        fresh.push_back({track, step});
     else
-        neu.erase(platz);
-    markiere(neu);
+        fresh.erase(slot);
+    mark(fresh);
 }
 
-void SchrittRaster::markiereAlle()
+void StepGrid::markAll()
 {
-    std::vector<SchrittOrt> alle;
-    for (int spur = 0; spur < static_cast<int>(m_muster.spuren.size()); ++spur)
-        for (int schritt = 0; schritt < schritte(); ++schritt) alle.push_back({spur, schritt});
-    markiere(alle);
+    std::vector<StepPlace> all;
+    for (int track = 0; track < static_cast<int>(m_pattern.lanes.size()); ++track)
+        for (int step = 0; step < steps(); ++step) all.push_back({track, step});
+    mark(all);
 }
 
-void SchrittRaster::setzeAbspielstelle(int schritt)
+void StepGrid::setPlayhead(int step)
 {
-    const int neu = std::clamp(schritt, 0, std::max(0, schritte() - 1));
-    if (neu == m_abspiel) return;
-    m_abspiel = neu;
+    const int fresh = std::clamp(step, 0, std::max(0, steps() - 1));
+    if (fresh == m_playhead) return;
+    m_playhead = fresh;
     update();
-    Q_EMIT abspielstelleGewaehlt(m_abspiel);
+    Q_EMIT playheadSelected(m_playhead);
 }
 
-void SchrittRaster::setzeEinfuegemarke(int schritt)
+void StepGrid::setInsertMarker(int step)
 {
-    const int neu = std::clamp(schritt, 0, schritte());
-    if (neu == m_einfuegen) return;
-    m_einfuegen = neu;
+    const int fresh = std::clamp(step, 0, steps());
+    if (fresh == m_insertMarker) return;
+    m_insertMarker = fresh;
     update();
-    Q_EMIT auswahlGeaendert();
+    Q_EMIT selectionChanged();
 }
 
-void SchrittRaster::rahmeBis(QPoint ort)
+void StepGrid::frameTo(QPoint place)
 {
-    const int spur = spurNahe(ort.y());
-    if (spur < 0) return;
-    const int schritt = schrittNahe(ort.x());
-    std::vector<SchrittOrt> orte = m_vorRahmen;
-    for (int s = std::min(spur, m_rahmenStart.spur); s <= std::max(spur, m_rahmenStart.spur); ++s)
-        for (int i = std::min(schritt, m_rahmenStart.schritt); i <= std::max(schritt, m_rahmenStart.schritt); ++i)
-            orte.push_back({s, i});
-    markiere(orte);
+    const int track = trackNear(place.y());
+    if (track < 0) return;
+    const int step = stepNear(place.x());
+    std::vector<StepPlace> places = m_beforeFrame;
+    for (int s = std::min(track, m_frameStart.lane); s <= std::max(track, m_frameStart.lane); ++s)
+        for (int i = std::min(step, m_frameStart.step); i <= std::max(step, m_frameStart.step); ++i)
+            places.push_back({s, i});
+    mark(places);
 }
 
-void SchrittRaster::uebernimm(const Muster& neu, const std::vector<SchrittOrt>& marken, const QString& was)
+void StepGrid::apply(const Pattern& fresh, const std::vector<StepPlace>& markers, const QString& was)
 {
-    const bool anders = neu.zeilen != m_muster.zeilen;
-    m_muster = neu;
-    m_marken = marken;
+    const bool different = fresh.rows != m_pattern.rows;
+    m_pattern = fresh;
+    m_markers = markers;
     update();
-    Q_EMIT auswahlGeaendert();
-    if (anders) Q_EMIT geaendert(m_muster, was);
+    Q_EMIT selectionChanged();
+    if (different) Q_EMIT changed(m_pattern, was);
 }
 
-bool SchrittRaster::kopiere()
+bool StepGrid::copy()
 {
-    const SchrittKopie kopie = kopiereSchritte(m_muster, m_marken);
-    if (kopie.leer()) return false;
-    m_kopie = kopie;
-    m_kopieSpur = anfangVon(m_marken).spur;
-    m_meldung.clear();
-    Q_EMIT auswahlGeaendert();  // Paste ist jetzt moeglich
+    const StepCopy copy = copySteps(m_pattern, m_markers);
+    if (copy.empty()) return false;
+    m_copy = copy;
+    m_copyTrack = startOf(m_markers).lane;
+    m_message.clear();
+    Q_EMIT selectionChanged();  // Paste ist jetzt moeglich
     return true;
 }
 
-bool SchrittRaster::schneideAus()
+bool StepGrid::cutOut()
 {
-    if (!kopiere()) return false;
-    return leereMarkierte();
+    if (!copy()) return false;
+    return clearMarked();
 }
 
-bool SchrittRaster::leereMarkierte()
+bool StepGrid::clearMarked()
 {
-    Muster neu = m_muster;
-    if (!leereSchritte(neu, m_marken)) return false;
-    m_meldung.clear();
-    m_schiebeGilt = false;
-    uebernimm(neu, m_marken, tr("Clear steps"));
+    Pattern fresh = m_pattern;
+    if (!clearSteps(fresh, m_markers)) return false;
+    m_message.clear();
+    m_moveValid = false;
+    apply(fresh, m_markers, tr("Clear steps"));
     return true;
 }
 
-bool SchrittRaster::fuegeEinBei(SchrittOrt ziel, bool ersetzen)
+bool StepGrid::insertAt(StepPlace target, bool replace)
 {
-    if (m_kopie.leer()) return false;
-    Muster neu = m_muster;
-    std::vector<SchrittOrt> eingefuegt;
-    const int ohnePlatz = fuegeSchritteEin(neu, m_kopie, ziel, ersetzen, &eingefuegt);
+    if (m_copy.empty()) return false;
+    Pattern fresh = m_pattern;
+    std::vector<StepPlace> inserted;
+    const int withoutRoom = insertSteps(fresh, m_copy, target, replace, &inserted);
     // nichts still weglassen: sagen, was nicht gepasst hat
-    m_meldung = ohnePlatz > 0 ? tr("%n step(s) did not fit into the pattern", nullptr, ohnePlatz) : QString();
-    m_schiebeGilt = false;
-    if (eingefuegt.empty())
+    m_message = withoutRoom > 0 ? tr("%n step(s) did not fit into the pattern", nullptr, withoutRoom) : QString();
+    m_moveValid = false;
+    if (inserted.empty())
     {
-        Q_EMIT auswahlGeaendert();
+        Q_EMIT selectionChanged();
         return false;
     }
-    uebernimm(neu, eingefuegt, ersetzen ? tr("Paste steps") : tr("Paste steps, keep existing"));
+    apply(fresh, inserted, replace ? tr("Paste steps") : tr("Paste steps, keep existing"));
     return true;
 }
 
-bool SchrittRaster::fuegeEin(bool ersetzen)
+bool StepGrid::paste(bool replace)
 {
-    if (!fuegeEinBei({m_kopieSpur, m_einfuegen}, ersetzen)) return false;
+    if (!insertAt({m_copyTrack, m_insertMarker}, replace)) return false;
     // die Marke rueckt weiter: noch einmal Ctrl+V fuellt den naechsten Abschnitt
-    setzeEinfuegemarke(m_einfuegen + m_kopie.schritte);
+    setInsertMarker(m_insertMarker + m_copy.steps);
     return true;
 }
 
-bool SchrittRaster::dupliziere()
+bool StepGrid::duplicate()
 {
-    const SchrittKopie kopie = kopiereSchritte(m_muster, m_marken);
-    if (kopie.leer()) return false;
-    const SchrittOrt anfang = anfangVon(m_marken);
-    Muster neu = m_muster;
-    std::vector<SchrittOrt> eingefuegt;
-    const int ohnePlatz = fuegeSchritteEin(neu, kopie, {anfang.spur, anfang.schritt + kopie.schritte}, true, &eingefuegt);
-    m_meldung = ohnePlatz > 0 ? tr("%n step(s) did not fit into the pattern", nullptr, ohnePlatz) : QString();
-    m_schiebeGilt = false;
-    if (eingefuegt.empty())
+    const StepCopy copy = copySteps(m_pattern, m_markers);
+    if (copy.empty()) return false;
+    const StepPlace start = startOf(m_markers);
+    Pattern fresh = m_pattern;
+    std::vector<StepPlace> inserted;
+    const int withoutRoom = insertSteps(fresh, copy, {start.lane, start.step + copy.steps}, true, &inserted);
+    m_message = withoutRoom > 0 ? tr("%n step(s) did not fit into the pattern", nullptr, withoutRoom) : QString();
+    m_moveValid = false;
+    if (inserted.empty())
     {
-        Q_EMIT auswahlGeaendert();
+        Q_EMIT selectionChanged();
         return false;
     }
-    uebernimm(neu, eingefuegt, tr("Duplicate steps"));
+    apply(fresh, inserted, tr("Duplicate steps"));
     return true;
 }
 
-bool SchrittRaster::bewege(int spurVersatz, int schrittVersatz, bool imKreis)
+bool StepGrid::moveMarked(int trackOffset, int stepOffset, bool wrapAround)
 {
-    if (m_marken.empty()) return false;
+    if (m_markers.empty()) return false;
     // eine Folge von Tasten zaehlt vom Stand beim ersten Druck: so bleibt
     // stehen, was die Auswahl unterwegs ueberfaehrt
-    if (!m_schiebeGilt || m_schiebeImKreis != imKreis || m_marken != m_schiebeMarken ||
-        m_muster.zeilen != m_schiebeErgebnis.zeilen)
+    if (!m_moveValid || m_moveWrapAround != wrapAround || m_markers != m_moveMarkers ||
+        m_pattern.rows != m_moveResult.rows)
     {
-        m_schiebeBasis = m_muster;
-        m_schiebeOrte = m_marken;
-        m_schiebeSpur = 0;
-        m_schiebeSchritt = 0;
-        m_schiebeImKreis = imKreis;
+        m_moveBase = m_pattern;
+        m_movePlaces = m_markers;
+        m_moveTrack = 0;
+        m_moveStep = 0;
+        m_moveWrapAround = wrapAround;
     }
-    const int spurGanz = m_schiebeSpur + spurVersatz;
-    const int schrittGanz = imKreis ? (m_schiebeSchritt + schrittVersatz) % std::max(1, schritte())
-                                    : m_schiebeSchritt + schrittVersatz;
-    Muster neu = m_schiebeBasis;
-    std::vector<SchrittOrt> orte = m_schiebeOrte;
-    if (spurGanz != 0 || schrittGanz != 0)
+    const int totalTrack = m_moveTrack + trackOffset;
+    const int totalStep = wrapAround ? (m_moveStep + stepOffset) % std::max(1, steps())
+                                    : m_moveStep + stepOffset;
+    Pattern fresh = m_moveBase;
+    std::vector<StepPlace> places = m_movePlaces;
+    if (totalTrack != 0 || totalStep != 0)
     {
-        const bool ging = imKreis ? dreheSchritte(neu, orte, schrittGanz, schritte())
-                                  : versetzeSchritte(neu, orte, spurGanz, schrittGanz);
-        if (!ging) return false;  // am Rand: nichts bewegt sich (V3 a)
+        const bool worked = wrapAround ? rotateSteps(fresh, places, totalStep, steps())
+                                  : shiftSteps(fresh, places, totalTrack, totalStep);
+        if (!worked) return false;  // am Rand: nichts bewegt sich (V3 a)
     }
-    m_schiebeSpur = spurGanz;
-    m_schiebeSchritt = schrittGanz;
-    m_schiebeErgebnis = neu;
-    m_schiebeMarken = orte;
-    m_schiebeGilt = true;
-    m_meldung.clear();
-    uebernimm(neu, orte, imKreis ? tr("Rotate steps") : tr("Move steps"));
+    m_moveTrack = totalTrack;
+    m_moveStep = totalStep;
+    m_moveResult = fresh;
+    m_moveMarkers = places;
+    m_moveValid = true;
+    m_message.clear();
+    apply(fresh, places, wrapAround ? tr("Rotate steps") : tr("Move steps"));
     return true;
 }
 
-bool SchrittRaster::versetze(int spurVersatz, int schrittVersatz)
+bool StepGrid::shift(int trackOffset, int stepOffset)
 {
-    return bewege(spurVersatz, schrittVersatz, false);
+    return moveMarked(trackOffset, stepOffset, false);
 }
 
-bool SchrittRaster::drehe(int schrittVersatz)
+bool StepGrid::rotate(int stepOffset)
 {
-    return bewege(0, schrittVersatz, true);
+    return moveMarked(0, stepOffset, true);
 }
 
-bool SchrittRaster::leereSchritt(SchrittOrt ort)
+bool StepGrid::clearStep(StepPlace place)
 {
-    Muster neu = m_muster;
-    if (!leereSchritte(neu, {ort})) return false;
-    m_meldung.clear();
-    m_schiebeGilt = false;
-    uebernimm(neu, m_marken, tr("Clear step"));
+    Pattern fresh = m_pattern;
+    if (!clearSteps(fresh, {place})) return false;
+    m_message.clear();
+    m_moveValid = false;
+    apply(fresh, m_markers, tr("Clear step"));
     return true;
 }
 
-void SchrittRaster::mousePressEvent(QMouseEvent* event)
+void StepGrid::mousePressEvent(QMouseEvent* event)
 {
     if (event->button() == Qt::RightButton)
     {
         // Mit dem Haken „Right-click deletes" schaltet der Rechtsklick einen
         // gesetzten Schritt sofort aus. Sonst — und auf einem von mehreren
         // markierten oder einem leeren Schritt — oeffnet sich das Menue.
-        m_rechtsGeloescht = false;
+        m_rightClickDeleted = false;
         setFocus(Qt::MouseFocusReason);
         const QPoint wo = event->position().toPoint();
-        if (!m_rechtsLoescht || wo.y() < kKopfHoehe || wo.y() >= lautOben()) return;
-        const int spur = (wo.y() - kKopfHoehe) / zeilenHoehe();
-        const int schritt = schrittBei(wo.x());
-        if (spur >= static_cast<int>(m_muster.spuren.size()) || schritt < 0) return;
-        if (m_marken.size() > 1 && istMarkiert(spur, schritt)) return;
-        m_rechtsGeloescht = leereSchritt({spur, schritt});
+        if (!m_rightClickDeletes || wo.y() < kHeaderHeight || wo.y() >= loudnessTop()) return;
+        const int track = (wo.y() - kHeaderHeight) / rowHeight();
+        const int step = stepAt(wo.x());
+        if (track >= static_cast<int>(m_pattern.lanes.size()) || step < 0) return;
+        if (m_markers.size() > 1 && isMarked(track, step)) return;
+        m_rightClickDeleted = clearStep({track, step});
         return;
     }
     if (event->button() != Qt::LeftButton) return;
     setFocus(Qt::MouseFocusReason);
-    const QPoint ort = event->position().toPoint();
-    const int spuren = static_cast<int>(m_muster.spuren.size());
+    const QPoint place = event->position().toPoint();
+    const int tracks = static_cast<int>(m_pattern.lanes.size());
     const bool shift = (event->modifiers() & Qt::ShiftModifier) != 0;
     const bool ctrl = (event->modifiers() & Qt::ControlModifier) != 0;
-    if (ort.y() >= lautOben())
+    if (place.y() >= loudnessTop())
     {
-        if (m_spur < 0 || m_spur >= spuren) return;
-        m_zug = Zug::Laut;
-        m_zugSpur = m_spur;
-        m_vorZug = m_muster;
-        maleBei(ort);
+        if (m_track < 0 || m_track >= tracks) return;
+        m_drag = Drag::Loudness;
+        m_dragTrack = m_track;
+        m_beforeDrag = m_pattern;
+        paintAt(place);
         return;
     }
-    if (ort.y() < kKopfHoehe)
+    if (place.y() < kHeaderHeight)
     {
         // die Zeile der Takte (B4 b): ein Klick setzt die Abspielstelle, Shift+Klick die Einfuegemarke
-        const int zahl = schritte();
+        const int number = steps();
         if (shift)
-            setzeEinfuegemarke(zahl > 0 && ort.x() >= xVonSchritt(zahl - 1) + schrittBreite() ? zahl : schrittNahe(ort.x()));
+            setInsertMarker(number > 0 && place.x() >= xFromStep(number - 1) + stepWidth() ? number : stepNear(place.x()));
         else
         {
-            const int schritt = schrittNahe(ort.x());
-            if (schritt == m_abspiel)
-                Q_EMIT abspielstelleGewaehlt(m_abspiel);  // derselbe Schritt noch einmal: wieder dorthin springen
+            const int step = stepNear(place.x());
+            if (step == m_playhead)
+                Q_EMIT playheadSelected(m_playhead);  // derselbe Schritt noch einmal: wieder dorthin springen
             else
-                setzeAbspielstelle(schritt);
+                setPlayhead(step);
         }
         return;
     }
-    const int spur = (ort.y() - kKopfHoehe) / zeilenHoehe();
-    if (spur >= spuren)
+    const int track = (place.y() - kHeaderHeight) / rowHeight();
+    if (track >= tracks)
     {
-        markiere({});  // ein Klick ins Leere hebt die Marken auf
+        mark({});  // ein Klick ins Leere hebt die Marken auf
         return;
     }
     if (shift)
     {
         // ein Rahmen: der ganze Bereich ist markiert, auch seine leeren Schritte
-        m_zug = Zug::Rahmen;
-        m_rahmenStart = {spur, schrittNahe(ort.x())};
-        m_vorRahmen = ctrl ? m_marken : std::vector<SchrittOrt>{};
-        rahmeBis(ort);
+        m_drag = Drag::Frame;
+        m_frameStart = {track, stepNear(place.x())};
+        m_beforeFrame = ctrl ? m_markers : std::vector<StepPlace>{};
+        frameTo(place);
         return;
     }
     if (ctrl)
     {
-        if (const int schritt = schrittBei(ort.x()); schritt >= 0) markiereUm(spur, schritt);
+        if (const int step = stepAt(place.x()); step >= 0) toggleMark(track, step);
         return;
     }
-    if (spur != m_spur)
+    if (track != m_track)
     {
-        m_spur = spur;
+        m_track = track;
         update();
-        Q_EMIT spurGewaehlt(spur);
+        Q_EMIT trackSelected(track);
     }
-    const int schritt = schrittBei(ort.x());
-    if (schritt < 0) return;
-    const std::vector<double>& zeile = m_muster.zeilen[static_cast<std::size_t>(spur)];
-    if (schritt >= static_cast<int>(zeile.size())) return;
-    m_zug = zeile[static_cast<std::size_t>(schritt)] > 0.0 ? Zug::Loeschen : Zug::Setzen;
-    m_zugSpur = spur;
-    m_vorZug = m_muster;
-    maleBei(ort);
+    const int step = stepAt(place.x());
+    if (step < 0) return;
+    const std::vector<double>& row = m_pattern.rows[static_cast<std::size_t>(track)];
+    if (step >= static_cast<int>(row.size())) return;
+    m_drag = row[static_cast<std::size_t>(step)] > 0.0 ? Drag::Delete : Drag::Set;
+    m_dragTrack = track;
+    m_beforeDrag = m_pattern;
+    paintAt(place);
 }
 
-void SchrittRaster::mouseMoveEvent(QMouseEvent* event)
+void StepGrid::mouseMoveEvent(QMouseEvent* event)
 {
-    if (m_zug == Zug::Keiner || !(event->buttons() & Qt::LeftButton)) return;
-    if (m_zug == Zug::Rahmen)
-        rahmeBis(event->position().toPoint());
+    if (m_drag == Drag::None || !(event->buttons() & Qt::LeftButton)) return;
+    if (m_drag == Drag::Frame)
+        frameTo(event->position().toPoint());
     else
-        maleBei(event->position().toPoint());
+        paintAt(event->position().toPoint());
 }
 
-void SchrittRaster::mouseReleaseEvent(QMouseEvent* event)
+void StepGrid::mouseReleaseEvent(QMouseEvent* event)
 {
-    if (event->button() != Qt::LeftButton || m_zug == Zug::Keiner) return;
-    const Zug zug = m_zug;
-    m_zug = Zug::Keiner;
-    if (zug == Zug::Rahmen) return;  // markieren aendert das Muster nicht
-    if (m_muster == m_vorZug) return;
-    m_schiebeGilt = false;
-    Q_EMIT geaendert(m_muster, zug == Zug::Laut ? tr("Change step volume") : tr("Edit steps"));
+    if (event->button() != Qt::LeftButton || m_drag == Drag::None) return;
+    const Drag tension = m_drag;
+    m_drag = Drag::None;
+    if (tension == Drag::Frame) return;  // markieren aendert das Muster nicht
+    if (m_pattern == m_beforeDrag) return;
+    m_moveValid = false;
+    Q_EMIT changed(m_pattern, tension == Drag::Loudness ? tr("Change step volume") : tr("Edit steps"));
 }
 
-void SchrittRaster::keyPressEvent(QKeyEvent* event)
+void StepGrid::keyPressEvent(QKeyEvent* event)
 {
-    const Qt::KeyboardModifiers tasten = event->modifiers() & ~Qt::KeypadModifier;
-    const bool nurCtrl = tasten == Qt::ControlModifier;
+    const Qt::KeyboardModifiers keys = event->modifiers() & ~Qt::KeypadModifier;
+    const bool ctrlOnly = keys == Qt::ControlModifier;
     switch (event->key())
     {
         case Qt::Key_C:
-            if (nurCtrl && kopiere()) return;
+            if (ctrlOnly && copy()) return;
             break;
         case Qt::Key_X:
-            if (nurCtrl && schneideAus()) return;
+            if (ctrlOnly && cutOut()) return;
             break;
         case Qt::Key_V:
             // mit Shift dazu: nur dazulegen, was am Ziel gesetzt ist, bleibt
-            if (nurCtrl || tasten == (Qt::ControlModifier | Qt::ShiftModifier))
+            if (ctrlOnly || keys == (Qt::ControlModifier | Qt::ShiftModifier))
             {
-                (void)fuegeEin(nurCtrl);
+                (void)paste(ctrlOnly);
                 return;
             }
             break;
         case Qt::Key_D:
-            if (nurCtrl)
+            if (ctrlOnly)
             {
-                (void)dupliziere();
+                (void)duplicate();
                 return;
             }
             break;
         case Qt::Key_A:
-            if (nurCtrl)
+            if (ctrlOnly)
             {
-                markiereAlle();
+                markAll();
                 return;
             }
             break;
         case Qt::Key_Delete:
         case Qt::Key_Backspace:
-            if (!m_marken.empty())
+            if (!m_markers.empty())
             {
-                (void)leereMarkierte();
+                (void)clearMarked();
                 return;
             }
             break;
         case Qt::Key_Escape:
-            if (!m_marken.empty())
+            if (!m_markers.empty())
             {
-                markiere({});
+                mark({});
                 return;
             }
             break;
         case Qt::Key_Left:
         case Qt::Key_Right:
         {
-            if (m_marken.empty()) break;
-            const int richtung = event->key() == Qt::Key_Left ? -1 : 1;
-            if (tasten == Qt::AltModifier)
-                (void)drehe(richtung);  // im Kreis (Wunsch Patrik S113)
-            else if (tasten == Qt::NoModifier)
-                (void)versetze(0, richtung);
+            if (m_markers.empty()) break;
+            const int direction = event->key() == Qt::Key_Left ? -1 : 1;
+            if (keys == Qt::AltModifier)
+                (void)rotate(direction);  // im Kreis (Wunsch Patrik S113)
+            else if (keys == Qt::NoModifier)
+                (void)shift(0, direction);
             else
                 break;
             return;
         }
         case Qt::Key_Up:
         case Qt::Key_Down:
-            if (m_marken.empty() || tasten != Qt::NoModifier) break;
-            (void)versetze(event->key() == Qt::Key_Up ? -1 : 1, 0);
+            if (m_markers.empty() || keys != Qt::NoModifier) break;
+            (void)shift(event->key() == Qt::Key_Up ? -1 : 1, 0);
             return;
         default:
             break;
@@ -813,35 +813,35 @@ void SchrittRaster::keyPressEvent(QKeyEvent* event)
     QWidget::keyPressEvent(event);
 }
 
-void SchrittRaster::contextMenuEvent(QContextMenuEvent* event)
+void StepGrid::contextMenuEvent(QContextMenuEvent* event)
 {
     // der Rechtsklick hat gerade einen Schritt geleert: kein Menue dazu
-    if (m_rechtsGeloescht)
+    if (m_rightClickDeleted)
     {
-        m_rechtsGeloescht = false;
+        m_rightClickDeleted = false;
         return;
     }
-    const int spur = spurNahe(event->pos().y());
-    if (spur < 0) return;
-    const SchrittOrt hier{spur, schrittNahe(event->pos().x())};
-    const bool etwas = !m_marken.empty();
-    const bool gesetzt = m_muster.zeilen[static_cast<std::size_t>(hier.spur)][static_cast<std::size_t>(hier.schritt)] > 0.0;
+    const int track = trackNear(event->pos().y());
+    if (track < 0) return;
+    const StepPlace here{track, stepNear(event->pos().x())};
+    const bool anything = !m_markers.empty();
+    const bool isSet = m_pattern.rows[static_cast<std::size_t>(here.lane)][static_cast<std::size_t>(here.step)] > 0.0;
     QMenu menu(this);
-    menu.addAction(tr("Copy"), QKeySequence(Qt::CTRL | Qt::Key_C), this, [this] { (void)kopiere(); })->setEnabled(etwas);
-    menu.addAction(tr("Cut"), QKeySequence(Qt::CTRL | Qt::Key_X), this, [this] { (void)schneideAus(); })
-        ->setEnabled(etwas);
-    menu.addAction(tr("Paste here"), this, [this, hier] { (void)fuegeEinBei(hier, true); })->setEnabled(hatKopie());
-    menu.addAction(tr("Paste and keep existing steps"), this, [this, hier] { (void)fuegeEinBei(hier, false); })
-        ->setEnabled(hatKopie());
-    menu.addAction(tr("Duplicate"), QKeySequence(Qt::CTRL | Qt::Key_D), this, [this] { (void)dupliziere(); })
-        ->setEnabled(etwas);
+    menu.addAction(tr("Copy"), QKeySequence(Qt::CTRL | Qt::Key_C), this, [this] { (void)copy(); })->setEnabled(anything);
+    menu.addAction(tr("Cut"), QKeySequence(Qt::CTRL | Qt::Key_X), this, [this] { (void)cutOut(); })
+        ->setEnabled(anything);
+    menu.addAction(tr("Paste here"), this, [this, here] { (void)insertAt(here, true); })->setEnabled(hasCopy());
+    menu.addAction(tr("Paste and keep existing steps"), this, [this, here] { (void)insertAt(here, false); })
+        ->setEnabled(hasCopy());
+    menu.addAction(tr("Duplicate"), QKeySequence(Qt::CTRL | Qt::Key_D), this, [this] { (void)duplicate(); })
+        ->setEnabled(anything);
     // loeschen: die markierten — ohne Marken der Schritt unter der Maus
-    if (etwas)
-        menu.addAction(tr("Clear steps"), QKeySequence(Qt::Key_Delete), this, [this] { (void)leereMarkierte(); });
+    if (anything)
+        menu.addAction(tr("Clear steps"), QKeySequence(Qt::Key_Delete), this, [this] { (void)clearMarked(); });
     else
-        menu.addAction(tr("Clear this step"), this, [this, hier] { (void)leereSchritt(hier); })->setEnabled(gesetzt);
+        menu.addAction(tr("Clear this step"), this, [this, here] { (void)clearStep(here); })->setEnabled(isSet);
     menu.addSeparator();
-    menu.addAction(tr("Select all"), QKeySequence(Qt::CTRL | Qt::Key_A), this, [this] { markiereAlle(); });
+    menu.addAction(tr("Select all"), QKeySequence(Qt::CTRL | Qt::Key_A), this, [this] { markAll(); });
     lumi::ui::zeigeMenue(menu, event->globalPos());
 }
 
@@ -857,894 +857,894 @@ DrumEditor::DrumEditor(QWidget* parent) : QWidget(parent, Qt::Tool)
 
 void DrumEditor::setupUI()
 {
-    auto* aussen = new QVBoxLayout(this);
+    auto* outer = new QVBoxLayout(this);
 
-    auto* kopf = new QHBoxLayout;
+    auto* header = new QHBoxLayout;
     m_basisName = new QLabel(this);
     m_basisName->setObjectName(QStringLiteral("drumBase"));
-    m_nutzer = new QLabel(this);
-    m_nutzer->setObjectName(QStringLiteral("drumUsers"));
-    m_nutzer->setEnabled(false);  // grau: eine Auskunft
-    m_takte = new QSpinBox(this);
-    m_takte->setObjectName(QStringLiteral("drumBars"));
-    m_takte->setRange(kTakteMin, kTakteMax);
-    m_takte->setKeyboardTracking(false);
-    m_takte->setToolTip(tr("Length of the pattern in bars; its clips grow and shrink with it"));
+    m_users = new QLabel(this);
+    m_users->setObjectName(QStringLiteral("drumUsers"));
+    m_users->setEnabled(false);  // grau: eine Auskunft
+    m_bars = new QSpinBox(this);
+    m_bars->setObjectName(QStringLiteral("drumBars"));
+    m_bars->setRange(kBarsMin, kBarsMax);
+    m_bars->setKeyboardTracking(false);
+    m_bars->setToolTip(tr("Length of the pattern in bars; its clips grow and shrink with it"));
     // B2 a (S124): laenger gestellt, wiederholen die neuen Takte die bisherigen
-    m_wiederholen = new QCheckBox(tr("Repeat when lengthening"), this);
-    m_wiederholen->setObjectName(QStringLiteral("drumRepeatBars"));
-    m_wiederholen->setToolTip(tr("On: more bars repeat the bars you have — one bar becomes four of the same. Off: "
+    m_repeat = new QCheckBox(tr("Repeat when lengthening"), this);
+    m_repeat->setObjectName(QStringLiteral("drumRepeatBars"));
+    m_repeat->setToolTip(tr("On: more bars repeat the bars you have — one bar becomes four of the same. Off: "
                                  "the new bars are empty"));
-    m_wiederholen->setChecked(wiederholenBeimVerlaengern());
-    connect(m_wiederholen, &QCheckBox::toggled, this, [](bool an) { setzeWiederholenBeimVerlaengern(an); });
+    m_repeat->setChecked(repeatWhenLengthening());
+    connect(m_repeat, &QCheckBox::toggled, this, [](bool an) { setRepeatWhenLengthening(an); });
     m_play = new QPushButton(tr("Play pattern"), this);
     m_play->setObjectName(QStringLiteral("drumPlay"));
     m_play->setToolTip(tr("Play only this pattern, in a loop"));
-    m_spitze = new QLabel(QStringLiteral("–"), this);
-    m_spitze->setObjectName(QStringLiteral("drumPeak"));
-    m_spitze->setMinimumWidth(36);
-    m_spitze->setToolTip(tr("Peak of the mixed loop while it plays; above 1 it clips"));
+    m_peak = new QLabel(QStringLiteral("–"), this);
+    m_peak->setObjectName(QStringLiteral("drumPeak"));
+    m_peak->setMinimumWidth(36);
+    m_peak->setToolTip(tr("Peak of the mixed loop while it plays; above 1 it clips"));
     // der Knopf Kit (Stufe 21b, Skizze S123): sein Menue entsteht beim Aufklappen
     // ein Knopf mit Menue: er laesst seinem Pfeil eigenen Platz (ein QToolButton legt ihn ueber den Text)
-    m_kitKnopf = new QPushButton(this);
-    m_kitKnopf->setObjectName(QStringLiteral("drumKit"));
-    auto* kitMenue = new QMenu(m_kitKnopf);
-    kitMenue->setToolTipsVisible(true);
-    m_kitKnopf->setMenu(kitMenue);
-    connect(kitMenue, &QMenu::aboutToShow, this, [this, kitMenue] { fuelleKitMenue(kitMenue); });
-    kopf->addWidget(new QLabel(tr("Base"), this));
-    kopf->addWidget(m_basisName);
-    kopf->addWidget(m_nutzer);
-    kopf->addStretch(1);
-    kopf->addWidget(m_kitKnopf);
-    kopf->addSpacing(12);
+    m_kitButton = new QPushButton(this);
+    m_kitButton->setObjectName(QStringLiteral("drumKit"));
+    auto* kitMenu = new QMenu(m_kitButton);
+    kitMenu->setToolTipsVisible(true);
+    m_kitButton->setMenu(kitMenu);
+    connect(kitMenu, &QMenu::aboutToShow, this, [this, kitMenu] { fillKitMenu(kitMenu); });
+    header->addWidget(new QLabel(tr("Base"), this));
+    header->addWidget(m_basisName);
+    header->addWidget(m_users);
+    header->addStretch(1);
+    header->addWidget(m_kitButton);
+    header->addSpacing(12);
     // E-Z1 a (S135): Fit — das ganze Muster in der Breite, die Spuren in Normalhoehe; der
     // Tooltip nennt die Gesten wie in der Zeitachse (ohne die mittlere Maustaste)
     auto* fit = new QPushButton(tr("Fit"), this);
     fit->setObjectName(QStringLiteral("drumFit"));
     fit->setToolTip(tr("The whole pattern in width, the tracks at normal height") + QStringLiteral("\n") +
                     lumi::ui::Achse::zoomGesten().mid(0, 5).join(QLatin1Char('\n')));
-    connect(fit, &QPushButton::clicked, this, [this] { m_raster->passeEin(m_rollen->viewport()->width()); });
-    kopf->addWidget(fit);
-    kopf->addSpacing(8);
-    kopf->addWidget(new QLabel(tr("Bars"), this));
-    kopf->addWidget(m_takte);
-    kopf->addWidget(m_wiederholen);
-    kopf->addWidget(m_play);
+    connect(fit, &QPushButton::clicked, this, [this] { m_grid->fitTo(m_scrollArea->viewport()->width()); });
+    header->addWidget(fit);
+    header->addSpacing(8);
+    header->addWidget(new QLabel(tr("Bars"), this));
+    header->addWidget(m_bars);
+    header->addWidget(m_repeat);
+    header->addWidget(m_play);
     // E1 a (S124): die Effekte des Bezugsclips an oder aus — derselbe Schalter wie im Loop
     m_fx = new QPushButton(QStringLiteral("FX"), this);
     m_fx->setObjectName(QStringLiteral("drumFx"));
     m_fx->setCheckable(true);
     m_fx->setMaximumWidth(fontMetrics().horizontalAdvance(QStringLiteral("FX")) + 28);
-    connect(m_fx, &QPushButton::clicked, this, [this](bool an) { (void)setzeEffekteAn(an); });
-    kopf->addWidget(m_fx);
-    kopf->addWidget(new QLabel(tr("Peak"), this));
-    kopf->addWidget(m_spitze);
+    connect(m_fx, &QPushButton::clicked, this, [this](bool an) { (void)setEffectsOn(an); });
+    header->addWidget(m_fx);
+    header->addWidget(new QLabel(tr("Peak"), this));
+    header->addWidget(m_peak);
     // warum Play pattern gerade still ist (Stufe 29d, TV5 a D): wie im Instrument-Editor
-    m_hinweis = new QLabel(this);
-    m_hinweis->setObjectName(QStringLiteral("drumHint"));
-    m_hinweis->setEnabled(false);  // grau: eine Auskunft
-    kopf->addSpacing(12);
-    kopf->addWidget(m_hinweis);
-    aussen->addLayout(kopf);
+    m_hint = new QLabel(this);
+    m_hint->setObjectName(QStringLiteral("drumHint"));
+    m_hint->setEnabled(false);  // grau: eine Auskunft
+    header->addSpacing(12);
+    header->addWidget(m_hint);
+    outer->addLayout(header);
     // was der letzte Kitwechsel getan hat (K2 a): getroffen, ohne Gegenstueck, was Add track anbietet
-    m_kitZeile = new QLabel(this);
-    m_kitZeile->setObjectName(QStringLiteral("drumKitMessage"));
-    m_kitZeile->setEnabled(false);
-    m_kitZeile->setWordWrap(true);
-    m_kitZeile->hide();
-    aussen->addWidget(m_kitZeile);
+    m_kitLine = new QLabel(this);
+    m_kitLine->setObjectName(QStringLiteral("drumKitMessage"));
+    m_kitLine->setEnabled(false);
+    m_kitLine->setWordWrap(true);
+    m_kitLine->hide();
+    outer->addWidget(m_kitLine);
 
     // Stufe 15a (RS1 a, SK15a-1 a): das Raster des Loops nur angezeigt — eingestellt wird es im
     // Loop-Panel —, dazu der Swing offset dieses Musters (RS1-1 a)
-    m_rasterZeile = new RasterZeile(QStringLiteral("drum"), this);
-    aussen->addWidget(m_rasterZeile);
+    m_gridRow = new GridRow(QStringLiteral("drum"), this);
+    outer->addWidget(m_gridRow);
 
     // --- links die Kopfzeilen der Spuren, rechts das Raster; es rollt nur das Raster
-    auto* koerper = new QHBoxLayout;
-    koerper->setSpacing(0);
-    auto* spalte = new QWidget(this);
-    spalte->setFixedWidth(kSpaltenBreite);
-    m_spurSpalte = new QVBoxLayout(spalte);
-    m_spurSpalte->setContentsMargins(0, 0, 0, 0);
-    m_spurSpalte->setSpacing(0);
-    auto* titel = new QWidget(spalte);
-    titel->setFixedHeight(SchrittRaster::kKopfHoehe);
-    auto* titelReihe = new QHBoxLayout(titel);
-    titelReihe->setContentsMargins(26, 0, 0, 0);
-    titelReihe->setSpacing(6);
-    const auto titelFeld = [&](const QString& text, int breite) {
-        auto* feld = new QLabel(text, titel);
-        feld->setEnabled(false);
-        feld->setFixedWidth(breite);
-        titelReihe->addWidget(feld);
+    auto* body = new QHBoxLayout;
+    body->setSpacing(0);
+    auto* column = new QWidget(this);
+    column->setFixedWidth(kColumnWidth);
+    m_trackColumn = new QVBoxLayout(column);
+    m_trackColumn->setContentsMargins(0, 0, 0, 0);
+    m_trackColumn->setSpacing(0);
+    auto* title = new QWidget(column);
+    title->setFixedHeight(StepGrid::kHeaderHeight);
+    auto* titleRow = new QHBoxLayout(title);
+    titleRow->setContentsMargins(26, 0, 0, 0);
+    titleRow->setSpacing(6);
+    const auto titleField = [&](const QString& text, int width) {
+        auto* field = new QLabel(text, title);
+        field->setEnabled(false);
+        field->setFixedWidth(width);
+        titleRow->addWidget(field);
     };
-    titelFeld(tr("Track"), 70);
-    titelFeld(tr("Role"), kRolleBreite);
-    titelFeld(tr("Sound"), kKlangBreite);
-    titelFeld(QString(), kMehrBreite);  // ueber dem Knopf „…"
-    titelFeld(tr("Vol"), 48);
-    titelFeld(tr("Pan"), 48);
-    titelReihe->addStretch(1);
-    m_spurSpalte->addWidget(titel);
+    titleField(tr("Track"), 70);
+    titleField(tr("Role"), kRoleWidth);
+    titleField(tr("Sound"), kSoundWidth);
+    titleField(QString(), kMoreWidth);  // ueber dem Knopf „…"
+    titleField(tr("Vol"), 48);
+    titleField(tr("Pan"), 48);
+    titleRow->addStretch(1);
+    m_trackColumn->addWidget(title);
     // (die Zeilen der Spuren haengt `baueSpuren` hier ein)
-    auto* neuReihe = new QWidget(spalte);
-    neuReihe->setFixedHeight(SchrittRaster::kLuftHoehe);
-    auto* neuLayout = new QHBoxLayout(neuReihe);
-    neuLayout->setContentsMargins(0, 2, 0, 2);
-    m_spurNeu = new QPushButton(tr("Add track"), neuReihe);
-    m_spurNeu->setObjectName(QStringLiteral("drumAddTrack"));
-    neuLayout->addWidget(m_spurNeu);
-    neuLayout->addStretch(1);
-    m_spurSpalte->addWidget(neuReihe);
-    m_lautName = new QLabel(spalte);
-    m_lautName->setObjectName(QStringLiteral("drumStepVolume"));
-    m_lautName->setFixedHeight(SchrittRaster::kLautHoehe);
-    m_lautName->setEnabled(false);
-    m_spurSpalte->addWidget(m_lautName);
-    m_spurSpalte->addStretch(1);
+    auto* newRow = new QWidget(column);
+    newRow->setFixedHeight(StepGrid::kGapHeight);
+    auto* newLayout = new QHBoxLayout(newRow);
+    newLayout->setContentsMargins(0, 2, 0, 2);
+    m_newTrack = new QPushButton(tr("Add track"), newRow);
+    m_newTrack->setObjectName(QStringLiteral("drumAddTrack"));
+    newLayout->addWidget(m_newTrack);
+    newLayout->addStretch(1);
+    m_trackColumn->addWidget(newRow);
+    m_loudnessName = new QLabel(column);
+    m_loudnessName->setObjectName(QStringLiteral("drumStepVolume"));
+    m_loudnessName->setFixedHeight(StepGrid::kLoudnessHeight);
+    m_loudnessName->setEnabled(false);
+    m_trackColumn->addWidget(m_loudnessName);
+    m_trackColumn->addStretch(1);
 
-    m_raster = new SchrittRaster;
-    m_rollen = new QScrollArea(this);
-    m_rollen->setFrameShape(QFrame::NoFrame);
-    m_rollen->setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
-    m_rollen->setHorizontalScrollBarPolicy(Qt::ScrollBarAsNeeded);  // lange Muster rollen, sie stauchen nicht
-    m_rollen->setAlignment(Qt::AlignLeft | Qt::AlignTop);
-    m_rollen->setWidget(m_raster);
-    koerper->addWidget(spalte, 0, Qt::AlignTop);
-    koerper->addWidget(m_rollen, 1, Qt::AlignTop);
-    aussen->addLayout(koerper);
+    m_grid = new StepGrid;
+    m_scrollArea = new QScrollArea(this);
+    m_scrollArea->setFrameShape(QFrame::NoFrame);
+    m_scrollArea->setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+    m_scrollArea->setHorizontalScrollBarPolicy(Qt::ScrollBarAsNeeded);  // lange Muster rollen, sie stauchen nicht
+    m_scrollArea->setAlignment(Qt::AlignLeft | Qt::AlignTop);
+    m_scrollArea->setWidget(m_grid);
+    body->addWidget(column, 0, Qt::AlignTop);
+    body->addWidget(m_scrollArea, 1, Qt::AlignTop);
+    outer->addLayout(body);
     // was das * im Etikett Role heisst (K11 a) — nur, solange eine Spur es traegt
-    m_fremdZeile = new QLabel(this);
-    m_fremdZeile->setObjectName(QStringLiteral("drumNotInKit"));
-    m_fremdZeile->setWordWrap(true);
+    m_foreignLine = new QLabel(this);
+    m_foreignLine->setObjectName(QStringLiteral("drumNotInKit"));
+    m_foreignLine->setWordWrap(true);
     {
-        QPalette farben = m_fremdZeile->palette();
-        farben.setColor(QPalette::WindowText, SignalWeg::abweichFarbe(farben));
-        m_fremdZeile->setPalette(farben);
+        QPalette colors = m_foreignLine->palette();
+        colors.setColor(QPalette::WindowText, SignalPath::deviationColor(colors));
+        m_foreignLine->setPalette(colors);
     }
-    m_fremdZeile->hide();
-    aussen->addWidget(m_fremdZeile);
+    m_foreignLine->hide();
+    outer->addWidget(m_foreignLine);
     // ein Muster ohne Spuren: sagen, wie es weitergeht
-    m_leerHinweis = new QLabel(tr("This pattern has no tracks yet — Add track creates one."), this);
-    m_leerHinweis->setObjectName(QStringLiteral("drumEmptyHint"));
-    m_leerHinweis->setEnabled(false);
-    m_leerHinweis->hide();
-    aussen->addWidget(m_leerHinweis);
+    m_emptyHint = new QLabel(tr("This pattern has no tracks yet — Add track creates one."), this);
+    m_emptyHint->setObjectName(QStringLiteral("drumEmptyHint"));
+    m_emptyHint->setEnabled(false);
+    m_emptyHint->hide();
+    outer->addWidget(m_emptyHint);
     // wie man mehrere Schritte markiert — oder was markiert ist und was die Tasten tun
-    m_auswahlZeile = new QLabel(this);
-    m_auswahlZeile->setObjectName(QStringLiteral("drumSelection"));
-    m_auswahlZeile->setEnabled(false);
-    m_auswahlZeile->setWordWrap(true);
+    m_selectionLine = new QLabel(this);
+    m_selectionLine->setObjectName(QStringLiteral("drumSelection"));
+    m_selectionLine->setEnabled(false);
+    m_selectionLine->setWordWrap(true);
     // „Right-click deletes" (Wunsch Patrik S113): an = der Rechtsklick leert den
     // Schritt sofort; aus = er oeffnet das Menue. Die App merkt die Stellung.
-    m_rechtsLoescht = new QCheckBox(tr("Right-click deletes"), this);
-    m_rechtsLoescht->setObjectName(QStringLiteral("drumRightClickDeletes"));
-    m_rechtsLoescht->setToolTip(tr("On: a right-click turns the step under the mouse off at once. Off: it opens the "
+    m_rightClickDeletes = new QCheckBox(tr("Right-click deletes"), this);
+    m_rightClickDeletes->setObjectName(QStringLiteral("drumRightClickDeletes"));
+    m_rightClickDeletes->setToolTip(tr("On: a right-click turns the step under the mouse off at once. Off: it opens the "
                                    "menu, which has an entry for that"));
-    m_rechtsLoescht->setChecked(QSettings().value(QLatin1String(kRechtsLoescht), false).toBool());
-    auto* auswahlReihe = new QHBoxLayout;
-    auswahlReihe->addWidget(m_auswahlZeile, 1);
-    auswahlReihe->addWidget(m_rechtsLoescht, 0, Qt::AlignTop);
-    aussen->addLayout(auswahlReihe);
+    m_rightClickDeletes->setChecked(QSettings().value(QLatin1String(kRightClickDeletes), false).toBool());
+    auto* selectionRow = new QHBoxLayout;
+    selectionRow->addWidget(m_selectionLine, 1);
+    selectionRow->addWidget(m_rightClickDeletes, 0, Qt::AlignTop);
+    outer->addLayout(selectionRow);
     // was das Fenster hoeher ist als sein Inhalt, bleibt unten frei — sonst
     // verteilt das Layout die Luft zwischen Kopf, Raster-Zeile und Spuren
-    aussen->addStretch(1);
+    outer->addStretch(1);
 
-    connect(m_takte, &QSpinBox::valueChanged, this, [this](int takte) { setzeTakte(takte); });
-    connect(m_rasterZeile, &RasterZeile::offsetGeaendert, this, &DrumEditor::setzeSwingOffset);
-    connect(m_play, &QPushButton::clicked, this, [this] { Q_EMIT spielenVerlangt(!m_spielt); });
-    connect(m_spurNeu, &QPushButton::clicked, this, &DrumEditor::spurNeuGeklickt);
-    connect(m_raster, &SchrittRaster::spurGewaehlt, this, [this](int spur) { waehleSpur(spur); });
-    connect(m_raster, &SchrittRaster::auswahlGeaendert, this, &DrumEditor::zeigeAuswahl);
-    connect(m_raster, &SchrittRaster::abspielstelleGewaehlt, this, &DrumEditor::abspielstelleGewaehlt);
+    connect(m_bars, &QSpinBox::valueChanged, this, [this](int bars) { setBars(bars); });
+    connect(m_gridRow, &GridRow::offsetChanged, this, &DrumEditor::setSwingOffset);
+    connect(m_play, &QPushButton::clicked, this, [this] { Q_EMIT playRequested(!m_playing); });
+    connect(m_newTrack, &QPushButton::clicked, this, &DrumEditor::newTrackClicked);
+    connect(m_grid, &StepGrid::trackSelected, this, [this](int track) { selectTrack(track); });
+    connect(m_grid, &StepGrid::selectionChanged, this, &DrumEditor::showSelection);
+    connect(m_grid, &StepGrid::playheadSelected, this, &DrumEditor::playheadSelected);
     // E-Z1 a: gezoomt — die Stelle unter der Maus bleibt im Fenster stehen
-    connect(m_raster, &SchrittRaster::gezoomt, this, [this](int vorher, int nachher) {
-        QScrollBar* balken = m_rollen->horizontalScrollBar();
-        balken->setRange(0, std::max(0, m_raster->width() - m_rollen->viewport()->width()));
-        balken->setValue(balken->value() + nachher - vorher);
+    connect(m_grid, &StepGrid::zoomed, this, [this](int previous, int after) {
+        QScrollBar* scrollBar = m_scrollArea->horizontalScrollBar();
+        scrollBar->setRange(0, std::max(0, m_grid->width() - m_scrollArea->viewport()->width()));
+        scrollBar->setValue(scrollBar->value() + after - previous);
     });
     // E-Z1 a: die Spuren hoeher — die Kopfzeilen links wachsen mit
-    connect(m_raster, &SchrittRaster::hoeheGeaendert, this, &DrumEditor::passeSpurHoeheAn);
-    m_raster->setRechtsklickLoescht(m_rechtsLoescht->isChecked());
-    connect(m_rechtsLoescht, &QCheckBox::toggled, this, [this](bool an) {
-        m_raster->setRechtsklickLoescht(an);
-        QSettings().setValue(QLatin1String(kRechtsLoescht), an);
+    connect(m_grid, &StepGrid::heightChanged, this, &DrumEditor::fitTrackHeight);
+    m_grid->setRightClickDeletes(m_rightClickDeletes->isChecked());
+    connect(m_rightClickDeletes, &QCheckBox::toggled, this, [this](bool an) {
+        m_grid->setRightClickDeletes(an);
+        QSettings().setValue(QLatin1String(kRightClickDeletes), an);
     });
-    connect(m_raster, &SchrittRaster::geaendert, this, [this](const Muster& neu, const QString& was) {
-        Loop fassung = m_loop;
-        Muster* ziel = musterIn(fassung, m_muster);
-        if (ziel == nullptr) return;
-        ziel->zeilen = neu.zeilen;
-        Q_EMIT bearbeitet(fassung, was);
+    connect(m_grid, &StepGrid::changed, this, [this](const Pattern& fresh, const QString& was) {
+        Loop version = m_loop;
+        Pattern* target = patternIn(version, m_pattern);
+        if (target == nullptr) return;
+        target->rows = fresh.rows;
+        Q_EMIT edited(version, was);
     });
     resize(944, 330);
-    if (lageMerken()) (void)restoreGeometry(QSettings().value(QLatin1String(kLage)).toByteArray());
+    if (geometryRemembered()) (void)restoreGeometry(QSettings().value(QLatin1String(kGeometry)).toByteArray());
 }
 
-void DrumEditor::liesEigeneNeu()
+void DrumEditor::rereadOwn()
 {
-    zeigeAlles();  // baut die Spuren und ihre Auswahl Sound neu
-    if (m_palette) m_palette->liesNeu();
-    if (m_kits) m_kits->liesListeNeu();
+    showAll();  // baut die Spuren und ihre Auswahl Sound neu
+    if (m_palette) m_palette->reread();
+    if (m_kits) m_kits->reloadList();
 }
 
-void DrumEditor::setzeLageMerken(bool an)
+void DrumEditor::setGeometryRemembered(bool an)
 {
-    lageMerken() = an;
+    geometryRemembered() = an;
 }
 
-void DrumEditor::merkeLage() const
+void DrumEditor::rememberGeometry() const
 {
-    if (lageMerken()) QSettings().setValue(QLatin1String(kLage), saveGeometry());
+    if (geometryRemembered()) QSettings().setValue(QLatin1String(kGeometry), saveGeometry());
 }
 
 void DrumEditor::hideEvent(QHideEvent* event)
 {
-    merkeLage();
+    rememberGeometry();
     QWidget::hideEvent(event);
 }
 
-void DrumEditor::setKitKlaenge(const QStringList& klaenge)
+void DrumEditor::setKitSounds(const QStringList& sounds)
 {
-    m_kitKlaenge = klaenge;
-    if (m_kits != nullptr) m_kits->setKitKlaenge(klaenge);
-    if (basis() != nullptr) zeigeAlles();
+    m_kitSounds = sounds;
+    if (m_kits != nullptr) m_kits->setKitSounds(sounds);
+    if (basis() != nullptr) showAll();
 }
 
-bool DrumEditor::zeige(const Loop& loop, const QString& muster)
+bool DrumEditor::showPattern(const Loop& loop, const QString& pattern)
 {
-    const Muster* ziel = loop.findeMuster(muster);
-    if (ziel == nullptr || ziel->art != MusterArt::Drumkit) return false;
+    const Pattern* target = loop.findPattern(pattern);
+    if (target == nullptr || target->art != PatternKind::Drumkit) return false;
     // eine andere Basis: die Fenster daneben galten einer Spur der alten
-    if (muster != m_muster)
+    if (pattern != m_pattern)
     {
-        m_paletteSpur = m_creatorSpur = m_aufnahmeSpur = m_detailSpur = -1;
-        m_kitMeldung.clear();  // sie galt dem anderen Muster
+        m_paletteTrack = m_creatorTrack = m_recordingTrack = m_detailTrack = -1;
+        m_kitMessage.clear();  // sie galt dem anderen Muster
     }
     m_loop = loop;
-    m_muster = muster;
-    zeigeAlles();
+    m_pattern = pattern;
+    showAll();
     return true;
 }
 
 void DrumEditor::setLoop(const Loop& loop)
 {
-    if (m_muster.isEmpty()) return;
+    if (m_pattern.isEmpty()) return;
     // umbenannt? Dann gibt es im neuen Loop eine Basis mit neuem Namen und demselben Inhalt
-    const QString folge = folgeBasis(m_loop, m_muster, loop);
+    const QString sequence = followBase(m_loop, m_pattern, loop);
     {
         // eine Spur weniger: die Nummern dahinter sind verrutscht — die Fenster daneben
         // (Instruments, Creator, Record sample, das Feld hinter „…") gelten keiner Spur mehr
-        const Muster* vorher = basis();
-        const Muster* danach = folge.isEmpty() ? nullptr : loop.findeMuster(folge);
-        if (vorher == nullptr || danach == nullptr || danach->spuren.size() < vorher->spuren.size())
-            m_paletteSpur = m_creatorSpur = m_aufnahmeSpur = m_detailSpur = -1;
+        const Pattern* previous = basis();
+        const Pattern* after = sequence.isEmpty() ? nullptr : loop.findPattern(sequence);
+        if (previous == nullptr || after == nullptr || after->lanes.size() < previous->lanes.size())
+            m_paletteTrack = m_creatorTrack = m_recordingTrack = m_detailTrack = -1;
     }
     m_loop = loop;
-    if (folge.isEmpty())
+    if (sequence.isEmpty())
     {
         // die Basis gibt es nicht mehr (ihr letzter Clip ist geloescht, ein anderer Loop geladen)
-        m_muster.clear();
+        m_pattern.clear();
         close();
         return;
     }
-    m_muster = folge;
-    zeigeAlles();
+    m_pattern = sequence;
+    showAll();
 }
 
-void DrumEditor::zeigeAlles()
+void DrumEditor::showAll()
 {
-    const Muster* ziel = basis();
-    if (ziel == nullptr) return;
-    setWindowTitle(tr("Drum pattern: %1").arg(m_muster));
-    m_basisName->setText(m_muster);
-    m_nutzer->setText(tr("· used by %1 clips").arg(basisNutzer(m_loop, m_muster)));
+    const Pattern* target = basis();
+    if (target == nullptr) return;
+    setWindowTitle(tr("Drum pattern: %1").arg(m_pattern));
+    m_basisName->setText(m_pattern);
+    m_users->setText(tr("· used by %1 clips").arg(baseUsers(m_loop, m_pattern)));
     {
-        const QSignalBlocker a(m_takte);
-        m_takte->setValue(ziel->takte);
-        const QSignalBlocker e(m_wiederholen);
-        m_wiederholen->setChecked(wiederholenBeimVerlaengern());  // der andere Editor kann ihn umgestellt haben
-        zeigeFx();
+        const QSignalBlocker a(m_bars);
+        m_bars->setValue(target->bars);
+        const QSignalBlocker e(m_repeat);
+        m_repeat->setChecked(repeatWhenLengthening());  // der andere Editor kann ihn umgestellt haben
+        showFx();
     }
-    m_rasterZeile->zeige(m_loop, *ziel);
-    m_raster->setMuster(*ziel, m_loop.schlaegeJeTakt, m_loop.schritteJeSchlag);
-    baueSpuren(*ziel);
-    passeSpurHoeheAn();  // das Raster in voller Hoehe, die Kopfzeilen so hoch wie seine Spuren
-    zeigeKit();
-    m_leerHinweis->setVisible(ziel->spuren.empty());
+    m_gridRow->showState(m_loop, *target);
+    m_grid->setPattern(*target, m_loop.beatsPerBar, m_loop.stepsPerBeat);
+    buildTracks(*target);
+    fitTrackHeight();  // das Raster in voller Hoehe, die Kopfzeilen so hoch wie seine Spuren
+    showKit();
+    m_emptyHint->setVisible(target->lanes.empty());
     {
         DrumKit kit;
-        const bool hatKit = aktuellesKit(kit);
-        const bool fremd = std::any_of(m_spuren.begin(), m_spuren.end(),
-                                       [](const SpurZeile& z) { return z.rolle->property("fehltImKit").toBool(); });
-        m_fremdZeile->setText(fremd && hatKit ? tr("* not in the kit %1 — the track keeps its own sound").arg(kit.titel) : QString());
-        m_fremdZeile->setVisible(!m_fremdZeile->text().isEmpty());
+        const bool hasKit = currentKit(kit);
+        const bool foreign = std::any_of(m_tracks.begin(), m_tracks.end(),
+                                       [](const TrackRow& z) { return z.role->property("fehltImKit").toBool(); });
+        m_foreignLine->setText(foreign && hasKit ? tr("* not in the kit %1 — the track keeps its own sound").arg(kit.title) : QString());
+        m_foreignLine->setVisible(!m_foreignLine->text().isEmpty());
     }
-    waehleSpur(m_raster->spur());
-    zeigeAuswahl();
-    zeigeDetail();
+    selectTrack(m_grid->track());
+    showSelection();
+    showDetail();
     // das Fenster Instruments waehlt fuer eine Spur dieser Basis — oder fuer keine mehr
     if (m_palette != nullptr)
     {
-        const Spur* spur = spurBei(m_paletteSpur);
-        if (spur == nullptr) m_paletteSpur = -1;
-        m_palette->setzeZiel(spur != nullptr ? m_muster : QString(), spur != nullptr ? spur->name : QString());
+        const Track* track = trackAt(m_paletteTrack);
+        if (track == nullptr) m_paletteTrack = -1;
+        m_palette->setTarget(track != nullptr ? m_pattern : QString(), track != nullptr ? track->name : QString());
     }
 }
 
-const Spur* DrumEditor::spurBei(int spur) const
+const Track* DrumEditor::trackAt(int track) const
 {
-    const Muster* ziel = basis();
-    return ziel != nullptr && spur >= 0 && spur < static_cast<int>(ziel->spuren.size())
-               ? &ziel->spuren[static_cast<std::size_t>(spur)]
+    const Pattern* target = basis();
+    return target != nullptr && track >= 0 && track < static_cast<int>(target->lanes.size())
+               ? &target->lanes[static_cast<std::size_t>(track)]
                : nullptr;
 }
 
-void DrumEditor::zeigeAuswahl()
+void DrumEditor::showSelection()
 {
-    const std::vector<SchrittOrt>& marken = m_raster->markierte();
-    const Muster* ziel = basis();
-    m_auswahlZeile->setVisible(ziel != nullptr && !ziel->spuren.empty());
+    const std::vector<StepPlace>& markers = m_grid->marked();
+    const Pattern* target = basis();
+    m_selectionLine->setVisible(target != nullptr && !target->lanes.empty());
     QString text;
-    if (marken.empty())
+    if (markers.empty())
         // sonst findet es niemand: sagen, wie man markiert
         text = tr("Shift+drag selects steps · Ctrl+click adds or removes one · a click in the bar row sets where Play "
                   "starts, Shift+click the paste marker · Ctrl+wheel zooms the time, Alt+wheel the height");
     else
     {
-        std::vector<int> spuren;
-        for (const SchrittOrt& ort : marken)
-            if (std::find(spuren.begin(), spuren.end(), ort.spur) == spuren.end()) spuren.push_back(ort.spur);
+        std::vector<int> tracks;
+        for (const StepPlace& place : markers)
+            if (std::find(tracks.begin(), tracks.end(), place.lane) == tracks.end()) tracks.push_back(place.lane);
         text = tr("%1 steps in %2 tracks selected · Ctrl+C copy · Ctrl+X cut · Ctrl+V paste at the marker · Ctrl+D "
                   "duplicate · arrow keys move · Alt+Left / Right rotate · Del clears")
-                   .arg(marken.size())
-                   .arg(spuren.size());
+                   .arg(markers.size())
+                   .arg(tracks.size());
     }
-    if (!m_raster->meldung().isEmpty()) text = m_raster->meldung() + QStringLiteral(" · ") + text;
-    m_auswahlZeile->setText(text);
+    if (!m_grid->message().isEmpty()) text = m_grid->message() + QStringLiteral(" · ") + text;
+    m_selectionLine->setText(text);
 }
 
-QStringList DrumEditor::klangZeilen(int spur) const
+QStringList DrumEditor::soundLines(int track) const
 {
-    const Spur* ziel = spurBei(spur);
-    if (ziel == nullptr || spur >= static_cast<int>(m_spuren.size())) return {};
-    return m_spuren[static_cast<std::size_t>(spur)].klang->zeilen();
+    const Track* target = trackAt(track);
+    if (target == nullptr || track >= static_cast<int>(m_tracks.size())) return {};
+    return m_tracks[static_cast<std::size_t>(track)].sound->rows();
 }
 
-void DrumEditor::passeSpurHoeheAn()
+void DrumEditor::fitTrackHeight()
 {
     // E-Z1 a: jede Kopfzeile so hoch wie ihre Spur im Raster; das Raster in voller
     // Hoehe, darunter Platz fuer den Rollbalken
-    for (SpurZeile& zeile : m_spuren) zeile.reihe->setFixedHeight(m_raster->zeilenHoehe());
-    m_rollen->setFixedHeight(m_raster->sizeHint().height() + style()->pixelMetric(QStyle::PM_ScrollBarExtent) + 2);
+    for (TrackRow& row : m_tracks) row.series->setFixedHeight(m_grid->rowHeight());
+    m_scrollArea->setFixedHeight(m_grid->sizeHint().height() + style()->pixelMetric(QStyle::PM_ScrollBarExtent) + 2);
 }
 
-void DrumEditor::baueSpuren(const Muster& muster)
+void DrumEditor::buildTracks(const Pattern& pattern)
 {
-    if (m_spuren.size() != muster.spuren.size())
+    if (m_tracks.size() != pattern.lanes.size())
     {
-        for (SpurZeile& zeile : m_spuren) delete zeile.reihe;
-        m_spuren.clear();
-        for (int s = 0; s < static_cast<int>(muster.spuren.size()); ++s)
+        for (TrackRow& row : m_tracks) delete row.series;
+        m_tracks.clear();
+        for (int s = 0; s < static_cast<int>(pattern.lanes.size()); ++s)
         {
-            SpurZeile zeile;
-            zeile.reihe = new QWidget;
-            zeile.reihe->setFixedHeight(m_raster->zeilenHoehe());
-            zeile.reihe->setProperty(kSpurNr, s);
-            zeile.reihe->setContextMenuPolicy(Qt::CustomContextMenu);
-            zeile.reihe->installEventFilter(this);
-            auto* reihe = new QHBoxLayout(zeile.reihe);
-            reihe->setContentsMargins(0, 0, 0, 0);
-            reihe->setSpacing(6);
-            zeile.stumm = new QToolButton(zeile.reihe);
-            zeile.stumm->setText(QStringLiteral("M"));
-            zeile.stumm->setCheckable(true);
-            zeile.stumm->setFixedSize(20, 20);
-            zeile.stumm->setToolTip(tr("Mute this track"));
-            zeile.name = new QLabel(zeile.reihe);
-            zeile.name->setFixedWidth(70);
-            zeile.name->setProperty(kSpurNr, s);
-            zeile.name->installEventFilter(this);
+            TrackRow row;
+            row.series = new QWidget;
+            row.series->setFixedHeight(m_grid->rowHeight());
+            row.series->setProperty(kTrackIndex, s);
+            row.series->setContextMenuPolicy(Qt::CustomContextMenu);
+            row.series->installEventFilter(this);
+            auto* series = new QHBoxLayout(row.series);
+            series->setContentsMargins(0, 0, 0, 0);
+            series->setSpacing(6);
+            row.muted = new QToolButton(row.series);
+            row.muted->setText(QStringLiteral("M"));
+            row.muted->setCheckable(true);
+            row.muted->setFixedSize(20, 20);
+            row.muted->setToolTip(tr("Mute this track"));
+            row.name = new QLabel(row.series);
+            row.name->setFixedWidth(70);
+            row.name->setProperty(kTrackIndex, s);
+            row.name->installEventFilter(this);
             // am Namen laesst sich die Spur verschieben (7b a) — der Zeiger sagt es
-            zeile.name->setCursor(Qt::OpenHandCursor);
-            zeile.name->setToolTip(tr("Drag to move the track"));
+            row.name->setCursor(Qt::OpenHandCursor);
+            row.name->setToolTip(tr("Drag to move the track"));
             // das Etikett Role (Stufe 21b, K1 a): ein Klick oeffnet die Rollen
-            zeile.rolle = new QToolButton(zeile.reihe);
-            zeile.rolle->setObjectName(QStringLiteral("drumTrackRole%1").arg(s));
-            zeile.rolle->setFixedSize(kRolleBreite, 20);
-            zeile.rolle->setAutoRaise(true);
-            zeile.klang = new KlangAuswahl(zeile.reihe);
-            zeile.klang->setObjectName(QStringLiteral("drumTrackSound%1").arg(s));
-            zeile.klang->setFixedWidth(kKlangBreite);
+            row.role = new QToolButton(row.series);
+            row.role->setObjectName(QStringLiteral("drumTrackRole%1").arg(s));
+            row.role->setFixedSize(kRoleWidth, 20);
+            row.role->setAutoRaise(true);
+            row.sound = new SoundSelection(row.series);
+            row.sound->setObjectName(QStringLiteral("drumTrackSound%1").arg(s));
+            row.sound->setFixedWidth(kSoundWidth);
             // „…" (Stufe 11c): nur an einer Spur, die ein Instrument spielt — sein Platz bleibt
             // auch sonst frei, damit die Regler dahinter in einer Flucht stehen
-            zeile.mehr = new QToolButton(zeile.reihe);
-            zeile.mehr->setObjectName(QStringLiteral("drumTrackMore%1").arg(s));
-            zeile.mehr->setText(QString::fromUtf8("…"));
-            zeile.mehr->setFixedSize(kMehrBreite, 20);
-            zeile.mehr->setToolTip(tr("Note and length of this track, play it, choose or edit its instrument"));
+            row.more = new QToolButton(row.series);
+            row.more->setObjectName(QStringLiteral("drumTrackMore%1").arg(s));
+            row.more->setText(QString::fromUtf8("…"));
+            row.more->setFixedSize(kMoreWidth, 20);
+            row.more->setToolTip(tr("Note and length of this track, play it, choose or edit its instrument"));
             {
-                QSizePolicy platz = zeile.mehr->sizePolicy();
-                platz.setRetainSizeWhenHidden(true);
-                zeile.mehr->setSizePolicy(platz);
+                QSizePolicy slot = row.more->sizePolicy();
+                slot.setRetainSizeWhenHidden(true);
+                row.more->setSizePolicy(slot);
             }
-            zeile.laut = new QSlider(Qt::Horizontal, zeile.reihe);
-            zeile.laut->setObjectName(QStringLiteral("drumTrackVolume%1").arg(s));
-            zeile.laut->setRange(0, 100);
-            zeile.laut->setFixedWidth(48);
-            zeile.laut->setToolTip(tr("Volume of the track"));
-            zeile.pan = new QSlider(Qt::Horizontal, zeile.reihe);
-            zeile.pan->setObjectName(QStringLiteral("drumTrackPan%1").arg(s));
-            zeile.pan->setRange(-100, 100);
-            zeile.pan->setFixedWidth(48);
-            zeile.pan->setToolTip(tr("Pan: left to right"));
-            reihe->addWidget(zeile.stumm);
-            reihe->addWidget(zeile.name);
-            reihe->addWidget(zeile.rolle);
-            reihe->addWidget(zeile.klang);
-            reihe->addWidget(zeile.mehr);
-            reihe->addWidget(zeile.laut);
-            reihe->addWidget(zeile.pan);
-            reihe->addStretch(1);
-            m_spurSpalte->insertWidget(1 + s, zeile.reihe);  // hinter der Titelzeile
+            row.loudness = new QSlider(Qt::Horizontal, row.series);
+            row.loudness->setObjectName(QStringLiteral("drumTrackVolume%1").arg(s));
+            row.loudness->setRange(0, 100);
+            row.loudness->setFixedWidth(48);
+            row.loudness->setToolTip(tr("Volume of the track"));
+            row.pan = new QSlider(Qt::Horizontal, row.series);
+            row.pan->setObjectName(QStringLiteral("drumTrackPan%1").arg(s));
+            row.pan->setRange(-100, 100);
+            row.pan->setFixedWidth(48);
+            row.pan->setToolTip(tr("Pan: left to right"));
+            series->addWidget(row.muted);
+            series->addWidget(row.name);
+            series->addWidget(row.role);
+            series->addWidget(row.sound);
+            series->addWidget(row.more);
+            series->addWidget(row.loudness);
+            series->addWidget(row.pan);
+            series->addStretch(1);
+            m_trackColumn->insertWidget(1 + s, row.series);  // hinter der Titelzeile
 
-            connect(zeile.reihe, &QWidget::customContextMenuRequested, this,
-                    [this, s, reiheWidget = zeile.reihe](QPoint ort) { spurMenue(s, reiheWidget->mapToGlobal(ort)); });
-            connect(zeile.stumm, &QToolButton::toggled, this, [this, s](bool stumm) { setzeStumm(s, stumm); });
-            connect(zeile.klang, &QComboBox::activated, this, [this, s, auswahl = zeile.klang](int index) {
-                klangGewaehlt(s, auswahl->itemData(index).toString());
+            connect(row.series, &QWidget::customContextMenuRequested, this,
+                    [this, s, rowWidget = row.series](QPoint place) { trackMenu(s, rowWidget->mapToGlobal(place)); });
+            connect(row.muted, &QToolButton::toggled, this, [this, s](bool muted) { setMuted(s, muted); });
+            connect(row.sound, &QComboBox::activated, this, [this, s, selection = row.sound](int index) {
+                soundSelected(s, selection->itemData(index).toString());
             });
-            connect(zeile.mehr, &QToolButton::clicked, this, [this, s] { (void)oeffneDetail(s); });
-            connect(zeile.rolle, &QToolButton::clicked, this, [this, s] { rollenMenue(s); });
+            connect(row.more, &QToolButton::clicked, this, [this, s] { (void)openDetail(s); });
+            connect(row.role, &QToolButton::clicked, this, [this, s] { roleMenu(s); });
             // ein Schieber meldet beim Loslassen — nicht jeden Pixel als Schritt fuer Undo
-            const auto schieber = [this, s](QSlider* regler, bool pan) {
-                const auto melde = [this, s, regler, pan] {
+            const auto slider = [this, s](QSlider* control, bool pan) {
+                const auto notify = [this, s, control, pan] {
                     if (pan)
-                        setzePan(s, regler->value() / 100.0);
+                        setPan(s, control->value() / 100.0);
                     else
-                        setzeLaut(s, regler->value() / 100.0);
+                        setLoudness(s, control->value() / 100.0);
                 };
-                connect(regler, &QSlider::sliderReleased, this, melde);
-                connect(regler, &QSlider::valueChanged, this, [regler, melde] {
-                    if (!regler->isSliderDown()) melde();
+                connect(control, &QSlider::sliderReleased, this, notify);
+                connect(control, &QSlider::valueChanged, this, [control, notify] {
+                    if (!control->isSliderDown()) notify();
                 });
             };
-            schieber(zeile.laut, false);
-            schieber(zeile.pan, true);
-            m_spuren.push_back(zeile);
+            slider(row.loudness, false);
+            slider(row.pan, true);
+            m_tracks.push_back(row);
         }
     }
-    const QStringList eigene = eigeneSamples();  // einmal gelesen, fuer alle Spuren
-    const QStringList bibliothek = bibliotheksKlaenge();
+    const QStringList own = ownSamples();  // einmal gelesen, fuer alle Spuren
+    const QStringList library = librarySounds();
     DrumKit kit;
-    const bool hatKit = aktuellesKit(kit);
-    for (std::size_t s = 0; s < m_spuren.size(); ++s)
+    const bool hasKit = currentKit(kit);
+    for (std::size_t s = 0; s < m_tracks.size(); ++s)
     {
-        const Spur& spur = muster.spuren[s];
-        SpurZeile& zeile = m_spuren[s];
+        const Track& track = pattern.lanes[s];
+        TrackRow& row = m_tracks[s];
         {
             // das Etikett Role: gesetzt, geraten (in Klammern, grau) oder keine; fehlt sie im Kit, durchgestrichen
-            const std::optional<Rolle> rolle = leseRolle(spur.rolle);
-            const QString geraten = rolle ? QString() : rateRollenArt(spur);
-            const bool fehlt = rolle && hatKit && kit.fuer(*rolle) == nullptr;
-            zeile.rolle->setText(rolle ? rollenText(*rolle) + (fehlt ? QStringLiteral(" *") : QString())
-                                       : geraten.isEmpty() ? QStringLiteral("—")
-                                                           : QStringLiteral("(%1)").arg(geraten));
-            QFont schrift = zeile.rolle->font();
-            schrift.setItalic(!rolle);
-            zeile.rolle->setFont(schrift);
+            const std::optional<Role> role = readRole(track.role);
+            const QString guessed = role ? QString() : guessRoleKind(track);
+            const bool missing = role && hasKit && kit.findFor(*role) == nullptr;
+            row.role->setText(role ? roleText(*role) + (missing ? QStringLiteral(" *") : QString())
+                                       : guessed.isEmpty() ? QStringLiteral("—")
+                                                           : QStringLiteral("(%1)").arg(guessed));
+            QFont textFont = row.role->font();
+            textFont.setItalic(!role);
+            row.role->setFont(textFont);
             {
                 // K11 a: das * und die Rolle in der Hinweisfarbe, sonst die Farbe des Fensters
-                QPalette farben = QWidget::palette();  // palette() nennt hier das Fenster Instruments
-                if (fehlt) farben.setColor(QPalette::ButtonText, SignalWeg::abweichFarbe(farben));
-                zeile.rolle->setPalette(farben);
+                QPalette colors = QWidget::palette();  // palette() nennt hier das Fenster Instruments
+                if (missing) colors.setColor(QPalette::ButtonText, SignalPath::deviationColor(colors));
+                row.role->setPalette(colors);
             }
-            zeile.rolle->setProperty("fehltImKit", fehlt);
-            if (fehlt)
-                zeile.rolle->setToolTip(tr("%1 — not in the kit %2: the track keeps its sound").arg(rollenText(*rolle), kit.titel));
-            else if (rolle)
-                zeile.rolle->setToolTip(tr("Role in the kit: a new kit gives this track the sound of %1").arg(rollenText(*rolle)));
+            row.role->setProperty("fehltImKit", missing);
+            if (missing)
+                row.role->setToolTip(tr("%1 — not in the kit %2: the track keeps its sound").arg(roleText(*role), kit.title));
+            else if (role)
+                row.role->setToolTip(tr("Role in the kit: a new kit gives this track the sound of %1").arg(roleText(*role)));
             else
-                zeile.rolle->setToolTip(geraten.isEmpty() ? tr("No role — click to choose one. Without a role, a new kit leaves this track as it is")
-                                                          : tr("Guessed: %1 — a new kit takes it. Click to choose another").arg(geraten));
+                row.role->setToolTip(guessed.isEmpty() ? tr("No role — click to choose one. Without a role, a new kit leaves this track as it is")
+                                                          : tr("Guessed: %1 — a new kit takes it. Click to choose another").arg(guessed));
         }
-        const QSignalBlocker a(zeile.stumm);
-        const QSignalBlocker b(zeile.laut);
-        const QSignalBlocker c(zeile.pan);
-        zeile.stumm->setChecked(spur.stumm);
-        zeile.name->setText(zeile.name->fontMetrics().elidedText(spur.name, Qt::ElideRight, 70));
-        zeile.name->setToolTip(spur.name + QLatin1Char('\n') + tr("Drag to move the track"));
-        zeile.klang->fuelle(spur, m_kitKlaenge, eigene, bibliothek, true);
+        const QSignalBlocker a(row.muted);
+        const QSignalBlocker b(row.loudness);
+        const QSignalBlocker c(row.pan);
+        row.muted->setChecked(track.muted);
+        row.name->setText(row.name->fontMetrics().elidedText(track.name, Qt::ElideRight, 70));
+        row.name->setToolTip(track.name + QLatin1Char('\n') + tr("Drag to move the track"));
+        row.sound->fill(track, m_kitSounds, own, library, true);
         // sonst findet es niemand: sagen, wo das Feld hinter „…" und Edit sound... stehen
-        if (!spur.instrument.isEmpty())
-            zeile.klang->setToolTip(zeile.klang->toolTip() + tr(". The button … next to it changes that"));
-        else if (!spur.klang.isEmpty())
-            zeile.klang->setToolTip(zeile.klang->toolTip() + tr("\nRight-click the track: Edit sound... makes an instrument of it"));
-        zeile.mehr->setVisible(!spur.instrument.isEmpty());
-        if (!zeile.laut->isSliderDown()) zeile.laut->setValue(static_cast<int>(std::lround(spur.laut * 100.0)));
-        if (!zeile.pan->isSliderDown()) zeile.pan->setValue(static_cast<int>(std::lround(spur.pan * 100.0)));
+        if (!track.instrument.isEmpty())
+            row.sound->setToolTip(row.sound->toolTip() + tr(". The button … next to it changes that"));
+        else if (!track.sound.isEmpty())
+            row.sound->setToolTip(row.sound->toolTip() + tr("\nRight-click the track: Edit sound... makes an instrument of it"));
+        row.more->setVisible(!track.instrument.isEmpty());
+        if (!row.loudness->isSliderDown()) row.loudness->setValue(static_cast<int>(std::lround(track.loudness * 100.0)));
+        if (!row.pan->isSliderDown()) row.pan->setValue(static_cast<int>(std::lround(track.pan * 100.0)));
     }
 }
 
-void DrumEditor::waehleSpur(int spur)
+void DrumEditor::selectTrack(int track)
 {
-    m_raster->setSpur(spur);
-    const Muster* ziel = basis();
-    const int gewaehlt = m_raster->spur();
-    for (std::size_t s = 0; s < m_spuren.size(); ++s)
+    m_grid->setTrack(track);
+    const Pattern* target = basis();
+    const int selected = m_grid->track();
+    for (std::size_t s = 0; s < m_tracks.size(); ++s)
     {
-        QFont schrift = m_spuren[s].name->font();
-        schrift.setBold(static_cast<int>(s) == gewaehlt);
-        m_spuren[s].name->setFont(schrift);
+        QFont textFont = m_tracks[s].name->font();
+        textFont.setBold(static_cast<int>(s) == selected);
+        m_tracks[s].name->setFont(textFont);
     }
-    m_lautName->setText(ziel != nullptr && gewaehlt >= 0 && gewaehlt < static_cast<int>(ziel->spuren.size())
-                            ? tr("Step volume: %1").arg(ziel->spuren[static_cast<std::size_t>(gewaehlt)].name)
+    m_loudnessName->setText(target != nullptr && selected >= 0 && selected < static_cast<int>(target->lanes.size())
+                            ? tr("Step volume: %1").arg(target->lanes[static_cast<std::size_t>(selected)].name)
                             : QString());
 }
 
-bool DrumEditor::eventFilter(QObject* objekt, QEvent* ereignis)
+bool DrumEditor::eventFilter(QObject* object, QEvent* event)
 {
-    if (ereignis->type() == QEvent::MouseButtonPress && objekt->property(kSpurNr).isValid())
+    if (event->type() == QEvent::MouseButtonPress && object->property(kTrackIndex).isValid())
     {
-        const int spur = objekt->property(kSpurNr).toInt();
-        waehleSpur(spur);
+        const int track = object->property(kTrackIndex).toInt();
+        selectTrack(track);
         // am Namen (7b a): die Spur laesst sich an einen anderen Platz ziehen —
         // vorbereitet hier, gezogen erst, wenn die Maus sich bewegt
-        const auto* maus = static_cast<QMouseEvent*>(ereignis);
-        if (maus->button() == Qt::LeftButton && qobject_cast<QLabel*>(objekt) != nullptr)
+        const auto* mouse = static_cast<QMouseEvent*>(event);
+        if (mouse->button() == Qt::LeftButton && qobject_cast<QLabel*>(object) != nullptr)
         {
-            m_spurZug = spur;
-            m_spurZiel = -1;
-            m_spurZugStart = maus->globalPosition().toPoint();
+            m_trackDrag = track;
+            m_trackTarget = -1;
+            m_trackDragStart = mouse->globalPosition().toPoint();
         }
     }
-    else if (ereignis->type() == QEvent::MouseMove && m_spurZug >= 0 && qobject_cast<QLabel*>(objekt) != nullptr)
+    else if (event->type() == QEvent::MouseMove && m_trackDrag >= 0 && qobject_cast<QLabel*>(object) != nullptr)
     {
-        const auto* maus = static_cast<QMouseEvent*>(ereignis);
-        if ((maus->buttons() & Qt::LeftButton) != 0) zieheSpurZu(maus->globalPosition().toPoint());
+        const auto* mouse = static_cast<QMouseEvent*>(event);
+        if ((mouse->buttons() & Qt::LeftButton) != 0) dragTrackTo(mouse->globalPosition().toPoint());
     }
-    else if (ereignis->type() == QEvent::MouseButtonRelease && m_spurZug >= 0 && qobject_cast<QLabel*>(objekt) != nullptr)
-        beendeSpurZug(true);
-    return QWidget::eventFilter(objekt, ereignis);
+    else if (event->type() == QEvent::MouseButtonRelease && m_trackDrag >= 0 && qobject_cast<QLabel*>(object) != nullptr)
+        finishTrackDrag(true);
+    return QWidget::eventFilter(object, event);
 }
 
-void DrumEditor::zieheSpurZu(QPoint global)
+void DrumEditor::dragTrackTo(QPoint global)
 {
-    if (m_spurZug < 0 || m_spuren.empty()) return;
-    if (m_spurZiel < 0 && (global - m_spurZugStart).manhattanLength() < 4) return;
+    if (m_trackDrag < 0 || m_tracks.empty()) return;
+    if (m_trackTarget < 0 && (global - m_trackDragStart).manhattanLength() < 4) return;
     // die Zeile unter der Maus; ueber der ersten die erste, unter der letzten die letzte
-    int ziel = static_cast<int>(m_spuren.size()) - 1;
-    for (int s = 0; s < static_cast<int>(m_spuren.size()); ++s)
+    int target = static_cast<int>(m_tracks.size()) - 1;
+    for (int s = 0; s < static_cast<int>(m_tracks.size()); ++s)
     {
-        const QWidget* reihe = m_spuren[static_cast<std::size_t>(s)].reihe;
-        const int unten = reihe->mapToGlobal(QPoint(0, reihe->height())).y();
-        if (global.y() < unten)
+        const QWidget* series = m_tracks[static_cast<std::size_t>(s)].series;
+        const int bottom = series->mapToGlobal(QPoint(0, series->height())).y();
+        if (global.y() < bottom)
         {
-            ziel = s;
+            target = s;
             break;
         }
     }
-    m_spurZiel = ziel;
-    for (const SpurZeile& zeile : m_spuren) zeile.name->setCursor(Qt::ClosedHandCursor);
+    m_trackTarget = target;
+    for (const TrackRow& row : m_tracks) row.name->setCursor(Qt::ClosedHandCursor);
     // die gezogene Zeile hervorgehoben, wie in der Achse des Panels Loop
-    if (QWidget* gezogen = m_spuren[static_cast<std::size_t>(m_spurZug)].reihe; !gezogen->autoFillBackground())
+    if (QWidget* dragged = m_tracks[static_cast<std::size_t>(m_trackDrag)].series; !dragged->autoFillBackground())
     {
-        QPalette farben = gezogen->palette();
-        QColor hell = farben.color(QPalette::Highlight);
-        hell.setAlpha(45);
-        farben.setColor(QPalette::Window, hell);
-        gezogen->setPalette(farben);
-        gezogen->setAutoFillBackground(true);
+        QPalette colors = dragged->palette();
+        QColor bright = colors.color(QPalette::Highlight);
+        bright.setAlpha(45);
+        colors.setColor(QPalette::Window, bright);
+        dragged->setPalette(colors);
+        dragged->setAutoFillBackground(true);
     }
     // der Strich: nach unten gezogen landet sie UNTER der Zielzeile, nach oben ueber ihr
-    QWidget* traeger = m_spuren.front().reihe->parentWidget();
-    if (m_spurStrich == nullptr)
+    QWidget* holder = m_tracks.front().series->parentWidget();
+    if (m_trackDropLine == nullptr)
     {
-        m_spurStrich = new QWidget(traeger);
-        m_spurStrich->setObjectName(QStringLiteral("drumTrackDropLine"));
-        m_spurStrich->setAttribute(Qt::WA_TransparentForMouseEvents);
-        m_spurStrich->setAutoFillBackground(true);
-        QPalette farben = m_spurStrich->palette();
-        farben.setColor(QPalette::Window, farben.color(QPalette::Highlight));
-        m_spurStrich->setPalette(farben);
+        m_trackDropLine = new QWidget(holder);
+        m_trackDropLine->setObjectName(QStringLiteral("drumTrackDropLine"));
+        m_trackDropLine->setAttribute(Qt::WA_TransparentForMouseEvents);
+        m_trackDropLine->setAutoFillBackground(true);
+        QPalette colors = m_trackDropLine->palette();
+        colors.setColor(QPalette::Window, colors.color(QPalette::Highlight));
+        m_trackDropLine->setPalette(colors);
     }
-    const QWidget* zielReihe = m_spuren[static_cast<std::size_t>(ziel)].reihe;
-    const int y = ziel > m_spurZug ? zielReihe->geometry().bottom() : zielReihe->geometry().top();
-    m_spurStrich->setGeometry(0, y - 1, traeger->width(), 3);
-    m_spurStrich->setVisible(ziel != m_spurZug);
-    m_spurStrich->raise();
+    const QWidget* targetRow = m_tracks[static_cast<std::size_t>(target)].series;
+    const int y = target > m_trackDrag ? targetRow->geometry().bottom() : targetRow->geometry().top();
+    m_trackDropLine->setGeometry(0, y - 1, holder->width(), 3);
+    m_trackDropLine->setVisible(target != m_trackDrag);
+    m_trackDropLine->raise();
 }
 
-void DrumEditor::beendeSpurZug(bool verschieben)
+void DrumEditor::finishTrackDrag(bool applyMove)
 {
-    const int von = m_spurZug;
-    const int nach = m_spurZiel;
-    if (von >= 0 && von < static_cast<int>(m_spuren.size()))
+    const int from = m_trackDrag;
+    const int to = m_trackTarget;
+    if (from >= 0 && from < static_cast<int>(m_tracks.size()))
     {
-        QWidget* gezogen = m_spuren[static_cast<std::size_t>(von)].reihe;
-        gezogen->setAutoFillBackground(false);
-        gezogen->setPalette(QPalette());  // wieder die des Fensters
+        QWidget* dragged = m_tracks[static_cast<std::size_t>(from)].series;
+        dragged->setAutoFillBackground(false);
+        dragged->setPalette(QPalette());  // wieder die des Fensters
     }
-    m_spurZug = -1;
-    m_spurZiel = -1;
-    if (m_spurStrich != nullptr) m_spurStrich->hide();
-    for (const SpurZeile& zeile : m_spuren) zeile.name->setCursor(Qt::OpenHandCursor);
-    if (verschieben && nach >= 0 && nach != von) spurVerschieben(von, nach);
+    m_trackDrag = -1;
+    m_trackTarget = -1;
+    if (m_trackDropLine != nullptr) m_trackDropLine->hide();
+    for (const TrackRow& row : m_tracks) row.name->setCursor(Qt::OpenHandCursor);
+    if (applyMove && to >= 0 && to != from) moveTrack(from, to);
 }
 
 void DrumEditor::keyPressEvent(QKeyEvent* event)
 {
-    if (event->key() == Qt::Key_Escape && m_spurZug >= 0)
+    if (event->key() == Qt::Key_Escape && m_trackDrag >= 0)
     {
-        beendeSpurZug(false);  // Esc laesst die Spur, wo sie war
+        finishTrackDrag(false);  // Esc laesst die Spur, wo sie war
         return;
     }
     QWidget::keyPressEvent(event);
 }
 
-QWidget* DrumEditor::spurZeile(int spur) const
+QWidget* DrumEditor::trackRow(int track) const
 {
-    return spur >= 0 && spur < static_cast<int>(m_spuren.size()) ? m_spuren[static_cast<std::size_t>(spur)].reihe
+    return track >= 0 && track < static_cast<int>(m_tracks.size()) ? m_tracks[static_cast<std::size_t>(track)].series
                                                                     : nullptr;
 }
 
-void DrumEditor::spurVerschieben(int von, int nach)
+void DrumEditor::moveTrack(int from, int to)
 {
-    Loop neu = m_loop;
-    if (!lumi::loop::spurVerschieben(neu, m_muster, von, nach)) return;
+    Loop fresh = m_loop;
+    if (!lumi::loop::moveTrack(fresh, m_pattern, from, to)) return;
     // was sich eine Spur merkt, folgt ihr — die Auswahl und die offenen Fenster
-    const int gewaehlt = m_raster->spur();
-    const auto folgt = [von, nach](int& platz) {
-        if (platz >= 0) platz = platzNachVerschieben(platz, von, nach);
+    const int selected = m_grid->track();
+    const auto follows = [from, to](int& slot) {
+        if (slot >= 0) slot = slotAfterMove(slot, from, to);
     };
-    folgt(m_paletteSpur);
-    folgt(m_creatorSpur);
-    folgt(m_wandelSpur);
-    folgt(m_detailSpur);
-    Q_EMIT bearbeitet(neu, tr("Move track"));
-    if (gewaehlt >= 0) waehleSpur(platzNachVerschieben(gewaehlt, von, nach));
+    follows(m_paletteTrack);
+    follows(m_creatorTrack);
+    follows(m_convertTrack);
+    follows(m_detailTrack);
+    Q_EMIT edited(fresh, tr("Move track"));
+    if (selected >= 0) selectTrack(slotAfterMove(selected, from, to));
 }
 
-void DrumEditor::spurMenue(int spur, QPoint ort)
+void DrumEditor::trackMenu(int track, QPoint place)
 {
-    const Muster* ziel = basis();
-    if (ziel == nullptr || spur < 0 || spur >= static_cast<int>(ziel->spuren.size())) return;
-    waehleSpur(spur);
+    const Pattern* target = basis();
+    if (target == nullptr || track < 0 || track >= static_cast<int>(target->lanes.size())) return;
+    selectTrack(track);
     QMenu menu(this);
     menu.setToolTipsVisible(true);
     {
         // Edit sound... (K1 a): aus dem, was die Spur spielt, wird ein Instrument
-        const Spur& gewaehlte = ziel->spuren[static_cast<std::size_t>(spur)];
-        QAction* klang = menu.addAction(tr("Edit sound..."), this, [this, spur] { (void)bearbeiteKlang(spur); });
-        klang->setObjectName(QStringLiteral("drumTrackEditSound"));
-        klang->setEnabled(!gewaehlte.spielt().isEmpty());
-        klang->setToolTip(gewaehlte.instrument.isEmpty()
+        const Track& selected = target->lanes[static_cast<std::size_t>(track)];
+        QAction* sound = menu.addAction(tr("Edit sound..."), this, [this, track] { (void)editSound(track); });
+        sound->setObjectName(QStringLiteral("drumTrackEditSound"));
+        sound->setEnabled(!selected.isPlaying().isEmpty());
+        sound->setToolTip(selected.instrument.isEmpty()
                               ? tr("Opens what this track plays as an instrument in the creator. Nothing changes until "
                                    "you save there — then the track plays your instrument")
                               : tr("Opens the instrument of this track in the creator"));
         menu.addSeparator();
     }
-    menu.addAction(tr("Rename track..."), this, [this, spur, name = ziel->spuren[static_cast<std::size_t>(spur)].name] {
+    menu.addAction(tr("Rename track..."), this, [this, track, name = target->lanes[static_cast<std::size_t>(track)].name] {
         bool ok = false;
-        const QString neu = lumi::ui::frageText(this, tr("Rename track"), tr("Name:"), name, &ok);
-        if (ok) spurUmbenennen(spur, neu);
+        const QString fresh = lumi::ui::frageText(this, tr("Rename track"), tr("Name:"), name, &ok);
+        if (ok) renameTrack(track, fresh);
     });
     // 7b a: wie die Kanaele im Composer — auch durch Ziehen am Namen
-    QAction* hoch = menu.addAction(tr("Move track up"), this, [this, spur] { spurVerschieben(spur, spur - 1); });
-    hoch->setObjectName(QStringLiteral("drumMoveTrackUp"));
-    hoch->setEnabled(spur > 0);
-    QAction* runter = menu.addAction(tr("Move track down"), this, [this, spur] { spurVerschieben(spur, spur + 1); });
-    runter->setObjectName(QStringLiteral("drumMoveTrackDown"));
-    runter->setEnabled(spur + 1 < static_cast<int>(ziel->spuren.size()));
-    menu.addAction(tr("Remove track"), this, [this, spur] { spurLoeschen(spur); });
-    lumi::ui::zeigeMenue(menu, ort);
+    QAction* high = menu.addAction(tr("Move track up"), this, [this, track] { moveTrack(track, track - 1); });
+    high->setObjectName(QStringLiteral("drumMoveTrackUp"));
+    high->setEnabled(track > 0);
+    QAction* down = menu.addAction(tr("Move track down"), this, [this, track] { moveTrack(track, track + 1); });
+    down->setObjectName(QStringLiteral("drumMoveTrackDown"));
+    down->setEnabled(track + 1 < static_cast<int>(target->lanes.size()));
+    menu.addAction(tr("Remove track"), this, [this, track] { deleteTrack(track); });
+    lumi::ui::zeigeMenue(menu, place);
 }
 
-void DrumEditor::setHinweis(const QString& text)
+void DrumEditor::setHint(const QString& text)
 {
-    if (m_hinweis->text() != text) m_hinweis->setText(text);
+    if (m_hint->text() != text) m_hint->setText(text);
 }
 
-void DrumEditor::setSpielt(bool spielt, double schritt)
+void DrumEditor::setPlaying(bool isPlaying, double step)
 {
-    if (spielt != m_spielt)
+    if (isPlaying != m_playing)
     {
-        m_spielt = spielt;
-        m_play->setText(spielt ? tr("Stop") : tr("Play pattern"));
+        m_playing = isPlaying;
+        m_play->setText(isPlaying ? tr("Stop") : tr("Play pattern"));
     }
-    m_raster->setMarke(spielt ? schritt : -1.0);
-    if (spielt) m_raster->setNebenMarken({});  // eigenes Play: nur die eine Marke
+    m_grid->setMarker(isPlaying ? step : -1.0);
+    if (isPlaying) m_grid->setSecondaryMarkers({});  // eigenes Play: nur die eine Marke
 }
 
-void DrumEditor::zeigeMarke(double schritt, lumi::ui::Achse::Mitlaufen art, std::vector<double> neben)
+void DrumEditor::showMarker(double step, lumi::ui::Achse::Mitlaufen art, std::vector<double> beside)
 {
-    m_raster->setMarke(schritt);
-    m_raster->setNebenMarken(std::move(neben));
-    QScrollBar* balken = m_rollen->horizontalScrollBar();
-    if (schritt < 0.0 || balken->isSliderDown() || balken->maximum() <= 0) return;
-    const int ganz = static_cast<int>(schritt);
-    const int imInhalt =
-        m_raster->xVonSchritt(ganz) + static_cast<int>((schritt - ganz) * m_raster->schrittBreite());
-    const int ziel = lumi::ui::Achse::rollFuerMarke(art, imInhalt, m_rollen->viewport()->width(), balken->value());
-    if (ziel != balken->value()) balken->setValue(ziel);  // der Balken klemmt
+    m_grid->setMarker(step);
+    m_grid->setSecondaryMarkers(std::move(beside));
+    QScrollBar* scrollBar = m_scrollArea->horizontalScrollBar();
+    if (step < 0.0 || scrollBar->isSliderDown() || scrollBar->maximum() <= 0) return;
+    const int whole = static_cast<int>(step);
+    const int inContent =
+        m_grid->xFromStep(whole) + static_cast<int>((step - whole) * m_grid->stepWidth());
+    const int target = lumi::ui::Achse::rollFuerMarke(art, inContent, m_scrollArea->viewport()->width(), scrollBar->value());
+    if (target != scrollBar->value()) scrollBar->setValue(target);  // der Balken klemmt
 }
 
 int DrumEditor::rollX() const
 {
-    return m_rollen->horizontalScrollBar()->value();
+    return m_scrollArea->horizontalScrollBar()->value();
 }
 
-void DrumEditor::setSpitze(double spitze)
+void DrumEditor::setPeak(double peak)
 {
-    const QString text = spitze < 0.0 ? QStringLiteral("–") : QString::number(spitze, 'f', 2);
-    if (text == m_spitze->text()) return;
-    m_spitze->setText(text);
+    const QString text = peak < 0.0 ? QStringLiteral("–") : QString::number(peak, 'f', 2);
+    if (text == m_peak->text()) return;
+    m_peak->setText(text);
     // ueber 1 uebersteuert die Summe (L6 a)
-    m_spitze->setStyleSheet(spitze > 1.0 ? QStringLiteral("color: #e05050; font-weight: bold;") : QString());
+    m_peak->setStyleSheet(peak > 1.0 ? QStringLiteral("color: #e05050; font-weight: bold;") : QString());
 }
 
 // --- die Aenderungen: jede meldet eine neue Fassung des Loops ----------------
 
-void DrumEditor::setzeTakte(int takte)
+void DrumEditor::setBars(int bars)
 {
-    Loop neu = m_loop;
-    if (!setzeMusterTakte(neu, m_muster, takte, wiederholenBeimVerlaengern()) || neu == m_loop) return;
-    Q_EMIT bearbeitet(neu, tr("Change pattern length"));
+    Loop fresh = m_loop;
+    if (!setPatternBars(fresh, m_pattern, bars, repeatWhenLengthening()) || fresh == m_loop) return;
+    Q_EMIT edited(fresh, tr("Change pattern length"));
 }
 
-void DrumEditor::setzeSwingOffset(double offset)
+void DrumEditor::setSwingOffset(double offset)
 {
-    Loop neu = m_loop;
-    if (!lumi::loop::setzeSwingOffset(neu, m_muster, offset)) return;
-    Q_EMIT bearbeitet(neu, tr("Change swing offset"));
+    Loop fresh = m_loop;
+    if (!lumi::loop::setSwingOffset(fresh, m_pattern, offset)) return;
+    Q_EMIT edited(fresh, tr("Change swing offset"));
 }
 
-void DrumEditor::spurHinzu()
+void DrumEditor::addTrack()
 {
-    Loop neu = m_loop;
-    const int spur = lumi::loop::spurHinzu(neu, m_muster, m_kitKlaenge);
-    if (spur < 0) return;
-    Q_EMIT bearbeitet(neu, tr("Add track"));
-    waehleSpur(spur);
+    Loop fresh = m_loop;
+    const int track = lumi::loop::addTrack(fresh, m_pattern, m_kitSounds);
+    if (track < 0) return;
+    Q_EMIT edited(fresh, tr("Add track"));
+    selectTrack(track);
 }
 
-void DrumEditor::spurLoeschen(int spur)
+void DrumEditor::deleteTrack(int track)
 {
-    Loop neu = m_loop;
-    if (!lumi::loop::spurLoeschen(neu, m_muster, spur)) return;
-    Q_EMIT bearbeitet(neu, tr("Remove track"));
+    Loop fresh = m_loop;
+    if (!lumi::loop::deleteTrack(fresh, m_pattern, track)) return;
+    Q_EMIT edited(fresh, tr("Remove track"));
 }
 
-void DrumEditor::spurUmbenennen(int spur, const QString& name)
+void DrumEditor::renameTrack(int track, const QString& name)
 {
-    Loop neu = m_loop;
-    Muster* ziel = musterIn(neu, m_muster);
-    if (ziel == nullptr || spur < 0 || spur >= static_cast<int>(ziel->spuren.size()) || name.trimmed().isEmpty()) return;
-    ziel->spuren[static_cast<std::size_t>(spur)].name = name.trimmed();
-    if (neu == m_loop) return;
-    Q_EMIT bearbeitet(neu, tr("Rename track"));
+    Loop fresh = m_loop;
+    Pattern* target = patternIn(fresh, m_pattern);
+    if (target == nullptr || track < 0 || track >= static_cast<int>(target->lanes.size()) || name.trimmed().isEmpty()) return;
+    target->lanes[static_cast<std::size_t>(track)].name = name.trimmed();
+    if (fresh == m_loop) return;
+    Q_EMIT edited(fresh, tr("Rename track"));
 }
 
-bool DrumEditor::aendereSpur(int spur, const QString& was, const std::function<void(Spur&)>& tu)
+bool DrumEditor::changeTrack(int track, const QString& was, const std::function<void(Track&)>& tu)
 {
-    Loop neu = m_loop;
-    Muster* ziel = musterIn(neu, m_muster);
-    if (ziel == nullptr || spur < 0 || spur >= static_cast<int>(ziel->spuren.size())) return false;
-    tu(ziel->spuren[static_cast<std::size_t>(spur)]);
-    if (neu == m_loop) return false;
-    Q_EMIT bearbeitet(neu, was);
+    Loop fresh = m_loop;
+    Pattern* target = patternIn(fresh, m_pattern);
+    if (target == nullptr || track < 0 || track >= static_cast<int>(target->lanes.size())) return false;
+    tu(target->lanes[static_cast<std::size_t>(track)]);
+    if (fresh == m_loop) return false;
+    Q_EMIT edited(fresh, was);
     return true;
 }
 
-void DrumEditor::setzeKlang(int spur, const QString& klang)
+void DrumEditor::setSound(int track, const QString& sound)
 {
-    const bool geaendert = aendereSpur(spur, tr("Change sound"), [&klang](Spur& s) {
-        s.klang = klang;
+    const bool changed = changeTrack(track, tr("Change sound"), [&sound](Track& s) {
+        s.sound = sound;
         // die Spur spielt wieder einen Klang: kein Instrument, Note und Length auf der Vorgabe
         s.instrument.clear();
-        s.kernSpuren.clear();
-        s.hoehe = Spur().hoehe;
-        s.dauerMs = kSpurDauerMs;
+        s.coreTracks.clear();
+        s.height = Track().height;
+        s.durationMs = kTrackDurationMs;
     });
     // nichts geaendert (derselbe Klang noch einmal gewaehlt): die Auswahl steht wieder richtig
-    if (!geaendert) zeigeAlles();
+    if (!changed) showAll();
 }
 
 // --- der Klang einer Spur: Instrument, Datei, Aufnahme (Stufe 11c, Schritt 2) ---
 
-void DrumEditor::klangGewaehlt(int spur, const QString& wahl)
+void DrumEditor::soundSelected(int track, const QString& choice)
 {
-    if (wahl == kKlangWahlJetzt) return;  // das spielt die Spur schon
-    if (wahl == kKlangWahlDatei)
+    if (choice == kSoundSelectionCurrent) return;  // das spielt die Spur schon
+    if (choice == kSoundSelectionFile)
     {
-        frageNachSampleDatei(spur);
+        askForSampleFile(track);
         return;
     }
-    if (wahl == kKlangWahlInstrument || wahl == kKlangWahlAufnahme)
+    if (choice == kSoundSelectionInstrument || choice == kSoundSelectionRecording)
     {
         // die Auswahl zeigt wieder, was die Spur spielt — geaendert wird erst im Fenster
-        zeigeAlles();
-        if (wahl == kKlangWahlInstrument)
-            (void)oeffnePalette(spur);
+        showAll();
+        if (choice == kSoundSelectionInstrument)
+            (void)openPalette(track);
         else
-            (void)oeffneAufnahme(spur);
+            (void)openRecording(track);
         return;
     }
-    setzeKlang(spur, wahl);
+    setSound(track, choice);
 }
 
-void DrumEditor::frageNachSampleDatei(int spur)
+void DrumEditor::askForSampleFile(int track)
 {
-    QSettings einstellungen;
-    const QString pfad =
-        QFileDialog::getOpenFileName(this, tr("Choose sample"), einstellungen.value(QLatin1String(kSampleOrdner)).toString(),
+    QSettings settings;
+    const QString filePath =
+        QFileDialog::getOpenFileName(this, tr("Choose sample"), settings.value(QLatin1String(kSampleFolder)).toString(),
                                      tr("Audio (*.wav *.mp3 *.flac *.ogg);;All files (*)"));
-    if (pfad.isEmpty())
+    if (filePath.isEmpty())
     {
-        zeigeAlles();  // die Auswahl steht wieder auf dem Klang der Spur
+        showAll();  // die Auswahl steht wieder auf dem Klang der Spur
         return;
     }
-    einstellungen.setValue(QLatin1String(kSampleOrdner), QFileInfo(pfad).absolutePath());
+    settings.setValue(QLatin1String(kSampleFolder), QFileInfo(filePath).absolutePath());
     // Entscheid S2 a: kopieren oder am Ort lassen — dieselbe Frage wie im Instrument-Creator
-    const SampleKopie wahl = waehleSampleKopie(this, pfad, tr("Without a copy the track names the file at"),
+    const SampleCopy choice = selectSampleCopy(this, filePath, tr("Without a copy the track names the file at"),
                                                QStringLiteral("drumSampleCopyDialog"));
-    if (wahl == SampleKopie::Fragen)
+    if (choice == SampleCopy::Ask)
     {
-        zeigeAlles();  // abgebrochen
+        showAll();  // abgebrochen
         return;
     }
-    if (!nimmSampleDatei(spur, pfad, wahl == SampleKopie::Kopieren))
+    if (!takeSampleFile(track, filePath, choice == SampleCopy::Copy))
     {
-        QMessageBox::warning(this, tr("Sample"), tr("Could not copy %1 to My samples").arg(QDir::toNativeSeparators(pfad)));
-        zeigeAlles();
+        QMessageBox::warning(this, tr("Sample"), tr("Could not copy %1 to My samples").arg(QDir::toNativeSeparators(filePath)));
+        showAll();
     }
 }
 
-bool DrumEditor::nimmSampleDatei(int spur, const QString& pfad, bool kopieren)
+bool DrumEditor::takeSampleFile(int track, const QString& filePath, bool copy)
 {
-    const QString nennung = kopieren ? nimmZuEigenen(pfad) : pfad;
-    if (nennung.isEmpty()) return false;
-    setzeKlang(spur, nennung);
+    const QString soundRef = copy ? addToOwn(filePath) : filePath;
+    if (soundRef.isEmpty()) return false;
+    setSound(track, soundRef);
     return true;
 }
 
-void DrumEditor::setzeSpurInstrument(int spur, const QString& nennung)
+void DrumEditor::setTrackInstrument(int track, const QString& soundRef)
 {
-    if (nennung.isEmpty()) return;
-    const bool geaendert = aendereSpur(spur, tr("Change sound"), [&nennung](Spur& s) {
-        const bool erstes = s.instrument.isEmpty();
+    if (soundRef.isEmpty()) return;
+    const bool changed = changeTrack(track, tr("Change sound"), [&soundRef](Track& s) {
+        const bool first = s.instrument.isEmpty();
         // Stufe 34h-5: die Spielweise gehoert zum Instrument — ein anderes faengt ohne sie an
-        if (s.instrument != nennung) s.kernSpuren.clear();
-        s.instrument = nennung;
-        if (!erstes) return;  // ein anderes Instrument: Note und Length bleiben
+        if (s.instrument != soundRef) s.coreTracks.clear();
+        s.instrument = soundRef;
+        if (!first) return;  // ein anderes Instrument: Note und Length bleiben
         // K2 a: die Note nach der Art des Instruments, Length 250 ms
         Instrument instrument;
-        s.hoehe = holeInstrument(nennung, instrument) ? InstrumentPalette::hoeheFuerArt(instrument.art) : Spur().hoehe;
-        s.dauerMs = kSpurDauerMs;
+        s.height = holeInstrument(soundRef, instrument) ? InstrumentPalette::pitchForKind(instrument.art) : Track().height;
+        s.durationMs = kTrackDurationMs;
     });
-    if (!geaendert) zeigeAlles();
+    if (!changed) showAll();
 }
 
-void DrumEditor::setzeNote(int spur, int hoehe)
+void DrumEditor::setNote(int track, int height)
 {
-    (void)aendereSpur(spur, tr("Change note"), [hoehe](Spur& s) {
-        if (!s.instrument.isEmpty()) s.hoehe = std::clamp(hoehe, kHoeheMin, kHoeheMax);
-    });
-}
-
-void DrumEditor::setzeDauer(int spur, int ms)
-{
-    (void)aendereSpur(spur, tr("Change length"), [ms](Spur& s) {
-        if (!s.instrument.isEmpty()) s.dauerMs = std::clamp(ms, kSpurDauerMinMs, kSpurDauerMaxMs);
+    (void)changeTrack(track, tr("Change note"), [height](Track& s) {
+        if (!s.instrument.isEmpty()) s.height = std::clamp(height, kPitchMin, kPitchMax);
     });
 }
 
-bool DrumEditor::spieleSpur(int spur)
+void DrumEditor::setDuration(int track, int ms)
 {
-    const Spur* ziel = spurBei(spur);
-    if (ziel == nullptr || ziel->instrument.isEmpty()) return false;
-    Q_EMIT spurTonVerlangt(m_muster, spur);
+    (void)changeTrack(track, tr("Change length"), [ms](Track& s) {
+        if (!s.instrument.isEmpty()) s.durationMs = std::clamp(ms, kTrackDurationMinMs, kTrackDurationMaxMs);
+    });
+}
+
+bool DrumEditor::playTrack(int track)
+{
+    const Track* target = trackAt(track);
+    if (target == nullptr || target->instrument.isEmpty()) return false;
+    Q_EMIT trackToneRequested(m_pattern, track);
     return true;
 }
 
@@ -1753,32 +1753,32 @@ InstrumentPalette* DrumEditor::palette() const
     return m_palette;
 }
 
-bool DrumEditor::oeffnePalette(int spur, bool zeigen)
+bool DrumEditor::openPalette(int track, bool showWindow)
 {
-    if (spurBei(spur) == nullptr) return false;
+    if (trackAt(track) == nullptr) return false;
     if (m_palette == nullptr)
     {
         m_palette = new InstrumentPalette(this);
         // Use: das Instrument kommt in die Spur, fuer die das Fenster gerade waehlt
-        connect(m_palette, &InstrumentPalette::verwenden, this,
-                [this](const QString& nennung) { setzeSpurInstrument(m_paletteSpur, nennung); });
-        connect(m_palette, &InstrumentPalette::tonVerlangt, this, &DrumEditor::instrumentTonVerlangt);
+        connect(m_palette, &InstrumentPalette::useRequested, this,
+                [this](const QString& soundRef) { setTrackInstrument(m_paletteTrack, soundRef); });
+        connect(m_palette, &InstrumentPalette::toneRequested, this, &DrumEditor::instrumentToneRequested);
         // Ctrl+Z / Ctrl+Y im Fenster: weiter ans Panel, dort liegt Undo
-        connect(m_palette, &InstrumentPalette::rueckgaengigVerlangt, this, &DrumEditor::rueckgaengigVerlangt);
+        connect(m_palette, &InstrumentPalette::undoRequested, this, &DrumEditor::undoRequested);
     }
-    m_paletteSpur = spur;
-    const Spur* ziel = spurBei(spur);
-    m_palette->setzeZiel(m_muster, ziel->name);
-    if (zeigen)
-        m_palette->zeigeVorn();
+    m_paletteTrack = track;
+    const Track* target = trackAt(track);
+    m_palette->setTarget(m_pattern, target->name);
+    if (showWindow)
+        m_palette->showInFront();
     else
-        m_palette->liesNeu();
+        m_palette->reread();
     // das Instrument der Spur ist gewaehlt — ohne es anzuspielen; spielt sie noch keins,
     // steht das Fenster auf Drums (K3 a), die anderen Arten bleiben waehlbar
-    if (!ziel->instrument.isEmpty())
-        (void)m_palette->waehle(ziel->instrument);
+    if (!target->instrument.isEmpty())
+        (void)m_palette->select(target->instrument);
     else
-        (void)m_palette->zeigeArt(QStringLiteral("drums"));
+        (void)m_palette->showKind(QStringLiteral("drums"));
     return true;
 }
 
@@ -1787,17 +1787,17 @@ InstrumentCreator* DrumEditor::creator() const
     return m_creator;
 }
 
-bool DrumEditor::oeffneCreator(int spur, bool zeigen)
+bool DrumEditor::openCreator(int track, bool showWindow)
 {
-    const Spur* ziel = spurBei(spur);
+    const Track* target = trackAt(track);
     Instrument instrument;
-    if (ziel == nullptr || ziel->instrument.isEmpty() || !holeInstrument(ziel->instrument, instrument)) return false;
-    stelleCreator();
-    m_creatorSpur = spur;
-    m_wandelSpur = -1;  // ein „Edit sound...", das nie gespeichert wurde, gilt nicht mehr
-    m_creator->setzeSchlagMs(60000.0 / m_loop.bpm);  // „Repeat note" im Tempo des Loops
-    m_creator->oeffne(instrument);
-    if (zeigen)
+    if (target == nullptr || target->instrument.isEmpty() || !holeInstrument(target->instrument, instrument)) return false;
+    setUpCreator();
+    m_creatorTrack = track;
+    m_convertTrack = -1;  // ein „Edit sound...", das nie gespeichert wurde, gilt nicht mehr
+    m_creator->setBeatMs(60000.0 / m_loop.bpm);  // „Repeat note" im Tempo des Loops
+    m_creator->openInstrument(instrument);
+    if (showWindow)
     {
         m_creator->show();
         m_creator->raise();
@@ -1806,96 +1806,96 @@ bool DrumEditor::oeffneCreator(int spur, bool zeigen)
     return true;
 }
 
-void DrumEditor::stelleCreator()
+void DrumEditor::setUpCreator()
 {
     if (m_creator != nullptr) return;
     m_creator = new InstrumentCreator(this);
     // gespeichert: die Spur nennt jetzt, was der Creator geschrieben hat — wenn sie noch
     // ein Instrument spielt (bei Save in dieselbe Datei aendert sich am Loop nichts). Nach
     // „Edit sound..." macht das erste Save die Spur zur Instrument-Spur.
-    connect(m_creator, &InstrumentCreator::gespeichert, this, [this](const QString& nennung) {
-        const bool wandeln = m_wandelSpur >= 0 && m_wandelSpur == m_creatorSpur;
-        const QString klang = m_wandelKlang;
-        m_wandelSpur = -1;
+    connect(m_creator, &InstrumentCreator::saved, this, [this](const QString& soundRef) {
+        const bool converting = m_convertTrack >= 0 && m_convertTrack == m_creatorTrack;
+        const QString sound = m_convertSound;
+        m_convertTrack = -1;
         // K2 a: die Note auf dem Root note der Sample-Schicht, Length so lang wie die Aufnahme
-        int hoehe = Spur().hoehe;
-        int dauerMs = kSpurDauerMs;
-        if (wandeln)
-            for (const Schicht& schicht : m_creator->instrument().schichten)
-                if (schicht.schwingung == Schwingung::Sample)
+        int height = Track().height;
+        int durationMs = kTrackDurationMs;
+        if (converting)
+            for (const Layer& layer : m_creator->instrument().layers)
+                if (layer.oscillation == Oscillation::Sample)
                 {
-                    hoehe = std::clamp(schicht.grundton, 0, 127);
-                    dauerMs = aufnahmeMs(schicht);
+                    height = std::clamp(layer.rootNote, 0, 127);
+                    durationMs = recordingMs(layer);
                     break;
                 }
-        (void)aendereSpur(m_creatorSpur, wandeln ? tr("Edit sound") : tr("Change sound"), [&](Spur& s) {
+        (void)changeTrack(m_creatorTrack, converting ? tr("Edit sound") : tr("Change sound"), [&](Track& s) {
             if (!s.instrument.isEmpty())
             {
-                s.instrument = nennung;
+                s.instrument = soundRef;
                 return;
             }
             // die Spur spielt inzwischen etwas anderes als beim „Edit sound...": sie bleibt dabei
-            if (!wandeln || s.klang != klang) return;
-            s.instrument = nennung;
-            s.hoehe = hoehe;
-            s.dauerMs = dauerMs;
+            if (!converting || s.sound != sound) return;
+            s.instrument = soundRef;
+            s.height = height;
+            s.durationMs = durationMs;
         });
-        Q_EMIT klaengeGeaendert();
-        if (m_palette != nullptr) m_palette->liesNeu();  // ein neues eigenes steht gleich im Fenster
-        zeigeAlles();  // der Titel kann sich geaendert haben, auch wenn die Nennung blieb
+        Q_EMIT soundsChanged();
+        if (m_palette != nullptr) m_palette->reread();  // ein neues eigenes steht gleich im Fenster
+        showAll();  // der Titel kann sich geaendert haben, auch wenn die Nennung blieb
     });
-    connect(m_creator, &InstrumentCreator::vorhoerenVerlangt, this, &DrumEditor::instrumentVorhoerenVerlangt);
-    connect(m_creator, &InstrumentCreator::sampleVerlangt, this, &DrumEditor::sampleVerlangt);
-    m_creator->setEngineGeber(m_engineGeber);
+    connect(m_creator, &InstrumentCreator::previewRequested, this, &DrumEditor::instrumentPreviewRequested);
+    connect(m_creator, &InstrumentCreator::sampleRequested, this, &DrumEditor::sampleRequested);
+    m_creator->setEngineProvider(m_engineProvider);
 }
 
-int DrumEditor::aufnahmeMs(const Schicht& schicht)
+int DrumEditor::recordingMs(const Layer& layer)
 {
-    std::shared_ptr<const SampleDaten> daten = sampleDaten(schicht.sample);
-    if (daten == nullptr)
+    std::shared_ptr<const SampleData> data = sampleData(layer.sample);
+    if (data == nullptr)
     {
         // dekodieren kann nur, wer die Audio-Engine hat — er merkt die Daten noch im Signal
-        Q_EMIT sampleVerlangt(schicht.sample);
-        daten = sampleDaten(schicht.sample);
+        Q_EMIT sampleRequested(layer.sample);
+        data = sampleData(layer.sample);
     }
-    if (daten == nullptr || daten->rate <= 0) return kSpurDauerMs;
-    const double ms = 1000.0 * static_cast<double>(daten->klang.frames()) / daten->rate - schicht.sampleStartMs;
-    return std::clamp(static_cast<int>(std::ceil(ms)), kSpurDauerMinMs, kSpurDauerMaxMs);
+    if (data == nullptr || data->rate <= 0) return kTrackDurationMs;
+    const double ms = 1000.0 * static_cast<double>(data->sound.frames()) / data->rate - layer.sampleStartMs;
+    return std::clamp(static_cast<int>(std::ceil(ms)), kTrackDurationMinMs, kTrackDurationMaxMs);
 }
 
-Instrument DrumEditor::instrumentAusKlang(const QString& klang)
+Instrument DrumEditor::instrumentFromSound(const QString& sound)
 {
-    Instrument neu;
+    Instrument fresh;
     // der Titel aus dem Namen des Klangs: „table_knock" wird „Table knock"
-    QString titel = QFileInfo(sampleTitel(klang)).completeBaseName();
-    titel.replace(QLatin1Char('_'), QLatin1Char(' '));
-    if (!titel.isEmpty()) titel[0] = titel.at(0).toUpper();
-    neu.titel = titel.isEmpty() ? QStringLiteral("Sound") : titel;
-    neu.art = QStringLiteral("drums");  // K3 a
-    Schicht& schicht = neu.schichten[0];
-    schicht.schwingung = Schwingung::Sample;
-    schicht.sample = klang;
+    QString title = QFileInfo(sampleTitle(sound)).completeBaseName();
+    title.replace(QLatin1Char('_'), QLatin1Char(' '));
+    if (!title.isEmpty()) title[0] = title.at(0).toUpper();
+    fresh.title = title.isEmpty() ? QStringLiteral("Sound") : title;
+    fresh.art = QStringLiteral("drums");  // K3 a
+    Layer& layer = fresh.layers[0];
+    layer.oscillation = Oscillation::Sample;
+    layer.sample = sound;
     // bei ihrem Grundton, ohne Anstieg und voll gehalten spielt die Schicht die Aufnahme, wie sie ist
-    schicht.grundton = 60;
-    schicht.anstiegMs = 0.0;
-    schicht.halten = 1.0;
-    return neu;
+    layer.rootNote = 60;
+    layer.attackMs = 0.0;
+    layer.hold = 1.0;
+    return fresh;
 }
 
-bool DrumEditor::bearbeiteKlang(int spur, bool zeigen)
+bool DrumEditor::editSound(int track, bool showWindow)
 {
-    const Spur* ziel = spurBei(spur);
-    if (ziel == nullptr) return false;
-    if (!ziel->instrument.isEmpty()) return oeffneCreator(spur, zeigen);  // schon ein Instrument
-    if (ziel->klang.isEmpty()) return false;
-    stelleCreator();
-    m_creatorSpur = spur;
+    const Track* target = trackAt(track);
+    if (target == nullptr) return false;
+    if (!target->instrument.isEmpty()) return openCreator(track, showWindow);  // schon ein Instrument
+    if (target->sound.isEmpty()) return false;
+    setUpCreator();
+    m_creatorTrack = track;
     // am Loop aendert sich nichts — erst wenn der Creator speichert
-    m_wandelSpur = spur;
-    m_wandelKlang = ziel->klang;
-    m_creator->setzeSchlagMs(60000.0 / m_loop.bpm);
-    m_creator->oeffne(instrumentAusKlang(ziel->klang));
-    if (zeigen)
+    m_convertTrack = track;
+    m_convertSound = target->sound;
+    m_creator->setBeatMs(60000.0 / m_loop.bpm);
+    m_creator->openInstrument(instrumentFromSound(target->sound));
+    if (showWindow)
     {
         m_creator->show();
         m_creator->raise();
@@ -1904,173 +1904,173 @@ bool DrumEditor::bearbeiteKlang(int spur, bool zeigen)
     return true;
 }
 
-void DrumEditor::setEngineGeber(std::function<IAudioEngine*()> geber)
+void DrumEditor::setEngineProvider(std::function<IAudioEngine*()> provider)
 {
-    m_engineGeber = std::move(geber);
-    if (m_creator != nullptr) m_creator->setEngineGeber(m_engineGeber);
+    m_engineProvider = std::move(provider);
+    if (m_creator != nullptr) m_creator->setEngineProvider(m_engineProvider);
 }
 
-AufnahmeFenster* DrumEditor::aufnahmeFenster() const
+RecordingWindow* DrumEditor::recordingWindow() const
 {
-    return m_aufnahme;
+    return m_recording;
 }
 
-bool DrumEditor::oeffneAufnahme(int spur, bool zeigen)
+bool DrumEditor::openRecording(int track, bool showWindow)
 {
-    if (spurBei(spur) == nullptr) return false;
-    if (m_aufnahme == nullptr)
+    if (trackAt(track) == nullptr) return false;
+    if (m_recording == nullptr)
     {
-        m_aufnahme = new AufnahmeFenster(this);
+        m_recording = new RecordingWindow(this);
         // Save and use: die Aufnahme ist der Klang der Spur, fuer die das Fenster geoeffnet wurde
-        connect(m_aufnahme, &AufnahmeFenster::gespeichert, this, [this](const QString& nennung) {
-            if (spurBei(m_aufnahmeSpur) == nullptr) return;
-            setzeKlang(m_aufnahmeSpur, nennung);
+        connect(m_recording, &RecordingWindow::saved, this, [this](const QString& soundRef) {
+            if (trackAt(m_recordingTrack) == nullptr) return;
+            setSound(m_recordingTrack, soundRef);
             // unter einem Namen, den schon eine Spur nennt, liegt jetzt eine andere Aufnahme
-            Q_EMIT klaengeGeaendert();
+            Q_EMIT soundsChanged();
         });
     }
-    m_aufnahmeSpur = spur;
+    m_recordingTrack = track;
     // die Engine, wie sie jetzt ist — sie kann seit dem letzten Mal eine andere sein
-    m_aufnahme->setEngine(m_engineGeber ? m_engineGeber() : nullptr);
-    m_aufnahme->beginne();
-    if (zeigen)
+    m_recording->setEngine(m_engineProvider ? m_engineProvider() : nullptr);
+    m_recording->begin();
+    if (showWindow)
     {
-        m_aufnahme->show();
-        m_aufnahme->raise();
-        m_aufnahme->activateWindow();
+        m_recording->show();
+        m_recording->raise();
+        m_recording->activateWindow();
     }
     return true;
 }
 
-bool DrumEditor::oeffneDetail(int spur, bool zeigen)
+bool DrumEditor::openDetail(int track, bool showWindow)
 {
-    const Spur* ziel = spurBei(spur);
-    if (ziel == nullptr || ziel->instrument.isEmpty()) return false;
+    const Track* target = trackAt(track);
+    if (target == nullptr || target->instrument.isEmpty()) return false;
     if (m_detail == nullptr)
     {
         // ein kleines Feld unter dem Knopf; ein Klick daneben schliesst es
-        auto* feld = new QFrame(this, Qt::Popup);
-        feld->setObjectName(QStringLiteral("drumTrackDetail"));
-        feld->setFrameShape(QFrame::StyledPanel);
-        auto* aussen = new QVBoxLayout(feld);
-        m_detailTitel = new QLabel(feld);
-        m_detailTitel->setObjectName(QStringLiteral("drumTrackDetailTitle"));
-        aussen->addWidget(m_detailTitel);
-        m_detailNote = new QComboBox(feld);
+        auto* field = new QFrame(this, Qt::Popup);
+        field->setObjectName(QStringLiteral("drumTrackDetail"));
+        field->setFrameShape(QFrame::StyledPanel);
+        auto* outer = new QVBoxLayout(field);
+        m_detailTitle = new QLabel(field);
+        m_detailTitle->setObjectName(QStringLiteral("drumTrackDetailTitle"));
+        outer->addWidget(m_detailTitle);
+        m_detailNote = new QComboBox(field);
         m_detailNote->setObjectName(QStringLiteral("drumTrackNote"));
         m_detailNote->setToolTip(tr("The pitch of every hit of this track"));
-        for (int hoehe = kHoeheMin; hoehe <= kHoeheMax; ++hoehe) m_detailNote->addItem(tonName(hoehe), hoehe);
-        m_detailDauer = new QSpinBox(feld);
-        m_detailDauer->setObjectName(QStringLiteral("drumTrackLength"));
-        m_detailDauer->setRange(kSpurDauerMinMs, kSpurDauerMaxMs);
-        m_detailDauer->setSingleStep(10);
-        m_detailDauer->setSuffix(tr(" ms"));
-        m_detailDauer->setKeyboardTracking(false);
-        m_detailDauer->setToolTip(tr("How long every hit is held before it fades out — the same at any tempo"));
-        auto* play = new QPushButton(tr("Play"), feld);
+        for (int height = kPitchMin; height <= kPitchMax; ++height) m_detailNote->addItem(toneName(height), height);
+        m_detailDuration = new QSpinBox(field);
+        m_detailDuration->setObjectName(QStringLiteral("drumTrackLength"));
+        m_detailDuration->setRange(kTrackDurationMinMs, kTrackDurationMaxMs);
+        m_detailDuration->setSingleStep(10);
+        m_detailDuration->setSuffix(tr(" ms"));
+        m_detailDuration->setKeyboardTracking(false);
+        m_detailDuration->setToolTip(tr("How long every hit is held before it fades out — the same at any tempo"));
+        auto* play = new QPushButton(tr("Play"), field);
         play->setObjectName(QStringLiteral("drumTrackPlay"));
         play->setToolTip(tr("Play one hit of this track"));
-        auto* werte = new QHBoxLayout;
-        werte->addWidget(new QLabel(tr("Note"), feld));
-        werte->addWidget(m_detailNote);
-        werte->addWidget(new QLabel(tr("Length"), feld));
-        werte->addWidget(m_detailDauer);
-        werte->addWidget(play);
-        aussen->addLayout(werte);
-        auto* suchen = new QPushButton(tr("Browse..."), feld);
-        suchen->setObjectName(QStringLiteral("drumTrackBrowse"));
-        suchen->setToolTip(tr("Choose another instrument for this track"));
-        auto* bearbeiten = new QPushButton(tr("Edit instrument..."), feld);
-        bearbeiten->setObjectName(QStringLiteral("drumTrackEditInstrument"));
-        bearbeiten->setToolTip(tr("Open the instrument of this track in the creator"));
-        auto* wege = new QHBoxLayout;
-        wege->addWidget(suchen);
-        wege->addWidget(bearbeiten);
-        wege->addStretch(1);
-        aussen->addLayout(wege);
-        m_detail = feld;
+        auto* values = new QHBoxLayout;
+        values->addWidget(new QLabel(tr("Note"), field));
+        values->addWidget(m_detailNote);
+        values->addWidget(new QLabel(tr("Length"), field));
+        values->addWidget(m_detailDuration);
+        values->addWidget(play);
+        outer->addLayout(values);
+        auto* browse = new QPushButton(tr("Browse..."), field);
+        browse->setObjectName(QStringLiteral("drumTrackBrowse"));
+        browse->setToolTip(tr("Choose another instrument for this track"));
+        auto* edit = new QPushButton(tr("Edit instrument..."), field);
+        edit->setObjectName(QStringLiteral("drumTrackEditInstrument"));
+        edit->setToolTip(tr("Open the instrument of this track in the creator"));
+        auto* paths = new QHBoxLayout;
+        paths->addWidget(browse);
+        paths->addWidget(edit);
+        paths->addStretch(1);
+        outer->addLayout(paths);
+        m_detail = field;
 
         connect(m_detailNote, &QComboBox::activated, this,
-                [this](int index) { setzeNote(m_detailSpur, m_detailNote->itemData(index).toInt()); });
-        connect(m_detailDauer, &QSpinBox::valueChanged, this, [this](int ms) { setzeDauer(m_detailSpur, ms); });
-        connect(play, &QPushButton::clicked, this, [this] { (void)spieleSpur(m_detailSpur); });
+                [this](int index) { setNote(m_detailTrack, m_detailNote->itemData(index).toInt()); });
+        connect(m_detailDuration, &QSpinBox::valueChanged, this, [this](int ms) { setDuration(m_detailTrack, ms); });
+        connect(play, &QPushButton::clicked, this, [this] { (void)playTrack(m_detailTrack); });
         // die beiden Fenster kommen nach vorn: das Feld weicht
-        connect(suchen, &QPushButton::clicked, this, [this] {
-            const int fuer = m_detailSpur;
+        connect(browse, &QPushButton::clicked, this, [this] {
+            const int trackIndex = m_detailTrack;
             m_detail->hide();
-            (void)oeffnePalette(fuer);
+            (void)openPalette(trackIndex);
         });
-        connect(bearbeiten, &QPushButton::clicked, this, [this] {
-            const int fuer = m_detailSpur;
+        connect(edit, &QPushButton::clicked, this, [this] {
+            const int trackIndex = m_detailTrack;
             m_detail->hide();
-            (void)oeffneCreator(fuer);
+            (void)openCreator(trackIndex);
         });
     }
-    m_detailSpur = spur;
-    zeigeDetail();
-    if (zeigen && spur < static_cast<int>(m_spuren.size()))
+    m_detailTrack = track;
+    showDetail();
+    if (showWindow && track < static_cast<int>(m_tracks.size()))
     {
-        const QToolButton* knopf = m_spuren[static_cast<std::size_t>(spur)].mehr;
+        const QToolButton* button = m_tracks[static_cast<std::size_t>(track)].more;
         m_detail->adjustSize();
-        m_detail->move(knopf->mapToGlobal(QPoint(0, knopf->height())));
+        m_detail->move(button->mapToGlobal(QPoint(0, button->height())));
         m_detail->show();
     }
     return true;
 }
 
-void DrumEditor::zeigeDetail()
+void DrumEditor::showDetail()
 {
     if (m_detail == nullptr) return;
-    const Spur* ziel = spurBei(m_detailSpur);
-    if (ziel == nullptr || ziel->instrument.isEmpty())
+    const Track* target = trackAt(m_detailTrack);
+    if (target == nullptr || target->instrument.isEmpty())
     {
         // die Spur gibt es nicht mehr, oder sie spielt wieder einen Klang
-        m_detailSpur = -1;
+        m_detailTrack = -1;
         m_detail->hide();
         return;
     }
     const QSignalBlocker a(m_detailNote);
-    const QSignalBlocker b(m_detailDauer);
-    m_detailTitel->setText(tr("%1 plays %2").arg(ziel->name, InstrumentEditor::instrumentAnzeige(ziel->instrument)));
-    int index = m_detailNote->findData(ziel->hoehe);
+    const QSignalBlocker b(m_detailDuration);
+    m_detailTitle->setText(tr("%1 plays %2").arg(target->name, InstrumentEditor::instrumentDisplay(target->instrument)));
+    int index = m_detailNote->findData(target->height);
     if (index < 0)
     {
         // eine Note ausserhalb von `kHoeheMin` … `kHoeheMax` (aus einer Datei): sie steht da, wie sie ist
-        m_detailNote->addItem(tonName(ziel->hoehe), ziel->hoehe);
+        m_detailNote->addItem(toneName(target->height), target->height);
         index = m_detailNote->count() - 1;
     }
     m_detailNote->setCurrentIndex(index);
-    m_detailDauer->setValue(ziel->dauerMs);
+    m_detailDuration->setValue(target->durationMs);
 }
 
-void DrumEditor::setzeLaut(int spur, double laut)
+void DrumEditor::setLoudness(int track, double loudness)
 {
-    Loop neu = m_loop;
-    Muster* ziel = musterIn(neu, m_muster);
-    if (ziel == nullptr || spur < 0 || spur >= static_cast<int>(ziel->spuren.size())) return;
-    ziel->spuren[static_cast<std::size_t>(spur)].laut = std::clamp(laut, 0.0, 1.0);
-    if (neu == m_loop) return;
-    Q_EMIT bearbeitet(neu, tr("Change track volume"));
+    Loop fresh = m_loop;
+    Pattern* target = patternIn(fresh, m_pattern);
+    if (target == nullptr || track < 0 || track >= static_cast<int>(target->lanes.size())) return;
+    target->lanes[static_cast<std::size_t>(track)].loudness = std::clamp(loudness, 0.0, 1.0);
+    if (fresh == m_loop) return;
+    Q_EMIT edited(fresh, tr("Change track volume"));
 }
 
-void DrumEditor::setzePan(int spur, double pan)
+void DrumEditor::setPan(int track, double pan)
 {
-    Loop neu = m_loop;
-    Muster* ziel = musterIn(neu, m_muster);
-    if (ziel == nullptr || spur < 0 || spur >= static_cast<int>(ziel->spuren.size())) return;
-    ziel->spuren[static_cast<std::size_t>(spur)].pan = std::clamp(pan, -1.0, 1.0);
-    if (neu == m_loop) return;
-    Q_EMIT bearbeitet(neu, tr("Change track pan"));
+    Loop fresh = m_loop;
+    Pattern* target = patternIn(fresh, m_pattern);
+    if (target == nullptr || track < 0 || track >= static_cast<int>(target->lanes.size())) return;
+    target->lanes[static_cast<std::size_t>(track)].pan = std::clamp(pan, -1.0, 1.0);
+    if (fresh == m_loop) return;
+    Q_EMIT edited(fresh, tr("Change track pan"));
 }
 
-void DrumEditor::setzeStumm(int spur, bool stumm)
+void DrumEditor::setMuted(int track, bool muted)
 {
-    Loop neu = m_loop;
-    Muster* ziel = musterIn(neu, m_muster);
-    if (ziel == nullptr || spur < 0 || spur >= static_cast<int>(ziel->spuren.size())) return;
-    ziel->spuren[static_cast<std::size_t>(spur)].stumm = stumm;
-    if (neu == m_loop) return;
-    Q_EMIT bearbeitet(neu, tr("Mute track"));
+    Loop fresh = m_loop;
+    Pattern* target = patternIn(fresh, m_pattern);
+    if (target == nullptr || track < 0 || track >= static_cast<int>(target->lanes.size())) return;
+    target->lanes[static_cast<std::size_t>(track)].muted = muted;
+    if (fresh == m_loop) return;
+    Q_EMIT edited(fresh, tr("Mute track"));
 }
 
 // --- Kits (Stufe 21b; Entscheide K1 a bis K5 a, S123) -------------------------
@@ -2078,138 +2078,138 @@ void DrumEditor::setzeStumm(int spur, bool stumm)
 namespace
 {
 /// „open hat" → „Open hat": der Name einer neuen Spur aus ihrer Rolle
-QString spurNameAus(const QString& rolle)
+QString trackNameFrom(const QString& role)
 {
-    return rolle.isEmpty() ? rolle : rolle.left(1).toUpper() + rolle.mid(1);
+    return role.isEmpty() ? role : role.left(1).toUpper() + role.mid(1);
 }
 }  // namespace
 
-bool DrumEditor::aktuellesKit(DrumKit& kit) const
+bool DrumEditor::currentKit(DrumKit& kit) const
 {
-    const Muster* ziel = basis();
-    return ziel != nullptr && !ziel->kit.isEmpty() && holeKit(ziel->kit, kit);
+    const Pattern* target = basis();
+    return target != nullptr && !target->kit.isEmpty() && holeKit(target->kit, kit);
 }
 
 QString DrumEditor::kitText() const
 {
-    const Muster* ziel = basis();
-    if (ziel == nullptr || ziel->kit.isEmpty()) return tr("Kit");
+    const Pattern* target = basis();
+    if (target == nullptr || target->kit.isEmpty()) return tr("Kit");
     DrumKit kit;
-    if (!holeKit(ziel->kit, kit)) return tr("Kit: %1 (not found)").arg(ziel->kit);
-    return weichtAb(*ziel, kit) ? tr("Kit: %1 (changed)").arg(kit.titel) : tr("Kit: %1").arg(kit.titel);
+    if (!holeKit(target->kit, kit)) return tr("Kit: %1 (not found)").arg(target->kit);
+    return deviates(*target, kit) ? tr("Kit: %1 (changed)").arg(kit.title) : tr("Kit: %1").arg(kit.title);
 }
 
-void DrumEditor::zeigeKit()
+void DrumEditor::showKit()
 {
-    m_kitKnopf->setText(kitText());  // den Pfeil des Menues zeichnet der Knopf selbst
+    m_kitButton->setText(kitText());  // den Pfeil des Menues zeichnet der Knopf selbst
     // das Datei-Icon der Kits (S124, I2 a; A2 a: wo ein Kit beim Namen steht)
-    if (m_kitKnopf->icon().isNull()) m_kitKnopf->setIcon(lumi::ui::dateiArtIcon(QStringLiteral("lvkit")));
-    m_kitKnopf->setToolTip(tr("Choose a kit: every track takes the sound of its role, the steps stay. "
+    if (m_kitButton->icon().isNull()) m_kitButton->setIcon(lumi::ui::dateiArtIcon(QStringLiteral("lvkit")));
+    m_kitButton->setToolTip(tr("Choose a kit: every track takes the sound of its role, the steps stay. "
                               "\"(changed)\" means a track differs from the kit"));
-    m_kitZeile->setText(m_kitMeldung);
-    m_kitZeile->setVisible(!m_kitMeldung.isEmpty());
+    m_kitLine->setText(m_kitMessage);
+    m_kitLine->setVisible(!m_kitMessage.isEmpty());
 }
 
-QStringList DrumEditor::kitZeilen() const
+QStringList DrumEditor::kitLines() const
 {
-    const Muster* ziel = basis();
-    const QString gewaehlt = ziel != nullptr ? ziel->kit : QString();
-    QStringList zeilen{QStringLiteral("[Built-in kits]")};
-    for (const DrumKit& kit : mitgelieferteKits()) zeilen << (kit.name == gewaehlt ? QStringLiteral("*") : QString()) + kit.name;
-    const std::vector<DrumKit> eigene = eigeneKits();
-    if (!eigene.empty())
+    const Pattern* target = basis();
+    const QString selected = target != nullptr ? target->kit : QString();
+    QStringList rows{QStringLiteral("[Built-in kits]")};
+    for (const DrumKit& kit : bundledKits()) rows << (kit.name == selected ? QStringLiteral("*") : QString()) + kit.name;
+    const std::vector<DrumKit> own = ownKits();
+    if (!own.empty())
     {
-        zeilen << QStringLiteral("[My kits]");
-        for (const DrumKit& kit : eigene) zeilen << (kit.name == gewaehlt ? QStringLiteral("*") : QString()) + kit.name;
+        rows << QStringLiteral("[My kits]");
+        for (const DrumKit& kit : own) rows << (kit.name == selected ? QStringLiteral("*") : QString()) + kit.name;
     }
-    const KitOptionen optionen = kitOptionen();
-    zeilen << (optionen.alleRollen ? QStringLiteral("[x] ") : QStringLiteral("[ ] ")) + tr("Add all roles of the kit")
-           << (optionen.leereEntfernen ? QStringLiteral("[x] ") : QStringLiteral("[ ] ")) + tr("Remove empty tracks the kit doesn't have");
-    zeilen << tr("Save as kit...") << tr("Edit kits...");
-    return zeilen;
+    const KitOptions options = kitOptions();
+    rows << (options.allRoles ? QStringLiteral("[x] ") : QStringLiteral("[ ] ")) + tr("Add all roles of the kit")
+           << (options.removeEmpty ? QStringLiteral("[x] ") : QStringLiteral("[ ] ")) + tr("Remove empty tracks the kit doesn't have");
+    rows << tr("Save as kit...") << tr("Edit kits...");
+    return rows;
 }
 
-void DrumEditor::fuelleKitMenue(QMenu* menue)
+void DrumEditor::fillKitMenu(QMenu* menu)
 {
-    menue->clear();
-    const Muster* ziel = basis();
-    const QString gewaehlt = ziel != nullptr ? ziel->kit : QString();
-    const auto liste = [this, menue, &gewaehlt](const QString& titel, const std::vector<DrumKit>& kits) {
+    menu->clear();
+    const Pattern* target = basis();
+    const QString selected = target != nullptr ? target->kit : QString();
+    const auto list = [this, menu, &selected](const QString& title, const std::vector<DrumKit>& kits) {
         if (kits.empty()) return;
-        menue->addSection(titel);
+        menu->addSection(title);
         for (const DrumKit& kit : kits)
         {
-            QAction* eintrag = menue->addAction(kit.titel, this, [this, nennung = kit.name] { (void)wendeKitAn(nennung); });
-            eintrag->setCheckable(true);
-            eintrag->setChecked(kit.name == gewaehlt);
-            eintrag->setToolTip(kit.beschreibung);
+            QAction* entry = menu->addAction(kit.title, this, [this, soundRef = kit.name] { (void)applyKit(soundRef); });
+            entry->setCheckable(true);
+            entry->setChecked(kit.name == selected);
+            entry->setToolTip(kit.description);
         }
     };
-    liste(tr("Built-in kits"), mitgelieferteKits());
-    liste(tr("My kits"), eigeneKits());
-    menue->addSeparator();
+    list(tr("Built-in kits"), bundledKits());
+    list(tr("My kits"), ownKits());
+    menu->addSeparator();
     // K10 a: was ein Kitwechsel mit den Spuren tut — gemerkt, beide zuerst an
-    const KitOptionen optionen = kitOptionen();
-    QAction* alle = menue->addAction(tr("Add all roles of the kit"), this, [](bool an) {
-        KitOptionen neu = kitOptionen();
-        neu.alleRollen = an;
-        setzeKitOptionen(neu);
+    const KitOptions options = kitOptions();
+    QAction* all = menu->addAction(tr("Add all roles of the kit"), this, [](bool an) {
+        KitOptions fresh = kitOptions();
+        fresh.allRoles = an;
+        setKitOptions(fresh);
     });
-    alle->setCheckable(true);
-    alle->setChecked(optionen.alleRollen);
-    alle->setToolTip(tr("Choosing a kit adds a track for each of its roles that no track has, with empty steps"));
-    QAction* leere = menue->addAction(tr("Remove empty tracks the kit doesn't have"), this, [](bool an) {
-        KitOptionen neu = kitOptionen();
-        neu.leereEntfernen = an;
-        setzeKitOptionen(neu);
+    all->setCheckable(true);
+    all->setChecked(options.allRoles);
+    all->setToolTip(tr("Choosing a kit adds a track for each of its roles that no track has, with empty steps"));
+    QAction* clear = menu->addAction(tr("Remove empty tracks the kit doesn't have"), this, [](bool an) {
+        KitOptions fresh = kitOptions();
+        fresh.removeEmpty = an;
+        setKitOptions(fresh);
     });
-    leere->setCheckable(true);
-    leere->setChecked(optionen.leereEntfernen);
-    leere->setToolTip(tr("Choosing a kit removes a track whose role the kit doesn't have — only if no step is set. "
+    clear->setCheckable(true);
+    clear->setChecked(options.removeEmpty);
+    clear->setToolTip(tr("Choosing a kit removes a track whose role the kit doesn't have — only if no step is set. "
                          "Tracks with steps stay and are marked with *"));
-    menue->addSeparator();
-    QAction* sichern = menue->addAction(tr("Save as kit..."), this, [this] {
+    menu->addSeparator();
+    QAction* save = menu->addAction(tr("Save as kit..."), this, [this] {
         bool ok = false;
-        const QString titel = lumi::ui::frageText(this, tr("Save as kit"), tr("Name of the kit:"), QString(), &ok);
-        if (!ok || titel.trimmed().isEmpty()) return;
-        if (!speichereAlsKit(titel).isEmpty()) return;
+        const QString title = lumi::ui::frageText(this, tr("Save as kit"), tr("Name of the kit:"), QString(), &ok);
+        if (!ok || title.trimmed().isEmpty()) return;
+        if (!saveAsKit(title).isEmpty()) return;
         // vergeben? Dann fragen, ob ersetzt wird
-        if (!eigeneKitDatei(eigenerName(titel)).isEmpty() && QFileInfo::exists(eigeneKitDatei(eigenerName(titel))) &&
-            QMessageBox::question(this, tr("Save as kit"), tr("You already have a kit named %1. Replace it?").arg(titel)) ==
+        if (!ownKitFile(ownName(title)).isEmpty() && QFileInfo::exists(ownKitFile(ownName(title))) &&
+            QMessageBox::question(this, tr("Save as kit"), tr("You already have a kit named %1. Replace it?").arg(title)) ==
                 QMessageBox::Yes)
-            (void)speichereAlsKit(titel, true);
+            (void)saveAsKit(title, true);
     });
-    sichern->setToolTip(tr("Saves the sounds of these tracks, by role, with volume and pan as your own kit"));
-    QAction* bearbeiten = menue->addAction(tr("Edit kits..."), this, [this] { oeffneKits(); });
-    bearbeiten->setToolTip(tr("Look at the kits, make your own copy, change sounds, volume and pan"));
+    save->setToolTip(tr("Saves the sounds of these tracks, by role, with volume and pan as your own kit"));
+    QAction* edit = menu->addAction(tr("Edit kits..."), this, [this] { openKits(); });
+    edit->setToolTip(tr("Look at the kits, make your own copy, change sounds, volume and pan"));
 }
 
-KitFenster* DrumEditor::kitFenster() const
+KitWindow* DrumEditor::kitWindow() const
 {
     return m_kits;
 }
 
-void DrumEditor::oeffneKits(bool zeigen)
+void DrumEditor::openKits(bool showWindow)
 {
     if (m_kits == nullptr)
     {
-        m_kits = new KitFenster(this);
-        connect(m_kits, &KitFenster::anspielenVerlangt, this, &DrumEditor::kitAnspielenVerlangt);
-        connect(m_kits, &KitFenster::instrumentTonVerlangt, this, &DrumEditor::instrumentTonVerlangt);
+        m_kits = new KitWindow(this);
+        connect(m_kits, &KitWindow::auditionRequested, this, &DrumEditor::kitAuditionRequested);
+        connect(m_kits, &KitWindow::instrumentToneRequested, this, &DrumEditor::instrumentToneRequested);
         // ein eigenes Kit ist neu geschrieben oder weggefallen: Knopf Kit und Etiketten Role neu
         // („(changed)" und „not in kit" haengen am Kit, wie es jetzt in der Datei steht)
-        connect(m_kits, &KitFenster::gespeichert, this, [this] {
-            if (basis() != nullptr) zeigeAlles();
+        connect(m_kits, &KitWindow::saved, this, [this] {
+            if (basis() != nullptr) showAll();
         });
-        connect(m_kits, &KitFenster::kitsGeaendert, this, [this] {
-            if (basis() != nullptr) zeigeAlles();
+        connect(m_kits, &KitWindow::kitsChanged, this, [this] {
+            if (basis() != nullptr) showAll();
         });
     }
-    m_kits->setKitKlaenge(m_kitKlaenge);
-    m_kits->setOffenerLoop(m_loop);
-    const Muster* ziel = basis();
-    m_kits->oeffne(ziel != nullptr ? ziel->kit : QString());
-    if (zeigen)
+    m_kits->setKitSounds(m_kitSounds);
+    m_kits->setOpenLoop(m_loop);
+    const Pattern* target = basis();
+    m_kits->openFile(target != nullptr ? target->kit : QString());
+    if (showWindow)
     {
         m_kits->show();
         m_kits->raise();
@@ -2217,228 +2217,228 @@ void DrumEditor::oeffneKits(bool zeigen)
     }
 }
 
-bool DrumEditor::wendeKitAn(const QString& nennung)
+bool DrumEditor::applyKit(const QString& soundRef)
 {
     DrumKit kit;
-    if (!holeKit(nennung, kit)) return false;
-    Loop neu = m_loop;
-    const Muster* vorher = basis();
-    if (vorher == nullptr) return false;
-    const std::size_t spurenVorher = vorher->spuren.size();
-    const KitWechsel wechsel = lumi::loop::wendeKitAn(neu, m_muster, kit, kitOptionen());
+    if (!holeKit(soundRef, kit)) return false;
+    Loop fresh = m_loop;
+    const Pattern* previous = basis();
+    if (previous == nullptr) return false;
+    const std::size_t tracksBefore = previous->lanes.size();
+    const KitChange changes = lumi::loop::applyKit(fresh, m_pattern, kit, kitOptions());
     // was geschehen ist, in einer Zeile (K2 a: wer keine Entsprechung hat, behaelt seinen Klang; K10 a)
-    QStringList teile{tr("%1: %2 of %3 tracks took a sound from the kit")
-                          .arg(kit.titel)
-                          .arg(wechsel.getroffen)
-                          .arg(spurenVorher)};
-    if (!wechsel.angelegt.isEmpty())
-        teile << (wechsel.angelegt.size() == 1 ? tr("1 track created") : tr("%1 tracks created").arg(wechsel.angelegt.size()));
-    if (!wechsel.entfernt.isEmpty())
-        teile << tr("empty, not in the kit, removed: %1").arg(wechsel.entfernt.join(QStringLiteral(", ")));
-    if (!wechsel.ohneGegenstueck.isEmpty())
-        teile << tr("not in the kit, kept: %1").arg(wechsel.ohneGegenstueck.join(QStringLiteral(", ")));
-    if (!wechsel.fehlend.isEmpty())
-        teile << tr("Add track offers: %1").arg(wechsel.fehlend.join(QStringLiteral(", ")));
-    m_kitMeldung = teile.join(QStringLiteral(" · "));
-    if (neu == m_loop)
+    QStringList parts{tr("%1: %2 of %3 tracks took a sound from the kit")
+                          .arg(kit.title)
+                          .arg(changes.hit)
+                          .arg(tracksBefore)};
+    if (!changes.created.isEmpty())
+        parts << (changes.created.size() == 1 ? tr("1 track created") : tr("%1 tracks created").arg(changes.created.size()));
+    if (!changes.removed.isEmpty())
+        parts << tr("empty, not in the kit, removed: %1").arg(changes.removed.join(QStringLiteral(", ")));
+    if (!changes.withoutCounterpart.isEmpty())
+        parts << tr("not in the kit, kept: %1").arg(changes.withoutCounterpart.join(QStringLiteral(", ")));
+    if (!changes.missing.isEmpty())
+        parts << tr("Add track offers: %1").arg(changes.missing.join(QStringLiteral(", ")));
+    m_kitMessage = parts.join(QStringLiteral(" · "));
+    if (fresh == m_loop)
     {
-        zeigeKit();  // nichts geaendert (dasselbe Kit noch einmal): nur die Zeile
+        showKit();  // nichts geaendert (dasselbe Kit noch einmal): nur die Zeile
         return true;
     }
-    Q_EMIT bearbeitet(neu, tr("Kit: %1").arg(kit.titel));
+    Q_EMIT edited(fresh, tr("Kit: %1").arg(kit.title));
     return true;
 }
 
-void DrumEditor::setzeRolle(int spur, const QString& rolle)
+void DrumEditor::setRole(int track, const QString& role)
 {
     QString text;
-    if (!rolle.trimmed().isEmpty())
+    if (!role.trimmed().isEmpty())
     {
-        const std::optional<Rolle> gelesen = leseRolle(rolle);
-        if (!gelesen) return;
-        text = rollenText(*gelesen);
+        const std::optional<Role> loaded = readRole(role);
+        if (!loaded) return;
+        text = roleText(*loaded);
     }
-    (void)aendereSpur(spur, tr("Change role"), [&text](Spur& s) { s.rolle = text; });
+    (void)changeTrack(track, tr("Change role"), [&text](Track& s) { s.role = text; });
 }
 
-void DrumEditor::rollenMenue(int spur)
+void DrumEditor::roleMenu(int track)
 {
-    const Muster* ziel = basis();
-    if (ziel == nullptr || spur < 0 || spur >= static_cast<int>(ziel->spuren.size())) return;
-    waehleSpur(spur);
+    const Pattern* target = basis();
+    if (target == nullptr || track < 0 || track >= static_cast<int>(target->lanes.size())) return;
+    selectTrack(track);
     // je Art die hoechste Nummer, die eine Spur schon traegt — angeboten wird eine mehr
-    std::map<QString, int> hoechste;
-    for (const Spur& s : ziel->spuren)
-        if (const std::optional<Rolle> r = leseRolle(s.rolle)) hoechste[r->art] = std::max(hoechste[r->art], r->nummer);
-    const QString jetzt = ziel->spuren[static_cast<std::size_t>(spur)].rolle;
-    QMenu menue(this);
-    for (const QString& art : rollenArten())
+    std::map<QString, int> highest;
+    for (const Track& s : target->lanes)
+        if (const std::optional<Role> r = readRole(s.role)) highest[r->art] = std::max(highest[r->art], r->number);
+    const QString now = target->lanes[static_cast<std::size_t>(track)].role;
+    QMenu menu(this);
+    for (const QString& art : roleKinds())
     {
-        const int bis = std::max(1, hoechste[art] + (art == QLatin1String("tom") || art == QLatin1String("perc") || hoechste[art] > 0 ? 1 : 0));
-        for (int n = 1; n <= bis; ++n)
+        const int to = std::max(1, highest[art] + (art == QLatin1String("tom") || art == QLatin1String("perc") || highest[art] > 0 ? 1 : 0));
+        for (int n = 1; n <= to; ++n)
         {
-            const QString text = rollenText({art, n});
-            QAction* eintrag = menue.addAction(text, this, [this, spur, text] { setzeRolle(spur, text); });
-            eintrag->setCheckable(true);
-            eintrag->setChecked(text == jetzt);
+            const QString text = roleText({art, n});
+            QAction* entry = menu.addAction(text, this, [this, track, text] { setRole(track, text); });
+            entry->setCheckable(true);
+            entry->setChecked(text == now);
         }
     }
-    menue.addSeparator();
-    menue.addAction(tr("No role"), this, [this, spur] { setzeRolle(spur, QString()); });
-    const QWidget* etikett = m_spuren[static_cast<std::size_t>(spur)].rolle;
-    lumi::ui::zeigeMenue(menue, etikett->mapToGlobal(QPoint(0, etikett->height())));
+    menu.addSeparator();
+    menu.addAction(tr("No role"), this, [this, track] { setRole(track, QString()); });
+    const QWidget* label = m_tracks[static_cast<std::size_t>(track)].role;
+    lumi::ui::zeigeMenue(menu, label->mapToGlobal(QPoint(0, label->height())));
 }
 
-QStringList DrumEditor::fehlendeRollen() const
+QStringList DrumEditor::missingRoles() const
 {
-    const Muster* ziel = basis();
+    const Pattern* target = basis();
     DrumKit kit;
-    if (ziel == nullptr || !aktuellesKit(kit)) return {};
-    Muster probe = *ziel;  // geraten wird nur auf der Probe
-    return lumi::loop::wendeKitAn(probe, kit).fehlend;
+    if (target == nullptr || !currentKit(kit)) return {};
+    Pattern probe = *target;  // geraten wird nur auf der Probe
+    return lumi::loop::applyKit(probe, kit).missing;
 }
 
-int DrumEditor::spurAusKit(const QString& rolle)
+int DrumEditor::trackFromKit(const QString& role)
 {
     DrumKit kit;
-    const std::optional<Rolle> gelesen = leseRolle(rolle);
-    if (!gelesen || !aktuellesKit(kit)) return -1;
-    const QString text = rollenText(*gelesen);
-    const auto treffer = std::find_if(kit.klaenge.begin(), kit.klaenge.end(), [&text](const KitKlang& k) { return k.rolle == text; });
-    if (treffer == kit.klaenge.end()) return -1;
-    Loop neu = m_loop;
-    const int spur = lumi::loop::spurHinzu(neu, m_muster, {});
-    Muster* ziel = musterIn(neu, m_muster);
-    if (spur < 0 || ziel == nullptr) return -1;
-    Spur neue = spurAusKitKlang(*treffer);
-    ziel->spuren[static_cast<std::size_t>(spur)].name.clear();  // die leere Spur zaehlt beim Namen nicht mit
-    neue.name = freierSpurName(*ziel, text);
-    ziel->spuren[static_cast<std::size_t>(spur)] = neue;
-    Q_EMIT bearbeitet(neu, tr("Add track"));
-    waehleSpur(spur);
-    return spur;
+    const std::optional<Role> loaded = readRole(role);
+    if (!loaded || !currentKit(kit)) return -1;
+    const QString text = roleText(*loaded);
+    const auto matches = std::find_if(kit.sounds.begin(), kit.sounds.end(), [&text](const KitSound& k) { return k.role == text; });
+    if (matches == kit.sounds.end()) return -1;
+    Loop fresh = m_loop;
+    const int track = lumi::loop::addTrack(fresh, m_pattern, {});
+    Pattern* target = patternIn(fresh, m_pattern);
+    if (track < 0 || target == nullptr) return -1;
+    Track newTrack = trackFromKitSound(*matches);
+    target->lanes[static_cast<std::size_t>(track)].name.clear();  // die leere Spur zaehlt beim Namen nicht mit
+    newTrack.name = freeTrackName(*target, text);
+    target->lanes[static_cast<std::size_t>(track)] = newTrack;
+    Q_EMIT edited(fresh, tr("Add track"));
+    selectTrack(track);
+    return track;
 }
 
-void DrumEditor::spurNeuGeklickt()
+void DrumEditor::newTrackClicked()
 {
-    const QStringList fehlend = fehlendeRollen();
-    if (fehlend.isEmpty())
+    const QStringList missing = missingRoles();
+    if (missing.isEmpty())
     {
-        spurHinzu();
+        addTrack();
         return;
     }
     // die Rollen des Kits, die keine Spur hat — darunter die leere Spur wie bisher (K2 a)
     DrumKit kit;
-    (void)aktuellesKit(kit);
-    QMenu menue(this);
-    for (const QString& rolle : fehlend)
-        menue.addAction(tr("%1 — from %2").arg(spurNameAus(rolle), kit.titel), this, [this, rolle] { (void)spurAusKit(rolle); });
-    menue.addSeparator();
-    menue.addAction(tr("Empty track"), this, [this] { spurHinzu(); });
-    lumi::ui::zeigeMenue(menue, m_spurNeu->mapToGlobal(QPoint(0, m_spurNeu->height())));
+    (void)currentKit(kit);
+    QMenu menu(this);
+    for (const QString& role : missing)
+        menu.addAction(tr("%1 — from %2").arg(trackNameFrom(role), kit.title), this, [this, role] { (void)trackFromKit(role); });
+    menu.addSeparator();
+    menu.addAction(tr("Empty track"), this, [this] { addTrack(); });
+    lumi::ui::zeigeMenue(menu, m_newTrack->mapToGlobal(QPoint(0, m_newTrack->height())));
 }
 
-QString DrumEditor::speichereAlsKit(const QString& titel, bool ueberschreiben)
+QString DrumEditor::saveAsKit(const QString& title, bool overwrite)
 {
-    const Muster* ziel = basis();
-    const QString name = eigenerName(titel);
-    const QString datei = eigeneKitDatei(name);
-    if (ziel == nullptr || datei.isEmpty()) return {};
-    if (QFileInfo::exists(datei) && !ueberschreiben) return {};
-    DrumKit kit = kitAusMuster(*ziel, titel.trimmed());
-    if (!speichereKit(datei, kit)) return {};
+    const Pattern* target = basis();
+    const QString name = ownName(title);
+    const QString file = ownKitFile(name);
+    if (target == nullptr || file.isEmpty()) return {};
+    if (QFileInfo::exists(file) && !overwrite) return {};
+    DrumKit kit = kitFromPattern(*target, title.trimmed());
+    if (!saveKit(file, kit)) return {};
     // das Muster nennt jetzt das eigene Kit, und seine Spuren tragen die Rollen, unter denen sie gespeichert sind
-    const QString nennung = QLatin1String(kEigenVorsatz) + name;
-    Loop neu = m_loop;
-    Muster* m = musterIn(neu, m_muster);
-    rateRollen(*m);
-    m->kit = nennung;
-    m_kitMeldung = tr("Saved as your kit %1 (%2 roles)").arg(titel.trimmed()).arg(kit.klaenge.size());
-    if (neu == m_loop)
-        zeigeKit();
+    const QString soundRef = QLatin1String(kOwnPrefix) + name;
+    Loop fresh = m_loop;
+    Pattern* m = patternIn(fresh, m_pattern);
+    guessRoles(*m);
+    m->kit = soundRef;
+    m_kitMessage = tr("Saved as your kit %1 (%2 roles)").arg(title.trimmed()).arg(kit.sounds.size());
+    if (fresh == m_loop)
+        showKit();
     else
-        Q_EMIT bearbeitet(neu, tr("Save as kit"));
-    return nennung;
+        Q_EMIT edited(fresh, tr("Save as kit"));
+    return soundRef;
 }
 
-QString DrumEditor::rollenEtikett(int spur) const
+QString DrumEditor::roleLabel(int track) const
 {
-    return spur >= 0 && spur < static_cast<int>(m_spuren.size()) ? m_spuren[static_cast<std::size_t>(spur)].rolle->text() : QString();
+    return track >= 0 && track < static_cast<int>(m_tracks.size()) ? m_tracks[static_cast<std::size_t>(track)].role->text() : QString();
 }
 
-bool DrumEditor::rolleFehltImKit(int spur) const
+bool DrumEditor::roleMissingInKit(int track) const
 {
-    return spur >= 0 && spur < static_cast<int>(m_spuren.size()) &&
-           m_spuren[static_cast<std::size_t>(spur)].rolle->property("fehltImKit").toBool();
+    return track >= 0 && track < static_cast<int>(m_tracks.size()) &&
+           m_tracks[static_cast<std::size_t>(track)].role->property("fehltImKit").toBool();
 }
 
-QString DrumEditor::kitMeldung() const
+QString DrumEditor::kitMessage() const
 {
-    return m_kitMeldung;
+    return m_kitMessage;
 }
 
-KitOptionen DrumEditor::kitOptionen()
+KitOptions DrumEditor::kitOptions()
 {
-    QSettings einstellungen;
-    KitOptionen optionen;
-    optionen.alleRollen = einstellungen.value(QLatin1String(kKitAlleRollen), true).toBool();
-    optionen.leereEntfernen = einstellungen.value(QLatin1String(kKitLeereEntfernen), true).toBool();
-    return optionen;
+    QSettings settings;
+    KitOptions options;
+    options.allRoles = settings.value(QLatin1String(kKitAllRoles), true).toBool();
+    options.removeEmpty = settings.value(QLatin1String(kKitRemoveEmpty), true).toBool();
+    return options;
 }
 
-void DrumEditor::setzeKitOptionen(const KitOptionen& optionen)
+void DrumEditor::setKitOptions(const KitOptions& options)
 {
-    QSettings einstellungen;
-    einstellungen.setValue(QLatin1String(kKitAlleRollen), optionen.alleRollen);
-    einstellungen.setValue(QLatin1String(kKitLeereEntfernen), optionen.leereEntfernen);
+    QSettings settings;
+    settings.setValue(QLatin1String(kKitAllRoles), options.allRoles);
+    settings.setValue(QLatin1String(kKitRemoveEmpty), options.removeEmpty);
 }
 
-QString DrumEditor::fremdZeile() const
+QString DrumEditor::foreignLine() const
 {
-    return m_fremdZeile->text();
+    return m_foreignLine->text();
 }
 
-void DrumEditor::setMarkierterClip(std::optional<ClipOrt> ort)
+void DrumEditor::setMarkedClip(std::optional<ClipPlace> place)
 {
-    m_markiert = ort;
-    if (m_fx != nullptr) zeigeFx();
+    m_marked = place;
+    if (m_fx != nullptr) showFx();
 }
 
-std::optional<ClipOrt> DrumEditor::bezugsclip() const
+std::optional<ClipPlace> DrumEditor::referenceClip() const
 {
-    return lumi::loop::bezugsclip(m_loop, m_muster, m_markiert);
+    return lumi::loop::referenceClip(m_loop, m_pattern, m_marked);
 }
 
-bool DrumEditor::setzeEffekteAn(bool an)
+bool DrumEditor::setEffectsOn(bool an)
 {
-    const std::optional<ClipOrt> ort = bezugsclip();
-    Loop neu = m_loop;
-    if (!ort || !lumi::loop::setzeEffekteAn(neu, *ort, an))
+    const std::optional<ClipPlace> place = referenceClip();
+    Loop fresh = m_loop;
+    if (!place || !lumi::loop::setEffectsOn(fresh, *place, an))
     {
-        zeigeFx();  // der Knopf steht wieder, wie der Clip ist
+        showFx();  // der Knopf steht wieder, wie der Clip ist
         return false;
     }
-    Q_EMIT bearbeitet(neu, an ? tr("Effects on") : tr("Effects off"));
+    Q_EMIT edited(fresh, an ? tr("Effects on") : tr("Effects off"));
     return true;
 }
 
-void DrumEditor::zeigeFx()
+void DrumEditor::showFx()
 {
-    const std::optional<ClipOrt> ort = bezugsclip();
-    const int clip = ort ? findeClip(m_loop, *ort) : -1;
-    const LoopClip* bezug = clip >= 0 ? &m_loop.kanaele[static_cast<std::size_t>(ort->kanal)].clips[static_cast<std::size_t>(clip)] : nullptr;
-    const QSignalBlocker ruhe(m_fx);
-    const bool hatEffekte = bezug != nullptr && bezug->effekte.einerAn();
-    m_fx->setEnabled(hatEffekte);
-    m_fx->setChecked(hatEffekte && bezug->effekteAn);
-    if (bezug == nullptr)
+    const std::optional<ClipPlace> place = referenceClip();
+    const int clip = place ? findClip(m_loop, *place) : -1;
+    const LoopClip* reference = clip >= 0 ? &m_loop.channels[static_cast<std::size_t>(place->channel)].clips[static_cast<std::size_t>(clip)] : nullptr;
+    const QSignalBlocker rest(m_fx);
+    const bool hasEffects = reference != nullptr && reference->effects.anyOn();
+    m_fx->setEnabled(hasEffects);
+    m_fx->setChecked(hasEffects && reference->effectsOn);
+    if (reference == nullptr)
         m_fx->setToolTip(tr("Effects: this pattern has no clip in the loop yet"));
-    else if (!hatEffekte)
-        m_fx->setToolTip(tr("Effects of the clip %1: none — set them with Clip effects in the Loop panel").arg(clipText(m_loop, *ort)));
+    else if (!hasEffects)
+        m_fx->setToolTip(tr("Effects of the clip %1: none — set them with Clip effects in the Loop panel").arg(clipText(m_loop, *place)));
     else
         m_fx->setToolTip(tr("Effects of the clip %1: %2 — Play pattern plays them; the same switch as in the loop. "
                             "Select another clip of this pattern in the loop to use its effects")
-                             .arg(clipText(m_loop, *ort), bezug->effekteAn ? tr("on") : tr("off")));
+                             .arg(clipText(m_loop, *place), reference->effectsOn ? tr("on") : tr("off")));
 }
 
 }  // namespace lumi::loop

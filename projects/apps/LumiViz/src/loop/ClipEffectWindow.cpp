@@ -31,39 +31,39 @@ namespace lumi::loop
 namespace
 {
 
-struct ZeitEintrag
+struct TimeEntry
 {
-    EchoZeit zeit;
+    EchoTime time;
     const char* name;
 };
 // Namen wie in der Skizze; „Delay" kommt nicht vor (S111 als Echo gelesen)
-constexpr ZeitEintrag kZeiten[] = {
-    {EchoZeit::Sechzehntel, "1/16"}, {EchoZeit::Achtel, "1/8"}, {EchoZeit::AchtelPunktiert, "1/8 dotted"},
-    {EchoZeit::Viertel, "1/4"},      {EchoZeit::Halbe, "1/2"},
+constexpr TimeEntry kTimes[] = {
+    {EchoTime::Sixteenth, "1/16"}, {EchoTime::Eighth, "1/8"}, {EchoTime::DottedEighth, "1/8 dotted"},
+    {EchoTime::Quarter, "1/4"},      {EchoTime::Half, "1/2"},
 };
 
 /// Die Seiten unter der Zeile: je Art eines Bausteins eine, davor die ohne Regler.
 /// Die Folge der Arten ist die des `ClipBaustein`: Seite = Art + 1.
-constexpr int kSeiteLeer = 0;
+constexpr int kPageEmpty = 0;
 
 /// Cutoff: der Schieber geht gleichmaessig in Oktaven von `kClipFilterHzMin` bis `kClipFilterHzMax`.
-constexpr int kCutoffStufen = 1000;
+constexpr int kCutoffSteps = 1000;
 
-double hzVon(double stufe)
+double hzOf(double velocityLevel)
 {
     return kClipFilterHzMin *
-           std::pow(kClipFilterHzMax / kClipFilterHzMin, std::clamp(stufe, 0.0, 1.0 * kCutoffStufen) / kCutoffStufen);
+           std::pow(kClipFilterHzMax / kClipFilterHzMin, std::clamp(velocityLevel, 0.0, 1.0 * kCutoffSteps) / kCutoffSteps);
 }
 
-double stufeVon(double hz)
+double stepOf(double hz)
 {
     const double h = std::clamp(hz, kClipFilterHzMin, kClipFilterHzMax);
-    return kCutoffStufen * std::log(h / kClipFilterHzMin) / std::log(kClipFilterHzMax / kClipFilterHzMin);
+    return kCutoffSteps * std::log(h / kClipFilterHzMin) / std::log(kClipFilterHzMax / kClipFilterHzMin);
 }
 
-QString prozent(double wert)
+QString percent(double value)
 {
-    return QStringLiteral("%1 %").arg(std::lround(wert * 100.0));
+    return QStringLiteral("%1 %").arg(std::lround(value * 100.0));
 }
 
 QString hertz(double hz)
@@ -71,947 +71,947 @@ QString hertz(double hz)
     return hz < 1000.0 ? QStringLiteral("%1 Hz").arg(std::lround(hz)) : QStringLiteral("%1 kHz").arg(hz / 1000.0, 0, 'f', 1);
 }
 
-QString zeitName(EchoZeit zeit)
+QString timeName(EchoTime time)
 {
-    for (const ZeitEintrag& eintrag : kZeiten)
-        if (eintrag.zeit == zeit) return QLatin1String(eintrag.name);
+    for (const TimeEntry& entry : kTimes)
+        if (entry.time == time) return QLatin1String(entry.name);
     return {};
 }
 
 QString artName(FilterArt art)
 {
-    return art == FilterArt::Hochpass   ? ClipEffektFenster::tr("High-pass")
-           : art == FilterArt::Bandpass ? ClipEffektFenster::tr("Band-pass")
-                                        : ClipEffektFenster::tr("Low-pass");
+    return art == FilterArt::HighPass   ? ClipEffectWindow::tr("High-pass")
+           : art == FilterArt::Bandpass ? ClipEffectWindow::tr("Band-pass")
+                                        : ClipEffectWindow::tr("Low-pass");
 }
 
 /// Wie ein Baustein in der Zeile heisst, sein Kurzwert, und worin die Clips abweichen.
-struct Kurz
+struct Brief
 {
-    QString titel;
-    QString wert;
+    QString title;
+    QString value;
     bool an;
     /// Die Regler, in denen die Clips mit derselben Folge abweichen, wie sie im Fenster heissen
     /// (auch die, die im Kurzwert nicht stehen); leer = ueberall gleich.
-    QStringList anders = {};
+    QStringList different = {};
 };
 
 /// Steht dieses Feld des Bausteins am Platz `platz` in allen Reihen gleich? Die Reihen haben
 /// dieselbe Folge wie die gezeigte — an dem Platz steht ueberall dieselbe Art.
-template <class Art, class Feld>
-bool ueberall(const std::vector<ClipEffekte>& alle, std::size_t platz, Feld Art::* feld, const Art& gezeigt)
+template <class Art, class Field>
+bool everywhere(const std::vector<ClipEffects>& all, std::size_t slot, Field Art::* field, const Art& shown)
 {
-    return std::all_of(alle.begin(), alle.end(),
-                       [&](const ClipEffekte& e) { return std::get<Art>(e.reihe[platz]).*feld == gezeigt.*feld; });
+    return std::all_of(all.begin(), all.end(),
+                       [&](const ClipEffects& e) { return std::get<Art>(e.series[slot]).*field == shown.*field; });
 }
 
 /// Die Teile eines Kurzwerts: wo die Clips abweichen, steht statt des Werts „mixed" — sind es
 /// alle Teile, nur das eine Wort.
-QString fuege(const QString& trenner, std::initializer_list<std::pair<QString, bool>> teile)
+QString join(const QString& separator, std::initializer_list<std::pair<QString, bool>> parts)
 {
-    const QString gemischt = ClipEffektFenster::tr("mixed");
-    QStringList texte;
-    bool einerGleich = false;
-    for (const auto& [text, gleich] : teile)
+    const QString mixed = ClipEffectWindow::tr("mixed");
+    QStringList texts;
+    bool anySame = false;
+    for (const auto& [text, same] : parts)
     {
-        texte << (gleich ? text : gemischt);
-        einerGleich = einerGleich || gleich;
+        texts << (same ? text : mixed);
+        anySame = anySame || same;
     }
-    return einerGleich ? texte.join(trenner) : gemischt;
+    return anySame ? texts.join(separator) : mixed;
 }
 
 /// Der Kanal, den ein Sidechain nennt (Stufe 15l), wie die Zeile ihn zeigt.
-QString kanalText(const Loop& loop, int kennung)
+QString channelText(const Loop& loop, int id)
 {
-    if (kennung <= 0) return ClipEffektFenster::tr("no channel");
-    const int kanal = kanalMitKennung(loop, kennung);
-    return kanal < 0 ? ClipEffektFenster::tr("channel missing") : loop.kanaele[static_cast<std::size_t>(kanal)].name;
+    if (id <= 0) return ClipEffectWindow::tr("no channel");
+    const int channel = channelWithId(loop, id);
+    return channel < 0 ? ClipEffectWindow::tr("channel missing") : loop.channels[static_cast<std::size_t>(channel)].name;
 }
 
-QString dezibel(double db)
+QString decibels(double db)
 {
     return QStringLiteral("%1 dB").arg(db, 0, 'f', 0);
 }
 
 /// Der Baustein am Platz `platz` der gezeigten Reihe, mit Blick auf alle Reihen derselben Folge.
-Kurz kurz(const ClipBaustein& baustein, const std::vector<ClipEffekte>& alle, std::size_t platz, const Loop& loop)
+Brief brief(const ClipEffectBlock& effectBlock, const std::vector<ClipEffects>& all, std::size_t slot, const Loop& loop)
 {
-    const QString punkt = QString::fromUtf8(" · ");
+    const QString point = QString::fromUtf8(" · ");
     // jedes Feld, in dem ein Clip abweicht, beim Namen seines Reglers — auch die, die der Kurzwert nicht zeigt (X5 a)
-    QStringList anders;
-    const auto pruefe = [&](const auto& werte, std::initializer_list<std::pair<bool, const char*>> felder) {
-        if (!ueberall(alle, platz, &std::remove_cvref_t<decltype(werte)>::an, werte)) anders << ClipEffektFenster::tr("On/off");
-        for (const auto& [gleich, name] : felder)
-            if (!gleich) anders << ClipEffektFenster::tr(name);
+    QStringList different;
+    const auto check = [&](const auto& values, std::initializer_list<std::pair<bool, const char*>> fields) {
+        if (!everywhere(all, slot, &std::remove_cvref_t<decltype(values)>::an, values)) different << ClipEffectWindow::tr("On/off");
+        for (const auto& [same, name] : fields)
+            if (!same) different << ClipEffectWindow::tr(name);
     };
-    if (const auto* filter = std::get_if<ClipFilter>(&baustein))
+    if (const auto* filter = std::get_if<ClipFilter>(&effectBlock))
     {
-        const bool art = ueberall(alle, platz, &ClipFilter::art, *filter);
-        const bool hz = ueberall(alle, platz, &ClipFilter::hz, *filter);
-        pruefe(*filter, {{art, QT_TR_NOOP("Type")},
+        const bool art = everywhere(all, slot, &ClipFilter::art, *filter);
+        const bool hz = everywhere(all, slot, &ClipFilter::hz, *filter);
+        check(*filter, {{art, QT_TR_NOOP("Type")},
                          {hz, QT_TR_NOOP("Cutoff")},
-                         {ueberall(alle, platz, &ClipFilter::resonanz, *filter), QT_TR_NOOP("Resonance")}});
-        return {ClipEffektFenster::tr("Filter"), fuege(QStringLiteral(" "), {{artName(filter->art), art}, {hertz(filter->hz), hz}}),
-                filter->an, anders};
+                         {everywhere(all, slot, &ClipFilter::resonance, *filter), QT_TR_NOOP("Resonance")}});
+        return {ClipEffectWindow::tr("Filter"), join(QStringLiteral(" "), {{artName(filter->art), art}, {hertz(filter->hz), hz}}),
+                filter->an, different};
     }
-    if (const auto* verzerrung = std::get_if<ClipVerzerrung>(&baustein))
+    if (const auto* distortion = std::get_if<ClipDistortion>(&effectBlock))
     {
-        const bool drive = ueberall(alle, platz, &ClipVerzerrung::drive, *verzerrung);
-        pruefe(*verzerrung, {{drive, QT_TR_NOOP("Drive")},
-                             {ueberall(alle, platz, &ClipVerzerrung::ton, *verzerrung), QT_TR_NOOP("Tone")},
-                             {ueberall(alle, platz, &ClipVerzerrung::mix, *verzerrung), QT_TR_NOOP("Mix")}});
-        return {ClipEffektFenster::tr("Distortion"),
-                fuege(punkt, {{ClipEffektFenster::tr("Drive %1").arg(prozent(verzerrung->drive)), drive}}), verzerrung->an, anders};
+        const bool drive = everywhere(all, slot, &ClipDistortion::drive, *distortion);
+        check(*distortion, {{drive, QT_TR_NOOP("Drive")},
+                             {everywhere(all, slot, &ClipDistortion::tone, *distortion), QT_TR_NOOP("Tone")},
+                             {everywhere(all, slot, &ClipDistortion::mix, *distortion), QT_TR_NOOP("Mix")}});
+        return {ClipEffectWindow::tr("Distortion"),
+                join(point, {{ClipEffectWindow::tr("Drive %1").arg(percent(distortion->drive)), drive}}), distortion->an, different};
     }
-    if (const auto* echo = std::get_if<ClipEcho>(&baustein))
+    if (const auto* echo = std::get_if<ClipEcho>(&effectBlock))
     {
-        const bool zeit = ueberall(alle, platz, &ClipEcho::zeit, *echo);
-        const bool mix = ueberall(alle, platz, &ClipEcho::mix, *echo);
-        pruefe(*echo, {{zeit, QT_TR_NOOP("Time")},
-                       {ueberall(alle, platz, &ClipEcho::feedback, *echo), QT_TR_NOOP("Feedback")},
-                       {ueberall(alle, platz, &ClipEcho::daempfung, *echo), QT_TR_NOOP("Damping")},
+        const bool time = everywhere(all, slot, &ClipEcho::time, *echo);
+        const bool mix = everywhere(all, slot, &ClipEcho::mix, *echo);
+        check(*echo, {{time, QT_TR_NOOP("Time")},
+                       {everywhere(all, slot, &ClipEcho::feedback, *echo), QT_TR_NOOP("Feedback")},
+                       {everywhere(all, slot, &ClipEcho::damping, *echo), QT_TR_NOOP("Damping")},
                        {mix, QT_TR_NOOP("Mix")}});
-        return {ClipEffektFenster::tr("Echo"), fuege(punkt, {{zeitName(echo->zeit), zeit}, {prozent(echo->mix), mix}}), echo->an,
-                anders};
+        return {ClipEffectWindow::tr("Echo"), join(point, {{timeName(echo->time), time}, {percent(echo->mix), mix}}), echo->an,
+                different};
     }
-    if (const auto* sidechain = std::get_if<ClipSidechain>(&baustein))
+    if (const auto* sidechain = std::get_if<ClipSidechain>(&effectBlock))
     {
-        const bool kanal = ueberall(alle, platz, &ClipSidechain::kanal, *sidechain);
-        const bool tiefe = ueberall(alle, platz, &ClipSidechain::tiefeDb, *sidechain);
-        pruefe(*sidechain, {{kanal, QT_TR_NOOP("Channel")},
-                            {tiefe, QT_TR_NOOP("Depth")},
-                            {ueberall(alle, platz, &ClipSidechain::attackMs, *sidechain), QT_TR_NOOP("Attack")},
-                            {ueberall(alle, platz, &ClipSidechain::releaseMs, *sidechain), QT_TR_NOOP("Release")}});
-        return {ClipEffektFenster::tr("Sidechain"),
-                fuege(punkt, {{kanalText(loop, sidechain->kanal), kanal}, {dezibel(-sidechain->tiefeDb), tiefe}}), sidechain->an,
-                anders};
+        const bool channel = everywhere(all, slot, &ClipSidechain::channel, *sidechain);
+        const bool depth = everywhere(all, slot, &ClipSidechain::depthDb, *sidechain);
+        check(*sidechain, {{channel, QT_TR_NOOP("Channel")},
+                            {depth, QT_TR_NOOP("Depth")},
+                            {everywhere(all, slot, &ClipSidechain::attackMs, *sidechain), QT_TR_NOOP("Attack")},
+                            {everywhere(all, slot, &ClipSidechain::releaseMs, *sidechain), QT_TR_NOOP("Release")}});
+        return {ClipEffectWindow::tr("Sidechain"),
+                join(point, {{channelText(loop, sidechain->channel), channel}, {decibels(-sidechain->depthDb), depth}}), sidechain->an,
+                different};
     }
-    const auto& hall = std::get<ClipHall>(baustein);
-    const bool sekunden = ueberall(alle, platz, &ClipHall::sekunden, hall);
-    const bool mix = ueberall(alle, platz, &ClipHall::mix, hall);
-    pruefe(hall, {{ueberall(alle, platz, &ClipHall::groesse, hall), QT_TR_NOOP("Size")},
-                  {sekunden, QT_TR_NOOP("Decay")},
-                  {ueberall(alle, platz, &ClipHall::daempfung, hall), QT_TR_NOOP("Damping")},
+    const auto& hall = std::get<ClipHall>(effectBlock);
+    const bool seconds = everywhere(all, slot, &ClipHall::seconds, hall);
+    const bool mix = everywhere(all, slot, &ClipHall::mix, hall);
+    check(hall, {{everywhere(all, slot, &ClipHall::size, hall), QT_TR_NOOP("Size")},
+                  {seconds, QT_TR_NOOP("Decay")},
+                  {everywhere(all, slot, &ClipHall::damping, hall), QT_TR_NOOP("Damping")},
                   {mix, QT_TR_NOOP("Mix")}});
-    return {ClipEffektFenster::tr("Reverb"),
-            fuege(punkt, {{QStringLiteral("%1 s").arg(hall.sekunden, 0, 'f', 1), sekunden}, {prozent(hall.mix), mix}}), hall.an,
-            anders};
+    return {ClipEffectWindow::tr("Reverb"),
+            join(point, {{QStringLiteral("%1 s").arg(hall.seconds, 0, 'f', 1), seconds}, {percent(hall.mix), mix}}), hall.an,
+            different};
 }
 
 /// Ein Baustein fuer sich: sein Name, und ob er eingeschaltet ist.
-Kurz kurz(const ClipBaustein& baustein)
+Brief brief(const ClipEffectBlock& effectBlock)
 {
-    if (const auto* filter = std::get_if<ClipFilter>(&baustein))
-        return {ClipEffektFenster::tr("Filter"), QStringLiteral("%1 %2").arg(artName(filter->art), hertz(filter->hz)), filter->an};
-    if (const auto* verzerrung = std::get_if<ClipVerzerrung>(&baustein))
-        return {ClipEffektFenster::tr("Distortion"), ClipEffektFenster::tr("Drive %1").arg(prozent(verzerrung->drive)),
-                verzerrung->an};
-    if (const auto* echo = std::get_if<ClipEcho>(&baustein))
-        return {ClipEffektFenster::tr("Echo"), QString::fromUtf8("%1 · %2").arg(zeitName(echo->zeit), prozent(echo->mix)), echo->an};
-    if (const auto* sidechain = std::get_if<ClipSidechain>(&baustein))
-        return {ClipEffektFenster::tr("Sidechain"), dezibel(-sidechain->tiefeDb), sidechain->an};
-    const auto& hall = std::get<ClipHall>(baustein);
-    return {ClipEffektFenster::tr("Reverb"), QString::fromUtf8("%1 s · %2").arg(hall.sekunden, 0, 'f', 1).arg(prozent(hall.mix)),
+    if (const auto* filter = std::get_if<ClipFilter>(&effectBlock))
+        return {ClipEffectWindow::tr("Filter"), QStringLiteral("%1 %2").arg(artName(filter->art), hertz(filter->hz)), filter->an};
+    if (const auto* distortion = std::get_if<ClipDistortion>(&effectBlock))
+        return {ClipEffectWindow::tr("Distortion"), ClipEffectWindow::tr("Drive %1").arg(percent(distortion->drive)),
+                distortion->an};
+    if (const auto* echo = std::get_if<ClipEcho>(&effectBlock))
+        return {ClipEffectWindow::tr("Echo"), QString::fromUtf8("%1 · %2").arg(timeName(echo->time), percent(echo->mix)), echo->an};
+    if (const auto* sidechain = std::get_if<ClipSidechain>(&effectBlock))
+        return {ClipEffectWindow::tr("Sidechain"), decibels(-sidechain->depthDb), sidechain->an};
+    const auto& hall = std::get<ClipHall>(effectBlock);
+    return {ClipEffectWindow::tr("Reverb"), QString::fromUtf8("%1 s · %2").arg(hall.seconds, 0, 'f', 1).arg(percent(hall.mix)),
             hall.an};
 }
 
 /// Haben zwei Reihen dieselbe Folge von Bausteinen — gleich viele, je Platz dieselbe Art?
-bool gleicheFolge(const ClipEffekte& a, const ClipEffekte& b)
+bool sameSequence(const ClipEffects& a, const ClipEffects& b)
 {
-    return a.reihe.size() == b.reihe.size() &&
-           std::equal(a.reihe.begin(), a.reihe.end(), b.reihe.begin(),
-                      [](const ClipBaustein& x, const ClipBaustein& y) { return x.index() == y.index(); });
+    return a.series.size() == b.series.size() &&
+           std::equal(a.series.begin(), a.series.end(), b.series.begin(),
+                      [](const ClipEffectBlock& x, const ClipEffectBlock& y) { return x.index() == y.index(); });
 }
 
-bool& anVon(ClipBaustein& baustein)
+bool& onFlagOf(ClipEffectBlock& effectBlock)
 {
-    return std::visit([](auto& werte) -> bool& { return werte.an; }, baustein);
+    return std::visit([](auto& values) -> bool& { return values.an; }, effectBlock);
 }
 
 }  // namespace
 
-ClipEffektFenster::ClipEffektFenster(QWidget* parent) : QWidget(parent, Qt::Tool)
+ClipEffectWindow::ClipEffectWindow(QWidget* parent) : QWidget(parent, Qt::Tool)
 {
     setObjectName(QStringLiteral("loopClipEffects"));
     setWindowTitle(tr("Clip effects"));
     setupUI();
-    fuelle();
+    fill();
 }
 
-void ClipEffektFenster::neuerRegler(QVBoxLayout* gruppe, const QString& name, const QString& kennung, int von, int bis,
-                                    double faktor, std::function<double(const ClipEffekte&)> lies,
-                                    std::function<void(ClipEffekte&, double)> setze,
+void ClipEffectWindow::newControl(QVBoxLayout* group, const QString& name, const QString& id, int from, int to,
+                                    double factor, std::function<double(const ClipEffects&)> read,
+                                    std::function<void(ClipEffects&, double)> set,
                                     std::function<QString(double)> text)
 {
-    auto* zeile = new QHBoxLayout;
-    auto* schild = new QLabel(name, this);
-    schild->setMinimumWidth(72);
-    auto* schieber = new QSlider(Qt::Horizontal, this);
-    schieber->setObjectName(kennung);
-    schieber->setRange(von, bis);
-    schieber->setMinimumWidth(160);
-    auto* anzeige = new QLabel(this);
-    anzeige->setObjectName(kennung + QStringLiteral("Value"));
-    anzeige->setMinimumWidth(56);
-    zeile->addWidget(schild);
-    zeile->addWidget(schieber, 1);
-    zeile->addWidget(anzeige);
-    gruppe->addLayout(zeile);
+    auto* row = new QHBoxLayout;
+    auto* nameLabel = new QLabel(name, this);
+    nameLabel->setMinimumWidth(72);
+    auto* slider = new QSlider(Qt::Horizontal, this);
+    slider->setObjectName(id);
+    slider->setRange(from, to);
+    slider->setMinimumWidth(160);
+    auto* display = new QLabel(this);
+    display->setObjectName(id + QStringLiteral("Value"));
+    display->setMinimumWidth(56);
+    row->addWidget(nameLabel);
+    row->addWidget(slider, 1);
+    row->addWidget(display);
+    group->addLayout(row);
 
-    const std::size_t nr = m_regler.size();
-    m_regler.push_back({schieber, anzeige, faktor, std::move(lies), std::move(setze), std::move(text)});
-    const auto melde = [this, nr] {
-        if (m_fuellt) return;
-        const Regler& regler = m_regler[nr];
-        const double wert = regler.schieber->value() / regler.faktor;
-        (void)aendere([&regler, wert](ClipEffekte& e) { regler.setze(e, wert); });
+    const std::size_t nr = m_controls.size();
+    m_controls.push_back({slider, display, factor, std::move(read), std::move(set), std::move(text)});
+    const auto notify = [this, nr] {
+        if (m_filling) return;
+        const Control& control = m_controls[nr];
+        const double value = control.slider->value() / control.factor;
+        (void)change([&control, value](ClipEffects& e) { control.set(e, value); });
     };
     // im Zug laeuft nur die Anzeige mit; gemeldet wird beim Loslassen — und
     // bei jeder Aenderung ohne Zug (Tasten, Mausrad, Klick in die Bahn)
-    connect(schieber, &QSlider::valueChanged, this, [this, nr, melde](int stand) {
-        const Regler& regler = m_regler[nr];
-        if (m_fuellt) return;
-        regler.anzeige->setText(regler.text(stand / regler.faktor));
-        if (!regler.schieber->isSliderDown()) melde();
+    connect(slider, &QSlider::valueChanged, this, [this, nr, notify](int status) {
+        const Control& control = m_controls[nr];
+        if (m_filling) return;
+        control.display->setText(control.text(status / control.factor));
+        if (!control.slider->isSliderDown()) notify();
     });
-    connect(schieber, &QSlider::sliderReleased, this, melde);
+    connect(slider, &QSlider::sliderReleased, this, notify);
 }
 
 template <class Art>
-void ClipEffektFenster::reglerFuer(QVBoxLayout* gruppe, const QString& name, const QString& kennung, int von, int bis,
-                                   double faktor, double Art::* feld, std::function<QString(double)> text)
+void ClipEffectWindow::controlFor(QVBoxLayout* group, const QString& name, const QString& id, int from, int to,
+                                   double factor, double Art::* field, std::function<QString(double)> text)
 {
-    neuerRegler(
-        gruppe, name, kennung, von, bis, faktor,
-        [this, feld](const ClipEffekte& e) {
-            const Art* werte = baustein<Art>(e);
-            return werte != nullptr ? werte->*feld : Art{}.*feld;
+    newControl(
+        group, name, id, from, to, factor,
+        [this, field](const ClipEffects& e) {
+            const Art* values = effectBlock<Art>(e);
+            return values != nullptr ? values->*field : Art{}.*field;
         },
-        [this, feld](ClipEffekte& e, double wert) {
-            if (Art* werte = baustein<Art>(e)) werte->*feld = wert;
+        [this, field](ClipEffects& e, double value) {
+            if (Art* values = effectBlock<Art>(e)) values->*field = value;
         },
         std::move(text));
 }
 
-void ClipEffektFenster::setupUI()
+void ClipEffectWindow::setupUI()
 {
-    auto* aussen = new QVBoxLayout(this);
-    const auto fett = [](QWidget* teil) {
-        QFont schrift = teil->font();
-        schrift.setBold(true);
-        teil->setFont(schrift);
+    auto* outer = new QVBoxLayout(this);
+    const auto bold = [](QWidget* part) {
+        QFont textFont = part->font();
+        textFont.setBold(true);
+        part->setFont(textFont);
     };
-    const auto knopf = [this](const QString& text, const char* kennung, const QString& hilfe) {
+    const auto button = [this](const QString& text, const char* id, const QString& help) {
         auto* k = new QPushButton(text, this);
-        k->setObjectName(QLatin1String(kennung));
-        k->setToolTip(hilfe);
+        k->setObjectName(QLatin1String(id));
+        k->setToolTip(help);
         return k;
     };
 
     // --- der Kopf: wie viele Clips, welche, und die Spitze
-    auto* kopf = new QHBoxLayout;
-    m_kopf = new QLabel(this);
-    m_kopf->setObjectName(QStringLiteral("fxHead"));
-    fett(m_kopf);
+    auto* header = new QHBoxLayout;
+    m_header = new QLabel(this);
+    m_header->setObjectName(QStringLiteral("fxHead"));
+    bold(m_header);
     m_clips = new QLabel(this);
     m_clips->setObjectName(QStringLiteral("fxClips"));
     m_clips->setEnabled(false);  // grau: eine Auskunft
     // wird es eng, kuerzt die Liste der Namen — nicht die Zahl der Clips davor
-    m_kopf->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Preferred);
+    m_header->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Preferred);
     m_clips->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
-    m_spitze = new QLabel(QStringLiteral("–"), this);
-    m_spitze->setObjectName(QStringLiteral("fxPeak"));
-    m_spitze->setMinimumWidth(36);
-    m_spitze->setToolTip(tr("Peak of the mixed loop while it plays, effects included; above 1 it clips"));
+    m_peak = new QLabel(QStringLiteral("–"), this);
+    m_peak->setObjectName(QStringLiteral("fxPeak"));
+    m_peak->setMinimumWidth(36);
+    m_peak->setToolTip(tr("Peak of the mixed loop while it plays, effects included; above 1 it clips"));
     // Showing (K5 a): nur zu sehen, wenn die markierten Clips verschiedene Reihen haben
-    m_zeigtName = new QLabel(tr("Showing"), this);
-    m_zeigtWahl = new QComboBox(this);
-    m_zeigtWahl->setObjectName(QStringLiteral("fxShowing"));
-    m_zeigtWahl->setToolTip(tr("The selected clips have different paths — this one is shown"));
+    m_showingName = new QLabel(tr("Showing"), this);
+    m_showingSelection = new QComboBox(this);
+    m_showingSelection->setObjectName(QStringLiteral("fxShowing"));
+    m_showingSelection->setToolTip(tr("The selected clips have different paths — this one is shown"));
     // E1 a (S124): der Schalter der ganzen Reihe — aus klingen die Clips trocken, die Reihe bleibt
-    m_alleAn = new QCheckBox(tr("Effects on"), this);
-    m_alleAn->setObjectName(QStringLiteral("fxClipOn"));
-    m_alleAn->setToolTip(tr("Off: the selected clips play dry; their effects stay as they are and \"fx\" turns pale. "
+    m_allOn = new QCheckBox(tr("Effects on"), this);
+    m_allOn->setObjectName(QStringLiteral("fxClipOn"));
+    m_allOn->setToolTip(tr("Off: the selected clips play dry; their effects stay as they are and \"fx\" turns pale. "
                             "The drum and instrument editors switch the same"));
-    connect(m_alleAn, &QCheckBox::clicked, this, [this](bool an) { (void)setzeEffekteAn(an); });
-    kopf->addWidget(m_kopf);
-    kopf->addWidget(m_clips, 1);
-    kopf->addWidget(m_alleAn);
-    kopf->addWidget(m_zeigtName);
-    kopf->addWidget(m_zeigtWahl);
-    kopf->addWidget(new QLabel(tr("Peak"), this));
-    kopf->addWidget(m_spitze);
-    aussen->addLayout(kopf);
-    connect(m_zeigtWahl, &QComboBox::activated, this, [this](int platz) { zeigeClip(m_zeigtWahl->itemData(platz).toInt()); });
+    connect(m_allOn, &QCheckBox::clicked, this, [this](bool an) { (void)setEffectsOn(an); });
+    header->addWidget(m_header);
+    header->addWidget(m_clips, 1);
+    header->addWidget(m_allOn);
+    header->addWidget(m_showingName);
+    header->addWidget(m_showingSelection);
+    header->addWidget(new QLabel(tr("Peak"), this));
+    header->addWidget(m_peak);
+    outer->addLayout(header);
+    connect(m_showingSelection, &QComboBox::activated, this, [this](int slot) { showClip(m_showingSelection->itemData(slot).toInt()); });
 
     // --- der Hinweis bei verschiedenen Reihen
-    auto* hinweisRahmen = new QFrame(this);
-    hinweisRahmen->setObjectName(QStringLiteral("fxDifferRow"));
-    hinweisRahmen->setFrameShape(QFrame::StyledPanel);
-    m_hinweisZeile = hinweisRahmen;
+    auto* hintFrame = new QFrame(this);
+    hintFrame->setObjectName(QStringLiteral("fxDifferRow"));
+    hintFrame->setFrameShape(QFrame::StyledPanel);
+    m_hintRow = hintFrame;
     {
-        auto* zeile = new QHBoxLayout(m_hinweisZeile);
+        auto* row = new QHBoxLayout(m_hintRow);
         // zwei feste Zeilen, kein Umbruch: umbrochen war der Satz im Bild aus dem Test abgeschnitten
-        m_hinweis = new QLabel(m_hinweisZeile);
-        m_hinweis->setObjectName(QStringLiteral("fxDiffer"));
-        m_angleichen = knopf(QString(), "fxUseForAll",
+        m_hint = new QLabel(m_hintRow);
+        m_hint->setObjectName(QStringLiteral("fxDiffer"));
+        m_match = button(QString(), "fxUseForAll",
                              tr("Set the shown path, with its values, on every selected clip — their own effects are replaced"));
-        zeile->addWidget(m_hinweis, 1);
-        zeile->addWidget(m_angleichen);
+        row->addWidget(m_hint, 1);
+        row->addWidget(m_match);
     }
-    aussen->addWidget(m_hinweisZeile);
-    connect(m_angleichen, &QPushButton::clicked, this, [this] { (void)gleicheAn(); });
+    outer->addWidget(m_hintRow);
+    connect(m_match, &QPushButton::clicked, this, [this] { (void)match(); });
 
     // --- die Zeile Signal path
-    m_pfad = new SignalWeg(this);
-    m_pfad->setObjectName(QStringLiteral("fxPath"));
-    aussen->addWidget(m_pfad);
-    connect(m_pfad, &SignalWeg::gewaehltGeaendert, this, [this](int platz) {
-        const int letzter = static_cast<int>(m_pfad->kaesten().size()) - 1;
-        waehleStelle(platz <= 0 ? kStelleClip : platz >= letzter ? kStelleOut : platz - 1);
+    m_path = new SignalPath(this);
+    m_path->setObjectName(QStringLiteral("fxPath"));
+    outer->addWidget(m_path);
+    connect(m_path, &SignalPath::selectedChanged, this, [this](int slot) {
+        const int last = static_cast<int>(m_path->boxes().size()) - 1;
+        selectPosition(slot <= 0 ? kPositionClip : slot >= last ? kPositionOut : slot - 1);
     });
     // die Plaetze der Zeile zaehlen den Kasten Clip mit: der erste Baustein steht dort auf Platz 1
-    connect(m_pfad, &SignalWeg::verschoben, this, [this](int von, int nach) { (void)verschiebeBaustein(von - 1, nach - 1); });
-    connect(m_pfad, &SignalWeg::addVerlangt, this, &ClipEffektFenster::zeigeAddMenue);
+    connect(m_path, &SignalPath::shifted, this, [this](int from, int to) { (void)moveEffectBlock(from - 1, to - 1); });
+    connect(m_path, &SignalPath::addRequested, this, &ClipEffectWindow::showAddMenu);
 
     // --- der gewaehlte Baustein: sein Haken, Move und Remove
     {
-        auto* zeile = new QHBoxLayout;
+        auto* row = new QHBoxLayout;
         m_an = new QCheckBox(this);
         m_an->setObjectName(QStringLiteral("fxBlockOn"));
-        fett(m_an);
+        bold(m_an);
         m_an->setToolTip(tr("On: the block works. Off: it stays in the path and is skipped"));
-        auto* hinweis = new QLabel(tr("click a block · drag to move it"), this);
-        hinweis->setObjectName(QStringLiteral("fxPathHint"));
-        hinweis->setEnabled(false);
-        m_bausteinVor = knopf(QString::fromUtf8("← Move"), "fxBlockLeft", tr("Move the selected block one place towards Clip"));
-        m_bausteinZurueck = knopf(QString::fromUtf8("Move →"), "fxBlockRight", tr("Move the selected block one place towards Out"));
-        m_bausteinWeg = knopf(tr("Remove"), "fxBlockRemove", tr("Remove the selected block from the path"));
-        zeile->addWidget(m_an);
-        zeile->addWidget(hinweis, 1);
-        zeile->addWidget(m_bausteinVor);
-        zeile->addWidget(m_bausteinZurueck);
-        zeile->addWidget(m_bausteinWeg);
-        aussen->addLayout(zeile);
+        auto* hint = new QLabel(tr("click a block · drag to move it"), this);
+        hint->setObjectName(QStringLiteral("fxPathHint"));
+        hint->setEnabled(false);
+        m_moveEffectBlockLeft = button(QString::fromUtf8("← Move"), "fxBlockLeft", tr("Move the selected block one place towards Clip"));
+        m_moveEffectBlockRight = button(QString::fromUtf8("Move →"), "fxBlockRight", tr("Move the selected block one place towards Out"));
+        m_removeEffectBlock = button(tr("Remove"), "fxBlockRemove", tr("Remove the selected block from the path"));
+        row->addWidget(m_an);
+        row->addWidget(hint, 1);
+        row->addWidget(m_moveEffectBlockLeft);
+        row->addWidget(m_moveEffectBlockRight);
+        row->addWidget(m_removeEffectBlock);
+        outer->addLayout(row);
         // `clicked`, nicht `toggled`: nur der Mensch meldet. Ein Haken, der
         // teils an zeigte, geht beim Klick fuer alle an.
         connect(m_an, &QCheckBox::clicked, this, [this] {
             const bool an = m_an->checkState() != Qt::Unchecked;
-            const int platz = m_stelle;
-            (void)aendere([an, platz](ClipEffekte& e) {
-                if (platz >= 0 && platz < static_cast<int>(e.reihe.size())) anVon(e.reihe[static_cast<std::size_t>(platz)]) = an;
+            const int slot = m_position;
+            (void)change([an, slot](ClipEffects& e) {
+                if (slot >= 0 && slot < static_cast<int>(e.series.size())) onFlagOf(e.series[static_cast<std::size_t>(slot)]) = an;
             });
         });
-        connect(m_bausteinVor, &QPushButton::clicked, this, [this] { (void)schiebeBaustein(-1); });
-        connect(m_bausteinZurueck, &QPushButton::clicked, this, [this] { (void)schiebeBaustein(1); });
-        connect(m_bausteinWeg, &QPushButton::clicked, this, [this] { (void)entferneBaustein(); });
+        connect(m_moveEffectBlockLeft, &QPushButton::clicked, this, [this] { (void)shiftEffectBlock(-1); });
+        connect(m_moveEffectBlockRight, &QPushButton::clicked, this, [this] { (void)shiftEffectBlock(1); });
+        connect(m_removeEffectBlock, &QPushButton::clicked, this, [this] { (void)removeEffectBlock(); });
     }
 
     // --- die Regler: je Art eine Seite; das Fenster ist so hoch wie die hoechste
-    m_seiten = new QStackedWidget(this);
-    m_seiten->setObjectName(QStringLiteral("fxPages"));
-    const auto neueSeite = [this] {
-        auto* seite = new QWidget(m_seiten);
-        auto* inhalt = new QVBoxLayout(seite);
-        inhalt->setContentsMargins(0, 0, 0, 0);
-        m_seiten->addWidget(seite);
-        return inhalt;
+    m_pages = new QStackedWidget(this);
+    m_pages->setObjectName(QStringLiteral("fxPages"));
+    const auto newPage = [this] {
+        auto* page = new QWidget(m_pages);
+        auto* content = new QVBoxLayout(page);
+        content->setContentsMargins(0, 0, 0, 0);
+        m_pages->addWidget(page);
+        return content;
     };
     {
-        QVBoxLayout* leer = neueSeite();  // kSeiteLeer
-        m_leerText = new QLabel(m_seiten);
-        m_leerText->setObjectName(QStringLiteral("fxEmpty"));
-        m_leerText->setEnabled(false);
-        m_leerText->setWordWrap(true);
-        leer->addWidget(m_leerText);
-        leer->addStretch(1);
+        QVBoxLayout* empty = newPage();  // kSeiteLeer
+        m_emptyText = new QLabel(m_pages);
+        m_emptyText->setObjectName(QStringLiteral("fxEmpty"));
+        m_emptyText->setEnabled(false);
+        m_emptyText->setWordWrap(true);
+        empty->addWidget(m_emptyText);
+        empty->addStretch(1);
     }
 
     // --- Filter (Stufe 16d; K3 a): die Grenze in Hertz, sie folgt keiner Tonhoehe
     {
-        QVBoxLayout* filter = neueSeite();
-        auto* zeile = new QHBoxLayout;
-        auto* schild = new QLabel(tr("Type"), this);
-        schild->setMinimumWidth(72);
+        QVBoxLayout* filter = newPage();
+        auto* row = new QHBoxLayout;
+        auto* nameLabel = new QLabel(tr("Type"), this);
+        nameLabel->setMinimumWidth(72);
         m_filterArt = new QComboBox(this);
         m_filterArt->setObjectName(QStringLiteral("fxFilterType"));
-        for (const FilterArt art : {FilterArt::Tiefpass, FilterArt::Hochpass, FilterArt::Bandpass})
+        for (const FilterArt art : {FilterArt::LowPass, FilterArt::HighPass, FilterArt::Bandpass})
             m_filterArt->addItem(artName(art), static_cast<int>(art));
         m_filterArt->setPlaceholderText(tr("mixed"));
         m_filterArt->setToolTip(
             tr("Low-pass keeps what lies below Cutoff, High-pass what lies above it, Band-pass what lies around it"));
-        zeile->addWidget(schild);
-        zeile->addWidget(m_filterArt, 1);
-        filter->addLayout(zeile);
-        connect(m_filterArt, &QComboBox::activated, this, [this](int platz) {
-            if (platz < 0) return;
-            const auto art = static_cast<FilterArt>(m_filterArt->itemData(platz).toInt());
-            (void)aendere([this, art](ClipEffekte& e) {
-                if (ClipFilter* werte = baustein<ClipFilter>(e)) werte->art = art;
+        row->addWidget(nameLabel);
+        row->addWidget(m_filterArt, 1);
+        filter->addLayout(row);
+        connect(m_filterArt, &QComboBox::activated, this, [this](int slot) {
+            if (slot < 0) return;
+            const auto art = static_cast<FilterArt>(m_filterArt->itemData(slot).toInt());
+            (void)change([this, art](ClipEffects& e) {
+                if (ClipFilter* values = effectBlock<ClipFilter>(e)) values->art = art;
             });
         });
-        neuerRegler(
-            filter, tr("Cutoff"), QStringLiteral("fxFilterCutoff"), 0, kCutoffStufen, 1.0,
-            [this](const ClipEffekte& e) {
-                const ClipFilter* werte = baustein<ClipFilter>(e);
-                return stufeVon(werte != nullptr ? werte->hz : ClipFilter{}.hz);
+        newControl(
+            filter, tr("Cutoff"), QStringLiteral("fxFilterCutoff"), 0, kCutoffSteps, 1.0,
+            [this](const ClipEffects& e) {
+                const ClipFilter* values = effectBlock<ClipFilter>(e);
+                return stepOf(values != nullptr ? values->hz : ClipFilter{}.hz);
             },
-            [this](ClipEffekte& e, double stufe) {
-                if (ClipFilter* werte = baustein<ClipFilter>(e)) werte->hz = hzVon(stufe);
+            [this](ClipEffects& e, double velocityLevel) {
+                if (ClipFilter* values = effectBlock<ClipFilter>(e)) values->hz = hzOf(velocityLevel);
             },
-            [](double stufe) { return hertz(hzVon(stufe)); });
-        reglerFuer<ClipFilter>(filter, tr("Resonance"), QStringLiteral("fxFilterResonance"), 0, 100, 100.0, &ClipFilter::resonanz,
-                               prozent);
+            [](double velocityLevel) { return hertz(hzOf(velocityLevel)); });
+        controlFor<ClipFilter>(filter, tr("Resonance"), QStringLiteral("fxFilterResonance"), 0, 100, 100.0, &ClipFilter::resonance,
+                               percent);
         filter->addStretch(1);
     }
 
     // --- Distortion
     {
-        QVBoxLayout* verzerrer = neueSeite();
-        reglerFuer<ClipVerzerrung>(verzerrer, tr("Drive"), QStringLiteral("fxDistDrive"), 0, 100, 100.0, &ClipVerzerrung::drive,
-                                   prozent);
-        reglerFuer<ClipVerzerrung>(verzerrer, tr("Tone"), QStringLiteral("fxDistTone"), 0, 100, 100.0, &ClipVerzerrung::ton, prozent);
-        reglerFuer<ClipVerzerrung>(verzerrer, tr("Mix"), QStringLiteral("fxDistMix"), 0, 100, 100.0, &ClipVerzerrung::mix, prozent);
-        verzerrer->addStretch(1);
+        QVBoxLayout* distortionPage = newPage();
+        controlFor<ClipDistortion>(distortionPage, tr("Drive"), QStringLiteral("fxDistDrive"), 0, 100, 100.0, &ClipDistortion::drive,
+                                   percent);
+        controlFor<ClipDistortion>(distortionPage, tr("Tone"), QStringLiteral("fxDistTone"), 0, 100, 100.0, &ClipDistortion::tone, percent);
+        controlFor<ClipDistortion>(distortionPage, tr("Mix"), QStringLiteral("fxDistMix"), 0, 100, 100.0, &ClipDistortion::mix, percent);
+        distortionPage->addStretch(1);
     }
 
     // --- Echo
     {
-        QVBoxLayout* echo = neueSeite();
-        auto* zeile = new QHBoxLayout;
-        auto* schild = new QLabel(tr("Time"), this);
-        schild->setMinimumWidth(72);
-        m_zeit = new QComboBox(this);
-        m_zeit->setObjectName(QStringLiteral("fxEchoTime"));
-        for (const ZeitEintrag& eintrag : kZeiten)
-            m_zeit->addItem(QLatin1String(eintrag.name), static_cast<int>(eintrag.zeit));
-        m_zeit->setPlaceholderText(tr("mixed"));
-        m_zeit->setToolTip(tr("Time between the repeats, as a note value at the tempo of the loop"));
-        m_zeitMs = new QLabel(this);
-        m_zeitMs->setObjectName(QStringLiteral("fxEchoTimeValue"));
-        m_zeitMs->setMinimumWidth(56);
-        zeile->addWidget(schild);
-        zeile->addWidget(m_zeit, 1);
-        zeile->addWidget(m_zeitMs);
-        echo->addLayout(zeile);
-        connect(m_zeit, &QComboBox::activated, this, [this](int platz) {
-            if (platz < 0) return;
-            const auto zeit = static_cast<EchoZeit>(m_zeit->itemData(platz).toInt());
-            (void)aendere([this, zeit](ClipEffekte& e) {
-                if (ClipEcho* werte = baustein<ClipEcho>(e)) werte->zeit = zeit;
+        QVBoxLayout* echo = newPage();
+        auto* row = new QHBoxLayout;
+        auto* nameLabel = new QLabel(tr("Time"), this);
+        nameLabel->setMinimumWidth(72);
+        m_time = new QComboBox(this);
+        m_time->setObjectName(QStringLiteral("fxEchoTime"));
+        for (const TimeEntry& entry : kTimes)
+            m_time->addItem(QLatin1String(entry.name), static_cast<int>(entry.time));
+        m_time->setPlaceholderText(tr("mixed"));
+        m_time->setToolTip(tr("Time between the repeats, as a note value at the tempo of the loop"));
+        m_timeMs = new QLabel(this);
+        m_timeMs->setObjectName(QStringLiteral("fxEchoTimeValue"));
+        m_timeMs->setMinimumWidth(56);
+        row->addWidget(nameLabel);
+        row->addWidget(m_time, 1);
+        row->addWidget(m_timeMs);
+        echo->addLayout(row);
+        connect(m_time, &QComboBox::activated, this, [this](int slot) {
+            if (slot < 0) return;
+            const auto time = static_cast<EchoTime>(m_time->itemData(slot).toInt());
+            (void)change([this, time](ClipEffects& e) {
+                if (ClipEcho* values = effectBlock<ClipEcho>(e)) values->time = time;
             });
         });
-        reglerFuer<ClipEcho>(echo, tr("Feedback"), QStringLiteral("fxEchoFeedback"), 0,
-                             static_cast<int>(std::lround(kEchoFeedbackMax * 100)), 100.0, &ClipEcho::feedback, prozent);
-        reglerFuer<ClipEcho>(echo, tr("Damping"), QStringLiteral("fxEchoDamping"), 0, 100, 100.0, &ClipEcho::daempfung, prozent);
-        reglerFuer<ClipEcho>(echo, tr("Mix"), QStringLiteral("fxEchoMix"), 0, 100, 100.0, &ClipEcho::mix, prozent);
+        controlFor<ClipEcho>(echo, tr("Feedback"), QStringLiteral("fxEchoFeedback"), 0,
+                             static_cast<int>(std::lround(kEchoFeedbackMax * 100)), 100.0, &ClipEcho::feedback, percent);
+        controlFor<ClipEcho>(echo, tr("Damping"), QStringLiteral("fxEchoDamping"), 0, 100, 100.0, &ClipEcho::damping, percent);
+        controlFor<ClipEcho>(echo, tr("Mix"), QStringLiteral("fxEchoMix"), 0, 100, 100.0, &ClipEcho::mix, percent);
         echo->addStretch(1);
     }
 
     // --- Reverb
     {
-        QVBoxLayout* hall = neueSeite();
-        reglerFuer<ClipHall>(hall, tr("Size"), QStringLiteral("fxReverbSize"), 0, 100, 100.0, &ClipHall::groesse, prozent);
-        reglerFuer<ClipHall>(hall, tr("Decay"), QStringLiteral("fxReverbDecay"), static_cast<int>(std::lround(kHallSekMin * 10)),
-                             static_cast<int>(std::lround(kHallSekMax * 10)), 10.0, &ClipHall::sekunden,
-                             [](double wert) { return QStringLiteral("%1 s").arg(wert, 0, 'f', 1); });
-        reglerFuer<ClipHall>(hall, tr("Damping"), QStringLiteral("fxReverbDamping"), 0, 100, 100.0, &ClipHall::daempfung, prozent);
-        reglerFuer<ClipHall>(hall, tr("Mix"), QStringLiteral("fxReverbMix"), 0, 100, 100.0, &ClipHall::mix, prozent);
+        QVBoxLayout* hall = newPage();
+        controlFor<ClipHall>(hall, tr("Size"), QStringLiteral("fxReverbSize"), 0, 100, 100.0, &ClipHall::size, percent);
+        controlFor<ClipHall>(hall, tr("Decay"), QStringLiteral("fxReverbDecay"), static_cast<int>(std::lround(kReverbSecMin * 10)),
+                             static_cast<int>(std::lround(kReverbSecMax * 10)), 10.0, &ClipHall::seconds,
+                             [](double value) { return QStringLiteral("%1 s").arg(value, 0, 'f', 1); });
+        controlFor<ClipHall>(hall, tr("Damping"), QStringLiteral("fxReverbDamping"), 0, 100, 100.0, &ClipHall::damping, percent);
+        controlFor<ClipHall>(hall, tr("Mix"), QStringLiteral("fxReverbMix"), 0, 100, 100.0, &ClipHall::mix, percent);
         hall->addStretch(1);
     }
 
     // --- Sidechain (Stufe 15l; WV5 a, ST1 a): ein anderer Kanal senkt den Clip
     {
-        QVBoxLayout* sidechain = neueSeite();
-        auto* zeile = new QHBoxLayout;
-        auto* schild = new QLabel(tr("Channel"), this);
-        schild->setMinimumWidth(72);
-        m_steuerKanal = new QComboBox(this);
-        m_steuerKanal->setObjectName(QStringLiteral("fxSidechainChannel"));
-        m_steuerKanal->setPlaceholderText(tr("mixed"));
-        m_steuerKanal->setToolTip(tr("The clip gets quieter while this channel is loud — taken after the effects of its "
+        QVBoxLayout* sidechain = newPage();
+        auto* row = new QHBoxLayout;
+        auto* nameLabel = new QLabel(tr("Channel"), this);
+        nameLabel->setMinimumWidth(72);
+        m_controlChannel = new QComboBox(this);
+        m_controlChannel->setObjectName(QStringLiteral("fxSidechainChannel"));
+        m_controlChannel->setPlaceholderText(tr("mixed"));
+        m_controlChannel->setToolTip(tr("The clip gets quieter while this channel is loud — taken after the effects of its "
                                      "clips, before its fader and on/off (a channel that is off still controls)"));
-        zeile->addWidget(schild);
-        zeile->addWidget(m_steuerKanal, 1);
-        sidechain->addLayout(zeile);
-        m_steuerHinweis = new QLabel(this);
-        m_steuerHinweis->setObjectName(QStringLiteral("fxSidechainHint"));
-        m_steuerHinweis->setEnabled(false);
-        m_steuerHinweis->setWordWrap(true);
-        sidechain->addWidget(m_steuerHinweis);
-        connect(m_steuerKanal, &QComboBox::activated, this, [this](int platz) {
-            if (platz < 0) return;
-            const int kennung = m_steuerKanal->itemData(platz).toInt();
-            (void)aendere([this, kennung](ClipEffekte& e) {
-                if (ClipSidechain* werte = baustein<ClipSidechain>(e)) werte->kanal = kennung;
+        row->addWidget(nameLabel);
+        row->addWidget(m_controlChannel, 1);
+        sidechain->addLayout(row);
+        m_controlHint = new QLabel(this);
+        m_controlHint->setObjectName(QStringLiteral("fxSidechainHint"));
+        m_controlHint->setEnabled(false);
+        m_controlHint->setWordWrap(true);
+        sidechain->addWidget(m_controlHint);
+        connect(m_controlChannel, &QComboBox::activated, this, [this](int slot) {
+            if (slot < 0) return;
+            const int id = m_controlChannel->itemData(slot).toInt();
+            (void)change([this, id](ClipEffects& e) {
+                if (ClipSidechain* values = effectBlock<ClipSidechain>(e)) values->channel = id;
             });
         });
-        reglerFuer<ClipSidechain>(sidechain, tr("Depth"), QStringLiteral("fxSidechainDepth"), 0,
-                                  static_cast<int>(kSidechainTiefeMaxDb), 1.0, &ClipSidechain::tiefeDb,
-                                  [](double db) { return dezibel(-db); });
-        reglerFuer<ClipSidechain>(sidechain, tr("Attack"), QStringLiteral("fxSidechainAttack"),
+        controlFor<ClipSidechain>(sidechain, tr("Depth"), QStringLiteral("fxSidechainDepth"), 0,
+                                  static_cast<int>(kSidechainDepthMaxDb), 1.0, &ClipSidechain::depthDb,
+                                  [](double db) { return decibels(-db); });
+        controlFor<ClipSidechain>(sidechain, tr("Attack"), QStringLiteral("fxSidechainAttack"),
                                   static_cast<int>(std::lround(kSidechainAttackMinMs * 10)),
                                   static_cast<int>(std::lround(kSidechainAttackMaxMs * 10)), 10.0, &ClipSidechain::attackMs,
                                   [](double ms) { return QStringLiteral("%1 ms").arg(ms, 0, 'f', ms < 10.0 ? 1 : 0); });
-        reglerFuer<ClipSidechain>(sidechain, tr("Release"), QStringLiteral("fxSidechainRelease"),
+        controlFor<ClipSidechain>(sidechain, tr("Release"), QStringLiteral("fxSidechainRelease"),
                                   static_cast<int>(kSidechainReleaseMinMs), static_cast<int>(kSidechainReleaseMaxMs), 1.0,
                                   &ClipSidechain::releaseMs, [](double ms) { return QStringLiteral("%1 ms").arg(std::lround(ms)); });
         sidechain->addStretch(1);
     }
-    aussen->addWidget(m_seiten, 1);
+    outer->addWidget(m_pages, 1);
 
-    auto* fuss = new QHBoxLayout;
-    auto* merke = new QLabel(tr("Mix 0 % leaves the clip as it is"), this);
-    merke->setEnabled(false);
-    m_kopieren = knopf(tr("Copy"), "fxCopy", tr("Remember the path of the shown clip"));
-    m_einfuegen = knopf(tr("Paste"), "fxPaste", tr("Set the remembered path on all selected clips"));
-    m_zurueck = knopf(tr("Reset"), "fxReset", tr("Remove all effects of the selected clips"));
-    fuss->addWidget(merke, 1);
-    fuss->addWidget(m_kopieren);
-    fuss->addWidget(m_einfuegen);
-    fuss->addWidget(m_zurueck);
-    aussen->addLayout(fuss);
-    connect(m_kopieren, &QPushButton::clicked, this, [this] { (void)kopiere(); });
-    connect(m_einfuegen, &QPushButton::clicked, this, [this] { (void)fuegeEin(); });
-    connect(m_zurueck, &QPushButton::clicked, this, [this] { (void)setzeZurueck(); });
+    auto* foot = new QHBoxLayout;
+    auto* remark = new QLabel(tr("Mix 0 % leaves the clip as it is"), this);
+    remark->setEnabled(false);
+    m_copyButton = button(tr("Copy"), "fxCopy", tr("Remember the path of the shown clip"));
+    m_pasteButton = button(tr("Paste"), "fxPaste", tr("Set the remembered path on all selected clips"));
+    m_resetButton = button(tr("Reset"), "fxReset", tr("Remove all effects of the selected clips"));
+    foot->addWidget(remark, 1);
+    foot->addWidget(m_copyButton);
+    foot->addWidget(m_pasteButton);
+    foot->addWidget(m_resetButton);
+    outer->addLayout(foot);
+    connect(m_copyButton, &QPushButton::clicked, this, [this] { (void)copy(); });
+    connect(m_pasteButton, &QPushButton::clicked, this, [this] { (void)paste(); });
+    connect(m_resetButton, &QPushButton::clicked, this, [this] { (void)reset(); });
     setMinimumWidth(520);  // Clip, drei Bausteine, Add und Out in einer Zeile
 }
 
-const ClipEffekte* ClipEffektFenster::effekteVon(const Loop& loop, int platz) const
+const ClipEffects* ClipEffectWindow::effectsOf(const Loop& loop, int slot) const
 {
-    if (platz < 0 || platz >= static_cast<int>(m_orte.size())) return nullptr;
-    const ClipOrt& ort = m_orte[static_cast<std::size_t>(platz)];
-    const int clip = findeClip(loop, ort);
+    if (slot < 0 || slot >= static_cast<int>(m_places.size())) return nullptr;
+    const ClipPlace& place = m_places[static_cast<std::size_t>(slot)];
+    const int clip = findClip(loop, place);
     if (clip < 0) return nullptr;
-    return &loop.kanaele[static_cast<std::size_t>(ort.kanal)].clips[static_cast<std::size_t>(clip)].effekte;
+    return &loop.channels[static_cast<std::size_t>(place.channel)].clips[static_cast<std::size_t>(clip)].effects;
 }
 
-ClipEffekte ClipEffektFenster::gezeigteReihe() const
+ClipEffects ClipEffectWindow::shownChain() const
 {
-    const ClipEffekte* e = effekteVon(m_loop, m_zeigt);
-    return e != nullptr ? *e : ClipEffekte{};
+    const ClipEffects* e = effectsOf(m_loop, m_showing);
+    return e != nullptr ? *e : ClipEffects{};
 }
 
-std::vector<int> ClipEffektFenster::gleiche() const
+std::vector<int> ClipEffectWindow::same() const
 {
-    std::vector<int> plaetze;
-    const ClipEffekte* gezeigt = effekteVon(m_loop, m_zeigt);
-    if (gezeigt == nullptr) return plaetze;
-    for (int i = 0; i < static_cast<int>(m_orte.size()); ++i)
-        if (const ClipEffekte* e = effekteVon(m_loop, i); e != nullptr && gleicheFolge(*e, *gezeigt)) plaetze.push_back(i);
-    return plaetze;
+    std::vector<int> slotList;
+    const ClipEffects* shown = effectsOf(m_loop, m_showing);
+    if (shown == nullptr) return slotList;
+    for (int i = 0; i < static_cast<int>(m_places.size()); ++i)
+        if (const ClipEffects* e = effectsOf(m_loop, i); e != nullptr && sameSequence(*e, *shown)) slotList.push_back(i);
+    return slotList;
 }
 
-std::vector<ClipEffekte> ClipEffektFenster::gleicheEffekte() const
+std::vector<ClipEffects> ClipEffectWindow::sameEffects() const
 {
-    std::vector<ClipEffekte> alle;
-    for (const int platz : gleiche()) alle.push_back(*effekteVon(m_loop, platz));
-    return alle;
+    std::vector<ClipEffects> all;
+    for (const int slot : same()) all.push_back(*effectsOf(m_loop, slot));
+    return all;
 }
 
-QString ClipEffektFenster::clipName(int platz) const
+QString ClipEffectWindow::clipName(int slot) const
 {
-    if (platz < 0 || platz >= static_cast<int>(m_orte.size())) return {};
-    const ClipOrt& ort = m_orte[static_cast<std::size_t>(platz)];
-    const int clip = findeClip(m_loop, ort);
+    if (slot < 0 || slot >= static_cast<int>(m_places.size())) return {};
+    const ClipPlace& place = m_places[static_cast<std::size_t>(slot)];
+    const int clip = findClip(m_loop, place);
     if (clip < 0) return {};
-    const LoopClip& eintrag = m_loop.kanaele[static_cast<std::size_t>(ort.kanal)].clips[static_cast<std::size_t>(clip)];
-    return tr("%1 (bar %2)").arg(eintrag.muster).arg(eintrag.startTakt + 1);
+    const LoopClip& entry = m_loop.channels[static_cast<std::size_t>(place.channel)].clips[static_cast<std::size_t>(clip)];
+    return tr("%1 (bar %2)").arg(entry.pattern).arg(entry.startBar + 1);
 }
 
-void ClipEffektFenster::zeige(const Loop& loop, const std::vector<ClipOrt>& orte)
+void ClipEffectWindow::showState(const Loop& loop, const std::vector<ClipPlace>& places)
 {
     m_loop = loop;
     // erst sammeln, dann setzen: `orte` kann die eigene Liste sein
-    std::vector<ClipOrt> gibtEs;
-    for (const ClipOrt& ort : orte)
-        if (findeClip(m_loop, ort) >= 0) gibtEs.push_back(ort);
-    const bool andere = !(gibtEs == m_orte);
-    m_orte = std::move(gibtEs);
-    if (andere)
+    std::vector<ClipPlace> existing;
+    for (const ClipPlace& place : places)
+        if (findClip(m_loop, place) >= 0) existing.push_back(place);
+    const bool other = !(existing == m_places);
+    m_places = std::move(existing);
+    if (other)
     {
         // andere Clips: der erste wird gezeigt, gewaehlt ist sein erster Baustein
-        m_zeigt = 0;
-        m_stelle = gezeigteReihe().reihe.empty() ? kStelleClip : 0;
+        m_showing = 0;
+        m_position = shownChain().series.empty() ? kPositionClip : 0;
     }
-    fuelle();
+    fill();
 }
 
-void ClipEffektFenster::waehleStelle(int stelle)
+void ClipEffectWindow::selectPosition(int position)
 {
-    const int zahl = static_cast<int>(gezeigteReihe().reihe.size());
-    const int neu = stelle == kStelleOut || (stelle >= 0 && stelle < zahl) ? stelle : kStelleClip;
-    if (neu == m_stelle) return;
-    m_stelle = neu;
-    fuelle();
+    const int number = static_cast<int>(shownChain().series.size());
+    const int fresh = position == kPositionOut || (position >= 0 && position < number) ? position : kPositionClip;
+    if (fresh == m_position) return;
+    m_position = fresh;
+    fill();
 }
 
-void ClipEffektFenster::zeigeClip(int platz)
+void ClipEffectWindow::showClip(int slot)
 {
-    if (platz < 0 || platz >= static_cast<int>(m_orte.size()) || platz == m_zeigt) return;
-    m_zeigt = platz;
-    m_stelle = gezeigteReihe().reihe.empty() ? kStelleClip : 0;
-    fuelle();
+    if (slot < 0 || slot >= static_cast<int>(m_places.size()) || slot == m_showing) return;
+    m_showing = slot;
+    m_position = shownChain().series.empty() ? kPositionClip : 0;
+    fill();
 }
 
-void ClipEffektFenster::fuelle()
+void ClipEffectWindow::fill()
 {
-    m_fuellt = true;
-    const bool leer = m_orte.empty();
-    m_zeigt = leer ? 0 : std::clamp(m_zeigt, 0, static_cast<int>(m_orte.size()) - 1);
-    const ClipEffekte gezeigt = gezeigteReihe();
-    const int zahl = static_cast<int>(gezeigt.reihe.size());
-    if (m_stelle >= zahl || (m_stelle < 0 && m_stelle != kStelleOut)) m_stelle = kStelleClip;
-    const std::vector<int> mit = gleiche();
-    const std::vector<ClipEffekte> alle = gleicheEffekte();
-    const bool verschieden = mit.size() < m_orte.size();
+    m_filling = true;
+    const bool empty = m_places.empty();
+    m_showing = empty ? 0 : std::clamp(m_showing, 0, static_cast<int>(m_places.size()) - 1);
+    const ClipEffects shown = shownChain();
+    const int number = static_cast<int>(shown.series.size());
+    if (m_position >= number || (m_position < 0 && m_position != kPositionOut)) m_position = kPositionClip;
+    const std::vector<int> with = same();
+    const std::vector<ClipEffects> all = sameEffects();
+    const bool different = with.size() < m_places.size();
 
-    m_pfad->setEnabled(!leer);
+    m_path->setEnabled(!empty);
     {
-        const QSignalBlocker ruhe(m_alleAn);
-        m_alleAn->setEnabled(!leer);
-        m_alleAn->setTristate(effekteAnStand() == Qt::PartiallyChecked);
-        m_alleAn->setCheckState(effekteAnStand());
+        const QSignalBlocker rest(m_allOn);
+        m_allOn->setEnabled(!empty);
+        m_allOn->setTristate(effectsOnState() == Qt::PartiallyChecked);
+        m_allOn->setCheckState(effectsOnState());
     }
-    m_kopieren->setEnabled(!leer);
-    m_einfuegen->setEnabled(!leer && m_gemerkt.has_value());
-    m_zurueck->setEnabled(!leer);
+    m_copyButton->setEnabled(!empty);
+    m_pasteButton->setEnabled(!empty && m_remembered.has_value());
+    m_resetButton->setEnabled(!empty);
 
     // --- der Kopf
-    if (leer)
+    if (empty)
     {
-        m_kopf->setText(tr("No clip selected"));
+        m_header->setText(tr("No clip selected"));
         m_clips->setText(tr("Select one or more clips in the Loop panel"));
     }
     else
     {
-        m_kopf->setText(m_orte.size() == 1 ? tr("Signal path — 1 clip") : tr("Signal path — %1 clips").arg(m_orte.size()));
+        m_header->setText(m_places.size() == 1 ? tr("Signal path — 1 clip") : tr("Signal path — %1 clips").arg(m_places.size()));
         // welche: Basis und Takt, hoechstens drei beim Namen
-        QStringList namen;
-        for (int i = 0; i < static_cast<int>(m_orte.size()) && i < 3; ++i) namen << clipName(i);
-        if (m_orte.size() > 3) namen << tr("+ %1 more").arg(m_orte.size() - 3);
-        m_clips->setText(namen.join(QString::fromUtf8(" · ")));
+        QStringList names;
+        for (int i = 0; i < static_cast<int>(m_places.size()) && i < 3; ++i) names << clipName(i);
+        if (m_places.size() > 3) names << tr("+ %1 more").arg(m_places.size() - 3);
+        m_clips->setText(names.join(QString::fromUtf8(" · ")));
     }
 
     // --- Showing und der Hinweis: nur bei verschiedenen Reihen (K5 a)
-    m_zeigtName->setVisible(verschieden);
-    m_zeigtWahl->setVisible(verschieden);
-    m_hinweisZeile->setVisible(verschieden);
+    m_showingName->setVisible(different);
+    m_showingSelection->setVisible(different);
+    m_hintRow->setVisible(different);
     {
-        const QSignalBlocker ruhe(m_zeigtWahl);
-        m_zeigtWahl->clear();
-        for (int i = 0; i < static_cast<int>(m_orte.size()); ++i) m_zeigtWahl->addItem(clipName(i), i);
-        m_zeigtWahl->setCurrentIndex(m_zeigt);
+        const QSignalBlocker rest(m_showingSelection);
+        m_showingSelection->clear();
+        for (int i = 0; i < static_cast<int>(m_places.size()); ++i) m_showingSelection->addItem(clipName(i), i);
+        m_showingSelection->setCurrentIndex(m_showing);
     }
-    if (verschieden)
+    if (different)
     {
-        QStringList andere;
-        for (int i = 0; i < static_cast<int>(m_orte.size()); ++i)
-            if (std::find(mit.begin(), mit.end(), i) == mit.end()) andere << clipName(i);
-        const int gesamt = static_cast<int>(m_orte.size());
-        const QString welche =
-            andere.size() <= 2 ? andere.join(QStringLiteral(", ")) : tr("%1 other clips").arg(andere.size());
-        m_hinweis->setText((mit.size() == 1 ? tr("1 of %1 clips has this path.").arg(gesamt)
-                                            : tr("%1 of %2 clips have this path.").arg(mit.size()).arg(gesamt)) +
-                           QLatin1Char('\n') + tr("Not changed from here: %1").arg(welche));
-        m_hinweis->setToolTip(tr("Controls, Add, Move and Remove apply to the clips with the shown path. The others "
+        QStringList other;
+        for (int i = 0; i < static_cast<int>(m_places.size()); ++i)
+            if (std::find(with.begin(), with.end(), i) == with.end()) other << clipName(i);
+        const int total = static_cast<int>(m_places.size());
+        const QString which =
+            other.size() <= 2 ? other.join(QStringLiteral(", ")) : tr("%1 other clips").arg(other.size());
+        m_hint->setText((with.size() == 1 ? tr("1 of %1 clips has this path.").arg(total)
+                                            : tr("%1 of %2 clips have this path.").arg(with.size()).arg(total)) +
+                           QLatin1Char('\n') + tr("Not changed from here: %1").arg(which));
+        m_hint->setToolTip(tr("Controls, Add, Move and Remove apply to the clips with the shown path. The others "
                                  "have a different path and stay as they are"));
-        m_angleichen->setText(tr("Use this path for all %1").arg(gesamt));
+        m_match->setText(tr("Use this path for all %1").arg(total));
     }
 
     // --- die Zeile: Clip, die Bausteine des gezeigten Clips, Add, Out
     {
-        std::vector<WegKasten> kaesten;
-        kaesten.push_back(WegKasten{tr("Clip"), tr("dry"), false, false, tr("The clip as its pattern plays it")});
-        for (int i = 0; i < zahl; ++i)
+        std::vector<PathBox> boxes;
+        boxes.push_back(PathBox{tr("Clip"), tr("dry"), false, false, tr("The clip as its pattern plays it")});
+        for (int i = 0; i < number; ++i)
         {
-            const ClipBaustein& baustein = gezeigt.reihe[static_cast<std::size_t>(i)];
+            const ClipEffectBlock& effectBlock = shown.series[static_cast<std::size_t>(i)];
             // der Kurzwert des gezeigten Clips; wo einer mit derselben Folge abweicht, steht „mixed“
-            const Kurz k = kurz(baustein, alle, static_cast<std::size_t>(i), m_loop);
+            const Brief k = brief(effectBlock, all, static_cast<std::size_t>(i), m_loop);
             // weicht irgendein Wert ab — auch einer, den der Kurzwert nicht zeigt —, sagt es der Kasten:
             // „≠“ davor, Bernstein, und der Tooltip nennt die Regler (Befund Patrik S119, X5 a)
-            const bool weichtAb = !k.anders.isEmpty();
-            QStringList hilfe;
-            if (!k.an) hilfe << tr("Switched off: it stays in the path and is skipped");
-            if (weichtAb) hilfe << tr("Differs between the clips: %1").arg(k.anders.join(QStringLiteral(", ")));
-            kaesten.push_back(WegKasten{k.titel, weichtAb ? QString::fromUtf8("≠ ") + k.wert : k.wert, false, !k.an,
-                                        hilfe.join(QLatin1Char('\n')), weichtAb});
+            const bool deviates = !k.different.isEmpty();
+            QStringList help;
+            if (!k.an) help << tr("Switched off: it stays in the path and is skipped");
+            if (deviates) help << tr("Differs between the clips: %1").arg(k.different.join(QStringLiteral(", ")));
+            boxes.push_back(PathBox{k.title, deviates ? QString::fromUtf8("≠ ") + k.value : k.value, false, !k.an,
+                                        help.join(QLatin1Char('\n')), deviates});
         }
-        kaesten.push_back(
-            WegKasten{tr("Out"), m_spitzenWert < 0.0 ? QString::fromUtf8("–") : tr("Peak %1").arg(m_spitzenWert, 0, 'f', 2), false,
+        boxes.push_back(
+            PathBox{tr("Out"), m_peakValue < 0.0 ? QString::fromUtf8("–") : tr("Peak %1").arg(m_peakValue, 0, 'f', 2), false,
                       false, tr("What goes into the mix of the loop")});
-        const bool voll = zahl >= kBausteineMax;
-        const int gewaehlt = m_stelle == kStelleOut ? zahl + 1 : m_stelle < 0 ? 0 : m_stelle + 1;
-        m_pfad->setKaesten(std::move(kaesten), leer ? -1 : gewaehlt, !leer && !voll,
-                           voll ? tr("%1 of %1").arg(kBausteineMax) : tr("+ Add"));
+        const bool full = number >= kEffectBlocksMax;
+        const int selected = m_position == kPositionOut ? number + 1 : m_position < 0 ? 0 : m_position + 1;
+        m_path->setBoxes(std::move(boxes), empty ? -1 : selected, !empty && !full,
+                           full ? tr("%1 of %1").arg(kEffectBlocksMax) : tr("+ Add"));
     }
 
     // --- der gewaehlte Baustein
-    const bool gewaehlt = !leer && m_stelle >= 0;
-    m_an->setVisible(gewaehlt);
-    m_bausteinVor->setVisible(gewaehlt);
-    m_bausteinZurueck->setVisible(gewaehlt);
-    m_bausteinWeg->setVisible(gewaehlt);
-    m_bausteinVor->setEnabled(gewaehlt && m_stelle > 0);
-    m_bausteinZurueck->setEnabled(gewaehlt && m_stelle + 1 < zahl);
-    if (gewaehlt)
+    const bool selected = !empty && m_position >= 0;
+    m_an->setVisible(selected);
+    m_moveEffectBlockLeft->setVisible(selected);
+    m_moveEffectBlockRight->setVisible(selected);
+    m_removeEffectBlock->setVisible(selected);
+    m_moveEffectBlockLeft->setEnabled(selected && m_position > 0);
+    m_moveEffectBlockRight->setEnabled(selected && m_position + 1 < number);
+    if (selected)
     {
-        const auto platz = static_cast<std::size_t>(m_stelle);
-        m_an->setText(kurz(gezeigt.reihe[platz]).titel);
+        const auto slot = static_cast<std::size_t>(m_position);
+        m_an->setText(brief(shown.series[slot]).title);
         int an = 0;
-        for (const ClipEffekte& e : alle)
-            if (kurz(e.reihe[platz]).an) ++an;
-        const QSignalBlocker ruhe(m_an);
+        for (const ClipEffects& e : all)
+            if (brief(e.series[slot]).an) ++an;
+        const QSignalBlocker rest(m_an);
         // teils an: der Haken zeigt es; ein Klick schaltet dann alle an
-        m_an->setTristate(an > 0 && an < static_cast<int>(alle.size()));
-        m_an->setCheckState(an == 0 ? Qt::Unchecked : an == static_cast<int>(alle.size()) ? Qt::Checked : Qt::PartiallyChecked);
-        m_seiten->setCurrentIndex(static_cast<int>(gezeigt.reihe[platz].index()) + 1);
+        m_an->setTristate(an > 0 && an < static_cast<int>(all.size()));
+        m_an->setCheckState(an == 0 ? Qt::Unchecked : an == static_cast<int>(all.size()) ? Qt::Checked : Qt::PartiallyChecked);
+        m_pages->setCurrentIndex(static_cast<int>(shown.series[slot].index()) + 1);
     }
     else
     {
-        m_seiten->setCurrentIndex(kSeiteLeer);
-        m_leerText->setText(
-            leer        ? QString()
-            : zahl == 0 ? tr("No effects on this clip. + Add puts a Filter, Distortion, Echo, Reverb or Sidechain into the path.")
+        m_pages->setCurrentIndex(kPageEmpty);
+        m_emptyText->setText(
+            empty        ? QString()
+            : number == 0 ? tr("No effects on this clip. + Add puts a Filter, Distortion, Echo, Reverb or Sidechain into the path.")
                         : tr("Click a block in the path to see its controls."));
     }
 
     // --- die Regler: der Wert des gezeigten Clips; weicht einer mit derselben Folge ab, steht „mixed" da
-    for (const Regler& regler : m_regler)
+    for (const Control& control : m_controls)
     {
-        const double erster = regler.lies(gezeigt);
-        const bool gleich = std::all_of(alle.begin(), alle.end(), [&](const ClipEffekte& e) {
-            return std::lround(regler.lies(e) * regler.faktor) == std::lround(erster * regler.faktor);
+        const double first = control.read(shown);
+        const bool same = std::all_of(all.begin(), all.end(), [&](const ClipEffects& e) {
+            return std::lround(control.read(e) * control.factor) == std::lround(first * control.factor);
         });
-        const QSignalBlocker ruhe(regler.schieber);
-        regler.schieber->setValue(static_cast<int>(std::lround(erster * regler.faktor)));
-        regler.anzeige->setText(leer ? QString() : gleich ? regler.text(erster) : tr("mixed"));
+        const QSignalBlocker rest(control.slider);
+        control.slider->setValue(static_cast<int>(std::lround(first * control.factor)));
+        control.display->setText(empty ? QString() : same ? control.text(first) : tr("mixed"));
     }
     {
-        const ClipEcho* echo = baustein<ClipEcho>(gezeigt);
-        const EchoZeit erste = echo != nullptr ? echo->zeit : ClipEcho{}.zeit;
-        const bool gleich = std::all_of(alle.begin(), alle.end(), [&](const ClipEffekte& e) {
-            const ClipEcho* anderes = baustein<ClipEcho>(e);
-            return anderes == nullptr || anderes->zeit == erste;
+        const ClipEcho* echo = effectBlock<ClipEcho>(shown);
+        const EchoTime first = echo != nullptr ? echo->time : ClipEcho{}.time;
+        const bool same = std::all_of(all.begin(), all.end(), [&](const ClipEffects& e) {
+            const ClipEcho* otherOne = effectBlock<ClipEcho>(e);
+            return otherOne == nullptr || otherOne->time == first;
         });
-        const QSignalBlocker ruhe(m_zeit);
-        m_zeit->setCurrentIndex(gleich ? m_zeit->findData(static_cast<int>(erste)) : -1);
+        const QSignalBlocker rest(m_time);
+        m_time->setCurrentIndex(same ? m_time->findData(static_cast<int>(first)) : -1);
         // die Zeit in Millisekunden, im Tempo des Loops
-        m_zeitMs->setText(leer || !gleich || m_loop.bpm <= 0.0
+        m_timeMs->setText(empty || !same || m_loop.bpm <= 0.0
                               ? QString()
-                              : tr("%1 ms").arg(std::lround(echoSchlaege(erste) * 60000.0 / m_loop.bpm)));
+                              : tr("%1 ms").arg(std::lround(echoBeats(first) * 60000.0 / m_loop.bpm)));
     }
     {
-        const ClipFilter* filter = baustein<ClipFilter>(gezeigt);
-        const FilterArt erste = filter != nullptr ? filter->art : FilterArt::Tiefpass;
-        const bool gleich = std::all_of(alle.begin(), alle.end(), [&](const ClipEffekte& e) {
-            const ClipFilter* anderer = baustein<ClipFilter>(e);
-            return anderer == nullptr || anderer->art == erste;
+        const ClipFilter* filter = effectBlock<ClipFilter>(shown);
+        const FilterArt first = filter != nullptr ? filter->art : FilterArt::LowPass;
+        const bool same = std::all_of(all.begin(), all.end(), [&](const ClipEffects& e) {
+            const ClipFilter* other = effectBlock<ClipFilter>(e);
+            return other == nullptr || other->art == first;
         });
-        const QSignalBlocker ruhe(m_filterArt);
-        m_filterArt->setCurrentIndex(gleich ? m_filterArt->findData(static_cast<int>(erste)) : -1);
+        const QSignalBlocker rest(m_filterArt);
+        m_filterArt->setCurrentIndex(same ? m_filterArt->findData(static_cast<int>(first)) : -1);
     }
     {
         // Sidechain (15l): None und jeder Kanal ausser dem des gezeigten Clips, beim Namen
-        const ClipSidechain* sidechain = baustein<ClipSidechain>(gezeigt);
-        const int erste = sidechain != nullptr ? sidechain->kanal : 0;
-        const bool gleich = std::all_of(alle.begin(), alle.end(), [&](const ClipEffekte& e) {
-            const ClipSidechain* anderer = baustein<ClipSidechain>(e);
-            return anderer == nullptr || anderer->kanal == erste;
+        const ClipSidechain* sidechain = effectBlock<ClipSidechain>(shown);
+        const int first = sidechain != nullptr ? sidechain->channel : 0;
+        const bool same = std::all_of(all.begin(), all.end(), [&](const ClipEffects& e) {
+            const ClipSidechain* other = effectBlock<ClipSidechain>(e);
+            return other == nullptr || other->channel == first;
         });
-        const int eigener = leer ? -1 : m_orte[static_cast<std::size_t>(m_zeigt)].kanal;
-        const QSignalBlocker ruhe(m_steuerKanal);
-        m_steuerKanal->clear();
-        m_steuerKanal->addItem(tr("None"), 0);
-        for (std::size_t k = 0; k < m_loop.kanaele.size(); ++k)
-            if (static_cast<int>(k) != eigener) m_steuerKanal->addItem(m_loop.kanaele[k].name, m_loop.kanaele[k].kennung);
+        const int own = empty ? -1 : m_places[static_cast<std::size_t>(m_showing)].channel;
+        const QSignalBlocker rest(m_controlChannel);
+        m_controlChannel->clear();
+        m_controlChannel->addItem(tr("None"), 0);
+        for (std::size_t k = 0; k < m_loop.channels.size(); ++k)
+            if (static_cast<int>(k) != own) m_controlChannel->addItem(m_loop.channels[k].name, m_loop.channels[k].id);
         // eine Kennung, die es nicht mehr gibt, bleibt sichtbar
-        if (erste > 0 && kanalMitKennung(m_loop, erste) < 0) m_steuerKanal->addItem(tr("(channel missing)"), erste);
-        m_steuerKanal->setCurrentIndex(gleich ? m_steuerKanal->findData(erste) : -1);
+        if (first > 0 && channelWithId(m_loop, first) < 0) m_controlChannel->addItem(tr("(channel missing)"), first);
+        m_controlChannel->setCurrentIndex(same ? m_controlChannel->findData(first) : -1);
         // ob der gezeigte Clip ein Signal bekommt — oder warum nicht
-        QString hinweis;
-        if (sidechain != nullptr && gleich && erste > 0 && eigener >= 0)
+        QString hint;
+        if (sidechain != nullptr && same && first > 0 && own >= 0)
         {
-            if (kanalMitKennung(m_loop, erste) < 0)
-                hinweis = tr("This channel is not in the loop any more — no signal.");
-            else if (steuerKanal(m_loop, eigener, ClipBaustein(*sidechain)) < 0)
-                hinweis = tr("No signal: that channel is itself controlled by this one (a loop).");
+            if (channelWithId(m_loop, first) < 0)
+                hint = tr("This channel is not in the loop any more — no signal.");
+            else if (controlChannel(m_loop, own, ClipEffectBlock(*sidechain)) < 0)
+                hint = tr("No signal: that channel is itself controlled by this one (a loop).");
         }
-        m_steuerHinweis->setText(hinweis);
-        m_steuerHinweis->setVisible(!hinweis.isEmpty());
+        m_controlHint->setText(hint);
+        m_controlHint->setVisible(!hint.isEmpty());
     }
-    m_fuellt = false;
+    m_filling = false;
 }
 
-bool ClipEffektFenster::melde(const Loop& neu)
+bool ClipEffectWindow::notify(const Loop& fresh)
 {
-    if (neu == m_loop)
+    if (fresh == m_loop)
     {
-        fuelle();  // ein Regler steht vielleicht anders, als die Clips sind
+        fill();  // ein Regler steht vielleicht anders, als die Clips sind
         return false;
     }
-    m_loop = neu;
-    fuelle();
-    Q_EMIT bearbeitet(neu, tr("Clip effects"));
+    m_loop = fresh;
+    fill();
+    Q_EMIT edited(fresh, tr("Clip effects"));
     return true;
 }
 
-Qt::CheckState ClipEffektFenster::effekteAnStand() const
+Qt::CheckState ClipEffectWindow::effectsOnState() const
 {
     int an = 0;
-    int aus = 0;
-    for (const ClipOrt& ort : m_orte)
+    int out = 0;
+    for (const ClipPlace& place : m_places)
     {
-        const int clip = findeClip(m_loop, ort);
+        const int clip = findClip(m_loop, place);
         if (clip < 0) continue;
-        (m_loop.kanaele[static_cast<std::size_t>(ort.kanal)].clips[static_cast<std::size_t>(clip)].effekteAn ? an : aus) += 1;
+        (m_loop.channels[static_cast<std::size_t>(place.channel)].clips[static_cast<std::size_t>(clip)].effectsOn ? an : out) += 1;
     }
-    return aus == 0 ? Qt::Checked : an == 0 ? Qt::Unchecked : Qt::PartiallyChecked;
+    return out == 0 ? Qt::Checked : an == 0 ? Qt::Unchecked : Qt::PartiallyChecked;
 }
 
-bool ClipEffektFenster::setzeEffekteAn(bool an)
+bool ClipEffectWindow::setEffectsOn(bool an)
 {
-    if (m_orte.empty()) return false;
-    Loop neu = m_loop;
-    bool geaendert = false;
-    for (const ClipOrt& ort : m_orte) geaendert = lumi::loop::setzeEffekteAn(neu, ort, an) || geaendert;
-    if (!geaendert)
+    if (m_places.empty()) return false;
+    Loop fresh = m_loop;
+    bool changed = false;
+    for (const ClipPlace& place : m_places) changed = lumi::loop::setEffectsOn(fresh, place, an) || changed;
+    if (!changed)
     {
-        fuelle();
+        fill();
         return false;
     }
-    m_loop = neu;
-    fuelle();
-    Q_EMIT bearbeitet(neu, an ? tr("Effects on") : tr("Effects off"));
+    m_loop = fresh;
+    fill();
+    Q_EMIT edited(fresh, an ? tr("Effects on") : tr("Effects off"));
     return true;
 }
 
-bool ClipEffektFenster::aendere(const std::function<void(ClipEffekte&)>& was)
+bool ClipEffectWindow::change(const std::function<void(ClipEffects&)>& was)
 {
-    if (m_orte.empty()) return false;
-    Loop neu = m_loop;
-    for (const int platz : gleiche())
+    if (m_places.empty()) return false;
+    Loop fresh = m_loop;
+    for (const int slot : same())
     {
-        const ClipOrt& ort = m_orte[static_cast<std::size_t>(platz)];
-        const int clip = findeClip(neu, ort);
+        const ClipPlace& place = m_places[static_cast<std::size_t>(slot)];
+        const int clip = findClip(fresh, place);
         if (clip < 0) continue;
-        was(neu.kanaele[static_cast<std::size_t>(ort.kanal)].clips[static_cast<std::size_t>(clip)].effekte);
+        was(fresh.channels[static_cast<std::size_t>(place.channel)].clips[static_cast<std::size_t>(clip)].effects);
     }
-    return melde(neu);
+    return notify(fresh);
 }
 
-bool ClipEffektFenster::aendereAlle(const std::function<void(ClipEffekte&)>& was)
+bool ClipEffectWindow::changeAll(const std::function<void(ClipEffects&)>& was)
 {
-    if (m_orte.empty()) return false;
-    Loop neu = m_loop;
-    for (const ClipOrt& ort : m_orte)
+    if (m_places.empty()) return false;
+    Loop fresh = m_loop;
+    for (const ClipPlace& place : m_places)
     {
-        const int clip = findeClip(neu, ort);
+        const int clip = findClip(fresh, place);
         if (clip < 0) continue;
-        was(neu.kanaele[static_cast<std::size_t>(ort.kanal)].clips[static_cast<std::size_t>(clip)].effekte);
+        was(fresh.channels[static_cast<std::size_t>(place.channel)].clips[static_cast<std::size_t>(clip)].effects);
     }
-    return melde(neu);
+    return notify(fresh);
 }
 
-bool ClipEffektFenster::neuerBaustein(const ClipBaustein& baustein)
+bool ClipEffectWindow::newEffectBlock(const ClipEffectBlock& effectBlock)
 {
-    if (m_orte.empty()) return false;
-    const int zahl = static_cast<int>(gezeigteReihe().reihe.size());
-    if (zahl >= kBausteineMax) return false;
+    if (m_places.empty()) return false;
+    const int number = static_cast<int>(shownChain().series.size());
+    if (number >= kEffectBlocksMax) return false;
     // hinter dem gewaehlten: bei Clip vorn, bei Out hinten
-    const int platz = m_stelle == kStelleOut ? zahl : m_stelle < 0 ? 0 : std::min(m_stelle + 1, zahl);
-    ClipBaustein neu = baustein;
-    anVon(neu) = true;  // wer einen Baustein holt, will ihn hoeren
-    m_stelle = platz;   // vor dem Aendern: die Anzeige soll schon den neuen zeigen
-    return aendere([&neu, platz](ClipEffekte& e) { e.reihe.insert(e.reihe.begin() + platz, neu); });
+    const int slot = m_position == kPositionOut ? number : m_position < 0 ? 0 : std::min(m_position + 1, number);
+    ClipEffectBlock fresh = effectBlock;
+    onFlagOf(fresh) = true;  // wer einen Baustein holt, will ihn hoeren
+    m_position = slot;   // vor dem Aendern: die Anzeige soll schon den neuen zeigen
+    return change([&fresh, slot](ClipEffects& e) { e.series.insert(e.series.begin() + slot, fresh); });
 }
 
-bool ClipEffektFenster::verschiebeBaustein(int von, int nach)
+bool ClipEffectWindow::moveEffectBlock(int from, int to)
 {
-    const int zahl = static_cast<int>(gezeigteReihe().reihe.size());
-    if (von < 0 || von >= zahl || nach < 0 || nach >= zahl) return false;
-    m_stelle = nach;
-    if (von == nach)
+    const int number = static_cast<int>(shownChain().series.size());
+    if (from < 0 || from >= number || to < 0 || to >= number) return false;
+    m_position = to;
+    if (from == to)
     {
-        fuelle();
+        fill();
         return true;
     }
-    (void)aendere([von, nach](ClipEffekte& e) {
-        const ClipBaustein baustein = e.reihe[static_cast<std::size_t>(von)];
-        e.reihe.erase(e.reihe.begin() + von);
-        e.reihe.insert(e.reihe.begin() + nach, baustein);
+    (void)change([from, to](ClipEffects& e) {
+        const ClipEffectBlock effectBlock = e.series[static_cast<std::size_t>(from)];
+        e.series.erase(e.series.begin() + from);
+        e.series.insert(e.series.begin() + to, effectBlock);
     });
     return true;
 }
 
-bool ClipEffektFenster::schiebeBaustein(int richtung)
+bool ClipEffectWindow::shiftEffectBlock(int direction)
 {
-    if (m_stelle < 0) return false;
-    const int ziel = m_stelle + (richtung < 0 ? -1 : 1);
-    if (ziel < 0 || ziel >= static_cast<int>(gezeigteReihe().reihe.size())) return false;
-    return verschiebeBaustein(m_stelle, ziel);
+    if (m_position < 0) return false;
+    const int target = m_position + (direction < 0 ? -1 : 1);
+    if (target < 0 || target >= static_cast<int>(shownChain().series.size())) return false;
+    return moveEffectBlock(m_position, target);
 }
 
-bool ClipEffektFenster::entferneBaustein()
+bool ClipEffectWindow::removeEffectBlock()
 {
-    const int zahl = static_cast<int>(gezeigteReihe().reihe.size());
-    if (m_stelle < 0 || m_stelle >= zahl) return false;
-    const int platz = m_stelle;
+    const int number = static_cast<int>(shownChain().series.size());
+    if (m_position < 0 || m_position >= number) return false;
+    const int slot = m_position;
     // danach ist gewaehlt, was an seinen Platz rueckt — oder der davor, oder der Kasten Clip
-    m_stelle = zahl <= 1 ? kStelleClip : std::min(platz, zahl - 2);
-    return aendere([platz](ClipEffekte& e) { e.reihe.erase(e.reihe.begin() + platz); });
+    m_position = number <= 1 ? kPositionClip : std::min(slot, number - 2);
+    return change([slot](ClipEffects& e) { e.series.erase(e.series.begin() + slot); });
 }
 
-bool ClipEffektFenster::gleicheAn()
+bool ClipEffectWindow::match()
 {
-    if (m_orte.empty()) return false;
-    const ClipEffekte gezeigt = gezeigteReihe();
-    return aendereAlle([&gezeigt](ClipEffekte& e) { e = gezeigt; });
+    if (m_places.empty()) return false;
+    const ClipEffects shown = shownChain();
+    return changeAll([&shown](ClipEffects& e) { e = shown; });
 }
 
-void ClipEffektFenster::zeigeAddMenue(QPoint unten)
+void ClipEffectWindow::showAddMenu(QPoint bottom)
 {
-    QMenu menue(this);
-    menue.setObjectName(QStringLiteral("fxAddBlockMenu"));
-    connect(menue.addAction(tr("Filter")), &QAction::triggered, this, [this] { (void)neuerBaustein(ClipFilter{}); });
-    connect(menue.addAction(tr("Distortion")), &QAction::triggered, this, [this] { (void)neuerBaustein(ClipVerzerrung{}); });
-    connect(menue.addAction(tr("Echo")), &QAction::triggered, this, [this] { (void)neuerBaustein(ClipEcho{}); });
-    connect(menue.addAction(tr("Reverb")), &QAction::triggered, this, [this] { (void)neuerBaustein(ClipHall{}); });
-    connect(menue.addAction(tr("Sidechain")), &QAction::triggered, this, [this] { (void)neuerBaustein(ClipSidechain{}); });
-    lumi::ui::zeigeMenue(menue, m_pfad->mapToGlobal(unten));
+    QMenu menu(this);
+    menu.setObjectName(QStringLiteral("fxAddBlockMenu"));
+    connect(menu.addAction(tr("Filter")), &QAction::triggered, this, [this] { (void)newEffectBlock(ClipFilter{}); });
+    connect(menu.addAction(tr("Distortion")), &QAction::triggered, this, [this] { (void)newEffectBlock(ClipDistortion{}); });
+    connect(menu.addAction(tr("Echo")), &QAction::triggered, this, [this] { (void)newEffectBlock(ClipEcho{}); });
+    connect(menu.addAction(tr("Reverb")), &QAction::triggered, this, [this] { (void)newEffectBlock(ClipHall{}); });
+    connect(menu.addAction(tr("Sidechain")), &QAction::triggered, this, [this] { (void)newEffectBlock(ClipSidechain{}); });
+    lumi::ui::zeigeMenue(menu, m_path->mapToGlobal(bottom));
 }
 
-bool ClipEffektFenster::kopiere()
+bool ClipEffectWindow::copy()
 {
-    if (m_orte.empty()) return false;
-    m_gemerkt = gezeigteReihe();
-    m_einfuegen->setEnabled(true);
+    if (m_places.empty()) return false;
+    m_remembered = shownChain();
+    m_pasteButton->setEnabled(true);
     return true;
 }
 
-bool ClipEffektFenster::fuegeEin()
+bool ClipEffectWindow::paste()
 {
-    if (!m_gemerkt.has_value()) return false;
-    return aendereAlle([this](ClipEffekte& e) { e = *m_gemerkt; });
+    if (!m_remembered.has_value()) return false;
+    return changeAll([this](ClipEffects& e) { e = *m_remembered; });
 }
 
-bool ClipEffektFenster::setzeZurueck()
+bool ClipEffectWindow::reset()
 {
-    return aendereAlle([](ClipEffekte& e) { e = ClipEffekte{}; });
+    return changeAll([](ClipEffects& e) { e = ClipEffects{}; });
 }
 
-void ClipEffektFenster::setSpitze(double spitze)
+void ClipEffectWindow::setPeak(double peak)
 {
-    const QString text = spitze < 0.0 ? QStringLiteral("–") : QString::number(spitze, 'f', 2);
-    if (text == m_spitze->text()) return;
-    m_spitze->setText(text);
+    const QString text = peak < 0.0 ? QStringLiteral("–") : QString::number(peak, 'f', 2);
+    if (text == m_peak->text()) return;
+    m_peak->setText(text);
     // ueber 1 uebersteuert die Summe (L6 a)
-    m_spitze->setStyleSheet(spitze > 1.0 ? QStringLiteral("color: #e05050; font-weight: bold;") : QString());
+    m_peak->setStyleSheet(peak > 1.0 ? QStringLiteral("color: #e05050; font-weight: bold;") : QString());
     // der Kasten Out zeigt sie auch — nur sein Wert wird neu gesetzt: die Spitze kommt laufend,
     // waehrend jemand zieht oder eine Auswahl offen hat
-    m_spitzenWert = spitze;
-    m_pfad->setKastenWert(static_cast<int>(m_pfad->kaesten().size()) - 1,
-                          spitze < 0.0 ? QString::fromUtf8("–") : tr("Peak %1").arg(spitze, 0, 'f', 2));
+    m_peakValue = peak;
+    m_path->setBoxValue(static_cast<int>(m_path->boxes().size()) - 1,
+                          peak < 0.0 ? QString::fromUtf8("–") : tr("Peak %1").arg(peak, 0, 'f', 2));
 }
 
 }  // namespace lumi::loop

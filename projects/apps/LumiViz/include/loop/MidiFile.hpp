@@ -25,53 +25,53 @@ namespace lumi::loop::midi
 {
 
 /// Der Kanal des Schlagzeugs nach General MIDI, ab 0 gezaehlt (in Programmen „10“).
-inline constexpr int kSchlagzeugKanal = 9;
+inline constexpr int kDrumChannel = 9;
 
 struct MidiNote
 {
-    std::int64_t anfang = 0;  ///< in Ticks
-    std::int64_t ende = 0;    ///< in Ticks, nie vor `anfang`
-    int hoehe = 60;           ///< 0 … 127
-    int staerke = 100;        ///< Velocity 1 … 127
+    std::int64_t start = 0;  ///< in Ticks
+    std::int64_t end = 0;    ///< in Ticks, nie vor `anfang`
+    int height = 60;           ///< 0 … 127
+    int strength = 100;        ///< Velocity 1 … 127
 
     [[nodiscard]] bool operator==(const MidiNote&) const = default;
 };
 
 /// Die Noten eines Kanals in einer Spur der Datei, nach Anfang und dann Tonhoehe geordnet.
-struct MidiStimme
+struct MidiVoice
 {
-    int spur = 0;       ///< 0 = die erste Spur der Datei
-    int anschluss = 0;  ///< der Ausgang (Meta 0x21), 0 = ohne Angabe
-    int kanal = 0;      ///< 0 … 15
+    int track = 0;       ///< 0 = die erste Spur der Datei
+    int port = 0;  ///< der Ausgang (Meta 0x21), 0 = ohne Angabe
+    int channel = 0;      ///< 0 … 15
     std::string name;   ///< der Name der Spur in UTF-8, leer = keiner
-    std::vector<MidiNote> noten;
+    std::vector<MidiNote> notes;
     /// Seit Stufe 35f (ME4 a): die Texte (Meta 0x01) der Spur in UTF-8, in der Folge der Datei — jede Stimme einer Spur
     /// traegt alle. Der Export schreibt hier `lumiviz:instrument=…` bzw. `lumiviz:kit=…` (MidiLoop.hpp).
-    std::vector<std::string> texte{};
+    std::vector<std::string> texts{};
 
-    [[nodiscard]] bool operator==(const MidiStimme&) const = default;
+    [[nodiscard]] bool operator==(const MidiVoice&) const = default;
 };
 
 /// Ein Wert an einer Stelle: Regler 0 … 127, Pitch Bend −8192 … 8191, Programm 0 … 127.
-struct MidiWert
+struct MidiValue
 {
     std::int64_t tick = 0;
-    int nummer = 0;  ///< der Regler (64 = Sustain); bei Pitch Bend und Programm 0
-    int wert = 0;
+    int number = 0;  ///< der Regler (64 = Sustain); bei Pitch Bend und Programm 0
+    int value = 0;
 
-    [[nodiscard]] bool operator==(const MidiWert&) const = default;
+    [[nodiscard]] bool operator==(const MidiValue&) const = default;
 };
 
 /// Was fuer einen Kanal eines Ausgangs gilt, je nach Zeit geordnet (bei gleicher Zeit in der Folge der Datei).
-struct MidiKanal
+struct MidiChannel
 {
-    int anschluss = 0;
-    int kanal = 0;
-    std::vector<MidiWert> regler;
-    std::vector<MidiWert> biegung;
-    std::vector<MidiWert> programme;
+    int port = 0;
+    int channel = 0;
+    std::vector<MidiValue> controllers;
+    std::vector<MidiValue> bend;
+    std::vector<MidiValue> programme;
 
-    [[nodiscard]] bool operator==(const MidiKanal&) const = default;
+    [[nodiscard]] bool operator==(const MidiChannel&) const = default;
 };
 
 struct MidiTempo
@@ -82,49 +82,49 @@ struct MidiTempo
     [[nodiscard]] bool operator==(const MidiTempo&) const = default;
 };
 
-struct MidiTaktart
+struct MidiTimeSignature
 {
     std::int64_t tick = 0;
-    int zaehler = 4;
-    int nenner = 4;
+    int numerator = 4;
+    int denominator = 4;
 
-    [[nodiscard]] bool operator==(const MidiTaktart&) const = default;
+    [[nodiscard]] bool operator==(const MidiTimeSignature&) const = default;
 };
 
-struct MidiDatei
+struct MidiFile
 {
     int format = 0;
-    int spuren = 0;  ///< Spuren der Datei, auch solche ohne Noten
+    int lanes = 0;  ///< Spuren der Datei, auch solche ohne Noten
     /// Ticks je Viertel. Eine Datei mit Zeit in Sekunden (SMPTE) steht bei 120 BPM, mit so vielen Ticks je Viertel, dass
     /// die Zeiten stimmen — deshalb kein `int`.
-    double ticksJeViertel = 480.0;
-    std::string titel;  ///< der Name der ersten Spur (Format 1: der Name des Stuecks), UTF-8
-    std::vector<MidiStimme> stimmen;  ///< nur solche mit Noten, nach Spur, Ausgang, Kanal
-    std::vector<MidiKanal> kanaele;   ///< nach Ausgang, Kanal; nur solche mit einem Wert
+    double ticksPerQuarter = 480.0;
+    std::string title;  ///< der Name der ersten Spur (Format 1: der Name des Stuecks), UTF-8
+    std::vector<MidiVoice> voices;  ///< nur solche mit Noten, nach Spur, Ausgang, Kanal
+    std::vector<MidiChannel> channels;   ///< nach Ausgang, Kanal; nur solche mit einem Wert
     /// Nach der Zeit, je Zeit einer (der letzte der Datei gilt); leer = keine Angabe (120 BPM bzw. 4/4).
     std::vector<MidiTempo> tempo;
-    std::vector<MidiTaktart> taktarten;
-    std::int64_t ende = 0;     ///< das Ende der letzten Note
-    int ohneEnde = 0;          ///< Noten ohne Note-Off: sie enden mit ihrer Spur
-    bool beschaedigt = false;  ///< abgeschnitten oder mit unlesbaren Stellen; der Rest der betroffenen Spur fehlt
+    std::vector<MidiTimeSignature> timeSignatures;
+    std::int64_t end = 0;     ///< das Ende der letzten Note
+    int withoutEnd = 0;          ///< Noten ohne Note-Off: sie enden mit ihrer Spur
+    bool damaged = false;  ///< abgeschnitten oder mit unlesbaren Stellen; der Rest der betroffenen Spur fehlt
 
-    [[nodiscard]] const MidiKanal* findeKanal(int anschluss, int kanal) const;
-    [[nodiscard]] std::size_t notenZahl() const;
+    [[nodiscard]] const MidiChannel* findChannel(int port, int channel) const;
+    [[nodiscard]] std::size_t noteCount() const;
 
     /// Seit Stufe 35f: fuer `liesMidi(schreibeMidi(d)) == d` (MidiSchreiben.hpp).
-    [[nodiscard]] bool operator==(const MidiDatei&) const = default;
+    [[nodiscard]] bool operator==(const MidiFile&) const = default;
 };
 
 /// Warum eine Datei abgelehnt wurde.
-enum class MidiFehler : int
+enum class MidiError : int
 {
-    Keiner,
-    KeineMidiDatei,  ///< kein Kopf `MThd` oder ein unbrauchbarer
+    None,
+    NoMidiFile,  ///< kein Kopf `MThd` oder ein unbrauchbarer
     Format2,         ///< unabhaengige Folgen
-    KeineNoten,      ///< lesbar, aber ohne eine einzige Note
+    NoNotes,      ///< lesbar, aber ohne eine einzige Note
 };
 
 /// Liest die Bytes einer Datei. nichts = abgelehnt, `fehler` nennt den Grund.
-[[nodiscard]] std::optional<MidiDatei> liesMidi(std::string_view bytes, MidiFehler* fehler = nullptr);
+[[nodiscard]] std::optional<MidiFile> readMidi(std::string_view bytes, MidiError* errorText = nullptr);
 
 }  // namespace lumi::loop::midi

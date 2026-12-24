@@ -301,7 +301,7 @@ TEST_CASE("Loop Koerper 31c-5b erste Mode der Pruefplatte")
 TEST_CASE("Loop Koerper 31c-5b Steinway D")
 {
     kp::BuildPlan plan;
-    REQUIRE_MESSAGE(ladeBauplan(QStringLiteral("asset/loop/instrument_bodies/steinway_d") + QLatin1String(kBauplanEndung), plan),
+    REQUIRE_MESSAGE(loadBuildPlan(QStringLiteral("asset/loop/instrument_bodies/steinway_d") + QLatin1String(kBuildPlanExtension), plan),
                     "die Test-Exe aus dem Projekt-Root starten");
     REQUIRE(plan.listeningPoints.size() == 2);
     const kp::Mesh netz = kp::MeshProviderCdt().createMesh(kp::meshJob(plan, 1000.0));
@@ -421,7 +421,7 @@ TEST_CASE("Loop Koerper 31c-6 Daempfung je Werkstoff: Verformungsenergie an der 
 TEST_CASE("Loop Koerper 31c-6 Daempfung je Werkstoff: der Steinway D kennt seine Werkstoffe")
 {
     kp::BuildPlan plan;
-    REQUIRE_MESSAGE(ladeBauplan(QStringLiteral("asset/loop/instrument_bodies/steinway_d") + QLatin1String(kBauplanEndung), plan),
+    REQUIRE_MESSAGE(loadBuildPlan(QStringLiteral("asset/loop/instrument_bodies/steinway_d") + QLatin1String(kBuildPlanExtension), plan),
                     "die Test-Exe aus dem Projekt-Root starten");
     REQUIRE(plan.materials.size() >= 2);
     // jeder Punkt der Platte hat einen Werkstoff des Bauplans

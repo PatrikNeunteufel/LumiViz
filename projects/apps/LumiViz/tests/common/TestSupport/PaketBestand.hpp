@@ -59,16 +59,16 @@ struct Ablage
         frei = wurzel.filePath(QStringLiteral("frei"));
         loops = wurzel.filePath(QStringLiteral("loops"));
         for (const QString& o : {instrumente, samples, kits, konturen, frei, loops}) REQUIRE(QDir().mkpath(o));
-        lp::setzeEigenenInstrumentOrdnerFuerTests(instrumente);
-        lp::setzeEigenenSampleOrdnerFuerTests(samples);
-        lp::setzeEigenenKitOrdnerFuerTests(kits);
+        lp::setOwnInstrumentFolderForTests(instrumente);
+        lp::setOwnSampleFolderForTests(samples);
+        lp::setOwnKitFolderForTests(kits);
         lumi::shape::setOwnContourFolderForTests(konturen);
     }
     ~Ablage()
     {
-        lp::setzeEigenenInstrumentOrdnerFuerTests(QString());
-        lp::setzeEigenenSampleOrdnerFuerTests(QString());
-        lp::setzeEigenenKitOrdnerFuerTests(QString());
+        lp::setOwnInstrumentFolderForTests(QString());
+        lp::setOwnSampleFolderForTests(QString());
+        lp::setOwnKitFolderForTests(QString());
         lumi::shape::setOwnContourFolderForTests(QString());
     }
 };
@@ -80,25 +80,25 @@ void lege(const QString& pfad, const QByteArray& inhalt)
     datei.write(inhalt);
 }
 
-lp::Schicht sampleSchicht(const QString& sample)
+lp::Layer sampleSchicht(const QString& sample)
 {
-    lp::Schicht s;
-    s.schwingung = lp::Schwingung::Sample;
+    lp::Layer s;
+    s.oscillation = lp::Oscillation::Sample;
     s.sample = sample;
     return s;
 }
 
-lp::Schicht formSchicht(const QString& form)
+lp::Layer formSchicht(const QString& form)
 {
-    lp::Schicht s;
-    s.schwingung = lp::Schwingung::Form;
+    lp::Layer s;
+    s.oscillation = lp::Oscillation::Form;
     s.form = form;
     return s;
 }
 
-lp::Spur spur(const QString& name, const QString& klang, const QString& instrument = {})
+lp::Track spur(const QString& name, const QString& klang, const QString& instrument = {})
 {
-    lp::Spur s(name, klang);
+    lp::Track s(name, klang);
     s.instrument = instrument;
     return s;
 }
@@ -117,9 +117,9 @@ struct Bestand : Ablage
         herz.title = QStringLiteral("Herz");
         REQUIRE(lumi::shape::saveDrawing(herz, QDir(konturen).filePath(QStringLiteral("herz.lvcontour"))));
         lp::Instrument bass;
-        bass.titel = QStringLiteral("Mein Bass");
-        bass.schichten = {sampleSchicht(QStringLiteral("user:kick")), formSchicht(QStringLiteral("user:herz"))};
-        REQUIRE(lp::speichereInstrument(bass, QDir(instrumente).filePath(QStringLiteral("bass.lvinst"))));
+        bass.title = QStringLiteral("Mein Bass");
+        bass.layers = {sampleSchicht(QStringLiteral("user:kick")), formSchicht(QStringLiteral("user:herz"))};
+        REQUIRE(lp::saveInstrument(bass, QDir(instrumente).filePath(QStringLiteral("bass.lvinst"))));
 
         // an freiem Ort: zwei Samples auf der Platte, ein Instrument neben dem Loop
         snareDatei = QDir(frei).filePath(QStringLiteral("Snare Hit.wav"));
@@ -127,45 +127,45 @@ struct Bestand : Ablage
         freiKick = QDir(frei).filePath(QStringLiteral("kick.wav"));
         lege(freiKick, "ein anderer kick");
         lp::Instrument pump;
-        pump.titel = QStringLiteral("Pump Bass");
-        pump.schichten = {sampleSchicht(snareDatei), formSchicht(QStringLiteral("heart"))};
+        pump.title = QStringLiteral("Pump Bass");
+        pump.layers = {sampleSchicht(snareDatei), formSchicht(QStringLiteral("heart"))};
         pumpDatei = QDir(loops).filePath(QStringLiteral("pump_bass.lvinst"));
-        REQUIRE(lp::speichereInstrument(pump, pumpDatei));
+        REQUIRE(lp::saveInstrument(pump, pumpDatei));
 
         lp::DrumKit kit;
-        kit.titel = QStringLiteral("Mein Kit");
-        lp::KitKlang k1;
-        k1.rolle = QStringLiteral("kick");
-        k1.klang = QStringLiteral("user:kick");
-        lp::KitKlang k2;
-        k2.rolle = QStringLiteral("snare");
-        k2.klang = QStringLiteral("kit:snare");  // steht neben dem Instrument, spielt nicht
+        kit.title = QStringLiteral("Mein Kit");
+        lp::KitSound k1;
+        k1.role = QStringLiteral("kick");
+        k1.sound = QStringLiteral("user:kick");
+        lp::KitSound k2;
+        k2.role = QStringLiteral("snare");
+        k2.sound = QStringLiteral("kit:snare");  // steht neben dem Instrument, spielt nicht
         k2.instrument = QStringLiteral("user:bass");
-        kit.klaenge = {k1, k2};
-        REQUIRE(lp::speichereKit(QDir(kits).filePath(QStringLiteral("mein.lvkit")), kit));
+        kit.sounds = {k1, k2};
+        REQUIRE(lp::saveKit(QDir(kits).filePath(QStringLiteral("mein.lvkit")), kit));
 
         lp::Loop loop;
-        lp::Muster drums;
+        lp::Pattern drums;
         drums.name = QStringLiteral("D");
         drums.kit = QStringLiteral("user:mein");
-        drums.spuren = {spur(QStringLiteral("Kick"), QStringLiteral("user:kick")),
+        drums.lanes = {spur(QStringLiteral("Kick"), QStringLiteral("user:kick")),
                         spur(QStringLiteral("Snare"), QString(), pumpDatei),
                         spur(QStringLiteral("Clap"), QStringLiteral("lib:clap_707")),
                         spur(QStringLiteral("Hat"), QStringLiteral("kit:hat_closed")),
                         spur(QStringLiteral("Tief"), freiKick),
                         spur(QStringLiteral("Weg"), QStringLiteral("user:gibt_es_nicht"))};
-        lp::Muster klavier;
+        lp::Pattern klavier;
         klavier.name = QStringLiteral("P");
-        klavier.art = lp::MusterArt::Instrument;
+        klavier.art = lp::PatternKind::Instrument;
         klavier.instrument = QStringLiteral("piano");
-        lp::Muster eigenes;
+        lp::Pattern eigenes;
         eigenes.name = QStringLiteral("B");
-        eigenes.art = lp::MusterArt::Instrument;
+        eigenes.art = lp::PatternKind::Instrument;
         eigenes.instrument = QStringLiteral("user:bass");
-        loop.muster = {drums, klavier, eigenes};
-        loop.richte();
+        loop.pattern = {drums, klavier, eigenes};
+        loop.sanitize();
         loopDatei = QDir(loops).filePath(QStringLiteral("titan.lvloop"));
-        REQUIRE(lp::speichereLoop(loop, loopDatei));
+        REQUIRE(lp::saveLoop(loop, loopDatei));
     }
 };
 
@@ -183,16 +183,16 @@ struct Empfaenger
         konturen = w.filePath(QStringLiteral("empfaenger/contours"));
         loops = w.filePath(QStringLiteral("empfaenger/loops"));
         for (const QString& o : {instrumente, samples, kits, konturen, loops}) REQUIRE(QDir().mkpath(o));
-        lp::setzeEigenenInstrumentOrdnerFuerTests(instrumente);
-        lp::setzeEigenenSampleOrdnerFuerTests(samples);
-        lp::setzeEigenenKitOrdnerFuerTests(kits);
+        lp::setOwnInstrumentFolderForTests(instrumente);
+        lp::setOwnSampleFolderForTests(samples);
+        lp::setOwnKitFolderForTests(kits);
         lumi::shape::setOwnContourFolderForTests(konturen);
     }
     ~Empfaenger()
     {
-        lp::setzeEigenenInstrumentOrdnerFuerTests(QString());
-        lp::setzeEigenenSampleOrdnerFuerTests(QString());
-        lp::setzeEigenenKitOrdnerFuerTests(QString());
+        lp::setOwnInstrumentFolderForTests(QString());
+        lp::setOwnSampleFolderForTests(QString());
+        lp::setOwnKitFolderForTests(QString());
         lumi::shape::setOwnContourFolderForTests(QString());
     }
 };
@@ -234,8 +234,8 @@ struct FreezeEinstellungen
 struct FrozenOrdner
 {
     QString pfad;
-    explicit FrozenOrdner(const QString& p) : pfad(p) { lp::setzeFrozenOrdnerFuerTests(pfad); }
-    ~FrozenOrdner() { lp::setzeFrozenOrdnerFuerTests({}); }
+    explicit FrozenOrdner(const QString& p) : pfad(p) { lp::setFrozenFolderForTests(pfad); }
+    ~FrozenOrdner() { lp::setFrozenFolderForTests({}); }
 };
 
 /// Packt den Loop mit den Wellenformen zu `abdruecke` (aus dem Ordner `frozen`, der gerade gilt).
@@ -268,30 +268,30 @@ struct FrozenBestand : Bestand
     FrozenBestand()
     {
         lp::Loop loop;
-        REQUIRE(lp::ladeLoop(loopDatei, loop));
+        REQUIRE(lp::loadLoop(loopDatei, loop));
         const auto kanal = [](const QString& name, const QString& muster, int start) {
-            lp::Kanal k;
+            lp::Channel k;
             k.name = name;
             lp::LoopClip clip;
-            clip.muster = muster;
-            clip.startTakt = start;
+            clip.pattern = muster;
+            clip.startBar = start;
             k.clips = {clip};
             return k;
         };
-        loop.kanaele = {kanal(QStringLiteral("Bass"), QStringLiteral("B"), 4), kanal(QStringLiteral("Drums"), QStringLiteral("D"), 0),
+        loop.channels = {kanal(QStringLiteral("Bass"), QStringLiteral("B"), 4), kanal(QStringLiteral("Drums"), QStringLiteral("D"), 0),
                         kanal(QStringLiteral("Piano"), QStringLiteral("P"), 0)};
-        loop.richte();
+        loop.sanitize();
         const FrozenOrdner ordner(absender);
-        const lp::InstrumentVon saiten = lp::instrumentAuskunft();
-        const std::vector<lp::ClipOrt> zuRechnen =
-            lp::setzeFrozenMarken(loop, {lp::ClipOrt{0, 4}, lp::ClipOrt{1, 0}}, kFreezeRate, saiten);
+        const lp::InstrumentLookup saiten = lp::instrumentInfo();
+        const std::vector<lp::ClipPlace> zuRechnen =
+            lp::setFrozenMarkers(loop, {lp::ClipPlace{0, 4}, lp::ClipPlace{1, 0}}, kFreezeRate, saiten);
         CHECK(zuRechnen.size() == 2);
-        bass = lp::clipAbdruck(loop, lp::ClipOrt{0, 4}, kFreezeRate, saiten);
-        drums = lp::clipAbdruck(loop, lp::ClipOrt{1, 0}, kFreezeRate, saiten);
+        bass = lp::clipFingerprint(loop, lp::ClipPlace{0, 4}, kFreezeRate, saiten);
+        drums = lp::clipFingerprint(loop, lp::ClipPlace{1, 0}, kFreezeRate, saiten);
         REQUIRE(bass.size() == 40);
         REQUIRE(drums.size() == 40);
         REQUIRE(bass != drums);
-        REQUIRE(lp::speichereLoop(loop, loopDatei));
+        REQUIRE(lp::saveLoop(loop, loopDatei));
     }
 };
 

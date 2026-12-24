@@ -70,37 +70,37 @@ struct SpielApp
 Loop schlagLoop(std::vector<double> zeile, double bpm = 120.0)
 {
     Loop loop;
-    loop.laut = 1.0;
+    loop.loudness = 1.0;
     loop.bpm = bpm;
-    loop.schlaegeJeTakt = 1;
-    Muster m;
+    loop.beatsPerBar = 1;
+    Pattern m;
     m.name = QStringLiteral("M");
-    m.spuren = {{QStringLiteral("A"), QStringLiteral("a.wav"), 1.0, 0.0, false}};
-    m.zeilen = {std::move(zeile)};
-    loop.muster = {m};
-    loop.kanaele = {{QStringLiteral("K"), true, {{QStringLiteral("M"), 0, 1}}}};
-    loop.richte();
+    m.lanes = {{QStringLiteral("A"), QStringLiteral("a.wav"), 1.0, 0.0, false}};
+    m.rows = {std::move(zeile)};
+    loop.pattern = {m};
+    loop.channels = {{QStringLiteral("K"), true, {{QStringLiteral("M"), 0, 1}}}};
+    loop.sanitize();
     return loop;
 }
 
-std::shared_ptr<const Klaenge> einKlang(int frames, float wert)
+std::shared_ptr<const Sounds> einKlang(int frames, float wert)
 {
-    Klang k;
-    k.daten.assign(static_cast<std::size_t>(frames) * 2, wert);
-    return std::make_shared<const Klaenge>(Klaenge{std::make_shared<const Klang>(std::move(k))});
+    Sound k;
+    k.data.assign(static_cast<std::size_t>(frames) * 2, wert);
+    return std::make_shared<const Sounds>(Sounds{std::make_shared<const Sound>(std::move(k))});
 }
 
-std::vector<float> rendere(Klangerzeuger& erzeuger, int frames)
+std::vector<float> rendere(SoundGenerator& erzeuger, int frames)
 {
     std::vector<float> aus(static_cast<std::size_t>(frames) * 2, 9.0f);
     erzeuger.render(aus.data(), frames);
     return aus;
 }
 
-std::vector<float> sollWerte(const Programm& p, std::int64_t von, int frames)
+std::vector<float> sollWerte(const Program& p, std::int64_t von, int frames)
 {
     std::vector<float> aus(static_cast<std::size_t>(frames) * 2, 9.0f);
-    rechne(p.ablauf, *p.klaenge, von, frames, aus.data());
+    compute(p.procedure, *p.sounds, von, frames, aus.data());
     return aus;
 }
 
@@ -112,8 +112,8 @@ bool gleich(const std::vector<float>& a, const std::vector<float>& b)
 /// Das Beispiel aus `asset/loop`.
 bool ladeBeispiel(Loop& loop)
 {
-    const QString datei = QDir(kitOrdner()).filePath(QStringLiteral("../drums_demo.lvloop"));
-    return ladeLoop(datei, loop);
+    const QString datei = QDir(kitFolder()).filePath(QStringLiteral("../drums_demo.lvloop"));
+    return loadLoop(datei, loop);
 }
 
 }  // namespace
@@ -124,75 +124,75 @@ bool ladeBeispiel(Loop& loop)
 
 TEST_CASE("Loop Klangerzeuger: rechnet sein Programm Block fuer Block und zaehlt die Stelle")
 {
-    const auto programm = baueProgramm(schlagLoop({1, 0, 0.5, 1}), kSpielRate, einKlang(9000, 0.25f));
-    REQUIRE(programm->ablauf.durchlaufFrames == 88200);
-    Klangerzeuger erzeuger;
-    erzeuger.setzeProgramm(programm);
-    CHECK(erzeuger.programm() == programm);
-    CHECK(erzeuger.stelle() == 0);
+    const auto programm = buildProgram(schlagLoop({1, 0, 0.5, 1}), kSpielRate, einKlang(9000, 0.25f));
+    REQUIRE(programm->procedure.passFrames == 88200);
+    SoundGenerator erzeuger;
+    erzeuger.setProgram(programm);
+    CHECK(erzeuger.program() == programm);
+    CHECK(erzeuger.position() == 0);
 
     std::int64_t stelle = 0;
     for (const int frames : {441, 220, 8167, 3, 30000, 60000})
     {
         CHECK(gleich(rendere(erzeuger, frames), sollWerte(*programm, stelle, frames)));
         stelle += frames;
-        CHECK(erzeuger.stelle() == stelle);
+        CHECK(erzeuger.position() == stelle);
     }
     // ueber den ersten Durchlauf hinaus
-    CHECK(erzeuger.stelle() == 98831);
-    CHECK(erzeuger.stelleImDurchlauf() == 98831 - 88200);
+    CHECK(erzeuger.position() == 98831);
+    CHECK(erzeuger.positionInPass() == 98831 - 88200);
 
     SUBCASE("die Stelle laesst sich setzen")
     {
-        erzeuger.setzeStelle(5000);
+        erzeuger.setPosition(5000);
         CHECK(gleich(rendere(erzeuger, 2000), sollWerte(*programm, 5000, 2000)));
-        CHECK(erzeuger.stelle() == 7000);
-        erzeuger.setzeStelle(-5);
-        CHECK(erzeuger.stelle() == 0);
+        CHECK(erzeuger.position() == 7000);
+        erzeuger.setPosition(-5);
+        CHECK(erzeuger.position() == 0);
     }
     SUBCASE("ein neues Programm gilt ab dem naechsten Block, die Stelle laeuft weiter")
     {
-        const auto anderes = baueProgramm(schlagLoop({1, 1, 1, 1}), kSpielRate, einKlang(9000, 0.5f));
-        erzeuger.setzeProgramm(anderes);
-        CHECK(erzeuger.stelle() == 98831);  // gleiches Tempo: nichts umgerechnet
+        const auto anderes = buildProgram(schlagLoop({1, 1, 1, 1}), kSpielRate, einKlang(9000, 0.5f));
+        erzeuger.setProgram(anderes);
+        CHECK(erzeuger.position() == 98831);  // gleiches Tempo: nichts umgerechnet
         CHECK(gleich(rendere(erzeuger, 4000), sollWerte(*anderes, 98831, 4000)));
     }
 }
 
 TEST_CASE("Loop Klangerzeuger: ohne Programm Stille, die Stelle bleibt stehen")
 {
-    Klangerzeuger erzeuger;
+    SoundGenerator erzeuger;
     const std::vector<float> block = rendere(erzeuger, 500);
     CHECK(std::all_of(block.begin(), block.end(), [](float w) { return w == 0.0f; }));
-    CHECK(erzeuger.stelle() == 0);
-    CHECK(erzeuger.stelleImDurchlauf() == 0);
+    CHECK(erzeuger.position() == 0);
+    CHECK(erzeuger.positionInPass() == 0);
 
-    const auto programm = baueProgramm(schlagLoop({1, 0, 0, 0}), kSpielRate, einKlang(100, 1.0f));
-    erzeuger.setzeProgramm(programm);
+    const auto programm = buildProgram(schlagLoop({1, 0, 0, 0}), kSpielRate, einKlang(100, 1.0f));
+    erzeuger.setProgram(programm);
     (void)rendere(erzeuger, 500);
-    CHECK(erzeuger.stelle() == 500);
-    erzeuger.setzeProgramm(nullptr);
+    CHECK(erzeuger.position() == 500);
+    erzeuger.setProgram(nullptr);
     const std::vector<float> still = rendere(erzeuger, 500);
     CHECK(std::all_of(still.begin(), still.end(), [](float w) { return w == 0.0f; }));
-    CHECK(erzeuger.stelle() == 500);
+    CHECK(erzeuger.position() == 500);
 }
 
 TEST_CASE("Loop Klangerzeuger: ein anderes Tempo laesst die Stelle im Takt, nicht in der Zeit")
 {
     const auto klaenge = einKlang(100, 1.0f);
-    const auto bei120 = baueProgramm(schlagLoop({1, 1, 1, 1}, 120.0), kSpielRate, klaenge);
-    const auto bei60 = baueProgramm(schlagLoop({1, 1, 1, 1}, 60.0), kSpielRate, klaenge);
-    REQUIRE(bei120->ablauf.schrittFrames == doctest::Approx(5512.5));
-    REQUIRE(bei60->ablauf.schrittFrames == doctest::Approx(11025.0));
+    const auto bei120 = buildProgram(schlagLoop({1, 1, 1, 1}, 120.0), kSpielRate, klaenge);
+    const auto bei60 = buildProgram(schlagLoop({1, 1, 1, 1}, 60.0), kSpielRate, klaenge);
+    REQUIRE(bei120->procedure.stepFrames == doctest::Approx(5512.5));
+    REQUIRE(bei60->procedure.stepFrames == doctest::Approx(11025.0));
 
-    Klangerzeuger erzeuger;
-    erzeuger.setzeProgramm(bei120);
-    erzeuger.setzeStelle(3 * 88200 + 11025);  // vierter Durchlauf, auf dem dritten Schritt
-    erzeuger.setzeProgramm(bei60);
-    CHECK(erzeuger.stelle() == 2 * (3 * 88200 + 11025));
-    CHECK(erzeuger.stelleImDurchlauf() == 22050);  // wieder der dritte Schritt
-    erzeuger.setzeProgramm(bei120);
-    CHECK(erzeuger.stelle() == 3 * 88200 + 11025);
+    SoundGenerator erzeuger;
+    erzeuger.setProgram(bei120);
+    erzeuger.setPosition(3 * 88200 + 11025);  // vierter Durchlauf, auf dem dritten Schritt
+    erzeuger.setProgram(bei60);
+    CHECK(erzeuger.position() == 2 * (3 * 88200 + 11025));
+    CHECK(erzeuger.positionInPass() == 22050);  // wieder der dritte Schritt
+    erzeuger.setProgram(bei120);
+    CHECK(erzeuger.position() == 3 * 88200 + 11025);
 }
 
 // =============================================================================
@@ -202,20 +202,20 @@ TEST_CASE("Loop Klangerzeuger: ein anderes Tempo laesst die Stelle im Takt, nich
 TEST_CASE("Loop Kit: der Ordner wird gefunden, ein Klang wird zu seiner Datei")
 {
     SpielApp app;
-    const QString ordner = kitOrdner();
+    const QString ordner = kitFolder();
     REQUIRE_MESSAGE(!ordner.isEmpty(), "asset/loop/kit vom Programmordner aufwaerts nicht gefunden");
     CHECK(ordner.endsWith(QStringLiteral("asset/loop/kit")));
 
-    const QString kick = klangDatei(QStringLiteral("kit:kick"));
+    const QString kick = soundFile(QStringLiteral("kit:kick"));
     CHECK(kick == QDir(ordner).filePath(QStringLiteral("kick.wav")));
     CHECK(QFileInfo::exists(kick));
     // ein Kit-Name fuehrt nie aus dem Ordner hinaus
-    CHECK(klangDatei(QStringLiteral("kit:../drums_demo")).isEmpty());
-    CHECK(klangDatei(QStringLiteral("kit:Kick")).isEmpty());
-    CHECK(klangDatei(QStringLiteral("kit:")).isEmpty());
+    CHECK(soundFile(QStringLiteral("kit:../drums_demo")).isEmpty());
+    CHECK(soundFile(QStringLiteral("kit:Kick")).isEmpty());
+    CHECK(soundFile(QStringLiteral("kit:")).isEmpty());
     // alles andere ist ein Pfad
-    CHECK(klangDatei(QStringLiteral("C:/x/clap.wav")) == QStringLiteral("C:/x/clap.wav"));
-    CHECK(klangDatei(QString()).isEmpty());
+    CHECK(soundFile(QStringLiteral("C:/x/clap.wav")) == QStringLiteral("C:/x/clap.wav"));
+    CHECK(soundFile(QString()).isEmpty());
 }
 
 TEST_CASE("Loop Kit: die Engine dekodiert die Klaenge — Stereo, in der verlangten Abtastrate")
@@ -223,14 +223,14 @@ TEST_CASE("Loop Kit: die Engine dekodiert die Klaenge — Stereo, in der verlang
     SpielApp app;
     // der Tonspeicher gilt fuer das ganze Programm: Klaenge, die eine Engine aus Pappe in
     // anderen Faellen zu denselben Dateien gelegt hat, sollen hier nicht klingen (Stufe 29b)
-    lumi::loop::tonspeicher().leere();
+    lumi::loop::toneCache().clear();
     BassEngine engine;
     if (!engine.initialize())
     {
         MESSAGE("kein Ausgabegeraet: nichts geprueft (" << engine.getLastError().toStdString() << ")");
         return;
     }
-    const QString kick = klangDatei(QStringLiteral("kit:kick"));
+    const QString kick = soundFile(QStringLiteral("kit:kick"));
 
     const std::vector<float> roh = engine.decodeStereo(kick, 44100, 30.0);
     float spitze = 0.0f;
@@ -258,11 +258,11 @@ TEST_CASE("Loop Kit: die Engine dekodiert die Klaenge — Stereo, in der verlang
     {
         Loop loop;
         REQUIRE(ladeBeispiel(loop));
-        QStringList namen = loop.klangNamen();
+        QStringList namen = loop.soundNames();
         REQUIRE(namen.size() == 6);
         REQUIRE(namen[0] == QStringLiteral("kit:kick"));
         QStringList bericht;
-        Klaenge klaenge = ladeKlaenge(namen, engine, 44100, &bericht);
+        Sounds klaenge = loadSounds(namen, engine, 44100, &bericht);
         CHECK(bericht.isEmpty());
         REQUIRE(klaenge.size() == 6u);
         for (const auto& k : klaenge)
@@ -273,7 +273,7 @@ TEST_CASE("Loop Kit: die Engine dekodiert die Klaenge — Stereo, in der verlang
         CHECK(klaenge[0]->frames() == 22050);
 
         namen[1] = QStringLiteral("kit:gibtsnicht");
-        klaenge = ladeKlaenge(namen, engine, 44100, &bericht);
+        klaenge = loadSounds(namen, engine, 44100, &bericht);
         REQUIRE(bericht.size() == 1);
         CHECK(bericht[0] == QStringLiteral("Sound not loaded: kit:gibtsnicht"));
         CHECK(klaenge[1] == nullptr);
@@ -284,13 +284,13 @@ TEST_CASE("Loop Kit: die Engine dekodiert die Klaenge — Stereo, in der verlang
     {
         Loop loop;
         REQUIRE(ladeBeispiel(loop));
-        const Ablauf ablauf = plane(loop, 44100);
-        const Klaenge klaenge = ladeKlaenge(ablauf.klangNamen, engine, 44100);
-        std::vector<float> alles(static_cast<std::size_t>(ablauf.durchlaufFrames) * 2);
-        rechne(ablauf, klaenge, 0, static_cast<int>(ablauf.durchlaufFrames), alles.data());
+        const Procedure ablauf = plane(loop, 44100);
+        const Sounds klaenge = loadSounds(ablauf.soundNames, engine, 44100);
+        std::vector<float> alles(static_cast<std::size_t>(ablauf.passFrames) * 2);
+        compute(ablauf, klaenge, 0, static_cast<int>(ablauf.passFrames), alles.data());
         float groesster = 0.0f;
         for (const float wert : alles) groesster = std::max(groesster, std::abs(wert));
-        MESSAGE("drums_demo.lvloop: ein Durchlauf " << ablauf.durchlaufFrames << " Abtastwerte, groesster Betrag "
+        MESSAGE("drums_demo.lvloop: ein Durchlauf " << ablauf.passFrames << " Abtastwerte, groesster Betrag "
                                                     << std::to_string(groesster));
         CHECK(groesster > 0.3f);
         CHECK(groesster < 1.0f);
@@ -306,7 +306,7 @@ TEST_CASE("Loop Wiedergabe: der Klangerzeuger spielt das Beispiel im Mixer der B
     SpielApp app;
     // der Tonspeicher gilt fuer das ganze Programm: Klaenge, die eine Engine aus Pappe in
     // anderen Faellen zu denselben Dateien gelegt hat, sollen hier nicht klingen (Stufe 29b)
-    lumi::loop::tonspeicher().leere();
+    lumi::loop::toneCache().clear();
     BassEngine engine;
     if (!engine.initialize())
     {
@@ -318,11 +318,11 @@ TEST_CASE("Loop Wiedergabe: der Klangerzeuger spielt das Beispiel im Mixer der B
     REQUIRE(ladeBeispiel(loop));
     QStringList bericht;
     const auto klaenge =
-        std::make_shared<const Klaenge>(ladeKlaenge(loop.klangNamen(), engine, rate, &bericht));
+        std::make_shared<const Sounds>(loadSounds(loop.soundNames(), engine, rate, &bericht));
     REQUIRE(bericht.isEmpty());
 
-    Klangerzeuger erzeuger;  // lebt laenger als seine Quelle im Mixer
-    erzeuger.setzeProgramm(baueProgramm(loop, rate, klaenge));
+    SoundGenerator erzeuger;  // lebt laenger als seine Quelle im Mixer
+    erzeuger.setProgram(buildProgram(loop, rate, klaenge));
     const AudioStreamHandle mixer = engine.createMixer();
     REQUIRE(mixer != INVALID_STREAM);
     engine.setVolume(mixer, kSpielLeise);
@@ -333,7 +333,7 @@ TEST_CASE("Loop Wiedergabe: der Klangerzeuger spielt das Beispiel im Mixer der B
     // angehalten eingehaengt: der Mixer laeuft, holt bei ihr aber nichts
     QThread::msleep(200);
     CHECK(!engine.isSourcePlaying(quelle));
-    CHECK(erzeuger.stelle() == 0);
+    CHECK(erzeuger.position() == 0);
 
     QElapsedTimer uhr;
     uhr.start();
@@ -347,8 +347,8 @@ TEST_CASE("Loop Wiedergabe: der Klangerzeuger spielt das Beispiel im Mixer der B
         QThread::msleep(10);
     }
     const qint64 vergangenMs = uhr.elapsed();
-    const double gespieltMs = 1000.0 * static_cast<double>(erzeuger.stelle()) / rate;
-    MESSAGE("in " << vergangenMs << " ms steht der Klangerzeuger bei " << erzeuger.stelle() << " Abtastwerten = "
+    const double gespieltMs = 1000.0 * static_cast<double>(erzeuger.position()) / rate;
+    MESSAGE("in " << vergangenMs << " ms steht der Klangerzeuger bei " << erzeuger.position() << " Abtastwerten = "
                   << std::to_string(gespieltMs) << " ms; groesster Pegel des Mixers " << std::to_string(groesster));
     CHECK(engine.isSourcePlaying(quelle));
     CHECK(gespieltMs > 0.6 * static_cast<double>(vergangenMs));
@@ -358,30 +358,30 @@ TEST_CASE("Loop Wiedergabe: der Klangerzeuger spielt das Beispiel im Mixer der B
     // ein neues Programm im Lauf (doppeltes Tempo): es laeuft weiter
     Loop schneller = loop;
     schneller.bpm = 240.0;
-    const std::int64_t vorWechsel = erzeuger.stelle();
-    erzeuger.setzeProgramm(baueProgramm(schneller, rate, klaenge));
+    const std::int64_t vorWechsel = erzeuger.position();
+    erzeuger.setProgram(buildProgram(schneller, rate, klaenge));
     QThread::msleep(400);
-    CHECK(erzeuger.stelle() != vorWechsel);
+    CHECK(erzeuger.position() != vorWechsel);
 
     // anhalten: die Stelle bleibt stehen und laesst sich setzen
     REQUIRE(engine.setSourcePaused(quelle, true));
     QThread::msleep(150);
-    const std::int64_t gehalten = erzeuger.stelle();
+    const std::int64_t gehalten = erzeuger.position();
     QThread::msleep(200);
-    CHECK(erzeuger.stelle() == gehalten);
-    erzeuger.setzeStelle(0);
-    CHECK(erzeuger.stelle() == 0);
+    CHECK(erzeuger.position() == gehalten);
+    erzeuger.setPosition(0);
+    CHECK(erzeuger.position() == 0);
 
     // weiter von vorn
     REQUIRE(engine.setSourcePaused(quelle, false));
     QThread::msleep(300);
-    CHECK(erzeuger.stelle() > 0);
-    CHECK(erzeuger.stelle() < rate);
+    CHECK(erzeuger.position() > 0);
+    CHECK(erzeuger.position() < rate);
 
     engine.mixerRemoveSource(quelle);
-    const std::int64_t amEnde = erzeuger.stelle();
+    const std::int64_t amEnde = erzeuger.position();
     QThread::msleep(100);
-    CHECK(erzeuger.stelle() == amEnde);  // nach dem Entfernen ruft niemand mehr
+    CHECK(erzeuger.position() == amEnde);  // nach dem Entfernen ruft niemand mehr
     engine.freeStream(mixer);
 }
 
@@ -395,7 +395,7 @@ TEST_CASE("Loop Messung: der Klangerzeuger gegen die Wanduhr — Abstand, Unruhe
     SpielApp app;
     // der Tonspeicher gilt fuer das ganze Programm: Klaenge, die eine Engine aus Pappe in
     // anderen Faellen zu denselben Dateien gelegt hat, sollen hier nicht klingen (Stufe 29b)
-    lumi::loop::tonspeicher().leere();
+    lumi::loop::toneCache().clear();
     BassEngine engine;
     if (!engine.initialize())
     {
@@ -405,9 +405,9 @@ TEST_CASE("Loop Messung: der Klangerzeuger gegen die Wanduhr — Abstand, Unruhe
     const int rate = engine.getSampleRate();
     Loop loop;
     REQUIRE(ladeBeispiel(loop));
-    const auto klaenge = std::make_shared<const Klaenge>(ladeKlaenge(loop.klangNamen(), engine, rate));
-    Klangerzeuger erzeuger;
-    erzeuger.setzeProgramm(baueProgramm(loop, rate, klaenge));
+    const auto klaenge = std::make_shared<const Sounds>(loadSounds(loop.soundNames(), engine, rate));
+    SoundGenerator erzeuger;
+    erzeuger.setProgram(buildProgram(loop, rate, klaenge));
     const AudioStreamHandle mixer = engine.createMixer();
     REQUIRE(mixer != INVALID_STREAM);
     engine.setVolume(mixer, kSpielLeise);
@@ -435,7 +435,7 @@ TEST_CASE("Loop Messung: der Klangerzeuger gegen die Wanduhr — Abstand, Unruhe
     {
         QThread::msleep(33);
         const double jetzt = static_cast<double>(uhr.nsecsElapsed()) / 1e6;
-        const double tonMs = 1000.0 * static_cast<double>(erzeuger.stelle()) / rate;
+        const double tonMs = 1000.0 * static_cast<double>(erzeuger.position()) / rate;
         if (!proben.empty())
         {
             groessterSchritt = std::max(groessterSchritt, std::abs((tonMs - jetzt) - proben.back().abstandMs));
@@ -493,7 +493,7 @@ TEST_CASE("Loop im Composer, mit Ton: der Clip spielt im Mixer der BassEngine un
     SpielApp app;
     // der Tonspeicher gilt fuer das ganze Programm: Klaenge, die eine Engine aus Pappe in
     // anderen Faellen zu denselben Dateien gelegt hat, sollen hier nicht klingen (Stufe 29b)
-    lumi::loop::tonspeicher().leere();
+    lumi::loop::toneCache().clear();
     BassEngine engine;
     if (!engine.initialize())
     {

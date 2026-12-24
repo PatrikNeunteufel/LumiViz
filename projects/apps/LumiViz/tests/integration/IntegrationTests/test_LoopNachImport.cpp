@@ -55,9 +55,9 @@ struct KitOrdner
     {
         REQUIRE(tmp.isValid());
         ordner = QDir(tmp.path()).filePath(QStringLiteral("kits"));
-        setzeEigenenKitOrdnerFuerTests(ordner);
+        setOwnKitFolderForTests(ordner);
     }
-    ~KitOrdner() { setzeEigenenKitOrdnerFuerTests(QString()); }
+    ~KitOrdner() { setOwnKitFolderForTests(QString()); }
 };
 
 }  // namespace
@@ -73,24 +73,24 @@ TEST_SUITE("Loop nach Import")
         EigeneEinstellungen einstellungen;
         KitOrdner kits;
 
-        KitFenster fenster;  // nicht gezeigt
-        fenster.oeffne(QStringLiteral("808"));
-        const QString eigenes = fenster.dupliziere();
+        KitWindow fenster;  // nicht gezeigt
+        fenster.openFile(QStringLiteral("808"));
+        const QString eigenes = fenster.duplicate();
         REQUIRE_FALSE(eigenes.isEmpty());
-        REQUIRE(fenster.setzeLaut(0, 0.25));
-        REQUIRE(fenster.geaendert());
+        REQUIRE(fenster.setLoudness(0, 0.25));
+        REQUIRE(fenster.changed());
 
         // ein Import legt ein Kit in den Ordner — die Liste kennt es noch nicht
         DrumKit fremd;
-        fremd.titel = QStringLiteral("Aus dem Import");
+        fremd.title = QStringLiteral("Aus dem Import");
         REQUIRE(QDir().mkpath(kits.ordner));
-        REQUIRE(speichereKit(eigeneKitDatei(QStringLiteral("aus_dem_import")), fremd));
-        CHECK_FALSE(fenster.listenZeilen().contains(QStringLiteral("user:aus_dem_import")));
+        REQUIRE(saveKit(ownKitFile(QStringLiteral("aus_dem_import")), fremd));
+        CHECK_FALSE(fenster.listRows().contains(QStringLiteral("user:aus_dem_import")));
 
-        fenster.liesListeNeu();
-        CHECK(fenster.listenZeilen().contains(QStringLiteral("user:aus_dem_import")));
-        CHECK(fenster.nennung() == eigenes);  // das offene Kit bleibt offen
-        CHECK(fenster.geaendert());           // mit seiner ungesicherten Aenderung
+        fenster.reloadList();
+        CHECK(fenster.listRows().contains(QStringLiteral("user:aus_dem_import")));
+        CHECK(fenster.soundRef() == eigenes);  // das offene Kit bleibt offen
+        CHECK(fenster.changed());           // mit seiner ungesicherten Aenderung
     }
 
     TEST_CASE("Loop nach Import: das Panel Loop vergisst auf UserDataImportedEvent, was es gerechnet hat")
@@ -107,10 +107,10 @@ TEST_SUITE("Loop nach Import")
         REQUIRE(bus != nullptr);
         LoopPanel panel(dienste);  // nicht gezeigt
 
-        const std::uint64_t toene = instrumentFassung();
+        const std::uint64_t toene = instrumentRevision();
         const std::uint64_t formen = lumi::shape::drawingVersion();
         bus->publish(UserDataImportedEvent{});
-        CHECK(instrumentFassung() > toene);              // gerechnete Toene gelten nicht mehr
+        CHECK(instrumentRevision() > toene);              // gerechnete Toene gelten nicht mehr
         CHECK(lumi::shape::drawingVersion() > formen);  // gelesene Formen auch nicht
     }
 }

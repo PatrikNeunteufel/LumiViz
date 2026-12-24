@@ -27,7 +27,7 @@ namespace lumi::composer
 
 class ComposerPanel;
 
-namespace sichttestaktion
+namespace sichttestaction
 {
 
 /// `komposition_laden datei=<pfad>` — eine `.lvcomp` ohne Dialog laden; eine

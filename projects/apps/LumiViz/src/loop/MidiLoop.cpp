@@ -25,361 +25,361 @@ namespace
 {
 
 /// Gleitkomma: ein Rest unter dieser Grenze gilt als genau auf dem Schritt (wie `rechneUm`).
-constexpr double kGenau = 1e-9;
+constexpr double kExact = 1e-9;
 /// So weit neben dem Schritt zaehlt ein Anfang noch als „auf dem Raster“ (in Schritten): die Ticks einer Datei treffen
 /// Triolen nicht genau (von Claude gesetzt, S300).
-constexpr double kAufDemRaster = 0.02;
+constexpr double kOnGrid = 0.02;
 /// Der letzte Punkt eines Verlaufs liegt so weit vor dem Ende des Musters (in Schritten) — einer genau am Ende fiele beim
 /// Richten weg.
-constexpr double kVorEnde = 1e-6;
+constexpr double kBeforeEnd = 1e-6;
 /// Folgen zwei Werte eines Reglers dichter als so viele Schlaege, ist es eine Bewegung (Linie), sonst haelt der erste Wert
 /// bis zum zweiten (Sprung). Von Claude gesetzt, S300.
-constexpr double kBewegungSchlaege = 0.25;
+constexpr double kMotionBeats = 0.25;
 /// So kurz wird eine Note hoechstens (in Schritten): manche Dateien schreiben Laenge 0.
-constexpr double kKuerzesteNote = 0.05;
+constexpr double kShortestNote = 0.05;
 /// Ohne Angabe steht das Volume eines Kanals nach General MIDI auf 100.
-constexpr int kVolumeVorgabe = 100;
+constexpr int kVolumeDefault = 100;
 
-enum Regler : int
+enum Control : int
 {
     kModulation = 1,
-    kDatenGrob = 6,
+    kDataCoarse = 6,
     kVolume = 7,
     kPan = 10,
     kExpression = 11,
-    kDatenFein = 38,
+    kDataFine = 38,
     kSustain = 64,
     kSostenuto = 66,
     kSoft = 67,
-    kRpnFein = 100,
-    kRpnGrob = 101,
+    kRpnFine = 100,
+    kRpnCoarse = 101,
 };
 
 // --- Raster ----------------------------------------------------------------------
 
-struct Raster
+struct Grid
 {
-    double schlaegeJeViertel = 1.0;
-    int schlaegeJeTakt = 4;
-    int schritteJeSchlag = 4;
-    double schritteJeTick = 0.0;
-    bool ersetzt = false;  ///< die Taktart der Datei passt nicht: 4/4
+    double beatsPerQuarter = 1.0;
+    int beatsPerBar = 4;
+    int stepsPerBeat = 4;
+    double stepsPerTick = 0.0;
+    bool replaced = false;  ///< die Taktart der Datei passt nicht: 4/4
 
-    [[nodiscard]] int schritteJeTakt() const { return schlaegeJeTakt * schritteJeSchlag; }
+    [[nodiscard]] int stepsPerBar() const { return beatsPerBar * stepsPerBeat; }
 };
 
-Raster rasterVon(const MidiDatei& datei, int schritteJeSchlag, int zielSchlaege)
+Grid gridOf(const MidiFile& file, int stepsPerBeat, int targetBeats)
 {
-    Raster r;
-    r.schritteJeSchlag = std::clamp(schritteJeSchlag, 1, kRasterMax);
-    int zaehler = datei.taktarten.empty() ? 4 : datei.taktarten.front().zaehler;
-    int nenner = datei.taktarten.empty() ? 4 : datei.taktarten.front().nenner;
+    Grid r;
+    r.stepsPerBeat = std::clamp(stepsPerBeat, 1, kGridMax);
+    int counter = file.timeSignatures.empty() ? 4 : file.timeSignatures.front().numerator;
+    int denominator = file.timeSignatures.empty() ? 4 : file.timeSignatures.front().denominator;
     // ein Takt mit mehr Schlaegen, als der Loop traegt: in doppelt so langen zaehlen
-    while (zaehler > kRasterMax && zaehler % 2 == 0 && nenner > 1)
+    while (counter > kGridMax && counter % 2 == 0 && denominator > 1)
     {
-        zaehler /= 2;
-        nenner /= 2;
+        counter /= 2;
+        denominator /= 2;
     }
-    if (zaehler > kRasterMax)
+    if (counter > kGridMax)
     {
-        zaehler = nenner = 4;
-        r.ersetzt = true;
+        counter = denominator = 4;
+        r.replaced = true;
     }
-    if (zielSchlaege <= 0)
+    if (targetBeats <= 0)
     {
         // liegt ein Tempo ausserhalb des Loops, in halb oder doppelt so langen Schlaegen zaehlen, wenn der Takt es hergibt
-        double langsam = 120.0;
-        double schnell = 120.0;
-        if (!datei.tempo.empty())
+        double slow = 120.0;
+        double fast = 120.0;
+        if (!file.tempo.empty())
         {
-            const auto [a, b] = std::minmax_element(datei.tempo.begin(), datei.tempo.end(),
+            const auto [a, b] = std::minmax_element(file.tempo.begin(), file.tempo.end(),
                                                     [](const MidiTempo& x, const MidiTempo& y) { return x.bpm < y.bpm; });
-            langsam = a->bpm;
-            schnell = b->bpm;
+            slow = a->bpm;
+            fast = b->bpm;
         }
-        while (schnell * nenner / 4.0 > kBpmMax && zaehler % 2 == 0 && nenner > 1)
+        while (fast * denominator / 4.0 > kBpmMax && counter % 2 == 0 && denominator > 1)
         {
-            zaehler /= 2;
-            nenner /= 2;
+            counter /= 2;
+            denominator /= 2;
         }
-        while (langsam * nenner / 4.0 < kBpmMin && zaehler * 2 <= kRasterMax && schnell * nenner / 2.0 <= kBpmMax)
+        while (slow * denominator / 4.0 < kBpmMin && counter * 2 <= kGridMax && fast * denominator / 2.0 <= kBpmMax)
         {
-            zaehler *= 2;
-            nenner *= 2;
+            counter *= 2;
+            denominator *= 2;
         }
-        r.schlaegeJeTakt = zaehler;
-        r.schlaegeJeViertel = nenner / 4.0;
+        r.beatsPerBar = counter;
+        r.beatsPerQuarter = denominator / 4.0;
     }
     else
     {
-        r.schlaegeJeTakt = std::clamp(zielSchlaege, 1, kRasterMax);
-        r.schlaegeJeViertel = r.schlaegeJeTakt == zaehler ? nenner / 4.0 : 1.0;
-        r.ersetzt = false;  // es gilt ohnehin die Taktart des Loops
+        r.beatsPerBar = std::clamp(targetBeats, 1, kGridMax);
+        r.beatsPerQuarter = r.beatsPerBar == counter ? denominator / 4.0 : 1.0;
+        r.replaced = false;  // es gilt ohnehin die Taktart des Loops
     }
-    r.schritteJeTick = r.schlaegeJeViertel * r.schritteJeSchlag / datei.ticksJeViertel;
+    r.stepsPerTick = r.beatsPerQuarter * r.stepsPerBeat / file.ticksPerQuarter;
     return r;
 }
 
 // --- Toene -----------------------------------------------------------------------
 
 /// Eine Note in Schritten ab dem Anfang des Stuecks.
-struct Klang
+struct Sound
 {
-    double anfang = 0.0;
-    double ende = 0.0;
-    int hoehe = 60;
-    double laut = 1.0;
+    double start = 0.0;
+    double end = 0.0;
+    int height = 60;
+    double loudness = 1.0;
 };
 
-double lautVon(int staerke)
+double volumeOf(int strength)
 {
-    const double v = std::clamp(staerke, 1, 127) / 127.0;
+    const double v = std::clamp(strength, 1, 127) / 127.0;
     return v * v;
 }
 
 /// Die Noten einer Stimme, die kein Schlagzeug ist.
-std::vector<Klang> klaengeVon(const MidiStimme& stimme, const Raster& raster, bool einrasten, MidiMeldungen& m)
+std::vector<Sound> soundsOf(const MidiVoice& voice, const Grid& grid, bool snap, MidiMessages& m)
 {
-    std::vector<Klang> aus;
-    aus.reserve(stimme.noten.size());
-    for (const MidiNote& note : stimme.noten)
+    std::vector<Sound> out;
+    out.reserve(voice.notes.size());
+    for (const MidiNote& note : voice.notes)
     {
-        if (note.hoehe < kHoeheMin || note.hoehe > kHoeheMax)
+        if (note.height < kPitchMin || note.height > kPitchMax)
         {
-            ++m.ausserhalb;  // nicht klemmen: das gaebe einen falschen Ton
+            ++m.outside;  // nicht klemmen: das gaebe einen falschen Ton
             continue;
         }
-        Klang k{static_cast<double>(note.anfang) * raster.schritteJeTick, static_cast<double>(note.ende) * raster.schritteJeTick,
-                note.hoehe, lautVon(note.staerke)};
-        if (einrasten)
+        Sound k{static_cast<double>(note.start) * grid.stepsPerTick, static_cast<double>(note.end) * grid.stepsPerTick,
+                note.height, volumeOf(note.strength)};
+        if (snap)
         {
-            k.anfang = std::floor(k.anfang + 0.5);
-            k.ende = std::max(k.anfang + 1.0, std::floor(k.ende + 0.5));
+            k.start = std::floor(k.start + 0.5);
+            k.end = std::max(k.start + 1.0, std::floor(k.end + 0.5));
         }
-        else k.ende = std::max(k.ende, k.anfang + kKuerzesteNote);
-        aus.push_back(k);
+        else k.end = std::max(k.end, k.start + kShortestNote);
+        out.push_back(k);
     }
-    std::stable_sort(aus.begin(), aus.end(), [](const Klang& a, const Klang& b)
-                     { return a.anfang != b.anfang ? a.anfang < b.anfang : a.hoehe < b.hoehe; });
-    std::vector<Klang> einzeln;
-    for (const Klang& k : aus)
+    std::stable_sort(out.begin(), out.end(), [](const Sound& a, const Sound& b)
+                     { return a.start != b.start ? a.start < b.start : a.height < b.height; });
+    std::vector<Sound> single;
+    for (const Sound& k : out)
     {
-        if (!einzeln.empty() && einzeln.back().hoehe == k.hoehe && k.anfang - einzeln.back().anfang < kGenau)
+        if (!single.empty() && single.back().height == k.height && k.start - single.back().start < kExact)
         {
-            ++m.doppelt;
-            if (k.laut > einzeln.back().laut) einzeln.back() = k;
+            ++m.doubled;
+            if (k.loudness > single.back().loudness) single.back() = k;
         }
-        else einzeln.push_back(k);
+        else single.push_back(k);
     }
-    return einzeln;
+    return single;
 }
 
-Note alsNote(const Klang& k, double von, double bis, int stimme)
+Note alsNote(const Sound& k, double from, double to, int voice)
 {
-    const double anfang = k.anfang - von;
+    const double start = k.start - from;
     Note n;
-    n.schritt = static_cast<int>(std::floor(anfang + kGenau));
-    n.versatzAnfang = std::clamp(anfang - n.schritt, 0.0, kVersatzHoechstens);
-    if (n.versatzAnfang < kGenau) n.versatzAnfang = 0.0;
-    const double dauer = std::min(k.ende, bis) - k.anfang;
-    n.laenge = std::max(1, static_cast<int>(std::ceil(dauer - kGenau)));
-    n.versatzEnde = std::clamp(dauer - n.laenge, -kVersatzHoechstens, 0.0);
-    if (n.versatzEnde > -kGenau) n.versatzEnde = 0.0;
-    n.hoehe = k.hoehe;
-    n.laut = k.laut;
-    n.stimme = stimme;
+    n.step = static_cast<int>(std::floor(start + kExact));
+    n.startOffset = std::clamp(start - n.step, 0.0, kOffsetMax);
+    if (n.startOffset < kExact) n.startOffset = 0.0;
+    const double duration = std::min(k.end, to) - k.start;
+    n.length = std::max(1, static_cast<int>(std::ceil(duration - kExact)));
+    n.endOffset = std::clamp(duration - n.length, -kOffsetMax, 0.0);
+    if (n.endOffset > -kExact) n.endOffset = 0.0;
+    n.height = k.height;
+    n.loudness = k.loudness;
+    n.voice = voice;
     return n;
 }
 
 // --- Verlaeufe -------------------------------------------------------------------
 
 /// Baut aus einzelnen Werten eine Linie mit Spruengen (SV2 a), in Schritten ab dem Anfang des Stuecks.
-class Verlauf
+class Contour
 {
 public:
     /// `bewegung`: so nahe beieinander (in Schritten) laufen zwei Werte als Linie; 0 = immer Spruenge.
-    Verlauf(double vorgabe, double bewegung) : m_vorgabe(vorgabe), m_wert(vorgabe), m_bewegung(bewegung) {}
+    Contour(double defaultValue, double motion) : m_defaultValue(defaultValue), m_value(defaultValue), m_motion(motion) {}
 
-    void setze(double stelle, double wert)
+    void set(double position, double value)
     {
-        if (m_hat && stelle - m_stelle < kGenau && !m_punkte.empty() && std::abs(m_punkte.back().stelle - stelle) < kGenau)
+        if (m_hasValue && position - m_position < kExact && !m_points.empty() && std::abs(m_points.back().position - position) < kExact)
         {
-            m_punkte.back().wert = m_wert = wert;  // zur selben Zeit gilt der letzte
+            m_points.back().value = m_value = value;  // zur selben Zeit gilt der letzte
             return;
         }
-        if (wert != m_wert)
+        if (value != m_value)
         {
-            if (m_hat && stelle - m_stelle <= m_bewegung)
+            if (m_hasValue && position - m_position <= m_motion)
             {
-                if (m_punkte.empty() || m_punkte.back().stelle < m_stelle - kGenau) m_punkte.push_back({m_stelle, m_wert});
+                if (m_points.empty() || m_points.back().position < m_position - kExact) m_points.push_back({m_position, m_value});
             }
-            else m_punkte.push_back({stelle, m_wert});
-            m_punkte.push_back({stelle, wert});
-            m_wert = wert;
+            else m_points.push_back({position, m_value});
+            m_points.push_back({position, value});
+            m_value = value;
         }
-        m_stelle = stelle;
-        m_hat = true;
+        m_position = position;
+        m_hasValue = true;
     }
 
     /// Das Stueck von `von` bis `bis`, ab `von` gezaehlt; leer, wenn dort nur die Vorgabe gilt.
-    [[nodiscard]] std::vector<SpurPunkt> ausschnitt(double von, double bis) const
+    [[nodiscard]] std::vector<LanePoint> excerpt(double from, double to) const
     {
-        std::vector<SpurPunkt> aus;
-        if (m_punkte.empty()) return aus;
-        aus.push_back({0.0, kurveBei(m_punkte, von, m_vorgabe)});
-        for (const SpurPunkt& p : m_punkte)
-            if (p.stelle > von && p.stelle < bis - kVorEnde) aus.push_back({p.stelle - von, p.wert});
-        const double schluss = kurveBei(m_punkte, bis - kVorEnde, m_vorgabe);
-        if (schluss != aus.back().wert) aus.push_back({bis - von - kVorEnde, schluss});
-        if (std::all_of(aus.begin(), aus.end(), [this](const SpurPunkt& p) { return p.wert == m_vorgabe; })) return {};
-        duenneAus(aus);
-        return aus;
+        std::vector<LanePoint> out;
+        if (m_points.empty()) return out;
+        out.push_back({0.0, curveAt(m_points, from, m_defaultValue)});
+        for (const LanePoint& p : m_points)
+            if (p.position > from && p.position < to - kBeforeEnd) out.push_back({p.position - from, p.value});
+        const double ending = curveAt(m_points, to - kBeforeEnd, m_defaultValue);
+        if (ending != out.back().value) out.push_back({to - from - kBeforeEnd, ending});
+        if (std::all_of(out.begin(), out.end(), [this](const LanePoint& p) { return p.value == m_defaultValue; })) return {};
+        thinOut(out);
+        return out;
     }
 
 private:
     /// Laesst Punkte weg, die fast auf der Linie ihrer Nachbarn liegen, bis die Spur sie fasst.
-    static void duenneAus(std::vector<SpurPunkt>& punkte)
+    static void thinOut(std::vector<LanePoint>& points)
     {
-        for (double grenze = 0.002; punkte.size() > static_cast<std::size_t>(kZeitspurPunkteMax); grenze *= 2.0)
+        for (double limit = 0.002; points.size() > static_cast<std::size_t>(kTimeLanePointsMax); limit *= 2.0)
         {
-            std::vector<SpurPunkt> duenn{punkte.front()};
-            for (std::size_t i = 1; i + 1 < punkte.size(); ++i)
+            std::vector<LanePoint> thin{points.front()};
+            for (std::size_t i = 1; i + 1 < points.size(); ++i)
             {
-                const SpurPunkt& a = duenn.back();
-                const SpurPunkt& b = punkte[i + 1];
-                const double weit = b.stelle - a.stelle;
-                const double linie = weit > 0.0 ? a.wert + (b.wert - a.wert) * (punkte[i].stelle - a.stelle) / weit : a.wert;
-                if (std::abs(punkte[i].wert - linie) > grenze) duenn.push_back(punkte[i]);
+                const LanePoint& a = thin.back();
+                const LanePoint& b = points[i + 1];
+                const double farEnd = b.position - a.position;
+                const double line = farEnd > 0.0 ? a.value + (b.value - a.value) * (points[i].position - a.position) / farEnd : a.value;
+                if (std::abs(points[i].value - line) > limit) thin.push_back(points[i]);
             }
-            duenn.push_back(punkte.back());
-            punkte = std::move(duenn);
+            thin.push_back(points.back());
+            points = std::move(thin);
         }
     }
 
-    double m_vorgabe;
-    double m_wert;
-    double m_bewegung;
-    double m_stelle = 0.0;
-    bool m_hat = false;
-    std::vector<SpurPunkt> m_punkte;
+    double m_defaultValue;
+    double m_value;
+    double m_motion;
+    double m_position = 0.0;
+    bool m_hasValue = false;
+    std::vector<LanePoint> m_points;
 };
 
 /// Was fuer alle Stimmen eines Kanals gilt.
-struct KanalSpiel
+struct ChannelPerformance
 {
-    Verlauf sustain{0.0, 0.0};
-    Verlauf sostenuto{0.0, 0.0};
-    Verlauf expression{1.0, 0.0};
-    Verlauf pitch{0.0, 0.0};
-    Verlauf unaCorda{0.0, 0.0};  ///< Stufe 35f (ME4 a): 67 ab 64 getreten
-    int unaTritte = 0;           ///< so oft wird Una corda getreten
-    int volume = kVolumeVorgabe;  ///< der hoechste Wert, der ab der ersten Note gilt
+    Contour sustain{0.0, 0.0};
+    Contour sostenuto{0.0, 0.0};
+    Contour expression{1.0, 0.0};
+    Contour pitch{0.0, 0.0};
+    Contour unaCorda{0.0, 0.0};  ///< Stufe 35f (ME4 a): 67 ab 64 getreten
+    int unaPresses = 0;           ///< so oft wird Una corda getreten
+    int volume = kVolumeDefault;  ///< der hoechste Wert, der ab der ersten Note gilt
     double pan = 0.0;
-    std::vector<std::pair<double, double>> pedalUnten;  ///< Sustain getreten: von, bis (Schritte)
+    std::vector<std::pair<double, double>> pedalDown;  ///< Sustain getreten: von, bis (Schritte)
 };
 
-KanalSpiel spielVon(const MidiKanal& kanal, const Raster& raster, std::int64_t ersteNote)
+ChannelPerformance performanceOf(const MidiChannel& channel, const Grid& grid, std::int64_t firstNote)
 {
-    KanalSpiel spiel;
-    const double bewegung = kBewegungSchlaege * raster.schritteJeSchlag;
-    spiel.expression = Verlauf(1.0, bewegung);
-    spiel.pitch = Verlauf(0.0, bewegung);
-    const auto schritt = [&raster](std::int64_t tick) { return static_cast<double>(tick) * raster.schritteJeTick; };
+    ChannelPerformance performance;
+    const double motion = kMotionBeats * grid.stepsPerBeat;
+    performance.expression = Contour(1.0, motion);
+    performance.pitch = Contour(0.0, motion);
+    const auto step = [&grid](std::int64_t tick) { return static_cast<double>(tick) * grid.stepsPerTick; };
 
     // Ein Pedal mit nur zwei Werten ist ein Schalter (ab 64 getreten, so die Norm); mit mehr Werten ein halbes Pedal
-    std::set<int> pedalwerte;
-    int volume = kVolumeVorgabe;
-    int hoechstes = -1;
-    bool panGesetzt = false;
-    for (const MidiWert& w : kanal.regler)
+    std::set<int> pedalValues;
+    int volume = kVolumeDefault;
+    int highest = -1;
+    bool panIsSet = false;
+    for (const MidiValue& w : channel.controllers)
     {
-        if (w.nummer == kSustain) pedalwerte.insert(w.wert);
-        if (w.nummer == kVolume)
+        if (w.number == kSustain) pedalValues.insert(w.value);
+        if (w.number == kVolume)
         {
-            if (w.tick > ersteNote && hoechstes < 0) hoechstes = volume;
-            volume = w.wert;
-            if (w.tick > ersteNote) hoechstes = std::max(hoechstes, volume);
+            if (w.tick > firstNote && highest < 0) highest = volume;
+            volume = w.value;
+            if (w.tick > firstNote) highest = std::max(highest, volume);
         }
-        if (w.nummer == kPan && (!panGesetzt || w.tick <= ersteNote))
+        if (w.number == kPan && (!panIsSet || w.tick <= firstNote))
         {
-            spiel.pan = std::clamp((w.wert - 64) / 63.0, -1.0, 1.0);
-            panGesetzt = true;
+            performance.pan = std::clamp((w.value - 64) / 63.0, -1.0, 1.0);
+            panIsSet = true;
         }
     }
-    spiel.volume = hoechstes < 0 ? volume : hoechstes;
+    performance.volume = highest < 0 ? volume : highest;
 
-    const bool halbes = pedalwerte.size() > 2;
+    const bool halfPedal = pedalValues.size() > 2;
     double pedal = 0.0;
-    double pedalSeit = 0.0;
-    volume = kVolumeVorgabe;
+    double pedalSince = 0.0;
+    volume = kVolumeDefault;
     int expression = 127;
-    bool unaUnten = false;
+    bool unaDown = false;
     // Pitch bend range: RPN 0 ueber 101/100, dann der Wert ueber 6 (Halbtoene) und 38 (Cent)
-    int rpnGrob = 127;
-    int rpnFein = 127;
-    double bereich = 2.0;
-    std::size_t naechsteBiegung = 0;
-    const auto biegungBis = [&](std::int64_t tick)
+    int rpnCoarse = 127;
+    int rpnFine = 127;
+    double range = 2.0;
+    std::size_t nextBend = 0;
+    const auto bendUntil = [&](std::int64_t tick)
     {
-        for (; naechsteBiegung < kanal.biegung.size() && kanal.biegung[naechsteBiegung].tick < tick; ++naechsteBiegung)
+        for (; nextBend < channel.bend.size() && channel.bend[nextBend].tick < tick; ++nextBend)
         {
-            const MidiWert& b = kanal.biegung[naechsteBiegung];
-            spiel.pitch.setze(schritt(b.tick), std::clamp(b.wert / 8192.0 * bereich, -kPitchHalbtoeneMax, kPitchHalbtoeneMax));
+            const MidiValue& b = channel.bend[nextBend];
+            performance.pitch.set(step(b.tick), std::clamp(b.value / 8192.0 * range, -kPitchSemitonesMax, kPitchSemitonesMax));
         }
     };
-    for (const MidiWert& w : kanal.regler)
+    for (const MidiValue& w : channel.controllers)
     {
-        const double stelle = schritt(w.tick);
-        switch (w.nummer)
+        const double position = step(w.tick);
+        switch (w.number)
         {
             case kSustain:
             {
-                const double neu = halbes ? w.wert / 127.0 : w.wert >= 64 ? 1.0 : 0.0;
-                spiel.sustain.setze(stelle, neu);
-                if (pedal <= 0.0 && neu > 0.0) pedalSeit = stelle;
-                if (pedal > 0.0 && neu <= 0.0) spiel.pedalUnten.emplace_back(pedalSeit, stelle);
-                pedal = neu;
+                const double fresh = halfPedal ? w.value / 127.0 : w.value >= 64 ? 1.0 : 0.0;
+                performance.sustain.set(position, fresh);
+                if (pedal <= 0.0 && fresh > 0.0) pedalSince = position;
+                if (pedal > 0.0 && fresh <= 0.0) performance.pedalDown.emplace_back(pedalSince, position);
+                pedal = fresh;
                 break;
             }
-            case kSostenuto: spiel.sostenuto.setze(stelle, w.wert >= 64 ? 1.0 : 0.0); break;
+            case kSostenuto: performance.sostenuto.set(position, w.value >= 64 ? 1.0 : 0.0); break;
             case kSoft:
             {
-                const bool getreten = w.wert >= 64;
-                if (getreten && !unaUnten) ++spiel.unaTritte;
-                unaUnten = getreten;
-                spiel.unaCorda.setze(stelle, getreten ? 1.0 : 0.0);
+                const bool pressed = w.value >= 64;
+                if (pressed && !unaDown) ++performance.unaPresses;
+                unaDown = pressed;
+                performance.unaCorda.set(position, pressed ? 1.0 : 0.0);
                 break;
             }
             case kVolume:
             case kExpression:
-                (w.nummer == kVolume ? volume : expression) = w.wert;
+                (w.number == kVolume ? volume : expression) = w.value;
                 // dieselbe Kurve wie die Expression des Loops: die Anteile multiplizieren sich
-                spiel.expression.setze(
-                    stelle, spiel.volume > 0 ? std::min(1.0, static_cast<double>(volume) / spiel.volume) * expression / 127.0 : 1.0);
+                performance.expression.set(
+                    position, performance.volume > 0 ? std::min(1.0, static_cast<double>(volume) / performance.volume) * expression / 127.0 : 1.0);
                 break;
-            case kRpnGrob: rpnGrob = w.wert; break;
-            case kRpnFein: rpnFein = w.wert; break;
-            case kDatenGrob:
-            case kDatenFein:
-                if (rpnGrob != 0 || rpnFein != 0) break;
-                biegungBis(w.tick);
-                bereich = w.nummer == kDatenGrob ? w.wert : std::floor(bereich) + w.wert / 100.0;
+            case kRpnCoarse: rpnCoarse = w.value; break;
+            case kRpnFine: rpnFine = w.value; break;
+            case kDataCoarse:
+            case kDataFine:
+                if (rpnCoarse != 0 || rpnFine != 0) break;
+                bendUntil(w.tick);
+                range = w.number == kDataCoarse ? w.value : std::floor(range) + w.value / 100.0;
                 break;
             default: break;
         }
     }
-    biegungBis(std::numeric_limits<std::int64_t>::max());
-    if (pedal > 0.0) spiel.pedalUnten.emplace_back(pedalSeit, std::numeric_limits<double>::infinity());
-    return spiel;
+    bendUntil(std::numeric_limits<std::int64_t>::max());
+    if (pedal > 0.0) performance.pedalDown.emplace_back(pedalSince, std::numeric_limits<double>::infinity());
+    return performance;
 }
 
 // --- Schlagzeug ------------------------------------------------------------------
 
 /// Die Rolle einer Taste nach General MIDI; Percussion bekommt ihre Nummer spaeter, nach dem, was die Datei spielt.
-Rolle rolleVonTaste(int hoehe)
+Role roleOfKey(int height)
 {
-    const auto r = [](const char* art, int nummer = 1) { return Rolle{QString::fromLatin1(art), nummer}; };
-    switch (hoehe)
+    const auto r = [](const char* art, int number = 1) { return Role{QString::fromLatin1(art), number}; };
+    switch (height)
     {
         case 36: return r("kick");
         case 35: return r("kick", 2);
@@ -408,31 +408,31 @@ Rolle rolleVonTaste(int hoehe)
 }
 
 /// Die Rollen der gespielten Tasten, je Taste eine.
-std::map<int, Rolle> rollenVon(const std::set<int>& tasten)
+std::map<int, Role> rolesOf(const std::set<int>& keys)
 {
-    std::map<int, Rolle> aus;
+    std::map<int, Role> out;
     int perc = 0;
     int toms = 0;
-    for (const int hoehe : tasten)
+    for (const int height : keys)
     {
-        Rolle rolle = rolleVonTaste(hoehe);
+        Role role = roleOfKey(height);
         // Toms und Percussion der Reihe nach: ein Kit mit drei Toms soll drei verschiedene spielen, nicht dreimal das hoechste
-        if (rolle.art == QLatin1String("perc")) rolle.nummer = ++perc;
-        if (rolle.art == QLatin1String("tom")) rolle.nummer = ++toms;
-        aus.emplace(hoehe, rolle);
+        if (role.art == QLatin1String("perc")) role.number = ++perc;
+        if (role.art == QLatin1String("tom")) role.number = ++toms;
+        out.emplace(height, role);
     }
-    return aus;
+    return out;
 }
 
 /// Der Klang des Kits fuer eine Rolle — fehlt die Art, der einer verwandten.
-const KitKlang* klangFuer(const DrumKit& kit, const Rolle& rolle)
+const KitSound* soundFor(const DrumKit& kit, const Role& role)
 {
-    if (const KitKlang* klang = kit.fuer(rolle)) return klang;
-    static const std::map<QString, std::vector<QString>> verwandt = [] {
-        const auto l = [](std::initializer_list<const char*> arten) {
-            std::vector<QString> aus;
-            for (const char* art : arten) aus.push_back(QString::fromLatin1(art));
-            return aus;
+    if (const KitSound* sound = kit.findFor(role)) return sound;
+    static const std::map<QString, std::vector<QString>> related = [] {
+        const auto l = [](std::initializer_list<const char*> kinds) {
+            std::vector<QString> out;
+            for (const char* art : kinds) out.push_back(QString::fromLatin1(art));
+            return out;
         };
         return std::map<QString, std::vector<QString>>{
             {QStringLiteral("rim"), l({"clap", "snare"})},   {QStringLiteral("clap"), l({"snare"})},
@@ -440,145 +440,145 @@ const KitKlang* klangFuer(const DrumKit& kit, const Rolle& rolle)
             {QStringLiteral("ride"), l({"hat"})},            {QStringLiteral("crash"), l({"open hat", "ride", "hat"})},
             {QStringLiteral("tom"), l({"perc", "kick"})},    {QStringLiteral("perc"), l({"rim", "tom", "clap"})}};
     }();
-    if (const auto treffer = verwandt.find(rolle.art); treffer != verwandt.end())
-        for (const QString& art : treffer->second)
-            if (const KitKlang* klang = kit.fuer({art, 1})) return klang;
+    if (const auto matches = related.find(role.art); matches != related.end())
+        for (const QString& art : matches->second)
+            if (const KitSound* sound = kit.findFor({art, 1})) return sound;
     return nullptr;
 }
 
-struct Schlag
+struct Strike
 {
-    std::int64_t schritt = 0;
-    std::size_t spur = 0;
-    double laut = 1.0;
+    std::int64_t step = 0;
+    std::size_t lane = 0;
+    double loudness = 1.0;
 };
 
-struct Schlagzeug
+struct Drums
 {
-    std::vector<Spur> spuren;
-    std::vector<Schlag> schlaege;
+    std::vector<Track> lanes;
+    std::vector<Strike> beats;
     QString kit;
 };
 
-Schlagzeug schlagzeugVon(const MidiStimme& stimme, const QString& kitNennung, const Raster& raster, MidiMeldungen& m)
+Drums drumsOf(const MidiVoice& voice, const QString& kitRef, const Grid& grid, MidiMessages& m)
 {
-    Schlagzeug aus;
+    Drums out;
     DrumKit kit;
-    holeKit(kitNennung, kit);  // nicht gefunden: ein leeres — jeder Schlag wird als ohne Klang gemeldet
-    aus.kit = kitNennung;
-    std::set<int> tasten;
-    for (const MidiNote& note : stimme.noten) tasten.insert(note.hoehe);
-    const std::map<int, Rolle> rollen = rollenVon(tasten);
+    holeKit(kitRef, kit);  // nicht gefunden: ein leeres — jeder Schlag wird als ohne Klang gemeldet
+    out.kit = kitRef;
+    std::set<int> keys;
+    for (const MidiNote& note : voice.notes) keys.insert(note.height);
+    const std::map<int, Role> roles = rolesOf(keys);
 
     // die Spuren in der Reihenfolge der Rollen, wie ein Kit sie anbietet
-    std::vector<std::pair<int, Rolle>> geordnet(rollen.begin(), rollen.end());
-    std::stable_sort(geordnet.begin(), geordnet.end(), [](const auto& a, const auto& b) {
-        const auto ort = [](const Rolle& r) { return std::pair(rollenArten().indexOf(r.art), r.nummer); };
-        return ort(a.second) < ort(b.second);
+    std::vector<std::pair<int, Role>> ordered(roles.begin(), roles.end());
+    std::stable_sort(ordered.begin(), ordered.end(), [](const auto& a, const auto& b) {
+        const auto place = [](const Role& r) { return std::pair(roleKinds().indexOf(r.art), r.number); };
+        return place(a.second) < place(b.second);
     });
-    std::map<int, std::size_t> spurVon;
-    for (const auto& [hoehe, rolle] : geordnet)
+    std::map<int, std::size_t> trackOf;
+    for (const auto& [height, role] : ordered)
     {
-        const KitKlang* klang = klangFuer(kit, rolle);
-        if (klang == nullptr) continue;
-        Spur spur = spurAusKitKlang(*klang);
-        spur.name = schlagzeugName(hoehe);
-        spur.rolle = rollenText(rolle);
-        if (const std::optional<Rolle> gespielt = leseRolle(klang->rolle); gespielt && gespielt->art != rolle.art)
-            m.rollenErsetzt << QStringLiteral("%1 → %2").arg(spur.name, klang->rolle);
-        spurVon.emplace(hoehe, aus.spuren.size());
-        aus.spuren.push_back(std::move(spur));
+        const KitSound* sound = soundFor(kit, role);
+        if (sound == nullptr) continue;
+        Track lane = trackFromKitSound(*sound);
+        lane.name = drumName(height);
+        lane.role = roleText(role);
+        if (const std::optional<Role> played = readRole(sound->role); played && played->art != role.art)
+            m.rolesReplaced << QStringLiteral("%1 → %2").arg(lane.name, sound->role);
+        trackOf.emplace(height, out.lanes.size());
+        out.lanes.push_back(std::move(lane));
     }
 
-    std::map<std::pair<std::int64_t, std::size_t>, double> gesetzt;
-    for (const MidiNote& note : stimme.noten)
+    std::map<std::pair<std::int64_t, std::size_t>, double> placed;
+    for (const MidiNote& note : voice.notes)
     {
-        const auto spur = spurVon.find(note.hoehe);
-        if (spur == spurVon.end())
+        const auto lane = trackOf.find(note.height);
+        if (lane == trackOf.end())
         {
-            ++m.schlaegeOhneKlang;
+            ++m.strikesWithoutSound;
             continue;
         }
-        const double stelle = static_cast<double>(note.anfang) * raster.schritteJeTick;
-        const auto schritt = static_cast<std::int64_t>(std::floor(stelle + 0.5));
-        if (std::abs(stelle - static_cast<double>(schritt)) > kAufDemRaster) ++m.schlaegeVerschoben;
-        const auto [ort, neu] = gesetzt.try_emplace({schritt, spur->second}, lautVon(note.staerke));
-        if (!neu)
+        const double position = static_cast<double>(note.start) * grid.stepsPerTick;
+        const auto step = static_cast<std::int64_t>(std::floor(position + 0.5));
+        if (std::abs(position - static_cast<double>(step)) > kOnGrid) ++m.strikesShifted;
+        const auto [place, fresh] = placed.try_emplace({step, lane->second}, volumeOf(note.strength));
+        if (!fresh)
         {
-            ++m.schlaegeZusammen;
-            ort->second = std::max(ort->second, lautVon(note.staerke));
+            ++m.strikesMerged;
+            place->second = std::max(place->second, volumeOf(note.strength));
         }
     }
-    for (const auto& [ort, laut] : gesetzt) aus.schlaege.push_back({ort.first, ort.second, laut});
-    return aus;
+    for (const auto& [place, loudness] : placed) out.beats.push_back({place.first, place.second, loudness});
+    return out;
 }
 
 // --- Teilen ----------------------------------------------------------------------
 
 /// Die Takte, an denen ein Muster beginnt, und zuletzt das Ende. Laenger als 64 Takte: geteilt wird dort, wo die wenigsten
 /// Noten und Pedale ueber den Taktstrich reichen, frueh genug nach 32 Takten.
-std::vector<int> teile(int takte, const std::vector<int>& darueber)
+std::vector<int> parts(int bars, const std::vector<int>& crossing)
 {
-    std::vector<int> grenzen{0};
-    while (takte - grenzen.back() > kTakteMax)
+    std::vector<int> limits{0};
+    while (bars - limits.back() > kBarsMax)
     {
-        const int ab = grenzen.back();
-        int beste = ab + kTakteMax;
-        for (int t = beste - 1; t >= ab + kTakteMax / 2; --t)
-            if (darueber[static_cast<std::size_t>(t)] < darueber[static_cast<std::size_t>(beste)]) beste = t;
-        grenzen.push_back(beste);
+        const int ab = limits.back();
+        int best = ab + kBarsMax;
+        for (int t = best - 1; t >= ab + kBarsMax / 2; --t)
+            if (crossing[static_cast<std::size_t>(t)] < crossing[static_cast<std::size_t>(best)]) best = t;
+        limits.push_back(best);
     }
-    grenzen.push_back(takte);
-    return grenzen;
+    limits.push_back(bars);
+    return limits;
 }
 
 /// Zaehlt je Taktstrich zwischen `von` und `bis` (Schritte) einen dazu.
-void zaehleDarueber(std::vector<int>& darueber, double von, double bis, int schritteJeTakt)
+void countCrossing(std::vector<int>& crossing, double from, double to, int stepsPerBar)
 {
-    const double letzter = static_cast<double>(darueber.size()) - 1.0;
-    const int a = static_cast<int>(std::floor((von + kGenau) / schritteJeTakt)) + 1;
-    const int b = static_cast<int>(std::min(letzter, std::ceil((bis - kVorEnde) / schritteJeTakt) - 1.0));
-    for (int t = std::max(0, a); t <= b; ++t) ++darueber[static_cast<std::size_t>(t)];
+    const double last = static_cast<double>(crossing.size()) - 1.0;
+    const int a = static_cast<int>(std::floor((from + kExact) / stepsPerBar)) + 1;
+    const int b = static_cast<int>(std::min(last, std::ceil((to - kBeforeEnd) / stepsPerBar) - 1.0));
+    for (int t = std::max(0, a); t <= b; ++t) ++crossing[static_cast<std::size_t>(t)];
 }
 
-QString freierName(const QString& wunsch, QStringList& vergeben)
+QString freeName(const QString& request, QStringList& taken)
 {
-    QString name = wunsch;
-    for (int n = 2; vergeben.contains(name); ++n) name = QStringLiteral("%1 (%2)").arg(wunsch).arg(n);
-    vergeben << name;
+    QString name = request;
+    for (int n = 2; taken.contains(name); ++n) name = QStringLiteral("%1 (%2)").arg(request).arg(n);
+    taken << name;
     return name;
 }
 
-bool istSchlagzeug(const MidiStimme& stimme)
+bool isDrums(const MidiVoice& voice)
 {
-    return stimme.kanal == kSchlagzeugKanal;
+    return voice.channel == kDrumChannel;
 }
 
 /// Das Tempo der Datei als Vorgabe und Spur; Wechsel sind Spruenge, wie die Datei sie schreibt.
-void setzeTempo(Loop& loop, const MidiDatei& datei, const Raster& raster, MidiMeldungen& m)
+void setTempo(Loop& loop, const MidiFile& file, const Grid& grid, MidiMessages& m)
 {
-    const auto bpmVon = [&](double viertel)
+    const auto bpmOf = [&](double quarter)
     {
-        const double bpm = viertel * raster.schlaegeJeViertel;
-        if (bpm < kBpmMin || bpm > kBpmMax) m.tempoGeklemmt = true;
+        const double bpm = quarter * grid.beatsPerQuarter;
+        if (bpm < kBpmMin || bpm > kBpmMax) m.tempoClamped = true;
         return std::clamp(bpm, kBpmMin, kBpmMax);
     };
-    double jetzt = bpmVon(!datei.tempo.empty() && datei.tempo.front().tick == 0 ? datei.tempo.front().bpm : 120.0);
-    loop.bpm = jetzt;
-    for (const MidiTempo& t : datei.tempo)
+    double now = bpmOf(!file.tempo.empty() && file.tempo.front().tick == 0 ? file.tempo.front().bpm : 120.0);
+    loop.bpm = now;
+    for (const MidiTempo& t : file.tempo)
     {
-        if (t.tick > datei.ende) break;  // genau am Ende kann noch eine Note der Laenge 0 stehen
-        const double bpm = bpmVon(t.bpm);
-        if (t.tick == 0 || bpm == jetzt) continue;
-        const double stelle = static_cast<double>(t.tick) * raster.schritteJeTick;
-        loop.tempo.push_back({stelle, jetzt});
-        loop.tempo.push_back({stelle, bpm});
-        jetzt = bpm;
+        if (t.tick > file.end) break;  // genau am Ende kann noch eine Note der Laenge 0 stehen
+        const double bpm = bpmOf(t.bpm);
+        if (t.tick == 0 || bpm == now) continue;
+        const double position = static_cast<double>(t.tick) * grid.stepsPerTick;
+        loop.tempo.push_back({position, now});
+        loop.tempo.push_back({position, bpm});
+        now = bpm;
     }
-    if (loop.tempo.size() > static_cast<std::size_t>(kZeitspurPunkteMax))
+    if (loop.tempo.size() > static_cast<std::size_t>(kTimeLanePointsMax))
     {
-        loop.tempo.resize(static_cast<std::size_t>(kZeitspurPunkteMax));
-        m.tempoGeklemmt = true;
+        loop.tempo.resize(static_cast<std::size_t>(kTimeLanePointsMax));
+        m.tempoClamped = true;
     }
 }
 
@@ -586,9 +586,9 @@ void setzeTempo(Loop& loop, const MidiDatei& datei, const Raster& raster, MidiMe
 
 // --- Namen nach General MIDI -------------------------------------------------------
 
-QString instrumentFuerProgramm(int programm)
+QString instrumentForProgram(int program)
 {
-    static constexpr std::array<const char*, 128> kInstrumente{
+    static constexpr std::array<const char*, 128> kInstruments{
         // Klaviere
         "grand_piano", "upright_piano", "electric_grand_piano", "honky_tonk_piano", "tine_electric_piano",
         "reed_electric_piano", "harpsichord", "clavinet",
@@ -623,13 +623,13 @@ QString instrumentFuerProgramm(int programm)
         "glockenspiel", "cowbell", "steel_drum", "clave", "bass_drum", "low_tom", "drum_tom", "reverse_swell",
         // Geraeusche
         "muted_guitar", "wind_voices", "ghost", "siren", "bell", "ghost", "drum_clap", "drum_snare"};
-    if (programm < 0 || programm >= static_cast<int>(kInstrumente.size())) return QStringLiteral("grand_piano");
-    return QString::fromLatin1(kInstrumente[static_cast<std::size_t>(programm)]);
+    if (program < 0 || program >= static_cast<int>(kInstruments.size())) return QStringLiteral("grand_piano");
+    return QString::fromLatin1(kInstruments[static_cast<std::size_t>(program)]);
 }
 
-QString programmName(int programm)
+QString programName(int program)
 {
-    static constexpr std::array<const char*, 128> kNamen{
+    static constexpr std::array<const char*, 128> kNames{
         "Acoustic Grand Piano", "Bright Acoustic Piano", "Electric Grand Piano", "Honky-tonk Piano", "Electric Piano 1",
         "Electric Piano 2", "Harpsichord", "Clavi", "Celesta", "Glockenspiel", "Music Box", "Vibraphone", "Marimba",
         "Xylophone", "Tubular Bells", "Dulcimer", "Drawbar Organ", "Percussive Organ", "Rock Organ", "Church Organ",
@@ -650,36 +650,36 @@ QString programmName(int programm)
         "Tinkle Bell", "Agogo", "Steel Drums", "Woodblock", "Taiko Drum", "Melodic Tom", "Synth Drum", "Reverse Cymbal",
         "Guitar Fret Noise", "Breath Noise", "Seashore", "Bird Tweet", "Telephone Ring", "Helicopter", "Applause",
         "Gunshot"};
-    if (programm < 0 || programm >= static_cast<int>(kNamen.size())) return {};
-    return QString::fromLatin1(kNamen[static_cast<std::size_t>(programm)]);
+    if (program < 0 || program >= static_cast<int>(kNames.size())) return {};
+    return QString::fromLatin1(kNames[static_cast<std::size_t>(program)]);
 }
 
-QString schlagzeugName(int hoehe)
+QString drumName(int height)
 {
-    static constexpr int kErste = 35;
-    static constexpr std::array<const char*, 47> kNamen{
+    static constexpr int kFirst = 35;
+    static constexpr std::array<const char*, 47> kNames{
         "Kick 2", "Kick", "Side stick", "Snare", "Hand clap", "Snare 2", "Low floor tom", "Closed hat", "High floor tom",
         "Pedal hat", "Low tom", "Open hat", "Low mid tom", "High mid tom", "Crash", "High tom", "Ride", "China cymbal",
         "Ride bell", "Tambourine", "Splash cymbal", "Cowbell", "Crash 2", "Vibraslap", "Ride 2", "High bongo", "Low bongo",
         "Mute high conga", "Open high conga", "Low conga", "High timbale", "Low timbale", "High agogo", "Low agogo",
         "Cabasa", "Maracas", "Short whistle", "Long whistle", "Short guiro", "Long guiro", "Claves", "High wood block",
         "Low wood block", "Mute cuica", "Open cuica", "Mute triangle", "Open triangle"};
-    if (hoehe < kErste || hoehe >= kErste + static_cast<int>(kNamen.size())) return QStringLiteral("Drum %1").arg(hoehe);
-    return QString::fromLatin1(kNamen[static_cast<std::size_t>(hoehe - kErste)]);
+    if (height < kFirst || height >= kFirst + static_cast<int>(kNames.size())) return QStringLiteral("Drum %1").arg(height);
+    return QString::fromLatin1(kNames[static_cast<std::size_t>(height - kFirst)]);
 }
 
-Rolle rolleDerTaste(int hoehe)
+Role roleForKey(int height)
 {
-    return rolleVonTaste(hoehe);
+    return roleOfKey(height);
 }
 
-bool hatUnaCorda(const QString& instrument)
+bool hasUnaCorda(const QString& instrument)
 {
-    Instrument geholt;
-    if (instrument.isEmpty() || !holeInstrument(instrument, geholt)) return false;
-    const std::vector<KernSchalter> schalter = kernSchalter(geholt);
-    return std::any_of(schalter.begin(), schalter.end(),
-                       [](const KernSchalter& s) { return s.name == QLatin1String(kSpurUnaCorda); });
+    Instrument fetched;
+    if (instrument.isEmpty() || !holeInstrument(instrument, fetched)) return false;
+    const std::vector<CoreSwitch> switchControl = coreSwitches(fetched);
+    return std::any_of(switchControl.begin(), switchControl.end(),
+                       [](const CoreSwitch& s) { return s.name == QLatin1String(kLaneUnaCorda); });
 }
 
 // --- Vorauswahl ----------------------------------------------------------------------
@@ -688,377 +688,377 @@ namespace
 {
 
 /// Der Rest des ersten Texts der Stimme mit diesem Vorsatz (ME4 a); leer = keiner.
-QString textNach(const MidiStimme& stimme, std::string_view vorsatz)
+QString textAfter(const MidiVoice& voice, std::string_view prefix)
 {
-    for (const std::string& text : stimme.texte)
-        if (text.starts_with(vorsatz))
-            return QString::fromUtf8(text.data() + vorsatz.size(), static_cast<qsizetype>(text.size() - vorsatz.size())).trimmed();
+    for (const std::string& text : voice.texts)
+        if (text.starts_with(prefix))
+            return QString::fromUtf8(text.data() + prefix.size(), static_cast<qsizetype>(text.size() - prefix.size())).trimmed();
     return {};
 }
 
 }  // namespace
 
-int programmVon(const MidiDatei& datei, const MidiStimme& stimme)
+int programOf(const MidiFile& file, const MidiVoice& voice)
 {
-    const MidiKanal* kanal = datei.findeKanal(stimme.anschluss, stimme.kanal);
-    if (kanal == nullptr || kanal->programme.empty() || stimme.noten.empty()) return -1;
-    int programm = kanal->programme.front().wert;
-    for (const MidiWert& p : kanal->programme)
-        if (p.tick <= stimme.noten.front().anfang) programm = p.wert;
-    return programm;
+    const MidiChannel* channel = file.findChannel(voice.port, voice.channel);
+    if (channel == nullptr || channel->programme.empty() || voice.notes.empty()) return -1;
+    int program = channel->programme.front().value;
+    for (const MidiValue& p : channel->programme)
+        if (p.tick <= voice.notes.front().start) program = p.value;
+    return program;
 }
 
-QStringList stimmenNamen(const MidiDatei& datei)
+QStringList voiceNames(const MidiFile& file)
 {
-    QStringList wuensche;
-    for (const MidiStimme& stimme : datei.stimmen)
+    QStringList requests;
+    for (const MidiVoice& voice : file.voices)
     {
         // in Format 0 ist der Name der einen Spur der des Stuecks, nicht der einer Stimme
-        QString name = datei.format == 0 ? QString() : QString::fromUtf8(stimme.name.data(), static_cast<qsizetype>(stimme.name.size()));
-        if (name.isEmpty() && istSchlagzeug(stimme)) name = QStringLiteral("Drums");
-        if (name.isEmpty()) name = programmName(programmVon(datei, stimme));
-        if (name.isEmpty()) name = QStringLiteral("Channel %1").arg(stimme.kanal + 1);
-        wuensche << name;
+        QString name = file.format == 0 ? QString() : QString::fromUtf8(voice.name.data(), static_cast<qsizetype>(voice.name.size()));
+        if (name.isEmpty() && isDrums(voice)) name = QStringLiteral("Drums");
+        if (name.isEmpty()) name = programName(programOf(file, voice));
+        if (name.isEmpty()) name = QStringLiteral("Channel %1").arg(voice.channel + 1);
+        requests << name;
     }
-    QStringList namen;
-    for (qsizetype i = 0; i < wuensche.size(); ++i)
+    QStringList names;
+    for (qsizetype i = 0; i < requests.size(); ++i)
     {
-        const bool mehrfach = wuensche.count(wuensche[i]) > 1;
-        freierName(mehrfach ? QStringLiteral("%1 (ch %2)").arg(wuensche[i]).arg(datei.stimmen[static_cast<std::size_t>(i)].kanal + 1)
-                            : wuensche[i],
-                   namen);
+        const bool multiple = requests.count(requests[i]) > 1;
+        freeName(multiple ? QStringLiteral("%1 (ch %2)").arg(requests[i]).arg(file.voices[static_cast<std::size_t>(i)].channel + 1)
+                            : requests[i],
+                   names);
     }
-    return namen;
+    return names;
 }
 
-double rasterAnteil(const MidiDatei& datei, int schritteJeSchlag, int schlaegeJeTakt)
+double gridShare(const MidiFile& file, int stepsPerBeat, int beatsPerBar)
 {
-    const Raster raster = rasterVon(datei, schritteJeSchlag, schlaegeJeTakt);
-    const bool nurSchlagzeug = std::all_of(datei.stimmen.begin(), datei.stimmen.end(), istSchlagzeug);
-    std::size_t alle = 0;
-    std::size_t darauf = 0;
-    for (const MidiStimme& stimme : datei.stimmen)
+    const Grid grid = gridOf(file, stepsPerBeat, beatsPerBar);
+    const bool drumsOnly = std::all_of(file.voices.begin(), file.voices.end(), isDrums);
+    std::size_t all = 0;
+    std::size_t onGrid = 0;
+    for (const MidiVoice& voice : file.voices)
     {
-        if (istSchlagzeug(stimme) && !nurSchlagzeug) continue;
-        for (const MidiNote& note : stimme.noten)
+        if (isDrums(voice) && !drumsOnly) continue;
+        for (const MidiNote& note : voice.notes)
         {
-            const double stelle = static_cast<double>(note.anfang) * raster.schritteJeTick;
-            ++alle;
-            if (std::abs(stelle - std::floor(stelle + 0.5)) <= kAufDemRaster) ++darauf;
+            const double position = static_cast<double>(note.start) * grid.stepsPerTick;
+            ++all;
+            if (std::abs(position - std::floor(position + 0.5)) <= kOnGrid) ++onGrid;
         }
     }
-    return alle == 0 ? 0.0 : static_cast<double>(darauf) / static_cast<double>(alle);
+    return all == 0 ? 0.0 : static_cast<double>(onGrid) / static_cast<double>(all);
 }
 
-MidiOptionen vorschlag(const MidiDatei& datei)
+MidiOptions suggestion(const MidiFile& file)
 {
-    constexpr double kFastAlle = 0.95;
-    MidiOptionen optionen;
-    for (const int schritte : {4, 3, 6, 8, 12, 16})
-        if (rasterAnteil(datei, schritte) >= kFastAlle)
+    constexpr double kAlmostAll = 0.95;
+    MidiOptions options;
+    for (const int steps : {4, 3, 6, 8, 12, 16})
+        if (gridShare(file, steps) >= kAlmostAll)
         {
-            optionen.schritteJeSchlag = schritte;
+            options.stepsPerBeat = steps;
             break;
         }
-    for (const MidiStimme& stimme : datei.stimmen)
+    for (const MidiVoice& voice : file.voices)
     {
-        MidiWahl wahl;
-        if (!istSchlagzeug(stimme))
+        MidiSelection choice;
+        if (!isDrums(voice))
         {
             // ME4 a: das Instrument, das der Text nennt, wenn es das gibt — sonst nach dem Programm
-            const QString genannt = textNach(stimme, kTextInstrument);
-            Instrument gefunden;
-            wahl.instrument = !genannt.isEmpty() && holeInstrument(genannt, gefunden) ? genannt
-                                                                                     : instrumentFuerProgramm(programmVon(datei, stimme));
+            const QString named = textAfter(voice, kTextInstrument);
+            Instrument found;
+            choice.instrument = !named.isEmpty() && holeInstrument(named, found) ? named
+                                                                                     : instrumentForProgram(programOf(file, voice));
         }
-        else if (const QString genannt = textNach(stimme, kTextKit); !genannt.isEmpty() && [&genannt] {
+        else if (const QString named = textAfter(voice, kTextKit); !named.isEmpty() && [&named] {
                      DrumKit kit;
-                     return holeKit(genannt, kit);
+                     return holeKit(named, kit);
                  }())
-            wahl.kit = genannt;  // ME4 a
+            choice.kit = named;  // ME4 a
         else
         {
-            std::set<int> tasten;
-            for (const MidiNote& note : stimme.noten) tasten.insert(note.hoehe);
-            const std::map<int, Rolle> rollen = rollenVon(tasten);
-            const auto trifft = [&](const DrumKit& kit)
+            std::set<int> keys;
+            for (const MidiNote& note : voice.notes) keys.insert(note.height);
+            const std::map<int, Role> roles = rolesOf(keys);
+            const auto hits = [&](const DrumKit& kit)
             {
-                return std::count_if(stimme.noten.begin(), stimme.noten.end(),
-                                     [&](const MidiNote& note) { return kit.fuer(rollen.at(note.hoehe)) != nullptr; });
+                return std::count_if(voice.notes.begin(), voice.notes.end(),
+                                     [&](const MidiNote& note) { return kit.findFor(roles.at(note.height)) != nullptr; });
             };
             // das Kit `classic`, solange es fast alles spielt; sonst das mit den meisten Treffern
-            wahl.kit = QStringLiteral("classic");
+            choice.kit = QStringLiteral("classic");
             DrumKit classic;
-            std::ptrdiff_t beste = holeKit(wahl.kit, classic) ? trifft(classic) : -1;
-            if (static_cast<double>(beste) < kFastAlle * static_cast<double>(stimme.noten.size()))
-                for (const DrumKit& kit : mitgelieferteKits())
-                    if (const std::ptrdiff_t zahl = trifft(kit); zahl > beste)
+            std::ptrdiff_t best = holeKit(choice.kit, classic) ? hits(classic) : -1;
+            if (static_cast<double>(best) < kAlmostAll * static_cast<double>(voice.notes.size()))
+                for (const DrumKit& kit : bundledKits())
+                    if (const std::ptrdiff_t number = hits(kit); number > best)
                     {
-                        beste = zahl;
-                        wahl.kit = kit.name;
+                        best = number;
+                        choice.kit = kit.name;
                     }
         }
-        optionen.stimmen.push_back(std::move(wahl));
+        options.voices.push_back(std::move(choice));
     }
-    return optionen;
+    return options;
 }
 
 // --- Umsetzung -----------------------------------------------------------------------
 
-MidiUmsetzung alsLoop(const MidiDatei& datei, const MidiOptionen& optionen, const QString& titel)
+MidiConversion alsLoop(const MidiFile& file, const MidiOptions& options, const QString& title)
 {
-    MidiUmsetzung aus;
-    Loop& loop = aus.loop;
-    MidiMeldungen& m = aus.meldungen;
-    const Raster raster = rasterVon(datei, optionen.schritteJeSchlag, optionen.schlaegeJeTakt);
-    const int jeTakt = raster.schritteJeTakt();
-    loop.schlaegeJeTakt = raster.schlaegeJeTakt;
-    loop.schritteJeSchlag = raster.schritteJeSchlag;
-    loop.tags.titel = datei.titel.empty() ? titel : QString::fromUtf8(datei.titel.data(), static_cast<qsizetype>(datei.titel.size()));
-    m.taktartErsetzt = raster.ersetzt;
-    for (std::size_t i = 1; i < datei.taktarten.size(); ++i)
-        if (datei.taktarten[i].tick < datei.ende && (datei.taktarten[i].zaehler != datei.taktarten[i - 1].zaehler ||
-                                                    datei.taktarten[i].nenner != datei.taktarten[i - 1].nenner))
-            ++m.taktwechsel;
-    setzeTempo(loop, datei, raster, m);
+    MidiConversion out;
+    Loop& loop = out.loop;
+    MidiMessages& m = out.messages;
+    const Grid grid = gridOf(file, options.stepsPerBeat, options.beatsPerBar);
+    const int perBar = grid.stepsPerBar();
+    loop.beatsPerBar = grid.beatsPerBar;
+    loop.stepsPerBeat = grid.stepsPerBeat;
+    loop.tags.title = file.title.empty() ? title : QString::fromUtf8(file.title.data(), static_cast<qsizetype>(file.title.size()));
+    m.timeSignatureReplaced = grid.replaced;
+    for (std::size_t i = 1; i < file.timeSignatures.size(); ++i)
+        if (file.timeSignatures[i].tick < file.end && (file.timeSignatures[i].numerator != file.timeSignatures[i - 1].numerator ||
+                                                    file.timeSignatures[i].denominator != file.timeSignatures[i - 1].denominator))
+            ++m.timeSignatureChanges;
+    setTempo(loop, file, grid, m);
 
-    struct Arbeit
+    struct Work
     {
         QString name;
-        std::vector<Klang> klaenge;
-        std::optional<Schlagzeug> schlagzeug;
-        const MidiWahl* wahl = nullptr;
-        const KanalSpiel* spiel = nullptr;
+        std::vector<Sound> sounds;
+        std::optional<Drums> drums;
+        const MidiSelection* choice = nullptr;
+        const ChannelPerformance* performance = nullptr;
         bool unaCorda = false;  ///< die Spur `unaCorda` mitnehmen (ME4 a)
     };
-    const QStringList namen = stimmenNamen(datei);
-    std::vector<Arbeit> arbeiten;
-    std::map<std::pair<int, int>, KanalSpiel> spiele;
-    std::map<QString, bool> unaVon;                 // je Instrument einmal nachgesehen
-    std::set<std::pair<int, int>> unaGemeldet;      // je Kanal einmal gemeldet
-    double ende = 0.0;
-    for (std::size_t i = 0; i < datei.stimmen.size() && i < optionen.stimmen.size(); ++i)
+    const QStringList names = voiceNames(file);
+    std::vector<Work> workItems;
+    std::map<std::pair<int, int>, ChannelPerformance> performances;
+    std::map<QString, bool> unaByInstrument;                 // je Instrument einmal nachgesehen
+    std::set<std::pair<int, int>> unaReported;      // je Kanal einmal gemeldet
+    double end = 0.0;
+    for (std::size_t i = 0; i < file.voices.size() && i < options.voices.size(); ++i)
     {
-        const MidiStimme& stimme = datei.stimmen[i];
-        if (!optionen.stimmen[i].an) continue;
-        Arbeit a;
-        a.name = namen[static_cast<qsizetype>(i)];
-        a.wahl = &optionen.stimmen[i];
-        const std::pair ort(stimme.anschluss, stimme.kanal);
-        const MidiKanal* kanal = datei.findeKanal(stimme.anschluss, stimme.kanal);
-        if (!spiele.contains(ort))
+        const MidiVoice& voice = file.voices[i];
+        if (!options.voices[i].an) continue;
+        Work a;
+        a.name = names[static_cast<qsizetype>(i)];
+        a.choice = &options.voices[i];
+        const std::pair place(voice.port, voice.channel);
+        const MidiChannel* channel = file.findChannel(voice.port, voice.channel);
+        if (!performances.contains(place))
         {
-            const MidiKanal leer;
-            std::int64_t ersteNote = stimme.noten.front().anfang;
-            for (const MidiStimme& andere : datei.stimmen)
-                if (andere.anschluss == stimme.anschluss && andere.kanal == stimme.kanal)
-                    ersteNote = std::min(ersteNote, andere.noten.front().anfang);
-            spiele.emplace(ort, spielVon(kanal != nullptr ? *kanal : leer, raster, ersteNote));
-            if (kanal != nullptr)
+            const MidiChannel empty;
+            std::int64_t firstNote = voice.notes.front().start;
+            for (const MidiVoice& other : file.voices)
+                if (other.port == voice.port && other.channel == voice.channel)
+                    firstNote = std::min(firstNote, other.notes.front().start);
+            performances.emplace(place, performanceOf(channel != nullptr ? *channel : empty, grid, firstNote));
+            if (channel != nullptr)
             {
-                int programm = programmVon(datei, stimme);
-                for (const MidiWert& p : kanal->programme)
-                    if (p.tick > ersteNote && p.wert != programm)
+                int program = programOf(file, voice);
+                for (const MidiValue& p : channel->programme)
+                    if (p.tick > firstNote && p.value != program)
                     {
-                        ++m.programmwechsel;
-                        programm = p.wert;
+                        ++m.programChanges;
+                        program = p.value;
                     }
             }
         }
-        a.spiel = &spiele.at(ort);
+        a.performance = &performances.at(place);
         // Stufe 35f (ME4 a): Una corda auf die Spur, wo das Instrument sie kennt — sonst gemeldet, je Kanal einmal
-        if (a.spiel->unaTritte > 0)
+        if (a.performance->unaPresses > 0)
         {
-            const auto kennt = [&unaVon](const QString& instrument) {
-                const auto [eintrag, neu] = unaVon.try_emplace(instrument, false);
-                if (neu) eintrag->second = hatUnaCorda(instrument);
-                return eintrag->second;
+            const auto knows = [&unaByInstrument](const QString& instrument) {
+                const auto [entry, fresh] = unaByInstrument.try_emplace(instrument, false);
+                if (fresh) entry->second = hasUnaCorda(instrument);
+                return entry->second;
             };
-            if (!istSchlagzeug(stimme) && kennt(a.wahl->instrument))
+            if (!isDrums(voice) && knows(a.choice->instrument))
                 a.unaCorda = true;
-            else if (unaGemeldet.insert(ort).second)
-                m.softPedal += a.spiel->unaTritte;
+            else if (unaReported.insert(place).second)
+                m.softPedal += a.performance->unaPresses;
         }
-        if (kanal != nullptr && std::any_of(kanal->regler.begin(), kanal->regler.end(),
-                                            [](const MidiWert& w) { return w.nummer == kModulation && w.wert > 0; }))
+        if (channel != nullptr && std::any_of(channel->controllers.begin(), channel->controllers.end(),
+                                            [](const MidiValue& w) { return w.number == kModulation && w.value > 0; }))
             ++m.modulation;
-        if (istSchlagzeug(stimme))
+        if (isDrums(voice))
         {
-            a.schlagzeug = schlagzeugVon(stimme, a.wahl->kit, raster, m);
-            if (!a.schlagzeug->schlaege.empty()) ende = std::max(ende, static_cast<double>(a.schlagzeug->schlaege.back().schritt) + 1.0);
+            a.drums = drumsOf(voice, a.choice->kit, grid, m);
+            if (!a.drums->beats.empty()) end = std::max(end, static_cast<double>(a.drums->beats.back().step) + 1.0);
         }
         else
         {
-            a.klaenge = klaengeVon(stimme, raster, optionen.einrasten, m);
-            for (const Klang& k : a.klaenge) ende = std::max(ende, k.ende);
+            a.sounds = soundsOf(voice, grid, options.snap, m);
+            for (const Sound& k : a.sounds) end = std::max(end, k.end);
         }
-        arbeiten.push_back(std::move(a));
+        workItems.push_back(std::move(a));
     }
 
-    const int takte = std::max(1, static_cast<int>(std::ceil(ende / jeTakt - kGenau)));
-    std::vector<int> darueber(static_cast<std::size_t>(takte) + 1, 0);
-    if (takte > kTakteMax)
+    const int bars = std::max(1, static_cast<int>(std::ceil(end / perBar - kExact)));
+    std::vector<int> crossing(static_cast<std::size_t>(bars) + 1, 0);
+    if (bars > kBarsMax)
     {
-        for (const Arbeit& a : arbeiten)
-            for (const Klang& k : a.klaenge) zaehleDarueber(darueber, k.anfang, k.ende, jeTakt);
-        for (const auto& [ort, spiel] : spiele)
-            for (const auto& [von, bis] : spiel.pedalUnten) zaehleDarueber(darueber, von, bis, jeTakt);
+        for (const Work& a : workItems)
+            for (const Sound& k : a.sounds) countCrossing(crossing, k.start, k.end, perBar);
+        for (const auto& [place, performance] : performances)
+            for (const auto& [from, to] : performance.pedalDown) countCrossing(crossing, from, to, perBar);
     }
-    const std::vector<int> grenzen = teile(takte, darueber);
+    const std::vector<int> limits = parts(bars, crossing);
 
-    int lautestes = 0;
-    for (const Arbeit& a : arbeiten) lautestes = std::max(lautestes, a.spiel->volume);
-    QStringList musternamen;
-    for (Arbeit& a : arbeiten)
+    int loudest = 0;
+    for (const Work& a : workItems) loudest = std::max(loudest, a.performance->volume);
+    QStringList patternNames;
+    for (Work& a : workItems)
     {
-        Kanal kanal;
-        kanal.name = a.name;
+        Channel channel;
+        channel.name = a.name;
         // der lauteste Kanal steht auf 0 dB, die anderen im Abstand der Datei darunter
-        if (lautestes > 0)
-            kanal.gainDb = a.spiel->volume > 0 ? std::max(kKanalGainMinDb, 40.0 * std::log10(static_cast<double>(a.spiel->volume) / lautestes))
-                                               : kKanalGainMinDb;
-        for (std::size_t teil = 0; teil + 1 < grenzen.size(); ++teil)
+        if (loudest > 0)
+            channel.gainDb = a.performance->volume > 0 ? std::max(kChannelGainMinDb, 40.0 * std::log10(static_cast<double>(a.performance->volume) / loudest))
+                                               : kChannelGainMinDb;
+        for (std::size_t part = 0; part + 1 < limits.size(); ++part)
         {
-            const double von = static_cast<double>(grenzen[teil]) * jeTakt;
-            const double bis = static_cast<double>(grenzen[teil + 1]) * jeTakt;
-            Muster muster;
-            muster.takte = grenzen[teil + 1] - grenzen[teil];
-            bool leer = true;
-            if (a.schlagzeug)
+            const double from = static_cast<double>(limits[part]) * perBar;
+            const double to = static_cast<double>(limits[part + 1]) * perBar;
+            Pattern pattern;
+            pattern.bars = limits[part + 1] - limits[part];
+            bool empty = true;
+            if (a.drums)
             {
-                muster.art = MusterArt::Drumkit;
-                muster.kit = a.schlagzeug->kit;
-                muster.spuren = a.schlagzeug->spuren;
-                muster.zeilen.assign(muster.spuren.size(), std::vector<double>(static_cast<std::size_t>(muster.takte) * static_cast<std::size_t>(jeTakt), 0.0));
-                for (const Schlag& s : a.schlagzeug->schlaege)
+                pattern.art = PatternKind::Drumkit;
+                pattern.kit = a.drums->kit;
+                pattern.lanes = a.drums->lanes;
+                pattern.rows.assign(pattern.lanes.size(), std::vector<double>(static_cast<std::size_t>(pattern.bars) * static_cast<std::size_t>(perBar), 0.0));
+                for (const Strike& s : a.drums->beats)
                 {
-                    const auto stelle = static_cast<double>(s.schritt);
-                    if (stelle < von || stelle >= bis) continue;
-                    muster.zeilen[s.spur][static_cast<std::size_t>(stelle - von)] = s.laut;
-                    leer = false;
+                    const auto position = static_cast<double>(s.step);
+                    if (position < from || position >= to) continue;
+                    pattern.rows[s.lane][static_cast<std::size_t>(position - from)] = s.loudness;
+                    empty = false;
                 }
             }
             else
             {
-                muster.art = MusterArt::Instrument;
-                muster.instrument = a.wahl->instrument;
-                muster.pan = a.spiel->pan;
-                muster.strum.spreadMs = 0.0;  // die Datei sagt selbst, wann jede Saite klingt
-                for (const Klang& k : a.klaenge)
+                pattern.art = PatternKind::Instrument;
+                pattern.instrument = a.choice->instrument;
+                pattern.pan = a.performance->pan;
+                pattern.strum.spreadMs = 0.0;  // die Datei sagt selbst, wann jede Saite klingt
+                for (const Sound& k : a.sounds)
                 {
                     // ein Rest unter der Rechengenauigkeit vor dem Taktstrich gehoert schon in das naechste Muster
-                    if (k.anfang < von - kGenau || k.anfang >= bis - kGenau) continue;
-                    if (k.ende > bis + kVorEnde) ++m.gekuerzt;
-                    muster.noten.push_back(alsNote({std::max(k.anfang, von), k.ende, k.hoehe, k.laut}, von, bis, 0));
-                    leer = false;
+                    if (k.start < from - kExact || k.start >= to - kExact) continue;
+                    if (k.end > to + kBeforeEnd) ++m.shortened;
+                    pattern.notes.push_back(alsNote({std::max(k.start, from), k.end, k.height, k.loudness}, from, to, 0));
+                    empty = false;
                 }
-                muster.zeitspuren.von(Steuerspur::Sustain) = a.spiel->sustain.ausschnitt(von, bis);
-                muster.zeitspuren.von(Steuerspur::Sostenuto) = a.spiel->sostenuto.ausschnitt(von, bis);
-                muster.zeitspuren.von(Steuerspur::Expression) = a.spiel->expression.ausschnitt(von, bis);
-                muster.zeitspuren.von(Steuerspur::Pitch) = a.spiel->pitch.ausschnitt(von, bis);
+                pattern.timeLanes.from(ControlLane::Sustain) = a.performance->sustain.excerpt(from, to);
+                pattern.timeLanes.from(ControlLane::Sostenuto) = a.performance->sostenuto.excerpt(from, to);
+                pattern.timeLanes.from(ControlLane::Expression) = a.performance->expression.excerpt(from, to);
+                pattern.timeLanes.from(ControlLane::Pitch) = a.performance->pitch.excerpt(from, to);
                 if (a.unaCorda)
-                    if (std::vector<SpurPunkt> punkte = a.spiel->unaCorda.ausschnitt(von, bis); !punkte.empty())
-                        muster.zeitspuren.schalter.push_back({QString::fromLatin1(kSpurUnaCorda), std::move(punkte)});
+                    if (std::vector<LanePoint> points = a.performance->unaCorda.excerpt(from, to); !points.empty())
+                        pattern.timeLanes.switchControl.push_back({QString::fromLatin1(kLaneUnaCorda), std::move(points)});
             }
-            if (leer) continue;
-            muster.name = freierName(grenzen.size() > 2 ? QStringLiteral("%1 %2").arg(a.name).arg(teil + 1) : a.name, musternamen);
-            kanal.clips.emplace_back(muster.name, grenzen[teil], 1);
-            loop.muster.push_back(std::move(muster));
+            if (empty) continue;
+            pattern.name = freeName(limits.size() > 2 ? QStringLiteral("%1 %2").arg(a.name).arg(part + 1) : a.name, patternNames);
+            channel.clips.emplace_back(pattern.name, limits[part], 1);
+            loop.pattern.push_back(std::move(pattern));
         }
-        if (!kanal.clips.empty()) loop.kanaele.push_back(std::move(kanal));
+        if (!channel.clips.empty()) loop.channels.push_back(std::move(channel));
     }
-    loop.richte();
-    return aus;
+    loop.sanitize();
+    return out;
 }
 
-MidiVorschau vorschau(const MidiDatei& datei, const MidiOptionen& optionen, std::size_t stimme, int takte, std::optional<double> bpm)
+MidiPreview preview(const MidiFile& file, const MidiOptions& options, std::size_t voice, int bars, std::optional<double> bpm)
 {
-    constexpr double kAusklangMs = 600.0;
-    MidiVorschau aus;
-    if (stimme >= datei.stimmen.size() || stimme >= optionen.stimmen.size()) return aus;
-    MidiOptionen nur = optionen;
-    for (std::size_t i = 0; i < nur.stimmen.size(); ++i) nur.stimmen[i].an = i == stimme;
+    constexpr double kReleaseTailMs = 600.0;
+    MidiPreview out;
+    if (voice >= file.voices.size() || voice >= options.voices.size()) return out;
+    MidiOptions only = options;
+    for (std::size_t i = 0; i < only.voices.size(); ++i) only.voices[i].an = i == voice;
     // die ganze Stimme umsetzen und dann kuerzen: so klingt jeder Ton, wie er im Loop klaenge
-    Loop loop = alsLoop(datei, nur).loop;
-    if (loop.kanaele.empty()) return aus;
+    Loop loop = alsLoop(file, only).loop;
+    if (loop.channels.empty()) return out;
     if (bpm)
     {
         loop.bpm = *bpm;
         loop.tempo.clear();
     }
-    const int jeTakt = loop.schritteJeTakt();
-    const std::vector<LoopClip> clips = loop.kanaele[0].clips;  // alsLoop legt jedes Muster genau einmal
-    std::int64_t erster = std::numeric_limits<std::int64_t>::max();
+    const int perBar = loop.stepsPerBar();
+    const std::vector<LoopClip> clips = loop.channels[0].clips;  // alsLoop legt jedes Muster genau einmal
+    std::int64_t first = std::numeric_limits<std::int64_t>::max();
     for (const LoopClip& clip : clips)
     {
-        const Muster* m = loop.findeMuster(clip.muster);
+        const Pattern* m = loop.findPattern(clip.pattern);
         if (m == nullptr) continue;
-        const std::int64_t anfang = static_cast<std::int64_t>(clip.startTakt) * jeTakt;
-        for (const Note& n : m->noten) erster = std::min(erster, anfang + n.schritt);
-        for (const std::vector<double>& zeile : m->zeilen)
-            for (std::size_t s = 0; s < zeile.size(); ++s)
-                if (zeile[s] > 0.0)
+        const std::int64_t start = static_cast<std::int64_t>(clip.startBar) * perBar;
+        for (const Note& n : m->notes) first = std::min(first, start + n.step);
+        for (const std::vector<double>& row : m->rows)
+            for (std::size_t s = 0; s < row.size(); ++s)
+                if (row[s] > 0.0)
                 {
-                    erster = std::min(erster, anfang + static_cast<std::int64_t>(s));
+                    first = std::min(first, start + static_cast<std::int64_t>(s));
                     break;
                 }
     }
-    if (erster == std::numeric_limits<std::int64_t>::max()) return aus;
-    const std::int64_t von = erster / jeTakt * jeTakt;
-    const std::int64_t bis = von + static_cast<std::int64_t>(std::max(1, takte)) * jeTakt;
+    if (first == std::numeric_limits<std::int64_t>::max()) return out;
+    const std::int64_t from = first / perBar * perBar;
+    const std::int64_t to = from + static_cast<std::int64_t>(std::max(1, bars)) * perBar;
     for (const LoopClip& clip : clips)
     {
-        const auto m = std::find_if(loop.muster.begin(), loop.muster.end(), [&clip](const Muster& x) { return x.name == clip.muster; });
-        if (m == loop.muster.end()) continue;
-        const std::int64_t anfang = static_cast<std::int64_t>(clip.startTakt) * jeTakt;
-        std::erase_if(m->noten, [&](const Note& n) { return anfang + n.schritt >= bis; });
-        for (Note& n : m->noten)
-            if (anfang + n.schritt + n.laenge > bis)
+        const auto m = std::find_if(loop.pattern.begin(), loop.pattern.end(), [&clip](const Pattern& x) { return x.name == clip.pattern; });
+        if (m == loop.pattern.end()) continue;
+        const std::int64_t start = static_cast<std::int64_t>(clip.startBar) * perBar;
+        std::erase_if(m->notes, [&](const Note& n) { return start + n.step >= to; });
+        for (Note& n : m->notes)
+            if (start + n.step + n.length > to)
             {
-                n.laenge = static_cast<int>(bis - anfang) - n.schritt;
-                n.versatzEnde = 0.0;
+                n.length = static_cast<int>(to - start) - n.step;
+                n.endOffset = 0.0;
             }
-        for (std::vector<double>& zeile : m->zeilen)
-            for (std::size_t s = 0; s < zeile.size(); ++s)
-                if (anfang + static_cast<std::int64_t>(s) >= bis) zeile[s] = 0.0;
+        for (std::vector<double>& row : m->rows)
+            for (std::size_t s = 0; s < row.size(); ++s)
+                if (start + static_cast<std::int64_t>(s) >= to) row[s] = 0.0;
     }
     // zwei leere Takte danach: im Ausklang beginnt der Loop nicht von vorn
-    Muster still;
+    Pattern still;
     still.name = QStringLiteral("(silence)");
-    still.takte = 2;
-    still.art = MusterArt::Instrument;
+    still.bars = 2;
+    still.art = PatternKind::Instrument;
     still.instrument = QStringLiteral("grand_piano");
-    Kanal kanal;
-    kanal.name = still.name;
-    kanal.clips.emplace_back(still.name, loop.durchlaufTakte(), 1);
-    loop.muster.push_back(std::move(still));
-    loop.kanaele.push_back(std::move(kanal));
-    loop.richte();
-    const Tempoachse achse = loop.zeitachse();
-    aus.startSchritt = static_cast<int>(von);
-    aus.dauerMs = achse.msBei(static_cast<double>(bis)) - achse.msBei(static_cast<double>(von)) + kAusklangMs;
-    aus.loop = std::move(loop);
-    return aus;
+    Channel channel;
+    channel.name = still.name;
+    channel.clips.emplace_back(still.name, loop.passBars(), 1);
+    loop.pattern.push_back(std::move(still));
+    loop.channels.push_back(std::move(channel));
+    loop.sanitize();
+    const TempoMap axis = loop.timeline();
+    out.startStep = static_cast<int>(from);
+    out.durationMs = axis.msAt(static_cast<double>(to)) - axis.msAt(static_cast<double>(from)) + kReleaseTailMs;
+    out.loop = std::move(loop);
+    return out;
 }
 
-int setzeSpurenEin(Loop& ziel, const Loop& teil, int takt)
+int insertTracks(Loop& target, const Loop& part, int bar)
 {
-    if (teil.schlaegeJeTakt != ziel.schlaegeJeTakt || teil.schritteJeSchlag != ziel.schritteJeSchlag) return 0;
-    int zahl = 0;
-    for (const Kanal& kanal : teil.kanaele)
+    if (part.beatsPerBar != target.beatsPerBar || part.stepsPerBeat != target.stepsPerBeat) return 0;
+    int number = 0;
+    for (const Channel& channel : part.channels)
     {
         // eine Spur wie aus einer `.lvtrack`: ein Kanal und die Muster, die er nennt
-        Loop spur = teil;
-        spur.kanaele = {kanal};
-        for (LoopClip& clip : spur.kanaele[0].clips) clip.startTakt += std::max(0, takt);
-        std::erase_if(spur.muster, [&kanal](const Muster& m) {
-            return std::none_of(kanal.clips.begin(), kanal.clips.end(), [&m](const LoopClip& c) { return c.muster == m.name; });
+        Loop lane = part;
+        lane.channels = {channel};
+        for (LoopClip& clip : lane.channels[0].clips) clip.startBar += std::max(0, bar);
+        std::erase_if(lane.pattern, [&channel](const Pattern& m) {
+            return std::none_of(channel.clips.begin(), channel.clips.end(), [&m](const LoopClip& c) { return c.pattern == m.name; });
         });
         // die Datei bringt ihre Zeiten mit: der Swing des Loops soll sie nicht noch einmal verschieben
-        for (Muster& m : spur.muster) m.swingOffset = -ziel.swing;
-        if (setzeEin(ziel, std::move(spur), AustauschArt::Spur).kanal >= 0) ++zahl;
+        for (Pattern& m : lane.pattern) m.swingOffset = -target.swing;
+        if (insertInto(target, std::move(lane), ExchangeKind::Lane).channel >= 0) ++number;
     }
-    return zahl;
+    return number;
 }
 
 }  // namespace lumi::loop::midi

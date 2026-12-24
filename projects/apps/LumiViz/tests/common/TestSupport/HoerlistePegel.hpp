@@ -310,7 +310,7 @@ inline QStringList schreibeKlaenge(const QDir& ort, const std::vector<Klang>& kl
     QStringList summen;
     for (const Klang& k : klaenge)
     {
-        REQUIRE(lumi::loop::schreibeWav(ort.filePath(k.datei), k.daten, rate));
+        REQUIRE(lumi::loop::writeWav(ort.filePath(k.datei), k.daten, rate));
         QFile geschrieben(ort.filePath(k.datei));
         REQUIRE(geschrieben.open(QIODevice::ReadOnly));
         const QByteArray bytes = geschrieben.readAll();

@@ -83,7 +83,7 @@ std::map<double, double> liesPaare(const QString& pfad)
 kp::Body lade(const QString& pfad)
 {
     kp::Body koerper;
-    REQUIRE_MESSAGE(lumi::loop::ladeKoerper(pfad, koerper), "nicht gelesen: ", pfad.toStdString(),
+    REQUIRE_MESSAGE(lumi::loop::loadBody(pfad, koerper), "nicht gelesen: ", pfad.toStdString(),
                     " (die Test-Exe aus dem Projekt-Root starten)");
     return koerper;
 }

@@ -46,60 +46,60 @@ namespace lumi::loop
 /// So lange klingt ein abgeschnittener Schlag noch aus, in Abtastwerten.
 /// Zwei Schlaege einer Stimme liegen immer weiter auseinander (bei 400 BPM
 /// und 16 Schritten je Schlag sind es an 44100 Hz noch 413).
-inline constexpr int kSchnittFrames = 64;
+inline constexpr int kCutFrames = 64;
 
 /// Ein Klang in der Abtastrate des Ablaufs: Stereo, links und rechts im Wechsel.
-struct Klang
+struct Sound
 {
-    std::vector<float> daten;
-    [[nodiscard]] std::int64_t frames() const { return static_cast<std::int64_t>(daten.size() / 2); }
+    std::vector<float> data;
+    [[nodiscard]] std::int64_t frames() const { return static_cast<std::int64_t>(data.size() / 2); }
 };
 
 /// Die Klaenge eines Ablaufs, je Name einer (Stufe 29b, Entscheid TV4 a): geteilt mit
 /// dem Tonspeicher und mit jedem anderen Programm, das denselben Ton spielt.
 /// `nullptr` = kein Klang, die Stimme schweigt (wie ein leerer).
-using Klaenge = std::vector<std::shared_ptr<const Klang>>;
+using Sounds = std::vector<std::shared_ptr<const Sound>>;
 
 /// Ein Schlag im Durchlauf.
-struct Schlag
+struct Strike
 {
     std::int64_t frame = 0;  ///< Stelle im Durchlauf
     /// Lautstaerke: Schritt mal Spur, mit Panorama; ohne Bus auch mal Fader und Loop
     /// (mit Bus traegt der Bus beide, nach den Effekten — WX5 a)
-    float links = 0.0f;
-    float rechts = 0.0f;
+    float left = 0.0f;
+    float right = 0.0f;
     /// Index in `Ablauf::busse`, wenn der Clip des Schlags Effekte hat; -1 =
     /// der Schlag geht unbearbeitet in die Summe.
     int bus = -1;
     /// Index in `Ablauf::ausdruecke`, wenn sein Clip einen Verlauf Expression
     /// traegt (Stufe 28c-1); -1 = keiner, der Ton klingt, wie er ist.
-    int ausdruck = -1;
+    int expression = -1;
     /// Index in `Ablauf::abgriffe`, wenn der Schlag ohne Bus in einem Kanal liegt, den ein
     /// Baustein als Steuersignal nennt (Stufe 15l); seine Lautstaerke traegt dann weder Fader
     /// noch Loop — beides traegt der Abgriff. -1 = keiner.
-    int abgriff = -1;
+    int tap = -1;
 };
 
 /// Der Verlauf Expression eines Clips (Stufe 28c-1; Entscheide Patrik SF5 d, SK4 a,
 /// SK9 a): die Spur des Musters ueber alle Wiederholungen und die Kurve am Clip, beide
 /// 0 … 1, in Abtastwerten des Durchlaufs. Ein Ton des Clips wird mit dem Pegel an
 /// seiner Stelle malgenommen — auch sein Nachklang, mit dem Wert am Ende des Clips.
-struct Ausdruck
+struct Expression
 {
     /// Die Spur des Musters: je Durchlauf ihre Punkte, davor und dahinter der erste
     /// und der letzte Wert; zwei Eintraege an derselben Stelle sind ein Sprung (an
     /// der Naht). Leer = 1.
-    std::vector<std::pair<std::int64_t, double>> muster;
+    std::vector<std::pair<std::int64_t, double>> pattern;
     /// Die Kurve am Clip (SK8 a); leer = 1.
     std::vector<std::pair<std::int64_t, double>> clip;
-    std::int64_t ende = 0;  ///< das Ende des Clips — dahinter gilt der Wert dort
+    std::int64_t end = 0;  ///< das Ende des Clips — dahinter gilt der Wert dort
 
     /// e = Muster mal Clip an `frame`; der Pegel einer Synth-Schicht ist e² (SK9 a:
     /// 40 · lg e dB, wie die MIDI-Empfehlung).
-    [[nodiscard]] double wert(std::int64_t frame) const;
-    [[nodiscard]] double pegel(std::int64_t frame) const
+    [[nodiscard]] double value(std::int64_t frame) const;
+    [[nodiscard]] double level(std::int64_t frame) const
     {
-        const double e = wert(frame);
+        const double e = value(frame);
         return e * e;
     }
 };
@@ -108,77 +108,77 @@ struct Ausdruck
 /// kommen getrennt von der Summe heraus, damit seine Effekte nur ihn treffen.
 struct Bus
 {
-    int kanal = 0;      ///< Index des Kanals im Loop
-    int startTakt = 0;  ///< zusammen mit dem Kanal: welcher Clip
-    ClipEffekte effekte;
+    int channel = 0;      ///< Index des Kanals im Loop
+    int startBar = 0;  ///< zusammen mit dem Kanal: welcher Clip
+    ClipEffects effects;
     /// Der Fader des Kanals (Stufe 27e-1) mal die Lautstaerke des Loops (Stufe 30,
     /// WX5 a): wer den Bus nach den Effekten dazumischt, nimmt ihn mal diesen
     /// Faktor. Die Schlaege im Bus tragen beides nicht — so verstellt die
     /// Lautstaerke des Loops nicht die Zerrung eines Clips. In einem ausgeschalteten
     /// Kanal, der nur als Steuersignal klingt (Stufe 15l), 0.
-    float faktor = 1.0f;
+    float factor = 1.0f;
     /// Index in `Ablauf::abgriffe`, wenn sein Kanal als Steuersignal genannt ist (Stufe 15l):
     /// der Bus geht nach den Effekten in den Abgriff, nicht mit `faktor` in die Summe. -1 = nicht.
-    int abgriff = -1;
+    int tap = -1;
     /// Je Baustein der Reihe der Index des Abgriffs, den er als Steuersignal bekommt
     /// (`steuerKanal`); -1 = keins. Leer = keiner hat eins.
-    std::vector<int> steuer;
+    std::vector<int> controller;
 };
 
 /// Ein Kanal, den ein Baustein als Steuersignal nennt (Stufe 15l, Entscheid Patrik WV5 a):
 /// sein Klang hinter den Effekten seiner Clips, vor Fader und Schalter. Wer rechnet,
 /// sammelt ihn in einem eigenen Block, gibt ihn den Bausteinen, die ihn nennen, und mischt
 /// ihn mal `faktor` in die Summe.
-struct Abgriff
+struct Tap
 {
-    int kanal = 0;                ///< Index des Kanals im Loop
-    float faktor = 0.0f;          ///< Fader mal Lautstaerke des Loops; 0, wenn der Kanal aus ist
-    std::vector<int> busse;       ///< Indizes in `Ablauf::busse`: die Clips des Kanals mit Effekten
+    int channel = 0;                ///< Index des Kanals im Loop
+    float factor = 0.0f;          ///< Fader mal Lautstaerke des Loops; 0, wenn der Kanal aus ist
+    std::vector<int> buses;       ///< Indizes in `Ablauf::busse`: die Clips des Kanals mit Effekten
 };
 
 /// Eine Spur eines Musters in einem Kanal, mit allen ihren Schlaegen.
-struct Stimme
+struct Voice
 {
-    int klang = -1;                 ///< Index in `Ablauf::klangNamen`; -1 = kein Klang
-    std::vector<Schlag> schlaege;   ///< nach Stelle aufsteigend
+    int sound = -1;                 ///< Index in `Ablauf::klangNamen`; -1 = kein Klang
+    std::vector<Strike> strikes;   ///< nach Stelle aufsteigend
     /// Schneidet ein neuer Schlag den klingenden ab? Nicht bei einer eingefrorenen
     /// Wellenform (Stufe 30f, Entscheid FV1 a): ihr Nachklang klingt unter den
     /// naechsten Durchlaeufen zu Ende, wie Hall und Echo live ueber die Naht klingen.
-    bool schneidet = true;
+    bool cuts = true;
 };
 
 /// Ein Loop, fuer eine Abtastrate uebersetzt. Aendert sich der Loop, entsteht
 /// ein neuer Ablauf — dieser bleibt, wie er ist.
-struct Ablauf
+struct Procedure
 {
     int rate = 0;
-    double schrittFrames = 0.0;         ///< Laenge eines Schritts in Abtastwerten (nicht ganzzahlig)
-    std::int64_t durchlaufFrames = 0;   ///< Laenge eines Durchlaufs; 0 = nichts zu spielen
+    double stepFrames = 0.0;         ///< Laenge eines Schritts in Abtastwerten (nicht ganzzahlig)
+    std::int64_t passFrames = 0;   ///< Laenge eines Durchlaufs; 0 = nichts zu spielen
     /// Die Klaenge, die der Ablauf braucht (`Loop::klangNamen`): wer `rechne`
     /// ruft, reicht sie in dieser Reihenfolge herein.
-    QStringList klangNamen;
-    std::vector<Stimme> stimmen;        ///< nur Stimmen mit Schlaegen
+    QStringList soundNames;
+    std::vector<Voice> voices;        ///< nur Stimmen mit Schlaegen
     double bpm = 0.0;                   ///< das Tempo des Loops — die Echo-Zeit haengt daran
     /// Die Tempo-Spur des Loops (SPT-3); leer = fest, `schrittFrames` gilt ueberall. Mit
     /// Punkten gilt `schrittFrames` nur vor dem ersten — die Stelle in Schritten rechnet
     /// `zeitachse()`.
-    std::vector<TempoPunkt> tempo;
-    int schritteJeSchlag = 0;
-    [[nodiscard]] Tempoachse zeitachse() const { return Tempoachse(bpm, schritteJeSchlag, tempo); }
+    std::vector<TempoPoint> tempo;
+    int stepsPerBeat = 0;
+    [[nodiscard]] TempoMap timeline() const { return TempoMap(bpm, stepsPerBeat, tempo); }
     /// Je Clip mit eingeschalteten Effekten in einem Kanal, der an ist, einer
     /// — auch wenn der Clip gerade keinen Schlag hat: sein Nachklang soll
     /// nicht abreissen, wenn jemand den letzten Schritt loescht.
-    std::vector<Bus> busse;
+    std::vector<Bus> buses;
     /// Je Clip mit einem Verlauf Expression einer (Stufe 28c-1): ein Drumkit mit der
     /// Kurve am Clip, ein Instrument ohne Saiten dazu mit der Spur des Musters. Ein
     /// Instrument mit Saiten traegt Expression im Ton (Stufe 28c-2b, SK12 a:
     /// `TonAngabe::ausdruckMuster`, `ausdruckClip`) und hat hier keinen Eintrag.
-    std::vector<Ausdruck> ausdruecke;
+    std::vector<Expression> expressions;
     /// Je Kanal, den ein wirksamer Baustein als Steuersignal nennt (auch mittelbar, auch
     /// ausgeschaltet), einer (Stufe 15l, WV5 a) — **in der Folge, in der sie zu rechnen
     /// sind**: ein Abgriff steht hinter jedem, dessen Signal seine Busse brauchen. Leer =
     /// keiner, alles wie bis Stufe 15k.
-    std::vector<Abgriff> abgriffe;
+    std::vector<Tap> taps;
 };
 
 /// Den Loop uebersetzen. Er muss gerichtet sein (`Loop::richte`). Kanaele,
@@ -199,7 +199,7 @@ struct Ablauf
 /// Ein Kanal, den ein wirksamer Baustein als Steuersignal nennt (Stufe 15l), hat einen
 /// Abgriff — auch ausgeschaltet (dann klingt er nicht, steuert aber); ohne solchen Baustein
 /// rechnet alles Bit fuer Bit wie bis Stufe 15k.
-[[nodiscard]] Ablauf plane(const Loop& loop, int rate, const InstrumentVon& saiten = {}, const Eingefroren& eingefroren = {});
+[[nodiscard]] Procedure plane(const Loop& loop, int rate, const InstrumentLookup& strings = {}, const Frozen& frozen = {});
 
 /// `frames` Abtastwerte ab `von` nach `aus` schreiben (Stereo, `2 * frames`
 /// Werte; der Block wird ueberschrieben). `klaenge[i]` ist der Klang zu
@@ -214,7 +214,7 @@ struct Ablauf
 /// Bus eines genannten Kanals landen dort, ohne Fader und Loop; wer ruft, gibt die Busse
 /// des Kanals dazu und mischt den Block mal `Abgriff::faktor`. Ohne `abgriffAus` gehen sie
 /// mit diesem Faktor nach `aus`.
-void rechne(const Ablauf& ablauf, const Klaenge& klaenge, std::int64_t von, int frames, float* aus,
-            float* const* busAus = nullptr, float* const* abgriffAus = nullptr);
+void compute(const Procedure& procedure, const Sounds& sounds, std::int64_t from, int frames, float* out,
+            float* const* busOutputs = nullptr, float* const* tapOutputs = nullptr);
 
 }  // namespace lumi::loop

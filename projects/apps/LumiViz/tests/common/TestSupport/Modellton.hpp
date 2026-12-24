@@ -52,7 +52,7 @@ using lumi::core_models::poolThreads;
 inline lumi::loop::Instrument fluegelMit(const lumi::core_models::hammer::HammerString& saite)
 {
     lumi::loop::Instrument instrument = fluegel(QStringLiteral("lib:steinway_d"), &saite);
-    fluegeltest::setzeUngedaempftAb(instrument.schichten[0], 89);  // D1 a
+    fluegeltest::setzeUngedaempftAb(instrument.layers[0], 89);  // D1 a
     return instrument;
 }
 
@@ -78,13 +78,13 @@ struct EbenenMessung
 
 inline EbenenMessung messeEbene(const lumi::loop::Instrument& instrument, int midi, int ebene, int dauerMs)
 {
-    lumi::loop::TonAngabe a;
-    a.hoehe = midi;
-    a.dauerMs = dauerMs;
-    a.anschlagStufe = stufeVonEbene(ebene);
-    const lumi::loop::Klang klang = lumi::loop::rendereTon(instrument, a, kRate);
+    lumi::loop::ToneSpec a;
+    a.height = midi;
+    a.durationMs = dauerMs;
+    a.velocityLevel = stufeVonEbene(ebene);
+    const lumi::loop::Sound klang = lumi::loop::renderTone(instrument, a, kRate);
     EbenenMessung m;
-    m.messung = lumi::measure::measureTone(klang.daten, kRate, lumi::measure::keyFrequency(midi), lumi::core_models::fft(), false, nullptr, nullptr,
+    m.messung = lumi::measure::measureTone(klang.data, kRate, lumi::measure::keyFrequency(midi), lumi::core_models::fft(), false, nullptr, nullptr,
                                         &m.huellen);
     return m;
 }

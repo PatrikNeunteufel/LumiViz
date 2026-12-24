@@ -27,36 +27,36 @@ namespace lumi::loop
 {
 
 /// TP1-3 a: der Rand ueber und unter den Werten, in Anteilen der Spanne …
-inline constexpr double kTempoRandAnteil = 0.15;
+inline constexpr double kTempoMarginShare = 0.15;
 /// … und wenigstens so weit um das Feld BPM.
-inline constexpr double kTempoRandMinBpm = 20.0;
+inline constexpr double kTempoMarginMinBpm = 20.0;
 
 /// Der Wertebereich der Tempo-Zeile in BPM.
-struct TempoBereich
+struct TempoRange
 {
-    double unten = 0.0;
-    double oben = 0.0;
-    [[nodiscard]] bool operator==(const TempoBereich&) const = default;
+    double bottom = 0.0;
+    double top = 0.0;
+    [[nodiscard]] bool operator==(const TempoRange&) const = default;
 };
 
 /// Der Wertebereich nach TP1-3 a fuer das Feld `bpm` und die Punkte `punkte`.
-[[nodiscard]] TempoBereich tempoBereich(double bpm, const std::vector<TempoPunkt>& punkte);
+[[nodiscard]] TempoRange tempoRange(double bpm, const std::vector<TempoPoint>& points);
 
 /// Gehoert der Punkt `i` zu einem Sprung (ein zweiter Punkt an derselben Stelle)?
-[[nodiscard]] bool imTempoSprung(const std::vector<TempoPunkt>& punkte, std::size_t i);
+[[nodiscard]] bool inTempoJump(const std::vector<TempoPoint>& points, std::size_t i);
 
 /// Beginnt am Punkt `i` eine Rampe (der naechste liegt an einer anderen Stelle, mit
 /// anderem Tempo)? Nur dann wirkt sein q.
-[[nodiscard]] bool beginntTempoRampe(const std::vector<TempoPunkt>& punkte, std::size_t i);
+[[nodiscard]] bool beginsTempoRamp(const std::vector<TempoPoint>& points, std::size_t i);
 
 /// Einen Punkt legen (die Punkte gerichtet): liegt an der Stelle schon einer, nimmt er
 /// dessen Tempo — an einem Sprung der zweite (SV2 a); sonst kommt er dazu, mit dem q der
 /// Rampe, in der er liegt (sonst der Vorgabe). Sein Platz; -1 = nicht moeglich (Stelle
 /// vor 0, Spur voll).
-int legeTempoPunkt(std::vector<TempoPunkt>& punkte, TempoPunkt punkt);
+int placeTempoPoint(std::vector<TempoPoint>& points, TempoPoint point);
 
 /// Aus dem Punkt `index` einen Sprung machen: ein zweiter an derselben Stelle (SV2 a).
 /// Der Platz des zweiten; -1 = nicht moeglich (schon ein Sprung, Spur voll).
-int legeTempoSprung(std::vector<TempoPunkt>& punkte, int index);
+int placeTempoJump(std::vector<TempoPoint>& points, int index);
 
 }  // namespace lumi::loop

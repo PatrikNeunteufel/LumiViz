@@ -58,13 +58,13 @@ struct Anwendung
     QApplication app{argc, argv};
 };
 
-Saitensatz gitarre(double runter = 0.0, double hoch = 0.0)
+StringSet gitarre(double runter = 0.0, double hoch = 0.0)
 {
-    Saitensatz satz;
-    satz.leer = stimmungsvorlagen()[0].leer;  // E2 A2 D3 G3 B3 E4
-    satz.mensurMm = 648.0;
-    satz.hebelRunterHt = runter;
-    satz.hebelHochHt = hoch;
+    StringSet satz;
+    satz.openNote = tuningTemplates()[0].openNote;  // E2 A2 D3 G3 B3 E4
+    satz.scaleLengthMm = 648.0;
+    satz.tremoloArmDownHt = runter;
+    satz.tremoloArmUpHt = hoch;
     return satz;
 }
 
@@ -72,17 +72,17 @@ Saitensatz gitarre(double runter = 0.0, double hoch = 0.0)
 Instrument saite(double runter = 0.0, double hoch = 0.0)
 {
     Instrument instrument;
-    instrument.saiten = gitarre(runter, hoch);
-    Schicht& s = instrument.schichten[0];
-    s.schwingung = Schwingung::Saite;
-    s.saitenModell = SaitenModell::ErweiterterKs;
-    s.anstiegMs = 1.0;
-    s.ausklangMs = 200.0;
-    s.hoehenDaempfung = 0.0;
-    s.steifheit = 0.0;
-    s.anschlagHaerte = 1.0;
-    s.klingSekunden = 3.2;
-    s.saitenUnterschied = 0.0;
+    instrument.strings = gitarre(runter, hoch);
+    Layer& s = instrument.layers[0];
+    s.oscillation = Oscillation::String;
+    s.stringModel = StringModel::ExtendedKs;
+    s.attackMs = 1.0;
+    s.releaseMs = 200.0;
+    s.highDamping = 0.0;
+    s.stiffness = 0.0;
+    s.pluckHardness = 1.0;
+    s.ringSeconds = 3.2;
+    s.stringVariation = 0.0;
     return instrument;
 }
 
@@ -90,27 +90,27 @@ Instrument saite(double runter = 0.0, double hoch = 0.0)
 Instrument folger(bool folgt, double runter = 0.0, double hoch = 0.0)
 {
     Instrument instrument;
-    instrument.saiten = gitarre(runter, hoch);
-    Schicht& s = instrument.schichten[0];
-    s.anstiegMs = 1.0;
-    s.abfallMs = 0.0;
-    s.halten = 1.0;
-    s.folgtSaite = folgt;
+    instrument.strings = gitarre(runter, hoch);
+    Layer& s = instrument.layers[0];
+    s.attackMs = 1.0;
+    s.decayMs = 0.0;
+    s.hold = 1.0;
+    s.followsString = folgt;
     return instrument;
 }
 
-TonAngabe ton(int hoehe, int saiteNr, int dauerMs = 1500)
+ToneSpec ton(int hoehe, int saiteNr, int dauerMs = 1500)
 {
-    TonAngabe t;
+    ToneSpec t;
     t.instrument = QStringLiteral("probe");
-    t.hoehe = hoehe;
-    t.dauerMs = dauerMs;
-    t.saite = saiteNr;
+    t.height = hoehe;
+    t.durationMs = dauerMs;
+    t.stringIndex = saiteNr;
     return t;
 }
 
 /// Die Tonhoehe zwischen 0,2 und 0,7 s in Cent gegen `soll`.
-double centBei(const Klang& klang, double soll)
+double centBei(const Sound& klang, double soll)
 {
     return cent(spitze(klang, soll, 400.0, 0.2, 0.5), soll);
 }
@@ -123,67 +123,67 @@ TEST_SUITE("LoopSaiteSpuren")
     {
         Instrument instrument = saite(3.0, 1.5);
         const QJsonObject json = alsJson(instrument);
-        CHECK(kInstrumentFassung >= 15);  // den Hebel gibt es seit Fassung 15
-        CHECK(json.value(QStringLiteral("version")).toInt() == kInstrumentFassung);  // geschrieben wird die juengste
+        CHECK(kInstrumentFormatVersion >= 15);  // den Hebel gibt es seit Fassung 15
+        CHECK(json.value(QStringLiteral("version")).toInt() == kInstrumentFormatVersion);  // geschrieben wird die juengste
         const QJsonObject saiten = json.value(QStringLiteral("strings")).toObject();
         CHECK(saiten.value(QStringLiteral("tremoloDown")).toDouble() == 3.0);
         CHECK(saiten.value(QStringLiteral("tremoloUp")).toDouble() == 1.5);
         Instrument gelesen;
-        REQUIRE(ausJson(json, gelesen));
-        CHECK(gelesen.saiten == instrument.saiten);
+        REQUIRE(fromJson(json, gelesen));
+        CHECK(gelesen.strings == instrument.strings);
         // ohne Hebel stehen beide da, als 0 (Memory „Datei-Felder immer schreiben")
         CHECK(alsJson(saite()).value(QStringLiteral("strings")).toObject().contains(QStringLiteral("tremoloDown")));
-        CHECK_FALSE(saite().saiten.hatHebel());
+        CHECK_FALSE(saite().strings.hasTremoloArm());
         // in ihre Grenzen
-        Saitensatz zuViel = gitarre(-1.0, 99.0);
-        richteSaiten(zuViel);
-        CHECK(zuViel.hebelRunterHt == 0.0);
-        CHECK(zuViel.hebelHochHt == kHebelMaxHt);
+        StringSet zuViel = gitarre(-1.0, 99.0);
+        sanitizeStrings(zuViel);
+        CHECK(zuViel.tremoloArmDownHt == 0.0);
+        CHECK(zuViel.tremoloArmUpHt == kTremoloArmMaxHt);
 
         // die Zeile Tuning
         Anwendung anwendung;
-        SaitenZeile zeile;
-        zeile.zeige(gitarre());
+        StringRow zeile;
+        zeile.showState(gitarre());
         auto* haken = zeile.findChild<QCheckBox*>(QStringLiteral("creatorTremoloArm"));
         auto* runter = zeile.findChild<QDoubleSpinBox*>(QStringLiteral("creatorTremoloDown"));
         REQUIRE(haken != nullptr);
         REQUIRE(runter != nullptr);
         CHECK_FALSE(haken->isChecked());
-        Saitensatz gemeldet;
-        QObject::connect(&zeile, &SaitenZeile::geaendert, [&gemeldet](const Saitensatz& s) { gemeldet = s; });
+        StringSet gemeldet;
+        QObject::connect(&zeile, &StringRow::changed, [&gemeldet](const StringSet& s) { gemeldet = s; });
         haken->setChecked(true);
-        CHECK(gemeldet.hebelRunterHt == kHebelRunterVorgabe);
-        CHECK(gemeldet.hebelHochHt == kHebelHochVorgabe);
+        CHECK(gemeldet.tremoloArmDownHt == kTremoloArmDownDefault);
+        CHECK(gemeldet.tremoloArmUpHt == kTremoloArmUpDefault);
         runter->setValue(4.5);
-        CHECK(gemeldet.hebelRunterHt == 4.5);
+        CHECK(gemeldet.tremoloArmDownHt == 4.5);
         haken->setChecked(false);
-        CHECK_FALSE(gemeldet.hatHebel());
+        CHECK_FALSE(gemeldet.hasTremoloArm());
     }
 
     TEST_CASE("Loop Saite Spuren 28c-2a: Pitch an der Saite nur mit Hebel, in seinen Grenzen — gemessen")
     {
         const double e4 = 440.0 * std::exp2((64 - 69) / 12.0);
-        TonAngabe a = ton(64, 5);  // die hohe E-Saite, leer
-        const Klang ohneSpur = rendereTon(saite(2.0, 1.0), a, kRate);
-        a.tonhoehe = {{0, 100}};
+        ToneSpec a = ton(64, 5);  // die hohe E-Saite, leer
+        const Sound ohneSpur = renderTone(saite(2.0, 1.0), a, kRate);
+        a.pitch = {{0, 100}};
         // ohne Hebel: die Saite ueberhoert die Spur — Bit fuer Bit wie ohne
-        const Klang ohneHebel = rendereTon(saite(), a, kRate);
-        CHECK(ohneHebel.daten == rendereTon(saite(), ton(64, 5), kRate).daten);
+        const Sound ohneHebel = renderTone(saite(), a, kRate);
+        CHECK(ohneHebel.data == renderTone(saite(), ton(64, 5), kRate).data);
         CHECK(std::abs(centBei(ohneHebel, e4)) < 3.0);
         // mit Hebel: einen Halbton hoeher (die Grenze nach oben ist 1)
-        const double hoeher = centBei(rendereTon(saite(2.0, 1.0), a, kRate), e4);
+        const double hoeher = centBei(renderTone(saite(2.0, 1.0), a, kRate), e4);
         MESSAGE("Hebel +1: " << hoeher << " ct");
         CHECK(hoeher == doctest::Approx(100.0).epsilon(0.05));
         // +3 Halbtoene: auf die Grenze nach oben gekappt; −3: auf die nach unten (2)
-        a.tonhoehe = {{0, 300}};
-        CHECK(centBei(rendereTon(saite(2.0, 1.0), a, kRate), e4) == doctest::Approx(100.0).epsilon(0.05));
-        a.tonhoehe = {{0, -300}};
-        const double tiefer = centBei(rendereTon(saite(2.0, 1.0), a, kRate), e4);
+        a.pitch = {{0, 300}};
+        CHECK(centBei(renderTone(saite(2.0, 1.0), a, kRate), e4) == doctest::Approx(100.0).epsilon(0.05));
+        a.pitch = {{0, -300}};
+        const double tiefer = centBei(renderTone(saite(2.0, 1.0), a, kRate), e4);
         MESSAGE("Hebel −3, Grenze 2: " << tiefer << " ct");
         CHECK(tiefer == doctest::Approx(-200.0).epsilon(0.05));
         // ein tiefer Fall: der Ring waechst mit — der Ton bleibt da und rein
-        a.tonhoehe = {{0, -2400}};
-        const Klang fall = rendereTon(saite(24.0, 0.0), a, kRate);
+        a.pitch = {{0, -2400}};
+        const Sound fall = renderTone(saite(24.0, 0.0), a, kRate);
         const double zweiOktaven = centBei(fall, e4 / 4.0);
         MESSAGE("Hebel −24: " << zweiOktaven << " ct neben E2");
         CHECK(std::abs(zweiOktaven) < 10.0);
@@ -193,9 +193,9 @@ TEST_SUITE("LoopSaiteSpuren")
     TEST_CASE("Loop Saite Spuren 28c-2a: Vibrato an der Saite — ohne Rate 5,5 Hz, mit der Tiefe der Spur")
     {
         const double e4 = 440.0 * std::exp2((64 - 69) / 12.0);
-        TonAngabe a = ton(64, 5, 2000);
+        ToneSpec a = ton(64, 5, 2000);
         a.vibrato = {{0, 50}};
-        const Klang klang = rendereTon(saite(), a, kRate);  // auch ohne Hebel: der Finger
+        const Sound klang = renderTone(saite(), a, kRate);  // auch ohne Hebel: der Finger
         double hoch = -1e9;
         double tief = 1e9;
         for (double s = 0.2; s < 1.6; s += 0.02)
@@ -208,7 +208,7 @@ TEST_SUITE("LoopSaiteSpuren")
         CHECK(hoch > 30.0);
         CHECK(tief < -30.0);
         // ohne Spur steht der Ton
-        const Klang still = rendereTon(saite(), ton(64, 5, 2000), kRate);
+        const Sound still = renderTone(saite(), ton(64, 5, 2000), kRate);
         double h2 = -1e9;
         double t2 = 1e9;
         for (double s = 0.2; s < 1.6; s += 0.02)
@@ -222,46 +222,46 @@ TEST_SUITE("LoopSaiteSpuren")
 
     TEST_CASE("Loop Saite Spuren 28c-2a: was der Saite folgt — mit Hebel in seinen Grenzen, ohne mit der eigenen Pitch range")
     {
-        TonAngabe a = ton(69, 4);  // 440 Hz
-        a.tonhoehe = {{0, 300}};
+        ToneSpec a = ton(69, 4);  // 440 Hz
+        a.pitch = {{0, 300}};
         // Follow string mit Hebel (oben 1): folgt der Saite
-        CHECK(centBei(rendereTon(folger(true, 2.0, 1.0), a, kRate), 440.0) == doctest::Approx(100.0).epsilon(0.02));
+        CHECK(centBei(renderTone(folger(true, 2.0, 1.0), a, kRate), 440.0) == doctest::Approx(100.0).epsilon(0.02));
         // Follow string ohne Hebel: rechnet selbst, mit ihrer Pitch range (2) — SF7 a
-        CHECK(centBei(rendereTon(folger(true), a, kRate), 440.0) == doctest::Approx(200.0).epsilon(0.02));
+        CHECK(centBei(renderTone(folger(true), a, kRate), 440.0) == doctest::Approx(200.0).epsilon(0.02));
         // Own note: immer die eigene Pitch range, auch mit Hebel
-        CHECK(centBei(rendereTon(folger(false, 2.0, 1.0), a, kRate), 440.0) == doctest::Approx(200.0).epsilon(0.02));
+        CHECK(centBei(renderTone(folger(false, 2.0, 1.0), a, kRate), 440.0) == doctest::Approx(200.0).epsilon(0.02));
     }
 
     TEST_CASE("Loop Saite Spuren 28c-2a: die Planung — die Toene eines Saiteninstruments tragen die Spuren")
     {
         Loop loop;
-        Muster m;
+        Pattern m;
         m.name = QStringLiteral("G");
-        m.art = MusterArt::Instrument;
-        m.takte = 1;
+        m.art = PatternKind::Instrument;
+        m.bars = 1;
         m.instrument = QStringLiteral("probe");
-        m.noten = {Note{0, 8, 64}, Note{8, 8, 67}};
-        m.zeitspuren.von(Steuerspur::Pitch) = {{0.0, 0.0}, {8.0, -1.0}};
-        m.zeitspuren.von(Steuerspur::Vibrato) = {{0.0, 30.0}};
-        loop.muster = {m};
-        loop.kanaele = {Kanal{QStringLiteral("K"), true, {LoopClip(QStringLiteral("G"), 0, 1)}}};
-        loop.richte();
-        const InstrumentVon saiten = [](const QString&) { return gitarre(2.0, 1.0); };
-        const std::vector<ClipToene> toene = toeneImKanal(loop, 0, saiten);
+        m.notes = {Note{0, 8, 64}, Note{8, 8, 67}};
+        m.timeLanes.from(ControlLane::Pitch) = {{0.0, 0.0}, {8.0, -1.0}};
+        m.timeLanes.from(ControlLane::Vibrato) = {{0.0, 30.0}};
+        loop.pattern = {m};
+        loop.channels = {Channel{QStringLiteral("K"), true, {LoopClip(QStringLiteral("G"), 0, 1)}}};
+        loop.sanitize();
+        const InstrumentLookup saiten = [](const QString&) { return gitarre(2.0, 1.0); };
+        const std::vector<ClipTones> toene = tonesInChannel(loop, 0, saiten);
         REQUIRE(toene.size() == 1);
-        const GeplanterTon& erste = toene[0][0][0];
-        CHECK(erste.tonhoehe == std::vector<TonPunkt>{{0, 0}, {1000, -100}});
-        CHECK(erste.vibrato == std::vector<TonPunkt>{{0, 30}, {1000, 30}});
-        const QStringList namen = loop.klangNamen(saiten);
-        CHECK(namen.contains(tonKlang(erste)));
-        const Ablauf ablauf = plane(loop, kRate, saiten);
-        for (const Stimme& stimme : ablauf.stimmen) CHECK(stimme.klang >= 0);
+        const PlannedTone& erste = toene[0][0][0];
+        CHECK(erste.pitch == std::vector<TonePoint>{{0, 0}, {1000, -100}});
+        CHECK(erste.vibrato == std::vector<TonePoint>{{0, 30}, {1000, 30}});
+        const QStringList namen = loop.soundNames(saiten);
+        CHECK(namen.contains(toneSound(erste)));
+        const Procedure ablauf = plane(loop, kRate, saiten);
+        for (const Voice& stimme : ablauf.voices) CHECK(stimme.sound >= 0);
         // ohne Spuren derselbe Name wie bis Stufe 27
         Loop ohne = loop;
-        ohne.muster.front().zeitspuren = Zeitspuren{};
-        const std::vector<ClipToene> ohneToene = toeneImKanal(ohne, 0, saiten);
-        const GeplanterTon& schlicht = ohneToene[0][0][0];
-        CHECK(schlicht.tonhoehe.empty());
+        ohne.pattern.front().timeLanes = TimeLanes{};
+        const std::vector<ClipTones> ohneToene = tonesInChannel(ohne, 0, saiten);
+        const PlannedTone& schlicht = ohneToene[0][0][0];
+        CHECK(schlicht.pitch.empty());
         CHECK(schlicht.vibrato.empty());
     }
 }

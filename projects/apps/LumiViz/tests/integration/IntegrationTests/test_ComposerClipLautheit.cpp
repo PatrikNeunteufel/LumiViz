@@ -161,19 +161,19 @@ TEST_SUITE("ComposerClipLautheit")
         const App app;
         const QString pfad = looptest::repoWurzel().filePath(QStringLiteral("asset/loop/effects_demo.lvloop"));
         lumi::loop::Loop loop;
-        REQUIRE(lumi::loop::ladeLoop(pfad, loop));
-        loop.richte();
-        const lumi::loop::Ablauf ablauf = lumi::loop::plane(loop, kRate);
-        REQUIRE(ablauf.durchlaufFrames > 0);
+        REQUIRE(lumi::loop::loadLoop(pfad, loop));
+        loop.sanitize();
+        const lumi::loop::Procedure ablauf = lumi::loop::plane(loop, kRate);
+        REQUIRE(ablauf.passFrames > 0);
         const auto klaenge =
-            std::make_shared<const lumi::loop::Klaenge>(looptest::klaengeOhneEngine(ablauf));
+            std::make_shared<const lumi::loop::Sounds>(looptest::klaengeOhneEngine(ablauf));
 
         // von Hand: zwei Durchlaeufe am Stueck, gemessen der zweite
         Loudness erwartet;
         {
-            lumi::loop::Klangerzeuger erzeuger;
-            erzeuger.setzeProgramm(lumi::loop::baueProgramm(loop, kRate, klaenge));
-            const auto frames = static_cast<std::size_t>(ablauf.durchlaufFrames);
+            lumi::loop::SoundGenerator erzeuger;
+            erzeuger.setProgram(lumi::loop::buildProgram(loop, kRate, klaenge));
+            const auto frames = static_cast<std::size_t>(ablauf.passFrames);
             std::vector<float> zwei(frames * 4);
             for (std::size_t stelle = 0; stelle < 2 * frames; stelle += 441)
                 erzeuger.render(zwei.data() + 2 * stelle, static_cast<int>(std::min<std::size_t>(441, 2 * frames - stelle)));
@@ -185,7 +185,7 @@ TEST_SUITE("ComposerClipLautheit")
         double zuletzt = -1.0;
         int meldungen = 0;
         const std::optional<Loudness> gemessen =
-            messeLoop(lumi::loop::baueProgramm(loop, kRate, klaenge), kRate, [&](double anteil) {
+            messeLoop(lumi::loop::buildProgram(loop, kRate, klaenge), kRate, [&](double anteil) {
                 CHECK(anteil >= zuletzt);
                 zuletzt = anteil;
                 ++meldungen;
@@ -200,13 +200,13 @@ TEST_SUITE("ComposerClipLautheit")
 
         // abgebrochen: kein Ergebnis
         int bis = 0;
-        CHECK_FALSE(messeLoop(lumi::loop::baueProgramm(loop, kRate, klaenge), kRate, [&](double) {
+        CHECK_FALSE(messeLoop(lumi::loop::buildProgram(loop, kRate, klaenge), kRate, [&](double) {
                         return ++bis < 5;
                     }).has_value());
         CHECK(bis == 5);
         // kein Programm, keine Rate
         CHECK_FALSE(messeLoop(nullptr, kRate, {}).has_value());
-        CHECK_FALSE(messeLoop(lumi::loop::baueProgramm(loop, kRate, klaenge), 0, {}).has_value());
+        CHECK_FALSE(messeLoop(lumi::loop::buildProgram(loop, kRate, klaenge), 0, {}).has_value());
     }
 
     TEST_CASE("G5 Song messen ueber die BassEngine: der Ausschnitt, stueckweise dekodiert")

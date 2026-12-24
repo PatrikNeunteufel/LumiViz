@@ -78,11 +78,11 @@ const std::map<std::string, List>& umlaufTafeln()
         for (const Preset& v : templates())
         {
             const QJsonObject o = inst.value(QString::fromStdString(v.name)).toObject();
-            r[v.name] = lumi::loop::werteAusJson(coreType().table, o).list(kRoundTripTable);
+            r[v.name] = lumi::loop::valuesFromJson(coreType().table, o).list(kRoundTripTable);
             // S304 (RG1 a): die Tafel des 4' steht in der Datei als eigenes Instrument
             const QString vier = QString::fromStdString(v.name) + QStringLiteral("_four_foot");
             if (inst.contains(vier))
-                r[v.name + "_four_foot"] = lumi::loop::werteAusJson(coreType().table, inst.value(vier).toObject()).list(kRoundTripTable);
+                r[v.name + "_four_foot"] = lumi::loop::valuesFromJson(coreType().table, inst.value(vier).toObject()).list(kRoundTripTable);
         }
         return r;
     }();

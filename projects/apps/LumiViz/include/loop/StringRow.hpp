@@ -35,91 +35,91 @@ namespace lumi::loop
 
 /// Ein Feld fuer eine Tonhoehe (MIDI 0 … 127), das den Namen zeigt: „E2", „C#4".
 /// Getippt wird ein Name („Eb3", „g4") oder eine Zahl.
-class TonFeld : public QSpinBox
+class ToneField : public QSpinBox
 {
     Q_OBJECT
 
 public:
-    explicit TonFeld(QWidget* parent = nullptr);
+    explicit ToneField(QWidget* parent = nullptr);
     /// Die Tonhoehe zu einem Namen („E2", „C#4", „Bb3", auch klein); -1 = keiner.
-    [[nodiscard]] static int hoeheAus(const QString& text);
+    [[nodiscard]] static int pitchFrom(const QString& text);
 
 protected:
-    [[nodiscard]] QString textFromValue(int wert) const override;
+    [[nodiscard]] QString textFromValue(int value) const override;
     [[nodiscard]] int valueFromText(const QString& text) const override;
     [[nodiscard]] QValidator::State validate(QString& text, int& pos) const override;
 };
 
-class SaitenZeile : public QWidget
+class StringRow : public QWidget
 {
     Q_OBJECT
 
 public:
-    explicit SaitenZeile(QWidget* parent = nullptr);
+    explicit StringRow(QWidget* parent = nullptr);
 
     /// Diesen Saitensatz zeigen — ohne `geaendert`.
-    void zeige(const Saitensatz& saiten);
+    void showState(const StringSet& strings);
     /// Seit 34k-8f (ZG2 a, Skizze gebilligt S240): der Satz kommt aus dem Kern `kern` (sein Titel; leer = nicht). Dann
     /// stehen Stimmung, Saiten, Scale, Frets und Fretless gesperrt da, mit dem Kern als Quelle; Capo und String choice
     /// bleiben frei, der Tremolo arm entfaellt. Die Setter der gesperrten Felder tun dann nichts.
-    void setzeVomKern(const QString& kern);
-    [[nodiscard]] bool vomKern() const { return !m_vomKern.isEmpty(); }
-    [[nodiscard]] const Saitensatz& saiten() const { return m_saiten; }
+    void setFromCore(const QString& core);
+    [[nodiscard]] bool fromCore() const { return !m_fromCore.isEmpty(); }
+    [[nodiscard]] const StringSet& strings() const { return m_strings; }
 
     /// Was die Auswahl Tuning zeigt: `kKeine` (None), `kEigene` (Custom) oder
     /// der Platz in `stimmungsvorlagen()`.
-    static constexpr int kKeine = -1;
-    static constexpr int kEigene = -2;
-    [[nodiscard]] int vorlagePlatz() const;
+    static constexpr int kNone = -1;
+    static constexpr int kOwn = -2;
+    [[nodiscard]] int templateSlot() const;
 
     // --- was die Bedienelemente ausloesen (auch fuer Tests) -------------------
     /// Eine Vorlage waehlen: ihre Toene und ihre Mensur; Capo und String
     /// choice bleiben. `kKeine` = kein Saiteninstrument.
-    void waehleVorlage(int platz);
+    void selectTemplate(int slot);
     /// Strings: so viele Saiten. Mehr = neue oben, je eine Quarte ueber der
     /// hoechsten bisher; weniger = die obersten fallen weg.
-    void setzeAnzahl(int anzahl);
+    void setCount(int count);
     /// Den Ton der leeren Saite `saite` (ab 0) setzen.
-    void setzeTon(int saite, int hoehe);
-    void setzeCapo(int capo);
-    void setzeMensur(double mm);
-    void setzeWahl(Saitenwahl wahl);
+    void setTone(int stringIndex, int height);
+    void setCapo(int capo);
+    void setScaleLength(double mm);
+    void setChoice(StringChoice choice);
     /// *Fretless* (Stufe 25c, S-L9 a).
-    void setzeBundlos(bool bundlos);
+    void setFretless(bool fretless);
     /// *Tremolo arm* (Stufe 28c-2a, SK11 a): an = die Vorgaben (2 nach unten, 1 nach oben),
     /// aus = beide 0. Die Grenzen je Richtung in Halbtoenen; sind beide 0, ist er aus.
-    void setzeHebel(bool an);
-    void setzeHebelRunter(double ht);
-    void setzeHebelHoch(double ht);
+    void setTremoloArm(bool an);
+    void setTremoloArmDown(double ht);
+    void setTremoloArmUp(double ht);
 
 Q_SIGNALS:
-    void geaendert(const Saitensatz& saiten);
+    void changed(const StringSet& strings);
 
 private:
     /// Die Felder nach `m_saiten` stellen, ohne Signale.
-    void zeigeFelder();
+    void showFields();
     /// `m_saiten` in die Grenzen bringen, zeigen, melden.
-    void melde();
+    void notify();
 
-    Saitensatz m_saiten;
-    QString m_vomKern;              ///< der Titel des Kerns, der den Satz gibt (34k-8f); leer = keiner
-    QComboBox* m_vorlage = nullptr;
-    QLabel* m_kernFeld = nullptr;   ///< „From core: …“ statt der Auswahl Tuning (34k-8f)
-    QLabel* m_anzahlName = nullptr;
-    QSpinBox* m_anzahl = nullptr;
-    std::vector<TonFeld*> m_toene;  ///< `kSaitenMax` Felder; gezeigt so viele, wie es Saiten gibt
+    StringSet m_strings;
+    QString m_fromCore;              ///< der Titel des Kerns, der den Satz gibt (34k-8f); leer = keiner
+    QComboBox* m_template = nullptr;
+    QLabel* m_coreField = nullptr;   ///< „From core: …“ statt der Auswahl Tuning (34k-8f)
+    QLabel* m_countName = nullptr;
+    QSpinBox* m_count = nullptr;
+    std::vector<ToneField*> m_tones;  ///< `kSaitenMax` Felder; gezeigt so viele, wie es Saiten gibt
     QLabel* m_capoName = nullptr;
     QSpinBox* m_capo = nullptr;
-    QLabel* m_mensurName = nullptr;
-    QDoubleSpinBox* m_mensur = nullptr;
-    QLabel* m_wahlName = nullptr;
-    QComboBox* m_wahl = nullptr;
-    QLabel* m_buendeName = nullptr;  ///< Frets: die Grenze des Instruments, nur angezeigt (34k-8f)
-    QSpinBox* m_buende = nullptr;
-    QCheckBox* m_bundlos = nullptr;  ///< Fretless (Stufe 25c)
-    QCheckBox* m_hebel = nullptr;    ///< Tremolo arm (Stufe 28c-2a)
-    QDoubleSpinBox* m_hebelRunter = nullptr;
-    QDoubleSpinBox* m_hebelHoch = nullptr;
+    QLabel* m_scaleLengthName = nullptr;
+    QDoubleSpinBox* m_scaleLength = nullptr;
+    QLabel* m_choiceName = nullptr;
+    QComboBox* m_selection = nullptr;
+    QLabel* m_fretsName = nullptr;  ///< Frets: die Grenze des Instruments, nur angezeigt (34k-8f)
+    QSpinBox* m_frets = nullptr;
+    QCheckBox* m_fretless = nullptr;  ///< Fretless (Stufe 25c)
+    QCheckBox* m_tremoloArm = nullptr;    ///< Tremolo arm (Stufe 28c-2a)
+    QDoubleSpinBox* m_tremoloArmDown = nullptr;
+    QDoubleSpinBox* m_tremoloArmUp = nullptr;
 };
 
 }  // namespace lumi::loop

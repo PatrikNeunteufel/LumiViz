@@ -57,7 +57,7 @@ class IEventBus;
 
 namespace lumi::loop
 {
-class FreezeAuftrag;
+class FreezeJob;
 }
 
 namespace lumi::ui
@@ -72,7 +72,7 @@ namespace lumi::ui
 struct FreezeTon
 {
     int rate = 0;
-    lumi::loop::Dekodierer dekodierer;
+    lumi::loop::Decoder dekodierer;
 };
 /// Wie das Loop-Panel: die Rate der Engine (ohne eine: 44100), dekodiert ueber sie.
 [[nodiscard]] FreezeTon freezeTonVon(IAudioEngine* engine);
@@ -139,8 +139,8 @@ private:
     std::vector<QString> m_rechenzeit;  ///< je Teil „3.2 s" oder leer
     QTreeWidgetItem* m_frozenGruppe = nullptr;
     QCheckBox* m_frozenHaken = nullptr;
-    std::unique_ptr<lumi::loop::FreezeAuftrag> m_freeze;
-    std::vector<lumi::loop::ClipOrt> m_freezeOrte;  ///< was der Auftrag rechnet
+    std::unique_ptr<lumi::loop::FreezeJob> m_freeze;
+    std::vector<lumi::loop::ClipPlace> m_freezeOrte;  ///< was der Auftrag rechnet
     QTimer* m_uhr = nullptr;
     bool m_wartet = false;
 };

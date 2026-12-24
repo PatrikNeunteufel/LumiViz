@@ -13,40 +13,40 @@ namespace lumi::loop
 namespace
 {
 
-ComposerAbfragen& angemeldet()
+ComposerQueries& registered()
 {
-    static ComposerAbfragen abfragen;
-    return abfragen;
+    static ComposerQueries queries;
+    return queries;
 }
 
 }  // namespace
 
-void setzeComposerAbfragen(ComposerAbfragen abfragen)
+void setComposerQueries(ComposerQueries queries)
 {
-    angemeldet() = std::move(abfragen);
+    registered() = std::move(queries);
 }
 
-bool composerFuehrtTon()
+bool composerLeadsAudio()
 {
-    const auto& f = angemeldet().fuehrtTon;
+    const auto& f = registered().leadsAudio;
     return f ? f() : false;
 }
 
-std::vector<double> composerLoopStellenMs(const QString& datei)
+std::vector<double> composerLoopPositionsMs(const QString& file)
 {
-    const auto& f = angemeldet().loopStellenMs;
-    return f ? f(datei) : std::vector<double>{};
+    const auto& f = registered().loopPositionsMs;
+    return f ? f(file) : std::vector<double>{};
 }
 
-double composerLoopStelleMs(const QString& datei)
+double composerLoopPositionMs(const QString& file)
 {
-    const std::vector<double> stellen = composerLoopStellenMs(datei);
-    return stellen.empty() ? -1.0 : stellen.front();
+    const std::vector<double> positions = composerLoopPositionsMs(file);
+    return positions.empty() ? -1.0 : positions.front();
 }
 
-bool mitlaufenSeitenweise()
+bool followPlayheadPageWise()
 {
-    const auto& f = angemeldet().mitlaufenSeitenweise;
+    const auto& f = registered().followPlayheadPageWise;
     return f ? f() : false;
 }
 

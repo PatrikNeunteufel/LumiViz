@@ -27,181 +27,181 @@ namespace lumi::loop
 namespace
 {
 
-constexpr int kNameLang = 18;  ///< laengere Namen stehen gekuerzt da, ganz im Tooltip
+constexpr int kLongName = 18;  ///< laengere Namen stehen gekuerzt da, ganz im Tooltip
 
-QPixmap leeresBild(int seite, qreal dichte)
+QPixmap emptyImage(int side, qreal density)
 {
-    QPixmap bild(QSize(seite, seite) * dichte);
-    bild.setDevicePixelRatio(dichte);
-    bild.fill(Qt::transparent);
-    return bild;
+    QPixmap image(QSize(side, side) * density);
+    image.setDevicePixelRatio(density);
+    image.fill(Qt::transparent);
+    return image;
 }
 
 /// Das Farbfeld einer Stimme: gefuellt, ausgeblendet nur umrandet, ab der neunten mit Streifen.
-QIcon farbfeld(int nr, bool sichtbar, const QColor& streifen, qreal dichte)
+QIcon colorField(int nr, bool visible, const QColor& strip, qreal density)
 {
-    QPixmap bild = leeresBild(12, dichte);
-    QPainter p(&bild);
-    p.setPen(stimmenFarbe(nr));
-    p.setBrush(sichtbar ? QBrush(stimmenFarbe(nr)) : QBrush(Qt::NoBrush));
+    QPixmap image = emptyImage(12, density);
+    QPainter p(&image);
+    p.setPen(voiceColor(nr));
+    p.setBrush(visible ? QBrush(voiceColor(nr)) : QBrush(Qt::NoBrush));
     p.drawRect(0, 0, 11, 11);
-    if (stimmeMitStreifen(nr)) p.fillRect(0, 0, 4, 12, streifen);
+    if (voiceWithStrip(nr)) p.fillRect(0, 0, 4, 12, strip);
     p.end();
-    return QIcon(bild);
+    return QIcon(image);
 }
 
 /// Ein Auge; ausgeblendet durchgestrichen.
-QIcon augenbild(bool offen, const QColor& farbe, qreal dichte)
+QIcon eyeImage(bool open, const QColor& color, qreal density)
 {
-    QPixmap bild = leeresBild(16, dichte);
-    QPainter p(&bild);
+    QPixmap image = emptyImage(16, density);
+    QPainter p(&image);
     p.setRenderHint(QPainter::Antialiasing);
-    p.setPen(QPen(farbe, 1.3));
+    p.setPen(QPen(color, 1.3));
     QPainterPath lid(QPointF(1.5, 8.0));
     lid.quadTo(QPointF(8.0, 0.5), QPointF(14.5, 8.0));
     lid.quadTo(QPointF(8.0, 15.5), QPointF(1.5, 8.0));
     p.drawPath(lid);
     p.drawEllipse(QPointF(8.0, 8.0), 2.2, 2.2);
-    if (!offen) p.drawLine(QPointF(2.5, 14.0), QPointF(13.5, 2.0));
+    if (!open) p.drawLine(QPointF(2.5, 14.0), QPointF(13.5, 2.0));
     p.end();
-    return QIcon(bild);
+    return QIcon(image);
 }
 
 }  // namespace
 
-StimmenZeile::StimmenZeile(QWidget* parent) : QWidget(parent)
+VoiceRow::VoiceRow(QWidget* parent) : QWidget(parent)
 {
     setObjectName(QStringLiteral("editorVoices"));
-    m_reihe = new QHBoxLayout(this);
-    m_reihe->setContentsMargins(0, 0, 0, 0);
-    m_reihe->setSpacing(6);
-    auto* titel = new QLabel(tr("Voices"), this);
-    titel->setToolTip(tr("Which hand or part a note belongs to. Only for the eye and for editing — the sound stays the same"));
-    m_reihe->addWidget(titel);
-    m_neu = new QPushButton(tr("+ Voice"), this);
-    m_neu->setObjectName(QStringLiteral("editorVoiceAdd"));
-    m_neu->setToolTip(tr("Add a voice; new notes then go into it"));
-    m_reihe->addWidget(m_neu);
-    m_reihe->addStretch(1);
-    connect(m_neu, &QPushButton::clicked, this, &StimmenZeile::neueVerlangt);
+    m_row = new QHBoxLayout(this);
+    m_row->setContentsMargins(0, 0, 0, 0);
+    m_row->setSpacing(6);
+    auto* title = new QLabel(tr("Voices"), this);
+    title->setToolTip(tr("Which hand or part a note belongs to. Only for the eye and for editing — the sound stays the same"));
+    m_row->addWidget(title);
+    m_new = new QPushButton(tr("+ Voice"), this);
+    m_new->setObjectName(QStringLiteral("editorVoiceAdd"));
+    m_new->setToolTip(tr("Add a voice; new notes then go into it"));
+    m_row->addWidget(m_new);
+    m_row->addStretch(1);
+    connect(m_new, &QPushButton::clicked, this, &VoiceRow::newRequested);
 }
 
-void StimmenZeile::zeige(const Muster& muster, const std::array<bool, kStimmenMax + 1>& sichtbar, int aktiv)
+void VoiceRow::showState(const Pattern& pattern, const std::array<bool, kVoicesMax + 1>& visible, int active)
 {
-    const int zahl = stimmenZahl(muster);
-    std::vector<int> nummern;
-    for (int nr = 1; nr <= zahl; ++nr) nummern.push_back(nr);
+    const int number = voiceCount(pattern);
+    std::vector<int> numbers;
+    for (int nr = 1; nr <= number; ++nr) numbers.push_back(nr);
     // Noten ohne Stimme liessen sich sonst weder ausblenden noch markieren
-    if (zahl > 0 && std::any_of(muster.noten.begin(), muster.noten.end(), [](const Note& n) { return n.stimme == 0; }))
-        nummern.push_back(0);
+    if (number > 0 && std::any_of(pattern.notes.begin(), pattern.notes.end(), [](const Note& n) { return n.voice == 0; }))
+        numbers.push_back(0);
     // spaeter loeschen: der Klick, der hierher fuehrt, kann aus einem dieser Felder kommen
-    while (m_felder.size() > nummern.size())
+    while (m_fields.size() > numbers.size())
     {
-        m_felder.back().rahmen->hide();
-        m_felder.back().rahmen->deleteLater();
-        m_felder.pop_back();
+        m_fields.back().frame->hide();
+        m_fields.back().frame->deleteLater();
+        m_fields.pop_back();
     }
-    while (m_felder.size() < nummern.size())
+    while (m_fields.size() < numbers.size())
     {
-        const std::size_t platz = m_felder.size();
-        Feld feld;
-        feld.rahmen = new QFrame(this);
-        auto* innen = new QHBoxLayout(feld.rahmen);
-        innen->setContentsMargins(2, 1, 2, 1);
-        innen->setSpacing(0);
-        feld.name = new QToolButton(feld.rahmen);
-        feld.name->setAutoRaise(true);
-        feld.name->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
-        feld.name->setIconSize(QSize(12, 12));
-        feld.name->setContextMenuPolicy(Qt::CustomContextMenu);
-        feld.auge = new QToolButton(feld.rahmen);
-        feld.auge->setAutoRaise(true);
-        feld.auge->setIconSize(QSize(16, 16));
-        innen->addWidget(feld.name);
-        innen->addWidget(feld.auge);
-        m_reihe->insertWidget(1 + static_cast<int>(platz), feld.rahmen);
-        connect(feld.name, &QToolButton::clicked, this, [this, platz] { Q_EMIT gewaehlt(m_felder[platz].nr); });
-        connect(feld.auge, &QToolButton::clicked, this, [this, platz] {
-            const Feld& f = m_felder[platz];
-            Q_EMIT sichtbarVerlangt(f.nr, !f.auge->property("offen").toBool());
+        const std::size_t slot = m_fields.size();
+        Field field;
+        field.frame = new QFrame(this);
+        auto* inner = new QHBoxLayout(field.frame);
+        inner->setContentsMargins(2, 1, 2, 1);
+        inner->setSpacing(0);
+        field.name = new QToolButton(field.frame);
+        field.name->setAutoRaise(true);
+        field.name->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
+        field.name->setIconSize(QSize(12, 12));
+        field.name->setContextMenuPolicy(Qt::CustomContextMenu);
+        field.eye = new QToolButton(field.frame);
+        field.eye->setAutoRaise(true);
+        field.eye->setIconSize(QSize(16, 16));
+        inner->addWidget(field.name);
+        inner->addWidget(field.eye);
+        m_row->insertWidget(1 + static_cast<int>(slot), field.frame);
+        connect(field.name, &QToolButton::clicked, this, [this, slot] { Q_EMIT selected(m_fields[slot].nr); });
+        connect(field.eye, &QToolButton::clicked, this, [this, slot] {
+            const Field& f = m_fields[slot];
+            Q_EMIT visibleRequested(f.nr, !f.eye->property("offen").toBool());
         });
-        connect(feld.name, &QToolButton::customContextMenuRequested, this, [this, platz](QPoint ort) {
-            const Feld& f = m_felder[platz];
-            zeigeMenue(f.nr, f.name->mapToGlobal(ort));
+        connect(field.name, &QToolButton::customContextMenuRequested, this, [this, slot](QPoint place) {
+            const Field& f = m_fields[slot];
+            showMenu(f.nr, f.name->mapToGlobal(place));
         });
-        m_felder.push_back(feld);
+        m_fields.push_back(field);
     }
     const QColor text = palette().color(QPalette::WindowText);
-    const bool kurz = static_cast<int>(nummern.size()) >= kKurzAb;
-    for (std::size_t i = 0; i < nummern.size(); ++i)
+    const bool brief = static_cast<int>(numbers.size()) >= kShortFrom;
+    for (std::size_t i = 0; i < numbers.size(); ++i)
     {
-        Feld& feld = m_felder[i];
-        const int nr = nummern[i];
-        feld.nr = nr;
-        const bool offen = sichtbar[static_cast<std::size_t>(nr)];
-        const QString name = stimmenName(muster, nr);
-        const auto noten =
-            std::count_if(muster.noten.begin(), muster.noten.end(), [nr](const Note& n) { return n.stimme == nr; });
-        QString gezeigt = name.size() > kNameLang ? name.left(kNameLang - 1) + QChar(0x2026) : name;
-        gezeigt.replace(QLatin1Char('&'), QStringLiteral("&&"));  // sonst ein Kuerzel
-        feld.name->setObjectName(QStringLiteral("editorVoice%1").arg(nr));
-        feld.auge->setObjectName(QStringLiteral("editorVoiceEye%1").arg(nr));
-        feld.rahmen->setObjectName(QStringLiteral("editorVoiceFrame%1").arg(nr));
-        const QString mitNummer = QString::number(nr) + QLatin1Char(' ');
-        feld.name->setText(nr == 0 ? gezeigt : kurz ? QString::number(nr) : mitNummer + gezeigt);
-        feld.name->setIcon(farbfeld(nr, offen, text, devicePixelRatioF()));
-        feld.name->setToolTip(tr("%1 — %2 notes. Click: new notes get this voice; right-click: more")
-                                  .arg(nr == 0 ? name : mitNummer + name, QString::number(noten)));
-        feld.auge->setProperty("offen", offen);
-        feld.auge->setIcon(augenbild(offen, text, devicePixelRatioF()));
-        feld.auge->setToolTip(offen ? tr("Hide its notes — they still play") : tr("Show its notes"));
-        feld.name->setProperty("gewaehlt", nr == aktiv);
-        feld.rahmen->setStyleSheet(QStringLiteral("QFrame#%1 { border: %2 solid %3; border-radius: 4px; }")
-                                       .arg(feld.rahmen->objectName(),
-                                            nr == aktiv ? QStringLiteral("2px") : QStringLiteral("1px"),
-                                            nr == aktiv ? text.name() : QStringLiteral("#5a5a5a")));
+        Field& field = m_fields[i];
+        const int nr = numbers[i];
+        field.nr = nr;
+        const bool open = visible[static_cast<std::size_t>(nr)];
+        const QString name = voiceName(pattern, nr);
+        const auto notes =
+            std::count_if(pattern.notes.begin(), pattern.notes.end(), [nr](const Note& n) { return n.voice == nr; });
+        QString shown = name.size() > kLongName ? name.left(kLongName - 1) + QChar(0x2026) : name;
+        shown.replace(QLatin1Char('&'), QStringLiteral("&&"));  // sonst ein Kuerzel
+        field.name->setObjectName(QStringLiteral("editorVoice%1").arg(nr));
+        field.eye->setObjectName(QStringLiteral("editorVoiceEye%1").arg(nr));
+        field.frame->setObjectName(QStringLiteral("editorVoiceFrame%1").arg(nr));
+        const QString withNumber = QString::number(nr) + QLatin1Char(' ');
+        field.name->setText(nr == 0 ? shown : brief ? QString::number(nr) : withNumber + shown);
+        field.name->setIcon(colorField(nr, open, text, devicePixelRatioF()));
+        field.name->setToolTip(tr("%1 — %2 notes. Click: new notes get this voice; right-click: more")
+                                  .arg(nr == 0 ? name : withNumber + name, QString::number(notes)));
+        field.eye->setProperty("offen", open);
+        field.eye->setIcon(eyeImage(open, text, devicePixelRatioF()));
+        field.eye->setToolTip(open ? tr("Hide its notes — they still play") : tr("Show its notes"));
+        field.name->setProperty("gewaehlt", nr == active);
+        field.frame->setStyleSheet(QStringLiteral("QFrame#%1 { border: %2 solid %3; border-radius: 4px; }")
+                                       .arg(field.frame->objectName(),
+                                            nr == active ? QStringLiteral("2px") : QStringLiteral("1px"),
+                                            nr == active ? text.name() : QStringLiteral("#5a5a5a")));
     }
-    m_neu->setEnabled(zahl < kStimmenMax);
+    m_new->setEnabled(number < kVoicesMax);
 }
 
-std::vector<int> StimmenZeile::nummern() const
+std::vector<int> VoiceRow::numbers() const
 {
-    std::vector<int> alle;
-    for (const Feld& feld : m_felder) alle.push_back(feld.nr);
-    return alle;
+    std::vector<int> all;
+    for (const Field& field : m_fields) all.push_back(field.nr);
+    return all;
 }
 
-QToolButton* StimmenZeile::knopf(int nr) const
+QToolButton* VoiceRow::button(int nr) const
 {
-    for (const Feld& feld : m_felder)
-        if (feld.nr == nr) return feld.name;
+    for (const Field& field : m_fields)
+        if (field.nr == nr) return field.name;
     return nullptr;
 }
 
-QToolButton* StimmenZeile::auge(int nr) const
+QToolButton* VoiceRow::eye(int nr) const
 {
-    for (const Feld& feld : m_felder)
-        if (feld.nr == nr) return feld.auge;
+    for (const Field& field : m_fields)
+        if (field.nr == nr) return field.eye;
     return nullptr;
 }
 
-void StimmenZeile::zeigeMenue(int nr, QPoint global)
+void VoiceRow::showMenu(int nr, QPoint global)
 {
-    QMenu menue(this);
-    menue.setObjectName(QStringLiteral("voiceMenu"));
-    const auto eintrag = [&](const QString& text, Aktion aktion) {
-        menue.addAction(text, this, [this, nr, aktion] { Q_EMIT aktionVerlangt(nr, aktion); });
+    QMenu menu(this);
+    menu.setObjectName(QStringLiteral("voiceMenu"));
+    const auto entry = [&](const QString& text, Action action) {
+        menu.addAction(text, this, [this, nr, action] { Q_EMIT actionRequested(nr, action); });
     };
-    eintrag(tr("Select its notes"), Aktion::Markieren);
-    eintrag(nr == 0 ? tr("Show only these notes") : tr("Show only this voice"), Aktion::NurDiese);
-    eintrag(tr("Show all voices"), Aktion::AlleZeigen);
+    entry(tr("Select its notes"), Action::Mark);
+    entry(nr == 0 ? tr("Show only these notes") : tr("Show only this voice"), Action::OnlyThis);
+    entry(tr("Show all voices"), Action::ShowAll);
     if (nr > 0)
     {
-        menue.addSeparator();
-        eintrag(tr("Rename..."), Aktion::Umbenennen);
-        eintrag(tr("Remove voice (its notes stay)"), Aktion::Entfernen);
+        menu.addSeparator();
+        entry(tr("Rename..."), Action::Rename);
+        entry(tr("Remove voice (its notes stay)"), Action::Remove);
     }
-    lumi::ui::zeigeMenue(menue, global);
+    lumi::ui::zeigeMenue(menu, global);
 }
 
 }  // namespace lumi::loop
