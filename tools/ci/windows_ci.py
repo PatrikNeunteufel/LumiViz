@@ -46,9 +46,9 @@ TESTS = {"unit": "LumiViz.UnitTests", "integration": "LumiViz.IntegrationTests",
 BASS = {"bass24": "bass", "bassflac24": "bassflac", "bassmix24": "bassmix"}
 LUA_URL = "https://www.lua.org/ftp/lua-5.4.2.tar.gz"
 LUA_SHA256 = "11570d97e9d7303c0a59567ed1ac7c648340cd0db10d5fd594c09223ef2f524f"
-# One test file runs in one process, so that a crash costs only that file. The longest by far is test_LoopTonThreads.cpp:
-# it computes each tone of all loops twice and gets a part of its own (durations.json).
-FILE_TIMEOUT = 280 * 60
+# One test file runs in one process, so that a crash costs only that file. The longest on the runner is
+# test_InstrumentModelsBlech.cpp with 22 minutes (durations.json); the limit only ends a process that hangs.
+FILE_TIMEOUT = 90 * 60
 
 
 def stop(text: str) -> None:

@@ -4507,7 +4507,7 @@ Drum-Anker −21,89 LUFS, Fader je Kanal, Limiter im Loop-Panel, *Match* im Crea
 
 ### 🟡 Code englisch: Bezeichner, Dateinamen, Kommentare (Plan S308)
 
-Plan mit den Entscheiden EN1 bis EN6, A1 und A2 erledigt, A3 wartet auf den Lauf auf GitHub: [Plan Englische Codebasis](core-services/Englische_Codebasis_Plan.md).
+Plan mit den Entscheiden EN1 bis EN6, A1 bis A3 erledigt, nächster Schritt A4 (Referenz): [Plan Englische Codebasis](core-services/Englische_Codebasis_Plan.md).
 
 Entscheid Patrik S83: alles wird englisch — die Code-Kommentare auch, aber in
 einer separaten Session und ohne Eile. Die Projekt-Konvention „Kommentare

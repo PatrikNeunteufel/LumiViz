@@ -1,9 +1,9 @@
 # Englische Codebasis und Sprachwahl der Oberfläche — Plan
 
-> **Version:** 0.5.0  
-> **Datum:** 2026-12-23 (Session 308)  
+> **Version:** 0.6.0  
+> **Datum:** 2026-12-24 (Session 308)  
 > **Typ:** Plan  
-> **Status:** EN1 bis EN6 entschieden (§9), A1 und A2 erledigt 2026-12-23, A3 geschrieben und lokal geprüft, es fehlt der Lauf auf GitHub; am Code nichts umbenannt  
+> **Status:** EN1 bis EN6 entschieden (§9), A1 und A2 erledigt 2026-12-23, A3 erledigt 2026-12-24, nächster Schritt A4; am Code nichts umbenannt  
 > **Sprache:** Deutsch
 
 **Ziel:** (1) Bezeichner, Dateinamen, Kommentare und Testnamen im Code sind englisch. (2) Die Oberfläche ist umschaltbar, Deutsch als
@@ -156,6 +156,23 @@ V1 bis V3 sind die Fälle `Lang snapshot` der `IntegrationTests` (`test_LangSnap
   bestimmt den Umfang: ohne Marke Bau, `unit`, `snapshot`; `[ci: all]` alles; `[ci: integration, images]` einzelne Prüfungen; `[ci: build]` nur
   der Bau, `[skip ci]` nichts (etwa für reine Doku; GitHub sucht diese Marke in der ganzen Message, auch
   eine bloße Erwähnung überspringt den Lauf). Das Ergebnis steht als Text auf `ci-results/<Branch>`, zuoberst `RESULT.txt`. Die Referenz liegt unter `tools/lang/baseline/`.
+- **Dauer je Job**, erster voller Lauf am 2026-12-24 (`090ecfdd`), zusammen 96 min vom Push bis zum Ergebnis:
+
+  | Job | Dauer |
+  |-----|------:|
+  | build | 55 min |
+  | reference 1 bis 4 | 13, 24, 36, 40 min |
+  | integration 1 und 2 | 13, 16 min |
+  | images | 7 min |
+  | unit, snapshot | je 3 min |
+  | writers | 2 min |
+
+  Die Dauer je Testdatei aus diesem Lauf steht in `tools/ci/durations.json`, danach werden die Jobs aufgeteilt.
+- **Rot im ersten Lauf** sind 9 von 2252 Fällen. Erwartet bis 31i-6 (Flügel): `Loop Werte`, `Klangfassung` 30d, `31d-4`. Auch lokal rot:
+  `Loop Pegel 27c`. Am Runner: `.avs: wie loadAvsFile` (Preset nicht im Repo), `ComposerBildquelle C2a` und `Kern-Editor 31g` (Rechenzeit,
+  können schwanken), `S105 Aktionen der App` und `Instrument-Creator: Regler …` (Ursache offen).
+- **Bilder** sind nur Runner gegen Runner vergleichbar: 117 der 1240 weichen von denen auf Patriks Rechner ab, trotz derselben Software-GL.
+  Ob zwei Runner gleich zeichnen, zeigt erst der zweite Lauf (A4).
 - **Lua** steht wie BASS nicht im Repo (`.gitignore`). Der Runner baut 5.4.2 aus der amtlichen Quelle, mit Prüfsumme.
 - **BASS wechselt unter gleicher Adresse die Fassung.** Jeder Lauf schreibt die Prüfsummen ins Ergebnis und meldet, wenn sie nicht die der
   Referenz sind.
