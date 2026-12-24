@@ -1,1 +1,7 @@
 # Pictures that only have to be there, not to be the same: <preset> # <reason>
+asset/calibration/fields/probes/dotPlane/startRotation.lvfx # drawn twice in one run on the runner, not the same (2026-12-24)
+asset/calibration/fields/probes/reactionDiffusion/stepsPerFrame.lvfx # drawn twice in one run on the runner, not the same (2026-12-24)
+asset/calibration/fields/probes/superScope/spectrumSource.lvfx # drawn twice in one run on the runner, not the same (2026-12-24)
+asset/effectchain/wormhole2.lvfx # drawn twice in one run on the runner, not the same (2026-12-24)
+asset/calibration/fields/probes/superScope/spectrumSource.lvfx early # varied on the RTX too
+asset/calibration/fields/probes/mosaic/quality2.lvfx # varied in both comparisons before and after the fixed beat

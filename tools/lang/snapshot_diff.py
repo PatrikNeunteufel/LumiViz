@@ -58,8 +58,8 @@ def differences(name: str, before: list[str], after: list[str]) -> list[str]:
             if d[0] in "+-" and not d.startswith(("+++ now", "--- before"))]
 
 
-def without_expected(problems: list[str], listing: list[str]) -> list[str]:
-    """The problems that are not listed, and the entries of the list that did not occur."""
+def without_expected(problems: list[str], listing: list[str], file: Path = EXPECTED_FILE) -> list[str]:
+    """The problems that are not listed, and the entries of the list that did not occur. Also for tests_diff.py and writers.py."""
     left = Counter(problems)
     unused, reason = [], False
     for line in listing:
@@ -68,7 +68,7 @@ def without_expected(problems: list[str], listing: list[str]) -> list[str]:
         elif not line.strip():
             reason = False
         elif not reason:
-            raise SystemExit(f"{EXPECTED_FILE.name}: a reason is missing: {line}")
+            raise SystemExit(f"{file.name}: a reason is missing: {line}")
         elif left[line] > 0:
             left[line] -= 1
         else:

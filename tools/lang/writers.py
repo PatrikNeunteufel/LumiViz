@@ -7,6 +7,11 @@ A script runs in a copy in the temporary folder, never in the repository. Kept a
 script, the exit code, the SHA-256 of its output and of every file it wrote or deleted.
 Afterwards the copy is put back, so that no script sees the files of another one. A new
 script is run without asking; one that cannot run here is listed in NOT_RUN with the reason.
+Of C++ that a script writes over a file of the repository only one thing is kept: whether it is
+the same as there. Renaming changes that code; that the change is right is shown by code_diff.py.
+
+A difference made on purpose is listed in expected_writers.txt in the way of expected_changes.txt
+(snapshot_diff.py).
 
 Options: --python <exe> (needs numpy, scipy and Pillow), --only <part of the path>, --jobs <n>.
 Exit 0 = the same, 2 = differences, 3 = a script failed that must run.
@@ -29,8 +34,11 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from code_diff import NameMap
+from snapshot_diff import without_expected
 
 REPO = Path(__file__).resolve().parents[2]
+EXPECTED_FILE = Path(__file__).with_name("expected_writers.txt")
+AS_THERE = "as in the repository"
 COPIED = ("asset", "tools", "projects/apps/LumiViz/include", "projects/apps/LumiViz/src",
           "projects/apps/LumiViz/docs/modellierung", "projects/libs")
 
@@ -97,6 +105,14 @@ def digest(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
 
+def written_as(file: str, data: bytes, there: bytes | None) -> str:
+    """What is kept of a written file; `there` is the file of the repository, if it has one."""
+    if there is not None and file.endswith((".cpp", ".hpp")):
+        same = data.replace(b"\r\n", b"\n") == there.replace(b"\r\n", b"\n")
+        return AS_THERE if same else f"not {AS_THERE}: {digest(data)}"
+    return digest(data)
+
+
 class Copy:
     """One copy of the repository, for one script at a time."""
 
@@ -138,8 +154,9 @@ class Copy:
         except subprocess.TimeoutExpired:
             code, out, error = -1, b"", b"longer than 600 s"
         now = self.state()
-        written = {f: digest(self.without_place((self.root / f).read_bytes())) for f, s in now.items()
-                   if self.before.get(f) != s}
+        written = {f: written_as(f, self.without_place((self.root / f).read_bytes()),
+                                 (REPO / f).read_bytes() if f in self.before and (REPO / f).is_file() else None)
+                   for f, s in now.items() if self.before.get(f) != s}
         written |= {f: "deleted" for f in self.before if f not in now}
         for f in written:                       # back to the state of the repository
             if f in self.before:
@@ -172,6 +189,10 @@ def take(python: str, only: str, jobs: int) -> dict[str, dict]:
     return dict(sorted(result.items()))
 
 
+def short(value: str) -> str:
+    return value[:12] if re.fullmatch(r"[0-9a-f]{64}", value) else value
+
+
 def compare(before: dict[str, dict], after: dict[str, dict], names: NameMap) -> list[str]:
     def now(path: str) -> str:
         return names.paths.get(path, path)
@@ -184,12 +205,12 @@ def compare(before: dict[str, dict], after: dict[str, dict], names: NameMap) -> 
         if old["exit"] != new["exit"]:
             problems.append(f"{script}: exit {old['exit']} -> {new['exit']}: {new['error'][-200:]}")
         if old["output"] != new["output"]:
-            problems.append(f"{script}: another output on the console")
+            problems.append(f"{script}: another output on the console: {old['output'][:12]} -> {new['output'][:12]}")
         old_files = {now(f): h for f, h in old["files"].items()}
         for f in sorted(old_files.keys() | new["files"].keys()):
             a, b = old_files.get(f, "not written"), new["files"].get(f, "not written")
             if a != b:
-                problems.append(f"{script}: {f}: {a[:12]} -> {b[:12]}")
+                problems.append(f"{script}: {f}: {short(a)} -> {short(b)}")
     return problems + [f"{s}: new" for s in rest]
 
 
@@ -217,6 +238,8 @@ def main() -> int:
     names = NameMap.parse(a.map.read_text("utf-8")) if a.map else NameMap()
     before, after = (json.loads(p.read_text("utf-8")) for p in a.compare)
     problems = compare(before, after, names)
+    if EXPECTED_FILE.is_file():
+        problems = without_expected(problems, EXPECTED_FILE.read_text("utf-8").splitlines(), EXPECTED_FILE)
     for p in problems[:a.limit]:
         print(p)
     if len(problems) > a.limit:

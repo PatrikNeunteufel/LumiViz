@@ -12,6 +12,8 @@
 
     A case whose number of checks depends on the clock or on the machine is listed in
     tests_varying.txt ("<case name> # reason"). For it only the result counts.
+    A difference made on purpose, such as a new case, is listed in expected_tests.txt in the
+    way of expected_changes.txt (snapshot_diff.py). Entries of a program that did not run rest.
 
 Exit 0 = the same, 2 = differences, 3 = a file cannot be read (a run that broke off).
 """
@@ -26,8 +28,10 @@ from pathlib import Path
 
 import lexer
 from code_diff import NameMap
+from snapshot_diff import without_expected
 
 VARYING_FILE = Path(__file__).with_name("tests_varying.txt")
+EXPECTED_FILE = Path(__file__).with_name("expected_tests.txt")
 BROKE_OFF = "(broke off) "      # tools/ci/collect.py: a test file whose process did not end, with its path
 
 
@@ -122,6 +126,12 @@ def compare(before: dict[str, dict], after: dict[str, dict], names: NameMap, fre
     return problems
 
 
+def expected(listing: list[str], after: dict[str, dict]) -> list[str]:
+    """The entries of the programs that ran, with the lines of their reasons."""
+    ran = {k.split(" | ")[0] for k in after}
+    return [e for e in listing if e.startswith("#") or " | " not in e or any(f" {p} | " in e for p in ran)]
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--take", type=Path)
@@ -145,6 +155,8 @@ def main() -> int:
     before, after = (json.loads(p.read_text("utf-8")) for p in a.compare)
     free = varying(VARYING_FILE.read_text("utf-8")) if VARYING_FILE.is_file() else set()
     problems = compare(before, after, names, free)
+    if EXPECTED_FILE.is_file():
+        problems = without_expected(problems, expected(EXPECTED_FILE.read_text("utf-8").splitlines(), after), EXPECTED_FILE)
     for p in problems[:a.limit]:
         print(p)
     if len(problems) > a.limit:

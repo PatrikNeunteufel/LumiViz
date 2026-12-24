@@ -164,6 +164,12 @@ def check_tests() -> None:
     run("red with another value", "1 == 2", "1 == 3", True)
     run("renamed as listed", "Fall eins", "Case one", False, '"Fall eins" "Case one"\n')
     run("renamed, not listed", "Fall eins", "Case one", True)
+    more = before | {"P |  | Case new": next(iter(before.values()))}
+    problems = tests_diff.compare(before, more, NameMap(), set())
+    listing = ["# part C", *problems, "new: Q |  | of a program that did not run"]
+    for what, entries, found in (("a new case", [], True), ("a new case, listed", listing, False),
+                                 ("listed, but it did not come", [*listing, "new: P |  | Case other"], True)):
+        expect(f"tests: {what}", snapshot_diff.without_expected(problems, tests_diff.expected(entries, more)), found)
     broken, moved = ({f"P |  | {tests_diff.BROKE_OFF}{f}": {"ok": False, "checks": 0, "failures": 1, "messages": [], "file": f}}
                      for f in ("projects/t_alt.cpp", "projects/t_new.cpp"))
     names = NameMap.parse("projects/t_alt.cpp projects/t_new.cpp\n")
@@ -199,6 +205,10 @@ def check_writers() -> None:
         after = copy.deepcopy(before)
         after["asset/a.py"].update(change)
         expect(f"writers: {what}", writers.compare(before, after, NameMap()), found)
+    for what, data, there, same in (("generated code as in the repository", b"a\r\n", b"a\n", True), ("generated code differs", b"b", b"a", False),
+                                    ("generated code, new file", b"a", None, False)):
+        expect(f"writers: {what}", [] if writers.written_as("x.cpp", data, there) == writers.AS_THERE else [what], not same)
+    expect("writers: a data file is kept by its content", [] if writers.written_as("x.json", b"a", b"a") == writers.digest(b"a") else ["x"], False)
     moved = {"asset/b.py": before["asset/a.py"]}
     expect("writers: script renamed", writers.compare(before, moved, NameMap.parse("asset/a.py asset/b.py\n")), False)
 

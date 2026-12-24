@@ -20,13 +20,16 @@ Each script explains its options in its head. Exit code 0 always means "as inten
 
 ## Rules
 
-- A reference is never taken again to make a difference disappear. A wanted difference goes into `expected_changes.txt`,
-  line by line with a reason; a case whose number of checks varies goes into `tests_varying.txt`, a picture that differs from run to run into `images_varying.txt`.
+- A reference is never taken again to make a difference disappear. A wanted difference goes into `expected_changes.txt` (snapshot),
+  `expected_tests.txt` (V4) or `expected_writers.txt` (V7), line by line with a reason; a case whose number of checks varies goes into `tests_varying.txt`, a picture that differs from run to run into `images_varying.txt`.
 - Take both sides on the same kind of machine. Do not build while `bindings.py` runs: it reads files of the build.
 - The snapshot opens no window and no menu on the screen and takes no focus. The program has to hand its menus to
   `lumi::ui::zeigeMenue`; a popup that opens by itself fails the case.
 - `writers.py` needs a Python with numpy, scipy and Pillow (`--python`).
 
+- On Linux `tools/ci/cloud_setup.sh` prepares everything `bindings.py` needs; use it with `--build out/build/linux-clang-release`.
+  Facts taken on Linux and on Windows do not compare.
+- `tools/ci/result.py` waits for the run of a pushed commit and fetches its result.
 - On GitHub `tools/ci/` runs V1 to V4, V6 and V7 on Windows; the references are in `baseline/`.
 
 ## What the checks do not see

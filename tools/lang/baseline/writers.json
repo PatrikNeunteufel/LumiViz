@@ -1133,8 +1133,8 @@
   "exit": 0,
   "files": {
    "asset/calibration/fields/inventory_docs.json": "88b00a241e43611cbf66711e2760267b727d1957a81c7fe3a9fcabf8281241e5",
-   "projects/apps/LumiViz/src/UI/panels/FieldDocs.cpp": "a56216e7a5f7a542c7a790a9d800d6b39e2e3c17b9f116e8df55b0d9309b5672",
-   "projects/apps/LumiViz/src/visualizers/FieldBindings.cpp": "325e701078bedec8990201e8f35c2857e7bbe30465d798f8f24294535efab0a4"
+   "projects/apps/LumiViz/src/UI/panels/FieldDocs.cpp": "as in the repository",
+   "projects/apps/LumiViz/src/visualizers/FieldBindings.cpp": "as in the repository"
   },
   "output": "0aed2a5087c687131d69cc344735b835a7965d1e88b2848cb57ba8aaa5e5d992",
   "seconds": 2.2
@@ -1175,7 +1175,7 @@
    "asset/calibration/fields/probes/avi/frameCode.lvfx": "5433be0e18553ca51cbe41cffc5ffc35d8811d990f0c8079628dc75e26abebbf",
    "asset/calibration/fields/probes/avi/initCode.lvfx": "0cc1493d7959cfee2b1ba54076e93808639a0bca1d0b617a23738dac5a577445",
    "asset/calibration/fields/probes/avi/persist.lvfx": "541653f295d295bc166d77a2df3b55aa3da60cdd30cb5dbbab4c84f2bb81e9fe",
-   "asset/calibration/fields/probes/avi/resolvedPath.lvfx": "06353b2a8116bceb4d4a41d712679911ee089c70ebdd698a5571c204c61cc4b9",
+   "asset/calibration/fields/probes/avi/resolvedPath.lvfx": "85f53ef381853e114fe98798187ac3210f7cd2a68805d5f74268ed057ce5f77d",
    "asset/calibration/fields/probes/avi/speedMs.lvfx": "35be1dbb61bd84547dfbeddb421737f18ae68811328d1e5afccc8905c46f9a14",
    "asset/calibration/fields/probes/bassSpin/_default.lvfx": "5a34ca073639147c3a0499c060881632c2d3e62721a23074564a770a88740294",
    "asset/calibration/fields/probes/bassSpin/beatCode.lvfx": "b7b0ff4ecedc8435ca3527eceb1507c9edbf5d1bf10c889fe41af92cda034c5a",

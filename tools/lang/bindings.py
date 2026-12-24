@@ -334,6 +334,16 @@ _DROP = {"-c", "-MD", "-MMD", "/c"}
 _DROP_WITH_VALUE = {"-o", "-MT", "-MF", "-MQ", "-Xclang"}
 
 
+def system_folders(compiler: str) -> list[str]:
+    """Where the compiler finds the standard library. On Linux only its own driver knows, libclang does not."""
+    said = subprocess.run([compiler, "-E", "-x", "c++", "-v", os.devnull], capture_output=True, text=True, check=True).stderr
+    listed = said.partition("#include <...> search starts here:")[2].partition("End of search list.")[0].split("\n")
+    folders = [str(Path(f.strip()).resolve()) for f in listed if f.strip()]
+    if not folders:
+        raise SystemExit(f"{compiler} does not say where its headers are")
+    return ["-nostdinc", "-nostdinc++", *(word for f in folders for word in ("-isystem", f))]
+
+
 def commands(build: Path, tree: Path, only: str) -> list[tuple[str, list[str]]]:
     database = json.loads((build / "compile_commands.json").read_text("utf-8"))
     result, seen = [], set()
@@ -341,6 +351,7 @@ def commands(build: Path, tree: Path, only: str) -> list[tuple[str, list[str]]]:
     compiler = re.match(r'"[^"]+"|\S+', database[0]["command"]).group().strip('"')
     own = subprocess.run([compiler, "-print-resource-dir"], capture_output=True, text=True, check=True).stdout.strip()
     os.environ[BESIDE_COMPILER] = str(Path(compiler).parent)
+    system = [] if os.name == "nt" else system_folders(compiler)
     here = lexer.REPO.as_posix()
     for entry in database:
         file = Path(entry["file"]).as_posix()
@@ -366,7 +377,7 @@ def commands(build: Path, tree: Path, only: str) -> list[tuple[str, list[str]]]:
             else:
                 # Our own folders come from the tree that is read, generated files from the build.
                 args.append(re.sub(re.escape(here) + r"/(projects|tools)\b", tree.as_posix() + r"/\1", w))
-        result.append((rel, [*args, "-Wno-everything", "-Wshadow", "-ferror-limit=0", "-fsyntax-only"]))
+        result.append((rel, [*args, *system, "-Wno-everything", "-Wshadow", "-ferror-limit=0", "-fsyntax-only"]))
     return result
 
 

@@ -1,9 +1,9 @@
 # Englische Codebasis und Sprachwahl der Oberfläche — Plan
 
-> **Version:** 0.7.0  
+> **Version:** 0.9.0  
 > **Datum:** 2026-12-24 (Session 308)  
 > **Typ:** Plan  
-> **Status:** EN1 bis EN6 entschieden (§9), A1 und A2 erledigt 2026-12-23, A3 erledigt 2026-12-24, nächster Schritt A4; am Code nichts umbenannt  
+> **Status:** EN1 bis EN6 entschieden (§9), A1 und A2 erledigt 2026-12-23, A3 bis A5 erledigt 2026-12-24, nächster Schritt A6 (Patrik); am Code nichts umbenannt  
 > **Sprache:** Deutsch
 
 **Ziel:** (1) Bezeichner, Dateinamen, Kommentare und Testnamen im Code sind englisch. (2) Die Oberfläche ist umschaltbar, Deutsch als
@@ -79,7 +79,8 @@ Drei Ebenen. Die erste beweist die Gleichheit des Codes, die zweite die des Verh
 | **K4 Verdeckungen** | `-Wshadow` meldet nicht mehr als vorher |
 | **K5 Zusammenstöße mit Windows** | neue Namen gegen die Makros aus `windows.h` und gegen Methoden der Qt-Basisklassen |
 
-K2 braucht die Köpfe von Qt, BASS und den Externals. Unter Linux gehen Zweige hinter `_WIN32` am Syntaxbaum vorbei (neun Quelldateien);
+K2 braucht die Köpfe von Qt, BASS und den Externals; `tools/ci/cloud_setup.sh` richtet sie unter Linux ein. Erprobt am 2026-12-24 unter Ubuntu:
+579 Quellen, 93 % der Namen aufgelöst, 0 Lesefehler nach fünf Typkorrekturen (Auftrag, B0). Unter Linux gehen Zweige hinter `_WIN32` am Syntaxbaum vorbei (neun Quelldateien);
 sie prüft K3 und der Bau unter Windows.
 
 ### 3.2 Verhalten (GitHub Actions unter Windows)
@@ -179,18 +180,20 @@ V1 bis V3 sind die Fälle `Lang snapshot` der `IntegrationTests` (`test_LangSnap
 - **Referenz des Runners (A4)** ist der zweite volle Lauf vom 2026-12-24 (`b8e247c6`), abgelegt unter `tools/lang/baseline/`. Gegen den ersten
   Lauf waren gleich: 2251 von 2252 Testfällen und der ganze Schnappschuss. Der eine Fall (`Kern-Editor 31g`, eine Zeit) steht in
   `tests_varying.txt`. Bei `writers` hing die Konsolenausgabe von 8 Skripten am Namen des temporären Ordners; behoben, die Dateien waren
-  gleich. **Die Bilder fehlen noch:** Beide Läufe zeichneten ohne festen Beat. Solange `baseline/images.json`
-  fehlt, zeichnet der Runner sie zweimal und meldet Unterschiede in `images_twice.txt`.
+  gleich. Der dritte Lauf (`cbd134e9`) hielt gegen die Referenz bei allen 2252 Testfällen, dem Schnappschuss und den Schreibern bis auf eine
+  Datei, in der ebenfalls dieser Ordner stand (`avi/resolvedPath.lvfx`); ihr Wert in der Referenz ist berichtigt, er gleicht dem von Patriks
+  Rechner. Die Bilder stammen aus dem dritten Lauf, mit festem Beat und zweimal gezeichnet: 1236 von 1240 gleich. Fehlt
+  `baseline/images.json`, zeichnet der Runner sie wieder zweimal und meldet Unterschiede in `images_twice.txt`.
 - **Referenz auf Patriks Rechner (A4)** liegt unter `.claude/lang_reference/`, nicht im Repo, weil sie Presets und Stücke enthält, die nur dort
   sind: `tests/` (alle Testprogramme unter Release-clang mit ganzen Stücken, `local_run.py`), `tests/sounds.txt` (Prüfsummen von 550 Klängen,
   im zweiten Lauf Bit für Bit gleich) und `images_rtx.json` (3829 Presets auf der RTX, darin `asset/avs`, `asset/Milkdrop3` und eine feste
-  Stichprobe aus `VisualsPresets`). Lokal ist zusätzlich `Loop Spitze LV1 a` rot: Ballade Op. 23 und Nocturne cis-Moll liegen über −1 dBFS, wohl
+  Stichprobe aus `VisualsPresets`; 8 schwanken, `images_rtx_varying.txt`). Der zweite Durchgang der Unit- und Integrationstests war gleich. Lokal ist zusätzlich `Loop Spitze LV1 a` rot: Ballade Op. 23 und Nocturne cis-Moll liegen über −1 dBFS, wohl
   durch den bespannten Boden (31i-8); die Pegel setzt 31i-6.
 - **Lua** steht wie BASS nicht im Repo (`.gitignore`). Der Runner baut 5.4.2 aus der amtlichen Quelle, mit Prüfsumme.
 - **BASS wechselt unter gleicher Adresse die Fassung.** Jeder Lauf schreibt die Prüfsummen ins Ergebnis und meldet, wenn sie nicht die der
   Referenz sind.
-- **Die Cloud** braucht die Köpfe von BASS für K2. `un4seen.com` steht nicht in der Vorgabeliste, Patrik trägt es ein (§6, A6). Qt kommt wie bei
-  Skinz über conda-forge, `download.qt.io` war dort gesperrt.
+- **Die Cloud** braucht die Köpfe von BASS für K2. `un4seen.com` steht nicht in der Vorgabeliste, Patrik trägt es ein (§6, A6). Qt und
+  Clang kommen über conda-forge; `conda.anaconda.org` und GitHub stehen in der Vorgabeliste.
 - **`CLAUDE.md` und `.claude/` sind nicht im Repo**, die Cloud sieht sie nicht. Der Auftrag aus A5 steht deshalb für sich und enthält alle
   Regeln, die gelten.
 - **Fortsetzen nach Unterbruch:** Eine pausierte Umgebung kann verfallen, dann ist alles Ungepushte weg. Nach jedem geprüften Schritt wird
@@ -208,7 +211,7 @@ V1 bis V3 sind die Fälle `Lang snapshot` der `IntegrationTests` (`test_LangSnap
 | **A2** | V1 bis V4 und V7 bauen, Prüfer aus UART (`tools/lang`) und Skinz übernehmen, Gegenproben. **Erledigt 2026-12-23** | zwei Läufe auf unverändertem Code gleich |
 | **A3** | Workflow `lumiviz-windows.yml` nach dem Muster von UART: Bau `windows-ninja-testing-msvc`, Testprogramme auf Jobs verteilt, Ergebnis als Text auf einen eigenen Branch; Software-GL erproben | ein Lauf auf GitHub ist durch, die Dauer je Job gemessen |
 | **A4** | Referenz auf dem Runner aufnehmen, dazu lokal unter Release-clang mit ganzen Stücken | zweiter Lauf ohne Abweichung |
-| **A5** | Auftrag für die Cloud schreiben (`Englische_Codebasis_Auftrag.md`) | aus sich heraus verständlich |
+| **A5** | Auftrag für die Cloud schreiben: [Englische_Codebasis_Auftrag](Englische_Codebasis_Auftrag.md). **Erledigt 2026-12-24** | aus sich heraus verständlich |
 | **A6** | Patrik: committen, Branch `english/codebase` pushen, `un4seen.com` in der Umgebung erlauben, `master` auf GitHub schützen | der Branch steht auf GitHub |
 
 A2 bis A4 gehören bewusst nicht in die Cloud: Hängt die Prüfung am Runner, soll das auffallen, solange Patrik da ist.
