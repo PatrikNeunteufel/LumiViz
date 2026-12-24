@@ -38,6 +38,7 @@ _VIRTUAL = re.compile(r"\b(virtual|override|final)\b")
 
 _FOREIGN = re.compile(r"/patched/")          # sources of others with changes of ours: only our comments are translated
 _INCLUDE = re.compile(rb"\s*#\s*include\b")
+_USING = re.compile(r"\busing\s+(?:typename\s+)?(?:::)?(?:\w+::)+$")
 _NAMESPACE = re.compile(r"\s*(inline\s+)?namespace\b[\w\s:]*$")
 
 
@@ -98,6 +99,7 @@ class Tree:
         self.tokens: dict[str, list[tuple[int, int, str]]] = {}        # file -> (offset, number, name)
         self.spaces: set[str] = set()                                  # places where a namespace is opened or named
         self.virtual: set[str] = set()
+        self.using: set[tuple[str, int]] = set()                       # the name in "using a::Name;"
         spaces: list[tuple[str, str]] = []
         names: dict[str, str] = {}                                     # place -> name
         targets = {t for r in refs.values() for t in r.values() if "#" in t and not t.startswith("ext:")}
@@ -114,6 +116,8 @@ class Tree:
                 if _NAMESPACE.match(text[text.rfind("\n", 0, at) + 1:at]):
                     self.spaces.add(place)
                     spaces.append((name, file))
+                if _USING.search(text, max(0, at - 200), at) and text[at + len(name.encode()):at + 200].lstrip()[:1] in (";", ","):
+                    self.using.add((file, number))
                 if place in targets:
                     names[place] = name
                     if _VIRTUAL.search(statement_at(text, at)):
@@ -163,7 +167,8 @@ class Tree:
         return name in self.opened and (raw[end:end + 2] == b"::" or bool(re.search(r"\bnamespace\b[^;]*$", line)))
 
     def is_known(self, file: str, number: int) -> bool:
-        return str(number) in self.refs.get(file, {})
+        """False also for "using a::Name;": the compiler points to that line itself, not to what it brings in."""
+        return str(number) in self.refs.get(file, {}) and (file, number) not in self.using
 
     def owners(self, file: str, number: int, name: str) -> set[str] | None:
         """The files whose declarations decide about this place; None = foreign."""

@@ -130,6 +130,16 @@ def check_bindings() -> None:
         hidden = {**good, "hoehe": "breite"}
         expect("bindings: a member of the base is hidden", bindings.differences(before, facts("hidden", hidden),
                                                                                NameMap.parse(MAP.replace("height", "breite"))), True)
+        # A namespace opened in two headers: which one is the first depends on their names.
+        two = {"projects/b.hpp": "#pragma once\nnamespace n { int eins(); struct T; }\n",
+               "projects/c.hpp": "#pragma once\nnamespace n { struct T { int x; }; int zwei(); }\n",
+               "projects/a.cpp": '#include "c.hpp"\n#include "b.hpp"\nint f(n::T& t) { return n::eins() + n::zwei() + t.x; }\n'}
+        after = {f.replace("/b.hpp", "/z.hpp"): t.replace('"b.hpp"', '"z.hpp"') for f, t in two.items()}
+        moved = NameMap.parse("projects/b.hpp projects/z.hpp\n")
+        first = tree(Path(temp) / "two", {}, two)
+        expect("bindings: a header of a namespace is renamed", bindings.differences(first, tree(Path(temp) / "moved", {}, after), moved), False)
+        other = {**after, "projects/a.cpp": after["projects/a.cpp"].replace("n::eins() + n::zwei()", "n::eins() + n::eins()")}
+        expect("bindings: a header is renamed and a call differs", bindings.differences(first, tree(Path(temp) / "other", {}, other), moved), True)
     expect("bindings: name is a macro", bindings.macro_clashes(NameMap.parse("klein small\n"), bindings.macros()), True)
     expect("bindings: name is no macro", bindings.macro_clashes(NameMap.parse("klein tiny\n"), bindings.macros()), False)
 
@@ -164,6 +174,14 @@ def check_rename() -> None:
     expect("rename: other names wait for their area", [] if "int wert = 2;" in header else [header], False)
     expect("rename: script", [] if rename.rename_script("a/x.py", 'wert = f("wert")  # wert\n', {"wert": ("value",)})
            == 'value = f("wert")  # wert\n' else ["differs"], False)
+    using = {"projects/a.hpp": "#pragma once\nnamespace a { struct Wert { int x; }; }\n",
+             "projects/a.cpp": '#include "a.hpp"\nusing a::Wert;\nint f(Wert& w) { return w.x; }\n'}
+    with tempfile.TemporaryDirectory() as temp:
+        facts = tree(Path(temp), {}, using)
+    rename._TABLES.clear()
+    source = {f: t.encode() for f, t in using.items()}
+    got = rename.rename_cpp(rename.Tree(source, facts["refs"]), NameMap.parse("Wert Value\n"), ["projects/a.hpp"], {})
+    expect("rename: a using declaration follows", [] if b"using a::Value;\nint f(Value& w)" in got.get("projects/a.cpp", b"") else [got], False)
     found = {"projects/a.cpp": {"wert": {"amount"}, "zahl": {"number"}}, "projects/b.cpp": {"wert": {"value"}, "zahl": {"number"}}}
     text, problems = rename.write_map(names, found, {"wert", "zahl", "value"}, set())
     expect("rename: map written", problems, False)

@@ -435,6 +435,23 @@ def fetch(path: Path) -> dict:
     return json.loads(gzip.decompress(path.read_bytes()))
 
 
+def first_places(refs: dict[str, dict[str, str]], moved) -> dict[str, str]:
+    """Each place that declares something again -> the smallest place of the same declaration."""
+    parent: dict[str, str] = {}
+
+    def top(place: str) -> str:
+        while place in parent:
+            place = parent[place]
+        return place
+    targets = {moved(t) for r in refs.values() for t in r.values() if "#" in t and not t.startswith("ext:")}
+    for file, r in refs.items():
+        for number, target in r.items():
+            here, there = moved(f"{file}#{number}"), moved(target)
+            if here in targets and there in targets and (a := top(here)) != (b := top(there)):
+                parent[max(a, b)] = min(a, b)
+    return {place: top(place) for place in targets}
+
+
 def differences(before: dict, after: dict, names: NameMap) -> list[str]:
     paths = names.paths
     # What could not be read is missing on both sides and would look the same.
@@ -445,6 +462,10 @@ def differences(before: dict, after: dict, names: NameMap) -> list[str]:
         if not mark:
             file, mark, rest = target.partition("@")
         return paths.get(file, file) + mark + rest if mark and not target.startswith("ext:") else target
+
+    # A namespace or a class that is declared in several headers has one of them as its first declaration, and which one
+    # depends on the names of the files. All its declarations count as one place: the smallest of them by its new path.
+    first_before, first_after = first_places(before["refs"], moved), first_places(after["refs"], lambda target: target)
 
     def name_free(target: str) -> str:
         """Foreign templates carry our type names in their unique name: only its frame counts."""
@@ -464,7 +485,7 @@ def differences(before: dict, after: dict, names: NameMap) -> list[str]:
             other = now.get(number)
             if other is None:
                 problems.append(f"{now_file}: token {number}: pointed to {target}, now to nothing the compiler knows")
-            elif other != moved(target) and name_free(other) != name_free(moved(target)):
+            elif first_after.get(other, other) != first_before.get(moved(target), moved(target)) and name_free(other) != name_free(moved(target)):
                 problems.append(f"{now_file}: token {number}: pointed to {target}, now to {other}")
         for number in now.keys() - refs.keys():
             problems.append(f"{now_file}: token {number}: newly points to {now[number]}")
