@@ -19,7 +19,7 @@ Nichts.
 |---|---|---|---|
 | Referenz bestätigt | erledigt | `78df6f6e` | grün, 1240 Bilder ohne Unterschied |
 | B0 Grundlage | erledigt | `a69374c2` bis `8dc8689a` | `980907cd` grün: 2252 Fälle, 9 rot wie in der Referenz; Schnappschuss, 1240 Bilder und 71 Schreiber ohne Unterschied |
-| B1 AudioCore, InstrumentCore, InstrumentBody | Lauf steht aus | `02dd838f`, `0877c43e`, `665690f3` | — |
+| B1 AudioCore, InstrumentCore, InstrumentBody | Lauf steht aus | `02dd838f`, `0877c43e`, `665690f3`, `a5407343` | — |
 
 ## 4. Entscheide der Sitzung
 
@@ -38,9 +38,13 @@ Nichts.
 8. **`tools/`:** C++ in B3, Skripte in B9 zusammen mit `asset/`.
 9. **Stellen, die der Compiler nicht auflöst** (abhängige Namen in Schablonen, `using`), folgen dem Namen in derselben Datei. In einer Zwischenstufe
    kann eine solche Stelle zu spät folgen; K2 meldet sie als Fehler, sie wird dann im Commit der Welle nachgezogen (B1: zwei Stellen).
+10. **`FieldBindings.cpp` ist erzeugt.** Namen darin wechseln erst mit der Welle, in der auch `harvest_field_docs.py` sie so schreibt (B7). Der
+    erste Lauf zu B1 wurde deshalb durch `a5407343` ersetzt; seither läuft `writers.py` vor jedem Push auch hier.
 
 ## 5. Befunde am Bestand
 
 1. **Deutsche Schlüssel in Dateiformaten**, bleiben nach Plan §9 und Auftrag B10: `ChainSerializer.cpp` (`auswahlLabels`, `auswahlWerte`,
    `pufferFading`, `pufferWechsel`, `pufferAusblendSek`), `MilkdropSerializer.cpp` (`aspektOriginal`, `divVertragD3d9`, `gestalt…`,
    `kaltstartSaat`, `unormTrunkierung`).
+2. **`inventory_docs.json` ist nicht auf dem Stand seines Erzeugers:** `harvest_field_docs.py` fügt zwei Vorgaben hinzu (`compYOriginal`,
+   `warpYOriginal`), schon vor der Umstellung. Die Datei bleibt, wie sie ist.
