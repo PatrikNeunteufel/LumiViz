@@ -14,9 +14,9 @@
 
 #include <doctest.h>
 
-#include "composer/Bearbeiten.hpp"
+#include "composer/Editing.hpp"
 #include "composer/ComposerPanel.hpp"
-#include "composer/Komposition.hpp"
+#include "composer/Composition.hpp"
 
 #include <QApplication>
 #include <QCoreApplication>

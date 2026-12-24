@@ -10,7 +10,7 @@
  */
 #include "loop/BarRuler.hpp"
 
-#include "UI/widgets/Bedienhilfe.hpp"  // showMenu, executeDialog: can be queried in tests
+#include "UI/widgets/OperationHelp.hpp"  // showMenu, executeDialog: can be queried in tests
 
 #include <QActionGroup>
 #include <QContextMenuEvent>

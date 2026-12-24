@@ -21,7 +21,7 @@
 
 #include <doctest.h>
 
-#include "composer/Komposition.hpp"
+#include "composer/Composition.hpp"
 #include "loop/Loop.hpp"
 
 #include <QDir>

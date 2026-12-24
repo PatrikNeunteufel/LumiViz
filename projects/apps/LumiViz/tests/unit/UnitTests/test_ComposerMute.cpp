@@ -18,7 +18,7 @@
 #include <doctest.h>
 
 #include "PappTon.hpp"
-#include "composer/AppAnbindung.hpp"
+#include "composer/AppConnection.hpp"
 #include "composer/Mute.hpp"
 
 #include <QCoreApplication>

@@ -32,8 +32,8 @@
 
 #include "TestFenster.hpp"
 #include "UI/widgets/VisualizerRenderThread.hpp"
-#include "composer/Bildquelle.hpp"
-#include "composer/Komposition.hpp"
+#include "composer/ImageSource.hpp"
+#include "composer/Composition.hpp"
 #include "visualizers/IVisualizer.hpp"
 #include "visualizers/MultiEffectVisualizer.hpp"
 

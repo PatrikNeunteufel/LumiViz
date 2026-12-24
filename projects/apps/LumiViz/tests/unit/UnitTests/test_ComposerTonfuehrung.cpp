@@ -22,9 +22,9 @@
 #include <doctest.h>
 
 #include "PappTon.hpp"
-#include "composer/Bearbeiten.hpp"
-#include "composer/Komposition.hpp"
-#include "composer/Tonfuehrung.hpp"
+#include "composer/Editing.hpp"
+#include "composer/Composition.hpp"
+#include "composer/AudioRouting.hpp"
 
 #include <QJsonArray>
 #include <QMap>

@@ -11,7 +11,7 @@
 
 #include <doctest.h>
 
-#include "UI/dialogs/DatensicherungDialoge.hpp"
+#include "UI/dialogs/BackupDialogs.hpp"
 
 #include <QApplication>
 #include <QCheckBox>

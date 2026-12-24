@@ -5,7 +5,7 @@
 
 #include "loop/ShapeWindow.hpp"
 
-#include "UI/dialogs/PaketDialoge.hpp"
+#include "UI/dialogs/PackageDialogs.hpp"
 #include "loop/Instrument.hpp"  // ownInstrumentsWithShape, countInstrumentRevision
 #include "shape/ImageContours.hpp"
 #include "shape/ToneShape.hpp"  // jumpLines, bridgingAllowed

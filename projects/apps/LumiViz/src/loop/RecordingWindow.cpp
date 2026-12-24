@@ -5,7 +5,7 @@
 
 #include "loop/RecordingWindow.hpp"
 
-#include "UI/dialogs/PaketDialoge.hpp"
+#include "UI/dialogs/PackageDialogs.hpp"
 #include "loop/Instrument.hpp"
 #include "loop/InstrumentCreator.hpp"  // CurveImage
 #include "loop/Kit.hpp"

@@ -10,18 +10,18 @@
  */
 
 #include "UI/panels/MultiEffectPanel.hpp"
-#include "UI/widgets/Bedienhilfe.hpp"
+#include "UI/widgets/OperationHelp.hpp"
 
 #include "UI/panels/EelScriptEditing.hpp"                 // shared EEL editor toolkit
 #include "UI/panels/EffectPalette.hpp"                    // Palettentabelle (S79)
 #include "UI/panels/EffectPaletteWindow.hpp"              // Palettenfenster (S79)
 #include "UI/panels/FieldDocs.hpp"                       // Tooltip je Feld (§10)
-#include "UI/panels/ParameterBaum.hpp"                   // generischer Parameter-Baum (S72)
-#include "UI/PresetListen.hpp"                           // Favoriten/Zuletzt im Kettenmenue (S93)
-#include "UI/widgets/DateiDrag.hpp"                       // Preset-Dateien im Drag (S84)
+#include "UI/panels/ParameterTree.hpp"                   // generischer Parameter-Baum (S72)
+#include "UI/PresetLists.hpp"                           // Favoriten/Zuletzt im Kettenmenue (S93)
+#include "UI/widgets/FileDrag.hpp"                       // Preset-Dateien im Drag (S84)
 #include "UI/widgets/GradientPresetDelegate.hpp"          // gradient combo previews
 #include "UI/widgets/VisualizerWidget.hpp"
-#include "composer/AppAnbindung.hpp"                      // Composer-Naht N16
+#include "composer/AppConnection.hpp"                      // Composer-Naht N16
 #include "core/SearchFolders.hpp"                            // Suchordner fuer Bilder (S116)
 #include "visualizers/MultiEffectVisualizer.hpp"
 #include "visualizers/modules/SuperscopeModule.hpp"      // figure preset library (SSOT)
@@ -48,7 +48,7 @@
 #include "services/LiveVideoFeed.hpp"                   // videoSource: Kamera/Testaufnahmen (S70)
 #include "services/events/UIEvents.hpp"
 #include "UI/widgets/PresetTypeIcons.hpp"
-#include "UI/widgets/PresetZeile.hpp"                   // Preset-Zeile der Kette (S89)
+#include "UI/widgets/PresetRow.hpp"                   // Preset-Zeile der Kette (S89)
 #include "UI/dialogs/LyricsAlternativesDialog.hpp"      // Lyrics: andere Fassung suchen (S87)
 #include "audio/LyricsOnline.hpp"                     // laufender Titel, Sperrliste (S87)
 

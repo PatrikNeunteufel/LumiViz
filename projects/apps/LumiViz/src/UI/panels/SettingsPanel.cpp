@@ -10,8 +10,8 @@
  */
 
 #include "UI/panels/SettingsPanel.hpp"
-#include "UI/dialogs/DatensicherungDialoge.hpp"
-#include "UI/dialogs/PaketDialoge.hpp"  // freezeTonVon (Stufe 30i)
+#include "UI/dialogs/BackupDialogs.hpp"
+#include "UI/dialogs/PackageDialogs.hpp"  // freezeTonVon (Stufe 30i)
 #include "UI/managers/ShortcutManager.hpp"
 #include "scripting/ScriptFormatter.hpp"  // FormatOptions-Defaults (Editor-Tab, S69)
 #include "core/GpuInfo.hpp"
@@ -21,7 +21,7 @@
 #include "loop/Sample.hpp"  // „Chosen Sample Files": kopieren oder am Ort lassen (S115)
 #include "loop/ToneCache.hpp"  // „Loop Sound Memory": Grenze, Stand, Clear (29f)
 #include "loop/Freeze.hpp"      // „Frozen Clips": Grenze, Stand, Clear frozen clips (30e)
-#include "UI/widgets/Bedienhilfe.hpp"  // die Rueckfrage von Clear frozen clips: in Tests abfragbar
+#include "UI/widgets/OperationHelp.hpp"  // die Rueckfrage von Clear frozen clips: in Tests abfragbar
 #include "services/ServiceContainer.hpp"
 #include "services/IEventBus.hpp"
 #include "services/LiveVideoFeed.hpp"  // Kamera-Tab: Freigabe + Testaufnahmen-Ordner (S70)
@@ -32,7 +32,7 @@
 #include "audio/Resume.hpp"  // Resume playback (S88)
 #include "UI/dialogs/LyricsAlternativesDialog.hpp"  // Sperrliste der Songtexte (S87)
 #include "visualizers/MultiEffectVisualizer.hpp"    // Schalter der Karaoke-Ebene (S88)
-#include "composer/Sitzung.hpp"                     // Composer-Naht N9
+#include "composer/Session.hpp"                     // Composer-Naht N9
 #include "sichttest/Connection.hpp"                  // der Haken zum Sichttest nur mit Steuerung
 
 #include <QVBoxLayout>

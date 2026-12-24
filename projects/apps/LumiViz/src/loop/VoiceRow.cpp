@@ -5,7 +5,7 @@
 
 #include "loop/VoiceRow.hpp"
 
-#include "UI/widgets/Bedienhilfe.hpp"  // showMenu: can be queried in tests
+#include "UI/widgets/OperationHelp.hpp"  // showMenu: can be queried in tests
 #include "loop/Voices.hpp"
 
 #include <QFrame>

@@ -29,14 +29,14 @@
 #include "UI/panels/EffectPalette.hpp"
 #include "UI/panels/EffectPaletteWindow.hpp"
 #include "UI/panels/ImportBrowserPanel.hpp"
-#include "composer/AppAnbindung.hpp"  // OpenCompositionEvent (.lvcomp im Effect Browser, S100)
+#include "composer/AppConnection.hpp"  // OpenCompositionEvent (.lvcomp im Effect Browser, S100)
 #include "PappTon.hpp"
 #include "audio/IAudioPlayer.hpp"
 #include "composer/ComposerPanel.hpp"  // der Haken Karaoke im Panel Composer (S101)
-#include "composer/MuteKnopf.hpp"      // der Mute-Knopf (S101)
-#include "composer/Sitzung.hpp"
-#include "UI/PresetListen.hpp"
-#include "UI/StartDatei.hpp"
+#include "composer/MuteButton.hpp"      // der Mute-Knopf (S101)
+#include "composer/Session.hpp"
+#include "UI/PresetLists.hpp"
+#include "UI/StartupFile.hpp"
 #include "UI/StartPreset.hpp"
 #include "core/SingleInstance.hpp"
 
@@ -58,10 +58,10 @@
 #include "UI/panels/PlaylistPanel.hpp"
 #include "UI/panels/TagViewPanel.hpp"
 #include "UI/widgets/PresetTypeIcons.hpp"
-#include "UI/widgets/PresetZeile.hpp"
+#include "UI/widgets/PresetRow.hpp"
 #include "audio/Resume.hpp"
-#include "UI/widgets/AudioDateien.hpp"
-#include "UI/widgets/DateiDrag.hpp"
+#include "UI/widgets/AudioFiles.hpp"
+#include "UI/widgets/FileDrag.hpp"
 #include "audio/IAudioPlayer.hpp"
 #include "audio/Playlist.hpp"
 #include "services/EventBus.hpp"

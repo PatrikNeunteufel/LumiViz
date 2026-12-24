@@ -12,8 +12,8 @@
 #include "loop/GridRow.hpp"
 #include "loop/Sample.hpp"
 #include "loop/SamplePrompt.hpp"
-#include "UI/widgets/Achse.hpp"
-#include "UI/widgets/Bedienhilfe.hpp"
+#include "UI/widgets/Axis.hpp"
+#include "UI/widgets/OperationHelp.hpp"
 #include "UI/widgets/PresetTypeIcons.hpp"
 
 #include <QCheckBox>

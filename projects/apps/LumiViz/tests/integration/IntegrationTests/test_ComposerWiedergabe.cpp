@@ -18,10 +18,10 @@
 
 #include <doctest.h>
 
-#include "composer/Bearbeiten.hpp"  // fuegeKanalEin, loescheKanal (Kanalfarben S100)
-#include "composer/Komposition.hpp"
-#include "composer/Uhr.hpp"
-#include "composer/Wiedergabe.hpp"
+#include "composer/Editing.hpp"  // fuegeKanalEin, loescheKanal (Kanalfarben S100)
+#include "composer/Composition.hpp"
+#include "composer/Clock.hpp"
+#include "composer/Playback.hpp"
 #include "visualizers/MultiEffectVisualizer.hpp"
 #include "visualizers/multieffect/ChainSerializer.hpp"
 #include "visualizers/multieffect/LyricsModel.hpp"

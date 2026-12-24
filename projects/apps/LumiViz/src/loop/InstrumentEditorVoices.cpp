@@ -5,7 +5,7 @@
 
 #include "loop/InstrumentEditor.hpp"
 
-#include "UI/widgets/Bedienhilfe.hpp"  // askText: can be queried in tests
+#include "UI/widgets/OperationHelp.hpp"  // askText: can be queried in tests
 #include "loop/Voices.hpp"
 
 #include <QMenu>

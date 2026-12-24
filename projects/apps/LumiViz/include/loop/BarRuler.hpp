@@ -18,7 +18,7 @@
  */
 #pragma once
 
-#include "UI/widgets/Achse.hpp"
+#include "UI/widgets/Axis.hpp"
 #include "loop/Exchange.hpp"
 #include "loop/Editing.hpp"
 #include "loop/ClipCurve.hpp"  // Stage 28g: the curves of the overlays

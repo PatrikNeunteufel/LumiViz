@@ -17,9 +17,9 @@
 #pragma once
 
 #include "UI/panels/PanelBase.hpp"
-#include "UI/widgets/Achse.hpp"
-#include "composer/Bearbeiten.hpp"
-#include "composer/Komposition.hpp"
+#include "UI/widgets/Axis.hpp"
+#include "composer/Editing.hpp"
+#include "composer/Composition.hpp"
 
 #include <QHash>
 #include <QPointer>

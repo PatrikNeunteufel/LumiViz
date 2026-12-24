@@ -19,7 +19,7 @@
 #include <doctest.h>
 
 #include "LoopOhneEngine.hpp"  // mitgelieferteLoops
-#include "UI/widgets/Bedienhilfe.hpp"
+#include "UI/widgets/OperationHelp.hpp"
 #include "loop/Freeze.hpp"
 #include "loop/Instrument.hpp"
 #include "loop/Loop.hpp"

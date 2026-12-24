@@ -4,7 +4,7 @@
  */
 
 #include "loop/ClipEffectWindow.hpp"
-#include "UI/widgets/Bedienhilfe.hpp"
+#include "UI/widgets/OperationHelp.hpp"
 
 #include "loop/SignalPath.hpp"
 

@@ -26,16 +26,16 @@
 #include "visualizers/MultiEffectVisualizer.hpp"
 #include "visualizers/multieffect/ChainSerializer.hpp"  // Karaoke-Ablage schreiben (S89)
 #include "UI/panels/KaraokePanel.hpp"                   // setzeKaraokeAn (KE4)
-#include "UI/PresetSpeichern.hpp"                       // Save gegen Save As (S89)
-#include "UI/PresetListen.hpp"                          // Favoriten / zuletzt (S89)
-#include "UI/StartDatei.hpp"                            // `LumiViz.exe <datei>` (S101)
+#include "UI/PresetSaving.hpp"                       // Save gegen Save As (S89)
+#include "UI/PresetLists.hpp"                          // Favoriten / zuletzt (S89)
+#include "UI/StartupFile.hpp"                            // `LumiViz.exe <datei>` (S101)
 #include "UI/StartPreset.hpp"                           // laufendes Preset ueber den Neustart (S93)
-#include "composer/AppAnbindung.hpp"                    // Composer-Naht N8
+#include "composer/AppConnection.hpp"                    // Composer-Naht N8
 #include "loop/OpenLoops.hpp"                               // Loop: Rueckfrage vor dem Beenden
 #include "loop/SichttestActions.hpp"                   // Loop: Aktionen der Sichttest-Steuerung
 #include "loop/LoopPlayer.hpp"                             // Loop: Ton fuer die Visuals
 #include "loop/ToneCache.hpp"                         // Loop: Grenze aus den Settings (29f)
-#include "composer/SichttestAktionen.hpp"               // Composer-Naht N21
+#include "composer/SichttestActions.hpp"               // Composer-Naht N21
 #include "sichttest/Connection.hpp"                      // Composer-Naht N20
 #include "sichttest/AppActions.hpp"                    // Composer-Naht N20
 #include "services/ServiceContainer.hpp"

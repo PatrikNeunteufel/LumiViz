@@ -5,9 +5,9 @@
 
 #include "loop/LoopPanel.hpp"
 
-#include "UI/dialogs/PaketDialoge.hpp"
-#include "UI/widgets/Achse.hpp"
-#include "UI/widgets/Bedienhilfe.hpp"  // showMenu, askText: can be queried in tests
+#include "UI/dialogs/PackageDialogs.hpp"
+#include "UI/widgets/Axis.hpp"
+#include "UI/widgets/OperationHelp.hpp"  // showMenu, askText: can be queried in tests
 #include "UI/widgets/PresetTypeIcons.hpp"
 #include "audio/IAudioEngine.hpp"
 #include "audio/IAudioPlayer.hpp"

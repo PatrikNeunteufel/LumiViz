@@ -19,7 +19,7 @@
 
 #include <doctest.h>
 
-#include "composer/Mischer.hpp"
+#include "composer/Mixer.hpp"
 #include "visualizers/MultiEffectVisualizer.hpp"
 #include "visualizers/multieffect/ChainSerializer.hpp"
 #include "visualizers/multieffect/LyricsModel.hpp"

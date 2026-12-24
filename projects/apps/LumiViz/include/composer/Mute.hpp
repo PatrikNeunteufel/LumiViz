@@ -29,7 +29,7 @@
 #pragma once
 
 #include "composer/FormPresets.hpp"
-#include "composer/Pegelform.hpp"
+#include "composer/LevelShape.hpp"
 
 #include <QElapsedTimer>
 #include <QJsonObject>

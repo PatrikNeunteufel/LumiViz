@@ -16,7 +16,7 @@
 #include "loop/LoopPanel.hpp"
 #include "loop/OpenLoops.hpp"
 #include "loop/BarRuler.hpp"
-#include "UI/widgets/Bedienhilfe.hpp"
+#include "UI/widgets/OperationHelp.hpp"
 #include "services/CommandBus.hpp"
 #include "services/EventBus.hpp"
 #include "services/ICommandBus.hpp"

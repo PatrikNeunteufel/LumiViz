@@ -6,7 +6,7 @@
 #include "loop/CoreView.hpp"
 
 #include "InstrumentModels/Cores.hpp"
-#include "UI/widgets/Bedienhilfe.hpp"
+#include "UI/widgets/OperationHelp.hpp"
 #include "loop/Soundboard.hpp"
 #include "loop/CoreCurveEditor.hpp"
 #include "loop/BodyBuildPlan.hpp"

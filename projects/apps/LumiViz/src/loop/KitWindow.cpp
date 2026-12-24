@@ -5,7 +5,7 @@
 
 #include "loop/KitWindow.hpp"
 
-#include "UI/dialogs/PaketDialoge.hpp"
+#include "UI/dialogs/PackageDialogs.hpp"
 #include "loop/Instrument.hpp"  // holeInstrument, ownName, kOwnPrefix
 #include "loop/InstrumentPalette.hpp"
 #include "loop/Kit.hpp"  // librarySounds

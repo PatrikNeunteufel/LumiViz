@@ -18,7 +18,7 @@
 #include <doctest.h>
 
 #include "PappTon.hpp"
-#include "UI/widgets/Bedienhilfe.hpp"
+#include "UI/widgets/OperationHelp.hpp"
 #include "loop/DrumKit.hpp"
 #include "loop/Instrument.hpp"
 #include "loop/LoopPanel.hpp"

@@ -8,7 +8,7 @@
 
 #include <doctest.h>
 
-#include "UI/widgets/Bedienhilfe.hpp"
+#include "UI/widgets/OperationHelp.hpp"
 #include "loop/DrumEditor.hpp"
 #include "loop/InstrumentEditor.hpp"
 #include "loop/InstrumentPalette.hpp"  // der Editor haelt sie in einem QPointer

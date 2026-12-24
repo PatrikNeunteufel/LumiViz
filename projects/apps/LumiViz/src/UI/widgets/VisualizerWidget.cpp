@@ -19,7 +19,7 @@
 #include "services/VisualizerRegistry.hpp"
 #include "services/IEventBus.hpp"
 #include "services/events/UIEvents.hpp"
-#include "UI/widgets/AudioDateien.hpp"
+#include "UI/widgets/AudioFiles.hpp"
 
 // Qt
 #include <QDragEnterEvent>

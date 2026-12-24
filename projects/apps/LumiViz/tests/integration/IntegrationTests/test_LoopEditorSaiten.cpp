@@ -21,7 +21,7 @@
 #include "loop/Loop.hpp"
 #include "loop/StringSets.hpp"
 #include "loop/StringRow.hpp"
-#include "UI/widgets/Bedienhilfe.hpp"
+#include "UI/widgets/OperationHelp.hpp"
 
 #include <QAction>
 #include <QApplication>

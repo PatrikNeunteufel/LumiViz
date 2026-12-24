@@ -20,7 +20,7 @@
 
 #include <doctest.h>
 
-#include "UI/widgets/Bedienhilfe.hpp"
+#include "UI/widgets/OperationHelp.hpp"
 #include "audio/WavFile.hpp"
 #include "loop/Exchange.hpp"  // clipDatei
 #include "loop/Bounce.hpp"

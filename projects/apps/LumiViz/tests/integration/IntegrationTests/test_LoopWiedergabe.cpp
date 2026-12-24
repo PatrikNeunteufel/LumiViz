@@ -22,8 +22,8 @@
 
 #include "PappTon.hpp"
 #include "audio/BassEngine.hpp"
-#include "composer/Komposition.hpp"
-#include "composer/Tonfuehrung.hpp"
+#include "composer/Composition.hpp"
+#include "composer/AudioRouting.hpp"
 #include "loop/Kit.hpp"
 #include "loop/SoundGenerator.hpp"
 #include "loop/Loop.hpp"

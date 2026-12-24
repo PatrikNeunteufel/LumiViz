@@ -22,7 +22,7 @@
 #include "loop/StringSets.hpp"
 #include "loop/Articulation.hpp"
 #include "loop/StrumRow.hpp"
-#include "UI/widgets/Bedienhilfe.hpp"
+#include "UI/widgets/OperationHelp.hpp"
 
 #include <QAction>
 #include <QApplication>

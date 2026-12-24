@@ -15,8 +15,8 @@
 #include "audio/IAudioPlayer.hpp"
 #include "audio/AudioEvents.hpp"
 #include "audio/Resume.hpp"  // Resume playback (S88)
-#include "UI/widgets/AudioDateien.hpp"
-#include "composer/AppAnbindung.hpp"  // Composer-Naht N5: Transport bei fuehrendem Audiokanal
+#include "UI/widgets/AudioFiles.hpp"
+#include "composer/AppConnection.hpp"  // Composer-Naht N5: Transport bei fuehrendem Audiokanal
 #include "loop/OpenLoops.hpp"             // laufenderLoop (S127, 7a)
 
 #include <QDragEnterEvent>

@@ -18,9 +18,9 @@
 #include <doctest.h>
 
 #include "LoopOhneEngine.hpp"  // repoWurzel
-#include "UI/widgets/Farbreihen.hpp"
-#include "composer/AppAnbindung.hpp"
-#include "composer/Komposition.hpp"
+#include "UI/widgets/ColorSeries.hpp"
+#include "composer/AppConnection.hpp"
+#include "composer/Composition.hpp"
 #include "loop/ComposerQueries.hpp"
 
 #include <QDirIterator>

@@ -10,7 +10,7 @@
  */
 
 #include "UI/panels/ConfigPanel.hpp"
-#include "UI/widgets/Bedienhilfe.hpp"
+#include "UI/widgets/OperationHelp.hpp"
 #include "UI/widgets/CollapsibleGroupBox.hpp"
 #include "UI/widgets/TapPreviewWidget.hpp"
 #include "UI/widgets/VisualizerWidget.hpp"

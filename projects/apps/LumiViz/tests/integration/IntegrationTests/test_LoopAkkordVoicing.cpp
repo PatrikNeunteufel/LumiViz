@@ -17,7 +17,7 @@
 
 #include <doctest.h>
 
-#include "UI/widgets/Bedienhilfe.hpp"
+#include "UI/widgets/OperationHelp.hpp"
 #include "loop/ChordDialog.hpp"
 #include "loop/ChordWindow.hpp"
 #include "loop/ChordDiagramImage.hpp"

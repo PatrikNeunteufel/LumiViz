@@ -5,7 +5,7 @@
 
 #include "loop/ChordDialog.hpp"
 
-#include "UI/widgets/Bedienhilfe.hpp"  // showMenu: can be intercepted in tests
+#include "UI/widgets/OperationHelp.hpp"  // showMenu: can be intercepted in tests
 #include "loop/ChordWindow.hpp"      // buildPlayingStyleButtons
 #include "loop/Instrument.hpp"         // kOwnPrefix, toneName
 

@@ -5,7 +5,7 @@
 
 #include "loop/BarRuler.hpp"
 
-#include "UI/widgets/Farbreihen.hpp"  // the same color series as the channels of the composer (S128, N1 b)
+#include "UI/widgets/ColorSeries.hpp"  // the same color series as the channels of the composer (S128, N1 b)
 #include "loop/Editing.hpp"
 #include "loop/Bounce.hpp"  // Stage 15k-2
 
@@ -14,7 +14,7 @@
 #include <QHelpEvent>
 #include <QInputDialog>
 
-#include "UI/widgets/Bedienhilfe.hpp"  // showMenu, askText: can be queried in tests
+#include "UI/widgets/OperationHelp.hpp"  // showMenu, askText: can be queried in tests
 #include "loop/Instrument.hpp"           // ownName
 #include "loop/Kit.hpp"                  // soundFile (stage 15e)
 #include "loop/Sample.hpp"

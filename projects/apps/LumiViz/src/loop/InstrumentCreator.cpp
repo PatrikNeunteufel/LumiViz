@@ -5,7 +5,7 @@
 
 #include "loop/InstrumentCreator.hpp"
 
-#include "UI/dialogs/PaketDialoge.hpp"
+#include "UI/dialogs/PackageDialogs.hpp"
 #include "audio/IAudioEngine.hpp"
 #include "loop/RecordingWindow.hpp"
 #include "loop/ShapeWindow.hpp"
@@ -15,7 +15,7 @@
 #include "loop/CoreView.hpp"  // view a core layer (34d, FU3 a)
 #include "loop/Kit.hpp"  // librarySounds
 #include "loop/Level.hpp"  // Match level (27f)
-#include "UI/widgets/Bedienhilfe.hpp"  // executeDialog: the confirmation can be queried in tests
+#include "UI/widgets/OperationHelp.hpp"  // executeDialog: the confirmation can be queried in tests
 #include "loop/SamplePrompt.hpp"
 #include "loop/StringImage.hpp"
 #include "loop/StringRow.hpp"

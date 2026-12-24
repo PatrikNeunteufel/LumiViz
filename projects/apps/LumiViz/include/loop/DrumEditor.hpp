@@ -29,7 +29,7 @@
 #include "loop/Editing.hpp"  // ClipPlace
 #include "loop/DrumKit.hpp"  // KitOptions
 #include "loop/Loop.hpp"
-#include "UI/widgets/Achse.hpp"  // FollowPlayhead
+#include "UI/widgets/Axis.hpp"  // FollowPlayhead
 
 #include <QPoint>
 #include <QPointer>

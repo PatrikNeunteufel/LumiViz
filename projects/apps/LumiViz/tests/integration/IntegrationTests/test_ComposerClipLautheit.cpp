@@ -24,7 +24,7 @@
 
 #include "LoopOhneEngine.hpp"
 #include "audio/BassEngine.hpp"
-#include "composer/ClipLautheit.hpp"
+#include "composer/ClipLoudness.hpp"
 #include "loop/SoundGenerator.hpp"
 #include "loop/Loop.hpp"
 #include "loop/ComputeCore.hpp"

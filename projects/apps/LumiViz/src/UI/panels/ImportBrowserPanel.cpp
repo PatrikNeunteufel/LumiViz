@@ -10,11 +10,11 @@
  */
 
 #include "UI/panels/ImportBrowserPanel.hpp"
-#include "UI/widgets/Bedienhilfe.hpp"
-#include "composer/AppAnbindung.hpp"  // Composer-Naht N8: OpenCompositionEvent (Doppelklick auf .lvcomp)
-#include "UI/PresetListen.hpp"
+#include "UI/widgets/OperationHelp.hpp"
+#include "composer/AppConnection.hpp"  // Composer-Naht N8: OpenCompositionEvent (Doppelklick auf .lvcomp)
+#include "UI/PresetLists.hpp"
 #include "visualizers/MultiEffectVisualizer.hpp"  // karaokeAblage (S92)
-#include "UI/widgets/DateiListe.hpp"
+#include "UI/widgets/FileList.hpp"
 #include "UI/widgets/PresetTypeIcons.hpp"
 #include "services/ServiceContainer.hpp"
 #include "services/IEventBus.hpp"

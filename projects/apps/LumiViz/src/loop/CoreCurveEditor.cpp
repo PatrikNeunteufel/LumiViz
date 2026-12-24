@@ -5,7 +5,7 @@
 
 #include "loop/CoreCurveEditor.hpp"
 
-#include "UI/widgets/Bedienhilfe.hpp"
+#include "UI/widgets/OperationHelp.hpp"
 #include "loop/Instrument.hpp"  // toneName
 
 #include <QAction>

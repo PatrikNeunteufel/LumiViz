@@ -19,8 +19,8 @@
 #include "loop/Sample.hpp"
 #include "loop/SamplePrompt.hpp"
 #include "loop/SignalPath.hpp"  // deviationColor: the hint color
-#include "UI/widgets/Achse.hpp"  // zoom like the timeline (E-Z1 a)
-#include "UI/widgets/Bedienhilfe.hpp"  // showMenu, askText: can be intercepted in tests
+#include "UI/widgets/Axis.hpp"  // zoom like the timeline (E-Z1 a)
+#include "UI/widgets/OperationHelp.hpp"  // showMenu, askText: can be intercepted in tests
 #include "UI/widgets/PresetTypeIcons.hpp"  // fileKindIcon
 
 #include <QAbstractItemView>

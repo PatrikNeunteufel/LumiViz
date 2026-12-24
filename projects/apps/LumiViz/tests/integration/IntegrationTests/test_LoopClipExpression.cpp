@@ -31,7 +31,7 @@
 #include "loop/Loop.hpp"
 #include "loop/LoopPanel.hpp"
 #include "loop/BarRuler.hpp"
-#include "UI/widgets/Bedienhilfe.hpp"
+#include "UI/widgets/OperationHelp.hpp"
 #include "services/CommandBus.hpp"
 #include "services/ICommandBus.hpp"
 #include "services/ServiceContainer.hpp"

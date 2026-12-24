@@ -29,7 +29,7 @@
 #include "package/Packing.hpp"
 #include "package/Collector.hpp"
 #include "services/ServiceContainer.hpp"
-#include "UI/widgets/Bedienhilfe.hpp"
+#include "UI/widgets/OperationHelp.hpp"
 
 #include <QAction>
 #include <QApplication>

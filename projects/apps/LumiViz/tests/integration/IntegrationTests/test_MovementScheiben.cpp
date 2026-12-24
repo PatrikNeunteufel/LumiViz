@@ -22,7 +22,7 @@
 
 #include <doctest.h>
 
-#include "composer/Mischer.hpp"
+#include "composer/Mixer.hpp"
 #include "visualizers/MultiEffectVisualizer.hpp"
 #include "visualizers/modules/scripting/ScriptGridModule.hpp"
 #include "visualizers/multieffect/EffectChain.hpp"

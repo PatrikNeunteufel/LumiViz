@@ -19,7 +19,7 @@
 #include <doctest.h>
 
 #include "PappTon.hpp"
-#include "UI/widgets/Bedienhilfe.hpp"
+#include "UI/widgets/OperationHelp.hpp"
 #include "loop/InstrumentPalette.hpp"
 #include "loop/LoopPanel.hpp"
 #include "loop/MidiWindow.hpp"

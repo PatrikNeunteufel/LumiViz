@@ -9,7 +9,7 @@
 
 #include "audio/AlbumCover.hpp"
 #include "audio/IAudioPlayer.hpp"
-#include "composer/AppAnbindung.hpp"  // Composer-Naht N15: der laufende Song beim Einblenden
+#include "composer/AppConnection.hpp"  // Composer-Naht N15: der laufende Song beim Einblenden
 #include "services/IEventBus.hpp"
 #include "services/ServiceContainer.hpp"
 #include "visualizers/MultiEffectVisualizer.hpp"  // Songtext des laufenden Titels (S88)

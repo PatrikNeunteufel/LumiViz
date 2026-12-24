@@ -19,7 +19,7 @@
 
 #include "InstrumentCore/Strike.hpp"
 #include "InstrumentModels/Cores.hpp"
-#include "UI/widgets/Bedienhilfe.hpp"
+#include "UI/widgets/OperationHelp.hpp"
 #include "loop/Instrument.hpp"
 #include "loop/InstrumentCreator.hpp"
 #include "loop/CoreView.hpp"

@@ -62,8 +62,8 @@
 #include "services/IEventBus.hpp"
 #include "services/ICommandBus.hpp"
 #include "services/events/UIEvents.hpp"
-#include "composer/AppAnbindung.hpp"  // Composer-Naht N8
-#include "UI/dialogs/PaketDialoge.hpp"  // Publish (S125)
+#include "composer/AppConnection.hpp"  // Composer-Naht N8
+#include "UI/dialogs/PackageDialogs.hpp"  // Publish (S125)
 #include "audio/IAudioEngine.hpp"        // die Rate fuer eingefrorene Clips (Stufe 30i)
 
 #include <QApplication>

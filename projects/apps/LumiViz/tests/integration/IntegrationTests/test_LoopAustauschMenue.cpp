@@ -17,7 +17,7 @@
 
 #include <doctest.h>
 
-#include "UI/widgets/Bedienhilfe.hpp"
+#include "UI/widgets/OperationHelp.hpp"
 #include "loop/Exchange.hpp"
 #include "loop/Loop.hpp"
 #include "loop/BarRuler.hpp"

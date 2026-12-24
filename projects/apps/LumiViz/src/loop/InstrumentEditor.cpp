@@ -6,7 +6,7 @@
 
 #include "loop/InstrumentEditor.hpp"
 
-#include "UI/widgets/Bedienhilfe.hpp"  // showMenu, askText: can be queried in tests
+#include "UI/widgets/OperationHelp.hpp"  // showMenu, askText: can be queried in tests
 #include "UI/widgets/PresetTypeIcons.hpp"
 #include "loop/ChordWindow.hpp"
 #include "loop/Editing.hpp"

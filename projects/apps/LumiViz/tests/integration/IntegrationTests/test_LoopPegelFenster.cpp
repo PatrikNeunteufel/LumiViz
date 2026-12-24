@@ -22,7 +22,7 @@
 #include "loop/InstrumentPalette.hpp"
 #include "loop/PedalPlan.hpp"
 #include "loop/Level.hpp"
-#include "UI/widgets/Bedienhilfe.hpp"
+#include "UI/widgets/OperationHelp.hpp"
 
 #include <QApplication>
 #include <QCoreApplication>

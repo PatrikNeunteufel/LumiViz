@@ -15,8 +15,8 @@ set(_local_sources
     "${CMAKE_CURRENT_LIST_DIR}/DialogBase.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/GradientEditorDialog.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/LyricsAlternativesDialog.cpp"
-    "${CMAKE_CURRENT_LIST_DIR}/DatensicherungDialoge.cpp"
-    "${CMAKE_CURRENT_LIST_DIR}/PaketDialoge.cpp"
+    "${CMAKE_CURRENT_LIST_DIR}/BackupDialogs.cpp"
+    "${CMAKE_CURRENT_LIST_DIR}/PackageDialogs.cpp"
 )
 set(_local_headers
     # (headers - *.h; *.hpp)

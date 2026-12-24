@@ -13,8 +13,8 @@
 
 #include "PaketBestand.hpp"
 
-#include "UI/dialogs/PaketDialoge.hpp"
-#include "UI/widgets/Bedienhilfe.hpp"
+#include "UI/dialogs/PackageDialogs.hpp"
+#include "UI/widgets/OperationHelp.hpp"
 #include "loop/RecordingWindow.hpp"
 #include "loop/ShapeWindow.hpp"
 #include "loop/InstrumentCreator.hpp"

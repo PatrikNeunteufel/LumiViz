@@ -19,7 +19,7 @@
 
 #include <doctest.h>
 
-#include "composer/Pegelform.hpp"
+#include "composer/LevelShape.hpp"
 
 #include <QJsonObject>
 

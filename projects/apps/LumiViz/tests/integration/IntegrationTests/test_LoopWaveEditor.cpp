@@ -24,7 +24,7 @@
 #include "loop/Sample.hpp"
 #include "loop/WaveEditor.hpp"
 #include "TonhoehenOrdner.hpp"
-#include "UI/widgets/Bedienhilfe.hpp"
+#include "UI/widgets/OperationHelp.hpp"
 
 #include <QAction>
 #include <QApplication>

@@ -5,7 +5,7 @@
 
 #include "loop/ChordWindow.hpp"
 
-#include "UI/widgets/Bedienhilfe.hpp"  // executeDialog: can be intercepted in tests
+#include "UI/widgets/OperationHelp.hpp"  // executeDialog: can be intercepted in tests
 #include "loop/ChordDialog.hpp"
 #include "loop/ChordDiagramImage.hpp"
 #include "loop/Instrument.hpp"  // kOwnPrefix, toneName

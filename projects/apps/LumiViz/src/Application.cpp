@@ -28,7 +28,7 @@
 #include "Application.hpp"
 #include "AppInfo.hpp"  // Name/Version aus Solution.json (S73)
 #include "UI/MainWindow.hpp"
-#include "UI/StartDatei.hpp"       // `LumiViz.exe <datei>` (S101)
+#include "UI/StartupFile.hpp"       // `LumiViz.exe <datei>` (S101)
 #include "core/SingleInstance.hpp"  // eine laufende App je Exe (S101)
 #include "sichttest/Connection.hpp"  // Composer-Naht N20: `--testing` bei laufender App
 #include "core/GpuInfo.hpp"

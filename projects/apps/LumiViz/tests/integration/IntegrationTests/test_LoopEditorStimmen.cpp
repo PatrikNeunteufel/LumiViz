@@ -21,7 +21,7 @@
 
 #include <doctest.h>
 
-#include "UI/widgets/Bedienhilfe.hpp"
+#include "UI/widgets/OperationHelp.hpp"
 #include "loop/InstrumentEditor.hpp"
 #include "loop/Loop.hpp"
 #include "loop/Voices.hpp"

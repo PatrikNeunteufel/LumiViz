@@ -6,22 +6,22 @@
 #include "composer/ComposerPanel.hpp"
 
 #include "UI/panels/KaraokePanel.hpp"  // der eine Weg, die Karaoke-Ebene zu schalten (S101)
-#include "UI/widgets/AudioDateien.hpp"
-#include "UI/widgets/Bedienhilfe.hpp"  // das Menue des Rechtsklicks, testbar (S130)
-#include "UI/widgets/DateiDrag.hpp"
+#include "UI/widgets/AudioFiles.hpp"
+#include "UI/widgets/OperationHelp.hpp"  // das Menue des Rechtsklicks, testbar (S130)
+#include "UI/widgets/FileDrag.hpp"
 #include "UI/widgets/PresetTypeIcons.hpp"  // das Datei-Icon der Komposition (S100)
 #include "UI/widgets/VisualizerWidget.hpp"
 #include "services/events/UIEvents.hpp"            // KaraokeEnabledChangedEvent (S101)
 #include "visualizers/MultiEffectVisualizer.hpp"  // der Schalter der Karaoke-Ebene (S101)
 #include "audio/IAudioEngine.hpp"
-#include "composer/AppAnbindung.hpp"
-#include "composer/Bearbeiten.hpp"
+#include "composer/AppConnection.hpp"
+#include "composer/Editing.hpp"
 #include "composer/FormPresets.hpp"
-#include "composer/KurvenEditor.hpp"
-#include "composer/LautheitsDialog.hpp"
-#include "composer/Mischer.hpp"
-#include "composer/MuteKnopf.hpp"
-#include "composer/Sitzung.hpp"
+#include "composer/CurveEditor.hpp"
+#include "composer/LoudnessDialog.hpp"
+#include "composer/Mixer.hpp"
+#include "composer/MuteButton.hpp"
+#include "composer/Session.hpp"
 #include "loop/ExportWindow.hpp"  // Export audio... am Loop-Clip (Stufe 30c)
 #include "loop/Loop.hpp"   // ein Loop als Clip im Audio-Kanal (S109)
 #include "loop/OpenLoops.hpp"

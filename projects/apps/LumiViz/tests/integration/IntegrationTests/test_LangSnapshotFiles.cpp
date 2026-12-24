@@ -20,7 +20,7 @@
 #include "PaketBestand.hpp"
 #include "audio/Playlist.hpp"
 #include "composer/FormPresets.hpp"
-#include "composer/Komposition.hpp"
+#include "composer/Composition.hpp"
 #include "composer/Mute.hpp"
 #include "core/DataBackup.hpp"
 #include "core/ZipArchive.hpp"

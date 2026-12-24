@@ -17,7 +17,7 @@
 #include "loop/DrumEditor.hpp"
 #include "loop/InstrumentEditor.hpp"
 #include "loop/Loop.hpp"
-#include "UI/widgets/Achse.hpp"
+#include "UI/widgets/Axis.hpp"
 
 #include <QApplication>
 #include <QCoreApplication>

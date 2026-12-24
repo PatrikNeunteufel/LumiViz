@@ -30,7 +30,7 @@
 #include "loop/Loop.hpp"
 #include "loop/PedalPlan.hpp"  // LungsState (34m-10f-6c)
 #include "loop/StringPlan.hpp"  // Grip (stage 23f)
-#include "UI/widgets/Achse.hpp"  // Following the playhead
+#include "UI/widgets/Axis.hpp"  // Following the playhead
 #include "InstrumentCore/ToneCore.hpp"  // PlayableKey (34m-9, NT1 a)
 
 #include <QFont>

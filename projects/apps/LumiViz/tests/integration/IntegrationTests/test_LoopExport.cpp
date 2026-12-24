@@ -20,11 +20,11 @@
 #include <doctest.h>
 
 #include "LoopOhneEngine.hpp"
-#include "UI/widgets/Bedienhilfe.hpp"
+#include "UI/widgets/OperationHelp.hpp"
 #include "audio/Limiter.hpp"
 #include "audio/WavFile.hpp"
 #include "composer/ComposerPanel.hpp"
-#include "composer/Komposition.hpp"
+#include "composer/Composition.hpp"
 #include "loop/ExportJob.hpp"
 #include "loop/ExportWindow.hpp"
 #include "loop/Instrument.hpp"

@@ -15,7 +15,7 @@
 
 #include <doctest.h>
 
-#include "UI/widgets/Achse.hpp"
+#include "UI/widgets/Axis.hpp"
 #include "loop/Loop.hpp"
 
 using namespace lumi::loop;

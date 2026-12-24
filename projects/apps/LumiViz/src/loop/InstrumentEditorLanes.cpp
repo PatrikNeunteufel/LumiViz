@@ -8,7 +8,7 @@
 #include "loop/InstrumentEditor.hpp"
 
 #include "InstrumentModels/pluck/Pedals.hpp"  // GS-5-3: playable, suggestedPedals
-#include "UI/widgets/Bedienhilfe.hpp"  // showMenu, executeDialog: can be queried in tests
+#include "UI/widgets/OperationHelp.hpp"  // showMenu, executeDialog: can be queried in tests
 #include "loop/PedalPlan.hpp"  // hasManuals, registerIsPlaying (S304)
 
 #include <QButtonGroup>

@@ -5,9 +5,9 @@
 
 #include "UI/panels/KaraokePanel.hpp"
 
-#include "UI/PresetListen.hpp"
+#include "UI/PresetLists.hpp"
 #include "UI/panels/MultiEffectPanel.hpp"
-#include "UI/widgets/PresetZeile.hpp"
+#include "UI/widgets/PresetRow.hpp"
 #include "services/IEventBus.hpp"
 #include "services/events/UIEvents.hpp"
 #include "visualizers/MultiEffectVisualizer.hpp"

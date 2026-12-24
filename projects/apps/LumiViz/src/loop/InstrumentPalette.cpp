@@ -4,7 +4,7 @@
  */
 
 #include "loop/InstrumentPalette.hpp"
-#include "UI/widgets/Bedienhilfe.hpp"
+#include "UI/widgets/OperationHelp.hpp"
 #include "loop/Deluxe.hpp"
 #include "loop/Level.hpp"
 #include <QColor>

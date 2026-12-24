@@ -6,8 +6,8 @@
  */
 
 #include "UI/panels/AudioBrowserPanel.hpp"
-#include "UI/widgets/AudioDateien.hpp"
-#include "UI/widgets/DateiListe.hpp"
+#include "UI/widgets/AudioFiles.hpp"
+#include "UI/widgets/FileList.hpp"
 #include "UI/widgets/PresetTypeIcons.hpp"
 #include "audio/AlbumCover.hpp"
 #include "audio/AudioEvents.hpp"

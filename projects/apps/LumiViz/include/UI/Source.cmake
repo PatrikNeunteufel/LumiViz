@@ -14,10 +14,10 @@ set(_local_sources
 set(_local_headers
     # (headers - *.h; *.hpp)
     "${CMAKE_CURRENT_LIST_DIR}/MainWindow.hpp"
-    "${CMAKE_CURRENT_LIST_DIR}/PresetSpeichern.hpp"
-    "${CMAKE_CURRENT_LIST_DIR}/PresetListen.hpp"
+    "${CMAKE_CURRENT_LIST_DIR}/PresetSaving.hpp"
+    "${CMAKE_CURRENT_LIST_DIR}/PresetLists.hpp"
     "${CMAKE_CURRENT_LIST_DIR}/StartPreset.hpp"
-    "${CMAKE_CURRENT_LIST_DIR}/StartDatei.hpp"
+    "${CMAKE_CURRENT_LIST_DIR}/StartupFile.hpp"
 )
 set(_local_templates
     # (no templates - *.t; *.tpp)

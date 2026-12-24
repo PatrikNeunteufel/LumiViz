@@ -16,7 +16,7 @@
 #include "audio/IAudioPlayer.hpp"
 #include "audio/AudioEvents.hpp"
 #include "audio/IAudioEngine.hpp"  // Dauer je Titel (S87)
-#include "UI/widgets/AudioDateien.hpp"
+#include "UI/widgets/AudioFiles.hpp"
 
 #include <QApplication>
 #include <QPainter>

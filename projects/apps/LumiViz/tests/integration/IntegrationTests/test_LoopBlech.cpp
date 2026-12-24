@@ -21,7 +21,7 @@
 #include "InstrumentCore/Pool.hpp"
 #include "InstrumentModels/Cores.hpp"
 #include "LoopOhneEngine.hpp"
-#include "UI/widgets/Bedienhilfe.hpp"  // setzeDialogBeobachterFuerTests (34m-10f-6b)
+#include "UI/widgets/OperationHelp.hpp"  // setzeDialogBeobachterFuerTests (34m-10f-6b)
 #include "InstrumentModels/brass/BrassCore.hpp"
 #include "InstrumentMeasure/BrassMeasurement.hpp"  // tonhoeheNahe (34m-10f-5 Messfall)
 #include "loop/Info.hpp"

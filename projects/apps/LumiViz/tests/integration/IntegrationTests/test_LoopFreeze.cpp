@@ -38,7 +38,7 @@
 #include "TestPfade.hpp"
 #include "LoopOhneEngine.hpp"
 #include "UI/panels/SettingsPanel.hpp"
-#include "UI/widgets/Bedienhilfe.hpp"
+#include "UI/widgets/OperationHelp.hpp"
 #include "audio/WavFile.hpp"
 #include "loop/Recording.hpp"  // schreibeWav
 #include "loop/Freeze.hpp"

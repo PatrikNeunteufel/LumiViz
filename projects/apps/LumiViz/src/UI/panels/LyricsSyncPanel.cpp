@@ -6,7 +6,7 @@
  */
 
 #include "UI/panels/LyricsSyncPanel.hpp"
-#include "UI/widgets/Bedienhilfe.hpp"
+#include "UI/widgets/OperationHelp.hpp"
 
 #include "audio/IAudioEngine.hpp"
 #include "audio/IAudioPlayer.hpp"

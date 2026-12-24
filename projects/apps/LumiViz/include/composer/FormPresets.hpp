@@ -24,7 +24,7 @@
  */
 #pragma once
 
-#include "composer/Pegelform.hpp"
+#include "composer/LevelShape.hpp"
 
 #include <QString>
 
