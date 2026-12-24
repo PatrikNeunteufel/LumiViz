@@ -17,7 +17,7 @@
 
 #include <doctest.h>
 
-#include "PappAufnahme.hpp"
+#include "FakeRecording.hpp"
 #include "UI/widgets/OperationHelp.hpp"
 #include "loop/RecordingWindow.hpp"
 #include "loop/Editing.hpp"

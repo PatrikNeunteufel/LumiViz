@@ -30,7 +30,7 @@
 #include "UI/panels/EffectPaletteWindow.hpp"
 #include "UI/panels/ImportBrowserPanel.hpp"
 #include "composer/AppConnection.hpp"  // OpenCompositionEvent (.lvcomp im Effect Browser, S100)
-#include "PappTon.hpp"
+#include "FakeTone.hpp"
 #include "audio/IAudioPlayer.hpp"
 #include "composer/ComposerPanel.hpp"  // der Haken Karaoke im Panel Composer (S101)
 #include "composer/MuteButton.hpp"      // der Mute-Knopf (S101)

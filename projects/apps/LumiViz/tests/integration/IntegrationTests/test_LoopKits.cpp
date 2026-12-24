@@ -13,7 +13,7 @@
 
 #include <doctest.h>
 
-#include "LoopOhneEngine.hpp"
+#include "LoopWithoutEngine.hpp"
 #include "loop/DrumKit.hpp"
 #include "loop/Instrument.hpp"
 #include "loop/Kit.hpp"

@@ -11,9 +11,9 @@
 #include <doctest.h>
 
 #include "AudioCore/Loudness.hpp"
-#include "HoerlisteAblage.hpp"
-#include "HoerlistePegel.hpp"
-#include "LoopOhneEngine.hpp"
+#include "HoerlisteStore.hpp"
+#include "HoerlisteLevel.hpp"
+#include "LoopWithoutEngine.hpp"
 #include "loop/Deluxe.hpp"
 #include "loop/Instrument.hpp"
 #include "loop/InstrumentPalette.hpp"

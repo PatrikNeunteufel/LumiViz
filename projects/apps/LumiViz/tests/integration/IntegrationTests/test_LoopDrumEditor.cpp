@@ -12,7 +12,7 @@
 
 #include <doctest.h>
 
-#include "PappAufnahme.hpp"
+#include "FakeRecording.hpp"
 #include "loop/RecordingWindow.hpp"
 #include "loop/Editing.hpp"
 #include "loop/DrumEditor.hpp"

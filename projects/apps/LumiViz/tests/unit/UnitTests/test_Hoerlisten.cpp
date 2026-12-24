@@ -18,7 +18,7 @@
 
 #include <doctest.h>
 
-#include "HoerlisteAblage.hpp"
+#include "HoerlisteStore.hpp"
 
 #include <QDir>
 #include <QFile>

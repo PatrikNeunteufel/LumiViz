@@ -19,8 +19,8 @@
 #include <doctest.h>
 
 #include "InstrumentModels/tonebar/ToneBarCore.hpp"
-#include "LoopOhneEngine.hpp"
-#include "PappTon.hpp"
+#include "LoopWithoutEngine.hpp"
+#include "FakeTone.hpp"
 #include "loop/Editing.hpp"
 #include "loop/Soundboard.hpp"
 #include "loop/Instrument.hpp"

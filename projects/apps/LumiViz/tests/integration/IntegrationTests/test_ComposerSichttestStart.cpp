@@ -33,7 +33,7 @@
 
 #include <doctest.h>
 
-#include "TestFenster.hpp"
+#include "TestWindow.hpp"
 #include "UI/panels/KaraokePanel.hpp"
 #include "UI/widgets/VisualizerWidget.hpp"
 #include "composer/AppConnection.hpp"
@@ -43,7 +43,7 @@
 #include "composer/SichttestActions.hpp"
 #include "composer/Session.hpp"
 #include "loop/SichttestActions.hpp"
-#include "PappTon.hpp"
+#include "FakeTone.hpp"
 #include "audio/IAudioPlayer.hpp"
 #include "audio/IPlaylist.hpp"
 #include "audio/Playlist.hpp"

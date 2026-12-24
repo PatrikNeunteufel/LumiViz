@@ -30,7 +30,7 @@
 #include "loop/Loop.hpp"
 #include "loop/PedalPlan.hpp"
 
-#include "FluegelSchicht.hpp"
+#include "GrandPianoLayer.hpp"
 
 #include <QString>
 

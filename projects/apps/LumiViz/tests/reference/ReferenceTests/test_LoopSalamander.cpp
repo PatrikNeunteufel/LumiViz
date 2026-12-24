@@ -44,7 +44,7 @@
 
 #include "InstrumentMeasure/GrandPianoMeasurement.hpp"
 #include "InstrumentMeasure/CurveDistance.hpp"
-#include "ModellMessung.hpp"
+#include "ModelMeasurement.hpp"
 #include "InstrumentMeasure/StructureMeasurement.hpp"
 
 #include "InstrumentBody/Mobility.hpp"
@@ -52,7 +52,7 @@
 #include "AudioCore/WavFormat.hpp"
 #include "loop/Soundboard.hpp"
 #include "InstrumentCore/Fft.hpp"
-#include "FluegelSchicht.hpp"
+#include "GrandPianoLayer.hpp"
 #include "InstrumentModels/hammer/HammerTone.hpp"
 #include "loop/Instrument.hpp"
 #include "loop/Loop.hpp"

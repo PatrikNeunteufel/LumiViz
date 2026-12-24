@@ -34,7 +34,7 @@
 #include "loop/ComputeCore.hpp"
 #include "loop/StringPlan.hpp"
 
-#include "FluegelSchicht.hpp"
+#include "GrandPianoLayer.hpp"
 
 #include <QJsonArray>
 #include <QJsonObject>

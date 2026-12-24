@@ -35,8 +35,8 @@
 
 #include <doctest.h>
 
-#include "TestPfade.hpp"
-#include "LoopOhneEngine.hpp"
+#include "TestPaths.hpp"
+#include "LoopWithoutEngine.hpp"
 #include "UI/panels/SettingsPanel.hpp"
 #include "UI/widgets/OperationHelp.hpp"
 #include "audio/WavFile.hpp"

@@ -23,7 +23,7 @@
 #include "loop/GridRow.hpp"
 #include "loop/Sample.hpp"
 #include "loop/WaveEditor.hpp"
-#include "TonhoehenOrdner.hpp"
+#include "PitchFolder.hpp"
 #include "UI/widgets/OperationHelp.hpp"
 
 #include <QAction>

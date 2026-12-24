@@ -20,8 +20,8 @@
 
 #include <doctest.h>
 
-#include "PappTon.hpp"
-#include "TestFenster.hpp"
+#include "FakeTone.hpp"
+#include "TestWindow.hpp"
 #include "UI/panels/SettingsPanel.hpp"
 #include "UI/widgets/OperationHelp.hpp"
 #include "UI/widgets/VisualizerWidget.hpp"

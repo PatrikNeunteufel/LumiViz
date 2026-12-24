@@ -11,7 +11,7 @@
 
 #include <doctest.h>
 
-#include "PappTon.hpp"
+#include "FakeTone.hpp"
 #include "loop/Instrument.hpp"
 #include "loop/Kit.hpp"
 #include "loop/Loop.hpp"

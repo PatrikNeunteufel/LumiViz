@@ -7,7 +7,7 @@
  * der Empfaenger hat eigene Ordner im selben Wegwerf-Ordner.
  */
 
-#include "PaketBestand.hpp"
+#include "PackageInventory.hpp"
 
 #include "core/DataBackup.hpp"
 #include "core/ZipArchive.hpp"

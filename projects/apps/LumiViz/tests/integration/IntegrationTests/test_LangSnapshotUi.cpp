@@ -16,8 +16,8 @@
 #include <doctest.h>
 
 #include "LangSnapshot.hpp"
-#include "LoopOhneEngine.hpp"
-#include "PaketBestand.hpp"
+#include "LoopWithoutEngine.hpp"
+#include "PackageInventory.hpp"
 #include "UI/MainWindow.hpp"
 #include "UI/dialogs/BackupDialogs.hpp"
 #include "UI/dialogs/GradientEditorDialog.hpp"

@@ -17,7 +17,7 @@
 
 #include <doctest.h>
 
-#include "PappTon.hpp"
+#include "FakeTone.hpp"
 #include "composer/AppConnection.hpp"
 #include "composer/Mute.hpp"
 

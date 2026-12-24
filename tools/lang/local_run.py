@@ -33,7 +33,7 @@ import windows_ci  # noqa: E402
 
 ORDER = ("reference", "unit", "integration")
 # With the whole pieces these take longest; the durations of the runner do not show that.
-FIRST = ("test_LoopWerte.cpp", "test_LoopDurchlauf.cpp", "test_LoopTonThreads.cpp")
+FIRST = ("test_LoopValues.cpp", "test_LoopPass.cpp", "test_LoopToneThreads.cpp")
 
 
 def whole(file: Path) -> bool:

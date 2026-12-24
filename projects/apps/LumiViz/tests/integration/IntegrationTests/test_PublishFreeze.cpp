@@ -9,7 +9,7 @@
  * kurze Stuecke ohne Klang — es geht um Abdruck und Ablage, nicht um das Rechnen.
  */
 
-#include "PaketBestand.hpp"
+#include "PackageInventory.hpp"
 
 #include "core/ZipArchive.hpp"
 #include "loop/Freeze.hpp"

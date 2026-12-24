@@ -29,7 +29,7 @@
 #include "loop/ToneJob.hpp"
 #include "loop/ToneCache.hpp"
 #include "loop/WaveSound.hpp"
-#include "TonhoehenOrdner.hpp"
+#include "PitchFolder.hpp"
 
 #include <QDir>
 #include <QFile>
