@@ -181,6 +181,13 @@ def check_images() -> None:
             ("no picture any more", before | {"asset/a/y.lvfx": "no picture"}, {"asset/a/y.lvfx"}, True),
             ("a preset is missing", {k: v for k, v in before.items() if "x" not in k[8:9]}, set(), True)):
         expect(f"images: {what}", images.compare(before, after, NameMap(), free), found)
+    both = {"asset/a/x.avs": "1 2"}
+    for what, value, free, found in (
+            ("late one varies, early one the same", "1 3", {"asset/a/x.avs"}, False),
+            ("early one differs", "4 3", {"asset/a/x.avs"}, True),
+            ("early one varies too", "4 3", {"asset/a/x.avs", "asset/a/x.avs early"}, False),
+            ("reference without an early one", "2", set(), False)):
+        expect(f"images: {what}", images.compare(both, {"asset/a/x.avs": value}, NameMap(), free), found)
     expect("images: preset renamed", images.compare(before, moved, names, set()), False)
 
 

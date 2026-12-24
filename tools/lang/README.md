@@ -12,7 +12,8 @@ These scripts prove that a step of the conversion changed only what it was meant
 | R1 | `audit.py`, `audit.py --check` | nothing German is left |
 | V1, V2, V3 | `snapshot.py <folder>` twice, then `snapshot_diff.py <before> <after> [--map <file>]` | texts of the interface, written files, identifiers |
 | V4 | `<test program> -r=xml -d -o=run.xml`, then `tests_diff.py --take`, `--compare` | cases, results, number of checks |
-| V6 | `images.py --take before.json`, later `--compare before.json after.json` | pictures of the presets, drawn without a graphics card |
+| V6 | `images.py --take before.json`, later `--compare before.json after.json` | pictures of the presets, drawn without a graphics card; with `--gpu NVIDIA` on a graphics card |
+| V4, V5 | `local_run.py <folder> --programs <build>/exec` | all tests with the whole pieces, the checksum of every sample, on this machine |
 | V7 | `writers.py --take before.json`, later `--compare before.json after.json` | files written by the scripts under `asset/` |
 
 Each script explains its options in its head. Exit code 0 always means "as intended".

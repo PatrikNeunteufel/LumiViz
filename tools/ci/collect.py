@@ -108,6 +108,10 @@ def main() -> int:
             shutil.copy2(file, out)
             judge(name, f"{name}.py", BASELINE / file.name, out / file.name, ["--compare"])
 
+    for file in jobs.glob("*/images_twice.txt"):
+        shutil.copy2(file, out)
+        lines.append(f"images drawn twice: {(file.read_text('utf-8').strip().splitlines() or ['nothing printed'])[-1]}")
+
     for file in jobs.glob("bass/bass.json"):
         shutil.copy2(file, out)
         reference = BASELINE / "bass.json"

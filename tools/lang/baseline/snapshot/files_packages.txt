@@ -1,0 +1,47 @@
+playlist m3u	#EXTM3U\r\n#EXTINF:0, - kick\r\n<case>/kick.wav\r\n#EXTINF:0, - snare\r\n<case>/snare.wav\r\n
+playlist m3u8	#EXTM3U\r\n#EXTINF:0, - kick\r\n<case>/kick.wav\r\n#EXTINF:0, - snare\r\n<case>/snare.wav\r\n
+playlist pls	[playlist]\r\nFile1=<case>/kick.wav\r\nTitle1=kick\r\nLength1=0\r\nFile2=<case>/snare.wav\r\nTitle2=snare\r\nLength2=0\r\nNumberOfEntries=2\r\nVersion=2\r\n
+playlist json	{\n    "name": "Playlist",\n    "tracks": [\n        {\n            "album": "",\n            "artist": "",\n            "duration": 0,\n            "path": "<case>/kick.wav",\n            "title": "kick"\n        },\n        {\n            "album": "",\n            "artist": "",\n            "duration": 0,\n            "path": "<case>/snare.wav",\n            "title": "snare"\n        }\n    ]\n}\n
+package manifest.json	{\n    "app": "LumiViz",\n    "appVersion": "1.2.3",\n    "format": "lumiviz-data",\n    "groups": {\n        "instruments": 2,\n        "kits": 1,\n        "samples": 3,\n        "shapes": 1\n    },\n    "package": {\n        "bundled": [\n            {\n                "reference": "heart",\n                "type": "lvcontour"\n            },\n            {\n                "reference": "kit:hat_closed",\n                "type": "sample"\n            },\n            {\n                "reference": "lib:clap_707",\n                "type": "sample"\n            },\n            {\n                "reference": "piano",\n                "type": "lvinst"\n            }\n        ],\n        "files": [\n            {\n                "name": "bass",\n                "namedBy": [\n                    "titan",\n                    "Mein Kit"\n                ],\n                "origin": "own",\n                "path": "data/instruments/bass.lvinst",\n                "type": "lvinst"\n            },\n            {\n                "name": "pump_bass",\n                "namedBy": [\n                    "titan"\n                ],\n                "origin": "elsewhere",\n                "path": "data/instruments/pump_bass.lvinst",\n                "type": "lvinst"\n            },\n            {\n                "name": "mein",\n                "namedBy": [\n                    "titan"\n                ],\n                "origin": "own",\n                "path": "data/kits/mein.lvkit",\n                "type": "lvkit"\n            },\n            {\n                "name": "herz",\n                "namedBy": [\n                    "Mein Bass"\n                ],\n                "origin": "own",\n                "path": "data/contours/herz.lvcontour",\n                "type": "lvcontour"\n            },\n            {\n                "name": "kick",\n                "namedBy": [\n                    "titan",\n                    "Mein Bass",\n                    "Mein Kit"\n                ],\n                "origin": "own",\n                "path": "data/samples/kick.wav",\n                "type": "sample"\n            },\n            {\n                "name": "kick_2",\n                "namedBy": [\n                    "titan"\n                ],\n                "origin": "elsewhere",\n                "path": "data/samples/kick_2.wav",\n                "type": "sample"\n            },\n            {\n                "name": "snare_hit",\n                "namedBy": [\n                    "Pump Bass"\n                ],\n                "origin": "elsewhere",\n                "path": "data/samples/snare_hit.wav",\n                "type": "sample"\n            }\n        ],\n        "frozen": [\n        ],\n        "main": "package/titan.lvloop",\n        "media": [\n        ],\n        "missing": [\n            {\n                "namedBy": "titan",\n                "reference": "user:gibt_es_nicht",\n                "type": "sample"\n            }\n        ],\n        "name": "",\n        "title": "titan",\n        "type": "lvloop"\n    },\n    "settings": false,\n    "version": 2\n}\n
+package package/titan.lvloop	0bf4a1345e1867ce535ecf0717c7210a14081079682a73de2ff67ee3a56cb030
+package data/instruments/bass.lvinst	0be3cfdac37fa05395503d4beeadf0769980b46630aa801a5e6fc2cb7bdd3d4f
+package data/instruments/pump_bass.lvinst	6fe1ccc274c5c2b26a95e2f4fedea35ccbf36818a4f6a7e6f5822a02957294f8
+package data/kits/mein.lvkit	c7d699ae24403dc783638af633a497a00c70701657abf37f1131b48b27018cdd
+package data/contours/herz.lvcontour	87fba8bb3c113c4791174c5603ce3055707acad9849dced84382574f131d937f
+package data/samples/kick.wav	d86499ae9762b8c6cba16de5fbb1a81ce8138a2e0e70502961ec0eefba57d65b
+package data/samples/kick_2.wav	c1b75d83b2af0c252b93f8459f6c174b7c381972014cd56284c7ed66364890ed
+package data/samples/snare_hit.wav	4ef396f332bea419aedd7ff9ce8585c449babcbbed5c5f3a5ab6522c688b91a4
+area visuals	Visualizer presets | presets/visuals,presets/smoothing,presets/audio | 
+area gradients	Gradients | presets/gradients | 
+area nodepresets	Module presets | nodepresets | 
+area shadertemplates	Shader templates | shadertemplates | 
+area karaoke	Karaoke presets and trails | karaoke | current.lvkar
+area composer	Composer fades, shapes, mutes | composer | 
+area shadertoy	Shadertoy imports | shadertoy | 
+area instruments	Instruments | instruments | 
+area kits	Kits | kits | 
+area chords	Chords | chords | 
+area patterns	Patterns | patterns | 
+area tracks	Tracks and clips | tracks | 
+area samples	Samples | samples | 
+area shapes	Shapes | contours | 
+area lyrics	Downloaded lyrics | lyrics | notfound.json
+export manifest.json	{\n    "app": "LumiViz",\n    "appVersion": "1.2.3",\n    "format": "lumiviz-data",\n    "groups": {\n        "chords": 1,\n        "composer": 1,\n        "gradients": 1,\n        "instruments": 1,\n        "karaoke": 1,\n        "kits": 1,\n        "lyrics": 1,\n        "nodepresets": 1,\n        "patterns": 1,\n        "samples": 1,\n        "shadertemplates": 1,\n        "shadertoy": 1,\n        "shapes": 1,\n        "tracks": 1,\n        "visuals": 3\n    },\n    "settings": true,\n    "version": 1\n}\n
+export data/presets/audio/one.txt	66a575e2887b8022d1e20081fcfa873d469603bf0bc113fe37534280e9d5430b
+export data/presets/smoothing/one.txt	66a575e2887b8022d1e20081fcfa873d469603bf0bc113fe37534280e9d5430b
+export data/presets/visuals/one.txt	66a575e2887b8022d1e20081fcfa873d469603bf0bc113fe37534280e9d5430b
+export data/presets/gradients/one.txt	084a2f28638290c5fba194c37a0fbaa79d27103be52e4f7962d8907b43acda5d
+export data/nodepresets/one.txt	91f6ff183752f833b3a3bbdac4c22724e3728abc1f5ae4e55cf63b490194ee8a
+export data/shadertemplates/one.txt	b227c5a7c85fa59582a1a9bf4ee93d2869b6616f1ad72c5442f63d281345716a
+export data/karaoke/one.txt	f5f19851b78e1330e28f7885ef47f08228a6269ad9adc3747dfddb3f74509eea
+export data/composer/one.txt	42cc848a9f5ec37abc5b95cb87023b74aae30d68e55939894bf42d839e13b736
+export data/shadertoy/one.txt	38e953ff64c29907992de4626cc0b1650e381aef67afdc54e6a14a92136dd466
+export data/instruments/one.txt	17603f34a1ce99cae9e306b8ce28a0849046de02c695242352560c451029d93b
+export data/kits/one.txt	9ea848b635203fc2340d2099862a035c0c67bfd220b17490746216038fe30ab1
+export data/chords/one.txt	18ad30db66d8f4d6a6ccdbe3875a83e9c1dc882730ed61f724bec57015b733ce
+export data/patterns/one.txt	1554c4e086b184e187871fc7232e6359fd76aff32b5a2e847ebb7de10e8c9715
+export data/tracks/one.txt	387668e22f8946c1a1dfa26267805821b7ff8d66efee9347c9a2a872f2863748
+export data/samples/one.txt	24baa7a731ce04b431af93d94cba8e0160a0e6a4607edc2d70c595dd098e56cf
+export data/contours/one.txt	e729e8617f159df10206c3b34040472573ea5efbea35f9bda7ac4bb967ce81f6
+export data/lyrics/one.txt	9dc181083af047b305d6eac27e1d144c4367a46cec1a62ddf6de54d788061167
+export settings.json	df3cf1bfc110ba3cd236cf1a75b94c255a074b42ab8e950d02cbc48a71422619

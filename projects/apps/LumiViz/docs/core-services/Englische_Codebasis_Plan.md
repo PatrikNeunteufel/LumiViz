@@ -1,6 +1,6 @@
 # Englische Codebasis und Sprachwahl der Oberfläche — Plan
 
-> **Version:** 0.6.0  
+> **Version:** 0.7.0  
 > **Datum:** 2026-12-24 (Session 308)  
 > **Typ:** Plan  
 > **Status:** EN1 bis EN6 entschieden (§9), A1 und A2 erledigt 2026-12-23, A3 erledigt 2026-12-24, nächster Schritt A4; am Code nichts umbenannt  
@@ -114,7 +114,11 @@ V1 bis V3 sind die Fälle `Lang snapshot` der `IntegrationTests` (`test_LangSnap
 - V7 lässt 28 Skripte aus, die Referenz-Renderer oder Aufnahmen außerhalb des Repos brauchen (`NOT_RUN` in `writers.py`, mit Grund).
 - V6 zeichnet mit der Software-GL, die Qt mitbringt (`opengl32sw.dll`, Mesa 11.2.2). Sie meldet GL 3.0; mit
   `MESA_GL_VERSION_OVERRIDE=3.3` und `MESA_GLSL_VERSION_OVERRIDE=330` laufen 25 der 26 GL-Testdateien grün. In `test_ComposerBildquelle.cpp`
-  bleibt die Reihenfolge des Anlaufs rot, sie hängt an der Rechenzeit. Ein verdecktes Fenster zeichnet nicht, deshalb läuft immer nur eines.
+  bleibt die Reihenfolge des Anlaufs rot, sie hängt an der Rechenzeit. Es läuft immer nur ein Fenster. Windows schickt einem neuen Fenster
+  manchmal keinen ersten Malauftrag, `images.py` stößt ihn deshalb selbst an.
+- V6 speist kein echtes Audio ein, sondern ein gerechnetes Signal, das nur von der Bildnummer abhängt. Die Beat-Erkennung des AVS-Werkzeugs
+  liest dagegen die Uhr; V6 gibt ihm deshalb alle 10 Bilder einen festen Beat (`--beat-period`). Festgehalten werden Bild 6 und Bild 30. Was
+  trotzdem schwankt, steht in `images_varying.txt` und muss nur da sein.
 - Was am Runner nicht geht (Ausgabegerät, Mikrofon, echte GPU), wird als „nicht geprüft“ geführt und bleibt für die Abnahme (§7).
 
 ### 3.3 Vollständigkeit
@@ -172,7 +176,16 @@ V1 bis V3 sind die Fälle `Lang snapshot` der `IntegrationTests` (`test_LangSnap
   `Loop Pegel 27c`. Am Runner: `.avs: wie loadAvsFile` (Preset nicht im Repo), `ComposerBildquelle C2a` und `Kern-Editor 31g` (Rechenzeit,
   können schwanken), `S105 Aktionen der App` und `Instrument-Creator: Regler …` (Ursache offen).
 - **Bilder** sind nur Runner gegen Runner vergleichbar: 117 der 1240 weichen von denen auf Patriks Rechner ab, trotz derselben Software-GL.
-  Ob zwei Runner gleich zeichnen, zeigt erst der zweite Lauf (A4).
+- **Referenz des Runners (A4)** ist der zweite volle Lauf vom 2026-12-24 (`b8e247c6`), abgelegt unter `tools/lang/baseline/`. Gegen den ersten
+  Lauf waren gleich: 2251 von 2252 Testfällen und der ganze Schnappschuss. Der eine Fall (`Kern-Editor 31g`, eine Zeit) steht in
+  `tests_varying.txt`. Bei `writers` hing die Konsolenausgabe von 8 Skripten am Namen des temporären Ordners; behoben, die Dateien waren
+  gleich. **Die Bilder fehlen noch:** Beide Läufe zeichneten ohne festen Beat. Solange `baseline/images.json`
+  fehlt, zeichnet der Runner sie zweimal und meldet Unterschiede in `images_twice.txt`.
+- **Referenz auf Patriks Rechner (A4)** liegt unter `.claude/lang_reference/`, nicht im Repo, weil sie Presets und Stücke enthält, die nur dort
+  sind: `tests/` (alle Testprogramme unter Release-clang mit ganzen Stücken, `local_run.py`), `tests/sounds.txt` (Prüfsummen von 550 Klängen,
+  im zweiten Lauf Bit für Bit gleich) und `images_rtx.json` (3829 Presets auf der RTX, darin `asset/avs`, `asset/Milkdrop3` und eine feste
+  Stichprobe aus `VisualsPresets`). Lokal ist zusätzlich `Loop Spitze LV1 a` rot: Ballade Op. 23 und Nocturne cis-Moll liegen über −1 dBFS, wohl
+  durch den bespannten Boden (31i-8); die Pegel setzt 31i-6.
 - **Lua** steht wie BASS nicht im Repo (`.gitignore`). Der Runner baut 5.4.2 aus der amtlichen Quelle, mit Prüfsumme.
 - **BASS wechselt unter gleicher Adresse die Fassung.** Jeder Lauf schreibt die Prüfsummen ins Ergebnis und meldet, wenn sie nicht die der
   Referenz sind.
@@ -251,8 +264,10 @@ Die Vorgabe wechselt erst in C7, damit bis dahin jeder Stand mit der Referenz ve
 ## 7. Abnahme durch Patrik
 
 1. `UnitTests` und `IntegrationTests` ganz unter beiden Compilern. Gemessen in S304 unter Release-clang: 34 s und rund 8 min.
-2. `ReferenceTests` und Klang-Prüfsummen mit ganzen Stücken gegen die lokale Referenz aus A4. Letzter voller Lauf dieser Art (S298): 2 h 48 min
-   unter Release-clang, bestimmt durch einen einzigen Fall.
+2. `ReferenceTests` und Klang-Prüfsummen mit ganzen Stücken gegen die lokale Referenz aus A4. Aufruf
+   `local_run.py`, vorher `tests/sounds.txt` der Referenz in den neuen Ordner legen; dann `tests_diff.py --compare`. Gemessen in S308 unter
+   Release-clang: rund 1 h für die Referenztests (sechs Prozesse zugleich) und 12 min für die übrigen. Dazu die Bilder auf der RTX
+   (`images.py --gpu NVIDIA`, je Durchgang rund 25 min).
 3. Sichttest-Liste auf Deutsch und Englisch: abgeschnittene Texte, Begriffe, Umschalten.
 4. Merge **mit Merge-Commit**, nicht zusammengefasst; sonst verliert Git die Umbenennungen. Die reinen Umbenennungen kommen in
    `.git-blame-ignore-revs`.

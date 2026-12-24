@@ -264,6 +264,15 @@ def check_step(check: str, part: int, parts: int, out: Path) -> None:
             for target in ("AvsStandalone", "MilkdropStandalone"):
                 unpacked(target)
         code = subprocess.run([sys.executable, *command], cwd=REPO, env=env).returncode
+        if check == "images" and code == 0 and not (lang / "baseline" / "images.json").is_file():
+            # The run that takes the reference draws twice: what differs has to be known before anything is compared.
+            second = out / "images_second.json"
+            command[command.index("--take") + 1] = str(second)
+            code = subprocess.run([sys.executable, *command], cwd=REPO, env=env).returncode
+            if code == 0:
+                done = subprocess.run([sys.executable, "-X", "utf8", str(lang / "images.py"), "--compare", str(out / "images.json"),
+                                       str(second), "--limit", "2000"], cwd=REPO, env=env, capture_output=True)
+                (out / "images_twice.txt").write_bytes(done.stdout + done.stderr)
     write_time(out, {"check": round(time.time() - start), "files": files, "exit": code})
     if code:
         stop(f"{check} exit {code}")

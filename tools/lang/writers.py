@@ -155,6 +155,7 @@ def take(python: str, only: str, jobs: int) -> dict[str, dict]:
     scripts = [f for f in files if f.startswith("asset/") and f.endswith(".py") and only in f and not reason_not_to_run(f)]
     result: dict[str, dict] = {}
     with tempfile.TemporaryDirectory(prefix="lumiviz_writers_") as temp:
+        temp = Path(temp).resolve()      # the runner names it RUNNER~1, scripts print the long name
         own = threading.local()
         lock = threading.Lock()
         copies: list[Copy] = []

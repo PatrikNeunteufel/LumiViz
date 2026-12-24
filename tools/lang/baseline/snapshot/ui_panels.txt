@@ -1,0 +1,1051 @@
+player/QLabel#0 text	No track loaded
+player/QLabel#2 text	00:00 / 00:00
+player/QPushButton#0 toolTip	Previous
+player/QPushButton#1 toolTip	Play
+player/QPushButton#2 toolTip	Stop
+player/QPushButton#3 toolTip	Next
+player/QPushButton#4 toolTip	Repeat current track
+player/QPushButton[playerResume] toolTip	Resume playback after restart
+player/QPushButton#5 toolTip	Mute
+player/QSlider#1 toolTip	Volume
+player/lumi::composer::MuteKnopf[muteKnopf] text	Mute
+player/lumi::composer::MuteKnopf[muteKnopf] toolTip	Lowers the sound for an announcement and brings it back — the way the mute profile says.\n\nProfile: (default) (down to 0 % in 0.4 s, back in 0.8 s)\n\nIt works on everything you hear, with the playlist and with the Composer; this button exists in the Player and in the Composer panel, both show the same state. The loudspeaker button next to the volume slider is the plain mute and stays as it is.\n\nRight-click: choose a mute profile, edit the profiles.
+player/lumi::composer::MuteKnopf[muteKnopf]@middle menu/action#0 text	(default)
+player/lumi::composer::MuteKnopf[muteKnopf]@middle menu/action#0 checked	yes
+player/lumi::composer::MuteKnopf[muteKnopf]@middle menu/action#1 text	Announcement
+player/lumi::composer::MuteKnopf[muteKnopf]@middle menu/action#1 checked	no
+player/lumi::composer::MuteKnopf[muteKnopf]@middle menu/action#2 text	Hard mute
+player/lumi::composer::MuteKnopf[muteKnopf]@middle menu/action#2 checked	no
+player/lumi::composer::MuteKnopf[muteKnopf]@middle menu/action#3 text	Soft mute
+player/lumi::composer::MuteKnopf[muteKnopf]@middle menu/action#3 checked	no
+player/lumi::composer::MuteKnopf[muteKnopf]@middle menu/action#5 text	Edit mute profiles...
+player/lumi::composer::MuteKnopf[muteKnopf]@middle menu/action#5 toolTip	Edit mute profiles
+playlist/QLineEdit#0 placeholderText	Search...
+playlist/QLineEdit#0/QLineEditIconButton#0 hidden	yes
+playlist/QListWidget[playlistListe] head 0 text	1
+playlist/QListWidget[playlistListe]/QWidget[qt_scrollarea_hcontainer] hidden	yes
+playlist/QListWidget[playlistListe]/QWidget[qt_scrollarea_vcontainer] hidden	yes
+playlist/QPushButton#0 toolTip	Add files
+playlist/QPushButton#1 toolTip	Remove selected
+playlist/QPushButton#1 enabled	no
+playlist/QPushButton#2 toolTip	Clear playlist
+playlist/QPushButton#3 toolTip	Save playlist
+playlist/QPushButton#4 toolTip	Load playlist
+playlist/QPushButton#5 text	🔀
+playlist/QPushButton#5 toolTip	Shuffle mode - play random next track
+playlist/QPushButton#6 text	🔁
+playlist/QPushButton#6 toolTip	Loop playlist - restart from beginning after last track
+audio_browser/QPushButton#0 toolTip	Up one folder
+audio_browser/QLineEdit#0 text	<home>/Music
+audio_browser/QLineEdit#0 placeholderText	Folder path…
+audio_browser/QPushButton#1 toolTip	Choose folder…
+audio_browser/QPushButton[audioBrowserJump] text	◎
+audio_browser/QPushButton[audioBrowserJump] toolTip	Jump to the current song (none is loaded)
+audio_browser/QPushButton[audioBrowserJump] enabled	no
+audio_browser/QLineEdit#1 placeholderText	Filter…
+audio_browser/QLineEdit#1/QLineEditIconButton#0 hidden	yes
+audio_browser/QListWidget[audioBrowserListe] toolTip	Double-click: add to the playlist and play. Drag: into the playlist, onto the player or the visualization. A loop (.lvloop) loads into the Loop panel.
+audio_browser/QListWidget[audioBrowserListe] head 0 text	1
+audio_browser/QListWidget[audioBrowserListe] item 0 text	..
+audio_browser/QListWidget[audioBrowserListe]/QWidget[qt_scrollarea_hcontainer] hidden	yes
+audio_browser/QListWidget[audioBrowserListe]/QWidget[qt_scrollarea_vcontainer] hidden	yes
+audio_browser/QLabel#0 text	0 audio file(s) · 0 folder(s)
+tag_view/QLabel[tagCover] text	No track loaded
+tag_view/QLabel[tagTitle] text	—
+tag_view/QLabel#0 text	Title
+tag_view/QLabel[tagArtist] text	—
+tag_view/QLabel#1 text	Artist
+tag_view/QLabel[tagAlbum] text	—
+tag_view/QLabel#2 text	Album
+tag_view/QLabel[tagYear] text	—
+tag_view/QLabel#3 text	Year
+tag_view/QLabel[tagGenre] text	—
+tag_view/QLabel#4 text	Genre
+tag_view/QLabel[tagTrack] text	—
+tag_view/QLabel#5 text	Track
+tag_view/QLabel[tagFile] text	—
+tag_view/QLabel#6 text	File
+tag_view/QLabel[tagFormat] text	—
+tag_view/QLabel#7 text	Format
+tag_view/QLabel[tagLyricsSource] text	—
+tag_view/QLabel#8 text	Lyrics
+tag_view/QPlainTextEdit[tagLyrics] placeholderText	No lyrics for this track
+tag_view/QPlainTextEdit[tagLyrics]/QWidget[qt_scrollarea_hcontainer] hidden	yes
+tag_view/QPlainTextEdit[tagLyrics]/QWidget[qt_scrollarea_vcontainer] hidden	yes
+lyrics_sync/QLabel[lyricsSyncHead] text	No track loaded.
+lyrics_sync/QLabel[lyricsSyncTime] text	—
+lyrics_sync/QLabel[lyricsSyncTime] toolTip	Playback position / length of the track.
+lyrics_sync/QWidget[lyricsSyncWave] toolTip	Waveform around the playback position (marker in the middle). The lines are the times of the lyrics lines. Click to jump there.
+lyrics_sync/QSlider[lyricsSyncSeek] toolTip	Position in the whole track. Click or drag to jump there; the arrow keys step one second, Page Up / Page Down five.
+lyrics_sync/QSlider[lyricsSyncSeek] enabled	no
+lyrics_sync/QTableWidget[lyricsSyncList] toolTip	Enter or T: give the selected line the current playback position and move on. Double-click: jump to before the line (by the Pre-roll time). F2 in the Time column: type a time (mm:ss.xx). 1 / 2 / 3: voice 1, voice 2, both voices for the selected lines. Right-click: menu for the line.
+lyrics_sync/QTableWidget[lyricsSyncList] head 0 text	Time
+lyrics_sync/QTableWidget[lyricsSyncList] head 1 text	Go
+lyrics_sync/QTableWidget[lyricsSyncList] head 2 text	Text
+lyrics_sync/QTableWidget[lyricsSyncList] head 3 text	Voice
+lyrics_sync/QTableWidget[lyricsSyncList] head 3 toolTip	Who sings the line in a duet: 1, 2 or both. Sets the colour of the line (Color voice 1 / voice 2 / both voices).
+lyrics_sync/QTableWidget[lyricsSyncList]/QWidget[qt_scrollarea_vcontainer] hidden	yes
+lyrics_sync/QTableWidget[lyricsSyncList]/QHeaderView#0 hidden	yes
+lyrics_sync/QTableWidget[lyricsSyncList]/QHeaderView#0/QWidget[qt_scrollarea_hcontainer] hidden	yes
+lyrics_sync/QTableWidget[lyricsSyncList]/QHeaderView#0/QWidget[qt_scrollarea_vcontainer] hidden	yes
+lyrics_sync/QTableWidget[lyricsSyncList]/QHeaderView#1/QWidget[qt_scrollarea_hcontainer] hidden	yes
+lyrics_sync/QTableWidget[lyricsSyncList]/QHeaderView#1/QWidget[qt_scrollarea_vcontainer] hidden	yes
+lyrics_sync/QTableWidget[lyricsSyncList]/QTableCornerButton#0 hidden	yes
+lyrics_sync/QTableWidget[lyricsSyncList]/QWidget[qt_scrollarea_hcontainer] hidden	yes
+lyrics_sync/QListWidget[lyricsSyncWords] toolTip	Words of the selected line with their times. The selected word gets the next tap; after the last word the tap moves on to the next line. Click a word to tap it again.
+lyrics_sync/QListWidget[lyricsSyncWords] hidden	yes
+lyrics_sync/QListWidget[lyricsSyncWords] head 0 text	1
+lyrics_sync/QListWidget[lyricsSyncWords]/QWidget[qt_scrollarea_hcontainer] hidden	yes
+lyrics_sync/QListWidget[lyricsSyncWords]/QWidget[qt_scrollarea_vcontainer] hidden	yes
+lyrics_sync/QPushButton[lyricsSyncTap] text	Tap
+lyrics_sync/QPushButton[lyricsSyncTap] toolTip	Gives the selected line the current playback position and moves to the next line (Enter or T anywhere in this panel, except in input fields).
+lyrics_sync/QPushButton[lyricsSyncTap] enabled	no
+lyrics_sync/QPushButton[lyricsSyncMinus] text	−100 ms
+lyrics_sync/QPushButton[lyricsSyncMinus] toolTip	Selected lines 100 ms earlier.
+lyrics_sync/QPushButton[lyricsSyncPlus] text	+100 ms
+lyrics_sync/QPushButton[lyricsSyncPlus] toolTip	Selected lines 100 ms later.
+lyrics_sync/QPushButton[lyricsSyncFromMinus] text	From here −
+lyrics_sync/QPushButton[lyricsSyncFromMinus] toolTip	All lines from the first selected one 100 ms earlier.
+lyrics_sync/QPushButton[lyricsSyncFromPlus] text	From here +
+lyrics_sync/QPushButton[lyricsSyncFromPlus] toolTip	All lines from the first selected one 100 ms later.
+lyrics_sync/QPushButton[lyricsSyncClear] text	Clear time
+lyrics_sync/QPushButton[lyricsSyncClear] toolTip	Removes the time of the selected lines.
+lyrics_sync/QPushButton[lyricsSyncReload] text	Reload
+lyrics_sync/QPushButton[lyricsSyncReload] toolTip	Takes the lyrics of the playing track again — unsaved times are discarded.
+lyrics_sync/QPushButton[lyricsSyncSave] text	Save
+lyrics_sync/QPushButton[lyricsSyncSave] toolTip	Writes a .lrc next to the lyrics file (or to the folder for fetched lyrics). Possible once every text line has a time.
+lyrics_sync/QPushButton[lyricsSyncSave] enabled	no
+lyrics_sync/QCheckBox[lyricsSyncFollow] text	Follow playback
+lyrics_sync/QCheckBox[lyricsSyncFollow] toolTip	Keeps the line at the playback position in view.
+lyrics_sync/QPushButton[lyricsSyncUndo] text	Undo
+lyrics_sync/QPushButton[lyricsSyncUndo] toolTip	Takes back the last step (tap, shift, clear, typed time). Ctrl+Z in the list.
+lyrics_sync/QPushButton[lyricsSyncUndo] enabled	no
+lyrics_sync/QPushButton[lyricsSyncRedo] text	Redo
+lyrics_sync/QPushButton[lyricsSyncRedo] toolTip	Restores the step taken back last. Ctrl+Y in the list.
+lyrics_sync/QPushButton[lyricsSyncRedo] enabled	no
+lyrics_sync/QLabel#0 text	Voice:
+lyrics_sync/QPushButton[lyricsSyncVoice1] text	1
+lyrics_sync/QPushButton[lyricsSyncVoice1] toolTip	Selected lines are sung by voice 1 (key 1 in the list).
+lyrics_sync/QPushButton[lyricsSyncVoice2] text	2
+lyrics_sync/QPushButton[lyricsSyncVoice2] toolTip	Selected lines are sung by voice 2 (key 2 in the list).
+lyrics_sync/QPushButton[lyricsSyncVoiceBoth] text	Both
+lyrics_sync/QPushButton[lyricsSyncVoiceBoth] toolTip	Selected lines are sung by both voices (key 3 in the list).
+lyrics_sync/QCheckBox[lyricsSyncWordMode] text	Words
+lyrics_sync/QCheckBox[lyricsSyncWordMode] toolTip	Tap word times: shows the words of the selected line; Tap (Enter or T) gives the selected word the playback position and moves to the next word. The first word carries the time of the line. −100 ms / +100 ms then shift the selected word. A line is saved with word times only when all its words have one.
+lyrics_sync/QPushButton[lyricsSyncClearWords] text	Clear words
+lyrics_sync/QPushButton[lyricsSyncClearWords] toolTip	Removes the word times of the selected lines; the time of the line stays.
+lyrics_sync/QPushButton[lyricsSyncClearWords] hidden	yes
+lyrics_sync/QSpinBox[lyricsSyncTrackOffset] text	0 ms
+lyrics_sync/QSpinBox[lyricsSyncTrackOffset] toolTip	Timing offset for this track only: positive = the lyrics appear earlier, negative = later. Shifts the whole text without changing the times or the file; remembered per track, applied at once (no Save needed).
+lyrics_sync/QSpinBox[lyricsSyncTrackOffset] suffix	 ms
+lyrics_sync/QSpinBox[lyricsSyncTrackOffset] enabled	no
+lyrics_sync/QSpinBox[lyricsSyncTrackOffset]/QLineEdit[qt_spinbox_lineedit] text	0 ms
+lyrics_sync/QSpinBox[lyricsSyncTrackOffset]/QLineEdit[qt_spinbox_lineedit] enabled	no
+lyrics_sync/QLabel#1 text	Track offset:
+lyrics_sync/QDoubleSpinBox[lyricsSyncPreroll] text	1.5 s
+lyrics_sync/QDoubleSpinBox[lyricsSyncPreroll] toolTip	How far before a line a double-click starts playback (0–10 s; 0 = exactly on the line). Also in the right-click menu of the list. Remembered across restarts.
+lyrics_sync/QDoubleSpinBox[lyricsSyncPreroll] suffix	 s
+lyrics_sync/QDoubleSpinBox[lyricsSyncPreroll]/QLineEdit[qt_spinbox_lineedit] text	1.5 s
+lyrics_sync/QLabel#2 text	Pre-roll:
+lyrics_sync/QSlider[lyricsSyncSpeed] toolTip	Playback speed for tapping: 50–100 %. Slower playback also lowers the pitch. The times you tap stay times in the track — they fit at normal speed. Applies only while this panel is visible; hidden, the track plays at 100 %.
+lyrics_sync/QLabel[lyricsSyncSpeedText] text	100 %
+lyrics_sync/QLabel#3 text	Speed:
+lyrics_sync/QTableWidget[lyricsSyncList]@middle menu/action#0 text	Pre-roll
+lyrics_sync/QTableWidget[lyricsSyncList]@middle menu/action#0 title	Pre-roll
+lyrics_sync/QTableWidget[lyricsSyncList]@middle menu/action#0/action#0 text	0 s
+lyrics_sync/QTableWidget[lyricsSyncList]@middle menu/action#0/action#0 checked	no
+lyrics_sync/QTableWidget[lyricsSyncList]@middle menu/action#0/action#1 text	0.5 s
+lyrics_sync/QTableWidget[lyricsSyncList]@middle menu/action#0/action#1 checked	no
+lyrics_sync/QTableWidget[lyricsSyncList]@middle menu/action#0/action#2 text	1 s
+lyrics_sync/QTableWidget[lyricsSyncList]@middle menu/action#0/action#2 checked	no
+lyrics_sync/QTableWidget[lyricsSyncList]@middle menu/action#0/action#3 text	1.5 s
+lyrics_sync/QTableWidget[lyricsSyncList]@middle menu/action#0/action#3 checked	yes
+lyrics_sync/QTableWidget[lyricsSyncList]@middle menu/action#0/action#4 text	2 s
+lyrics_sync/QTableWidget[lyricsSyncList]@middle menu/action#0/action#4 checked	no
+lyrics_sync/QTableWidget[lyricsSyncList]@middle menu/action#0/action#5 text	3 s
+lyrics_sync/QTableWidget[lyricsSyncList]@middle menu/action#0/action#5 checked	no
+lyrics_sync/QTableWidget[lyricsSyncList]@middle menu/action#0/action#6 text	5 s
+lyrics_sync/QTableWidget[lyricsSyncList]@middle menu/action#0/action#6 checked	no
+lyrics_sync/QTableWidget[lyricsSyncList]@middle menu/action#1 text	Words
+lyrics_sync/QTableWidget[lyricsSyncList]@middle menu/action#1 checked	no
+lyrics_sync/QTableWidget[lyricsSyncList]@middle menu/action#2 text	Follow playback
+lyrics_sync/QTableWidget[lyricsSyncList]@middle menu/action#2 checked	no
+lyrics_sync/QTableWidget[lyricsSyncList]@upper left menu/action#0 text	Pre-roll
+lyrics_sync/QTableWidget[lyricsSyncList]@upper left menu/action#0 title	Pre-roll
+lyrics_sync/QTableWidget[lyricsSyncList]@upper left menu/action#0/action#0 text	0 s
+lyrics_sync/QTableWidget[lyricsSyncList]@upper left menu/action#0/action#0 checked	no
+lyrics_sync/QTableWidget[lyricsSyncList]@upper left menu/action#0/action#1 text	0.5 s
+lyrics_sync/QTableWidget[lyricsSyncList]@upper left menu/action#0/action#1 checked	no
+lyrics_sync/QTableWidget[lyricsSyncList]@upper left menu/action#0/action#2 text	1 s
+lyrics_sync/QTableWidget[lyricsSyncList]@upper left menu/action#0/action#2 checked	no
+lyrics_sync/QTableWidget[lyricsSyncList]@upper left menu/action#0/action#3 text	1.5 s
+lyrics_sync/QTableWidget[lyricsSyncList]@upper left menu/action#0/action#3 checked	yes
+lyrics_sync/QTableWidget[lyricsSyncList]@upper left menu/action#0/action#4 text	2 s
+lyrics_sync/QTableWidget[lyricsSyncList]@upper left menu/action#0/action#4 checked	no
+lyrics_sync/QTableWidget[lyricsSyncList]@upper left menu/action#0/action#5 text	3 s
+lyrics_sync/QTableWidget[lyricsSyncList]@upper left menu/action#0/action#5 checked	no
+lyrics_sync/QTableWidget[lyricsSyncList]@upper left menu/action#0/action#6 text	5 s
+lyrics_sync/QTableWidget[lyricsSyncList]@upper left menu/action#0/action#6 checked	no
+lyrics_sync/QTableWidget[lyricsSyncList]@upper left menu/action#1 text	Words
+lyrics_sync/QTableWidget[lyricsSyncList]@upper left menu/action#1 checked	no
+lyrics_sync/QTableWidget[lyricsSyncList]@upper left menu/action#2 text	Follow playback
+lyrics_sync/QTableWidget[lyricsSyncList]@upper left menu/action#2 checked	no
+lyrics_sync/QTableWidget[lyricsSyncList]@upper right menu/action#0 text	Pre-roll
+lyrics_sync/QTableWidget[lyricsSyncList]@upper right menu/action#0 title	Pre-roll
+lyrics_sync/QTableWidget[lyricsSyncList]@upper right menu/action#0/action#0 text	0 s
+lyrics_sync/QTableWidget[lyricsSyncList]@upper right menu/action#0/action#0 checked	no
+lyrics_sync/QTableWidget[lyricsSyncList]@upper right menu/action#0/action#1 text	0.5 s
+lyrics_sync/QTableWidget[lyricsSyncList]@upper right menu/action#0/action#1 checked	no
+lyrics_sync/QTableWidget[lyricsSyncList]@upper right menu/action#0/action#2 text	1 s
+lyrics_sync/QTableWidget[lyricsSyncList]@upper right menu/action#0/action#2 checked	no
+lyrics_sync/QTableWidget[lyricsSyncList]@upper right menu/action#0/action#3 text	1.5 s
+lyrics_sync/QTableWidget[lyricsSyncList]@upper right menu/action#0/action#3 checked	yes
+lyrics_sync/QTableWidget[lyricsSyncList]@upper right menu/action#0/action#4 text	2 s
+lyrics_sync/QTableWidget[lyricsSyncList]@upper right menu/action#0/action#4 checked	no
+lyrics_sync/QTableWidget[lyricsSyncList]@upper right menu/action#0/action#5 text	3 s
+lyrics_sync/QTableWidget[lyricsSyncList]@upper right menu/action#0/action#5 checked	no
+lyrics_sync/QTableWidget[lyricsSyncList]@upper right menu/action#0/action#6 text	5 s
+lyrics_sync/QTableWidget[lyricsSyncList]@upper right menu/action#0/action#6 checked	no
+lyrics_sync/QTableWidget[lyricsSyncList]@upper right menu/action#1 text	Words
+lyrics_sync/QTableWidget[lyricsSyncList]@upper right menu/action#1 checked	no
+lyrics_sync/QTableWidget[lyricsSyncList]@upper right menu/action#2 text	Follow playback
+lyrics_sync/QTableWidget[lyricsSyncList]@upper right menu/action#2 checked	no
+lyrics_sync/QTableWidget[lyricsSyncList]@corner menu/action#0 text	Pre-roll
+lyrics_sync/QTableWidget[lyricsSyncList]@corner menu/action#0 title	Pre-roll
+lyrics_sync/QTableWidget[lyricsSyncList]@corner menu/action#0/action#0 text	0 s
+lyrics_sync/QTableWidget[lyricsSyncList]@corner menu/action#0/action#0 checked	no
+lyrics_sync/QTableWidget[lyricsSyncList]@corner menu/action#0/action#1 text	0.5 s
+lyrics_sync/QTableWidget[lyricsSyncList]@corner menu/action#0/action#1 checked	no
+lyrics_sync/QTableWidget[lyricsSyncList]@corner menu/action#0/action#2 text	1 s
+lyrics_sync/QTableWidget[lyricsSyncList]@corner menu/action#0/action#2 checked	no
+lyrics_sync/QTableWidget[lyricsSyncList]@corner menu/action#0/action#3 text	1.5 s
+lyrics_sync/QTableWidget[lyricsSyncList]@corner menu/action#0/action#3 checked	yes
+lyrics_sync/QTableWidget[lyricsSyncList]@corner menu/action#0/action#4 text	2 s
+lyrics_sync/QTableWidget[lyricsSyncList]@corner menu/action#0/action#4 checked	no
+lyrics_sync/QTableWidget[lyricsSyncList]@corner menu/action#0/action#5 text	3 s
+lyrics_sync/QTableWidget[lyricsSyncList]@corner menu/action#0/action#5 checked	no
+lyrics_sync/QTableWidget[lyricsSyncList]@corner menu/action#0/action#6 text	5 s
+lyrics_sync/QTableWidget[lyricsSyncList]@corner menu/action#0/action#6 checked	no
+lyrics_sync/QTableWidget[lyricsSyncList]@corner menu/action#1 text	Words
+lyrics_sync/QTableWidget[lyricsSyncList]@corner menu/action#1 checked	no
+lyrics_sync/QTableWidget[lyricsSyncList]@corner menu/action#2 text	Follow playback
+lyrics_sync/QTableWidget[lyricsSyncList]@corner menu/action#2 checked	no
+karaoke/QCheckBox[karaokeSchalter] text	Karaoke on
+karaoke/QCheckBox[karaokeSchalter] toolTip	Shows the lyrics of the playing track on top of every preset, without a Lyrics node in the chain. If the preset has its own enabled Lyrics node, the preset wins and the layer steps back.
+karaoke/QLabel[karaokeZustand] toolTip	The running preset has its own enabled Lyrics node. It shows the lyrics its own way, and the karaoke layer steps back while it runs.
+karaoke/lumi::ui::PresetZeile#0/QLabel#0 text	Preset:
+karaoke/lumi::ui::PresetZeile#0/QComboBox[presetZeileCombo] toolTip	The running preset, your favorites and the ten presets used last. Choosing one loads it at once.
+karaoke/lumi::ui::PresetZeile#0/QComboBox[presetZeileCombo] currentText	(karaoke layer)
+karaoke/lumi::ui::PresetZeile#0/QComboBox[presetZeileCombo] head 0 text	1
+karaoke/lumi::ui::PresetZeile#0/QComboBox[presetZeileCombo] item 0 text	(karaoke layer)
+karaoke/lumi::ui::PresetZeile#0/QComboBox[presetZeileCombo]/QComboBoxPrivateContainer#0/QComboBoxListView#0 head 0 text	1
+karaoke/lumi::ui::PresetZeile#0/QComboBox[presetZeileCombo]/QComboBoxPrivateContainer#0/QComboBoxListView#0 item 0 text	(karaoke layer)
+karaoke/lumi::ui::PresetZeile#0/QComboBox[presetZeileCombo]/QComboBoxPrivateContainer#0/QComboBoxListView#0/QWidget[qt_scrollarea_hcontainer] hidden	yes
+karaoke/lumi::ui::PresetZeile#0/QComboBox[presetZeileCombo]/QComboBoxPrivateContainer#0/QComboBoxListView#0/QWidget[qt_scrollarea_vcontainer] hidden	yes
+karaoke/lumi::ui::PresetZeile#0/QToolButton[presetZeileStern] text	★
+karaoke/lumi::ui::PresetZeile#0/QToolButton[presetZeileStern] toolTip	Favorite: keep the running preset in this list
+karaoke/lumi::ui::PresetZeile#0/QToolButton[presetZeileStern] enabled	no
+karaoke/lumi::ui::PresetZeile#0/QPushButton[presetZeileLaden] text	Load…
+karaoke/lumi::ui::PresetZeile#0/QPushButton[presetZeileSpeichern] text	Save
+karaoke/lumi::ui::PresetZeile#0/QPushButton[presetZeileSpeichern] toolTip	Save into the running preset file. Asks for a place if there is none yet, or if the file is not yours to overwrite.
+karaoke/lumi::ui::PresetZeile#0/QPushButton[presetZeileSpeichernAls] text	Save As…
+karaoke/lumi::ui::PresetZeile#0/QPushButton[karaokeVorgabe] text	Default
+karaoke/lumi::ui::PresetZeile#0/QPushButton[karaokeVorgabe] toolTip	Back to the built-in look of the karaoke layer.
+karaoke/QTabWidget#0 tab 0 text	Lyrics
+karaoke/QTabWidget#0 tab 1 text	Lyrics Trail
+karaoke/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#0 hidden	yes
+karaoke/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#0/QCheckBox[karaokeTrailSchalter] text	Trail on
+karaoke/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#0/QCheckBox[karaokeTrailSchalter] toolTip	The line that just ended drifts away behind the running line. The list below works on the trail image only; the Lyrics Trail at its end is fixed.
+karaoke/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#0/QCheckBox[karaokeTrailSchalter] enabled	no
+karaoke/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#0/QLabel#0 text	Trail preset:
+karaoke/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#0/QComboBox[karaokeTrailPreset] toolTip	Trail presets: the list below as a whole, including the Lyrics Trail at its end. Choosing one replaces the trail only — font, colours and position of the line stay. Built-in presets come first, your own follow below the line.
+karaoke/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#0/QComboBox[karaokeTrailPreset] currentText	(custom)
+karaoke/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#0/QComboBox[karaokeTrailPreset] enabled	no
+karaoke/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#0/QComboBox[karaokeTrailPreset] head 0 text	1
+karaoke/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#0/QComboBox[karaokeTrailPreset] item 0 text	(custom)
+karaoke/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#0/QComboBox[karaokeTrailPreset] item 1 text	Drift Up
+karaoke/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#0/QComboBox[karaokeTrailPreset] item 2 text	Echo
+karaoke/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#0/QComboBox[karaokeTrailPreset] item 3 text	Fall Back
+karaoke/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#0/QComboBox[karaokeTrailPreset] item 4 text	Melt
+karaoke/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#0/QComboBox[karaokeTrailPreset] item 5 text	Smoke
+karaoke/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#0/QComboBox[karaokeTrailPreset] item 6 text	Swirl
+karaoke/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#0/QComboBox[karaokeTrailPreset] item 7 text	Wave
+karaoke/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#0/QComboBox[karaokeTrailPreset] item 8 text	Zoom Burst
+karaoke/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#0/QComboBox[karaokeTrailPreset]/QComboBoxPrivateContainer#0/QComboBoxListView#0 head 0 text	1
+karaoke/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#0/QComboBox[karaokeTrailPreset]/QComboBoxPrivateContainer#0/QComboBoxListView#0 item 0 text	(custom)
+karaoke/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#0/QComboBox[karaokeTrailPreset]/QComboBoxPrivateContainer#0/QComboBoxListView#0 item 1 text	Drift Up
+karaoke/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#0/QComboBox[karaokeTrailPreset]/QComboBoxPrivateContainer#0/QComboBoxListView#0 item 2 text	Echo
+karaoke/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#0/QComboBox[karaokeTrailPreset]/QComboBoxPrivateContainer#0/QComboBoxListView#0 item 3 text	Fall Back
+karaoke/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#0/QComboBox[karaokeTrailPreset]/QComboBoxPrivateContainer#0/QComboBoxListView#0 item 4 text	Melt
+karaoke/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#0/QComboBox[karaokeTrailPreset]/QComboBoxPrivateContainer#0/QComboBoxListView#0 item 5 text	Smoke
+karaoke/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#0/QComboBox[karaokeTrailPreset]/QComboBoxPrivateContainer#0/QComboBoxListView#0 item 6 text	Swirl
+karaoke/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#0/QComboBox[karaokeTrailPreset]/QComboBoxPrivateContainer#0/QComboBoxListView#0 item 7 text	Wave
+karaoke/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#0/QComboBox[karaokeTrailPreset]/QComboBoxPrivateContainer#0/QComboBoxListView#0 item 8 text	Zoom Burst
+karaoke/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#0/QComboBox[karaokeTrailPreset]/QComboBoxPrivateContainer#0/QComboBoxListView#0/QWidget[qt_scrollarea_hcontainer] hidden	yes
+karaoke/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#0/QComboBox[karaokeTrailPreset]/QComboBoxPrivateContainer#0/QComboBoxListView#0/QWidget[qt_scrollarea_vcontainer] hidden	yes
+karaoke/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#0/QPushButton[karaokeTrailSaveAs] text	Save As…
+karaoke/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#0/QPushButton[karaokeTrailSaveAs] toolTip	Saves the trail list as your own trail preset under a name.
+karaoke/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#0/QPushButton[karaokeTrailDelete] text	Delete
+karaoke/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#0/QPushButton[karaokeTrailDelete] toolTip	Deletes the selected trail preset. Only your own presets can be deleted.
+karaoke/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#0/QPushButton[karaokeTrailDelete] enabled	no
+karaoke/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#0/MultiEffectPanel[karaoke_trail_editor]/QScrollArea#0/QWidget[qt_scrollarea_viewport]/QWidget#0/QLabel#0 text	The karaoke layer works with the "Multi Effect" visualizer.
+karaoke/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#0/MultiEffectPanel[karaoke_trail_editor]/QScrollArea#0/QWidget[qt_scrollarea_viewport]/QWidget#0/QToolButton#0 text	+
+karaoke/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#0/MultiEffectPanel[karaoke_trail_editor]/QScrollArea#0/QWidget[qt_scrollarea_viewport]/QWidget#0/QToolButton#0 toolTip	Open the palette of modules allowed in the trail (they transform or colour the trail image)
+karaoke/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#0/MultiEffectPanel[karaoke_trail_editor]/QScrollArea#0/QWidget[qt_scrollarea_viewport]/QWidget#0/QToolButton#1 text	-
+karaoke/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#0/MultiEffectPanel[karaoke_trail_editor]/QScrollArea#0/QWidget[qt_scrollarea_viewport]/QWidget#0/QToolButton#1 toolTip	Remove selected
+karaoke/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#0/MultiEffectPanel[karaoke_trail_editor]/QScrollArea#0/QWidget[qt_scrollarea_viewport]/QWidget#0/QToolButton#2 text	⧉
+karaoke/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#0/MultiEffectPanel[karaoke_trail_editor]/QScrollArea#0/QWidget[qt_scrollarea_viewport]/QWidget#0/QToolButton#2 toolTip	Clone selected (with its subtree)
+karaoke/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#0/MultiEffectPanel[karaoke_trail_editor]/QScrollArea#0/QWidget[qt_scrollarea_viewport]/QWidget#0/QToolButton#3 text	↑
+karaoke/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#0/MultiEffectPanel[karaoke_trail_editor]/QScrollArea#0/QWidget[qt_scrollarea_viewport]/QWidget#0/QToolButton#3 toolTip	Move up (at the top edge: out of the list, placed before it)
+karaoke/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#0/MultiEffectPanel[karaoke_trail_editor]/QScrollArea#0/QWidget[qt_scrollarea_viewport]/QWidget#0/QToolButton#4 text	↓
+karaoke/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#0/MultiEffectPanel[karaoke_trail_editor]/QScrollArea#0/QWidget[qt_scrollarea_viewport]/QWidget#0/QToolButton#4 toolTip	Move down (at the bottom edge: out of the list, placed after it)
+karaoke/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#0/MultiEffectPanel[karaoke_trail_editor]/QScrollArea#0/QWidget[qt_scrollarea_viewport]/QWidget#0/QSplitter#0/QScrollArea#0/QWidget[qt_scrollarea_hcontainer] hidden	yes
+karaoke/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#0/MultiEffectPanel[karaoke_trail_editor]/QScrollArea#0/QWidget[qt_scrollarea_viewport]/QWidget#0/QSplitter#0/QScrollArea#0/QWidget[qt_scrollarea_vcontainer] hidden	yes
+karaoke/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#0/MultiEffectPanel[karaoke_trail_editor]/QScrollArea#0/QWidget[qt_scrollarea_viewport]/QWidget#0/QSplitter#0/QTreeWidget#0 head 0 text	Name
+karaoke/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#0/MultiEffectPanel[karaoke_trail_editor]/QScrollArea#0/QWidget[qt_scrollarea_viewport]/QWidget#0/QSplitter#0/QTreeWidget#0 head 2 text	Type
+karaoke/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#0/MultiEffectPanel[karaoke_trail_editor]/QScrollArea#0/QWidget[qt_scrollarea_viewport]/QWidget#0/QSplitter#0/QTreeWidget#0 head 3 text	Description
+karaoke/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#0/MultiEffectPanel[karaoke_trail_editor]/QScrollArea#0/QWidget[qt_scrollarea_viewport]/QWidget#0/QSplitter#0/QTreeWidget#0/QWidget[qt_scrollarea_hcontainer] hidden	yes
+karaoke/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#0/MultiEffectPanel[karaoke_trail_editor]/QScrollArea#0/QWidget[qt_scrollarea_viewport]/QWidget#0/QSplitter#0/QTreeWidget#0/QWidget[qt_scrollarea_vcontainer] hidden	yes
+karaoke/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#0/MultiEffectPanel[karaoke_trail_editor]/QScrollArea#0/QWidget[qt_scrollarea_viewport]/QWidget#0/QSplitter#0/QTreeWidget#0/QHeaderView#0/QWidget[qt_scrollarea_hcontainer] hidden	yes
+karaoke/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#0/MultiEffectPanel[karaoke_trail_editor]/QScrollArea#0/QWidget[qt_scrollarea_viewport]/QWidget#0/QSplitter#0/QTreeWidget#0/QHeaderView#0/QWidget[qt_scrollarea_vcontainer] hidden	yes
+karaoke/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#0/MultiEffectPanel[karaoke_trail_editor]/QScrollArea#0/QWidget[qt_scrollarea_viewport]/QWidget#0/QSplitter#0/QSplitterHandle[qt_splithandle_] hidden	yes
+karaoke/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#0/MultiEffectPanel[karaoke_trail_editor]/QScrollArea#0/QWidget[qt_scrollarea_hcontainer] hidden	yes
+karaoke/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#0/MultiEffectPanel[karaoke_trail_editor]/QScrollArea#0/QWidget[qt_scrollarea_vcontainer] hidden	yes
+karaoke/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/MultiEffectPanel[karaoke_lyrics_editor]/QScrollArea#0/QWidget[qt_scrollarea_viewport]/QWidget#0/QLabel#0 text	The karaoke layer works with the "Multi Effect" visualizer.
+karaoke/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/MultiEffectPanel[karaoke_lyrics_editor]/QScrollArea#0/QWidget[qt_scrollarea_viewport]/QWidget#0/QToolButton#0 text	+
+karaoke/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/MultiEffectPanel[karaoke_lyrics_editor]/QScrollArea#0/QWidget[qt_scrollarea_viewport]/QWidget#0/QToolButton#0 toolTip	Open the effect palette (search, filter, add or drag effects into the chain)
+karaoke/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/MultiEffectPanel[karaoke_lyrics_editor]/QScrollArea#0/QWidget[qt_scrollarea_viewport]/QWidget#0/QToolButton#0 hidden	yes
+karaoke/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/MultiEffectPanel[karaoke_lyrics_editor]/QScrollArea#0/QWidget[qt_scrollarea_viewport]/QWidget#0/QToolButton#1 text	-
+karaoke/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/MultiEffectPanel[karaoke_lyrics_editor]/QScrollArea#0/QWidget[qt_scrollarea_viewport]/QWidget#0/QToolButton#1 toolTip	Remove selected
+karaoke/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/MultiEffectPanel[karaoke_lyrics_editor]/QScrollArea#0/QWidget[qt_scrollarea_viewport]/QWidget#0/QToolButton#1 hidden	yes
+karaoke/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/MultiEffectPanel[karaoke_lyrics_editor]/QScrollArea#0/QWidget[qt_scrollarea_viewport]/QWidget#0/QToolButton#2 text	⧉
+karaoke/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/MultiEffectPanel[karaoke_lyrics_editor]/QScrollArea#0/QWidget[qt_scrollarea_viewport]/QWidget#0/QToolButton#2 toolTip	Clone selected (with its subtree)
+karaoke/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/MultiEffectPanel[karaoke_lyrics_editor]/QScrollArea#0/QWidget[qt_scrollarea_viewport]/QWidget#0/QToolButton#2 hidden	yes
+karaoke/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/MultiEffectPanel[karaoke_lyrics_editor]/QScrollArea#0/QWidget[qt_scrollarea_viewport]/QWidget#0/QToolButton#3 text	↑
+karaoke/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/MultiEffectPanel[karaoke_lyrics_editor]/QScrollArea#0/QWidget[qt_scrollarea_viewport]/QWidget#0/QToolButton#3 toolTip	Move up (at the top edge: out of the list, placed before it)
+karaoke/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/MultiEffectPanel[karaoke_lyrics_editor]/QScrollArea#0/QWidget[qt_scrollarea_viewport]/QWidget#0/QToolButton#3 hidden	yes
+karaoke/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/MultiEffectPanel[karaoke_lyrics_editor]/QScrollArea#0/QWidget[qt_scrollarea_viewport]/QWidget#0/QToolButton#4 text	↓
+karaoke/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/MultiEffectPanel[karaoke_lyrics_editor]/QScrollArea#0/QWidget[qt_scrollarea_viewport]/QWidget#0/QToolButton#4 toolTip	Move down (at the bottom edge: out of the list, placed after it)
+karaoke/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/MultiEffectPanel[karaoke_lyrics_editor]/QScrollArea#0/QWidget[qt_scrollarea_viewport]/QWidget#0/QToolButton#4 hidden	yes
+karaoke/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/MultiEffectPanel[karaoke_lyrics_editor]/QScrollArea#0/QWidget[qt_scrollarea_viewport]/QWidget#0/QSplitter#0/QScrollArea#0/QWidget[qt_scrollarea_hcontainer] hidden	yes
+karaoke/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/MultiEffectPanel[karaoke_lyrics_editor]/QScrollArea#0/QWidget[qt_scrollarea_viewport]/QWidget#0/QSplitter#0/QScrollArea#0/QWidget[qt_scrollarea_vcontainer] hidden	yes
+karaoke/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/MultiEffectPanel[karaoke_lyrics_editor]/QScrollArea#0/QWidget[qt_scrollarea_viewport]/QWidget#0/QSplitter#0/QTreeWidget#0 hidden	yes
+karaoke/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/MultiEffectPanel[karaoke_lyrics_editor]/QScrollArea#0/QWidget[qt_scrollarea_viewport]/QWidget#0/QSplitter#0/QTreeWidget#0 head 0 text	Name
+karaoke/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/MultiEffectPanel[karaoke_lyrics_editor]/QScrollArea#0/QWidget[qt_scrollarea_viewport]/QWidget#0/QSplitter#0/QTreeWidget#0 head 2 text	Type
+karaoke/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/MultiEffectPanel[karaoke_lyrics_editor]/QScrollArea#0/QWidget[qt_scrollarea_viewport]/QWidget#0/QSplitter#0/QTreeWidget#0 head 3 text	Description
+karaoke/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/MultiEffectPanel[karaoke_lyrics_editor]/QScrollArea#0/QWidget[qt_scrollarea_viewport]/QWidget#0/QSplitter#0/QTreeWidget#0/QWidget[qt_scrollarea_hcontainer] hidden	yes
+karaoke/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/MultiEffectPanel[karaoke_lyrics_editor]/QScrollArea#0/QWidget[qt_scrollarea_viewport]/QWidget#0/QSplitter#0/QTreeWidget#0/QWidget[qt_scrollarea_vcontainer] hidden	yes
+karaoke/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/MultiEffectPanel[karaoke_lyrics_editor]/QScrollArea#0/QWidget[qt_scrollarea_viewport]/QWidget#0/QSplitter#0/QTreeWidget#0/QHeaderView#0/QWidget[qt_scrollarea_hcontainer] hidden	yes
+karaoke/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/MultiEffectPanel[karaoke_lyrics_editor]/QScrollArea#0/QWidget[qt_scrollarea_viewport]/QWidget#0/QSplitter#0/QTreeWidget#0/QHeaderView#0/QWidget[qt_scrollarea_vcontainer] hidden	yes
+karaoke/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/MultiEffectPanel[karaoke_lyrics_editor]/QScrollArea#0/QWidget[qt_scrollarea_viewport]/QWidget#0/QSplitter#0/QSplitterHandle[qt_splithandle_] hidden	yes
+karaoke/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/MultiEffectPanel[karaoke_lyrics_editor]/QScrollArea#0/QWidget[qt_scrollarea_viewport]/QWidget#0/QSplitter#0/QSplitterHandle[qt_splithandle_] hidden	yes
+karaoke/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/MultiEffectPanel[karaoke_lyrics_editor]/QScrollArea#0/QWidget[qt_scrollarea_hcontainer] hidden	yes
+karaoke/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/MultiEffectPanel[karaoke_lyrics_editor]/QScrollArea#0/QWidget[qt_scrollarea_vcontainer] hidden	yes
+karaoke/QTabWidget#0/QTabBar[qt_tabwidget_tabbar]/QToolButton[ScrollLeftButton] accessibleName	Scroll Left
+karaoke/QTabWidget#0/QTabBar[qt_tabwidget_tabbar]/QToolButton[ScrollLeftButton] enabled	no
+karaoke/QTabWidget#0/QTabBar[qt_tabwidget_tabbar]/QToolButton[ScrollLeftButton] hidden	yes
+karaoke/QTabWidget#0/QTabBar[qt_tabwidget_tabbar]/QToolButton[ScrollRightButton] accessibleName	Scroll Right
+karaoke/QTabWidget#0/QTabBar[qt_tabwidget_tabbar]/QToolButton[ScrollRightButton] enabled	no
+karaoke/QTabWidget#0/QTabBar[qt_tabwidget_tabbar]/QToolButton[ScrollRightButton] hidden	yes
+import_browser/QPushButton#0 toolTip	Up one folder
+import_browser/QLineEdit#0 text	<exe>
+import_browser/QLineEdit#0 placeholderText	Folder path…
+import_browser/QPushButton#1 toolTip	Choose folder…
+import_browser/QPushButton[effectBrowserJump] text	◎
+import_browser/QPushButton[effectBrowserJump] toolTip	Jump to the active preset (none is running)
+import_browser/QPushButton[effectBrowserJump] enabled	no
+import_browser/QComboBox[effectBrowserFilter] toolTip	Which preset types to list. "★ Favorites" shows your favorites from all folders in one list (right-click a preset to add or remove it).
+import_browser/QComboBox[effectBrowserFilter] currentText	All
+import_browser/QComboBox[effectBrowserFilter] head 0 text	1
+import_browser/QComboBox[effectBrowserFilter] item 0 text	AVS (*.avs)
+import_browser/QComboBox[effectBrowserFilter] item 1 text	MilkDrop (*.milk)
+import_browser/QComboBox[effectBrowserFilter] item 2 text	LumiViz (*.lvfx)
+import_browser/QComboBox[effectBrowserFilter] item 3 text	All
+import_browser/QComboBox[effectBrowserFilter] item 4 text	★ Favorites
+import_browser/QComboBox[effectBrowserFilter]/QComboBoxPrivateContainer#0/QComboBoxListView#0 head 0 text	1
+import_browser/QComboBox[effectBrowserFilter]/QComboBoxPrivateContainer#0/QComboBoxListView#0 item 0 text	AVS (*.avs)
+import_browser/QComboBox[effectBrowserFilter]/QComboBoxPrivateContainer#0/QComboBoxListView#0 item 1 text	MilkDrop (*.milk)
+import_browser/QComboBox[effectBrowserFilter]/QComboBoxPrivateContainer#0/QComboBoxListView#0 item 2 text	LumiViz (*.lvfx)
+import_browser/QComboBox[effectBrowserFilter]/QComboBoxPrivateContainer#0/QComboBoxListView#0 item 3 text	All
+import_browser/QComboBox[effectBrowserFilter]/QComboBoxPrivateContainer#0/QComboBoxListView#0 item 4 text	★ Favorites
+import_browser/QComboBox[effectBrowserFilter]/QComboBoxPrivateContainer#0/QComboBoxListView#0/QWidget[qt_scrollarea_hcontainer] hidden	yes
+import_browser/QComboBox[effectBrowserFilter]/QComboBoxPrivateContainer#0/QComboBoxListView#0/QWidget[qt_scrollarea_vcontainer] hidden	yes
+import_browser/QLineEdit#1 placeholderText	Filter…
+import_browser/QLineEdit#1/QLineEditIconButton#0 hidden	yes
+import_browser/QListWidget[effectBrowserListe] head 0 text	1
+import_browser/QListWidget[effectBrowserListe] item 0 text	..
+import_browser/QListWidget[effectBrowserListe] item 1 text	generic
+import_browser/QListWidget[effectBrowserListe] item 1 toolTip	<exe>/generic
+import_browser/QListWidget[effectBrowserListe] item 2 text	iconengines
+import_browser/QListWidget[effectBrowserListe] item 2 toolTip	<exe>/iconengines
+import_browser/QListWidget[effectBrowserListe] item 3 text	imageformats
+import_browser/QListWidget[effectBrowserListe] item 3 toolTip	<exe>/imageformats
+import_browser/QListWidget[effectBrowserListe] item 4 text	multimedia
+import_browser/QListWidget[effectBrowserListe] item 4 toolTip	<exe>/multimedia
+import_browser/QListWidget[effectBrowserListe] item 5 text	networkinformation
+import_browser/QListWidget[effectBrowserListe] item 5 toolTip	<exe>/networkinformation
+import_browser/QListWidget[effectBrowserListe] item 6 text	platforms
+import_browser/QListWidget[effectBrowserListe] item 6 toolTip	<exe>/platforms
+import_browser/QListWidget[effectBrowserListe] item 7 text	styles
+import_browser/QListWidget[effectBrowserListe] item 7 toolTip	<exe>/styles
+import_browser/QListWidget[effectBrowserListe] item 8 text	tls
+import_browser/QListWidget[effectBrowserListe] item 8 toolTip	<exe>/tls
+import_browser/QListWidget[effectBrowserListe]/QWidget[qt_scrollarea_hcontainer] hidden	yes
+import_browser/QListWidget[effectBrowserListe]/QWidget[qt_scrollarea_vcontainer] hidden	yes
+import_browser/QLabel#0 text	0 preset(s) · 8 folder(s)
+shadertoy_browser/QLineEdit#0 placeholderText	Search term (empty = top of the sort order)
+shadertoy_browser/QComboBox#0 currentText	Popular
+shadertoy_browser/QComboBox#0 head 0 text	1
+shadertoy_browser/QComboBox#0 item 0 text	Popular
+shadertoy_browser/QComboBox#0 item 1 text	Newest
+shadertoy_browser/QComboBox#0 item 2 text	Hot
+shadertoy_browser/QComboBox#0 item 3 text	Loved
+shadertoy_browser/QComboBox#0/QComboBoxPrivateContainer#0/QComboBoxListView#0 head 0 text	1
+shadertoy_browser/QComboBox#0/QComboBoxPrivateContainer#0/QComboBoxListView#0 item 0 text	Popular
+shadertoy_browser/QComboBox#0/QComboBoxPrivateContainer#0/QComboBoxListView#0 item 1 text	Newest
+shadertoy_browser/QComboBox#0/QComboBoxPrivateContainer#0/QComboBoxListView#0 item 2 text	Hot
+shadertoy_browser/QComboBox#0/QComboBoxPrivateContainer#0/QComboBoxListView#0 item 3 text	Loved
+shadertoy_browser/QComboBox#0/QComboBoxPrivateContainer#0/QComboBoxListView#0/QWidget[qt_scrollarea_hcontainer] hidden	yes
+shadertoy_browser/QComboBox#0/QComboBoxPrivateContainer#0/QComboBoxListView#0/QWidget[qt_scrollarea_vcontainer] hidden	yes
+shadertoy_browser/QPushButton#0 text	Search
+shadertoy_browser/QToolButton#0 text	🌐
+shadertoy_browser/QToolButton#0 toolTip	Open shadertoy.com in the browser
+shadertoy_browser/QLineEdit#1 toolTip	Free at shadertoy.com → Profile → Apps. Key shared with the node editor; stored ONLY locally.
+shadertoy_browser/QLineEdit#1 placeholderText	Shadertoy API key (stored locally)
+shadertoy_browser/QListWidget#0 toolTip	Double-click loads the shader as the active visual (one-node chain, saved under AppData/shadertoy — content stays local, Shadertoy default license CC BY-NC-SA).
+shadertoy_browser/QListWidget#0 head 0 text	1
+shadertoy_browser/QListWidget#0/QWidget[qt_scrollarea_hcontainer] hidden	yes
+shadertoy_browser/QListWidget#0/QWidget[qt_scrollarea_vcontainer] hidden	yes
+shadertoy_browser/QLabel#0 text	Ready — the API only sees 'public+api' shaders.
+config/QScrollArea#0/QWidget[qt_scrollarea_viewport]/QWidget#0/QLabel#0 text	No visualizer selected
+config/QScrollArea#0/QWidget[qt_scrollarea_hcontainer] hidden	yes
+config/QScrollArea#0/QWidget[qt_scrollarea_vcontainer] hidden	yes
+config/QGroupBox#0 title	Presets
+config/QGroupBox#0/QComboBox#0 currentText	[Custom]
+config/QGroupBox#0/QComboBox#0 head 0 text	1
+config/QGroupBox#0/QComboBox#0 item 0 text	[Custom]
+config/QGroupBox#0/QComboBox#0 item 1 text	Default
+config/QGroupBox#0/QComboBox#0/QComboBoxPrivateContainer#0/QComboBoxListView#0 head 0 text	1
+config/QGroupBox#0/QComboBox#0/QComboBoxPrivateContainer#0/QComboBoxListView#0 item 0 text	[Custom]
+config/QGroupBox#0/QComboBox#0/QComboBoxPrivateContainer#0/QComboBoxListView#0 item 1 text	Default
+config/QGroupBox#0/QComboBox#0/QComboBoxPrivateContainer#0/QComboBoxListView#0/QWidget[qt_scrollarea_hcontainer] hidden	yes
+config/QGroupBox#0/QComboBox#0/QComboBoxPrivateContainer#0/QComboBoxListView#0/QWidget[qt_scrollarea_vcontainer] hidden	yes
+config/QGroupBox#0/QPushButton#0 text	Save
+config/QGroupBox#0/QPushButton#1 text	Delete
+config/QGroupBox#0/QPushButton#1 enabled	no
+multieffect_chain/QScrollArea#0/QWidget[qt_scrollarea_viewport]/QWidget#0/QLabel#0 text	Select the "Multi Effect" visualizer to edit its chain.
+multieffect_chain/QScrollArea#0/QWidget[qt_scrollarea_viewport]/QWidget#0/lumi::ui::PresetZeile#0/QLabel#0 text	Preset:
+multieffect_chain/QScrollArea#0/QWidget[qt_scrollarea_viewport]/QWidget#0/lumi::ui::PresetZeile#0/QComboBox[presetZeileCombo] toolTip	The running preset, your favorites and the ten presets used last. Choosing one loads it at once.
+multieffect_chain/QScrollArea#0/QWidget[qt_scrollarea_viewport]/QWidget#0/lumi::ui::PresetZeile#0/QComboBox[presetZeileCombo] currentText	(new effect chain)
+multieffect_chain/QScrollArea#0/QWidget[qt_scrollarea_viewport]/QWidget#0/lumi::ui::PresetZeile#0/QComboBox[presetZeileCombo] head 0 text	1
+multieffect_chain/QScrollArea#0/QWidget[qt_scrollarea_viewport]/QWidget#0/lumi::ui::PresetZeile#0/QComboBox[presetZeileCombo] item 0 text	(new effect chain)
+multieffect_chain/QScrollArea#0/QWidget[qt_scrollarea_viewport]/QWidget#0/lumi::ui::PresetZeile#0/QComboBox[presetZeileCombo] item 1 text	+ New empty effect chain
+multieffect_chain/QScrollArea#0/QWidget[qt_scrollarea_viewport]/QWidget#0/lumi::ui::PresetZeile#0/QComboBox[presetZeileCombo] item 1 toolTip	Starts an empty chain for a new preset. Asks first if the running one has unsaved changes.
+multieffect_chain/QScrollArea#0/QWidget[qt_scrollarea_viewport]/QWidget#0/lumi::ui::PresetZeile#0/QComboBox[presetZeileCombo]/QComboBoxPrivateContainer#0/QComboBoxListView#0 head 0 text	1
+multieffect_chain/QScrollArea#0/QWidget[qt_scrollarea_viewport]/QWidget#0/lumi::ui::PresetZeile#0/QComboBox[presetZeileCombo]/QComboBoxPrivateContainer#0/QComboBoxListView#0 item 0 text	(new effect chain)
+multieffect_chain/QScrollArea#0/QWidget[qt_scrollarea_viewport]/QWidget#0/lumi::ui::PresetZeile#0/QComboBox[presetZeileCombo]/QComboBoxPrivateContainer#0/QComboBoxListView#0 item 1 text	+ New empty effect chain
+multieffect_chain/QScrollArea#0/QWidget[qt_scrollarea_viewport]/QWidget#0/lumi::ui::PresetZeile#0/QComboBox[presetZeileCombo]/QComboBoxPrivateContainer#0/QComboBoxListView#0 item 1 toolTip	Starts an empty chain for a new preset. Asks first if the running one has unsaved changes.
+multieffect_chain/QScrollArea#0/QWidget[qt_scrollarea_viewport]/QWidget#0/lumi::ui::PresetZeile#0/QComboBox[presetZeileCombo]/QComboBoxPrivateContainer#0/QComboBoxListView#0/QWidget[qt_scrollarea_hcontainer] hidden	yes
+multieffect_chain/QScrollArea#0/QWidget[qt_scrollarea_viewport]/QWidget#0/lumi::ui::PresetZeile#0/QComboBox[presetZeileCombo]/QComboBoxPrivateContainer#0/QComboBoxListView#0/QWidget[qt_scrollarea_vcontainer] hidden	yes
+multieffect_chain/QScrollArea#0/QWidget[qt_scrollarea_viewport]/QWidget#0/lumi::ui::PresetZeile#0/QToolButton[presetZeileStern] text	★
+multieffect_chain/QScrollArea#0/QWidget[qt_scrollarea_viewport]/QWidget#0/lumi::ui::PresetZeile#0/QToolButton[presetZeileStern] toolTip	Favorite: keep the running preset in this list
+multieffect_chain/QScrollArea#0/QWidget[qt_scrollarea_viewport]/QWidget#0/lumi::ui::PresetZeile#0/QToolButton[presetZeileStern] enabled	no
+multieffect_chain/QScrollArea#0/QWidget[qt_scrollarea_viewport]/QWidget#0/lumi::ui::PresetZeile#0/QPushButton[presetZeileLaden] text	Load…
+multieffect_chain/QScrollArea#0/QWidget[qt_scrollarea_viewport]/QWidget#0/lumi::ui::PresetZeile#0/QPushButton[presetZeileSpeichern] text	Save
+multieffect_chain/QScrollArea#0/QWidget[qt_scrollarea_viewport]/QWidget#0/lumi::ui::PresetZeile#0/QPushButton[presetZeileSpeichern] toolTip	Save into the running preset file. Asks for a place if there is none yet, or if the file is not yours to overwrite.
+multieffect_chain/QScrollArea#0/QWidget[qt_scrollarea_viewport]/QWidget#0/lumi::ui::PresetZeile#0/QPushButton[presetZeileSpeichernAls] text	Save As…
+multieffect_chain/QScrollArea#0/QWidget[qt_scrollarea_viewport]/QWidget#0/QToolButton#0 text	+
+multieffect_chain/QScrollArea#0/QWidget[qt_scrollarea_viewport]/QWidget#0/QToolButton#0 toolTip	Open the effect palette (search, filter, add or drag effects into the chain)
+multieffect_chain/QScrollArea#0/QWidget[qt_scrollarea_viewport]/QWidget#0/QToolButton#1 text	-
+multieffect_chain/QScrollArea#0/QWidget[qt_scrollarea_viewport]/QWidget#0/QToolButton#1 toolTip	Remove selected
+multieffect_chain/QScrollArea#0/QWidget[qt_scrollarea_viewport]/QWidget#0/QToolButton#2 text	⧉
+multieffect_chain/QScrollArea#0/QWidget[qt_scrollarea_viewport]/QWidget#0/QToolButton#2 toolTip	Clone selected (with its subtree)
+multieffect_chain/QScrollArea#0/QWidget[qt_scrollarea_viewport]/QWidget#0/QToolButton#3 text	↑
+multieffect_chain/QScrollArea#0/QWidget[qt_scrollarea_viewport]/QWidget#0/QToolButton#3 toolTip	Move up (at the top edge: out of the list, placed before it)
+multieffect_chain/QScrollArea#0/QWidget[qt_scrollarea_viewport]/QWidget#0/QToolButton#4 text	↓
+multieffect_chain/QScrollArea#0/QWidget[qt_scrollarea_viewport]/QWidget#0/QToolButton#4 toolTip	Move down (at the bottom edge: out of the list, placed after it)
+multieffect_chain/QScrollArea#0/QWidget[qt_scrollarea_viewport]/QWidget#0/QSplitter#0/QScrollArea#0/QWidget[qt_scrollarea_hcontainer] hidden	yes
+multieffect_chain/QScrollArea#0/QWidget[qt_scrollarea_viewport]/QWidget#0/QSplitter#0/QScrollArea#0/QWidget[qt_scrollarea_vcontainer] hidden	yes
+multieffect_chain/QScrollArea#0/QWidget[qt_scrollarea_viewport]/QWidget#0/QSplitter#0/QTreeWidget#0 head 0 text	Name
+multieffect_chain/QScrollArea#0/QWidget[qt_scrollarea_viewport]/QWidget#0/QSplitter#0/QTreeWidget#0 head 2 text	Type
+multieffect_chain/QScrollArea#0/QWidget[qt_scrollarea_viewport]/QWidget#0/QSplitter#0/QTreeWidget#0 head 3 text	Description
+multieffect_chain/QScrollArea#0/QWidget[qt_scrollarea_viewport]/QWidget#0/QSplitter#0/QTreeWidget#0/QWidget[qt_scrollarea_hcontainer] hidden	yes
+multieffect_chain/QScrollArea#0/QWidget[qt_scrollarea_viewport]/QWidget#0/QSplitter#0/QTreeWidget#0/QWidget[qt_scrollarea_vcontainer] hidden	yes
+multieffect_chain/QScrollArea#0/QWidget[qt_scrollarea_viewport]/QWidget#0/QSplitter#0/QTreeWidget#0/QHeaderView#0/QWidget[qt_scrollarea_hcontainer] hidden	yes
+multieffect_chain/QScrollArea#0/QWidget[qt_scrollarea_viewport]/QWidget#0/QSplitter#0/QTreeWidget#0/QHeaderView#0/QWidget[qt_scrollarea_vcontainer] hidden	yes
+multieffect_chain/QScrollArea#0/QWidget[qt_scrollarea_viewport]/QWidget#0/QSplitter#0/QSplitterHandle[qt_splithandle_] hidden	yes
+multieffect_chain/QScrollArea#0/QWidget[qt_scrollarea_hcontainer] hidden	yes
+multieffect_chain/QScrollArea#0/QWidget[qt_scrollarea_vcontainer] hidden	yes
+composer/QCheckBox[composerAn] text	Composer on
+composer/QCheckBox[composerAn] toolTip	On: the composition delivers the picture. Off: the effect chain does — the composition stays loaded here and can be prepared.
+composer/QCheckBox[composerAn] enabled	no
+composer/QPushButton[composerPlay] toolTip	Play
+composer/QPushButton[composerPlay] enabled	no
+composer/QPushButton[composerStop] toolTip	Stop and return to the start
+composer/QPushButton[composerStop] enabled	no
+composer/QPushButton[composerLoop] toolTip	Loop the whole composition
+composer/QPushButton[composerResume] toolTip	Resume after restart (off: the composition comes back loaded, with the Composer off)
+composer/QCheckBox[composerEdit] text	Edit
+composer/QCheckBox[composerEdit] toolTip	On: clips can be changed.\nDrag a clip to move it, drag its left or right edge to change its length, Del removes the selected clip. Edit → Undo takes a step back.\n\nWhen the dragged clip meets a neighbour:\nno key — it stops there\nCtrl — the neighbour is shortened\nCtrl+Shift — the neighbours are pushed along\n\nDragging snaps to the grid, to the edges of other clips and to the play position; hold Alt to drag freely. Esc cancels a drag.\n\nOff: the panel only shows and plays the composition.
+composer/QCheckBox[composerEdit] enabled	no
+composer/QCheckBox[composerSync] text	Sync on Effect Chain
+composer/QCheckBox[composerSync] toolTip	While a composition delivers the picture:\n\nOn: the Effect Chain panel shows the chain of the clip selected here. Changes act at once, in the mixed picture.\n\nOff: the Effect Chain panel rests.\n\nWith the Composer off, Effect Chain shows the chain of the app as always.
+composer/QCheckBox[composerSync] enabled	no
+composer/QCheckBox[composerKaraoke] text	Karaoke
+composer/QCheckBox[composerKaraoke] toolTip	Switches the karaoke layer on and off — the same switch as "Karaoke on" in the Karaoke panel, View → Karaoke and Ctrl+K.\n\nOn: the lyrics lie over the composition, as strongly as the KARAOKE row says.\nOff: no lyrics; the KARAOKE row has no effect.
+composer/lumi::composer::MuteKnopf[muteKnopf] text	Mute
+composer/lumi::composer::MuteKnopf[muteKnopf] toolTip	Lowers the sound for an announcement and brings it back — the way the mute profile says.\n\nProfile: (default) (down to 0 % in 0.4 s, back in 0.8 s)\n\nIt works on everything you hear, with the playlist and with the Composer; this button exists in the Player and in the Composer panel, both show the same state. The loudspeaker button next to the volume slider is the plain mute and stays as it is.\n\nRight-click: choose a mute profile, edit the profiles.
+composer/QCheckBox[composerScrollWithPlayhead] text	Scroll with playhead
+composer/QCheckBox[composerScrollWithPlayhead] toolTip	Zoomed into the time, the timeline shows only a part of the composition.\n\nOn: while the composition plays, the view follows the playhead — smoothly, with the playhead in the middle, or page by page (Settings → Panels → Scroll with playhead).\nOff: the view stays where you put it.\n\nWhile a mouse button is held down in the timeline, the view never moves by itself.
+composer/QPushButton[composerFit] text	Fit
+composer/QPushButton[composerFit] toolTip	Shows the whole composition again: its full length on the width, the rows at normal height (Ctrl+0).\n\nIn the timeline:\nCtrl+Wheel — zoom the time\nAlt+Wheel — zoom the row height\nCtrl+Alt+Wheel — zoom both\nWheel — scroll up and down\nShift+Wheel — scroll sideways\nMiddle mouse button — drag the view
+composer/QPushButton[composerNew] text	New
+composer/QPushButton[composerNew] toolTip	Start a new, empty composition with one channel. Drag presets from the Effect Browser into it.
+composer/QPushButton[composerLoad] text	Load...
+composer/QPushButton[composerLoad] toolTip	Open a composition — the same as File → Open Composition...
+composer/QPushButton[composerSave] text	Save
+composer/QPushButton[composerSave] toolTip	Write the changes into the loaded file
+composer/QPushButton[composerSave] enabled	no
+composer/QPushButton[composerSaveAs] text	Save As...
+composer/QPushButton[composerSaveAs] enabled	no
+composer/QLabel[composerDateiIcon] hidden	yes
+composer/lumi::composer::ZeitachsenRahmen[composerZeitachsenRahmen]/QScrollBar[composerRollenSenkrecht] hidden	yes
+composer/lumi::composer::ZeitachsenRahmen[composerZeitachsenRahmen]/QScrollBar[composerRollenWaagrecht] hidden	yes
+composer/QCheckBox[composerFixedEnd] text	Fixed end
+composer/QCheckBox[composerFixedEnd] toolTip	Off: the composition ends where its last clip ends — shorten or move the last clip and the end follows.\n\nOn: the composition ends at the time on the right, even when no clip is left; the empty stretch is hatched and the end carries its own marker. Loop and the end setting act there. Can be changed while Edit is on.
+composer/QCheckBox[composerFixedEnd] enabled	no
+composer/QDoubleSpinBox[composerEndTime] text	0.1 s
+composer/QDoubleSpinBox[composerEndTime] suffix	 s
+composer/QDoubleSpinBox[composerEndTime] enabled	no
+composer/QDoubleSpinBox[composerEndTime]/QLineEdit[qt_spinbox_lineedit] text	0.1 s
+composer/QDoubleSpinBox[composerEndTime]/QLineEdit[qt_spinbox_lineedit] enabled	no
+composer/QLabel#0 text	Blend:
+composer/QComboBox[composerMischart] toolTip	How the selected clip is mixed with what lies below it. Can be changed while Edit is on.
+composer/QComboBox[composerMischart] currentText	Normal
+composer/QComboBox[composerMischart] enabled	no
+composer/QComboBox[composerMischart] head 0 text	1
+composer/QComboBox[composerMischart] item 0 text	Normal
+composer/QComboBox[composerMischart] item 1 text	Additive
+composer/QComboBox[composerMischart] item 2 text	Subtract
+composer/QComboBox[composerMischart] item 3 text	Maximum
+composer/QComboBox[composerMischart] item 4 text	Minimum
+composer/QComboBox[composerMischart] item 5 text	Multiply
+composer/QComboBox[composerMischart] item 6 text	XOR
+composer/QComboBox[composerMischart]/QComboBoxPrivateContainer#0 enabled	no
+composer/QComboBox[composerMischart]/QComboBoxPrivateContainer#0/QComboBoxListView#0 enabled	no
+composer/QComboBox[composerMischart]/QComboBoxPrivateContainer#0/QComboBoxListView#0 head 0 text	1
+composer/QComboBox[composerMischart]/QComboBoxPrivateContainer#0/QComboBoxListView#0 item 0 text	Normal
+composer/QComboBox[composerMischart]/QComboBoxPrivateContainer#0/QComboBoxListView#0 item 1 text	Additive
+composer/QComboBox[composerMischart]/QComboBoxPrivateContainer#0/QComboBoxListView#0 item 2 text	Subtract
+composer/QComboBox[composerMischart]/QComboBoxPrivateContainer#0/QComboBoxListView#0 item 3 text	Maximum
+composer/QComboBox[composerMischart]/QComboBoxPrivateContainer#0/QComboBoxListView#0 item 4 text	Minimum
+composer/QComboBox[composerMischart]/QComboBoxPrivateContainer#0/QComboBoxListView#0 item 5 text	Multiply
+composer/QComboBox[composerMischart]/QComboBoxPrivateContainer#0/QComboBoxListView#0 item 6 text	XOR
+composer/QComboBox[composerMischart]/QComboBoxPrivateContainer#0/QComboBoxListView#0/QWidget[qt_scrollarea_viewport] enabled	no
+composer/QComboBox[composerMischart]/QComboBoxPrivateContainer#0/QComboBoxListView#0/QWidget[qt_scrollarea_hcontainer] enabled	no
+composer/QComboBox[composerMischart]/QComboBoxPrivateContainer#0/QComboBoxListView#0/QWidget[qt_scrollarea_hcontainer] hidden	yes
+composer/QComboBox[composerMischart]/QComboBoxPrivateContainer#0/QComboBoxListView#0/QWidget[qt_scrollarea_hcontainer]/QScrollBar#0 enabled	no
+composer/QComboBox[composerMischart]/QComboBoxPrivateContainer#0/QComboBoxListView#0/QWidget[qt_scrollarea_vcontainer] enabled	no
+composer/QComboBox[composerMischart]/QComboBoxPrivateContainer#0/QComboBoxListView#0/QWidget[qt_scrollarea_vcontainer] hidden	yes
+composer/QComboBox[composerMischart]/QComboBoxPrivateContainer#0/QComboBoxListView#0/QWidget[qt_scrollarea_vcontainer]/QScrollBar#0 enabled	no
+composer/QLabel#1 text	Gain:
+composer/QLabel#1 hidden	yes
+composer/QDoubleSpinBox[composerGain] text	0.0 dB
+composer/QDoubleSpinBox[composerGain] toolTip	How much louder or quieter the selected sound clip plays than its file, -24 to +24 dB. The level curve (fades, shapes) stays 0 to 1 on top of it. Can be changed while Edit is on; right-click the clip to reset it.
+composer/QDoubleSpinBox[composerGain] suffix	 dB
+composer/QDoubleSpinBox[composerGain] enabled	no
+composer/QDoubleSpinBox[composerGain] hidden	yes
+composer/QDoubleSpinBox[composerGain]/QLineEdit[qt_spinbox_lineedit] text	0.0 dB
+composer/QDoubleSpinBox[composerGain]/QLineEdit[qt_spinbox_lineedit] enabled	no
+composer/QPushButton[composerMatchLoudness] text	Match loudness...
+composer/QPushButton[composerMatchLoudness] toolTip	Measure the loudness of every sound clip and suggest a gain for each, so that they play equally loud. You hear the dialog while the Composer plays; OK keeps it as one step. A selected sound clip is marked in the list. Can be opened while Edit is on and the composition has a sound clip.
+composer/QPushButton[composerMatchLoudness] enabled	no
+composer/QPushButton[composerMatchLoudness] hidden	yes
+composer/QLabel#2 text	Loop overlap:
+composer/QDoubleSpinBox[composerLoopOverlap] text	0.0 s
+composer/QDoubleSpinBox[composerLoopOverlap] toolTip	With Loop on, the composition starts again this long before its end: its last seconds and its first seconds play together, picture and sound. Nothing is faded for you — every clip keeps its own level curve, so shape the fades of the clips at both ends.\n\nThe loop gets shorter by this time. On the very first run nothing plays into the beginning yet. The two windows are tinted in the timeline while Loop is on; at most half the length takes effect. 0 = the loop jumps from the end to the start.\n\nSaved with the composition. Can be changed while Edit is on.
+composer/QDoubleSpinBox[composerLoopOverlap] suffix	 s
+composer/QDoubleSpinBox[composerLoopOverlap] enabled	no
+composer/QDoubleSpinBox[composerLoopOverlap]/QLineEdit[qt_spinbox_lineedit] text	0.0 s
+composer/QDoubleSpinBox[composerLoopOverlap]/QLineEdit[qt_spinbox_lineedit] enabled	no
+composer/QCheckBox[composerSongsTwice] text	Songs overlap themselves
+composer/QCheckBox[composerSongsTwice] toolTip	For a song that lies in both windows of the loop overlap (one song over the whole composition).\n\nOn: it plays twice in the window — its end fades away while its beginning already plays.\n\nOff: it plays once — it finishes its end and then jumps back inside the song.\n\nSaved with the composition. Can be changed while Edit is on.
+composer/QCheckBox[composerSongsTwice] enabled	no
+composer/QCheckBox[composerVisualsTwice] text	Visuals overlap themselves
+composer/QCheckBox[composerVisualsTwice] toolTip	For a visual clip that lies in both windows of the loop overlap (one preset over the whole composition).\n\nOff: it runs once, without restarting — in the window the higher of its two levels counts.\n\nOn: in the window it runs twice — the old one plays the end, a freshly started one is mixed over it for the beginning, each with its own level; after the window the fresh one carries on. This loads the preset a second time shortly before the loop turns over and needs twice the graphics memory for the length of the window. The clip Effect Chain is synced to always runs once.\n\nSaved with the composition. Can be changed while Edit is on.
+composer/QCheckBox[composerVisualsTwice] enabled	no
+composer/QCheckBox[composerLimiter] text	Limiter
+composer/QCheckBox[composerLimiter] toolTip	Keeps the sum of all sound clips below 0 dB while the Composer plays the sound.\n\nOn: peaks above 0 dB — for example from a clip with Gain above 0 dB — are turned down smoothly instead of clipping. Everything below passes unchanged. The visuals see the sound behind the limiter.\n\nOff: the sum goes out as it is; peaks above 0 dB clip at the output.\n\nSaved with the composition. Can be changed while Edit is on.
+composer/QCheckBox[composerLimiter] enabled	no
+composer/QLabel#3 text	Fade in:
+composer/QDoubleSpinBox[composerFadeIn] text	0.0 s
+composer/QDoubleSpinBox[composerFadeIn] toolTip	The whole composition fades in over this time — picture and sound, on top of the level curves of the clips. It applies always: on the first start, in every round of a loop, and without Loop. With a loop overlap, fade in and fade out together make a crossfade. The karaoke layer is not faded. 0 = no fade.\n\nShown in the MASTER row below the ruler — there the fade has a handle, a shape (right-click) and the Curve Editor, like the fade of a clip. Saved with the composition. Can be changed while Edit is on.
+composer/QDoubleSpinBox[composerFadeIn] suffix	 s
+composer/QDoubleSpinBox[composerFadeIn] enabled	no
+composer/QDoubleSpinBox[composerFadeIn]/QLineEdit[qt_spinbox_lineedit] text	0.0 s
+composer/QDoubleSpinBox[composerFadeIn]/QLineEdit[qt_spinbox_lineedit] enabled	no
+composer/QLabel#4 text	Fade out:
+composer/QDoubleSpinBox[composerFadeOut] text	0.0 s
+composer/QDoubleSpinBox[composerFadeOut] toolTip	The whole composition fades out over this time before its end — picture and sound, on top of the level curves of the clips. It applies always, also without Loop. The karaoke layer is not faded. 0 = no fade.\n\nShown in the MASTER row below the ruler — there the fade has a handle, a shape (right-click) and the Curve Editor, like the fade of a clip. Saved with the composition. Can be changed while Edit is on.
+composer/QDoubleSpinBox[composerFadeOut] suffix	 s
+composer/QDoubleSpinBox[composerFadeOut] enabled	no
+composer/QDoubleSpinBox[composerFadeOut]/QLineEdit[qt_spinbox_lineedit] text	0.0 s
+composer/QDoubleSpinBox[composerFadeOut]/QLineEdit[qt_spinbox_lineedit] enabled	no
+composer/lumi::composer::MuteKnopf[muteKnopf]@middle menu/action#0 text	(default)
+composer/lumi::composer::MuteKnopf[muteKnopf]@middle menu/action#0 checked	yes
+composer/lumi::composer::MuteKnopf[muteKnopf]@middle menu/action#1 text	Announcement
+composer/lumi::composer::MuteKnopf[muteKnopf]@middle menu/action#1 checked	no
+composer/lumi::composer::MuteKnopf[muteKnopf]@middle menu/action#2 text	Hard mute
+composer/lumi::composer::MuteKnopf[muteKnopf]@middle menu/action#2 checked	no
+composer/lumi::composer::MuteKnopf[muteKnopf]@middle menu/action#3 text	Soft mute
+composer/lumi::composer::MuteKnopf[muteKnopf]@middle menu/action#3 checked	no
+composer/lumi::composer::MuteKnopf[muteKnopf]@middle menu/action#5 text	Edit mute profiles...
+composer/lumi::composer::MuteKnopf[muteKnopf]@middle menu/action#5 toolTip	Edit mute profiles
+loop/QLabel[loopFileIcon] hidden	yes
+loop/QLabel[loopFile] text	No loop loaded
+loop/QPushButton[loopNew] text	New
+loop/QPushButton[loopNew] toolTip	Start an empty loop
+loop/QPushButton[loopLoad] text	Load...
+loop/QPushButton[loopLoad] toolTip	Load a loop file (.lvloop), or import a MIDI file (.mid) as a new loop
+loop/QPushButton[loopSave] text	Save
+loop/QPushButton[loopSave] enabled	no
+loop/QPushButton[loopSaveAs] text	Save As...
+loop/QPushButton[loopSaveAs] enabled	no
+loop/QPushButton[loopPublish] text	Publish...
+loop/QPushButton[loopPublish] toolTip	Pass the loop on as one file, with the instruments, kits, shapes and samples of your own it uses
+loop/QPushButton[loopExportAudio] text	Export audio...
+loop/QPushButton[loopExportAudio] toolTip	Write the whole loop as you hear it here — with faders, loop volume and limiter — into a WAV file
+loop/QPushButton[loopExportMidi] text	Export MIDI...
+loop/QPushButton[loopExportMidi] toolTip	Write the notes of the loop into a MIDI file (.mid) — with tempo, pedals, expression and pitch, one track per channel
+loop/QPushButton[loopTags] text	Tags...
+loop/QPushButton[loopTags] toolTip	Title, artist and the other tags of the loop — what the player shows while the loop runs as a clip in the Composer
+loop/QPushButton[loopTags] enabled	no
+loop/QPushButton[loopPlay] text	Play
+loop/QPushButton[loopPlay] toolTip	Play the loop from the start; the player pauses meanwhile
+loop/QPushButton[loopPlay] enabled	no
+loop/QLabel#0 text	BPM
+loop/QDoubleSpinBox[loopBpm] text	20.0
+loop/QDoubleSpinBox[loopBpm] toolTip	Tempo of the whole loop, in beats per minute
+loop/QDoubleSpinBox[loopBpm] enabled	no
+loop/QDoubleSpinBox[loopBpm]/QLineEdit[qt_spinbox_lineedit] text	20.0
+loop/QDoubleSpinBox[loopBpm]/QLineEdit[qt_spinbox_lineedit] enabled	no
+loop/QSpinBox[loopBeats] text	1
+loop/QSpinBox[loopBeats] toolTip	Beats per bar, for every pattern of the loop
+loop/QSpinBox[loopBeats] enabled	no
+loop/QSpinBox[loopBeats]/QLineEdit[qt_spinbox_lineedit] text	1
+loop/QSpinBox[loopBeats]/QLineEdit[qt_spinbox_lineedit] enabled	no
+loop/QSpinBox[loopStepsPerBeat] text	1
+loop/QSpinBox[loopStepsPerBeat] toolTip	Steps per beat: the grid of the drum and instrument editors
+loop/QSpinBox[loopStepsPerBeat] enabled	no
+loop/QSpinBox[loopStepsPerBeat]/QLineEdit[qt_spinbox_lineedit] text	1
+loop/QSpinBox[loopStepsPerBeat]/QLineEdit[qt_spinbox_lineedit] enabled	no
+loop/QDoubleSpinBox[loopSwing] text	0 %
+loop/QDoubleSpinBox[loopSwing] toolTip	Delays every second step of a beat; at 100 % by half a step.\nApplies to every drum and instrument pattern; a pattern can differ by its swing offset
+loop/QDoubleSpinBox[loopSwing] suffix	 %
+loop/QDoubleSpinBox[loopSwing] enabled	no
+loop/QDoubleSpinBox[loopSwing]/QLineEdit[qt_spinbox_lineedit] text	0 %
+loop/QDoubleSpinBox[loopSwing]/QLineEdit[qt_spinbox_lineedit] enabled	no
+loop/QPushButton[loopFit] text	Fit
+loop/QPushButton[loopFit] toolTip	Show the whole loop, rows in normal height (Ctrl+0)\nCtrl+Wheel — zoom the time\nAlt+Wheel — zoom the row height\nCtrl+Alt+Wheel — zoom both\nWheel — scroll up and down\nShift+Wheel — scroll sideways\nMiddle mouse button — drag the view
+loop/QPushButton[loopFit] enabled	no
+loop/QLabel#1 text	Beats per bar
+loop/QLabel#2 text	Steps per beat
+loop/QLabel#3 text	Swing
+loop/QProgressBar[loopSoundProgress] toolTip	Sounds being computed, weighted by their estimated computing time
+loop/QProgressBar[loopSoundProgress] hidden	yes
+loop/QCheckBox[loopScrollWithPlayhead] text	Scroll with playhead
+loop/QCheckBox[loopScrollWithPlayhead] toolTip	While something plays — Play here, Play pattern or the Composer — the arrangement and the pattern editors follow the playhead when they are zoomed in or longer than the window. Continuous or page by page as set for the Composer (Settings). While you drag a scroll bar, nothing moves.
+loop/QCheckBox[loopLimiter] text	Limiter
+loop/QCheckBox[loopLimiter] toolTip	Keeps the sum of all channels below 0 dB while this panel plays the loop.\n\nOn: peaks above 0 dB — for example from a channel fader above 0 dB — are turned down smoothly instead of clipping. Everything below passes unchanged.\n\nOff: the sum goes out as it is; peaks above 0 dB clip at the output.\n\nIn the Composer the limiter of the composition applies instead. Saved with the loop.
+loop/lumi::ui::AchsenRahmen#0/QScrollBar#0 hidden	yes
+loop/lumi::ui::AchsenRahmen#0/QScrollBar#1 hidden	yes
+loop/QLabel[loopHint] text	The Composer plays the audio — start it in the Composer panel
+loop/QLabel[loopHint] hidden	yes
+loop/QLabel[loopReport] hidden	yes
+settings/QTabWidget#0 tab 0 text	Audio
+settings/QTabWidget#0 tab 1 text	Performance
+settings/QTabWidget#0 tab 2 text	Panels
+settings/QTabWidget#0 tab 3 text	Editor
+settings/QTabWidget#0 tab 4 text	Camera
+settings/QTabWidget#0 tab 5 text	Hotkeys
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#0 hidden	yes
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#0/QLabel#1 text	— Playback —
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#0/QLabel#2 text	Play / Pause
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#0/QKeySequenceEdit#0/QLineEdit[qt_keysequenceedit_lineedit] text	Space
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#0/QKeySequenceEdit#0/QLineEdit[qt_keysequenceedit_lineedit] placeholderText	Press shortcut
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#0/QPushButton#0 text	Default
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#0/QPushButton#0 toolTip	Back to Space
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#0/QLabel#3 text	Next Song
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#0/QKeySequenceEdit#1/QLineEdit[qt_keysequenceedit_lineedit] text	Ctrl+Right
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#0/QKeySequenceEdit#1/QLineEdit[qt_keysequenceedit_lineedit] placeholderText	Press shortcut
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#0/QPushButton#1 text	Default
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#0/QPushButton#1 toolTip	Back to Ctrl+Right
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#0/QLabel#4 text	Previous Song
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#0/QKeySequenceEdit#2/QLineEdit[qt_keysequenceedit_lineedit] text	Ctrl+Left
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#0/QKeySequenceEdit#2/QLineEdit[qt_keysequenceedit_lineedit] placeholderText	Press shortcut
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#0/QPushButton#2 text	Default
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#0/QPushButton#2 toolTip	Back to Ctrl+Left
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#0/QLabel#5 text	Volume Up
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#0/QKeySequenceEdit#3/QLineEdit[qt_keysequenceedit_lineedit] text	Ctrl+Up
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#0/QKeySequenceEdit#3/QLineEdit[qt_keysequenceedit_lineedit] placeholderText	Press shortcut
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#0/QPushButton#3 text	Default
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#0/QPushButton#3 toolTip	Back to Ctrl+Up
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#0/QLabel#6 text	Volume Down
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#0/QKeySequenceEdit#4/QLineEdit[qt_keysequenceedit_lineedit] text	Ctrl+Down
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#0/QKeySequenceEdit#4/QLineEdit[qt_keysequenceedit_lineedit] placeholderText	Press shortcut
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#0/QPushButton#4 text	Default
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#0/QPushButton#4 toolTip	Back to Ctrl+Down
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#0/QLabel#7 text	— Presets —
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#0/QLabel#8 text	Next Preset
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#0/QKeySequenceEdit#5/QLineEdit[qt_keysequenceedit_lineedit] text	PgDown
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#0/QKeySequenceEdit#5/QLineEdit[qt_keysequenceedit_lineedit] placeholderText	Press shortcut
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#0/QPushButton#5 text	Default
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#0/QPushButton#5 toolTip	Back to PgDown
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#0/QLabel#9 text	Previous Preset
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#0/QKeySequenceEdit#6/QLineEdit[qt_keysequenceedit_lineedit] text	PgUp
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#0/QKeySequenceEdit#6/QLineEdit[qt_keysequenceedit_lineedit] placeholderText	Press shortcut
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#0/QPushButton#6 text	Default
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#0/QPushButton#6 toolTip	Back to PgUp
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#0/QLabel#10 text	— View —
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#0/QLabel#11 text	Fullscreen
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#0/QKeySequenceEdit#7/QLineEdit[qt_keysequenceedit_lineedit] text	F11
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#0/QKeySequenceEdit#7/QLineEdit[qt_keysequenceedit_lineedit] placeholderText	Press shortcut
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#0/QPushButton#7 text	Default
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#0/QPushButton#7 toolTip	Back to F11
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#0/QLabel#12 text	Screenshot of the Visual
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#0/QKeySequenceEdit#8/QLineEdit[qt_keysequenceedit_lineedit] text	Print
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#0/QKeySequenceEdit#8/QLineEdit[qt_keysequenceedit_lineedit] placeholderText	Press shortcut
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#0/QPushButton#8 text	Default
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#0/QPushButton#8 toolTip	Back to Print
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#0/QLabel#13 text	Karaoke On / Off
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#0/QKeySequenceEdit#9/QLineEdit[qt_keysequenceedit_lineedit] text	Ctrl+K
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#0/QKeySequenceEdit#9/QLineEdit[qt_keysequenceedit_lineedit] placeholderText	Press shortcut
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#0/QPushButton#9 text	Default
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#0/QPushButton#9 toolTip	Back to Ctrl+K
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#0/QPushButton#10 text	All to defaults
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#1 hidden	yes
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#1/QComboBox#0 toolTip	Camera device for the camera clip. Filling this list does not open a camera — that only happens when you click Record.
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#1/QComboBox#0 currentText	— none —
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#1/QComboBox#0 head 0 text	1
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#1/QComboBox#0 item 0 text	— none —
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#1/QComboBox#0/QComboBoxPrivateContainer#0/QComboBoxListView#0 head 0 text	1
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#1/QComboBox#0/QComboBoxPrivateContainer#0/QComboBoxListView#0 item 0 text	— none —
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#1/QComboBox#0/QComboBoxPrivateContainer#0/QComboBoxListView#0/QWidget[qt_scrollarea_hcontainer] hidden	yes
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#1/QComboBox#0/QComboBoxPrivateContainer#0/QComboBoxListView#0/QWidget[qt_scrollarea_vcontainer] hidden	yes
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#1/QLabel#0 text	Camera:
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#1/QPushButton#0 text	Rescan Devices
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#1/QSpinBox#0 text	5 s
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#1/QSpinBox#0 toolTip	Length of the camera clip in seconds.
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#1/QSpinBox#0 suffix	 s
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#1/QSpinBox#0/QLineEdit[qt_spinbox_lineedit] text	5 s
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#1/QLabel#1 text	Duration:
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#1/QPushButton#1 text	● Record Camera Clip
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#1/QPushButton#1 toolTip	Starts the camera and records a clip into the per-user folder (Windows may ask for camera permission). The click also grants camera access to the Video Source nodes for this app session.
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#1/QListWidget#0 toolTip	Existing camera clips — selectable in the Video Source node under Source 'Camera Clip'.
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#1/QListWidget#0 head 0 text	1
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#1/QListWidget#0/QWidget[qt_scrollarea_hcontainer] hidden	yes
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#1/QListWidget#0/QWidget[qt_scrollarea_vcontainer] hidden	yes
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#1/QLabel#3 text	Camera clips:
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#1/QWidget#0/QPushButton#0 text	Delete Selected Clip
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#1/QWidget#0/QPushButton#1 text	Open Folder
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#1/QWidget#0/QPushButton#1 toolTip	Opens the per-user camera clips folder in the file manager.
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#1/QLabel#4 text	Camera clips are stored per user (not in the project) and serve the Video Source node as a deterministic camera substitute — also as a fallback when no camera is connected.
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#2 hidden	yes
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#2/QSpinBox#0 text	4 spaces
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#2/QSpinBox#0 toolTip	Beautify: spaces per indent level (EEL paren depth, GLSL/HLSL brace depth).
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#2/QSpinBox#0 suffix	 spaces
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#2/QSpinBox#0/QLineEdit[qt_spinbox_lineedit] text	4 spaces
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#2/QCheckBox#0 text	Enable
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#2/QCheckBox#0 toolTip	Beautify (EEL only): single spaces around binary operators (x = 1 + 2). Off = compact (x=1+2). GLSL/HLSL lines keep their own spacing either way.
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#2/QSpinBox#1 text	2
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#2/QSpinBox#1 toolTip	Beautify: consecutive blank lines are clamped to this many.
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#2/QSpinBox#1/QLineEdit[qt_spinbox_lineedit] text	2
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#2/QLabel#0 text	Beautify Indent Width:
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#2/QLabel#1 text	Spaces around Operators:
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#2/QLabel#2 text	Max. Blank Lines:
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#2/QLabel#3 text	Applies to the Beautify button of the large script editors in the Effect Chain panel. Beautify only rewrites whitespace — tokens and comments survive unchanged.
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#3 hidden	yes
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#3/QPushButton#0 text	Reset Start Folder
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#3/QPushButton#0 toolTip	Forget the Effect Browser's saved folder and start in the application folder again — that is where the bundled presets/ folder lives
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#3/QLabel#0 text	Effect Browser:
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#3/QSpinBox#0 text	window / 1
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#3/QSpinBox#0 toolTip	AVS imports get a Render Scale node with this divisor (1 = neutral). Classic Winamp presets use fixed pixel sizes — 2 or 4 restores the original fullscreen look.
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#3/QSpinBox#0 prefix	window / 
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#3/QSpinBox#0/QLineEdit[qt_spinbox_lineedit] text	window / 1
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#3/QLabel#1 text	AVS Import Render Scale:
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#3/QComboBox#0 toolTip	The Movement effect evaluates its script once per pixel and stores the result in a table — about half a second per Movement in Full HD.\n\nSpread over frames: the table is built a few milliseconds per frame; until it is ready the effect uses a coarse 96 x 72 grid, so the first second or two look slightly different. Scripts that read reg, megabuf, rand or audio see these values over several frames instead of one instant.\n\nAt once: the picture stands still while the table is built, exactly like original AVS. Choose this to compare a preset with the original.
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#3/QComboBox#0 currentText	Spread over frames (no freeze)
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#3/QComboBox#0 head 0 text	1
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#3/QComboBox#0 item 0 text	Spread over frames (no freeze)
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#3/QComboBox#0 item 1 text	At once (like original AVS)
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#3/QComboBox#0/QComboBoxPrivateContainer#0/QComboBoxListView#0 head 0 text	1
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#3/QComboBox#0/QComboBoxPrivateContainer#0/QComboBoxListView#0 item 0 text	Spread over frames (no freeze)
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#3/QComboBox#0/QComboBoxPrivateContainer#0/QComboBoxListView#0 item 1 text	At once (like original AVS)
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#3/QComboBox#0/QComboBoxPrivateContainer#0/QComboBoxListView#0/QWidget[qt_scrollarea_hcontainer] hidden	yes
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#3/QComboBox#0/QComboBoxPrivateContainer#0/QComboBoxListView#0/QWidget[qt_scrollarea_vcontainer] hidden	yes
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#3/QLabel#2 text	Movement Table:
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#3/QComboBox[composerOpenBehaviour] toolTip	What File → Open Composition... does after loading.\n\nStarts playing: the Composer is switched on and the composition runs at once.\n\nHolds at the start: the Composer is switched on and waits at position zero — press Play in the Composer panel.
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#3/QComboBox[composerOpenBehaviour] currentText	Starts playing
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#3/QComboBox[composerOpenBehaviour] head 0 text	1
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#3/QComboBox[composerOpenBehaviour] item 0 text	Starts playing
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#3/QComboBox[composerOpenBehaviour] item 1 text	Holds at the start
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#3/QComboBox[composerOpenBehaviour]/QComboBoxPrivateContainer#0/QComboBoxListView#0 head 0 text	1
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#3/QComboBox[composerOpenBehaviour]/QComboBoxPrivateContainer#0/QComboBoxListView#0 item 0 text	Starts playing
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#3/QComboBox[composerOpenBehaviour]/QComboBoxPrivateContainer#0/QComboBoxListView#0 item 1 text	Holds at the start
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#3/QComboBox[composerOpenBehaviour]/QComboBoxPrivateContainer#0/QComboBoxListView#0/QWidget[qt_scrollarea_hcontainer] hidden	yes
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#3/QComboBox[composerOpenBehaviour]/QComboBoxPrivateContainer#0/QComboBoxListView#0/QWidget[qt_scrollarea_vcontainer] hidden	yes
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#3/QLabel#3 text	Open Composition:
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#3/QComboBox[composerAtEnd] toolTip	What happens when a composition reaches its end and Loop is off.\n\nHold at the end: the picture stays black, the karaoke layer keeps running, the Composer stays on. Play starts again from the beginning.\n\nReturn to the start: jumps to position zero and waits there, like Stop.\n\nSwitch the Composer off: the effect chain delivers the picture again; the composition stays loaded in the Composer panel.
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#3/QComboBox[composerAtEnd] currentText	Hold at the end
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#3/QComboBox[composerAtEnd] head 0 text	1
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#3/QComboBox[composerAtEnd] item 0 text	Hold at the end
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#3/QComboBox[composerAtEnd] item 1 text	Return to the start
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#3/QComboBox[composerAtEnd] item 2 text	Switch the Composer off
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#3/QComboBox[composerAtEnd]/QComboBoxPrivateContainer#0/QComboBoxListView#0 head 0 text	1
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#3/QComboBox[composerAtEnd]/QComboBoxPrivateContainer#0/QComboBoxListView#0 item 0 text	Hold at the end
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#3/QComboBox[composerAtEnd]/QComboBoxPrivateContainer#0/QComboBoxListView#0 item 1 text	Return to the start
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#3/QComboBox[composerAtEnd]/QComboBoxPrivateContainer#0/QComboBoxListView#0 item 2 text	Switch the Composer off
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#3/QComboBox[composerAtEnd]/QComboBoxPrivateContainer#0/QComboBoxListView#0/QWidget[qt_scrollarea_hcontainer] hidden	yes
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#3/QComboBox[composerAtEnd]/QComboBoxPrivateContainer#0/QComboBoxListView#0/QWidget[qt_scrollarea_vcontainer] hidden	yes
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#3/QLabel#4 text	End of a Composition:
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#3/QCheckBox[composerPlayerResumes] text	Player resumes when the Composer hands the audio back
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#3/QCheckBox[composerPlayerResumes] toolTip	A composition with an audio channel pauses the player while it plays.\n\nOn: if the player was playing when the Composer took over, it continues by itself when the Composer is switched off (or its last audio channel is disabled).\n\nOff: the player stays paused — press Play to continue.
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#3/QLabel#5 text	Composer off:
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#3/QCheckBox[composerResumesWhenSwitchedOn] text	Composition continues when the Composer is switched on again
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#3/QCheckBox[composerResumesWhenSwitchedOn] toolTip	On: if the composition was playing when the Composer was switched off, it continues by itself when the Composer is switched on again.\n\nOff: Composer on waits at the remembered position — press Play to continue.\n\nA newly loaded composition follows "Open Composition" above.
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#3/QLabel#6 text	Composer on:
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#3/QSpinBox[composerNewClipSeconds] text	20 s
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#3/QSpinBox[composerNewClipSeconds] toolTip	How long a preset becomes when it is dragged into a composition.\n\nIn a gap it still ends at the next clip. Songs keep their own length.
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#3/QSpinBox[composerNewClipSeconds] suffix	 s
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#3/QSpinBox[composerNewClipSeconds]/QLineEdit[qt_spinbox_lineedit] text	20 s
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#3/QLabel#7 text	New clip length:
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#3/QComboBox[composerScrollWithPlayheadMode] toolTip	How the Composer timeline follows the playhead while a composition plays and the time is zoomed in (switch "Scroll with playhead" in the Composer panel).\n\nSmooth: the playhead stays in the middle and the clips move under it.\n\nBy page: the view stands still until the playhead leaves it, then turns one page.
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#3/QComboBox[composerScrollWithPlayheadMode] currentText	Smooth
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#3/QComboBox[composerScrollWithPlayheadMode] head 0 text	1
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#3/QComboBox[composerScrollWithPlayheadMode] item 0 text	Smooth
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#3/QComboBox[composerScrollWithPlayheadMode] item 1 text	By page
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#3/QComboBox[composerScrollWithPlayheadMode]/QComboBoxPrivateContainer#0/QComboBoxListView#0 head 0 text	1
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#3/QComboBox[composerScrollWithPlayheadMode]/QComboBoxPrivateContainer#0/QComboBoxListView#0 item 0 text	Smooth
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#3/QComboBox[composerScrollWithPlayheadMode]/QComboBoxPrivateContainer#0/QComboBoxListView#0 item 1 text	By page
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#3/QComboBox[composerScrollWithPlayheadMode]/QComboBoxPrivateContainer#0/QComboBoxListView#0/QWidget[qt_scrollarea_hcontainer] hidden	yes
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#3/QComboBox[composerScrollWithPlayheadMode]/QComboBoxPrivateContainer#0/QComboBoxListView#0/QWidget[qt_scrollarea_vcontainer] hidden	yes
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#3/QLabel#8 text	Scroll with playhead:
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#3/QComboBox#1 toolTip	What happens to the inherited feedback image when a MilkDrop preset is replaced by another one. Keep = original MilkDrop behavior (presets inherit the predecessor's image). Clear = fresh deterministic start like after app launch. Fade = mix of inherited image and fresh seed. Nodes can override this per node in the Effect Chain editor.
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#3/QComboBox#1 currentText	Keep image (original)
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#3/QComboBox#1 head 0 text	1
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#3/QComboBox#1 item 0 text	Keep image (original)
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#3/QComboBox#1 item 1 text	Clear (fresh start)
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#3/QComboBox#1 item 2 text	Fade (one-time mix, see %)
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#3/QComboBox#1 item 3 text	Fade out (over time, see s)
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#3/QComboBox#1/QComboBoxPrivateContainer#0/QComboBoxListView#0 head 0 text	1
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#3/QComboBox#1/QComboBoxPrivateContainer#0/QComboBoxListView#0 item 0 text	Keep image (original)
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#3/QComboBox#1/QComboBoxPrivateContainer#0/QComboBoxListView#0 item 1 text	Clear (fresh start)
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#3/QComboBox#1/QComboBoxPrivateContainer#0/QComboBoxListView#0 item 2 text	Fade (one-time mix, see %)
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#3/QComboBox#1/QComboBoxPrivateContainer#0/QComboBoxListView#0 item 3 text	Fade out (over time, see s)
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#3/QComboBox#1/QComboBoxPrivateContainer#0/QComboBoxListView#0/QWidget[qt_scrollarea_hcontainer] hidden	yes
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#3/QComboBox#1/QComboBoxPrivateContainer#0/QComboBoxListView#0/QWidget[qt_scrollarea_vcontainer] hidden	yes
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#3/QLabel#9 text	MilkDrop Preset Switch:
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#3/QSpinBox#1 text	50 %
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#3/QSpinBox#1 toolTip	Fade mode only: how much of the inherited image survives (0 % = like Clear, 100 % = like Keep).
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#3/QSpinBox#1 suffix	 %
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#3/QSpinBox#1 enabled	no
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#3/QSpinBox#1/QLineEdit[qt_spinbox_lineedit] text	50 %
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#3/QSpinBox#1/QLineEdit[qt_spinbox_lineedit] enabled	no
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#3/QLabel#10 text	MilkDrop Fade Amount:
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#3/QDoubleSpinBox#0 text	2.00 s
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#3/QDoubleSpinBox#0 toolTip	Fade-out mode only: how long until the inherited image has completely died away (fresh drawing of the new preset stays).
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#3/QDoubleSpinBox#0 suffix	 s
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#3/QDoubleSpinBox#0 enabled	no
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#3/QDoubleSpinBox#0/QLineEdit[qt_spinbox_lineedit] text	2.00 s
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#3/QDoubleSpinBox#0/QLineEdit[qt_spinbox_lineedit] enabled	no
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#3/QLabel#11 text	MilkDrop Fade-out Time:
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#3/QCheckBox#0 text	Enable
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#3/QCheckBox#0 toolTip	Briefly fades in from black (~0.5 s) whenever a MilkDrop buffer starts from the fresh noise seed (app start, resize, Clear switch) — hides the visible noise. Purely cosmetic: the preset dynamics and the seed energy are unaffected. Takes effect the next time a preset or chain is loaded.
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#3/QLabel#12 text	MilkDrop Start Fade-in:
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#3/QWidget#0/QListWidget[settingsSearchDirs] toolTip	Folders searched for the images of AVS presets (Texer, Picture, AVI) and for the textures and sprites of MilkDrop presets, when they are not found next to the preset or in the folders above it. Searched from top to bottom; in each folder also in "textures" and "sprites" for MilkDrop. Takes effect the next time a preset is loaded. The first folder is also where the image chooser of the Effect Chain editor starts.
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#3/QWidget#0/QListWidget[settingsSearchDirs] head 0 text	1
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#3/QWidget#0/QListWidget[settingsSearchDirs]/QWidget[qt_scrollarea_hcontainer] hidden	yes
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#3/QWidget#0/QListWidget[settingsSearchDirs]/QWidget[qt_scrollarea_vcontainer] hidden	yes
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#3/QWidget#0/QPushButton[settingsSearchDirAdd] text	Add...
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#3/QWidget#0/QPushButton[settingsSearchDirRemove] text	Remove
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#3/QWidget#0/QPushButton[settingsSearchDirRemove] enabled	no
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#3/QWidget#0/QPushButton[settingsSearchDirUp] text	▲
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#3/QWidget#0/QPushButton[settingsSearchDirUp] toolTip	Search this folder earlier
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#3/QWidget#0/QPushButton[settingsSearchDirUp] enabled	no
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#3/QWidget#0/QPushButton[settingsSearchDirDown] text	▼
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#3/QWidget#0/QPushButton[settingsSearchDirDown] toolTip	Search this folder later
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#3/QWidget#0/QPushButton[settingsSearchDirDown] enabled	no
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#3/QLabel#13 text	Image and Texture Search Folders:
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#3/QWidget#1/QPushButton#0 text	Open Folder
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#3/QWidget#1/QPushButton#0 toolTip	Open the folder holding your own data (node presets, …) in the file manager. It is created if it does not exist yet.
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#3/QWidget#1/QPushButton[userDataExport] text	Export...
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#3/QWidget#1/QPushButton[userDataExport] toolTip	Write your own presets, templates, trails and fades — all or some — into one file (.lvdata) to keep or to carry to another computer.
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#3/QWidget#1/QPushButton[userDataImport] text	Import...
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#3/QWidget#1/QPushButton[userDataImport] toolTip	Read a .lvdata file. You choose what to take and what happens when a name already exists.
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#3/QLabel#14 text	User Data:
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#3/QComboBox[sampleCopyChoice] toolTip	What happens to a sound file chosen with File... in the Instrument Creator. A copy in My samples goes along with an export and stays when the original moves; without a copy the instrument names the file where it lies.
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#3/QComboBox[sampleCopyChoice] currentText	Ask each time
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#3/QComboBox[sampleCopyChoice] head 0 text	1
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#3/QComboBox[sampleCopyChoice] item 0 text	Ask each time
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#3/QComboBox[sampleCopyChoice] item 1 text	Copy to My samples
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#3/QComboBox[sampleCopyChoice] item 2 text	Use it where it is
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#3/QComboBox[sampleCopyChoice]/QComboBoxPrivateContainer#0/QComboBoxListView#0 head 0 text	1
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#3/QComboBox[sampleCopyChoice]/QComboBoxPrivateContainer#0/QComboBoxListView#0 item 0 text	Ask each time
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#3/QComboBox[sampleCopyChoice]/QComboBoxPrivateContainer#0/QComboBoxListView#0 item 1 text	Copy to My samples
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#3/QComboBox[sampleCopyChoice]/QComboBoxPrivateContainer#0/QComboBoxListView#0 item 2 text	Use it where it is
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#3/QComboBox[sampleCopyChoice]/QComboBoxPrivateContainer#0/QComboBoxListView#0/QWidget[qt_scrollarea_hcontainer] hidden	yes
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#3/QComboBox[sampleCopyChoice]/QComboBoxPrivateContainer#0/QComboBoxListView#0/QWidget[qt_scrollarea_vcontainer] hidden	yes
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#3/QLabel#15 text	Chosen Sample Files:
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#3/QWidget#2/QDoubleSpinBox[loopSoundMemoryLimit] text	1.00 GB
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#3/QWidget#2/QDoubleSpinBox[loopSoundMemoryLimit] toolTip	Sounds the Loop has computed or decoded are kept in memory, so opening a loop or composition again starts at once. When the limit is reached, the sounds not used for the longest time go. Clear forgets all of them; they are computed again when needed. Nothing is kept after a restart.
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#3/QWidget#2/QDoubleSpinBox[loopSoundMemoryLimit] suffix	 GB
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#3/QWidget#2/QDoubleSpinBox[loopSoundMemoryLimit]/QLineEdit[qt_spinbox_lineedit] text	1.00 GB
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#3/QWidget#2/QLabel[loopSoundMemoryInUse] text	in use: 0 MB · 0 sounds
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#3/QWidget#2/QLabel[loopSoundMemoryInUse] toolTip	Sounds the Loop has computed or decoded are kept in memory, so opening a loop or composition again starts at once. When the limit is reached, the sounds not used for the longest time go. Clear forgets all of them; they are computed again when needed. Nothing is kept after a restart.
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#3/QWidget#2/QPushButton[loopSoundMemoryClear] text	Clear
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#3/QWidget#2/QPushButton[loopSoundMemoryClear] toolTip	Forget all kept sounds. A loop that is playing keeps the sounds it holds; everything else is computed again when needed.
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#3/QLabel#16 text	Loop Sound Memory:
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#3/QWidget#3/QDoubleSpinBox[loopFrozenLimit] text	2.00 GB
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#3/QWidget#3/QDoubleSpinBox[loopFrozenLimit] toolTip	Frozen clips play a computed waveform instead of computing their sounds. The files lie in your user folder (<home>\\AppData\\Roaming\\LumiVizTest\\LangSnapshotPanels\\frozen) and can be computed again at any time — they are not part of Export... of your data. When the limit is reached, the clips not played for the longest time go.
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#3/QWidget#3/QDoubleSpinBox[loopFrozenLimit] suffix	 GB
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#3/QWidget#3/QDoubleSpinBox[loopFrozenLimit]/QLineEdit[qt_spinbox_lineedit] text	2.00 GB
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#3/QWidget#3/QLabel[loopFrozenOnDisk] text	on disk: 0 MB · 0 clips
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#3/QWidget#3/QLabel[loopFrozenOnDisk] toolTip	Frozen clips play a computed waveform instead of computing their sounds. The files lie in your user folder (<home>\\AppData\\Roaming\\LumiVizTest\\LangSnapshotPanels\\frozen) and can be computed again at any time — they are not part of Export... of your data. When the limit is reached, the clips not played for the longest time go.
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#3/QWidget#3/QPushButton[loopFrozenClear] text	Clear frozen clips
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#3/QWidget#3/QPushButton[loopFrozenClear] toolTip	Delete all frozen waveforms. Frozen clips then compute their sounds again when they play.
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#3/QLabel#17 text	Frozen Clips:
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#3/QWidget#4/QLabel#0 text	from
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#3/QWidget#4/QDoubleSpinBox[loopFreezeHint] text	1.0 s
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#3/QWidget#4/QDoubleSpinBox[loopFreezeHint] toolTip	A clip whose sounds take longer to compute shows an hourglass with the time — Freeze clip to start it at once. Computing work: all its sounds one after another on one core. Waiting time: divided by the threads that compute.
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#3/QWidget#4/QDoubleSpinBox[loopFreezeHint] suffix	 s
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#3/QWidget#4/QDoubleSpinBox[loopFreezeHint]/QLineEdit[qt_spinbox_lineedit] text	1.0 s
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#3/QWidget#4/QLabel#1 text	of
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#3/QWidget#4/QComboBox[loopFreezeHintKind] toolTip	A clip whose sounds take longer to compute shows an hourglass with the time — Freeze clip to start it at once. Computing work: all its sounds one after another on one core. Waiting time: divided by the threads that compute.
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#3/QWidget#4/QComboBox[loopFreezeHintKind] currentText	computing work
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#3/QWidget#4/QComboBox[loopFreezeHintKind] head 0 text	1
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#3/QWidget#4/QComboBox[loopFreezeHintKind] item 0 text	computing work
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#3/QWidget#4/QComboBox[loopFreezeHintKind] item 1 text	waiting time
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#3/QWidget#4/QComboBox[loopFreezeHintKind]/QComboBoxPrivateContainer#0/QComboBoxListView#0 head 0 text	1
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#3/QWidget#4/QComboBox[loopFreezeHintKind]/QComboBoxPrivateContainer#0/QComboBoxListView#0 item 0 text	computing work
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#3/QWidget#4/QComboBox[loopFreezeHintKind]/QComboBoxPrivateContainer#0/QComboBoxListView#0 item 1 text	waiting time
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#3/QWidget#4/QComboBox[loopFreezeHintKind]/QComboBoxPrivateContainer#0/QComboBoxListView#0/QWidget[qt_scrollarea_hcontainer] hidden	yes
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#3/QWidget#4/QComboBox[loopFreezeHintKind]/QComboBoxPrivateContainer#0/QComboBoxListView#0/QWidget[qt_scrollarea_vcontainer] hidden	yes
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#3/QLabel#18 text	Freeze hint:
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#3/QCheckBox[bundledFromProjectFirst] text	Read from the project folder first
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#3/QCheckBox[bundledFromProjectFirst] toolTip	Off (default): built-in presets, templates, instruments and icons are read from the copy next to the executable — what a shipped build reads; a file changed under asset/ needs a build first. On: they are read straight from the project folder. Takes effect after a restart.
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#3/QLabel#19 text	Bundled Data:
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#4 hidden	yes
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#4/QComboBox#0 toolTip	Frame rate limiting mode
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#4/QComboBox#0 currentText	Limited (60 FPS)
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#4/QComboBox#0 head 0 text	1
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#4/QComboBox#0 item 0 text	Limited (60 FPS)
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#4/QComboBox#0 item 1 text	Unlimited
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#4/QComboBox#0 item 2 text	VSync
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#4/QComboBox#0/QComboBoxPrivateContainer#0/QComboBoxListView#0 head 0 text	1
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#4/QComboBox#0/QComboBoxPrivateContainer#0/QComboBoxListView#0 item 0 text	Limited (60 FPS)
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#4/QComboBox#0/QComboBoxPrivateContainer#0/QComboBoxListView#0 item 1 text	Unlimited
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#4/QComboBox#0/QComboBoxPrivateContainer#0/QComboBoxListView#0 item 2 text	VSync
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#4/QComboBox#0/QComboBoxPrivateContainer#0/QComboBoxListView#0/QWidget[qt_scrollarea_hcontainer] hidden	yes
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#4/QComboBox#0/QComboBoxPrivateContainer#0/QComboBoxListView#0/QWidget[qt_scrollarea_vcontainer] hidden	yes
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#4/QLabel#0 text	Frame Mode:
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#4/QSpinBox#0 text	60 FPS
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#4/QSpinBox#0 toolTip	Target frame rate (Limited mode only)
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#4/QSpinBox#0 suffix	 FPS
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#4/QSpinBox#0/QLineEdit[qt_spinbox_lineedit] text	60 FPS
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#4/QLabel#1 text	Target FPS:
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#4/QCheckBox#0 text	Enable
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#4/QCheckBox#0 toolTip	Synchronize with monitor refresh rate
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#4/QLabel#2 text	VSync:
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#4/QComboBox#1 toolTip	Which graphics card renders LumiViz. Stored per application in Windows; changing it RESTARTS LumiViz immediately.
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#4/QComboBox#1 currentText	Automatic (Windows decides)
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#4/QComboBox#1 head 0 text	1
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#4/QComboBox#1 item 0 text	Automatic (Windows decides)
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#4/QComboBox#1 item 1 text	High Performance
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#4/QComboBox#1 item 2 text	Power Saving
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#4/QComboBox#1/QComboBoxPrivateContainer#0/QComboBoxListView#0 head 0 text	1
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#4/QComboBox#1/QComboBoxPrivateContainer#0/QComboBoxListView#0 item 0 text	Automatic (Windows decides)
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#4/QComboBox#1/QComboBoxPrivateContainer#0/QComboBoxListView#0 item 1 text	High Performance
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#4/QComboBox#1/QComboBoxPrivateContainer#0/QComboBoxListView#0 item 2 text	Power Saving
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#4/QComboBox#1/QComboBoxPrivateContainer#0/QComboBoxListView#0/QWidget[qt_scrollarea_hcontainer] hidden	yes
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#4/QComboBox#1/QComboBoxPrivateContainer#0/QComboBoxListView#0/QWidget[qt_scrollarea_vcontainer] hidden	yes
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#4/QLabel#3 text	Graphics Card:
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#4/QLabel#4 text	Gallium 0.4 on llvmpipe (LLVM 3.6, 128 bits)
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#4/QLabel#4 toolTip	Detected graphics cards:\n
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#4/QLabel#5 text	Active GPU:
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#5/QComboBox#0 toolTip	Select audio output device
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#5/QComboBox#0 currentText	Default Device
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#5/QComboBox#0 head 0 text	1
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#5/QComboBox#0 item 0 text	Default Device
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#5/QComboBox#0/QComboBoxPrivateContainer#0/QComboBoxListView#0 head 0 text	1
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#5/QComboBox#0/QComboBoxPrivateContainer#0/QComboBoxListView#0 item 0 text	Default Device
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#5/QComboBox#0/QComboBoxPrivateContainer#0/QComboBoxListView#0/QWidget[qt_scrollarea_hcontainer] hidden	yes
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#5/QComboBox#0/QComboBoxPrivateContainer#0/QComboBoxListView#0/QWidget[qt_scrollarea_vcontainer] hidden	yes
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#5/QLabel#0 text	Device:
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#5/QSpinBox#0 text	1024 samples
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#5/QSpinBox#0 toolTip	Lower = less latency, higher = more stable
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#5/QSpinBox#0 suffix	 samples
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#5/QSpinBox#0/QLineEdit[qt_spinbox_lineedit] text	1024 samples
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#5/QLabel#1 text	Buffer Size:
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#5/QSpinBox#1 text	44100 Hz
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#5/QSpinBox#1 toolTip	Audio sample rate
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#5/QSpinBox#1 suffix	 Hz
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#5/QSpinBox#1/QLineEdit[qt_spinbox_lineedit] text	44100 Hz
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#5/QLabel#2 text	Sample Rate:
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#5/QCheckBox[resumePlayback] text	Enable
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#5/QCheckBox[resumePlayback] toolTip	If LumiViz is closed while a track is playing, the next start continues that track at the same position. Closed while paused or stopped: it stays silent.
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#5/QLabel#3 text	Resume playback:
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#5/QCheckBox[lyricsOnlineSearch] text	Enable
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#5/QCheckBox[lyricsOnlineSearch] toolTip	When no lyrics are found locally, ask lrclib.net. This sends artist, title, album and duration of the playing track to that service. Off: nothing leaves this computer.
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#5/QLabel#4 text	Search lyrics online:
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#5/QComboBox[lyricsSaveLocation] toolTip	Where lyrics fetched online are saved. User folder: <home>\\AppData\\Roaming\\LumiVizTest\\LangSnapshotPanels\\lyrics. Next to the song: same name as the song with .lrc or .txt — if that folder is not writable, the user folder is used.
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#5/QComboBox[lyricsSaveLocation] currentText	User folder
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#5/QComboBox[lyricsSaveLocation] head 0 text	1
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#5/QComboBox[lyricsSaveLocation] item 0 text	User folder
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#5/QComboBox[lyricsSaveLocation] item 1 text	Next to the song
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#5/QComboBox[lyricsSaveLocation]/QComboBoxPrivateContainer#0/QComboBoxListView#0 head 0 text	1
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#5/QComboBox[lyricsSaveLocation]/QComboBoxPrivateContainer#0/QComboBoxListView#0 item 0 text	User folder
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#5/QComboBox[lyricsSaveLocation]/QComboBoxPrivateContainer#0/QComboBoxListView#0 item 1 text	Next to the song
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#5/QComboBox[lyricsSaveLocation]/QComboBoxPrivateContainer#0/QComboBoxListView#0/QWidget[qt_scrollarea_hcontainer] hidden	yes
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#5/QComboBox[lyricsSaveLocation]/QComboBoxPrivateContainer#0/QComboBoxListView#0/QWidget[qt_scrollarea_vcontainer] hidden	yes
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#5/QLabel#5 text	Save fetched lyrics:
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#5/QPushButton[lyricsBlockedShow] text	Show…
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#5/QPushButton[lyricsBlockedShow] toolTip	Lyrics entries you marked as wrong. They are not fetched again; unblock an entry here to allow it again.
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#5/QLabel#6 text	Blocked lyrics:
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#5/QPushButton[lyricsNotFoundForget] text	Ask again
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#5/QPushButton[lyricsNotFoundForget] toolTip	Tracks without lyrics online are remembered and not asked again for 7 days (instrumental: 30 days). This forgets them, so the next playback asks again.
+settings/QTabWidget#0/QStackedWidget[qt_tabwidget_stackedwidget]/QWidget#5/QLabel#7 text	Lyrics not found:
+settings/QTabWidget#0/QTabBar[qt_tabwidget_tabbar]/QToolButton[ScrollLeftButton] accessibleName	Scroll Left
+settings/QTabWidget#0/QTabBar[qt_tabwidget_tabbar]/QToolButton[ScrollLeftButton] enabled	no
+settings/QTabWidget#0/QTabBar[qt_tabwidget_tabbar]/QToolButton[ScrollLeftButton] hidden	yes
+settings/QTabWidget#0/QTabBar[qt_tabwidget_tabbar]/QToolButton[ScrollRightButton] accessibleName	Scroll Right
+settings/QTabWidget#0/QTabBar[qt_tabwidget_tabbar]/QToolButton[ScrollRightButton] enabled	no
+settings/QTabWidget#0/QTabBar[qt_tabwidget_tabbar]/QToolButton[ScrollRightButton] hidden	yes
+visual_select/QSplitter#0/QGroupBox#0 title	Details
+visual_select/QSplitter#0/QGroupBox#0/QLabel#0 text	Preview
+visual_select/QSplitter#0/QGroupBox#0/QLabel#1 text	Category: effects
+visual_select/QSplitter#0/QGroupBox#0/QLabel#2 text	AVS-style effect chain host (import target)
+visual_select/QSplitter#0/QGroupBox#0/QStackedWidget#0 hidden	yes
+visual_select/QSplitter#0/QGroupBox#0/QStackedWidget#0/QLabel#0 text	No settings available
+visual_select/QSplitter#0/QGroupBox#0/QPushButton#0 text	Apply
+visual_select/QSplitter#0/QGroupBox#0/QPushButton#0 toolTip	Apply selected visualizer to active window
+visual_select/QSplitter#0/QGroupBox#1 title	Available Visualizers
+visual_select/QSplitter#0/QGroupBox#1/QListWidget#0 head 0 text	1
+visual_select/QSplitter#0/QGroupBox#1/QListWidget#0 item 0 text	effects
+visual_select/QSplitter#0/QGroupBox#1/QListWidget#0 item 1 text	Multi Effect
+visual_select/QSplitter#0/QGroupBox#1/QListWidget#0 item 1 toolTip	AVS-style effect chain host (import target)
+visual_select/QSplitter#0/QGroupBox#1/QListWidget#0 item 2 text	shape
+visual_select/QSplitter#0/QGroupBox#1/QListWidget#0 item 3 text	Pulsing
+visual_select/QSplitter#0/QGroupBox#1/QListWidget#0 item 3 toolTip	Audio-reactive pulsing shape with beat detection
+visual_select/QSplitter#0/QGroupBox#1/QListWidget#0 item 4 text	spectrum
+visual_select/QSplitter#0/QGroupBox#1/QListWidget#0 item 5 text	Equalizer
+visual_select/QSplitter#0/QGroupBox#1/QListWidget#0 item 5 toolTip	Spectrum analyzer with bars and peak markers
+visual_select/QSplitter#0/QGroupBox#1/QListWidget#0 item 6 text	waveform
+visual_select/QSplitter#0/QGroupBox#1/QListWidget#0 item 7 text	Waveform
+visual_select/QSplitter#0/QGroupBox#1/QListWidget#0 item 7 toolTip	Real-time audio waveform oscilloscope display
+visual_select/QSplitter#0/QGroupBox#1/QListWidget#0 item 8 text	Oscilloscope
+visual_select/QSplitter#0/QGroupBox#1/QListWidget#0 item 8 toolTip	Classic oscilloscope with trigger synchronization
+visual_select/QSplitter#0/QGroupBox#1/QListWidget#0 item 9 text	Superscope
+visual_select/QSplitter#0/QGroupBox#1/QListWidget#0 item 9 toolTip	Programmable point/line visualizer with presets
+visual_select/QSplitter#0/QGroupBox#1/QListWidget#0/QWidget[qt_scrollarea_hcontainer] hidden	yes
+visual_select/QSplitter#0/QGroupBox#1/QListWidget#0/QWidget[qt_scrollarea_vcontainer] hidden	yes
+visual_select/QSplitter#0/QSplitterHandle[qt_splithandle_] hidden	yes
