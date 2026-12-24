@@ -119,6 +119,11 @@ projects/apps/LumiViz/include/shape/Zeichenform.hpp projects/apps/LumiViz/includ
 projects/apps/LumiViz/include/shape/Zeichnen.hpp projects/apps/LumiViz/include/shape/Drawing.hpp
 projects/apps/LumiViz/include/sichttest/Anbindung.hpp projects/apps/LumiViz/include/sichttest/Connection.hpp
 projects/apps/LumiViz/include/sichttest/AppAktionen.hpp projects/apps/LumiViz/include/sichttest/AppActions.hpp
+projects/apps/LumiViz/include/visualizers/KaltstartSaat.hpp projects/apps/LumiViz/include/visualizers/ColdStartSeed.hpp
+projects/apps/LumiViz/include/visualizers/milkdrop/MilkdropGestaltung.hpp projects/apps/LumiViz/include/visualizers/milkdrop/MilkdropLayout.hpp
+projects/apps/LumiViz/include/visualizers/milkdrop/MilkdropZufall.hpp projects/apps/LumiViz/include/visualizers/milkdrop/MilkdropRandom.hpp
+projects/apps/LumiViz/include/visualizers/multieffect/EigeneUniforms.hpp projects/apps/LumiViz/include/visualizers/multieffect/OwnUniforms.hpp
+projects/apps/LumiViz/include/visualizers/multieffect/ShaderVorlagen.hpp projects/apps/LumiViz/include/visualizers/multieffect/ShaderTemplates.hpp
 projects/apps/LumiViz/src/UI/dialogs/DatensicherungDialoge.cpp projects/apps/LumiViz/src/UI/dialogs/BackupDialogs.cpp
 projects/apps/LumiViz/src/UI/dialogs/PaketDialoge.cpp projects/apps/LumiViz/src/UI/dialogs/PackageDialogs.cpp
 projects/apps/LumiViz/src/UI/widgets/Achse.cpp projects/apps/LumiViz/src/UI/widgets/Axis.cpp
@@ -229,6 +234,7 @@ projects/apps/LumiViz/src/shape/Zeichenform.cpp projects/apps/LumiViz/src/shape/
 projects/apps/LumiViz/src/shape/Zeichnen.cpp projects/apps/LumiViz/src/shape/Drawing.cpp
 projects/apps/LumiViz/src/sichttest/Anbindung.cpp projects/apps/LumiViz/src/sichttest/Connection.cpp
 projects/apps/LumiViz/src/sichttest/AppAktionen.cpp projects/apps/LumiViz/src/sichttest/AppActions.cpp
+projects/apps/LumiViz/src/visualizers/ShaderVorlagen.cpp projects/apps/LumiViz/src/visualizers/ShaderTemplates.cpp
 projects/exec/common/AudioDateiQuelle.cpp projects/exec/common/AudioFileSource.cpp
 projects/exec/common/AudioDateiQuelle.hpp projects/exec/common/AudioFileSource.hpp
 projects/exec/common/MusikProfil.hpp projects/exec/common/MusicProfile.hpp

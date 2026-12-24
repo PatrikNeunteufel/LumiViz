@@ -24,7 +24,7 @@
 #include "visualizers/milkdrop/MilkdropBlur.hpp"
 #include "visualizers/milkdrop/MilkdropSerializer.hpp"
 #include "visualizers/milkdrop/MilkdropSamplerName.hpp"
-#include "visualizers/milkdrop/MilkdropZufall.hpp"
+#include "visualizers/milkdrop/MilkdropRandom.hpp"
 #include "visualizers/milkdrop/MilkdropTextureResolve.hpp"
 #include "visualizers/milkdrop/MilkdropTrace.hpp"
 
@@ -44,7 +44,7 @@
 
 // Die Kaltstart-Saat teilen sich App und MilkdropRef (S75) — nur so koennen
 // beide Seiten eines Referenzvergleichs im selben Startzustand beginnen.
-#include "visualizers/KaltstartSaat.hpp"
+#include "visualizers/ColdStartSeed.hpp"
 
 #ifdef Q_OS_WIN
 // Diagnose S106: Zyklen und Kern des Render-Threads. Bewusst OHNE <windows.h> —

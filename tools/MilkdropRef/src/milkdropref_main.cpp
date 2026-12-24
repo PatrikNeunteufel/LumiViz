@@ -59,8 +59,8 @@
 #include "RefScreen.hpp"
 
 // Cold start seed, shared with the app (S75) — see injectSeed().
-#include "visualizers/KaltstartSaat.hpp"
-#include "visualizers/milkdrop/MilkdropZufall.hpp"
+#include "visualizers/ColdStartSeed.hpp"
+#include "visualizers/milkdrop/MilkdropRandom.hpp"
 
 // --- Globals that the core expects (modelled on Milkdrop2PcmVisualizer.cpp) ------------
 CPlugin g_plugin;

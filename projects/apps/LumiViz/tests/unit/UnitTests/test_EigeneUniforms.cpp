@@ -10,7 +10,7 @@
 
 #include <doctest.h>
 
-#include "visualizers/multieffect/EigeneUniforms.hpp"
+#include "visualizers/multieffect/OwnUniforms.hpp"
 
 using lumi::multieffect::EigenesUniform;
 using lumi::multieffect::eigeneUniforms;

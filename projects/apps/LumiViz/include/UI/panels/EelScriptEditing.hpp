@@ -27,7 +27,7 @@
 
 #include "scripting/ScriptFormatter.hpp"
 #include "visualizers/multieffect/NodePresetStore.hpp"  // sanitize (template file name)
-#include "visualizers/multieffect/ShaderVorlagen.hpp"
+#include "visualizers/multieffect/ShaderTemplates.hpp"
 
 #include <QColor>
 #include <QComboBox>

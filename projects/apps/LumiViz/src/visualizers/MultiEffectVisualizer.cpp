@@ -12,7 +12,7 @@
 #include "visualizers/MultiEffectVisualizer.hpp"
 
 #include "visualizers/multieffect/AvsChainTranslator.hpp"
-#include "visualizers/multieffect/EigeneUniforms.hpp"  // Block E (S79)
+#include "visualizers/multieffect/OwnUniforms.hpp"  // Block E (S79)
 #include "visualizers/multieffect/ChainSerializer.hpp"
 #include "visualizers/multieffect/ShadertoyWrapper.hpp"
 #include "visualizers/multieffect/MeshWarpWrapper.hpp"      // Mesh-Warp-Node (G1, S69)

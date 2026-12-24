@@ -49,7 +49,7 @@
 #include "scripting/ScriptContext.hpp"
 #include "scripting/ScriptSlotHost.hpp"
 #include "visualizers/milkdrop/MilkdropAudio.hpp"
-#include "visualizers/milkdrop/MilkdropGestaltung.hpp"
+#include "visualizers/milkdrop/MilkdropLayout.hpp"
 #include "visualizers/milkdrop/MilkdropPresetState.hpp"
 #include "visualizers/modules/IModule.hpp"
 #include "visualizers/modules/processing/MilkLoudness.hpp"

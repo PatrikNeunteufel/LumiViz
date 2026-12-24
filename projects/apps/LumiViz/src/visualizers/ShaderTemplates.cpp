@@ -5,7 +5,7 @@
  ****************************************************************************************
  */
 
-#include "visualizers/multieffect/ShaderVorlagen.hpp"
+#include "visualizers/multieffect/ShaderTemplates.hpp"
 
 #include "core/Bundled.hpp"
 #include "visualizers/multieffect/NodePresetStore.hpp"  // sanitize: dieselbe Namensregel

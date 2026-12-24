@@ -18,7 +18,7 @@
 
 #include "UI/panels/EelScriptEditing.hpp"
 #include "visualizers/MultiEffectVisualizer.hpp"
-#include "visualizers/multieffect/ShaderVorlagen.hpp"
+#include "visualizers/multieffect/ShaderTemplates.hpp"
 
 #include <HlslTranspiler.hpp>
 

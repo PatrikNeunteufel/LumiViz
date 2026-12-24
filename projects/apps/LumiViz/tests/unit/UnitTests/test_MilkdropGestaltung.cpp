@@ -15,7 +15,7 @@
 
 #include <doctest.h>
 
-#include "visualizers/milkdrop/MilkdropGestaltung.hpp"
+#include "visualizers/milkdrop/MilkdropLayout.hpp"
 #include "visualizers/milkdrop/MilkdropPresetState.hpp"
 #include "visualizers/milkdrop/MilkdropSerializer.hpp"
 
