@@ -694,6 +694,7 @@ Herkunft ImportOrigin
 [*EqualizerVisualizer*]
 grad grad
 [*FieldBindings*]
+klasse fieldClass
 lesen read
 [*IsfImport*]
 bindung binding
@@ -727,9 +728,12 @@ reihenHoehe listRowHeight
 schluessel maskKey
 [*ShaderVorlagen*]
 schluessel keys
-[asset/calibration/fields/harvest_field_docs.py]
-"EigenerHost" "OwnHost"
-"ParamSkript" "ParamScript"
+[*multieffect/EffectChain.hpp*]
+geometrie geometrie
+pufferAusblendSek pufferAusblendSek
+pufferFading pufferFading
+pufferWechsel pufferWechsel
+verweis verweis
 [namespace]
 feldtabelle fieldtable
 shadervorlagen shadertemplates

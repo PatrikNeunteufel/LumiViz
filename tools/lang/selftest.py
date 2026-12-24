@@ -174,14 +174,14 @@ def check_rename() -> None:
     expect("rename: other names wait for their area", [] if "int wert = 2;" in header else [header], False)
     expect("rename: script", [] if rename.rename_script("a/x.py", 'wert = f("wert")  # wert\n', {"wert": ("value",)})
            == 'value = f("wert")  # wert\n' else ["differs"], False)
-    using = {"projects/a.hpp": "#pragma once\nnamespace a { struct Wert { int x; }; }\n",
-             "projects/a.cpp": '#include "a.hpp"\n#include <vector>\nusing std::vector;\nusing a::Wert;\nint f(Wert& w) { return w.x; }\n'}
+    using = {"projects/a.hpp": "#pragma once\nnamespace a { struct Wert { int x; }; enum class Art { A }; }\n",
+             "projects/a.cpp": '#include "a.hpp"\n#include <vector>\nusing std::vector;\nusing a::Wert;\nusing a::Art;\nint f(Wert& w) { return w.x; }\n'}
     with tempfile.TemporaryDirectory() as temp:
         facts = tree(Path(temp), {}, using)
     rename._TABLES.clear()
     source = {f: t.encode() for f, t in using.items()}
-    got = rename.rename_cpp(rename.Tree(source, facts["refs"]), NameMap.parse("Wert Value\n"), ["projects/a.hpp"], {})
-    expect("rename: a using declaration follows", [] if b"using std::vector;\nusing a::Value;\nint f(Value& w)" in got.get("projects/a.cpp", b"") else [got], False)
+    got = rename.rename_cpp(rename.Tree(source, facts["refs"]), NameMap.parse("Wert Value\nArt Kind\n"), ["projects/a.hpp"], {})
+    expect("rename: a using declaration follows", [] if b"using std::vector;\nusing a::Value;\nusing a::Kind;\nint f(Value& w)" in got.get("projects/a.cpp", b"") else [got], False)
     found = {"projects/a.cpp": {"wert": {"amount"}, "zahl": {"number"}}, "projects/b.cpp": {"wert": {"value"}, "zahl": {"number"}}}
     text, problems = rename.write_map(names, found, {"wert", "zahl", "value"}, set())
     expect("rename: map written", problems, False)

@@ -99,7 +99,7 @@ class Tree:
         self.tokens: dict[str, list[tuple[int, int, str]]] = {}        # file -> (offset, number, name)
         self.spaces: set[str] = set()                                  # places where a namespace is opened or named
         self.virtual: set[str] = set()
-        self.using: set[tuple[str, int]] = set()                       # the name in "using a::Name;"
+        self.using: set[str] = set()                                   # the name in "using a::Name;"
         spaces: list[tuple[str, str]] = []
         names: dict[str, str] = {}                                     # place -> name
         targets = {t for r in refs.values() for t in r.values() if "#" in t and not t.startswith("ext:")}
@@ -117,8 +117,8 @@ class Tree:
                     self.spaces.add(place)
                     spaces.append((name, file))
                 if _USING.search(text, max(0, at - 200), at) and text[at + len(name.encode()):at + 200].lstrip()[:1] in (";", ","):
-                    self.using.add((file, number))
-                if place in targets:
+                    self.using.add(place)
+                elif place in targets:
                     names[place] = name
                     if _VIRTUAL.search(statement_at(text, at)):
                         self.virtual.add(place)
@@ -167,14 +167,17 @@ class Tree:
         return name in self.opened and (raw[end:end + 2] == b"::" or bool(re.search(r"\bnamespace\b[^;]*$", line)))
 
     def is_known(self, file: str, number: int) -> bool:
-        """False also for "using a::Name;": the compiler points to that line itself, not to what it brings in."""
-        return str(number) in self.refs.get(file, {}) and (file, number) not in self.using
+        """False also for "using a::Name;" and what points there: the line brings a name in, it declares nothing."""
+        target = self.refs.get(file, {}).get(str(number))
+        return bool(target) and f"{file}#{number}" not in self.using and target not in self.using
 
     def owners(self, file: str, number: int, name: str) -> set[str] | None:
         """The files whose declarations decide about this place; None = foreign."""
         target = self.refs.get(file, {}).get(str(number))
         if target and target.startswith("ext:"):
             return None
+        if not self.is_known(file, number):
+            target = None
         if target and "#" in target and target in self.named:
             first = self._first(target)
             return self.families[name] | self.members[first] if first in self.virtual_first else self.members[first]
