@@ -40,6 +40,9 @@ EOF
 source "$HOME_DIR/activate.sh"
 
 python tools/ci/windows_ci.py bass
+for package in bass24 bassflac24 bassmix24; do          # under Linux CMakeCraft looks for the headers there; not tracked
+    ln -sfn win/c "externals/bass/$package/linux"
+done
 cmake --preset linux-clang-release > "$HOME_DIR/configure.txt" 2>&1 || { tail -40 "$HOME_DIR/configure.txt"; exit 1; }
 python - "$BUILD/compile_commands.json" <<'EOF'
 import json, sys

@@ -20,6 +20,7 @@ import code_diff
 import germanwords
 import images
 import lexer
+import rename
 import snapshot_diff
 import tests_diff
 import writers
@@ -130,6 +131,44 @@ def check_bindings() -> None:
     expect("bindings: name is no macro", bindings.macro_clashes(NameMap.parse("klein tiny\n"), bindings.macros()), False)
 
 
+RENAMED = {
+    "projects/basis.hpp": "#pragma once\nstruct Basis { virtual void zeige(); int wert = 0; };\nnamespace kern { int zahl(); }\n",
+    "projects/a.cpp": '#include "basis.hpp"\nstruct Fenster : Basis { void zeige() override; };\nvoid Fenster::zeige() { wert = kern::zahl(); }\n'
+               'int f() { int wert = 2; /* wert */ const char* kern = "wert"; return wert + kern[0]; }\n#ifdef _WIN32\nint g() { return kern::zahl(); }\n#endif\n',
+}
+TABLE = "wert value\nzahl number\nkern core\nzeige show\n[namespace]\nkern core_models\n[projects/a.cpp]\nwert amount\n"
+
+
+def check_rename() -> None:
+    names = NameMap.parse(TABLE)
+    raw = {f: t.encode() for f, t in RENAMED.items()}
+
+    def renamed(areas: list[str], table: NameMap = names) -> str:
+        rename._TABLES.clear()
+        with tempfile.TemporaryDirectory() as temp:
+            facts = tree(Path(temp), {}, RENAMED)
+        return "\n".join((raw | rename.rename_cpp(rename.Tree(raw, facts["refs"]), table, areas, {}))[f].decode() for f in raw)
+    every = renamed(["projects/"])
+
+    def wants(what: str, text: str, there: bool = True) -> None:
+        expect(f"rename: {what}", [] if (text in every) == there else [every], False)
+    wants("a member follows its declaration", "{ value = core_models::number(); }")
+    wants("a local variable of the same name follows its own", "int amount = 2;")
+    wants("literals and comments stay", '/* wert */ const char* core = "wert"; return amount + core[0];')
+    wants("branches of another platform follow the name", "int g() { return core_models::number(); }")
+    header = renamed(["projects/basis.hpp"])
+    expect("rename: the overriding method goes with the virtual one", [] if "void Fenster::show() { value" in header else [header], False)
+    expect("rename: other names wait for their area", [] if "int wert = 2;" in header else [header], False)
+    expect("rename: script", [] if rename.rename_script("a/x.py", 'wert = f("wert")  # wert\n', {"wert": ("value",)})
+           == 'value = f("wert")  # wert\n' else ["differs"], False)
+    found = {"projects/a.cpp": {"wert": {"amount"}, "zahl": {"number"}}, "projects/b.cpp": {"wert": {"value"}, "zahl": {"number"}}}
+    text, problems = rename.write_map(names, found, {"wert", "zahl", "value"}, set())
+    expect("rename: map written", problems, False)
+    expect("rename: map says the same", [] if NameMap.parse(text).for_file("projects/a.cpp")["wert"] == ("amount",) else [text], False)
+    found["projects/b.cpp"]["zahl"] = {"count"}
+    expect("rename: a name the table does not know", rename.write_map(names, found, set(), set())[1], True)
+
+
 def check_snapshot() -> None:
     old = ["Fenster[a]/QLabel#0 text\tOpen", "Fenster[a]/QLabel#1 text\tClose"]
     renamed = snapshot_diff.rename_keys(old, NameMap.parse("Fenster Window\n"))
@@ -232,7 +271,8 @@ def check_writers() -> None:
 
 if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf-8")
-    for check in (check_code, check_words, check_snapshot, check_tests, check_images, check_writers, check_bindings):
+    for check in (check_code, check_words, check_snapshot, check_tests, check_images, check_writers, check_bindings,
+                  check_rename):
         check()
     print("PASS" if not failed else f"{failed} checks FAILED")
     sys.exit(1 if failed else 0)

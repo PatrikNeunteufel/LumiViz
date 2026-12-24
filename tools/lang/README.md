@@ -32,6 +32,14 @@ Each script explains its options in its head. Exit code 0 always means "as inten
 - `tools/ci/result.py` waits for the run of a pushed commit and fetches its result.
 - On GitHub `tools/ci/` runs V1 to V4, V6 and V7 on Windows; the references are in `baseline/`.
 
+## Renaming
+
+`rename.py` renames by the tables in `names/`, one per step of the plan (B1 to B9): `python tools/lang/rename.py --names
+names/B1.txt … --names names/B9.txt --places names/places.txt --facts base.json.gz --area projects/libs/AudioCore`. It always
+gets all tables; `--area` says which declarations are due. Afterwards `--base <commit> --write-map <file>` writes the map for
+`code_diff.py` and `bindings.py`; it stops when something changed that no table says. `baseline/map.txt` leads from the
+state of the reference to the present one.
+
 ## What the checks do not see
 
 - Text that a widget paints itself, and message boxes that need a certain state. K3 compares their literals in the source.

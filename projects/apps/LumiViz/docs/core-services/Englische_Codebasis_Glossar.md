@@ -1,9 +1,9 @@
 # Englische Codebasis — Glossar
 
-> **Version:** 1.0.0  
+> **Version:** 1.1.0  
 > **Datum:** 2026-12-23 (Session 308)  
 > **Typ:** Glossar zum [Plan](Englische_Codebasis_Plan.md), Schritt A1  
-> **Status:** freigegeben von Patrik am 2026-12-23  
+> **Status:** §1 bis §10 freigegeben von Patrik am 2026-12-23, §11 ergänzt von der Cloud-Sitzung am 2026-12-24  
 > **Sprache:** Deutsch
 
 Ein deutscher Begriff bekommt überall dasselbe englische Wort. Die Liste deckt die häufigen Wortteile der Bezeichner und Dateinamen ab. Den
@@ -774,3 +774,505 @@ Rest leitet die Cloud-Sitzung in B0 nach den Regeln unten ab und ergänzt damit 
 | trifft | hits |  |
 | haelt | holds |  |
 | behalten | keep |  |
+
+## 11. Ergänzt in B0
+
+Von der Cloud-Sitzung nach §1 entschieden; deckt die Wortteile, die in mindestens drei Bezeichnern vorkommen.
+
+| Deutsch | Englisch | Bemerkung |
+|---|---|---|
+| der, die, das, des, den | of | im Namen meist weglassen |
+| kopf | header | Kopf einer Datei oder Zeile; Tonabnehmerkopf = head |
+| songtext | lyrics |  |
+| spiel | performance | gespielter Vortrag; Luft im Spalt = clearance |
+| fest, feste, fester | fixed |  |
+| richte | align | richte ein = setUp; Werte richten = sanitize |
+| soll | expected | Zielwert = target; Vergleich im Test = expected |
+| zwei | two |  |
+| mitschwing | sympathetic |  |
+| ganz, ganze | whole |  |
+| stoss, stoesse | impulse |  |
+| spiele, spielen | play |  |
+| typ, typen | type |  |
+| grad | degrees | Winkel; Ordnung = degree |
+| lege | place | lege ab = store; lege an = create |
+| glatt | smooth |  |
+| gitarre, gitarren | guitar |  |
+| modell | model |  |
+| lang, lange | long | long allein ist Schlüsselwort: longText, longRun |
+| dynamik | dynamics |  |
+| fein, feinste | fine | feinste = finest |
+| pedale | pedals |  |
+| diskant | treble |  |
+| sicht | view |  |
+| lese | read |  |
+| wie | as | wieOft = howOften |
+| stimm | tuning | vocal bei Gesang |
+| spektrum | spectrum |  |
+| mess | measurement |  |
+| ziehe, zieh | drag | ab = subtract, an = tighten |
+| schiebe, schieben | slide | Maus = drag |
+| farb | color |  |
+| kurz | short | short allein ist Schlüsselwort: brief |
+| knick | kink |  |
+| gesehen | seen |  |
+| gut | good |  |
+| flageolett | flageolet |  |
+| posaune | trombone |  |
+| such, suchen | search |  |
+| zerlege | split |  |
+| stumm | muted |  |
+| gleit | glide |  |
+| traeger | carrier | Halter = holder; Balken = beam |
+| mal | times |  |
+| kueh | kueh | Kühreihen, Eigenname |
+| harmonische | harmonic |  |
+| rang | rank |  |
+| kreis | circle |  |
+| trompete | trumpet |  |
+| alte, alter | old |  |
+| spalt | gap |  |
+| fremd, fremde | foreign |  |
+| davor | before |  |
+| wunsch | request |  |
+| hell | bright |  |
+| pruef, pruefung | check |  |
+| gross | large |  |
+| samen | seed |  |
+| spielweisen | articulations |  |
+| haupt | main |  |
+| vergiss | forget |  |
+| aktualisiere | update |  |
+| ausblend, ausblende | fadeOut |  |
+| einblend, einblende | fadeIn |  |
+| loslassen | release |  |
+| geber | provider |  |
+| vorab | ahead |  |
+| scheibe | slice |  |
+| hoerbar | audible |  |
+| vokal | vowel |  |
+| proben | probes |  |
+| klein | small | small ist ein Makro von Windows: tiny oder genauer |
+| spielbar, spielbare | playable |  |
+| gezogen | dragged | barre = dragged; Saite = pulled |
+| griffe | grips | Mausgriffe = handles |
+| schlagzeug | drums |  |
+| springe | jump |  |
+| nennt | names |  |
+| beginne, beginnt | begin |  |
+| lief | wasRunning |  |
+| beenden | quit | Aktion beenden = finish |
+| zuerst | first |  |
+| hinzu | added |  |
+| traegt | carries |  |
+| gesungen | sung |  |
+| erbe | inherited |  |
+| effektiv | effective |  |
+| vorwaerts | forward |  |
+| rueckwaerts | backward |  |
+| abo | subscription |  |
+| federn | springs |  |
+| luftraum | airCavity |  |
+| gemeinsam | shared |  |
+| weit | wide | Entfernung = far |
+| anlauf | startUp |  |
+| schwarz | black |  |
+| weiss | white |  |
+| kadenz | cadence |  |
+| runden | rounds | Rechnen = rounding |
+| strahl | jet |  |
+| grob | coarse |  |
+| teppich | noiseFloor |  |
+| laute | lute |  |
+| mische, misch, mischung | mix |  |
+| mischer | mixer |  |
+| dekodierer | decoder |  |
+| dekodier | decode |  |
+| endungen | extensions |  |
+| wiederaufnahme | resume |  |
+| meldet | reports |  |
+| bearbeite | edit |  |
+| vorbereitet | prepared |  |
+| vorbereitung | preparation |  |
+| nahe | near |  |
+| getroffen | hit |  |
+| kamm | comb |  |
+| glaetten, glaette | smooth |  |
+| maus | mouse |  |
+| mindest | minimum |  |
+| vergleichs, vergleiche | comparison |  |
+| runter | down |  |
+| rausch | noise |  |
+| uebertragung | transfer |  |
+| steig | rise |  |
+| untergrenze | lowerLimit |  |
+| obergrenze | upperLimit |  |
+| entwirf | design |  |
+| entwurf | design |  |
+| skalar | scalar |  |
+| abw | deviation |  |
+| fuell, fuellen | fill |  |
+| rendere | render |  |
+| luecke, luecken | gap |  |
+| stern | star |  |
+| diagramm | diagram |  |
+| nimmt | takes |  |
+| stahl | steel |  |
+| drehfeder | torsionSpring |  |
+| ergaenze | complete | Liste ergänzen = add |
+| achtel | eighth |  |
+| tiefster, tiefst | lowest |  |
+| hoechster, hoechst | highest |  |
+| folgen | follow |  |
+| meine | mine |  |
+| vergeben | taken |  |
+| medien | media |  |
+| modus | mode |  |
+| gewaehltes | selected |  |
+| wende | apply | wende an = apply |
+| ordne | arrange | zuordnen = assign |
+| wieder | again | stelle wieder her = restore |
+| versetze | shift |  |
+| huell | envelope |  |
+| nichts | nothing |  |
+| erledigt | done |  |
+| oktav | octave |  |
+| geklickt | clicked |  |
+| ausgabe | output |  |
+| streifen | strip |  |
+| sichern | save |  |
+| geblasen | blown |  |
+| bindet, binde | slurs, slur | Daten = bind |
+| benenne | rename | erstmals = name |
+| stegpunkt, stegpunkte | bridgePoint |  |
+| durchlaeufe | passes |  |
+| schon | already |  |
+| saege | sawtooth |  |
+| klassik | classical |  |
+| tonhoehenverlauf | pitchContour |  |
+| rampe | ramp |  |
+| zehntel | tenths |  |
+| namens | name |  |
+| bildschirm | screen |  |
+| periodisch | periodic |  |
+| neigung | tilt |  |
+| deckel | cap |  |
+| zugabe | extra |  |
+| klangfarbe | timbre |  |
+| hoerschwellen | hearingThresholds |  |
+| mobilitaet | mobility |  |
+| krag | overhang |  |
+| hinweise | hints |  |
+| klassen | classes | Instrumente = families |
+| liest | reads |  |
+| erst | first |  |
+| bewegt | moved |  |
+| halbe | half |  |
+| mund | mouth |  |
+| rippe, rippen | rib |  |
+| lagen | placements |  |
+| sechs | six |  |
+| tiefer | lower |  |
+| hoeher | higher |  |
+| massstab | scale |  |
+| faser | grain |  |
+| hin | there |  |
+| ungemessen | unmeasured |  |
+| gehoert | belongsTo |  |
+| naturton | naturalTone |  |
+| linke | left |  |
+| techniken | techniques |  |
+| vorschlaege | suggestions |  |
+| dauern | durations |  |
+| schneide | cut |  |
+| liegt | lies |  |
+| fund | find | Substantiv = foundItem oder match |
+| anspielen | audition |  |
+| signatur | signature |  |
+| seitenweise | pageWise |  |
+| flaechen | areas |  |
+| familie | family |  |
+| verzoegerung | delay |  |
+| uebernehme | apply |  |
+| fehlgeschlagen | failed |  |
+| fragen | ask |  |
+| abfragen | queries |  |
+| zeichnen | draw |  |
+| gelegt | placed |  |
+| gewechselt | changed |  |
+| arbeit | work |  |
+| messen | measure |  |
+| schliessen | close |  |
+| stoppe | stop |  |
+| ruht | isResting |  |
+| auch | also |  |
+| verwirf | discard |  |
+| abgeloest | replaced |  |
+| frisch | fresh |  |
+| klicke | click |  |
+| voraus | ahead |  |
+| drehe | rotate |  |
+| zeitraum | timeSpan |  |
+| formanten | formants |  |
+| loescht | deletes |  |
+| fehlende | missing |  |
+| entfernen | remove |  |
+| nahtlos | seamless |  |
+| grau | gray |  |
+| noch | still |  |
+| anschlagart | strokeKind |  |
+| ziffer | digit |  |
+| atmet | breathes |  |
+| gleitet | glides |  |
+| greifbar | grabbable |  |
+| rechen | compute |  |
+| kuerzeste | shortest |  |
+| laengste, laengster | longest |  |
+| auslassen | skip |  |
+| laufende | running |  |
+| platzhalter | placeholder |  |
+| vermerk | note | genauer: remark |
+| bewegung | motion |  |
+| hinter | behind |  |
+| flach | flat |  |
+| normiere | normalize |  |
+| kolben | piston |  |
+| gezupft | plucked |  |
+| bewerte | rate |  |
+| aufgabe | task |  |
+| ventile, ventil | valve |  |
+| hart | hard |  |
+| momentan | momentary |  |
+| kegel | cone |  |
+| wirbel | tuningPeg | Trommel = roll |
+| loeser | solver |  |
+| spannung | tension |  |
+| belag | padding |  |
+| reflexion | reflection |  |
+| abstrahl | radiation |  |
+| kausal, kausaler | causal |  |
+| angepasst | fitted |  |
+| vierfuss | fourFoot |  |
+| saitenlage | stringAction |  |
+| formate | formats | Seitenverhältnis = aspects |
+| urteil | verdict |  |
+| zweit | second |  |
+| gebaut | built |  |
+| variation | variation |  |
+| deckung | coverage |  |
+| literale | literals |  |
+| untergrund | background |  |
+| pruefbar | checkable |  |
+| nachfolger | successor |  |
+| rumpf | body | einer Funktion; kollidiert mit Korpus: codeBody |
+| stempel | stamp |  |
+| karte, karten | card |  |
+| aspekt | aspect |  |
+| sammeln | collect |  |
+| sammlungen | collections |  |
+| seiten | pages | Rand = sides |
+| danach | after |  |
+| schnappschuss | snapshot |  |
+| mikrofon | microphone |  |
+| gegriffen | fretted |  |
+| figur | figure |  |
+| aufwaerts | upward |  |
+| abwaerts | downward |  |
+| melodie | melody |  |
+| akzent | accent |  |
+| geschrieben | written |  |
+| abb | figure | Abbildung einer Quelle |
+| gew | weight |  |
+| bleibt, bleiben | stays |  |
+| zusammen | together |  |
+| schall | sound | genauer: soundPressure, soundField |
+| oeffnungen | openings |  |
+| muendung | mouthOpening |  |
+| nachbar | neighbor |  |
+| katalog | catalog |  |
+| groesstes | largest |  |
+| gekappt | truncated |  |
+| floete | flute |  |
+| anders | different |  |
+| pauke | timpani |  |
+| akkordeon | accordion |  |
+| einsaetze | onsets |  |
+| geholt | fetched |  |
+| ersatz | fallback |  |
+| importierte | imported |  |
+| aktuelle, aktuellen, aktueller | current |  |
+| sperrliste | blockList |  |
+| dateiname | fileName |  |
+| funktion | function |  |
+| begrenze | clamp |  |
+| geraete | devices |  |
+| abspielbares | playable |  |
+| abspielstelle | playhead |  |
+| abspiel | playback |  |
+| immer | always |  |
+| wanduhr | wallClock |  |
+| anlegen | create |  |
+| ausser | except |  |
+| schalten | toggle |  |
+| ziehbar | draggable |  |
+| exportieren | export | exportX, export ist Schlüsselwort |
+| brich | abort |  |
+| bearbeitbar | editable |  |
+| anfasser | handle |  |
+| misst | measures |  |
+| wenn | when | if ist Schlüsselwort |
+| selbst | self |  |
+| leinwand | canvas |  |
+| sicher | safe | stelle sicher = ensure |
+| aktionen | actions |  |
+| diese | these |  |
+| parkplatz | parkingSlot |  |
+| gemischt | mixed |  |
+| ersetzt | replaced |  |
+| verschiebung | shift |  |
+| erkenne, erkennen | detect |  |
+| dupliziere | duplicate |  |
+| leucht | glow |  |
+| klicks | clicks |  |
+| tonkern | toneCore |  |
+| klingende | sounding |  |
+| hysterese | hysteresis |  |
+| korrektur | correction |  |
+| verbinde | connect |  |
+| verbunden | connected |  |
+| beendet | finished |  |
+| kopieren | copy |  |
+| verfahren | method |  |
+| geloescht | deleted |  |
+| gleitend | sliding |  |
+| einmal | once |  |
+| abgebrochen | cancelled |  |
+| enthalten | contained |  |
+| stift | pen |  |
+| angefangen | started |  |
+| wiederherstellen | restore |  |
+| weggefallen | dropped |  |
+| gespiegelt | mirrored |  |
+| referenzton | referenceTone |  |
+| legende | legend |  |
+| artikulations | articulation |  |
+| bindungs | slur |  |
+| manuale, manual | manuals |  |
+| bibliothek | library |  |
+| abgegeben | handedOver |  |
+| taktart | timeSignature |  |
+| vorrang | priority |  |
+| laedt | isLoading |  |
+| raeume, raeume auf | cleanUp | Räume = rooms |
+| verlange | request |  |
+| dateiwahl | fileChoice |  |
+| schaetzung | estimate |  |
+| packe | pack |  |
+| gelaufen | elapsed |  |
+| letztes | last |  |
+| senke | sink |  |
+| tonform | toneShape |  |
+| sich | — | weglassen |
+| oder | or | or ist Schlüsselwort, nur im Wortinnern |
+| hochwasser | highWater |  |
+| beruehrt | touched |  |
+| komponenten | components |  |
+| woerter | words |  |
+| sektion | section |  |
+| befehl | command |  |
+| lautester | loudest |  |
+| kleinste | smallest |  |
+| gibt | exists | gibtX = hasX |
+| versuche | attempts |  |
+| abtastung | sampling |  |
+| mehrfach | multiple |  |
+| differenz | difference |  |
+| naechstes | next | räumlich = nearest |
+| antworten | responses |  |
+| geschlossen | closed |  |
+| logik | logic |  |
+| schub | thrust | genauer nach Zusammenhang |
+| wand | wall |  |
+| verdichte | condense |  |
+| empfaenger | receiver |  |
+| rund | round |  |
+| attrappe | dummy |  |
+| puls | pulse |  |
+| dicht | dense | dicht verschlossen = sealed |
+| getappt | tapped |  |
+| lauter | louder |  |
+| faktoren | factors |  |
+| direkt, direkte | direct |  |
+| aufwand | effort |  |
+| gesteuert | controlled |  |
+| endlich | finite |  |
+| mittlere, mittlerer | mean | räumlich = middle |
+| schwer | heavy |  |
+| mundstueck | mouthpiece |  |
+| stimmzug | tuningSlide |  |
+| hub | stroke | genauer: lift |
+| ruhig | quiet |  |
+| wahr | true | true ist Schlüsselwort: trueValue |
+| widerstand | resistance |  |
+| schlimmst | worst |  |
+| exakt | exact |  |
+| faltung | convolution |  |
+| kaputter | broken |  |
+| admittanz | admittance |  |
+| baeuche | antinodes |  |
+| gestuetzt | supported |  |
+| reifen | hoop |  |
+| lautenzug | buffStop |  |
+| zusage | guarantee |  |
+| wellenzahl | wavenumber |  |
+| netzgeber | meshProvider |  |
+| zwangskanten | constraintEdges |  |
+| akustisch | acoustic |  |
+| kurvig | curved |  |
+| musik | music |  |
+| neustart | restart |  |
+| rueckseite | backSide |  |
+| ansatz | approach | Bläser = embouchure; Bogen = attack |
+| leitwert | conductance |  |
+| saitenlast | stringLoad |  |
+| passiv | passive |  |
+| rundung | rounding |  |
+| toleranzen | tolerances |  |
+| eigenfrequenz | naturalFrequency |  |
+| lager | support | Vorrat = stock |
+| verhaeltnisse | ratios |  |
+| durchgriff | passThrough |  |
+| bremsung | braking |  |
+| abkling | decay |  |
+| tangente | tangent |  |
+| tastendruck | aftertouch | Messung am Klavichord = keyPressure |
+| hochlauf | runUp |  |
+| chors | course |  |
+| zupfort | pluckPoint |  |
+| harfensaite | harpString |  |
+| kuenstler | artist |  |
+| einbrenn | burnIn |  |
+| messlauf | measurementRun |  |
+| griffbrettrand | fretboardEdge |  |
+| naht | seam |  |
+| nahtstelle | seam |  |
+| schwelle | threshold |  |
+| belege | evidence | Textbelege; Hörbeleg = audioProof |
+| kennlinie | characteristicCurve |  |
+| einspeisung | drive |  |
+| umlaufzeit | roundTripTime |  |
+| eigenform | modeShape |  |
+| wirkungsgrad | efficiency |  |
+| chor (Zunge) | rank | Register des Akkordeons; sonst course |
+| setzen (Messung) | fitting | `messung::setzen` → `measure::fitting` |
+| boden (Messung) | floor | noiseFloor; der hölzerne = soundboard |
+| takt (Abtastung) | tick | Schritt einer Rechenschleife |
+| stoss (Blech) | tonguing |  |
+| daempfer (Blech) | mute |  |
+| zerlege (Text) | parse | `parseTone`; Zahlen zerlegen = split, Matrizen = decompose |
+| festhalten (Clip) | pin | im Composer |
+
+Namensräume: `messung` → `measure`, `papp` → `fake`, `modelltest` → `modeltest`, `mitgeliefert` → `bundled`, `datensicherung` → `databackup`,
+`shadervorlagen` → `shadertemplates`, `feldtabelle` → `fieldtable`, `parambaum` → `paramtree`, `suchordner` → `searchfolders`, `zufall` →
+`randomness`, `saat` → `seed`, `dynamik` → `dynamics`, `umlauf` → `roundtrip`. Skripte hängen an Namen, die sonst eine Funktion von Python
+verdeckten, einen Unterstrich an (`list_`).
