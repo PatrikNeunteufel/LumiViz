@@ -1,32 +1,32 @@
 ﻿/**
  ****************************************************************************************
  * @file   milkdropref_main.cpp
- * @brief  MilkdropRef — Ground-Truth-Renderer um den ORIGINALEN MilkDrop3-Kern
- *         (Session 63, AvsRef-Vorbild): rendert .milk-Presets mit vis_milk2
- *         (D3D9) in ein unsichtbares Fenster, dumpt den letzten Frame als BMP
- *         und meldet Pixel-Statistik im AvsStandalone-Format.
+ * @brief  MilkdropRef — ground truth renderer around the ORIGINAL MilkDrop3 core
+ *         (Session 63, modelled on AvsRef): renders .milk presets with vis_milk2
+ *         (D3D9) into an invisible window, dumps the last frame as BMP
+ *         and reports pixel statistics in the AvsStandalone format.
  *
  * @author Patrik Neunteufel
  * @date   August 2026
  * @version 1.0.0
  *
  * @details
- * Aufruf:
- *   MilkdropRef <preset.milk|ordner> [--frames N] [--out DIR] [--size WxH]
+ * Usage:
+ *   MilkdropRef <preset.milk|folder> [--frames N] [--out DIR] [--size WxH]
  *               [--silence] [--show] [--audio-muster klassisch|musik]
  *               [--zufall-lumiviz] [--saat N] [--mesh WxH]
- *   (vollstaendige Referenz inkl. Umgebungsvariablen: README.md)
+ *   (full reference incl. environment variables: README.md)
  *
- * - Fenster: `LUMIVIZ_REF_BILDSCHIRM=DISPLAYn` legt es auf einen festen
- *   Monitor (S81, RefBildschirm.hpp) — ohne Variable Standardort.
- * - Audio: synthetisch, formelgleich zu MilkdropStandalone::feedSyntheticAudio
- *   (t = frame/60, 576 Samples 8-bit-PCM, 128-Mitte) — `--silence` liefert
- *   Null-Signal (Hunger-Test).
- * - Zeit: der Kern misst WANDUHR (DoTime); EnforceMaxFPS taktet windowed auf
- *   60 fps, damit Sim-Zeit ~ frame/60 bleibt. Vergleich deshalb IMMER ueber
- *   Statistik/Montagen, nie Pixelgleichheit (§9, GPU + Wanduhr).
- * - Texturen/Sprites: m_szMilkdrop2Path wird auf den GROSSELTERN-Ordner des
- *   Presets gesetzt (Asset-Layout asset/Milkdrop3/{presets,textures,sprites}).
+ * - Window: `LUMIVIZ_REF_BILDSCHIRM=DISPLAYn` puts it on a fixed
+ *   monitor (S81, RefScreen.hpp) — default place without the variable.
+ * - Audio: synthetic, same formula as MilkdropStandalone::feedSyntheticAudio
+ *   (t = frame/60, 576 samples 8-bit PCM, center 128) — `--silence` delivers
+ *   a zero signal (starvation test).
+ * - Time: the core measures the WALL CLOCK (DoTime); EnforceMaxFPS paces windowed to
+ *   60 fps so that sim time stays ~ frame/60. Therefore ALWAYS compare via
+ *   statistics/montages, never pixel equality (§9, GPU + wall clock).
+ * - Textures/sprites: m_szMilkdrop2Path is set to the GRANDPARENT folder of the
+ *   preset (asset layout asset/Milkdrop3/{presets,textures,sprites}).
  ****************************************************************************************
  */
 
@@ -41,28 +41,28 @@
 #include <string>
 #include <vector>
 
-// Messzugriff (S80): `m_sound` (Wellenform + Spektrum des Kerns) ist in
-// CPluginShell `protected`. Fuer die Audio-Ausgabe (MILKDROPREF_AUDIO_DUMP)
-// wird die Sichtbarkeit NUR in dieser Uebersetzungseinheit geoeffnet — die
-// Speicheranordnung bleibt gleich, der Kern wird nicht veraendert. Die
-// Standard-Header stehen bewusst DAVOR, damit das nicht in sie hineinwirkt.
+// Measurement access (S80): `m_sound` (waveform + spectrum of the core) is
+// `protected` in CPluginShell. For the audio output (MILKDROPREF_AUDIO_DUMP)
+// the visibility is opened ONLY in this translation unit — the
+// memory layout stays the same, the core is not changed. The
+// standard headers deliberately come BEFORE it, so that this does not affect them.
 #define protected public
 #include "plugin.h"
 #undef protected
 
-// Der synthetische Klang kommt seit S74 aus der GEMEINSAMEN Quelle, die auch
-// die beiden LumiViz-Standalones und AvsRef einbinden — vorher stand die
-// Formel hier als Kopie mit dem Kommentar "formelgleich zu ...".
+// Since S74 the synthetic sound comes from the SHARED source that the
+// two LumiViz standalones and AvsRef include as well — before, the
+// formula was here as a copy with the comment "same formula as ...".
 #include "SynthAudio.hpp"
 
-// Fester Monitor fuer Referenzlaeufe (S81), geteilt mit MilkdropStandalone.
+// Fixed monitor for reference runs (S81), shared with MilkdropStandalone.
 #include "RefScreen.hpp"
 
-// Kaltstart-Saat, geteilt mit der App (S75) — siehe saatEinspeisen().
+// Cold start seed, shared with the app (S75) — see injectSeed().
 #include "visualizers/KaltstartSaat.hpp"
 #include "visualizers/milkdrop/MilkdropZufall.hpp"
 
-// --- Globals, die der Kern erwartet (Vorbild Milkdrop2PcmVisualizer.cpp) ---------------
+// --- Globals that the core expects (modelled on Milkdrop2PcmVisualizer.cpp) ------------
 CPlugin g_plugin;
 HINSTANCE api_orig_hinstance = nullptr;
 _locale_t g_use_C_locale;
@@ -78,8 +78,8 @@ IDirect3D9* g_d3d9 = nullptr;
 IDirect3DDevice9* g_device = nullptr;
 D3DPRESENT_PARAMETERS g_pp;
 
-/// D3D9-Device wie in der Vorlage (windowed, COPY-SwapEffect: Backbuffer
-/// bleibt nach Present lesbar — Grundlage fuer den Readback)
+/// D3D9 device as in the template (windowed, COPY swap effect: the back buffer
+/// stays readable after Present — the basis for the readback)
 bool initD3d(HWND hwnd, int width, int height)
 {
     g_d3d9 = Direct3DCreate9(D3D_SDK_VERSION);
@@ -109,47 +109,47 @@ bool initD3d(HWND hwnd, int width, int height)
         std::fprintf(stderr, "FEHLER: CreateDevice 0x%08lx\n", hr);
         return false;
     }
-    // Welche Grafikkarte misst (S81)? Der Kern paart ps_3_0 mit vs_1_1
-    // (plugin.cpp:3350) — D3D9 verlangt vs_3_0 dazu; strenge Treiber zeichnen
-    // dann still nichts. Das Log nennt den Adapter, damit ein „stummes“ Preset
-    // nicht dem Port angelastet wird.
+    // Which graphics card is measuring (S81)? The core pairs ps_3_0 with vs_1_1
+    // (plugin.cpp:3350) — D3D9 requires vs_3_0 with it; strict drivers then
+    // silently draw nothing. The log names the adapter so that a "mute" preset
+    // is not blamed on the port.
     D3DADAPTER_IDENTIFIER9 id;
     if (SUCCEEDED(g_d3d9->GetAdapterIdentifier(D3DADAPTER_DEFAULT, 0, &id)))
         std::printf("[MilkdropRef] Adapter: %s\n", id.Description);
     return true;
 }
 
-/// Synthetisches Audio aus der GEMEINSAMEN SynthAudio.hpp (S74) als 8-bit-PCM
-/// mit 128-Mitte. Bis S74 stand die Formel hier als Kopie mit dem Kommentar
-/// „formelgleich zu MilkdropStandalone::feedSyntheticAudio" — jetzt binden
-/// beide dieselbe Datei ein. Vorgabe ergibt Bit fuer Bit dasselbe PCM.
+/// Synthetic audio from the SHARED SynthAudio.hpp (S74) as 8-bit PCM
+/// with center 128. Until S74 the formula was here as a copy with the comment
+/// "same formula as MilkdropStandalone::feedSyntheticAudio" — now both
+/// include the same file. The default yields the same PCM bit for bit.
 ///
-/// MilkDrop rechnet seine FFT SELBST aus diesem PCM; das Spektrum, das
-/// LumiViz seinem Milkdrop-Knoten fertig hinlegt, kommt hier also gar nicht
-/// vor. Im Muster `musik` faellt das weniger ins Gewicht als im klassischen:
-/// dort stammen Wellenform und Spektrum aus denselben Bandhuellkurven, eine
-/// FFT ueber die Wellenform ergibt also dasselbe Bild.
+/// MilkDrop computes its FFT ITSELF from this PCM; the spectrum that
+/// LumiViz hands finished to its Milkdrop node does not occur here at
+/// all. In the `music` pattern this matters less than in the classic one:
+/// there, waveform and spectrum come from the same band envelopes, so an
+/// FFT over the waveform yields the same image.
 void buildPcm(int frame, const lumi::synth::Options& opt, unsigned char* left,
               unsigned char* right)
 {
     if (opt.silence)
     {
-        // Stille = 0 (Zweierkomplement, s. unten). Bis S80 stand hier 128 —
-        // der Kern las das als −128, also volles negatives Gleichsignal.
+        // Silence = 0 (two's complement, see below). Until S80 there was 128 here —
+        // the core read that as −128, i.e. a full negative DC signal.
         std::memset(left, 0, kSamples);
         std::memset(right, 0, kSamples);
         return;
     }
     static lumi::synth::Frame sound;
     lumi::synth::create(frame, opt, sound);
-    // BEFUND S80: Winamp liefert VORZEICHENBEHAFTETE 8-bit-Werte (das obere
-    // Byte der 16-bit-Samples, `VIS.cpp:766/774`), und der Kern wandelt mit
-    // `(pcm ^ 128) - 128` (pluginshell.cpp:1668) — er erwartet Zweierkomplement.
-    // Bis S80 stand hier `+ 128` (Mitte 128): der Kern sah dann v-128 fuer
-    // positive und v+128 fuer negative Werte, eine zerhackte Wellenform mit viel
-    // Breitband — in Custom-Waves, Spektrum und bass/mid/treb. AvsRef macht es
-    // richtig (`sw & 0xFF`). Alle MilkDrop-Referenzzahlen davor stehen unter
-    // diesem Vorbehalt.
+    // FINDING S80: Winamp delivers SIGNED 8-bit values (the upper
+    // byte of the 16-bit samples, `VIS.cpp:766/774`), and the core converts with
+    // `(pcm ^ 128) - 128` (pluginshell.cpp:1668) — it expects two's complement.
+    // Until S80 there was `+ 128` here (center 128): the core then saw v-128 for
+    // positive and v+128 for negative values, a chopped-up waveform with a lot of
+    // broadband — in custom waves, spectrum and bass/mid/treb. AvsRef does it
+    // right (`sw & 0xFF`). All MilkDrop reference numbers before that are subject to
+    // this reservation.
     const auto zuByte = [](float x) {
         const long v = std::lround(static_cast<double>(x) * 127.0);
         return static_cast<unsigned char>(static_cast<unsigned long>(v) & 0xFFu);
@@ -167,7 +167,7 @@ struct FrameStats
     double minLuma = 1.0, maxLuma = 0.0;
 };
 
-/// Backbuffer -> Systemspeicher -> BMP (32 bpp, top-down, BGRX) + Statistik
+/// Back buffer -> system memory -> BMP (32 bpp, top-down, BGRX) + statistics
 bool dumpBackbuffer(const std::wstring& bmpPath, FrameStats* outStats)
 {
     IDirect3DSurface9* back = nullptr;
@@ -202,7 +202,7 @@ bool dumpBackbuffer(const std::wstring& bmpPath, FrameStats* outStats)
         }
         sys->UnlockRect();
 
-        // Statistik (BGRX)
+        // Statistics (BGRX)
         FrameStats st;
         double sumR = 0.0, sumG = 0.0, sumB = 0.0;
         const size_t n = static_cast<size_t>(w) * h;
@@ -211,7 +211,7 @@ bool dumpBackbuffer(const std::wstring& bmpPath, FrameStats* outStats)
             const double b = pixels[p * 4 + 0] / 255.0;
             const double g = pixels[p * 4 + 1] / 255.0;
             const double r = pixels[p * 4 + 2] / 255.0;
-            pixels[p * 4 + 3] = 0;  // Alpha nullen wie AvsRef
+            pixels[p * 4 + 3] = 0;  // Zero the alpha like AvsRef
             sumR += r;
             sumG += g;
             sumB += b;
@@ -273,30 +273,30 @@ void pumpMessages()
 } // namespace
 
 /**
- * @brief Streut die Kaltstart-Saat in BEIDE Feedback-Texturen des Kerns.
+ * @brief Scatters the cold start seed into BOTH feedback textures of the core.
  *
- * Warum ueberhaupt (S75): LumiViz saet beim Kaltstart Rauschen ein, der
- * Original-Kern startet mit genulltem VRAM. Presets ohne eigene Energiequelle
- * zuenden deshalb nur bei uns — `Starfield`, `Helix`, `The Beauty and the Math`
- * bleiben in der Referenz schwarz. Bis S74 fiel das nicht auf, weil der
- * Vergleich als Stapel lief und jedes Preset das Bild des Vorgaengers erbte.
+ * Why at all (S75): LumiViz seeds noise on a cold start, the
+ * original core starts with zeroed VRAM. Presets without an energy source of their
+ * own therefore ignite only on our side — `Starfield`, `Helix`, `The Beauty and the Math`
+ * stay black in the reference. Until S74 this went unnoticed because the
+ * comparison ran as a batch and each preset inherited its predecessor's image.
  *
- * `m_lpVS` ist ein Render-Target in D3DPOOL_DEFAULT und damit nicht direkt
- * lockbar. Weg: lockbare Offscreen-Plain-Surface fuellen, dann `StretchRect`
- * auf die Textur-Surface.
+ * `m_lpVS` is a render target in D3DPOOL_DEFAULT and thus not directly
+ * lockable. The way: fill a lockable offscreen plain surface, then `StretchRect`
+ * onto the texture surface.
  *
- * @param seed  Startwert; `lumi::saat::kSeedAus` (0) laesst die Puffer in Ruhe.
- * @param outW,outH  gemessene Puffergroesse — der Aufrufer meldet sie, damit
- *        `compare_milkref.py` pruefen kann, ob beide Seiten gleich gross sind.
- *        Sind sie es NICHT, ergibt derselbe Seed verschiedene Startbilder und
- *        jedes rueckgekoppelte Preset meldet einen Scheinbefund (Frage Patrik,
- *        S75) — der Vergleich ist dann im Saat-Modus ungueltig.
+ * @param seed  start value; `lumi::seed::kSeedOff` (0) leaves the buffers alone.
+ * @param outW,outH  measured buffer size — the caller reports it so that
+ *        `compare_milkref.py` can check whether both sides have the same size.
+ *        If they do NOT, the same seed yields different start images and
+ *        every feedback preset reports a false finding (question by Patrik,
+ *        S75) — the comparison is then invalid in seed mode.
  */
 static bool injectSeed(unsigned int seed, int& outW, int& outH)
 {
     outW = outH = 0;
-    // g_device statt g_plugin.GetDevice() — letzteres ist protected in
-    // CPluginShell; der Host haelt das Device ohnehin selbst.
+    // g_device instead of g_plugin.GetDevice() — the latter is protected in
+    // CPluginShell; the host holds the device itself anyway.
     IDirect3DDevice9* dev = g_device;
     if (dev == nullptr) return false;
 
@@ -310,7 +310,7 @@ static bool injectSeed(unsigned int seed, int& outW, int& outH)
         if (tex->GetLevelDesc(0, &desc) != D3D_OK) { ok = false; continue; }
         outW = static_cast<int>(desc.Width);
         outH = static_cast<int>(desc.Height);
-        if (seed == lumi::seed::kSeedAus) continue;  // nur vermessen
+        if (seed == lumi::seed::kSeedAus) continue;  // only measured
 
         IDirect3DSurface9* src = nullptr;
         if (dev->CreateOffscreenPlainSurface(desc.Width, desc.Height, desc.Format,
@@ -326,7 +326,7 @@ static bool injectSeed(unsigned int seed, int& outW, int& outH)
             const std::vector<unsigned char> noise =
                 lumi::seed::basis(static_cast<int>(desc.Width),
                                   static_cast<int>(desc.Height), seed);
-            // Saat liegt als RGBA vor, D3DFMT_A8R8G8B8/X8R8G8B8 als BGRA.
+            // The seed is in RGBA, D3DFMT_A8R8G8B8/X8R8G8B8 is BGRA.
             for (UINT y = 0; y < desc.Height; ++y)
             {
                 unsigned char* d =
@@ -367,23 +367,23 @@ static bool injectSeed(unsigned int seed, int& outW, int& outH)
 }
 
 // =============================================================================
-// --zufall-lumiviz (S80): dieselben Zufallsdaten wie LumiViz in den Kern
+// --zufall-lumiviz (S80): the same random data as LumiViz into the core
 // =============================================================================
 //
-// Das Original wuerfelt Rausch-Texturen aus der UHR und rand_preset/rot_* aus
-// rand() — zwei Referenzlaeufe zeigen dann verschiedene Bilder, und ein
-// Vergleich mit LumiViz misst vor allem den Wuerfel (Befund S80, `martin -
-// stratospheric turbulences`). Der Host schreibt deshalb nach dem Hochfahren
-// bzw. vor jedem Frame genau die Werte hinein, die LumiViz benutzt
-// (MilkdropZufall.hpp). Der Kern selbst bleibt unangetastet — derselbe Weg
-// wie --saat. Grenze: rand_frame wuerfelt der Kern MITTEN im Frame neu.
+// The original rolls noise textures from the CLOCK and rand_preset/rot_* from
+// rand() — two reference runs then show different images, and a
+// comparison with LumiViz mostly measures the dice (finding S80, `martin -
+// stratospheric turbulences`). Therefore, after start-up and
+// before every frame respectively, the host writes in exactly the values that
+// LumiViz uses (MilkdropRandom.hpp). The core itself stays untouched — the same way
+// as --saat. Limit: the core rolls rand_frame anew IN THE MIDDLE of the frame.
 
-// Zug-Zaehler des EEL-rand() (Messkopie patched/nseel-cfunc.c, S80)
+// Draw counter of the EEL rand() (measurement copy patched/nseel-cfunc.c, S80)
 extern "C" unsigned int lumi_rand_zaehler;
 extern "C" void lumi_rand_reset(void);
 
-/// Rausch-Texturen des Kerns mit den LumiViz-Bytes ueberschreiben.
-/// Liefert die Zahl der ersetzten Texturen (erwartet: 6).
+/// Overwrite the core's noise textures with the LumiViz bytes.
+/// Returns the number of textures replaced (expected: 6).
 static int writeRandomTextures()
 {
     static const wchar_t* kNames[6] = {L"noise_lq", L"noise_lq_lite", L"noise_mq",
@@ -397,7 +397,7 @@ static int writeRandomTextures()
             if (wcscmp(t.texname, kNames[i]) != 0 || t.texptr == nullptr) continue;
             const lumi::randomness::Rauschbild& b = images[static_cast<size_t>(i)];
             const int n = b.size;
-            // RGBA (LumiViz, Byte 0 = R) -> A8R8G8B8 im Speicher: B, G, R, A
+            // RGBA (LumiViz, byte 0 = R) -> A8R8G8B8 in memory: B, G, R, A
             const auto kopiere = [&](unsigned char* dst, const unsigned char* src,
                                      int pixel) {
                 for (int p = 0; p < pixel; ++p)
@@ -437,9 +437,9 @@ static int writeRandomTextures()
     return ersetzt;
 }
 
-/// rand_preset und rot_*-Parameter des aktuellen Zustands auf die LumiViz-Werte
-/// setzen. Vor JEDEM Frame gerufen: LoadPreset laedt verzoegert (Shader-Compile
-/// ueber mehrere Frames) und wuerfelt erst beim Umschalten des Zustands.
+/// Set rand_preset and rot_* parameters of the current state to the LumiViz
+/// values. Called before EVERY frame: LoadPreset loads with a delay (shader compile
+/// over several frames) and only rolls when the state is switched.
 static void setRandomState(unsigned int loadSeed)
 {
     CState* s = g_plugin.m_pState;
@@ -465,13 +465,13 @@ int main(int argc, char** argv)
     int width = 640, height = 480;
     bool silence = false;
     bool show = false;
-    unsigned int seed = lumi::seed::kSeedAus;  // Vorgabe: wie bisher ohne Saat
-    bool randomLumiviz = false;  // S80: Zufallsdaten wie LumiViz (s. oben)
-    int meshX = 0;               // S80: 0 = Kern-Vorgabe (64x64)
+    unsigned int seed = lumi::seed::kSeedAus;  // Default: without a seed as before
+    bool randomLumiviz = false;  // S80: random data like LumiViz (see above)
+    int meshX = 0;               // S80: 0 = core default (64x64)
     int meshY = 0;
-    // --audio-muster (S74): klassisch = Sinus+Beat-Puls wie bisher, musik =
-    // aus einer Aufnahme abgeleitete Huellkurven. Beides aus SynthAudio.hpp,
-    // die MilkdropStandalone genauso einbindet.
+    // --audio-muster (S74): klassisch = sine + beat pulse as before, musik =
+    // envelopes derived from a recording. Both from SynthAudio.hpp,
+    // which MilkdropStandalone includes in the same way.
     lumi::synth::Pattern pattern = lumi::synth::Pattern::Classic;
 
     for (int i = 1; i < argc; ++i)
@@ -484,10 +484,10 @@ int main(int argc, char** argv)
         else if (arg == "--zufall-lumiviz") randomLumiviz = true;
         else if (arg == "--mesh" && i + 1 < argc)
         {
-            // Warp-Mesh (S80): MilkDrop3 legt 64x64 fest im Code fest
-            // (plugin.cpp:1205), das Winamp-Original und LumiViz rechnen 32x24.
-            // Bei per_pixel-Code mit rand() zieht jeder Gitterpunkt einen Wert
-            // — verschiedene Meshes ergeben dann verschiedene Bilder.
+            // Warp mesh (S80): MilkDrop3 hard-codes 64x64
+            // (plugin.cpp:1205), the Winamp original and LumiViz compute 32x24.
+            // In per_pixel code with rand(), every grid point draws a value
+            // — different meshes then yield different images.
             const std::string wh = argv[++i];
             const size_t x = wh.find('x');
             if (x != std::string::npos)
@@ -498,8 +498,8 @@ int main(int argc, char** argv)
         }
         else if (arg == "--saat" && i + 1 < argc)
         {
-            // Startwert des Feedback-Puffers; 0 = aus (Bestandsverhalten).
-            // Basis 0 => "0x..." wird als hex gelesen, wie auf unserer Seite.
+            // Start value of the feedback buffer; 0 = off (existing behaviour).
+            // Base 0 => "0x..." is read as hex, as on our side.
             seed = static_cast<unsigned int>(std::strtoul(argv[++i], nullptr, 0));
         }
         else if (arg == "--audio-muster" && i + 1 < argc)
@@ -535,7 +535,7 @@ int main(int argc, char** argv)
         return 2;
     }
 
-    // --- Preset-Liste ----------------------------------------------------------------
+    // --- Preset list -----------------------------------------------------------------
     std::vector<fs::path> presets;
     const fs::path targetPath = fs::absolute(target);
     if (fs::is_directory(targetPath))
@@ -562,7 +562,7 @@ int main(int argc, char** argv)
                 static_cast<int>(presets.size()), frames, width, height,
                 silence ? ", STILLE" : "");
 
-    // --- Fenster (unsichtbar, exakte Client-Groesse) ----------------------------------
+    // --- Window (invisible, exact client size) ----------------------------------------
     const HINSTANCE inst = GetModuleHandleW(nullptr);
     api_orig_hinstance = inst;
     WNDCLASSW wc;
@@ -577,8 +577,8 @@ int main(int argc, char** argv)
     RECT rc;
     SetRect(&rc, 0, 0, width, height);
     AdjustWindowRect(&rc, WS_OVERLAPPEDWINDOW, FALSE);
-    // Fester Monitor (S81): LUMIVIZ_REF_BILDSCHIRM, oben links im
-    // Arbeitsbereich; ohne Variable der Standardort wie bisher
+    // Fixed monitor (S81): LUMIVIZ_REF_BILDSCHIRM, top left in the
+    // work area; without the variable the default place as before
     int posX = CW_USEDEFAULT;
     int posY = CW_USEDEFAULT;
     lumi::tool::RefMonitor refMon;
@@ -597,10 +597,10 @@ int main(int argc, char** argv)
     }
     if (show) ShowWindow(hwnd, SW_SHOWNOACTIVATE);
 
-    // --- Kern hochfahren ---------------------------------------------------------------
-    // Shell-Settings (protected, per ini gesteuert): "Press F1"-Overlay aus,
-    // sonst stuende Text in den Screenshots. Versions-Gate noetig, sonst
-    // verwirft ReadConfig die ini (INT_VERSION/INT_SUBVERSION, defines.h)
+    // --- Start up the core -------------------------------------------------------------
+    // Shell settings (protected, controlled via ini): "Press F1" overlay off,
+    // otherwise there would be text in the screenshots. Version gate needed, otherwise
+    // ReadConfig discards the ini (INT_VERSION/INT_SUBVERSION, defines.h)
     {
         wchar_t exePath[MAX_PATH];
         GetModuleFileNameW(nullptr, exePath, MAX_PATH);
@@ -613,29 +613,29 @@ int main(int argc, char** argv)
     }
     g_plugin.PluginPreInitialize(nullptr, nullptr);
 
-    // Batch-Verhalten erzwingen (Werte NACH PreInitialize ueberschreiben — die
-    // milk2.ini neben der Exe bleibt damit irrelevant fuer den Messlauf)
-    g_plugin.m_bPresetLockedByUser = true;   // kein Auto-Wechsel
+    // Enforce batch behaviour (override values AFTER PreInitialize — the
+    // milk2.ini next to the exe thus stays irrelevant for the measurement run)
+    g_plugin.m_bPresetLockedByUser = true;   // no automatic change
     g_plugin.m_fTimeBetweenPresets = 1e9f;
     g_plugin.m_fTimeBetweenPresetsRand = 0.0f;
     g_plugin.m_bHardCutsDisabled = true;
     g_plugin.m_bSequentialPresetOrder = true;
-    // Shader-Obergrenze (S81): der Kern setzt m_nMaxPSVersion_ConfigPanel = 3
-    // vor (plugin.cpp:982, Kommentar „3 = ps_3_0") — im Enum ist 3 aber
-    // MD2_PS_2_X (plugin.h:95). Jedes Preset mit PSVERSION=4 (= ps_3_0) blieb
-    // dadurch schwarz: `Helix`, `The Beauty and the Math`, die Starfield-edit-
-    // Familie — die „stummen“ Presets seit S75. -1 = auto: die Grafikkarte
-    // entscheidet (hier ps_3_0), wie es die Autoren unter MilkDrop3 sahen.
+    // Shader upper limit (S81): the core presets m_nMaxPSVersion_ConfigPanel = 3
+    // (plugin.cpp:982, comment "3 = ps_3_0") — but in the enum 3 is
+    // MD2_PS_2_X (plugin.h:95). Every preset with PSVERSION=4 (= ps_3_0) thus
+    // stayed black: `Helix`, `The Beauty and the Math`, the Starfield edit
+    // family — the "mute" presets since S75. -1 = auto: the graphics card
+    // decides (here ps_3_0), as the authors saw it under MilkDrop3.
     g_plugin.m_nMaxPSVersion_ConfigPanel = -1;
     if (meshX > 0 && meshY > 0)
     {
-        g_plugin.m_nGridX = meshX;  // vor PluginInitialize: dort wird allokiert
+        g_plugin.m_nGridX = meshX;  // before PluginInitialize: allocation happens there
         g_plugin.m_nGridY = meshY;
     }
     std::printf("[MilkdropRef] Warp-Mesh %dx%d\n", g_plugin.m_nGridX, g_plugin.m_nGridY);
 
-    // Asset-Layout: <basis>/presets/*.milk mit <basis>/{textures,sprites} —
-    // der Kern sucht unter m_szMilkdrop2Path\textures und m_szPresetDir
+    // Asset layout: <base>/presets/*.milk with <base>/{textures,sprites} —
+    // the core searches under m_szMilkdrop2Path\textures and m_szPresetDir
     const fs::path presetDir = presets.front().parent_path();
     const fs::path baseDir = presetDir.parent_path();
     swprintf(g_plugin.m_szMilkdrop2Path, L"%s\\", baseDir.wstring().c_str());
@@ -653,9 +653,9 @@ int main(int argc, char** argv)
         std::printf("[MilkdropRef] Zufall wie LumiViz: %d von 6 Rausch-Texturen "
                     "ersetzt\n", n);
         std::fflush(stdout);
-        if (n != 6) return 7;  // Messgeraet nicht im zugesagten Zustand
+        if (n != 6) return 7;  // Measuring device not in the guaranteed state
     }
-    // Ladungs-Seed wie LumiViz: je Ladung ein LCG-Schritt ab kRandSeedInit
+    // Load seed as in LumiViz: per load one LCG step from kRandSeedInit
     unsigned int loadSeed = lumi::randomness::kRandSeedInit;
 
     // --- Batch -------------------------------------------------------------------------
@@ -666,11 +666,11 @@ int main(int argc, char** argv)
     {
         std::printf("\n[MilkdropRef] === %s ===\n", preset.filename().string().c_str());
         std::fflush(stdout);
-        g_plugin.m_bInitialPresetSelected = true;  // kein Zufalls-Startpreset
+        g_plugin.m_bInitialPresetSelected = true;  // no random start preset
         g_plugin.m_UI_mode = UI_REGULAR;
         std::printf("[MilkdropRef] EEL-rand: %u Zuege vor LoadPreset\n", lumi_rand_zaehler);
-        // Strom auf den Prozessstart: „frischer Prozess, dieses Preset zuerst"
-        // (das Startpreset beim Hochfahren hat schon gezogen, S80)
+        // Stream to the process start: "fresh process, this preset first"
+        // (the start preset has already drawn during start-up, S80)
         if (randomLumiviz) lumi_rand_reset();
         g_plugin.LoadPreset(preset.wstring().c_str(), 0.0f);
         std::printf("[MilkdropRef] EEL-rand: %u Zuege nach LoadPreset\n", lumi_rand_zaehler);
@@ -683,13 +683,13 @@ int main(int argc, char** argv)
             std::fflush(stdout);
         }
 
-        // Abnahme des Messmittels (S75): scheitert LoadPreset, faellt der Kern
-        // in seinen Preset-BROWSER — und der zeichnet ein Verzeichnis-Overlay
-        // ins Bild. Ein Vergleich dagegen liefert eine Zahl, die wie ein
-        // Messwert aussieht und keiner ist (Kalibrier-Regel 8: die Referenz ist
-        // selbst ein Messgeraet). Statt das Overlay stehen zu lassen: melden
-        // und den UI-Modus zuruecksetzen, damit wenigstens das Bild sauber ist.
-        // Der Aufrufer (compare_milkref.py) urteilt dann REF-STUMM.
+        // Acceptance of the measuring device (S75): if LoadPreset fails, the core falls
+        // into its preset BROWSER — which draws a directory overlay
+        // into the image. A comparison against it yields a number that looks like a
+        // measured value and is not one (calibration rule 8: the reference is
+        // itself a measuring device). Instead of leaving the overlay: report it
+        // and reset the UI mode, so that at least the image is clean.
+        // The caller (compare_milkref.py) then gives the verdict REF-STUMM.
         if (g_plugin.m_UI_mode != UI_REGULAR)
         {
             std::printf("[MilkdropRef] PRESET-NICHT-GELADEN (Kern im UI-Modus %d)\n",
@@ -699,29 +699,29 @@ int main(int argc, char** argv)
             rc2 = 5;
         }
 
-        // Groesse des Feedback-Puffers melden (S75): der Kern haelt `m_lpVS` in
-        // m_nTexSizeX/Y, NICHT in Fenstergroesse. Weicht das von unserem
-        // Puffer ab, ist eine gemeinsame Kaltstart-Saat nur dann gueltig, wenn
-        // sie POSITIONSBASIERT definiert ist — ein sequentieller Rauschstrom
-        // ergaebe bei anderer Breite ein voellig anderes Startbild und damit
-        // einen Scheinbefund ueber jedes rueckgekoppelte Preset (Frage Patrik).
+        // Report the size of the feedback buffer (S75): the core keeps `m_lpVS` in
+        // m_nTexSizeX/Y, NOT in window size. If that deviates from our
+        // buffer, a shared cold start seed is only valid if it is
+        // defined BY POSITION — with a different width, a sequential noise stream
+        // would yield a completely different start image and thus
+        // a false finding for every feedback preset (question by Patrik).
         int seedW = 0;
         int seedH = 0;
-        // Saat VOR dem ersten Frame (S81; bis dahin nach Frame 0, einen Frame
-        // spaeter als LumiViz). Der Kern loescht VS0 im ersten Frame nach einem
-        // Resize selbst, MITTEN in RenderFrame und direkt vor dem Warp
-        // (`milkdropfs.cpp:971`, m_nFramesSinceResize == 0) — eine vorher
-        // gestreute Saat waere weg. Deshalb den Zaehler auf 1: der erste Warp
-        // liest die Saat wie bei LumiViz. Sonst haengt am Zaehler nur
-        // ClearErrors in LoadPreset (> 4, plugin.cpp:7206) — kein Einfluss aufs
-        // Bild.
+        // Seed BEFORE the first frame (S81; until then after frame 0, one frame
+        // later than LumiViz). The core clears VS0 itself in the first frame after a
+        // resize, IN THE MIDDLE of RenderFrame and directly before the warp
+        // (`milkdropfs.cpp:971`, m_nFramesSinceResize == 0) — a seed scattered
+        // earlier would be gone. Hence the counter to 1: the first warp
+        // reads the seed as in LumiViz. Otherwise only
+        // ClearErrors in LoadPreset depends on the counter (> 4, plugin.cpp:7206) — no
+        // influence on the image.
         const bool seedOk = injectSeed(seed, seedW, seedH);
         if (seed != lumi::seed::kSeedAus)
         {
             if (!seedOk)
             {
                 std::fprintf(stderr, "[MilkdropRef] FEHLER: Saat nicht eingespeist\n");
-                return 8;  // Messgeraet nicht im zugesagten Zustand
+                return 8;  // Measuring device not in the guaranteed state
             }
             g_plugin.m_nFramesSinceResize = 1;
         }
@@ -733,10 +733,10 @@ int main(int argc, char** argv)
         int uiToggles = 0;
         for (int f = 0; f < frames; ++f)
         {
-            // Der Kern kippt auch MITTEN im Lauf in den Preset-Browser (S75:
-            // erst nach dem Reset vor LoadPreset gesehen — das Overlay stand
-            // wieder im Bild und machte aus einem Scheinbefund ein
-            // Schein-OK). Deshalb je Frame zuruecksetzen und zaehlen.
+            // The core also tips into the preset browser IN THE MIDDLE of a run (S75:
+            // only seen after the reset before LoadPreset — the overlay was
+            // in the image again and turned a false finding into a
+            // false OK). Therefore reset and count per frame.
             if (g_plugin.m_UI_mode != UI_REGULAR)
             {
                 ++uiToggles;
@@ -758,9 +758,9 @@ int main(int argc, char** argv)
             if (f < 5)
                 std::printf("[MilkdropRef] EEL-rand: Frame %d zog %u (Stand %u)\n", f,
                             lumi_rand_zaehler - drawsBefore, lumi_rand_zaehler);
-            // Audio-Folge (S80): PCM aller Frames < N, im letzten zusaetzlich die
-            // ausgerichtete Welle (AlignWaves) und mysound.imm — Sollwerte fuer
-            // MilkdropAudio (Ausrichtung haengt am Vorframe, darum eine FOLGE)
+            // Audio sequence (S80): PCM of all frames < N, in the last one additionally the
+            // aligned wave (AlignWaves) and mysound.imm — expected values for
+            // MilkdropAudio (the alignment depends on the previous frame, hence a SEQUENCE)
             {
                 static const int seqFrames = [] {
                     const char* e = std::getenv("MILKDROPREF_AUDIO_SEQ");
@@ -790,8 +790,8 @@ int main(int argc, char** argv)
                     }
                 }
             }
-            // Audio-Ausgabe (S80): Wellenform + Spektrum des Kerns fuer einen
-            // Frame — Sollwerte fuer den MilkdropFft-Port
+            // Audio output (S80): waveform + spectrum of the core for one
+            // frame — expected values for the MilkdropFft port
             {
                 static const int dumpFrame = [] {
                     const char* e = std::getenv("MILKDROPREF_AUDIO_DUMP");
@@ -799,9 +799,9 @@ int main(int argc, char** argv)
                 }();
                 if (f == dumpFrame)
                 {
-                    // Eingang des FFT = das PCM dieses Frames (vorzeichenbehaftet).
-                    // NICHT m_sound.fWaveform: das hat AlignWaves() nach der
-                    // Analyse schon verschoben (pluginshell.cpp:1324).
+                    // Input of the FFT = the PCM of this frame (signed).
+                    // NOT m_sound.fWaveform: AlignWaves() has already shifted that after
+                    // the analysis (pluginshell.cpp:1324).
                     std::printf("[MilkdropRef] AUDIO f%d wave0:", f);
                     for (int i = 0; i < 576; ++i)
                         std::printf(" %d", static_cast<int>(static_cast<signed char>(pcmL[i])));
@@ -814,13 +814,13 @@ int main(int argc, char** argv)
                     std::printf("\n");
                 }
             }
-            // Shader-Diagnose (S81): welche Stufe hat der Kern gewaehlt, und
-            // sind Warp-/Comp-Shader uebersetzt? Nach Frame 2, weil der Kern
-            // Presets ueber LoadPresetTick in mehreren Frames laedt.
+            // Shader diagnosis (S81): which level did the core choose, and
+            // are the warp/comp shaders compiled? After frame 2, because the core
+            // loads presets over several frames via LoadPresetTick.
             if (f == 2)
             {
-                // Stufen als MD2_PS_*: 2 = ps_2_0, 3 = ps_2_x, 4 = ps_3_0.
-                // „karte" = was das Geraet meldet, „max" = was der Kern nutzt
+                // Levels as MD2_PS_*: 2 = ps_2_0, 3 = ps_2_x, 4 = ps_3_0.
+                // "karte" = what the device reports, "max" = what the core uses
                 std::printf("[MilkdropRef] Shader: karte %d, max %d, Preset warp %d "
                             "comp %d, warp %s comp %s\n", g_plugin.m_nMaxPSVersion_DX9,
                             g_plugin.m_nMaxPSVersion,
@@ -830,9 +830,9 @@ int main(int argc, char** argv)
                             g_plugin.m_shaders.comp.ptr ? "ok" : "FEHLT");
                 std::fflush(stdout);
             }
-            // (Bis S81 stand hier die Saat NACH Frame 0 — einen Frame spaeter als
-            // bei LumiViz, deren erster Warp die Saat schon liest. Jetzt vor
-            // der Schleife, mit uebersprungener Erstloeschung, s. oben.)
+            // (Until S81 the seed was here AFTER frame 0 — one frame later than
+            // in LumiViz, whose first warp already reads the seed. Now before
+            // the loop, with the first clear skipped, see above.)
             pumpMessages();
         }
 

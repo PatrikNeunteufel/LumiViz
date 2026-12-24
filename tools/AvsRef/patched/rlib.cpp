@@ -1,32 +1,31 @@
 /*
-  LICENSE
-  -------
-Copyright 2005 Nullsoft, Inc.
-All rights reserved.
-
-Redistribution and use in source and binary forms, with or without modification, 
-are permitted provided that the following conditions are met:
-
-  * Redistributions of source code must retain the above copyright notice,
-    this list of conditions and the following disclaimer. 
-
-  * Redistributions in binary form must reproduce the above copyright notice,
-    this list of conditions and the following disclaimer in the documentation
-    and/or other materials provided with the distribution. 
-
-  * Neither the name of Nullsoft nor the names of its contributors may be used to 
-    endorse or promote products derived from this software without specific prior written permission. 
- 
-THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND ANY EXPRESS OR 
-IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND 
-FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT OWNER OR 
-CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
-DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
-DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER
-IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT 
-OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
-
-*/
+ *   LICENSE
+ *   -------
+ * Copyright 2005 Nullsoft, Inc.
+ * All rights reserved.
+ *
+ * Redistribution and use in source and binary forms, with or without modification,
+ * are permitted provided that the following conditions are met:
+ *
+ * Redistributions of source code must retain the above copyright notice,
+ *     this list of conditions and the following disclaimer.
+ *
+ * Redistributions in binary form must reproduce the above copyright notice,
+ *     this list of conditions and the following disclaimer in the documentation
+ *     and/or other materials provided with the distribution.
+ *
+ * Neither the name of Nullsoft nor the names of its contributors may be used to
+ *     endorse or promote products derived from this software without specific prior written permission.
+ *
+ * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND ANY EXPRESS OR
+ * IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND
+ * FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT OWNER OR
+ * CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+ * DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
+ * DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER
+ * IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT
+ * OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+ */
 #include <windows.h>
 #include "r_defs.h"
 #include "r_unkn.h"
@@ -241,17 +240,17 @@ static APEinfo ext_info=
   getGlobalBuffer,
 };
 
-// AvsRef-Patch (S58): steht schon ein Renderer unter diesem Namen bereit?
-// Der Nachschlag in GetRenderer() nimmt den ERSTEN Treffer in DLLFuncs — wer
-// zuerst eingetragen ist, gewinnt. Der Konstruktor traegt darum jetzt erst die
-// eingebauten APE-Namen ein (initbuiltinape) und dann die .ape-Dateien; eine
-// DLL, die einen dieser Namen doppelt, wird hier uebersprungen.
+// AvsRef patch (S58): is a renderer already available under this name?
+// The lookup in GetRenderer() takes the FIRST match in DLLFuncs — whoever
+// is registered first wins. The constructor therefore now registers the
+// built-in APE names first (initbuiltinape) and then the .ape files; a
+// DLL that duplicates one of these names is skipped here.
 //
-// Grund: `channelshift.ape` ruft in seinem load_config `srand(time(0))` — im
-// EIGENEN CRT der DLL, das `srand()` von avsref_main erreicht es nicht. Die
-// Referenz waehlte damit je Wanduhr-SEKUNDE eine andere Kanal-Permutation
-// (acht Laeufe, sechs verschiedene Ergebnisse). Der eingebaute r_chanshift ist
-// derselbe Effekt, teilt sich aber unser CRT und ist damit reproduzierbar.
+// Reason: `channelshift.ape` calls `srand(time(0))` in its load_config — in the
+// DLL's OWN CRT, which the `srand()` of avsref_main does not reach. The
+// reference thus chose a different channel permutation per wall clock SECOND
+// (eight runs, six different results). The built-in r_chanshift is
+// the same effect, but shares our CRT and is therefore reproducible.
 int C_RLibrary::_dll_name_taken(char *inf)
 {
   if (!inf) return 0;
@@ -352,7 +351,7 @@ C_RBASE *C_RLibrary::CreateRenderer(int *which, int *has_r2)
   if (*which >= 0 && *which < NumRetrFuncs)
   {
     if (has_r2) *has_r2 = RetrFuncs[*which].is_r2;
-    return RetrFuncs[*which].rf(NULL); // AvsRef-Patch: Default-Arg entfaellt
+    return RetrFuncs[*which].rf(NULL); // AvsRef patch: default arg dropped
   }
 
   if (*which == LIST_ID)
@@ -380,7 +379,7 @@ C_RBASE *C_RLibrary::CreateRenderer(int *which, int *has_r2)
       {
         *which=NamedApeToBuiltinTrans[x].newidx;
         if (has_r2) *has_r2 = RetrFuncs[*which].is_r2;
-        return RetrFuncs[*which].rf(NULL); // AvsRef-Patch: Default-Arg entfaellt
+        return RetrFuncs[*which].rf(NULL); // AvsRef patch: default arg dropped
       }
     }
   }
@@ -399,8 +398,8 @@ C_RLibrary::C_RLibrary()
   NumRetrFuncs=0;
 
   initfx();
-  // AvsRef-Patch (S58): eingebaute APE-Namen VOR den .ape-Dateien eintragen —
-  // der Nachschlag nimmt den ersten Treffer. s. _dll_name_taken().
+  // AvsRef patch (S58): register built-in APE names BEFORE the .ape files —
+  // the lookup takes the first match. See _dll_name_taken().
   initbuiltinape();
   initdll();
 

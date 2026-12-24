@@ -80,15 +80,15 @@ public:
                 if (!lexDollar(out)) return false;
                 continue;
             }
-            // Nicht-ASCII-Bytes: das Original-EEL frisst ab dem Byte den REST
-            // DES STATEMENTS als toten Identifier — das Statement wird zum
-            // stillen No-op, der Slot LEBT weiter (AvsRef-Proben S48; so
-            // funktionieren UnConeDs Pseudo-Kommentare "\xA4 1st - Line;" im
-            // Neon Coaster). Nur die Bytes zu strippen (S46) liess die
-            // Titelwoerter stehen und der Parse-Fehler toetete den ganzen
-            // Slot. Der S46-Fall ';\xA9;' (Signatur) ist hier enthalten.
-            // NACKTE Titel ohne Nicht-ASCII bleiben ein Fehler (Slot leer) —
-            // auch das ist Original-Verhalten (Probe B, S48).
+            // Non-ASCII bytes: from that byte on, the original EEL eats the REST
+            // OF THE STATEMENT as a dead identifier — the statement becomes a
+            // silent no-op, the slot LIVES on (AvsRef probes S48; this is how
+            // UnConeD's pseudo comments "\xA4 1st - Line;" in
+            // Neon Coaster work). Merely stripping the bytes (S46) left the
+            // title words in place, and the parse error killed the whole
+            // slot. The S46 case ';\xA9;' (signature) is included here.
+            // BARE titles without non-ASCII remain an error (slot empty) —
+            // that, too, is original behaviour (probe B, S48).
             if (static_cast<unsigned char>(c) >= 0x80)
             {
                 while (!atEnd() && peek() != ';') advance();

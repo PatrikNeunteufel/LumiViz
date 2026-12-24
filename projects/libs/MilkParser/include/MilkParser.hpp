@@ -155,10 +155,10 @@ inline void storeCodeLine(CodeLines& lines, int index, std::string_view value,
         if (backtick) value.remove_prefix(1);
         if (!backtick)
         {
-            // Original-Kommentarregel (StripLinefeedCharsAndComments,
-            // state.cpp:1525): '//' UND '\\' kommentieren bis zum ORIGINAL-
-            // Zeilenende. Da ohne Umbruch konkateniert wird, MUSS das vor dem
-            // Join passieren — sonst frisst der Kommentar den restlichen Code.
+            // Original comment rule (StripLinefeedCharsAndComments,
+            // state.cpp:1525): '//' AND '\\' comment out to the end of the ORIGINAL
+            // line. Since concatenation is without line breaks, this MUST happen before
+            // the join — otherwise the comment eats the remaining code.
             const std::size_t cut = std::min(value.find("//"), value.find("\\\\"));
             if (cut != std::string_view::npos) value = value.substr(0, cut);
         }

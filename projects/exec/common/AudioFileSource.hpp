@@ -1,41 +1,41 @@
 /**
  ****************************************************************************************
- * @file   AudioDateiQuelle.hpp
- * @brief  Deterministische Audio-Zufuhr aus einer Audiodatei fuer AvsStandalone
- *         und MilkdropStandalone (Session 74, Aufgabe 6 des Kalibrier-Plans)
+ * @file   AudioFileSource.hpp
+ * @brief  Deterministic audio feed from an audio file for AvsStandalone
+ *         and MilkdropStandalone (Session 74, task 6 of the calibration plan)
  *
  * @author Patrik Neunteufel
  * @date   August 2026
  * @version 1.0.0
  *
  * @details
- * Die Standalones fuettern ihre Visualizer sonst mit einem synthetischen Signal
- * (Sinus + Beat-Puls). Presets, die auf echte Musikdynamik ausgelegt sind —
- * Bass-Einsaetze, Refrain-Aufbau, Stille zwischen Schlaegen — zeigen daran nie,
- * was sie koennen. Diese Klasse dekodiert eine Audiodatei (MP3, WAV, FLAC, …
- * alles was Qt Multimedia kann) EINMAL komplett in den Speicher und liefert
- * daraus je Bild dieselben zwei Bloecke, die auch die App liefert:
+ * The standalones otherwise feed their visualizers with a synthetic signal
+ * (sine + beat pulse). Presets designed for real music dynamics —
+ * bass entries, chorus build-up, silence between beats — never show with it
+ * what they can do. This class decodes an audio file (MP3, WAV, FLAC, …
+ * anything Qt Multimedia can handle) ONCE completely into memory and from it
+ * delivers, per frame, the same two blocks that the app delivers:
  *
- *   - **Wellenform**: `kWaveFrames` Stereo-Rahmen roher PCM ab der Bildposition
- *   - **Spektrum**:   `kBins` Baender je Kanal aus einer Hann-gefensterten
- *                     `kFftGroesse`-Punkt-FFT, linear 0..22050 Hz
+ *   - **Waveform**: `kWaveFrames` stereo frames of raw PCM from the frame position
+ *   - **Spectrum**: `kBins` bands per channel from a Hann-windowed
+ *                   `kFftSize`-point FFT, linear 0..22050 Hz
  *
- * Das Bandmodell passt damit zu `MilkLoudness` (Terzen 200 / 761,2 / 2897,1 /
- * 11025 Hz, `MilkdropVisualizer::updateAudio`), das genau diese lineare
- * Aufteilung ueber die Bin-Anzahl voraussetzt.
+ * The band model thus matches `MilkLoudness` (third-octaves 200 / 761.2 / 2897.1 /
+ * 11025 Hz, `MilkdropVisualizer::updateAudio`), which assumes exactly this linear
+ * division over the number of bins.
  *
- * **Deterministisch:** abgetastet wird nach BILD-INDEX (`t = bild / kBildrate`),
- * nicht nach Echtzeit. Zwei Laeufe mit derselben Datei, demselben Startversatz
- * und derselben Bildzahl liefern bitgleiche Puffer — sonst waere das Werkzeug
- * fuer Vergleichslaeufe unbrauchbar. Laeuft die Datei aus, wird umlaufend
- * weitergelesen (Modulo), damit lange Laeufe nicht in Stille kippen.
+ * **Deterministic:** sampling is by FRAME INDEX (`t = image / kFrameRate`),
+ * not by real time. Two runs with the same file, the same start offset
+ * and the same number of frames deliver bit-identical buffers — otherwise the tool
+ * would be useless for comparison runs. If the file runs out, reading continues
+ * with wrap-around (modulo), so that long runs do not fall silent.
  *
- * @warning **Nicht fuer Referenzvergleiche.** `AvsRef` und `MilkdropRef`
- *          erzeugen ihr Audio selbst — formelgleich zum synthetischen Signal
- *          der Standalones. Genau darauf beruht die Vergleichbarkeit. Hoert
- *          unsere Seite echte Musik und die Referenz weiter ihren Sinus,
- *          vergleicht man zwei verschiedene Eingaben und jede Zahl daraus ist
- *          wertlos. Diese Quelle ist fuer Schaufenster und Augenschein.
+ * @warning **Not for reference comparisons.** `AvsRef` and `MilkdropRef`
+ *          generate their audio themselves — with the same formula as the synthetic
+ *          signal of the standalones. Comparability rests on exactly that. If
+ *          our side hears real music while the reference still hears its sine,
+ *          you compare two different inputs and every number from it is
+ *          worthless. This source is for showcase and visual inspection.
  ****************************************************************************************
  */
 
@@ -51,36 +51,36 @@ namespace lumi::tool
 {
 
 /**
- * @brief Dekodierte Audiodatei als bild-indizierte Wellenform-/Spektrum-Quelle
+ * @brief Decoded audio file as a frame-indexed waveform/spectrum source
  */
 class AudioFileSource
 {
 public:
-    /// Arbeits-Abtastrate — die Bandgrenzen von MilkLoudness rechnen gegen
-    /// 22050 Hz Nyquist, also bleibt es bei 44,1 kHz.
+    /// Working sample rate — the band limits of MilkLoudness compute against
+    /// 22050 Hz Nyquist, so it stays at 44.1 kHz.
     static constexpr int kSampleRate = 44100;
     static constexpr int kChannels = 2;
-    /// Rahmen je Bild in der Wellenform (Vertrag der Standalones)
+    /// Frames per image in the waveform (contract of the standalones)
     static constexpr int kWaveFrames = 576;
-    /// FFT-Laenge; die halbe Laenge ist die Bandzahl (wie BASS_DATA_FFT1024)
+    /// FFT length; half the length is the number of bands (like BASS_DATA_FFT1024)
     static constexpr int kFftSize = 1024;
     static constexpr int kBins = kFftSize / 2;
-    /// Bildrate, gegen die der Bild-Index in Sekunden umgerechnet wird. Die
-    /// Standalones rendern mit festem dt = 1/60 — hier steht dieselbe Zahl.
+    /// Frame rate used to convert the frame index to seconds. The
+    /// standalones render with a fixed dt = 1/60 — the same number stands here.
     static constexpr double kFrameRate = 60.0;
 
-    /// Datei dekodieren (blockierend, mit eigener Ereignisschleife).
-    /// @return false samt Text in @p fehler, wenn nichts dekodiert werden konnte
+    /// Decode a file (blocking, with its own event loop).
+    /// @return false plus text in @p errorText if nothing could be decoded
     bool load(const QString& filePath, QString* errorText = nullptr);
 
-    /// Startversatz in Sekunden — damit man eine interessante Stelle trifft
-    /// statt der Einleitung. Wirkt auf Bild-Zufuhr UND hoerbare Ausgabe.
+    /// Start offset in seconds — to hit an interesting passage
+    /// instead of the intro. Affects the frame feed AND the audible output.
     void setStartSeconds(double seconds);
 
-    /// Faktor auf Wellenform und Spektrum (Vorgabe 1,0). Echte Musik ist
-    /// deutlich leiser als das synthetische Signal (dort ~0,8 Spitzenwert im
-    /// Spektrum); wer Presets vergleichbar „heiss" fahren will, dreht hier auf.
-    /// Die HOERBARE Ausgabe bleibt unveraendert — sonst uebersteuert sie.
+    /// Factor on waveform and spectrum (default 1.0). Real music is
+    /// clearly softer than the synthetic signal (~0.8 peak in the
+    /// spectrum there); to drive presets comparably "hot", turn it up here.
+    /// The AUDIBLE output stays unchanged — otherwise it would clip.
     void setGain(double factor);
 
     [[nodiscard]] bool ready() const { return m_frames > 0; }
@@ -88,57 +88,57 @@ public:
     [[nodiscard]] QString source() const { return m_source; }
 
     /**
-     * @brief Puffer fuer ein Bild fuellen
-     * @param bildIndex 0-basiert; bestimmt die Leseposition allein
-     * @param wave      Ziel, @c kWaveFrames*2 Werte (interleaved L,R)
-     * @param spec      Ziel, @c kBins*2 Werte (interleaved L,R)
+     * @brief Fill the buffers for one frame
+     * @param frameIndex 0-based; alone determines the read position
+     * @param wave      target, @c kWaveFrames*2 values (interleaved L,R)
+     * @param spec      target, @c kBins*2 values (interleaved L,R)
      */
     void fillFrame(std::int64_t frameIndex, float* wave, float* spec) const;
 
-    /// Rohes PCM (interleaved Stereo, @c kAbtastrate) — fuer die hoerbare Ausgabe
+    /// Raw PCM (interleaved stereo, @c kSampleRate) — for the audible output
     [[nodiscard]] const std::vector<float>& pcm() const { return m_pcm; }
-    /// Startversatz in Rahmen (nicht in Samples)
+    /// Start offset in frames (not in samples)
     [[nodiscard]] std::int64_t startFrame() const { return m_startFrame; }
 
     /**
-     * @brief Musik-Profil rechnen und als C++-Kopf schreiben (S74)
+     * @brief Compute a music profile and write it as a C++ header (S74)
      *
-     * Zerlegt @p sekunden ab dem Startversatz in Bilder zu 1/60 s und haelt je
-     * Bild acht log-verteilte Bandhuellkurven plus eine Beat-Spur fest. Daraus
-     * synthetisiert `SynthAudio.hpp` spaeter ein Signal, das die Dynamik der
-     * Aufnahme hat, ohne die Aufnahme zu sein — und das beide Seiten eines
-     * Referenzvergleichs identisch erzeugen koennen.
+     * Splits @p seconds from the start offset into frames of 1/60 s and records per
+     * frame eight log-distributed band envelopes plus a beat track. From these
+     * `SynthAudio.hpp` later synthesizes a signal that has the dynamics of the
+     * recording without being the recording — and that both sides of a
+     * reference comparison can generate identically.
      *
-     * Die Schleifenlaenge wird auf ein Vielfaches des erkannten Schlagabstands
-     * gerundet, damit der Uebergang am Ende auf einen Schlag faellt statt
-     * mitten hinein.
+     * The loop length is rounded to a multiple of the detected beat distance,
+     * so that the transition at the end falls on a beat instead of
+     * in between.
      *
-     * **Bandnormierung je Band, nicht global** (bewusst): absolut betrachtet
-     * liegen die oberen Baender einer Aufnahme dutzendfach unter dem Bass —
-     * global normiert waeren sie im uint8-Raster fast durchweg 0 und das
-     * Signal waere oben tot. Das Profil traegt darum die RELATIVE Dynamik je
-     * Band; die absolute Klangbalance geht dabei verloren. Fuer ein
-     * Pruefsignal ist das der richtige Tausch.
+     * **Normalization per band, not global** (deliberate): in absolute terms
+     * the upper bands of a recording lie dozens of times below the bass —
+     * normalized globally they would be 0 almost throughout in the uint8 grid and the
+     * signal would be dead at the top. The profile therefore carries the RELATIVE dynamics
+     * per band; the absolute tonal balance is lost. For a
+     * test signal that is the right trade.
      */
     bool writeProfile(const QString& targetFile, double seconds,
                          QString* errorText = nullptr) const;
 
 private:
-    std::vector<float> m_pcm;        ///< interleaved Stereo @ kAbtastrate
-    std::int64_t m_frames = 0;       ///< Rahmen (nicht Samples)
+    std::vector<float> m_pcm;        ///< interleaved stereo @ kSampleRate
+    std::int64_t m_frames = 0;       ///< Frames (not samples)
     std::int64_t m_startFrame = 0;
     double m_gain = 1.0;
     QString m_source;
 };
 
 /**
- * @brief Nur-Lese-Geraet ueber das dekodierte PCM — Futter fuer QAudioSink
+ * @brief Read-only device over the decoded PCM — feed for QAudioSink
  *
- * Pull-Betrieb: die Klangausgabe holt sich ihr Material selbst, wir schreiben
- * nichts. Bewusst OHNE @c Q_OBJECT — die Klasse deklariert keine eigenen
- * Signale/Slots, und QAudioSink kommt mit den geerbten aus QIODevice aus.
- * Laeuft die Datei aus, beginnt sie am Startversatz von vorn (wie die
- * Bild-Zufuhr).
+ * Pull mode: the audio output fetches its material itself, we write
+ * nothing. Deliberately WITHOUT @c Q_OBJECT — the class declares no signals/slots
+ * of its own, and QAudioSink gets by with those inherited from QIODevice.
+ * When the file runs out, it starts over at the start offset (like the
+ * frame feed).
  */
 class PcmProvider : public QIODevice
 {
@@ -153,7 +153,7 @@ protected:
 
 private:
     const AudioFileSource* m_source;
-    std::int64_t m_pos = 0;  ///< Leseposition in Samples (interleaved)
+    std::int64_t m_pos = 0;  ///< Read position in samples (interleaved)
 };
 
-}  // namespace lumi::werkzeug
+}  // namespace lumi::tool

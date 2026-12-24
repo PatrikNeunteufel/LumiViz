@@ -3,10 +3,10 @@
 # CMake Architecture V2 - Source Collection
 # ==============================================================================
 # Location: projects/exec/InstrumentTuneTool/src/Source.cmake
-# Target:   InstrumentTuneTool — stimmt die gestimmten Werte einer .lvinst und
-#           setzt ihren Bezug (Instrumente_IC_Konzept.md IK2-10 a, IK2-11 a;
-#           Stufe 34f-3). Die Dateischicht der Kern-Werte kommt aus loop/ der
-#           App, direkt mitkompiliert (Executables laufen vor den Apps).
+# Target:   InstrumentTuneTool — tunes the tuned values of an .lvinst and
+#           sets their reference (Instrumente_IC_Konzept.md IK2-10 a, IK2-11 a;
+#           stage 34f-3). The file layer of the core values comes from the app's
+#           loop/, compiled in directly (executables run before the apps).
 # ==============================================================================
 
 dbg(${DBG_OFTEN}

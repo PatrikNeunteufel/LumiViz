@@ -1,42 +1,42 @@
 /**
  ****************************************************************************************
- * @file   RefBildschirm.hpp
- * @brief  Fester Bildschirm für Referenzläufe — `LUMIVIZ_REF_BILDSCHIRM`
- *         (MilkdropRef, MilkdropStandalone, AvsStandalone; AvsRef liest sie
- *         nur mit — es rendert fensterlos)
+ * @file   RefScreen.hpp
+ * @brief  Fixed screen for reference runs — `LUMIVIZ_REF_BILDSCHIRM`
+ *         (MilkdropRef, MilkdropStandalone, AvsStandalone; AvsRef only
+ *         reads it — it renders without a window)
  *
  * @author Patrik Neunteufel
  * @date   September 2026 (Session 81)
  * @version 1.0.0
  *
  * @details
- * Ohne Vorgabe legt Windows (`CW_USEDEFAULT`) bzw. Qt die Fenster der
- * Referenzläufe irgendwohin — meist auf den Arbeitsbildschirm. Mit der
- * Umgebungsvariable landen beide Seiten oben links im Arbeitsbereich EINES
- * festen Monitors. Gilt für alle vier Referenz-Werkzeuge: MilkdropRef,
- * MilkdropStandalone und AvsStandalone platzieren ihr Fenster; AvsRef hat
- * keines (Speicher-Framebuffer) und meldet bei gesetzter Variable nur, dass
- * sie dort ohne Wirkung bleibt — es bindet diesen Kopf NICHT ein (baut mit
- * dem MSVC-Default C++14, hier steht eine C++17-inline-Variable):
+ * Without a setting, Windows (`CW_USEDEFAULT`) or Qt puts the windows of the
+ * reference runs just anywhere — usually on the working screen. With the
+ * environment variable both sides land at the top left of the work area of ONE
+ * fixed monitor. Applies to all four reference tools: MilkdropRef,
+ * MilkdropStandalone and AvsStandalone place their window; AvsRef has
+ * none (memory framebuffer) and, if the variable is set, only reports that
+ * it has no effect there — it does NOT include this header (it builds with
+ * the MSVC default C++14, and there is a C++17 inline variable here):
  *
- * - `LUMIVIZ_REF_BILDSCHIRM=DISPLAY2` — Gerätename, wie ihn Windows unter
- *   Einstellungen → System → Anzeige → „Identifizieren" als Ziffer zeigt
- *   (auch `\\.\DISPLAY2`, Groß-/Kleinschreibung egal). Bevorzugt: bleibt
- *   gleich, wenn die Anordnung der Monitore wechselt.
- * - `LUMIVIZ_REF_BILDSCHIRM=1` — Rückfall: Index (0-basiert) in der
- *   Aufzählungsreihenfolge von `EnumDisplayMonitors`.
+ * - `LUMIVIZ_REF_BILDSCHIRM=DISPLAY2` — device name, as shown by Windows as a
+ *   digit under Settings → System → Display → "Identify"
+ *   (also `\\.\DISPLAY2`, case does not matter). Preferred: stays
+ *   the same if the arrangement of the monitors changes.
+ * - `LUMIVIZ_REF_BILDSCHIRM=1` — fallback: index (0-based) in the
+ *   enumeration order of `EnumDisplayMonitors`.
  *
- * Nicht gesetzt oder leer → Verhalten wie bisher. Gesetzt, aber kein Monitor
- * passt → Warnung mit der Liste der vorhandenen Monitore, Fenster bleibt am
- * Standardort (ein Lauf scheitert nie an der Platzierung).
+ * Not set or empty → behaviour as before. Set, but no monitor
+ * matches → warning with the list of present monitors, the window stays at the
+ * default place (a run never fails because of placement).
  *
- * Die Platzierung ändert nur, WO das Fenster steht — nicht seine Größe und
- * nicht das Bild: beide Werkzeuge rendern in Puffer fester Größe (`--size`).
+ * The placement only changes WHERE the window is — not its size and
+ * not the image: both tools render into buffers of fixed size (`--size`).
  *
- * Bewusst **ohne Qt und ohne C++20** (wie SynthAudio.hpp): `tools/MilkdropRef`
- * ist ein 32-bit-D3D9-Host außerhalb der CMakeCraft-Solution. Der Standalone
- * nimmt von hier nur das Monitor-Rechteck und sucht sich den passenden
- * `QScreen` selbst (Qt behält beim High-DPI-Mapping die linke obere Ecke).
+ * Deliberately **without Qt and without C++20** (like SynthAudio.hpp): `tools/MilkdropRef`
+ * is a 32-bit D3D9 host outside the CMakeCraft solution. The standalone
+ * only takes the monitor rectangle from here and looks up the matching
+ * `QScreen` itself (Qt keeps the top left corner in high-DPI mapping).
  ****************************************************************************************
  */
 
@@ -44,8 +44,8 @@
 
 #ifdef _WIN32
 
-// Im Qt-Standalone sonst min/max-Makros über std::max (MilkdropRef bindet
-// windows.h ohnehin vorher ein und schreibt `(std::max)`)
+// Otherwise min/max macros over std::max in the Qt standalone (MilkdropRef
+// includes windows.h beforehand anyway and writes `(std::max)`)
 #ifndef NOMINMAX
 #define NOMINMAX
 #endif
@@ -61,16 +61,16 @@
 namespace lumi::tool
 {
 
-/// Name der Umgebungsvariable (eine Stelle für die Werkzeuge und die Doku;
-/// einzige Kopie als Literal: tools/AvsRef/src/avsref_main.cpp, C++14)
+/// Name of the environment variable (one place for the tools and the docs;
+/// only copy as a literal: tools/AvsRef/src/avsref_main.cpp, C++14)
 inline constexpr const char* kRefScreenVar = "LUMIVIZ_REF_BILDSCHIRM";
 
-/// Ein Monitor, wie ihn `EnumDisplayMonitors` liefert
+/// A monitor as delivered by `EnumDisplayMonitors`
 struct RefMonitor
 {
-    std::string name;  ///< Gerätename ohne `\\.\`, z. B. "DISPLAY2"
-    RECT monitor{};    ///< ganzer Monitor (virtuelle Desktop-Koordinaten)
-    RECT arbeit{};     ///< Arbeitsbereich (ohne Taskleiste)
+    std::string name;  ///< Device name without `\\.\`, e.g. "DISPLAY2"
+    RECT monitor{};    ///< whole monitor (virtual desktop coordinates)
+    RECT arbeit{};     ///< Work area (without the taskbar)
     bool primary = false;
 };
 
@@ -102,7 +102,7 @@ inline std::string refUpper(std::string s)
 }
 }  // namespace detail
 
-/// Alle Monitore in Aufzählungsreihenfolge
+/// All monitors in enumeration order
 inline std::vector<RefMonitor> refMonitors()
 {
     std::vector<RefMonitor> list;
@@ -112,10 +112,10 @@ inline std::vector<RefMonitor> refMonitors()
 }
 
 /**
- * @brief Monitor nach `LUMIVIZ_REF_BILDSCHIRM` suchen
- * @param[out] treffer der gewählte Monitor
- * @param werkzeug Präfix für die Konsolenmeldung, z. B. "[MilkdropRef]"
- * @return true, wenn die Variable gesetzt ist UND ein Monitor passt
+ * @brief Look up the monitor according to `LUMIVIZ_REF_BILDSCHIRM`
+ * @param[out] matchedMonitor the selected monitor
+ * @param tool prefix for the console message, e.g. "[MilkdropRef]"
+ * @return true if the variable is set AND a monitor matches
  */
 inline bool findRefScreen(RefMonitor& matchedMonitor, const char* tool)
 {
@@ -132,7 +132,7 @@ inline bool findRefScreen(RefMonitor& matchedMonitor, const char* tool)
                         kRefScreenVar, raw);
             return true;
         }
-    // Rückfall Index — nur wenn der Wert ganz aus Ziffern besteht
+    // Fallback index — only if the value consists entirely of digits
     char* end = nullptr;
     const long idx = std::strtol(raw, &end, 10);
     if (end != raw && *end == '\0' && idx >= 0 && idx < static_cast<long>(list.size()))
@@ -150,6 +150,6 @@ inline bool findRefScreen(RefMonitor& matchedMonitor, const char* tool)
     return false;
 }
 
-}  // namespace lumi::werkzeug
+}  // namespace lumi::tool
 
 #endif  // _WIN32

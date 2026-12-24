@@ -1,11 +1,11 @@
 /**
  ****************************************************************************************
  * @file   ref_msgbox.h
- * @brief  MilkdropRef: MessageBox → stderr (S67) — die Original-Fehlerdialoge
- *         ("MILKDROP ERROR", z. B. "Unable to read the data file") blockierten
- *         Batch-Läufe bei falscher Preset-Basis. Wird per /FI in ALLE
- *         Übersetzungseinheiten gezwungen; die Boxen werden zu stderr-Zeilen,
- *         Rückgabewert IDOK, das Verhalten danach bleibt das der Referenz.
+ * @brief  MilkdropRef: MessageBox → stderr (S67) — the original error dialogs
+ *         ("MILKDROP ERROR", e.g. "Unable to read the data file") blocked
+ *         batch runs with a wrong preset base. Forced into ALL
+ *         translation units via /FI; the boxes become stderr lines,
+ *         return value IDOK, the behaviour afterwards remains that of the reference.
  *
  * @author LumiPulse Team
  * @date   August 2026
@@ -14,17 +14,17 @@
  */
 #pragma once
 #include <windows.h>
-// C-Header, NICHT <cstdio> (S74): dieser Kopf wird per /FI in ALLE
-// Uebersetzungseinheiten gezwungen — auch in die neun .c-Dateien des
-// ns-eel2-Kerns. Ein C++-Header bricht dort mit
-// „STL1003: Unexpected compiler, expected C++ compiler". Seit S67 latent:
-// solange nur die eigene .cpp neu uebersetzt wurde, fiel es nicht auf; beim
-// ersten Vollaufbau danach steht das Projekt.
+// C header, NOT <cstdio> (S74): this header is forced via /FI into ALL
+// translation units — including the nine .c files of the
+// ns-eel2 core. A C++ header fails there with
+// "STL1003: Unexpected compiler, expected C++ compiler". Latent since S67:
+// as long as only our own .cpp was recompiled it did not show; at the
+// first full build after that, the project is stuck.
 #include <stdio.h>
 #include <wchar.h>
 
-// Parameter BENANNT (S74): namenlose Parameter sind C++-Syntax, und dieser
-// Kopf wird auch in C-Uebersetzungseinheiten gezwungen (C2055).
+// Parameters NAMED (S74): unnamed parameters are C++ syntax, and this
+// header is also forced into C translation units (C2055).
 static inline int lumiRefMsgBoxW(HWND hwnd, const wchar_t* text,
                                  const wchar_t* title, UINT art)
 {
@@ -46,9 +46,9 @@ static inline int lumiRefMsgBoxA(HWND hwnd, const char* text, const char* title,
     return IDOK;
 }
 
-// OBJEKT-artige Makros: die Referenz hat #ifdef-Direktiven INNERHALB von
-// MessageBox-Argumentlisten (utility.cpp:307) — in funktionsartigen Makro-
-// Argumenten waere das illegal (C2121), als einfacher Namens-Ersatz nicht.
+// OBJECT-like macros: the reference has #ifdef directives INSIDE
+// MessageBox argument lists (utility.cpp:307) — in function-like macro
+// arguments that would be illegal (C2121), as a plain name replacement it is not.
 #undef MessageBox
 #undef MessageBoxW
 #undef MessageBoxA

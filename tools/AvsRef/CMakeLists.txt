@@ -1,9 +1,9 @@
-# AvsRef — Referenz-Renderer um den originalen vis_avs-Kern (Session 46).
-# Eigenstaendiges 32-bit-MSVC-Projekt (EEL-JIT + MMX-Inline-Asm sind x86),
-# bewusst NICHT Teil der CMakeCraft-Solution (die baut x64).
+# AvsRef — reference renderer around the original vis_avs core (Session 46).
+# Standalone 32-bit MSVC project (EEL JIT + MMX inline asm are x86),
+# deliberately NOT part of the CMakeCraft solution (which builds x64).
 #
-# Konfigurieren:  cmake -S . -B build -G "Visual Studio 17 2022" -A Win32
-# Bauen:          cmake --build build --config Release
+# Configure:  cmake -S . -B build -G "Visual Studio 17 2022" -A Win32
+# Build:      cmake --build build --config Release
 cmake_minimum_required(VERSION 3.21)
 project(AvsRef C CXX)
 
@@ -14,7 +14,7 @@ if(NOT CMAKE_SIZEOF_VOID_P EQUAL 4)
     message(FATAL_ERROR "AvsRef muss 32-bit gebaut werden: -A Win32 (EEL-JIT/MMX).")
 endif()
 
-# Referenz-Quellbaum: ../ref neben dem LumiViz-Repo (Repo-Landkarte)
+# Reference source tree: ../ref next to the LumiViz repo (repo map)
 set(AVS_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/../../../ref/vis_avs/avs")
 if(NOT EXISTS "${AVS_ROOT}/vis_avs/r_list.cpp")
     message(FATAL_ERROR "ref/vis_avs nicht gefunden unter ${AVS_ROOT}")
@@ -23,11 +23,11 @@ endif()
 set(VIS "${AVS_ROOT}/vis_avs")
 set(NSEEL "${AVS_ROOT}/ns-eel")
 
-# Render-Kern: Effekte + Liste + Registry + EEL — OHNE main/wnd/draw/cfgwin/
-# render/undo/r_transition (Winamp, DDraw, UI, Transitions)
+# Render core: effects + list + registry + EEL — WITHOUT main/wnd/draw/cfgwin/
+# render/undo/r_transition (Winamp, DDraw, UI, transitions)
 set(AVS_SOURCES
-    # r_avi: gepatchte Kopie — AVI-Vorschub optional auf die virtuelle
-    # Frame-Uhr (--tick-hz), sonst Wanduhr und damit unvergleichbar (S60)
+    # r_avi: patched copy — AVI advance optionally on the virtual
+    # frame clock (--tick-hz), otherwise wall clock and thus not comparable (S60)
     patched/r_avi.cpp
     ${VIS}/r_blit.cpp
     ${VIS}/r_blur.cpp
@@ -54,8 +54,8 @@ set(AVS_SOURCES
     ${VIS}/r_interleave.cpp
     ${VIS}/r_invert.cpp
     ${VIS}/r_linemode.cpp
-    # r_list: UNVERAENDERTE Kopie in patched/ — nur damit der Quote-Include
-    # dort das gepatchte rlib.h (via render.h-Kopie) findet
+    # r_list: UNCHANGED copy in patched/ — only so that the quote include
+    # finds the patched rlib.h there (via the render.h copy)
     patched/r_list.cpp
     ${VIS}/r_mirror.cpp
     ${VIS}/r_mosaic.cpp
@@ -83,15 +83,15 @@ set(AVS_SOURCES
     ${VIS}/r_videodelay.cpp
     ${VIS}/r_water.cpp
     ${VIS}/r_waterbump.cpp
-    # rlib/bpm: minimal gepatchte Kopien (modernes MSVC, s. patched/*)
+    # rlib/bpm: minimally patched copies (modern MSVC, see patched/*)
     patched/rlib.cpp
     ${VIS}/linedraw.cpp
     ${VIS}/matrix.cpp
     ${VIS}/util.cpp
     patched/bpm.cpp
     ${VIS}/TIMING.C
-    # avs_eelif: gepatchte Kopie — gettime() optional auf virtuelle Frame-Uhr
-    # (--tick-hz), sonst Wanduhr und damit unvergleichbar (S59)
+    # avs_eelif: patched copy — gettime() optionally on the virtual frame clock
+    # (--tick-hz), otherwise wall clock and thus not comparable (S59)
     patched/avs_eelif.cpp
     ${NSEEL}/megabuf.c
     ${NSEEL}/nseel-caltab.c
@@ -108,15 +108,15 @@ add_executable(AvsRef
     ${AVS_SOURCES}
 )
 
-# patched/ VOR dem Referenzbaum: gepatchtes rlib.h gewinnt fuer alle TUs.
-# projects/exec/common: der GEMEINSAME synthetische Klang (SynthAudio.hpp, S74)
-# — dieselbe Datei, die die beiden LumiViz-Standalones einbinden. Genau darauf
-# beruht die Vergleichbarkeit; vorher war die Formel hier eine Kopie.
+# patched/ BEFORE the reference tree: the patched rlib.h wins for all TUs.
+# projects/exec/common: the SHARED synthetic sound (SynthAudio.hpp, S74)
+# — the same file that the two LumiViz standalones include. Comparability
+# rests on exactly that; before, the formula here was a copy.
 target_include_directories(AvsRef PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}/patched ${VIS} ${NSEEL}
     ${CMAKE_CURRENT_SOURCE_DIR}/../../projects/exec/common
 )
-# Defines wie im Original-.dsp (ohne WA2_EMBED — kein Winamp)
+# Defines as in the original .dsp (without WA2_EMBED — no Winamp)
 target_compile_definitions(AvsRef PRIVATE
     WIN32
     _MBCS
@@ -125,39 +125,39 @@ target_compile_definitions(AvsRef PRIVATE
     _CRT_SECURE_NO_WARNINGS
     _CRT_NONSTDC_NO_DEPRECATE
 )
-# Alt-Code: Warnungen stummschalten, damit echte Fehler sichtbar bleiben
+# Legacy code: silence warnings so that real errors stay visible
 target_compile_options(AvsRef PRIVATE /W1 /wd4996)
 
-# ns-eel-JIT: KEINE Funktions-COMDATs in nseel-cfunc.c (S74).
+# ns-eel JIT: NO function COMDATs in nseel-cfunc.c (S74).
 #
-# Der JIT kopiert Maschinencode zwischen `nseel_asm_<fn>` und
-# `nseel_asm_<fn>_end` und bestimmt die Laenge als Adressdifferenz zweier
-# nackter Funktionen — der Vertrag setzt also QUELLREIHENFOLGE im Speicher
-# voraus. Mit /Gy (Release-Vorgabe) bekommt jede Funktion ihre eigene COMDAT,
-# und der Linker darf umsortieren. Genau das ist passiert: die leeren
-# `_end`-Marken von `atan` und `log` landeten HINTER der jeweils folgenden
-# Funktion, wodurch deren Fragmente 128 statt 48 bzw. 80 statt 32 Bytes lang
-# wurden und den Nachbarcode samt 0xCC-Fuellbytes mitkopierten. Ergebnis:
-# STATUS_BREAKPOINT im JIT-Lauf, im Preset von der SEH abgefangen — der Effekt
-# rendert schwarz, ohne jede Meldung.
+# The JIT copies machine code between `nseel_asm_<fn>` and
+# `nseel_asm_<fn>_end` and determines the length as the address difference of two
+# naked functions — so the contract presupposes SOURCE ORDER in
+# memory. With /Gy (release default) each function gets its own COMDAT,
+# and the linker may reorder. Exactly that happened: the empty
+# `_end` marks of `atan` and `log` ended up AFTER the respective following
+# function, so that their fragments became 128 instead of 48 and 80 instead of 32 bytes
+# long and copied the neighbouring code along, including 0xCC fill bytes. Result:
+# STATUS_BREAKPOINT in the JIT run, caught by the SEH in the preset — the effect
+# renders black, without any message.
 #
-# /Gy- legt die Funktionen in EINEN Abschnitt in Quellreihenfolge. Nachweis:
-# `AVSREF_EELTEST=1` gibt die Fragmentgroessen aus und prueft 19 Funktionen
-# gegen die C-Bibliothek.
+# /Gy- puts the functions into ONE section in source order. Proof:
+# `AVSREF_EELTEST=1` prints the fragment sizes and checks 19 functions
+# against the C library.
 set_source_files_properties(patched/nseel-cfunc.c PROPERTIES COMPILE_OPTIONS "/Gy-")
 
 target_link_libraries(AvsRef PRIVATE
     user32 gdi32 comctl32 comdlg32 shell32 ole32 vfw32 winmm
 )
 
-# EEL-JIT-Vertraege (ns-eel misst Fragmentgroessen als Funktionsadress-
-# Differenzen und kopiert/patcht x86-Code zur Laufzeit):
-#  - /OPT:NOICF: ICF faltet die identischen leeren nseel_asm_*_end-Funktionen
-#    zusammen -> Fragmentgroessen werden Muell -> Heap-Korruption
-#  - /INCREMENTAL:NO: ILT-Thunks zerstoeren die Adress-Arithmetik
-#  - /NXCOMPAT:NO: der JIT-Code liegt in GlobalAlloc-Speicher (nicht
-#    ausfuehrbar unter DEP) — lokales Werkzeug, bewusst deaktiviert
-#  - /SAFESEH:NO: die alten Asm-Objekte liefern keine SEH-Tabellen
+# EEL JIT contracts (ns-eel measures fragment sizes as function address
+# differences and copies/patches x86 code at runtime):
+#  - /OPT:NOICF: ICF folds the identical empty nseel_asm_*_end functions
+#    together -> fragment sizes become garbage -> heap corruption
+#  - /INCREMENTAL:NO: ILT thunks destroy the address arithmetic
+#  - /NXCOMPAT:NO: the JIT code lives in GlobalAlloc memory (not
+#    executable under DEP) — local tool, deliberately disabled
+#  - /SAFESEH:NO: the old asm objects provide no SEH tables
 target_link_options(AvsRef PRIVATE
     /INCREMENTAL:NO /OPT:NOICF /NXCOMPAT:NO /SAFESEH:NO
 )

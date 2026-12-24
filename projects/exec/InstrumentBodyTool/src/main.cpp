@@ -1,19 +1,19 @@
 /**
  ****************************************************************************************
  * @file   main.cpp
- * @brief  InstrumentBodyTool — rechnet einen Instrumentkoerper aus seinem Bauplan:
- *         Netz, Platte, Moden (docs/audio/Spielweisen_Konzept.md §4.1; Entscheide Patrik
- *         S147/S148: BM5 a, BM5-1 a, EG1 a; Stufe 31c-4)
+ * @brief  InstrumentBodyTool — computes an instrument body from its build plan:
+ *         mesh, plate, modes (docs/audio/Spielweisen_Konzept.md §4.1; decisions Patrik
+ *         S147/S148: BM5 a, BM5-1 a, EG1 a; stage 31c-4)
  *
  * @author Patrik Neunteufel
  * @date   October 2026
  *
  * @details
- * Konsole, ohne Fenster. Bis 31c-4 rechnet es die Moden und meldet sie (Zahl, Zeit, Speicher;
- * auf Wunsch die Frequenzen in eine Textdatei); ab 31c-5 schreibt es den Koerper. Netzgeber und
- * Eigenloeser sind per Schalter waehlbar (`--list` zeigt sie) — jede Umsetzung aus
- * `InstrumentBody/Umsetzungen.hpp`. Der Leser des Bauplans kommt aus `loop/` der App, direkt
- * mitkompiliert (Executables vor Apps).
+ * Console, no window. Up to 31c-4 it computes the modes and reports them (count, time, memory;
+ * on request the frequencies into a text file); from 31c-5 it writes the body. Mesh provider and
+ * eigensolver can be selected by switch (`--list` shows them) — every implementation from
+ * `InstrumentBody/Conversions.hpp`. The build plan reader comes from the app's `loop/`, compiled
+ * in directly (executables before apps).
  ****************************************************************************************
  */
 
@@ -74,9 +74,9 @@ double since(std::chrono::steady_clock::time_point t)
     return std::chrono::duration<double>(std::chrono::steady_clock::now() - t).count();
 }
 
-/// Der Bericht des Pruefsteins (31c-6, PS1 a, KV1 a): je Stegpunkt das Mittel nach MAESSTRO Gl. 12,
-/// je Terzband 100 Hz – 5 kHz die Modendichte (gerechnete Moden) und die mittlere Mobilitaet ueber
-/// alle Stegpunkte und ueber den Diskant. Die Mobilitaet aus den gerechneten und den gezogenen Moden.
+/// The report of the touchstone (31c-6, PS1 a, KV1 a): per bridge point the mean according to MAESSTRO eq. 12,
+/// per third-octave band 100 Hz – 5 kHz the modal density (computed modes) and the mean mobility over
+/// all bridge points and over the treble. The mobility from the computed and from the drawn modes.
 bool writeReport(const kp::Body& body, const QString& filePath)
 {
     std::vector<kp::ModeInBody> all = body.modes;
@@ -209,7 +209,7 @@ int main(int argc, char* argv[])
         std::fprintf(stderr, "Give one body plan (.lvinstbodyplan); --help lists the options.\n");
         return 2;
     }
-    // ein fertiger Koerper: nur der Bericht (31c-6)
+    // a finished body: only the report (31c-6)
     if (parser.positionalArguments().front().endsWith(QLatin1String(lumi::loop::kKoerperEndung), Qt::CaseInsensitive))
     {
         if (!parser.isSet(reportOpt) && !parser.isSet(rewriteOpt))
@@ -224,7 +224,7 @@ int main(int argc, char* argv[])
             std::fprintf(stderr, newer ? "The body is from a newer version.\n" : "Could not read the body.\n");
             return 1;
         }
-        // KQ25 a (S199): nach einer neuen Fassung der Datei die Koerper neu schreiben, ohne neu zu rechnen
+        // KQ25 a (S199): after a new version of the file, rewrite the bodies without recomputing
         if (parser.isSet(rewriteOpt))
         {
             const QString target = parser.isSet(outOpt) ? parser.value(outOpt) : parser.positionalArguments().front();
@@ -266,7 +266,7 @@ int main(int argc, char* argv[])
         return 1;
     }
     std::printf("Plan: %s\n", qPrintable(parser.positionalArguments().front()));
-    // KQ31-1 a (S206): Leisten uebereinander — der Bauplan sagt, wie sie zaehlen; was verdeckt ist, wird gemeldet
+    // KQ31-1 a (S206): ribs on top of each other — the build plan says how they count; whatever is covered is reported
     {
         const bool addUp = plan.ribStacking == kp::RibStacking::Add;
         for (const kp::Overlay& u : kp::overlays(plan))
@@ -294,7 +294,8 @@ int main(int argc, char* argv[])
 
     t = std::chrono::steady_clock::now();
     const kp::LagrangeTriangle element(order);
-    // Probe (KQ18): Drehfeder am Rand, am kleinsten y `--rim-spring`, am groessten `--rim-spring-end`, 1/Feder linear in y
+    // Probe (KQ18): torsion spring at the rim, `--rim-spring` at the smallest y, `--rim-spring-end` at the largest,
+    // 1/spring linear in y
     std::function<double(kp::Point2)> spring;
     if (parser.isSet(springOpt))
     {
@@ -313,7 +314,7 @@ int main(int argc, char* argv[])
                 return 1.0 / ((1.0 - share) / f0 + share / f1);
             };
     }
-    // ohne Probe-Schalter gilt der Rand des Bauplans (`rim`, KQ18 a)
+    // without the probe switch the rim of the build plan applies (`rim`, KQ18 a)
     const bool probeRim = parser.isSet(freeOpt) || parser.isSet(supportedOpt);
     const kp::PlateSystem s = probeRim ? kp::buildSystem(mesh, element, [&](kp::Point2 p) { return kp::stiffnessAt(plan, p); },
                                                            parser.isSet(freeOpt) ? kp::SupportType::Free : kp::SupportType::Supported, spring)
@@ -337,8 +338,8 @@ int main(int argc, char* argv[])
     std::printf("Plate (%s): %d unknowns, %lld entries per matrix, mass %.3f kg, %.2f s, peak %.0f MB\n", s.element.c_str(), s.k.n,
                 static_cast<long long>(s.k.entries()), s.mass, since(t), peakMB());
 
-    // je Mode: Wert an den Stegpunkten, Daempfung, Abstrahlgewicht je Hoerort (31c-5b); die Daempfung
-    // je Werkstoff nach dem Anteil der Verformungsenergie (31c-6, DM1 a)
+    // per mode: value at the bridge points, damping, radiation weight per listening point (31c-5b); the damping
+    // per material by its share of the strain energy (31c-6, DM1 a)
     t = std::chrono::steady_clock::now();
     std::vector<double> materialLoss;
     for (const kp::Material& m : plan.materials) materialLoss.push_back(m.lossFactor);
@@ -346,7 +347,7 @@ int main(int argc, char* argv[])
                                          static_cast<int>(plan.materials.size()));
     kp::Evaluation evaluation(s, element, plan.bridgePoints, plan.listeningPoints, {}, plan.damping, &energy, materialLoss,
                               plan.plate.outline, plan.backSide);
-    // KQ46 a, KQ49 a (S210): Federn an Punkten — in K gesetzt von `baueSystem`, hier ihr Anteil an der Daempfung
+    // KQ46 a, KQ49 a (S210): springs at points — put into K by `buildSystem`, here their share of the damping
     if (!probeRim && !plan.pointSprings.empty())
     {
         evaluation.setPointSprings(s, element, plan.pointSprings);
@@ -377,11 +378,11 @@ int main(int argc, char* argv[])
     job.m = &s.m;
     job.fromHz = fromHz;
     job.toHz = toHz;
-    // die Formen (--shapes): je Mode w an den Knoten des Netzes (die Ecken der Dreiecke), gehalten = 0
+    // the shapes (--shapes): per mode, w at the nodes of the mesh (the corners of the triangles), held = 0
     const bool withShapes = parser.isSet(shapesOpt);
     std::vector<std::vector<double>> shapes;
     std::vector<double> shapesHz;
-    // mit Hohlraum (F-K1 a): erst alle Moden der Platte sammeln, dann ueber den Luftraum koppeln
+    // with cavity (F-K1 a): first collect all modes of the plate, then couple them through the air cavity
     const bool withCavity = plan.cavity.an();
     std::vector<kp::Mode> plateModes;
     job.jeMode = [&](const kp::Mode& mode) {
@@ -430,7 +431,8 @@ int main(int argc, char* argv[])
         const kp::AirCavityQuantities g = kp::airCavityQuantities(plan, kp::Air{}.density, kp::Air{}.speedOfSound);
         kp::WithAirCavity ml = kp::withAirCavity(evaluation, plan, kp::Air{}, plateModes, toHz);
         if (plan.cavity.fromGeometry())
-            // KQ71 a: die Massen der Oeffnungen sind eine Matrix — die Helmholtz-Frequenz aus ihrer Diagonale saege nichts
+            // KQ71 a: the masses of the openings are a matrix — the Helmholtz frequency from its diagonal would mean
+            // nothing
             std::printf("Cavity (F-K1 a): volume %.4g m^3, %zu openings from their geometry (KQ71 a: pistons in a %s, mass and "
                         "radiation as matrices, inner loss from %zu measured points)",
                         plan.cavity.volumeM3, g.holes.size(), plan.cavity.environment == kp::OpeningEnvironment::Free ? "free field" : "wall",
@@ -464,7 +466,7 @@ int main(int argc, char* argv[])
     }
     std::printf("Evaluated %zu modes in %.1f s (within the eigensolver time)\n", modes.size(), evaluationSeconds);
 
-    // der statistische Teil darueber (31c-5c, ST1 a): Groessen aus der oberen Haelfte des Fensters
+    // the statistical part above it (31c-5c, ST1 a): quantities from the upper half of the window
     const double statTo = parser.value(statOpt).toDouble();
     kp::StatisticalPart st;
     if (statTo > toHz)
@@ -509,8 +511,8 @@ int main(int argc, char* argv[])
     }
     if (withShapes)
     {
-        // Textdatei: Kopfzeile, „nodes N" mit x y je Zeile, „triangles T" mit drei Knoten je Zeile,
-        // „modes M", je Mode „mode <Hz>" und eine Zeile mit N Werten w
+        // Text file: header line, "nodes N" with x y per line, "triangles T" with three nodes per line,
+        // "modes M", per mode "mode <Hz>" and one line with N values w
         QFile file(parser.value(shapesOpt));
         if (!file.open(QIODevice::WriteOnly | QIODevice::Truncate | QIODevice::Text))
         {
@@ -537,7 +539,7 @@ int main(int argc, char* argv[])
         std::printf("Shapes: %s (%zu modes, %zu nodes)\n", qPrintable(parser.value(shapesOpt)), shapes.size(), mesh.nodes.size());
     }
 
-    // der Koerper (31c-5d): neben den Bauplan oder nach --out
+    // the body (31c-5d): next to the build plan or to --out
     QString target = parser.value(outOpt);
     if (target.isEmpty())
     {
@@ -552,7 +554,7 @@ int main(int argc, char* argv[])
     body.buildPlanFingerprint = lumi::loop::bauplanAbdruck(plan).toStdString();
     body.calculation = {kp::kAlgorithmVersion, provider->name(), solver->name(), order, meshHz, fromHz, toHz, s.k.n, since(start)};
     for (const kp::BridgePoint& sp : plan.bridgePoints) body.bridgeKeys.push_back(sp.key);
-    // GZ12 a (S304): leer, wenn alle auf dem Hauptsteg liegen (wie `ausJson` es liest)
+    // GZ12 a (S304): empty if all lie on the main bridge (as `fromJson` reads it)
     if (std::any_of(plan.bridgePoints.begin(), plan.bridgePoints.end(), [](const kp::BridgePoint& sp) { return sp.bridge != 0; }))
         for (const kp::BridgePoint& sp : plan.bridgePoints) body.bridgeIndices.push_back(sp.bridge);
     for (const kp::ListeningPoint& h : plan.listeningPoints) body.listeningPoints.push_back(h.name);

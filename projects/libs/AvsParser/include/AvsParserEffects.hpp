@@ -423,9 +423,9 @@ inline void decodeText(Reader& r, EffectNode& n)   // r_text.cpp
         readField(r, n, "randompos") && readField(r, n, "valign") &&
         readField(r, n, "halign") && readField(r, n, "onbeatspeed") &&
         readField(r, n, "normspeed");
-    // CHOOSEFONTA (60 B, 32-bit-Layout) + LOGFONTA (60 B). Preset-relevant ist
-    // nur die LOGFONT (Hoehe/Gewicht/Kursiv/Unterstrichen/Schriftname); aus der
-    // CHOOSEFONT wandert der Punktgroessen-Fallback (iPointSize = pt*10) mit.
+    // CHOOSEFONTA (60 B, 32-bit layout) + LOGFONTA (60 B). Only the LOGFONT is
+    // relevant to presets (height/weight/italic/underlined/font name); from the
+    // CHOOSEFONT the point size fallback (iPointSize = pt*10) comes along.
     auto leI32 = [](const std::uint8_t* p) {
         return static_cast<std::int32_t>(static_cast<std::uint32_t>(p[0]) |
                                          (static_cast<std::uint32_t>(p[1]) << 8) |
@@ -676,13 +676,13 @@ inline void decodeTexer(Reader& r, EffectNode& n)   // "Texer" APE
 
 inline void decodeTexerII(Reader& r, EffectNode& n)   // "Acko.net: Texer II" APE
 {
-    // Layout empirisch gepinnt an 579 Texer-II-Blobs der Preset-Sammlung (S50):
-    // der Bildname ist ein FESTER MAX_PATH-Puffer mit NUL-Terminierung, keine
-    // laengenpraefixierte Zeichenkette. 4 (null) + 260 (name) + 4*4 (Felder) =
-    // 280 Byte Vorlauf — in allen 579 Blobs beginnt der Code genau dort.
-    // Der Puffer wird beim Speichern NICHT geleert: hinter dem NUL koennen Reste
-    // eines laengeren Vornamens stehen ("...19x19.bmp\0bmp\0"), darum bis zum
-    // ersten NUL lesen und den Rest verwerfen.
+    // Layout pinned empirically to 579 Texer II blobs of the preset collection (S50):
+    // the image name is a FIXED MAX_PATH buffer with NUL termination, not a
+    // length-prefixed string. 4 (null) + 260 (name) + 4*4 (fields) =
+    // 280 bytes of lead — in all 579 blobs the code starts exactly there.
+    // The buffer is NOT cleared on saving: after the NUL there may be remains
+    // of a longer previous name ("...19x19.bmp\0bmp\0"), so read up to the
+    // first NUL and discard the rest.
     std::int32_t v = 0;
     r.tryI32(v);  // null0
     const std::uint8_t* nameBuf = nullptr;
@@ -709,12 +709,12 @@ inline void decodeTriangle(Reader& r, EffectNode& n)   // "Render: Triangle" APE
 
 inline void decodePictureII(Reader& r, EffectNode& n)   // "Picture II" APE
 {
-    // Der Dateiname steht in einem FESTEN 260-Byte-Feld (MAX_PATH), nicht als
-    // NUL-terminierte Zeichenkette: der Blob misst 284 = 260 + 6*4. Ein
-    // variabler Lauf endet schon nach dem ersten NUL und liest danach den REST
-    // des Puffers als Zahlen — bei "01 - The Real Impressionist" stand dort noch
-    // ".bmp" von einer frueheren Eingabe, und alle sechs Felder waren Muell
-    // (blendMode 1886350382 statt 0). Befund S58.
+    // The file name is in a FIXED 260-byte field (MAX_PATH), not a
+    // NUL-terminated string: the blob measures 284 = 260 + 6*4. A
+    // variable run ends right after the first NUL and then reads the REST
+    // of the buffer as numbers — for "01 - The Real Impressionist" there was still
+    // ".bmp" from an earlier input there, and all six fields were garbage
+    // (blendMode 1886350382 instead of 0). Finding S58.
     constexpr std::size_t kMaxPath = 260;
     const std::uint8_t* block = nullptr;
     if (!r.tryBytes(kMaxPath, block)) return;
@@ -901,12 +901,12 @@ inline bool decodeApe(std::string_view apeId, Reader& r, EffectNode& node)
         readField(r, node, "enabled") && readField(r, node, "config");
     else if (apeId == "Metaballs 3D" || apeId == "Tentacles 3D")
     {
-        // Zwei geschlossene UnConeD-APEs (Befund S52, Pack "Whacko AVS IV").
-        // Ihr Blob ist 72 Byte und traegt NUR eine Farbtafel: 16 Slots
-        // 0x00RRGGBB, dann die Zahl der genutzten Farben und ein Flag. Die
-        // Geometrie steht nicht im Preset — der Host baut sie nach, wie bei
-        // FyrewurX (S38). Belegt an beiden bekannten Presets: "Yummy Plastics"
-        // 7 Farben, "Rubber Starfish" 7 (die letzte schwarz).
+        // Two closed UnConeD APEs (finding S52, pack "Whacko AVS IV").
+        // Their blob is 72 bytes and carries ONLY a color table: 16 slots
+        // 0x00RRGGBB, then the number of colors used and a flag. The
+        // geometry is not in the preset — the host rebuilds it, as for
+        // FyrewurX (S38). Proven on both known presets: "Yummy Plastics"
+        // 7 colors, "Rubber Starfish" 7 (the last one black).
         std::int32_t c = 0;
         for (int i = 0; i < 16 && r.tryI32(c); ++i)
         {

@@ -5,8 +5,8 @@
  *
  * @author LumiPulse Team
  * @date   July 2026
- * @version 1.3.0 (S67: Division emittiert eel.div — Nenner 0 => 0,
- *          Referenz-Vertrag per Sonde gegen MilkdropRef gemessen)
+ * @version 1.3.0 (S67: division emits eel.div — denominator 0 => 0,
+ *          reference contract measured by probe against MilkdropRef)
  *
  * @details
  * Emits Lua source for the LuaScriptEngine sandbox (Import-Analyse §7.4):
@@ -153,12 +153,12 @@ private:
             case Tok::Plus:    return "(" + a + " + " + b + ")";
             case Tok::Minus:   return "(" + a + " - " + b + ")";
             case Tok::Star:    return "(" + a + " * " + b + ")";
-            // EEL-Division (S67): Nenner 0 => 0 (MD3-Referenz-Vertrag, per
-            // Sonde gegen MilkdropRef gemessen: x/0 und 0/0 sind dort exakt 0,
-            // kein IEEE-inf/NaN; eel.div lebt im Prelude der Engine).
-            // NUR Milkdrop-Dialekt — die AVS-evallib-Division sieht roh aus
-            // (kein Schutz-Trailer); deren Vertrag entscheidet erst eine
-            // AvsRef-Sonde, bis dahin bleibt AVS bei roher Lua-Division.
+            // EEL division (S67): denominator 0 => 0 (MD3 reference contract, measured
+            // by probe against MilkdropRef: x/0 and 0/0 are exactly 0 there,
+            // no IEEE inf/NaN; eel.div lives in the prelude of the engine).
+            // Milkdrop dialect ONLY — the AVS evallib division looks raw
+            // (no protective trailer); its contract will only be decided by an
+            // AvsRef probe, until then AVS stays with raw Lua division.
             case Tok::Slash:
                 return m_dialect == Dialect::Avs
                            ? "(" + a + " / " + b + ")"
@@ -214,7 +214,7 @@ private:
         return temp;
     }
 
-    /// if(c, a, b) und c ? a : b — lazy branch selection
+    /// if(c, a, b) and c ? a : b — lazy branch selection
     std::string genLazyChoice(const Node& cond, const Node* a, const Node* b,
                               std::vector<std::string>& out)
     {
@@ -311,7 +311,7 @@ private:
         return call;
     }
 
-    // seit S67 nicht mehr static: DivAssign braucht den Dialekt (eel.div)
+    // no longer static since S67: DivAssign needs the dialect (eel.div)
     std::string compoundValue(const std::string& current, Tok op,
                               const std::string& value) const
     {
@@ -435,8 +435,8 @@ private:
             return "(" + temp + " * " + temp + ")";
         }
         if (fn == "log10")   return "log(" + arg(0) + ", 10.0)";
-        // MilkDrop ns-eel2: "int" ist ein reiner Alias fuer floor (nseel-eval.c:284) —
-        // KEINE Rundung, KEIN Abschneiden Richtung 0
+        // MilkDrop ns-eel2: "int" is a pure alias for floor (nseel-eval.c:284) —
+        // NO rounding, NO truncation towards 0
         if (fn == "int")     return "floor(" + arg(0) + ")";
 
         // --- direct pass-through (sandbox env: math subset + host functions) ---
@@ -444,8 +444,8 @@ private:
             "sin", "cos", "tan", "asin", "acos", "atan", "atan2", "floor", "ceil",
             "exp", "log", "abs", "min", "max", "rand", "mod",  // mod = env-fmod
             "getosc", "getspec", "gettime",
-            // getspecdb (S67): getspec in WebAudio-dB-Skala (LumiViz-Extra,
-            // kein AVS-/MilkDrop-Builtin — Skala wie die Shadertoy-Audio-Textur)
+            // getspecdb (S67): getspec on the WebAudio dB scale (LumiViz extra,
+            // not an AVS/MilkDrop builtin — scale as in the Shadertoy audio texture)
             "getspecdb"
         };
         if (kDirect.count(fn) > 0)
@@ -460,12 +460,12 @@ private:
             return call;
         }
 
-        // --- Speicher-Funktionen von ns-eel2 (S74) ---
-        // Bis S74 standen sie in der No-Op-Liste darunter und lieferten 0.
-        // Gegen MilkdropRef gemessen: `memset(20, 0.5, 4)` schreibt dort eine
-        // 0,5, bei uns stand danach 0 — ein Preset, das ein Feld vorbelegt und
-        // daraus liest, bekam Nullen. Beide arbeiten auf demselben megabuf,
-        // den `megabuf()` schon benutzt.
+        // --- Memory functions of ns-eel2 (S74) ---
+        // Until S74 they were in the no-op list below and returned 0.
+        // Measured against MilkdropRef: `memset(20, 0.5, 4)` writes 0.5
+        // there, while ours held 0 afterwards — a preset that prefills an array and
+        // reads from it got zeros. Both work on the same megabuf
+        // that `megabuf()` already uses.
         if (fn == "memset" || fn == "memcpy")
         {
             std::string call = "eel." + fn + "(";
@@ -478,10 +478,10 @@ private:
             return call;
         }
 
-        // --- known no-ops (decision: Maus-Funktionen als Stubs) ---
-        // `freembuf` bleibt No-Op und ist das nachweislich zu Recht: gegen
-        // MilkdropRef gemessen behaelt auch das Original den Wert nach
-        // `freembuf(0)` (beide Seiten 0,375).
+        // --- known no-ops (decision: mouse functions as stubs) ---
+        // `freembuf` stays a no-op, and provably rightly so: measured against
+        // MilkdropRef, the original also keeps the value after
+        // `freembuf(0)` (0.375 on both sides).
         if (fn == "getkbmouse" || fn == "setmousepos" || fn == "freembuf")
         {
             warn(node.line, "'" + fn + "' wird nicht unterstuetzt — ersetzt durch 0.0");
@@ -621,7 +621,7 @@ private:
         m_warnings.push_back("Zeile " + std::to_string(line) + ": " + msg);
     }
 
-    /// AVS: nur die ersten 8 Zeichen waren signifikant — Kollisionen melden (§10.2)
+    /// AVS: only the first 8 characters were significant — report collisions (§10.2)
     void checkAvsIdentifierAliasing()
     {
         if (m_dialect != Dialect::Avs) return;

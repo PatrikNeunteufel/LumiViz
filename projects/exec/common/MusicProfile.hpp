@@ -1,20 +1,20 @@
 /**
  ****************************************************************************************
- * @file   MusikProfil.hpp
- * @brief  ERZEUGTE DATEI — Huellkurven-Profil fuer das Musik-Muster (S74)
+ * @file   MusicProfile.hpp
+ * @brief  GENERATED FILE — envelope profile for the music pattern (S74)
  *
  * @details
- * Nicht von Hand aendern. Neu erzeugen mit:
- *   AvsStandalone --audio-datei <datei> --audio-start <sek>
- *                 --audio-profil-schreiben <ziel.hpp> --audio-profil-dauer <sek>
+ * Do not edit by hand. Regenerate with:
+ *   AvsStandalone --audio-datei <file> --audio-start <sec>
+ *                 --audio-profil-schreiben <target.hpp> --audio-profil-dauer <sec>
  *
- * Diese Datei enthaelt KEINE Aufnahme — nur 8 Bandhuellkurven je Bild und
- * eine Beat-Spur. Daraus synthetisiert SynthAudio.hpp ein Pruefsignal mit der
- * Dynamik der Vorlage. Zurueckrechnen laesst sich die Vorlage daraus nicht.
+ * This file contains NO recording — only 8 band envelopes per frame and
+ * a beat track. From these SynthAudio.hpp synthesizes a test signal with the
+ * dynamics of the template. The template cannot be reconstructed from it.
  *
- * Quelle:      05. One Love (feat. Estelle).mp3
- * Ausschnitt:  ab 45.0 s, 19.82 s Schleife (1189 Bilder)
- * Schlaege:    38 (~124.1 BPM)
+ * Source:      05. One Love (feat. Estelle).mp3
+ * Excerpt:     from 45.0 s, 19.82 s loop (1189 frames)
+ * Beats:       38 (~124.1 BPM)
  ****************************************************************************************
  */
 
@@ -1255,4 +1255,4 @@ inline const MusicProfile& builtInProfile()
 }  // namespace synth
 }  // namespace lumi
 
-#endif  // LUMI_MUSIK_PROFIL_HPP
+#endif  // LUMI_MUSIC_PROFILE_HPP

@@ -1,35 +1,34 @@
 /*
-  LICENSE
-  -------
-Copyright 2005 Nullsoft, Inc.
-All rights reserved.
-
-Redistribution and use in source and binary forms, with or without modification, 
-are permitted provided that the following conditions are met:
-
-  * Redistributions of source code must retain the above copyright notice,
-    this list of conditions and the following disclaimer. 
-
-  * Redistributions in binary form must reproduce the above copyright notice,
-    this list of conditions and the following disclaimer in the documentation
-    and/or other materials provided with the distribution. 
-
-  * Neither the name of Nullsoft nor the names of its contributors may be used to 
-    endorse or promote products derived from this software without specific prior written permission. 
- 
-THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND ANY EXPRESS OR 
-IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND 
-FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT OWNER OR 
-CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
-DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
-DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER
-IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT 
-OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
-
-*/
+ *   LICENSE
+ *   -------
+ * Copyright 2005 Nullsoft, Inc.
+ * All rights reserved.
+ *
+ * Redistribution and use in source and binary forms, with or without modification,
+ * are permitted provided that the following conditions are met:
+ *
+ * Redistributions of source code must retain the above copyright notice,
+ *     this list of conditions and the following disclaimer.
+ *
+ * Redistributions in binary form must reproduce the above copyright notice,
+ *     this list of conditions and the following disclaimer in the documentation
+ *     and/or other materials provided with the distribution.
+ *
+ * Neither the name of Nullsoft nor the names of its contributors may be used to
+ *     endorse or promote products derived from this software without specific prior written permission.
+ *
+ * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND ANY EXPRESS OR
+ * IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND
+ * FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT OWNER OR
+ * CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+ * DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
+ * DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER
+ * IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT
+ * OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+ */
 
 #include <windows.h>
-#include <stdio.h>   /* AvsRef-Patch (S74): stderr fuer nseel_dumpFragmentSizes */
+#include <stdio.h>   /* AvsRef patch (S74): stderr for nseel_dumpFragmentSizes */
 #include "ns-eel-int.h"
 
 #ifdef NSEEL_REENTRANT_EXECUTION
@@ -181,15 +180,15 @@ functionType *nseel_getFunctionFromTable(int idx)
   return fnTable1+idx;
 }
 
-/* AvsRef-Patch (S74): Fragmentgroessen der JIT-Tabelle ausgeben.
+/* AvsRef patch (S74): print the fragment sizes of the JIT table.
 
-   ns-eel kopiert Maschinencode zwischen `nseel_asm_<fn>` und
-   `nseel_asm_<fn>_end` und bestimmt die Laenge als Adressdifferenz zweier
-   nackter Funktionen. Ordnet der Linker um oder faltet er identische
-   Funktionen zusammen, wird die Laenge falsch — kopiert wird dann
-   Fuellmaterial (0xCC = int 3), und der JIT-Lauf endet in
-   STATUS_BREAKPOINT. Diese Ausgabe zeigt es sofort: eine negative oder
-   auffaellig grosse Groesse ist der Taeter. */
+   ns-eel copies machine code between `nseel_asm_<fn>` and
+   `nseel_asm_<fn>_end` and determines the length as the address difference of
+   two naked functions. If the linker reorders or folds identical
+   functions together, the length becomes wrong — filler
+   is then copied (0xCC = int 3), and the JIT run ends in
+   STATUS_BREAKPOINT. This output shows it at once: a negative or
+   conspicuously large size is the culprit. */
 void nseel_dumpFragmentSizes(void)
 {
   int i;
@@ -250,10 +249,10 @@ static void *realAddress(void *fn, void *fn_e, int *size)
 #else
   // Release Mode
   *size  = (int)fn_e - (int) fn;
-  /* AvsRef-Patch: moderne MSVC-Linker richten Funktionen mit int3-Padding
-     (0xCC) aus; die JIT-Fragmente werden aneinandergehaengt, das Padding
-     wuerde MIT-ausgefuehrt (STATUS_BREAKPOINT). Nachlaufende 0xCC-Bytes
-     abschneiden — VC6 emittierte die naked-Funktionen lueckenlos. */
+  /* AvsRef patch: modern MSVC linkers align functions with int3 padding
+     (0xCC); the JIT fragments are strung together, the padding
+     would be executed ALONG WITH them (STATUS_BREAKPOINT). Cut off trailing
+     0xCC bytes — VC6 emitted the naked functions without gaps. */
   while (*size > 0 && ((unsigned char *)fn)[*size - 1] == 0xCC) (*size)--;
 	return fn;
 #endif

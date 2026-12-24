@@ -272,10 +272,10 @@ private:
                 {
                     while (true)
                     {
-                        // MilkDrop-Dialekt: ein Argument darf eine ';'-Statement-
-                        // Sequenz sein — `if(bt, t0=time; pk=vol, 0)` — inklusive
-                        // Leer-Statements wie `o9=0;,0)` (ns-eel2-Verhalten;
-                        // Wert der Sequenz = letztes Statement)
+                        // MilkDrop dialect: an argument may be a ';' statement
+                        // sequence — `if(bt, t0=time; pk=vol, 0)` — including
+                        // empty statements such as `o9=0;,0)` (ns-eel2 behaviour;
+                        // value of the sequence = last statement)
                         auto argList = Node::make(NodeKind::StmtList);
                         argList->line = peek().line;
                         while (true)

@@ -176,11 +176,11 @@ inline void parseListBody(Reader& r, EffectNode& node, ParseResult& result,
             const std::int32_t aliasIndex = apeAliasToBuiltin(apeId);
             if (aliasIndex >= 0)
             {
-                // Auch die ID umschreiben: Konsumenten (Chain-Translator)
-                // dispatchen auf `id` — die Roh-ID ist bei Alt-Presets (0.1)
-                // ein Pointer-Wert, bei 2.x eine DLL-Basis-ID; beides ohne
-                // Bedeutung, sobald der Alias aufgeloest ist. `apeId` bleibt
-                // als Herkunft erhalten. (Beleg: Spacefolding, Session 44.)
+                // Rewrite the ID as well: consumers (chain translator)
+                // dispatch on `id` — for old presets (0.1) the raw ID is
+                // a pointer value, for 2.x a DLL base ID; both have no
+                // meaning once the alias is resolved. `apeId` is kept
+                // as the origin. (Evidence: Spacefolding, Session 44.)
                 child.id = aliasIndex;
                 child.name = kBuiltinNames[static_cast<std::size_t>(aliasIndex)];
                 decodeBuiltin(aliasIndex, config, child);

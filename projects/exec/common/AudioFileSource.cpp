@@ -1,7 +1,7 @@
 /**
  ****************************************************************************************
- * @file   AudioDateiQuelle.cpp
- * @brief  Umsetzung von AudioDateiQuelle — Dekodieren, FFT, bild-indizierte Zufuhr
+ * @file   AudioFileSource.cpp
+ * @brief  Implementation of AudioFileSource — decoding, FFT, frame-indexed feed
  ****************************************************************************************
  */
 
@@ -29,12 +29,12 @@ namespace
 {
 
 constexpr double kPi = 3.14159265358979323846;
-/// Notbremse: ein kaputter Dekoder darf den Standalone nicht aufhaengen
+/// Emergency brake: a broken decoder must not hang the standalone
 constexpr int kDecodeTimeoutMs = 120000;
 
-/// Cooley-Tukey in-place, Laenge muss Zweierpotenz sein. Die Drehfaktoren
-/// werden direkt gerechnet (kein Rekurrenz-Fehler) — bei 1024 Punkten
-/// vernachlaessigbar teuer und dafuer bitgleich reproduzierbar.
+/// Cooley-Tukey in place, the length must be a power of two. The twiddle factors
+/// are computed directly (no recurrence error) — at 1024 points
+/// the cost is negligible, and in return it is reproducible bit for bit.
 void fftInPlace(double* re, double* im, int n)
 {
     for (int i = 1, j = 0; i < n; ++i)
@@ -71,7 +71,7 @@ void fftInPlace(double* re, double* im, int n)
     }
 }
 
-/// Hann-Fenster, einmal gerechnet (die FFT laeuft je Bild zweimal)
+/// Hann window, computed once (the FFT runs twice per frame)
 const std::vector<double>& hannWindow()
 {
     static const std::vector<double> window = [] {
@@ -86,14 +86,14 @@ const std::vector<double>& hannWindow()
     return window;
 }
 
-/// Einen dekodierten Block als interleaved Stereo-Float anhaengen.
-/// Deckt die Formate ab, die Qt-Backends liefern koennen — der FFmpeg-Backend
-/// haelt sich an setAudioFormat(), andere nicht zwingend.
+/// Append a decoded block as interleaved stereo float.
+/// Covers the formats that Qt backends can deliver — the FFmpeg backend
+/// respects setAudioFormat(), others not necessarily.
 ///
-/// LEISTUNG: Basiszeiger und Formatverzweigung liegen AUSSERHALB der
-/// Sample-Schleife. Mit `constData<T>()` je Sample brauchte eine Vier-Minuten-
-/// Datei ~68 s zum Einlesen (~21 Mio. Aufrufe) — der Standalone sah dabei aus,
-/// als haenge er beim Start.
+/// PERFORMANCE: base pointer and format branch lie OUTSIDE the
+/// sample loop. With `constData<T>()` per sample, a four-minute
+/// file took ~68 s to read (~21 million calls) — the standalone looked as
+/// if it had hung at startup.
 void appendBlock(std::vector<float>& target, const QAudioBuffer& buffer)
 {
     const QAudioFormat fmt = buffer.format();
@@ -138,8 +138,8 @@ void appendBlock(std::vector<float>& target, const QAudioBuffer& buffer)
     }
 }
 
-/// Lineare Umtastung auf kAbtastrate (nur noetig, wenn der Backend die
-/// gewuenschte Rate ignoriert hat)
+/// Linear resampling to kSampleRate (only needed if the backend
+/// ignored the requested rate)
 std::vector<float> resample(const std::vector<float>& source, int fromRate)
 {
     if (fromRate == AudioFileSource::kSampleRate || fromRate <= 0) return source;
@@ -167,7 +167,7 @@ std::vector<float> resample(const std::vector<float>& source, int fromRate)
 }  // namespace
 
 // =============================================================================================
-// AudioDateiQuelle
+// AudioFileSource
 // =============================================================================================
 
 bool AudioFileSource::load(const QString& filePath, QString* errorText)
@@ -208,8 +208,8 @@ bool AudioFileSource::load(const QString& filePath, QString* errorText)
         appendBlock(raw, buffer);
     });
     QObject::connect(&decoder, &QAudioDecoder::finished, &eventLoop, &QEventLoop::quit);
-    // Das Fehlersignal heisst in Qt6 `error` wie der gleichnamige Getter —
-    // qOverload loest die Mehrdeutigkeit auf
+    // In Qt6 the error signal is called `error`, like the getter of the same name —
+    // qOverload resolves the ambiguity
     QObject::connect(&decoder, qOverload<QAudioDecoder::Error>(&QAudioDecoder::error),
                      &decoder, [&](QAudioDecoder::Error) {
                          decoderError = decoder.errorString();
@@ -231,8 +231,8 @@ bool AudioFileSource::load(const QString& filePath, QString* errorText)
     m_pcm = resample(raw, rateSeen ? rawRate : kSampleRate);
     m_frames = static_cast<std::int64_t>(m_pcm.size() / 2);
     m_source = info.fileName();
-    // Startversatz erneut klemmen — setStartSekunden() kann vor laden() gerufen
-    // worden sein, als die Laenge noch unbekannt war
+    // Clamp the start offset again — setStartSeconds() may have been called before
+    // load(), when the length was still unknown
     m_startFrame = std::clamp<std::int64_t>(m_startFrame, 0, std::max<std::int64_t>(0, m_frames - 1));
     return true;
 }
@@ -260,12 +260,12 @@ void AudioFileSource::fillFrame(std::int64_t frameIndex, float* wave, float* spe
     if (spec != nullptr) std::memset(spec, 0, sizeof(float) * kBins * 2);
     if (m_frames <= 0) return;
 
-    // Leseposition ALLEIN aus dem Bild-Index — das ist der Determinismus-Vertrag
+    // Read position from the frame index ALONE — that is the determinism contract
     const std::int64_t offset =
         static_cast<std::int64_t>(std::llround(frameIndex * kSampleRate / kFrameRate));
     const std::int64_t basis = m_startFrame + offset;
 
-    // Umlaufend lesen: laeuft die Datei aus, geht es am Anfang weiter
+    // Read with wrap-around: when the file runs out, continue at the start
     const auto probe = [&](std::int64_t frameCount, int channel) -> double {
         std::int64_t r = frameCount % m_frames;
         if (r < 0) r += m_frames;
@@ -285,10 +285,10 @@ void AudioFileSource::fillFrame(std::int64_t frameIndex, float* wave, float* spe
 
     if (spec == nullptr) return;
 
-    // Spektrum je Kanal: Hann-gefensterte kFftGroesse-Punkt-FFT ab derselben
-    // Position wie die Wellenform. Normiert auf n/4 (Hann-Kohaerenzgewinn 0,5),
-    // damit ein Vollausschlag-Sinus rund 1,0 ergibt — dieselbe Groessenordnung
-    // wie die BASS-Baender der App.
+    // Spectrum per channel: Hann-windowed kFftGroesse-point FFT from the same
+    // position as the waveform. Normalized to n/4 (Hann coherent gain 0.5),
+    // so that a full-scale sine yields about 1.0 — the same order of magnitude
+    // as the app's BASS bands.
     const std::vector<double>& window = hannWindow();
     std::vector<double> re(kFftSize);
     std::vector<double> im(kFftSize);
@@ -314,7 +314,7 @@ void AudioFileSource::fillFrame(std::int64_t frameIndex, float* wave, float* spe
 }
 
 // =============================================================================================
-// Musik-Profil
+// Music profile
 // =============================================================================================
 
 namespace
@@ -337,7 +337,7 @@ bool AudioFileSource::writeProfile(const QString& targetFile, double seconds,
 
     const int frames = static_cast<int>(std::llround(std::max(1.0, seconds) * kFrameRate));
 
-    // --- Bandgrenzen, log-verteilt ------------------------------------------------------
+    // --- Band limits, log-distributed ---------------------------------------------------
     std::vector<double> edges(kProfileBands + 1);
     const double step = std::pow(kBandTop / kBandBottom, 1.0 / kProfileBands);
     edges[0] = kBandBottom;
@@ -351,7 +351,7 @@ bool AudioFileSource::writeProfile(const QString& targetFile, double seconds,
                       edges[static_cast<std::size_t>(k) + 1]);
     }
 
-    // --- Je Bild eine FFT, daraus die Bandenergien --------------------------------------
+    // --- One FFT per frame, from it the band energies -----------------------------------
     const std::vector<double>& window = hannWindow();
     std::vector<double> re(kFftSize);
     std::vector<double> im(kFftSize);
@@ -391,7 +391,7 @@ bool AudioFileSource::writeProfile(const QString& targetFile, double seconds,
         }
     }
 
-    // --- Je Band auf sein eigenes 95er-Perzentil normieren (s. Kopfkommentar) ------------
+    // --- Normalize each band to its own 95th percentile (see header comment) ------------
     std::vector<double> norm(kProfileBands, 1.0);
     for (int k = 0; k < kProfileBands; ++k)
     {
@@ -410,7 +410,7 @@ bool AudioFileSource::writeProfile(const QString& targetFile, double seconds,
         envelopes[i] = static_cast<unsigned char>(std::clamp(v, 0.0, 1.0) * 255.0 + 0.5);
     }
 
-    // --- Beat-Spur: Spektralfluss der drei unteren Baender -------------------------------
+    // --- Beat track: spectral flux of the three lowest bands ----------------------------
     std::vector<double> flow(static_cast<std::size_t>(frames), 0.0);
     for (int f = 1; f < frames; ++f)
     {
@@ -423,9 +423,9 @@ bool AudioFileSource::writeProfile(const QString& targetFile, double seconds,
         }
         flow[static_cast<std::size_t>(f)] = s;
     }
-    // Rohe Anschlaege: lokale Spitzen ueber dem gleitenden Mittel (±0,5 s).
-    // Eine feste Schwelle taugt nicht — laute und leise Passagen unterscheiden
-    // sich um Groessenordnungen.
+    // Raw onsets: local peaks above the moving mean (±0.5 s).
+    // A fixed threshold is no use — loud and soft passages differ
+    // by orders of magnitude.
     std::vector<unsigned char> onsets(static_cast<std::size_t>(frames), 0);
     for (int f = 1; f < frames; ++f)
     {
@@ -444,12 +444,12 @@ bool AudioFileSource::writeProfile(const QString& targetFile, double seconds,
         }
     }
 
-    // --- Tempo: Autokorrelation des Flusses ---------------------------------------------
-    // Die rohen Anschlaege allein taugen NICHT als Beat-Spur: ein Onset-Detektor
-    // sieht auch Achtel und Hi-Hats, und der Median der Abstaende landet dann
-    // beim Zwei- oder Vierfachen des Tempos (erster Lauf: 257 statt ~129 BPM).
-    // Darum erst die Periode bestimmen, dann die Anschlaege auf deren Raster
-    // legen — was daneben liegt, ist eine Unterteilung und faellt weg.
+    // --- Tempo: autocorrelation of the flux ---------------------------------------------
+    // The raw onsets alone are NO good as a beat track: an onset detector
+    // also sees eighths and hi-hats, and the median of the distances then ends up
+    // at twice or four times the tempo (first run: 257 instead of ~129 BPM).
+    // So determine the period first, then place the onsets on its
+    // grid — whatever lies beside it is a subdivision and is dropped.
     const int pMin = 18;  // 200 BPM
     const int pMax = 60;  // 60 BPM
     int period = 0;
@@ -457,12 +457,12 @@ bool AudioFileSource::writeProfile(const QString& targetFile, double seconds,
     double best = -1.0;
     for (int p = pMin; p <= pMax && p < frames; ++p)
     {
-        // Tempo-Prior um 120 BPM (Sigma 0,7 Oktaven). OHNE ihn gewinnt
-        // zuverlaessig eine Oktave daneben: das mittlere Raster-Mittel steigt,
-        // je duenner das Raster ist (jeder zweite Schlag trifft staerker), und
-        // ein Onset-Detektor liefert zusaetzlich Achtel. Erster Lauf ohne
-        // Prior: 257 BPM, danach mit reiner Mittelung: 63 BPM — beides
-        // Oktavfehler zum tatsaechlichen ~129er-Takt.
+        // Tempo prior around 120 BPM (sigma 0.7 octaves). WITHOUT it, the result
+        // is reliably one octave off: the mean over the grid rises the
+        // sparser the grid is (every second beat hits harder), and
+        // an onset detector additionally delivers eighths. First run without
+        // prior: 257 BPM, then with plain averaging: 63 BPM — both
+        // octave errors relative to the actual beat of ~129.
         const double bpmP = 60.0 * kFrameRate / p;
         const double octaves = std::log2(bpmP / 120.0);
         const double prior = std::exp(-0.5 * (octaves / 0.7) * (octaves / 0.7));
@@ -486,10 +486,10 @@ bool AudioFileSource::writeProfile(const QString& targetFile, double seconds,
         }
     }
 
-    // --- Beat-Spur: Rasterstellen, an denen die Musik auch wirklich anschlaegt ------------
-    // Reines Raster waere nur ein schoeneres --beat-period. Die Kopplung an die
-    // Anschlaege haelt die Struktur der Vorlage: waehrend eines Breaks bleiben
-    // Rasterstellen leer, im Refrain sitzt jede.
+    // --- Beat track: grid positions where the music really has an onset -------------------
+    // A pure grid would only be a nicer --beat-period. The coupling to the
+    // onsets keeps the structure of the template: during a break, grid
+    // positions stay empty, in the chorus every one is filled.
     std::vector<unsigned char> beats(static_cast<std::size_t>(frames), 0);
     if (period > 0)
     {
@@ -507,11 +507,11 @@ bool AudioFileSource::writeProfile(const QString& targetFile, double seconds,
         }
     }
 
-    // --- Schleifenlaenge auf ein Vielfaches der Periode runden ---------------------------
+    // --- Round the loop length to a multiple of the period -------------------------------
     int eventLoop = frames;
     if (period > 0) eventLoop = std::max(period, (frames / period) * period);
 
-    // --- Schreiben ----------------------------------------------------------------------
+    // --- Write --------------------------------------------------------------------------
     QFile file(targetFile);
     if (!file.open(QIODevice::WriteOnly | QIODevice::Truncate | QIODevice::Text))
         return fail(QStringLiteral("nicht schreibbar: %1").arg(targetFile));
@@ -592,7 +592,7 @@ bool AudioFileSource::writeProfile(const QString& targetFile, double seconds,
 }
 
 // =============================================================================================
-// PcmGeber
+// PcmProvider
 // =============================================================================================
 
 PcmProvider::PcmProvider(const AudioFileSource& source)
@@ -615,11 +615,11 @@ qint64 PcmProvider::readData(char* data, qint64 maxSize)
     {
         if (m_pos >= static_cast<std::int64_t>(pcm.size()))
         {
-            m_pos = m_source->startFrame() * 2;  // umlaufend, wie die Bild-Zufuhr
+            m_pos = m_source->startFrame() * 2;  // wrapping around, like the frame feed
         }
         target[i] = pcm[static_cast<std::size_t>(m_pos++)];
     }
     return samples * static_cast<qint64>(sizeof(float));
 }
 
-}  // namespace lumi::werkzeug
+}  // namespace lumi::tool

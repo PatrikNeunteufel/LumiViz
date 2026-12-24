@@ -2,7 +2,7 @@
   Expression Evaluator Library (NS-EEL) v2
   Copyright (C) 2004-2008 Cockos Incorporated
   Copyright (C) 1999-2003 Nullsoft, Inc.
-  
+
   nseel-cfunc.c: assembly/C implementation of operator/function templates
   This file should be ideally compiled with optimizations towards "minimize size"
 
@@ -24,22 +24,22 @@
 */
 
 
-// ==== LumiViz-Messkopie (S80) ==============================================
-// Kopie von ref/MilkDrop3/code/ns-eel2/nseel-cfunc.c. EINZIGE Aenderung:
-// genrand_int32 zaehlt seine Zuege (lumi_rand_zaehler), und nseel_int_rand
-// loggt die ersten MILKDROPREF_RAND_LOG Aufrufe. Das Verhalten (Folge und
-// Werte) bleibt unveraendert — die Kopie macht den Strom nur SICHTBAR, damit
-// LumiViz seinen Stromstand angleichen kann (Offene_Punkte §3).
-// Einziger Eingriff: lumi_rand_reset() — ruft der Host NUR mit
-// --zufall-lumiviz, und zwar direkt vor LoadPreset.
+// ==== LumiViz measurement copy (S80) =======================================
+// Copy of ref/MilkDrop3/code/ns-eel2/nseel-cfunc.c. ONLY change:
+// genrand_int32 counts its draws (lumi_rand_counter), and nseel_int_rand
+// logs the first MILKDROPREF_RAND_LOG calls. The behaviour (sequence and
+// values) stays unchanged — the copy only makes the stream VISIBLE, so that
+// LumiViz can match its stream position (Offene_Punkte §3).
+// Only intervention: lumi_rand_reset() — called by the host ONLY with
+// --zufall-lumiviz, and directly before LoadPreset.
 // ===========================================================================
 #include <stdlib.h>
 unsigned int lumi_rand_zaehler = 0;
 static int lumi_rand_log = -1;
-// Ruecksetzen auf den Prozessstart (nur mit --zufall-lumiviz): der Kern laedt
-// beim Hochfahren schon ein Startpreset und verbraucht dabei Zuege — je nach
-// Ordnerinhalt verschieden viele. Vor LoadPreset zuruecksetzen = „frischer
-// Prozess, dieses Preset zuerst“, wie LumiViz je Preset.
+// Reset to the process start (only with --zufall-lumiviz): during start-up the
+// core already loads a start preset and uses up draws in the process — how
+// many depends on the folder content. Resetting before LoadPreset = "fresh
+// process, this preset first", as LumiViz does per preset.
 static int lumi_rand_reset_req = 0;
 void lumi_rand_reset(void) { lumi_rand_reset_req = 1; lumi_rand_zaehler = 0; }
 
@@ -112,7 +112,7 @@ static unsigned int genrand_int32(void)
     y ^= (y << 15) & 0xefc60000UL;
     y ^= (y >> 18);
 
-    lumi_rand_zaehler++;  // LumiViz-Messkopie (S80)
+    lumi_rand_zaehler++;  // LumiViz measurement copy (S80)
     return y;
 }
 
@@ -123,7 +123,7 @@ EEL_F NSEEL_CGEN_CALL nseel_int_rand(EEL_F *f)
 {
   EEL_F x=floor(*f);
   if (x < 1.0) x=1.0;
-  if (lumi_rand_log < 0)  // LumiViz-Messkopie (S80)
+  if (lumi_rand_log < 0)  // LumiViz measurement copy (S80)
   {
     const char* e = getenv("MILKDROPREF_RAND_LOG");
     lumi_rand_log = e ? atoi(e) : 0;

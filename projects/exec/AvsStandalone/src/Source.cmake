@@ -3,7 +3,7 @@
 # CMake Architecture V2 - Source Collection
 # ==============================================================================
 # Location: projects/exec/AvsStandalone/src/Source.cmake
-# Target:   AvsStandalone — isolierter AVS-Renderpfad-Test (Session 43)
+# Target:   AvsStandalone — isolated test of the AVS render path (Session 43)
 # ==============================================================================
 
 dbg(${DBG_OFTEN}
@@ -14,10 +14,10 @@ dbg(${DBG_OFTEN}
 # Local file lists for THIS directory
 # ==============================================================================
 
-# Die Multieffekt-Host-Schliessung der App wird DIREKT mitkompiliert (wie beim
-# MilkdropStandalone): die Executables-Phase laeuft VOR dem App-Container,
-# LumiViz.Core existiert hier noch nicht. Explizite Liste — waechst der Host,
-# muss sie mitwachsen (der Linker meldet es).
+# The app's closure of the multi-effect host is compiled in DIRECTLY (as in
+# MilkdropStandalone): the executables phase runs BEFORE the app container,
+# LumiViz.Core does not exist here yet. Explicit list — if the host grows,
+# this must grow with it (the linker reports it).
 set(_myviz_src "${CMAKE_SOURCE_DIR}/projects/apps/LumiViz/src")
 
 set(_local_sources
@@ -40,12 +40,12 @@ set(_local_sources
     "${_myviz_src}/scripting/LuaScriptEngine.cpp"
     "${_myviz_src}/services/VideoFrameCache.cpp"
     "${_myviz_src}/services/LiveVideoFeed.cpp"
-    # Knoten Shape (S121): die Form und ihr Ort unter den mitgelieferten Daten
+    # Shape node (S121): the shape and its place in the bundled data
     "${_myviz_src}/shape/Kontur.cpp"
     "${_myviz_src}/shape/Zeichenform.cpp"
-    "${_myviz_src}/shape/Tonform.cpp"  # Kontur.cpp verwirft dort Gemerktes
+    "${_myviz_src}/shape/Tonform.cpp"  # Contour.cpp discards remembered entries there
     "${_myviz_src}/core/Mitgeliefert.cpp"
-    # Gemeinsam mit MilkdropStandalone (S74): echte Musik als Audioquelle
+    # Shared with MilkdropStandalone (S74): real music as audio source
     "${CMAKE_SOURCE_DIR}/projects/exec/common/AudioFileSource.cpp"
 )
 
@@ -66,10 +66,10 @@ set(_local_inlines
 set(_local_impl
 )
 
-# MSVC: MultiEffectVisualizer.cpp sprengt das COFF-Abschnittslimit (fatal
-# error C1128 im Debug-Build, S66) — /bigobj nur fuer diese Datei (Muster
-# UI/panels/Source.cmake; die Property ist Directory-scoped und muss deshalb
-# in JEDEM Target-Verzeichnis gesetzt werden, das die Datei mitkompiliert).
+# MSVC: MultiEffectVisualizer.cpp exceeds the COFF section limit (fatal
+# error C1128 in the debug build, S66) — /bigobj for this file only (pattern
+# UI/panels/Source.cmake; the property is directory-scoped and therefore has
+# to be set in EVERY target directory that compiles the file).
 set_source_files_properties("${_myviz_src}/visualizers/MultiEffectVisualizer.cpp"
     PROPERTIES COMPILE_OPTIONS "$<$<CXX_COMPILER_ID:MSVC>:/bigobj>")
 

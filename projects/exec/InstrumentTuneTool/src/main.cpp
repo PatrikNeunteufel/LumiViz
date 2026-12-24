@@ -1,22 +1,22 @@
 /**
  ****************************************************************************************
  * @file   main.cpp
- * @brief  InstrumentTuneTool — stimmt die gestimmten Werte einer `.lvinst` und setzt ihren Bezug
- *         (docs/audio/Instrumente_IC_Konzept.md IK2-10 a, IK2-11 a; Stufe 34f-3, S177)
+ * @brief  InstrumentTuneTool — tunes the tuned values of an `.lvinst` and sets their reference
+ *         (docs/audio/Instrumente_IC_Konzept.md IK2-10 a, IK2-11 a; stage 34f-3, S177)
  *
  * @author Patrik Neunteufel
  * @date   November 2026
  *
  * @details
- * Konsole, ohne Fenster. Je Kern-Schicht der Datei: die Werte nach der Tafel lesen (`loop/KernDatei`), mit dem
- * Stimmer des Kerns (`messung::stimmer()`) die veralteten gestimmten Werte neu rechnen (mit `--all` jeden), ihre
- * Abdruecke merken, mit `--reference` den Bezug ueber `kern::normiereNachTafel` setzen und die Datei schreiben. Ohne
- * Aenderung wird nichts geschrieben; `--check` schreibt nie und gibt 1 zurueck, wenn etwas veraltet ist (wie der
- * Waechter `*Instrument Stimmen*`). `--threads <n>` begrenzt den Pool (`kern::setzePoolHoechstens`; S243, fuer lange
- * Laeufe wie die Tafel des Umlauf-Filters der gezupften Instrumente).
+ * Console, no window. Per core layer of the file: read the values according to the table (`loop/KernDatei`), recompute
+ * the stale tuned values with the core's tuner (`measurement::tuners()`) (with `--all` every one), remember their
+ * fingerprints, with `--reference` set the reference via `core::normalizeByTable`, and write the file. Without a
+ * change nothing is written; `--check` never writes and returns 1 if something is stale (like the
+ * guard `*Instrument Stimmen*`). `--threads <n>` limits the pool (`core::setPoolMax`; S243, for long
+ * runs such as the table of the round-trip filter of the plucked instruments).
  *
- * Geschrieben wird mit Qt eingerueckt — fuer die mitgelieferten danach `python asset/loop/instrument_katalog.py`, das
- * die Form und den Kopf aus dem Katalog setzt (Befehl in `asset/loop/README.md`).
+ * Written indented with Qt — for the bundled ones, run `python asset/loop/instrument_catalog.py` afterwards, which
+ * sets the layout and the header from the catalog (command in `asset/loop/README.md`).
  ****************************************************************************************
  */
 
@@ -60,7 +60,7 @@ int main(int argc, char* argv[])
     }
     if (parser.isSet(threadsOpt))
     {
-        // S243 (34k-9, TH1 a): lange Laeufe auf CCD2 mit weniger Threads; das Ergebnis haengt nicht an der Zahl
+        // S243 (34k-9, TH1 a): long runs on CCD2 with fewer threads; the result does not depend on the number
         bool number = false;
         const int n = parser.value(threadsOpt).toInt(&number);
         if (!number || n < 1)
