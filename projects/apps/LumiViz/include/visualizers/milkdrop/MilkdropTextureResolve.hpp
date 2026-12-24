@@ -1,19 +1,19 @@
 /**
  ****************************************************************************************
  * @file   MilkdropTextureResolve.hpp
- * @brief  Gemeinsame Datei-Aufloesung fuer Milkdrop-Texturen und Sprite-Bilder
- *         (S43 — SSOT fuer Render-Lader UND .lvfx-Einbettung beim Speichern)
+ * @brief  Shared file resolution for Milkdrop textures and sprite images
+ *         (S43 — SSOT for the render loader AND the .lvfx embedding on saving)
  *
  * @author LumiPulse Team
  * @date   July 2026
  * @version 1.0.0
  *
  * @details
- * Suchregel (S43): vom Preset-Ordner AUFWAERTS (bis 4 Ebenen) jeweils
- * `textures/`, `sprites/` und den Ordner selbst — das Asset-Pack haelt Bilder
- * in beiden Ordnern, Presets liegen auch in Unterordnern. Nutzer:
- * MilkdropVisualizer (Laufzeit-Lader) und ChainSerializer (Einbettung beim
- * Speichern, Entscheid Patrik S43).
+ * Search rule (S43): from the preset folder UPWARD (up to 4 levels), at each level
+ * `textures/`, `sprites/` and the folder itself — the asset pack keeps images
+ * in both folders, and presets also lie in subfolders. Users:
+ * MilkdropVisualizer (runtime loader) and ChainSerializer (embedding on
+ * saving, decision Patrik S43).
  ****************************************************************************************
  */
 
@@ -28,10 +28,10 @@
 
 namespace lumi::milkdrop {
 
-/// Suchordner: vom Preset-Ordner aufwaerts — und danach die Suchordner aus den
-/// Einstellungen (S116, core/Suchordner.hpp), je mit `textures/`, `sprites/`
-/// und dem Ordner selbst. Was beim Preset liegt, gilt zuerst. Ohne presetDir
-/// bleiben die aus den Einstellungen.
+/// Search folders: from the preset folder upward — and after that the search folders from the
+/// settings (S116, core/SearchFolders.hpp), each with `textures/`, `sprites/`
+/// and the folder itself. What lies next to the preset counts first. Without presetDir
+/// those from the settings remain.
 [[nodiscard]] inline QStringList textureSearchDirs(const QString& presetDir)
 {
     QStringList dirs;
@@ -51,7 +51,7 @@ namespace lumi::milkdrop {
     return dirs;
 }
 
-/// Bild-Endungen wie der Referenz-Lader
+/// Image extensions like the reference loader
 [[nodiscard]] inline const QStringList& textureExtensions()
 {
     static const QStringList kExt = {QStringLiteral("jpg"), QStringLiteral("jpeg"),
@@ -60,7 +60,7 @@ namespace lumi::milkdrop {
     return kExt;
 }
 
-/// Textur-Basisname (`lines2`) → Dateipfad (leer = nicht gefunden)
+/// Texture base name (`lines2`) → file path (empty = not found)
 [[nodiscard]] inline QString resolveTextureFile(const QString& presetDir,
                                                 const QString& baseName)
 {
@@ -76,14 +76,14 @@ namespace lumi::milkdrop {
     return {};
 }
 
-/// Sprite-imageName (ggf. relativer Pfad) → Dateipfad (leer = nicht gefunden)
+/// Sprite imageName (possibly a relative path) → file path (empty = not found)
 [[nodiscard]] inline QString resolveSpriteFile(const QString& presetDir,
                                                const QString& rawName)
 {
     QString rel = rawName;
     rel.replace(QLatin1Char('\\'), QLatin1Char('/'));
-    // S93: ein per Dateidialog gewaehltes Bild steht als absoluter Pfad da —
-    // es gilt ohne Suche, auch an einem Knoten ohne Preset-Ordner.
+    // S93: an image selected in the file dialog is given as an absolute path —
+    // it is used without a search, also on a node without a preset folder.
     if (!rel.isEmpty() && QFileInfo(rel).isAbsolute())
         return QFileInfo::exists(rel) ? rel : QString();
     if (rel.isEmpty()) return {};
@@ -108,7 +108,7 @@ namespace lumi::milkdrop {
             if (!walk.cdUp()) break;
         }
     }
-    // danach die Suchordner aus den Einstellungen (S116)
+    // after that the search folders from the settings (S116)
     for (const QString& base : lumi::core::searchfolders::list())
         if (const QString matches = in(base); !matches.isEmpty()) return matches;
     return {};

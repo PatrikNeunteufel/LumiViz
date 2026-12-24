@@ -13,8 +13,8 @@
 
 #include "visualizers/milkdrop/MilkdropSerializer.hpp"
 #include "visualizers/milkdrop/MilkdropTextureResolve.hpp"
-#include "visualizers/multieffect/MeshWarpWrapper.hpp"      // Gitter-Klemmen (G1, S69)
-#include "visualizers/multieffect/GpuParticlesWrapper.hpp"  // Partikel-Klemmen (G2, S69)
+#include "visualizers/multieffect/MeshWarpWrapper.hpp"      // Lattice clamps (G1, S69)
+#include "visualizers/multieffect/GpuParticlesWrapper.hpp"  // Particle clamps (G2, S69)
 
 #include <QFile>
 #include <QJsonArray>
@@ -46,9 +46,9 @@ std::string getStr(const QJsonObject& o, const char* key)
 {
     return o.value(key).toString().toStdString();
 }
-// Mit Vorgabe: der Aufrufer reicht sein FELD herein, damit die Vorgabe
-// nur im Struct steht (S56). Ein fehlender Schluessel laesst das Feld
-// unangetastet — anders als die Fassung darueber, die "" liefert.
+// With a default: the caller passes in its FIELD, so that the default
+// exists only in the struct (S56). A missing key leaves the field
+// untouched — unlike the version above, which returns "".
 std::string getStr(const QJsonObject& o, const char* key,
                    const std::string& def)
 {
@@ -59,16 +59,16 @@ uint32_t getColor(const QJsonObject& o, const char* key, uint32_t def)
     return o.contains(key) ? static_cast<uint32_t>(o.value(key).toDouble(def)) : def;
 }
 
-// --- Herkunft eines Fremd-Imports (S72) --------------------------------------
-// Die Herkunft steht in einem EIGENEN Unterobjekt `herkunft`. Bis S71 schrieb
-// der Shadertoy-Visitor sie flach an den Knoten — und `name` KOLLIDIERTE dort
-// mit dem Knotennamen: `nodeToJson` setzt `o["name"] = displayName`, der
-// Visitor laeuft danach und ueberschrieb ihn mit dem Shader-Namen. Ein
-// umbenannter Shadertoy-Knoten verlor seinen Namen beim Speichern (BEFUND S72,
-// aufgefallen am Waechter "leere Herkunft schreibt keinen Schluessel").
+// --- Origin of a foreign import (S72) ----------------------------------------
+// The origin is stored in a sub-object of ITS OWN, `origin`. Until S71 the
+// Shadertoy visitor wrote it flat on the node — and there `name` COLLIDED
+// with the node name: `nodeToJson` sets `o["name"] = displayName`, the
+// visitor runs afterwards and overwrote it with the shader name. A
+// renamed Shadertoy node lost its name on saving (FINDING S72,
+// noticed through the guard "empty origin writes no key").
 //
-// Leere Herkunft schreibt gar nichts (schlankes JSON) — deshalb taucht sie auch
-// im Feld-Inventar nicht auf, das einen Vorgabe-Knoten serialisiert.
+// An empty origin writes nothing at all (lean JSON) — which is why it does not
+// appear in the field inventory either, which serializes a default node.
 void writeOrigin(QJsonObject& o, const ImportOrigin& h)
 {
     if (h.empty()) return;
@@ -90,12 +90,12 @@ void readOrigin(const QJsonObject& o, ImportOrigin& h)
         h.license = getStr(j, "license", h.license);
         return;
     }
-    // Alt-Format (bis S71, nur Shadertoy): flach am Knoten. `author`/`url`/
-    // `license` gab es auf Knotenebene nie sonst, die duerfen bedingungslos
-    // gelesen werden. Das flache `name` ist ZWEIDEUTIG — bei jedem anderen
-    // Knoten ist es der Anzeigename. Es zaehlt darum nur, wenn eines der drei
-    // eindeutigen Felder belegt ist; sonst bekaeme jeder alte Knoten eine
-    // Herkunft, die aus seinem eigenen Namen besteht.
+    // Old format (until S71, Shadertoy only): flat on the node. `author`/`url`/
+    // `license` never existed otherwise at node level, they may be read
+    // unconditionally. The flat `name` is AMBIGUOUS — on every other
+    // node it is the display name. It therefore counts only if one of the three
+    // unambiguous fields is filled; otherwise every old node would get an
+    // origin that consists of its own name.
     h.author = getStr(o, "author", h.author);
     h.url = getStr(o, "url", h.url);
     h.license = getStr(o, "license", h.license);
@@ -103,10 +103,10 @@ void readOrigin(const QJsonObject& o, ImportOrigin& h)
         h.name = getStr(o, "name", h.name);
 }
 
-// --- Parameter-Baum (S72) ----------------------------------------------------
-// Rekursiv, weil `ParamGruppe` es ist. Geschrieben wird schlank: was auf der
-// Vorgabe steht, steht nicht im JSON. Eine leere Ablage erzeugt gar keinen
-// Schluessel — deshalb taucht sie im Feld-Inventar nicht auf.
+// --- Parameter tree (S72) ----------------------------------------------------
+// Recursive, because `ParamGroup` is. Writing is lean: what is at its
+// default is not in the JSON. An empty store creates no key at
+// all — which is why it does not appear in the field inventory.
 QJsonObject valueToJson(const ParamValue& w)
 {
     QJsonObject o;
@@ -160,8 +160,8 @@ ParamValue valueFromJson(const QJsonObject& o)
     ParamValue w;
     w.key = getStr(o, "key", w.key);
     w.label = getStr(o, "label", w.key);
-    // Klemmen: ein Typ ausserhalb der Aufzaehlung wuerde im Panel einen
-    // Editor waehlen, den es nicht gibt.
+    // Clamp: a type outside the enumeration would select an
+    // editor in the panel that does not exist.
     const int t = std::clamp(getInt(o, "typ", static_cast<int>(ParamType::Number)),
                              static_cast<int>(ParamType::Bool),
                              static_cast<int>(ParamType::Selection));
@@ -178,7 +178,7 @@ ParamValue valueFromJson(const QJsonObject& o)
     {
         w.min = getDouble(o, "min", w.min);
         w.max = getDouble(o, "max", w.max);
-        // Verdrehte Grenzen kaeme sonst als toter Regler im Panel an.
+        // Swapped limits would otherwise arrive in the panel as a dead control.
         if (w.min > w.max) std::swap(w.min, w.max);
         w.hasRange = true;
         w.number = std::clamp(w.number, w.min, w.max);
@@ -190,8 +190,8 @@ ParamValue valueFromJson(const QJsonObject& o)
     return w;
 }
 
-/// Tiefe der Verschachtelung klemmen: eine zyklisch/absurd tiefe Datei wuerde
-/// den Leser sonst bis in den Stapelueberlauf treiben.
+/// Clamp the nesting depth: a cyclic/absurdly deep file would
+/// otherwise drive the reader into a stack overflow.
 constexpr int kParamDepthMax = 8;
 
 QJsonObject groupToJson(const ParamGroup& g)
@@ -277,7 +277,7 @@ struct WriteVisitor
         o["beatCode"] = QString::fromStdString(p.beatCode);
         if (!p.sourceFile.empty())
             o["sourceFile"] = QString::fromStdString(p.sourceFile);
-        o["verweis"] = p.verweis;  // S82: Inhalt NICHT gespeichert (nodeToJson)
+        o["verweis"] = p.verweis;  // S82: content NOT saved (nodeToJson)
     }
     void operator()(const HostSwitcherParams& p) const  // S82
     {
@@ -292,7 +292,7 @@ struct WriteVisitor
         o["initCode"] = QString::fromStdString(p.initCode);
         o["frameCode"] = QString::fromStdString(p.frameCode);
         o["beatCode"] = QString::fromStdString(p.beatCode);
-        // Song-Slot: ChainNode::songCode (nodeToJson), gleicher Schluessel
+        // Song slot: ChainNode::songCode (nodeToJson), same key
     }
     void operator()(const ClearParams& p) const
     {
@@ -581,16 +581,16 @@ struct WriteVisitor
     }
     void operator()(const SetRenderModeParams& p) const
     {
-        // NICHT "enabled": diesen Schluessel belegt schon der Knoten selbst
-        // (nodeToJson schreibt ihn VOR dem Visitor, der ihn dann ueberschrieb).
-        // Damit ging der Auge-Zustand eines Set-Render-Mode-Knotens beim
-        // Speichern verloren und beide Flags lasen beim Laden denselben Wert
-        // (Befund S51, aufgefallen im .lvfx-Roundtrip).
+        // NOT "enabled": this key is already taken by the node itself
+        // (nodeToJson writes it BEFORE the visitor, which then overwrote it).
+        // As a result the eye state of a Set Render Mode node was lost on
+        // saving, and both flags read the same value on loading
+        // (finding S51, noticed in the .lvfx round trip).
         o["overrideBlend"] = p.enabled;
         o["lineWidth"] = p.lineWidth;
         o["lineBlend"] = p.lineBlend;
-        // Fehlte bis S79 — der Leser kannte den Schluessel, der Schreiber
-        // nicht: ein gespeichertes Adjustable-Alpha fiel still auf 128 zurueck.
+        // Was missing until S79 — the reader knew the key, the writer did
+        // not: a saved adjustable alpha silently fell back to 128.
         o["adjustAlpha"] = p.adjustAlpha;
         o["initCode"] = QString::fromStdString(p.initCode);
         o["frameCode"] = QString::fromStdString(p.frameCode);
@@ -1052,7 +1052,7 @@ struct WriteVisitor
         o["outlineColor"] = static_cast<double>(p.outlineColor);
         o["outlineSize"] = p.outlineSize;
         o["shadow"] = p.shadow;
-        // Parameter-Skript (S86) — immer geschrieben wie bei allen Skript-Knoten (Feld-Inventar)
+        // Parameter script (S86) — always written, as for all script nodes (field inventory)
         o["initCode"] = QString::fromStdString(p.initCode);
         o["frameCode"] = QString::fromStdString(p.frameCode);
         o["beatCode"] = QString::fromStdString(p.beatCode);
@@ -1070,7 +1070,7 @@ struct WriteVisitor
         o["initCode"] = QString::fromStdString(p.initCode);
         o["frameCode"] = QString::fromStdString(p.frameCode);
         o["beatCode"] = QString::fromStdString(p.beatCode);
-        o["lineCode"] = QString::fromStdString(p.lineCode);  // S91: je gegangener Zeile
+        o["lineCode"] = QString::fromStdString(p.lineCode);  // S91: per line sung past
     }
     void operator()(const ShapeParams& p) const  // S121
     {
@@ -1136,12 +1136,12 @@ struct WriteVisitor
         o["offsetMs"] = p.offsetMs;
         o["beatsPerLine"] = p.beatsPerLine;
         o["showSyncMark"] = p.showSyncMark;
-        o["previewScale"] = p.previewScale;  // S90, LB1b: Vorschau-Zeilen
+        o["previewScale"] = p.previewScale;  // S90, LB1b: preview lines
         o["previewWeight"] = p.previewWeight;
         o["previewXShift"] = p.previewXShift;
         o["previewYShift"] = p.previewYShift;
         o["lineSpacing"] = p.lineSpacing;
-        o["wordScale"] = p.wordScale;  // S90, LB2: das laufende Wort
+        o["wordScale"] = p.wordScale;  // S90, LB2: the current word
         o["useWordColor"] = p.useWordColor;
         o["colorWord"] = static_cast<double>(p.colorWord);
         o["wordLayout"] = p.wordLayout;
@@ -1150,8 +1150,8 @@ struct WriteVisitor
         o["initCode"] = QString::fromStdString(p.initCode);
         o["frameCode"] = QString::fromStdString(p.frameCode);
         o["beatCode"] = QString::fromStdString(p.beatCode);
-        o["lineCode"] = QString::fromStdString(p.lineCode);  // S89: je Zeilenwechsel
-        o["wordCode"] = QString::fromStdString(p.wordCode);  // S90: je Wortwechsel
+        o["lineCode"] = QString::fromStdString(p.lineCode);  // S89: per line change
+        o["wordCode"] = QString::fromStdString(p.wordCode);  // S90: per word change
     }
     void operator()(const AviParams& p) const
     {
@@ -1161,7 +1161,7 @@ struct WriteVisitor
         o["adapt"] = p.adapt;
         o["persist"] = p.persist;
         o["speedMs"] = p.speedMs;
-        // Parameter-Skript (S86) — immer geschrieben wie bei allen Skript-Knoten (Feld-Inventar)
+        // Parameter script (S86) — always written, as for all script nodes (field inventory)
         o["initCode"] = QString::fromStdString(p.initCode);
         o["frameCode"] = QString::fromStdString(p.frameCode);
         o["beatCode"] = QString::fromStdString(p.beatCode);
@@ -1364,17 +1364,17 @@ struct WriteVisitor
     }
     void operator()(const MilkdropNodeParams& p) const
     {
-        // eingebettetes Milkdrop-Schwester-Dokument (MilkdropSerializer, M6.1):
-        // Shader-/Skript-Texte bleiben SSOT, die Klassifikation wird beim
-        // Laden neu abgeleitet. presetDir = Textur-Suchbasis.
+        // embedded Milkdrop sister document (MilkdropSerializer, M6.1):
+        // shader/script texts remain the SSOT, the classification is derived
+        // anew on loading. presetDir = texture search base.
         o["preset"] = lumi::milkdrop::presetToJson(p.preset);
         o["presetDir"] = QString::fromStdString(p.presetDir);
         o["meshX"] = p.meshX;
         o["meshY"] = p.meshY;
         o["debugGrid"] = p.debugGrid;
         o["debugMotionVectors"] = p.debugMotionVectors;
-        // Puffer-Wechsel (S66) — Node-Einstellung; die transienten Felder
-        // (wechselZaehler/wechselErbe) reisen bewusst NICHT mit
+        // Buffer change (S66) — node setting; the transient fields
+        // (wechselZaehler/wechselErbe) deliberately do NOT travel along
         o["pufferWechsel"] = [&p] {
             switch (p.pufferWechsel)
             {
@@ -1389,11 +1389,11 @@ struct WriteVisitor
         o["pufferFading"] = p.pufferFading;
         o["pufferAusblendSek"] = p.pufferAusblendSek;
 
-        // Bild-Einbettung (Entscheid Patrik S43): beim SPEICHERN genau die
-        // aktuell referenzierten Bilder einbetten — Datei-Bytes bevorzugt
-        // (Quelle bleiben die Asset-Ordner), sonst die vorhandene Einbettung
-        // uebernehmen. Nicht mehr referenzierte Alt-Eintraege entfallen
-        // automatisch. randNN-Sampler bleiben Ordner-Zufall.
+        // Image embedding (decision Patrik S43): on SAVING, embed exactly the
+        // currently referenced images — file bytes preferred
+        // (the asset folders remain the source), otherwise carry over the existing
+        // embedding. Old entries no longer referenced drop out
+        // automatically. randNN samplers remain a random pick from the folder.
         QJsonObject images;
         const QString dir = QString::fromStdString(p.presetDir);
         const auto embed = [&](const std::string& key, const QString& filePath) {
@@ -1418,7 +1418,7 @@ struct WriteVisitor
             embed(s.imageName, lumi::milkdrop::resolveSpriteFile(
                                    dir, QString::fromStdString(s.imageName)));
         }
-        // Custom-Sampler aus den Shader-Texten (Deklarationszeilen)
+        // Custom samplers from the shader texts (declaration lines)
         static const QRegularExpression kSamplerDecl(
             QStringLiteral("\\bsampler(?:2D|3D)?\\s+sampler_([A-Za-z0-9_]+)"));
         static const QRegularExpression kRand(QStringLiteral("^rand\\d\\d(_.+)?$"));
@@ -1441,7 +1441,7 @@ struct WriteVisitor
                     base.startsWith(QLatin1String("noise")) ||
                     kRand.match(base).hasMatch())
                 {
-                    continue;  // Builtins/Zufall — nicht einbetten
+                    continue;  // Builtins/random — do not embed
                 }
                 embed(base.toStdString(),
                       lumi::milkdrop::resolveTextureFile(dir, base));
@@ -1454,13 +1454,13 @@ struct WriteVisitor
     void operator()(const ShadertoyParams& p) const
     {
         o["code"] = QString::fromStdString(p.code);
-        // SSOT der Kanal-Bindungen ist imageInput (das frühe audioChannel-Feld
-        // existiert nur noch als Lese-Migration)
+        // The SSOT of the channel bindings is imageInput (the early audioChannel field
+        // exists only as a read migration)
         QJsonArray imageInput;
         for (int v : p.imageInput) imageInput.append(v);
         o["imageInput"] = imageInput;
         o["blend"] = p.blend;
-        // Buffer A..D (S4) — nur schreiben, wenn vorhanden (schlankes JSON)
+        // Buffer A..D (S4) — write only if present (lean JSON)
         if (!p.buffers.empty())
         {
             QJsonArray buffers;
@@ -1475,7 +1475,7 @@ struct WriteVisitor
             }
             o["buffers"] = buffers;
         }
-        // Herkunft (S3-Import) — flach am Knoten, leere Felder weglassen
+        // Origin (S3 import) — flat on the node, omit empty fields
         writeOrigin(o, p.origin);
         o["initCode"] = QString::fromStdString(p.initCode);
         o["frameCode"] = QString::fromStdString(p.frameCode);
@@ -1552,8 +1552,8 @@ struct WriteVisitor
         o["initCode"] = QString::fromStdString(p.initCode);
         o["frameCode"] = QString::fromStdString(p.frameCode);
         o["beatCode"] = QString::fromStdString(p.beatCode);
-        // Bildquellen: Name + Bindung. Der NAME muss mit, weil er aus dem
-        // Shader stammt und die Reihenfolge allein ihn nicht wiederherstellt.
+        // Image sources: name + binding. The NAME has to go along, because it comes from
+        // the shader and the order alone does not restore it.
         if (!p.sources.empty())
         {
             QJsonArray q;
@@ -1566,8 +1566,8 @@ struct WriteVisitor
             }
             o["quellen"] = q;
         }
-        // Multipass-Durchgaenge (PASSES). Die TARGET-Namen sind Teil des
-        // Shader-Textes (uniform-Zeilen), muessen also mitgesichert werden.
+        // Multipass passes (PASSES). The TARGET names are part of the
+        // shader text (uniform lines), so they have to be saved too.
         if (!p.passes.empty())
         {
             QJsonArray pa;
@@ -1615,7 +1615,7 @@ EffectParams readParams(const QString& type, const QJsonObject& o)
         p.frameCode = getStr(o, "frameCode", p.frameCode);
         return p;
     }
-    if (type == "hostgroup")  // HG1 — .lvfx2-Kennzeichen
+    if (type == "hostgroup")  // HG1 — .lvfx2 marker
     {
         HostGroupParams p;
         p.blendOut = static_cast<BlendMode>(getInt(o, "blendOut", static_cast<int>(p.blendOut)));
@@ -1785,8 +1785,8 @@ EffectParams readParams(const QString& type, const QJsonObject& o)
     if (type == "blitterFeedback")
     {
         BlitterFeedbackParams p;
-        // Alt-Dokument? Das erkennt man am ALTEN Feld. Fehlt beides,
-        // gelten die Vorgaben des Structs (S56).
+        // Old document? The OLD field tells. If both are missing,
+        // the defaults of the struct apply (S56).
         if (o.contains("scale") ||
             (!o.contains("zoom") && !o.contains("beatZoom")))
         {
@@ -1795,7 +1795,7 @@ EffectParams readParams(const QString& type, const QJsonObject& o)
         }
         else
         {
-            // Alt-Dokumente (vor S48): zoom-Float war 1 + scale/1024.
+            // Old documents (before S48): the zoom float was 1 + scale/1024.
             p.scale = static_cast<int>(
                 std::lround((getDouble(o, "zoom", 1.03) - 1.0) * 1024.0));
             p.scale2 = static_cast<int>(
@@ -1812,10 +1812,10 @@ EffectParams readParams(const QString& type, const QJsonObject& o)
     if (type == "rotoBlitter")
     {
         RotoBlitterParams p;
-        // s. Blitter Feedback: die Weiche haengt am ALTEN Feld. Ohne das
-        // hier zoomte ein Preset ohne `zoomScale` auf 0 statt auf den
-        // neutralen 31 — das Bild saettigte, und alle fuenf Felder des
-        // Knotens galten als stumm (Befund S56).
+        // See Blitter Feedback: the switch depends on the OLD field. Without this,
+        // a preset without `zoomScale` zoomed to 0 instead of the
+        // neutral 31 — the image saturated, and all five fields of the
+        // node were considered mute (finding S56).
         if (o.contains("zoomScale") ||
             (!o.contains("zoom") && !o.contains("rotationSpeed")))
         {
@@ -1825,8 +1825,8 @@ EffectParams readParams(const QString& type, const QJsonObject& o)
         }
         else
         {
-            // Alt-Dokumente (vor S48): zoom = 1 + zoom_scale/1024,
-            // rotationSpeed = rot_dir/32 (Grad/Frame ~ rotDir-32).
+            // Old documents (before S48): zoom = 1 + zoom_scale/1024,
+            // rotationSpeed = rot_dir/32 (degrees/frame ~ rotDir-32).
             p.zoomScale = static_cast<int>(
                 std::lround((getDouble(o, "zoom", 1.0) - 1.0) * 1024.0));
             p.rotDir = 32 + static_cast<int>(
@@ -1939,8 +1939,8 @@ EffectParams readParams(const QString& type, const QJsonObject& o)
     {
         DynamicShiftParams p;
         p.blend = getBool(o, "blend", p.blend);
-        // `bilinear` ist der Altname (bis S54) — vorhandene .lvfx lesen
-        // sich damit weiter; der Vorgabewert folgt dem Original.
+        // `bilinear` is the old name (until S54) — existing .lvfx files can
+        // still be read that way; the default value follows the original.
         p.subpixel = getBool(o, "subpixel", getBool(o, "bilinear", true));
         p.initCode = getStr(o, "initCode", p.initCode);
         p.frameCode = getStr(o, "frameCode", p.frameCode);
@@ -1955,8 +1955,8 @@ EffectParams readParams(const QString& type, const QJsonObject& o)
         p.beatCode = getStr(o, "beatCode", p.beatCode);
         p.pixelCode = getStr(o, "pixelCode", p.pixelCode);
         p.blend = getBool(o, "blend", p.blend);
-        // `bilinear` ist der Altname (bis S54) — vorhandene .lvfx lesen
-        // sich damit weiter; der Vorgabewert folgt dem Original.
+        // `bilinear` is the old name (until S54) — existing .lvfx files can
+        // still be read that way; the default value follows the original.
         p.subpixel = getBool(o, "subpixel", getBool(o, "bilinear", false));
         return p;
     }
@@ -2041,8 +2041,8 @@ EffectParams readParams(const QString& type, const QJsonObject& o)
     if (type == "setRenderMode")
     {
         SetRenderModeParams p;
-        // Altbestand: bis S51 stand das Override-Flag unter "enabled" und hat
-        // dabei den Knoten-Schalter ueberschrieben — als Rueckfall weiter lesen.
+        // Legacy files: until S51 the override flag was stored under "enabled" and
+        // overwrote the node switch — keep reading it as a fallback.
         p.enabled = getBool(o, "overrideBlend", getBool(o, "enabled", true));
         p.lineWidth = getInt(o, "lineWidth", p.lineWidth);
         p.lineBlend = getInt(o, "lineBlend", p.lineBlend);
@@ -2230,7 +2230,7 @@ EffectParams readParams(const QString& type, const QJsonObject& o)
     if (type == "simpleScope")
     {
         SimpleScopeParams p;
-        // s. Blitter Feedback: die Weiche haengt am ALTEN Feld.
+        // See Blitter Feedback: the switch depends on the OLD field.
         if (o.contains("mode") ||
             (!o.contains("source") && !o.contains("drawMode")))
         {
@@ -2238,8 +2238,8 @@ EffectParams readParams(const QString& type, const QJsonObject& o)
         }
         else
         {
-            // Alt-Dokumente (vor S48): source (0 Spektrum / 1 Waveform) +
-            // drawMode (0 Linien / 1 Punkte) — solid gab es noch nicht.
+            // Old documents (before S48): source (0 spectrum / 1 waveform) +
+            // drawMode (0 lines / 1 dots) — solid did not exist yet.
             const int source = getInt(o, "source", 1);
             const int drawMode = getInt(o, "drawMode", 0);
             if (drawMode == 1) p.mode = source == 1 ? 5 : 4;
@@ -2265,7 +2265,7 @@ EffectParams readParams(const QString& type, const QJsonObject& o)
         p.colorRight = getColor(o, "colorRight", p.colorRight);
         p.mode = getInt(o, "mode", p.mode);
         p.smoothing = static_cast<float>(getDouble(o, "smoothing", p.smoothing));
-        // Vorgabe = der Original-Ausdruck `3.14159f/6.0f`, nicht pi/6 (s. Struct).
+        // Default = the original expression `3.14159f/6.0f`, not pi/6 (see struct).
         p.spinStep = static_cast<float>(
             getDouble(o, "spinStep", static_cast<double>(p.spinStep)));
         p.initCode = getStr(o, "initCode", p.initCode);
@@ -2286,8 +2286,8 @@ EffectParams readParams(const QString& type, const QJsonObject& o)
             p.position = getInt(o, "position", p.position);
             p.size = getInt(o, "size", p.size);
             p.rot = getInt(o, "rot", p.rot);
-            // S53 freigemacht — Vorgabe = das bisherige feste Verhalten, ein
-            // alteres Preset ohne diese Schluessel bleibt also unveraendert.
+            // Opened up in S53 — default = the previous fixed behavior, so an
+            // older preset without these keys stays unchanged.
             p.spokes = getInt(o, "spokes", p.spokes);
             p.rotScale = static_cast<float>(getDouble(o, "rotScale", p.rotScale));
             p.amplitude = static_cast<float>(getDouble(o, "amplitude", p.amplitude));
@@ -2388,8 +2388,8 @@ EffectParams readParams(const QString& type, const QJsonObject& o)
         p.frameCode = getStr(o, "frameCode", p.frameCode);
         p.beatCode = getStr(o, "beatCode", p.beatCode);
         p.pointCode = getStr(o, "pointCode", p.pointCode);
-        // Vorgabe GEFUELLT = Referenzverhalten (S51); alte Dateien ohne den
-        // Schluessel bleiben damit unveraendert.
+        // Default FILLED = reference behavior (S51); old files without the
+        // key thus stay unchanged.
         p.filled = getBool(o, "filled", p.filled);
         p.lineWidth = static_cast<float>(getDouble(o, "lineWidth", p.lineWidth));
         return p;
@@ -2846,8 +2846,8 @@ EffectParams readParams(const QString& type, const QJsonObject& o)
         p.color = getColor(o, "color", p.color);
         p.blend = getInt(o, "blend", p.blend);
         p.channel = getInt(o, "channel", p.channel);
-        // Vorgabe false: ein importiertes Preset traegt `which_ch`, das im
-        // Original nichts bewirkt — es soll auch bei uns nichts bewirken.
+        // Default false: an imported preset carries `which_ch`, which has no
+        // effect in the original — it should have no effect here either.
         p.useChannel = getBool(o, "useChannel", p.useChannel);
         p.bands = getInt(o, "bands", p.bands);
         p.initCode = getStr(o, "initCode", p.initCode);
@@ -2967,8 +2967,8 @@ EffectParams readParams(const QString& type, const QJsonObject& o)
         p.debugGrid = getBool(o, "debugGrid", p.debugGrid);
         p.debugMotionVectors =
             getBool(o, "debugMotionVectors", p.debugMotionVectors);
-        // Puffer-Wechsel (S66): fehlende/unbekannte Werte ⇒ AppEinstellung
-        // (Migration — Bestands-Dokumente laden unveraendert)
+        // Buffer change (S66): missing/unknown values ⇒ AppSetting
+        // (migration — existing documents load unchanged)
         {
             const QString pw = o.value("pufferWechsel").toString();
             p.pufferWechsel = pw == QLatin1String("behalten")
@@ -2985,14 +2985,14 @@ EffectParams readParams(const QString& type, const QJsonObject& o)
             const double ab = getDouble(o, "pufferAusblendSek", p.pufferAusblendSek);
             p.pufferAusblendSek = ab < 0.1 ? 0.1 : (ab > 60.0 ? 60.0 : ab);
         }
-        // Bild-Einbettung (S43) — fehlt der Block, bleibt die Map leer
+        // Image embedding (S43) — if the block is missing, the map stays empty
         const QJsonObject images = o.value("images").toObject();
         for (auto it = images.begin(); it != images.end(); ++it)
         {
             p.embeddedImages[it.key().toStdString()] =
                 it.value().toString().toStdString();
         }
-        p.revision = 1;  // frisch geladen = erste Revision fuer den Render-Host
+        p.revision = 1;  // freshly loaded = first revision for the render host
         return p;
     }
     if (type == "shadertoy")
@@ -3013,7 +3013,7 @@ EffectParams readParams(const QString& type, const QJsonObject& o)
         }
         else
         {
-            // Migration: frühe Dokumente kennen nur audioChannel (S1–S3)
+            // Migration: early documents know only audioChannel (S1–S3)
             const int audio = getInt(o, "audioChannel", 0);
             p.imageInput = {-1, -1, -1, -1};
             if (audio >= 0 && audio < 4)
@@ -3029,8 +3029,8 @@ EffectParams readParams(const QString& type, const QJsonObject& o)
             readInput(b.value("input").toArray(), pass.input);
             p.buffers.push_back(std::move(pass));
         }
-        // Alt-Format-Lesen kommt gratis: die Schluessel sind dieselben wie vor
-        // S72, als die vier Felder noch direkt an ShadertoyParams hingen.
+        // Reading the old format comes for free: the keys are the same as before
+        // S72, when the four fields still hung directly on ShadertoyParams.
         readOrigin(o, p.origin);
         p.initCode = getStr(o, "initCode", p.initCode);
         p.frameCode = getStr(o, "frameCode", p.frameCode);
@@ -3134,7 +3134,7 @@ EffectParams readParams(const QString& type, const QJsonObject& o)
             const QJsonObject e = v.toObject();
             IsfImageSource s;
             s.name = getStr(e, "name", s.name);
-            if (s.name.empty()) continue;  // ohne Namen nicht zuzuordnen
+            if (s.name.empty()) continue;  // cannot be assigned without a name
             s.binding = std::clamp(getInt(e, "bindung", s.binding),
                                    lumi::multieffect::isffilter::kSourceAudioFft,
                                    lumi::multieffect::isffilter::kSourceMax);
@@ -3150,8 +3150,8 @@ EffectParams readParams(const QString& type, const QJsonObject& o)
             z.height = getStr(e, "hoehe", z.height);
             z.floatingPoint = getBool(e, "gleitkomma", z.floatingPoint);
             z.persistent = getBool(e, "bestaendig", z.persistent);
-            // Mehr als 8 Durchgaenge hat kein Shader der Bibliothek; die
-            // Grenze schuetzt vor einer Datei, die den Speicher sprengt.
+            // No shader in the library has more than 8 passes; the
+            // limit protects against a file that blows up memory.
             if (p.passes.size() < 8) p.passes.push_back(std::move(z));
         }
         readParameters(o, p.parameter);
@@ -3276,11 +3276,11 @@ QJsonObject nodeToJson(const ChainNode& node)
     o["name"] = QString::fromStdString(node.displayName);
     if (!node.description.empty())
         o["description"] = QString::fromStdString(node.description);
-    // Song-Slot (S82): nur wenn belegt — Dateien ohne Song-Code bleiben gleich
+    // Song slot (S82): only if filled — files without song code stay the same
     if (!node.songCode.empty()) o["songCode"] = QString::fromStdString(node.songCode);
-    // „Script active" (S83): nur der Ausnahmefall steht in der Datei.
+    // "Script active" (S83): only the exception is stored in the file.
     if (!node.scriptsActive) o["scriptsActive"] = false;
-    // Modulation (F4, S85): nur wenn belegt bzw. abgeschaltet
+    // Modulation (F4, S85): only if assigned or switched off
     if (!node.mods.empty())
     {
         QJsonArray mods;
@@ -3291,12 +3291,12 @@ QJsonObject nodeToJson(const ChainNode& node)
             j["source"] = QString::fromLatin1(modSourceKey(m.source));
             j["depth"] = m.depth;
             if (isLfo(m.source)) j["rateHz"] = m.rateHz;
-            // F4d (S86): nur wenn der LFO im Takt laeuft
+            // F4d (S86): only if the LFO runs in sync with the bar
             if (isLfo(m.source) && m.rateBeats > 0.0) j["rateBeats"] = m.rateBeats;
             if (m.smoothing != 0.0) j["smoothing"] = m.smoothing;
             if (!m.active) j["active"] = false;
-            // F4b (S86): Ziel nur an Farbfeldern — Dateien mit Zahlfeld-
-            // Modulationen bleiben gleich
+            // F4b (S86): target only on color fields — files with modulations of
+            // number fields stay the same
             if (m.target != ModTarget::Value) j["target"] = QString::fromLatin1(modTargetKey(m.target));
             mods.append(j);
         }
@@ -3305,8 +3305,8 @@ QJsonObject nodeToJson(const ChainNode& node)
     if (!node.modsActive) o["modulationActive"] = false;
     std::visit(WriteVisitor{o}, node.params);
 
-    // Listen + Host-Gruppen (HG1) tragen children — ein Presetverweis (S82)
-    // nicht: sein Inhalt kommt beim Laden frisch aus der Datei
+    // Lists + host groups (HG1) carry children — a preset link (S82)
+    // does not: its content comes fresh from the file on loading
     if (node.isContainer() && !node.isReference())
     {
         QJsonArray children;
@@ -3329,7 +3329,7 @@ ChainNode nodeFromJson(const QJsonObject& obj, QStringList* report)
     node.description = obj.value("description").toString().toStdString();
     node.songCode = obj.value("songCode").toString().toStdString();  // S82
     node.scriptsActive = obj.value("scriptsActive").toBool(true);    // S83
-    // Modulation (F4, S85) — Leser klemmt, unbekannte Quelle meldet
+    // Modulation (F4, S85) — the reader clamps, an unknown source is reported
     node.modsActive = obj.value("modulationActive").toBool(true);
     for (const QJsonValue& v : obj.value("mods").toArray())
     {

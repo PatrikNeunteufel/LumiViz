@@ -1,25 +1,25 @@
 /**
  ****************************************************************************************
- * @file   EigeneUniforms.hpp
- * @brief  Uniforms, die ein GLSL-Modul selbst deklariert — als Skriptvariablen
+ * @file   OwnUniforms.hpp
+ * @brief  Uniforms that a GLSL module declares itself — as script variables
  *
  * @author Patrik Neunteufel
  * @date   September 2026
  *
  * @details
- * Block E der Formelfelder (Entscheid Patrik S79, 1a): Wer im Code eines
- * Shadertoy-, Pixel-Filter-, Mesh-Warp- oder GPU-Partikel-Knotens
- * `uniform float wobble;` schreibt, hat im Parameter-Skript die Variable
- * `wobble`. Derselbe Grundsatz wie bei ISF: der Name im Shader IST der Name im
- * Skript.
+ * Block E of the formula fields (decision Patrik S79, 1a): anyone who writes
+ * `uniform float wobble;` in the code of a Shadertoy, pixel filter, mesh warp or
+ * GPU particle node has the variable `wobble` in the parameter script. The same
+ * principle as with ISF: the name in the shader IS the name in the
+ * script.
  *
- * Erkannt werden `float`, `int`, `bool` und `vec2`/`vec3`/`vec4` (Vektoren im
- * Skript als `<name>_x/_y/_z/_w`), auch mehrere Namen je Zeile
- * (`uniform float a, b;`). Sampler, Arrays und Matrizen bleiben aussen vor —
- * ein Skript liefert Zahlen. Kommentare werden vorher entfernt, damit eine
- * auskommentierte Zeile keinen Namen belegt.
+ * Detected are `float`, `int`, `bool` and `vec2`/`vec3`/`vec4` (vectors in the
+ * script as `<name>_x/_y/_z/_w`), also several names per line
+ * (`uniform float a, b;`). Samplers, arrays and matrices are left out —
+ * a script delivers numbers. Comments are removed first, so that a
+ * commented-out line does not occupy a name.
  *
- * Header-only und GL-frei: pur testbar (test_EigeneUniforms.cpp).
+ * Header-only and GL-free: testable in isolation (test_OwnUniforms.cpp).
  ****************************************************************************************
  */
 #pragma once
@@ -41,12 +41,12 @@ struct OwnUniform
     };
     std::string name;
     Type type = Type::Float;
-    int components = 1;  ///< 1, bei Vec 2..4
+    int components = 1;  ///< 1, for Vec 2..4
 };
 
 namespace detail {
 
-/// `//`- und `/* */`-Kommentare durch Leerzeichen ersetzen (Zeilen bleiben).
+/// Replace `//` and `/* * /` comments by spaces (lines stay).
 inline std::string withoutComments(const std::string& s)
 {
     std::string out = s;
@@ -76,7 +76,7 @@ inline bool isNameCharacter(char c)
 
 }  // namespace detail
 
-/// Alle vom Code selbst deklarierten Zahl-Uniforms, in Reihenfolge, ohne Doppelte.
+/// All number uniforms declared by the code itself, in order, without duplicates.
 [[nodiscard]] inline std::vector<OwnUniform> ownUniforms(const std::string& code)
 {
     std::vector<OwnUniform> out;
@@ -93,8 +93,8 @@ inline bool isNameCharacter(char c)
         const std::string decl = s.substr(i, end - i);
         pos = end + 1;
 
-        // Woerter zerlegen: Praezision (lowp/mediump/highp) ueberspringen,
-        // dann Typ, dann die Namensliste.
+        // Split into words: skip the precision (lowp/mediump/highp),
+        // then the type, then the list of names.
         std::vector<std::string> words;
         std::string word;
         for (char c : decl + ' ')
@@ -124,10 +124,10 @@ inline bool isNameCharacter(char c)
             proto.type = OwnUniform::Type::Vec;
             proto.components = type[3] - '0';
         }
-        else continue;  // sampler2D, mat4, … — kein Skriptwert
+        else continue;  // sampler2D, mat4, … — not a script value
 
-        // Namensliste: alles hinter dem Typwort, an Kommas getrennt; ein
-        // Initialisierer (`= 1.0`) gehoert nicht zum Namen.
+        // List of names: everything after the type word, separated by commas; an
+        // initializer (`= 1.0`) does not belong to the name.
         const std::string rest = decl.substr(decl.find(type) + type.size());
         std::size_t start = 0;
         while (start <= rest.size())
@@ -141,7 +141,7 @@ inline bool isNameCharacter(char c)
                 if (!std::isspace(static_cast<unsigned char>(c))) n += c;
             start = comma + 1;
             if (n.empty() || std::isdigit(static_cast<unsigned char>(n[0])) != 0) continue;
-            if (n.find('[') != std::string::npos) continue;  // Arrays aussen vor
+            if (n.find('[') != std::string::npos) continue;  // Arrays are left out
             bool valid = true;
             for (char c : n) valid = valid && detail::isNameCharacter(c);
             if (!valid) continue;

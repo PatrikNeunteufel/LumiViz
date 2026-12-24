@@ -1,7 +1,7 @@
 /**
  ****************************************************************************************
  * @file   AudioUtil.hpp
- * @brief  Shared audio buffer helpers (Phase 4 Schritt 5.6)
+ * @brief  Shared audio buffer helpers (Phase 4 step 5.6)
  *
  * Consolidates the per-visualizer stereo-split/resample copies. The dead
  * duplicates in Oscilloscope/Superscope were removed with their migrations;

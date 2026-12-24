@@ -40,17 +40,17 @@ namespace lumi::multieffect {
 struct TranslationResult
 {
     ChainNode root;                    ///< compiled + ready for setChain()
-    /// PROBLEME: Parser-Warnungen, nicht unterstuetzte Effekte, fehlende
-    /// Dateien. Nur diese Liste rechtfertigt ein Meldungsfenster.
+    /// PROBLEMS: parser warnings, unsupported effects, missing
+    /// files. Only this list justifies a message window.
     std::vector<std::string> report;
     /**
-     * HINWEISE: was der Import planmaessig getan hat — `_p`-Umbenennungen der
-     * Kollisionsregel (D2), bewusst ignorierte Effekte.
+     * HINTS: what the import did as planned — `_p` renames of the
+     * collision rule (D2), effects ignored on purpose.
      *
-     * Getrennt vom Report, weil beides zusammen im Dialog die wirklichen
-     * Probleme unsichtbar machte: ein Preset mit einem Dutzend Umbenennungen
-     * ergab ein Dutzend Zeilen Rauschen (Entscheid Patrik, S51). Die Hinweise
-     * landen stattdessen im "Import Notes"-Knoten der Kette.
+     * Separate from the report, because both together in the dialog made the real
+     * problems invisible: a preset with a dozen renames
+     * gave a dozen lines of noise (decision Patrik, S51). The hints
+     * go into the "Import Notes" node of the chain instead.
      */
     std::vector<std::string> notes;
     int effectCount = 0;               ///< mapped nodes (root excluded)

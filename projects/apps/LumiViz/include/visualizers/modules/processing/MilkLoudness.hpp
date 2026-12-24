@@ -6,9 +6,9 @@
  *         lines 8749-8779 + utility.cpp AdjustRateToFPS; BSD, Nullsoft/MilkDrop3)
  *
  * @author LumiPulse Team (port); original algorithm: Nullsoft, Inc. (BSD)
- * @date   July 2026 (1.1.0: August 2026 — Kaltstart rampt von 0 wie das Original,
- *         die Erste-Wert-Saat machte alle Baender bitgleich 1.0 und provozierte
- *         exakte 0/0-Divisionen in Band-Differenz-Presets, S64)
+ * @date   July 2026 (1.1.0: August 2026 — the cold start ramps from 0 like the original;
+ *         the first-value seed made all bands bit-identical 1.0 and provoked
+ *         exact 0/0 divisions in band difference presets, S64)
  * @version 1.1.0
  *
  * @details
@@ -23,7 +23,7 @@
  * long-average rate 0.992 (0.9 during the first 50 warm-up frames), rates
  * fps-corrected via AdjustRateToFPS (rate^(30/fps)), division guard 0.001 -> 1.0.
  *
- * MilkDrop-Import M2 (Skript-Vertrag), MilkDrop_Import_Konzept.md §3.2.
+ * MilkDrop import M2 (script contract), MilkDrop_Import_Konzept.md §3.2.
  * Threading: plain object, one thread at a time (render-thread owned).
  ****************************************************************************************
  */
@@ -68,11 +68,11 @@ public:
         const std::array<double, kBands> imm = {bassImm, midImm, trebImm};
         if (fps <= 0.0) fps = kReferenceFps;
 
-        // Kaltstart rampt von 0 wie das Original (fruehe Frames spiken ~1/(1-rate)).
-        // Die fruehere Erste-Wert-Saat lieferte fuer ALLE Baender bitgleich 1.0 —
-        // Presets, die durch Band-Differenzen teilen (gb003: (bb-mn)/(mx-mn)),
-        // liefen in ein exaktes 0/0, das die Referenz dank Rundungsrauschen der
-        // Band-Quotienten nie sieht (S64).
+        // The cold start ramps from 0 like the original (early frames spike ~1/(1-rate)).
+        // The earlier first-value seed gave a bit-identical 1.0 for ALL bands —
+        // presets that divide by band differences (gb003: (bb-mn)/(mx-mn))
+        // ran into an exact 0/0 that the reference never sees, thanks to the rounding noise of the
+        // band quotients (S64).
 
         for (int i = 0; i < kBands; ++i)
         {

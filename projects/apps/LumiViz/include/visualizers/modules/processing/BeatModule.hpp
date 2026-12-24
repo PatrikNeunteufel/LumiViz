@@ -3,7 +3,7 @@
  * @file   BeatModule.hpp
  * @brief  Shared beat detection module (edge-triggered threshold crossing)
  *
- * Consolidates the per-visualizer ad-hoc beat detectors (Phase 4 Schritt 5.6).
+ * Consolidates the per-visualizer ad-hoc beat detectors (Phase 4 step 5.6).
  * First user: PulsingVisualizer (rotation reversal on beat, 5.2); Superscope
  * and the Equalizer GradientDomain::Beat follow with their migrations.
  *

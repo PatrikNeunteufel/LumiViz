@@ -104,8 +104,8 @@ void ScriptGridModule::initializeScripts()
     m_scriptSetsAlpha = m_script->sourceMentions(Slot::Point, "alpha");
 
     auto& engine = m_script->engine();
-    // setVisData()-Aufrufe VOR dem Erst-Compile landeten ins Leere — ohne
-    // Nachfuettern sahen Init/Beat des allerersten Frames nur Null-Audio (S47).
+    // setVisData() calls BEFORE the first compile went nowhere — without
+    // feeding afterwards, Init/Beat of the very first frame saw only zero audio (S47).
     if (m_visBytes != nullptr)
     {
         engine.setVisData(m_visBytes);
@@ -121,8 +121,8 @@ void ScriptGridModule::initializeScripts()
     // (persistent like every EEL var, NOT reset per point).
     engine.setNumber("alpha", 0.5);
 
-    // Block F (S86): die Feldtabelle des Hosts speist ihre Reglerwerte ein,
-    // bevor Init sie sieht.
+    // Block F (S86): the host's field table feeds in its control values
+    // before Init sees them.
     m_fieldFresh = true;
     if (m_fieldBefore) m_fieldBefore(engine, true);
 
@@ -152,11 +152,11 @@ void ScriptGridModule::execute(float width, float height, bool isBeat, float del
     engine.setNumber("time", static_cast<double>(m_totalTime));
     engine.setNumber("dt", static_cast<double>(deltaTime));
     engine.setNumber("b", isBeat ? 1.0 : 0.0);
-    if (m_fieldBefore) m_fieldBefore(engine, false);  // Block F (S86): Regler bewegt?
+    if (m_fieldBefore) m_fieldBefore(engine, false);  // Block F (S86): control moved?
 
-    // r_dmove.cpp:297-298 / r_trans.cpp: FRAME zuerst, dann Beat — der
-    // Frame-Code rechnet mit den Beat-Werten des VORHERIGEN Frames (S47).
-    if (m_songPending)  // Song-Slot (S82): einmal je Songwechsel, vor Frame
+    // r_dmove.cpp:297-298 / r_trans.cpp: FRAME first, then Beat — the
+    // frame code computes with the beat values of the PREVIOUS frame (S47).
+    if (m_songPending)  // Song slot (S82): once per song change, before Frame
     {
         m_songPending = false;
         if (m_script->has(Slot::Song) && !m_script->run(Slot::Song))
@@ -170,7 +170,7 @@ void ScriptGridModule::execute(float width, float height, bool isBeat, float del
     {
         m_lastScriptError = m_script->lastError();
     }
-    // Block F (S86): Feldtabelle zuruecklesen — vor dem Punkt-Lauf
+    // Block F (S86): read back the field table — before the point run
     if (m_fieldAfter) m_fieldAfter(engine, m_fieldFresh);
     m_fieldFresh = false;
 
@@ -183,10 +183,10 @@ void ScriptGridModule::execute(float width, float height, bool isBeat, float del
         return;
     }
 
-    // Gitterpositionen exakt wie r_dmove.cpp:304-332: der Schritt zwischen zwei
-    // Gitterspalten ist ein TRUNKIERTER 16.16-Wert ((w<<16)/(XRES-1)) und wird
-    // aufaddiert — die Stuetzstellen liegen also nicht exakt auf x*w/(XRES-1),
-    // und der letzte Punkt erreicht den Rand knapp nicht.
+    // Grid positions exactly as in r_dmove.cpp:304-332: the step between two
+    // grid columns is a TRUNCATED 16.16 value ((w<<16)/(XRES-1)) that is
+    // accumulated — so the sampling points do not lie exactly on x*w/(XRES-1),
+    // and the last point falls just short of the edge.
     // AVS polar convention (r_trans.cpp:459-464 / r_dmove.cpp:324-332): d and r
     // live in PIXEL space — d = pixel distance from center over the half
     // diagonal (corner = 1), r = atan2 over pixel offsets (+pi/2). Only x/y are
@@ -198,23 +198,23 @@ void ScriptGridModule::execute(float width, float height, bool isBeat, float del
     const double maxD = std::sqrt(static_cast<double>(w) * w +
                                   static_cast<double>(h) * h) * 0.5;
     const double invMaxD = 1.0 / maxD;
-    // r_dmove.cpp:311 skaliert max_screen_d NACH divmax_d auf 16.16 hoch; die
-    // Klammerung unten (cos * (d*m)) ist die des Originals.
+    // r_dmove.cpp:311 scales max_screen_d up to 16.16 AFTER divmax_d; the
+    // bracketing below (cos * (d*m)) is that of the original.
     const double maxScreenDFx = maxD * 65536.0;
     const double halfW = w * 0.5;
     const double halfH = h * 0.5;
     const int xcDpos = (w << 16) / (m_xres - 1);
     const int ycDpos = (h << 16) / (m_yres - 1);
-    // Ohne AVS-Modus liegen die Stuetzstellen exakt (s. setAvsGridPositions):
-    // dieselbe Schleife, nur ohne den Trunkierungsrest je Schritt.
+    // Without the AVS mode the sampling points lie exactly (see setAvsGridPositions):
+    // the same loop, only without the truncation remainder per step.
     const double xStepExact = (w * 65536.0) / (m_xres - 1);
     const double yStepExact = (h * 65536.0) / (m_yres - 1);
 
     m_field.resize(static_cast<std::size_t>(m_xres) * static_cast<std::size_t>(m_yres));
     m_fieldFx.resize(m_field.size());
-    // Zeilen laufen in AVS-Ordnung (0 = OBEN) — Punkt-Skripte mit Seiteneffekten
-    // (Zaehler, megabuf) sehen sonst die umgekehrte Reihenfolge. Das float-Feld
-    // bleibt GL-Ordnung (y+ = oben) und wird beim Schreiben gespiegelt.
+    // Rows run in AVS order (0 = TOP) — otherwise point scripts with side effects
+    // (counters, megabuf) see the reverse order. The float field
+    // stays in GL order (y+ = up) and is mirrored on writing.
     for (int gy = 0; gy < m_yres; ++gy)
     {
         const double ycPos = m_avsGridPositions ? static_cast<double>(gy) * ycDpos
@@ -231,8 +231,8 @@ void ScriptGridModule::execute(float width, float height, bool isBeat, float del
             const double xd = (xcPos - dw2) * (1.0 / 65536.0);
             const double yd = (ycPos - dh2) * (1.0 / 65536.0);
 
-            // Konvention Skript-Rand (S46, Befund A): das Skript sieht den
-            // AVS-Raum (y+ = unten). Rueckweg beim Schreiben von out.v.
+            // Convention at the script boundary (S46, finding A): the script sees
+            // AVS space (y+ = down). The way back is when out.v is written.
             engine.setNumber("x", xd * xsc);
             engine.setNumber("y", yd * ysc);
             engine.setNumber("d", std::sqrt(xd * xd + yd * yd) * invMaxD);
@@ -261,7 +261,7 @@ void ScriptGridModule::execute(float width, float height, bool isBeat, float del
             else
             {
                 // back-transform in pixel space, then per-axis to NDC
-                // (sin-Anteil traegt die AVS-y-Richtung -> zurueck nach GL)
+                // (the sin part carries the AVS y direction -> back to GL)
                 const double dOut = engine.number("d");
                 const double rOut = engine.number("r") - kHalfPi;
                 const double dPix = dOut * maxD;
@@ -286,7 +286,7 @@ void ScriptGridModule::execute(float width, float height, bool isBeat, float del
 
 void ScriptGridModule::fillIdentity()
 {
-    m_fieldFx.clear();  // ohne w/h nicht bestimmbar — fillIdentityFx() folgt
+    m_fieldFx.clear();  // cannot be determined without w/h — fillIdentityFx() follows
     m_field.assign(static_cast<std::size_t>(m_xres) * static_cast<std::size_t>(m_yres),
                    GridNode{});
     std::size_t idx = 0;
@@ -345,8 +345,8 @@ ScriptGridModule::TransBuild ScriptGridModule::continueTransTable(double budgetM
     if (!m_trans.active) return TransBuild::Error;
     if (m_trans.y >= m_trans.h) return TransBuild::Done;
 
-    // Dieselbe Rechnung wie immer, Zeile fuer Zeile in derselben Reihenfolge —
-    // nur darf sie nach einer vollen Zeile unterbrochen werden (Budget).
+    // The same calculation as ever, row by row in the same order —
+    // it may only be interrupted after a complete row (budget).
     const auto start = std::chrono::steady_clock::now();
     const int w = m_trans.w;
     const int h = m_trans.h;
@@ -355,8 +355,8 @@ ScriptGridModule::TransBuild ScriptGridModule::continueTransTable(double budgetM
     std::vector<int>& out = m_trans.tab;
     auto& engine = m_script->engine();
 
-    // r_trans.cpp:428-451 — w2/h2 kommen aus INTEGER-Division (w/2), maxD aus
-    // sqrt(w*w+h*h)/2. Zeile 0 ist oben (AVS-Raum, den das Skript sieht).
+    // r_trans.cpp:428-451 — w2/h2 come from INTEGER division (w/2), maxD from
+    // sqrt(w*w+h*h)/2. Row 0 is at the top (AVS space, which the script sees).
     const double maxD =
         std::sqrt(static_cast<double>(w) * w + static_cast<double>(h) * h) / 2.0;
     const double divMaxD = 1.0 / maxD;
@@ -390,11 +390,11 @@ ScriptGridModule::TransBuild ScriptGridModule::continueTransTable(double budgetM
             {
                 m_lastScriptError = m_script->lastError();
                 m_trans = TransState{};
-                return TransBuild::Error;  // Slot tot: Aufrufer laesst das Bild unberuehrt
+                return TransBuild::Error;  // Slot dead: the caller leaves the image untouched
             }
 
-            double tmp1;  // Zielzeile
-            double tmp2;  // Zielspalte
+            double tmp1;  // Target row
+            double tmp2;  // Target column
             if (m_rectCoords)
             {
                 tmp1 = (engine.number("y") + 1.0) * h2;
@@ -418,8 +418,8 @@ ScriptGridModule::TransBuild ScriptGridModule::continueTransTable(double budgetM
                 int yPartial = static_cast<int>(32.0 * (tmp1 - oh));
                 if (wrap)
                 {
-                    // r_trans.cpp:387-393: Modulo auf w-1/h-1 — die letzte
-                    // Spalte/Zeile bleibt als BLEND4-Nachbar frei.
+                    // r_trans.cpp:387-393: modulo w-1/h-1 — the last
+                    // column/row stays free as the BLEND4 neighbor.
                     ow %= (w - 1);
                     oh %= (h - 1);
                     if (ow < 0) ow += w - 1;
@@ -438,7 +438,7 @@ ScriptGridModule::TransBuild ScriptGridModule::continueTransTable(double budgetM
             }
             else
             {
-                // Ohne Subpixel rundet das Original (+0.5) statt zu trunkieren.
+                // Without subpixels the original rounds (+0.5) instead of truncating.
                 tmp1 += 0.5;
                 tmp2 += 0.5;
                 oh = static_cast<int>(tmp1);
@@ -466,8 +466,8 @@ ScriptGridModule::TransBuild ScriptGridModule::continueTransTable(double budgetM
 
 void ScriptGridModule::fillIdentityFx(int width, int height)
 {
-    // Identitaet in AVS-Rohform = die Gitterposition selbst (r_dmove rect-Zweig
-    // mit unveraendertem x/y liefert genau xc_pos/yc_pos zurueck).
+    // Identity in AVS raw form = the grid position itself (the rect branch of r_dmove
+    // with unchanged x/y returns exactly xc_pos/yc_pos).
     m_fieldFx.assign(static_cast<std::size_t>(m_xres) * static_cast<std::size_t>(m_yres),
                      GridNodeFx{});
     const int xcDpos = (width << 16) / (m_xres - 1);
@@ -502,7 +502,7 @@ void ScriptGridModule::setVariable(const std::string& name, double value)
 
 void ScriptGridModule::setVisData(const unsigned char* data, double scriptTime)
 {
-    m_visBytes = data;  // gepuffert: initializeScripts() fuettert nach
+    m_visBytes = data;  // buffered: initializeScripts() feeds it in afterwards
     m_visTime = scriptTime;
     if (m_script != nullptr)
     {

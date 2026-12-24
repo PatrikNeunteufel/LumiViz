@@ -148,7 +148,7 @@ public:
     void reset();
 
     // =========================================================================
-    // Parameter Interface (Phase 4 Schritt 5.2 — module owns its param schema)
+    // Parameter Interface (Phase 4 step 5.2 — module owns its param schema)
     // =========================================================================
 
     /**

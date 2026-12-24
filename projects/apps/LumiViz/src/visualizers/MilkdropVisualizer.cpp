@@ -42,13 +42,13 @@
 #include <QVector3D>
 #include <QVector4D>
 
-// Die Kaltstart-Saat teilen sich App und MilkdropRef (S75) — nur so koennen
-// beide Seiten eines Referenzvergleichs im selben Startzustand beginnen.
+// The app and MilkdropRef share the cold-start seed (S75) — only then can
+// both sides of a reference comparison begin in the same start state.
 #include "visualizers/ColdStartSeed.hpp"
 
 #ifdef Q_OS_WIN
-// Diagnose S106: Zyklen und Kern des Render-Threads. Bewusst OHNE <windows.h> —
-// dessen Makros (rad2, near, far ...) treffen Namen in dieser Datei.
+// Diagnostics S106: cycles and core of the render thread. Deliberately WITHOUT <windows.h> —
+// its macros (rad2, near, far ...) hit names in this file.
 extern "C"
 {
 __declspec(dllimport) void* __stdcall GetCurrentThread(void);
@@ -78,23 +78,23 @@ namespace trace = lumi::milkdrop::trace;
 namespace
 {
 
-// Diagnose (S106, "MilkDrop-Presets stocken manchmal"): was drawCustomShapes im
-// laufenden Bild gebraucht hat — onRender liest es fuer die Zeile "langesBild".
-// Je Render-Thread, weil mehrere Instanzen (Kanaele des Composers) nacheinander
-// im selben Thread rechnen.
+// Diagnostics (S106, "MilkDrop presets sometimes stutter"): what drawCustomShapes
+// needed in the current frame — onRender reads it for the line "langesBild".
+// Per render thread, because several instances (channels of the Composer) compute
+// one after another in the same thread.
 struct ShapeMeasurement
 {
-    double scriptMs = 0.0;    ///< Variablen setzen, Skript, Werte lesen
-    double drawMs = 0.0;  ///< Puffer fuellen und GL-Aufrufe
-    double area = 0.0;     ///< bedeckte Flaeche in Bildschirmen (Summe)
-    double radMax = 0.0;      ///< groesster Radius einer Instanz
+    double scriptMs = 0.0;    ///< Set variables, script, read values
+    double drawMs = 0.0;  ///< Fill buffers and GL calls
+    double area = 0.0;     ///< covered area in screens (sum)
+    double radMax = 0.0;      ///< largest radius of an instance
     int instances = 0;
 };
 thread_local ShapeMeasurement g_shapeMeasurement;
 
-/// Prozessorzyklen, die der laufende Thread bisher verbraucht hat (nur Windows,
-/// sonst 0). Zaehlt nur, solange der Thread wirklich rechnet: wenige Zyklen bei
-/// langer Dauer heissen "hat gewartet", viele heissen "hat gerechnet".
+/// Processor cycles the running thread has consumed so far (Windows only,
+/// otherwise 0). Counts only while the thread is really computing: few cycles over
+/// a long duration mean "waited", many mean "computed".
 std::uint64_t threadCycles()
 {
 #ifdef Q_OS_WIN
@@ -104,7 +104,7 @@ std::uint64_t threadCycles()
     return 0;
 }
 
-/// Nummer des logischen Prozessors, auf dem der Thread gerade laeuft (-1: unbekannt)
+/// Number of the logical processor the thread is currently running on (-1: unknown)
 int threadCore()
 {
 #ifdef Q_OS_WIN
@@ -230,14 +230,14 @@ void main()
 }
 )";
 
-// include.fx-Gegenstueck (C1): every uniform/macro the transpiled preset code
+// include.fx counterpart (C1): every uniform/macro the transpiled preset code
 // may reference. Inactive sampler uniforms are optimised away by the linker,
 // so declaring the full set costs nothing.
 //
-// `referenzRaum` (S130, Entscheide WP1/WP2): der Shader rechnet im Raum der
-// Referenz (y nach unten); unsere Texturen — Puffer, Blur, geladene Bilder —
-// liegen in GL-Lage (y nach oben). Jedes Lesen geht deshalb ueber `lv_koord`,
-// die EINE Umrechnung. Aus = `lv_koord` reicht durch (der Look bis S129).
+// `referenceSpace` (S130, decisions WP1/WP2): the shader computes in the space of the
+// reference (y down); our textures — buffers, blur, loaded images —
+// are in GL orientation (y up). Every read therefore goes through `lv_koord`,
+// the ONE conversion. Off = `lv_koord` passes through (the look until S129).
 [[nodiscard]] std::string milkCustomPreamble(bool referenceSpace)
 {
     std::string s = R"(#version 330 core
@@ -309,8 +309,8 @@ vec4 _div(vec4 a, vec4 b) { return vec4(_div(a.x, b.x), _div(a.y, b.y), _div(a.z
 )";
     // q1..q32 + noise samplers (base + fc/pc/fw/pw prefixes) + texsize_noise_*
     for (int i = 1; i <= 32; ++i) s += "uniform float q" + std::to_string(i) + ";\n";
-    // Rohe q-Baenke (include.fx: _qa.._qh = je 4 q-Werte; manche Presets
-    // lesen sie direkt, C3/S43)
+    // Raw q banks (include.fx: _qa.._qh = 4 q values each; some presets
+    // read them directly, C3/S43)
     for (char bank = 'a'; bank <= 'h'; ++bank)
         s += std::string("uniform vec4 _q") + bank + ";\n";
     for (const char* base : {"noise_lq", "noise_lq_lite", "noise_mq", "noise_hq"})
@@ -320,12 +320,12 @@ vec4 _div(vec4 a, vec4 b) { return vec4(_div(a.x, b.x), _div(a.y, b.y), _div(a.z
             s += std::string("uniform sampler2D sampler_") + prefix + base + ";\n";
         s += std::string("uniform vec4 texsize_") + base + ";\n";
     }
-    // 24 Rotationsmatrizen (S52). HLSL float4x3 = GLSL mat3x4; die Presets
-    // benutzen sie als mul(float4(...), rot_xx) -> float3.
+    // 24 rotation matrices (S52). HLSL float4x3 = GLSL mat3x4; the presets
+    // use them as mul(float4(...), rot_xx) -> float3.
     for (const char* group : {"s", "d", "f", "vf", "uf", "rand"})
         for (int i = 1; i <= 4; ++i)
             s += std::string("uniform mat3x4 rot_") + group + std::to_string(i) + ";\n";
-    // Volumen-Noise (C3, S43): 3D-Sampler + texsize wie die 2D-Varianten
+    // Volume noise (C3, S43): 3D samplers + texsize like the 2D variants
     for (const char* base : {"noisevol_lq", "noisevol_hq"})
     {
         s += std::string("uniform sampler3D sampler_") + base + ";\n";
@@ -355,15 +355,15 @@ using lumi::milkdrop::SamplerName;
 }
 
 /// Full fragment source from a transpile result (preamble + globals + main).
-/// `warp`: der Warp-Pass (uv und uv_orig kommen aus dem Mesh in GL-Lage);
-/// `referenzRaum` (S130, WP1/WP2): der Shader sieht uv/uv_orig wie die Referenz
-/// (y nach unten) und liest ueber `lv_koord` — der Comp bekommt uv schon so
-/// vom Praesentations-Quad (S75), der Warp wird hier umgerechnet.
-/// Seit S131 (Entscheid Patrik S1 a) gehoeren auch `rad`/`ang` dazu: wie die
-/// Vertex-Attribute der Referenz, im Warp aus dem Mesh (plugin.cpp:2289/2293:
-/// x/y in -1..1, y nach oben, rad an den Ecken 1,25 bei 4:3), im Comp aus
-/// `UvToMathSpace` (milkdropfs.cpp:3779: rad an den Ecken 1, ang in 0..2pi).
-/// Aus = die Formel bis S130 (halbes rad, ang mit y in der Lage des Shaders).
+/// `warp`: the warp pass (uv and uv_orig come from the mesh in GL orientation);
+/// `referenceSpace` (S130, WP1/WP2): the shader sees uv/uv_orig like the reference
+/// (y down) and reads through `lv_koord` — the comp already receives uv that way
+/// from the presentation quad (S75), the warp is converted here.
+/// Since S131 (decision Patrik S1 a) `rad`/`ang` belong to it as well: like the
+/// vertex attributes of the reference, in the warp from the mesh (plugin.cpp:2289/2293:
+/// x/y in -1..1, y up, rad at the corners 1.25 for 4:3), in the comp from
+/// `UvToMathSpace` (milkdropfs.cpp:3779: rad at the corners 1, ang in 0..2pi).
+/// Off = the formula until S130 (half rad, ang with y in the shader's orientation).
 [[nodiscard]] std::string assembleCustomFragment(const lumi::hlsl::HlslResult& r, bool warp,
                                                  bool truncateUnorm, bool referenceSpace)
 {
@@ -390,7 +390,7 @@ using lumi::milkdrop::SamplerName;
     }
     else if (warp)
     {
-        // Mesh der Referenz in GL-Lage (y nach oben) = vUvOrig; die Mitte hat ang 0
+        // Mesh of the reference in GL orientation (y up) = vUvOrig; the center has ang 0
         s += R"(    vec2 lv_xy = (vUvOrig * 2.0 - 1.0) * aspect.xy;
     float rad = length(lv_xy);
     float ang = (lv_xy.x == 0.0 && lv_xy.y == 0.0) ? 0.0 : atan(lv_xy.y, lv_xy.x);
@@ -398,7 +398,7 @@ using lumi::milkdrop::SamplerName;
     }
     else
     {
-        // UvToMathSpace: u/v des Comp-Gitters (y nach unten) = uv_orig
+        // UvToMathSpace: u/v of the comp grid (y down) = uv_orig
         s += R"(    vec2 lv_xy = (uv_orig * 2.0 - 1.0) * aspect.xy;
     float rad = length(lv_xy) / length(aspect.xy);
     float ang = (lv_xy.x == 0.0 && lv_xy.y == 0.0) ? 0.0 : atan(lv_xy.y, lv_xy.x);
@@ -416,11 +416,11 @@ using lumi::milkdrop::SamplerName;
     s += r.glslBody;
     if (truncateUnorm)
     {
-        // D3D9-UNORM8-Trunkierung (S64, R211): D3D9 schneidet beim 8-bit-
-        // Write AB, GL rundet zur naechsten Stufe — multiplikativer Decay
-        // stallt sonst bei v*(1-d) < 0,5/255 (Grauboden exakt 16/255 bei
-        // decay 0,97). Nur der Feedback-Pfad (Warp) braucht das; der Comp
-        // schreibt auf den Bildschirm, ohne Rueckkopplung.
+        // D3D9 UNORM8 truncation (S64, R211): D3D9 TRUNCATES on an 8-bit
+        // write, GL rounds to the nearest step — otherwise multiplicative decay
+        // stalls at v*(1-d) < 0.5/255 (gray floor exactly 16/255 at
+        // decay 0.97). Only the feedback path (warp) needs this; the comp
+        // writes to the screen, without feedback.
         s += "    fragOut = vec4(floor(ret * 255.0 + 0.0001) / 255.0, 1.0);\n}\n";
     }
     else
@@ -453,9 +453,9 @@ void main()
 }
 )";
 
-/// fShader-Farbwash: 4 Ecken-Farben (milkdropfs.cpp:4044-4059). amount = 1.0
-/// liefert die Roh-Farben (Shader-Pfad reicht sie unvermischt durch), sonst
-/// den MD1-Mix gegen Weiss: shade*amount + (1-amount).
+/// fShader color wash: 4 corner colors (milkdropfs.cpp:4044-4059). amount = 1.0
+/// yields the raw colors (the shader path passes them through unmixed), otherwise
+/// the MD1 mix towards white: shade*amount + (1-amount).
 void computeHueCorners(double timeSec, const std::array<float, 4>& randStart,
                        float amount, float out[4][3])
 {
@@ -594,8 +594,8 @@ void clipEdgeToRect(float& x0, float& y0, float& x1, float& y1)
 }
 
 // -----------------------------------------------------------------------------------------
-// Preset-Sprites (Port DrawUserSprites, milkdropfs.cpp:3432-3777): Textur × Farbe;
-// uUseTexAlpha nur im Colorkey-Modus 4 (Referenz: ALPHAOP MODULATE statt DIFFUSE)
+// Preset sprites (port of DrawUserSprites, milkdropfs.cpp:3432-3777): texture × color;
+// uUseTexAlpha only in colorkey mode 4 (reference: ALPHAOP MODULATE instead of DIFFUSE)
 // -----------------------------------------------------------------------------------------
 constexpr char kSpriteVertexShader[] = R"(#version 330 core
 layout(location = 0) in vec2 aPos;
@@ -622,7 +622,7 @@ void main()
 }
 )";
 
-/// Trace-Hilfe (Session 41): ShaderClass lesbar machen
+/// Trace helper (Session 41): make ShaderClass readable
 const char* traceShaderClassName(lumi::milk::ShaderClass c)
 {
     switch (c)
@@ -645,8 +645,8 @@ MilkdropVisualizer::MilkdropVisualizer()
     : VisualizerBase(QStringLiteral("milkdrop"), QStringLiteral("Milkdrop"),
                      QStringLiteral("MilkDrop preset host (MD1 core, import target)"))
 {
-    // Build-Stempel dieser Uebersetzungseinheit → beweist, WELCHER Code-Stand
-    // im laufenden Binary steckt (Session-40-Verdacht "veraltetes Binary")
+    // Build stamp of this translation unit → proves WHICH code revision
+    // is in the running binary (Session 40 suspicion "stale binary")
     trace::log(QStringLiteral("MilkdropVisualizer erstellt (Uebersetzt: %1 %2)")
                    .arg(QLatin1String(__DATE__))
                    .arg(QLatin1String(__TIME__)));
@@ -657,7 +657,7 @@ std::string MilkdropVisualizer::debugAssembleFragment(const std::string& hlslTex
 {
     lumi::hlsl::TranspileOptions opts;
     opts.referenceSpace = referenceSpace;              // S130
-    opts.squareMatrixRowWise = referenceSpace;  // S131, S2 a: derselbe Schalter
+    opts.squareMatrixRowWise = referenceSpace;  // S131, S2 a: the same switch
     const lumi::hlsl::HlslResult r = lumi::hlsl::transpile(
         hlslText, isWarp ? lumi::hlsl::ShaderKind::Warp : lumi::hlsl::ShaderKind::Comp, opts);
     if (!r.ok) return "// TRANSPILE-FEHLER: " + r.error;
@@ -751,13 +751,13 @@ void MilkdropVisualizer::applyState(lumi::milkdrop::PresetState state, QStringLi
                    .arg(QLatin1String(traceShaderClassName(m_state.compInfo.shaderClass)))
                    .arg(m_state.compShaderText.size()));
 
-    // Diagnose-Override (Prüfstand, Strang R): LUMIVIZ_MILKDROP_REGELWERK=
-    // modern|legacy erzwingt die Betriebsart unabhängig vom Dokument — reiner
-    // Werkzeug-Schalter wie NOSEED/DUMP_WARP, kein App-Zustand (wird nicht
-    // persistiert; m_state ist eine Kopie des Node-Zustands).
-    // Diagnose-Override (Prüfstand S80): LUMIVIZ_MILKDROP_HALBTEXEL=1 setzt die
-    // Gestaltung auf „Weicher Sog ↖" = den Stand vor S80 — fuer Vorher/Nachher-
-    // Messungen an .milk-Dateien, die selbst kein Gestaltungsfeld tragen.
+    // Diagnostic override (test bench, strand R): LUMIVIZ_MILKDROP_REGELWERK=
+    // modern|legacy forces the operating mode regardless of the document — a pure
+    // tool switch like NOSEED/DUMP_WARP, not app state (is not
+    // persisted; m_state is a copy of the node state).
+    // Diagnostic override (test bench S80): LUMIVIZ_MILKDROP_HALBTEXEL=1 sets the
+    // styling to "Soft pull ↖" = the state before S80 — for before/after
+    // measurements on .milk files that carry no styling field themselves.
     if (qEnvironmentVariableIsSet("LUMIVIZ_MILKDROP_HALBTEXEL"))
     {
         m_state.layoutLinOn = true;
@@ -766,17 +766,17 @@ void MilkdropVisualizer::applyState(lumi::milkdrop::PresetState state, QStringLi
         m_state.layoutSmoothOn = true;
         m_state.layoutSmooth = 1.0;
     }
-    // Diagnose (S80): LUMIVIZ_MILKDROP_AUDIO=original|bisher erzwingt die Audio-
-    // Werte der Custom-Waves fuer .milk-Messungen (Feld audioOriginal)
+    // Diagnostics (S80): LUMIVIZ_MILKDROP_AUDIO=original|bisher forces the audio
+    // values of the custom waves for .milk measurements (field audioOriginal)
     if (qEnvironmentVariableIsSet("LUMIVIZ_MILKDROP_AUDIO"))
         m_state.audioOriginal = qgetenv("LUMIVIZ_MILKDROP_AUDIO") == "original";
-    // Diagnose (S81): LUMIVIZ_MILKDROP_ASPEKT=original|bisher erzwingt das
-    // Seitenverhaeltnis der Custom-Waves (Feld aspektOriginal)
+    // Diagnostics (S81): LUMIVIZ_MILKDROP_ASPEKT=original|bisher forces the
+    // aspect ratio of the custom waves (field aspectOriginal)
     if (qEnvironmentVariableIsSet("LUMIVIZ_MILKDROP_ASPEKT"))
         m_state.aspectOriginal = qgetenv("LUMIVIZ_MILKDROP_ASPEKT") == "original";
-    // Diagnose (S130): LUMIVIZ_MILKDROP_WARP_Y / LUMIVIZ_MILKDROP_COMP_Y =
-    // original|bisher erzwingen die Y-Richtung der Shader (Felder warpYOriginal,
-    // compYOriginal) — fuer Vergleichslaeufe vorher/nachher
+    // Diagnostics (S130): LUMIVIZ_MILKDROP_WARP_Y / LUMIVIZ_MILKDROP_COMP_Y =
+    // original|bisher force the Y direction of the shaders (fields warpYOriginal,
+    // compYOriginal) — for before/after comparison runs
     if (qEnvironmentVariableIsSet("LUMIVIZ_MILKDROP_WARP_Y"))
         m_state.warpYOriginal = qgetenv("LUMIVIZ_MILKDROP_WARP_Y") == "original";
     if (qEnvironmentVariableIsSet("LUMIVIZ_MILKDROP_COMP_Y"))
@@ -792,11 +792,11 @@ void MilkdropVisualizer::applyState(lumi::milkdrop::PresetState state, QStringLi
                        .arg(QString::fromLatin1(v)));
     }
 
-    // Regelwerk (Strang R): MD1erzwingen verwirft die WIRKUNG der Shader-Texte
-    // je Stufe (Klassifikation → None, der exakte MD1-Pfad rendert — die
-    // S64-Strip-Bisektion als App-Feature). Die Texte selbst bleiben im State
-    // (Panel/Persistenz); Auto/PS2/PS3 ändern am Renderweg nichts, die
-    // GLSL-330-Emission ist für beide PS-Stufen identisch.
+    // Ruleset (strand R): forcing MD1 discards the EFFECT of the shader texts
+    // per stage (classification → None, the exact MD1 path renders — the
+    // S64 strip bisection as an app feature). The texts themselves stay in the state
+    // (panel/persistence); Auto/PS2/PS3 change nothing in the render path, the
+    // GLSL 330 emission is identical for both PS levels.
     {
         using lumi::milkdrop::PsOverride;
         const auto forceMd1 = [&report](lumi::milk::ShaderInfo& info, const char* which) {
@@ -835,8 +835,8 @@ void MilkdropVisualizer::applyState(lumi::milkdrop::PresetState state, QStringLi
             {
             case ShaderClass::None:
                 break;
-            // "ℹ "-Praefix = reine Bestaetigung (MainWindow zeigt dafuer KEINEN
-            // Hinweis-Dialog — nur echte Warnungen poppen auf)
+            // "ℹ " prefix = pure confirmation (MainWindow shows NO
+            // hint dialog for it — only real warnings pop up)
             case ShaderClass::Md1Default:
                 report->append(QStringLiteral("ℹ %1-Shader = generierter MD1-Default → exakt "
                                               "(eingebackene Konstanten)")
@@ -848,8 +848,8 @@ void MilkdropVisualizer::applyState(lumi::milkdrop::PresetState state, QStringLi
                                    .arg(QLatin1String(which)));
                 break;
             case ShaderClass::Custom:
-                // Ergebnis (C1-uebersetzt oder MD1-Fallback) meldet
-                // prepareCustomShaders direkt im Anschluss
+                // The result (C1-compiled or MD1 fallback) is reported by
+                // prepareCustomShaders right afterwards
                 report->append(QStringLiteral("ℹ Custom-%1-Shader (PS%2, %3 Zeilen, %4)")
                                    .arg(QLatin1String(which))
                                    .arg(m_state.psVersion)
@@ -871,8 +871,8 @@ void MilkdropVisualizer::applyState(lumi::milkdrop::PresetState state, QStringLi
     prepareCustomShaders(report);
     rebuildScripts(report);
     rebuildSprites(report);
-    // fShader-Farbwash: Zufalls-Phasen je Preset-Ladung — Port von
-    // m_fRandStart (plugin.cpp:6623-6626, dieselben Modulo-Spannen)
+    // fShader color wash: random phases per preset load — port of
+    // m_fRandStart (plugin.cpp:6623-6626, the same modulo spans)
     {
         unsigned int hs = m_randSeed ^ 0x5bd1e995u;
         const auto r01 = [](unsigned int& s) {
@@ -886,20 +886,20 @@ void MilkdropVisualizer::applyState(lumi::milkdrop::PresetState state, QStringLi
     m_frame = 0;
     m_monitor = 0.0;
     m_initRan = false;
-    m_traceLoadFrames = 5;  // Lade-Diagnose (S66): Audio-Futter der ersten Frames
+    m_traceLoadFrames = 5;  // Load diagnostics (S66): audio feed of the first frames
 }
 
 void MilkdropVisualizer::rebuildScripts(QStringList* report)
 {
     m_context = std::make_shared<ScriptContext>();
-    // Skript-Zufall (S80, Entscheid Patrik a): Preset-Schalter eelRandOriginal
-    // schaltet rand() auf den ns-eel2-Generator (MT19937, Kommazahl —
-    // NseelZufall.hpp). LUMIVIZ_MILKDROP_EEL_RAND=original erzwingt es fuer
-    // Messlaeufe an .milk-Dateien (die den Schalter nicht tragen).
+    // Script random (S80, decision Patrik a): the preset switch eelRandOriginal
+    // switches rand() to the ns-eel2 generator (MT19937, decimal number —
+    // NseelRandom.hpp). LUMIVIZ_MILKDROP_EEL_RAND=original forces it for
+    // measurement runs on .milk files (which do not carry the switch).
     if (m_state.eelRandOriginal || qgetenv("LUMIVIZ_MILKDROP_EEL_RAND") == "original")
     {
         m_context->setMilkdropRand(true);
-        // Messhilfe: k Zuege vorab verbrauchen (Stromversatz zur Referenz suchen)
+        // Measuring aid: consume k draws ahead (to search the stream offset to the reference)
         const int skip = qEnvironmentVariableIntValue("LUMIVIZ_MILKDROP_EEL_RAND_SKIP");
         for (int i = 0; i < skip; ++i) (void)m_context->nextMilkRand(1.0);
     }
@@ -970,11 +970,11 @@ void MilkdropVisualizer::updateAudio(float deltaTime)
     }
 
     // --- band loudness (MilkLoudness, M2): equal-octave thirds 200..11025 Hz --------------
-    // S43-Fix („Rock The House schwarz"): ueber die KANAL-Getter lesen, nicht
-    // getSpectrum() — der Chain-Node-Pfad fuettert nur updateAudioStereo()
-    // (m_spectrumL/R), der Mono-Puffer bleibt dort leer (bass war konstant 1.0,
-    // Guard). Die Getter fallen bei Mono-Zufuhr selbst auf m_spectrum zurueck;
-    // L/R werden gemischt wie in der Referenz-Sound-Analyse.
+    // S43 fix ("Rock The House black"): read through the CHANNEL getters, not
+    // getSpectrum() — the chain node path feeds only updateAudioStereo()
+    // (m_spectrumL/R), the mono buffer stays empty there (bass was constantly 1.0,
+    // guard). With mono input the getters fall back to m_spectrum by themselves;
+    // L/R are mixed as in the reference's sound analysis.
     const std::vector<float> specL = getSpectrumChannel(0);
     const std::vector<float> specR = getSpectrumChannel(1);
     std::vector<float> spec = specL;
@@ -986,8 +986,8 @@ void MilkdropVisualizer::updateAudio(float deltaTime)
     double imm[3] = {0.0, 0.0, 0.0};
     if (m_state.audioOriginal)
     {
-        // Audio wie MilkDrop 2 (S80): die Aufbereitung des Kerns je Frame —
-        // 8-bit-Welle, Spektrum, Ausrichtung, Bandenergien (MilkdropAudio.hpp)
+        // Audio like MilkDrop 2 (S80): the core's processing per frame —
+        // 8-bit wave, spectrum, alignment, band energies (MilkdropAudio.hpp)
         std::array<std::array<float, 576>, 2> raw{};
         for (int ch = 0; ch < 2; ++ch)
         {
@@ -1027,10 +1027,10 @@ void MilkdropVisualizer::updateAudio(float deltaTime)
     }
     m_loudness.update(imm[0], imm[1], imm[2], m_fps);
 
-    // Lade-Diagnose (S66, „Ast kippt trotz Komplett-Kaltstart"): die ersten
-    // fuenf Frames nach jedem applyState zeigen das komplette Audio-Futter —
-    // trennt hart, ob die Divergenz aus dem Audio-Stack kommt (Werte
-    // unterscheiden sich) oder aus dem Renderpfad (Werte identisch).
+    // Load diagnostics (S66, "branch flips despite full cold start"): the first
+    // five frames after every applyState show the complete audio feed —
+    // separates strictly whether the divergence comes from the audio stack (values
+    // differ) or from the render path (values identical).
     if (m_traceLoadFrames > 0)
     {
         double specSum = 0.0;
@@ -1052,10 +1052,10 @@ void MilkdropVisualizer::updateAudio(float deltaTime)
         --m_traceLoadFrames;
     }
 
-    // Loudness-Diagnose (S43, Befund „Rock The House schwarz"): eine
-    // Trace-Zeile ~alle 5 s mit der bass-DYNAMIK seit der letzten Zeile —
-    // beantwortet in-app, ob bass/mid/treb ankommen und wie stark sie
-    // schwanken (Original: ~1.0 leise, Beats 1.3+). Kein Per-Frame-Spam.
+    // Loudness diagnostics (S43, finding "Rock The House black"): one
+    // trace line ~every 5 s with the bass DYNAMICS since the last line —
+    // answers in-app whether bass/mid/treb arrive and how strongly they
+    // fluctuate (original: ~1.0 quiet, beats 1.3+). No per-frame spam.
     m_traceBassMin = std::min(m_traceBassMin, m_loudness.bass());
     m_traceBassMax = std::max(m_traceBassMax, m_loudness.bass());
     if (++m_traceFrames >= (m_traceFirst ? 60 : 300))
@@ -1216,7 +1216,7 @@ void MilkdropVisualizer::pushFrameInputs()
     e.setNumber("blur2_max", s.blur2Max);
     e.setNumber("blur3_max", s.blur3Max);
     e.setNumber("blur1_edge_darken", s.blur1EdgeDarken);
-    // Gestaltung (S80, LumiViz-Erweiterung): Panel in Grad, Skript in Bogenmass
+    // Styling (S80, LumiViz extension): panel in degrees, script in radians
     constexpr double kDegrees = 3.14159265358979323846 / 180.0;
     e.setNumber("drift_lin", s.layoutLinStrength);
     e.setNumber("drift_dir", s.layoutLinDirection * kDegrees);
@@ -1354,8 +1354,8 @@ void MilkdropVisualizer::pullFrameOutputs(FrameVars& fv)
     fv.blurMin = {e.number("blur1_min"), e.number("blur2_min"), e.number("blur3_min")};
     fv.blurMax = {e.number("blur1_max"), e.number("blur2_max"), e.number("blur3_max")};
     fv.blurEdgeDarken = e.number("blur1_edge_darken");
-    // Gestaltung (S80): Skript darf aendern — Staerken geklemmt (negativ =
-    // Gegenrichtung), Winkel frei (Bogenmass), weich 0..1
+    // Styling (S80): the script may change it — strengths clamped (negative =
+    // opposite direction), angle free (radians), soft 0..1
     fv.linStrength = clampd(e.number("drift_lin"), -8.0, 8.0);
     fv.linDirection = e.number("drift_dir");
     fv.radStrength = clampd(e.number("drift_rad"), -8.0, 8.0);
@@ -1386,18 +1386,18 @@ void MilkdropVisualizer::runPerFrameInit()
     }
     else
     {
-        // OHNE per_frame_init bleibt q_values_after_init_code in der Referenz
-        // UNINITIALISIERTER Heap (state.cpp:440 — nie beschrieben): winzige
-        // Garbage-Werte statt exakt 0. Die R-Serie (2077) teilt durch diese
-        // q's — mit exakt 0 werden die Ketten INF/NaN und der Feedback-Puffer
-        // stirbt (S64-Befund), mit winzig-endlichen Werten bleiben sie endlich
-        // (Sonde: Referenz-xx ~ 6e5 statt INF). Deterministisches Epsilon je
-        // Index, deutlich UNTER der EEL-Vergleichstoleranz (closefact 1e-5):
-        // ==0-Checks bleiben wahr, nur Divisionen werden endlich. Presets MIT
-        // Init behalten exakt 0 fuer ungesetzte q's (ns-eel-VM-Startwert).
-        // Direkt in den KONTEXT schreiben — der Init-Snapshot friert m_q ein,
-        // nicht die Lua-Globals. Regelwerk-Schalter (Strang R): Modern startet
-        // mit exakt 0 (ns-eel-VM-Startwert ohne Heap-Nachbau).
+        // WITHOUT per_frame_init, q_values_after_init_code in the reference is
+        // UNINITIALIZED heap (state.cpp:440 — never written): tiny
+        // garbage values instead of exactly 0. The R series (2077) divides by these
+        // q's — with exactly 0 the chains become INF/NaN and the feedback buffer
+        // dies (S64 finding), with tiny finite values they stay finite
+        // (probe: reference xx ~ 6e5 instead of INF). Deterministic epsilon per
+        // index, well BELOW the EEL comparison tolerance (closefact 1e-5):
+        // ==0 checks stay true, only divisions become finite. Presets WITH
+        // an init keep exactly 0 for unset q's (ns-eel VM start value).
+        // Write directly into the CONTEXT — the init snapshot freezes m_q,
+        // not the Lua globals. Ruleset switch (strand R): Modern starts
+        // with exactly 0 (ns-eel VM start value without the heap rebuild).
         if (lumi::milkdrop::effectiveSwitches(m_state).qGarbageEpsilon)
         {
             for (int i = 1; i <= 32; ++i)
@@ -1425,7 +1425,7 @@ void MilkdropVisualizer::runPerFrameInit()
             tInit[static_cast<std::size_t>(k)] =
                 e.number(("t" + std::to_string(k + 1)).c_str());
         }
-        m_context->restoreInitSnapshot();  // q-Pollution des Inits zuruecksetzen
+        m_context->restoreInitSnapshot();  // Reset the init's q pollution
     };
     for (WaveRuntime& rt : m_waveRt) runInit(*rt.script, rt.tInit);
     for (ShapeRuntime& rt : m_shapeRt) runInit(*rt.script, rt.tInit);
@@ -1647,21 +1647,21 @@ void MilkdropVisualizer::releaseBlurTargets()
 std::vector<unsigned char> MilkdropVisualizer::coldStartBase(int w, int h,
                                                               bool seedOn)
 {
-    // Die Formel liegt seit S75 in `projects/exec/common/KaltstartSaat.hpp` —
-    // MilkdropRef bindet denselben Kopf ein, damit im Referenzvergleich BEIDE
-    // Seiten im selben Startzustand beginnen koennen (`--saat`). Vorher hatte
-    // nur unsere Seite eine Saat, und Presets, die Startenergie brauchen,
-    // zuendeten deshalb nur bei uns.
+    // Since S75 the formula is in `projects/exec/common/ColdStartSeed.hpp` —
+    // MilkdropRef includes the same header, so that in a reference comparison BOTH
+    // sides can begin in the same start state (`--saat`). Before that only
+    // our side had a seed, and presets that need start energy
+    // therefore ignited only here.
     //
-    // Unter NOSEED ist die Kaltstart-Basis SCHWARZ (Referenz mit genulltem
-    // WDDM-VRAM) — Puffer-Wechsel "Loeschen" bleibt damit auch im Prüfstand
-    // definiert, statt stumm das Erbe zu behalten.
-    // Bestandsschalter NOSEED (S64) = Seed aus. Zusaetzlich waehlt
-    // LUMIVIZ_MILKDROP_SEED einen anderen Startwert — fuer Messreihen ueber
-    // mehrere Seeds, die zeigen, wie stark ein Preset am Startzustand haengt.
-    // Preset-Schalter kaltstartSaat (S76, Grundstein der S75-Idee): aus =
-    // schwarze Basis, gleicher Vertrag wie NOSEED — Saat, Loeschen und Fading
-    // bleiben bit-konsistent, weil die Basis den Schalter traegt.
+    // Under NOSEED the cold-start base is BLACK (reference with zeroed
+    // WDDM VRAM) — the buffer change "Clear" thus stays defined on the test bench
+    // too, instead of silently keeping the inheritance.
+    // Existing switch NOSEED (S64) = seed off. In addition,
+    // LUMIVIZ_MILKDROP_SEED selects another start value — for measurement series over
+    // several seeds that show how strongly a preset depends on the start state.
+    // Preset switch coldStartSeed (S76, foundation of the S75 idea): off =
+    // black base, same contract as NOSEED — seed, clear and fading
+    // stay bit-consistent, because the base carries the switch.
     unsigned int seed = seedOn ? lumi::seed::kSeed : lumi::seed::kSeedOff;
     if (qEnvironmentVariableIsSet("LUMIVIZ_MILKDROP_NOSEED"))
     {
@@ -1680,9 +1680,9 @@ std::vector<unsigned char> MilkdropVisualizer::coldStartBase(int w, int h,
 void MilkdropVisualizer::seedFeedbackNoise(int w, int h)
 {
     if (!m_feedback.ready()) return;
-    // Prüfstand-Schalter (S64): Kaltstart ohne Saat — wie die Referenz mit
-    // genulltem WDDM-VRAM. Misst, welche Presets die Saat NOCH brauchen und
-    // welche sie in den Weiß-Ast kippt (riding-the-wave-Familie).
+    // Test bench switch (S64): cold start without a seed — like the reference with
+    // zeroed WDDM VRAM. Measures which presets STILL need the seed and
+    // which ones it flips into the white branch (riding-the-wave family).
     if (qEnvironmentVariableIsSet("LUMIVIZ_MILKDROP_NOSEED"))
     {
         trace::log(QStringLiteral("seedFeedbackNoise: uebersprungen "
@@ -1714,21 +1714,21 @@ void MilkdropVisualizer::setViewFade(bool an)
 void MilkdropVisualizer::requestInheritedFeedback(double keep)
 {
     const double k = std::clamp(keep, 0.0, 1.0);
-    if (k >= 1.0) return;  // Behalten = Original-Semantik, kein Eingriff
-    // Mehrere Wechsel ohne Frame dazwischen: die staerkste Loeschung gewinnt
-    // (ein uebersprungener Zwischen-Wechsel haette den Puffer ja auch geleert)
+    if (k >= 1.0) return;  // Keep = original semantics, no intervention
+    // Several changes without a frame in between: the strongest clearing wins
+    // (a skipped intermediate change would have emptied the buffer too, after all)
     m_pendingInheritedFeedback =
         m_pendingInheritedFeedback < 0.0 ? k : std::min(m_pendingInheritedFeedback, k);
-    // Loeschen (keep=0): zusaetzlich den rand_preset-PRNG auf den Kaltstart-
-    // Wert setzen (ein Zug je Ladung: rot_*-Matrizen, hue-Phasen) — laeuft im
-    // Host-Render-Thread VOR applyPresetState, das Apply wuerfelt damit wie
-    // eine frische Instanz. Die LOUDNESS wird bewusst NICHT zurueckgesetzt
-    // (S66-Diagnose loadDiag): ein Reset laesst laufende Musik auf die leere
-    // Warmup-Rampe treffen — bass explodierte auf ~17 und trat das Preset
-    // unnatuerlich in den naechsten Ast. Eingeschwungen (~1.0-relativ) ist
-    // sowohl Original-Semantik (Sound-Analyse global) als auch der ruhigere
-    // Start; der App-Kaltstart wirkt nur deshalb anders, wenn dort noch
-    // keine Musik laeuft (Stille-Guard) — das ist Futter, kein Erbe.
+    // Clear (keep=0): additionally set the rand_preset PRNG to the cold-start
+    // value (one draw per load: rot_* matrices, hue phases) — runs in the
+    // host render thread BEFORE applyPresetState, so the apply rolls the dice like
+    // a fresh instance. The LOUDNESS is deliberately NOT reset
+    // (S66 diagnostics loadDiag): a reset lets running music hit the empty
+    // warm-up ramp — bass exploded to ~17 and kicked the preset
+    // unnaturally into the next branch. Settled (~1.0-relative) is
+    // both original semantics (sound analysis global) and the calmer
+    // start; the app cold start only looks different if no music is
+    // running there yet (silence guard) — that is feed, not inheritance.
     if (k <= 0.0)
     {
         m_randSeed = kRandSeedInit;
@@ -1741,8 +1741,8 @@ void MilkdropVisualizer::requestFeedbackFadeOut(double seconds)
 {
     const double s = std::clamp(seconds, 0.0, 60.0);
     if (s <= 0.0) return;
-    // Mehrere Wechsel ohne Frame dazwischen: die Ausblendung beginnt neu —
-    // das juengste Erbe soll ueber die volle Dauer sterben.
+    // Several changes without a frame in between: the fade-out starts anew —
+    // the most recent inheritance should die over the full duration.
     m_inheritedFadeOutRemaining = s;
     m_inheritedFadeOutDuration = s;
     trace::log(QStringLiteral("requestFeedbackAusblenden: %1 s").arg(s));
@@ -1757,8 +1757,8 @@ void MilkdropVisualizer::applyInheritedFeedback(int w, int h, double keep)
 
     if (keep <= 0.0)
     {
-        // Loeschen = exakt der Kaltstart (bit-identisch zur Saat; unter
-        // NOSEED schwarz — die Basis traegt den Schalter bereits)
+        // Clear = exactly the cold start (bit-identical to the seed; under
+        // NOSEED black — the base already carries the switch)
         for (const unsigned int tex :
              {m_feedback.previousTexture(), m_feedback.currentTexture()})
         {
@@ -1773,8 +1773,8 @@ void MilkdropVisualizer::applyInheritedFeedback(int w, int h, double keep)
         return;
     }
 
-    // Fading: das Erbe EINMALIG gegen die Kaltstart-Basis mischen. Readback +
-    // CPU-Mix — laeuft genau einmal je Preset-Wechsel, nie im Frame-Takt.
+    // Fading: mix the inheritance ONCE against the cold-start base. Readback +
+    // CPU mix — runs exactly once per preset change, never at frame rate.
     GLint boundFbo = 0;
     f->glGetIntegerv(GL_FRAMEBUFFER_BINDING, &boundFbo);
     const double k = std::clamp(keep, 0.0, 1.0);
@@ -1888,13 +1888,13 @@ void MilkdropVisualizer::runBlurPasses(const FrameVars& fv)
 }
 
 // =============================================================================================
-// Stufe C1: transpiled custom shaders (HLSL -> GLSL, MilkDrop_Import_Konzept §6b)
+// Stage C1: transpiled custom shaders (HLSL -> GLSL, MilkDrop_Import_Konzept §6b)
 // =============================================================================================
 
 void MilkdropVisualizer::prepareCustomShaders(QStringList* report)
 {
-    // GL-Fehler des vorigen Laufs sichtbar machen: beim NAECHSTEN Laden (auch
-    // Doppelklick auf dasselbe Preset) erscheint er als echte Warnung im Dialog
+    // Make GL errors of the previous run visible: on the NEXT load (also a
+    // double-click on the same preset) the error appears as a real warning in the dialog
     if (!m_customGlError.empty())
     {
         trace::log(QStringLiteral("prepareCustomShaders: GL-Fehler des VORIGEN Laufs: %1")
@@ -1923,13 +1923,13 @@ void MilkdropVisualizer::prepareCustomShaders(QStringList* report)
                            .arg(text.size()));
             return;
         }
-        // Regelwerk (Strang R): Divisionsvertrag und UNORM-Trunkierung folgen
-        // den wirksamen Schaltern des Nodes (Legacy = S64-Verhalten)
+        // Ruleset (strand R): the division contract and UNORM truncation follow
+        // the effective switches of the node (Legacy = S64 behavior)
         const auto switchControl = lumi::milkdrop::effectiveSwitches(m_state);
         lumi::hlsl::TranspileOptions opts;
         opts.d3d9Div = switchControl.divContractD3d9;
-        // S130 (Entscheide WP1/WP2): je Pass ein Schalter, Original = Raum der Referenz;
-        // S131 (S2 a): derselbe Schalter baut quadratische Matrizen zeilenweise wie HLSL
+        // S130 (decisions WP1/WP2): one switch per pass, Original = space of the reference;
+        // S131 (S2 a): the same switch builds square matrices row by row like HLSL
         const bool warp = kind == lumi::hlsl::ShaderKind::Warp;
         opts.referenceSpace = warp ? m_state.warpYOriginal : m_state.compYOriginal;
         opts.squareMatrixRowWise = opts.referenceSpace;
@@ -1976,9 +1976,9 @@ void MilkdropVisualizer::prepareCustomShaders(QStringList* report)
             }
         }
     };
-    // Session-41-Fix: diese beiden Aufrufe gingen beim C2-Umbau (Commit 2ba48a3)
-    // verloren — ohne sie blieben m_warp/compCustomSrc IMMER leer und jedes
-    // Preset lief still im MD1-Fallback (der c1-Sichttest-Befund).
+    // Session 41 fix: these two calls were lost in the C2 rework (commit 2ba48a3)
+    // — without them m_warp/compCustomSrc ALWAYS stayed empty and every
+    // preset silently ran in the MD1 fallback (the c1 visual test finding).
     tryTranspile(m_state.warpShaderText, lumi::hlsl::ShaderKind::Warp, m_state.warpInfo,
                  m_warpCustomSrc, "Warp");
     tryTranspile(m_state.compShaderText, lumi::hlsl::ShaderKind::Comp, m_state.compInfo,
@@ -1989,21 +1989,21 @@ void MilkdropVisualizer::prepareCustomShaders(QStringList* report)
                    .arg(m_warpCustomSrc.size())
                    .arg(m_compCustomSrc.size()));
 
-    // rand_preset: einmal je Preset-Ladung (engine-lokaler PRNG, Entscheid §10)
+    // rand_preset: once per preset load (engine-local PRNG, decision §10)
     m_randSeed = m_randSeed * 1664525u + 1013904223u;
     {
         const auto rp = lumi::randomness::randPreset(m_randSeed);
-        // Abgleich mit MilkdropRef --zufall-lumiviz (S80): dieselben vier Zahlen
-        // muessen dort im Log stehen
+        // Matching with MilkdropRef --zufall-lumiviz (S80): the same four numbers
+        // must appear in the log there
         trace::log(QStringLiteral("Zufall: Ladungs-Seed 0x%1, rand_preset %2 %3 %4 %5")
                        .arg(m_randSeed, 8, 16, QLatin1Char('0'))
                        .arg(rp[0], 0, 'f', 6).arg(rp[1], 0, 'f', 6)
                        .arg(rp[2], 0, 'f', 6).arg(rp[3], 0, 'f', 6));
     }
 
-    // Rotationsmatrizen: Basiswinkel/Geschwindigkeit/Verschiebung je Preset
-    // (state.cpp:RandomizePresetVars) — Formel in MilkdropZufall.hpp, geteilt
-    // mit MilkdropRef (S80).
+    // Rotation matrices: base angle/speed/shift per preset
+    // (state.cpp:RandomizePresetVars) — formula in MilkdropRandom.hpp, shared
+    // with MilkdropRef (S80).
     {
         const auto values = lumi::randomness::rotationValues(m_randSeed);
         for (std::size_t k = 0; k < m_rotParams.size(); ++k)
@@ -2017,7 +2017,7 @@ void MilkdropVisualizer::prepareCustomShaders(QStringList* report)
         }
     }
 
-    loadCustomTextures(samplerNames, report);  // C2 (GUI thread, kein GL)
+    loadCustomTextures(samplerNames, report);  // C2 (GUI thread, no GL)
 }
 
 void MilkdropVisualizer::loadCustomTextures(const std::vector<std::string>& samplerNames,
@@ -2029,16 +2029,16 @@ void MilkdropVisualizer::loadCustomTextures(const std::vector<std::string>& samp
     m_customSamplerNames.insert(samplerNames.begin(), samplerNames.end());
     if (samplerNames.empty()) return;
 
-    // Suchregel S43 (SSOT: MilkdropTextureResolve.hpp — auch der Serializer
-    // nutzt sie fuer die .lvfx-Einbettung): Preset-Ordner aufwaerts ueber
-    // textures/, sprites/ und den Ordner selbst
+    // Search rule S43 (SSOT: MilkdropTextureResolve.hpp — the serializer uses
+    // it too for the .lvfx embedding): from the preset folder upwards through
+    // textures/, sprites/ and the folder itself
     const QStringList searchDirs = lumi::milkdrop::textureSearchDirs(m_presetDir);
     const QStringList kExtensions = lumi::milkdrop::textureExtensions();
 
     const auto findFile = [&](const QString& base) -> QString {
         return lumi::milkdrop::resolveTextureFile(m_presetDir, base);
     };
-    // randNN[_mask]: zufaellige Bilddatei aus dem ersten Textur-Ordner
+    // randNN[_mask]: random image file from the first texture folder
     unsigned int pick = m_randSeed;
     const auto findRandom = [&](const QString& mask) -> QString {
         for (const QString& dirPath : searchDirs)
@@ -2068,7 +2068,7 @@ void MilkdropVisualizer::loadCustomTextures(const std::vector<std::string>& samp
     static const QRegularExpression kBorder(QStringLiteral("^rand\\d\\d(_(.+))?$"));
     for (const std::string& samplerName : samplerNames)
     {
-        // Basisname nach der Regel der Referenz (parseSamplerName)
+        // Base name by the rule of the reference (parseSamplerName)
         const std::string base = parseSamplerName(samplerName).root;
         const QString baseQ = QString::fromStdString(base);
         const QRegularExpressionMatch rim = kBorder.match(baseQ);
@@ -2084,8 +2084,8 @@ void MilkdropVisualizer::loadCustomTextures(const std::vector<std::string>& samp
         else if (const auto emb = m_embeddedImages.find(base);
                  emb != m_embeddedImages.end() && !rim.hasMatch())
         {
-            // .lvfx-Einbettung als Fallback (S43): Original-Dateibytes —
-            // Dateien in den Asset-Ordnern haben Vorrang (Entscheid Patrik)
+            // .lvfx embedding as a fallback (S43): original file bytes —
+            // files in the asset folders take priority (decision Patrik)
             img = QImage::fromData(
                 QByteArray::fromBase64(QByteArray::fromStdString(emb->second)));
             sourceLabel = QStringLiteral("eingebettet");
@@ -2115,8 +2115,8 @@ void MilkdropVisualizer::loadCustomTextures(const std::vector<std::string>& samp
             }
             continue;
         }
-        // mirrored(): D3D-v (0=oben) vs. unsere Screen-v (0=unten) — so stehen
-        // geladene Bilder aufrecht (Kalibrier-Preset c1/07 prueft das)
+        // mirrored(): D3D v (0=top) vs. our screen v (0=bottom) — this way
+        // loaded images stand upright (calibration preset c1/07 checks this)
         img = img.convertToFormat(QImage::Format_RGBA8888).mirrored();
         m_texSizes[base] = {img.width(), img.height()};
         m_customImages[samplerName] = std::move(img);
@@ -2139,8 +2139,8 @@ void MilkdropVisualizer::rebuildSprites(QStringList* report)
     {
         SpriteRuntime rt;
         rt.def = def;
-        // privater Context je Sprite — texmgr-Modell (eigene EEL-VM je Slot,
-        // kein reg/q-Sharing mit dem Preset)
+        // private context per sprite — texmgr model (own EEL VM per slot,
+        // no reg/q sharing with the preset)
         rt.context = std::make_shared<ScriptContext>();
         rt.script = std::make_unique<ScriptSlotHost>(
             "milksprite" + std::to_string(def.index), rt.context,
@@ -2165,7 +2165,7 @@ void MilkdropVisualizer::loadSpriteImages(QStringList* report)
     if (m_state.sprites.empty()) return;
 
     const auto resolve = [&](const std::string& rawName) -> QString {
-        // Suchregel S43 (SSOT: MilkdropTextureResolve.hpp)
+        // Search rule S43 (SSOT: MilkdropTextureResolve.hpp)
         return lumi::milkdrop::resolveSpriteFile(m_presetDir,
                                                  QString::fromStdString(rawName));
     };
@@ -2184,7 +2184,7 @@ void MilkdropVisualizer::loadSpriteImages(QStringList* report)
         else if (const auto emb = m_embeddedImages.find(def.imageName);
                  emb != m_embeddedImages.end())
         {
-            // .lvfx-Einbettung als Fallback (S43) — Dateien haben Vorrang
+            // .lvfx embedding as a fallback (S43) — files take priority
             img = QImage::fromData(
                 QByteArray::fromBase64(QByteArray::fromStdString(emb->second)));
             sourceLabel = QStringLiteral("eingebettet");
@@ -2213,10 +2213,10 @@ void MilkdropVisualizer::loadSpriteImages(QStringList* report)
             }
             continue;
         }
-        // Colorkey → Alpha 0 (Referenz backt den Key beim LoadTex in den
-        // Alphakanal; nur Blend-Modus 4 sampelt ihn). KEIN mirrored(): die
-        // Sprite-Quad-Mathe rechnet im Referenzraum (y abwaerts) und negiert
-        // erst am Ende — Zeile 0 = v0 = Bild oben passt dann direkt.
+        // Colorkey → alpha 0 (the reference bakes the key into the alpha channel in
+        // LoadTex; only blend mode 4 samples it). NO mirrored(): the
+        // sprite quad math computes in reference space (y down) and negates
+        // only at the end — row 0 = v0 = top of the image then fits directly.
         img = img.convertToFormat(QImage::Format_RGBA8888);
         const QRgb key = qRgb(static_cast<int>((def.colorKey >> 16) & 0xFF),
                               static_cast<int>((def.colorKey >> 8) & 0xFF),
@@ -2228,7 +2228,7 @@ void MilkdropVisualizer::loadSpriteImages(QStringList* report)
             {
                 if ((line[xx] & 0x00FFFFFF) == (key & 0x00FFFFFF))
                 {
-                    line[xx] &= 0x00FFFFFF;  // Alpha 0, Farbe erhalten
+                    line[xx] &= 0x00FFFFFF;  // Alpha 0, color preserved
                 }
             }
         }
@@ -2260,7 +2260,7 @@ void MilkdropVisualizer::ensureSpriteUploads()
                         GL_RGBA, GL_UNSIGNED_BYTE, img.constBits());
         f->glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
         f->glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
-        // REPEAT: repeatx/repeaty > 1 kachelt das Bild (Referenz-UVs)
+        // REPEAT: repeatx/repeaty > 1 tiles the image (reference UVs)
         f->glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT);
         f->glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT);
         m_spriteTexIds[name] = tex;
@@ -2343,9 +2343,9 @@ bool MilkdropVisualizer::ensureCustomPrograms()
             !program->addShaderFromSourceCode(QOpenGLShader::Fragment, src.c_str()) ||
             !program->link())
         {
-            // Fallback auf MD1; Fehler fuer Diagnose merken (nie aus dem
-            // Render-Thread loggen — BasicLogger ist nicht thread-safe).
-            // Zusaetzlich Quelle+Log als Datei dumpen (Kalibrier-Diagnose).
+            // Fall back to MD1; remember the error for diagnostics (never log from the
+            // render thread — BasicLogger is not thread-safe).
+            // Additionally dump source + log to a file (calibration diagnostics).
             if (m_customGlError.empty()) m_customGlError = program->log().toStdString();
             trace::log(QStringLiteral("ensureCustomPrograms: %1-Programm FEHLER: %2")
                            .arg(QLatin1String(which))
@@ -2380,9 +2380,9 @@ bool MilkdropVisualizer::ensureNoiseTextures()
     QOpenGLFunctions* f = ctx->functions();
     QOpenGLExtraFunctions* ef = ctx->extraFunctions();
 
-    // Rausch-Texturen (AddNoiseTex/AddNoiseVol-Port, C2/C3): die Bytes kommen
-    // aus MilkdropZufall.hpp — GETEILT mit MilkdropRef, damit dessen Host sie
-    // mit --zufall-lumiviz in den Original-Kern schreiben kann (S80).
+    // Noise textures (AddNoiseTex/AddNoiseVol port, C2/C3): the bytes come
+    // from MilkdropRandom.hpp — SHARED with MilkdropRef, so that its host can
+    // write them into the original core with --zufall-lumiviz (S80).
     const auto images = lumi::randomness::noiseImages();
     const auto load2D = [f](unsigned int tex, int n, const unsigned char* rgba) {
         f->glBindTexture(GL_TEXTURE_2D, tex);
@@ -2397,10 +2397,10 @@ bool MilkdropVisualizer::ensureNoiseTextures()
     for (std::size_t i = 0; i < m_noiseTex.size(); ++i)
     {
         const int n = images[i].size;
-        // D3D-Zeilenfolge wie der Kern (Zeile 0 bei v = 0): „bisher“
+        // D3D row order like the core (row 0 at v = 0): "as before"
         load2D(m_noiseTex[i], n, images[i].rgba.data());
-        // Zeilen gespiegelt = GL-Lage: `lv_koord` liest sie im Raum der Referenz
-        // richtig (S131, Entscheid S3 a — Sonden ysonde/N_comp, N_warp)
+        // Rows mirrored = GL orientation: `lv_koord` reads them correctly in the space
+        // of the reference (S131, decision S3 a — probes ysonde/N_comp, N_warp)
         std::vector<unsigned char> gl(images[i].rgba.size());
         const std::size_t row = static_cast<std::size_t>(n) * 4;
         for (int y = 0; y < n; ++y)
@@ -2430,7 +2430,7 @@ bool MilkdropVisualizer::ensureNoiseTextures()
     f->glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
     f->glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
 
-    // 4 Sampler-Objekte: wrap/clamp x linear/point (fc/pc/fw/pw-Semantik)
+    // 4 sampler objects: wrap/clamp x linear/point (fc/pc/fw/pw semantics)
     ef->glGenSamplers(static_cast<GLsizei>(m_samplerObj.size()), m_samplerObj.data());
     const auto setup = [&](unsigned int obj, GLint wrap, GLint filter) {
         ef->glSamplerParameteri(obj, GL_TEXTURE_WRAP_S, wrap);
@@ -2455,7 +2455,7 @@ void MilkdropVisualizer::feedCustomUniforms(QOpenGLShaderProgram& program,
     const int w = std::max(16, width());
     const int h = std::max(16, height());
 
-    // --- Sampler dynamisch auf Units verteilen (nur aktive Uniforms) ------------------
+    // --- Distribute samplers dynamically over units (active uniforms only) ------------
     int unit = 0;
     const auto bindSampler = [&](const char* name, unsigned int tex, unsigned int samplerObj,
                                  GLenum target = GL_TEXTURE_2D) {
@@ -2472,9 +2472,9 @@ void MilkdropVisualizer::feedCustomUniforms(QOpenGLShaderProgram& program,
     const unsigned int wrapPoint = m_samplerObj[2];
     const unsigned int clampPoint = m_samplerObj[3];
 
-    // Die Referenz bindet `sampler_main` ohne Praefix immer mit Wrap (plugin.cpp:2962,
-    // milkdropfs.cpp:3839); bTexWrap wirkt dort nur auf den erzeugten Standard-Warp
-    // (plugin.cpp:8795: sampler_fc_main). Bis S130 folgte es hier bTexWrap (S131, S1 a).
+    // The reference always binds `sampler_main` without a prefix with wrap (plugin.cpp:2962,
+    // milkdropfs.cpp:3839); there bTexWrap only affects the generated standard warp
+    // (plugin.cpp:8795: sampler_fc_main). Until S130 it followed bTexWrap here (S131, S1 a).
     bindSampler("sampler_main", mainTexture, (referenceSpace || fv.wrap) ? wrapLin : clampLin);
     bindSampler("sampler_fc_main", mainTexture, clampLin);
     bindSampler("sampler_pc_main", mainTexture, clampPoint);
@@ -2488,7 +2488,7 @@ void MilkdropVisualizer::feedCustomUniforms(QOpenGLShaderProgram& program,
     for (std::size_t i = 0; i < noiseNames.size(); ++i)
     {
         const std::string base = noiseNames[i];
-        // im Raum der Referenz die GL-Lage (S3 a), sonst die D3D-Zeilenfolge (bisher)
+        // in the space of the reference the GL orientation (S3 a), otherwise the D3D row order (as before)
         const unsigned int noise = referenceSpace ? m_noiseTexGl[i] : m_noiseTex[i];
         bindSampler(("sampler_" + base).c_str(), noise, wrapLin);
         bindSampler(("sampler_fc_" + base).c_str(), noise, clampLin);
@@ -2496,7 +2496,7 @@ void MilkdropVisualizer::feedCustomUniforms(QOpenGLShaderProgram& program,
         bindSampler(("sampler_fw_" + base).c_str(), noise, wrapLin);
         bindSampler(("sampler_pw_" + base).c_str(), noise, wrapPoint);
     }
-    // Volumen-Noise (C3): 3D-Ziel, sonst identische Praefix-Semantik
+    // Volume noise (C3): 3D target, otherwise identical prefix semantics
     const std::array<const char*, 2> noiseVolNames = {"noisevol_lq", "noisevol_hq"};
     for (std::size_t i = 0; i < noiseVolNames.size(); ++i)
     {
@@ -2507,11 +2507,11 @@ void MilkdropVisualizer::feedCustomUniforms(QOpenGLShaderProgram& program,
         bindSampler(("sampler_fw_" + base).c_str(), m_noiseVolTex[i], wrapLin, GL_TEXTURE_3D);
         bindSampler(("sampler_pw_" + base).c_str(), m_noiseVolTex[i], wrapPoint, GL_TEXTURE_3D);
     }
-    // Custom-Texturen (C2): geladene Bilder binden (Sampler-Objekt je Praefix),
-    // fehlende auf den Platzhalter legen, damit das Programm definiert laeuft
+    // Custom textures (C2): bind loaded images (sampler object per prefix),
+    // put missing ones on the placeholder so that the program runs in a defined way
     {
-        // Filter/Wrap aus dem Namen — dieselbe Zerlegung wie beim Laden, damit
-        // `FC_`, `CF_` und `sampler_fc_` denselben Zustand ergeben.
+        // Filter/wrap from the name — the same split as on loading, so that
+        // `FC_`, `CF_` and `sampler_fc_` yield the same state.
         const auto samplerForName = [&](const std::string& name) {
             const SamplerName parsed = parseSamplerName(name);
             if (parsed.bilinear) return parsed.wrap ? wrapLin : clampLin;
@@ -2530,17 +2530,17 @@ void MilkdropVisualizer::feedCustomUniforms(QOpenGLShaderProgram& program,
                                    &size, &type, nameBuf);
             if (type != GL_SAMPLER_2D) continue;
             const std::string name(nameBuf, static_cast<std::size_t>(len));
-            // Genau die vom Preset deklarierten Sampler — frueher filterte hier
-            // ein `beginnt mit "sampler_"`, was praefixlose Namen (`sampler tex`,
-            // 25 Presets im Pack) ungebunden liess. Ueber die Namensmenge statt
-            // ueber ein Praefix, damit der Platzhalter keine fremde Uniform trifft.
+            // Exactly the samplers declared by the preset — a `begins with "sampler_"`
+            // used to filter here, which left names without a prefix (`sampler tex`,
+            // 25 presets in the pack) unbound. Via the set of names instead of
+            // a prefix, so that the placeholder does not hit a foreign uniform.
             if (m_customSamplerNames.count(name) == 0) continue;
             const auto it = m_customTexIds.find(name);
             const unsigned int tex =
                 (it != m_customTexIds.end()) ? it->second : m_placeholderTex;
             bindSampler(name.c_str(), tex, samplerForName(name));
         }
-        // texsize_<name>-Uniforms der geladenen Texturen (inaktive = No-op)
+        // texsize_<name> uniforms of the loaded textures (inactive = no-op)
         for (const auto& [base, wh] : m_texSizes)
         {
             program.setUniformValue(
@@ -2550,8 +2550,8 @@ void MilkdropVisualizer::feedCustomUniforms(QOpenGLShaderProgram& program,
         }
     }
 
-    // --- Skalar-/Vektor-Uniforms --------------------------------------------------------
-    program.setUniformValue("uOrigFromPos", false);  // Aufrufer ueberschreibt fuer Warp
+    // --- Scalar/vector uniforms ---------------------------------------------------------
+    program.setUniformValue("uOrigFromPos", false);  // The caller overwrites it for warp
     program.setUniformValue("texsize", QVector4D(static_cast<float>(w),
                                                  static_cast<float>(h), 1.0f / w, 1.0f / h));
     program.setUniformValue(
@@ -2577,25 +2577,25 @@ void MilkdropVisualizer::feedCustomUniforms(QOpenGLShaderProgram& program,
     program.setUniformValue("treb_att", static_cast<float>(engine.number("treb_att")));
     program.setUniformValue("vol_att", static_cast<float>(engine.number("vol")));
 
-    // rand_frame je Frame, rand_preset je Ladung (LCG, deterministisch genug)
-    // rand_preset: Formel in MilkdropZufall.hpp, geteilt mit MilkdropRef (S80)
+    // rand_frame per frame, rand_preset per load (LCG, deterministic enough)
+    // rand_preset: formula in MilkdropRandom.hpp, shared with MilkdropRef (S80)
     const auto rp = lumi::randomness::randPreset(m_randSeed);
     program.setUniformValue("rand_preset", QVector4D(rp[0], rp[1], rp[2], rp[3]));
     unsigned int fs = m_randSeed ^ (static_cast<unsigned int>(m_frame) * 2654435761u);
     const auto rf = lumi::randomness::fourBackward(fs);
     program.setUniformValue("rand_frame", QVector4D(rf[0], rf[1], rf[2], rf[3]));
 
-    // --- Rotationsmatrizen rot_s/d/f/vf/uf/rand 1..4 (milkdropfs.cpp:4016-4050) ---
-    // Basiswinkel, Drehgeschwindigkeit und Verschiebung sind JE PRESET zufaellig
-    // (state.cpp:RandomizePresetVars) — nur die vier rot_rand* wuerfeln jeden
-    // Frame neu. Aufbau: M = ((Rx * T) * Rz) * Ry in D3D-Zeilenvektor-Konvention;
-    // die Presets rechnen mul(float4(...), rot_xx).
+    // --- Rotation matrices rot_s/d/f/vf/uf/rand 1..4 (milkdropfs.cpp:4016-4050) ---
+    // Base angle, rotation speed and shift are random PER PRESET
+    // (state.cpp:RandomizePresetVars) — only the four rot_rand* are re-rolled every
+    // frame. Structure: M = ((Rx * T) * Rz) * Ry in the D3D row vector convention;
+    // the presets compute mul(float4(...), rot_xx).
     {
-        // Zeilenvektor-Matrizen als 4x3 (die vierte Spalte von D3D ist konstant
-        // 0,0,0,1 und faellt bei float4x3 weg).
+        // Row vector matrices as 4x3 (D3D's fourth column is constantly
+        // 0,0,0,1 and is dropped in float4x3).
         const auto mul43 = [](const std::array<float, 12>& a,
                               const std::array<float, 12>& b) {
-            // a,b: 4 Zeilen x 3 Spalten, implizite vierte Spalte (0,0,0,1)
+            // a,b: 4 rows x 3 columns, implicit fourth column (0,0,0,1)
             std::array<float, 12> r{};
             for (int row = 0; row < 4; ++row)
             {
@@ -2607,7 +2607,7 @@ void MilkdropVisualizer::feedCustomUniforms(QOpenGLShaderProgram& program,
                         sum += a[static_cast<std::size_t>(row) * 3 + k] *
                                b[static_cast<std::size_t>(k) * 3 + col];
                     }
-                    if (row == 3) sum += b[9 + col];  // implizites a[3][3] == 1
+                    if (row == 3) sum += b[9 + col];  // implicit a[3][3] == 1
                     r[static_cast<std::size_t>(row) * 3 + col] = sum;
                 }
             }
@@ -2645,13 +2645,13 @@ void MilkdropVisualizer::feedCustomUniforms(QOpenGLShaderProgram& program,
             }
             else
             {
-                // Die letzten vier sind jeden Frame vollstaendig zufaellig.
+                // The last four are completely random every frame.
                 const float ax = lumi::randomness::rand01(frameSeed) * 6.28f;
                 const float ay = lumi::randomness::rand01(frameSeed) * 6.28f;
                 const float az = lumi::randomness::rand01(frameSeed) * 6.28f;
-                // Einzeln ziehen (S80): als Funktionsargumente war die
-                // Reihenfolge nur Compiler-Gewohnheit (MSVC-ABI: rechts nach
-                // links). Festgeschrieben wie bisher: z zuerst, dann y, dann x.
+                // Draw one by one (S80): as function arguments the
+                // order was merely compiler habit (MSVC ABI: right to
+                // left). Fixed as before: z first, then y, then x.
                 const float tz = lumi::randomness::rand01(frameSeed);
                 const float ty = lumi::randomness::rand01(frameSeed);
                 const float tx = lumi::randomness::rand01(frameSeed);
@@ -2659,9 +2659,9 @@ void MilkdropVisualizer::feedCustomUniforms(QOpenGLShaderProgram& program,
                 m = mul43(m, rz(az));
                 m = mul43(m, ry(ay));
             }
-            // HLSL M[Zeile][Spalte] -> GLSL mat3x4 (3 Spalten, 4 Zeilen) mit
-            // denselben Elementen, damit `vec4 * mat3x4` genau
-            // `mul(v, float4x3)` rechnet. QMatrix3x4::operator()(Zeile, Spalte).
+            // HLSL M[row][column] -> GLSL mat3x4 (3 columns, 4 rows) with
+            // the same elements, so that `vec4 * mat3x4` computes exactly
+            // `mul(v, float4x3)`. QMatrix3x4::operator()(row, column).
             QMatrix3x4 glsl;
             for (int row = 0; row < 4; ++row)
                 for (int col = 0; col < 3; ++col)
@@ -2672,7 +2672,7 @@ void MilkdropVisualizer::feedCustomUniforms(QOpenGLShaderProgram& program,
         }
     }
 
-    // roam-Vektoren (plugin.cpp:3892-3911)
+    // roam vectors (plugin.cpp:3892-3911)
     const auto roam = [t](float mul, float phase, bool sine) {
         return 0.5f + 0.5f * (sine ? std::sin(t * mul + phase) : std::cos(t * mul + phase));
     };
@@ -2698,7 +2698,7 @@ void MilkdropVisualizer::feedCustomUniforms(QOpenGLShaderProgram& program,
         program.setUniformValue(("q" + std::to_string(i + 1)).c_str(),
                                 static_cast<float>(fv.qVals[static_cast<std::size_t>(i)]));
     }
-    for (int bank = 0; bank < 8; ++bank)  // _qa.._qh (rohe q-Baenke, C3)
+    for (int bank = 0; bank < 8; ++bank)  // _qa.._qh (raw q banks, C3)
     {
         const auto q = [&](int k) {
             return static_cast<float>(fv.qVals[static_cast<std::size_t>(bank * 4 + k)]);
@@ -2708,7 +2708,7 @@ void MilkdropVisualizer::feedCustomUniforms(QOpenGLShaderProgram& program,
             QVector4D(q(0), q(1), q(2), q(3)));
     }
 
-    // Blur-Ranges + Un-Bias-Konstanten (GetBlurN)
+    // Blur ranges + un-bias constants (GetBlurN)
     const lumi::milkdrop::BlurRanges ranges = lumi::milkdrop::computeSafeBlurRanges(
         {static_cast<float>(fv.blurMin[0]), static_cast<float>(fv.blurMin[1]),
          static_cast<float>(fv.blurMin[2])},
@@ -2726,9 +2726,9 @@ void MilkdropVisualizer::feedCustomUniforms(QOpenGLShaderProgram& program,
     program.setUniformValue(
         "_blur_sb3", QVector2D(ranges.max[2] - ranges.min[2], ranges.min[2]));
 
-    // texsize_noise_* (die _hue0..3-Ecken setzt NUR der Comp-Pfad im
-    // Composite — Warp-Programme bleiben auf den weissen Uniform-Defaults,
-    // wie die weisse Warp-Vertex-Diffuse der Referenz)
+    // texsize_noise_* (the _hue0..3 corners are set ONLY by the comp path in the
+    // composite — warp programs stay at the white uniform defaults,
+    // like the white warp vertex diffuse of the reference)
     const auto texsizeVec = [](int n) {
         return QVector4D(static_cast<float>(n), static_cast<float>(n), 1.0f / n, 1.0f / n);
     };
@@ -2750,12 +2750,12 @@ void MilkdropVisualizer::onRender(float deltaTime)
     QOpenGLContext* ctx = QOpenGLContext::currentContext();
     if (ctx == nullptr) return;
 
-    // Diagnose (S106, Befund "MilkDrop-Presets stocken manchmal"): dauert ein
-    // Bild laenger als die Schwelle, nennt EINE Trace-Zeile die Anteile der
-    // Stufen — sonst nichts. Gemessen ist die CPU-Seite: was die GPU spaeter
-    // abarbeitet, faellt der Stufe zu, in der der Treiber darauf wartet.
-    // LUMIVIZ_MILKDROP_LANG_MS=<ms> setzt die Schwelle (Vorgabe 50, wie der
-    // Render-Thread).
+    // Diagnostics (S106, finding "MilkDrop presets sometimes stutter"): if a
+    // frame takes longer than the threshold, ONE trace line names the shares of the
+    // stages — otherwise nothing. What is measured is the CPU side: whatever the GPU
+    // works off later falls to the stage in which the driver waits for it.
+    // LUMIVIZ_MILKDROP_LANG_MS=<ms> sets the threshold (default 50, like the
+    // render thread).
     static const double kLongMs = [] {
         const double ms = qEnvironmentVariable("LUMIVIZ_MILKDROP_LANG_MS").toDouble();
         return ms > 0.0 ? ms : 50.0;
@@ -2778,8 +2778,8 @@ void MilkdropVisualizer::onRender(float deltaTime)
     };
 
     {
-        // Composite-Ziel VOR allen eigenen FBO-Wechseln erfassen (N1): das hier
-        // gebundene Draw-FBO gehoert dem Aufrufer (Qt-Fenster ODER Chain-Buffer)
+        // Capture the composite target BEFORE all own FBO changes (N1): the draw FBO
+        // bound here belongs to the caller (Qt window OR chain buffer)
         GLint boundFbo = 0;
         ctx->functions()->glGetIntegerv(GL_FRAMEBUFFER_BINDING, &boundFbo);
         m_targetFbo = static_cast<unsigned int>(boundFbo);
@@ -2830,27 +2830,27 @@ void MilkdropVisualizer::onRender(float deltaTime)
     QOpenGLFunctions* f = ctx->functions();
     if (!wasReady)
     {
-        // Kaltstart-Saat (S63): NICHT schwarz nullen — Verstaerker-Presets
-        // (z. B. Fractopia) haben keine eigene Energiequelle und leben vom
-        // ererbten Pufferinhalt.
+        // Cold-start seed (S63): do NOT zero to black — amplifier presets
+        // (e.g. Fractopia) have no energy source of their own and live on the
+        // inherited buffer content.
         //
-        // KORREKTUR S75: die Begruendung "das Original startet mit undefiniertem
-        // VRAM" stimmt NICHT. Der Kern nullt den Feedback-Puffer beim ersten
-        // Frame ausdruecklich — `milkdropfs.cpp`, "on first frame, clear OLD VS"
-        // (`m_nFramesSinceResize == 0` ⇒ `Clear(... 0x00000000 ...)`). Der
-        // Kaltstart des Originals ist also SCHWARZ. Presets zuenden dort beim
-        // PRESET-WECHSEL, weil der Puffer dann stehen bleibt (kein Clear).
+        // CORRECTION S75: the reasoning "the original starts with undefined
+        // VRAM" is NOT true. The core explicitly zeroes the feedback buffer on the first
+        // frame — `milkdropfs.cpp`, "on first frame, clear OLD VS"
+        // (`m_nFramesSinceResize == 0` ⇒ `Clear(... 0x00000000 ...)`). The
+        // cold start of the original is therefore BLACK. Presets ignite there on a
+        // PRESET CHANGE, because the buffer is then left as it is (no clear).
         //
-        // Diese Saat ist damit eine bewusste ABWEICHUNG vom Original, kein
-        // Nachbau: sie ersetzt beim Kaltstart das, was im Original das
-        // Vorgaengerbild liefert. Fuer Referenzvergleiche gehoert sie
-        // abgeschaltet (`LUMIVIZ_MILKDROP_NOSEED`) oder auf beiden Seiten
-        // gesetzt (`MilkdropRef --saat`, S75).
-        // ...aber NICHT sofort: das Original nullt den Puffer im ersten Frame
-        // (s. o.) und zeichnet erst danach hinein. Wer die Saat davor legt,
-        // liegt gegenueber der Referenz um EIN Bild vorn — im Referenzlauf
-        // schlaegt das auf die fruehen Marken durch (S75: `Starfield` f10
-        // 0,984, f30 0,152, f120 0,002). Deshalb erst beim naechsten Frame.
+        // This seed is thus a deliberate DEVIATION from the original, not a
+        // rebuild: on a cold start it replaces what the previous image
+        // provides in the original. For reference comparisons it should be
+        // switched off (`LUMIVIZ_MILKDROP_NOSEED`) or set on both sides
+        // (`MilkdropRef --saat`, S75).
+        // ...but NOT immediately: the original zeroes the buffer in the first frame
+        // (see above) and only then draws into it. Laying the seed before that
+        // puts us ONE frame ahead of the reference — in the reference run
+        // this shows up at the early markers (S75: `Starfield` f10
+        // 0.984, f30 0.152, f120 0.002). Hence only on the next frame.
         m_seedPending = true;
     }
     else if (m_seedPending)
@@ -2858,11 +2858,11 @@ void MilkdropVisualizer::onRender(float deltaTime)
         seedFeedbackNoise(w, h);
         m_seedPending = false;
     }
-    // Puffer-Wechsel (S66): angemeldetes Erbe anwenden. Nach einem frischen
-    // Aufbau (Kaltstart/Resize) gibt es kein Erbe — pending verfaellt dort,
-    // eine laufende Zeit-Ausblendung ebenso (nichts mehr auszublenden).
-    // (Loudness-/PRNG-Kaltstart bei keep=0 passiert bereits in
-    // requestFeedbackErbe — VOR dem applyPresetState des neuen Presets.)
+    // Buffer change (S66): apply the registered inheritance. After a fresh
+    // build (cold start/resize) there is no inheritance — pending expires there,
+    // as does a running timed fade-out (nothing left to fade out).
+    // (The loudness/PRNG cold start at keep=0 already happens in
+    // requestInheritedFeedback — BEFORE the applyPresetState of the new preset.)
     if (m_pendingInheritedFeedback >= 0.0)
     {
         if (wasReady) applyInheritedFeedback(w, h, m_pendingInheritedFeedback);
@@ -2880,9 +2880,9 @@ void MilkdropVisualizer::onRender(float deltaTime)
     if (m_context != nullptr) m_context->restoreInitSnapshot();
     pushFrameInputs();
     if (m_script != nullptr && m_script->has(Slot::Frame)) m_script->run(Slot::Frame);
-    // Diagnose (S67, Muster NOSEED/DUMP_WARP): LUMIVIZ_MILKDROP_TRACE_VARS=
-    // "style,obj_num,..." traced die benannten Engine-Variablen nach dem
-    // per_frame — die ersten 10 Frames je Ladung, danach jeden 60. Frame.
+    // Diagnostics (S67, pattern NOSEED/DUMP_WARP): LUMIVIZ_MILKDROP_TRACE_VARS=
+    // "style,obj_num,..." traces the named engine variables after
+    // per_frame — the first 10 frames per load, after that every 60th frame.
     if (m_script != nullptr && (m_frame < 10 || m_frame % 60 == 0) &&
         qEnvironmentVariableIsSet("LUMIVIZ_MILKDROP_TRACE_VARS"))
     {
@@ -2910,12 +2910,12 @@ void MilkdropVisualizer::onRender(float deltaTime)
     // for feedback if the waves draw over them"), then custom waves, then the
     // basic wave. PORT: motion vectors are drawn after the warp instead of
     // into the previous image (one frame later into the feedback loop).
-    // Stufe C1/C2: transpilierte Programme + Noise-/Custom-Texturen (lazy)
-    // IMMER aufrufen (S67): der Rev-Vergleich steckt im ensure selbst. Hinter
-    // dem Quellen-Gate blieben beim In-Place-Wechsel auf ein Preset OHNE
-    // Custom-Quellen (Md1Default/None) die PROGRAMME DES VORGAENGERS gebaut —
-    // dessen Warp/Comp renderten das neue Preset weiter ("RTH erbt Farbe",
-    // Beweis: Standalone --ab, Spotlight->RTH_2024 vs Beauty->RTH_2024).
+    // Stage C1/C2: transpiled programs + noise/custom textures (lazy)
+    // ALWAYS call (S67): the rev comparison is inside the ensure itself. Behind
+    // the source gate, an in-place change to a preset WITHOUT
+    // custom sources (Md1Default/None) left the PROGRAMS OF THE PREDECESSOR built —
+    // its warp/comp kept rendering the new preset ("RTH inherits color",
+    // proof: standalone --ab, Spotlight->RTH_2024 vs Beauty->RTH_2024).
     ensureCustomPrograms();
     if (!m_warpCustomSrc.empty() || !m_compCustomSrc.empty())
     {
@@ -2923,9 +2923,9 @@ void MilkdropVisualizer::onRender(float deltaTime)
         ensureCustomTextureUploads();
     }
 
-    // Diagnose (Session 41): Render-Zustand loggen, sobald er sich aendert —
-    // beantwortet die Pruefreihenfolge des Befunds (Quellen gefuellt? Programme
-    // gebaut? welcher Branch greift?) ohne Per-Frame-Spam
+    // Diagnostics (Session 41): log the render state as soon as it changes —
+    // answers the checking order of the finding (sources filled? programs
+    // built? which branch applies?) without per-frame spam
     {
         TraceState st;
         st.rev = m_customRev;
@@ -2966,8 +2966,8 @@ void MilkdropVisualizer::onRender(float deltaTime)
     f->glDisable(GL_DEPTH_TEST);
     if (m_frame < 6 && qEnvironmentVariableIsSet("LUMIVIZ_MILKDROP_DUMP_WARP"))
     {
-        // Warp-EINGABE: previous-Textur via Wegwerf-FBO lesen (glGetTexImage
-        // ist ueber Qt nicht gelinkt); danach current wieder binden
+        // Warp INPUT: read the previous texture via a throwaway FBO (glGetTexImage
+        // is not linked through Qt); then bind current again
         std::vector<unsigned char> px(static_cast<std::size_t>(w) * h * 4);
         GLuint tmpFbo = 0;
         f->glGenFramebuffers(1, &tmpFbo);
@@ -2987,8 +2987,8 @@ void MilkdropVisualizer::onRender(float deltaTime)
                        .arg(static_cast<int>(m_state.warpInfo.shaderClass)));
     }
     drawWarpPass(fv);
-    // Diagnose-Dump (S64, R211-Trail-Verlust): Pufferinhalt DIREKT nach dem
-    // Warp — zeigt, was der Warp aus dem Vorframe truegt. Nur per Env-Schalter.
+    // Diagnostic dump (S64, R211 trail loss): buffer content DIRECTLY after the
+    // warp — shows what the warp carries over from the previous frame. Only via env switch.
     if (m_frame < 6 && qEnvironmentVariableIsSet("LUMIVIZ_MILKDROP_DUMP_WARP"))
     {
         std::vector<unsigned char> px(static_cast<std::size_t>(w) * h * 4);
@@ -2998,11 +2998,11 @@ void MilkdropVisualizer::onRender(float deltaTime)
             qEnvironmentVariable("LUMIVIZ_MILKDROP_DUMP_WARP");
         img.mirrored().save(QStringLiteral("%1/warpout_f%2.png").arg(dir).arg(m_frame));
     }
-    // Puffer-Wechsel "Ausblenden" (S66): waehrend der Restzeit stirbt das ERBE
-    // weg — das Echo wird direkt nach dem Warp multiplikativ gedaempft
-    // (exponentiell; nach Ablauf der Dauer < 1/256 = unter 8-bit-Sicht).
-    // Alles, was das neue Preset AB HIER frisch zeichnet (Motion Vectors,
-    // Shapes, Waves, Borders), bleibt ungedaempft und traegt sich selbst.
+    // Buffer change "Fade out" (S66): during the remaining time the INHERITANCE dies
+    // away — the echo is damped multiplicatively right after the warp
+    // (exponentially; after the duration < 1/256 = below 8-bit visibility).
+    // Everything the new preset draws freshly FROM HERE ON (motion vectors,
+    // shapes, waves, borders) stays undamped and sustains itself.
     if (m_inheritedFadeOutRemaining > 0.0 && deltaTime > 0.0f)
     {
         const double dt = std::min(static_cast<double>(deltaTime), 0.1);
@@ -3015,7 +3015,7 @@ void MilkdropVisualizer::onRender(float deltaTime)
              1.0f,  1.0f, d, d, d, 1.0f, -1.0f, -1.0f, d, d, d, 1.0f,
              1.0f,  1.0f, d, d, d, 1.0f, -1.0f,  1.0f, d, d, d, 1.0f};
         f->glEnable(GL_BLEND);
-        f->glBlendFunc(GL_ZERO, GL_SRC_COLOR);  // dst *= src: reine Daempfung
+        f->glBlendFunc(GL_ZERO, GL_SRC_COLOR);  // dst *= src: pure damping
         drawColorQuads(quad, 6, GL_TRIANGLES);
         f->glDisable(GL_BLEND);
         m_inheritedFadeOutRemaining -= dt;
@@ -3049,21 +3049,21 @@ void MilkdropVisualizer::onRender(float deltaTime)
     // --- present (single vertical flip lives here) -----------------------------------------
     compositeToScreen(fv);
     velocityLevel(kComp);
-    // Sprites NACH dem Composite (Referenz: DrawUserSprites auf den Backbuffer,
-    // plugin.cpp:1131); burn-in zeichnet zusaetzlich in den Feedback-Buffer
+    // Sprites AFTER the composite (reference: DrawUserSprites onto the backbuffer,
+    // plugin.cpp:1131); burn-in additionally draws into the feedback buffer
     drawUserSprites();
     if (m_debugGrid) drawDebugGrid();
-    // Analyse-Overlay (S76): Flussfeld erzwungen sichtbar, NACH dem Composite
-    // — geht wie das Kalibrier-Raster nicht in den Feedback-Loop ein.
+    // Analysis overlay (S76): flow field forced visible, AFTER the composite
+    // — like the calibration grid it does not enter the feedback loop.
     if (m_debugMv) drawMotionVectors(fv, /*erzwungen=*/true);
-    // Sicht-Blende (S67): waehrend der Restzeit blendet das ZIEL von Schwarz
-    // ein (dst *= Rampe) — versteckt die Rausch-Saat, ohne die Puffer-Dynamik
-    // anzufassen (der Feedback-Loop laeuft ungedimmt weiter).
+    // View fade (S67): during the remaining time the TARGET fades in from
+    // black (dst *= ramp) — hides the noise seed without touching the
+    // buffer dynamics (the feedback loop runs on undimmed).
     if (m_viewFadeRemaining > 0.0 && deltaTime > 0.0f)
     {
         const double dt = std::min(static_cast<double>(deltaTime), 0.1);
-        // Ease-in (quadratisch): die Saat liegt in der Blendenmitte nochmal
-        // deutlich dunkler als bei einer linearen Rampe
+        // Ease-in (quadratic): in the middle of the fade the seed is
+        // clearly darker still than with a linear ramp
         const double ramp =
             std::clamp(1.0 - m_viewFadeRemaining / kViewFadeSec, 0.0, 1.0);
         const float fadeUp = static_cast<float>(ramp * ramp);
@@ -3072,7 +3072,7 @@ void MilkdropVisualizer::onRender(float deltaTime)
              1.0f,  1.0f, fadeUp, fadeUp, fadeUp, 1.0f, -1.0f, -1.0f, fadeUp, fadeUp, fadeUp, 1.0f,
              1.0f,  1.0f, fadeUp, fadeUp, fadeUp, 1.0f, -1.0f,  1.0f, fadeUp, fadeUp, fadeUp, 1.0f};
         f->glEnable(GL_BLEND);
-        f->glBlendFunc(GL_ZERO, GL_SRC_COLOR);  // dst *= src: reine Daempfung
+        f->glBlendFunc(GL_ZERO, GL_SRC_COLOR);  // dst *= src: pure damping
         drawColorQuads(quad, 6, GL_TRIANGLES);
         f->glDisable(GL_BLEND);
         m_viewFadeRemaining -= dt;
@@ -3084,8 +3084,8 @@ void MilkdropVisualizer::onRender(float deltaTime)
     }
     m_feedback.swapOnly();
 
-    // Stromabgleich (S80): wie MilkdropRef „EEL-rand: Frame f zog n" — nur mit
-    // LUMIVIZ_MILKDROP_EEL_RAND_LOG, die ersten fuenf Frames je Ladung
+    // Stream matching (S80): like MilkdropRef "EEL-rand: Frame f zog n" — only with
+    // LUMIVIZ_MILKDROP_EEL_RAND_LOG, the first five frames per load
     static const bool kRandLog = qEnvironmentVariableIsSet("LUMIVIZ_MILKDROP_EEL_RAND_LOG");
     if (kRandLog && m_context != nullptr && m_context->milkdropRand())
     {
@@ -3161,12 +3161,12 @@ void MilkdropVisualizer::computeWarpMesh(const FrameVars& fv)
     const bool perVertex = m_script != nullptr && m_script->has(Slot::Point);
     lumi::scripting::LuaScriptEngine* eng =
         (m_script != nullptr) ? &m_script->engine() : nullptr;
-    // Regelwerk-Schalter (Strang R): einmal je Mesh-Lauf ableiten
+    // Ruleset switches (strand R): derive once per mesh run
     const bool uvSanitize = lumi::milkdrop::effectiveSwitches(m_state).uvSanitize;
 
-    // Gestaltung (S80): Linear-Drift + Weichzeichnen — ein Versatz fuer den
-    // ganzen Mesh, einmal je Frame fortgeschrieben; Radial-Drift je Vertex
-    // (MilkdropGestaltung.hpp). Alle Schalter aus = kein Versatz = original-treu.
+    // Styling (S80): linear drift + blur — one offset for the
+    // whole mesh, advanced once per frame; radial drift per vertex
+    // (MilkdropLayout.hpp). All switches off = no offset = true to the original.
     const double totalWidth = static_cast<double>(std::max(1, width()));
     const double totalHeight = static_cast<double>(std::max(1, height()));
     const auto lin = m_state.layoutLinOn
@@ -3257,13 +3257,13 @@ void MilkdropVisualizer::computeWarpMesh(const FrameVars& fv)
             u = u2 * cosRot - v2 * sinRot + cx;
             v = u2 * sinRot + v2 * cosRot + cy;
 
-            // translation + aspect undo. KEIN Halbtexel-Versatz (S80): das
-            // Original addiert `texel_offset` (milkdropfs.cpp:1836), weil D3D9
-            // Pixelmitten auf ganze Koordinaten legt — dort verschiebt er
-            // nichts. Unter GL liegen die Pixelmitten schon auf +0,5; derselbe
-            // Versatz schob das Bild je Frame ein halbes Pixel nach oben links
-            // und zeichnete es weich (Sonde `drift/`: Referenz steht 120 Frames
-            // still, wir wanderten 60 px und verloren 29 % Energie).
+            // translation + aspect undo. NO half-texel offset (S80): the
+            // original adds `texel_offset` (milkdropfs.cpp:1836) because D3D9
+            // puts pixel centers on whole coordinates — there it shifts
+            // nothing. Under GL the pixel centers are already at +0.5; the same
+            // offset pushed the image half a pixel to the top left every frame
+            // and blurred it (probe `drift/`: the reference stands still for 120 frames,
+            // we wandered 60 px and lost 29 % energy).
             u -= dx;
             v -= dy;
             u = (u - 0.5) / m_aspectX + 0.5;
@@ -3272,8 +3272,8 @@ void MilkdropVisualizer::computeWarpMesh(const FrameVars& fv)
             v += layoutV;
             if (radial)
             {
-                // Lage des Vertex auf dem Schirm (Pixel, y nach oben) aus seinem
-                // unverzerrten Abgriff (u0 nach rechts, v0 nach unten)
+                // Position of the vertex on the screen (pixels, y up) from its
+                // undistorted tap (u0 to the right, v0 down)
                 const double u0 = vx * 0.5 + 0.5;
                 const double v0 = -vy * 0.5 + 0.5;
                 const auto r = lumi::milkdrop::radialOffset(
@@ -3283,14 +3283,14 @@ void MilkdropVisualizer::computeWarpMesh(const FrameVars& fv)
                 v += r.v / totalHeight;
             }
 
-            // UV-Sanitize (S64, R211-Klasse — q-lose per_pixel-Divisionen):
-            // nicht-endlich → 0 (D3D9-Konvertierungsregel NaN→0). Riesen-UVs
-            // aus /q-Epsilon-Ketten wrappen wir IN DOUBLE in die Kachel: die
-            // D3D9-Fixpunkt-Konvertierung behaelt niederwertige Bits (gestreute
-            // Zuordnung, der organische 2077-Look), waehrend float-fract auf
-            // >2^24 exakt 0 wird (Konstantbild). Schwelle weit ausserhalb
-            // jedes regulaeren Presets. Regelwerk-Schalter (Strang R): Modern
-            // reicht die IEEE-Werte roh durch (NaN inklusive).
+            // UV sanitizing (S64, R211 class — per_pixel divisions without q):
+            // non-finite → 0 (D3D9 conversion rule NaN→0). Giant UVs
+            // from /q epsilon chains are wrapped into the tile IN DOUBLE: the
+            // D3D9 fixed-point conversion keeps low-order bits (scattered
+            // mapping, the organic 2077 look), while float fract becomes exactly 0
+            // at >2^24 (constant image). Threshold far outside
+            // any regular preset. Ruleset switch (strand R): Modern
+            // passes the IEEE values through raw (including NaN).
             const auto fitUv = [&](double c) {
                 if (!uvSanitize) return c;
                 if (!std::isfinite(c)) return 0.0;
@@ -3331,7 +3331,7 @@ void MilkdropVisualizer::computeWarpMesh(const FrameVars& fv)
     // triangulate: pos = grid NDC, uv = (u, 1-v) — reference v is D3D-style (0 = top)
     m_meshData.clear();
     m_meshData.reserve(static_cast<std::size_t>(gx * gy) * 6 * 4);
-    // NB: nicht "emit" nennen — Qt-Makro (Merkregel Session 38)
+    // NB: do not name it "emit" — Qt macro (lesson from Session 38)
     const auto pushVertex = [&](int ix, int iy) {
         const int idx = iy * vertsX + ix;
         m_meshData.push_back(static_cast<float>(static_cast<double>(ix) / gx * 2.0 - 1.0));
@@ -3359,8 +3359,8 @@ void MilkdropVisualizer::drawWarpPass(const FrameVars& fv)
     QOpenGLFunctions* f = QOpenGLContext::currentContext()->functions();
     f->glDisable(GL_BLEND);
 
-    // Stufe C1: transpilierter Warp-Shader ersetzt den MD1-Decay-Blit komplett
-    // (Decay/Effekte stecken im Shader-Text; uv kommt weiter aus dem per_pixel-Mesh)
+    // Stage C1: a transpiled warp shader replaces the MD1 decay blit completely
+    // (decay/effects are in the shader text; uv still comes from the per_pixel mesh)
     if (m_warpCustomProgram != nullptr)
     {
         if (m_traceWarpDrawRev != m_customRev)
@@ -3476,10 +3476,10 @@ void MilkdropVisualizer::drawMotionVectors(const FrameVars& fv, bool forced)
     std::vector<SuperscopePoint> pts;
     pts.reserve(static_cast<std::size_t>(nX * nY) * 3);
     const auto pushSegment = [&](double x0, double y0, double x1, double y1) {
-        // Harter Trenner zwischen den Segmenten (LINELIST-Semantik der
-        // Referenz): breakStrip, denn ein skip-Punkt bliebe seit S58 ANKER
-        // und zoege ein Geister-Segment aus seiner (0,0)-Position zu jedem
-        // Vektor (Befund S64: infinity-2-Weissflut)
+        // Hard separator between the segments (LINELIST semantics of the
+        // reference): breakStrip, because since S58 a skip point would stay an ANCHOR
+        // and draw a ghost segment from its (0,0) position to every
+        // vector (finding S64: infinity-2 white flood)
         if (!pts.empty())
         {
             SuperscopePoint separator;
@@ -3566,12 +3566,12 @@ void MilkdropVisualizer::drawCustomShapes()
     QElapsedTimer measurementTimer;
     measurementTimer.start();
 
-    // Sammeln (S106): aufeinanderfolgende Instanzen OHNE Textur und OHNE Rand
-    // gehen als eine Dreiecksliste in EINEN Zeichenaufruf statt in je einen —
-    // bei Presets mit Hunderten Instanzen war das die Haelfte der Stufe. Die
-    // Reihenfolge bleibt: eine Instanz mit Textur oder Rand, oder ein Wechsel
-    // der Mischart, zeichnet zuerst alles bis dahin Gesammelte.
-    std::vector<float> collection;  // pos2+col4 je Eckpunkt, drei Eckpunkte je Dreieck
+    // Collecting (S106): consecutive instances WITHOUT a texture and WITHOUT a border
+    // go as one triangle list into ONE draw call instead of one each —
+    // for presets with hundreds of instances that was half of the stage. The
+    // order stays: an instance with a texture or border, or a change
+    // of blend mode, first draws everything collected so far.
+    std::vector<float> collection;  // pos2+col4 per vertex, three vertices per triangle
     bool batchAdditive = false;
     const auto drawBatch = [&] {
         if (collection.empty()) return;
@@ -3584,7 +3584,7 @@ void MilkdropVisualizer::drawCustomShapes()
         g_shapeMeasurement.drawMs +=
             static_cast<double>(measurementTimer.nsecsElapsed() - start) * 1e-6;
     };
-    // je Bild einmal angelegt statt je Instanz
+    // created once per frame instead of per instance
     std::vector<float> fan;
     std::vector<std::pair<double, double>> ring;
     std::vector<SuperscopePoint> outline;
@@ -3634,13 +3634,13 @@ void MilkdropVisualizer::drawCustomShapes()
 
             const int sides = std::clamp(static_cast<int>(e.number("sides")), 3, 100);
             const double cxN = e.number("x") * 2.0 - 1.0;
-            // Y-FLIP (S75): die Referenz rechnet `y*-2+1` (D3D-NDC, +1 = oben).
-            // Unsere Feedback-Textur haelt das Bild aber KOPFUEBER — der
-            // Warp-Mesh legt Gitterzeile 0 (im Original oben) bewusst auf NDC
-            // -1, und `compositeToScreen` dreht beim Praesentieren zurueck.
-            // Wer hier die Referenzformel woertlich uebernimmt, zeichnet die
-            // Shape deshalb spiegelverkehrt in die Textur. Belegt an
-            // `Dancing Hearts`: Herz und Knoten standen auf dem Kopf.
+            // Y FLIP (S75): the reference computes `y*-2+1` (D3D NDC, +1 = top).
+            // But our feedback texture holds the image UPSIDE DOWN — the
+            // warp mesh deliberately puts grid row 0 (top in the original) at NDC
+            // -1, and `compositeToScreen` turns it back when presenting.
+            // Adopting the reference formula literally here would therefore draw the
+            // shape mirrored into the texture. Evidence:
+            // `Dancing Hearts`, where heart and knot were upside down.
             const double cyN = e.number("y") * 2.0 - 1.0;
             const double rad = e.number("rad");
             const double ang = e.number("ang");
@@ -3658,8 +3658,8 @@ void MilkdropVisualizer::drawCustomShapes()
             const float eb = static_cast<float>(clampd(e.number("b2"), 0.0, 1.0));
             const float ea = static_cast<float>(clampd(e.number("a2"), 0.0, 1.0));
 
-            // Diagnose (S106): Skript gegen Zeichnen, dazu die bedeckte Flaeche
-            // in Bildschirmen (NDC-Flaeche 4; je Instanz hoechstens einer)
+            // Diagnostics (S106): script versus drawing, plus the covered area
+            // in screens (NDC area 4; at most one per instance)
             const qint64 measurementScript = measurementTimer.nsecsElapsed();
             g_shapeMeasurement.scriptMs += static_cast<double>(measurementScript - measurementStart) * 1e-6;
             g_shapeMeasurement.instances += 1;
@@ -3667,8 +3667,8 @@ void MilkdropVisualizer::drawCustomShapes()
             g_shapeMeasurement.area += std::min(
                 1.0, 0.5 * sides * std::sin(6.283185307 / sides) * rad * rad * m_aspectY / 4.0);
 
-            // Der Rand entscheidet mit, ob die Instanz gesammelt werden darf —
-            // deshalb hier gelesen und nicht erst nach dem Zeichnen der Flaeche.
+            // The border helps decide whether the instance may be collected —
+            // hence read here and not only after drawing the area.
             const float borderAlpha =
                 static_cast<float>(clampd(e.number("border_a"), 0.0, 1.0));
             const bool withBorder = borderAlpha > 0.001f;
@@ -3699,8 +3699,8 @@ void MilkdropVisualizer::drawCustomShapes()
                 const double t = static_cast<double>(j % sides) / sides;
                 const double theta = t * 6.283185307 + ang + 0.785398163;  // +pi/4
                 const double px = cxN + rad * std::cos(theta) * m_aspectY;
-                // Minus: dieselbe Y-Spiegelung wie bei cyN (s. o.) — sonst
-                // waere nur der Mittelpunkt versetzt und der Ring gedreht.
+                // Minus: the same Y mirroring as for cyN (see above) — otherwise
+                // only the center would be shifted and the ring rotated.
                 const double py = cyN - rad * std::sin(theta);
                 ring[static_cast<std::size_t>(j)] = {px, py};
                 const double tu =
@@ -3713,8 +3713,8 @@ void MilkdropVisualizer::drawCustomShapes()
 
             if (batchable)
             {
-                // dieselben Dreiecke wie der Faecher, in derselben Reihenfolge:
-                // (Mitte, Ring j, Ring j+1) — nur als Liste statt als Faecher
+                // the same triangles as the fan, in the same order:
+                // (center, ring j, ring j+1) — only as a list instead of a fan
                 if (!collection.empty() && batchAdditive != additive) drawBatch();
                 batchAdditive = additive;
                 const float* v = fan.data();
@@ -3728,8 +3728,8 @@ void MilkdropVisualizer::drawCustomShapes()
                 continue;
             }
 
-            // Textur oder Rand: einzeln zeichnen, und alles Gesammelte VORHER —
-            // sonst aenderte sich, was was ueberdeckt
+            // Texture or border: draw individually, and everything collected BEFORE it —
+            // otherwise what covers what would change
             drawBatch();
             f->glEnable(GL_BLEND);
             f->glBlendFunc(GL_SRC_ALPHA, additive ? GL_ONE : GL_ONE_MINUS_SRC_ALPHA);
@@ -3761,7 +3761,7 @@ void MilkdropVisualizer::drawCustomShapes()
             // border outline (line strip around the ring, thickOutline = 4x)
             if (withBorder)
             {
-                // Farbe einmal je Instanz lesen, nicht je Eckpunkt (S106)
+                // Read the color once per instance, not per vertex (S106)
                 const float borderR = static_cast<float>(clampd(e.number("border_r"), 0.0, 1.0));
                 const float borderG = static_cast<float>(clampd(e.number("border_g"), 0.0, 1.0));
                 const float borderB = static_cast<float>(clampd(e.number("border_b"), 0.0, 1.0));
@@ -3812,9 +3812,9 @@ void MilkdropVisualizer::drawCustomWaves()
 
     // PORT scale factors: reference waveform is +-128 (ours +-1) and its
     // spectrum magnitudes are unnormalised FFT sums (ours 0..~1) — both are
-    // Sichttest calibration points.
-    // Kalibrier-Runde 1 (Session 39, Presets m4/02+03): Wave 128 -> 192
-    // (nach Aspect-Fix ~±0.16 statt ±0.25), Spektrum 32 -> 8 (Bass lief oben raus)
+    // visual test calibration points.
+    // Calibration round 1 (Session 39, presets m4/02+03): wave 128 -> 192
+    // (after the aspect fix ~±0.16 instead of ±0.25), spectrum 32 -> 8 (bass ran off the top)
     constexpr double kWavePortScale = 192.0;
     constexpr double kSpecPortScale = 8.0;
 
@@ -3851,9 +3851,9 @@ void MilkdropVisualizer::drawCustomWaves()
         const double frameA = e.number("a");
 
         // --- sample data (spec 1.4): source, sep shift, forward+backward IIR ---------
-        // Audio wie MilkDrop 2 (S80): Faktoren des Originals (milkdropfs.cpp:2555)
-        // auf eigenem FFT bzw. 8-bit-Wellenform — ohne die geschaetzten
-        // Port-Faktoren aus S39
+        // Audio like MilkDrop 2 (S80): factors of the original (milkdropfs.cpp:2555)
+        // on its own FFT or 8-bit waveform — without the estimated
+        // port factors from S39
         const bool original = m_state.audioOriginal;
         const double mult = (d.spectrum ? 0.15 * (original ? 1.0 : kSpecPortScale)
                                         : 0.004 * (original ? 1.0 : kWavePortScale)) *
@@ -3870,7 +3870,7 @@ void MilkdropVisualizer::drawCustomWaves()
                 if (d.spectrum)
                     return m_milkAudio.spectrum(channel)[static_cast<std::size_t>(
                         std::clamp(refIndex, 0, 511))];
-                // ausgerichtete Welle (nach AlignWaves), wie fWaveform im Original
+                // aligned wave (after AlignWaves), like fWaveform in the original
                 return m_milkAudio.waveform(channel)[static_cast<std::size_t>(
                     std::clamp(refIndex, 0, 575))];
             }
@@ -3878,10 +3878,10 @@ void MilkdropVisualizer::drawCustomWaves()
             {
                 const int n = (channel == 0) ? specN0 : specN1;
                 if (n < 1) return 0.0;
-                // PORT: Referenz-Spektrum deckt nur ~0..11 kHz ab, unseres
-                // 0..22 kHz — auf die UNTERE Haelfte mappen, sonst zeigt die
-                // rechte Bildhaelfte 11-22 kHz und der oberste Bin spikt
-                // (Sichttest-Befund Session 39, Preset m4/03)
+                // PORT: the reference spectrum covers only ~0..11 kHz, ours
+                // 0..22 kHz — map to the LOWER half, otherwise the
+                // right half of the image shows 11-22 kHz and the topmost bin spikes
+                // (visual test finding Session 39, preset m4/03)
                 const int idx = std::clamp(refIndex * (n / 2) / 512, 0, n - 1);
                 const std::vector<float>& spec = (channel == 0) ? m_spectrumL : m_spectrumR;
                 return spec[static_cast<std::size_t>(idx)];
@@ -3963,12 +3963,12 @@ void MilkdropVisualizer::drawCustomWaves()
                 pa = e.number("a");
             }
             SuperscopePoint& pt = pts[static_cast<std::size_t>(j)];
-            // Seitenverhaeltnis (S81, PresetState::aspektOriginal): das Original
-            // streckt um 1/aspect (milkdropfs.cpp:2612, m_fInvAspectX/Y) — sein
-            // Puffer ist fenstergross wie unserer, bei 4:3 wandert y = 0.1 also
-            // unter den Rand. Die Streckung, die der Sichttest S39 als Fehler
-            // sah (1.73x bei 16:9), IST das Original. „Bisher" = Skript-x/y als
-            // Bildschirm-Anteile 0..1 (Stand S39–S80).
+            // Aspect ratio (S81, PresetState::aspectOriginal): the original
+            // stretches by 1/aspect (milkdropfs.cpp:2612, m_fInvAspectX/Y) — its
+            // buffer is window-sized like ours, so at 4:3 y = 0.1 moves
+            // below the edge. The stretching that the visual test S39 saw as an error
+            // (1.73x at 16:9) IS the original. "As before" = script x/y as
+            // screen shares 0..1 (state of S39–S80).
             const double sx = m_state.aspectOriginal ? 1.0 / m_aspectX : 1.0;
             const double sy = m_state.aspectOriginal ? 1.0 / m_aspectY : 1.0;
             pt.x = static_cast<float>((px * 2.0 - 1.0) * sx);
@@ -3976,7 +3976,7 @@ void MilkdropVisualizer::drawCustomWaves()
             pt.r = static_cast<float>(clampd(pr, 0.0, 1.0));
             pt.g = static_cast<float>(clampd(pg, 0.0, 1.0));
             pt.b = static_cast<float>(clampd(pb, 0.0, 1.0));
-            // PORT: clamp statt Original-Byte-Wrap (&0xFF) — Wrap waere ein Artefakt
+            // PORT: clamp instead of the original byte wrap (&0xFF) — the wrap would be an artifact
             pt.a = static_cast<float>(clampd(pa, 0.0, 1.0));
         }
 
@@ -4235,14 +4235,14 @@ void MilkdropVisualizer::drawBasicWave(const FrameVars& fv)
         }
     }
 
-    // Y-FLIP (S75) — EINE Stelle fuer ALLE Wellenform-Modi, nach dem
-    // Modus-Block und vor dem Glaetten. Die Modi rechnen woertlich wie die
-    // Referenz (D3D-NDC, +1 = oben); unsere Feedback-Textur haelt das Bild
-    // aber kopfueber (der Warp-Mesh legt Gitterzeile 0 auf NDC -1,
-    // `compositeToScreen` dreht beim Praesentieren zurueck). Hier zu spiegeln
-    // statt in jedem Modus haelt die Formeln oben deckungsgleich zum Original
-    // — und `wavePosY` bleibt unangetastet, weil Modus 7 es NICHT additiv,
-    // sondern in der Stereo-Trennung `sep = (wavePosY*0.5+0.5)^2` benutzt.
+    // Y FLIP (S75) — ONE place for ALL waveform modes, after the
+    // mode block and before the smoothing. The modes compute literally like the
+    // reference (D3D NDC, +1 = top); our feedback texture, however, holds the image
+    // upside down (the warp mesh puts grid row 0 at NDC -1,
+    // `compositeToScreen` turns it back when presenting). Mirroring here
+    // instead of in every mode keeps the formulas above congruent with the original
+    // — and `wavePosY` stays untouched, because mode 7 uses it NOT additively
+    // but in the stereo separation `sep = (wavePosY*0.5+0.5)^2`.
     for (auto& p : pts) p.y = -p.y;
 
     if (alpha < 0.004 || pts.size() < 2) return;
@@ -4257,9 +4257,9 @@ void MilkdropVisualizer::drawBasicWave(const FrameVars& fv)
     else
     {
         smoothWaveSegment(pts, 0, nBreak, smoothed);
-        // Harter Trenner zwischen Stereo-Linie A und B: breakStrip — ein
-        // skip-Punkt bliebe seit S58 Anker und zoege eine Geisterlinie aus
-        // der Bildmitte zum ersten Sample von Linie B (Befund S64)
+        // Hard separator between stereo lines A and B: breakStrip — since S58 a
+        // skip point would stay an anchor and draw a ghost line from
+        // the image center to the first sample of line B (finding S64)
         SuperscopePoint separator;
         separator.skip = true;
         separator.breakStrip = true;
@@ -4396,12 +4396,12 @@ void MilkdropVisualizer::compositeToScreen(const FrameVars& fv)
     QOpenGLContext* ctx = QOpenGLContext::currentContext();
     QOpenGLFunctions* f = ctx->functions();
 
-    // Ziel = das beim Frame-Start gebundene FBO (Standalone: Qt-Default-FBO,
-    // Meganode: Chain-Buffer des MultiEffect-Hosts) — N1, Entscheid E1
+    // Target = the FBO bound at frame start (standalone: Qt default FBO,
+    // mega node: chain buffer of the MultiEffect host) — N1, decision E1
     f->glBindFramebuffer(GL_FRAMEBUFFER, m_targetFbo);
     f->glViewport(0, 0, std::max(1, width()), std::max(1, height()));
 
-    // Stufe C1: transpilierter Comp-Shader ersetzt den gesamten MD1-Composite
+    // Stage C1: a transpiled comp shader replaces the entire MD1 composite
     if (m_compCustomProgram != nullptr)
     {
         if (m_traceCompDrawRev != m_customRev)
@@ -4414,8 +4414,8 @@ void MilkdropVisualizer::compositeToScreen(const FrameVars& fv)
         m_compCustomProgram->bind();
         feedCustomUniforms(*m_compCustomProgram, fv, m_feedback.currentTexture(),
                            m_state.compYOriginal);
-        // fShader-Farbwash: Roh-Eckfarben wie die comp-Grid-Diffuse der
-        // Referenz (der Shader-Text mischt seinen fShader-Anteil selbst)
+        // fShader color wash: raw corner colors like the comp grid diffuse of the
+        // reference (the shader text mixes its fShader share itself)
         {
             float hue[4][3];
             computeHueCorners(m_time, m_hueRandStart, 1.0f, hue);
@@ -4427,17 +4427,17 @@ void MilkdropVisualizer::compositeToScreen(const FrameVars& fv)
             m_compCustomProgram->setUniformValue("_hue2", hv(2));
             m_compCustomProgram->setUniformValue("_hue3", hv(3));
         }
-        // Praesentations-Quad wie der MD1-Basis-Layer — INKLUSIVE des einen
-        // vertikalen Flips (Kopfkommentar: "the single vertical flip happens
-        // in the composite pass"). Der MD1-Zweig unten setzt ihn ueber
-        // `vRef = (py < 0) ? hi : lo`; dieser Zweig hatte ihn NICHT, und damit
-        // sah jeder Custom-Comp-Shader `uv.y` verkehrt herum:
-        // Referenz (D3D) hat uv.y = 0 OBEN, wir hatten 0 unten.
+        // Presentation quad like the MD1 base layer — INCLUDING the one
+        // vertical flip (header comment: "the single vertical flip happens
+        // in the composite pass"). The MD1 branch below sets it via
+        // `vRef = (py < 0) ? hi : lo`; this branch did NOT have it, and so
+        // every custom comp shader saw `uv.y` the wrong way round:
+        // the reference (D3D) has uv.y = 0 at the TOP, we had 0 at the bottom.
         //
-        // Belegt S75 mit einer Sonde (`ret = float3(uv.y,0,0)`), Rotwert
-        // oben/unten: Referenz 0,125/0,875 gegen LumiViz 0,875/0,125 — exakt
-        // gespiegelt. Sichtbar wurde es an `Dancing Hearts`, dessen Herz bei
-        // uns auf dem Kopf stand (Befund Patrik).
+        // Evidence from S75 with a probe (`ret = float3(uv.y,0,0)`), red value
+        // top/bottom: reference 0.125/0.875 against LumiViz 0.875/0.125 — exactly
+        // mirrored. It became visible on `Dancing Hearts`, whose heart was
+        // upside down here (finding Patrik).
         const float quad[6][4] = {{-1.0f, -1.0f, 0.0f, 1.0f}, {1.0f, -1.0f, 1.0f, 1.0f},
                                   {-1.0f, 1.0f, 0.0f, 0.0f},  {1.0f, -1.0f, 1.0f, 1.0f},
                                   {1.0f, 1.0f, 1.0f, 0.0f},   {-1.0f, 1.0f, 0.0f, 0.0f}};
@@ -4512,9 +4512,9 @@ void MilkdropVisualizer::compositeToScreen(const FrameVars& fv)
     const bool solarize = baked ? ci.solarize : fv.solarize;
     const bool invert = baked ? ci.invert : fv.invert;
 
-    // fShader-Farbwash (hue_shader): live = Preset-Wert, baked = der im
-    // Shader-Text eingebackene Anteil (GenCompPShaderText: ret *= (1-h)+h*hue).
-    // amount 0 -> computeHueCorners liefert Weiss = neutral.
+    // fShader color wash (hue_shader): live = preset value, baked = the share
+    // baked into the shader text (GenCompPShaderText: ret *= (1-h)+h*hue).
+    // amount 0 -> computeHueCorners returns white = neutral.
     {
         const double hueAmount = baked ? ci.hueMix : m_state.shader;
         float hue[4][3];
@@ -4568,8 +4568,8 @@ void MilkdropVisualizer::compositeToScreen(const FrameVars& fv)
             }
         }
     }
-    // uHue neutralisieren — m_textureProgram wird auch ausserhalb des
-    // Composite genutzt und Uniform-Werte persistieren im Programm
+    // Neutralize uHue — m_textureProgram is also used outside the
+    // composite, and uniform values persist in the program
     {
         const QVector3D white(1.0f, 1.0f, 1.0f);
         m_textureProgram->setUniformValue("uHue0", white);
@@ -4650,8 +4650,8 @@ void MilkdropVisualizer::compositeToScreen(const FrameVars& fv)
 }
 
 // =============================================================================================
-// Preset-Sprites (DrawUserSprites-Port, milkdropfs.cpp:3432-3777; MilkDrop2077-
-// [SPRITEn]-Sektionen als Definitionsquelle statt milk_img.ini)
+// Preset sprites (DrawUserSprites port, milkdropfs.cpp:3432-3777; MilkDrop2077
+// [SPRITEn] sections as the source of definitions instead of milk_img.ini)
 // =============================================================================================
 
 void MilkdropVisualizer::drawUserSprites()
@@ -4667,14 +4667,14 @@ void MilkdropVisualizer::drawUserSprites()
     {
         if (rt.dead || !rt.def.enabled) continue;
         const auto texIt = m_spriteTexIds.find(rt.def.imageName);
-        if (texIt == m_spriteTexIds.end()) continue;  // Bild fehlt → inaktiv
+        if (texIt == m_spriteTexIds.end()) continue;  // Image missing → inactive
         const QImage& img = m_spriteImages[rt.def.imageName];
 
         auto& e = rt.script->engine();
         if (!rt.varsSeeded)
         {
-            // Startwerte = Sprite*-Keys (2077-Format hat kein init_N — die
-            // Keys ERSETZEN den Init-Code; Variablen persistieren danach)
+            // Start values = Sprite* keys (the 2077 format has no init_N — the
+            // keys REPLACE the init code; variables persist afterwards)
             rt.varsSeeded = true;
             e.setNumber("x", rt.def.x);
             e.setNumber("y", rt.def.y);
@@ -4694,8 +4694,8 @@ void MilkdropVisualizer::drawUserSprites()
             e.setNumber("burn", rt.def.burn);
         }
         pushCommonInputs(e);
-        // sprite-lokale Zeit: Preset-Ladung = Start; PORT: SpriteSpeed skaliert
-        // (2077 ohne Quell-Referenz — Annahme, Sichttest-Stellschraube)
+        // sprite-local time: preset load = start; PORT: SpriteSpeed scales
+        // (2077 without a source reference — assumption, to be tuned in the visual test)
         e.setNumber("time", m_time * rt.def.speed);
         e.setNumber("frame", static_cast<double>(m_frame));
         if (rt.script->has(Slot::Frame))
@@ -4703,7 +4703,7 @@ void MilkdropVisualizer::drawUserSprites()
             rt.script->run(Slot::Frame);
         }
 
-        // Ausgaben mit den Referenz-Klemmen (milkdropfs.cpp:3542-3556)
+        // Outputs with the reference clamps (milkdropfs.cpp:3542-3556)
         const double px = clampd(e.number("x") * 2.0 - 1.0, -1000.0, 1000.0);
         const double py = clampd(e.number("y") * 2.0 - 1.0, -1000.0, 1000.0);
         const double sx = clampd(e.number("sx"), -1000.0, 1000.0);
@@ -4722,7 +4722,7 @@ void MilkdropVisualizer::drawUserSprites()
         const bool killSprite = e.number("done") != 0.0;
         const bool burnIn = e.number("burn") != 0.0;
 
-        // --- Vertex-Mathe 1:1 im Referenzraum (y abwaerts), Negation am Ende ---
+        // --- Vertex math 1:1 in reference space (y down), negation at the end ---
         double vx[4];
         double vy[4];
         vx[0 + flipx] = -sx;
@@ -4734,7 +4734,7 @@ void MilkdropVisualizer::drawUserSprites()
         vy[2 - flipy * 2] = sy;
         vy[3 - flipy * 2] = sy;
 
-        // 1. Bild-Seitenverhaeltnis (nicht-quadratische Bilder)
+        // 1. Image aspect ratio (non-square images)
         const double imgAspect =
             static_cast<double>(img.height()) / std::max(1, img.width());
         for (int k = 0; k < 4; ++k)
@@ -4754,7 +4754,7 @@ void MilkdropVisualizer::drawUserSprites()
                 vy[k] = y2;
             }
         }
-        // 3. Translation + Bildschirm-Normierung (auf die Breite)
+        // 3. Translation + screen normalization (to the width)
         const double scrAspect = static_cast<double>(w) / h;
         for (int k = 0; k < 4; ++k)
         {
@@ -4763,22 +4763,22 @@ void MilkdropVisualizer::drawUserSprites()
             if (scrAspect > 1.0) vy[k] *= scrAspect;
             else vx[k] /= scrAspect;
         }
-        // PORT: der 4:3-Burn-Aspekt der Referenz (Zeile 3609) entfaellt — unser
-        // Feedback-Buffer ist fenstergross, nicht VS1-4:3.
+        // PORT: the 4:3 burn aspect of the reference (line 3609) is dropped — our
+        // feedback buffer is window-sized, not VS1 4:3.
 
-        // UVs: ±0.5 um die Mitte, dann repeat (Referenz 3621-3640); v0 = oben
+        // UVs: ±0.5 around the center, then repeat (reference 3621-3640); v0 = top
         float quad[4][4];
         const double baseU[4] = {-0.5, 0.5, -0.5, 0.5};
         const double baseV[4] = {-0.5, -0.5, 0.5, 0.5};
         for (int k = 0; k < 4; ++k)
         {
             quad[k][0] = static_cast<float>(vx[k]);
-            quad[k][1] = static_cast<float>(-vy[k]);  // Referenzraum → GL-NDC
+            quad[k][1] = static_cast<float>(-vy[k]);  // Reference space → GL NDC
             quad[k][2] = static_cast<float>(baseU[k] * repeatx + 0.5);
             quad[k][3] = static_cast<float>(baseV[k] * repeaty + 0.5);
         }
 
-        // --- Blend-Modus (Referenz-Tabelle 3642-3729) --------------------------------
+        // --- Blend mode (reference table 3642-3729) ----------------------------------
         m_spriteProgram->bind();
         f->glActiveTexture(GL_TEXTURE0);
         f->glBindTexture(GL_TEXTURE_2D, texIt->second);
@@ -4790,7 +4790,7 @@ void MilkdropVisualizer::drawUserSprites()
             f->glDisable(GL_BLEND);
             m_spriteProgram->setUniformValue("uColor", QVector4D(r * a, g * a, b * a, 1.0f));
             break;
-        case 2:  // additiv
+        case 2:  // additive
             f->glEnable(GL_BLEND);
             f->glBlendFunc(GL_ONE, GL_ONE);
             m_spriteProgram->setUniformValue("uColor", QVector4D(r * a, g * a, b * a, 1.0f));
@@ -4800,7 +4800,7 @@ void MilkdropVisualizer::drawUserSprites()
             f->glBlendFunc(GL_SRC_COLOR, GL_ONE_MINUS_SRC_COLOR);
             m_spriteProgram->setUniformValue("uColor", QVector4D(1.0f, 1.0f, 1.0f, 1.0f));
             break;
-        case 4:  // colorkey (Textur-Alpha moduliert)
+        case 4:  // colorkey (texture alpha modulates)
             useTexAlpha = true;
             [[fallthrough]];
         case 0:  // alpha-blend
@@ -4818,8 +4818,8 @@ void MilkdropVisualizer::drawUserSprites()
 
         if (burnIn)
         {
-            // burn-in: zusaetzlich in den AKTUELLEN Feedback-Buffer — der
-            // naechste Frame warpt das Sprite mit (Referenz: Render nach VS1)
+            // burn-in: additionally into the CURRENT feedback buffer — the
+            // next frame warps the sprite along (reference: render to VS1)
             m_feedback.beginFrame();
             f->glViewport(0, 0, w, h);
             f->glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);

@@ -104,7 +104,7 @@ void main()
 )";
 
 // =============================================================================
-// Key-Schema (Phase 4 Schritt 5.5) -- module sub-id <-> pipeline key
+// Key schema (phase 4 step 5.5) -- module sub-id <-> pipeline key
 // =============================================================================
 
 namespace
@@ -171,7 +171,7 @@ std::string keyToSubId(const std::string& key)
 }
 
 // =============================================================================
-// Legacy-Key-Migration (Phase 4 Schritt 5.5)
+// Legacy key migration (phase 4 step 5.5)
 // =============================================================================
 
 /**

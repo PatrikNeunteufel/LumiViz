@@ -66,14 +66,14 @@ void main()
 }
 )";
 
-// AVS faerbt ein Liniensegment EINFARBIG: `line(framebuffer, lx,ly, x,y, w,h,
-// thiscolor, linesize)` bekommt die Farbe des AKTUELLEN Punktes und malt damit
-// das ganze Segment vom Vorgaenger her (r_sscope:297/325) — es gibt keine
-// Interpolation entlang der Strecke. Wir haben die Vertexfarben interpolieren
-// lassen; bei wenigen Stuetzstellen mit starkem Verlauf ist das ein sichtbarer
-// Unterschied ("Lost Cause" zieht eine Linie ueber FUENF Punkte von Weiss nach
-// Blau). `flat` mit der GL-Vorgabe LAST_VERTEX trifft genau die Referenz: das
-// Segment bekommt die Farbe seines Endpunkts (Befund S58).
+// AVS colors a line segment in ONE COLOR: `line(framebuffer, lx,ly, x,y, w,h,
+// thiscolor, linesize)` gets the color of the CURRENT point and paints
+// the whole segment from the predecessor with it (r_sscope:297/325) — there is no
+// interpolation along the stretch. We used to let the vertex colors
+// interpolate; with few sample points and a strong gradient that is a visible
+// difference ("Lost Cause" draws a line across FIVE points from white to
+// blue). `flat` with the GL default LAST_VERTEX hits the reference exactly: the
+// segment gets the color of its end point (finding S58).
 const char* kLineVertexShader = R"(
 #version 330 core
 layout(location = 0) in vec2 aPos;
@@ -202,8 +202,8 @@ void ScopeRenderer::renderDots(const std::vector<SuperscopePoint>& points,
     for (const auto& pt : points)
     {
         if (pt.skip) continue;
-        // x/y sind DOUBLE (AVS-Genauigkeit, s. SuperscopePoint); der
-        // Vertex-Puffer ist float — hier wird bewusst verengt.
+        // x/y are DOUBLE (AVS precision, see SuperscopePoint); the
+        // vertex buffer is float — narrowed deliberately here.
         vertices.insert(vertices.end(), {static_cast<float>(pt.x),
                                         static_cast<float>(pt.y),
                                         pt.r, pt.g, pt.b, pt.a});
@@ -225,14 +225,14 @@ void ScopeRenderer::renderDots(const std::vector<SuperscopePoint>& points,
 
 void ScopeRenderer::renderPixelDots(const std::vector<SuperscopePoint>& points)
 {
-    // r_sscope.cpp:294-305 — je Punkt GENAU EIN Pixel:
+    // r_sscope.cpp:294-305 — EXACTLY ONE pixel per point:
     //   x=(int)((var_x+1.0)*w*0.5); y=(int)((var_y+1.0)*h*0.5);
-    //   if (in Bild) BLEND_LINE(framebuffer+x+y*w, farbe);
-    // Also getrunkierte Ganzzahl, harte Kante, ausserhalb verworfen. Der
-    // GL_POINTS-Pfad traf das nicht: Punktgroesse rastert nach eigener
-    // Konvention und der Fragment-Shader legt einen weichen Rand darum
-    // (Befund S50: Schwerpunkt 14 px daneben, bei wenigen Punkten gar nichts).
-    // Deshalb hier ein deckungsgleiches Quad je Zielpixel.
+    //   if (in image) BLEND_LINE(framebuffer+x+y*w, color);
+    // So a truncated integer, a hard edge, discarded outside. The
+    // GL_POINTS path did not match that: point size rasterizes by its own
+    // convention, and the fragment shader puts a soft border around it
+    // (finding S50: centroid 14 px off, with few points nothing at all).
+    // Hence a congruent quad per target pixel here.
     auto* f = QOpenGLContext::currentContext()->functions();
     GLint viewport[4];
     f->glGetIntegerv(GL_VIEWPORT, viewport);
@@ -245,12 +245,12 @@ void ScopeRenderer::renderPixelDots(const std::vector<SuperscopePoint>& points)
     for (const auto& pt : points)
     {
         if (pt.skip) continue;
-        // Punkte liegen im GL-Raum (y+ oben), AVS rechnet mit y+ unten.
+        // Points are in GL space (y+ up), AVS computes with y+ down.
         const int px = static_cast<int>((static_cast<double>(pt.x) + 1.0) * w * 0.5);
         const int pyTop =
             static_cast<int>((-static_cast<double>(pt.y) + 1.0) * h * 0.5);
-        if (px < 0 || px >= w || pyTop < 0 || pyTop >= h) continue;  // AVS verwirft
-        const int row = h - 1 - pyTop;  // GL zaehlt von unten
+        if (px < 0 || px >= w || pyTop < 0 || pyTop >= h) continue;  // AVS discards
+        const int row = h - 1 - pyTop;  // GL counts from the bottom
         const float x0 = static_cast<float>(px) * 2.0f / w - 1.0f;
         const float x1 = static_cast<float>(px + 1) * 2.0f / w - 1.0f;
         const float y0 = static_cast<float>(row) * 2.0f / h - 1.0f;
@@ -266,7 +266,7 @@ void ScopeRenderer::renderPixelDots(const std::vector<SuperscopePoint>& points)
     if (vertices.empty()) return;
 
     uploadVertexData(vertices);
-    // Linien-Shader: flache Farbe ohne Punkt-Falloff.
+    // Line shader: flat color without point falloff.
     m_lineShader->bind();
     m_vao->bind();
     m_lineShader->setUniformValue(m_lineUniAlpha, 1.0f);
@@ -277,29 +277,29 @@ void ScopeRenderer::renderPixelDots(const std::vector<SuperscopePoint>& points)
 
 namespace
 {
-/// AVS zieht Linien zwischen GANZZAHLIGEN Pixeln: `x=(int)((var_x+1.0)*w*0.5)`
-/// (r_sscope:292-293), dann Bresenham von Pixel zu Pixel. GL rastert dagegen
-/// gegen Pixel-MITTEN — eine Stuetzstelle bei Fensterkoordinate 160,0 liegt
-/// genau auf der Grenze und faellt eine Spalte nach links. Gemessen am
-/// Referenzbild: unsere Diagonale lag durchgehend eine Spalte links von der
-/// Referenz (Zeile 120: 159..161 statt 160..162). Wir setzen die Stuetzstelle
-/// deshalb auf die Mitte des Pixels, den AVS berechnet (Befund S58).
+/// AVS draws lines between INTEGER pixels: `x=(int)((var_x+1.0)*w*0.5)`
+/// (r_sscope:292-293), then Bresenham from pixel to pixel. GL on the other hand
+/// rasterizes against pixel CENTERS — a sample point at window coordinate 160.0 lies
+/// exactly on the boundary and falls one column to the left. Measured on the
+/// reference image: our diagonal was consistently one column to the left of the
+/// reference (row 120: 159..161 instead of 160..162). So we put the sample point
+/// at the center of the pixel that AVS computes (finding S58).
 float toPixelCenterX(double v, int width)
 {
     if (width <= 0) return static_cast<float>(v);
-    // `(int)` schneidet Richtung NULL ab, nicht nach unten — bei knapp
-    // negativen Werten (getosc liefert sie) ist das eine ganze Zeile
-    // Unterschied: die Referenz zeichnet noch, wir hatten weggeschnitten.
+    // `(int)` truncates toward ZERO, not downward — for slightly
+    // negative values (getosc yields them) that is a difference of a whole
+    // row: the reference still draws, we had cut it off.
     const double pixel = std::trunc((v + 1.0) * static_cast<double>(width) * 0.5);
     return static_cast<float>((pixel + 0.5) * 2.0 / static_cast<double>(width) - 1.0);
 }
 
-/// y ebenso, aber ueber die AVS-ZEILE gerechnet. Der Punkt liegt im GL-Raum
-/// (y+ oben), AVS zaehlt von oben: `r = (int)((var_y+1)*h*0.5)`. Direkt auf dem
-/// gespiegelten Wert zu runden ist NICHT dasselbe — liegt der Wert exakt auf
-/// einer Pixelgrenze (var_y = -1, 0, +1 …), landet `floor(h - R)` eine Zeile
-/// daneben. Aufgefallen an einer Sonde mit `y = getspec(...)*2-1`, wo der Wert
-/// null ist: die Referenz zeichnet in Zeile 0, wir in Zeile 239 (Befund S58).
+/// y likewise, but computed through the AVS ROW. The point is in GL space
+/// (y+ up), AVS counts from the top: `r = (int)((var_y+1)*h*0.5)`. Rounding directly
+/// on the mirrored value is NOT the same — if the value lies exactly on
+/// a pixel boundary (var_y = -1, 0, +1 …), `floor(h - R)` ends up one row
+/// off. Noticed on a probe with `y = getspec(...)*2-1`, where the value
+/// is zero: the reference draws in row 0, we in row 239 (finding S58).
 float toPixelCenterY(double v, int height)
 {
     if (height <= 0) return static_cast<float>(v);
@@ -323,16 +323,16 @@ void ScopeRenderer::renderThinLines(const std::vector<SuperscopePoint>& points)
 
     for (const auto& pt : points)
     {
-        // `skip` unterdrueckt in AVS NUR das Zeichnen des Segments, das in
-        // diesem Punkt endet — `lx/ly` werden trotzdem gesetzt (r_sscope:295-334:
-        // die Zuweisung steht HINTER dem if-Block). Der Punkt bleibt also
-        // Ankerpunkt fuer das naechste Segment. Wir haben ihn frueher ganz
-        // verworfen; bei einem Skript, das `skip` je Punkt umschaltet (Bright
-        // Light District: `ip=bnot(ip); skip=ip`), blieb damit zwischen zwei
-        // gezeichneten Punkten immer ein Bruch — es wurde GAR NICHTS gezeichnet,
-        // wo die Referenz jedes zweite Segment zieht (Befund S58).
-        // breakStrip: harter Trenner ohne Ankerfunktion — Punkt wird nicht
-        // einmal in den Vertex-Puffer uebernommen (s. SuperscopePoint)
+        // In AVS `skip` suppresses ONLY the drawing of the segment that ends in
+        // this point — `lx/ly` are set all the same (r_sscope:295-334:
+        // the assignment comes AFTER the if block). So the point remains
+        // the anchor point for the next segment. We used to discard it
+        // entirely; with a script that toggles `skip` per point (Bright
+        // Light District: `ip=bnot(ip); skip=ip`) there was therefore always a break
+        // between two drawn points — NOTHING AT ALL was drawn
+        // where the reference draws every second segment (finding S58).
+        // breakStrip: hard separator without an anchor function — the point is not
+        // even put into the vertex buffer (see SuperscopePoint)
         if (pt.breakStrip)
         {
             if (currentCount > 0) segments.emplace_back(currentStart, currentCount);
@@ -346,8 +346,8 @@ void ScopeRenderer::renderThinLines(const std::vector<SuperscopePoint>& points)
             currentStart = static_cast<int>(vertices.size() / 6);
             currentCount = 0;
         }
-        // x/y sind DOUBLE (AVS-Genauigkeit, s. SuperscopePoint); der
-        // Vertex-Puffer ist float — hier wird bewusst verengt.
+        // x/y are DOUBLE (AVS precision, see SuperscopePoint); the
+        // vertex buffer is float — narrowed deliberately here.
         vertices.insert(vertices.end(), {toPixelCenterX(pt.x, viewport[2]),
                                         toPixelCenterY(pt.y, viewport[3]),
                                         pt.r, pt.g, pt.b, pt.a});
@@ -372,9 +372,9 @@ void ScopeRenderer::renderThinLines(const std::vector<SuperscopePoint>& points)
 
 namespace
 {
-/// AVS-Pixel eines Punkts: `(int)((var+1)*dim*0.5)` — trunc Richtung Null,
-/// auch ausserhalb des Bildes (linedraw clippt selbst). Grob begrenzt, damit
-/// wilde Skriptwerte keinen int-Ueberlauf produzieren.
+/// AVS pixel of a point: `(int)((var+1)*dim*0.5)` — trunc toward zero,
+/// also outside the image (linedraw clips itself). Coarsely limited, so that
+/// wild script values do not produce an int overflow.
 int avsColumn(double v, int width)
 {
     const double p = std::trunc((v + 1.0) * static_cast<double>(width) * 0.5);
@@ -382,7 +382,7 @@ int avsColumn(double v, int width)
 }
 int avsRow(double v, int height)
 {
-    // Punkte liegen im GL-Raum (y+ oben), AVS zaehlt Zeilen von oben.
+    // Points are in GL space (y+ up), AVS counts rows from the top.
     const double p = std::trunc((-v + 1.0) * static_cast<double>(height) * 0.5);
     return static_cast<int>(std::clamp(p, -100000.0, 100000.0));
 }
@@ -391,21 +391,21 @@ int avsRow(double v, int height)
 void ScopeRenderer::renderThickLines(const std::vector<SuperscopePoint>& points,
                                      float lineWidth)
 {
-    // AVS-Semantik (linedraw.cpp), je SEGMENT ein Quad statt eines geteilten
-    // Triangle-Strips — nur so lassen sich zwei Eigenheiten der Referenz
-    // treffen (Befund S59, splendora-Ringe):
-    //  1. Auf der MAJOR-Achse ist das Ende mit der GROESSEREN Koordinate
-    //     EXKLUSIV: die Vertikal-Schleife `while (d++ < ye)` malt die Endzeile
-    //     nie (alle vier Zweige gleich). Innen-Stuetzstellen schliesst das
-    //     Folgesegment (Start inklusiv) — sichtbar wird es am Kettenende, an
-    //     skip-Bruechen und an der Bildkante.
-    //  2. Die Fast-Paths klemmen das Ende VOR der Exklusivitaet auf die letzte
-    //     Bildzeile/-spalte: `ye=min(max(y1,y2),h-1)` — ein Segment, das nach
-    //     y=240 laeuft, malt bis Zeile 238, NICHT 239. Das Movement-Clamp
-    //     eines Ring-Presets sampelt genau diese unterste Zeile.
-    // Verbreiterung bleibt ACHSENPARALLEL (x-major: vertikale Saeule je
-    // Spalte, y-major: horizontale Reihe je Zeile; S46/Wormhole), aber mit dem
-    // asymmetrischen Anker der Referenz: Start bei `koord - lw/2`, lw Pixel.
+    // AVS semantics (linedraw.cpp), one quad per SEGMENT instead of a shared
+    // triangle strip — only this way can two quirks of the reference be
+    // matched (finding S59, splendora rings):
+    //  1. On the MAJOR axis the end with the LARGER coordinate is
+    //     EXCLUSIVE: the vertical loop `while (d++ < ye)` never paints the end row
+    //     (the same in all four branches). Inner sample points are closed by the
+    //     following segment (start inclusive) — it becomes visible at the end of the chain,
+    //     at skip breaks and at the image edge.
+    //  2. The fast paths clamp the end to the last image row/column BEFORE the
+    //     exclusivity: `ye=min(max(y1,y2),h-1)` — a segment that runs to
+    //     y=240 paints up to row 238, NOT 239. The Movement clamp
+    //     of a ring preset samples exactly this bottom row.
+    // Widening stays AXIS-PARALLEL (x-major: a vertical column per
+    // column, y-major: a horizontal run per row; S46/Wormhole), but with the
+    // asymmetric anchor of the reference: start at `koord - lw/2`, lw pixels.
     auto* f = QOpenGLContext::currentContext()->functions();
 
     GLint viewport[4];
@@ -414,15 +414,15 @@ void ScopeRenderer::renderThickLines(const std::vector<SuperscopePoint>& points,
     const int h = viewport[3];
     if (w <= 0 || h <= 0) return;
 
-    // r_sscope ruft `line(..., (int)(*var_linesize+0.5))` — RUNDEN, nicht
-    // abschneiden: linesize=1.51 zeichnet 2 Pixel breit (Keil-Sonde, S59).
+    // r_sscope calls `line(..., (int)(*var_linesize+0.5))` — ROUND, do not
+    // truncate: linesize=1.51 draws 2 pixels wide (wedge probe, S59).
     const int lw = std::clamp(static_cast<int>(lineWidth + 0.5f), 1, 255);
     const int lw2 = lw / 2;
-    // Rand INNERHALB des Pixels (<0.5), damit die Rasterung gegen Pixelmitten
-    // die gewollten Pixel sicher trifft und die Nachbarn sicher nicht.
+    // Margin INSIDE the pixel (<0.5), so that rasterization against pixel centers
+    // is sure to hit the intended pixels and sure not to hit their neighbors.
     constexpr double kBorder = 0.3;
 
-    // Spalten-/Zeilenspannen [a..b] (inklusive, AVS-Pixel) -> GL-Clipraum.
+    // Column/row spans [a..b] (inclusive, AVS pixels) -> GL clip space.
     const auto glX = [&](double p) { return static_cast<float>(p * 2.0 / w - 1.0); };
     const auto glY = [&](double p) { return static_cast<float>(1.0 - p * 2.0 / h); };
 
@@ -431,8 +431,8 @@ void ScopeRenderer::renderThickLines(const std::vector<SuperscopePoint>& points,
     const auto quad = [&](double c0, double c1, double rT0, double rB0,
                           double rT1, double rB1, const SuperscopePoint& color)
     {
-        // c0/c1: linke/rechte Spaltengrenze (Pixelmitten +- Rand), rT/rB die
-        // Zeilengrenzen an der linken (0) bzw. rechten (1) Kante.
+        // c0/c1: left/right column limit (pixel centers +- margin), rT/rB the
+        // row limits at the left (0) and right (1) edge.
         const float xL = glX(c0);
         const float xR = glX(c1);
         const float v[6][2] = {{xL, glY(rT0)}, {xR, glY(rT1)}, {xR, glY(rB1)},
@@ -448,9 +448,9 @@ void ScopeRenderer::renderThickLines(const std::vector<SuperscopePoint>& points,
     {
         const auto& p0 = points[i];
         const auto& p1 = points[i + 1];
-        // `skip` unterdrueckt NUR das Segment, das im uebersprungenen Punkt
-        // ENDET — der Punkt bleibt Ankerpunkt des naechsten (r_sscope:334).
-        // breakStrip-Trenner ankern dagegen NICHT (beide Nachbarsegmente weg).
+        // `skip` suppresses ONLY the segment that ENDS in the skipped
+        // point — the point remains the anchor point of the next one (r_sscope:334).
+        // breakStrip separators, however, do NOT anchor (both neighboring segments gone).
         if (p0.breakStrip || p1.breakStrip) continue;
         if (p1.skip) continue;
 
@@ -463,8 +463,8 @@ void ScopeRenderer::renderThickLines(const std::vector<SuperscopePoint>& points,
 
         if (dx == 0)
         {
-            // Vertikaler Fast-Path: Spalten [ax-lw2 .. +lw-1], Zeilen
-            // [min .. min(max,h-1)-1] — Endzeile exklusiv NACH dem Klemmen.
+            // Vertical fast path: columns [ax-lw2 .. +lw-1], rows
+            // [min .. min(max,h-1)-1] — end row exclusive AFTER clamping.
             const int d = std::max(std::min(ay0, ay1), 0);
             const int ye = std::min(std::max(ay0, ay1), h - 1);
             if (d >= ye) continue;
@@ -475,7 +475,7 @@ void ScopeRenderer::renderThickLines(const std::vector<SuperscopePoint>& points,
         }
         else if (dy == 0)
         {
-            // Horizontaler Fast-Path — spiegelbildlich.
+            // Horizontal fast path — mirrored.
             const int d = std::max(std::min(ax0, ax1), 0);
             const int xe = std::min(std::max(ax0, ax1), w - 1);
             if (d >= xe) continue;
@@ -486,15 +486,15 @@ void ScopeRenderer::renderThickLines(const std::vector<SuperscopePoint>& points,
         }
         else if (dy <= dx)
         {
-            // x-major: Bresenham malt je Spalte lw VOLLE Zeilen ab der
-            // gesteppten Zeile minus lw2. Ein kontinuierliches Band trifft
-            // dessen Tie-Spalten nie zuverlaessig (Befund S59: die Keil-Sonde
-            // verlor an jeder Rundungsgrenze eine Zeile) — deshalb laeuft hier
-            // der INTEGER-Bresenham der Referenz mit, und je y-Lauf entsteht
-            // ein Rechteck. Ablauf und Klemm-Reihenfolge exakt wie
-            // linedraw.cpp:145-199 (inkl. der Eigenheit, dass `d` beim
-            // Links-Clip NICHT mitlaeuft); Spaltenende exklusiv, x2 nur auf w
-            // geklemmt — die letzte Spalte w-1 bleibt erreichbar.
+            // x-major: Bresenham paints lw FULL rows per column starting at the
+            // stepped row minus lw2. A continuous band never reliably hits
+            // its tie columns (finding S59: the wedge probe
+            // lost one row at every rounding boundary) — so here
+            // the INTEGER Bresenham of the reference runs along, and each y run yields
+            // one rectangle. Procedure and clamping order exactly as in
+            // linedraw.cpp:145-199 (incl. the quirk that `d` does NOT advance with the
+            // left clip); column end exclusive, x2 clamped only to w
+            // — the last column w-1 stays reachable.
             int x1 = ax0;
             int y1 = ay0;
             int x2 = ax1;
@@ -526,7 +526,7 @@ void ScopeRenderer::renderThickLines(const std::vector<SuperscopePoint>& points,
                 ++x1;
                 if (step || x1 >= x2)
                 {
-                    // Lauf [runStart..x1-1], Zeilen [y1, y1+lw) geklemmt
+                    // run [runStart..x1-1], rows [y1, y1+lw) clamped
                     const int rT = std::max(y1, 0);
                     const int rB = std::min(y1 + lw, h) - 1;
                     if (rB >= rT)
@@ -542,8 +542,8 @@ void ScopeRenderer::renderThickLines(const std::vector<SuperscopePoint>& points,
         }
         else
         {
-            // y-major — spiegelbildlich zu x-major (Zeilenende exklusiv,
-            // y2 nur auf h geklemmt, je x-Lauf ein Rechteck).
+            // y-major — mirrored to x-major (row end exclusive,
+            // y2 clamped only to h, one rectangle per x run).
             int x1 = ax0;
             int y1 = ay0;
             int x2 = ax1;

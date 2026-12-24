@@ -15,11 +15,11 @@
  *
  * ## Qt6 Tutorial: Frame Modes
  *
- * | Mode      | Beschreibung                    | CPU   | Verwendung           |
+ * | Mode      | Description                     | CPU   | Use                  |
  * |-----------|---------------------------------|-------|----------------------|
- * | Limited   | Software-Begrenzung auf X FPS   | ~5%   | Batterieschonung     |
- * | Unlimited | Keine Begrenzung, max FPS       | 100%  | Benchmarking         |
- * | VSync     | GPU-synchronisiert              | ~5%   | Visualizer (ideal)   |
+ * | Limited   | Software limit at X FPS         | ~5%   | Saving battery       |
+ * | Unlimited | No limit, max FPS               | 100%  | Benchmarking         |
+ * | VSync     | GPU-synchronized                | ~5%   | Visualizer (ideal)   |
  *
  * @see Application.md for detailed documentation
  ****************************************************************************************
@@ -44,46 +44,46 @@
  * @enum FrameMode
  * @brief Defines the frame timing mode for the main loop.
  *
- * ## Qt6 Tutorial: Frame Timing Strategien
+ * ## Qt6 Tutorial: Frame Timing Strategies
  *
- * Die Wahl des FrameMode beeinflusst CPU-Auslastung und Framerate:
+ * The choice of FrameMode affects CPU load and frame rate:
  *
  * ```
- * Limited:   [Update]--[Sleep]--[Update]--[Sleep]--  → Konstant X FPS
+ * Limited:   [Update]--[Sleep]--[Update]--[Sleep]--  → Constant X FPS
  * Unlimited: [Update][Update][Update][Update][Update] → Max FPS, 100% CPU
- * VSync:     [Update]--[GPU Wait]--[Update]--[GPU]--  → Monitor-Sync
+ * VSync:     [Update]--[GPU Wait]--[Update]--[GPU]--  → Monitor sync
  * ```
  */
 enum class FrameMode
 {
     /**
-     * @brief Software-limitierte Framerate.
+     * @brief Software-limited frame rate.
      *
-     * Der Loop wartet aktiv (sleep) um die Ziel-FPS zu erreichen.
-     * Gut für Batterieschonung und wenn VSync nicht verfügbar.
+     * The loop waits actively (sleep) to reach the target FPS.
+     * Good for saving battery and when VSync is not available.
      *
-     * Beispiel: targetFps = 60 → ~16.67ms pro Frame
+     * Example: targetFps = 60 → ~16.67ms per frame
      */
     Limited,
 
     /**
-     * @brief Keine Framerate-Begrenzung.
+     * @brief No frame rate limit.
      *
-     * Der Loop läuft so schnell wie möglich.
-     * Nützlich für Benchmarking und Performance-Tests.
+     * The loop runs as fast as possible.
+     * Useful for benchmarking and performance tests.
      *
-     * Warnung: 100% CPU-Auslastung!
+     * Warning: 100% CPU load!
      */
     Unlimited,
 
     /**
-     * @brief Vertikal-Synchronisation mit GPU.
+     * @brief Vertical synchronization with the GPU.
      *
-     * Die Framerate wird durch den Monitor-Refresh begrenzt (60Hz, 144Hz, etc.)
-     * Verhindert Screen-Tearing und ist energieeffizient.
+     * The frame rate is limited by the monitor refresh (60Hz, 144Hz, etc.)
+     * Prevents screen tearing and is energy-efficient.
      *
-     * Hinweis: Erfordert OpenGL Widget mit SwapBuffers.
-     * Bis dahin verhält sich VSync wie Limited(60).
+     * Note: requires an OpenGL widget with SwapBuffers.
+     * Until then VSync behaves like Limited(60).
      */
     VSync
 };

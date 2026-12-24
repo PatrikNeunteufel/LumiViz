@@ -46,9 +46,9 @@ QString qstr(const std::string& s)
     return QString::fromStdString(s);
 }
 
-// --- Regelwerk-Enums als Strings (Strang R, S65) ------------------------------
-// Fehlende/unbekannte Werte fallen auf Legacy bzw. Auto zurück — damit laden
-// ALLE Bestands-Dokumente unverändert (Migrations-Vertrag, Plan R2).
+// --- Ruleset enums as strings (strand R, S65) ---------------------------------
+// Missing/unknown values fall back to Legacy or Auto — so ALL
+// existing documents load unchanged (migration contract, plan R2).
 QString rulesetKey(Ruleset r)
 {
     switch (r)
@@ -86,8 +86,8 @@ PsOverride psOverrideFromKey(const QString& key)
 
 } // namespace
 
-// Element-Ebene oeffentlich (S83): die Knoten-Voreinstellungen der Custom
-// Waves/Shapes/Sprites benutzen genau diese Felder.
+// Element level public (S83): the node presets of the custom
+// waves/shapes/sprites use exactly these fields.
 QJsonObject waveToJson(const WaveState& w)
 {
     QJsonObject o;
@@ -348,8 +348,8 @@ QJsonObject presetToJson(const PresetState& state)
     for (const SpriteState& s : state.sprites) sprites.append(spriteToJson(s));
     p["sprites"] = sprites;
 
-    // Regelwerk (Strang R, S65) — die Rohfelder reisen mit, damit ein
-    // Benutzerdefiniert-Preset seine Schalterstellung behält
+    // Ruleset (strand R, S65) — the raw fields travel along so that a
+    // custom preset keeps its switch positions
     p["regelwerk"] = rulesetKey(state.ruleset);
     p["divVertragD3d9"] = state.divContractD3d9;
     p["unormTrunkierung"] = state.unormTruncation;
@@ -358,12 +358,12 @@ QJsonObject presetToJson(const PresetState& state)
     p["psWarp"] = psOverrideKey(state.psWarp);
     p["psComp"] = psOverrideKey(state.psComp);
     p["kaltstartSaat"] = state.coldStartSeed;
-    p["eelRandOriginal"] = state.eelRandOriginal;  // S80: Skript-Zufall
-    p["audioOriginal"] = state.audioOriginal;      // S80: Audio der Custom-Waves
-    p["aspektOriginal"] = state.aspectOriginal;    // S81: Seitenverhaeltnis Custom-Waves
-    p["warpYOriginal"] = state.warpYOriginal;      // S130: Y-Richtung im Warp-Shader
-    p["compYOriginal"] = state.compYOriginal;      // S130: Y-Richtung im Comp-Shader
-    // Gestaltung (S80): Drift/Weichzeichnen je Frame, kein Original-Verhalten
+    p["eelRandOriginal"] = state.eelRandOriginal;  // S80: script random
+    p["audioOriginal"] = state.audioOriginal;      // S80: audio of the custom waves
+    p["aspektOriginal"] = state.aspectOriginal;    // S81: aspect ratio of custom waves
+    p["warpYOriginal"] = state.warpYOriginal;      // S130: Y direction in the warp shader
+    p["compYOriginal"] = state.compYOriginal;      // S130: Y direction in the comp shader
+    // Styling (S80): drift/blur per frame, not original behavior
     p["gestaltLinAn"] = state.layoutLinOn;
     p["gestaltLinStaerke"] = state.layoutLinStrength;
     p["gestaltLinRichtung"] = state.layoutLinDirection;
@@ -500,19 +500,19 @@ PresetState presetFromJson(const QJsonObject& doc, QStringList* report)
         if (v.isObject()) s.sprites.push_back(spriteFromJson(v.toObject()));
     }
 
-    // Regelwerk (Strang R, S65): fehlende Felder ⇒ Legacy + Auto (Migration)
+    // Ruleset (strand R, S65): missing fields ⇒ Legacy + Auto (migration)
     s.ruleset = rulesetFromKey(p.value("regelwerk").toString());
     s.divContractD3d9 = getBool(p, "divVertragD3d9", s.divContractD3d9);
     s.unormTruncation = getBool(p, "unormTrunkierung", s.unormTruncation);
     s.qGarbageEpsilon = getBool(p, "qGarbageEpsilon", s.qGarbageEpsilon);
     s.uvSanitize = getBool(p, "uvSanitize", s.uvSanitize);
     s.coldStartSeed = getBool(p, "kaltstartSaat", s.coldStartSeed);
-    s.eelRandOriginal = getBool(p, "eelRandOriginal", s.eelRandOriginal);  // fehlt = Original
-    s.audioOriginal = getBool(p, "audioOriginal", s.audioOriginal);        // fehlt = Standard
-    s.aspectOriginal = getBool(p, "aspektOriginal", s.aspectOriginal);     // fehlt = Original
-    s.warpYOriginal = getBool(p, "warpYOriginal", s.warpYOriginal);        // fehlt = Original (S130)
-    s.compYOriginal = getBool(p, "compYOriginal", s.compYOriginal);        // fehlt = Original (S130)
-    // Gestaltung (S80): fehlende Felder ⇒ aus (original-treu); Werte geklemmt
+    s.eelRandOriginal = getBool(p, "eelRandOriginal", s.eelRandOriginal);  // missing = original
+    s.audioOriginal = getBool(p, "audioOriginal", s.audioOriginal);        // missing = standard
+    s.aspectOriginal = getBool(p, "aspektOriginal", s.aspectOriginal);     // missing = original
+    s.warpYOriginal = getBool(p, "warpYOriginal", s.warpYOriginal);        // missing = original (S130)
+    s.compYOriginal = getBool(p, "compYOriginal", s.compYOriginal);        // missing = original (S130)
+    // Styling (S80): missing fields ⇒ off (true to the original); values clamped
     s.layoutLinOn = getBool(p, "gestaltLinAn", s.layoutLinOn);
     s.layoutLinStrength =
         std::clamp(getDouble(p, "gestaltLinStaerke", s.layoutLinStrength), 0.0, 4.0);

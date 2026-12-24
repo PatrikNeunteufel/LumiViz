@@ -145,7 +145,7 @@ void SuperscopeModule::initializeLuaScripts()
     m_lastScriptError.clear();
     m_script->clearError();
 
-    // Slots are EEL (AVS-treu) — the host transpiles at compile time. A
+    // Slots are EEL (faithful to AVS) — the host transpiles at compile time. A
     // transpile error means "slot is empty" (AVS behavior) + recorded error.
     m_script->setSource(Slot::Init, m_initCode);
     m_script->setSource(Slot::Beat, m_beatCode);
@@ -161,9 +161,9 @@ void SuperscopeModule::initializeLuaScripts()
     // scripts own it (AVS style: frame code accumulates `t=t+0.02` itself);
     // host time is provided as `time` (absolute) and `dt` (per frame).
     auto& engine = m_script->engine();
-    // setVisData()-Aufrufe VOR dem Erst-Compile landeten ins Leere — ohne
-    // Nachfuettern sahen Init/Beat des allerersten Frames nur Null-Audio
-    // (getspec=0; der Wormhole verpasste so seinen Frame-0-Beat, S47).
+    // setVisData() calls BEFORE the first compile went nowhere — without
+    // feeding afterwards, Init/Beat of the very first frame saw only zero audio
+    // (getspec=0; the Wormhole missed its frame 0 beat that way, S47).
     if (m_visBytes != nullptr)
     {
         engine.setVisData(m_visBytes);
@@ -190,8 +190,8 @@ void SuperscopeModule::initializeLuaScripts()
     m_scriptSetsDrawModePoint = m_script->sourceMentions(Slot::Point, "drawmode");
     m_scriptSetsLineSize = mentionsAny("linesize");
     m_scriptSetsLineSizePoint = m_script->sourceMentions(Slot::Point, "linesize");
-    // Setzt ein Slot AUSSERHALB des Punkt-Codes die Farbe? Dann gehoert sie dem
-    // Skript und darf im Punkt-Lauf nicht ueberschrieben werden (s. execute()).
+    // Does a slot OUTSIDE the point code set the color? Then it belongs to the
+    // script and must not be overwritten in the point run (see execute()).
     auto mentionsOutsidePoint = [this](std::string_view word) {
         return m_script->sourceMentions(Slot::Init, word) ||
                m_script->sourceMentions(Slot::Frame, word) ||
@@ -201,8 +201,8 @@ void SuperscopeModule::initializeLuaScripts()
                                     mentionsOutsidePoint("green") ||
                                     mentionsOutsidePoint("blue");
 
-    // Block F (S86): die Feldtabelle des Hosts speist ihre Reglerwerte ein,
-    // bevor Init sie sieht.
+    // Block F (S86): the host's field table feeds in its control values
+    // before Init sees them.
     m_fieldFresh = true;
     if (m_fieldBefore) m_fieldBefore(engine, true);
 
@@ -267,8 +267,8 @@ void SuperscopeModule::loadPresetCode(SuperscopePreset preset)
             break;
 
         case SuperscopePreset::Lissajous:
-            // NICHT a/b als Frequenzen: `b` ist die Host-Beat-Variable (wird
-            // jeden Frame ueberschrieben) -> fa/fb
+            // NOT a/b as frequencies: `b` is the host's beat variable (it is
+            // overwritten every frame) -> fa/fb
             m_initCode = "n=400; t=0; pi=acos(-1); fa=3; fb=4";
             m_beatCode = "fa=rand(5)+1; fb=rand(5)+2";
             m_frameCode = "t=t+0.01";
@@ -306,10 +306,10 @@ void SuperscopeModule::loadPresetCode(SuperscopePreset preset)
             m_initCode = "n=200; t=0; pi=acos(-1)";
             m_beatCode = "";
             m_frameCode = "t=t+0.01";
-            // y NEGIERT: das EEL laeuft im AVS-kalibrierten Chain-Host, dort
-            // zeigt +y nach UNTEN — die Mathe-Formel (y-up) stand Kopf
-            // (S61-Befund Patrik). Die native Rechnung unten bleibt y-up,
-            // der Standalone-Visualizer rendert GL-Konvention.
+            // y NEGATED: the EEL runs in the AVS-calibrated chain host, where
+            // +y points DOWN — the math formula (y-up) was upside down
+            // (S61 finding by Patrik). The native calculation below stays y-up,
+            // the standalone visualizer renders in GL convention.
             m_pointCode = "th=i*pi*2; sc=0.04+v*0.01; "
                           "x=sc*16*pow(sin(th),3); "
                           "y=-sc*(13*cos(th)-5*cos(2*th)-2*cos(3*th)-cos(4*th))";
@@ -317,9 +317,9 @@ void SuperscopeModule::loadPresetCode(SuperscopePreset preset)
             break;
 
         case SuperscopePreset::DNA:
-            // Kein Skript-Äquivalent: die native DNA-Implementierung (Rungs,
-            // Coil-Interpolation) ist strukturell reicher als jede Kurzformel —
-            // leere Slots lassen den Lua-Modus sauber auf C++ zurueckfallen.
+            // No script equivalent: the native DNA implementation (rungs,
+            // coil interpolation) is structurally richer than any short formula —
+            // empty slots let the Lua mode fall back cleanly to C++.
             m_initCode = "";
             m_beatCode = "";
             m_frameCode = "";
@@ -356,8 +356,8 @@ void SuperscopeModule::loadPresetCode(SuperscopePreset preset)
             break;
 
         case SuperscopePreset::Hypocycloid:
-            // NICHT R/r: EEL/Lua sind case-insensitiv — R und r waeren dieselbe
-            // Variable (R-r=0 -> Punktkollaps) -> br (big) / sr (small)
+            // NOT R/r: EEL/Lua are case-insensitive — R and r would be the same
+            // variable (R-r=0 -> points collapse) -> br (big) / sr (small)
             m_initCode = "n=400; t=0; pi=acos(-1); br=5; sr=3";
             m_beatCode = "br=rand(5)+3; sr=rand(3)+1";
             m_frameCode = "t=t+0.01";
@@ -381,11 +381,11 @@ void SuperscopeModule::loadPresetCode(SuperscopePreset preset)
 void SuperscopeModule::setPointCount(int count)
 {
     // Lower bound 1, not 8: AVS scopes legitimately use n=2 (plain lines).
-    // Obergrenze = die des Originals (r_sscope.cpp:282, `128*1024`). Bis S74
-    // stand hier 4096 — Faktor 32 zu wenig, und jedes Preset mit mehr Punkten
-    // rendert abgeschnitten. Nachgemessen an einer Gitter-Reihe: bis 4096
-    // null Abweichung zur Referenz, ab 5184 waechst sie proportional zum
-    // abgeschnittenen Anteil (MAE 0,056 bei 5184, 0,165 bei 9216).
+    // Upper limit = that of the original (r_sscope.cpp:282, `128*1024`). Up to S74
+    // it was 4096 here — too low by a factor of 32, and every preset with more points
+    // renders truncated. Verified by measurement on a lattice series: up to 4096
+    // zero deviation from the reference, from 5184 on it grows in proportion to the
+    // truncated share (MAE 0.056 at 5184, 0.165 at 9216).
     const int clamped = std::clamp(count, 1, kMaxPointCount);
     const bool changed = clamped != m_pointCount;
     m_pointCount = clamped;
@@ -545,13 +545,13 @@ std::vector<SuperscopePoint> SuperscopeModule::execute(
     const bool luaActive = m_luaMode && m_script != nullptr;
     int effectiveCount = m_pointCount;
 
-    // Die Farbe dieses Frames — VOR den Slots, wie in r_sscope:250-266: dort
-    // stehen `*var_red/green/blue` aus der Farbtafel unmittelbar vor
-    // `executeCode(frame)`. Wir hatten sie erst danach geholt und im Punkt-Lauf
-    // vor JEDEM Punkt neu gesetzt; ein `red=b` im FRAME-Code war damit
-    // wirkungslos, und der Scope zeichnete die Tafelfarbe statt Schwarz
-    // ("Lost Cause": vier Scopes, die nur auf dem Beat sichtbar sein sollen,
-    // leuchteten bei uns in JEDEM Frame — Befund S58).
+    // The color of this frame — BEFORE the slots, as in r_sscope:250-266: there
+    // `*var_red/green/blue` are set from the color table immediately before
+    // `executeCode(frame)`. We used to fetch it only afterwards and set it again
+    // before EVERY point in the point run; a `red=b` in the FRAME code therefore had
+    // no effect, and the scope drew the table color instead of black
+    // ("Lost Cause": four scopes that are meant to be visible only on the beat
+    // lit up in EVERY frame here — finding S58).
     const auto tab = sampleTable(m_colorTable, m_colorPos);
     m_frameTableR = tab[0];
     m_frameTableG = tab[1];
@@ -576,9 +576,9 @@ std::vector<SuperscopePoint> SuperscopeModule::execute(
         engine.setNumber("dt", static_cast<double>(deltaTime));
         engine.setNumber("b", m_b);
 
-        // Farbe aus der Tafel saeen, bevor die Slots laufen (s. oben). Der
-        // Verlauf wird mit i=0 ausgewertet — im Punkt-Lauf kommt er je Punkt
-        // nach, solange kein Slot die Farbe selbst setzt.
+        // Seed the color from the table before the slots run (see above). The
+        // gradient is evaluated with i=0 — in the point run it follows per point,
+        // as long as no slot sets the color itself.
         {
             const Color4f grad0 = m_colorGradient.sample(0.0f);
             const auto base0 = blendBase(m_colorBlend,
@@ -589,11 +589,11 @@ std::vector<SuperscopePoint> SuperscopeModule::execute(
             engine.setNumber("blue", static_cast<double>(base0[2]));
         }
 
-        if (m_fieldBefore) m_fieldBefore(engine, false);  // Block F (S86): Regler bewegt?
+        if (m_fieldBefore) m_fieldBefore(engine, false);  // Block F (S86): control moved?
 
-        // r_sscope.cpp:272-273: FRAME zuerst, dann Beat — der Frame-Code
-        // rechnet mit den Beat-Werten des VORHERIGEN Frames (S47).
-        if (m_songPending)  // Song-Slot (S82): einmal je Songwechsel, vor Frame
+        // r_sscope.cpp:272-273: FRAME first, then Beat — the frame code
+        // computes with the beat values of the PREVIOUS frame (S47).
+        if (m_songPending)  // Song slot (S82): once per song change, before Frame
         {
             m_songPending = false;
             if (m_script->has(Slot::Song) && !m_script->run(Slot::Song))
@@ -608,8 +608,8 @@ std::vector<SuperscopePoint> SuperscopeModule::execute(
             m_lastScriptError = m_script->lastError();
         }
 
-        // Block F (S86): Feldtabelle zuruecklesen — VOR `n` und dem Punkt-Lauf,
-        // damit Kanal, Quelle und Punktzahl dieses Frames schon gelten.
+        // Block F (S86): read back the field table — BEFORE `n` and the point run,
+        // so that channel, source and number of points already apply to this frame.
         if (m_fieldAfter) m_fieldAfter(engine, m_fieldFresh);
         m_fieldFresh = false;
 
@@ -635,8 +635,8 @@ std::vector<SuperscopePoint> SuperscopeModule::execute(
     for (int p = 0; p < effectiveCount; ++p)
     {
         float i = static_cast<float>(p) / static_cast<float>(effectiveCount - 1);
-        // Chain-/Lua-Pfad: v AVS-treu aus den visdata-Bytes (S44) — die
-        // Float-Arrays bleiben der Pfad der Standalone-Presets.
+        // Chain/Lua path: v faithful to AVS from the visdata bytes (S44) — the
+        // float arrays stay the path of the standalone presets.
         float v = (luaPoint && m_visBytes != nullptr)
                       ? visdataValue(p, effectiveCount)
                       : getAudioValue(i, waveformL, waveformR, spectrumL,
@@ -752,11 +752,11 @@ SuperscopePoint SuperscopeModule::executePointLua(float i, float v)
     engine.setNumber("v", static_cast<double>(v));
     engine.setNumber("skip", 0.0);
 
-    // AVS saet die Farbe NUR einmal je Frame (r_sscope:264-266) — der Punkt-Code
-    // darf sie behalten, modulieren (`red=red*v`) oder ueberschreiben. Sobald
-    // ein Slot ausserhalb des Punkt-Codes sie setzt, gehoert sie dem Skript und
-    // wir fassen sie hier nicht an. Nur wenn KEIN Slot sie setzt, kommt unser
-    // Verlauf je Punkt nach — die Hauserweiterung widerspricht so keinem Skript.
+    // AVS seeds the color ONLY once per frame (r_sscope:264-266) — the point code
+    // may keep it, modulate it (`red=red*v`) or overwrite it. As soon as
+    // a slot outside the point code sets it, it belongs to the script and
+    // we do not touch it here. Only if NO slot sets it does our
+    // gradient follow per point — so our own extension contradicts no script.
     if (!m_scriptSetsColorOutsidePoint)
     {
         const Color4f degree = m_colorGradient.sample(i);
@@ -777,13 +777,13 @@ SuperscopePoint SuperscopeModule::executePointLua(float i, float v)
 
     SuperscopePoint pt;
     pt.x = engine.number("x");
-    // Konvention Skript-Rand (S46, Befund A): EEL-Skripte leben im AVS-Raum
-    // (y+ = unten, r_sscope: y=(fy*h/2)+h/2) — Punkte im GL-Raum (y+ = oben).
-    // Uebersetzt wird NUR hier am Rand; die Skript-Variable selbst bleibt
-    // AVS-treu (Zustand ueber Punkte/Frames hinweg).
+    // Convention at the script boundary (S46, finding A): EEL scripts live in AVS space
+    // (y+ = down, r_sscope: y=(fy*h/2)+h/2) — points in GL space (y+ = up).
+    // The translation happens ONLY here at the boundary; the script variable itself stays
+    // faithful to AVS (state across points/frames).
     pt.y = -engine.number("y");
-    // r_sscope:295 prueft `*var_skip < 0.00001` — alles ab diesem Wert wird
-    // uebersprungen, nicht erst ab 0,5.
+    // r_sscope:295 checks `*var_skip < 0.00001` — everything from this value on is
+    // skipped, not only from 0.5 on.
     pt.skip = engine.number("skip") >= 0.00001;
 
     // Always read back: the script may have kept, modulated or overridden it.
@@ -799,8 +799,8 @@ SuperscopePoint SuperscopeModule::executePointLua(float i, float v)
         pt.drawLines = engine.number("drawmode") >= 0.00001;
     }
 
-    // Per-Punkt-Strichbreite (r_sscope wertet `linesize` je Punkt aus; AVS
-    // line() klemmt auf 1..255, linedraw.cpp:46-47).
+    // Line width per point (r_sscope evaluates `linesize` per point; AVS
+    // line() clamps to 1..255, linedraw.cpp:46-47).
     if (m_scriptSetsLineSizePoint)
     {
         pt.lineSize = std::clamp(static_cast<float>(engine.number("linesize")),
@@ -1109,8 +1109,8 @@ void SuperscopeModule::setVariable(const std::string& name, double value)
 
 void SuperscopeModule::setVisData(const unsigned char* data, double scriptTime)
 {
-    m_visBytes = data;  // fuer das AVS-treue v (visdataValue)
-    m_visTime = scriptTime;  // gepuffert: initializeLuaScripts() fuettert nach
+    m_visBytes = data;  // for the v faithful to AVS (visdataValue)
+    m_visTime = scriptTime;  // buffered: initializeLuaScripts() feeds it in afterwards
     if (m_luaMode && m_script != nullptr)
     {
         m_script->engine().setVisData(data);
@@ -1120,9 +1120,9 @@ void SuperscopeModule::setVisData(const unsigned char* data, double scriptTime)
 
 float SuperscopeModule::visdataValue(int point, int count) const
 {
-    // r_sscope.cpp:232-240 (Quelle/Kanal) + :284-289 (Interpolation, /128-1).
-    // visdata-Layout des Hosts: [0]=Spektrum L, [576]=Spektrum R,
-    // [1152]=Wave L, [1728]=Wave R.
+    // r_sscope.cpp:232-240 (source/channel) + :284-289 (interpolation, /128-1).
+    // visdata layout of the host: [0]=spectrum L, [576]=spectrum R,
+    // [1152]=wave L, [1728]=wave R.
     const bool spectrum = m_audioSource == SuperscopeAudioSource::Spectrum;
     const int xorv = spectrum ? 0 : 128;
     const int base = spectrum ? 0 : 1152;
@@ -1136,9 +1136,9 @@ float SuperscopeModule::visdataValue(int point, int count) const
             case SuperscopeAudioChannel::Right: return r;
             default:
             {
-                // AVS center_channel: CHAR-Arithmetik (r_sscope.cpp:237) —
-                // fuer Waveform korrekt signiert, fuer Spektrum die
-                // Original-Eigenheit (Bytes > 127 kippen) bewusst nachgebildet.
+                // AVS center_channel: CHAR arithmetic (r_sscope.cpp:237) —
+                // correctly signed for the waveform; for the spectrum the
+                // quirk of the original (bytes > 127 flip) is deliberately replicated.
                 const char cl = static_cast<char>(l);
                 const char cr = static_cast<char>(r);
                 return static_cast<unsigned char>(
@@ -1213,9 +1213,9 @@ std::vector<ModuleParamDesc> SuperscopeModule::paramDescs(const std::string& pre
         p.displayName = "Points";
         p.type = ParamType::Int;
         p.minValue = 8;
-        // Wie die Laufzeit-Grenze (S74): ein Preset mit n=9216 muss sich im
-        // Editor auch darstellen lassen, sonst schneidet das Feld beim
-        // naechsten Speichern ab, was der Renderer korrekt zeichnet.
+        // Like the runtime limit (S74): a preset with n=9216 must also be
+        // representable in the editor, otherwise on the next save the field
+        // cuts off what the renderer draws correctly.
         p.maxValue = kMaxPointCount;
         p.defaultValue = m_pointCount;
         p.subGroup = "Render";
@@ -1650,8 +1650,8 @@ const char* SuperscopeModule::presetName(SuperscopePreset preset)
         case SuperscopePreset::Lissajous:        return "Lissajous";
         case SuperscopePreset::Flower:           return "Flower";
         case SuperscopePreset::Star:             return "Star";
-        // Fehlte bis S53: das `default` fing den Wert ab, die Figur hiess in
-        // der Auswahl „Unknown" (kein Compiler-Warnung, weil default da ist).
+        // Missing until S53: the `default` caught the value, and the figure was called
+        // "Unknown" in the selection (no compiler warning, because there is a default).
         case SuperscopePreset::Starburst:        return "Starburst";
         case SuperscopePreset::Heart:            return "Heart";
         case SuperscopePreset::DNA:              return "DNA";

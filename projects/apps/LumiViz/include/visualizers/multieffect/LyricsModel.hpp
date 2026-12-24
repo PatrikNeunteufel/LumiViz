@@ -1,43 +1,43 @@
 /**
  ****************************************************************************************
  * @file   LyricsModel.hpp
- * @brief  Songtext als Datenmodell: Zeilen mit Zeit, Stimme und Wort-Zeiten; LRC lesen/schreiben
+ * @brief  Lyrics as a data model: lines with time, voice and word times; read/write LRC
  *
  * @details
- * Session 86 (Entscheide Patrik 1a–7a, `docs/Offene_Punkte.md` „Songtexte").
- * Das Modell ist die EINE Schnittstelle zwischen allem, was einen Songtext
- * liefert, und allem, was ihn zeigt:
+ * Session 86 (decisions Patrik 1a–7a, `docs/Offene_Punkte.md` "Songtexte").
+ * The model is the ONE interface between everything that delivers lyrics
+ * and everything that shows them:
  *
  * @code
- *   Datei (.lrc/.txt) ─┐
- *   eingebettete Tags ─┤                         ┌─ Lyrics-Knoten (Bild)
- *   Online-Abruf ──────┼─►  Songtext  ──────────►┤
- *   Nachsynchronisieren┘   (dieses Modell)       └─ schreibeLrc() -> .lrc
- *   (von Hand, Skript, KI)
+ *   File (.lrc/.txt) ──┐
+ *   embedded tags ─────┤                         ┌─ Lyrics node (image)
+ *   online fetch ──────┼─►  Lyrics  ────────────►┤
+ *   later sync ────────┘   (this model)          └─ writeLrc() -> .lrc
+ *   (by hand, script, AI)
  * @endcode
  *
- * Ob ein Text **synchron** ist, steht im Inhalt, nicht in der Dateiendung: er
- * ist es, sobald Zeilen eine Zeit tragen. Eine `.lrc` ohne Zeitmarken ist ein
- * unsynchroner Text, ein eingebetteter Fliesstext mit `[mm:ss.xx]`-Marken ein
- * synchroner. Ein Werkzeug, das einen unsynchronen Text nachtraeglich mit
- * Zeiten versieht (Mitklopfen, Skript, KI-Ausrichtung), fuellt also nur
- * `Zeile::zeitMs` und ruft `schreibeLrc()` — der Knoten merkt keinen
- * Unterschied.
+ * Whether a text is **synced** is determined by the content, not by the file extension: it
+ * is as soon as lines carry a time. An `.lrc` without time markers is an
+ * unsynced text, an embedded running text with `[mm:ss.xx]` markers a
+ * synced one. A tool that adds times to an unsynced text afterwards
+ * (tapping along, script, AI alignment) therefore only fills
+ * `Row::timeMs` and calls `writeLrc()` — the node notices no
+ * difference.
  *
- * ## Gelesenes LRC
+ * ## LRC as read
  *
- * - Zeilen-Zeitmarken `[mm:ss]`, `[mm:ss.xx]`, `[mm:ss.xxx]`, `[mm:ss:xx]`,
- *   mehrere je Zeile (Wiederholungen).
- * - Wort-Zeitmarken `<mm:ss.xx>` im Text (erweitertes LRC) -> `Zeile::worte`.
- * - `[source:…]` -> `Songtext::herkunft` (eigene Kopfzeile von LumiViz fuer
- *   aus dem Netz geholte Texte; beim Schreiben steht `[re:LumiViz]` davor).
- * - `[offset:±ms]` -> `Songtext::versatzMs`; ein positiver Wert laesst den Text
- *   FRUEHER erscheinen (wirksame Zeit = Marke − Versatz). Uebrige Kopfzeilen
- *   (`[ar:]`, `[ti:]`, `[al:]`, `[by:]`, `[length:]` …) werden uebergangen.
- * - Stimm-Marken am Zeilenanfang (Duette, Entscheid 7a): `v1:`, `v2:`,
- *   `v1+v2:` sowie `M:`, `F:`, `D:`. Eine Marke gilt bis zur naechsten.
+ * - Line time markers `[mm:ss]`, `[mm:ss.xx]`, `[mm:ss.xxx]`, `[mm:ss:xx]`,
+ *   several per line (repeats).
+ * - Word time markers `<mm:ss.xx>` in the text (enhanced LRC) -> `Row::words`.
+ * - `[source:…]` -> `Lyrics::origin` (LumiViz's own header line for
+ *   texts fetched from the net; on writing, `[re:LumiViz]` precedes it).
+ * - `[offset:±ms]` -> `Lyrics::offsetMs`; a positive value makes the text
+ *   appear EARLIER (effective time = marker − offset). Other header lines
+ *   (`[ar:]`, `[ti:]`, `[al:]`, `[by:]`, `[length:]` …) are skipped.
+ * - Voice markers at the start of a line (duets, decision 7a): `v1:`, `v2:`,
+ *   `v1+v2:` as well as `M:`, `F:`, `D:`. A marker applies until the next one.
  *
- * Reine Zeichenkettenarbeit, ohne Qt — in Unit-Tests ohne GL pruefbar.
+ * Pure string work, without Qt — testable in unit tests without GL.
  ****************************************************************************************
  */
 
@@ -54,17 +54,17 @@
 namespace lumi::multieffect::lyrics
 {
 
-/// Wer eine Zeile singt (Duette).
+/// Who sings a line (duets).
 enum class Voice : std::uint8_t
 {
-    None,  ///< keine Marke im Text
+    None,  ///< no marker in the text
     One,
     Two,
     Both
 };
 
-/// Ein Wort mit eigener Zeit (erweitertes LRC, SYLT). `text` traegt seine
-/// Leerzeichen — die Worte einer Zeile aneinandergereiht ergeben `Zeile::text`.
+/// A word with its own time (enhanced LRC, SYLT). `text` carries its
+/// spaces — the words of a line strung together give `Row::text`.
 struct Word
 {
     std::int64_t timeMs = 0;
@@ -75,10 +75,10 @@ struct Word
 
 struct Row
 {
-    std::int64_t timeMs = -1;  ///< Beginn in ms; -1 = ohne Zeit (unsynchron)
-    std::string text;          ///< leer = Pause/Leerzeile
+    std::int64_t timeMs = -1;  ///< Start in ms; -1 = without time (unsynced)
+    std::string text;          ///< empty = pause/blank line
     Voice voice = Voice::None;
-    std::vector<Word> words;   ///< leer = keine Wort-Zeiten
+    std::vector<Word> words;   ///< empty = no word times
 
     [[nodiscard]] bool operator==(const Row&) const = default;
 };
@@ -86,38 +86,38 @@ struct Row
 struct Lyrics
 {
     std::vector<Row> rows;
-    bool synced = false;       ///< mindestens eine Zeile traegt eine Zeit
-    std::int64_t offsetMs = 0;  ///< `[offset:]` — positiv = Text frueher
-    std::string source;          ///< Herkunft fuer die Anzeige ("file.lrc", "embedded" …)
-    /// Herkunft eines aus dem Netz geholten Texts, wie sie in der Datei steht
-    /// (Kopfzeile `[source:…]`, Entscheid Patrik S86): Dienst, Kennung des
-    /// Eintrags, Datum — z. B. "LRCLIB id 3396226, fetched 2026-10-01". Leer =
-    /// kein Vermerk (selbst angelegt, eingebettet).
+    bool synced = false;       ///< at least one line carries a time
+    std::int64_t offsetMs = 0;  ///< `[offset:]` — positive = text earlier
+    std::string source;          ///< Origin for the display ("file.lrc", "embedded" …)
+    /// Origin of a text fetched from the net, as it is in the file
+    /// (header line `[source:…]`, decision Patrik S86): service, ID of the
+    /// entry, date — e.g. "LRCLIB id 3396226, fetched 2026-10-01". Empty =
+    /// no remark (created by the user, embedded).
     std::string origin;
-    /// Dauer des Titels, fuer den der Text gilt (LRC-Kopfzeile `[length:mm:ss]`),
-    /// 0 = nicht angegeben. S87: zwei Fassungen eines Songs tragen im
-    /// Benutzerordner denselben Namen `<Interpret> - <Titel>` — die Dauer
-    /// haelt sie auseinander (`audio/SongtextQuelle`).
+    /// Duration of the title that the text applies to (LRC header line `[length:mm:ss]`),
+    /// 0 = not given. S87: two versions of a song carry the same
+    /// name `<artist> - <title>` in the user folder — the duration
+    /// keeps them apart (`audio/SongtextQuelle`).
     std::int64_t lengthMs = 0;
-    /// Absoluter Pfad der Datei, aus der der Text stammt; leer = eingebettet
-    /// oder ohne Datei. Fuer „Ordner oeffnen" im Editor des Lyrics-Knotens.
+    /// Absolute path of the file that the text comes from; empty = embedded
+    /// or without a file. For "Open folder" in the editor of the Lyrics node.
     std::string file;
 
     [[nodiscard]] bool empty() const { return rows.empty(); }
     [[nodiscard]] bool operator==(const Lyrics&) const = default;
 };
 
-/// Stand eines Online-Abrufs fuer den laufenden Titel (S87). Steht beim
-/// Modell, weil ihn der Abruf (`audio/SongtextOnline`) setzt und die
-/// Oberflaeche ihn zeigt — beide kennen sonst nur dieses Modell.
+/// State of an online fetch for the current title (S87). It is part of the
+/// model because the fetch (`audio/SongtextOnline`) sets it and the
+/// interface shows it — apart from that both know only this model.
 enum class Fetch : std::uint8_t
 {
-    Idle,           ///< es wird nicht gefragt (lokal gefunden, abgeschaltet, Angaben fehlen)
-    Loading,          ///< Anfrage unterwegs
-    Waiting,         ///< der Dienst bat um Geduld — die Wiederholung ist angesetzt
+    Idle,           ///< no request is made (found locally, switched off, details missing)
+    Loading,          ///< Request on its way
+    Waiting,         ///< the service asked for patience — the retry is scheduled
     Found,       ///< Text da
-    NotFound,  ///< der Dienst kennt den Titel nicht oder fuehrt ihn ohne Text
-    Failed  ///< kein Netz, Fehler, oder nach allen Wiederholungen aufgegeben
+    NotFound,  ///< the service does not know the title or lists it without text
+    Failed  ///< no network, error, or given up after all retries
 };
 
 namespace detail
@@ -131,7 +131,7 @@ inline std::string_view trim(std::string_view s)
     return s;
 }
 
-/// "mm:ss", "mm:ss.xx", "mm:ss.xxx", "mm:ss:xx" -> ms; -1 = keine Zeit.
+/// "mm:ss", "mm:ss.xx", "mm:ss.xxx", "mm:ss:xx" -> ms; -1 = no time.
 inline std::int64_t time(std::string_view s)
 {
     std::size_t i = 0;
@@ -174,7 +174,7 @@ inline std::string timeText(std::int64_t ms)
     return buf;
 }
 
-/// Stimm-Marke am Anfang von `s` abtrennen; false = keine.
+/// Split off the voice marker at the start of `s`; false = none.
 inline bool voiceMarker(std::string_view& s, Voice& out)
 {
     struct Marker
@@ -201,7 +201,7 @@ inline bool voiceMarker(std::string_view& s, Voice& out)
     return false;
 }
 
-/// Text mit Wort-Zeitmarken `<mm:ss.xx>` in Klartext + Worte zerlegen.
+/// Split a text with word time markers `<mm:ss.xx>` into plain text + words.
 inline void words(std::string_view raw, std::int64_t lineTime, Row& z)
 {
     std::string plain;
@@ -242,9 +242,9 @@ inline void words(std::string_view raw, std::int64_t lineTime, Row& z)
 }  // namespace detail
 
 /**
- * LRC oder Fliesstext lesen. Ohne eine einzige Zeilen-Zeitmarke ist das
- * Ergebnis unsynchron: jede Textzeile wird eine `Zeile` ohne Zeit (Leerzeilen
- * bleiben als Strophentrenner erhalten, am Anfang und Ende entfallen sie).
+ * Read LRC or running text. Without a single line time marker the
+ * result is unsynced: every text line becomes a `Row` without time (blank lines
+ * are kept as verse separators, at the start and the end they are dropped).
  */
 [[nodiscard]] inline Lyrics readLrc(std::string_view text)
 {
@@ -261,7 +261,7 @@ inline void words(std::string_view raw, std::int64_t lineTime, Row& z)
         std::string_view row = detail::trim(text.substr(pos, end - pos));
         pos = end + 1;
 
-        // fuehrende [..]-Marken: Zeiten sammeln, Kopfzeilen auswerten
+        // leading [..] markers: collect times, evaluate header lines
         std::vector<std::int64_t> times;
         bool header = false;
         while (!row.empty() && row.front() == '[')
@@ -277,7 +277,7 @@ inline void words(std::string_view raw, std::int64_t lineTime, Row& z)
             else
             {
                 const std::size_t dp = inner.find(':');
-                if (dp == std::string_view::npos) break;  // "[Refrain]" ist Text
+                if (dp == std::string_view::npos) break;  // "[Refrain]" is text
                 std::string name(inner.substr(0, dp));
                 for (char& c : name)
                     c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
@@ -304,7 +304,7 @@ inline void words(std::string_view raw, std::int64_t lineTime, Row& z)
             }
             row = detail::trim(row.substr(zu + 1));
         }
-        if (header && times.empty() && row.empty()) continue;  // reine Kopfzeile
+        if (header && times.empty() && row.empty()) continue;  // header line only
 
         Voice here = voice;
         if (detail::voiceMarker(row, here)) voice = here;
@@ -314,7 +314,7 @@ inline void words(std::string_view raw, std::int64_t lineTime, Row& z)
             Row z;
             z.voice = voice;
             detail::words(row, -1, z);
-            z.words.clear();  // Wort-Zeiten ohne Zeilen-Zeit sind wertlos
+            z.words.clear();  // Word times without a line time are worthless
             withoutTime.push_back(std::move(z));
             continue;
         }
@@ -335,18 +335,18 @@ inline void words(std::string_view raw, std::int64_t lineTime, Row& z)
                          [](const Row& a, const Row& b) { return a.timeMs < b.timeMs; });
         return out;
     }
-    // unsynchron: Leerzeilen am Rand weg, innen als Strophentrenner behalten
+    // unsynced: drop blank lines at the edges, keep them inside as verse separators
     while (!withoutTime.empty() && withoutTime.front().text.empty()) withoutTime.erase(withoutTime.begin());
     while (!withoutTime.empty() && withoutTime.back().text.empty()) withoutTime.pop_back();
     out.rows = std::move(withoutTime);
     return out;
 }
 
-/// Als LRC schreiben (UTF-8). Zeilen ohne Zeit gehen als blosser Text hinaus.
+/// Write as LRC (UTF-8). Lines without time go out as plain text.
 [[nodiscard]] inline std::string writeLrc(const Lyrics& s)
 {
     std::string out;
-    // Herkunftsvermerk zuerst — Kopfzeilen, die kein Leser als Text zeigt
+    // Remark on the origin first — header lines that no reader shows as text
     if (!s.origin.empty()) out += "[re:LumiViz]\n[source:" + s.origin + "]\n";
     if (s.lengthMs > 0) out += "[length:" + detail::timeText(s.lengthMs) + "]\n";
     if (s.offsetMs != 0) out += "[offset:" + std::to_string(s.offsetMs) + "]\n";
@@ -369,7 +369,7 @@ inline void words(std::string_view raw, std::int64_t lineTime, Row& z)
         {
             for (std::size_t i = 0; i < z.words.size(); ++i)
             {
-                // das erste Wort traegt die Zeilen-Zeit — keine doppelte Marke
+                // the first word carries the line time — no double marker
                 if (i > 0 || z.words[i].timeMs != z.timeMs)
                     out += "<" + detail::timeText(z.words[i].timeMs) + ">";
                 out += z.words[i].text;
@@ -380,8 +380,8 @@ inline void words(std::string_view raw, std::int64_t lineTime, Row& z)
     return out;
 }
 
-/// Index der laufenden Zeile bei Abspielposition `posMs`; -1 = vor der ersten
-/// oder Text unsynchron. Der LRC-Versatz ist eingerechnet.
+/// Index of the current line at playback position `posMs`; -1 = before the first one
+/// or the text is unsynced. The LRC offset is taken into account.
 [[nodiscard]] inline int lineAt(const Lyrics& s, std::int64_t posMs)
 {
     if (!s.synced) return -1;
@@ -405,7 +405,7 @@ inline void words(std::string_view raw, std::int64_t lineTime, Row& z)
     return idx;
 }
 
-/// Wie viele Worte der Zeile bei `posMs` schon gesungen sind (0..worte.size()).
+/// How many words of the line have already been sung at `posMs` (0..words.size()).
 [[nodiscard]] inline int wordsAt(const Lyrics& s, const Row& z, std::int64_t posMs)
 {
     const std::int64_t t = posMs + s.offsetMs;
@@ -417,8 +417,8 @@ inline void words(std::string_view raw, std::int64_t lineTime, Row& z)
     return n;
 }
 
-/// Zahl der Worte einer Zeile (S90): mit Wort-Zeiten die Zahl der Wort-
-/// Eintraege, sonst die durch Leerraum getrennten Stuecke des Texts.
+/// Number of words of a line (S90): with word times the number of word
+/// entries, otherwise the pieces of the text separated by whitespace.
 [[nodiscard]] inline int wordCount(const Row& z)
 {
     if (!z.words.empty()) return static_cast<int>(z.words.size());
@@ -433,10 +433,10 @@ inline void words(std::string_view raw, std::int64_t lineTime, Row& z)
     return n;
 }
 
-/// Die Worte einer Zeile als Stuecke, die aneinandergereiht wieder den Text
-/// ergeben (S90): mit Wort-Zeiten die Wort-Eintraege, sonst am Leerraum
-/// getrennt — jedes Wort traegt den Leerraum, der ihm folgt (das erste auch
-/// den davor).
+/// The words of a line as pieces that, strung together, give the text
+/// again (S90): with word times the word entries, otherwise split at
+/// whitespace — every word carries the whitespace that follows it (the first one also
+/// that before it).
 [[nodiscard]] inline std::vector<std::string> wordPieces(const Row& z)
 {
     std::vector<std::string> out;
@@ -451,7 +451,7 @@ inline void words(std::string_view raw, std::int64_t lineTime, Row& z)
     for (const char c : z.text)
     {
         const bool empty = c == ' ' || c == '\t';
-        if (!empty && blankAfterWord)  // ein neues Wort beginnt: das vorige ablegen
+        if (!empty && blankAfterWord)  // a new word begins: store the previous one
         {
             out.push_back(piece);
             piece.clear();

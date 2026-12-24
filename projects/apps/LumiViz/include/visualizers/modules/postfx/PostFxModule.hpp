@@ -1,13 +1,13 @@
 /**
  ****************************************************************************************
  * @file   PostFxModule.hpp
- * @brief  Shared post-processing building blocks (Phase 4 Schritt 5.6)
+ * @brief  Shared post-processing building blocks (Phase 4 step 5.6)
  *
  * Consolidates the per-visualizer frame-fade copies (Waveform/Superscope hold,
  * Oscilloscope phosphor/trigger fade, Equalizer particles use their own physics).
  * First user: WaveformVisualizer (post.hold.*, 5.3); Oscilloscope and Superscope
  * follow with their migrations. Shader-based effects (glow, blur) extend this
- * module later — value source and effect stay decoupled (Konzept §5.6, guard 1).
+ * module later — value source and effect stay decoupled (concept §5.6, guard 1).
  *
  * @author LumiPulse Team
  * @date   July 2026

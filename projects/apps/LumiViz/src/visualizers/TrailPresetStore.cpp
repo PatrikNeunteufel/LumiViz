@@ -1,7 +1,7 @@
 /**
  ****************************************************************************************
  * @file   TrailPresetStore.cpp
- * @brief  Trail-Presets der Karaoke-Ebene: die Trail-Liste samt Kindern als Datei
+ * @brief  Trail presets of the karaoke layer: the trail list including its children as a file
  ****************************************************************************************
  */
 
@@ -24,14 +24,14 @@ namespace lumi::multieffect::trailpresets {
 
 namespace
 {
-/// Test-Wurzel (leer = normales Verhalten). Nur ueber setRootForTesting gesetzt.
+/// Test root (empty = normal behavior). Set only through setRootForTesting.
 QString& testRoot()
 {
     static QString root;
     return root;
 }
 
-/// Alle *.lvtrail eines Verzeichnisses als Eintraege, nach Namen sortiert.
+/// All *.lvtrail of a directory as entries, sorted by name.
 void collect(const QString& dirPath, bool builtin, std::vector<Entry>& out)
 {
     if (dirPath.isEmpty()) return;
@@ -60,8 +60,8 @@ QString assetDir()
 {
     if (!testRoot().isEmpty()) return QDir(testRoot()).filePath(QStringLiteral("asset"));
 
-    // neben der Exe oder im Projektordner (core/Mitgeliefert.hpp, S114);
-    // einmal aufgeloest und gemerkt
+    // next to the exe or in the project folder (core/Bundled.hpp, S114);
+    // resolved once and remembered
     static const QString kDir = lumi::core::bundled::folder(QStringLiteral("karaoke/trails"));
     return kDir;
 }
@@ -81,7 +81,7 @@ std::vector<Entry> list()
     collect(userDir(), false, own);
     std::vector<Entry> out;
     collect(assetDir(), true, out);
-    // ein eigenes mit dem Namen eines mitgelieferten verdraengt es
+    // one of the user's own with the name of a bundled one displaces it
     out.erase(std::remove_if(out.begin(), out.end(),
                              [&own](const Entry& e) {
                                  return std::any_of(own.cbegin(), own.cend(),
@@ -111,10 +111,10 @@ ChainNode forLayer(ChainNode list)
         lp->blendOut = BlendMode::Ignore;
     }
     list.displayName = "Karaoke Trail";
-    // „Trail on" (das Auge der Liste) gehoert nicht zum Preset: in der Datei
-    // steht die Liste immer an, die Ebene behaelt beim Laden ihren Schalter
+    // "Trail on" (the eye of the list) is not part of the preset: in the file
+    // the list is always on, on loading the layer keeps its switch
     list.enabled = true;
-    // genau EIN Lyrics Trail, und der am Ende
+    // exactly ONE Lyrics Trail, and it comes last
     const auto isTrail = [](const ChainNode& n) {
         return std::holds_alternative<LyricsTrailParams>(n.params);
     };
@@ -125,7 +125,7 @@ ChainNode forLayer(ChainNode list)
                          list.children.end());
     if (trails.empty())
     {
-        // die Vorgaben der Ebene (MultiEffectVisualizer::baueKaraokeEbene)
+        // the defaults of the layer (MultiEffectVisualizer::buildKaraokeLayer)
         ChainNode trail;
         LyricsTrailParams tp;
         tp.holdMs = 120;
@@ -195,7 +195,7 @@ bool save(const QString& name, const ChainNode& list, QString* outPath)
 bool remove(const Entry& entry)
 {
     if (entry.builtin || entry.path.isEmpty()) return false;
-    // nur, was wirklich im Benutzerordner liegt
+    // only what is really in the user folder
     const QString folder = QDir::cleanPath(userDir());
     if (folder.isEmpty() ||
         QDir::cleanPath(QFileInfo(entry.path).absolutePath())

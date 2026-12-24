@@ -60,9 +60,9 @@ public:
             if (!allocate) return nullptr;
             auto fbo = std::make_unique<QOpenGLFramebufferObject>(width, height);
             if (!fbo->isValid()) return nullptr;
-            // Frisches VRAM ist undefiniert — ein nie beschriebener Slot muss
-            // schwarz lesen (AVS-Vertrag: leerer Global-Buffer = 0), nicht
-            // Treiber-Restbilder (S76-Befund).
+            // Fresh VRAM is undefined — a slot that was never written must
+            // read black (AVS contract: empty global buffer = 0), not
+            // leftover images of the driver (S76 finding).
             auto* f = QOpenGLContext::currentContext()->functions();
             GLint previous = 0;
             f->glGetIntegerv(GL_FRAMEBUFFER_BINDING, &previous);

@@ -1,27 +1,27 @@
 /**
  ****************************************************************************************
  * @file   ShadertoyWrapper.hpp
- * @brief  GLSL-ES→GLSL-330-Wrapper für den Shadertoy-Node (Strang S, S1)
+ * @brief  GLSL-ES→GLSL-330 wrapper for the Shadertoy node (strand S, S1)
  *
  * @author LumiPulse Team
  * @date   August 2026
  * @version 1.0.0
  *
  * @details
- * Bettet einen Shader in Shadertoy-Konvention (`mainImage(out vec4, in vec2)`)
- * in ein GLSL-330-core-Fragmentprogramm ein: Prälude mit dem vollen
- * Shadertoy-Uniform-Satz (iResolution, iTime, iTimeDelta, iFrame, iFrameRate,
+ * Embeds a shader in Shadertoy convention (`mainImage(out vec4, in vec2)`)
+ * into a GLSL 330 core fragment program: prelude with the full
+ * Shadertoy uniform set (iResolution, iTime, iTimeDelta, iFrame, iFrameRate,
  * iMouse, iDate, iSampleRate, iChannelTime[4], iChannelResolution[4],
- * iChannel0–3) PLUS den LumiViz-Audio-Uniforms (bass, mid, treb, vol, beat —
- * damit werden auch nicht-audioreaktive Shader nachrüstbar, Plan §S2), dann
- * `#line 1` (GL-Kompilierfehler tragen die ZEILENNUMMER DES NUTZER-CODES),
- * dann der Nutzer-Code, dann ein main() mit Blend-Epilog (_lumiBlend:
- * 0 ersetzen · 1 additiv · 2 50/50 gegen _lumiPrev = aktuelles Chain-Bild).
+ * iChannel0–3) PLUS the LumiViz audio uniforms (bass, mid, treb, vol, beat —
+ * so that shaders that are not audio-reactive can be retrofitted too, plan §S2), then
+ * `#line 1` (GL compile errors carry the LINE NUMBER OF THE USER CODE),
+ * then the user code, then a main() with a blend epilogue (_lumiBlend:
+ * 0 replace · 1 additive · 2 50/50 against _lumiPrev = current chain image).
  *
- * Vertragsgrenze wie EelTranspiler/HlslTranspiler: Text → Text, kein GL,
- * keine Qt — voll unit-testbar. Desktop-GLSL 3.30 akzeptiert die üblichen
- * GLSL-ES-Reste (precision-Qualifier) als No-op; was der Treiber ablehnt,
- * meldet der Host als Kompilierfehler mit Nutzer-Zeile (Import-Report-Stil).
+ * Contract boundary like EelTranspiler/HlslTranspiler: text → text, no GL,
+ * no Qt — fully unit-testable. Desktop GLSL 3.30 accepts the usual
+ * GLSL-ES leftovers (precision qualifiers) as no-ops; what the driver rejects
+ * the host reports as a compile error with the user line (import report style).
  ****************************************************************************************
  */
 
@@ -31,7 +31,7 @@
 
 namespace lumi::shadertoy {
 
-/// Blend-Epilog-Werte des Wrappers (Uniform _lumiBlend)
+/// Values of the wrapper's blend epilogue (uniform _lumiBlend)
 enum class Blend
 {
     Replace = 0,
@@ -40,10 +40,10 @@ enum class Blend
 };
 
 /**
- * @brief Prälude vor dem Nutzer-Code (endet mit `#line 1`)
+ * @brief Prelude before the user code (ends with `#line 1`)
  *
- * Eigene Namen tragen das Präfix `_lumi` — sie liegen im Reserviert-Raum
- * des Wrappers und kollidieren nicht mit üblichem Shadertoy-Code.
+ * Own names carry the prefix `_lumi` — they lie in the reserved space
+ * of the wrapper and do not collide with usual Shadertoy code.
  */
 [[nodiscard]] inline const char* fragmentPrelude()
 {
@@ -75,10 +75,10 @@ out vec4 _lumiFrag;
 }
 
 /**
- * @brief Epilog nach dem Nutzer-Code: main() ruft mainImage und blendet
+ * @brief Epilogue after the user code: main() calls mainImage and blends
  *
- * `#line 100000` markiert Wrapper-Zeilen in Treiber-Logs unverwechselbar
- * (ein Fehler dort ist ein Wrapper-Bug, keiner des Nutzer-Codes).
+ * `#line 100000` marks wrapper lines unmistakably in driver logs
+ * (an error there is a wrapper bug, not one of the user code).
  */
 [[nodiscard]] inline const char* fragmentEpilog()
 {
@@ -97,7 +97,7 @@ void main()
 )";
 }
 
-/// Komplettes Fragmentprogramm aus einem mainImage-Quelltext
+/// Complete fragment program from a mainImage source text
 [[nodiscard]] inline std::string wrapFragment(const std::string& userCode)
 {
     std::string s = fragmentPrelude();
@@ -108,8 +108,8 @@ void main()
 }
 
 /**
- * @brief Epilog eines BUFFER-Passes (S4): rohes vec4, KEIN Blend/Clamp —
- *        Buffer sind Zustand (RGBA32F, Vorzeichen/Alpha bleiben erhalten)
+ * @brief Epilogue of a BUFFER pass (S4): raw vec4, NO blend/clamp —
+ *        buffers are state (RGBA32F, sign/alpha are preserved)
  */
 [[nodiscard]] inline const char* bufferEpilog()
 {
@@ -124,7 +124,7 @@ void main()
 )";
 }
 
-/// Fragmentprogramm eines Buffer-Passes (gleiche Prälude, roher Epilog)
+/// Fragment program of a buffer pass (same prelude, raw epilogue)
 [[nodiscard]] inline std::string wrapBufferFragment(const std::string& userCode)
 {
     std::string s = fragmentPrelude();
@@ -135,8 +135,8 @@ void main()
 }
 
 /**
- * @brief Eigener Starter-Shader für neue Nodes (KEIN Shadertoy-Inhalt —
- *        Lizenz-Vorbehalt Plan §S3): audioreaktive Farbringe
+ * @brief Own starter shader for new nodes (NOT Shadertoy content —
+ *        license caveat plan §S3): audio-reactive color rings
  */
 [[nodiscard]] inline const char* starterShader()
 {

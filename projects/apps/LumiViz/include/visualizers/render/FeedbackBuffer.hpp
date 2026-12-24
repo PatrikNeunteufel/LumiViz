@@ -94,7 +94,7 @@ public:
     void swapOnly() { std::swap(m_current, m_previous); }
 
     /// @brief FBO handle of the previous buffer (0 if not ready) — for callers
-    ///        that need to read pixels back (1.1.0: Puffer-Wechsel-Fading, S66)
+    ///        that need to read pixels back (1.1.0: fading on buffer change, S66)
     [[nodiscard]] unsigned int previousFboHandle() const
     {
         return m_previous != nullptr ? m_previous->handle() : 0;

@@ -274,7 +274,7 @@ void main()
 )";
 
 // =============================================================================
-// Key-Schema (Phase 4 Schritt 5.3) -- module sub-id <-> pipeline key
+// Key schema (phase 4 step 5.3) -- module sub-id <-> pipeline key
 // =============================================================================
 
 // Scalar sub-ids of WaveformModule -> new pipeline keys (Parameter_Key_Migration.md §3).
@@ -365,7 +365,7 @@ std::string keyToSubId(const std::string& key)
 // stageForKey/groupForStage: shared helpers from visualizers/PipelineKeys.hpp
 
 // =============================================================================
-// Legacy-Key-Migration (Phase 4 Schritt 5.3)
+// Legacy key migration (phase 4 step 5.3)
 // =============================================================================
 
 /**

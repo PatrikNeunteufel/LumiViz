@@ -1,40 +1,40 @@
 /**
  ****************************************************************************************
- * @file   MilkdropZufall.hpp
- * @brief  Die Zufallsdaten des MilkDrop-Kerns — GEMEINSAME Quelle fuer LumiViz und
- *         MilkdropRef (Session 80): Rausch-Texturen, rand_preset, rot_*-Parameter
+ * @file   MilkdropRandom.hpp
+ * @brief  The random data of the MilkDrop core — SHARED source for LumiViz and
+ *         MilkdropRef (Session 80): noise textures, rand_preset, rot_* parameters
  *
  * @author Patrik Neunteufel
  * @date   September 2026
  * @version 1.0.0
  *
  * @details
- * **Warum das geteilt gehoert** (Vorbild `KaltstartSaat.hpp`, S75): Das Original
- * wuerfelt an drei Stellen, die ein Preset sichtbar praegen —
+ * **Why this should be shared** (modelled on `ColdStartSeed.hpp`, S75): the original
+ * rolls the dice in three places that visibly shape a preset —
  *
- * - die Rausch-Texturen `noise_lq/lq_lite/mq/hq` und `noisevol_lq/hq`
- *   (`plugin.cpp:2427`, `AddNoiseTex`/`AddNoiseVol`) aus
- *   `srand(QueryPerformanceCounter ^ rand())` — also aus der UHR;
- * - `rand_preset` und die `rot_*`-Parameter (`state.cpp:1875`,
- *   `RandomizePresetVars`) aus `rand()` bei jeder Ladung;
- * - `rand_frame` jeden Frame (`milkdropfs.cpp:779`).
+ * - the noise textures `noise_lq/lq_lite/mq/hq` and `noisevol_lq/hq`
+ *   (`plugin.cpp:2427`, `AddNoiseTex`/`AddNoiseVol`) from
+ *   `srand(QueryPerformanceCounter ^ rand())` — that is, from the CLOCK;
+ * - `rand_preset` and the `rot_*` parameters (`state.cpp:1875`,
+ *   `RandomizePresetVars`) from `rand()` on every load;
+ * - `rand_frame` every frame (`milkdropfs.cpp:779`).
  *
- * Damit ist die Referenz bei Presets, die davon leben, SELBST nicht
- * reproduzierbar — zwei Laeufe zeigen verschiedene Bilder, und ein Vergleich
- * mit uns misst vor allem den Wuerfel. Befund S80 an `martin - stratospheric
- * turbulences` (Tunnel und „Fenster" an anderer Stelle).
+ * So for presets that live on this, the reference ITSELF is not
+ * reproducible — two runs show different images, and a comparison
+ * with us mostly measures the dice. Finding S80 on `martin - stratospheric
+ * turbulences` (tunnel and "window" in a different place).
  *
- * LumiViz leitet dieselben Groessen deterministisch ab. Die Formeln stehen hier,
- * Qt-frei und C++14, damit `MilkdropRef --zufall-lumiviz` sie nach dem Laden in
- * den Kern schreiben kann — der Kern selbst bleibt unangetastet (Weg wie
- * `--saat`). Danach wuerfeln beide Seiten gleich.
+ * LumiViz derives the same quantities deterministically. The formulas are here,
+ * Qt-free and C++14, so that `MilkdropRef --zufall-lumiviz` can write them into
+ * the core after loading — the core itself stays untouched (same way as
+ * `--saat`). After that both sides roll the same.
  *
- * **Grenze:** `rand_frame` setzt der Kern MITTEN im Frame neu; der Host kommt da
- * nicht heran. Presets, die `rand_frame` benutzen, bleiben in diesem Punkt
- * unvergleichbar.
+ * **Limit:** the core sets `rand_frame` anew in the MIDDLE of the frame; the host cannot
+ * get at it there. Presets that use `rand_frame` stay incomparable in this
+ * point.
  *
- * Der Code ist aus `MilkdropVisualizer.cpp` hierher VERSCHOBEN (S80), nicht neu
- * geschrieben: LumiViz rechnet bitgleich wie zuvor.
+ * The code was MOVED here from `MilkdropVisualizer.cpp` (S80), not
+ * rewritten: LumiViz computes bit-identically to before.
  ****************************************************************************************
  */
 
@@ -50,27 +50,27 @@
 namespace lumi {
 namespace randomness {
 
-/// Startwert des rand_preset-/rot-Generators (vor der ersten Ladung).
+/// Start value of the rand_preset/rot generator (before the first load).
 constexpr unsigned int kRandSeedInit = 0x9e3779b9u;
 
-/// Ein Schritt des LCG, den LumiViz fuer rand_preset/rot/rand_frame benutzt.
+/// One step of the LCG that LumiViz uses for rand_preset/rot/rand_frame.
 inline unsigned int lcg(unsigned int s)
 {
     return s * 1664525u + 1013904223u;
 }
 
-/// Zufallszahl 0..1 aus dem LCG (Zustand wird fortgeschrieben).
+/// Random number 0..1 from the LCG (the state is advanced).
 inline float rand01(unsigned int& s)
 {
     s = lcg(s);
     return static_cast<float>(s >> 8) / 16777216.0f;
 }
 
-/// Vier Zufallszahlen in der Reihenfolge, die LumiViz bis S80 unbeabsichtigt
-/// hatte: der alte Code zog sie als Funktionsargumente
-/// (`QVector4D(rand01(s), rand01(s), …)`), und MSVC wie clang (MSVC-ABI)
-/// werten Argumente von RECHTS nach links aus — die erste Zahl landete in w.
-/// Festgeschrieben, damit bestehende Looks bitgleich bleiben.
+/// Four random numbers in the order that LumiViz unintentionally had up to
+/// S80: the old code drew them as function arguments
+/// (`QVector4D(rand01(s), rand01(s), …)`), and both MSVC and clang (MSVC ABI)
+/// evaluate arguments from RIGHT to left — the first number ended up in w.
+/// Fixed in place so that existing looks stay bit-identical.
 inline std::array<float, 4> fourBackward(unsigned int& s)
 {
     const float d = rand01(s);
@@ -80,23 +80,23 @@ inline std::array<float, 4> fourBackward(unsigned int& s)
     return {{a, b, c, d}};
 }
 
-/// rand_preset aus dem Ladungs-Seed (LumiViz: m_randSeed nach der Ladung).
+/// rand_preset from the load seed (LumiViz: m_randSeed after loading).
 inline std::array<float, 4> randPreset(unsigned int seed)
 {
     unsigned int rs = seed;
     return fourBackward(rs);
 }
 
-/// Parameter einer rot_*-Matrix (state.cpp:RandomizePresetVars).
+/// Parameters of a rot_* matrix (state.cpp:RandomizePresetVars).
 struct RotValues
 {
-    float base[3];   ///< Startwinkel x/y/z
-    float speed[3];  ///< Winkel je Sekunde x/y/z
-    float xlate[3];  ///< Verschiebung x/y/z
+    float base[3];   ///< Start angles x/y/z
+    float speed[3];  ///< Angle per second x/y/z
+    float xlate[3];  ///< Shift x/y/z
 };
 
-/// Die 20 rot_*-Parametersaetze aus dem Ladungs-Seed. Die Drehgeschwindigkeit
-/// waechst mit dem Index — 0.9*(k/8)^3.2 macht rot_s1 praktisch statisch.
+/// The 20 rot_* parameter sets from the load seed. The rotation speed
+/// grows with the index — 0.9*(k/8)^3.2 makes rot_s1 practically static.
 inline std::array<RotValues, 20> rotationValues(unsigned int seed)
 {
     std::array<RotValues, 20> out{};
@@ -119,21 +119,21 @@ inline std::array<RotValues, 20> rotationValues(unsigned int seed)
     return out;
 }
 
-/// Eine erzeugte Rausch-Textur: RGBA-Bytes, Zeilen (bzw. Slices) hintereinander.
+/// One generated noise texture: RGBA bytes, rows (or slices) one after the other.
 struct NoiseImage
 {
-    int size = 0;               ///< Kantenlaenge (2D: n×n, 3D: n×n×n)
+    int size = 0;               ///< Edge length (2D: n×n, 3D: n×n×n)
     std::vector<unsigned char> rgba;
 };
 
-/// Alle sechs Rausch-Texturen in der Reihenfolge des Originals:
+/// All six noise textures in the order of the original:
 /// [0] noise_lq 256/1 · [1] noise_lq_lite 32/1 · [2] noise_mq 256/4 ·
 /// [3] noise_hq 256/8 · [4] noisevol_lq 32³/1 · [5] noisevol_hq 32³/4.
 ///
-/// AddNoiseTex/AddNoiseVol-Port (C2/C3, plugin.cpp:2427-2717): Zufallsbytes im
-/// Bereich [RANGE/2, RANGE*1.5) mod 256 (RANGE 216 bei zoom>1, sonst 256), dann
-/// fuer zoom>1 kubische Interpolation — X auf den Hauptzeilen, dann Y (und Z)
-/// (Catmull-Rom mit Klemme; PORT: dwCubicInterpolate-Naeherung).
+/// AddNoiseTex/AddNoiseVol port (C2/C3, plugin.cpp:2427-2717): random bytes in the
+/// range [RANGE/2, RANGE*1.5) mod 256 (RANGE 216 for zoom>1, otherwise 256), then
+/// for zoom>1 cubic interpolation — X on the main rows, then Y (and Z)
+/// (Catmull-Rom with clamp; PORT: approximation of dwCubicInterpolate).
 inline std::array<NoiseImage, 6> noiseImages()
 {
     std::array<NoiseImage, 6> out;
@@ -147,8 +147,8 @@ inline std::array<NoiseImage, 6> noiseImages()
                                  (p2 - p0 +
                                   t * (2.0f * p0 - 5.0f * p1 + 4.0f * p2 - p3 +
                                        t * (3.0f * (p1 - p2) + p3 - p0)));
-        // (std::min)/(std::max) geklammert: windows.h definiert min/max als
-        // Makros, und MilkdropRef bindet beide ein
+        // (std::min)/(std::max) in parentheses: windows.h defines min/max as
+        // macros, and MilkdropRef includes both
         return static_cast<unsigned char>(
             (std::min)((std::max)(static_cast<int>(y + 0.5f), 0), 255));
     };
@@ -176,7 +176,7 @@ inline std::array<NoiseImage, 6> noiseImages()
                 return pixels[(static_cast<std::size_t>(y) * n + x) * 4 +
                               static_cast<std::size_t>(c)];
             };
-            // X-Pass nur auf den Hauptzeilen (y % zoom == 0)
+            // X pass only on the main rows (y % zoom == 0)
             for (int y = 0; y < n; y += zoom)
             {
                 for (int x = 0; x < n; ++x)
@@ -193,7 +193,7 @@ inline std::array<NoiseImage, 6> noiseImages()
                     }
                 }
             }
-            // Y-Pass auf allen Spalten
+            // Y pass on all columns
             for (int x = 0; x < n; ++x)
             {
                 for (int y = 0; y < n; ++y)
@@ -213,9 +213,9 @@ inline std::array<NoiseImage, 6> noiseImages()
         }
     }
 
-    // Volumen: 32^3, zoom 1 (LQ) und 4 (HQ); gleicher Zufallsstrom wie oben.
-    // Kubische Glaettung fuer zoom>1: X auf den Hauptzeilen der Haupt-Slices,
-    // Y auf den Haupt-Slices, Z ueberall.
+    // Volume: 32^3, zoom 1 (LQ) and 4 (HQ); same random stream as above.
+    // Cubic smoothing for zoom>1: X on the main rows of the main slices,
+    // Y on the main slices, Z everywhere.
     const std::array<Spec, 2> volSpecs = {{{32, 1}, {32, 4}}};
     for (std::size_t i = 0; i < volSpecs.size(); ++i)
     {
@@ -285,7 +285,7 @@ inline std::array<NoiseImage, 6> noiseImages()
     return out;
 }
 
-}  // namespace zufall
+}  // namespace randomness
 }  // namespace lumi
 
-#endif  // LUMI_MILKDROP_ZUFALL_HPP
+#endif  // LUMI_MILKDROP_RANDOM_HPP

@@ -1,20 +1,20 @@
 /**
  ****************************************************************************************
  * @file   ScriptVariables.cpp
- * @brief  Die Variablentabellen je Knotentyp (SSOT, s. ScriptVariables.hpp)
+ * @brief  The variable tables per node type (SSOT, see ScriptVariables.hpp)
  *
  * @author Patrik Neunteufel
  * @date   September 2026
  *
  * @details
- * Texte auf Englisch — sie erscheinen unveraendert in der Referenz des Panels.
- * Die Zeilen folgen den Bindungen in `MultiEffectVisualizer::run*`; die
- * Bereiche stammen aus den Feldkommentaren in `EffectChain.hpp`.
+ * Texts in English — they appear unchanged in the reference of the panel.
+ * The rows follow the bindings in `MultiEffectVisualizer::run*`; the
+ * ranges come from the field comments in `EffectChain.hpp`.
  ****************************************************************************************
  */
 
 #include "visualizers/multieffect/ScriptVariables.hpp"
-#include "visualizers/multieffect/FieldBindings.hpp"  // Block F (F5): generierte Zeilen
+#include "visualizers/multieffect/FieldBindings.hpp"  // Block F (F5): generated rows
 
 #include <cmath>
 #include <deque>
@@ -29,7 +29,7 @@ namespace lumi::multieffect {
 
 namespace {
 
-/// Index eines Typs in der Variante — zur Uebersetzungszeit.
+/// Index of a type in the variant — at compile time.
 template <class T, class V>
 struct IndexOf;
 template <class T, class... Ts>
@@ -48,15 +48,15 @@ constexpr ScriptVarBase kNone = ScriptVarBase::None;
 constexpr ScriptVarBase kAudio = ScriptVarBase::Audio;
 constexpr ScriptVarBase kParam = ScriptVarBase::ParamScript;
 
-// Wiederkehrende Beschreibungen.
+// Recurring descriptions.
 constexpr const char* kBlend3 = "0 replace, 1 additive, 2 50/50";
 constexpr const char* kBlend4 = "0 replace, 1 additive, 2 50/50, 3 line blend (Set Render Mode)";
-// Block B (S79): Farben als drei Kanaele 0..1; geklemmt wird erst beim Zeichnen.
+// Block B (S79): colors as three channels 0..1; clamped only when drawing.
 
 const std::unordered_map<std::size_t, ScriptVarTable>& tables()
 {
     static const std::unordered_map<std::size_t, ScriptVarTable> kTables = {
-        // ---------------------------------------------------------------- Struktur
+        // ---------------------------------------------------------------- Structure
         {ix<ListParams>,
          {kAudio,
           {{"enabled", "in/out", "0/1", "render the list this frame?"},
@@ -69,8 +69,8 @@ const std::unordered_map<std::size_t, ScriptVarTable>& tables()
           {{"outadjustalpha", "in/out", "0..255",
             "output opacity of the group (Blend Out = Adjustable); runs after the "
             "children, sees the group's registers"}}}},
-        // Host Switcher (S82): eigener Skriptlauf (runHostSwitchers) — Init /
-        // Frame / Beat / Song; switch/nextgroup gelten nur fuer den Frame.
+        // Host Switcher (S82): its own script run (runHostSwitchers) — Init /
+        // Frame / Beat / Song; switch/nextgroup apply only to the frame.
         {ix<HostSwitcherParams>,
          {kParam,
           {{"index", "in", "1..count", "the running group (position in the list)"},
@@ -169,7 +169,7 @@ const std::unordered_map<std::size_t, ScriptVarTable>& tables()
           {{"speed", "in/out", "0.05..20", "playback speed factor"},
            {"opacity", "in/out", "0..1", "opacity (scales the contribution in all blend modes)"}}}},
 
-        // ---------------------------------------------------------------- Scopes & Quellen
+        // ---------------------------------------------------------------- Scopes & sources
         {ix<SuperScopeParams>,
          {kNone,
           {{"n", "in/out", "8..4096", "point count (frame code may change it)"},
@@ -282,7 +282,7 @@ const std::unordered_map<std::size_t, ScriptVarTable>& tables()
           {{"rotvel", "in/out", "any", "rotation speed (sign = direction)"},
            {"angle", "in/out", "deg", "viewing tilt"}}}},
 
-        // ---------------------------------------------------------------- Fraktale
+        // ---------------------------------------------------------------- Fractals
         {ix<Fractal2DParams>,
          {kAudio,
           {{"cx / cy", "in/out", "any", "view centre (re/im)"},
@@ -377,7 +377,7 @@ const std::unordered_map<std::size_t, ScriptVarTable>& tables()
            {"colorcycle", "in/out", "1/s", "palette drift per second"},
            {"colorphase", "in/out", "any", "current palette phase (e.g. step it on beats)"}}}},
 
-        // ---------------------------------------------------------------- Bilder
+        // ---------------------------------------------------------------- Images
         {ix<PictureParams>, {kParam, {{"blend", "in/out", "0..2", kBlend3}}}},
         {ix<PictureIIParams>, {kParam, {{"blend", "in/out", "0..2", kBlend3}}}},
         {ix<TexerParams>,
@@ -404,7 +404,7 @@ const std::unordered_map<std::size_t, ScriptVarTable>& tables()
            {"x1 / y1 / x2 / y2 / x3 / y3", "out", "-1..1", "the three vertices"},
            {"red / green / blue", "in/out", "0..1", "fill colour"}}}},
 
-        // ---------------------------------------------------------------- Bewegung
+        // ---------------------------------------------------------------- Motion
         {ix<MovementParams>,
          {kNone,
           {{"d", "in/out", "0..1", "distance from centre (polar; remap it)", false},
@@ -438,21 +438,21 @@ const std::unordered_map<std::size_t, ScriptVarTable>& tables()
           {{"zoomscale", "in/out", "any", "zoom target (31 = neutral)"},
            {"zoomscale2", "in/out", "any", "on-beat zoom"},
            {"rotdir", "in/out", "any", "rotation: (rotdir-32) degrees per frame"}}}},
-        // S86: Text und AVI — alle Namen kommen aus der Feldtabelle
+        // S86: Text and AVI — all names come from the field table
         {ix<TextParams>, {kParam, {}}},
         {ix<AviParams>, {kParam, {}}},
-        // S89: der Lyrics-Knoten kennt die laufende Zeile — und einen eigenen
-        // Slot „Line", der bei jedem Zeilenwechsel einmal laeuft
+        // S89: the lyrics node knows the current line — and has its own
+        // slot "Line" that runs once on every line change
         {ix<LyricsParams>,
          {kParam,
           {{"line", "in", "0..n", "number of the running line (0 = before the first line)"},
            {"linecount", "in", "lines", "number of lines of the lyrics"},
-           // S90: das laufende Wort — und der Slot „Word" je Wortwechsel
+           // S90: the current word — and the slot "Word" per word change
            {"word", "in", "0..n",
             "number of the word being sung in the running line (1 = first; 0 = none, or the "
             "lyrics carry no word times)"},
            {"wordcount", "in", "words", "number of words of the running line"},
-           // S90: unsynchronen Text per Skript weiterruecken
+           // S90: advance unsynced text by script
            {"linetrigger", "out", "-1/0/1",
             "unsynced lyrics: step one line forward (positive) or back (negative); counts for "
             "the frame it is set in"},
@@ -461,7 +461,7 @@ const std::unordered_map<std::size_t, ScriptVarTable>& tables()
             "begins. The first use turns on the word state (sung / current / upcoming)"}}}},
         {ix<LyricsTrailParams>,
          {kParam,
-          // S91: Slot Line — einmal je gegangener Zeile
+          // S91: slot Line — once per line that has gone
           {{"line", "in", "0..n", "number of the line that has just ended (0 = none yet)"},
            {"linecount", "in", "lines", "number of lines of the lyrics"}}}},
         {ix<MosaicParams>,
@@ -501,7 +501,7 @@ const std::unordered_map<std::size_t, ScriptVarTable>& tables()
             "1 top->bottom, 2 bottom->top, 4 left->right, 8 right->left"},
            {"slower", "in/out", "1..16", "frames per ramp step"}}}},
 
-        // ---------------------------------------------------------------- Farbe & Pixel
+        // ---------------------------------------------------------------- Color & pixels
         {ix<BrightnessParams>,
          {kParam,
           {{"red / green / blue", "in/out", "-4096..4096", "channel brightness"},
@@ -583,8 +583,8 @@ const std::unordered_map<std::size_t, ScriptVarTable>& tables()
            {"falloff", "in/out", ">0", "sprite profile k in exp(-r^2 k)"},
            {"red / green / blue", "in/out", "0..1", "point colour"},
            {"skip", "out", "0/1", ">0.5 hides this point"}}}},
-        // Shape (S121): die Regler kommen aus der Feldtabelle dazu; hier steht,
-        // was nur das Feld Point kennt
+        // Shape (S121): the controls are added from the field table; listed here is
+        // what only the Point field knows
         {ix<ShapeParams>,
          {kAudio,
           {{"i", "in", "0..1", "place on the round of the contour (per point)"},
@@ -598,7 +598,7 @@ const std::unordered_map<std::size_t, ScriptVarTable>& tables()
            {"skip", "out", "0/1", ">0.5 hides the line into this point"},
            {"b", "in", "0/1", "beat"},
            {"w / h", "in", "px", "surface size"}}}},
-        // XY Scope (S121): die Regler kommen aus der Feldtabelle dazu
+        // XY Scope (S121): the controls are added from the field table
         {ix<XyScopeParams>,
          {kAudio,
           {{"i", "in", "0..1", "place of the sample in the block (per point)"},
@@ -669,7 +669,7 @@ namespace
 {
 namespace ft = lumi::multieffect::fieldtable;
 
-/// Namen einer Zeile ("a / b / c") als Menge.
+/// Names of a row ("a / b / c") as a set.
 void namesOf(const ScriptVar& v, std::set<std::string>& out)
 {
     for (const std::string& n : splitScriptVarNames(v.names)) out.insert(n);
@@ -709,20 +709,20 @@ std::string meaningText(const ft::Field& f)
     return t;
 }
 
-/// Block F (F5, S84): Handtabelle + alle Felder der Feldtabelle, die der Knoten
-/// ueber das Parameter-Skript bindet (Traeger ParamSkript). Handzeilen gewinnen
-/// bei gleichem Namen — ihre Texte sind oft genauer. Einmal je Typ gebaut.
+/// Block F (F5, S84): manual table + all fields of the field table that the node
+/// binds through the parameter script (carrier ParamScript). Manual rows win
+/// when the name is the same — their texts are often more precise. Built once per type.
 const ScriptVarTable* mixed(std::size_t index)
 {
     static std::unordered_map<std::size_t, ScriptVarTable> cache;
-    static std::deque<std::string> texts;  // haelt die const char* der Zeilen
+    static std::deque<std::string> texts;  // holds the const char* of the rows
     const auto it = cache.find(index);
     if (it != cache.end()) return &it->second;
 
     const auto& hand = tables();
     const auto h = hand.find(index);
     const ft::Type* type = ft::type(index);
-    // F2b (S85): auch Module mit eigenem Skript-Host binden jedes Tabellenfeld
+    // F2b (S85): modules with their own script host also bind every table field
     const bool generic = type != nullptr && (type->carrier == ft::Carrier::ParamScript ||
                                               type->carrier == ft::Carrier::OwnHost);
     if (h == hand.end() && !generic) return nullptr;
@@ -735,7 +735,7 @@ const ScriptVarTable* mixed(std::size_t index)
         const auto remember = [&](std::string s) { return texts.emplace_back(std::move(s)).c_str(); };
         for (const ft::Field& f : type->fields)
         {
-            if (ft::rendererOwned(type->typeKey, f.name)) continue;  // F2b: kein Feld im Skript
+            if (ft::rendererOwned(type->typeKey, f.name)) continue;  // F2b: no field in the script
             const std::string n(f.name);
             std::vector<std::string> names;
             if (f.art == ft::Art::Color)
@@ -795,7 +795,7 @@ bool hasSongSlot(const EffectParams& params)
 
 bool hasScriptSwitch(const EffectParams& params)
 {
-    if (std::holds_alternative<ListParams>(params)) return false;  // eigenes useCode
+    if (std::holds_alternative<ListParams>(params)) return false;  // own useCode
     if (std::holds_alternative<MovementParams>(params)) return true;  // `code` = EEL
     return std::visit(
         [](const auto& p) {

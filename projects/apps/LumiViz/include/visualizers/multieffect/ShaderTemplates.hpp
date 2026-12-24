@@ -1,25 +1,25 @@
 /**
  ****************************************************************************************
- * @file   ShaderVorlagen.hpp
- * @brief  Vorlagen fuer die Shader-Felder der Effektkette (S83, Entscheid Patrik E4a)
+ * @file   ShaderTemplates.hpp
+ * @brief  Templates for the shader fields of the effect chain (S83, decision Patrik E4a)
  *
  * @details
- * Jedes Shader-Feld erwartet einen festen Einstieg (`mainImage`, `warp`,
- * `farbe`, `kraft`, ISF-`main`, MilkDrop-`shader_body`). Wer ein Feld neu
- * fuellt, bekommt hier einen Startpunkt: **„Empty"** (nur der Funktionsrumpf —
- * kommt aus dem Code und fehlt darum nie) und einfache Vorlagen als Dateien.
+ * Every shader field expects a fixed entry point (`mainImage`, `warp`,
+ * `color`, `force`, ISF `main`, MilkDrop `shader_body`). Whoever fills a field
+ * from scratch gets a starting point here: **"Empty"** (only the function body —
+ * comes from the code and is therefore never missing) and simple templates as files.
  *
- * Schluessel = Vertrag, bei Feldern mit zwei Stufen um die Stufe ergaenzt:
+ * Key = contract, extended by the stage for fields with two stages:
  * `shadertoy`, `meshwarp`, `pixelfilter`, `gpuparticles`, `isffilter`,
- * `isffilter/vs`, `milkdrop/warp`, `milkdrop/comp`. Der Schluessel ist
- * zugleich der Unterordner:
+ * `isffilter/vs`, `milkdrop/warp`, `milkdrop/comp`. The key is
+ * also the subfolder:
  *
- *     asset/shadertemplates/<schluessel>/<Name>.<endung>   (mitgeliefert)
- *     <AppData>/shadertemplates/<schluessel>/<Name>.<endung> (eigene)
+ *     asset/shadertemplates/<key>/<name>.<extension>   (bundled)
+ *     <AppData>/shadertemplates/<key>/<name>.<extension> (own)
  *
- * Bei gleichem Namen gewinnt die eigene Datei (wie `NodePresetStore`).
- * Ausgewaehlt wird nur im Groß-Editor (Entscheid Patrik S83), nicht im Panel.
- * Kein GL, keine GUI — voll unit-testbar.
+ * If names are the same, the own file wins (like `NodePresetStore`).
+ * Selection happens only in the large editor (decision Patrik S83), not in the panel.
+ * No GL, no GUI — fully unit-testable.
  ****************************************************************************************
  */
 
@@ -34,41 +34,41 @@ namespace lumi::multieffect::shadertemplates {
 
 struct Entry
 {
-    QString name;        ///< Anzeigename (= Dateiname ohne Endung; „Empty" fuer den Rumpf)
+    QString name;        ///< Display name (= file name without extension; "Empty" for the body)
     QString text;        ///< Shader-Text
-    QString filePath;        ///< Datei (leer beim Rumpf aus dem Code)
-    bool builtin{true};  ///< false = eigene Vorlage im Benutzerordner
+    QString filePath;        ///< File (empty for the body from the code)
+    bool builtin{true};  ///< false = own template in the user folder
 };
 
-/// Alle bekannten Schluessel (SSOT fuer Tests und Panel).
+/// All known keys (SSOT for tests and panel).
 [[nodiscard]] const QStringList& keys();
 
-/// Nur der Funktionsrumpf des Vertrags — leer bei unbekanntem Schluessel.
+/// Only the function body of the contract — empty for an unknown key.
 [[nodiscard]] QString emptyBody(const QString& key);
 
-/// Dateiendung der Vorlagen eines Schluessels (`glsl`, `hlsl`, `fs`, `vs`).
+/// File extension of the templates of a key (`glsl`, `hlsl`, `fs`, `vs`).
 [[nodiscard]] QString extension(const QString& key);
 
 /**
- * Vorlagen eines Schluessels: zuerst „Empty" (aus dem Code), dann die Dateien
- * nach Namen sortiert. Unbekannter Schluessel → leere Liste.
+ * Templates of a key: first "Empty" (from the code), then the files
+ * sorted by name. Unknown key → empty list.
  */
 [[nodiscard]] std::vector<Entry> list(const QString& key);
 
 /**
- * Speichert `text` als eigene Vorlage (Name wird bereinigt). Ueberschreibt eine
- * gleichnamige eigene Datei. false = Schreibfehler oder unbekannter Schluessel.
+ * Saves `text` as an own template (the name is cleaned up). Overwrites an
+ * own file of the same name. false = write error or unknown key.
  */
 [[nodiscard]] bool save(const QString& key, const QString& name, const QString& text,
                              QString* outPath = nullptr);
 
-/// Verzeichnis der mitgelieferten Vorlagen eines Schluessels (leer = nicht gefunden).
+/// Directory of the bundled templates of a key (empty = not found).
 [[nodiscard]] QString assetDir(const QString& key);
 
-/// Verzeichnis der eigenen Vorlagen eines Schluessels (wird nicht angelegt).
+/// Directory of the own templates of a key (is not created).
 [[nodiscard]] QString userDir(const QString& key);
 
-/// Nur fuer Tests: Wurzel mit `asset/` und `user/` darunter (leer = normal).
+/// For tests only: root with `asset/` and `user/` below it (empty = normal).
 void setRootForTesting(const QString& root);
 
-}  // namespace lumi::multieffect::shadervorlagen
+}  // namespace lumi::multieffect::shadertemplates

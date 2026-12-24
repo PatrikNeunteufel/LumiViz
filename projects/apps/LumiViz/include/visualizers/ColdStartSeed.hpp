@@ -1,35 +1,35 @@
 /**
  ****************************************************************************************
- * @file   KaltstartSaat.hpp
- * @brief  Die Kaltstart-Rauschsaat des MilkDrop-Feedbackpuffers — GEMEINSAME
- *         Quelle fuer LumiViz und MilkdropRef (Session 75).
+ * @file   ColdStartSeed.hpp
+ * @brief  The cold-start noise seed of the MilkDrop feedback buffer — SHARED
+ *         source for LumiViz and MilkdropRef (Session 75).
  *
  * @author Patrik Neunteufel
  * @date   August 2026
  * @version 1.0.0
  *
  * @details
- * **Warum das geteilt gehoert** (Vorbild `SynthAudio.hpp`, S74): LumiViz streut
- * beim Kaltstart Rauschen in den Feedback-Puffer, damit Verstaerker-Presets
- * ueberhaupt zuenden (S63). Der Original-Kern hat kein Gegenstueck und startet
- * mit genulltem VRAM. Im Referenzvergleich zeichnen wir deshalb, waehrend die
- * Referenz schwarz bleibt — nachgewiesen S75 an `Starfield`, `Helix`,
+ * **Why this should be shared** (modeled on `SynthAudio.hpp`, S74): on a cold
+ * start LumiViz scatters noise into the feedback buffer so that amplifier presets
+ * ignite at all (S63). The original core has no counterpart and starts
+ * with zeroed VRAM. In a reference comparison we therefore draw while the
+ * reference stays black — proven in S75 on `Starfield`, `Helix`,
  * `The Beauty and the Math`.
  *
- * Bis S74 fiel das nicht auf, weil der MilkDrop-Vergleich als STAPEL lief: dort
- * erbt jedes Preset das Bild seines Vorgaengers und zeigt darum immer etwas.
- * Belegt an `A_Blank.milk` + `B_Starfield.milk` — beide melden denselben
- * Mittelwert, das „Starfield-Bild" war das geerbte Blank-Bild.
+ * Until S74 this went unnoticed because the MilkDrop comparison ran as a BATCH: there
+ * every preset inherits the image of its predecessor and therefore always shows something.
+ * Evidence: `A_Blank.milk` + `B_Starfield.milk` — both report the same
+ * mean, the "Starfield image" was the inherited Blank image.
  *
- * Damit BEIDE Seiten im selben Startzustand beginnen koennen, liegt die Formel
- * hier: Qt-frei und C++14, damit der 32-bit-D3D9-`MilkdropRef` sie ebenso
- * uebersetzt wie die App.
+ * So that BOTH sides can begin in the same start state, the formula lives
+ * here: Qt-free and C++14, so that the 32-bit D3D9 `MilkdropRef` compiles it
+ * just as the app does.
  *
- * **Vorbehalt zur Bit-Gleichheit:** identisch ist die Saat nur bei gleicher
- * Puffergroesse. Der Kern haelt seine Feedback-Textur (`m_lpVS`) nicht
- * zwingend in Fenstergroesse; dann liefert dieselbe Formel dieselbe
- * Rauschstatistik, aber nicht dasselbe Bild. Fuer „zuendet das Preset" reicht
- * das, fuer einen Pixelvergleich der ersten Frames nicht.
+ * **Reservation about bit equality:** the seed is identical only for the same
+ * buffer size. The core does not necessarily keep its feedback texture (`m_lpVS`)
+ * at window size; the same formula then yields the same
+ * noise statistics, but not the same image. That is enough for "does the preset
+ * ignite", but not for a pixel comparison of the first frames.
  ****************************************************************************************
  */
 
@@ -44,24 +44,24 @@ namespace lumi
 namespace seed
 {
 
-/// Startwert der App seit S63 — Vorgabe, damit sich das App-Bild nicht aendert.
+/// Start value of the app since S63 — the default, so that the app's image does not change.
 const unsigned int kSeed = 0x5EED63u;
 
-/// Kein Rauschen: schwarzer Puffer wie der genullte VRAM der Referenz.
+/// No noise: black buffer like the zeroed VRAM of the reference.
 const unsigned int kSeedOff = 0u;
 
 /**
- * @brief Eine Auswahl von Startwerten fuer Messreihen (Vorgabe Patrik, S75).
+ * @brief A selection of start values for measurement series (requirement by Patrik, S75).
  *
- * Ein EINZELNER Seed beantwortet nur „stimmen die Bilder bei diesem einen
- * Rauschmuster ueberein". Interessanter ist, **wie stark ein Preset ueberhaupt
- * am Startzustand haengt**: streut sein Bild ueber mehrere Seiten hinweg
- * staerker als der Unterschied zwischen den Renderern, ist es grundsaetzlich
- * nicht pixelvergleichbar — genau die Frage der S67-Dunkelklasse, wo der Look
- * an nicht-genulltem VRAM haengt. Wer ueber mehrere Seeds misst, trennt „wir
- * rechnen anders" von „das Preset ist startzustands-abhaengig".
+ * A SINGLE seed only answers "do the images match for this one
+ * noise pattern". More interesting is **how strongly a preset depends on the
+ * start state at all**: if its image spreads more across several seeds
+ * than the difference between the renderers, it is fundamentally
+ * not comparable pixel by pixel — exactly the question of the S67 dark class, where the look
+ * depends on non-zeroed VRAM. Measuring across several seeds separates "we
+ * compute differently" from "the preset depends on the start state".
  *
- * `kSeedAus` gehoert in jede Reihe: er ist der Zustand der Referenz.
+ * `kSeedOff` belongs in every series: it is the state of the reference.
  */
 inline std::vector<unsigned int> series()
 {
@@ -69,15 +69,15 @@ inline std::vector<unsigned int> series()
 }
 
 /**
- * @brief Rausch-Basis fuer den Feedback-Puffer, 4 Byte je Pixel (RGBA).
+ * @brief Noise base for the feedback buffer, 4 bytes per pixel (RGBA).
  *
- * xorshift32, ein Zug je Pixel, RGB aus den unteren Bytes, Alpha deckend.
- * @p seed == `kSeedAus` liefert eine schwarze (genullte) Basis — der
- * Referenz-Startzustand und zugleich die definierte Semantik des
- * Puffer-Wechsels „Loeschen" im Pruefstand.
+ * xorshift32, one draw per pixel, RGB from the lower bytes, alpha opaque.
+ * @p seed == `kSeedOff` yields a black (zeroed) base — the
+ * reference start state and at the same time the defined semantics of the
+ * buffer change "Clear" on the test bench.
  *
- * xorshift32 darf nie mit 0 laufen (bliebe 0) — deshalb ist 0 als „aus"
- * belegt und nicht als Rausch-Startwert.
+ * xorshift32 must never run with 0 (it would stay 0) — which is why 0 is taken as
+ * "off" and not used as a noise start value.
  */
 inline std::vector<unsigned char> basis(int w, int h, unsigned int seed)
 {
@@ -97,7 +97,7 @@ inline std::vector<unsigned char> basis(int w, int h, unsigned int seed)
     return noise;
 }
 
-}  // namespace saat
+}  // namespace seed
 }  // namespace lumi
 
-#endif  // LUMI_KALTSTART_SAAT_HPP
+#endif  // LUMI_COLD_START_SEED_HPP

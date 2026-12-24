@@ -298,7 +298,7 @@ void generateStarVerts(std::vector<Vertex>& vertices, int points)
 }
 
 // =============================================================================
-// Legacy-Key-Migration (Phase 4 Schritt 5.2)
+// Legacy key migration (phase 4 step 5.2)
 // =============================================================================
 
 /**

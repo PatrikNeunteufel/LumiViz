@@ -1,27 +1,27 @@
 /**
  ****************************************************************************************
  * @file   MeshWarpWrapper.hpp
- * @brief  GLSL-Vertex-Wrapper + Gitter-Erzeugung für den Mesh-Warp-Node
- *         (Strang G1, Regelwerk_und_Neue_Module_Plan §G — Session 69)
+ * @brief  GLSL vertex wrapper + grid creation for the mesh warp node
+ *         (strand G1, Regelwerk_und_Neue_Module_Plan §G — Session 69)
  *
  * @author LumiPulse Team
  * @date   August 2026
  * @version 1.0.0
  *
  * @details
- * Der Mesh-Warp-Node ist die GPU-Antwort auf die Movement-Klasse: statt
- * per-Pixel-Tabellen (CPU) rechnet eine NUTZER-GLSL-Funktion je GITTER-VERTEX
- * im Vertex-Shader, wo das Quellbild abgetastet wird — zustandslos-parallel
- * (modernes Regelwerk; Legacy-Imports bleiben CPU, §7-Notiz GPU-Vertex-Module).
+ * The mesh warp node is the GPU answer to the Movement class: instead of
+ * per-pixel tables (CPU) a USER GLSL function computes per GRID VERTEX
+ * in the vertex shader where the source image is sampled — stateless and parallel
+ * (modern ruleset; legacy imports stay on the CPU, §7 note on GPU vertex modules).
  *
- * Vertrag des Nutzer-Codes: er definiert
- *     vec2 warp(vec2 uv)   // uv 0..1 (y oben), Rückgabe = QUELL-UV
- * und darf die Uniforms uTime, uDelta, uFrame, uResolution sowie bass, mid,
- * treb, vol, beat lesen. Prälude endet mit `#line 1` — GL-Kompilierfehler
- * tragen die Zeilennummern des Nutzer-Codes (Shadertoy-Muster).
+ * Contract of the user code: it defines
+ *     vec2 warp(vec2 uv)   // uv 0..1 (y up), return value = SOURCE UV
+ * and may read the uniforms uTime, uDelta, uFrame, uResolution as well as bass, mid,
+ * treb, vol, beat. The prelude ends with `#line 1` — GL compile errors
+ * carry the line numbers of the user code (Shadertoy pattern).
  *
- * Vertragsgrenze wie ShadertoyWrapper: Text → Text bzw. reine Zahlenfelder,
- * kein GL, keine Qt — voll unit-testbar (Gitter-Erzeugung inklusive).
+ * Contract boundary like ShadertoyWrapper: text → text or pure number fields,
+ * no GL, no Qt — fully unit-testable (including the grid creation).
  ****************************************************************************************
  */
 
@@ -32,18 +32,18 @@
 
 namespace lumi::meshwarp {
 
-/// Gitter-Grenzen (Plan §G1: „frei bis 256×192 — GPU skaliert")
+/// Grid limits (plan §G1: "free up to 256×192 — the GPU scales")
 inline constexpr int kMinGrid = 2;
 inline constexpr int kMaxGridX = 256;
 inline constexpr int kMaxGridY = 192;
 
 /**
- * @brief Prälude vor dem Nutzer-Code (endet mit `#line 1`)
+ * @brief Prelude before the user code (ends with `#line 1`)
  *
- * Eigene Namen tragen das Präfix `_lumi` (Reserviert-Raum des Wrappers).
- * `aPos` ist die Gitter-Position 0..1; sie wird unverändert als Bildschirm-
- * Position ausgegeben — der Nutzer-Warp verschiebt die ABTAST-Koordinate
- * (MilkDrop-Warp-Semantik: das Gitter bleibt, die Quelle wandert).
+ * Own names carry the prefix `_lumi` (reserved space of the wrapper).
+ * `aPos` is the grid position 0..1; it is output unchanged as the screen
+ * position — the user warp shifts the SAMPLING coordinate
+ * (MilkDrop warp semantics: the grid stays, the source moves).
  */
 [[nodiscard]] inline const char* vertexPrelude()
 {
@@ -64,7 +64,7 @@ uniform float beat;
 )";
 }
 
-/// Epilog: main() ruft warp() — `#line 100000` = Wrapper-Zeilen im Treiber-Log
+/// Epilogue: main() calls warp() — `#line 100000` = wrapper lines in the driver log
 [[nodiscard]] inline const char* vertexEpilog()
 {
     return R"(
@@ -78,7 +78,7 @@ void main()
 )";
 }
 
-/// Komplettes Vertexprogramm aus einem warp()-Quelltext (leer = Identität)
+/// Complete vertex program from a warp() source text (empty = identity)
 [[nodiscard]] inline std::string wrapVertex(const std::string& userCode)
 {
     std::string s = vertexPrelude();
@@ -96,12 +96,12 @@ void main()
 }
 
 /**
- * @brief Fragmentprogramm: Quellbild an der gewarpten UV abtasten.
+ * @brief Fragment program: sample the source image at the warped UV.
  *
- * `uWrap` wählt die Randbehandlung im SHADER (fract vs. clamp) — die
- * Textur-Wrap-States der geteilten Chain-Surface bleiben unangetastet.
- * `uMixAmount` mischt gegen die UNGEWARPTE Abtastung (1 = ersetzen) —
- * dieselbe Textur, zweite Koordinate, kein zweiter Pass nötig.
+ * `uWrap` selects the edge handling in the SHADER (fract vs. clamp) — the
+ * texture wrap states of the shared chain surface stay untouched.
+ * `uMixAmount` mixes against the UNWARPED sampling (1 = replace) —
+ * the same texture, a second coordinate, no second pass needed.
  */
 [[nodiscard]] inline const char* fragmentShader()
 {
@@ -122,10 +122,10 @@ void main()
 )";
 }
 
-/// Starter-Warp (sichtbar ab dem ersten Frame, audio-reaktiv): Bass-Swirl
-/// um die Bildmitte + leichte Atmung. Wie der Shadertoy-Starter bewusst
-/// harmlos — Feedback-Aufschaukeln vermeidet der Zoom-Faktor < 1 nicht
-/// zwingend, aber mixAmount/Decay der Kette begrenzen ihn.
+/// Starter warp (visible from the first frame on, audio-reactive): bass swirl
+/// around the image center + slight breathing. Like the Shadertoy starter deliberately
+/// harmless — the zoom factor < 1 does not necessarily prevent feedback build-up,
+/// but mixAmount/decay of the chain limit it.
 [[nodiscard]] inline const char* starterWarp()
 {
     return R"(// Mesh-Warp: vec2 warp(vec2 uv) liefert die QUELL-UV je Gitterpunkt.
@@ -143,7 +143,7 @@ vec2 warp(vec2 uv)
 }
 
 /**
- * @brief Gitter-Vertizes (x, y ∈ 0..1), zeilenweise — (gx+1)·(gy+1) Punkte.
+ * @brief Grid vertices (x, y ∈ 0..1), row by row — (gx+1)·(gy+1) points.
  * @param gx Quads in X (>= 1), @param gy Quads in Y (>= 1)
  */
 [[nodiscard]] inline std::vector<float> buildGridVertices(int gx, int gy)
@@ -162,7 +162,7 @@ vec2 warp(vec2 uv)
     return v;
 }
 
-/// Triangle-Indizes zum Vertex-Feld oben — 6 je Quad, gx·gy Quads.
+/// Triangle indices for the vertex field above — 6 per quad, gx·gy quads.
 [[nodiscard]] inline std::vector<unsigned int> buildGridIndices(int gx, int gy)
 {
     std::vector<unsigned int> idx;

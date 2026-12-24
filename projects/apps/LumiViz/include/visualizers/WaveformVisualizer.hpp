@@ -64,7 +64,7 @@ public:
     /// @brief Audio-source handle (Phase 4 — generic module-preset access)
     [[nodiscard]] lumi::modules::AudioSourceModule* audioSourceModule() override { return &m_audioSource; }
 
-    /// @brief Tap points (Phase 4 Schritt 6) — stage outputs for the group preview
+    /// @brief Tap points (phase 4 step 6) — stage outputs for the group preview
     [[nodiscard]] std::vector<TapPoint> tapPoints() override
     {
         using lumi::modules::PipelineStage;

@@ -1,27 +1,27 @@
 /**
  ****************************************************************************************
  * @file   TrailPresetStore.hpp
- * @brief  Trail-Presets der Karaoke-Ebene: die Trail-Liste samt Kindern als Datei
+ * @brief  Trail presets of the karaoke layer: the trail list including children as a file
  *
  * @details
- * Session 92 (Wunsch Patrik): die Kette, die den Trail der Karaoke-Ebene formt,
- * laesst sich fuer sich als Preset halten — ohne den Lyrics-Knoten der Ebene
- * (Schrift, Farben, Lage bleiben, wenn man nur den Trail tauscht).
+ * Session 92 (request by Patrik): the chain that shapes the trail of the karaoke layer
+ * can be kept as a preset by itself — without the Lyrics node of the layer
+ * (font, colors, placement stay when only the trail is swapped).
  *
- * Ein Trail-Preset ist **eine Effect List mit ihren Kindern**, der Lyrics Trail
- * am Ende eingeschlossen (Hold, Versatz, Mischart und Staerke gehoeren zum
- * Aussehen). Die Datei traegt das gewoehnliche Kettenformat (`saveChainToFile`,
- * Wurzel = die Liste) unter der Endung `.lvtrail` — so laesst sich dieselbe
- * Liste auch in eine Effektkette einfuegen oder aus einer herausnehmen
- * (`fuerKette` / `fuerEbene`).
+ * A trail preset is **an Effect List with its children**, including the Lyrics Trail
+ * at the end (hold, offset, blend mode and strength belong to the
+ * look). The file carries the ordinary chain format (`saveChainToFile`,
+ * root = the list) under the extension `.lvtrail` — so the same
+ * list can also be inserted into an effect chain or taken out of one
+ * (`forChain` / `forLayer`).
  *
- * Die Knoten-Voreinstellungen (`NodePresetStore`) passen dafuer nicht: sie
- * tragen nur die Parameter EINES Knotens, keine Kinder.
+ * The node presets (`NodePresetStore`) do not fit for this: they
+ * carry only the parameters of ONE node, no children.
  *
- * Ablage wie dort: mitgeliefert unter `asset/karaoke/trails/` (Aufwaertssuche
- * ab dem Programmordner, Anker `README.md`), eigene im Benutzerordner
- * `<AppData>/karaoke/trails/`. Bei gleichem Namen gewinnt der Benutzerordner;
- * mitgelieferte Dateien lassen sich in der App nicht ueberschreiben oder loeschen.
+ * Store as there: bundled under `asset/karaoke/trails/` (upward search
+ * from the program folder, anchor `README.md`), own ones in the user folder
+ * `<AppData>/karaoke/trails/`. If names are the same, the user folder wins;
+ * bundled files cannot be overwritten or deleted in the app.
  ****************************************************************************************
  */
 
@@ -39,60 +39,60 @@ namespace lumi::multieffect::trailpresets {
 
 using Entry = nodepresets::Entry;
 
-/// Endung der Trail-Presets, mit Punkt.
+/// Extension of the trail presets, with the dot.
 inline constexpr const char* kExtension = ".lvtrail";
 
-/// Alle Trail-Presets: erst die mitgelieferten, dann die eigenen, je nach
-/// Namen sortiert. Ein eigenes mit dem Namen eines mitgelieferten verdraengt es.
+/// All trail presets: first the bundled ones, then the own ones, each sorted by
+/// name. An own one with the name of a bundled one displaces it.
 [[nodiscard]] std::vector<Entry> list();
 
-/// Eintrag mit diesem Namen (ohne Gross/Klein); leerer Pfad = gibt es nicht.
+/// Entry with this name (case-insensitive); empty path = does not exist.
 [[nodiscard]] Entry find(const QString& name);
 
 /**
- * Trail-Preset lesen. Die Liste kommt so zurueck, wie die Ebene sie braucht
- * (`fuerEbene`). false = unlesbar oder keine Effect List.
+ * Read a trail preset. The list is returned as the layer needs it
+ * (`forLayer`). false = unreadable or not an Effect List.
  */
 [[nodiscard]] bool load(const QString& path, ChainNode& outList, QStringList* report);
 
-/// `liste` als eigenes Trail-Preset speichern (Name wird bereinigt, eine
-/// gleichnamige eigene Datei ueberschrieben). false = ungueltiger Name,
-/// keine Effect List oder Schreibfehler.
+/// Save `list` as an own trail preset (the name is cleaned up, an own file
+/// of the same name overwritten). false = invalid name,
+/// not an Effect List or write error.
 [[nodiscard]] bool save(const QString& name, const ChainNode& list, QString* outPath);
 
-/// Ein eigenes Trail-Preset loeschen. Mitgelieferte werden NICHT geloescht.
+/// Delete an own trail preset. Bundled ones are NOT deleted.
 [[nodiscard]] bool remove(const Entry& entry);
 
 /**
- * Die Liste, wie die Karaoke-Ebene sie fuehrt: mischt nicht in den Puffer
- * (In / Out: Ignore — aufgelegt wird beim Present), heisst „Karaoke Trail",
- * traegt genau EINEN Lyrics Trail, und der steht am Ende (fehlt er, kommt einer
- * mit den Vorgaben dazu). Ids sind geloescht, und die Liste steht an — „Trail
- * on" gehoert nicht zum Preset (`setzeKaraokeTrailListe` behaelt den Schalter).
+ * The list as the karaoke layer keeps it: does not mix into the buffer
+ * (In / Out: Ignore — it is composited at present), is called "Karaoke Trail",
+ * carries exactly ONE Lyrics Trail, and that one is at the end (if it is missing, one
+ * with the defaults is added). IDs are cleared, and the list is on — "Trail
+ * on" does not belong to the preset (`setKaraokeTrailList` keeps the switch).
  */
 [[nodiscard]] ChainNode forLayer(ChainNode list);
 
 /**
- * Dieselbe Liste fuer eine Effektkette: Out = Additive (dort legt niemand
- * sie auf — sie muss selbst ins Bild mischen), Name = `name`. Ids geloescht.
- * In der Kette braucht sie einen Lyrics-Knoten, dem der Trail folgt.
+ * The same list for an effect chain: Out = Additive (nobody composites
+ * it there — it must mix into the image itself), name = `name`. IDs cleared.
+ * In the chain it needs a Lyrics node for the trail to follow.
  */
 [[nodiscard]] ChainNode forChain(ChainNode list, const QString& name);
 
-/// Ist der Knoten eine Trail-Liste — eine Effect List, die (unmittelbar) einen
-/// Lyrics Trail enthaelt? Daran erkennt der Kettenbaum sie und gibt ihr das
-/// Icon der Trail-Presets.
+/// Is the node a trail list — an Effect List that (directly) contains a
+/// Lyrics Trail? By this the chain tree recognizes it and gives it the
+/// icon of the trail presets.
 [[nodiscard]] bool isTrailList(const ChainNode& node);
 
-/// Sind zwei Trail-Listen dasselbe Preset? Verglichen wird, was `fuerEbene`
-/// aus ihnen macht — Ids, Name und Mischung der Liste zaehlen nicht.
+/// Are two trail lists the same preset? What is compared is what `forLayer`
+/// makes of them — IDs, name and mix of the list do not count.
 [[nodiscard]] bool same(const ChainNode& a, const ChainNode& b);
 
-[[nodiscard]] QString userDir();   ///< wird nicht angelegt
-[[nodiscard]] QString assetDir();  ///< leer, wenn `asset/karaoke/trails` nicht gefunden wurde
+[[nodiscard]] QString userDir();   ///< is not created
+[[nodiscard]] QString assetDir();  ///< empty if `asset/karaoke/trails` was not found
 
-/// Test-Haken wie `nodepresets::setRootForTesting`: Unterordner `user/` und
-/// `asset/` unter `root`; leer = normales Verhalten.
+/// Test hook like `nodepresets::setRootForTesting`: subfolders `user/` and
+/// `asset/` under `root`; empty = normal behavior.
 void setRootForTesting(const QString& root);
 
 }  // namespace lumi::multieffect::trailpresets

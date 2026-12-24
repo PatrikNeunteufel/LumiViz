@@ -8,34 +8,34 @@
  * @version 2.0.0
  *
  * @details
- * Diese Datei definiert die **LumiViz-spezifischen Visualizer**.
- * Sie wird automatisch von VisualizerRegistry::instance() beim ersten Zugriff aufgerufen.
+ * This file defines the **LumiViz-specific visualizers**.
+ * It is called automatically by VisualizerRegistry::instance() on first access.
  *
- * ## Visualizer-Liste
+ * ## Visualizer list
  *
- * | ID | Name | Kategorie |
+ * | ID | Name | Category |
  * |----|------|-----------|
  * | pulsing | Pulsing | Basic |
  * | waveform | Waveform | Waveform |
  * | oscilloscope | Oscilloscope | Waveform |
  * | superscope | Superscope | Waveform |
  *
- * ## Trennung Framework vs. App
+ * ## Separation framework vs. app
  *
- * - **VisualizerRegistry.hpp/cpp** = Wiederverwendbares Framework
- * - **VisualizerAutoReg.cpp** = LumiViz-spezifische Visualizer (diese Datei)
+ * - **VisualizerRegistry.hpp/cpp** = reusable framework
+ * - **VisualizerAutoReg.cpp** = LumiViz-specific visualizers (this file)
  *
- * ## Linker-Garantie
+ * ## Linker guarantee
  *
- * VisualizerRegistry.cpp deklariert `extern void initVisualizerDefaults(VisualizerRegistry&)`.
- * Diese Referenz erzwingt, dass der Linker VisualizerAutoReg.cpp einbindet,
- * auch bei statischen Libraries.
+ * VisualizerRegistry.cpp declares `extern void initVisualizerDefaults(VisualizerRegistry&)`.
+ * This reference forces the linker to include VisualizerAutoReg.cpp,
+ * even with static libraries.
  *
- * ## Neue Visualizer hinzufügen
+ * ## Adding new visualizers
  *
- * 1. Visualizer-Klasse erstellen (z.B. SpectrumVisualizer)
- * 2. Header hier inkludieren
- * 3. Registrierung in initVisualizerDefaults() hinzufügen
+ * 1. Create a visualizer class (e.g. SpectrumVisualizer)
+ * 2. Include the header here
+ * 3. Add the registration in initVisualizerDefaults()
  ****************************************************************************************
  */
 
@@ -46,7 +46,7 @@
 #include "visualizers/PulsingVisualizer.hpp"
 #include "visualizers/SuperscopeVisualizer.hpp"
 #include "visualizers/WaveformVisualizer.hpp"
-// TODO: Zukünftige Visualizer hier inkludieren:
+// TODO: include future visualizers here:
 // #include "visualizers/ParticleVisualizer.hpp"
 
 // =============================================================================
@@ -163,9 +163,9 @@ void initVisualizerDefaults(VisualizerRegistry& registry)
         },
         false);
 
-    // Milkdrop: KEIN eigener Registry-Eintrag mehr (N2, Entscheid E2) — die
-    // Klasse lebt als Chain-Node-Engine im MultiEffect-Host weiter
-    // (runMilkdropNode) und im Standalone-Testprogramm MilkdropStandalone.
+    // Milkdrop: NO registry entry of its own any more (N2, decision E2) — the
+    // class lives on as a chain node engine in the MultiEffect host
+    // (runMilkdropNode) and in the standalone test program MilkdropStandalone.
 
     // =========================================================================
     // PARTICLE CATEGORY (TODO)

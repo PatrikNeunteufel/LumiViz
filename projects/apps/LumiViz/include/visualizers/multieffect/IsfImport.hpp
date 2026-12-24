@@ -1,48 +1,48 @@
 /**
  ****************************************************************************************
  * @file   IsfImport.hpp
- * @brief  Kopf-Leser für ISF-Dateien (Interactive Shader Format) — die pure
- *         Hälfte des `isfFilter`-Knotens (S72)
+ * @brief  Header reader for ISF files (Interactive Shader Format) — the pure
+ *         half of the `isfFilter` node (S72)
  *
  * @author LumiPulse Team
  * @date   August 2026
  * @version 2.0.0
  *
  * @details
- * ISF ist „Shadertoy für Filter" (Vidvox, isf.video): GLSL plus eine
- * JSON-Parameterdeklaration. Der `isfFilter`-Knoten führt solche Shader
- * **unverändert** aus — die ISF-Sprache (`IMG_*`-Makros, `RENDERSIZE`,
- * `TIME`, `isf_FragNormCoord` …) stellt der Wrapper als Makros und Uniforms
- * bereit. Dieses Modul liest deshalb nur den **Kopf** und reicht den Code
- * durch; es übersetzt nichts.
+ * ISF is "Shadertoy for filters" (Vidvox, isf.video): GLSL plus a
+ * JSON parameter declaration. The `isfFilter` node executes such shaders
+ * **unchanged** — the wrapper provides the ISF language (`IMG_*` macros, `RENDERSIZE`,
+ * `TIME`, `isf_FragNormCoord` …) as macros and uniforms.
+ * So this module only reads the **header** and passes the code
+ * through; it translates nothing.
  *
- * > **Entscheid Patrik S72 — und warum die Vorfassung (1.0.0) anders aussah:**
- * > Zuerst sollte ISF auf den bestehenden `pixelFilter` abgebildet werden.
- * > Das erzwang, den Code auf `vec4 farbe(vec2, vec4)` umzuschreiben und den
- * > `.vs`-Begleiter in die Filterfunktion zu FALTEN — und damit Ablehnungen
- * > für alles, was nicht Bild-rein/Bild-raus ist. Mit einem eigenen Knoten,
- * > der beide Shader-Stufen hat, entfällt das ersatzlos: **nichts wird mehr
- * > abgelehnt und nichts mehr umgeschrieben.**
+ * > **Decision Patrik S72 — and why the previous version (1.0.0) looked different:**
+ * > At first ISF was to be mapped to the existing `pixelFilter`.
+ * > That forced us to rewrite the code to `vec4 color(vec2, vec4)` and to FOLD the
+ * > `.vs` companion into the filter function — and hence rejections
+ * > of everything that is not image in/image out. With a node of its own
+ * > that has both shader stages, all of this is gone: **nothing is
+ * > rejected any more and nothing is rewritten any more.**
  *
- * **Format (gegen die Spec und den Korpus geprüft):** Das JSON steckt als
- * Blockkommentar `/*{ … }* /` am DATEIANFANG, es gibt KEINE Nachbardatei für
- * die Deklaration; Endung `.fs`, optional ein gleichnamiger `.vs`. Im ganzen
- * Vidvox-Korpus kommen nur diese beiden Shader-Endungen vor.
+ * **Format (checked against the spec and the corpus):** the JSON sits as a
+ * block comment `/*{ … }* /` at the START OF THE FILE, there is NO neighboring file for
+ * the declaration; extension `.fs`, optionally a `.vs` of the same name. In the whole
+ * Vidvox corpus only these two shader extensions occur.
  *
- * **Es gibt keine Kategorien, nur unterschiedlich viele Bildquellen:**
- * | Bild-Eingänge | Sorte | typische Namen |
+ * **There are no categories, only different numbers of image sources:**
+ * | Image inputs | Kind | typical names |
  * |---|---|---|
  * | 0 | Generator | — |
  * | 1 | Filter | `inputImage` |
- * | 2 | Übergang | `startImage`, `endImage` |
+ * | 2 | Transition | `startImage`, `endImage` |
  *
- * Jede dieser Sorten darf zusätzlich einen `.vs` haben — `Rotate` ist ein
- * Übergang mit, `Life` ein Generator mit Vertex-Shader. Die Namen sind für
- * uns bloß Sampler-Bezeichner; welches Bild daran hängt, entscheidet die
- * Quellen-Liste im Knoten.
+ * Each of these kinds may additionally have a `.vs` — `Rotate` is a
+ * transition with, `Life` a generator with a vertex shader. For us the names are
+ * merely sampler identifiers; which image is attached to them is decided by the
+ * source list in the node.
  *
- * Vertragsgrenze wie `PixelFilterWrapper`: Text → Text, kein GL, keine GUI —
- * voll unit-testbar.
+ * Contract boundary like `PixelFilterWrapper`: text → text, no GL, no GUI —
+ * fully unit-testable.
  ****************************************************************************************
  */
 
@@ -64,7 +64,7 @@
 
 namespace lumi::isf {
 
-/// Die INPUT-Typen der ISF-Spec. `Unbekannt` = etwas Neues, wird gemeldet.
+/// The INPUT types of the ISF spec. `Unknown` = something new, is reported.
 enum class IsfType
 {
     Event,
@@ -79,61 +79,61 @@ enum class IsfType
     Unknown,
 };
 
-/// Ein deklarierter Regler des Shaders (`INPUTS[i]`).
+/// A declared control of the shader (`INPUTS[i]`).
 struct IsfParam
 {
-    QString name;   ///< GLSL-Bezeichner (`NAME`) — so heisst das Uniform
-    QString label;  ///< Klartext (`LABEL`), sonst `NAME`
+    QString name;   ///< GLSL identifier (`NAME`) — this is what the uniform is called
+    QString label;  ///< Plain text (`LABEL`), otherwise `NAME`
     IsfType type = IsfType::Unknown;
 
-    double number = 0.0;   ///< DEFAULT fuer float/long/event/bool (bool: 0/1)
-    double min = 0.0;    ///< MIN — nur gueltig bei `hatBereich`
-    double max = 1.0;    ///< MAX — nur gueltig bei `hatBereich`
+    double number = 0.0;   ///< DEFAULT for float/long/event/bool (bool: 0/1)
+    double min = 0.0;    ///< MIN — valid only with `hasRange`
+    double max = 1.0;    ///< MAX — valid only with `hasRange`
     bool hasRange = false;
 
     std::array<double, 4> vector{{0.0, 0.0, 0.0, 0.0}};  ///< point2D (xy) / color (rgba)
 
-    QStringList selectionLabels;  ///< `LABELS` eines `long` — Klartext im Dropdown
-    QList<int> selectionValues;    ///< `VALUES` eines `long` — die echten Zahlen
+    QStringList selectionLabels;  ///< `LABELS` of a `long` — plain text in the dropdown
+    QList<int> selectionValues;    ///< `VALUES` of a `long` — the real numbers
 };
 
-/// Was der Import gefunden hat.
+/// What the import has found.
 struct ImportResult
 {
     bool ok = false;
-    QString error;  ///< harter Fehler (kein ISF-Kopf, kaputtes JSON)
+    QString error;  ///< hard error (no ISF header, broken JSON)
 
-    QString fragCode;    ///< die `.fs` OHNE den JSON-Kopf, sonst unveraendert
-    QString vertexCode;  ///< die `.vs`, unveraendert (leer = keine vorhanden)
+    QString fragCode;    ///< the `.fs` WITHOUT the JSON header, otherwise unchanged
+    QString vertexCode;  ///< the `.vs`, unchanged (empty = none present)
 
-    /// Bild-Eingaenge in DEKLARATIONS-Reihenfolge. Die Anzahl bestimmt die
-    /// Sorte (s. `sortenName`), die Namen sind die Sampler im Shader.
+    /// Image inputs in DECLARATION order. Their count determines the
+    /// kind (see `kindName`), the names are the samplers in the shader.
     QStringList imageInputs;
-    /// `audio`-Eingaenge: die **Waveform** (Zeitsignal). In ISF sind das
-    /// GEWOEHNLICHE SAMPLER, die per `IMG_NORM_PIXEL` abgetastet werden — sie
-    /// gehoeren deshalb in die Quellen-Liste, nicht in die Regler (Befund S72
-    /// aus dem GL-Smoke: ohne ihre Sampler-Deklaration bricht der Shader mit
-    /// „undeclared identifier" ab). Sie zaehlen NICHT zur Sorte: ein Filter
-    /// mit Audio-Eingang ist ein Filter, kein Uebergang.
+    /// `audio` inputs: the **waveform** (time signal). In ISF these are
+    /// ORDINARY SAMPLERS that are sampled with `IMG_NORM_PIXEL` — so they
+    /// belong in the source list, not among the controls (finding S72
+    /// from the GL smoke test: without their sampler declaration the shader aborts with
+    /// "undeclared identifier"). They do NOT count toward the kind: a filter
+    /// with an audio input is a filter, not a transition.
     QStringList audioWaveInputs;
-    /// `audioFFT`-Eingaenge: das **Spektrum**. Getrennt gefuehrt, weil beide
-    /// Sorten verschiedene Texturen bekommen — sie zusammenzuwerfen war der
-    /// urspruengliche Fehler (s. `isffilter::kQuelleAudioWave`).
+    /// `audioFFT` inputs: the **spectrum**. Kept separately, because the two
+    /// kinds get different textures — lumping them together was the
+    /// original error (see `isffilter::kSourceAudioWave`).
     QStringList audioFftInputs;
 
-    /// Durchgaenge aus `PASSES` (leer = ein Durchgang). Ihre `TARGET`-Namen
-    /// sind im Shader gewoehnliche Sampler.
+    /// Passes from `PASSES` (empty = one pass). Their `TARGET` names
+    /// are ordinary samplers in the shader.
     std::vector<lumi::multieffect::IsfPassTarget> passes;
 
     QList<IsfParam> parameter;
     lumi::multieffect::ImportOrigin origin;
-    QStringList report;  ///< Grenzen/Hinweise, "ℹ "-Praefix (Import-Report-Stil)
+    QStringList report;  ///< Limits/hints, "ℹ " prefix (import report style)
 };
 
-/// Klartext der Sorte fuer die Info-Zeile im Panel (Wunsch Patrik S72).
-/// Leitet sich AUS DER ANZAHL der Bildquellen ab — nicht aus ihrer Bindung:
-/// eine Quelle auf „schwarz" ist ein Filter, der Schwarz filtert; KEINE
-/// Quelle ist ein Generator.
+/// Plain text of the kind for the info line in the panel (request by Patrik S72).
+/// Derived FROM THE NUMBER of image sources — not from their binding:
+/// a source set to "black" is a filter that filters black; NO
+/// source is a generator.
 [[nodiscard]] inline QString kindName(int sources)
 {
     if (sources <= 0) return QStringLiteral("Generator (creates an image)");
@@ -159,8 +159,8 @@ namespace detail {
     return IsfType::Unknown;
 }
 
-/// GLSL-Zahlliteral, das IMMER ein float ist (`1` waere ein int und brichte
-/// `float x = 1;` in strengen Treibern).
+/// GLSL number literal that is ALWAYS a float (`1` would be an int and would break
+/// `float x = 1;` in strict drivers).
 [[nodiscard]] inline QString glslFloat(double v)
 {
     QString s = QString::number(v, 'g', 9);
@@ -171,18 +171,18 @@ namespace detail {
 }
 
 /**
- * Winziger Rechner fuer die `WIDTH`/`HEIGHT`-Ausdruecke der PASSES.
+ * Tiny calculator for the `WIDTH`/`HEIGHT` expressions of the PASSES.
  *
- * ISF erlaubt dort Ausdruecke ueber `$WIDTH`/`$HEIGHT` und die INPUT-Namen —
- * `"$WIDTH/16"` macht aus einem Pass eine Reduktionsstufe, und genau davon
- * haengt ab, ob ein Histogramm-Shader ueberhaupt funktioniert. Unterstuetzt
- * werden Zahlen, `$name`, die vier Grundrechenarten mit Vorrang, Klammern und
+ * There ISF allows expressions over `$WIDTH`/`$HEIGHT` and the INPUT names —
+ * `"$WIDTH/16"` turns a pass into a reduction stage, and exactly this
+ * decides whether a histogram shader works at all. Supported
+ * are numbers, `$name`, the four basic operations with precedence, parentheses and
  * `floor`/`ceil`/`min`/`max`.
  *
- * Bewusst KEIN vollstaendiger Ausdrucks-Parser: was hier nicht aufgeht,
- * faellt auf die volle Bildgroesse zurueck — ein zu grosser Puffer rechnet
- * langsamer, aber richtig, waehrend ein geratener falscher stumm falsche
- * Bilder liefert.
+ * Deliberately NOT a complete expression parser: what does not work out here
+ * falls back to the full image size — a buffer that is too large computes
+ * more slowly but correctly, while a wrongly guessed one silently gives wrong
+ * images.
  */
 class DimensionCalculator
 {
@@ -193,7 +193,7 @@ public:
     {
     }
 
-    /// Wert des Ausdrucks; `ok` bleibt false, wenn etwas nicht aufging.
+    /// Value of the expression; `ok` stays false if something did not work out.
     [[nodiscard]] double compute(bool& ok)
     {
         m_i = 0;
@@ -237,8 +237,8 @@ private:
             else if (consume(QLatin1Char('/')))
             {
                 const double d = factor();
-                // Teilen durch 0 waere ein Puffer der Groesse unendlich —
-                // lieber als Fehler melden und auf Vollbild zurueckfallen.
+                // Dividing by 0 would be a buffer of infinite size —
+                // better to report an error and fall back to the full image.
                 if (d == 0.0) { m_ok = false; return v; }
                 v /= d;
             }
@@ -273,7 +273,7 @@ private:
         }
         const QString name = identifier();
         if (name.isEmpty()) { m_ok = false; return 0.0; }
-        // Funktionsaufruf?
+        // Function call?
         if (consume(QLatin1Char('(')))
         {
             const double a = expression();
@@ -299,8 +299,8 @@ private:
             ++m_i;
         return m_t.mid(a, m_i - a);
     }
-    /// `$WIDTH`/`$HEIGHT` sowie die Vorgabewerte der INPUTS — mehr kann ein
-    /// Groessen-Ausdruck sinnvoll brauchen.
+    /// `$WIDTH`/`$HEIGHT` and the default values of the INPUTS — a
+    /// size expression cannot sensibly need more.
     [[nodiscard]] double size(const QString& name)
     {
         if (name.compare(QLatin1String("WIDTH"), Qt::CaseInsensitive) == 0)
@@ -326,13 +326,13 @@ private:
 }  // namespace detail
 
 /**
- * @brief Trennt den ISF-JSON-Kopf vom Shader-Code
- * @param inhalt kompletter Dateiinhalt
- * @param rumpf  bekommt alles NACH dem Kopfkommentar
- * @return der JSON-Text (ohne die Kommentarzeichen), leer wenn kein Kopf da ist
+ * @brief Separates the ISF JSON header from the shader code
+ * @param content complete file content
+ * @param codeBody  receives everything AFTER the header comment
+ * @return the JSON text (without the comment signs), empty if there is no header
  *
- * Der Kopf MUSS das Erste in der Datei sein (Spec) — davor sind nur
- * Leerzeichen/Zeilenumbrueche erlaubt.
+ * The header MUST be the first thing in the file (spec) — only
+ * spaces/line breaks are allowed before it.
  */
 [[nodiscard]] inline QString splitHeader(const QString& content, QString& codeBody)
 {
@@ -355,11 +355,11 @@ private:
 }
 
 /**
- * @brief Ist das eine ISF-Datei? (SSOT der Formaterkennung)
+ * @brief Is this an ISF file? (SSOT of the format detection)
  *
- * Streng: der Kopf muss da sein UND ein gueltiges JSON-Objekt enthalten. Der
- * Import-Dialog benutzt dieselbe Antwort wie der Importeur — sonst warnt der
- * eine vor einer Datei, die der andere gar nicht annimmt.
+ * Strict: the header must be there AND contain a valid JSON object. The
+ * import dialog uses the same answer as the importer — otherwise one would
+ * warn about a file that the other does not accept at all.
  */
 [[nodiscard]] inline bool isIsf(const QString& content)
 {
@@ -372,17 +372,17 @@ private:
 }
 
 /**
- * @brief Eine ISF-Datei einlesen — Kopf auswerten, Code durchreichen
- * @param inhalt       kompletter Dateiinhalt der `.fs`
- * @param dateiName    Dateiname ohne Endung — ISF kennt kein Titelfeld, der
- *                     Dateiname IST der Titel (Konvention der Bibliothek)
- * @param vertexInhalt Inhalt der gleichnamigen `.vs`, falls vorhanden. Sie
- *                     wird NICHT eingefaltet, sondern als eigener
- *                     Vertex-Shader weitergereicht — der `isfFilter`-Knoten
- *                     hat dafuer ein eigenes Feld.
+ * @brief Read an ISF file — evaluate the header, pass the code through
+ * @param content       complete file content of the `.fs`
+ * @param fileName    file name without extension — ISF has no title field, the
+ *                     file name IS the title (convention of the library)
+ * @param vertexContent content of the `.vs` of the same name, if present. It
+ *                     is NOT folded in but passed on as a
+ *                     vertex shader of its own — the `isfFilter` node
+ *                     has a field of its own for it.
  *
- * Abgelehnt wird nur, was gar keine ISF-Datei ist. Sorte, Geometrie und Zahl
- * der Bildquellen sind Eigenschaften, keine Ausschlussgruende.
+ * Only what is not an ISF file at all is rejected. Kind, geometry and number
+ * of image sources are properties, not grounds for exclusion.
  */
 [[nodiscard]] inline ImportResult importIsf(const QString& content,
                                                   const QString& fileName = {},
@@ -409,7 +409,7 @@ private:
     }
     const QJsonObject header = doc.object();
 
-    // --- INPUTS einlesen -----------------------------------------------------
+    // --- Read the INPUTS ------------------------------------------------------
     for (const QJsonValue& v : header.value(QStringLiteral("INPUTS")).toArray())
     {
         if (!v.isObject()) continue;
@@ -423,9 +423,9 @@ private:
 
         if (p.type == IsfType::Image)
         {
-            // Bild-Eingaenge sind keine Regler, sondern Quellen. Reihenfolge
-            // bleibt erhalten — sie ist die einzige Zuordnung, die der
-            // Nutzer im Panel wiedererkennt.
+            // Image inputs are not controls but sources. The order
+            // is kept — it is the only assignment that the
+            // user recognizes in the panel.
             r.imageInputs << p.name;
             continue;
         }
@@ -460,7 +460,7 @@ private:
 
         if (p.type == IsfType::Audio)
         {
-            r.audioWaveInputs << p.name;  // Sampler, kein Regler
+            r.audioWaveInputs << p.name;  // Sampler, not a control
             continue;
         }
         if (p.type == IsfType::AudioFft)
@@ -478,32 +478,32 @@ private:
         r.parameter << p;
     }
 
-    // --- Herkunft (Lizenz-Pflicht S72) ---------------------------------------
+    // --- Origin (license obligation S72) --------------------------------------
     r.origin.name = fileName.trimmed().toStdString();
-    // CREDIT steht in der Bibliothek meist als „by <Name>". Das Panel setzt
-    // selbst ein „von" davor — ohne diesen Schnitt laese sich „von by Carter
-    // Rosenberg" (Sichttest Patrik S72).
+    // In the library CREDIT is mostly given as "by <name>". The panel itself
+    // puts a "by" in front — without this cut it would read "by by Carter
+    // Rosenberg" (visual test Patrik S72).
     QString credit = header.value(QStringLiteral("CREDIT")).toString().trimmed();
     if (credit.startsWith(QStringLiteral("by "), Qt::CaseInsensitive))
         credit = credit.mid(3).trimmed();
     r.origin.author = credit.toStdString();
     r.origin.license =
         header.value(QStringLiteral("LICENSE")).toString().trimmed().toStdString();
-    // KEINE Report-Zeile fuer eine fehlende Lizenz (Entscheid Patrik S72:
-    // "message wegen Lizenz kann in einem Lizenz-Feld angezeigt werden") —
-    // das Herkunfts-Feld im Panel zeigt sie ohnehin als „Lizenz: unbekannt".
-    // Eine zweite Meldung im Dialog waere nur Laerm.
+    // NO report line for a missing license (decision Patrik S72:
+    // "a message about the license can be shown in a license field") —
+    // the origin field in the panel shows it as "License: unknown" anyway.
+    // A second message in the dialog would only be noise.
 
-    // --- PASSES: die Durchgaenge eines Multipass-Shaders ---------------------
+    // --- PASSES: the passes of a multipass shader ----------------------------
     for (const QJsonValue& v : header.value(QStringLiteral("PASSES")).toArray())
     {
         if (!v.isObject()) continue;
         const QJsonObject pj = v.toObject();
         lumi::multieffect::IsfPassTarget pz;
         pz.target = pj.value(QStringLiteral("TARGET")).toString().toStdString();
-        // WIDTH/HEIGHT sind AUSDRUECKE, keine Zahlen — die Reduktionsstufen
-        // eines Histogramms haengen genau daran (`$WIDTH/16`). Zahl wie Text
-        // annehmen, damit `"WIDTH": 16` nicht durchfaellt.
+        // WIDTH/HEIGHT are EXPRESSIONS, not numbers — the reduction stages
+        // of a histogram depend on exactly this (`$WIDTH/16`). Accept both number and
+        // text, so that `"WIDTH": 16` does not fall through.
         const auto dimension = [&pj](const char* key) {
             const QJsonValue w = pj.value(QLatin1String(key));
             if (w.isString()) return w.toString().trimmed().toStdString();
@@ -523,16 +523,16 @@ private:
             "ℹ IMPORTED textures are not loaded — the affected "
             "samples return black.");
     }
-    // Ebenso KEINE Zeile fuer die Sorte — die steht als Info-Zeile im Panel
-    // (`sortenName`) und aendert sich dort mit, wenn Quellen dazukommen.
-    // Der Report bleibt damit dem vorbehalten, was der Nutzer SONST nicht
-    // sieht: Multipass, IMPORTED-Texturen, unbekannte INPUT-Typen. Hat eine
-    // Datei nichts davon, erscheint gar kein Dialog.
+    // Likewise NO line for the kind — it is shown as an info line in the panel
+    // (`kindName`) and changes there when sources are added.
+    // So the report is reserved for what the user would OTHERWISE not
+    // see: multipass, IMPORTED textures, unknown INPUT types. If a
+    // file has none of these, no dialog appears at all.
 
-    // --- Code: unveraendert durchreichen -------------------------------------
-    // Kein Umschreiben, kein Falten: die ISF-Sprache liefert der Wrapper.
+    // --- Code: pass through unchanged ----------------------------------------
+    // No rewriting, no folding: the wrapper provides the ISF language.
     r.fragCode = codeBody.trimmed();
-    // Auch der `.vs` kann einen Kopf tragen (selten, aber die Spec erlaubt es).
+    // The `.vs` can carry a header too (rare, but the spec allows it).
     if (!vertexContent.isEmpty())
     {
         QString vsBody;
@@ -544,11 +544,11 @@ private:
 }
 
 /**
- * @brief Die ISF-Regler in die generische Ablage überführen
+ * @brief Transfer the ISF controls into the generic store
  *
- * `IsfParam` ist die Sicht des Importeurs, `ParamGruppe` die des Knotens und
- * des Parameter-Baums. Bewusst zwei Typen: die Ablage ist NICHT ISF-spezifisch
- * (Vorgabe Patrik S71) und trägt später die Parameter jedes Moduls.
+ * `IsfParam` is the importer's view, `ParamGroup` that of the node and
+ * of the parameter tree. Deliberately two types: the store is NOT specific to ISF
+ * (requirement by Patrik, S71) and will later carry the parameters of every module.
  */
 [[nodiscard]] inline lumi::multieffect::ParamGroup asParamGroup(
     const QList<IsfParam>& params)
@@ -572,8 +572,8 @@ private:
                 w.hasRange = false;
                 break;
             case IsfType::Long:
-                // Mit LABELS/VALUES wird daraus ein KLARTEXT-Dropdown, sonst
-                // ein gewoehnlicher Ganzzahl-Zaehler.
+                // With LABELS/VALUES this becomes a PLAIN-TEXT dropdown, otherwise
+                // an ordinary integer spin box.
                 w.type = p.selectionLabels.isEmpty() ? ParamType::Integer
                                                   : ParamType::Selection;
                 w.number = p.number;
@@ -600,10 +600,10 @@ private:
 }
 
 /**
- * @brief Bild-Eingänge in Quellen-Zeilen des Knotens überführen
+ * @brief Transfer the image inputs into source rows of the node
  *
- * Vorgabe je Zeile ist das **Ketten-Bild** — AVS-Konvention: nichts
- * ausgewählt heißt normale Pipeline (Entscheid Patrik S72).
+ * The default per row is the **chain image** — AVS convention: nothing
+ * selected means the normal pipeline (decision Patrik S72).
  */
 [[nodiscard]] inline std::vector<lumi::multieffect::IsfImageSource> asImageSources(
     const QStringList& image, const QStringList& audioWave = {},
@@ -621,21 +621,21 @@ private:
         }
     };
     appendInputs(image, ic::kSourceChain);
-    // Audio-Eingaenge sind ebenfalls Sampler — dieselbe Liste, aber je nach
-    // ISF-Typ die Waveform- oder die Spektrum-Textur.
+    // Audio inputs are samplers too — the same list, but depending on the
+    // ISF type the waveform or the spectrum texture.
     appendInputs(audioWave, ic::kSourceAudioWave);
     appendInputs(audioFft, ic::kSourceAudioFft);
     return out;
 }
 
 /**
- * @brief Größe eines Pass-Ziels in Pixeln
- * @param ausdruck  `WIDTH`/`HEIGHT` der Pass-Deklaration (leer = Vollbild)
- * @param vollbild  die Kantenlänge des Kettenbilds in dieser Richtung
+ * @brief Size of a pass target in pixels
+ * @param expression  `WIDTH`/`HEIGHT` of the pass declaration (empty = full image)
+ * @param fullSize  the edge length of the chain image in this direction
  *
- * Geht der Ausdruck nicht auf, kommt die **volle Bildgröße** zurück: ein zu
- * großer Puffer rechnet langsamer, aber richtig — ein geratener falscher
- * lieferte stumm falsche Bilder.
+ * If the expression does not work out, the **full image size** is returned: a
+ * buffer that is too large computes more slowly but correctly — a wrongly guessed one
+ * would silently give wrong images.
  */
 [[nodiscard]] inline int passSize(const std::string& expression, int fullSize,
                                      int width, int height,
@@ -647,8 +647,8 @@ private:
     bool ok = false;
     const double v = calculator.compute(ok);
     if (!ok || !(v >= 1.0)) return fullSize;
-    // Nach oben klemmen: ein Ausdruck wie `$WIDTH*100` wuerde sonst den
-    // Grafikspeicher sprengen.
+    // Clamp at the top: otherwise an expression like `$WIDTH*100` would
+    // blow up the graphics memory.
     return static_cast<int>(std::min(v, 8192.0));
 }
 

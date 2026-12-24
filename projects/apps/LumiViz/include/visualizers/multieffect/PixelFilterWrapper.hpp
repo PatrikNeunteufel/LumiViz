@@ -1,7 +1,7 @@
 /**
  ****************************************************************************************
  * @file   PixelFilterWrapper.hpp
- * @brief  GLSL-Fragment-Wrapper für den Pixel-Filter-Node (Stilfilter-Strang,
+ * @brief  GLSL fragment wrapper for the pixel filter node (style filter strand,
  *         Offene_Punkte §7 — Session 70)
  *
  * @author LumiPulse Team
@@ -9,26 +9,26 @@
  * @version 1.0.0
  *
  * @details
- * Der Pixel-Filter-Node ist das skriptbare Stilfilter-Modul (Entscheid Patrik
- * S70: EIN Filtermodul + Werks-Voreinstellungen statt 1–3 Festmodule): eine
- * NUTZER-GLSL-Funktion läuft je PIXEL im Fragment-Shader und färbt das
- * Chain-Bild um — Comic/Rotoskopie („Take On Me"), Posterize, Halftone,
- * CRT/VHS, Kuwahara … Ein Knoten = EIN Pass; Nachbar-Abtastung über `uTex`
- * ist erlaubt (Kantenzüge!), Multipass-Looks laufen über den Shadertoy-Knoten.
+ * The pixel filter node is the scriptable style filter module (decision Patrik
+ * S70: ONE filter module + factory presets instead of 1–3 fixed modules): a
+ * USER GLSL function runs per PIXEL in the fragment shader and recolors the
+ * chain image — comic/rotoscoping ("Take On Me"), posterize, halftone,
+ * CRT/VHS, Kuwahara … One node = ONE pass; sampling neighbors through `uTex`
+ * is allowed (edge lines!), multipass looks go through the Shadertoy node.
  *
- * Vertrag des Nutzer-Codes: er definiert
- *     vec4 farbe(vec2 uv, vec4 src)   // uv 0..1 (y oben), src = Quellpixel
- * (`filter` ist in GLSL ein RESERVIERTES Wort — Befund S70, AMD lehnt ab;
- * deutscher Name nach dem kraft()-Muster der GPU-Partikel)
- * und darf `texture(uTex, ...)` für Nachbarn sowie die Uniforms uTime,
- * uDelta, uFrame, uResolution, bass, mid, treb, vol, beat lesen. Prälude
- * endet mit `#line 1` — GL-Kompilierfehler tragen die Zeilennummern des
- * Nutzer-Codes (Shadertoy-Muster). `uMixAmount` mischt das Ergebnis im
- * Epilog gegen das Original (1 = ersetzen).
+ * Contract of the user code: it defines
+ *     vec4 color(vec2 uv, vec4 src)   // uv 0..1 (y up), src = source pixel
+ * (`filter` is a RESERVED word in GLSL — finding S70, AMD rejects it;
+ * German name following the force() pattern of the GPU particles)
+ * and may read `texture(uTex, ...)` for neighbors as well as the uniforms uTime,
+ * uDelta, uFrame, uResolution, bass, mid, treb, vol, beat. The prelude
+ * ends with `#line 1` — GL compile errors carry the line numbers of the
+ * user code (Shadertoy pattern). `uMixAmount` mixes the result against the original
+ * in the epilogue (1 = replace).
  *
- * Vertragsgrenze wie Mesh-Warp/ShadertoyWrapper: Text → Text, kein GL,
- * keine Qt — voll unit-testbar. Der Vertex-Anteil ist der geteilte
- * kQuadVertexShader des Hosts (Varying `vTex`).
+ * Contract boundary like mesh warp/ShadertoyWrapper: text → text, no GL,
+ * no Qt — fully unit-testable. The vertex part is the shared
+ * kQuadVertexShader of the host (varying `vTex`).
  ****************************************************************************************
  */
 
@@ -39,10 +39,10 @@
 namespace lumi::pixelfilter {
 
 /**
- * @brief Prälude vor dem Nutzer-Code (endet mit `#line 1`)
+ * @brief Prelude before the user code (ends with `#line 1`)
  *
- * Eigene Namen tragen das Präfix `_lumi` (Reserviert-Raum des Wrappers);
- * `vTex` ist das Varying des geteilten Quad-Vertex-Shaders.
+ * Own names carry the prefix `_lumi` (reserved space of the wrapper);
+ * `vTex` is the varying of the shared quad vertex shader.
  */
 [[nodiscard]] inline const char* fragmentPrelude()
 {
@@ -64,9 +64,9 @@ out vec4 _lumiFrag;
 )";
 }
 
-/// Epilog: main() ruft farbe() — `#line 100000` = Wrapper-Zeilen im
-/// Treiber-Log. uMixAmount mischt gegen das Original (1 = ersetzen);
-/// Alpha bleibt 1 (die Chain-Surfaces sind opak).
+/// Epilogue: main() calls color() — `#line 100000` = wrapper lines in the
+/// driver log. uMixAmount mixes against the original (1 = replace);
+/// alpha stays 1 (the chain surfaces are opaque).
 [[nodiscard]] inline const char* fragmentEpilog()
 {
     return R"(
@@ -81,7 +81,7 @@ void main()
 )";
 }
 
-/// Komplettes Fragmentprogramm aus einem farbe()-Quelltext (leer = Identität)
+/// Complete fragment program from a color() source text (empty = identity)
 [[nodiscard]] inline std::string wrapFragment(const std::string& userCode)
 {
     std::string s = fragmentPrelude();
@@ -98,10 +98,10 @@ void main()
     return s;
 }
 
-/// Starter-Filter (sichtbar ab dem ersten Frame, audio-reaktiv): kleiner
-/// Comic-Vorgeschmack — Farbquantisierung, deren Stufenzahl mit dem Bass
-/// atmet, plus Sobel-Kantenzug. Die volle Take-On-Me-Fassung liegt als
-/// Werks-Voreinstellung bei.
+/// Starter filter (visible from the first frame on, audio-reactive): a small
+/// comic foretaste — color quantization whose number of steps breathes
+/// with the bass, plus a Sobel edge line. The full Take On Me version is included as a
+/// factory preset.
 [[nodiscard]] inline const char* starterFilter()
 {
     return R"(// Pixel-Filter: vec4 farbe(vec2 uv, vec4 src) liefert die neue Farbe.

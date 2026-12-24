@@ -1,7 +1,7 @@
 /**
  ****************************************************************************************
  * @file   NodePresetStore.cpp
- * @brief  Umsetzung der Knoten-Voreinstellungen (s. NodePresetStore.hpp)
+ * @brief  Implementation of the node presets (see NodePresetStore.hpp)
  ****************************************************************************************
  */
 
@@ -26,7 +26,7 @@ namespace {
 constexpr int kFormatVersion = 1;
 const char* const kFormatTag = "lumiviz-nodepreset";
 
-/// Test-Wurzel (leer = normales Verhalten). Nur ueber setRootForTesting gesetzt.
+/// Test root (empty = normal behavior). Set only through setRootForTesting.
 QString& testRoot()
 {
     static QString root;
@@ -34,9 +34,9 @@ QString& testRoot()
 }
 
 /**
- * Wurzel der mitgelieferten Voreinstellungen — neben der Exe oder im
- * Projektordner (core/Mitgeliefert.hpp, S114). Einmal aufgeloest und gemerkt;
- * leer, wenn `asset/nodepresets` nirgends liegt.
+ * Root of the bundled presets — next to the exe or in the
+ * project folder (core/Bundled.hpp, S114). Resolved once and remembered;
+ * empty if `asset/nodepresets` is nowhere to be found.
  */
 QString assetRoot()
 {
@@ -47,7 +47,7 @@ QString assetRoot()
     return kRoot;
 }
 
-/// Wurzel der Benutzer-Voreinstellungen (wird nicht angelegt).
+/// Root of the user presets (is not created).
 QString userRoot()
 {
     if (!testRoot().isEmpty())
@@ -59,7 +59,7 @@ QString userRoot()
     return QDir(base).filePath(QStringLiteral("nodepresets"));
 }
 
-/// Alle *.json eines Verzeichnisses als Eintraege.
+/// All *.json of a directory as entries.
 void collect(const QString& dirPath, bool builtin, std::vector<Entry>& out)
 {
     if (dirPath.isEmpty()) return;
@@ -92,7 +92,7 @@ QString sanitize(const QString& name)
             out.append(QLatin1Char('_'));
     }
     out = out.trimmed();
-    // Ein Name, der nur aus Ersatzzeichen besteht, ist kein Name.
+    // A name that consists only of replacement characters is not a name.
     if (std::all_of(out.cbegin(), out.cend(),
                     [](QChar c) { return c == QLatin1Char('_'); }))
         return QString();
@@ -119,7 +119,7 @@ std::vector<Entry> list(const QString& typeKey)
     collect(assetDir(typeKey), true, out);
     collect(userDir(typeKey), false, out);
 
-    // Benutzer schlaegt Asset: gleichnamige Asset-Eintraege fallen weg.
+    // User beats asset: asset entries of the same name are dropped.
     std::vector<Entry> merged;
     merged.reserve(out.size());
     for (const Entry& e : out)
@@ -154,8 +154,8 @@ bool loadJson(const QString& path, const QString& expectKey, QJsonObject& inOut,
     const QJsonObject node = doc.object().value(QStringLiteral("node")).toObject();
     if (node.isEmpty()) return false;
 
-    // Der Typ MUSS passen: sonst wechselt der Knoten beim Laden seine Art, und
-    // ein unbekannter Schluessel wuerde ihn stillschweigend zum Passthrough machen.
+    // The type MUST fit: otherwise the node changes its kind on loading, and
+    // an unknown key would silently turn it into a passthrough.
     const QString key = node.value(QStringLiteral("type")).toString();
     if (key != expectKey)
     {
@@ -165,9 +165,9 @@ bool loadJson(const QString& path, const QString& expectKey, QJsonObject& inOut,
         return false;
     }
 
-    // Merge statt Ersatz: die aktuellen Felder als Grundlage, darueber die der
-    // Datei. Ein Teil-Preset (SuperScope-Figur: nur die EEL-Slots) laesst damit
-    // Farbe/Breite/Blend unangetastet.
+    // Merge instead of replacement: the current fields as the base, those of the
+    // file on top. A partial preset (SuperScope figure: only the EEL slots) thus leaves
+    // color/width/blend untouched.
     for (auto it = node.constBegin(); it != node.constEnd(); ++it)
         if (it.key() != QLatin1String("type")) inOut[it.key()] = it.value();
     return true;
@@ -180,8 +180,8 @@ bool load(const QString& path, const QString& expectKey, EffectParams& inOut,
     base.params = inOut;
     QJsonObject merged = nodeToJson(base);
     if (!loadJson(path, expectKey, merged, report)) return false;
-    // loadJson reicht `type` nicht durch — hier ist er geprueft (== expectKey)
-    // und bestimmt die Art: ein frischer `inOut` traegt sonst den Vorgabetyp.
+    // loadJson does not pass `type` through — here it has been checked (== expectKey)
+    // and determines the kind: otherwise a fresh `inOut` carries the default type.
     merged[QStringLiteral("type")] = expectKey;
     inOut = nodeFromJson(merged, report).params;
     return true;
@@ -211,8 +211,8 @@ QStringList fieldNames(const EffectParams& params)
 bool save(const QString& name, const EffectParams& params, const QStringList& fields,
           QString* outPath)
 {
-    // Nur die params: der Knoten-Rahmen (Name, Beschreibung, Kinder, enabled)
-    // gehoert nicht in eine Voreinstellung (Konzept §8.2).
+    // Only the params: the node frame (name, description, children, enabled)
+    // does not belong in a preset (concept §8.2).
     ChainNode tmp;
     tmp.params = params;
     QJsonObject node = nodeToJson(tmp);
@@ -231,8 +231,8 @@ bool saveJson(const QString& name, const QString& typeKey, const QJsonObject& fi
     QDir dir;
     if (!dir.mkpath(dirPath)) return false;
 
-    // Abgewaehlte Felder fallen raus — `type` kommt IMMER dazu (der Typwaechter
-    // beim Laden haengt daran). Leere Auswahl = alles.
+    // Deselected fields are dropped — `type` is ALWAYS added (the type guard
+    // on loading depends on it). Empty selection = everything.
     QJsonObject node = fields;
     if (!selection.isEmpty())
         for (const QString& key : node.keys())

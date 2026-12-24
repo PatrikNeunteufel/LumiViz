@@ -1,37 +1,37 @@
 /**
  ****************************************************************************************
- * @file   MilkdropGestaltung.hpp
- * @brief  Gestaltungs-Regler des Milkdrop-Knotens: Linear-Drift, Radial-Drift und
- *         Weichzeichnen je Frame (S80) — KEIN Original-Verhalten
+ * @file   MilkdropLayout.hpp
+ * @brief  Layout controls of the Milkdrop node: linear drift, radial drift and
+ *         blur per frame (S80) — NOT original behavior
  *
  * @author Patrik Neunteufel
  * @date   September 2026
  *
  * @details
- * Hintergrund: bis S80 addierte der Warp-Mesh den D3D9-Halbtexel-Versatz auch
- * unter OpenGL. Das verschob jedes Bild je Frame um ein halbes Pixel nach oben
- * links und zeichnete es per GL_LINEAR weich — ein Portierungsfehler (Sonde gegen
- * MilkdropRef, Offene_Punkte §3), aber ein Look, den man behalten wollte. Hier
- * wird er zu drei unabhaengigen Werkzeugen:
+ * Background: up to S80 the warp mesh added the D3D9 half-texel offset under
+ * OpenGL too. That shifted every image by half a pixel to the top left per frame
+ * and blurred it through GL_LINEAR — a porting error (probe against
+ * MilkdropRef, Offene_Punkte §3), but a look worth keeping. Here
+ * it becomes three independent tools:
  *
- * - **Linear-Drift** (Staerke px/Frame, Richtung): verschiebt das ganze Bild
- *   SCHARF. Der Bruchteil wird aufgespart und in ganzen Pixeln ausgezahlt
- *   (0,5 px/Frame = jeden zweiten Frame ein ganzes Pixel).
- * - **Radial-Drift** (Staerke, Winkel, Zentrum): jeder Punkt wandert gleich
- *   schnell, die Richtung haengt von seiner Lage zum Zentrum ab — 0 = nach
- *   aussen, π/2 = Wirbel gegen den Uhrzeigersinn, π = Sog nach innen, 3π/2 =
- *   Wirbel im Uhrzeigersinn. Anders als MilkDrops zoom/rot (proportional zum
- *   Abstand) ist die Geschwindigkeit ueberall gleich. Nie ganz scharf: jeder
- *   Punkt wandert um einen anderen Bruchteil, GL_LINEAR mischt dabei.
- * - **Weichzeichnen** (0–1): der Abgriff pendelt je Frame um ±0,5·w Pixel. Im
- *   Mittel verschiebt das nichts, jeder Frame mischt aber mit dem Nachbarpixel.
+ * - **Linear drift** (strength px/frame, direction): shifts the whole image
+ *   SHARPLY. The fraction is saved up and paid out in whole pixels
+ *   (0.5 px/frame = a whole pixel every second frame).
+ * - **Radial drift** (strength, angle, center): every point moves equally
+ *   fast, the direction depends on its position relative to the center — 0 =
+ *   outward, π/2 = counterclockwise swirl, π = inward pull, 3π/2 =
+ *   clockwise swirl. Unlike MilkDrop's zoom/rot (proportional to the
+ *   distance) the speed is the same everywhere. Never completely sharp: every
+ *   point moves by a different fraction, and GL_LINEAR mixes while doing so.
+ * - **Blur** (0–1): the tap swings by ±0.5·w pixels per frame. On
+ *   average that shifts nothing, but every frame mixes with the neighboring pixel.
  *
- * Linear-Drift 0,5·√2 px bei 135° plus Weichzeichnen 1 ergibt in JEDEM Frame
- * exakt +0,5 px im Abgriff — bitgleich den Stand vor S80 („Weicher Sog ↖").
+ * Linear drift 0.5·√2 px at 135° plus blur 1 gives exactly
+ * +0.5 px in the tap in EVERY frame — bit-identical to the state before S80 ("Soft pull ↖").
  *
- * Richtungen auf dem Schirm, y nach OBEN (wie MilkDrop-Shapes): 0 = rechts,
- * π/2 = oben. Intern arbeitet der Mesh im Abgriff (u, v): u waechst nach
- * rechts, v nach UNTEN; das Bild wandert um d, wenn der Abgriff um −d greift.
+ * Directions on the screen, y UP (like MilkDrop shapes): 0 = right,
+ * π/2 = up. Internally the mesh works in the tap (u, v): u grows to the
+ * right, v DOWNWARD; the image moves by d when the tap reaches by −d.
  ****************************************************************************************
  */
 
@@ -41,34 +41,34 @@
 
 namespace lumi::milkdrop {
 
-/// Zustand zwischen den Frames (Aufspar-Konto + Pendel-Phase). Beide gehoeren
-/// zusammen — wer eins zuruecksetzt, setzt beide zurueck.
+/// State between the frames (savings account + swing phase). The two belong
+/// together — whoever resets one resets both.
 struct LayoutRun
 {
-    double accumulatedU = 0.0;  ///< aufgesparte Linear-Drift im Abgriff, Pixel
+    double accumulatedU = 0.0;  ///< saved-up linear drift in the tap, pixels
     double accumulatedV = 0.0;
-    long frame = 0;       ///< gerade = Pendel +, ungerade = Pendel −
+    long frame = 0;       ///< even = swing +, odd = swing −
 };
 
-/// Abgriff-Versatz in Pixeln (u nach rechts, v nach unten).
+/// Tap offset in pixels (u to the right, v downward).
 struct LayoutOffset
 {
     double u = 0.0;
     double v = 0.0;
 };
 
-/// Schirm-Verschiebung (x rechts, y oben, Pixel) -> Abgriff-Versatz.
+/// Screen shift (x right, y up, pixels) -> tap offset.
 [[nodiscard]] inline LayoutOffset tapFor(double dx, double dy)
 {
-    // Bild nach rechts = Abgriff greift links (u −); Bild nach oben = Abgriff
-    // greift weiter unten im Bild (v +, weil v nach unten waechst).
+    // Image to the right = the tap reaches left (u −); image up = the tap
+    // reaches further down in the image (v +, because v grows downward).
     return {-dx, dy};
 }
 
-/// Polar -> kartesisch, auf 1e-4 px gerundet: der Panel-Regler speichert die
-/// Staerke mit vier Nachkommastellen (0,7071 fuer 0,5·√2), und 0,7071·cos(135°)
-/// muss exakt −0,5 ergeben — sonst kippt das Aufspar-Konto an ganzen Pixeln um
-/// einen Frame und „Weicher Sog ↖" waere nicht mehr bitgleich.
+/// Polar -> Cartesian, rounded to 1e-4 px: the panel control saves the
+/// strength with four decimal places (0.7071 for 0.5·√2), and 0.7071·cos(135°)
+/// must give exactly −0.5 — otherwise the savings account flips one frame off at
+/// whole pixels and "Soft pull ↖" would no longer be bit-identical.
 [[nodiscard]] inline LayoutOffset polar(double strength, double directionRad)
 {
     const auto round = [](double x) { return std::round(x * 1e4) / 1e4; };
@@ -76,10 +76,10 @@ struct LayoutOffset
 }
 
 /**
- * @brief Gleichmaessiger Versatz dieses Frames (Linear-Drift + Weichzeichnen)
- *        und den Lauf fortschreiben — genau einmal je Frame rufen
- * @param dx, dy Linear-Drift auf dem Schirm, Pixel je Frame (x rechts, y oben)
- * @param weich  0 = scharf, 1 = volles Halbpixel-Pendel
+ * @brief Uniform offset of this frame (linear drift + blur)
+ *        and advance the run — call exactly once per frame
+ * @param dx, dy Linear drift on the screen, pixels per frame (x right, y up)
+ * @param soft  0 = sharp, 1 = full half-pixel swing
  */
 [[nodiscard]] inline LayoutOffset nextOffset(LayoutRun& run, double dx,
                                                          double dy, double soft)
@@ -96,20 +96,20 @@ struct LayoutOffset
     out.u += swing;
     out.v += swing;
     ++run.frame;
-    // Konto klein halten (Genauigkeit ueber lange Laeufe) — ganze Pixel
-    // abziehen aendert die floor-Differenzen nicht.
+    // Keep the account small (precision over long runs) — subtracting whole
+    // pixels does not change the floor differences.
     run.accumulatedU -= std::floor(run.accumulatedU);
     run.accumulatedV -= std::floor(run.accumulatedV);
     return out;
 }
 
 /**
- * @brief Radial-Drift an einem Punkt: Abgriff-Versatz in Pixeln
- * @param px, py      Punkt auf dem Schirm, Pixel (x rechts, y OBEN)
- * @param zx, zy      Zentrum, Pixel (gleiche Achsen)
- * @param staerke     Pixel je Frame (negativ = Gegenrichtung)
- * @param winkelRad   0 = aussen, π/2 = Wirbel ↺, π = innen, 3π/2 = Wirbel ↻
- * Im Zentrum selbst (Abstand < 0,5 px) ist die Richtung unbestimmt: kein Versatz.
+ * @brief Radial drift at a point: tap offset in pixels
+ * @param px, py      Point on the screen, pixels (x right, y UP)
+ * @param zx, zy      Center, pixels (same axes)
+ * @param strength     Pixels per frame (negative = opposite direction)
+ * @param angleRad   0 = outward, π/2 = swirl ↺, π = inward, 3π/2 = swirl ↻
+ * At the center itself (distance < 0.5 px) the direction is undefined: no offset.
  */
 [[nodiscard]] inline LayoutOffset radialOffset(double px, double py, double zx,
                                                       double zy, double strength,
@@ -121,7 +121,7 @@ struct LayoutOffset
     if (len < 0.5 || strength == 0.0) return {};
     const double c = std::cos(angleRad);
     const double s = std::sin(angleRad);
-    // radiale Einheitsrichtung um den Winkel gegen den Uhrzeigersinn drehen
+    // rotate the radial unit direction counterclockwise by the angle
     const double ux = (rx * c - ry * s) / len;
     const double uy = (rx * s + ry * c) / len;
     return tapFor(strength * ux, strength * uy);
