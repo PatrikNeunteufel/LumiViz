@@ -299,7 +299,7 @@ void SignalPath::paintEvent(QPaintEvent*)
     rim.setAlpha(120);
     const QColor choice = colors.color(QPalette::Highlight);
     const QColor textFont = colors.color(QPalette::WindowText);
-    const QColor matt = colors.color(QPalette::Disabled, QPalette::WindowText);
+    const QColor dimmed = colors.color(QPalette::Disabled, QPalette::WindowText);
     const QFont bold = titleFont();
     const QFont tiny = valueFont();
 
@@ -310,7 +310,7 @@ void SignalPath::paintEvent(QPaintEvent*)
         if (i + 1 == m_rects.size() && !m_add.isNull()) sequence.push_back(m_add);
         sequence.push_back(m_rects[i]);
     }
-    p.setPen(QPen(matt, 1.2));
+    p.setPen(QPen(dimmed, 1.2));
     for (std::size_t i = 0; i + 1 < sequence.size(); ++i)
     {
         if (sequence[i].top() != sequence[i + 1].top()) continue;  // wrap: no arrow across rows
@@ -339,11 +339,11 @@ void SignalPath::paintEvent(QPaintEvent*)
         p.setOpacity(m_isDragging && static_cast<int>(i) == m_pressed ? 0.5 : 1.0);
         p.drawRoundedRect(r, 5, 5);
         const QRect inner = r.adjusted(kBoxPadding, 3, -kBoxPadding, -3);
-        p.setPen(fixed || box.matt ? matt : textFont);
+        p.setPen(fixed || box.dimmed ? dimmed : textFont);
         p.setFont(bold);
         p.drawText(QRect(inner.left(), inner.top(), inner.width(), inner.height() / 2), Qt::AlignLeft | Qt::AlignVCenter,
                    p.fontMetrics().elidedText(box.title, Qt::ElideRight, inner.width()));
-        p.setPen(box.deviates ? deviationText(colors) : fixed || box.matt ? matt : textFont);
+        p.setPen(box.deviates ? deviationText(colors) : fixed || box.dimmed ? dimmed : textFont);
         p.setFont(tiny);
         p.drawText(QRect(inner.left(), inner.center().y(), inner.width(), inner.height() / 2), Qt::AlignLeft | Qt::AlignVCenter,
                    p.fontMetrics().elidedText(box.value, Qt::ElideRight, inner.width()));
@@ -353,10 +353,10 @@ void SignalPath::paintEvent(QPaintEvent*)
     // --- the Add button
     if (!m_add.isNull())
     {
-        p.setPen(QPen(m_addPossible ? rim : matt, 1.0, m_addPossible ? Qt::SolidLine : Qt::DotLine));
+        p.setPen(QPen(m_addPossible ? rim : dimmed, 1.0, m_addPossible ? Qt::SolidLine : Qt::DotLine));
         p.setBrush(Qt::NoBrush);
         p.drawRoundedRect(m_add.adjusted(0, 6, 0, -6), 5, 5);
-        p.setPen(m_addPossible ? textFont : matt);
+        p.setPen(m_addPossible ? textFont : dimmed);
         p.setFont(tiny);
         p.drawText(m_add, Qt::AlignCenter, m_addText);
     }

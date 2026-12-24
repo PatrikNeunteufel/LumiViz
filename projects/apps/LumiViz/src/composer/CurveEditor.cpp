@@ -41,9 +41,9 @@ const QColor kHandleColor(255, 220, 120);
 LevelShape* shapeOf(VisualClip& clip, Part part)
 {
     if (!hasPart(clip, part)) return nullptr;
-    if (part.kind == PartKind::In) return &clip.in.form;
-    if (part.kind == PartKind::Off) return &clip.out.form;
-    return &clip.pieces[static_cast<std::size_t>(part.piece)].form;
+    if (part.kind == PartKind::In) return &clip.in.shape;
+    if (part.kind == PartKind::Off) return &clip.out.shape;
+    return &clip.pieces[static_cast<std::size_t>(part.piece)].shape;
 }
 
 double seconds(std::int64_t ms)
@@ -66,14 +66,14 @@ ShapeCanvas::ShapeCanvas(QWidget* parent) : QWidget(parent)
     setObjectName(QStringLiteral("composerFormflaeche"));
     setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
     setFocusPolicy(Qt::StrongFocus);  // Del removes the selected point
-    m_form = simpleFade();
+    m_shape = simpleFade();
 }
 
-void ShapeCanvas::setForm(const LevelShape& form)
+void ShapeCanvas::setShape(const LevelShape& shape)
 {
-    m_form = form;
+    m_shape = shape;
     m_drag = Drag::None;
-    if (m_selected >= static_cast<int>(m_form.points.size())) m_selected = -1;
+    if (m_selected >= static_cast<int>(m_shape.points.size())) m_selected = -1;
     update();
 }
 
@@ -126,17 +126,17 @@ double ShapeCanvas::yOf(int py) const
 
 QPoint ShapeCanvas::pointPlace(int point) const
 {
-    if (point < 0 || point >= static_cast<int>(m_form.points.size())) return {-1, -1};
-    const ShapePoint& p = m_form.points[static_cast<std::size_t>(point)];
+    if (point < 0 || point >= static_cast<int>(m_shape.points.size())) return {-1, -1};
+    const ShapePoint& p = m_shape.points[static_cast<std::size_t>(point)];
     return placeOf(p.x, p.y);
 }
 
 QPoint ShapeCanvas::handlePlace(int point, int nr) const
 {
-    if (point < 0 || point + 1 >= static_cast<int>(m_form.points.size())) return {-1, -1};
-    const ShapePoint& a = m_form.points[static_cast<std::size_t>(point)];
-    const ShapePoint& b = m_form.points[static_cast<std::size_t>(point) + 1];
-    if (a.form != CurveShape::Bezier) return {-1, -1};
+    if (point < 0 || point + 1 >= static_cast<int>(m_shape.points.size())) return {-1, -1};
+    const ShapePoint& a = m_shape.points[static_cast<std::size_t>(point)];
+    const ShapePoint& b = m_shape.points[static_cast<std::size_t>(point) + 1];
+    if (a.shape != CurveShape::Bezier) return {-1, -1};
     const double gx = a.bezier[static_cast<std::size_t>(nr * 2)];
     const double gy = a.bezier[static_cast<std::size_t>(nr * 2 + 1)];
     return placeOf(a.x + gx * (b.x - a.x), a.y + gy * (b.y - a.y));
@@ -144,62 +144,62 @@ QPoint ShapeCanvas::handlePlace(int point, int nr) const
 
 int ShapeCanvas::pointAt(QPoint place) const
 {
-    for (int i = 0; i < static_cast<int>(m_form.points.size()); ++i)
+    for (int i = 0; i < static_cast<int>(m_shape.points.size()); ++i)
         if ((pointPlace(i) - place).manhattanLength() <= 8) return i;
     return -1;
 }
 
 int ShapeCanvas::sectionAt(double x) const
 {
-    const int last = static_cast<int>(m_form.points.size()) - 2;
+    const int last = static_cast<int>(m_shape.points.size()) - 2;
     int i = 0;
-    while (i < last && m_form.points[static_cast<std::size_t>(i) + 1].x <= x) ++i;
+    while (i < last && m_shape.points[static_cast<std::size_t>(i) + 1].x <= x) ++i;
     return std::max(0, i);
 }
 
 bool ShapeCanvas::isFixedX(int point) const
 {
-    return point <= 0 || point >= static_cast<int>(m_form.points.size()) - 1;
+    return point <= 0 || point >= static_cast<int>(m_shape.points.size()) - 1;
 }
 
 bool ShapeCanvas::isFixedY(int point) const
 {
     // a fade runs from (0,0) to (1,1); the ends of a segment may move in height
-    return m_form.kind == FormKind::Fade && isFixedX(point);
+    return m_shape.kind == ShapeKind::Fade && isFixedX(point);
 }
 
 void ShapeCanvas::insertPoint(double x, double y)
 {
-    if (!m_editable || m_form.points.size() < 2) return;
+    if (!m_editable || m_shape.points.size() < 2) return;
     x = std::clamp(x, 0.0, 1.0);
     y = std::clamp(y, 0.0, 1.0);
     const int i = sectionAt(x);
-    const ShapePoint& before = m_form.points[static_cast<std::size_t>(i)];
-    m_form.points.insert(m_form.points.begin() + i + 1, ShapePoint{x, y, before.form, before.bezier});
+    const ShapePoint& before = m_shape.points[static_cast<std::size_t>(i)];
+    m_shape.points.insert(m_shape.points.begin() + i + 1, ShapePoint{x, y, before.shape, before.bezier});
     m_selected = i + 1;
     m_drag = Drag::None;
     update();
-    Q_EMIT changed(m_form, tr("Add curve point"));
+    Q_EMIT changed(m_shape, tr("Add curve point"));
 }
 
 void ShapeCanvas::deletePoint(int point)
 {
     if (!m_editable || isFixedX(point)) return;
-    m_form.points.erase(m_form.points.begin() + point);
+    m_shape.points.erase(m_shape.points.begin() + point);
     m_selected = -1;
     m_drag = Drag::None;
     update();
-    Q_EMIT changed(m_form, tr("Delete curve point"));
+    Q_EMIT changed(m_shape, tr("Delete curve point"));
 }
 
-void ShapeCanvas::setSectionShape(int point, CurveShape form)
+void ShapeCanvas::setSectionShape(int point, CurveShape shape)
 {
-    if (!m_editable || point < 0 || point + 1 >= static_cast<int>(m_form.points.size())) return;
-    ShapePoint& p = m_form.points[static_cast<std::size_t>(point)];
-    if (p.form == form) return;
-    p.form = form;
+    if (!m_editable || point < 0 || point + 1 >= static_cast<int>(m_shape.points.size())) return;
+    ShapePoint& p = m_shape.points[static_cast<std::size_t>(point)];
+    if (p.shape == shape) return;
+    p.shape = shape;
     update();
-    Q_EMIT changed(m_form, tr("Change curve shape"));
+    Q_EMIT changed(m_shape, tr("Change curve shape"));
 }
 
 void ShapeCanvas::paintEvent(QPaintEvent*)
@@ -221,13 +221,13 @@ void ShapeCanvas::paintEvent(QPaintEvent*)
         p.drawLine(bottom.x(), f.top(), bottom.x(), f.bottom());
         p.drawLine(f.left(), left.y(), f.right(), left.y());
     }
-    if (m_form.points.size() < 2) return;
+    if (m_shape.points.size() < 2) return;
 
     // the curve, pixel by pixel
     QPainterPath curve;
     for (int px = f.left(); px <= f.right(); ++px)
     {
-        const double level = m_form.value(xOf(px));
+        const double level = m_shape.value(xOf(px));
         const QPointF place(px, f.bottom() - (m_flipped ? 1.0 - level : level) * (f.height() - 1));
         if (px == f.left())
             curve.moveTo(place);
@@ -242,7 +242,7 @@ void ShapeCanvas::paintEvent(QPaintEvent*)
     if (!m_editable) return;
 
     // Bézier sections: two handles with levers to their points
-    for (int i = 0; i + 1 < static_cast<int>(m_form.points.size()); ++i)
+    for (int i = 0; i + 1 < static_cast<int>(m_shape.points.size()); ++i)
     {
         const QPoint a1 = handlePlace(i, 0);
         if (a1.x() < 0) continue;
@@ -256,7 +256,7 @@ void ShapeCanvas::paintEvent(QPaintEvent*)
     }
     // the points
     p.setRenderHint(QPainter::Antialiasing, false);
-    for (int i = 0; i < static_cast<int>(m_form.points.size()); ++i)
+    for (int i = 0; i < static_cast<int>(m_shape.points.size()); ++i)
     {
         const QPoint o = pointPlace(i);
         p.setPen(QPen(QColor(30, 30, 30), 1.0));
@@ -272,9 +272,9 @@ void ShapeCanvas::mousePressEvent(QMouseEvent* event)
     setFocus(Qt::MouseFocusReason);
     m_drag = Drag::None;
     m_moved = false;
-    m_beforeDrag = m_form;
+    m_beforeDrag = m_shape;
     // the handles first — they often lie close to their points
-    for (int i = 0; i + 1 < static_cast<int>(m_form.points.size()); ++i)
+    for (int i = 0; i + 1 < static_cast<int>(m_shape.points.size()); ++i)
         for (int nr = 0; nr < 2; ++nr)
         {
             const QPoint a = handlePlace(i, nr);
@@ -300,17 +300,17 @@ void ShapeCanvas::mouseMoveEvent(QMouseEvent* event)
     const auto i = static_cast<std::size_t>(m_dragPoint);
     if (m_drag == Drag::Point)
     {
-        ShapePoint& point = m_form.points[i];
+        ShapePoint& point = m_shape.points[i];
         // a point stays between its neighbors
         if (!isFixedX(m_dragPoint))
-            point.x = std::clamp(xOf(place.x()), m_form.points[i - 1].x, m_form.points[i + 1].x);
+            point.x = std::clamp(xOf(place.x()), m_shape.points[i - 1].x, m_shape.points[i + 1].x);
         if (!isFixedY(m_dragPoint)) point.y = yOf(place.y());
     }
     else
     {
         // a handle: its position in the rectangle of the section, 0…1 each
-        ShapePoint& a = m_form.points[i];
-        const ShapePoint& b = m_form.points[i + 1];
+        ShapePoint& a = m_shape.points[i];
+        const ShapePoint& b = m_shape.points[i + 1];
         const auto nr = static_cast<std::size_t>(m_dragHandleIndex);
         const double dx = b.x - a.x;
         const double dy = b.y - a.y;
@@ -327,8 +327,8 @@ void ShapeCanvas::mouseReleaseEvent(QMouseEvent*)
     if (m_drag == Drag::None) return;
     const Drag tension = m_drag;
     m_drag = Drag::None;
-    if (!m_moved || same(m_form, m_beforeDrag)) return;
-    Q_EMIT changed(m_form, tension == Drag::Point ? tr("Move curve point") : tr("Change curve handle"));
+    if (!m_moved || same(m_shape, m_beforeDrag)) return;
+    Q_EMIT changed(m_shape, tension == Drag::Point ? tr("Move curve point") : tr("Change curve handle"));
 }
 
 void ShapeCanvas::mouseDoubleClickEvent(QMouseEvent* event)
@@ -345,10 +345,10 @@ void ShapeCanvas::mouseDoubleClickEvent(QMouseEvent* event)
 
 void ShapeCanvas::contextMenuEvent(QContextMenuEvent* event)
 {
-    if (!m_editable || m_form.points.size() < 2) return;
+    if (!m_editable || m_shape.points.size() < 2) return;
     const QPoint place = event->pos();
     const int point = pointAt(place);
-    const int last = static_cast<int>(m_form.points.size()) - 1;
+    const int last = static_cast<int>(m_shape.points.size()) - 1;
     // the section that starts at the point — otherwise the one under the mouse
     const int section = point >= 0 && point < last ? point : sectionAt(xOf(place.x()));
 
@@ -356,11 +356,11 @@ void ShapeCanvas::contextMenuEvent(QContextMenuEvent* event)
     QMenu* shapes = menu.addMenu(tr("Segment shape"));
     for (int f = 0; f < kCurveShapes; ++f)
     {
-        const auto form = static_cast<CurveShape>(f);
-        QAction* a = shapes->addAction(QString::fromLatin1(curveShapeName(form)));
+        const auto shape = static_cast<CurveShape>(f);
+        QAction* a = shapes->addAction(QString::fromLatin1(curveShapeName(shape)));
         a->setCheckable(true);
-        a->setChecked(m_form.points[static_cast<std::size_t>(section)].form == form);
-        connect(a, &QAction::triggered, this, [this, section, form] { setSectionShape(section, form); });
+        a->setChecked(m_shape.points[static_cast<std::size_t>(section)].shape == shape);
+        connect(a, &QAction::triggered, this, [this, section, shape] { setSectionShape(section, shape); });
     }
     menu.addSeparator();
     if (point < 0)
@@ -395,24 +395,24 @@ CurveWindow::CurveWindow(QWidget* parent) : QWidget(parent, Qt::Tool)
     showState(nullptr, {}, {}, false);
 }
 
-FormKind CurveWindow::kind() const
+ShapeKind CurveWindow::kind() const
 {
-    return m_part.kind == PartKind::Segment ? FormKind::Piece : FormKind::Fade;
+    return m_part.kind == PartKind::Segment ? ShapeKind::Piece : ShapeKind::Fade;
 }
 
-LevelShape* CurveWindow::form()
+LevelShape* CurveWindow::shape()
 {
     return shapeOf(m_clip, m_part);
 }
 
-template <typename Tu>
-void CurveWindow::changeValue(const QString& was, Tu tu)
+template <typename Action>
+void CurveWindow::changeValue(const QString& what, Action tu)
 {
     if (!m_hasValue || !m_editable) return;
     VisualClip fresh = m_clip;
     bakeLength(fresh);
     tu(fresh);
-    Q_EMIT clipChanged(fresh, was);
+    Q_EMIT clipChanged(fresh, what);
 }
 
 void CurveWindow::setupUI()
@@ -525,11 +525,11 @@ void CurveWindow::setupUI()
     row->addStretch(1);
     root->addLayout(row);
 
-    connect(m_canvas, &ShapeCanvas::changed, this, [this](const LevelShape& newShape, const QString& was) {
+    connect(m_canvas, &ShapeCanvas::changed, this, [this](const LevelShape& newShape, const QString& what) {
         if (!m_hasValue) return;
         VisualClip fresh = m_clip;
         if (LevelShape* target = shapeOf(fresh, m_part)) *target = newShape;
-        Q_EMIT clipChanged(fresh, was);
+        Q_EMIT clipChanged(fresh, what);
     });
     connect(m_duration, &QDoubleSpinBox::valueChanged, this, [this](double s) {
         const Part part = m_part;
@@ -600,10 +600,10 @@ void CurveWindow::showState(const VisualClip* clip, Part part, const QString& na
     QString title = tr("No curve selected");
     if (m_hasValue)
     {
-        const QString was = part.kind == PartKind::In   ? tr("Fade in")
+        const QString what = part.kind == PartKind::In   ? tr("Fade in")
                             : part.kind == PartKind::Off ? tr("Fade out")
                                                        : tr("Shape %1").arg(part.piece + 1);
-        title = QStringLiteral("%1 — %2").arg(was, name);
+        title = QStringLiteral("%1 — %2").arg(what, name);
         if (!m_editable) title += tr("  (Edit is off)");
     }
     m_title->setText(title);
@@ -623,7 +623,7 @@ void CurveWindow::showState(const VisualClip* clip, Part part, const QString& na
 
     m_canvas->setVisible(m_hasValue);
     m_hint->setVisible(!m_hasValue);
-    if (m_hasValue) m_canvas->setForm(*form());
+    if (m_hasValue) m_canvas->setShape(*shape());
     m_canvas->setEditable(m_editable);
     m_presets->setEnabled(m_editable);
     m_save->setEnabled(m_hasValue);
@@ -678,7 +678,7 @@ void CurveWindow::showPresets()
     int sameEntry = 0;
     if (m_hasValue)
     {
-        const LevelShape* now = form();
+        const LevelShape* now = shape();
         for (const formpresets::Entry& e : formpresets::list(kind()))
         {
             m_presets->addItem(e.name, e.name);
@@ -708,7 +708,7 @@ bool CurveWindow::loadPreset(const QString& name)
 bool CurveWindow::savePreset(const QString& name)
 {
     if (!m_hasValue) return false;
-    const bool ok = formpresets::save(name, *form());
+    const bool ok = formpresets::save(name, *shape());
     showPresets();
     return ok;
 }

@@ -130,8 +130,8 @@ TEST_SUITE("Loop evidence recording")
         REQUIRE_MESSAGE(channel != 0, "BASS_RecordStart: error " << BASS_ErrorGetCode());
         QThread::msleep(1000);
         // ask before the stop: the stop frees a recording channel (first run: "no info" after it)
-        BASS_CHANNELINFO form;
-        const bool formPresent = BASS_ChannelGetInfo(channel, &form) != 0;
+        BASS_CHANNELINFO shape;
+        const bool shapePresent = BASS_ChannelGetInfo(channel, &shape) != 0;
         const bool stopped = BASS_ChannelStop(channel) != 0;
         const qint64 elapsedMs = clock.elapsed();
         const std::int64_t frames = a.frames.load();
@@ -143,8 +143,8 @@ TEST_SUITE("Loop evidence recording")
                            << " ms recorded: " << frames << " samples = " << std::to_string(recordedMs)
                            << " ms; callback " << a.calls.load() << " times, blocks " << a.smallestBlock.load() << " to "
                            << a.largestBlock.load() << " samples; largest magnitude " << std::to_string(a.peak.load())
-                           << (formPresent ? "; channel: " + std::to_string(form.freq) + " Hz, " + std::to_string(form.chans) +
-                                            " channels, float " + ((form.flags & BASS_SAMPLE_FLOAT) != 0 ? "yes" : "no")
+                           << (shapePresent ? "; channel: " + std::to_string(shape.freq) + " Hz, " + std::to_string(shape.chans) +
+                                            " channels, float " + ((shape.flags & BASS_SAMPLE_FLOAT) != 0 ? "yes" : "no")
                                       : std::string("; channel: no info")));
         CHECK(stopped);
         CHECK(a.calls.load() > 0);
@@ -154,11 +154,11 @@ TEST_SUITE("Loop evidence recording")
         // about as much arrives as the clock says
         CHECK(recordedMs > 0.6 * static_cast<double>(elapsedMs));
         CHECK(recordedMs < 1.2 * static_cast<double>(elapsedMs));
-        if (formPresent)
+        if (shapePresent)
         {
-            CHECK(form.freq == static_cast<DWORD>(kRecordingRate));
-            CHECK(form.chans == 2);
-            CHECK((form.flags & BASS_SAMPLE_FLOAT) != 0);
+            CHECK(shape.freq == static_cast<DWORD>(kRecordingRate));
+            CHECK(shape.chans == 2);
+            CHECK((shape.flags & BASS_SAMPLE_FLOAT) != 0);
         }
         // after the stop nothing more arrives
         const std::int64_t after = a.frames.load();

@@ -81,9 +81,9 @@ inline constexpr std::uint64_t kDirectionSeed = 7;
         core_models::Bridge::Point pk;
         pk.key = k.bridgeKeys[p];
         pk.bridge = k.bridgeOf(p);
-        pk.form.reserve(k.modes.size());
+        pk.shape.reserve(k.modes.size());
         for (std::size_t n = 0; n < k.modes.size(); ++n)
-            pk.form.push_back(own ? k.modes[n].atBridgePoint[p] : k.modes[n].atBridgePoint[p] * std::sqrt(1.0 + tan[n] * tan[n]));
+            pk.shape.push_back(own ? k.modes[n].atBridgePoint[p] : k.modes[n].atBridgePoint[p] * std::sqrt(1.0 + tan[n] * tan[n]));
         pk.spread = p < k.statistics.bridgeSpread.size() ? k.statistics.bridgeSpread[p] * cosStatistics : 0.0;
         s.points.push_back(std::move(pk));
     }

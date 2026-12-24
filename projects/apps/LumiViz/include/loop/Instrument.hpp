@@ -53,14 +53,14 @@ namespace lumi::loop
 /// (`shape/ToneShape.hpp`; stage 19c, docs/audio/Shape_Konzept.md §5).
 enum class Oscillation : int
 {
-    Sinus = 0,
+    Sine = 0,
     Triangle,
     Sawtooth,
     Square,
     String,
     Sample,
     WhiteNoise,
-    Form,
+    Shape,
 };
 
 /// The method of a string (stage 23c; decisions Patrik S132: S-K1 a + b,
@@ -273,7 +273,7 @@ struct Layer
     /// as Filter, Drive, Envelope — that was the fixed computation until then.
     std::vector<LayerEffectBlock> series = {LayerEnvelope{}};
 
-    Oscillation oscillation = Oscillation::Sinus;
+    Oscillation oscillation = Oscillation::Sine;
     /// Sine only: the shares of the 2nd, 3rd, … partial (the fundamental counts 1).
     std::vector<double> overtones;
     int voices = 1;               ///< 1…3 identical oscillations on top of each other
@@ -368,7 +368,7 @@ struct Layer
     /// The shape: a bundled one by name (`heart`), an own one
     /// (`user:<name>`) or the path of a `.lvcontour`; empty or not
     /// found = the layer is silent.
-    QString form;
+    QString shape;
     /// Contour: the id of a contour of the file — or 0 = all checked ones,
     /// one after another in one round trip (All, one path).
     int shapeContour = 0;

@@ -120,7 +120,7 @@ struct PlaneMode
 {
     std::complex<double> lambda;
     std::complex<double> share;
-    std::vector<std::complex<double>> form;
+    std::vector<std::complex<double>> shape;
 };
 
 /// Below this share (against the largest of the partial) a mode is dropped (P6 a) — with γ = 0
@@ -142,7 +142,7 @@ struct PartialModes
 {
     int partial = 1;
     double hz = 0.0;     ///< the frequency of the partial
-    double sinus = 0.0;  ///< sin(kπ·x_H): the strike position
+    double sine = 0.0;  ///< sin(kπ·x_H): the strike position
     std::vector<PlaneMode> modes;
 };
 

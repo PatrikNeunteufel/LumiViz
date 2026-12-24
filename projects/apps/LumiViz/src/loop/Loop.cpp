@@ -1020,8 +1020,8 @@ std::vector<double> Loop::positionsInPattern(double step, const QString& name) c
 {
     const Pattern* m = findPattern(name);
     if (m == nullptr || step < 0.0) return {};
-    const int spt = stepsPerBar();
-    const double patternSteps = static_cast<double>(m->bars) * spt;
+    const int perBar = stepsPerBar();
+    const double patternSteps = static_cast<double>(m->bars) * perBar;
     if (patternSteps <= 0.0) return {};
     struct Match
     {
@@ -1039,8 +1039,8 @@ std::vector<double> Loop::positionsInPattern(double step, const QString& name) c
             for (const LoopClip& clip : channel.clips)
             {
                 if (clip.pattern != name) continue;
-                const double start = static_cast<double>(clip.startBar) * spt;
-                const double end = start + static_cast<double>(clipBars(clip)) * spt;
+                const double start = static_cast<double>(clip.startBar) * perBar;
+                const double end = start + static_cast<double>(clipBars(clip)) * perBar;
                 if (step >= start && step < end)
                     matches.push_back({clip.startBar, std::fmod(step - start, patternSteps)});
             }

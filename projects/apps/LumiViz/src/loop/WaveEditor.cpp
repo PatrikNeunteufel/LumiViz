@@ -1120,7 +1120,7 @@ void WaveCanvas::dragLanePoint(QPoint place, bool free, bool fine)
     update();
 }
 
-void WaveCanvas::notify(const QString& was)
+void WaveCanvas::notify(const QString& what)
 {
     // one point per position, within the limits — as `sanitize` would keep it
     for (const ControlLane lane : kCanvasLanes)
@@ -1144,7 +1144,7 @@ void WaveCanvas::notify(const QString& was)
     }
     if (m_pattern == m_before) return;
     m_before = m_pattern;
-    Q_EMIT changed(m_pattern, was);
+    Q_EMIT changed(m_pattern, what);
 }
 
 // --- the window ------------------------------------------------------------------------
@@ -1349,7 +1349,7 @@ void WaveEditor::setupUI()
     m_scale->setObjectName(QStringLiteral("waveScale"));
     m_scale->addItem(tr("Chromatic"), static_cast<int>(Scale::Chromatic));
     m_scale->addItem(tr("Major"), static_cast<int>(Scale::Dur));
-    m_scale->addItem(tr("Minor"), static_cast<int>(Scale::Moll));
+    m_scale->addItem(tr("Minor"), static_cast<int>(Scale::Minor));
     m_scale->setToolTip(tr("Scale for Detect notes — Chromatic: every semitone is a target"));
     m_detect = new QPushButton(tr("Detect notes"), this);
     m_detect->setObjectName(QStringLiteral("waveDetectNotes"));
@@ -1443,8 +1443,8 @@ void WaveEditor::setupUI()
         if (!takeFile(filePath, choice == SampleCopy::Copy))
             QMessageBox::warning(this, tr("Wave"), tr("Could not copy %1 to My samples").arg(QDir::toNativeSeparators(filePath)));
     });
-    connect(m_canvas, &WaveCanvas::changed, this, [this](const Pattern& fresh, const QString& was) {
-        (void)change(was, [&fresh](Pattern& m) {
+    connect(m_canvas, &WaveCanvas::changed, this, [this](const Pattern& fresh, const QString& what) {
+        (void)change(what, [&fresh](Pattern& m) {
             const QString name = m.name;
             m = fresh;
             m.name = name;
@@ -1912,7 +1912,7 @@ void WaveEditor::showFx()
                              .arg(clipText(m_loop, *place), reference->effectsOn ? tr("on") : tr("off")));
 }
 
-bool WaveEditor::change(const QString& was, const std::function<void(Pattern&)>& modification)
+bool WaveEditor::change(const QString& what, const std::function<void(Pattern&)>& modification)
 {
     Loop fresh = m_loop;
     Pattern* target = patternIn(fresh, m_pattern);
@@ -1924,7 +1924,7 @@ bool WaveEditor::change(const QString& was, const std::function<void(Pattern&)>&
         showAll();  // the fields again show what the pattern holds
         return false;
     }
-    Q_EMIT edited(fresh, was);
+    Q_EMIT edited(fresh, what);
     return true;
 }
 

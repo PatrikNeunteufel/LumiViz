@@ -59,7 +59,7 @@ ChannelMeasurement measureChannel(std::span<const double> tone, int rate, double
 {
     ChannelMeasurement m;
     m.envelopeS = envelopeTimes(tone, rate);
-    const Result e = miss(tone, rate, nominalFrequency, fft);
+    const Result e = measureTone(tone, rate, nominalFrequency, fft);
     if (envelopes != nullptr)
         for (const Partial& t : e.partials)
             if (t.k <= kCurvePartials) envelopes->push_back(t);

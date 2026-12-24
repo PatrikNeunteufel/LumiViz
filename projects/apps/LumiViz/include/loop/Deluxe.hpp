@@ -26,7 +26,7 @@ namespace lumi::loop
 struct DeluxeMethod
 {
     QString core;  ///< the name of the core (`Layer::coreName`)
-    QString was;   ///< what it computes, for the hint (an English sentence without a full stop)
+    QString what;   ///< what it computes, for the hint (an English sentence without a full stop)
     QString time;  ///< why it needs more time (likewise)
 };
 

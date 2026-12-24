@@ -38,9 +38,9 @@ void contributions(const Bridge& bridge, double hz, std::vector<double>& out)
 std::vector<double> shapeSquare(const Bridge& bridge, const Bridge::Point& point)
 {
     std::vector<double> q(bridge.modes.size(), 0.0);
-    for (std::size_t n = 0; n < q.size() && n < point.form.size(); ++n)
+    for (std::size_t n = 0; n < q.size() && n < point.shape.size(); ++n)
     {
-        const double phi = point.form[n] * std::cos(bridge.modes[n].angleDegrees * std::numbers::pi / 180.0);
+        const double phi = point.shape[n] * std::cos(bridge.modes[n].angleDegrees * std::numbers::pi / 180.0);
         q[n] = phi * phi;
     }
     return q;

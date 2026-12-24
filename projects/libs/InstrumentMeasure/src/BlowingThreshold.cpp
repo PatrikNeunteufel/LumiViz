@@ -44,7 +44,7 @@ struct Window
     double rms = 0.0, peakToPeak = 0.0, mean = 0.0, hz = 0.0;
 };
 
-Window miss(const std::vector<double>& x, double fromS, double toS)
+Window measureTone(const std::vector<double>& x, double fromS, double toS)
 {
     Window f;
     const auto from = static_cast<std::size_t>(fromS * kRate), to = std::min(x.size(), static_cast<std::size_t>(toS * kRate));
@@ -90,11 +90,11 @@ Window miss(const std::vector<double>& x, double fromS, double toS)
 }
 
 /// One run of the core with a fixed lip and fixed pressure; the pressure in the cup per frame.
-bool computeCup(const BrassPerformance& s, double lipHz, double extraM, double pressurePa, double anblasS, double durationS,
+bool computeCup(const BrassPerformance& s, double lipHz, double extraM, double pressurePa, double blowS, double durationS,
                   std::vector<double>& cup, BrassInner* outer = nullptr)
 {
     BrassPerformance t = s;
-    if (anblasS > 0.0) t.anblasS = anblasS;
+    if (blowS > 0.0) t.blowS = blowS;
     BrassStroke a;
     // one playable key; the lip sits at `lipHz` with ratio 1
     a.chain = {{0.0, s.keys.empty() ? s.noteMin : s.keys.front().note, lipHz}};
@@ -344,7 +344,7 @@ CoreRun coreRun(const BrassPerformance& s, double lipHz, double extraM, double p
     std::vector<double> cup;
     l.isFinite = computeCup(s, lipHz, extraM, pressurePa, kRiseS, kWindow2To, cup);
     if (!l.isFinite) return l;
-    const Window a = miss(cup, kWindow1From, kWindow1To), b = miss(cup, kWindow2From, kWindow2To);
+    const Window a = measureTone(cup, kWindow1From, kWindow1To), b = measureTone(cup, kWindow2From, kWindow2To);
     // below 1e-9 of the blowing pressure only rounding noise is left: the window counts as decayed
     const double noiseFloor = 1e-9 * std::max(1.0, pressurePa);
     if (b.rms <= noiseFloor)

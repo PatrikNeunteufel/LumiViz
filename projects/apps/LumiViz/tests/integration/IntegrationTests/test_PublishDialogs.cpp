@@ -236,10 +236,10 @@ TEST_SUITE("Publish")
         const DialogApp app;
         lp::InstrumentCreator creator;
         lp::KitWindow kits;
-        lp::ShapeWindow form;
+        lp::ShapeWindow shape;
         lp::RecordingWindow recording;
         const std::vector<std::pair<QWidget*, const char*>> places = {
-            {&creator, "creatorPublish"}, {&kits, "kitsPublish"}, {&form, "shapePublish"}, {&recording, "recordPublish"}};
+            {&creator, "creatorPublish"}, {&kits, "kitsPublish"}, {&shape, "shapePublish"}, {&recording, "recordPublish"}};
         for (const auto& [window, name] : places)
         {
             CAPTURE(name);

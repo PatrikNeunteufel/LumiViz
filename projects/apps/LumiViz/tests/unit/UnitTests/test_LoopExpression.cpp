@@ -76,7 +76,7 @@ Loop instrumentLoop()
 }
 
 /// Per sound a sine at 220 Hz, peak 0.5, `ms` long.
-Sounds sinus(const Procedure& procedure, int ms)
+Sounds sine(const Procedure& procedure, int ms)
 {
     Sound k;
     const int frames = kRate * ms / 1000;
@@ -93,7 +93,7 @@ std::vector<float> computeLoop(const Loop& loop, int ms)
 {
     const Procedure procedure = plane(loop, kRate);
     std::vector<float> out(static_cast<std::size_t>(procedure.passFrames) * 2);
-    compute(procedure, sinus(procedure, ms), 0, static_cast<int>(procedure.passFrames), out.data());
+    compute(procedure, sine(procedure, ms), 0, static_cast<int>(procedure.passFrames), out.data());
     return out;
 }
 

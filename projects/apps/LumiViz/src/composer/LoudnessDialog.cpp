@@ -423,7 +423,7 @@ void LoudnessDialog::listenBefore(bool previous)
 {
     if (m_from->isChecked() != previous)
     {
-        const QSignalBlocker still(m_from);
+        const QSignalBlocker silent(m_from);
         m_from->setChecked(previous);
     }
     if (m_before == previous) return;
@@ -565,32 +565,32 @@ void LoudnessDialog::measureNext()
     if (m_running || m_done) return;
     while (!m_waiting.empty())
     {
-        const MatchingRow was = m_waiting.front();
+        const MatchingRow what = m_waiting.front();
         m_waiting.erase(m_waiting.begin());
         // a song LumiViz already knows
-        if (!was.loop)
-            if (const std::optional<audio::Loudness> present = m_remembered.fetch(was.file, was.onsetMs, was.durationMs, m_rate))
+        if (!what.loop)
+            if (const std::optional<audio::Loudness> present = m_remembered.fetch(what.file, what.onsetMs, what.durationMs, m_rate))
             {
-                takeResult(was, present);
+                takeResult(what, present);
                 continue;
             }
         if (m_engine == nullptr)
         {
-            takeResult(was, std::nullopt);
+            takeResult(what, std::nullopt);
             continue;
         }
         // a loop: prepare in the user interface thread, compute in a thread of its own
         std::shared_ptr<const loop::Program> program;
-        if (was.loop)
+        if (what.loop)
         {
-            program = prepareLoop(was.file, *m_engine, m_rate);
+            program = prepareLoop(what.file, *m_engine, m_rate);
             if (program == nullptr)
             {
-                takeResult(was, std::nullopt);
+                takeResult(what, std::nullopt);
                 continue;
             }
         }
-        m_inProgress = was;
+        m_inProgress = what;
         m_running = true;
         const int nr = ++m_runId;
         m_percent->store(0);
@@ -599,23 +599,23 @@ void LoudnessDialog::measureNext()
         const int rate = m_rate;
         auto cancel = m_cancel;
         auto percent = m_percent;
-        m_thread = std::thread([this, nr, was, program, engine, rate, cancel, percent] {
+        m_thread = std::thread([this, nr, what, program, engine, rate, cancel, percent] {
             const MeasurementProgress notify = [cancel, percent](double share) {
                 percent->store(static_cast<int>(share * 100.0));
                 return !cancel->load();
             };
-            std::optional<audio::Loudness> result = was.loop
+            std::optional<audio::Loudness> result = what.loop
                                                    ? measureLoop(program, rate, notify)
-                                                   : measureSong(*engine, was.file, was.onsetMs, was.durationMs, rate, notify);
+                                                   : measureSong(*engine, what.file, what.onsetMs, what.durationMs, rate, notify);
             if (cancel->load()) return;
             QMetaObject::invokeMethod(
                 this,
-                [this, nr, was, result] {
+                [this, nr, what, result] {
                     // cancelled and a new measurement already under way: does not count
                     if (nr != m_runId || !m_running) return;
                     if (m_thread.joinable()) m_thread.join();
                     m_running = false;
-                    takeResult(was, result);
+                    takeResult(what, result);
                     measureNext();
                 },
                 Qt::QueuedConnection);
@@ -628,12 +628,12 @@ void LoudnessDialog::measureNext()
     Q_EMIT measurementDone();
 }
 
-void LoudnessDialog::takeResult(const MatchingRow& was, std::optional<audio::Loudness> result)
+void LoudnessDialog::takeResult(const MatchingRow& what, std::optional<audio::Loudness> result)
 {
-    if (result.has_value() && !was.loop) m_remembered.remember(was.file, was.onsetMs, was.durationMs, m_rate, *result);
+    if (result.has_value() && !what.loop) m_remembered.remember(what.file, what.onsetMs, what.durationMs, m_rate, *result);
     for (MatchingRow& z : m_matching.rows())
     {
-        if (!z.isSameClip(was)) continue;
+        if (!z.isSameClip(what)) continue;
         z.measurement = result;
         z.measurementFailed = !result.has_value();
     }

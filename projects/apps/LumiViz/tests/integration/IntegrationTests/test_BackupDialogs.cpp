@@ -336,7 +336,7 @@ TEST_CASE("Data backup dialog Per file: one row per equal name; the check marks 
     CHECK(list.windowTitle() == QStringLiteral("4 name(s) already exist"));
     // at first the own one stays everywhere
     CHECK(list.sum() == QStringLiteral("Keeps 4 of yours, replaces 0, adds 0 under a new name"));
-    for (const auto& [rel, was] : list.choice()) CHECK(was == ds::Choice::Mine);
+    for (const auto& [rel, what] : list.choice()) CHECK(what == ds::Choice::Mine);
 
     list.set(neon, false, true);    // take the imported one
     list.set(warm, true, true);     // both

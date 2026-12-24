@@ -9882,12 +9882,12 @@ void MultiEffectVisualizer::runLyricsTrail(const ChainNode& node,
     if (source == nullptr || s.empty()) return;
     // S88: font and placement as the lyrics node last drew them (after its
     // script); if it has never drawn (eye off), the saved fields.
-    const auto quellRt = m_leafRuntimes.find(source->nodeId);
-    const bool hasRun = quellRt != m_leafRuntimes.end() && quellRt->second.lyricsEffectivePresent;
+    const auto sourceRt = m_leafRuntimes.find(source->nodeId);
+    const bool hasRun = sourceRt != m_leafRuntimes.end() && sourceRt->second.lyricsEffectivePresent;
     const LyricsParams& lp =
         !hasRun                             ? std::get<LyricsParams>(source->params)
-        : quellRt->second.lyricsOldEffectivePresent ? quellRt->second.lyricsOldEffective  // S89: Slot Line
-                                              : quellRt->second.lyricsEffective;
+        : sourceRt->second.lyricsOldEffectivePresent ? sourceRt->second.lyricsOldEffective  // S89: Slot Line
+                                              : sourceRt->second.lyricsEffective;
     const int holdMs = std::clamp(static_cast<int>(params.holdMs), 0, 5000);
 
     // S90, LB1 (line buffer): if the lyrics node has an image of line
@@ -9899,7 +9899,7 @@ void MultiEffectVisualizer::runLyricsTrail(const ChainNode& node,
     // redraws as it did up to S89. With its own color always redrawn (decision L1 a).
     const auto placeLineImage = [&](int row) {
         if (!hasRun || params.useOwnColor || row < 0) return false;
-        const LeafRuntime& q = quellRt->second;
+        const LeafRuntime& q = sourceRt->second;
         if (q.lyricsRevision != m_songTagsRevision) return false;
         const GlyphImage* image = nullptr;
         if (q.lyricsOldLine == row && q.lyricsOldImage[0].present) image = q.lyricsOldImage;
@@ -9930,7 +9930,7 @@ void MultiEffectVisualizer::runLyricsTrail(const ChainNode& node,
         // advances one line every N beats. Only it knows about the change — here the
         // trail needs the RUNNING lyrics node (eye on).
         if (!hasRun) return;
-        const LeafRuntime& q = quellRt->second;
+        const LeafRuntime& q = sourceRt->second;
         const int count = static_cast<int>(s.rows.size());
         if (q.lyricsRevision != m_songTagsRevision || q.lyricsPreviousLine < 0 ||
             q.lyricsPreviousLine >= count)
@@ -10219,7 +10219,7 @@ void MultiEffectVisualizer::drawLyricsLines(LeafRuntime& rt, const LyricsParams&
                     }
                     const QPen pen(toColor(params.outlineColor),
                                      std::max(1, static_cast<int>(params.outlineSize)) * 2.0);
-                    const auto male = [&](std::size_t i) {
+                    const auto paint = [&](std::size_t i) {
                         if (params.outline && m_glyphPart != GlyphPart::FillOnly)
                         {
                             painter.setPen(pen);
@@ -10238,7 +10238,7 @@ void MultiEffectVisualizer::drawLyricsLines(LeafRuntime& rt, const LyricsParams&
                         }
                     };
                     for (std::size_t i = 0; i < paths.size(); ++i)
-                        if (i != top) male(i);
+                        if (i != top) paint(i);
                     if (!paths.empty())
                     {
                         // separate fill: where the contour of the topmost word
@@ -10251,7 +10251,7 @@ void MultiEffectVisualizer::drawLyricsLines(LeafRuntime& rt, const LyricsParams&
                             painter.drawPath(paths[top]);
                             painter.setCompositionMode(QPainter::CompositionMode_SourceOver);
                         }
-                        male(top);
+                        paint(top);
                     }
                 }
                 else if (selected(a) && (!front.isEmpty() || !back.isEmpty()))
@@ -12426,7 +12426,7 @@ double MultiEffectVisualizer::modSourceValue(const lumi::multieffect::FieldModul
     const double p = z.phase;
     switch (m.source)
     {
-    case ModSource::LfoSinus:
+    case ModSource::LfoSine:
         return std::sin(2.0 * 3.14159265358979323846 * p);
     case ModSource::LfoTriangle:
         return p < 0.5 ? 4.0 * p - 1.0 : 3.0 - 4.0 * p;
@@ -13619,11 +13619,11 @@ void MultiEffectVisualizer::runShape(const ChainNode& node, const ShapeParams& p
         rt.shapeRead = true;
         rt.shapeVersion = lumi::shape::drawingVersion();
         lumi::shape::Drawing drawing;
-        rt.shapeForm = lumi::shape::getDrawing(QString::fromStdString(params.shape), drawing)
+        rt.drawnShape = lumi::shape::getDrawing(QString::fromStdString(params.shape), drawing)
                            ? lumi::shape::drawShape(drawing)
                            : lumi::shape::DrawShape{};
     }
-    if (rt.shapeForm.empty() || m_surfaceWidth <= 0 || m_surfaceHeight <= 0) return;
+    if (rt.drawnShape.empty() || m_surfaceWidth <= 0 || m_surfaceHeight <= 0) return;
 
     // The controls — after the slots, so with the script values. A script can
     // leave something behind that is not a number: then the value next to it applies.
@@ -13672,14 +13672,14 @@ void MultiEffectVisualizer::runShape(const ChainNode& node, const ShapeParams& p
         return wave[i0] * (1.0 - part) + wave[i1] * part;
     };
 
-    const std::vector<std::size_t> slotList = lumi::shape::addressedContours(rt.shapeForm, params.contour);
+    const std::vector<std::size_t> slotList = lumi::shape::addressedContours(rt.drawnShape, params.contour);
     // In the Point field `contour` is the contour being drawn at the moment;
     // afterwards the variable gets back what Frame and Beat left behind.
     const double selection = withPoint ? engine->number("contour") : 0.0;
     std::vector<SuperscopePoint> line;
     for (const std::size_t slot : slotList)
     {
-        lumi::shape::DrawContour& contour = rt.shapeForm.contours[slot];
+        lumi::shape::DrawContour& contour = rt.drawnShape.contours[slot];
         const std::vector<lumi::shape::Point>& outline = lumi::shape::outlineOf(contour, harmonics, points);
         const float r0 = params.useOwnColor ? own.x() : contour.red;
         const float g0 = params.useOwnColor ? own.y() : contour.green;
@@ -13726,7 +13726,7 @@ void MultiEffectVisualizer::runShape(const ChainNode& node, const ShapeParams& p
         rt.shapeRoundTrip -= std::floor(rt.shapeRoundTrip);
         for (const std::size_t slot : slotList)
         {
-            lumi::shape::DrawContour& contour = rt.shapeForm.contours[slot];
+            lumi::shape::DrawContour& contour = rt.drawnShape.contours[slot];
             const float r0 = params.useOwnColor ? own.x() : contour.red;
             const float g0 = params.useOwnColor ? own.y() : contour.green;
             const float b0 = params.useOwnColor ? own.z() : contour.blue;

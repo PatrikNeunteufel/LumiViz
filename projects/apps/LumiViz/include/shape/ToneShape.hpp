@@ -77,7 +77,7 @@ struct ToneShape
 /// contour that owns the whole round trip: one that gets only a part is
 /// traversed correspondingly faster and carries proportionally fewer (at least
 /// one partial).
-[[nodiscard]] Point toneValue(const ToneShape& form, double roundTrip, double harmonics, double highest = kHarmonicsMax);
+[[nodiscard]] Point toneValue(const ToneShape& shape, double roundTrip, double harmonics, double highest = kHarmonicsMax);
 
 /// The jumps of the pen with All, one path, as the kind of the drawing places
 /// them (`Drawing::jumps`): per jump from where to where, in the coordinates

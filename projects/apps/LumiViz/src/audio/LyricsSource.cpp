@@ -118,21 +118,21 @@ Lyrics findLyrics(const TrackInfo& track, const QString& userFolder)
 
     // Every source is read at most once; an unsynced find waits
     // until it is certain that no synced source follows.
-    Lyrics unsynchron;
+    Lyrics unsynced;
     const auto check = [&](Lyrics s) -> bool {
         if (s.empty()) return false;
         if (s.synced)
         {
-            unsynchron = std::move(s);  // return as the result
+            unsynced = std::move(s);  // return as the result
             return true;
         }
-        if (unsynchron.empty()) unsynchron = std::move(s);
+        if (unsynced.empty()) unsynced = std::move(s);
         return false;
     };
 
     // 1 — embedded synced (SYLT; or embedded text with time marks)
     if (check(read(track.lyricsSynced, QStringLiteral("embedded (synced)"))))
-        return unsynchron;
+        return unsynced;
     Lyrics embedded = read(track.lyricsPlain, QStringLiteral("embedded"));
     if (embedded.synced)
     {

@@ -437,7 +437,7 @@ void simulate(const BrassPerformance& s, const BrassStroke& a, const BrassContro
         while (active + 1 < a.chain.size() && t >= a.chain[active + 1].fromS) ++active;
         const ChainLink& kn = a.chain[active];
         // the pressure: rise, hold, release
-        double env = std::min(1.0, t / std::max(1e-4, s.anblasS));
+        double env = std::min(1.0, t / std::max(1e-4, s.blowS));
         if (n >= hold) env *= std::max(0.0, 1.0 - (t - a.holdS) / std::max(1e-4, s.detachS));
         // 34m-8: if the expression runs, blowing pressure (LR14 a) and lip (pp / mf / ff) follow it per frame
         double lip = st.lipPerNote[active];

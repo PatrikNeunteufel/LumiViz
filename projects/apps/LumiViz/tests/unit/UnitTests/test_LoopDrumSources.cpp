@@ -66,7 +66,7 @@ struct Folder
 };
 
 /// A sine of one second in `rate`, half as loud on the right.
-std::vector<float> sinus(int rate)
+std::vector<float> sine(int rate)
 {
     std::vector<float> data(2 * static_cast<std::size_t>(rate));
     for (std::size_t t = 0; t < static_cast<std::size_t>(rate); ++t)
@@ -86,7 +86,7 @@ public:
     [[nodiscard]] std::vector<float> decodeStereo(const QString& filePath, int sampleRate, double) override
     {
         asked << QFileInfo(filePath).fileName();
-        return QFileInfo::exists(filePath) ? sinus(sampleRate) : std::vector<float>{};
+        return QFileInfo::exists(filePath) ? sine(sampleRate) : std::vector<float>{};
     }
 };
 
@@ -281,7 +281,7 @@ TEST_SUITE("Loop drum sources")
             loadSounds({QStringLiteral("user:knock"), QStringLiteral("user:gibt_es_nicht")}, engine, 48000, &report);
         REQUIRE(direct.size() == 2);
         REQUIRE(direct[0] != nullptr);
-        CHECK(direct[0]->data == sinus(48000));
+        CHECK(direct[0]->data == sine(48000));
         CHECK(direct[1] == nullptr);
         CHECK(report == QStringList{QStringLiteral("Sound not loaded: user:gibt_es_nicht")});
 

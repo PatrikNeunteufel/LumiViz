@@ -95,9 +95,9 @@ std::vector<Quantity> quantitiesAt(int midi, const KeyValues& z, const lumi::cor
     const int course = lumi::core_models::hammer::courseAt(v, midi);
     const double d0 = z.t60Early.count > 0 && z.t60Early.value > 0.0 ? z.t60Early.value : z.t60LeastSquares.value;
     g.push_back({"decay", &HammerString::decayS, true, d0 / 3.0, 3.0 * d0, d0, "ohne Quelle, Faktor 3"});
-    const auto [hu, ho] = bensaBand(midi, lumi::core_models::valueAtNote(v.stringLengthM, midi, lumi::core_models::Scale::Logarithmic));
-    const double h0 = std::clamp(z.highDecay.count > 0 && z.highDecay.value > 0.0 ? z.highDecay.value : std::sqrt(hu * ho), hu, ho);
-    g.push_back({"highDecay", &HammerString::decayHigh, true, hu, ho, h0, "Bensa 2003"});
+    const auto [low, high] = bensaBand(midi, lumi::core_models::valueAtNote(v.stringLengthM, midi, lumi::core_models::Scale::Logarithmic));
+    const double h0 = std::clamp(z.highDecay.count > 0 && z.highDecay.value > 0.0 ? z.highDecay.value : std::sqrt(low * high), low, high);
+    g.push_back({"highDecay", &HammerString::decayHigh, true, low, high, h0, "Bensa 2003"});
     const double s0 = z.twoStageShare.value >= 0.5 && z.t60Late.value > 0.0 ? std::max(z.t60Late.value, d0) : 3.0 * d0;
     g.push_back({"lateDecay", &HammerString::decayLateS, true, s0 / 3.0, 3.0 * s0, s0, "ohne Quelle, Faktor 3"});
     const double cent0 = z.beatingCent.count > 0 ? z.beatingCent.value : 1.0;
@@ -598,8 +598,8 @@ TEST_CASE("Loop Salamander 31d-7 B probe 7.5.4 (LUMIVIZ_75_PROBE)")
                 const std::size_t end = endBeforeFade(sum, wav->rate);
                 left.resize(end);
                 right.resize(end);
-                const lumi::measure::Result el = miss(left, wav->rate, keyFrequency(midi), fft);
-                const lumi::measure::Result er = miss(right, wav->rate, keyFrequency(midi), fft);
+                const lumi::measure::Result el = measureTone(left, wav->rate, keyFrequency(midi), fft);
+                const lumi::measure::Result er = measureTone(right, wav->rate, keyFrequency(midi), fft);
                 std::vector<Partial> hl, hr;
                 for (const Partial& t : el.partials)
                     if (t.k <= kCurvePartials) hl.push_back(t);

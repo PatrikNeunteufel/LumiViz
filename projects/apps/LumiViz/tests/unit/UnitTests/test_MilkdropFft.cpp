@@ -29,15 +29,15 @@ TEST_CASE("MilkdropFft: the same waveform yields the spectrum of the original co
 {
     std::array<float, 576> waveform{};
     for (int i = 0; i < 576; ++i) waveform[static_cast<std::size_t>(i)] = kExpectedWave[i];
-    std::array<float, 512> spek{};
+    std::array<float, 512> spectrum{};
     MilkdropFft fft;
-    fft.spectrum(waveform, spek);
+    fft.spectrum(waveform, spectrum);
 
     float maxAbs = 0.0f;
     float maxExpected = 0.0f;
     for (int i = 0; i < 512; ++i)
     {
-        maxAbs = std::max(maxAbs, std::abs(spek[static_cast<std::size_t>(i)] - kExpectedSpectrum[i]));
+        maxAbs = std::max(maxAbs, std::abs(spectrum[static_cast<std::size_t>(i)] - kExpectedSpectrum[i]));
         maxExpected = std::max(maxExpected, std::abs(kExpectedSpectrum[i]));
     }
     INFO("largest deviation " << maxAbs << " at peak " << maxExpected);

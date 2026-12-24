@@ -112,13 +112,13 @@ TEST_CASE("SPT-3 Tempo map: without points exactly the expression up to version 
 
 TEST_CASE("SPT-3 Tempo map: ramp against the integration and the table from TP1-1 a")
 {
-    struct Fall
+    struct Case
     {
         double from, to;
         double expected[3];  // q = 1, 2, 3
     };
     // recomputed S266 (scipy quad); TP1-1 a gave 1.143 for poco rall. q = 1
-    const Fall cases[] = {
+    const Case cases[] = {
         {132.0, 100.0, {1.145231, 1.137931, 1.130760}},
         {132.0, 66.0, {1.386294, 1.333333, 1.285714}},
         {132.0, 44.0, {1.647918, 1.500000, 1.384615}},
@@ -126,7 +126,7 @@ TEST_CASE("SPT-3 Tempo map: ramp against the integration and the table from TP1-
     constexpr int grid = 4;
     constexpr double start = 16.0;  // the ramp starts after one bar
     constexpr double length = 32.0;  // and lasts two bars
-    for (const Fall& f : cases)
+    for (const Case& f : cases)
         for (int q = 1; q <= 3; ++q)
         {
             CAPTURE(f.from);
@@ -395,11 +395,11 @@ TEST_CASE("SPT3-1 a: Wave clip with Follow tempo stretches continuously by the l
     // smears the start of a tone (pre-echo), with double stretching a threshold triggered about 19 ms too early
     // even with the path up to version 19. Expected: the center of the tone, that is
     // step 4 · beat + 0.04 (480 samples of the file = 0.08 steps at the reference tempo).
-    const auto centroid = [](const Sound& kl, std::int64_t um) {
+    const auto centroid = [](const Sound& kl, std::int64_t resampled) {
         const auto n = static_cast<std::int64_t>(kl.data.size() / 2);
         double sum = 0.0;
         double weighted = 0.0;
-        for (std::int64_t f = std::max<std::int64_t>(0, um - 2400); f < std::min(n, um + 2400); ++f)
+        for (std::int64_t f = std::max<std::int64_t>(0, resampled - 2400); f < std::min(n, resampled + 2400); ++f)
         {
             const double e = static_cast<double>(kl.data[static_cast<std::size_t>(2 * f)]) * kl.data[static_cast<std::size_t>(2 * f)];
             sum += e;

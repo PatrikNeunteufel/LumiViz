@@ -396,7 +396,7 @@ int main(int argc, char* argv[])
         {
             std::vector<double> w(mesh.nodes.size(), 0.0);
             for (std::size_t q = 0; q < w.size(); ++q)
-                if (const int g = s.free[3 * q]; g >= 0) w[q] = mode.form[static_cast<std::size_t>(g)];
+                if (const int g = s.free[3 * q]; g >= 0) w[q] = mode.shape[static_cast<std::size_t>(g)];
             shapes.push_back(std::move(w));
             shapesHz.push_back(mode.frequencyHz);
         }
@@ -458,7 +458,7 @@ int main(int argc, char* argv[])
             {
                 std::vector<double> w(mesh.nodes.size(), 0.0);
                 for (std::size_t q = 0; q < w.size(); ++q)
-                    if (const int gr = s.free[3 * q]; gr >= 0) w[q] = mode.form[static_cast<std::size_t>(gr)];
+                    if (const int gr = s.free[3 * q]; gr >= 0) w[q] = mode.shape[static_cast<std::size_t>(gr)];
                 shapes.push_back(std::move(w));
                 shapesHz.push_back(mode.frequencyHz);
             }

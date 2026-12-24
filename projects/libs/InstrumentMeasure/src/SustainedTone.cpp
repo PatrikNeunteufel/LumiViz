@@ -143,11 +143,11 @@ NoiseInComb noiseInComb(const std::vector<double>& x, int rate, const Pitch& th,
     std::vector<double> noise(nb), tone(nb);
     for (std::size_t s = 0; s < nb; ++s)
     {
-        const double proBin = nNoise[s] > 0.0 ? eNoise[s] / nNoise[s] : 0.0;
-        noise[s] = proBin * nBand[s];
-        tone[s] = std::max(0.0, eTone[s] - proBin * (nBand[s] - nNoise[s]));
+        const double perBin = nNoise[s] > 0.0 ? eNoise[s] / nNoise[s] : 0.0;
+        noise[s] = perBin * nBand[s];
+        tone[s] = std::max(0.0, eTone[s] - perBin * (nBand[s] - nNoise[s]));
         toneTotal += tone[s];
-        k.noiseBinMean.push_back(proBin);
+        k.noiseBinMean.push_back(perBin);
     }
     for (std::size_t s = 0; s < nb; ++s)
     {

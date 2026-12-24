@@ -72,7 +72,7 @@ private:
     void fillList(const QString& select);
     void loadSelected();
     [[nodiscard]] static LevelShape shapeOf(const QComboBox* choice, const LevelShape& fallback);
-    static void showShape(QComboBox* choice, const LevelShape& form);
+    static void showShape(QComboBox* choice, const LevelShape& shape);
 
     QComboBox* m_list = nullptr;
     QDoubleSpinBox* m_level = nullptr;

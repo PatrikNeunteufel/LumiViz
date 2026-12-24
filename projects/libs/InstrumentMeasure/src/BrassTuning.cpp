@@ -211,7 +211,7 @@ struct Key
     double target = 0.0, extra = 0.0, durationS = 4.0;
 };
 
-Measured miss(const Key& t, double fl, double pressure, double lipStart = 0.0)
+Measured measureTone(const Key& t, double fl, double pressure, double lipStart = 0.0)
 {
     checkCancel();
     Measured m;
@@ -252,7 +252,7 @@ BrassStrengthReport field(const Key& t, double flFrom, double flTo, const std::f
     {
         const double p = pressureAt(fl);
         if (p > 0.0)
-            points.push_back(miss(t, fl, p));
+            points.push_back(measureTone(t, fl, p));
         else
             points.emplace_back();
     }
@@ -288,7 +288,7 @@ BrassStrengthReport field(const Key& t, double flFrom, double flTo, const std::f
         const double x = std::log(u.fl) + (0.0 - u.cent) * (std::log(v.fl) - std::log(u.fl)) / (v.cent - u.cent);
         const double p = pressureAt(std::exp(x));
         if (p <= 0.0) break;
-        const Measured m = miss(t, std::exp(x), p);
+        const Measured m = measureTone(t, std::exp(x), p);
         ++b.runs;
         if (!good(m)) break;
         if (std::abs(m.cent) < std::abs(best.cent)) best = m;
@@ -307,7 +307,7 @@ BrassStrengthReport field(const Key& t, double flFrom, double flTo, const std::f
     // closeness to the key. If there is none, the best point stays (the guard reports the key; the fault is then in the
     // model).
     const auto holdsLikeApp = [&](const Measured& m) {
-        const Measured x = miss(t, m.fl, m.pressure, openingOf(m));
+        const Measured x = measureTone(t, m.fl, m.pressure, openingOf(m));
         ++b.runs;
         return good(x) && std::abs(x.cent) <= 10.0;
     };
@@ -532,7 +532,7 @@ BrassTuning brassTuning(const BrassPerformance& performance, const std::vector<i
             // BF2 a: the last point is at the cap
             atCap = gridValue * sKey >= highest;
             const double m = atCap ? highest / sKey : gridValue;
-            const Measured x = miss(t, lipAt(m), m * sKey, openingAt(m));
+            const Measured x = measureTone(t, lipAt(m), m * sKey, openingAt(m));
             const bool holds = x.isFinite && x.hz > 0.0 && x.correct && x.strokeRel > 0.5;
             if (!holds || (laPrevious > -199.0 && x.la < laPrevious - 3.0))
             {

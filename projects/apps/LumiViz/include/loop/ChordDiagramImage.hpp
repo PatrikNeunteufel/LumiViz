@@ -69,11 +69,11 @@ public:
     [[nodiscard]] std::optional<Match> hits(QPointF place) const;
     /// The radius of a dot.
     [[nodiscard]] double radius() const;
-    [[nodiscard]] const QRectF& fretboard() const { return m_brett; }
+    [[nodiscard]] const QRectF& fretboard() const { return m_fretboard; }
     [[nodiscard]] const ChordDiagramWindow& fretWindow() const { return m_window; }
 
 private:
-    QRectF m_brett;  ///< from the lowest to the highest string, from the nut to the last line
+    QRectF m_fretboard;  ///< from the lowest to the highest string, from the nut to the last line
     int m_strings = 6;
     ChordDiagramWindow m_window;
     double m_topHeight = 0.0;

@@ -30,8 +30,8 @@ LoadedHearingThresholds readHearingThresholds(const std::filesystem::path& fileP
         std::vector<std::string> f;
         std::string part;
         while (std::getline(s, part, '\t')) f.push_back(part);
-        const auto broken = [&](const std::string& was) {
-            g.errorText = filePath.string() + " line " + std::to_string(number) + ": " + was;
+        const auto broken = [&](const std::string& what) {
+            g.errorText = filePath.string() + " line " + std::to_string(number) + ": " + what;
             return g;
         };
         if (f.size() < 4) return broken("fewer than four columns");

@@ -82,7 +82,7 @@ bool computeWithTail(const std::shared_ptr<const Program>& program, std::int64_t
     generator.setProgram(program);
     generator.setPosition(start);
     std::int64_t silentSince = -1;  // since when everything after the end has been below the limit
-    std::int64_t still = -1;      // where the tail ends
+    std::int64_t silent = -1;      // where the tail ends
     bool cancelled = false;
     computeBlocks(generator, maximum, waveform.sound.data, [&](std::size_t from, int n) {
         const float* values = waveform.sound.data.data() + 2 * from;
@@ -95,7 +95,7 @@ bool computeWithTail(const std::shared_ptr<const Program>& program, std::int64_t
                 if (silentSince < 0) silentSince = frame;
                 if (frame + 1 - silentSince >= silenceFrames)
                 {
-                    still = silentSince;
+                    silent = silentSince;
                     return false;
                 }
             }
@@ -110,8 +110,8 @@ bool computeWithTail(const std::shared_ptr<const Program>& program, std::int64_t
         return true;
     });
     if (cancelled) return false;
-    waveform.tailTruncated = still < 0;
-    waveform.sound.data.resize(2 * static_cast<std::size_t>(still < 0 ? maximum : still));
+    waveform.tailTruncated = silent < 0;
+    waveform.sound.data.resize(2 * static_cast<std::size_t>(silent < 0 ? maximum : silent));
     return true;
 }
 

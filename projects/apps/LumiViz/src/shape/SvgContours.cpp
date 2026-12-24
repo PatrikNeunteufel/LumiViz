@@ -55,10 +55,10 @@ public:
 
     void updateState(const QPaintEngineState& status) override
     {
-        const QPaintEngine::DirtyFlags was = status.state();
-        if (was.testFlag(QPaintEngine::DirtyTransform)) m_transform = status.transform();
-        if (was.testFlag(QPaintEngine::DirtyBrush)) m_brush = status.brush();
-        if (was.testFlag(QPaintEngine::DirtyPen)) m_pen = status.pen();
+        const QPaintEngine::DirtyFlags what = status.state();
+        if (what.testFlag(QPaintEngine::DirtyTransform)) m_transform = status.transform();
+        if (what.testFlag(QPaintEngine::DirtyBrush)) m_brush = status.brush();
+        if (what.testFlag(QPaintEngine::DirtyPen)) m_pen = status.pen();
     }
 
     void drawPath(const QPainterPath& path) override { remember(path); }

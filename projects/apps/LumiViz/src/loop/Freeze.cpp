@@ -135,16 +135,16 @@ public:
             if (layer.oscillation == Oscillation::Sample) layer.sample = link(layer.sample, sampleFile(layer.sample));
             // 34k-7e: the body of a core layer, like every file from its content (FZ2 a)
             if (isCoreLayer(layer) && !layer.bodyRef.isEmpty()) layer.bodyRef = link(layer.bodyRef, soundboardFile(layer.bodyRef));
-            if (layer.oscillation == Oscillation::Form)
+            if (layer.oscillation == Oscillation::Shape)
             {
                 shape::Drawing drawing;
-                layer.form = shape::getDrawing(layer.form, drawing)
+                layer.shape = shape::getDrawing(layer.shape, drawing)
                                    ? QStringLiteral("shape:") +
                                          QString::fromLatin1(QCryptographicHash::hash(
                                                                  QJsonDocument(shape::asJson(drawing)).toJson(QJsonDocument::Compact),
                                                                  QCryptographicHash::Sha1)
                                                                  .toHex())
-                                   : QStringLiteral("missing:") + layer.form;
+                                   : QStringLiteral("missing:") + layer.shape;
             }
         }
         place->second = QStringLiteral("instrument:") +

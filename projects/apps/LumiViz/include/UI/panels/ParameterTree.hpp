@@ -216,7 +216,7 @@ struct Path
                     case ParamType::Color:
                     {
                         auto* button = new QPushButton(tree);
-                        const auto male = [button](const QColor& c) {
+                        const auto paint = [button](const QColor& c) {
                             button->setText(c.name(QColor::HexRgb));
                             button->setStyleSheet(
                                 QStringLiteral("background:%1; color:%2")
@@ -225,10 +225,10 @@ struct Path
                                              ? QStringLiteral("#000")
                                              : QStringLiteral("#fff")));
                         };
-                        male(detail::asQColor(w.vector));
+                        paint(detail::asQColor(w.vector));
                         QObject::connect(
                             button, &QPushButton::clicked, tree,
-                            [status, p, notify, male, tree]() {
+                            [status, p, notify, paint, tree]() {
                                 auto* z = detail::find(*status, p);
                                 if (z == nullptr) return;
                                 const QColor old = detail::asQColor(z->vector);
@@ -238,7 +238,7 @@ struct Path
                                 if (!fresh.isValid()) return;
                                 z->vector = {{fresh.redF(), fresh.greenF(),
                                               fresh.blueF(), fresh.alphaF()}};
-                                male(fresh);
+                                paint(fresh);
                                 notify();
                             });
                         tree->setItemWidget(row, 1, button);

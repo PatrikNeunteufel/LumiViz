@@ -52,7 +52,7 @@ struct Bridge
     struct Point
     {
         int key = -1;            ///< the key of the bridge point in the body (MIDI, `bridgeKeys` of the body file)
-        std::vector<double> form;  ///< per mode the shape value along its direction, 1/√kg
+        std::vector<double> shape;  ///< per mode the shape value along its direction, 1/√kg
         double spread = 0.0;     ///< φ_rms of the shape values in the statistical part, 1/√kg; 0 = none
         int bridge = 0;              ///< on which bridge (S304, GZ12 a): 0 the main bridge, 1 the 4' bridge of the
                                      ///< harpsichord

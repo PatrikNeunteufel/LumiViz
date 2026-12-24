@@ -202,11 +202,11 @@ TEST_SUITE("ComposerPlayback")
         ClipSegment moveIn;
         moveIn.extentMs = 10000;
         moveIn.placement = 0.25;  // Center at 5 s: the segment lies on [0, 10 s)
-        moveIn.form.kind = FormKind::Piece;
-        moveIn.form.points = {ShapePoint{0.0, 0.0}, ShapePoint{0.6, 0.0}, ShapePoint{1.0, 1.0}};
-        moveIn.form.sanitize();
-        REQUIRE(moveIn.form.points.size() == 3);
-        CHECK(moveIn.form.points.front().y == doctest::Approx(0.0));  // `sanitize` leaves the end at the bottom
+        moveIn.shape.kind = ShapeKind::Piece;
+        moveIn.shape.points = {ShapePoint{0.0, 0.0}, ShapePoint{0.6, 0.0}, ShapePoint{1.0, 1.0}};
+        moveIn.shape.sanitize();
+        REQUIRE(moveIn.shape.points.size() == 3);
+        CHECK(moveIn.shape.points.front().y == doctest::Approx(0.0));  // `sanitize` leaves the end at the bottom
         late.pieces.push_back(moveIn);
         late.out.durationMs = 2000;
         CHECK(late.levelAt(0) == doctest::Approx(0.0));      // the clip is running, invisible
@@ -252,8 +252,8 @@ TEST_SUITE("ComposerPlayback")
         REQUIRE(v[1].pieces.size() == 1);
         CHECK(v[1].pieces[0].placement == doctest::Approx(1.0));
         CHECK(v[1].pieces[0].extentMs == 0);
-        CHECK(v[1].pieces[0].form.kind == FormKind::Piece);
-        CHECK(v[1].pieces[0].form.points.size() == 2);  // an empty shape gets its ends
+        CHECK(v[1].pieces[0].shape.kind == ShapeKind::Piece);
+        CHECK(v[1].pieces[0].shape.points.size() == 2);  // an empty shape gets its ends
         CHECK(report.size() == 2);
         CHECK(k.length() == 10000);                     // End of the last clip
         k.lengthMs = 60000;
@@ -742,7 +742,7 @@ TEST_SUITE("ComposerPlayback")
         // an audio clip (C5): start and end like an image clip, plus song start, song length and level curve
         Clip song = clip(inner, 2000, 62000);
         song.onsetMs = 15000;
-        song.quellMs = 200000;
+        song.sourceMs = 200000;
         song.out = {4000, simpleFade(CurveShape::EaseOut)};
         audio.clips.push_back(song);
         k.channels.push_back(audio);
@@ -776,14 +776,14 @@ TEST_SUITE("ComposerPlayback")
         CHECK(ga.mixMode == MixMode::Additive);
         CHECK(ga.baseLevel == doctest::Approx(0.75));
         CHECK(ga.in.durationMs == 2000);
-        CHECK(ga.in.form.points.front().form == CurveShape::SCurve);
+        CHECK(ga.in.shape.points.front().shape == CurveShape::SCurve);
         CHECK(ga.out.durationMs == 12000);  // the duration that was set, not the compressed one
-        CHECK(ga.out.form.points.front().form == CurveShape::Hold);
+        CHECK(ga.out.shape.points.front().shape == CurveShape::Hold);
         REQUIRE(ga.pieces.size() == 1);
         CHECK(ga.pieces[0].placement == doctest::Approx(0.25));
         CHECK(ga.pieces[0].extentMs == 1500);
         CHECK(ga.pieces[0].flipped);
-        CHECK(same(ga.pieces[0].form, dip()));
+        CHECK(same(ga.pieces[0].shape, dip()));
         CHECK_FALSE(g.channels[1].on);
         CHECK(g.channels[1].clips[0].mixMode == MixMode::Xor);
         CHECK(QFileInfo(g.channels[1].clips[0].file) == QFileInfo(outer));
@@ -792,9 +792,9 @@ TEST_SUITE("ComposerPlayback")
         CHECK(g.channels[2].clips[0].startMs == 2000);
         CHECK(g.channels[2].clips[0].endMs == 62000);
         CHECK(g.channels[2].clips[0].onsetMs == 15000);
-        CHECK(g.channels[2].clips[0].quellMs == 200000);
+        CHECK(g.channels[2].clips[0].sourceMs == 200000);
         CHECK(g.channels[2].clips[0].out.durationMs == 4000);
-        CHECK(g.channels[2].clips[0].out.form.points.front().form == CurveShape::EaseOut);
+        CHECK(g.channels[2].clips[0].out.shape.points.front().shape == CurveShape::EaseOut);
         CHECK(g.channels[2].clips[0].songPosition(1000) == 16000);
         // song start and song length exist only for audio — for an image they are not in the file
         CHECK(channels[2].toObject().value(QStringLiteral("clips")).toArray()[0].toObject()

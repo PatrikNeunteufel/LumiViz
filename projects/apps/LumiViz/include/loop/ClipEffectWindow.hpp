@@ -114,7 +114,7 @@ public:
     bool reset();
 
 Q_SIGNALS:
-    void edited(const lumi::loop::Loop& fresh, const QString& was);
+    void edited(const lumi::loop::Loop& fresh, const QString& what);
 
 private:
     /// A slider with its display: what it reads and what it sets.
@@ -155,9 +155,9 @@ private:
     [[nodiscard]] std::vector<ClipEffects> sameEffects() const;
     /// The same change to all clips with the same sequence (`same`);
     /// reported only if something changes.
-    bool change(const std::function<void(ClipEffects&)>& was);
+    bool change(const std::function<void(ClipEffects&)>& what);
     /// The same change to all marked clips.
-    bool changeAll(const std::function<void(ClipEffects&)>& was);
+    bool changeAll(const std::function<void(ClipEffects&)>& what);
     bool notify(const Loop& fresh);
     void fill();
     void showAddMenu(QPoint bottom);

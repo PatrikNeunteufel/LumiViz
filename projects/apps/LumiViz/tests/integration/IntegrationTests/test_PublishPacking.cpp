@@ -118,7 +118,7 @@ TEST_SUITE("Publish")
         REQUIRE(lp::fromJson(json(content.at(QStringLiteral("data/instruments/pump_bass.lvinst"))), pumpInstrument));
         CHECK(pumpInstrument.title == QStringLiteral("Pump Bass"));
         CHECK(pumpInstrument.layers.at(0).sample == QStringLiteral("user:snare_hit"));
-        CHECK(pumpInstrument.layers.at(1).form == QStringLiteral("heart"));
+        CHECK(pumpInstrument.layers.at(1).shape == QStringLiteral("heart"));
 
         lp::DrumKit kit;
         REQUIRE(lp::fromJson(json(content.at(QStringLiteral("data/kits/mein.lvkit"))), kit));

@@ -1401,7 +1401,7 @@ TEST_CASE("S127 W1 W3 Loop panel: the marker in the editors during Play of the a
     LoopPanel panel(services);  // not shown: no window
     REQUIRE(panel.load(example));
     const Loop& loop = panel.loop();
-    const int spt = loop.stepsPerBar();
+    const int perBar = loop.stepsPerBar();
     // drums_demo: in Drums Grund (bars 1–4), Fill (5–8), Grund (9–12), Break (13–16)
     const LoopClip& secondBase = loop.channels[0].clips[2];
     REQUIRE(secondBase.pattern == loop.channels[0].clips[0].pattern);
@@ -1426,13 +1426,13 @@ TEST_CASE("S127 W1 W3 Loop panel: the marker in the editors during Play of the a
 
     // Play of the whole loop, the position in bar 10, step 4: in the second clip Grund
     REQUIRE(panel.play());
-    const int position = (secondBase.startBar + 1) * spt + 3;
+    const int position = (secondBase.startBar + 1) * perBar + 3;
     panel.setStartPosition(position);
     panel.showStatusNow();
     CHECK(panel.loopPlayer().positionSteps() == doctest::Approx(position));
     CHECK(panel.barRuler()->isPlaying());
     // the cascade (W1 a, addition Patrik): the editor shows the position in the pattern, without Play pattern
-    CHECK(editor->grid()->marker() == doctest::Approx(spt + 3));
+    CHECK(editor->grid()->marker() == doctest::Approx(perBar + 3));
     if (play != nullptr) CHECK(play->text() == QStringLiteral("Play pattern"));
     CHECK(panel.barRuler()->followPlayhead() != lumi::ui::Axis::FollowPlayhead::Off);
     // another pattern in the editor: it does not play at this position
@@ -1470,7 +1470,7 @@ TEST_CASE("S130 W8 a Loop panel: if the Composer plays the same loop several tim
     LoopPanel panel(services);  // not shown: no window
     REQUIRE(panel.load(example));
     const Loop& loop = panel.loop();
-    const int spt = loop.stepsPerBar();
+    const int perBar = loop.stepsPerBar();
     // drums_demo: in Drums Grund (bars 1–4), Fill (5–8), Grund (9–12), Break (13–16)
     const QString reason = loop.channels[0].clips[0].pattern;
     REQUIRE(loop.channels[0].clips[2].pattern == reason);
@@ -1481,9 +1481,9 @@ TEST_CASE("S130 W8 a Loop panel: if the Composer plays the same loop several tim
     // the composer plays this loop three times at once: the loudest in bar 10, step 4
     // (second Grund), softer in bar 2, step 2 (first Grund) and in bar 6 (Fill)
     const double msPerStep = 1000.0 / loop.stepsFromMs(1000.0);
-    const double loudest = 9 * spt + 3;
-    const double softBase = 1 * spt + 1;
-    const double softFill = 5 * spt;
+    const double loudest = 9 * perBar + 3;
+    const double softBase = 1 * perBar + 1;
+    const double softFill = 5 * perBar;
     const QString file = panel.file();
     lumi::loop::setComposerQueries(
         {[] { return true; },
@@ -1503,9 +1503,9 @@ TEST_CASE("S130 W8 a Loop panel: if the Composer plays the same loop several tim
     CHECK(beside[1] == doctest::Approx(softFill));
     // the editor (Grund): the marker in the second clip Grund, the position in the first one faint; Fill does not lie
     // in Grund
-    CHECK(editor->grid()->marker() == doctest::Approx(spt + 3));
+    CHECK(editor->grid()->marker() == doctest::Approx(perBar + 3));
     REQUIRE(editor->grid()->secondaryMarkers().size() == 1);
-    CHECK(editor->grid()->secondaryMarkers()[0] == doctest::Approx(spt + 1));
+    CHECK(editor->grid()->secondaryMarkers()[0] == doctest::Approx(perBar + 1));
 
     const QString image = qEnvironmentVariable("LUMIVIZ_LOOP_W8_BILD");
     if (!image.isEmpty())
@@ -1525,7 +1525,7 @@ TEST_CASE("S130 W8 a Loop panel: if the Composer plays the same loop several tim
     panel.showStatusNow();
     CHECK(panel.barRuler()->secondaryPositionSteps().empty());
     CHECK(editor->grid()->secondaryMarkers().empty());
-    CHECK(editor->grid()->marker() == doctest::Approx(spt + 3));
+    CHECK(editor->grid()->marker() == doctest::Approx(perBar + 3));
     // and not at all: no marker
     lumi::loop::setComposerQueries({});
     panel.showStatusNow();
@@ -1568,19 +1568,19 @@ TEST_CASE("S130 W8-2 a Loop panel: if a pattern lies in two channels at once the
 
     LoopPanel panel(services);  // not shown: no window
     REQUIRE(panel.load(file));
-    const int spt = panel.loop().stepsPerBar();
+    const int perBar = panel.loop().stepsPerBar();
     REQUIRE(panel.openEditor(reason, false));
     DrumEditor* editor = panel.editor();
     REQUIRE(editor != nullptr);
 
     // Play of the whole loop, bar 3, step 13: in Drums bar 3 of the pattern, in Percussion bar 2
     REQUIRE(panel.play());
-    panel.setStartPosition(2 * spt + 12);
+    panel.setStartPosition(2 * perBar + 12);
     panel.showStatusNow();
     // (the loop player runs on for a few microseconds between setting and asking)
-    CHECK(editor->grid()->marker() == doctest::Approx(spt + 12).epsilon(0.01));  // Percussion, started last
+    CHECK(editor->grid()->marker() == doctest::Approx(perBar + 12).epsilon(0.01));  // Percussion, started last
     REQUIRE(editor->grid()->secondaryMarkers().size() == 1);
-    CHECK(editor->grid()->secondaryMarkers()[0] == doctest::Approx(2 * spt + 12).epsilon(0.01));  // Drums, fainter
+    CHECK(editor->grid()->secondaryMarkers()[0] == doctest::Approx(2 * perBar + 12).epsilon(0.01));  // Drums, fainter
     // in bar 1 there is only the clip in Drums: one marker
     panel.setStartPosition(5);
     panel.showStatusNow();
@@ -1609,9 +1609,9 @@ TEST_CASE("Loop in the Composer: a loop clip has no end — the composition leav
     k.completeAudio([](const QString&) -> std::int64_t { return 2000; });
     // the song is shortened to its length, the loop stays and carries no song length
     CHECK(k.channels[0].clips[0].endMs == 9000);
-    CHECK(k.channels[0].clips[0].quellMs == 0);
+    CHECK(k.channels[0].clips[0].sourceMs == 0);
     CHECK(k.channels[0].clips[1].endMs == 12000);
-    CHECK(k.channels[0].clips[1].quellMs == 2000);
+    CHECK(k.channels[0].clips[1].sourceMs == 2000);
 
     // a new loop clip is one pass long and can be dragged to any longer length
     lumi::composer::Channel empty;
@@ -1620,7 +1620,7 @@ TEST_CASE("Loop in the Composer: a loop clip has no end — the composition leav
     REQUIRE(insertSong(k, 1, QStringLiteral("C:/x/beat.lvloop"), 3000, 2000) == 0);
     CHECK(k.channels[1].clips[0].startMs == 3000);
     CHECK(k.channels[1].clips[0].endMs == 5000);
-    CHECK(k.channels[1].clips[0].quellMs == 0);
+    CHECK(k.channels[1].clips[0].sourceMs == 0);
     REQUIRE(dragEdge(k, 1, 0, false, 30000) == 0);
     CHECK(k.channels[1].clips[0].endMs == 30000);
     // a song beside it stops at its length
@@ -1636,7 +1636,7 @@ TEST_CASE("Loop in the Composer: a loop clip has no end — the composition leav
     REQUIRE(loaded.channels.size() == 1);
     REQUIRE(loaded.channels[0].clips.size() == 2);
     CHECK(loaded.channels[0].clips[0].endMs == 9000);
-    CHECK(loaded.channels[0].clips[0].quellMs == 0);
+    CHECK(loaded.channels[0].clips[0].sourceMs == 0);
 }
 
 // =============================================================================

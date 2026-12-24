@@ -179,7 +179,7 @@ class ShapeCourse : public QWidget
 
 public:
     explicit ShapeCourse(QWidget* parent = nullptr);
-    void setForm(const std::shared_ptr<const shape::ToneShape>& form, double harmonics);
+    void setShape(const std::shared_ptr<const shape::ToneShape>& shape, double harmonics);
     /// The two curves, one value between −1 and 1 per position (for tests).
     [[nodiscard]] const std::vector<double>& left() const { return m_left; }
     [[nodiscard]] const std::vector<double>& right() const { return m_right; }
@@ -318,7 +318,7 @@ public:
     [[nodiscard]] double harmonics() const { return m_harmonics; }
     /// What the Preview shows and Play plays: all checked contours as one
     /// path; nullptr = no checked contour.
-    [[nodiscard]] std::shared_ptr<const shape::ToneShape> form() const { return m_form; }
+    [[nodiscard]] std::shared_ptr<const shape::ToneShape> shape() const { return m_shape; }
     /// The contour's share of the round trip (0 … 1); -1 = it does not take part.
     [[nodiscard]] double share(int id) const;
     /// **Play:** one round trip over and over, on the left the sideways movement, on the
@@ -438,11 +438,11 @@ private:
     void applyRevision(Revision status);
     bool m_isMoving = false;  ///< Move point: the state is remembered at the start of the drag
     double m_harmonics = 24.0;
-    std::shared_ptr<const shape::ToneShape> m_form;
+    std::shared_ptr<const shape::ToneShape> m_shape;
 
     ExcerptSource m_source;
     AudioStreamHandle m_mixer = INVALID_STREAM;
-    AudioStreamHandle m_quellHandle = INVALID_STREAM;
+    AudioStreamHandle m_sourceHandle = INVALID_STREAM;
 
     QLabel* m_position = nullptr;
     QPushButton* m_svg = nullptr;

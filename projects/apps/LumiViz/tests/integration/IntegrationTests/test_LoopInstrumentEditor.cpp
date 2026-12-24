@@ -168,8 +168,8 @@ TEST_SUITE("LoopInstrumentEditor")
         Pattern pattern = probe().pattern[0];
         grid.setPattern(pattern, 4, 4);
         QStringList reported;
-        QObject::connect(&grid, &NoteGrid::changed, &grid, [&](const Pattern& fresh, const QString& was) {
-            reported << was;
+        QObject::connect(&grid, &NoteGrid::changed, &grid, [&](const Pattern& fresh, const QString& what) {
+            reported << what;
             // like the editor: the version applies, sorted
             Loop loop;
             loop.pattern = {fresh};
@@ -377,7 +377,7 @@ TEST_SUITE("LoopInstrumentEditor")
         CHECK_FALSE(slider("creatorVoices")->isHidden());
         CHECK(slider("creatorHarmonic2")->isHidden());
         CHECK(slider("creatorDamping")->isHidden());
-        creator.changeLayer([](Layer& s) { s.oscillation = Oscillation::Sinus; });
+        creator.changeLayer([](Layer& s) { s.oscillation = Oscillation::Sine; });
         CHECK_FALSE(slider("creatorHarmonic2")->isHidden());
         slider("creatorHarmonic3")->setValue(40);
         REQUIRE(creator.layer().overtones.size() == 2);
@@ -408,7 +408,7 @@ TEST_SUITE("LoopInstrumentEditor")
             };
             CHECK(slider("creatorPitchSweep")->isHidden());  // the string does not know it
             CHECK(slider("creatorSweepTime")->isHidden());
-            creator.changeLayer([](Layer& s) { s.oscillation = Oscillation::Sinus; });
+            creator.changeLayer([](Layer& s) { s.oscillation = Oscillation::Sine; });
             QSlider* path = slider("creatorPitchSweep");
             QSlider* time = slider("creatorSweepTime");
             CHECK_FALSE(path->isHidden());
@@ -553,7 +553,7 @@ TEST_SUITE("LoopInstrumentEditor")
             {
                 auto* roles = creator.findChild<QScrollArea*>(QStringLiteral("creatorLayerScroll"));
                 REQUIRE(roles != nullptr);
-                creator.changeLayer([](Layer& s) { s.oscillation = Oscillation::Sinus; });  // the most rows
+                creator.changeLayer([](Layer& s) { s.oscillation = Oscillation::Sine; });  // the most rows
                 CHECK(creator.minimumSizeHint().height() < 600);  // the column no longer determines the height
                 creator.setAttribute(Qt::WA_DontShowOnScreen);
                 // 540 instead of 500 (stage 23e): the row Tuning needs one more row of height
@@ -601,7 +601,7 @@ TEST_SUITE("LoopInstrumentEditor")
                 creator.setGroupClosed(QStringLiteral("envelope"), false);
                 creator.setGroupClosed(QStringLiteral("oscillator"), false);
                 creator.changeLayer([](Layer& s) {
-                    s.oscillation = Oscillation::Sinus;
+                    s.oscillation = Oscillation::Sine;
                     s.pitchStartHt = 22.0;
                 });
                 CHECK(creator.grab().save(image + QStringLiteral(".sweep.png")));
@@ -1378,7 +1378,7 @@ TEST_SUITE("LoopInstrumentEditor")
         REQUIRE(previewed.layers.size() == 2);
         CHECK(previewed.layers[0] == creator.layer());
         CHECK(previewed.layers[1].name == QStringLiteral("Reference tone"));
-        CHECK(previewed.layers[1].oscillation == Oscillation::Sinus);
+        CHECK(previewed.layers[1].oscillation == Oscillation::Sine);
         CHECK(previewed.layers[1].offsetSemitones == 12);  // the note the layer is to play
         CHECK(previewed.layers[1].overtones.empty());
         // a computed layer does not have it: the check box is gone and has no effect
@@ -1598,7 +1598,7 @@ TEST_SUITE("LoopInstrumentEditor")
         CHECK(sampleCopyChoice() == SampleCopy::Ask);
 
         // --- back to a computed layer: the rows go again
-        const int asSinus = waveform->findData(static_cast<int>(Oscillation::Sinus));
+        const int asSinus = waveform->findData(static_cast<int>(Oscillation::Sine));
         waveform->setCurrentIndex(asSinus);
         Q_EMIT waveform->activated(asSinus);
         CHECK(fileLine->isHidden());
@@ -1821,7 +1821,7 @@ TEST_SUITE("LoopInstrumentEditor")
         // "open": the box is dimmed; the filter stays in the chain
         slider("creatorCutoff")->setValue(0);
         CHECK(path->boxes()[3].value == QStringLiteral("open"));
-        CHECK(path->boxes()[3].matt);
+        CHECK(path->boxes()[3].dimmed);
         CHECK(series().size() == 3);
         slider("creatorCutoff")->setValue(80);
 
@@ -1835,9 +1835,9 @@ TEST_SUITE("LoopInstrumentEditor")
         // the string has no filter: the box says so
         creator.changeLayer([](Layer& s) { s.oscillation = Oscillation::String; });
         CHECK(path->boxes()[2].value == QStringLiteral("skipped"));
-        CHECK(path->boxes()[2].matt);
+        CHECK(path->boxes()[2].dimmed);
         CHECK(path->boxes()[0].value == QString::fromUtf8("Plucked string · Classic"));  // names the method (stage 23e)
-        creator.changeLayer([](Layer& s) { s.oscillation = Oscillation::Sinus; });
+        creator.changeLayer([](Layer& s) { s.oscillation = Oscillation::Sine; });
 
         // --- at most eight (K4 a): after that Add is gray and nothing more is added
         while (series().size() < static_cast<std::size_t>(kEffectBlocksMax)) REQUIRE(creator.insertDrive());
@@ -2152,8 +2152,8 @@ TEST_SUITE("LoopInstrumentEditor")
         for (const auto& [name, lowest, number] : {std::tuple{QStringLiteral("upright_piano"), QStringLiteral("Keys / Lowest key: A0 (21) [Open]"), 88},
                                                   std::tuple{QStringLiteral("electric_grand_piano"), QStringLiteral("Keys / Lowest key: E1 (28) [Open]"), 73}})
         {
-            const std::string fall = name.toStdString();
-            CAPTURE(fall);
+            const std::string testCase = name.toStdString();
+            CAPTURE(testCase);
             const Instrument* found = findInstrument(name);
             REQUIRE_MESSAGE(found != nullptr, "not found — start from the project root");
             const Instrument inst = *found;
@@ -2527,8 +2527,8 @@ TEST_SUITE("LoopInstrumentEditor")
         InstrumentEditor editor;  // not shown: no window
         Loop loop = probe();
         QStringList reported;
-        QObject::connect(&editor, &InstrumentEditor::edited, &editor, [&](const Loop& fresh, const QString& was) {
-            reported << was;
+        QObject::connect(&editor, &InstrumentEditor::edited, &editor, [&](const Loop& fresh, const QString& what) {
+            reported << what;
             loop = fresh;
             editor.setLoop(loop);
         });
@@ -2705,9 +2705,9 @@ TEST_SUITE("LoopInstrumentEditor")
         };
         auto* waveform = creator.findChild<QComboBox*>(QStringLiteral("creatorWaveform"));
         REQUIRE(waveform != nullptr);
-        const int asForm = waveform->findData(static_cast<int>(Oscillation::Form));
-        REQUIRE(asForm >= 0);
-        CHECK(waveform->itemText(asForm) == QStringLiteral("Shape"));
+        const int asShape = waveform->findData(static_cast<int>(Oscillation::Shape));
+        REQUIRE(asShape >= 0);
+        CHECK(waveform->itemText(asShape) == QStringLiteral("Shape"));
 
         // --- a sine: nothing to be seen of the shape
         for (const char* id : {"creatorShapeName", "creatorShapeBrowse", "creatorShapeContour", "creatorShapeHarmonics",
@@ -2719,10 +2719,10 @@ TEST_SUITE("LoopInstrumentEditor")
         }
 
         // --- Waveform Shape: a shape for the first time; a bundled one, so that something sounds right away
-        waveform->setCurrentIndex(asForm);
-        emit waveform->activated(asForm);
-        CHECK(creator.layer().oscillation == Oscillation::Form);
-        CHECK(creator.layer().form == QStringLiteral("heart"));
+        waveform->setCurrentIndex(asShape);
+        emit waveform->activated(asShape);
+        CHECK(creator.layer().oscillation == Oscillation::Shape);
+        CHECK(creator.layer().shape == QStringLiteral("heart"));
         for (const char* id : {"creatorShapeName", "creatorShapeBrowse", "creatorShapeContour", "creatorShapeHarmonics",
                                     "creatorShapeHarmonicsEnvelope", "creatorShapeAngle", "creatorShapeStart",
                                     "creatorShapeStereoXY", "creatorShapeReverse", "creatorShapePicture", "creatorShapeLegend"})
@@ -2794,7 +2794,7 @@ TEST_SUITE("LoopInstrumentEditor")
 
         // --- another shape: its contours are in the Contour row, the selection falls back to the whole path
         creator.setShape(QStringLiteral("heart_and_star"));
-        CHECK(creator.layer().form == QStringLiteral("heart_and_star"));
+        CHECK(creator.layer().shape == QStringLiteral("heart_and_star"));
         CHECK(name->text() == QStringLiteral("Heart and star"));
         REQUIRE(contour->count() == 3);
         CHECK(contour->itemText(1) == QStringLiteral("1 Heart"));
@@ -2820,7 +2820,7 @@ TEST_SUITE("LoopInstrumentEditor")
         CHECK(tones.size() == 1);
         Instrument preview;
         REQUIRE(loadInstrument(InstrumentCreator::previewFile(), preview));
-        CHECK(preview.layers[0].oscillation == Oscillation::Form);
+        CHECK(preview.layers[0].oscillation == Oscillation::Shape);
         const Sound tone = renderTone(preview, 60, 200.0, 44100);
         CHECK(std::any_of(tone.data.begin(), tone.data.end(), [](float w) { return std::abs(w) > 0.05f; }));
         QFile::remove(InstrumentCreator::previewFile());
@@ -2828,13 +2828,13 @@ TEST_SUITE("LoopInstrumentEditor")
         REQUIRE(creator.saveAs(filePath));
         Instrument loaded;
         REQUIRE(loadInstrument(filePath, loaded));
-        CHECK(loaded.layers[0].form == QStringLiteral("heart"));
+        CHECK(loaded.layers[0].shape == QStringLiteral("heart"));
         CHECK(loaded.layers[0].angleDegrees == doctest::Approx(90.0));
         CHECK(loaded.layers[0].stereoXY);
         InstrumentCreator second;
         second.openInstrument(loaded);
         CHECK(second.findChild<QComboBox*>(QStringLiteral("creatorWaveform"))->currentData().toInt() ==
-              static_cast<int>(Oscillation::Form));
+              static_cast<int>(Oscillation::Shape));
         CHECK(second.findChild<QLabel*>(QStringLiteral("creatorShapeName"))->text() == QStringLiteral("Heart"));
 
         if (const QString target = qEnvironmentVariable("LUMIVIZ_INSTRUMENT_SHAPE_BILD"); !target.isEmpty())
@@ -2842,8 +2842,8 @@ TEST_SUITE("LoopInstrumentEditor")
             InstrumentCreator shown;
             Instrument shownInstrument;
             shownInstrument.title = QStringLiteral("Heart lead");
-            shownInstrument.layers[0].oscillation = Oscillation::Form;
-            shownInstrument.layers[0].form = QStringLiteral("heart");
+            shownInstrument.layers[0].oscillation = Oscillation::Shape;
+            shownInstrument.layers[0].shape = QStringLiteral("heart");
             shownInstrument.layers[0].harmonics = 12.0;
             shownInstrument.layers[0].harmonicsEnvelope = 20.0;
             shownInstrument.layers[0].angleDegrees = 35.0;
@@ -2869,8 +2869,8 @@ TEST_SUITE("LoopInstrumentEditor")
         loop.pattern[0].notes = {{0, 2, 60, 1.0}, {2, 1, 64, 0.5}, {4, 4, 67, 0.8}, {60, 4, 72, 1.0}};
         loop.sanitize();
         QStringList reported;
-        QObject::connect(&editor, &InstrumentEditor::edited, &editor, [&](const Loop& fresh, const QString& was) {
-            reported << was;
+        QObject::connect(&editor, &InstrumentEditor::edited, &editor, [&](const Loop& fresh, const QString& what) {
+            reported << what;
             loop = fresh;
             editor.setLoop(loop);  // like the panel: the version counts
         });
@@ -3112,8 +3112,8 @@ TEST_SUITE("LoopInstrumentEditor")
         InstrumentEditor editor;  // not shown: no window
         Loop loop = probe();
         QStringList reported;
-        QObject::connect(&editor, &InstrumentEditor::edited, &editor, [&](const Loop& fresh, const QString& was) {
-            reported << was;
+        QObject::connect(&editor, &InstrumentEditor::edited, &editor, [&](const Loop& fresh, const QString& what) {
+            reported << what;
             loop = fresh;
             editor.setLoop(loop);
         });
@@ -3179,8 +3179,8 @@ TEST_SUITE("LoopInstrumentEditor")
         InstrumentEditor editor;  // not shown: no window
         Loop loop = probe();
         QStringList reported;
-        QObject::connect(&editor, &InstrumentEditor::edited, &editor, [&](const Loop& fresh, const QString& was) {
-            reported << was;
+        QObject::connect(&editor, &InstrumentEditor::edited, &editor, [&](const Loop& fresh, const QString& what) {
+            reported << what;
             loop = fresh;
             editor.setLoop(loop);  // like the panel: the version counts
         });

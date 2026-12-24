@@ -32,7 +32,7 @@ struct BridgeTone
 {
     std::vector<float> stereo;  ///< interleaved, at `job.rate`, like `convolveWithSoundboard` (units of
                                 ///< `kSoundPressureReference`)
-    bool still = false;         ///< ended by the pressure (otherwise at the limit)
+    bool silent = false;         ///< ended by the pressure (otherwise at the limit)
     int points = 0;             ///< this many bridge points
 };
 

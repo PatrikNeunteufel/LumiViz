@@ -45,7 +45,7 @@ void sanitizeAutotune(Autotune& autotune)
 {
     autotune.rootNote = std::clamp(autotune.rootNote, 0, 11);
     const int scale = static_cast<int>(autotune.scale);
-    if (scale < static_cast<int>(Scale::Chromatic) || scale > static_cast<int>(Scale::Moll))
+    if (scale < static_cast<int>(Scale::Chromatic) || scale > static_cast<int>(Scale::Minor))
         autotune.scale = Scale::Chromatic;
     autotune.strength = inLimits(autotune.strength, 0.0, 1.0, 1.0);
     autotune.speedMs = inLimits(autotune.speedMs, 0.0, kAutotuneSpeedMaxMs, 20.0);
@@ -115,7 +115,7 @@ QString scaleName(Scale scale)
     switch (scale)
     {
     case Scale::Dur: return QStringLiteral("major");
-    case Scale::Moll: return QStringLiteral("minor");
+    case Scale::Minor: return QStringLiteral("minor");
     case Scale::Chromatic: break;
     }
     return QStringLiteral("chromatic");
@@ -124,7 +124,7 @@ QString scaleName(Scale scale)
 Scale scaleFromName(const QString& name)
 {
     if (name == QLatin1String("major")) return Scale::Dur;
-    if (name == QLatin1String("minor")) return Scale::Moll;
+    if (name == QLatin1String("minor")) return Scale::Minor;
     return Scale::Chromatic;
 }
 

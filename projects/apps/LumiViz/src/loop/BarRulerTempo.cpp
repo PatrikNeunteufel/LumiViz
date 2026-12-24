@@ -134,11 +134,11 @@ QString BarRuler::tempoGesture(QPoint place) const
     return tr("Click: add a tempo point here (Alt: off the grid) · Right-click: Clear tempo");
 }
 
-bool BarRuler::reportTempo(Loop fresh, const QString& was)
+bool BarRuler::reportTempo(Loop fresh, const QString& what)
 {
     sanitizeTempo(fresh.tempo, kBpmMin, kBpmMax);
     if (fresh.tempo == m_loop.tempo) return false;
-    apply(fresh, m_channel, m_clip, was);
+    apply(fresh, m_channel, m_clip, what);
     return true;
 }
 
@@ -288,21 +288,21 @@ bool BarRuler::tempoMenu(const QContextMenuEvent& event)
     {
         menu.addAction(tr("Delete point"), this, [this, point] { (void)deleteTempoPoint(point); });
         // TP1-1 a: the curvature of the ramp that starts here — 1, 2, 3, default 3
-        QMenu* form = menu.addMenu(tr("Ramp shape"));
-        form->setObjectName(QStringLiteral("loopTempoShapeMenu"));
-        auto* group = new QActionGroup(form);
+        QMenu* shape = menu.addMenu(tr("Ramp shape"));
+        shape->setObjectName(QStringLiteral("loopTempoShapeMenu"));
+        auto* group = new QActionGroup(shape);
         const int now = m_loop.tempo[static_cast<std::size_t>(point)].q;
         const std::array<QString, 3> names = {tr("1 — even over the steps"), tr("2 — even in time"),
                                               tr("3 — as players do (default)")};
         for (int q = kTempoQMin; q <= kTempoQMax; ++q)
         {
-            QAction* a = form->addAction(names[static_cast<std::size_t>(q - kTempoQMin)]);
+            QAction* a = shape->addAction(names[static_cast<std::size_t>(q - kTempoQMin)]);
             a->setCheckable(true);
             a->setChecked(q == now);
             group->addAction(a);
             connect(a, &QAction::triggered, this, [this, point, q] { (void)setTempoShape(point, q); });
         }
-        form->setEnabled(beginsTempoRamp(m_loop.tempo, static_cast<std::size_t>(point)));
+        shape->setEnabled(beginsTempoRamp(m_loop.tempo, static_cast<std::size_t>(point)));
         menu.addSeparator();
     }
     QAction* clearAction = menu.addAction(tr("Clear tempo"), this, [this] { (void)clearTempo(); });

@@ -103,15 +103,15 @@ cplx sourceAt(const roundtrip::StringValues& sa, double L, const PluckSpec& z, c
     const cplx arg = w * z.width / std::sqrt(T / m);
     const cplx wide = std::exp(-(arg * arg)) * filter;
     const cplx f = -(T * d * L / (xp * (L - xp))) / (kI * w) * wide;
-    const bool filz = R > 0.0;  // buff stop: the reflection at the nut
-    const cplx rho = filz ? nutAt(wl.k, wl.z0, R, a) : cplx(-1.0);
-    cplx g = filz ? f / (2.0 * z0) * (std::exp(-kI * wl.k * xp) + rho * std::exp(-kI * wl.k * (2.0 * L - xp)))
+    const bool felt = R > 0.0;  // buff stop: the reflection at the nut
+    const cplx rho = felt ? nutAt(wl.k, wl.z0, R, a) : cplx(-1.0);
+    cplx g = felt ? f / (2.0 * z0) * (std::exp(-kI * wl.k * xp) + rho * std::exp(-kI * wl.k * (2.0 * L - xp)))
                   : f / (2.0 * z0) * (std::exp(-kI * wl.k * xp) - std::exp(-kI * wl.k * (2.0 * L - xp)));
     if (z.tempo != 0.0)
     {
         const cplx q = -m * (z.tempo / d) * wide;  // force impulse per length and displacement: μ v₀(x) = q y₀(x)
         g += q / (2.0 * z0) *
-             (triangleIntegral(wl.k, xp, L, d) + (filz ? rho : cplx(-1.0)) * std::exp(-2.0 * kI * wl.k * L) * triangleIntegral(-wl.k, xp, L, d));
+             (triangleIntegral(wl.k, xp, L, d) + (felt ? rho : cplx(-1.0)) * std::exp(-2.0 * kI * wl.k * L) * triangleIntegral(-wl.k, xp, L, d));
     }
     return g;
 }
@@ -582,7 +582,7 @@ Loop::State::State(const LoopJob& a)
     if (a.strings.empty() || a.bridge == nullptr || a.points.empty())
         throw std::invalid_argument("plucked string loop: strings, bridge and bridge points are required");
     for (const Bridge::Point* p : a.points)
-        if (p == nullptr || p->form.size() != a.bridge->modes.size())
+        if (p == nullptr || p->shape.size() != a.bridge->modes.size())
             throw std::invalid_argument("plucked string loop: a bridge point does not carry a value for every mode");
     S = a.strings.size(), P = 2 * S, K = a.points.size(), D = 2 * K, N = a.bridge->modes.size();
     for (const LoopString& s : a.strings)
@@ -626,8 +626,8 @@ Loop::State::State(const LoopJob& a)
         const double angle = m.angleDegrees * kPi / 180.0;
         for (std::size_t k = 0; k < K; ++k)
         {
-            e[2 * k * N + n] = a.points[k]->form[n] * std::cos(angle);
-            e[(2 * k + 1) * N + n] = a.points[k]->form[n] * std::sin(angle);
+            e[2 * k * N + n] = a.points[k]->shape[n] * std::cos(angle);
+            e[(2 * k + 1) * N + n] = a.points[k]->shape[n] * std::sin(angle);
         }
     }
     // LS3-2 a, LS3-2-1 a: at points without a plucked string the shape values above the limit are zero (before the

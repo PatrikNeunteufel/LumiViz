@@ -255,13 +255,13 @@ std::vector<FreeString> freeStrings(const PluckPerformance& s, int note, int str
 double freeToSilence(const FreeString& stringIndex, const Bridge& bridge, const Bridge::Point& point)
 {
     const double f1 = roundtrip::fundamentalOfString(stringIndex.stringIndex.values, stringIndex.stringIndex.length);
-    if (f1 <= 0.0 || point.form.size() != bridge.modes.size()) return 0.0;
+    if (f1 <= 0.0 || point.shape.size() != bridge.modes.size()) return 0.0;
     const double w = 2.0 * std::numbers::pi * f1;
     std::complex<double> Y = 0.0;
     for (std::size_t n = 0; n < bridge.modes.size(); ++n)
     {
         const Bridge::Mode& m = bridge.modes[n];
-        const double phi = point.form[n] * std::cos(m.angleDegrees * std::numbers::pi / 180.0);
+        const double phi = point.shape[n] * std::cos(m.angleDegrees * std::numbers::pi / 180.0);
         const double wn = 2.0 * std::numbers::pi * m.hz;
         Y += phi * phi * std::complex<double>(0.0, w) / std::complex<double>(wn * wn - w * w, m.loss * wn * w);
     }

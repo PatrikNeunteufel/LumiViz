@@ -696,7 +696,7 @@ TEST_SUITE("LoopSympatheticResonance")
                 }
                 return 10.0 * std::log10(errorText / energy(x) + 1e-30);
             };
-            std::size_t bytes120 = 0, bytes60 = 0, bytesStill80 = 0, bytesStill60 = 0;
+            std::size_t bytes120 = 0, bytes60 = 0, bytesSilent80 = 0, bytesSilent60 = 0;
             t = Clock::now();
             const std::vector<float> s120 = sum(exact, km::kSympatheticThresholdDb, bytes120);
             const double time120 = seconds(t);
@@ -710,7 +710,7 @@ TEST_SUITE("LoopSympatheticResonance")
             // a window ends earlier: silent at −80 and −60 dB below its peak instead of −120 dB
             for (const double silence : {80.0, 60.0})
             {
-                std::size_t& bytes = silence > 70.0 ? bytesStill80 : bytesStill60;
+                std::size_t& bytes = silence > 70.0 ? bytesSilent80 : bytesSilent60;
                 t = Clock::now();
                 const std::vector<float> s = sum(exact, silence, bytes);
                 const double time = seconds(t);

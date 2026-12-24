@@ -181,7 +181,7 @@ public:
 Q_SIGNALS:
     void trackSelected(int track);
     /// The steps have changed: the pattern afterwards and a word for undo.
-    void changed(const lumi::loop::Pattern& fresh, const QString& was);
+    void changed(const lumi::loop::Pattern& fresh, const QString& what);
     /// Marks, insertion marker or message have changed.
     void selectionChanged();
     /// A click into the row of bars has set the playhead (B4 b).
@@ -210,13 +210,13 @@ private:
     [[nodiscard]] int trackNear(int y) const;
     void frameTo(QPoint place);
     /// Apply a change of our own: show, report, set the marks.
-    void apply(const Pattern& fresh, const std::vector<StepPlace>& markers, const QString& was);
+    void apply(const Pattern& fresh, const std::vector<StepPlace>& markers, const QString& what);
     bool moveMarked(int trackOffset, int stepOffset, bool wrapAround);
 
     Pattern m_pattern;
     double m_stepWidth = kStepWidth;  ///< E-Z1 a: the zoom of the time
     int m_rowPercent = 100;                ///< E-Z1 a: the zoom of the height
-    int m_radRest = 0;  ///< what the mouse wheel has not yet turned into a full notch (height zoom)
+    int m_wheelRest = 0;  ///< what the mouse wheel has not yet turned into a full notch (height zoom)
     /// How far a step reaches on average (width, spacing, share of the beat spacing).
     [[nodiscard]] double stepExtent() const;
     int m_beats = 4;
@@ -459,7 +459,7 @@ public:
 
 Q_SIGNALS:
     /// A change is complete: the new version of the loop and a word for undo.
-    void edited(const lumi::loop::Loop& fresh, const QString& was);
+    void edited(const lumi::loop::Loop& fresh, const QString& what);
     /// "Play pattern" / "Stop": play this pattern alone, or stop.
     void playRequested(bool play);
     /// Audition one hit of this track of the pattern (Play in the panel behind "…").
@@ -518,7 +518,7 @@ private:
     [[nodiscard]] const Track* trackAt(int track) const;
     /// Change a track and report the new version. false = it does not
     /// exist, or nothing has changed.
-    bool changeTrack(int track, const QString& was, const std::function<void(Track&)>& tu);
+    bool changeTrack(int track, const QString& what, const std::function<void(Track&)>& action);
 
     /// Dragging a track by its name (7b a): determine the target under the mouse
     /// and set the line; `end` = released (move) or cancelled.

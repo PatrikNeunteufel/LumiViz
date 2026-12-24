@@ -612,8 +612,8 @@ TEST_CASE("Loop Signal path: the layer computes its chain — the order can be h
 {
     // --- Drive before or behind the Envelope (K2 a): behind it, it distorts the already soft
     //     tone less hard, but raises it — in the held part the tone is much louder
-    const Instrument before = withChain(Oscillation::Sinus, {LayerDrive{0.8}, LayerEnvelope{}});
-    const Instrument behind = withChain(Oscillation::Sinus, {LayerEnvelope{}, LayerDrive{0.8}});
+    const Instrument before = withChain(Oscillation::Sine, {LayerDrive{0.8}, LayerEnvelope{}});
+    const Instrument behind = withChain(Oscillation::Sine, {LayerEnvelope{}, LayerDrive{0.8}});
     const Sound toneBefore = renderTone(before, 57, 600.0, kRate);
     const Sound toneAfter = renderTone(behind, 57, 600.0, kRate);
     REQUIRE(toneBefore.frames() == toneAfter.frames());

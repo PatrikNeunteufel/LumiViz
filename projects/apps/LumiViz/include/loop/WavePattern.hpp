@@ -59,7 +59,7 @@ enum class Scale : int
 {
     Chromatic = 0,
     Dur = 1,
-    Moll = 2,
+    Minor = 2,
 };
 
 /// A section of the Autotune lane (WV4 a): from `start` to `end` (seconds of the file)

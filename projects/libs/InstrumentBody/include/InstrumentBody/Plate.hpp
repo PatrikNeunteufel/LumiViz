@@ -844,10 +844,10 @@ struct Sampling
 }
 
 /// The value of a shape (numbered like K and M) at the sampled position.
-[[nodiscard]] inline double valueAt(const Sampling& a, const std::vector<double>& form)
+[[nodiscard]] inline double valueAt(const Sampling& a, const std::vector<double>& shape)
 {
     double w = 0.0;
-    for (std::size_t i = 0; i < a.sizes.size(); ++i) w += a.weights[i] * form[static_cast<std::size_t>(a.sizes[i])];
+    for (std::size_t i = 0; i < a.sizes.size(); ++i) w += a.weights[i] * shape[static_cast<std::size_t>(a.sizes[i])];
     return w;
 }
 

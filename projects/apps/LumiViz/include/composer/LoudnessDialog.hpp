@@ -41,7 +41,7 @@ class LoudnessDialog : public QDialog
 
 public:
     /// How the panel executes an undo step (`ComposerPanel::edit`).
-    using Edit = std::function<void(const Composition& fresh, const QString& was)>;
+    using Edit = std::function<void(const Composition& fresh, const QString& what)>;
 
     /// `engine` may be missing — then the dialog measures nothing (all rows "not readable").
     LoudnessDialog(Session& session, IAudioEngine* engine, Edit edit, QWidget* parent = nullptr);
@@ -98,7 +98,7 @@ private:
     void redo();
     /// Measure the next waiting row (from the cache, otherwise in the thread).
     void measureNext();
-    void takeResult(const MatchingRow& was, std::optional<audio::Loudness> result);
+    void takeResult(const MatchingRow& what, std::optional<audio::Loudness> result);
     void haltMeasurement();
     void rememberTargetChoice() const;
 

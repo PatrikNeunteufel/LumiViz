@@ -463,9 +463,9 @@ TEST_CASE("Loop body 34k-5 hole ring piston")
     for (const double z : {0.05, 0.2, 1.0}) places.push_back({"z" + std::to_string(z), {0.0, 0.0}, z, "Achse"});
     const kp::Evaluation evaluation(s, kp::LagrangeTriangle(k), {}, places, air);
     kp::Mode mode;
-    mode.form.assign(static_cast<std::size_t>(s.k.n), 0.0);
+    mode.shape.assign(static_cast<std::size_t>(s.k.n), 0.0);
     for (std::size_t q = 0; q < s.nodes.size(); ++q)
-        if (const int g = s.free[3 * q]; g >= 0) mode.form[static_cast<std::size_t>(g)] = 1.0;
+        if (const int g = s.free[3 * q]; g >= 0) mode.shape[static_cast<std::size_t>(g)] = 1.0;
     const std::complex<double> i(0.0, 1.0);
     for (const double f : {200.0, 2000.0, 8000.0})
     {

@@ -34,11 +34,11 @@ Curve constant(double w, EvidenceLevel b, const std::string& h, const StringPerf
 }
 
 /// Transfer a curve of the grand piano to this key range (the same sample points).
-Curve fromGrandPiano(const Curve& k, const std::string& was)
+Curve fromGrandPiano(const Curve& k, const std::string& what)
 {
     Curve c = k;
     c.evidenceLevel = EvidenceLevel::Open;
-    c.origin = was + " vom Fluegel uebertragen (Vorbild, an Salamander gemessen) — offen";
+    c.origin = what + " vom Fluegel uebertragen (Vorbild, an Salamander gemessen) — offen";
     return c;
 }
 

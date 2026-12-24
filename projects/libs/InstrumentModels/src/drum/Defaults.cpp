@@ -106,11 +106,11 @@ DrumPerformance buildDefaultBassDrum()
     s.membranes = {fell(0.279, 1200.0), fell(0.279, 1000.0)};
     s.kettle.volumeM3 = kPi * 0.279 * 0.279 * 0.4;
     s.strikePositionRel = 0.15;
-    ImpulseExciter filz;
-    filz.massKg = 0.12;  // open
-    filz.q0 = 2.0;
-    filz.p = 2.0;
-    s.mallet = filz;
+    ImpulseExciter felt;
+    felt.massKg = 0.12;  // open
+    felt.q0 = 2.0;
+    felt.p = 2.0;
+    s.mallet = felt;
     s.tempoPp = 0.5;
     s.tempoFf = 4.0;
     s.toHz = 1200.0;

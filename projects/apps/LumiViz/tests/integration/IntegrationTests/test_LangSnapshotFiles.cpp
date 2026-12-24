@@ -121,15 +121,15 @@ bool moved(bool saved, const QString& path, const QString& to) { return saved &&
 
 const std::map<QString, RoundTrip>& roundTrips()
 {
-    using lumi::composer::FormKind;
-    static const auto curve = [](FormKind kind)
+    using lumi::composer::ShapeKind;
+    static const auto curve = [](ShapeKind kind)
     {
         return [kind](const QString& from, const QString& to, QStringList&)
         {
-            lumi::composer::LevelShape form;
+            lumi::composer::LevelShape shape;
             QString path;
-            return lumi::composer::formpresets::load(from, kind, form) &&
-                   moved(lumi::composer::formpresets::save(QStringLiteral("snapshot"), form, &path), path, to);
+            return lumi::composer::formpresets::load(from, kind, shape) &&
+                   moved(lumi::composer::formpresets::save(QStringLiteral("snapshot"), shape, &path), path, to);
         };
     };
     static const std::map<QString, RoundTrip> all = {
@@ -175,8 +175,8 @@ const std::map<QString, RoundTrip>& roundTrips()
              return lumi::composer::loadComposition(from, composition, &report) &&
                     lumi::composer::saveComposition(composition, to);
          }},
-        {QStringLiteral("lvfade"), curve(FormKind::Fade)},
-        {QStringLiteral("lvshape"), curve(FormKind::Piece)},
+        {QStringLiteral("lvfade"), curve(ShapeKind::Fade)},
+        {QStringLiteral("lvshape"), curve(ShapeKind::Piece)},
         {QStringLiteral("lvmute"),
          [](const QString& from, const QString& to, QStringList&)
          {

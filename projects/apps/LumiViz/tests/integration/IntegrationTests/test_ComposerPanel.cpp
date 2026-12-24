@@ -790,7 +790,7 @@ TEST_SUITE("ComposerPanel")
             CHECK(axis->isTotalSelected());
             // the shape (the path of the right-click)
             axis->setFadeShape(master, 0, true, CurveShape::SCurve);
-            CHECK(session->composition().fadeInShape.points.front().form == CurveShape::SCurve);
+            CHECK(session->composition().fadeInShape.points.front().shape == CurveShape::SCurve);
 
             // a segment at 30 s: it lies at a fixed time, the Curve Editor opens
             axis->addSegment(master, 0, 30000);
@@ -1259,8 +1259,8 @@ TEST_SUITE("ComposerPanel")
             CHECK(ownerWindow->part() == Part{PartKind::In, -1});
             ShapeCanvas* area = ownerWindow->area();
             REQUIRE(wait([&] { return area->width() > 150 && area->height() > 100; }));
-            REQUIRE(area->form().points.size() == 2);
-            CHECK(area->form().points[0].form == CurveShape::Bezier);
+            REQUIRE(area->shape().points.size() == 2);
+            CHECK(area->shape().points[0].shape == CurveShape::Bezier);
             auto* title = ownerWindow->findChild<QLabel*>(QStringLiteral("curveTitle"));
             auto* presets = ownerWindow->findChild<QComboBox*>(QStringLiteral("curvePreset"));
             auto* duration = ownerWindow->findChild<QDoubleSpinBox*>(QStringLiteral("curveDuration"));
@@ -1283,11 +1283,11 @@ TEST_SUITE("ComposerPanel")
 
             // one more point: the fade has two sections — via undo, the window shows the status
             area->insertPoint(0.5, 0.9);
-            REQUIRE(theClip().in.form.points.size() == 3);
-            CHECK(theClip().in.form.points[1].y == doctest::Approx(0.9));
+            REQUIRE(theClip().in.shape.points.size() == 3);
+            CHECK(theClip().in.shape.points[1].y == doctest::Approx(0.9));
             CHECK(theClip().levelAt(1500) == doctest::Approx(0.9));
             CHECK(bus->undoDescription() == "Add curve point");
-            CHECK(area->form().points.size() == 3);
+            CHECK(area->shape().points.size() == 3);
             CHECK(area->selectedPoint() == 1);
             // the length can still be dragged on the timeline, there are no handles there any more
             CHECK(axis->fadeHandle(0, 0, true).x() >= 0);
@@ -1295,40 +1295,40 @@ TEST_SUITE("ComposerPanel")
             dragMove(axis, axis->fadeHandle(0, 0, true),
                  QPoint(axis->xOf(9000), axis->fadeHandle(0, 0, true).y()));
             CHECK(theClip().in.durationMs == 4000);
-            CHECK(theClip().in.form.points.size() == 3);  // the shape stayed
+            CHECK(theClip().in.shape.points.size() == 3);  // the shape stayed
             REQUIRE(bus->undo());
             CHECK(theClip().in.durationMs == 3000);
 
             // drag the point with the mouse: to the bottom left
             dragMove(area, area->pointPlace(1), area->placeOf(0.25, 0.5));
-            CHECK(theClip().in.form.points[1].x == doctest::Approx(0.25).epsilon(0.03));
-            CHECK(theClip().in.form.points[1].y == doctest::Approx(0.5).epsilon(0.03));
+            CHECK(theClip().in.shape.points[1].x == doctest::Approx(0.25).epsilon(0.03));
+            CHECK(theClip().in.shape.points[1].y == doctest::Approx(0.5).epsilon(0.03));
             CHECK(bus->undoDescription() == "Move curve point");
             // the ends of a fade stay where they are
             dragMove(area, area->pointPlace(0), area->placeOf(0.2, 0.6));
-            CHECK(theClip().in.form.points[0].y == doctest::Approx(0.0));
+            CHECK(theClip().in.shape.points[0].y == doctest::Approx(0.0));
             CHECK(bus->undoDescription() == "Move curve point");
             // a double-click on an empty spot sets a point, a double-click on it removes it
             doubleClick(area, area->placeOf(0.8, 0.2));
-            REQUIRE(theClip().in.form.points.size() == 4);
+            REQUIRE(theClip().in.shape.points.size() == 4);
             doubleClick(area, area->pointPlace(2));
-            REQUIRE(theClip().in.form.points.size() == 3);
+            REQUIRE(theClip().in.shape.points.size() == 3);
             CHECK(bus->undoDescription() == "Delete curve point");
             doubleClick(area, area->pointPlace(0));  // an end stays
-            CHECK(theClip().in.form.points.size() == 3);
+            CHECK(theClip().in.shape.points.size() == 3);
 
             // undo: back step by step — the window follows
             REQUIRE(bus->undo());  // the point at 0.8 is back
             REQUIRE(bus->undo());  // ... and gone again
             REQUIRE(bus->undo());  // the dragged point is at 0.5 / 0.9 again
-            CHECK(area->form().points[1].x == doctest::Approx(0.5));
+            CHECK(area->shape().points[1].x == doctest::Approx(0.5));
             REQUIRE(bus->undo());
-            CHECK(theClip().in.form.points.size() == 2);
-            CHECK(area->form().points.size() == 2);
+            CHECK(theClip().in.shape.points.size() == 2);
+            CHECK(area->shape().points.size() == 2);
 
             // the shape of a section
             area->setSectionShape(0, CurveShape::EaseIn);
-            CHECK(theClip().in.form.points[0].form == CurveShape::EaseIn);
+            CHECK(theClip().in.shape.points[0].shape == CurveShape::EaseIn);
             CHECK(bus->undoDescription() == "Change curve shape");
 
             // Presets: save, the list shows it as the one in effect; change — "custom"; load; delete
@@ -1339,7 +1339,7 @@ TEST_SUITE("ComposerPanel")
             area->setSectionShape(0, CurveShape::Linear);
             CHECK(presets->currentIndex() == 0);
             REQUIRE(ownerWindow->loadPreset(QStringLiteral("mein anlauf")));
-            CHECK(theClip().in.form.points[0].form == CurveShape::EaseIn);
+            CHECK(theClip().in.shape.points[0].shape == CurveShape::EaseIn);
             CHECK(theClip().in.durationMs == 3000);  // the duration is not part of the preset
             CHECK(bus->undoDescription() == "Load curve preset");
             CHECK(presets->currentText() == QStringLiteral("Mein Anlauf"));
@@ -1353,9 +1353,9 @@ TEST_SUITE("ComposerPanel")
             // the same presets are in the right-click menu of the timeline (here: choosing from it)
             REQUIRE(formpresets::save(QStringLiteral("Steil"), simpleFade(CurveShape::Exponential)));
             axis->setFadePreset(0, 0, true, QStringLiteral("Steil"));
-            CHECK(theClip().in.form.points[0].form == CurveShape::Exponential);
+            CHECK(theClip().in.shape.points[0].shape == CurveShape::Exponential);
             CHECK(theClip().in.durationMs == 3000);                            // the duration stays
-            CHECK(theClip().out.form.points[0].form == CurveShape::SCurve);  // the other side too
+            CHECK(theClip().out.shape.points[0].shape == CurveShape::SCurve);  // the other side too
             CHECK(bus->undoDescription() == "Change fade shape");
             CHECK(presets->currentText() == QStringLiteral("Steil"));  // the Curve Editor shows it
             {
@@ -1365,7 +1365,7 @@ TEST_SUITE("ComposerPanel")
                 CHECK(bus->undoCount() == steps);
             }
             REQUIRE(bus->undo());
-            CHECK(theClip().in.form.points[0].form == CurveShape::EaseIn);
+            CHECK(theClip().in.shape.points[0].shape == CurveShape::EaseIn);
 
             // the duration; together longer than the clip: both numbers, the one that was set stays
             duration->setValue(4.0);
@@ -1425,8 +1425,8 @@ TEST_SUITE("ComposerPanel")
             CHECK(bus->undoDescription() == "Change shape width");
             // the ends of a segment may move in height, not sideways
             dragMove(area, area->pointPlace(0), area->placeOf(0.3, 0.5));
-            CHECK(theClip().pieces[0].form.points[0].x == doctest::Approx(0.0));
-            CHECK(theClip().pieces[0].form.points[0].y == doctest::Approx(0.5).epsilon(0.03));
+            CHECK(theClip().pieces[0].shape.points[0].x == doctest::Approx(0.0));
+            CHECK(theClip().pieces[0].shape.points[0].y == doctest::Approx(0.5).epsilon(0.03));
             REQUIRE(bus->undo());
 
             // the window follows the part that is opened
@@ -1443,16 +1443,16 @@ TEST_SUITE("ComposerPanel")
             // of the fade-out the level is already low
             const QRect whole = area->rect();
             doubleClick(area, QPoint(whole.left() + whole.width() / 4, whole.top() + whole.height() * 3 / 4));
-            REQUIRE(theClip().out.form.points.size() == 3);
-            CHECK(theClip().out.form.points[1].x > 0.6);  // in the shape it lies at the back
-            CHECK(theClip().out.form.points[1].y < 0.4);
+            REQUIRE(theClip().out.shape.points.size() == 3);
+            CHECK(theClip().out.shape.points[1].x > 0.6);  // in the shape it lies at the back
+            CHECK(theClip().out.shape.points[1].y < 0.4);
             {
                 const Area out = theClip().distribution().out;
                 const double level = theClip().levelAt(out.fromMs + out.extentMs() / 4);
                 CHECK(level < 0.5 * 0.45);  // Base level 0.5; linear would be 0.5 * 0.75
             }
             REQUIRE(bus->undo());
-            CHECK(theClip().out.form.points.size() == 2);
+            CHECK(theClip().out.shape.points.size() == 2);
             doubleClick(axis, QPoint(axis->xOf(5000 + 5000), axis->yOfRow(0) + 6));
             CHECK(ownerWindow->part() == Part{PartKind::Segment, 0});
 
@@ -1487,11 +1487,11 @@ TEST_SUITE("ComposerPanel")
             // a segment preset from the right-click menu: only the shape changes
             {
                 LevelShape pointed = dip();
-                pointed.points[0].form = CurveShape::Linear;
-                pointed.points[1].form = CurveShape::Linear;
+                pointed.points[0].shape = CurveShape::Linear;
+                pointed.points[1].shape = CurveShape::Linear;
                 REQUIRE(formpresets::save(QStringLiteral("Spitz"), pointed));
                 axis->setSegmentPreset(0, 0, 0, QStringLiteral("Spitz"));
-                CHECK(same(theClip().pieces[0].form, pointed));
+                CHECK(same(theClip().pieces[0].shape, pointed));
                 CHECK(theClip().pieces[0].flipped);  // Flipped, placement and extent stay
                 CHECK(theClip().pieces[0].extentMs == 4000);
                 CHECK(bus->undoDescription() == "Change shape curve");
@@ -1501,7 +1501,7 @@ TEST_SUITE("ComposerPanel")
                 axis->setSegmentPreset(0, 0, 4, QStringLiteral("Spitz"));  // no such segment
                 CHECK(bus->undoCount() == steps);
                 REQUIRE(bus->undo());
-                CHECK(same(theClip().pieces[0].form, dip()));
+                CHECK(same(theClip().pieces[0].shape, dip()));
             }
 
             if (const QString image = qEnvironmentVariable("LUMIVIZ_COMPOSER_PANEL_BILD"); !image.isEmpty())
@@ -1518,7 +1518,7 @@ TEST_SUITE("ComposerPanel")
             CHECK_FALSE(area->editable());
             const auto steps = bus->undoCount();
             area->insertPoint(0.3, 0.3);
-            CHECK(theClip().pieces[0].form.points.size() == 3);
+            CHECK(theClip().pieces[0].shape.points.size() == 3);
             CHECK(bus->undoCount() == steps);
             edit->click();
             REQUIRE(axis->edit());
@@ -1544,7 +1544,7 @@ TEST_SUITE("ComposerPanel")
             session->applyComposition(without);
             axis->setFadePreset(0, 0, true, QStringLiteral("Steil"));
             CHECK(theClip().in.durationMs == 2000);
-            CHECK(theClip().in.form.points[0].form == CurveShape::Exponential);
+            CHECK(theClip().in.shape.points[0].shape == CurveShape::Exponential);
         }
 
         // --- into a gap: the new clip only reaches to the next one
@@ -1584,9 +1584,9 @@ TEST_SUITE("ComposerPanel")
             QDragEnterEvent intoSegment(place.toPoint(), Qt::CopyAction, &data, Qt::LeftButton, Qt::NoModifier);
             QCoreApplication::sendEvent(axis, &intoSegment);
             CHECK(intoSegment.isAccepted());
-            QDropEvent fall(place, Qt::CopyAction, &data, Qt::LeftButton, Qt::NoModifier);
-            QCoreApplication::sendEvent(axis, &fall);
-            CHECK(fall.isAccepted());
+            QDropEvent testCase(place, Qt::CopyAction, &data, Qt::LeftButton, Qt::NoModifier);
+            QCoreApplication::sendEvent(axis, &testCase);
+            CHECK(testCase.isAccepted());
             REQUIRE(channels()[0].clips.size() == 2);
             CHECK(channels()[0].clips[1].file == blue);
             CHECK(channels()[0].clips[1].startMs == 26000);
@@ -1667,8 +1667,8 @@ TEST_SUITE("ComposerPanel")
         tone.name = QStringLiteral("A1");
         tone.kind = ChannelKind::Audio;
         tone.clips = {clip(one, 0, 30000), clip(two, 32000, 60000)};
-        tone.clips[0].quellMs = 30000;
-        tone.clips[1].quellMs = 28000;
+        tone.clips[0].sourceMs = 30000;
+        tone.clips[1].sourceMs = 28000;
         tone.clips[0].gainDb = 6.0;
         k.channels = {imageChannel, tone};
         const QString file = dir.filePath(QStringLiteral("gain.lvcomp"));
@@ -1916,7 +1916,7 @@ TEST_SUITE("ComposerPanel")
         CHECK(channels()[1].clips[0].file == one);
         CHECK(channels()[1].clips[0].startMs == 2000);
         CHECK(channels()[1].clips[0].endMs == 22000);
-        CHECK(channels()[1].clips[0].quellMs == 20000);
+        CHECK(channels()[1].clips[0].sourceMs == 20000);
         CHECK(channels()[1].clips[0].onsetMs == 0);
         CHECK(bus->undoDescription() == "Add song");
         CHECK(session->lengthMs() == 22000);  // the end follows the audio too
@@ -1952,9 +1952,9 @@ TEST_SUITE("ComposerPanel")
             QDragEnterEvent intoSegment(place.toPoint(), Qt::CopyAction, &data, Qt::LeftButton, Qt::NoModifier);
             QCoreApplication::sendEvent(axis, &intoSegment);
             CHECK(intoSegment.isAccepted());
-            QDropEvent fall(place, Qt::CopyAction, &data, Qt::LeftButton, Qt::NoModifier);
-            QCoreApplication::sendEvent(axis, &fall);
-            CHECK(fall.isAccepted());
+            QDropEvent testCase(place, Qt::CopyAction, &data, Qt::LeftButton, Qt::NoModifier);
+            QCoreApplication::sendEvent(axis, &testCase);
+            CHECK(testCase.isAccepted());
             REQUIRE(channels()[1].clips.size() == 2);
             CHECK(channels()[1].clips[1].file == two);
             CHECK(channels()[1].clips[1].startMs == 24000);
@@ -2195,7 +2195,7 @@ TEST_SUITE("ComposerPanel")
         REQUIRE(axis->paste());
         REQUIRE(channels()[1].clips.size() == 2);
         CHECK(channels()[1].clips[1].startMs == 20000);
-        CHECK(channels()[1].clips[1].quellMs == 20000);
+        CHECK(channels()[1].clips[1].sourceMs == 20000);
         // and a song does not go into an image channel
         click(*axis, place(0, 100000));
         CHECK(axis->markerChannel() == 0);
@@ -2314,19 +2314,19 @@ TEST_SUITE("ComposerPanel")
 
         SUBCASE("the mouse wheel without a key scrolls; the bar and the axis stay in step")
         {
-            const auto rad = [&](int grid, Qt::KeyboardModifiers keys) {
+            const auto wheel = [&](int grid, Qt::KeyboardModifiers keys) {
                 const QPointF place(xCenter, 100);
                 QWheelEvent event(place, axis->mapToGlobal(place), QPoint(), QPoint(0, grid), Qt::NoButton,
                                      keys, Qt::NoScrollPhase, false);
                 QCoreApplication::sendEvent(axis, &event);
             };
-            rad(-120, Qt::NoModifier);
+            wheel(-120, Qt::NoModifier);
             CHECK(axis->rollY() == 60);
             CHECK(beam->value() == 60);
-            rad(120, Qt::NoModifier);
+            wheel(120, Qt::NoModifier);
             CHECK(axis->rollY() == 0);
             // with Ctrl it does not scroll (that becomes the time zoom)
-            rad(-120, Qt::ControlModifier);
+            wheel(-120, Qt::ControlModifier);
             CHECK(axis->rollY() == 0);
 
             beam->setValue(120);
@@ -2387,7 +2387,7 @@ TEST_SUITE("ComposerPanel")
         const std::int64_t length = Timeline::displayLength(k);  // 30 s: the length and some room after it
         const int totalWidth = axis->width() - Timeline::kHeaderWidth - Timeline::kBorder;
         const double whole = static_cast<double>(length) / totalWidth;
-        const auto rad = [&](int grid, Qt::KeyboardModifiers keys, int x, bool transverse = false) {
+        const auto wheel = [&](int grid, Qt::KeyboardModifiers keys, int x, bool transverse = false) {
             const QPointF place(x, 150);
             QWheelEvent event(place, axis->mapToGlobal(place), QPoint(),
                                  transverse ? QPoint(grid, 0) : QPoint(0, grid), Qt::NoButton, keys,
@@ -2412,18 +2412,18 @@ TEST_SUITE("ComposerPanel")
                       Timeline::kHeaderWidth +
                           static_cast<int>(static_cast<double>(ms) / static_cast<double>(length) * totalWidth + 0.5));
             // it does not zoom out any further
-            rad(-120, Qt::ControlModifier, axis->xOf(5000));
+            wheel(-120, Qt::ControlModifier, axis->xOf(5000));
             CHECK(axis->showsWholeTime());
         }
 
         SUBCASE("Ctrl+wheel zooms around the cursor: the time below it stays in place")
         {
             const int x = axis->xOf(8000);
-            rad(120, Qt::ControlModifier, x);
+            wheel(120, Qt::ControlModifier, x);
             CHECK_FALSE(axis->showsWholeTime());
             CHECK(axis->msPerPixel() == doctest::Approx(whole / Timeline::kZoomStep));
             CHECK(std::abs(axis->xOf(8000) - x) <= 1);
-            for (int i = 0; i < 8; ++i) rad(120, Qt::ControlModifier, x);
+            for (int i = 0; i < 8; ++i) wheel(120, Qt::ControlModifier, x);
             CHECK(axis->msPerPixel() == doctest::Approx(whole / std::pow(Timeline::kZoomStep, 9)));
             CHECK(std::abs(axis->xOf(8000) - x) <= 1);
             CHECK(std::abs(axis->positionOf(x) - 8000) <= static_cast<std::int64_t>(axis->msPerPixel()) + 1);
@@ -2433,7 +2433,7 @@ TEST_SUITE("ComposerPanel")
             CHECK(beam->maximum() == axis->rollXMax());
             CHECK(beam->value() == axis->rollX());
             // out again until everything fits: then it is "whole" again
-            for (int i = 0; i < 12; ++i) rad(-120, Qt::ControlModifier, x);
+            for (int i = 0; i < 12; ++i) wheel(-120, Qt::ControlModifier, x);
             CHECK(axis->showsWholeTime());
             CHECK(axis->rollX() == 0);
             CHECK(wait([&] { return !beam->isVisible(); }));
@@ -2457,14 +2457,14 @@ TEST_SUITE("ComposerPanel")
         {
             axis->zoomTime(4.0, axis->xOf(0));
             REQUIRE(axis->rollX() == 0);
-            rad(-120, Qt::ShiftModifier, 300);
+            wheel(-120, Qt::ShiftModifier, 300);
             CHECK(axis->rollX() == 60);
-            rad(-120, Qt::ShiftModifier, 300, true);
+            wheel(-120, Qt::ShiftModifier, 300, true);
             CHECK(axis->rollX() == 120);
-            rad(120, Qt::ShiftModifier, 300);
+            wheel(120, Qt::ShiftModifier, 300);
             CHECK(axis->rollX() == 60);
             // a wheel that scrolls sideways by itself (touchpad), without a key
-            rad(-120, Qt::NoModifier, 300, true);
+            wheel(-120, Qt::NoModifier, 300, true);
             CHECK(axis->rollX() == 120);
             beam->setValue(30);
             CHECK(axis->rollX() == 30);
@@ -2570,7 +2570,7 @@ TEST_SUITE("ComposerPanel")
         // takes width from the axis — only after that is its scale settled
         REQUIRE(wait([&] { return frame.isVisible() && axis->height() == 300 && axis->width() < 700; }));
 
-        const auto rad = [&](QPoint degree, Qt::KeyboardModifiers keys, QPoint where) {
+        const auto wheel = [&](QPoint degree, Qt::KeyboardModifiers keys, QPoint where) {
             const QPointF place(where);
             QWheelEvent event(place, axis->mapToGlobal(place), QPoint(), degree, Qt::NoButton, keys,
                                  Qt::NoScrollPhase, false);
@@ -2622,22 +2622,22 @@ TEST_SUITE("ComposerPanel")
         {
             const QPoint where(300, axis->yOfRow(1));
             REQUIRE(where.y() < axis->height());
-            rad(QPoint(0, 120), Qt::AltModifier, where);
+            wheel(QPoint(0, 120), Qt::AltModifier, where);
             CHECK(axis->rowPercent() == 110);
             CHECK(axis->channelAt(where.y()) == 1);
             CHECK(std::abs(axis->yOfRow(1) - where.y()) <= 1);
-            rad(QPoint(120, 0), Qt::AltModifier, where);  // this is how Windows reports the wheel with Alt
+            wheel(QPoint(120, 0), Qt::AltModifier, where);  // this is how Windows reports the wheel with Alt
             CHECK(axis->rowPercent() == 120);
-            for (int i = 0; i < 6; ++i) rad(QPoint(0, 120), Qt::AltModifier, where);
+            for (int i = 0; i < 6; ++i) wheel(QPoint(0, 120), Qt::AltModifier, where);
             CHECK(axis->rowPercent() == 180);
             CHECK(axis->channelAt(where.y()) == 1);
             CHECK(std::abs(axis->yOfRow(1) - where.y()) <= 2);
-            rad(QPoint(0, -240), Qt::AltModifier, where);
+            wheel(QPoint(0, -240), Qt::AltModifier, where);
             CHECK(axis->rowPercent() == 160);
             // a fine wheel: two half notches are one step
-            rad(QPoint(0, 60), Qt::AltModifier, where);
+            wheel(QPoint(0, 60), Qt::AltModifier, where);
             CHECK(axis->rowPercent() == 160);
-            rad(QPoint(0, 60), Qt::AltModifier, where);
+            wheel(QPoint(0, 60), Qt::AltModifier, where);
             CHECK(axis->rowPercent() == 170);
             // the time stays as it is
             CHECK(axis->showsWholeTime());
@@ -2645,10 +2645,10 @@ TEST_SUITE("ComposerPanel")
 
         SUBCASE("Ctrl+Alt+wheel: time and height together")
         {
-            rad(QPoint(0, 120), Qt::ControlModifier | Qt::AltModifier, QPoint(300, 150));
+            wheel(QPoint(0, 120), Qt::ControlModifier | Qt::AltModifier, QPoint(300, 150));
             CHECK(axis->rowPercent() == 110);
             CHECK_FALSE(axis->showsWholeTime());
-            rad(QPoint(0, -120), Qt::ControlModifier | Qt::AltModifier, QPoint(300, 150));
+            wheel(QPoint(0, -120), Qt::ControlModifier | Qt::AltModifier, QPoint(300, 150));
             CHECK(axis->rowPercent() == 100);
             CHECK(axis->showsWholeTime());
         }
@@ -2657,10 +2657,10 @@ TEST_SUITE("ComposerPanel")
         {
             axis->setEditing(true);
             Composition mostRecent;
-            QString was;
+            QString what;
             QObject::connect(axis, &Timeline::edited, axis, [&](const Composition& fresh, const QString& w) {
                 mostRecent = fresh;
-                was = w;
+                what = w;
             });
             const auto dragMove = [&](QPoint from, QPoint to) {
                 QMouseEvent pressure(QEvent::MouseButtonPress, QPointF(from), QPointF(axis->mapToGlobal(from)),
@@ -2680,7 +2680,7 @@ TEST_SUITE("ComposerPanel")
             QPoint grip = axis->fadeHandle(0, 0, true);
             REQUIRE(grip.x() > 0);
             dragMove(grip, grip + QPoint(40, 0));
-            CHECK(was == QStringLiteral("Change fade"));
+            CHECK(what == QStringLiteral("Change fade"));
             REQUIRE(mostRecent.channels.size() == 8);
             CHECK(mostRecent.channels[0].clips[0].in.durationMs > 6000);
             CHECK(mostRecent.channels[0].clips[0].startMs == 2000);
@@ -2691,9 +2691,9 @@ TEST_SUITE("ComposerPanel")
             REQUIRE_FALSE(axis->curvePointsDraggable());
             grip = axis->fadeHandle(0, 0, true);
             REQUIRE(grip.x() > 0);
-            was.clear();
+            what.clear();
             dragMove(grip, grip + QPoint(40, 0));
-            CHECK(was == QStringLiteral("Move clip"));
+            CHECK(what == QStringLiteral("Move clip"));
             CHECK(mostRecent.channels[0].clips[0].in.durationMs == 6000);
             CHECK(mostRecent.channels[0].clips[0].startMs > 2000);
         }
@@ -3287,7 +3287,7 @@ TEST_SUITE("ComposerPanel")
         CHECK(isLoop(c.file));
         CHECK(c.startMs == 5000);  // on the grid
         CHECK(c.durationMs() == static_cast<std::int64_t>(std::llround(drumsLoop.passMs())));
-        CHECK(c.quellMs == 0);
+        CHECK(c.sourceMs == 0);
         CHECK(bus->undoDescription() == "Add song");  // an audio clip, like a song
 
         // --- a second one, with effects, after it

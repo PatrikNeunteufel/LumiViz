@@ -59,7 +59,7 @@ QString deluxeTitle()
 QString deluxeHint(const DeluxeMethod& method)
 {
     return QStringLiteral("%1. %2, so a loop takes longer to start; tones already computed play at once.")
-        .arg(method.was, method.time);
+        .arg(method.what, method.time);
 }
 
 }  // namespace lumi::loop

@@ -114,10 +114,10 @@ TEST_CASE("Loop deluxe 31h-2 derived from what the file computes")
     for (const DeluxeMethod& v : deluxeMethods())
     {
         CAPTURE(v.core.toStdString());
-        CHECK_FALSE(v.was.isEmpty());
+        CHECK_FALSE(v.what.isEmpty());
         CHECK_FALSE(v.time.isEmpty());
         const QString hint = deluxeHint(v);
-        CHECK(hint.contains(v.was));
+        CHECK(hint.contains(v.what));
         CHECK(hint.contains(v.time));
         CHECK(hint.endsWith(QLatin1Char('.')));
     }

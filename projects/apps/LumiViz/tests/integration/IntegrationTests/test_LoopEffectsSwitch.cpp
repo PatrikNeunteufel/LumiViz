@@ -110,8 +110,8 @@ TEST_SUITE("LoopEffectsSwitch")
         // --- drum editor: FX applies to the reference clip
         DrumEditor editor;
         QString mostRecent;
-        QObject::connect(&editor, &DrumEditor::edited, &editor, [&](const Loop& freshOutput, const QString& was) {
-            mostRecent = was;
+        QObject::connect(&editor, &DrumEditor::edited, &editor, [&](const Loop& freshOutput, const QString& what) {
+            mostRecent = what;
             editor.setLoop(freshOutput);
         });
         REQUIRE(editor.showPattern(probe(), QStringLiteral("Grund")));
@@ -143,8 +143,8 @@ TEST_SUITE("LoopEffectsSwitch")
         // --- Clip effects: the check box Effects on for all marked clips, partial if they differ
         Loop loop = editor.loop();  // Drums bar 1 off, Perc bar 9 on
         ClipEffectWindow window;
-        QObject::connect(&window, &ClipEffectWindow::edited, &window, [&](const Loop& freshOutput, const QString& was) {
-            mostRecent = was;
+        QObject::connect(&window, &ClipEffectWindow::edited, &window, [&](const Loop& freshOutput, const QString& what) {
+            mostRecent = what;
             loop = freshOutput;
         });
         window.showState(loop, {{0, 0}, {1, 8}});

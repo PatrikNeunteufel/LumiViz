@@ -298,6 +298,6 @@ TEST_CASE("InstrumentModels 31e-2 sympathetic resonance: linear; silent without 
     *place = 200;  // not a key
     const SympatheticResonance m2(defaultHammerString(), kDefaultUndampedFrom, without);
     SympatheticSource q{60, 0, std::vector<float>(kR / 10, 1.0f)};
-    const std::vector<float> still = m2.compute({q}, s.open, kR);
-    CHECK(energy(still) == 0.0);
+    const std::vector<float> silent = m2.compute({q}, s.open, kR);
+    CHECK(energy(silent) == 0.0);
 }

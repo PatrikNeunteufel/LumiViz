@@ -138,15 +138,15 @@ ParameterTable checkTable()
     t.values.push_back(numberSpec("t60", "Tone", 0.05, 10.0, 1.0));
     t.values.back().unit = "s";
 
-    ParameterSpec form;
-    form.name = "waveform";
-    form.group = "Tone";
-    form.kind = ValueKind::Choice;
-    form.rendering = Rendering::Selection;
-    form.choices = {"sine", "square"};
-    form.defaultValue = std::string("sine");
-    form.definesSound = false;
-    t.values.push_back(form);
+    ParameterSpec shape;
+    shape.name = "waveform";
+    shape.group = "Tone";
+    shape.kind = ValueKind::Choice;
+    shape.rendering = Rendering::Selection;
+    shape.choices = {"sine", "square"};
+    shape.defaultValue = std::string("sine");
+    shape.definesSound = false;
+    t.values.push_back(shape);
 
     ParameterSpec bright;
     bright.name = "bright";
@@ -813,7 +813,7 @@ public:
             const Bridge::Point* p = job.bridge ? job.bridge->pointFor(n.note) : nullptr;
             if (p == nullptr) continue;
             forces.push_back(BridgeForce{p->key, std::vector<float>(static_cast<std::size_t>(job.frames),
-                                                                    static_cast<float>(p->form.front()))});
+                                                                    static_cast<float>(p->shape.front()))});
         }
     }
 };
@@ -969,7 +969,7 @@ TEST_CASE("InstrumentCore 34k-7b The body at the bridge")
     const Bridge s = checkBridge();
     CHECK(checkBridge(s).empty());
     REQUIRE(s.pointFor(45) != nullptr);
-    CHECK(s.pointFor(45)->form[1] == 0.3);
+    CHECK(s.pointFor(45)->shape[1] == 0.3);
     CHECK(s.pointFor(44) == nullptr);  // looked up exactly, no nearest point (KQ22 a)
 
     // the density only within the band
@@ -985,7 +985,7 @@ TEST_CASE("InstrumentCore 34k-7b The body at the bridge")
     wrong.modes[2].angleDegrees = 91.0;     // angle
     wrong.modes[2].hz = 90.0;             // not ascending
     wrong.points[1].key = 40;           // duplicate
-    wrong.points[0].form.pop_back();      // too few shape values
+    wrong.points[0].shape.pop_back();      // too few shape values
     wrong.points[1].spread = -1.0;      // scattering
     wrong.density.toHz = 1000.0;          // band empty
     CHECK(checkBridge(wrong).size() == 8);
@@ -995,8 +995,8 @@ TEST_CASE("InstrumentCore 34k-7b The body at the bridge")
     two.points.push_back({45, {0.1, 0.2, 0.3}, 0.2, 1});
     CHECK(checkBridge(two).empty());
     REQUIRE(two.pointFor(45, 1) != nullptr);
-    CHECK(two.pointFor(45, 1)->form[1] == 0.2);
-    CHECK(two.pointFor(45)->form[1] == 0.3);
+    CHECK(two.pointFor(45, 1)->shape[1] == 0.2);
+    CHECK(two.pointFor(45)->shape[1] == 0.3);
     CHECK(two.pointFor(40, 1) == nullptr);
     two.points.push_back({45, {0.1, 0.2, 0.3}, 0.2, 1});
     CHECK(checkBridge(two).size() == 1);
@@ -1070,7 +1070,7 @@ TEST_CASE("InstrumentCore 34k-7e Resampler of the rate (RU1 a)")
 
     // a sine arrives with magnitude and phase at the same time; two channels separately. Compared in the settled part
     constexpr double kPi2 = 2.0 * 3.14159265358979323846;
-    const auto sinus = [&](double hz, int rate, std::size_t n) {
+    const auto sine = [&](double hz, int rate, std::size_t n) {
         std::vector<float> x(2 * n);
         for (std::size_t i = 0; i < n; ++i)
         {
@@ -1080,8 +1080,8 @@ TEST_CASE("InstrumentCore 34k-7e Resampler of the rate (RU1 a)")
         return x;
     };
     const auto errorDb = [&](double hz, int from, int to) {
-        const std::vector<float> y = resample(sinus(hz, from, static_cast<std::size_t>(from)), 2, from, to);
-        const std::vector<float> target = sinus(hz, to, static_cast<std::size_t>(to));
+        const std::vector<float> y = resample(sine(hz, from, static_cast<std::size_t>(from)), 2, from, to);
+        const std::vector<float> target = sine(hz, to, static_cast<std::size_t>(to));
         REQUIRE(y.size() == target.size());
         double f = 0.0;
         for (std::size_t i = static_cast<std::size_t>(to) / 4; i < y.size() - static_cast<std::size_t>(to) / 4; ++i)
@@ -1101,7 +1101,7 @@ TEST_CASE("InstrumentCore 34k-7e Resampler of the rate (RU1 a)")
     for (const double hz : {100.0, 9000.0}) CHECK(errorDb(hz, 48000, 22050) <= -120.0);
     // nothing arrives above the stop band: at 44.1 kHz, 23 kHz would be mirrored to 21.1 kHz
     double rest = 0.0;
-    const std::vector<float> top = resample(sinus(23000.0, 48000, 48000), 2, 48000, 44100);
+    const std::vector<float> top = resample(sine(23000.0, 48000, 48000), 2, 48000, 44100);
     for (std::size_t i = top.size() / 4; i < 3 * top.size() / 4; ++i) rest = std::max(rest, std::abs(static_cast<double>(top[i])));
     CHECK(20.0 * std::log10(rest / 0.5) <= -120.0);
     MESSAGE("largest error in the passband " << worst << " dB, remainder of 23 kHz " << 20.0 * std::log10(rest / 0.5) << " dB");

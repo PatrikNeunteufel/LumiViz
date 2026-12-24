@@ -207,8 +207,8 @@ km::SympatheticBody sympatheticBodyFrom(const SoundboardInSound& noiseFloor)
         km::SympatheticBody::Mode mode;
         mode.hz = m.frequencyHz;
         mode.loss = m.lossFactor;
-        mode.form.reserve(mainEntries.size());
-        for (const std::size_t p : mainEntries) mode.form.push_back(m.verticalAt(p));
+        mode.shape.reserve(mainEntries.size());
+        for (const std::size_t p : mainEntries) mode.shape.push_back(m.verticalAt(p));
         const auto listeningPoint = [&](int h) {
             return h >= 0 && static_cast<std::size_t>(h) < m.radiation.size() ? m.radiation[static_cast<std::size_t>(h)] : std::complex<double>{};
         };
@@ -471,10 +471,10 @@ std::vector<PlannedSympatheticResonance> sympatheticResonanceInChannel(const Loo
             // per string its stretches only until it is silent — what comes after does not change the window
             for (std::size_t i = 0; i < r.keys.size(); ++i)
             {
-                const std::int64_t still = std::min(r.to[i], window.end);
+                const std::int64_t silent = std::min(r.to[i], window.end);
                 std::vector<km::OpenStretch> s;
                 for (const km::OpenStretch& x : relative[static_cast<std::size_t>(r.keys[i] - km::kKeyMin)])
-                    if (x.from < still) s.push_back({x.from, std::min(x.to, still), x.velocityLevel});
+                    if (x.from < silent) s.push_back({x.from, std::min(x.to, silent), x.velocityLevel});
                 if (!s.empty()) window.open.emplace_back(r.keys[i], std::move(s));
             }
             // a window that starts in a frozen clip is contained in its waveform (`clipVersion`)

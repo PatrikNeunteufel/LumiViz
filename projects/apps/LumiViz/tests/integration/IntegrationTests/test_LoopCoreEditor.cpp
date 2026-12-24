@@ -302,9 +302,9 @@ TEST_CASE("Loop core editor 31g: Retune on the harp — Cancel; other instrument
         std::this_thread::sleep_for(std::chrono::milliseconds(1500));  // in the middle of the design
         REQUIRE(creator->isTuning());
     };
-    const auto seconds = [](const std::function<void()>& tu) {
+    const auto seconds = [](const std::function<void()>& action) {
         const auto t0 = std::chrono::steady_clock::now();
-        tu();
+        action();
         return std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
     };
 
@@ -362,11 +362,11 @@ TEST_CASE("Loop core editor 31g: the membranes of the snare — Edit...; number;
     REQUIRE(button != nullptr);
 
     // OK without a change and Cancel after one: nothing happens
-    const auto with = [&](int output, const std::function<void(QDialog&, QTableWidget&)>& tu) {
+    const auto with = [&](int output, const std::function<void(QDialog&, QTableWidget&)>& action) {
         lumi::ui::setDialogObserverForTests([&](QDialog& dialog) {
             auto* table = dialog.findChild<QTableWidget*>(QStringLiteral("creatorCoreListTable"));
             REQUIRE(table != nullptr);
-            tu(dialog, *table);
+            action(dialog, *table);
             return output;
         });
         button->click();

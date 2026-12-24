@@ -268,7 +268,7 @@ private:
     int m_rollX = 0;
     int m_rowPercent = 100;
     double m_unitsPerPixel = 0.0;  ///< the fixed scale; 0 = the whole length across the width
-    int m_radRest = 0;  ///< what did not yet make a whole notch of the mouse wheel (height zoom)
+    int m_wheelRest = 0;  ///< what did not yet make a whole notch of the mouse wheel (height zoom)
     FollowPlayhead m_followPlayhead = FollowPlayhead::Off;
     bool m_buttonDown = false;      ///< any mouse button is pressed in the axis
     bool m_scrollBarHeld = false;  ///< a scroll bar is being dragged

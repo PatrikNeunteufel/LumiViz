@@ -174,8 +174,8 @@ private:
     void showTable();
     void showButtons();
     /// A change to the open kit: remember for Undo, execute, show.
-    bool change(const std::function<void(DrumKit&)>& tu);
-    bool changeRow(int row, const std::function<void(KitSound&)>& tu);
+    bool change(const std::function<void(DrumKit&)>& action);
+    bool changeRow(int row, const std::function<void(KitSound&)>& action);
     void soundSelected(int row, const QString& choice);
     void askForSampleFile(int row);
     void computeUsers();

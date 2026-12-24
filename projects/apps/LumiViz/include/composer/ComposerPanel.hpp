@@ -187,7 +187,7 @@ public:
     [[nodiscard]] QPoint bezierHandle(int channel, int clip, bool fadeIn, int nr) const;
     /// Set the shape of a fade (right-click). A fade of length zero becomes two
     /// seconds long — otherwise the choice would not be visible.
-    void setFadeShape(int channel, int clip, bool fadeIn, CurveShape form);
+    void setFadeShape(int channel, int clip, bool fadeIn, CurveShape shape);
 
     /// Set the shape of a fade from a fade preset (right-click); duration and the
     /// other side stay. A fade of length zero becomes two seconds long. A name that
@@ -321,7 +321,7 @@ Q_SIGNALS:
     void selectionChanged();
     /// A drag was released or a clip deleted: the new version and a few words
     /// about it for undo ("Move clip").
-    void edited(const lumi::composer::Composition& fresh, const QString& was);
+    void edited(const lumi::composer::Composition& fresh, const QString& what);
     /// These files have just been inserted as clips.
     void filesDraggedIn(const QStringList& files);
     /// The curve of this part of the clicked clip is to go into the Curve Editor.
@@ -523,7 +523,7 @@ private:
     void showMatchingButton();
     /// Execute a change — through the app's CommandBus (undo / redo), directly
     /// if there is none.
-    void applyEdit(const Composition& fresh, const QString& was);
+    void applyEdit(const Composition& fresh, const QString& what);
     /// Show the Curve Editor (it is created the first time) and attach it to `part`.
     void openCurve(Part part);
     /// Give the Curve Editor the state of the clicked clip.

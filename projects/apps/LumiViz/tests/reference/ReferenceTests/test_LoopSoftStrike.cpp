@@ -602,12 +602,12 @@ TEST_CASE("Loop soft strike HS-2 diagnosis (LUMIVIZ_HS2_MESSUNG) — brightness 
     // become brighter). Slopes over all velocity levels (-30 … 0, as in HS-1) and over the playable range -21 … 0 (0.45
     // … 5 m/s, DY2 a).
     const double epsN = 0.000088;
-    struct Fall
+    struct Case
     {
         std::string name;
         std::function<void(hammer::HammerString&)> set;
     };
-    const std::vector<Fall> cases{
+    const std::vector<Case> cases{
         {"vor HS-3 (eps mit Minus)", [](hammer::HammerString& s) {
              for (auto& p : s.hammerHysteresis.points) p.value = 0.9894 - 8.8e-5 * (p.note - 20) * (p.note - 20);
              for (auto& p : s.hammerStiffness.points) p.value = 183.0 * std::exp(0.045 * (p.note - 20));
@@ -625,13 +625,13 @@ TEST_CASE("Loop soft strike HS-2 diagnosis (LUMIVIZ_HS2_MESSUNG) — brightness 
     if (qEnvironmentVariableIsSet("LUMIVIZ_HS2_FEIN")) fine = {qEnvironmentVariableIntValue("LUMIVIZ_HS2_FEIN")};
     std::ostringstream o;
     o << std::fixed;
-    for (const Fall& fall : cases)
+    for (const Case& testCase : cases)
         for (const int oversampling : fine)
             for (const int key : {60, 84})
             {
                 hammer::HammerString s = hammer::defaultHammerString();
-                fall.set(s);
-                o << "\n## " << fall.name << " — Taste " << key << ", Kontakt " << oversampling << "-fach\n\n";
+                testCase.set(s);
+                o << "\n## " << testCase.name << " — Taste " << key << ", Kontakt " << oversampling << "-fach\n\n";
                 o << "| Stufe | m/s | Kontakt ms | Kraft N | Grund dB | Ton n=2 … 8 gegen Grund, dB | Puls Grund dB | Puls n=2 … 8 gegen Grund, dB |\n";
                 o << "|---|---|---|---|---|---|---|---|\n";
                 std::array<std::vector<double>, 7> xT, yT, xTs, yTs, xP, yP, xPs, yPs;

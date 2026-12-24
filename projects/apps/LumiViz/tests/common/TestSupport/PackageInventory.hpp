@@ -88,11 +88,11 @@ lp::Layer sampleLayer(const QString& sample)
     return s;
 }
 
-lp::Layer shapeLayer(const QString& form)
+lp::Layer shapeLayer(const QString& shape)
 {
     lp::Layer s;
-    s.oscillation = lp::Oscillation::Form;
-    s.form = form;
+    s.oscillation = lp::Oscillation::Shape;
+    s.shape = shape;
     return s;
 }
 

@@ -223,10 +223,10 @@ TEST_CASE("Loop string KS: String variation — the same note on a lower string 
         return db(magnitude(k, peak(k, 6.0 * f0, 60.0, 0.3, 0.3), 0.3, 0.3) / magnitude(k, peak(k, f0, 30.0, 0.3, 0.3), 0.3, 0.3));
     };
     CHECK(tone(0.0, 0).data == tone(0.0, 2).data);  // equal without a difference
-    const double dick = bright(tone(1.0, 0));
+    const double thick = bright(tone(1.0, 0));
     const double thinner = bright(tone(1.0, 2));
-    MESSAGE("partial 6 against the fundamental: low E string " << dick << " dB, D string " << thinner << " dB");
-    CHECK(dick < thinner - 3.0);
+    MESSAGE("partial 6 against the fundamental: low E string " << thick << " dB, D string " << thinner << " dB");
+    CHECK(thick < thinner - 3.0);
     // without a string no thickness: like the thinnest one
     CHECK(tone(1.0, -1).data == tone(1.0, 5).data);
 }

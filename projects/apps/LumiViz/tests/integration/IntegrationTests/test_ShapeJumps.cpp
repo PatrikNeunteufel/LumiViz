@@ -120,11 +120,11 @@ TEST_CASE("Shape jumps: in the order of the list; by the shortest paths; by hand
     // B is left at the bridge to C and comes back there: four jumps, each one a bridge (30)
     REQUIRE(lines.size() == 4);
     for (const auto& [from, to] : lines) CHECK(QLineF(from, to).length() == doctest::Approx(30.0).epsilon(0.02));
-    const shape::ToneShape form = shape::toneShape(series, 0);
-    REQUIRE(form.contours.size() == 4);
-    double sum = 4.0 * form.jump;
+    const shape::ToneShape shape = shape::toneShape(series, 0);
+    REQUIRE(shape.contours.size() == 4);
+    double sum = 4.0 * shape.jump;
     double partOfB = 0.0;
-    for (const shape::ToneContour& k : form.contours)
+    for (const shape::ToneContour& k : shape.contours)
     {
         sum += k.share;
         if (k.keyRange < 1.0) partOfB += k.keyRange;
@@ -134,7 +134,7 @@ TEST_CASE("Shape jumps: in the order of the list; by the shortest paths; by hand
     // the tone stays within the frame and does not jump into the void
     for (int n = 0; n < 2000; ++n)
     {
-        const shape::Point p = shape::toneValue(form, n / 2000.0, 48.0);
+        const shape::Point p = shape::toneValue(shape, n / 2000.0, 48.0);
         CHECK(std::isfinite(p.real()));
         CHECK(std::abs(p) < 1.3);
     }
@@ -291,8 +291,8 @@ TEST_CASE("Shape jumps in the Creator: Save with Layers creates copies up to eig
     InstrumentCreator creator;  // not shown
     Instrument fresh;
     fresh.title = QStringLiteral("Drei Schichten");
-    fresh.layers[0].oscillation = Oscillation::Form;
-    fresh.layers[0].form = QStringLiteral("user:drei");
+    fresh.layers[0].oscillation = Oscillation::Shape;
+    fresh.layers[0].shape = QStringLiteral("user:drei");
     fresh.layers[0].name = QStringLiteral("Pad");
     fresh.layers[0].loudness = 0.5;
     fresh.layers[0].color = QStringLiteral("#abcdef");
@@ -338,7 +338,7 @@ TEST_CASE("Shape jumps in the Creator: Save with Layers creates copies up to eig
     for (int n = 0; n < 10; ++n) (void)ten.newContour(square(n * 30.0, 0.0));
     REQUIRE(shape::saveOwnDrawing(ten, QStringLiteral("zehn")));
     creator.select(0);
-    REQUIRE(creator.layer().oscillation == Oscillation::Form);
+    REQUIRE(creator.layer().oscillation == Oscillation::Shape);
     creator.setShape(QStringLiteral("user:zehn"));
     REQUIRE(creator.openShapeEditing(false));
     REQUIRE(creator.shapeWindow()->save() == QStringLiteral("user:zehn"));
@@ -356,8 +356,8 @@ TEST_CASE("Shape jumps in the Creator: Save with Layers creates copies up to eig
         colorful.layers[1].oscillation = Oscillation::Sawtooth;
         colorful.layers[2].oscillation = Oscillation::Sawtooth;
         colorful.layers[3].oscillation = Oscillation::Square;
-        colorful.layers[4].oscillation = Oscillation::Form;
-        colorful.layers[4].form = QStringLiteral("user:drei");
+        colorful.layers[4].oscillation = Oscillation::Shape;
+        colorful.layers[4].shape = QStringLiteral("user:drei");
         colorful.layers[4].shapeContour = k2;
         colorful.layers[5].color = QStringLiteral("#ff00ff");
         shown.openInstrument(colorful);
@@ -377,10 +377,10 @@ TEST_CASE("Shape Sichttest templates: Shape.lvfx and XyScope.lvfx load with thei
     QStringList report;
     REQUIRE(me::loadChainFromFile(QDir::current().filePath(QStringLiteral("asset/sichttest/presets/Shape.lvfx")), chain, &report));
     REQUIRE(chain.children.size() == 1);
-    const auto* form = std::get_if<me::ShapeParams>(&chain.children[0].params);
-    REQUIRE(form != nullptr);
-    CHECK(form->shape == "heart");
-    CHECK(form->showCircles);
+    const auto* shape = std::get_if<me::ShapeParams>(&chain.children[0].params);
+    REQUIRE(shape != nullptr);
+    CHECK(shape->shape == "heart");
+    CHECK(shape->showCircles);
     me::ChainNode scope;
     REQUIRE(me::loadChainFromFile(QDir::current().filePath(QStringLiteral("asset/sichttest/presets/XyScope.lvfx")), scope, &report));
     REQUIRE(scope.children.size() == 1);

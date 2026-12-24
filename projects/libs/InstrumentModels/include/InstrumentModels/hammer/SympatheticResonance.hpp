@@ -66,7 +66,7 @@ struct SympatheticBody
     {
         double hz = 0.0;
         double loss = 0.0;
-        std::vector<double> form;
+        std::vector<double> shape;
         std::array<std::complex<double>, 2> radiation{};
     };
     std::vector<int> bridgeKeys;  ///< the key per bridge point (MIDI)

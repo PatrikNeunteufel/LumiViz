@@ -145,19 +145,19 @@ TEST_CASE("Loop exchange 33a: the three files — write; read; layout; version")
     const Loop loop = example(o.sample);
     const QDir here(o.dir.path());
 
-    struct Fall
+    struct Case
     {
         ExchangeKind kind;
         Loop part;
         const char* file;
         const char* format;
     };
-    const std::vector<Fall> cases = {
+    const std::vector<Case> cases = {
         {ExchangeKind::Pattern, *patternFile(loop, QStringLiteral("Drums")), "drums.lvpattern", "\"lumiviz-pattern\""},
         {ExchangeKind::Clip, *clipFile(loop, 0, 0), "echo.lvclip", "\"lumiviz-clip\""},
         {ExchangeKind::Lane, *trackFile(loop, 1), "low.lvtrack", "\"lumiviz-track\""},
     };
-    for (const Fall& f : cases)
+    for (const Case& f : cases)
     {
         CAPTURE(f.file);
         const QString filePath = here.filePath(QLatin1String(f.file));

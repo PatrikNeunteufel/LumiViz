@@ -33,17 +33,17 @@ const QString kOwn = QStringLiteral("user:");
 /// What a reference is after it has been resolved.
 struct Resolution
 {
-    enum Was
+    enum What
     {
         Nothing,         ///< empty or a computed tone — does not count
         Bundled,
         File,          ///< own or in a free place: `filePath`
         Missing,
-    } was = Nothing;
+    } what = Nothing;
     QString filePath;
 };
 
-QString absolut(const QString& filePath, const QString& basis)
+QString absolute(const QString& filePath, const QString& basis)
 {
     const QFileInfo info(filePath);
     if (info.isAbsolute() || basis.isEmpty()) return QDir::cleanPath(info.absoluteFilePath());
@@ -62,14 +62,14 @@ Resolution resolveSample(const QString& ref, const QString& basis)
     if (lp::isBundledSound(ref))
         return {QFileInfo(lp::soundFile(ref)).isFile() ? Resolution::Bundled : Resolution::Missing, {}};
     if (ref.startsWith(kOwn)) return asFile(lp::ownSampleFile(ref.mid(kOwn.size())));
-    return asFile(absolut(ref, basis));
+    return asFile(absolute(ref, basis));
 }
 
 Resolution resolveInstrument(const QString& ref, const QString& basis)
 {
     if (ref.isEmpty()) return {};
     if (ref.startsWith(kOwn)) return asFile(lp::ownFile(ref.mid(kOwn.size())));
-    if (lp::isInstrumentFile(ref)) return asFile(absolut(ref, basis));
+    if (lp::isInstrumentFile(ref)) return asFile(absolute(ref, basis));
     return lp::findInstrument(ref) != nullptr ? Resolution{Resolution::Bundled, {}}
                                                    : Resolution{Resolution::Missing, {}};
 }
@@ -78,7 +78,7 @@ Resolution resolveContour(const QString& ref, const QString& basis)
 {
     if (ref.isEmpty()) return {};
     if (sh::isOwnDrawing(ref)) return asFile(sh::ownContourFile(ref.mid(kOwn.size())));
-    if (sh::isContourFile(ref)) return asFile(absolut(ref, basis));
+    if (sh::isContourFile(ref)) return asFile(absolute(ref, basis));
     const auto& all = sh::drawings();
     const bool present = std::any_of(all.begin(), all.end(), [&ref](const sh::Drawing& z) { return z.name == ref; });
     return {present ? Resolution::Bundled : Resolution::Missing, {}};
@@ -89,7 +89,7 @@ Resolution resolveKit(const QString& ref, const QString& basis)
     if (ref.isEmpty()) return {};
     if (ref.startsWith(kOwn)) return asFile(lp::ownKitFile(ref.mid(kOwn.size())));
     if (ref.endsWith(QLatin1String(lp::kKitFileExtension), Qt::CaseInsensitive) || QFileInfo(ref).isAbsolute())
-        return asFile(absolut(ref, basis));
+        return asFile(absolute(ref, basis));
     const auto& all = lp::bundledKits();
     const bool present = std::any_of(all.begin(), all.end(), [&ref](const lp::DrumKit& k) { return k.name == ref; });
     return {present ? Resolution::Bundled : Resolution::Missing, {}};
@@ -211,8 +211,8 @@ private:
                 {
                     if (layer.oscillation == lp::Oscillation::Sample)
                         visit(Kind::Sample, layer.sample, basis);
-                    else if (layer.oscillation == lp::Oscillation::Form)
-                        visit(Kind::Contour, layer.form, basis);
+                    else if (layer.oscillation == lp::Oscillation::Shape)
+                        visit(Kind::Contour, layer.shape, basis);
                 }
                 return m_from;
             }
@@ -326,7 +326,7 @@ private:
             case Kind::Lane:
             case Kind::Loop: break;
         }
-        switch (a.was)
+        switch (a.what)
         {
             case Resolution::Nothing: return;
             case Resolution::Bundled:
@@ -458,8 +458,8 @@ Finding findingOfRef(Kind kind, const QString& ref, const QString& basis, QStrin
         case Kind::Lane:
         case Kind::Loop: break;
     }
-    if (file != nullptr) *file = a.was == Resolution::File ? a.filePath : QString();
-    switch (a.was)
+    if (file != nullptr) *file = a.what == Resolution::File ? a.filePath : QString();
+    switch (a.what)
     {
         case Resolution::Nothing: return Finding::Nothing;
         case Resolution::Bundled: return Finding::Bundled;

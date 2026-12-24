@@ -3191,7 +3191,7 @@ enum class ModSource : std::uint8_t
     Treble,
     Level,       ///< Total level (`vol`)
     BeatEnvelope,  ///< jumps to 1 on the beat, decays with `smoothing`
-    LfoSinus,
+    LfoSine,
     LfoTriangle,
     LfoSawtooth,
     LfoSquare,
@@ -3222,7 +3222,7 @@ inline constexpr std::array<const char*, 10> kModSourceKeys = {
     return false;
 }
 
-[[nodiscard]] inline bool isLfo(ModSource q) { return q >= ModSource::LfoSinus; }
+[[nodiscard]] inline bool isLfo(ModSource q) { return q >= ModSource::LfoSine; }
 
 /// Block F, F4b (S86, decision 1b a): what a modulation moves on a COLOR
 /// FIELD. Number fields only know `Value`.
@@ -3269,7 +3269,7 @@ inline constexpr std::array<const char*, 6> kModTargetKeys = {
 struct FieldModulation
 {
     std::string field;               ///< JSON field name (as in the file), e.g. "zoom"
-    ModSource source = ModSource::LfoSinus;
+    ModSource source = ModSource::LfoSine;
     double depth = 0.25;            ///< Share of the span, +-
     double rateHz = 0.5;            ///< LFO frequency (Hz)
     /// F4d (S86): > 0 = LFO in time with the beat — one oscillation lasts this many beats

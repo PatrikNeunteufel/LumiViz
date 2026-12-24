@@ -63,7 +63,7 @@ double partial(const Layer& layer, int k)
 {
     switch (layer.oscillation)
     {
-    case Oscillation::Sinus:
+    case Oscillation::Sine:
         if (k == 1) return 1.0;
         return k - 2 < static_cast<int>(layer.overtones.size()) ? layer.overtones[static_cast<std::size_t>(k - 2)]
                                                                      : 0.0;
@@ -76,7 +76,7 @@ double partial(const Layer& layer, int k)
     case Oscillation::String:
     case Oscillation::Sample:
     case Oscillation::WhiteNoise:
-    case Oscillation::Form:
+    case Oscillation::Shape:
         break;  // no waveform cycle: string, recording, white noise and shape compute on their own
     }
     return 0.0;
@@ -1432,13 +1432,13 @@ void computeStringWg(const Layer& layer, double hz, const Envelope& envelope, in
     const auto excite = [&layer, &performance, rate](std::vector<double>& r, std::size_t writeIndex, double delay,
                                                   const Trajectory::Excitation& a) {
         const double peak = std::clamp(1.0 - a.beta, kPluckPositionMin, 1.0 - kPluckPositionMin);
-        const auto form = [peak](double x) { return x <= peak ? x / peak : (1.0 - x) / (1.0 - peak); };
+        const auto shape = [peak](double x) { return x <= peak ? x / peak : (1.0 - x) / (1.0 - peak); };
         const auto length = static_cast<std::size_t>(std::max(2.0, std::floor(delay)));
         std::vector<double> fresh(length, 0.0);
         for (std::size_t alter = 0; alter < length; ++alter)
         {
             const double k = static_cast<double>(alter);
-            fresh[alter] = k <= 0.5 * delay ? 0.5 * form(2.0 * k / delay) : -0.5 * form(2.0 - 2.0 * k / delay);
+            fresh[alter] = k <= 0.5 * delay ? 0.5 * shape(2.0 * k / delay) : -0.5 * shape(2.0 - 2.0 * k / delay);
         }
         if (!a.hammer)
             if (const double soft = smoothingFor(layer, rate / delay, rate, true); soft > 0.0)
@@ -1691,8 +1691,8 @@ void computeSample(const Layer& layer, int height, double hz, const Envelope& en
 void computeShape(const Layer& layer, double hz, const Envelope& envelope, int rate, std::vector<float>& data,
                 const HandPath* hand = nullptr)
 {
-    const std::shared_ptr<const shape::ToneShape> form = shape::toneShapeFor(layer.form, layer.shapeContour);
-    if (form == nullptr || form->empty()) return;  // no shape: the layer is silent
+    const std::shared_ptr<const shape::ToneShape> shape = shape::toneShapeFor(layer.shape, layer.shapeContour);
+    if (shape == nullptr || shape->empty()) return;  // no shape: the layer is silent
     const auto frames = static_cast<std::int64_t>(data.size() / 2);
     const TonePath path(layer, rate);
     // The band limit per note: no partial above 0.45 of the sample rate. Vibrato and detune
@@ -1736,7 +1736,7 @@ void computeShape(const Layer& layer, double hz, const Envelope& envelope, int r
         for (int s = 0; s < voices; ++s)
         {
             double& p = phase[static_cast<std::size_t>(s)];
-            z += shape::toneValue(*form, start + direction * p, partials, highest / ratio[static_cast<std::size_t>(s)]);
+            z += shape::toneValue(*shape, start + direction * p, partials, highest / ratio[static_cast<std::size_t>(s)]);
             p += step * ratio[static_cast<std::size_t>(s)];
             p -= std::floor(p);
         }
@@ -1765,14 +1765,14 @@ struct WaveName
     Oscillation oscillation;
     const char* name;
 };
-constexpr std::array<WaveName, 8> kWaves = {{{Oscillation::Sinus, "sine"},
+constexpr std::array<WaveName, 8> kWaves = {{{Oscillation::Sine, "sine"},
                                                 {Oscillation::Triangle, "triangle"},
                                                 {Oscillation::Sawtooth, "saw"},
                                                 {Oscillation::Square, "square"},
                                                 {Oscillation::String, "string"},
                                                 {Oscillation::Sample, "sample"},
                                                 {Oscillation::WhiteNoise, "noise"},
-                                                {Oscillation::Form, "shape"}}};
+                                                {Oscillation::Shape, "shape"}}};
 
 double inLimits(double value, double from, double to, double fallback)
 {
@@ -1883,10 +1883,10 @@ QJsonObject layerToJson(const Layer& layer)
         o[QStringLiteral("loopFrom")] = layer.loopFromMs;
         o[QStringLiteral("loopTo")] = layer.loopToMs;
     }
-    if (layer.oscillation == Oscillation::Form)
+    if (layer.oscillation == Oscillation::Shape)
     {
         // since version 9; only a shape layer carries them
-        o[QStringLiteral("shape")] = layer.form;
+        o[QStringLiteral("shape")] = layer.shape;
         o[QStringLiteral("shapeContour")] = layer.shapeContour;
         o[QStringLiteral("shapeHarmonics")] = layer.harmonics;
         o[QStringLiteral("shapeHarmonicsEnvelope")] = layer.harmonicsEnvelope;
@@ -2002,7 +2002,7 @@ Layer layerFromJson(const QJsonObject& root, std::vector<std::string>* errorText
     fresh.pitchStartHt = number("pitchStart", defaultValue.pitchStartHt, kPitchStartMin, kPitchStartMax);
     fresh.pitchTimeMs = number("pitchTime", defaultValue.pitchTimeMs, 0.0, kPitchTimeMaxMs);
     // since version 9; missing in an older file and on other layers
-    fresh.form = root.value(QStringLiteral("shape")).toString();
+    fresh.shape = root.value(QStringLiteral("shape")).toString();
     fresh.shapeContour = std::max(0, root.value(QStringLiteral("shapeContour")).toInt(defaultValue.shapeContour));
     fresh.harmonics = number("shapeHarmonics", defaultValue.harmonics, 1.0, kShapeHarmonicsMax);
     fresh.harmonicsEnvelope = number("shapeHarmonicsEnvelope", defaultValue.harmonicsEnvelope, -kShapeEnvelopeMax, kShapeEnvelopeMax);
@@ -2692,7 +2692,7 @@ QStringList ownInstrumentsWithShape(const QString& soundRef)
     for (const Instrument& instrument : ownInstruments())
     {
         const bool playsIt = std::any_of(instrument.layers.begin(), instrument.layers.end(), [&soundRef](const Layer& s) {
-            return s.oscillation == Oscillation::Form && s.form == soundRef;
+            return s.oscillation == Oscillation::Shape && s.shape == soundRef;
         });
         if (playsIt) title << instrument.title;
     }
@@ -2709,7 +2709,7 @@ struct Family
     std::array<const char*, 4> colors;
 };
 constexpr std::array<Family, 7> kFamilies = {{
-    {Oscillation::Sinus, {"#3b7be0", "#7aa9f0", "#2556a8", "#a9c8f7"}},
+    {Oscillation::Sine, {"#3b7be0", "#7aa9f0", "#2556a8", "#a9c8f7"}},
     {Oscillation::Triangle, {"#2fa356", "#6ccb88", "#1d7039", "#a3e0b4"}},
     {Oscillation::Sawtooth, {"#d93f3f", "#ef7a7a", "#9c2626", "#f6aeae"}},
     {Oscillation::Square, {"#e5801f", "#f3a85f", "#a85a10", "#f8cb98"}},
@@ -2755,7 +2755,7 @@ QColor derivedLayerColor(const Instrument& instrument, int slot)
 {
     if (slot < 0 || slot >= static_cast<int>(instrument.layers.size())) return {};
     const Layer& layer = instrument.layers[static_cast<std::size_t>(slot)];
-    if (layer.oscillation == Oscillation::Form) return contourColorIn(layer.form, layer.shapeContour);
+    if (layer.oscillation == Oscillation::Shape) return contourColorIn(layer.shape, layer.shapeContour);
     int before = 0;
     for (int i = 0; i < slot; ++i) before += instrument.layers[static_cast<std::size_t>(i)].oscillation == layer.oscillation ? 1 : 0;
     for (const Family& f : kFamilies)
@@ -3300,7 +3300,7 @@ Sound renderToneOnString(const Instrument& instrument, int height, double durati
                 computeSample(layer, tone, hz, envelope, rate, one, path);
             else if (layer.oscillation == Oscillation::WhiteNoise)
                 computeWhiteNoise(layer, hz, envelope, rate, one, path);
-            else if (layer.oscillation == Oscillation::Form)
+            else if (layer.oscillation == Oscillation::Shape)
                 computeShape(layer, hz, envelope, rate, one, path);
             else
                 computeOscillation(layer, hz, envelope, rate, one, path);

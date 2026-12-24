@@ -160,21 +160,21 @@ Result loadTitle(VisualizerWidget& mainWindow, const QString& root, const QJsonO
 
 Result player(VisualizerWidget& mainWindow, const QJsonObject& arguments)
 {
-    const QString was = argument(arguments, QStringLiteral("wert")).toLower();
+    const QString what = argument(arguments, QStringLiteral("wert")).toLower();
     auto* audioPlayer = mainWindow.serviceContainer().tryResolve<IAudioPlayer>();
     if (audioPlayer == nullptr) return errorText(QStringLiteral("There is no player."));
-    if (was == QLatin1String("start"))
+    if (what == QLatin1String("start"))
     {
         if (!audioPlayer->hasTrack()) return errorText(QStringLiteral("The player has no track."));
         audioPlayer->play();
         return ok();
     }
-    if (was == QLatin1String("pause"))
+    if (what == QLatin1String("pause"))
     {
         audioPlayer->pause();
         return ok();
     }
-    if (was == QLatin1String("stopp") || was == QLatin1String("stop"))
+    if (what == QLatin1String("stopp") || what == QLatin1String("stop"))
     {
         audioPlayer->stop();
         return ok();

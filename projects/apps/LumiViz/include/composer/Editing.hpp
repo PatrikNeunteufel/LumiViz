@@ -206,7 +206,7 @@ bool moveSegment(VisualClip& clip, int piece, std::int64_t centerMs);
 bool setSegmentExtent(VisualClip& clip, int piece, std::int64_t extentMs);
 
 /// Name of the curve shape for the interface (English, like the app).
-[[nodiscard]] const char* curveShapeName(CurveShape form);
+[[nodiscard]] const char* curveShapeName(CurveShape shape);
 
 /// Are two compositions equal (channels, clips, curves, length, grid)?
 [[nodiscard]] bool same(const Composition& a, const Composition& b);

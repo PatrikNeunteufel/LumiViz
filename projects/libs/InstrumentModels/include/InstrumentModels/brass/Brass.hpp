@@ -224,7 +224,7 @@ struct BrassPerformance
     /// lies at most `slidePositionCent` above the peak; 0 = in the valley. The trombone carries NG2 a: 0.02 and 30 cents
     double slideExtra = 0.0;
     double slidePositionCent = 30.0;
-    double anblasS = 0.001;              ///< LR16 a (new): the pressure jumps within 1 ms when the tongue releases
+    double blowS = 0.001;              ///< LR16 a (new): the pressure jumps within 1 ms when the tongue releases
     double detachS = 0.05;
     double slideMotionS = 0.05;          ///< the slide within a note (*pitch*): the whole extra length in this time
     /// 34m-10h-1: in a chain — time of the valves and acceleration of the hand on the slide (see header)

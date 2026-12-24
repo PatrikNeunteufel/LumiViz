@@ -142,12 +142,12 @@ double orthoError(const std::vector<kp::Mode>& modes, const kp::SparseMatrix& m)
 {
     double e = 0.0;
     std::vector<std::vector<double>> mphi;
-    for (const auto& mode : modes) mphi.push_back(m.times(mode.form));
+    for (const auto& mode : modes) mphi.push_back(m.times(mode.shape));
     for (std::size_t i = 0; i < modes.size(); ++i)
         for (std::size_t j = 0; j < modes.size(); ++j)
         {
             double s = 0.0;
-            for (std::size_t q = 0; q < mphi[j].size(); ++q) s += modes[i].form[q] * mphi[j][q];
+            for (std::size_t q = 0; q < mphi[j].size(); ++q) s += modes[i].shape[q] * mphi[j][q];
             e = std::max(e, std::abs(s - (i == j ? 1.0 : 0.0)));
         }
     return e;
@@ -167,7 +167,7 @@ void checkRun(const Run& run, const kp::SparseMatrix& m, double from, double to,
         CHECK(run.modes[i].frequencyHz == run.result.frequenciesHz[i]);
         CHECK(run.modes[i].frequencyHz >= from);
         CHECK(run.modes[i].frequencyHz < to);
-        CHECK(static_cast<int>(run.modes[i].form.size()) == m.n);
+        CHECK(static_cast<int>(run.modes[i].shape.size()) == m.n);
     }
     CHECK(orthoError(run.modes, m) < 1e-8);
     CHECK(run.result.largestResidual < 1e-6);
@@ -376,7 +376,7 @@ TEST_CASE("Loop body 31c-4 Eigen reference values")
         a.perMode = [&](const kp::Mode& mode) {
             if (static_cast<int>(shapes.size()) >= modes) return;
             std::vector<double> w;
-            for (const int q : samplePoints) w.push_back(mode.form[static_cast<std::size_t>(q)]);
+            for (const int q : samplePoints) w.push_back(mode.shape[static_cast<std::size_t>(q)]);
             // Sign: the sample value largest in magnitude is positive
             const auto largest = std::max_element(w.begin(), w.end(), [](double x, double y) { return std::abs(x) < std::abs(y); });
             if (*largest < 0.0)

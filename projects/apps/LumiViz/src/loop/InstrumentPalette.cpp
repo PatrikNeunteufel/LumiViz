@@ -416,13 +416,13 @@ bool InstrumentPalette::fits(const Instrument& instrument) const
 {
     const QString genre = m_genre->currentData().toString();
     if (!genre.isEmpty() && !instrument.genres.contains(genre, Qt::CaseInsensitive)) return false;
-    const QString heu = QStringList{instrument.title, kindTitle(instrument.kind),
+    const QString haystack = QStringList{instrument.title, kindTitle(instrument.kind),
                                     instrument.genres.join(QLatin1Char(' ')), instrument.description,
                                     deluxeOf(instrument) != nullptr ? deluxeTitle() : QString()}
                             .join(QLatin1Char(' '));
     const QStringList words = m_search->text().split(QLatin1Char(' '), Qt::SkipEmptyParts);
     return std::all_of(words.begin(), words.end(),
-                       [&heu](const QString& word) { return heu.contains(word, Qt::CaseInsensitive); });
+                       [&haystack](const QString& word) { return haystack.contains(word, Qt::CaseInsensitive); });
 }
 
 void InstrumentPalette::applyFilter()

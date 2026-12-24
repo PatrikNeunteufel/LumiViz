@@ -87,7 +87,7 @@ Instrument stringIndex(double down = 0.0, double high = 0.0)
 }
 
 /// An instrument with strings but only one sine layer, with or without Follow string.
-Instrument folger(bool follows, double down = 0.0, double high = 0.0)
+Instrument follower(bool follows, double down = 0.0, double high = 0.0)
 {
     Instrument instrument;
     instrument.strings = guitar(down, high);
@@ -183,8 +183,8 @@ TEST_SUITE("LoopStringLanes")
         CHECK(lower == doctest::Approx(-200.0).epsilon(0.05));
         // a deep drop: the ring grows along; the tone stays present and in tune
         a.pitch = {{0, -2400}};
-        const Sound fall = renderTone(stringIndex(24.0, 0.0), a, kRate);
-        const double twoOctaves = centAt(fall, e4 / 4.0);
+        const Sound testCase = renderTone(stringIndex(24.0, 0.0), a, kRate);
+        const double twoOctaves = centAt(testCase, e4 / 4.0);
         MESSAGE("Arm −24: " << twoOctaves << " ct off E2");
         CHECK(std::abs(twoOctaves) < 10.0);
         CHECK(withoutLane.frames() > 0);
@@ -208,12 +208,12 @@ TEST_SUITE("LoopStringLanes")
         CHECK(high > 30.0);
         CHECK(low < -30.0);
         // without a lane the tone stays steady
-        const Sound still = renderTone(stringIndex(), tone(64, 5, 2000), kRate);
+        const Sound silent = renderTone(stringIndex(), tone(64, 5, 2000), kRate);
         double h2 = -1e9;
         double t2 = 1e9;
         for (double s = 0.2; s < 1.6; s += 0.02)
         {
-            const double c = cent(peak(still, e4, 120.0, s, 0.03), e4);
+            const double c = cent(peak(silent, e4, 120.0, s, 0.03), e4);
             h2 = std::max(h2, c);
             t2 = std::min(t2, c);
         }
@@ -225,11 +225,11 @@ TEST_SUITE("LoopStringLanes")
         ToneSpec a = tone(69, 4);  // 440 Hz
         a.pitch = {{0, 300}};
         // Follow string with the arm (1 up): follows the string
-        CHECK(centAt(renderTone(folger(true, 2.0, 1.0), a, kRate), 440.0) == doctest::Approx(100.0).epsilon(0.02));
+        CHECK(centAt(renderTone(follower(true, 2.0, 1.0), a, kRate), 440.0) == doctest::Approx(100.0).epsilon(0.02));
         // Follow string without the arm: computes itself, with its pitch range (2), SF7 a
-        CHECK(centAt(renderTone(folger(true), a, kRate), 440.0) == doctest::Approx(200.0).epsilon(0.02));
+        CHECK(centAt(renderTone(follower(true), a, kRate), 440.0) == doctest::Approx(200.0).epsilon(0.02));
         // Own note: always its own pitch range, even with the arm
-        CHECK(centAt(renderTone(folger(false, 2.0, 1.0), a, kRate), 440.0) == doctest::Approx(200.0).epsilon(0.02));
+        CHECK(centAt(renderTone(follower(false, 2.0, 1.0), a, kRate), 440.0) == doctest::Approx(200.0).epsilon(0.02));
     }
 
     TEST_CASE("Loop string lanes 28c-2a: the planning — the tones of a string instrument carry the lanes")

@@ -600,7 +600,7 @@ double median(std::vector<double> values)
 }
 }  // namespace detail
 
-Result miss(std::span<const double> tone, int rate, double nominalFrequency, const lumi::core_models::Fft& fft,
+Result measureTone(std::span<const double> tone, int rate, double nominalFrequency, const lumi::core_models::Fft& fft,
                      const Settings& settings)
 {
     Result e;

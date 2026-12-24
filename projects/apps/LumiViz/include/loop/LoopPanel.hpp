@@ -112,7 +112,7 @@ public:
     /// The loop the panel shows and plays.
     [[nodiscard]] const Loop& loop() const { return m_loop; }
     /// Execute a change — through the CommandBus of the app (undo / redo), directly without it.
-    void edit(const Loop& fresh, const QString& was);
+    void edit(const Loop& fresh, const QString& what);
     /// Set the version, without undo (the commands of the CommandBus do that).
     void setLoop(const Loop& loop);
     /// Set the tags of the loop (title, artist … — the same schema as for a song), with undo.

@@ -291,7 +291,7 @@ inline constexpr double kOuterFreeVersusWall = 0.72;
 /// G_ij = ∬∬ dS dS′ / |r − r′| over the openings i and j, each as a rectangle `length` (along y) × `area` /
 /// `length` (transverse x) around its place, all in one plane (the position `height` and the curvature of the shell are not
 /// modelled — like the probe S216). In cells of `kOpeningCell`; the cell with itself in closed form.
-[[nodiscard]] inline std::vector<double> openingIntegrals(const std::vector<Opening>& oe)
+[[nodiscard]] inline std::vector<double> openingIntegrals(const std::vector<Opening>& openings)
 {
     struct Cells
     {
@@ -299,7 +299,7 @@ inline constexpr double kOuterFreeVersusWall = 0.72;
         double area = 0.0, hx = 0.0, hy = 0.0;
     };
     std::vector<Cells> z;
-    for (const Opening& o : oe)
+    for (const Opening& o : openings)
     {
         Cells c;
         const double br = o.area / o.length;
@@ -340,18 +340,18 @@ inline constexpr double kOuterFreeVersusWall = 0.72;
 /// M_ii = ρ lip / A_i + inside ρ G_ii / (2π A_i²) + outside the same (free × 0.72), M_ij = κ ρ G_ij / (2π A_i A_j) with
 /// κ = 1 in the wall, 1/2 in free space. Inside, the tube itself carries the interaction along y; as the near field
 /// each opening keeps its own correction.
-[[nodiscard]] inline std::vector<double> openingMasses(const std::vector<Opening>& oe, OpeningEnvironment environment, double density)
+[[nodiscard]] inline std::vector<double> openingMasses(const std::vector<Opening>& openings, OpeningEnvironment environment, double density)
 {
-    const std::vector<double> g = openingIntegrals(oe);
-    const std::size_t n = oe.size();
+    const std::vector<double> g = openingIntegrals(openings);
+    const std::size_t n = openings.size();
     const bool free = environment == OpeningEnvironment::Free;
     const double kappa = free ? 0.5 : 1.0, outer = free ? kOuterFreeVersusWall : 1.0;
     std::vector<double> m(n * n, 0.0);
     for (std::size_t i = 0; i < n; ++i)
         for (std::size_t j = i; j < n; ++j)  // computed for the upper part, mirrored: exactly symmetric
         {
-            const double part = density * g[i * n + j] / (2.0 * std::numbers::pi * oe[i].area * oe[j].area);
-            m[i * n + j] = m[j * n + i] = i == j ? density * oe[i].lip / oe[i].area + (1.0 + outer) * part : kappa * part;
+            const double part = density * g[i * n + j] / (2.0 * std::numbers::pi * openings[i].area * openings[j].area);
+            m[i * n + j] = m[j * n + i] = i == j ? density * openings[i].lip / openings[i].area + (1.0 + outer) * part : kappa * part;
         }
     return m;
 }
@@ -870,18 +870,18 @@ struct WithAirCavity
     for (const Mode& m : plate)
     {
         hz.push_back(m.frequencyHz);
-        longitudinal.push_back(evaluation.volumeAlongTube(m.form, r.from, r.step, r.sections));
+        longitudinal.push_back(evaluation.volumeAlongTube(m.shape, r.from, r.step, r.sections));
     }
     for (const AirCavityMode& lm : coupleTube(hz, longitudinal, g, r, air.density))
     {
         Mode mode;
         mode.frequencyHz = lm.frequencyHz;
-        mode.form.assign(plate.empty() ? 0 : plate[0].form.size(), 0.0);
+        mode.shape.assign(plate.empty() ? 0 : plate[0].shape.size(), 0.0);
         for (std::size_t k = 0; k < plate.size(); ++k)
         {
             const double c = lm.plate[k];
             if (std::abs(c) < 1e-14) continue;
-            for (std::size_t i = 0; i < mode.form.size(); ++i) mode.form[i] += c * plate[k].form[i];
+            for (std::size_t i = 0; i < mode.shape.size(); ++i) mode.shape[i] += c * plate[k].shape[i];
         }
         ModeInBody mk = evaluation.values(mode);
         // KQ63 a: the air in the plugs carries the Q factor of the openings, the air along the tube that of the tube;
@@ -915,18 +915,18 @@ struct WithAirCavity
     for (const Mode& m : plate)
     {
         hz.push_back(m.frequencyHz);
-        volumeM3.push_back(evaluation.volumeM3(m.form));
+        volumeM3.push_back(evaluation.volumeM3(m.shape));
     }
     for (const AirCavityMode& lm : coupleAirCavity(hz, volumeM3, g))
     {
         Mode mode;
         mode.frequencyHz = lm.frequencyHz;
-        mode.form.assign(plate.empty() ? 0 : plate[0].form.size(), 0.0);
+        mode.shape.assign(plate.empty() ? 0 : plate[0].shape.size(), 0.0);
         for (std::size_t k = 0; k < plate.size(); ++k)
         {
             const double c = lm.plate[k];
             if (std::abs(c) < 1e-14) continue;
-            for (std::size_t i = 0; i < mode.form.size(); ++i) mode.form[i] += c * plate[k].form[i];
+            for (std::size_t i = 0; i < mode.shape.size(); ++i) mode.shape[i] += c * plate[k].shape[i];
         }
         ModeInBody mk = evaluation.values(mode);
         mk.lossFactor = (1.0 - lm.airShare) * mk.lossFactor + lm.airLoss;

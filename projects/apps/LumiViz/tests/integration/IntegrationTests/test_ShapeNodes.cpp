@@ -222,8 +222,8 @@ TEST_CASE("Shape node measurement: Per point and the shape per frame")
 TEST_CASE("Shape draw shape: fitted together — which contour is meant — outline and circles")
 {
     Drawing drawing = twoSquares();
-    DrawShape form = drawShape(drawing);
-    REQUIRE(form.contours.size() == 2);
+    DrawShape shape = drawShape(drawing);
+    REQUIRE(shape.contours.size() == 2);
 
     // --- all contours lie together in −1 … 1, each in its place
     const auto frame = [](const DrawContour& k) {
@@ -237,8 +237,8 @@ TEST_CASE("Shape draw shape: fitted together — which contour is meant — outl
         }
         return std::array<double, 4>{l, r, u, o};
     };
-    const auto left = frame(form.contours[0]);
-    const auto right = frame(form.contours[1]);
+    const auto left = frame(shape.contours[0]);
+    const auto right = frame(shape.contours[1]);
     CHECK(left[0] == doctest::Approx(-1.0));
     CHECK(left[1] == doctest::Approx(-1.0 / 3.0));
     CHECK(right[0] == doctest::Approx(1.0 / 3.0));
@@ -246,14 +246,14 @@ TEST_CASE("Shape draw shape: fitted together — which contour is meant — outl
     CHECK(left[2] == doctest::Approx(-1.0 / 3.0));
     CHECK(left[3] == doctest::Approx(1.0 / 3.0));
     // the color comes from the file
-    CHECK(form.contours[0].blue == doctest::Approx(1.0f));
-    CHECK(form.contours[0].red == doctest::Approx(0.0f));
-    CHECK(form.contours[1].red == doctest::Approx(1.0f));
+    CHECK(shape.contours[0].blue == doctest::Approx(1.0f));
+    CHECK(shape.contours[0].red == doctest::Approx(0.0f));
+    CHECK(shape.contours[1].red == doctest::Approx(1.0f));
 
     // --- which contour is meant: 0 = every checked one, otherwise the one id
-    CHECK(addressedContours(form, 0) == std::vector<std::size_t>{0, 1});
-    CHECK(addressedContours(form, 2) == std::vector<std::size_t>{1});
-    CHECK(addressedContours(form, 7).empty());
+    CHECK(addressedContours(shape, 0) == std::vector<std::size_t>{0, 1});
+    CHECK(addressedContours(shape, 2) == std::vector<std::size_t>{1});
+    CHECK(addressedContours(shape, 7).empty());
     drawing.contours[1].selected = false;
     DrawShape withoutCheckBox = drawShape(drawing);
     CHECK(addressedContours(withoutCheckBox, 0) == std::vector<std::size_t>{0});
@@ -264,7 +264,7 @@ TEST_CASE("Shape draw shape: fitted together — which contour is meant — outl
     CHECK(drawShape(Drawing{}).empty());
 
     // --- the outline: with many partials the square in its place
-    DrawContour& k = form.contours[1];
+    DrawContour& k = shape.contours[1];
     const std::vector<Point>& fine = outlineOf(k, 512.0, 256);
     REQUIRE(fine.size() == 256);
     double l = 9.0, r = -9.0;
@@ -605,8 +605,8 @@ TEST_CASE("Shape node in the image: placement; size; rotation; color; Contour; t
         const QImage farEnd = vis.debugGrabRootSurface();
         CHECK(glowsAt(farEnd, 107, 64));  // 64 + 32 * 1,35
         CHECK_FALSE(glowsAt(farEnd, 96, 64));
-        const std::vector<float> still(2 * 512, 0.0f);
-        vis.updateAudioStereo(spectrum.data(), 512, still.data(), 512, 2);
+        const std::vector<float> silent(2 * 512, 0.0f);
+        vis.updateAudioStereo(spectrum.data(), 512, silent.data(), 512, 2);
     }
     // --- Point: `contour` names the contour that is being drawn — and the selection stays
     {

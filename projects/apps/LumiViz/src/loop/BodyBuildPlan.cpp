@@ -419,14 +419,14 @@ bool fromJson(const QJsonObject& root, BuildPlan& plan, bool* tooNew)
         for (const QJsonValue& e : c.value(QStringLiteral("openings")).toArray())
         {
             const QJsonObject o = e.toObject();
-            body::Opening oe;
-            oe.place = {o.value(QStringLiteral("x")).toDouble(), o.value(QStringLiteral("y")).toDouble()};
-            oe.height = o.value(QStringLiteral("z")).toDouble();
-            oe.area = o.value(QStringLiteral("area")).toDouble();
-            oe.lip = o.value(QStringLiteral("lipLength")).toDouble();
-            oe.length = o.value(QStringLiteral("length")).toDouble();  // since version 11 (KQ71 a); before that 0
-            oe.source = text(o.value(QStringLiteral("source")));
-            fresh.cavity.openings.push_back(std::move(oe));
+            body::Opening opening;
+            opening.place = {o.value(QStringLiteral("x")).toDouble(), o.value(QStringLiteral("y")).toDouble()};
+            opening.height = o.value(QStringLiteral("z")).toDouble();
+            opening.area = o.value(QStringLiteral("area")).toDouble();
+            opening.lip = o.value(QStringLiteral("lipLength")).toDouble();
+            opening.length = o.value(QStringLiteral("length")).toDouble();  // since version 11 (KQ71 a); before that 0
+            opening.source = text(o.value(QStringLiteral("source")));
+            fresh.cavity.openings.push_back(std::move(opening));
         }
         // since version 10 (KQ59 a); if the field is missing, one pressure as up to version 9. An unknown kind: do not
         // guess

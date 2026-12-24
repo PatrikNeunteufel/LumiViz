@@ -180,7 +180,7 @@ void computeDrumTone(const DrumPerformance& s, const DrumStrike& a, std::vector<
         }
         for (; n < end; ++n)
         {
-            double y = 0.0, reso = 0.0;
+            double y = 0.0, resonance = 0.0;
             // written out in real numbers (for complex·complex without fast-math, clang calls the NaN-safe
             // library — four times slower; for finite values the same formula)
             for (std::size_t i = 0; i < bm.size(); ++i)
@@ -190,16 +190,16 @@ void computeDrumTone(const DrumPerformance& s, const DrumStrike& a, std::vector<
                 const double nr = zr * pr - zi * pi, ni = zr * pi + zi * pr;
                 bm[i].state = Complex(nr, ni);
                 y += bm[i].out.real() * ni + bm[i].out.imag() * nr;
-                reso += resoCenter[i] * ni;
+                resonance += resoCenter[i] * ni;
             }
             // the snares: the resonant membrane moves away from the wires → they strike it (white noise, open)
             if (s.snares && !a.withoutSnares)
             {
-                const double v = (reso - resoPrevious) * fs;
+                const double v = (resonance - resoPrevious) * fs;
                 snareEnvelope = std::max(snareEnvelope * 0.999, std::max(0.0, -v));
                 y += s.snaresLevel * s.outputReference * snareEnvelope / tempo * snareBand.step(z.next());
             }
-            resoPrevious = reso;
+            resoPrevious = resonance;
             if (highEnvelope > 0.0)
             {
                 y += highEnvelope * highBand.step(z.next());

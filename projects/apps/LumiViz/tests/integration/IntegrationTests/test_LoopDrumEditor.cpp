@@ -281,9 +281,9 @@ TEST_SUITE("LoopDrumEditor")
 
         int changes = 0;
         QString mostRecent;
-        QObject::connect(&grid, &StepGrid::changed, &grid, [&](const Pattern&, const QString& was) {
+        QObject::connect(&grid, &StepGrid::changed, &grid, [&](const Pattern&, const QString& what) {
             ++changes;
-            mostRecent = was;
+            mostRecent = what;
         });
         int selected = -1;
         QObject::connect(&grid, &StepGrid::trackSelected, &grid, [&](int track) { selected = track; });
@@ -369,9 +369,9 @@ TEST_SUITE("LoopDrumEditor")
         DrumEditor editor;  // not shown: no window
         int changes = 0;
         QString mostRecent;
-        QObject::connect(&editor, &DrumEditor::edited, &editor, [&](const Loop& fresh, const QString& was) {
+        QObject::connect(&editor, &DrumEditor::edited, &editor, [&](const Loop& fresh, const QString& what) {
             ++changes;
-            mostRecent = was;
+            mostRecent = what;
             editor.setLoop(fresh);  // like the panel: the version comes back
         });
         REQUIRE(editor.showPattern(probe(), QStringLiteral("Grund")));
@@ -620,9 +620,9 @@ TEST_SUITE("LoopDrumEditor")
         editor.setKitSounds({QStringLiteral("kit:clap"), QStringLiteral("kit:kick"), QStringLiteral("kit:snare")});
         int changes = 0;
         QString mostRecent;
-        QObject::connect(&editor, &DrumEditor::edited, &editor, [&](const Loop& fresh, const QString& was) {
+        QObject::connect(&editor, &DrumEditor::edited, &editor, [&](const Loop& fresh, const QString& what) {
             ++changes;
-            mostRecent = was;
+            mostRecent = what;
             editor.setLoop(fresh);  // like the panel: the version comes back
         });
 
@@ -919,9 +919,9 @@ TEST_SUITE("LoopDrumEditor")
         editor.setKitSounds({QStringLiteral("kit:clap"), QStringLiteral("kit:kick"), QStringLiteral("kit:snare")});
         int changes = 0;
         QString mostRecent;
-        QObject::connect(&editor, &DrumEditor::edited, &editor, [&](const Loop& fresh, const QString& was) {
+        QObject::connect(&editor, &DrumEditor::edited, &editor, [&](const Loop& fresh, const QString& what) {
             ++changes;
-            mostRecent = was;
+            mostRecent = what;
             editor.setLoop(fresh);
         });
         int reloaded = 0;
@@ -1287,9 +1287,9 @@ TEST_SUITE("LoopDrumEditor")
         DrumEditor editor;
         int changes = 0;
         QString mostRecent;
-        QObject::connect(&editor, &DrumEditor::edited, &editor, [&](const Loop& fresh, const QString& was) {
+        QObject::connect(&editor, &DrumEditor::edited, &editor, [&](const Loop& fresh, const QString& what) {
             ++changes;
-            mostRecent = was;
+            mostRecent = what;
             editor.setLoop(fresh);
         });
         REQUIRE(editor.showPattern(probe(), QStringLiteral("Grund")));

@@ -276,7 +276,7 @@ private:
 
     ExcerptSource m_source;
     AudioStreamHandle m_mixer = INVALID_STREAM;
-    AudioStreamHandle m_quellHandle = INVALID_STREAM;
+    AudioStreamHandle m_sourceHandle = INVALID_STREAM;
 
     QComboBox* m_input = nullptr;
     QProgressBar* m_level = nullptr;

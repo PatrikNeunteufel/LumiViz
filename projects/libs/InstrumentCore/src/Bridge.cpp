@@ -39,10 +39,10 @@ std::vector<std::string> checkBridge(const Bridge& bridge)
                 errorText.push_back(where + ": key " + std::to_string(p.key) + " twice");
                 break;
             }
-        if (p.form.size() != bridge.modes.size())
-            errorText.push_back(where + ": " + std::to_string(p.form.size()) + " shape values for " +
+        if (p.shape.size() != bridge.modes.size())
+            errorText.push_back(where + ": " + std::to_string(p.shape.size()) + " shape values for " +
                              std::to_string(bridge.modes.size()) + " modes");
-        for (const double v : p.form)
+        for (const double v : p.shape)
             if (!std::isfinite(v))
             {
                 errorText.push_back(where + ": shape value not a number");

@@ -72,7 +72,7 @@ Instrument guitar(bool pickup = false)
 }
 
 /// A sine layer that follows the string or plays its own note.
-Layer sinus(bool follows)
+Layer sine(bool follows)
 {
     Layer s;
     s.followsString = follows;
@@ -137,12 +137,12 @@ TEST_SUITE("LoopEditorLanes")
         CHECK(lanes(guitar(true)) == std::vector<bool>{false, false, true, true, false});
         // a layer that follows the string: Expression, Vibrato, Pitch — not the pedals (28b)
         Instrument following = guitar();
-        following.layers.push_back(sinus(true));
+        following.layers.push_back(sine(true));
         CHECK(lanes(following) == std::vector<bool>{false, false, true, true, true});
         CHECK(instrumentPitchRangeHt(following) == 5.0);
         // one with Own note: all five
         Instrument own = guitar();
-        own.layers.push_back(sinus(false));
+        own.layers.push_back(sine(false));
         CHECK(lanes(own) == std::vector<bool>{true, true, true, true, true});
         // no layer on: none
         synth.layers[0].on = false;
@@ -230,8 +230,8 @@ TEST_SUITE("LoopEditorLanes")
         InstrumentEditor editor;
         Loop loop = probe(file);
         QStringList reported;
-        QObject::connect(&editor, &InstrumentEditor::edited, &editor, [&](const Loop& fresh, const QString& was) {
-            reported << was;
+        QObject::connect(&editor, &InstrumentEditor::edited, &editor, [&](const Loop& fresh, const QString& what) {
+            reported << what;
             loop = fresh;
             editor.setLoop(loop);
         });
@@ -364,8 +364,8 @@ TEST_SUITE("LoopEditorLanes")
         InstrumentEditor editor;
         Loop loop = probe(file);
         QStringList reported;
-        QObject::connect(&editor, &InstrumentEditor::edited, &editor, [&](const Loop& fresh, const QString& was) {
-            reported << was;
+        QObject::connect(&editor, &InstrumentEditor::edited, &editor, [&](const Loop& fresh, const QString& what) {
+            reported << what;
             loop = fresh;
             editor.setLoop(loop);
         });
@@ -476,7 +476,7 @@ TEST_SUITE("LoopEditorLanes")
         Instrument full = guitar(true);
         full.strings.tremoloArmDownHt = 2.0;
         full.strings.tremoloArmUpHt = 1.0;
-        full.layers.push_back(sinus(false));
+        full.layers.push_back(sine(false));
         const QString file = QDir(folder.path()).filePath(QStringLiteral("voll.lvinst"));
         REQUIRE(saveInstrument(full, file));
         Loop image = probe(file);

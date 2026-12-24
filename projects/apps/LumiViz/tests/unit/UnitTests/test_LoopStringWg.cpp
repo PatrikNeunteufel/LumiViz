@@ -358,7 +358,7 @@ TEST_CASE("Loop string WG: measurement — the scaling of the pickups against th
     {
         double rmsStart = 0.0, rmsWhole = 0.0, peak = 0.0;
     };
-    const auto miss = [](const Sound& tone) {
+    const auto measureTone = [](const Sound& tone) {
         Values w;
         const std::size_t frames = tone.data.size() / 2;
         const auto start = static_cast<std::size_t>(kRate / 10);
@@ -377,13 +377,13 @@ TEST_CASE("Loop string WG: measurement — the scaling of the pickups against th
     };
     for (const int height : {28, 40, 45, 52, 57, 64, 76})
     {
-        const Values acoustic = miss(renderTone(kinds[0].instrument, height, 2000.0, kRate));
+        const Values acoustic = measureTone(renderTone(kinds[0].instrument, height, 2000.0, kRate));
         std::ostringstream row;
         row << "Note " << height << ": akustisch RMS Anfang " << db(acoustic.rmsStart) << " dBFS, ganz " << db(acoustic.rmsWhole)
               << ", Spitze " << db(acoustic.peak);
         for (std::size_t k = 1; k < kinds.size(); ++k)
         {
-            const Values w = miss(renderTone(kinds[k].instrument, height, 2000.0, kRate));
+            const Values w = measureTone(renderTone(kinds[k].instrument, height, 2000.0, kRate));
             const double matching = acoustic.rmsStart / w.rmsStart;  // what a pure RMS matching would add on top
             row << "\n    " << kinds[k].name << ": Anfang " << db(w.rmsStart / acoustic.rmsStart) << " dB, ganz "
                   << db(w.rmsWhole / acoustic.rmsWhole) << " dB, Spitze " << db(w.peak) << " dBFS"

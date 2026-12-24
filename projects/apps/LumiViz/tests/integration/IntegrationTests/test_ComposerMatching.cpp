@@ -177,8 +177,8 @@ TEST_SUITE("ComposerMatching")
         a.rows()[1].measurement = loudness(-60.0, -50.0);
         CHECK(*a.suggestion(1) == doctest::Approx(kGainMaxDb));
         // silent or not measured: no suggestion; a silent target: none for all
-        Loudness still;
-        a.rows()[1].measurement = still;
+        Loudness silent;
+        a.rows()[1].measurement = silent;
         CHECK_FALSE(a.suggestion(1).has_value());
         a.setTarget(1);
         CHECK_FALSE(a.suggestion(0).has_value());
@@ -291,8 +291,8 @@ TEST_SUITE("ComposerMatching")
         a1.name = QStringLiteral("A1");
         a1.kind = ChannelKind::Audio;
         a1.clips = {clipOf(one, 0, 30000), clipOf(two, 32000, 60000)};
-        a1.clips[0].quellMs = 30000;
-        a1.clips[1].quellMs = 28000;
+        a1.clips[0].sourceMs = 30000;
+        a1.clips[1].sourceMs = 28000;
         Channel a2;
         a2.name = QStringLiteral("A2");
         a2.kind = ChannelKind::Audio;

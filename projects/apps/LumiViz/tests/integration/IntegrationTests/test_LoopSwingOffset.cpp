@@ -291,8 +291,8 @@ TEST_SUITE("LoopSwingOffset")
 
             InstrumentEditor editor;  // not shown: no window
             QString mostRecent;
-            QObject::connect(&editor, &InstrumentEditor::edited, &editor, [&](const Loop& fresh, const QString& was) {
-                mostRecent = was;
+            QObject::connect(&editor, &InstrumentEditor::edited, &editor, [&](const Loop& fresh, const QString& what) {
+                mostRecent = what;
                 editor.setLoop(fresh);  // like the panel: the version comes back
             });
             REQUIRE(editor.showState(loop, QStringLiteral("Mel")));

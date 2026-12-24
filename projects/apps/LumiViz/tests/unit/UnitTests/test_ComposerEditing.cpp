@@ -438,7 +438,7 @@ TEST_SUITE("ComposerEditing")
         CHECK(curveValue(CurveShape::Bezier, 0.3) == doctest::Approx(0.3));
         ShapePoint point{0.0, 0.0, CurveShape::Bezier, kDefaultBezier};
         CHECK(curveValue(point, 0.2) == doctest::Approx(bezierValue(kDefaultBezier, 0.2)));
-        point.form = CurveShape::SCurve;
+        point.shape = CurveShape::SCurve;
         CHECK(curveValue(point, 0.2) == doctest::Approx(curveValue(CurveShape::SCurve, 0.2)));
 
         // --- reading and setting fades
@@ -504,7 +504,7 @@ TEST_SUITE("ComposerEditing")
         CHECK(b.fadeOutMs == 2000);
 
         // a shape with its own points does not show as a simple fade
-        c.in.form.points.insert(c.in.form.points.begin() + 1, ShapePoint{0.5, 0.8});
+        c.in.shape.points.insert(c.in.shape.points.begin() + 1, ShapePoint{0.5, 0.8});
         CHECK_FALSE(readFades(c, b));
 
         // --- base level and segments (decisions S96): all parts are optional
@@ -692,14 +692,14 @@ TEST_SUITE("ComposerEditing")
         CHECK(tone()[0].startMs == 10000);
         CHECK(tone()[0].endMs == 190000);
         CHECK(tone()[0].onsetMs == 0);
-        CHECK(tone()[0].quellMs == 180000);
+        CHECK(tone()[0].sourceMs == 180000);
         CHECK(tone()[0].isFullLevel());
         CHECK(k.length() == 190000);  // the end of the composition follows the audio too
         // without a known length: 20 s
         Composition without = k;
         REQUIRE(insertSong(without, 2, QStringLiteral("x.mp3"), 0, 0) == 0);
         CHECK(without.channels[2].clips[0].durationMs() == kNewClipMs);
-        CHECK(without.channels[2].clips[0].quellMs == 0);
+        CHECK(without.channels[2].clips[0].sourceMs == 0);
 
         // which channel plays, and what can be heard where
         CHECK(k.audioChannel() == 1);
@@ -791,7 +791,7 @@ TEST_SUITE("ComposerEditing")
         REQUIRE(fromJson(old, loaded, {}, nullptr, length));
         REQUIRE(loaded.channels[1].clips.size() == 1);
         CHECK(loaded.channels[1].clips[0].startMs == 5000);
-        CHECK(loaded.channels[1].clips[0].quellMs == 120000);
+        CHECK(loaded.channels[1].clips[0].sourceMs == 120000);
         CHECK(loaded.channels[1].clips[0].endMs == 5000 + (120000 - 20000));
         // without info about the length: one second, reported
         QStringList report;
@@ -804,7 +804,7 @@ TEST_SUITE("ComposerEditing")
         REQUIRE(insertSong(longLength, 1, QStringLiteral("C:/musik/alt.mp3"), 0, 0) == 0);  // length unknown: 20 s
         longLength.channels[1].clips[0].endMs = 500000;
         longLength.completeAudio(length);
-        CHECK(longLength.channels[1].clips[0].quellMs == 120000);
+        CHECK(longLength.channels[1].clips[0].sourceMs == 120000);
         CHECK(longLength.channels[1].clips[0].endMs == 120000);
     }
 
@@ -894,7 +894,7 @@ TEST_SUITE("ComposerEditing")
         song.endMs = 30000;
         REQUIRE(insertCopy(k, 1, ChannelKind::Audio, song, 100000) == 1);
         CHECK(k.channels[1].clips[1].onsetMs == 15000);
-        CHECK(k.channels[1].clips[1].quellMs == 60000);
+        CHECK(k.channels[1].clips[1].sourceMs == 60000);
         CHECK(k.channels[1].clips[1].songPosition(0) == 15000);
         CHECK(k.channels[1].clips[1].durationMs() == 30000);
     }

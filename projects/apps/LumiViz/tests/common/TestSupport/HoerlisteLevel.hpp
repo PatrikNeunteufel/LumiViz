@@ -151,10 +151,10 @@ inline void withoutSounds(QJsonArray& sounds, QJsonArray& measuredValues, QJsonA
     for (const QJsonValue& m : measuredValues)
     {
         const QJsonObject o = m.toObject();
-        const bool still = std::any_of(path.begin(), path.end(), [&](const auto& w) {
+        const bool silent = std::any_of(path.begin(), path.end(), [&](const auto& w) {
             return o.value(QStringLiteral("achsen")) == w.first && o.value(QStringLiteral("fassung")) == w.second;
         });
-        if (!still) m2.append(m);
+        if (!silent) m2.append(m);
     }
     for (const QJsonValue& pt : points)
     {

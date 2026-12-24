@@ -106,14 +106,14 @@ TEST_CASE("Loop 34k-8e-1 String set from the core (ZG2 a)")
     const QJsonObject inst = plucktest::tunedInstruments();
 
     // guitar, lute, oud: the set of the core; capo, string choice and strum stay
-    struct Fall
+    struct Case
     {
         const char* name;
         int frets;
         bool fretless;
         double scaleLengthMm;
     };
-    for (const Fall& f : {Fall{"classical_guitar", 19, false, 650.0}, Fall{"lute", 12, false, 625.0}, Fall{"oud", 16, true, 600.0}})  // Oud GS7-3-1 a (S260)
+    for (const Case& f : {Case{"classical_guitar", 19, false, 650.0}, Case{"lute", 12, false, 625.0}, Case{"oud", 16, true, 600.0}})  // Oud GS7-3-1 a (S260)
     {
         CAPTURE(f.name);
         Instrument i = plucktest::pluckInstrument(f.name, inst, QStringLiteral("lib:") + QString::fromLatin1(f.name));
@@ -921,8 +921,8 @@ TEST_CASE("Loop 34k-8f-1 Instrument editor: tabs of a lute of the core up to the
     InstrumentEditor editor;
     Loop loop = probe(file, high);
     QStringList reported;
-    QObject::connect(&editor, &InstrumentEditor::edited, &editor, [&](const Loop& fresh, const QString& was) {
-        reported << was;
+    QObject::connect(&editor, &InstrumentEditor::edited, &editor, [&](const Loop& fresh, const QString& what) {
+        reported << what;
         loop = fresh;
         editor.setLoop(loop);
     });
@@ -1004,8 +1004,8 @@ TEST_CASE("Loop GS-5-3 Instrument editor: the lane Pedals of the harp (GS15 a)")
     loop.sanitize();
     InstrumentEditor editor;
     QStringList reported;
-    QObject::connect(&editor, &InstrumentEditor::edited, &editor, [&](const Loop& fresh, const QString& was) {
-        reported << was;
+    QObject::connect(&editor, &InstrumentEditor::edited, &editor, [&](const Loop& fresh, const QString& what) {
+        reported << what;
         loop = fresh;
         editor.setLoop(loop);
     });
@@ -1195,8 +1195,8 @@ TEST_CASE("Loop S304 Instrument editor: lanes of the stops and menu Manual on th
     loop.sanitize();
     InstrumentEditor editor;
     QStringList reported;
-    QObject::connect(&editor, &InstrumentEditor::edited, &editor, [&](const Loop& fresh, const QString& was) {
-        reported << was;
+    QObject::connect(&editor, &InstrumentEditor::edited, &editor, [&](const Loop& fresh, const QString& what) {
+        reported << what;
         loop = fresh;
         editor.setLoop(loop);
     });
@@ -1316,14 +1316,14 @@ TEST_CASE("Loop 34k-8f-2 Chords: chord diagrams of the instruments of the core (
 
     // the guard: for every instrument of the core with a string set a collection with its tuning, every chord diagram
     // within the limit
-    struct Fall
+    struct Case
     {
         const char* templateValue;
         const char* collection;
         int number;
         int capo;  // so high that chord diagrams drop out (S260: the oud with 16 frets is fretted up to the 10th fret)
     };
-    for (const Fall& f : {Fall{"classical_guitar", "guitar", 2069, 6}, Fall{"lute", "lute", 468, 6}, Fall{"oud", "oud", 468, 10}})
+    for (const Case& f : {Case{"classical_guitar", "guitar", 2069, 6}, Case{"lute", "lute", 468, 6}, Case{"oud", "oud", 468, 10}})
     {
         CAPTURE(f.templateValue);
         Instrument i = plucktest::pluckInstrument(f.templateValue, inst, {});
@@ -1509,7 +1509,7 @@ TEST_CASE("Loop 34k-8g-1b RA1 a: the core computes only to the end of the tone; 
         k.data.resize(static_cast<std::size_t>(2 * end));
         return k;
     };
-    struct Fall
+    struct Case
     {
         const char* templateValue;
         int height, stringIndex;
@@ -1517,11 +1517,11 @@ TEST_CASE("Loop 34k-8g-1b RA1 a: the core computes only to the end of the tone; 
         int articulations;
         int rate;
     };
-    for (const Fall& f : {Fall{"classical_guitar", 57, 3, 1000, 2000, 0, 48000},     // sounds beyond the end
-                          Fall{"classical_guitar", 57, 3, 1000, 1000, 0, 44100},     // resampled, end with the note
-                          Fall{"classical_guitar", 57, 3, 1000, 6000, kPalmMute, 48000},  // ends by itself before that
-                          Fall{"lute", 55, 4, 500, 1500, 0, 48000},
-                          Fall{"oud", 52, 3, 500, 800, 0, 44100}})
+    for (const Case& f : {Case{"classical_guitar", 57, 3, 1000, 2000, 0, 48000},     // sounds beyond the end
+                          Case{"classical_guitar", 57, 3, 1000, 1000, 0, 44100},     // resampled, end with the note
+                          Case{"classical_guitar", 57, 3, 1000, 6000, kPalmMute, 48000},  // ends by itself before that
+                          Case{"lute", 55, 4, 500, 1500, 0, 48000},
+                          Case{"oud", 52, 3, 500, 800, 0, 44100}})
     {
         CAPTURE(f.templateValue);
         CAPTURE(f.endMs);

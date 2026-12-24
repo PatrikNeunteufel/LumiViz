@@ -93,7 +93,7 @@ TEST_SUITE("ComposerLevelShape")
         CHECK(empty.value(0.5) == doctest::Approx(0.5));
 
         LevelShape piece;
-        piece.kind = FormKind::Piece;
+        piece.kind = ShapeKind::Piece;
         piece.points = {ShapePoint{0.5, 0.2}};
         piece.sanitize();
         REQUIRE(piece.points.size() == 3);
@@ -105,11 +105,11 @@ TEST_SUITE("ComposerLevelShape")
     TEST_CASE("The shape survives the file")
     {
         LevelShape f = dip();
-        f.points[0].form = CurveShape::Bezier;
+        f.points[0].shape = CurveShape::Bezier;
         f.points[0].bezier = {0.2, 0.1, 0.9, 0.6};
         LevelShape loaded;
-        REQUIRE(shapeFromJson(formAsJson(f), loaded));
-        CHECK(loaded.kind == FormKind::Piece);
+        REQUIRE(shapeFromJson(shapeAsJson(f), loaded));
+        CHECK(loaded.kind == ShapeKind::Piece);
         CHECK(same(f, loaded));
         CHECK(loaded.points[0].bezier[3] == doctest::Approx(0.6));
 

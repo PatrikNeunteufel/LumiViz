@@ -396,7 +396,7 @@ TEST_CASE("InstrumentModels 34g tone bar: modes from the curves — 1 : 4 : 10 (
     CHECK(x.toneBar[1].hz / x.toneBar[0].hz == doctest::Approx(3.0));
     CHECK(x.toneBar[2].hz / x.toneBar[0].hz == doctest::Approx(9.0));
     // struck in the middle: the antisymmetric second mode gets nothing (La Favre, report only; here a calculation)
-    CHECK(std::abs(m.toneBar[1].form) < 1e-6 * std::abs(m.toneBar[0].form));
+    CHECK(std::abs(m.toneBar[1].shape) < 1e-6 * std::abs(m.toneBar[0].shape));
     // the closed tube: partner modes at 1, 3, 5 … — on the xylophone 3 hits the second bar mode (1 : 3 : 9)
     REQUIRE(x.partner.size() >= 2);
     CHECK(x.toneBar[0].partner == 0);
@@ -631,9 +631,9 @@ TEST_CASE("InstrumentModels 34g core bar: the adapter — damper at the end of t
     CHECK(n >= 1);
     CHECK(n <= static_cast<Frames>(std::ceil(0.3 * 48000.0)) + 1);
     // the kalimba without a damper has a longer tail
-    const std::shared_ptr<const ToneCore> kal = cores().create(kCoreName, doneValues("kalimba"));
-    REQUIRE(kal);
-    CHECK(kal->tail(singleNote(62, 293.66, 0, 4800, 48000, 48000.0), 48000 * 10) > 48000);
+    const std::shared_ptr<const ToneCore> kalimba = cores().create(kCoreName, doneValues("kalimba"));
+    REQUIRE(kalimba);
+    CHECK(kalimba->tail(singleNote(62, 293.66, 0, 4800, 48000, 48000.0), 48000 * 10) > 48000);
 }
 
 TEST_CASE("InstrumentModels 34g compute time: the heaviest tone per instrument and the ratio to the grand piano (reports numbers only)")

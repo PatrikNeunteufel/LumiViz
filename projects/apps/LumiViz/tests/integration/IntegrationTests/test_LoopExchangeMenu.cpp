@@ -125,10 +125,10 @@ TEST_CASE("Loop exchange 33d: export and import through the menus of the bar rul
     axis.resize(1400, 300);
     axis.setLoop(arrangement(), true);
     Loop last = arrangement();
-    QString was;
+    QString what;
     QObject::connect(&axis, &BarRuler::edited, &axis, [&](const Loop& fresh, const QString& w) {
         last = fresh;
-        was = w;
+        what = w;
         axis.showEdited(fresh);
     });
     // Places: the center of a clip; a free bar in a row
@@ -164,7 +164,7 @@ TEST_CASE("Loop exchange 33d: export and import through the menus of the bar rul
     CHECK(QFileInfo(capture.suggestion) == QFileInfo(tracks.filePath(QStringLiteral("perc.lvtrack"))));
     REQUIRE(loadExchange(capture.response, ExchangeKind::Lane, loaded));
     CHECK(loaded.channels[0].gainDb == -6.0);
-    CHECK(was.isEmpty());  // Exporting does not change the loop
+    CHECK(what.isEmpty());  // Exporting does not change the loop
     CHECK(capture.messages.isEmpty());
 
     // --- Import pattern... on a free bar in Perc: a clip B from bar 9, without a message
@@ -174,7 +174,7 @@ TEST_CASE("Loop exchange 33d: export and import through the menus of the bar rul
     CHECK_FALSE(capture.saving);
     CHECK(capture.texts.contains(QStringLiteral("Import clip...")));
     CHECK(capture.texts.contains(QStringLiteral("Import track...")));
-    CHECK(was == QStringLiteral("Import pattern"));
+    CHECK(what == QStringLiteral("Import pattern"));
     REQUIRE(last.channels[1].clips.size() == 2);
     CHECK(last.channels[1].clips[1] == LoopClip(QStringLiteral("B"), 9, 1));
     CHECK(last.pattern.size() == 2);  // B shared
@@ -187,7 +187,7 @@ TEST_CASE("Loop exchange 33d: export and import through the menus of the bar rul
     capture.select = QStringLiteral("Import clip...");
     capture.response = tracks.filePath(QStringLiteral("hall.lvclip"));
     right(axis, atBar(1, 2));
-    CHECK(was == QStringLiteral("Import clip"));
+    CHECK(what == QStringLiteral("Import clip"));
     REQUIRE(last.channels.size() == 3);
     CHECK(last.channels[2].name == QStringLiteral("Drums"));
     REQUIRE(last.channels[2].clips.size() == 1);
@@ -200,7 +200,7 @@ TEST_CASE("Loop exchange 33d: export and import through the menus of the bar rul
     capture.select = QStringLiteral("Import track...");
     capture.response = tracks.filePath(QStringLiteral("perc.lvtrack"));
     right(axis, atBar(1, 20));
-    CHECK(was == QStringLiteral("Import track"));
+    CHECK(what == QStringLiteral("Import track"));
     REQUIRE(last.channels.size() == 4);
     CHECK(last.channels[3].name == QStringLiteral("Perc"));
     CHECK(last.channels[3].gainDb == -6.0);
@@ -210,13 +210,13 @@ TEST_CASE("Loop exchange 33d: export and import through the menus of the bar rul
     if (const QString image = qEnvironmentVariable("LUMIVIZ_AUSTAUSCH_BILD"); !image.isEmpty()) CHECK(axis.grab().save(image));
 
     // --- cancelled: nothing; a file of the wrong kind: a message, nothing
-    was.clear();
+    what.clear();
     capture.response.clear();
     right(axis, atBar(1, 20));
-    CHECK(was.isEmpty());
+    CHECK(what.isEmpty());
     capture.response = patterns.filePath(QStringLiteral("mein_b.lvpattern"));
     right(axis, atBar(1, 20));
-    CHECK(was.isEmpty());
+    CHECK(what.isEmpty());
     REQUIRE(capture.messages.size() == 2);
     CHECK(capture.messages[1] == QStringLiteral("mein_b.lvpattern is not a track file."));
 }

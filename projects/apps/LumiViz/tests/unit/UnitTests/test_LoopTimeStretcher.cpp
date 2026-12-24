@@ -56,7 +56,7 @@ namespace
 constexpr int kRate = 48000;
 
 /// A sine in both channels.
-std::vector<float> sinus(double hz, std::int64_t frames, double level = 0.5)
+std::vector<float> sine(double hz, std::int64_t frames, double level = 0.5)
 {
     std::vector<float> d(static_cast<std::size_t>(2 * frames));
     for (std::int64_t i = 0; i < frames; ++i)
@@ -167,7 +167,7 @@ TEST_SUITE("LoopTimeStretcher")
     TEST_CASE("Loop time stretcher 15f Pitch: the sine rises and falls and the length stays")
     {
         const std::int64_t n = 2 * kRate;
-        const std::vector<float> in = sinus(440.0, n);
+        const std::vector<float> in = sine(440.0, n);
         const double levelIn = effective(in, kRate / 2, 3 * kRate / 2);
         for (const auto& u : timeStretcherImplementations())
         {
@@ -207,7 +207,7 @@ TEST_SUITE("LoopTimeStretcher")
     TEST_CASE("Loop time stretcher 15f Duration: twice and half as long and the pitch stays")
     {
         const std::int64_t n = 2 * kRate;
-        const std::vector<float> in = sinus(440.0, n);
+        const std::vector<float> in = sine(440.0, n);
         for (const auto& u : timeStretcherImplementations())
         {
             CAPTURE(u->name());
@@ -251,7 +251,7 @@ TEST_SUITE("LoopTimeStretcher")
             const auto curve = [](std::int64_t k) { return 3.0 * std::sin(static_cast<double>(k) / 4000.0); };
             CHECK(u->compute(in, kRate, kRate / 2, curve) == u->compute(in, kRate, kRate / 2, curve));
             // shorter than the latency of the method, and empty
-            const std::vector<float> few = sinus(1000.0, 300);
+            const std::vector<float> few = sine(1000.0, 300);
             CHECK(u->compute(few, kRate, 300, constant(5.0)).size() == 600);
             CHECK(u->compute({}, kRate, 100, {}) == std::vector<float>(200, 0.0f));
             CHECK(u->compute(few, kRate, 0, {}).empty());
@@ -261,8 +261,8 @@ TEST_SUITE("LoopTimeStretcher")
     TEST_CASE("Loop time stretcher 15f Reference values: both compilers compute the same")
     {
         // two tones and a little noise, one second, the pitch slowly up to +5
-        std::vector<float> in = sinus(220.0, kRate, 0.3);
-        const std::vector<float> second = sinus(330.0, kRate, 0.2);
+        std::vector<float> in = sine(220.0, kRate, 0.3);
+        const std::vector<float> second = sine(330.0, kRate, 0.2);
         const std::vector<float> rest = whiteNoise(kRate, 11);
         for (std::size_t i = 0; i < in.size(); ++i) in[i] += second[i] + 0.02f * rest[i];
         const auto curve = [](std::int64_t k) { return 5.0 * static_cast<double>(k) / kRate; };
@@ -318,7 +318,7 @@ TEST_SUITE("LoopTimeStretcher")
 
     TEST_CASE("Loop time stretcher 15f Compute time (reports numbers only)")
     {
-        const std::vector<float> in = sinus(440.0, 10 * kRate);
+        const std::vector<float> in = sine(440.0, 10 * kRate);
         for (const auto& u : timeStretcherImplementations())
         {
             const auto start = std::chrono::steady_clock::now();

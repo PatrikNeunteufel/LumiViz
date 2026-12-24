@@ -100,10 +100,10 @@ std::vector<double> flageoletResidual(const roundtrip::StringValues& stringIndex
     };
     if (bridge != nullptr && point != nullptr)
     {
-        for (std::size_t i = 0; i < bridge->modes.size() && i < point->form.size(); ++i)
+        for (std::size_t i = 0; i < bridge->modes.size() && i < point->shape.size(); ++i)
         {
             const Bridge::Mode& mo = bridge->modes[i];
-            const double a = mo.angleDegrees * kPi / 180.0, es = point->form[i] * std::cos(a), ep = point->form[i] * std::sin(a);
+            const double a = mo.angleDegrees * kPi / 180.0, es = point->shape[i] * std::cos(a), ep = point->shape[i] * std::sin(a);
             mode(mo.hz, mo.loss, es * es, es * ep, ep * ep);
         }
         const Damper damper = damperAt(bridge->density, point->spread);

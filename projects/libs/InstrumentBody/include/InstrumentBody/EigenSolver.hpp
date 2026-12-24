@@ -31,7 +31,7 @@ namespace lumi::body
 struct Mode
 {
     double frequencyHz = 0.0;
-    std::vector<double> form;
+    std::vector<double> shape;
 };
 
 /// What the solver is to compute.

@@ -239,9 +239,9 @@ TEST_SUITE("ComposerClipLoudness")
         CHECK(tone->peakDb == doctest::Approx(-23.0).epsilon(0.01));
         CHECK(mostRecent == doctest::Approx(1.0).epsilon(0.01));
         // only the silence
-        const std::optional<Loudness> still = measureSong(engine, song, 0, 4000, rate, {});
-        REQUIRE(still.has_value());
-        CHECK(still->silence);
+        const std::optional<Loudness> silent = measureSong(engine, song, 0, 4000, rate, {});
+        REQUIRE(silent.has_value());
+        CHECK(silent->silence);
         // up to the end (duration 0): the silence lies below the gate, what is measured
         // is the tone — plus the 400 ms blocks across the boundary from silence to
         // tone; they lie above both gates and pull it down slightly

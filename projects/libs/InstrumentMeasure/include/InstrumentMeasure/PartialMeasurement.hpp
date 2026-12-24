@@ -10,7 +10,7 @@
  * only against the interface `lumi::core::Fft` (IK1). Every least-squares fit is linear
  * (tipping point of UF3 a: nonlinear with several parameters).
  *
- * Procedure of `miss`:
+ * Procedure of `measureTone`:
  * 1. *Onset:* the first sample above 1 % of the peak.
  * 2. *Frequencies:* a long spectrum from 50 ms after the onset (Blackman-Harris, padded to
  *    four times the length, peak parabolic on dB); partial k is searched around k·f0·√(1 + B·k²), B
@@ -52,7 +52,7 @@
  * (`floorDb`) and the measured range (`rangeFrom`, `rangeTo`); from these `schroederCurve` (the Schroeder
  * curve on a fixed grid, up to a selectable end, without the energy of its own floor —
  * K5 a, K6 a) and `autocovariance` (the residual of the envelope around its moving mean, K3 a). Neither
- * changes the values of `miss`.
+ * changes the values of `measureTone`.
  *
  * In addition, for the whole tone (31d-3): `endBeforeFade` (cutting off a fade at the end of the file),
  * `levelAtStart`, `directSoundDb` (SB1 a), `thirdOctaveLevels` (UF6 a) and `phantoms` (`bridgeAngle`).
@@ -284,7 +284,7 @@ double median(std::vector<double> values);
 }  // namespace detail
 
 /// Measure a tone. `nominalFrequency` is the pitch of the key (the first partial lies close to it).
-Result miss(std::span<const double> tone, int rate, double nominalFrequency, const lumi::core_models::Fft& fft,
+Result measureTone(std::span<const double> tone, int rate, double nominalFrequency, const lumi::core_models::Fft& fft,
                      const Settings& settings = {});
 
 /// The decay curve of a partial after Schroeder on a fixed grid (SM4 a, K5 a, K6 a; S155).
@@ -334,7 +334,7 @@ std::size_t endBeforeFade(std::span<const double> tone, int rate);
 
 // ---------------------------------------------------------------------------------------
 // Quantities of the whole tone (31d-3): level, direct sound, third-octave bands, phantom partials.
-// All measure from the onset given by `miss`; the same for recording and model (UF3 a).
+// All measure from the onset given by `measureTone`; the same for recording and model (UF3 a).
 // ---------------------------------------------------------------------------------------
 
 /// The level of the tone in the first `durationS` after the onset (RMS in dB, 0 dB = a

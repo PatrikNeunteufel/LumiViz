@@ -122,13 +122,13 @@ void NoteGrid::markVoice(int nr)
     voiceViewChanged();
 }
 
-void NoteGrid::applyVoices(const Pattern& fresh, const QString& was)
+void NoteGrid::applyVoices(const Pattern& fresh, const QString& what)
 {
     if (fresh == m_pattern) return;
     m_pattern = fresh;
     m_activeVoice = std::min(m_activeVoice, voiceCount(m_pattern));
     voiceViewChanged();
-    Q_EMIT changed(m_pattern, was);
+    Q_EMIT changed(m_pattern, what);
 }
 
 bool NoteGrid::setVoice(int nr)
@@ -139,8 +139,8 @@ bool NoteGrid::setVoice(int nr)
         if (isMarked(note)) note.voice = nr;
     if (fresh.notes == m_pattern.notes) return false;
     m_voicesOn = true;
-    const QString was = nr == 0 ? tr("No voice") : tr("Voice: %1").arg(voiceName(m_pattern, nr));
-    applyVoices(fresh, was);
+    const QString what = nr == 0 ? tr("No voice") : tr("Voice: %1").arg(voiceName(m_pattern, nr));
+    applyVoices(fresh, what);
     return true;
 }
 

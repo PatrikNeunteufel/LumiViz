@@ -684,13 +684,13 @@ std::optional<ChordName> detectChord(const std::vector<int>& pitches)
     for (const ChordKind& kind : kinds)
         if (rotated(pitchClasses, bass) == classesOfKind(kind)) return ChordName{bass, kind.name, -1};
     // Slash: the bass may belong to the chord (C/E) or not (A/G#)
-    std::vector<const ChordKind*> durMoll;
+    std::vector<const ChordKind*> majorMinor;
     for (const ChordKind& kind : kinds)
-        if (kind.name == QLatin1String("major") || kind.name == QLatin1String("minor")) durMoll.push_back(&kind);
+        if (kind.name == QLatin1String("major") || kind.name == QLatin1String("minor")) majorMinor.push_back(&kind);
     for (int rootNote = 0; rootNote < 12; ++rootNote)
     {
         if (rootNote == bass || !(pitchClasses & (1 << rootNote))) continue;
-        for (const ChordKind* kind : durMoll)
+        for (const ChordKind* kind : majorMinor)
             if (rotated(pitchClasses, rootNote) == (classesOfKind(*kind) | (1 << ((bass - rootNote + 12) % 12))))
                 return ChordName{rootNote, kind->name, bass};
     }

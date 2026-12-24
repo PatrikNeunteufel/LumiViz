@@ -45,7 +45,7 @@ void MuteProfile::sanitize()
     targetLevel = std::clamp(targetLevel, 0.0, 1.0);
     for (LevelShape* f : {&fadeOutShape, &fadeInShape})
     {
-        f->kind = FormKind::Fade;
+        f->kind = ShapeKind::Fade;
         f->sanitize();
     }
 }
@@ -59,9 +59,9 @@ QJsonObject profileToJson(const MuteProfile& profile)
     o.insert(QStringLiteral("version"), kVersion);
     o.insert(QStringLiteral("level"), p.targetLevel);
     o.insert(QStringLiteral("out"), static_cast<double>(p.fadeOutMs));
-    o.insert(QStringLiteral("outShape"), formAsJson(p.fadeOutShape));
+    o.insert(QStringLiteral("outShape"), shapeAsJson(p.fadeOutShape));
     o.insert(QStringLiteral("in"), static_cast<double>(p.fadeInMs));
-    o.insert(QStringLiteral("inShape"), formAsJson(p.fadeInShape));
+    o.insert(QStringLiteral("inShape"), shapeAsJson(p.fadeInShape));
     o.insert(QStringLiteral("visualsFollow"), p.visualsFollow);
     return o;
 }

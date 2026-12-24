@@ -329,7 +329,7 @@ TEST_CASE("Loop chord diagram 26e-1: the image — dots; barre; × and ○ (LUMI
     palette.setColor(QPalette::Text, Qt::black);
     palette.setColor(QPalette::Highlight, QColor(0x37, 0x8A, 0xDD));
     palette.setColor(QPalette::HighlightedText, Qt::white);
-    const auto male = [&](const Chord& a, ChordDiagramSize g, QSize size) {
+    const auto paint = [&](const Chord& a, ChordDiagramSize g, QSize size) {
         QImage image(size, QImage::Format_ARGB32);
         image.fill(Qt::white);
         QPainter p(&image);
@@ -344,7 +344,7 @@ TEST_CASE("Loop chord diagram 26e-1: the image — dots; barre; × and ○ (LUMI
     for (const ChordDiagramSize g : {ChordDiagramSize::Small, ChordDiagramSize::Large})
     {
         const QSize size = g == ChordDiagramSize::Small ? QSize(56, 64) : QSize(160, 190);
-        const QImage image = male(c, g, size);
+        const QImage image = paint(c, g, size);
         const ChordDiagramPlacement placement = chordDiagramPlacementIn(QRectF(QPointF(0, 0), QSizeF(size)), c, g);
         const auto at = [&](QPointF o) { return image.pixel(o.toPoint()); };
         // inside the dot, beside the center (the finger is shown there in large type)
@@ -367,7 +367,7 @@ TEST_CASE("Loop chord diagram 26e-1: the image — dots; barre; × and ○ (LUMI
     const Chord f = grip({1, 3, 3, 2, 1, 1}, {1, 3, 4, 2, 1, 1}, {1});
     {
         const QSize size(160, 190);
-        const QImage image = male(f, ChordDiagramSize::Large, size);
+        const QImage image = paint(f, ChordDiagramSize::Large, size);
         const ChordDiagramPlacement placement = chordDiagramPlacementIn(QRectF(QPointF(0, 0), QSizeF(size)), f, ChordDiagramSize::Large);
         const QPointF between((placement.xOfString(3) + placement.xOfString(4)) / 2.0, placement.point(0, 1).y());
         CHECK(blue(image.pixel(between.toPoint())));
@@ -376,7 +376,7 @@ TEST_CASE("Loop chord diagram 26e-1: the image — dots; barre; × and ○ (LUMI
     {
         Chord v;
         v.intervals = {0, 4, 7};
-        const QImage image = male(v, ChordDiagramSize::Large, QSize(60, 60));
+        const QImage image = paint(v, ChordDiagramSize::Large, QSize(60, 60));
         CHECK(image.pixel(30, 30) == qRgb(255, 255, 255));
     }
 

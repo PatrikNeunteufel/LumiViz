@@ -34,7 +34,7 @@ namespace lumi::composer
 struct ClipFade
 {
     std::int64_t durationMs = 0;  ///< configured; 0 = no fade on this side
-    LevelShape form = simpleFade();
+    LevelShape shape = simpleFade();
 };
 
 /// A segment in the middle of the clip: placement and extent as configured, plus the shape.
@@ -43,7 +43,7 @@ struct ClipSegment
     double placement = 0.5;         ///< center of the segment as a share of the clip length, from the start of the clip
     std::int64_t extentMs = 0;  ///< configured
     bool flipped = false;      ///< mirrored at the x axis: top and bottom swapped
-    LevelShape form = dip();
+    LevelShape shape = dip();
 };
 
 /// A point of the level curve as `.lvcomp` carried it until S95 (field `levels`):
@@ -52,7 +52,7 @@ struct OldPoint
 {
     std::int64_t timeMs = 0;
     double level = 1.0;
-    CurveShape form = CurveShape::Linear;
+    CurveShape shape = CurveShape::Linear;
     BezierHandles bezier = kDefaultBezier;
 };
 
@@ -82,7 +82,7 @@ struct Clip
     /// dragged, the onset moves along — the rest stays where it was heard.
     std::int64_t onsetMs = 0;
     /// Length of the song; 0 = unknown. The clip cannot be dragged beyond it.
-    std::int64_t quellMs = 0;
+    std::int64_t sourceMs = 0;
     /// Gain of the audio in dB, `kGainMinDb`…`kGainMaxDb` (decision Patrik S126,
     /// L1 a): separate from the level curve, which stays 0…1. What is heard is
     /// file × gain × level curve; 0 = as loud as the file.
@@ -108,7 +108,7 @@ struct Clip
     /// `fadeInMs`, back to 0 in the last `fadeOutMs`. 0 = no fade at this end.
     /// The segments stay.
     void setFades(std::int64_t fadeInMs, std::int64_t fadeOutMs,
-                      CurveShape form = CurveShape::Linear);
+                      CurveShape shape = CurveShape::Linear);
     /// Does the clip run at full level throughout — no fade, no segment, base
     /// level 1?
     [[nodiscard]] bool isFullLevel() const;
@@ -118,7 +118,7 @@ struct Clip
 
 /// Is the file a loop (`.lvloop`, docs/audio/Loop_Konzept.md §4e)? A loop lies
 /// as a clip in the audio channel like a song — but it has no end: it repeats
-/// until its clip ends. Its `quellMs` is therefore always 0, and `onsetMs` is
+/// until its clip ends. Its `sourceMs` is therefore always 0, and `onsetMs` is
 /// the position in its first pass.
 [[nodiscard]] bool isLoop(const QString& file);
 
@@ -168,7 +168,7 @@ struct TotalSegment
     std::int64_t centerMs = 0;  ///< center of the segment, from the start of the composition
     std::int64_t extentMs = 0;  ///< configured
     bool flipped = false;
-    LevelShape form = dip();
+    LevelShape shape = dip();
 };
 
 /// The curves across the whole composition (S101, decision Patrik AM1: a): that

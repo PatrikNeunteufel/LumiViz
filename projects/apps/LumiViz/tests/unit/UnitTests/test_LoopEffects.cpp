@@ -120,12 +120,12 @@ TEST_CASE("Loop effects: the distortion raises soft parts and leaves the peak at
 
     // a sine with peak 1 stays at 1
     distortion.clear();
-    std::vector<float> sinus(2 * 4410);
+    std::vector<float> sine(2 * 4410);
     for (int f = 0; f < 4410; ++f)
-        sinus[2 * f] = sinus[2 * f + 1] = static_cast<float>(std::sin(2.0 * 3.14159265358979 * 220.0 * f / kEffectRate));
-    distortion.compute(sinus.data(), 4410);
+        sine[2 * f] = sine[2 * f + 1] = static_cast<float>(std::sin(2.0 * 3.14159265358979 * 220.0 * f / kEffectRate));
+    distortion.compute(sine.data(), 4410);
     float peak = 0.0f;
-    for (const float value : sinus) peak = std::max(peak, std::abs(value));
+    for (const float value : sine) peak = std::max(peak, std::abs(value));
     CHECK(peak <= 1.0001f);
     CHECK(peak > 0.95f);
 }

@@ -648,9 +648,9 @@ bool RecordingWindow::play()
         return false;
     }
     m_mixer = mixer;
-    m_quellHandle = source;
+    m_sourceHandle = source;
     m_source.start();
-    m_engine->setSourcePaused(m_quellHandle, false);
+    m_engine->setSourcePaused(m_sourceHandle, false);
     m_engine->play(m_mixer);
     m_tickTimer->start();
     showAll();
@@ -662,11 +662,11 @@ void RecordingWindow::stop()
     if (m_mixer == INVALID_STREAM) return;
     if (m_engine != nullptr)
     {
-        m_engine->mixerRemoveSource(m_quellHandle);
+        m_engine->mixerRemoveSource(m_sourceHandle);
         m_engine->freeStream(m_mixer);
     }
     m_mixer = INVALID_STREAM;
-    m_quellHandle = INVALID_STREAM;
+    m_sourceHandle = INVALID_STREAM;
     if (!m_isRecording) m_tickTimer->stop();
     m_image->setPositionCursor(-1.0);
     showAll();

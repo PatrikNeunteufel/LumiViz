@@ -442,7 +442,7 @@ TEST_SUITE("Loop Kits")
         {
             QString kit;
             QString role;
-            QString was;
+            QString what;
             double loudness;
             double strike;  // momentary maximum of a strike at volume 1
             double probe;   // short-term maximum of the drum probe at volume 1
@@ -453,7 +453,7 @@ TEST_SUITE("Loop Kits")
             {
                 // S179 (34h-5, TM2 a): a role with an articulation is a sound of its own: `snare_drum:kstroke=4` as in
                 // make_kits.py (the suffix `:k` of the tone name)
-                QString was = sound.instrument.isEmpty() ? sound.sound : sound.instrument;
+                QString what = sound.instrument.isEmpty() ? sound.sound : sound.instrument;
                 if (!sound.instrument.isEmpty() && !sound.coreTracks.empty())
                 {
                     ToneSpec t;
@@ -461,7 +461,7 @@ TEST_SUITE("Loop Kits")
                     t.height = 1;
                     t.durationMs = 1;
                     t.coreTracks = sound.coreTracks;
-                    was += toneSound(t).mid(toneSound(t).indexOf(QStringLiteral(":k")));
+                    what += toneSound(t).mid(toneSound(t).indexOf(QStringLiteral(":k")));
                 }
                 Sound tone;
                 if (!sound.instrument.isEmpty())
@@ -483,9 +483,9 @@ TEST_SUITE("Loop Kits")
                 }
                 else
                     tone = looptest::readWav(looptest::bundledWav(sound.sound));
-                CAPTURE(was.toStdString());
+                CAPTURE(what.toStdString());
                 REQUIRE_FALSE(tone.data.empty());
-                rows.push_back({kit.name, sound.role, was, sound.loudness, measureStrike(tone, kRate).momentaryMaxLufs,
+                rows.push_back({kit.name, sound.role, what, sound.loudness, measureStrike(tone, kRate).momentaryMaxLufs,
                                   measureDrumProbe(tone, kRate).shortTermMaxLufs});
             }
         REQUIRE_FALSE(rows.empty());
@@ -497,7 +497,7 @@ TEST_SUITE("Loop Kits")
             out << "# Loop Kits: Pegel (test_LoopKits.cpp, Stufe 27d): Kit <Tab> Rolle <Tab> Klang <Tab> Volume <Tab> "
                    "Schlag M max <Tab> Probe S max (beide bei Volume 1, LUFS)\n";
             for (const Row& z : rows)
-                out << z.kit << '\t' << z.role << '\t' << z.was << '\t' << z.loudness << '\t' << QString::number(z.strike, 'f', 3)
+                out << z.kit << '\t' << z.role << '\t' << z.what << '\t' << z.loudness << '\t' << QString::number(z.strike, 'f', 3)
                     << '\t' << QString::number(z.probe, 'f', 3) << '\n';
             MESSAGE("stored: " << file.toStdString());
         }
@@ -550,7 +550,7 @@ TEST_SUITE("Loop Kits")
                 {
                     ++truncatedRoles;
                     MESSAGE("truncated: " << z->kit.toStdString() << ", " << z->role.toStdString() << " ("
-                                        << z->was.toStdString() << ") missing " << (m - distance) << " LU");
+                                        << z->what.toStdString() << ") missing " << (m - distance) << " LU");
                     continue;
                 }
                 CHECK(std::abs(distance - m) <= 1.0);

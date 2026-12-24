@@ -285,9 +285,9 @@ TEST_CASE("Loop Salamander 7.5.9 target: curves of the search")
     CHECK(find("h").start[0] == doctest::Approx(0.0));
     CHECK(find("delta").keys.back() == 30);
     const modeltest::SearchCurve& high = find("highDecay");
-    const auto [hu, ho] = modeltest::bensaBand(60, lumi::core_models::valueAtNote(defaultValue.stringLengthM, 60, lumi::core_models::Scale::Logarithmic));
-    CHECK(high.bottom[index(high, 60)] == doctest::Approx(hu));
-    CHECK(high.top[index(high, 60)] == doctest::Approx(ho));
+    const auto [bandLow, bandHigh] = modeltest::bensaBand(60, lumi::core_models::valueAtNote(defaultValue.stringLengthM, 60, lumi::core_models::Scale::Logarithmic));
+    CHECK(high.bottom[index(high, 60)] == doctest::Approx(bandLow));
+    CHECK(high.top[index(high, 60)] == doctest::Approx(bandHigh));
 
     // detune at 60 (SG3 a): the median over the partials with beating of 1200·log₂(1 + f / (k·f_key)) — median as
     // everywhere in the measurement (`detail::median`): for an even number the upper of the two middle values

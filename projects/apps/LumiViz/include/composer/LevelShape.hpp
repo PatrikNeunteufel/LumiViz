@@ -59,7 +59,7 @@ inline constexpr BezierHandles kDefaultBezier = {0.4, 0.0, 0.6, 1.0};
 
 /// Share 0…1 of the way after the share `t` 0…1 of the time. `Bezier` needs its
 /// handles — without them (this version) the shape runs linearly.
-[[nodiscard]] double curveValue(CurveShape form, double t);
+[[nodiscard]] double curveValue(CurveShape shape, double t);
 /// The way of a Bézier curve with these handles after the share `t` of the time.
 [[nodiscard]] double bezierValue(const BezierHandles& grips, double t);
 
@@ -67,14 +67,14 @@ struct ShapePoint
 {
     double x = 0.0;  ///< share of the extent, 0…1
     double y = 0.0;  ///< level, 0…1
-    CurveShape form = CurveShape::Linear;  ///< shape of the section UP TO the next point
+    CurveShape shape = CurveShape::Linear;  ///< shape of the section UP TO the next point
     BezierHandles bezier = kDefaultBezier;  ///< only with `form == Bezier`
 };
 
 /// Share of the way in the section that starts at `point` — with its handles.
 [[nodiscard]] double curveValue(const ShapePoint& point, double t);
 
-enum class FormKind : int
+enum class ShapeKind : int
 {
     Fade = 0,  ///< from (0,0) to (1,1)
     Piece = 1,  ///< in the middle of the clip; starts at x = 0 and ends at x = 1
@@ -82,7 +82,7 @@ enum class FormKind : int
 
 struct LevelShape
 {
-    FormKind kind = FormKind::Fade;
+    ShapeKind kind = ShapeKind::Fade;
     /// Sorted by x, at least two points (after `sanitize`).
     std::vector<ShapePoint> points;
 
@@ -95,26 +95,26 @@ struct LevelShape
 };
 
 /// A fade with one section in this shape — what C4 part 1 knew.
-[[nodiscard]] LevelShape simpleFade(CurveShape form = CurveShape::Linear,
+[[nodiscard]] LevelShape simpleFade(CurveShape shape = CurveShape::Linear,
                                        const BezierHandles& bezier = kDefaultBezier);
 /// The default for a segment: a soft dip from full to zero and back.
 [[nodiscard]] LevelShape dip();
 /// Does the shape have only one section (two points)? Then its first point
 /// carries curve shape and handles — what the handles of the timeline show.
-[[nodiscard]] bool simple(const LevelShape& form);
+[[nodiscard]] bool simple(const LevelShape& shape);
 
 /// Level of a fade at the share `x` of its duration. `atEnd` = as a fade-out:
 /// mirrored at the y axis, it runs from 1 to 0.
-[[nodiscard]] double fadeLevel(const LevelShape& form, double x, bool atEnd);
+[[nodiscard]] double fadeLevel(const LevelShape& shape, double x, bool atEnd);
 /// Level of a segment at the share `x` of its extent. `flipped` = mirrored at the
 /// x axis: top and bottom swapped.
-[[nodiscard]] double segmentLevel(const LevelShape& form, double x, bool flipped);
+[[nodiscard]] double segmentLevel(const LevelShape& shape, double x, bool flipped);
 
 [[nodiscard]] bool same(const LevelShape& a, const LevelShape& b);
 
-[[nodiscard]] QJsonObject formAsJson(const LevelShape& form);
+[[nodiscard]] QJsonObject shapeAsJson(const LevelShape& shape);
 /// false = not an object with points; the shape comes back sanitized.
-bool shapeFromJson(const QJsonObject& object, LevelShape& form);
+bool shapeFromJson(const QJsonObject& object, LevelShape& shape);
 
 // --- Space in the clip --------------------------------------------------------
 

@@ -142,12 +142,12 @@ QString lyricsTitleWithoutExtra(const QString& title)
 
 QString lyricsArtistWithoutExtra(const QString& interpret)
 {
-    static const QRegularExpression gast(
+    static const QRegularExpression guest(
         // no comma: "Earth, Wind & Fire" is ONE artist
         QStringLiteral("\\s*(?:;|\\s(?:feat\\.?|ft\\.?|featuring)\\s).*$"),
         QRegularExpression::CaseInsensitiveOption);
     QString brief = interpret;
-    brief.remove(gast);
+    brief.remove(guest);
     brief = brief.simplified();
     return brief.isEmpty() ? interpret.simplified() : brief;
 }

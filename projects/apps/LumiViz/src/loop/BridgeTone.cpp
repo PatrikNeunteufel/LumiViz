@@ -138,7 +138,7 @@ BridgeTone computeBridgeTone(const core_models::ToneCore& core, core_models::Ton
             if (next >= noteEnd && power <= loudest * low)
             {
                 end = next + window;
-                tone.still = true;
+                tone.silent = true;
                 break;
             }
             next += step;

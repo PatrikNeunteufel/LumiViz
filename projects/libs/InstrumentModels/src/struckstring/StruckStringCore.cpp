@@ -417,14 +417,14 @@ void StringCore::compute(const ToneJob& job, std::vector<float>& tone, InnerQuan
         tone.assign(static_cast<std::size_t>(std::max<Frames>(0, job.frames)), 0.0f);
         return;
     }
-    const auto will = [&](std::string_view name) {
+    const auto wanted = [&](std::string_view name) {
         return innerQuantities != nullptr && std::find(innerQuantities->requested.begin(), innerQuantities->requested.end(), name) != innerQuantities->requested.end();
     };
-    const bool measure = will("contact") || will("release");
+    const bool measure = wanted("contact") || wanted("release");
     StringMeasurement measurement;
     computeStringTone(m_performance, strokeFrom(m_performance, job), tone, job.frames, measure ? &measurement : nullptr);
-    if (will("contact")) innerQuantities->result.push_back(InnerQuantity{"contact", "s, N", {measurement.contactS, measurement.forcePeakN}});
-    if (will("release")) innerQuantities->result.push_back(InnerQuantity{"release", "Hz", {measurement.hzAfterRelease}});
+    if (wanted("contact")) innerQuantities->result.push_back(InnerQuantity{"contact", "s, N", {measurement.contactS, measurement.forcePeakN}});
+    if (wanted("release")) innerQuantities->result.push_back(InnerQuantity{"release", "Hz", {measurement.hzAfterRelease}});
 }
 
 }  // namespace lumi::core_models::struckstring

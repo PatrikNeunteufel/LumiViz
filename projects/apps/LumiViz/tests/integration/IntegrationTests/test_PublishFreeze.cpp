@@ -138,10 +138,10 @@ TEST_SUITE("Publish")
 
         // without a rate (0): nothing stored, nothing counted
         pb::PackageSelection withoutRate{{}, QDir(e.loops).filePath(QStringLiteral("titan_3.lvloop"))};
-        const pb::PackageResult still = pb::importPackage(package, withoutRate);
-        REQUIRE(still.ok);
-        CHECK(still.frozenClips == 0);
-        CHECK(still.frozenPlaced == 0);
+        const pb::PackageResult silent = pb::importPackage(package, withoutRate);
+        REQUIRE(silent.ok);
+        CHECK(silent.frozenClips == 0);
+        CHECK(silent.frozenPlaced == 0);
     }
 
     TEST_CASE("Publish Freeze 30i: Keep both; Use mine; other rate; present file; foreign waveform (FP3 a)")

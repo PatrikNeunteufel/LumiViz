@@ -109,9 +109,9 @@ double againstEigenvalues(const SmallMatrix& a, const EigenDecomposition& z)
 }
 
 /// c·(z − A)⁻¹·b from the modes: Σ (c·v_m)(w_m·b) / (z − λ_m).
-Complex transferModal(const EigenDecomposition& zer, const std::vector<Complex>& c, const std::vector<Complex>& b, Complex z)
+Complex transferModal(const EigenDecomposition& decomposition, const std::vector<Complex>& c, const std::vector<Complex>& b, Complex z)
 {
-    const int n = zer.right.n;
+    const int n = decomposition.right.n;
     Complex sum(0.0, 0.0);
     for (int m = 0; m < n; ++m)
     {
@@ -119,10 +119,10 @@ Complex transferModal(const EigenDecomposition& zer, const std::vector<Complex>&
         Complex in(0.0, 0.0);
         for (int i = 0; i < n; ++i)
         {
-            out += c[static_cast<std::size_t>(i)] * zer.right(i, m);
-            in += zer.left(m, i) * b[static_cast<std::size_t>(i)];
+            out += c[static_cast<std::size_t>(i)] * decomposition.right(i, m);
+            in += decomposition.left(m, i) * b[static_cast<std::size_t>(i)];
         }
-        sum += out * in / (z - zer.values[static_cast<std::size_t>(m)]);
+        sum += out * in / (z - decomposition.values[static_cast<std::size_t>(m)]);
     }
     return sum;
 }

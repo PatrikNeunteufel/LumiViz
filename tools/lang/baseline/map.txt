@@ -6323,7 +6323,8 @@ FlussAuskunft FlowInfo
 FlussPunkt FlowPoint
 Flussgesetz FlowLaw
 Folgend Following
-FormArt FormKind
+Form Shape!
+FormArt ShapeKind
 FormBild ShapeImage
 FormFenster ShapeWindow
 FormFlaeche ShapeCanvas
@@ -6723,6 +6724,7 @@ Leuchte IndicatorLight
 LfoDreieck LfoTriangle
 LfoRechteck LfoSquare
 LfoSaege LfoSawtooth
+LfoSinus LfoSine
 LfoZufall LfoRandom
 Linie Line!
 LinienSpur LineLane
@@ -6854,6 +6856,7 @@ ModenFloat ModesFloat
 ModenWahl ModeSelection
 ModenWeg ModePath
 Modensumme ModeSum
+Moll Minor
 MotorStelle MotorPoint
 MovementSpeicher MovementCache
 Muendung MouthOpening
@@ -7212,6 +7215,7 @@ SidechainEffekt SidechainEffect
 SignalWeg SignalPath
 SimdWahl SimdSelection
 SincTafel SincTable
+Sinus Sine
 Sinuskern SineCore
 Sitzung Session
 Skala Scale
@@ -7408,6 +7412,7 @@ TrommelAnschlag DrumStrike
 TrommelKern DrumCore
 TrommelMessung DrumMeasurement
 TrommelSpiel DrumPerformance
+Tu Action!
 Typ Type!
 Type_Komposition Type_Composition
 UMGESTELLT CONVERTED
@@ -7493,6 +7498,7 @@ Wand Wall
 Warten Waiting
 Wartet Waiting
 WartetAufMensch WaitsForHuman
+Was What
 WavErgebnis WavResult
 WavInhalt WavContent
 WavTiefe WavDepth
@@ -7757,6 +7763,7 @@ abschnitteAus sectionsFrom
 abschnitteFuer sectionsFor
 absender sender!
 absetzenS detachS
+absolut absolute!
 abspielTakt playbackBar
 abspielVorher playheadBefore
 abspielmarke playheadAction
@@ -7934,7 +7941,7 @@ alsDateiname toFileName
 alsEigen asEigen
 alsFeld toArray!
 alsFloat asFloat
-alsForm asForm
+alsForm asShape
 alsJson asJson
 alsKraft asForce
 alsLaenge asLength
@@ -8039,6 +8046,7 @@ anVon onFlagOf
 anXRaendern atXEdges
 anZehn atTen
 anbindung connector
+anblasS blowS
 ander otherEnd
 andere other!
 andereClipsMitDerDatei otherClipsWithFile
@@ -8191,6 +8199,7 @@ artikulationsName articulationName
 aspektCombo aspectCombo
 aspektOriginal aspectOriginal
 assetOrdner assetFolder
+ast branch!
 atem breath
 atemAusNoten breathFromNotes
 atemBis breathTo
@@ -9014,6 +9023,8 @@ bunterKlang variedSound
 busAus busOutputs
 busse buses
 bytesMit bytesWith
+bytesStill60 bytesSilent60
+bytesStill80 bytesSilent80
 bytesToene bytesTones
 c8OhneSpur c8WithoutLane
 cBlau cBlue
@@ -9315,6 +9326,7 @@ dichteKgM2 densityKgM2
 dichteKgM3 densityKgM3
 dichteModen densityModes
 dichte_und_statistik density_and_statistics
+dick thick!
 dicke thickness!
 dickeBei thicknessAt
 dickeRaster thicknessGrid
@@ -9414,6 +9426,7 @@ dunkler darker!
 dupliziere duplicate
 dupliziereAuswahl duplicateSelection
 dupliziereClips duplicateClips
+durMoll majorMinor
 durchDenKoerper throughBody
 durchKette throughChain
 durchRohr throughTube
@@ -9740,6 +9753,7 @@ entwirfUmlaufJeSaite designRoundTripPerString
 entwirfUmlaufJeTaste designRoundTripPerKey
 entwirfUmlaufPedale designRoundTripPedals
 entwirre untangle
+epilog epilogue
 erbe inherited
 ereignis event!
 ereignisse events
@@ -10193,8 +10207,10 @@ faktorVonHand factorByHand
 faktoren factors
 faktorenFuer factorsFor
 faktorisierungen factorizations
+fall testCase
 fallDateien dropFileList
 fallJeS fallPerS
+fallName caseName
 fallSchatten dropShadows
 fallen dropEvent!
 fallend falling
@@ -10365,6 +10381,7 @@ filterVerzug filterDelay
 filterVorn filterFirst
 filterWert filterValue
 filtere applyFilter!
+filz felt
 filzAbstand feltDistance
 filzWiderstand feltResistance
 findeAngabe findSpec
@@ -10448,22 +10465,25 @@ folgeBasis followBase
 folgeDerMarke followMarker
 folgeVon sequenceOf
 folgend following!
+folger follower
 folgt follows
 folgtDerSaite layerFollowsString
 folgtSaite followsString
 folgtTempo followsTempo
 folk_walzer folk_waltz
-formAlsJson formAsJson
+formAlsJson shapeAsJson
 formAmEnde shapeAtEnd
 formAn shapeAt
 formAus shapeFrom
 formAusJson shapeFromJson!
 formBild shapeImage
-formDa formPresent
+formDa shapePresent
 formFenster shapeWindow
+formInstrument shapeInstrument
 formKnoepfe shapeButtons
 formKontur shapeContour
 formMeldung shapeMessage
+formName shapeName!
 formQuadrat shapeSquare
 formReihe shapeRow
 formSchicht shapeLayer
@@ -10711,6 +10731,7 @@ ganzerTon wholeTone
 ganzes_stueck whole_piece
 ganzzahl integer
 garnT60S yarnT60S
+gast guest
 gaussAufStrecke gaussOnStretch
 geaendert changed!
 geaendertJetzt changedNow
@@ -11403,6 +11424,7 @@ herkunftText originText!
 herkunftVon originOf
 herunterfahren shutDown
 herz heart
+heu haystack
 heuteSpiel todayPerformance
 hexVon hexOf
 hier here!
@@ -11506,6 +11528,7 @@ hostGruppeUmbenennenInSwitchern renameHostGroupInSwitchers
 hostGruppenNamenEindeutig makeHostGroupNamesUnique
 hotkeyTexteAktualisieren updateHotkeyTexts
 hs4Steigung hs4Slope
+htafel hammerTable
 hub stroke!
 hubRel strokeRel
 huelleBei envelopeAt
@@ -12433,6 +12456,7 @@ kModQuelleKeys kModSourceKeys
 kModZielKeys kModTargetKeys
 kModellKopf kModelHeader
 kModeratorSteife kModeratorStiffness
+kMoll kMinor
 kMovementEinstellung kMovementSetting
 kMovementScheibeAppMs kMovementSliceAppMs
 kMsProWert kMsPerValue
@@ -12970,6 +12994,7 @@ kabelPf cablePf
 kachel tile
 kadenz cadence
 kaesten boxes
+kal kalimba!
 kalimbaMasse kalimbaMass
 kalt cold
 kalteSpitze coldPeak
@@ -13409,6 +13434,7 @@ kreuz cross
 kreuz_code cross_code
 kritisch critical
 ksSaite ksString
+kueh kuehreihen
 kuehl cool
 kuenstler artist!
 kuenstlich artificial
@@ -14058,6 +14084,7 @@ lyricsWortSkala lyricsWordScale
 lyricsWortZeile lyricsWordLine
 lyricsWortZeit lyricsWordTime
 lyricsZeile lyricsLine
+mLot mSolder
 mOhne mWithout
 mZunge mReed
 m_ab m_from
@@ -14201,6 +14228,7 @@ m_bohrung m_bore
 m_bounceBericht m_bounceReport
 m_bounceVorher m_bounceBefore
 m_bremsung m_braking
+m_brett m_fretboard
 m_bruecke m_bridging
 m_brueckeAnfang m_bridgingStart
 m_brueckenMeldung m_bridgingMessage
@@ -14281,6 +14309,7 @@ m_erwartet m_expected
 m_erzeuger m_generator
 m_exportieren m_export!
 m_faden m_thread!
+m_faderRadRest m_faderWheelRest
 m_faderUnterMaus m_faderUnderMouse
 m_faderZug m_faderDrag
 m_faktor m_factor
@@ -14331,7 +14360,9 @@ m_formGelesenDa m_shapeReadPresent
 m_formKontur m_shapeContour
 m_formLegende m_shapeLegend
 m_formMeldung m_shapeMessage
+m_formName m_shapeName
 m_formRueckwaerts m_shapeBackward
+m_formStereo m_shapeStereo
 m_formWahl m_shapeSelection
 m_formZeichnung m_shapeDrawing
 m_formZeilen m_shapeRows
@@ -14770,8 +14801,10 @@ m_punkt m_point
 m_punkte m_points
 m_pyrAlt m_pyrOld
 m_pyrNeu m_pyrNew
+m_quellHandle m_sourceHandle
 m_quelle m_source
 m_quellen m_sources!
+m_radRest m_wheelRest
 m_rahmen m_frame!
 m_rahmenStart m_frameStart
 m_rampe m_ramp
@@ -15110,6 +15143,7 @@ m_wartend m_pending!
 m_wartendeFrames m_waitingFrames
 m_wartet m_isWaiting
 m_wartetAufToene m_isWaitingForTones
+m_was m_what
 m_waveAufnahme m_waveRecording
 m_waveZeile m_waveRow
 m_wechsel m_change
@@ -15208,6 +15242,7 @@ make_raster_avs make_grid_avs
 make_saiten_instrumente make_string_instruments
 make_spielweisen_loops make_articulation_loops
 malText timesText
+male paint!
 maleBei paintAt
 maleReihen paintRows
 maler painter!
@@ -15258,6 +15293,7 @@ materialAlsJson materialAsJson
 materialAusJson materialFromJson
 materialien materials
 matrizen matrices
+matt dimmed
 maus mouse
 mausMit mouseWith
 maxAuswertungen maxEvaluations
@@ -15429,6 +15465,7 @@ mischeLog mixLog
 mischeSatz mixSet
 mischeSkalar mixScalar
 mischer mixer!
+miss measureTone
 missNeu remeasure
 misseNaechste measureNext
 misstAnStruktur measureAtStructure
@@ -15762,6 +15799,7 @@ msMischen msMix
 msMit msWith
 msOeffnen msOpen
 msOhne msWithout
+msProPixel msPerPixel
 msProWert msPerValue
 msRuht msResting
 msSeit msSince
@@ -15891,6 +15929,7 @@ nameAusDatei nameFromFile
 nameBreit nameWidth
 nameDauer durationName
 nameDerSpur trackName
+nameForm nameShape
 nameFuer nameFor
 nameMit nameWith
 nameMitZahl nameWithNumber
@@ -16177,6 +16216,7 @@ nutzerZeile userLine
 nutzung usage
 nylonDatei nylonFile
 oMitte oCenter
+ob overrideBlend
 oben top!
 oben0 top0
 obenGeklickt topClicked
@@ -16192,6 +16232,7 @@ obertoene overtones
 objekt object!
 objektName targetObjectName
 oder orDash
+oe10 openings10
 oeffneAbgleich openMatching
 oeffneAkkorde openChords
 oeffneAlternativen openAlternatives
@@ -16649,7 +16690,9 @@ presetReihe presetRow
 preset_aenderung preset_changes
 primaer primary
 proAkkord perChord
+proBin perBin
 proKante perEdge
+proPixel perPixel!
 proWelle perWave
 proWert perValue
 probeAbnahme probePickupPoint
@@ -16771,7 +16814,9 @@ quadratischeKopplung quadraticCoupling
 quadratsumme sumOfSquares
 quantil quantile
 quantisiere quantize
+quellMs sourceMs
 quellPfad sourcePath
+quellRt sourceRt
 quelle source!
 quelleBei sourceAt
 quelleFuer sourceFor
@@ -17065,6 +17110,7 @@ requestFeedbackErbe requestInheritedFeedback
 resRoh resRaw
 residuen residuals
 residuum residual
+reso resonance!
 resoMitte resoCenter
 resoVor resoPrevious
 resonanz resonance!
@@ -17169,6 +17215,7 @@ rollenKnoepfe roleButtons
 rollenMenue roleMenu
 rollenText roleText!
 rollenVon rolesOf
+rosetteGramm rosetteGrams
 rosette_leiste rosette_rib
 rosette_werkstoff rosette_material
 rotIncBasis rotIncBase
@@ -17466,6 +17513,7 @@ schluss ending
 schmal narrow!
 schmalAb narrowFrom
 schmetternEckHz brassinessCornerHz
+schnapp snapFile
 schnappschuss snapshot!
 schnappschussOrdner snapshotFolder
 schneide cut!
@@ -17693,6 +17741,7 @@ setFavoritenAnsicht setFavoritesView
 setFeldHooks setFieldHooks
 setFenster setVisualizerWindow
 setFest setPinned
+setForm setShape!
 setFpsGrenze setFpsLimit
 setGeaendert setChanged
 setGespiegelt setMirrored
@@ -18059,6 +18108,7 @@ shaderVertrag shaderContract
 shader_lesen read_shaders
 shadervorlagen shadertemplates!
 shapeFassung shapeVersion
+shapeForm drawnShape
 shapeGelesen shapeRead
 shapeNennung shapeRef
 shapeUmlauf shapeRoundTrip
@@ -18106,6 +18156,7 @@ signalWeg signalPath
 signatur signature!
 simuliere simulate
 sincTafel sincTable
+sinus sine!
 sinusKlaenge sineSounds
 sinusSchicht sineLayer
 sinusTon sineTone
@@ -18264,6 +18315,7 @@ speichereUnter saveAs!
 speichereWiederaufnahme saveResume
 speichereZeichnung saveDrawing
 speichernUnter saveAs!
+spek spectrum!
 spektralfaktor spectralFactor
 spektren spectra
 spektrumMitDsp spectrumWithDsp
@@ -18376,6 +18428,7 @@ sprungMit jumpWith
 sprungStrichBei jumpLineAt
 sprungStufen jumpSteps
 sprungeVon jumpsOf
+spt perBar
 spulen coils
 spurAm laneAt
 spurAmBeginn laneAtStart
@@ -18427,6 +18480,7 @@ spurenHoehe lanesHeight
 spurenOben lanesTop
 spurenVorher tracksBefore
 spuren_ lanes_
+stKoll stCollision
 stMit stWith
 stOhne stWithout
 st_pruefung st_check
@@ -19346,6 +19400,7 @@ unser ours!
 unsere ours!
 unsinn nonsense
 unspielbar unplayable
+unsynchron unsynced
 unten bottom!
 unten0 bottom0
 untenHt bottomHt
@@ -20027,6 +20082,7 @@ wildNoten wildNotes
 wildeForm wildShape
 wildeSchicht wildLayer
 wildeSchichten wildLayers
+will wanted!
 windBei windAt
 windMitte windCenter
 winkel0 angle0
@@ -20086,6 +20142,7 @@ xAnfang xStart
 xAus xFrom
 xBester xBest
 xEnde xEnd
+xFall xShadow
 xFest fixedX
 xHinten xBack
 xImClip xInClip
@@ -20378,6 +20435,7 @@ zeitspurenVorFassung19 timeLanesBeforeVersion19
 zellen cells!
 zentrumX centerX!
 zentrumY centerY!
+zer decomposition
 zerlegeBiegung parseBend
 zerlegeKernSpuren parseCoreLanes
 zerlegeKlein decomposeSmall
@@ -20595,6 +20653,7 @@ zwoelf twelve
 zyklen cycles!
 zyklenBeginn cyclesStart
 zyklus cycle!
+zylL cylinderL
 zylinder cylinder
 zylinderLaengeM cylinderLengthM
 zylinderRadiusM cylinderRadiusM
@@ -20953,6 +21012,7 @@ ausser except!
 auswertung evaluation
 bericht report!
 beschreibung description!
+brett fretboard
 da present!
 ersetze replaceTags
 erstes first!
@@ -21006,6 +21066,7 @@ spektrum spectrum!
 stamm naturalNote
 stegpunkte bridgePoints
 stellung pedalPosition
+still silent
 stufe velocityLevel
 tafel table!
 tief low!
@@ -21018,6 +21079,7 @@ voll full!
 volumen volumeM3
 vorgabe defaultValue!
 vorlauf preRoll
+was what!
 werte values!
 winkel angle!
 wunsch request!
@@ -21215,6 +21277,7 @@ ziel target!
 dienste services!
 fenster window!
 finde find!
+form shape!
 m_schleife m_loop!
 pfad filePath!
 schluessel key!
@@ -21242,6 +21305,7 @@ loesche deleteEntry
 [projects/apps/LumiViz/include/composer/Komposition.hpp]
 ein in!
 [projects/apps/LumiViz/include/composer/KurvenEditor.hpp]
+m_form m_shape!
 m_lage m_placement
 yVon yOf
 [projects/apps/LumiViz/include/composer/LautheitsDialog.hpp]
@@ -21274,6 +21338,7 @@ steht position!
 [projects/apps/LumiViz/include/composer/Wiedergabe.hpp]
 geschuetzt protectedRenderer
 sichere ensureRun
+tu action!
 [projects/apps/LumiViz/include/core/Datensicherung.hpp]
 bereich range!
 oeffne openFile
@@ -21293,12 +21358,14 @@ Zeile Row
 achse tempoMap
 bearbeite edit!
 fertig done!
+form shape!
 gelegt stored!
 kHoeheMax kPitchMax
 m_baum m_tree!
 pfad filePath!
 reihe series
 schluessel key!
+tu action!
 verweis link!
 wurzel root!
 ziel target!
@@ -21411,6 +21478,7 @@ vorlage initialRequest
 zeiger pointer
 [projects/apps/LumiViz/include/loop/FormFenster.hpp]
 amRand atBorder
+m_form m_shape!
 m_ort m_position
 m_verlauf m_course
 m_vorlage m_template
@@ -21671,6 +21739,7 @@ nummer frameNumber!
 [projects/apps/LumiViz/include/services/VideoFrameUtil.hpp]
 ergebnis result!
 [projects/apps/LumiViz/include/shape/*]
+form shape!
 leer empty!
 nennung ref!
 pfad path!
@@ -22014,6 +22083,7 @@ fassung version!
 fehler errorText
 fertig done!
 finde find!
+form shape!
 fuer forWidget
 gelesen loaded!
 halt support!
@@ -22112,6 +22182,7 @@ Stueck Piece|Segment
 Zug Drag
 ein in!
 loesche deleteEntry
+m_form m_shape!
 m_lage m_placement
 [projects/apps/LumiViz/src/composer/LautheitsDialog.cpp]
 bearbeite edit!
@@ -22158,6 +22229,7 @@ vergeben taken
 kanaele channels!
 schleife loop!
 sichere ensureRun
+tu action!
 [projects/apps/LumiViz/src/core/*]
 daten data!
 fehler errorText
@@ -22470,6 +22542,7 @@ spurBei trackAt!
 spurMenue trackMenu
 spuren lanes!|tracks!
 traeger holder!
+tu action!
 von from!
 wege paths!
 wert value!
@@ -22514,11 +22587,13 @@ breite width!
 dateiZeile fileLine
 dazu add!
 finde find!
+form shape!
 fuss foot
 halte stop!
 hoehe height!
 kopf header!
 leer empty!
+m_form m_shape!
 m_ort m_position
 m_verlauf m_course
 m_vorlage m_template
@@ -22546,6 +22621,7 @@ zurueck back!
 Spur Track
 achse axis!
 fenster window!
+form shape!
 gemessen measuredCount
 koerper bodyRef
 lesen readFile!
@@ -22601,6 +22677,7 @@ dreh rotate!
 fertig finish
 filterVon filterFrom
 finde find!
+form shape!
 glied link!
 greifbar playable
 grundton rootNote
@@ -22646,6 +22723,7 @@ breite totalWidth
 daten data!
 fertig done!
 finde find!
+form shape!
 fuss foot
 gemessen measured
 gibtEs exists!
@@ -22679,6 +22757,7 @@ schluessel key!
 spielen play!
 stimmt isTuning
 taste key!
+tu action!
 von from!
 vorlage templateValue
 weit distanceHere
@@ -22694,6 +22773,7 @@ bogen slurColor
 breit wide!
 breite width!
 fertig done!
+form shape!
 fuss foot
 gesetzt placed
 gibtEs existing!
@@ -22737,6 +22817,7 @@ zeigen showWindow
 Spur Lane
 Zug Drag
 breite width!
+form shape!
 gitter gridValue
 hoehe height!
 kern core_models
@@ -22839,6 +22920,7 @@ ruhe rest!
 spielen play!
 spur lane
 spuren lanes!
+tu action!
 wiederholen isRedo
 zeigen showWindow
 zurueck back!
@@ -22870,6 +22952,7 @@ breite width!
 hoehe height!
 koerper body!
 modell model!
+oe opening
 pfad filePath!
 taste key!
 ursprung originPoint
@@ -23031,6 +23114,7 @@ daten data!
 dazu add!
 fenster window!
 fertig finish
+form shape!
 haupt mainEntries
 hoehe height!
 kTasten kKeyCount
@@ -23217,6 +23301,7 @@ Spur Lane
 achse axis!
 breit labelWidth
 filterVon filterOf
+form shape!
 gibtEs existing!
 grad degrees!
 greifbar grabbable
@@ -23236,6 +23321,7 @@ zurueck back!
 [projects/apps/LumiViz/src/loop/TaktachseTempo.cpp]
 achse tempoMap
 breit labelWidth
+form shape!
 griff grip
 kopf header!
 pfad filePath!
@@ -23273,6 +23359,7 @@ pfad filePath!
 sperre cacheLock
 [projects/apps/LumiViz/src/loop/Tonspeicher.cpp]
 daten data!
+form shape!
 koerper bodyRef
 lege store!
 m_reihe m_recentOrder
@@ -23339,6 +23426,7 @@ Herkunft Origin!
 Spur Lane|Track
 daten data!
 fehler errorText
+form shape!
 kanaele channels!
 leer empty!
 nennung ref!
@@ -23353,6 +23441,7 @@ fassung version!
 haupt mainEntry
 neuerName newName!
 schreiben write!
+um renaming
 vergeben taken
 wert value!
 zustand state!
@@ -23385,6 +23474,7 @@ Reihe Series
 farbe color!
 fern farthest
 finde find!
+form shape!
 nach to!
 nennung ref!
 neu fresh!
@@ -23588,6 +23678,7 @@ fassung version!
 fehler errorText
 felder fields!
 finde find!
+form shape!
 fuegeEin paste!
 gelegt stored!
 gelesen loaded!
@@ -23642,6 +23733,7 @@ suche search!
 takt bar
 tiefer lower!
 traeger carrier
+um resampled!
 unter below!
 versetzt shifted!
 von from!
@@ -23745,6 +23837,7 @@ vorlagen templates
 " bis " " to "
 " von " " of "
 Eigen Own!
+Fall Case
 Saite String!
 Ton Audio!
 abstaende intervals
@@ -23791,6 +23884,7 @@ ziehe drag!
 "Achse" "Axis"
 Stueck Segment
 achse axis!
+rad wheel
 taste key!
 tasten keys!
 ziel target!
@@ -23876,6 +23970,7 @@ kuerzel shortcut!
 mit with!
 neu fresh!
 pfad filePath!
+rad wheel|rad
 rot red!
 schalter switchControl
 speichern saving
@@ -24040,6 +24135,7 @@ neu fresh!
 nummer trackNumber!
 oeffne openFile
 pfad filePath!
+rad wheel
 speichern saving
 taste key!
 tasten keys!
@@ -24286,6 +24382,7 @@ ziel target!
 [projects/apps/LumiViz/tests/integration/IntegrationTests/test_LoopEditorZoom.cpp]
 kHoeheMax kHeightMax
 kHoeheMin kHeightMin
+rad wheel
 reihen series
 rollen scrollArea
 tasten keys!
@@ -24432,6 +24529,7 @@ schliessen closeSeconds
 stimmt isTuning
 taste key!
 tasten keys!
+tu action!
 wert value!
 ziel target!
 zu closing
@@ -24955,6 +25053,7 @@ leise softTone
 ", Ende " ", end "
 ", Rest " ", residual "
 ", Ton " ", tone "
+Fall Case|Fall
 Satz ParameterSet
 Spur Lane
 ab from!
@@ -25101,6 +25200,7 @@ weg path!
 " bis " " to "
 " dB, Spitze " " dB, peak "
 ", Rest " ", residual "
+Fall Case
 Saite StringSpec
 Spur Lane
 Stueck Piece
@@ -25234,6 +25334,7 @@ zahl number!
 [projects/apps/LumiViz/tests/reference/ReferenceTests/test_LoopKoerperPlatte.cpp]
 ab from!
 dreh rotation!
+fak factorial
 koerper body!
 messung measurement
 mit with!
@@ -25245,6 +25346,7 @@ zurueck back!
 " Moden, " " modes, "
 koerper body!
 [projects/apps/LumiViz/tests/reference/ReferenceTests/test_LoopLeiserAnschlag.cpp]
+Fall Case
 Satz SoundSet
 ab from!
 kern core_models
@@ -25274,6 +25376,7 @@ kern core_models
 takte bars!
 treffer matches!
 [projects/apps/LumiViz/tests/reference/ReferenceTests/test_LoopSalamander.cpp]
+Fall Case
 anfang start!
 einstellungen settings!
 groessen sizes!
@@ -25311,6 +25414,8 @@ amRand atRim
 anschlagStufe velocityLevel
 groessen quantities
 gueltig validCount
+ho high!
+hu low!
 kern core_models
 messung measure!|measurement
 mit with!
@@ -25358,6 +25463,8 @@ zurueck back!
 ", fertige Tasten " ", finished keys "
 ab from!
 groessen quantities|sizes!
+ho bandHigh
+hu bandLow
 kern core_models
 messung measure!
 saite stringIndex
@@ -25424,6 +25531,7 @@ vorlagen templates
 " bis " " to "
 " von " " of "
 "Zeile" "Line"
+Fall Case
 Saite String!
 Schlag Strike
 Zeile Row
@@ -25706,6 +25814,7 @@ falsch wrongButton
 geometrie geometry!
 gerade even
 koerper body!
+oe openings
 wand wall
 [projects/apps/LumiViz/tests/unit/UnitTests/test_LoopKoerperStatistik.cpp]
 falsch wrongButton
@@ -25893,6 +26002,7 @@ neu fresh!
 uhr clock!
 [projects/exec/InstrumentBodyTool/src/main.cpp]
 beginn start!
+form shape!
 frei free!
 gezogen drawn!
 koerper body!
@@ -25953,6 +26063,7 @@ fehlend missingCount
 felder fields!
 fenster window!
 finde find!
+form shape!
 fuege add!
 fuer findFor
 gelesen loaded!
@@ -26064,6 +26175,7 @@ druck pressure
 fertig done!
 geometrie geometry!
 kern core_models
+oe openings
 zahl count!
 [projects/libs/InstrumentBody/include/InstrumentBody/Mobilitaet.hpp]
 zahl number!
@@ -26466,6 +26578,7 @@ ab from!
 bew rating
 bisZurGrenze stepToLimit
 ende solutions
+fak factor!
 fertig done!
 gebunden bound
 gleich same!

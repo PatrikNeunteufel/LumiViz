@@ -46,8 +46,8 @@ public:
     explicit ShapeCanvas(QWidget* parent = nullptr);
 
     /// The shape that is shown; a mouse movement in progress ends.
-    void setForm(const LevelShape& form);
-    [[nodiscard]] const LevelShape& form() const { return m_form; }
+    void setShape(const LevelShape& shape);
+    [[nodiscard]] const LevelShape& shape() const { return m_shape; }
     /// The canvas shows the effect on the clip (decision Patrik S96): `backward` =
     /// as a fade-out, mirrored at the y axis; `flipped` = top and bottom swapped.
     /// The shape itself stays as it is — only the view changes.
@@ -64,7 +64,7 @@ public:
     /// Remove a point — not the first, not the last.
     void deletePoint(int point);
     /// The shape of the section that starts at `point`.
-    void setSectionShape(int point, CurveShape form);
+    void setSectionShape(int point, CurveShape shape);
 
     // --- Geometry (also for tests) ------------------------------------------
     /// Where the point (x, y) OF THE SHAPE lies on the canvas — in the view.
@@ -79,7 +79,7 @@ public:
 
 Q_SIGNALS:
     /// A step is done (mouse released, point set, shape selected).
-    void changed(const lumi::composer::LevelShape& form, const QString& was);
+    void changed(const lumi::composer::LevelShape& shape, const QString& what);
 
 protected:
     void paintEvent(QPaintEvent* event) override;
@@ -102,7 +102,7 @@ private:
     [[nodiscard]] bool isFixedX(int point) const;
     [[nodiscard]] bool isFixedY(int point) const;
 
-    LevelShape m_form;
+    LevelShape m_shape;
     bool m_editable = true;
     bool m_backward = false;
     bool m_flipped = false;
@@ -145,7 +145,7 @@ public:
 
 Q_SIGNALS:
     /// The clip with the change — the panel executes it.
-    void clipChanged(const lumi::composer::VisualClip& clip, const QString& was);
+    void clipChanged(const lumi::composer::VisualClip& clip, const QString& what);
 
 private:
     void setupUI();
@@ -153,12 +153,12 @@ private:
     void showPresets();
     /// The fields at the bottom from `m_clip`.
     void showValues();
-    [[nodiscard]] LevelShape* form();
-    [[nodiscard]] FormKind kind() const;
+    [[nodiscard]] LevelShape* shape();
+    [[nodiscard]] ShapeKind kind() const;
     /// A change of duration, extent or placement: first make the visible state
     /// permanent (decision Patrik S96), then `tu`, then report.
-    template <typename Tu>
-    void changeValue(const QString& was, Tu tu);
+    template <typename Action>
+    void changeValue(const QString& what, Action tu);
 
     VisualClip m_clip;
     Part m_part;

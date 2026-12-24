@@ -84,8 +84,8 @@ TEST_CASE("Loop Instrument Creator string: Model; the groups String and Body —
     const auto source = [&] { return creator.signalPath()->boxes().front().value; };
 
     // not a string: neither Model nor String nor Body
-    Instrument sinus;
-    creator.openInstrument(sinus);
+    Instrument sine;
+    creator.openInstrument(sine);
     CHECK(model->isHidden());
     CHECK(stringTitle->isHidden());
     CHECK(bodyTitle->isHidden());

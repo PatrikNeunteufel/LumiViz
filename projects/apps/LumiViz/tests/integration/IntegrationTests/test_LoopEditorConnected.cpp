@@ -130,8 +130,8 @@ TEST_CASE("Loop editor connected 26d: through the editor — Legato and Slide in
     InstrumentEditor editor;
     Loop loop = probe(file);
     QStringList reported;
-    QObject::connect(&editor, &InstrumentEditor::edited, &editor, [&](const Loop& fresh, const QString& was) {
-        reported << was;
+    QObject::connect(&editor, &InstrumentEditor::edited, &editor, [&](const Loop& fresh, const QString& what) {
+        reported << what;
         loop = fresh;
         editor.setLoop(loop);
     });

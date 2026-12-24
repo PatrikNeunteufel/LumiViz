@@ -932,8 +932,8 @@ TEST_CASE("InstrumentModels 34k-8c compute time of the chain (numbers only)")
     const auto fixed = time(chainJob({chainNote(0, longLength, 69, 5, 5)}, longLength));
     const auto bend = time(chainJob({chainNote(0, longLength, 69, 5, 5)}, longLength, {Lane{std::string(lane::kBend), {{kS / 4, 0.0}, {kS / 2, 200.0}}}}));
     const auto vibrato = time(chainJob({chainNote(0, longLength, 69, 5, 5)}, longLength, {Lane{std::string(lane::kVibrato), {{0, 30.0}}}}));
-    const auto row = [&](const std::string& was, std::pair<double, double> z) {
-        MESSAGE(was << ": setup " << z.first << " s, loop " << z.second << " s = " << 100.0 * z.second / 2.0 << " % of real time");
+    const auto row = [&](const std::string& what, std::pair<double, double> z) {
+        MESSAGE(what << ": setup " << z.first << " s, loop " << z.second << " s = " << 100.0 * z.second / 2.0 << " % of real time");
     };
     MESSAGE("Guitar 69 on string 1, 2 s at the rigid bridge, each the smallest of three runs:");
     row("fest", fixed);

@@ -85,10 +85,10 @@ kp::PlateSystem plate(const std::vector<kp::Point2>& outline, double edge, int k
 template <typename F>
 std::vector<double> shapeFrom(const kp::PlateSystem& s, F f)
 {
-    std::vector<double> form(static_cast<std::size_t>(s.k.n), 0.0);
+    std::vector<double> shape(static_cast<std::size_t>(s.k.n), 0.0);
     for (std::size_t q = 0; q < s.nodes.size(); ++q)
-        if (const int g = s.free[3 * q]; g >= 0) form[static_cast<std::size_t>(g)] = f(s.nodes[q]);
-    return form;
+        if (const int g = s.free[3 * q]; g >= 0) shape[static_cast<std::size_t>(g)] = f(s.nodes[q]);
+    return shape;
 }
 
 }  // namespace
@@ -120,22 +120,22 @@ TEST_CASE("Loop body 31c-5b Sampling")
         REQUIRE(s.elements.size() > 0);
         // a polynomial of degree k is reproduced exactly
         const auto f = [k](kp::Point2 p) { return 1.0 + 2.0 * p.x - p.y + (k >= 2 ? 3.0 * p.x * p.y : 0.0) + (k >= 3 ? p.y * p.y * p.x : 0.0); };
-        const std::vector<double> form = shapeFrom(s, f);
+        const std::vector<double> shape = shapeFrom(s, f);
         for (const kp::Point2 p : {kp::Point2{0.123, 0.071}, kp::Point2{0.29, 0.19}, kp::Point2{0.01, 0.15}})
         {
             const kp::Sampling a = kp::sampling(s, element, p);
             CHECK(a.inMesh);
-            CHECK(kp::valueAt(a, form) == doctest::Approx(f(p)).epsilon(1e-10));
+            CHECK(kp::valueAt(a, shape) == doctest::Approx(f(p)).epsilon(1e-10));
         }
         // at a node exactly its value
         const std::size_t q = s.nodes.size() / 2;
         const kp::Sampling atNode = kp::sampling(s, element, s.nodes[q]);
-        CHECK(kp::valueAt(atNode, form) == doctest::Approx(form[static_cast<std::size_t>(s.free[3 * q])]).epsilon(1e-10));
+        CHECK(kp::valueAt(atNode, shape) == doctest::Approx(shape[static_cast<std::size_t>(s.free[3 * q])]).epsilon(1e-10));
         // outside: clamped, with distance
         const kp::Sampling outside = kp::sampling(s, element, {-0.05, 0.1});
         CHECK_FALSE(outside.inMesh);
         CHECK(outside.distance == doctest::Approx(0.05).epsilon(1e-9));
-        CHECK(kp::valueAt(outside, form) == doctest::Approx(f({0.0, 0.1})).epsilon(1e-10));
+        CHECK(kp::valueAt(outside, shape) == doctest::Approx(f({0.0, 0.1})).epsilon(1e-10));
     }
 }
 
@@ -159,7 +159,7 @@ TEST_CASE("Loop body 31c-5b Rayleigh piston")
     for (const double z : {0.05, 0.2, 1.0}) places.push_back({"z" + std::to_string(z), {0.0, 0.0}, z, "Achse"});
     const kp::Evaluation evaluation(s, kp::LagrangeTriangle(k), {}, places, air);
     kp::Mode mode;
-    mode.form = shapeFrom(s, [](kp::Point2) { return 1.0; });
+    mode.shape = shapeFrom(s, [](kp::Point2) { return 1.0; });
     for (const double f : {200.0, 2000.0, 8000.0})
     {
         mode.frequencyHz = f;
@@ -200,7 +200,7 @@ TEST_CASE("Loop body HU4 Back side: piston without a baffle")
     const kp::Air air;
     const std::vector<kp::ListeningPoint> places = {{"z0.05", {0.0, 0.0}, 0.05, "Achse"}, {"z0.2", {0.0, 0.0}, 0.2, "Achse"}};
     kp::Mode mode;
-    mode.form = shapeFrom(s, [](kp::Point2) { return 1.0; });
+    mode.shape = shapeFrom(s, [](kp::Point2) { return 1.0; });
     mode.frequencyHz = 1.0;  // k R' at most 0.02: the phases drop out
 
     const kp::Evaluation baffle(s, kp::LagrangeTriangle(k), {}, places, air);
@@ -381,7 +381,7 @@ TEST_CASE("Loop body 31c-6 Damping per material: strain energy on the test plate
     {
         CAPTURE(mode.frequencyHz);
         // 2 Σ U_m = φᵀ K φ = ω² (the shape is normalized with respect to M) — the same energy as K
-        const std::vector<double> u = energy.perMaterial(mode.form);
+        const std::vector<double> u = energy.perMaterial(mode.shape);
         REQUIRE(u.size() == 2);
         const double omega = 2.0 * std::numbers::pi * mode.frequencyHz;
         CHECK(2.0 * (u[0] + u[1]) == doctest::Approx(omega * omega).epsilon(1e-6));  // up to the residual of the solver

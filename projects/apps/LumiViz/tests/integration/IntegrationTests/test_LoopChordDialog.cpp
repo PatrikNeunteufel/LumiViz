@@ -178,14 +178,14 @@ TEST_CASE("Loop chord dialog 26e-3: the dialog Edit chord — fretboard with the
     CHECK(dialog.result() != QDialog::Accepted);
 
     // N: with the mouse — x32010
-    ChordDiagramInput* brett = dialog.input();
-    brett->resize(220, 260);
-    const auto placement = [&] { return brett->placement(); };
-    click(brett, placement().point(1, 3), Qt::LeftButton);
-    click(brett, placement().point(2, 2), Qt::LeftButton);
-    click(brett, placement().point(4, 1), Qt::LeftButton);
-    click(brett, placement().top(3), Qt::LeftButton);
-    click(brett, placement().top(5), Qt::LeftButton);
+    ChordDiagramInput* fretboard = dialog.input();
+    fretboard->resize(220, 260);
+    const auto placement = [&] { return fretboard->placement(); };
+    click(fretboard, placement().point(1, 3), Qt::LeftButton);
+    click(fretboard, placement().point(2, 2), Qt::LeftButton);
+    click(fretboard, placement().point(4, 1), Qt::LeftButton);
+    click(fretboard, placement().top(3), Qt::LeftButton);
+    click(fretboard, placement().top(5), Qt::LeftButton);
     CHECK(dialog.chord().frets == std::vector<int>{-1, 3, 2, 0, 1, 0});
     CHECK(dialog.hint().isEmpty());  // the change removes the hint
     // Right click on a dot: the menu of the fingers
@@ -194,7 +194,7 @@ TEST_CASE("Loop chord dialog 26e-3: the dialog Edit chord — fretboard with the
         for (QAction* a : menu.actions()) entries << a->text();
         return menu.actions().at(3);  // Finger 3
     });
-    click(brett, placement().point(1, 3), Qt::RightButton);
+    click(fretboard, placement().point(1, 3), Qt::RightButton);
     lumi::ui::setMenuObserverForTests({});
     CHECK(entries == QStringList{QStringLiteral("No finger"), QStringLiteral("Finger 1"), QStringLiteral("Finger 2"),
                                    QStringLiteral("Finger 3"), QStringLiteral("Finger 4")});
@@ -228,18 +228,18 @@ TEST_CASE("Loop chord dialog 26e-3: the dialog Edit chord — fretboard with the
     // J: the first fret — a barre dragged at the 5th fret (A shape across two strings)
     dialog.setFirstFret(5);
     CHECK(dialog.firstFret() == 5);
-    CHECK(brett->fretWindow() == ChordDiagramWindow{5, ChordDialog::kFretsInDialog});
+    CHECK(fretboard->fretWindow() == ChordDiagramWindow{5, ChordDialog::kFretsInDialog});
     Chord now = dialog.chord();
-    click(brett, placement().point(2, 7), Qt::LeftButton);  // the D string to 7
+    click(fretboard, placement().point(2, 7), Qt::LeftButton);  // the D string to 7
     CHECK(dialog.chord().frets[2] == 7);
     {
         // dragged from the dot at the 7th fret across the G and the B string: a barre at the 7th fret
         const QPointF from = placement().point(2, 7);
         const QPointF to = placement().point(4, 7);
-        QMouseEvent pressure(QEvent::MouseButtonPress, from, brett->mapToGlobal(from), Qt::LeftButton, Qt::LeftButton, Qt::NoModifier);
-        QCoreApplication::sendEvent(brett, &pressure);
-        QMouseEvent release(QEvent::MouseButtonRelease, to, brett->mapToGlobal(to), Qt::LeftButton, Qt::NoButton, Qt::NoModifier);
-        QCoreApplication::sendEvent(brett, &release);
+        QMouseEvent pressure(QEvent::MouseButtonPress, from, fretboard->mapToGlobal(from), Qt::LeftButton, Qt::LeftButton, Qt::NoModifier);
+        QCoreApplication::sendEvent(fretboard, &pressure);
+        QMouseEvent release(QEvent::MouseButtonRelease, to, fretboard->mapToGlobal(to), Qt::LeftButton, Qt::NoButton, Qt::NoModifier);
+        QCoreApplication::sendEvent(fretboard, &release);
     }
     CHECK(dialog.chord().frets == std::vector<int>{-1, 3, 7, 7, 7, 0});
     CHECK(dialog.chord().barre == std::vector<int>{7});

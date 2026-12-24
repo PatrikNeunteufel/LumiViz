@@ -58,7 +58,7 @@ SympatheticResonance::SympatheticResonance(const HammerString& stringIndex, int 
     }
     const auto shapeAt = [&](const SympatheticBody::Mode& mode, int j) {
         const int p = point[static_cast<std::size_t>(j)];
-        return p >= 0 && static_cast<std::size_t>(p) < mode.form.size() ? mode.form[static_cast<std::size_t>(p)] : 0.0;
+        return p >= 0 && static_cast<std::size_t>(p) < mode.shape.size() ? mode.shape[static_cast<std::size_t>(p)] : 0.0;
     };
     double slowest = std::numeric_limits<double>::infinity();
     for (const SympatheticBody::Mode& k : body.modes)
@@ -102,7 +102,7 @@ SympatheticResonance::SympatheticResonance(const HammerString& stringIndex, int 
         m_restTicks.push_back(static_cast<std::int64_t>(std::ceil(kThresholdPer60 * dampS * rate)));
         const int course = courseAt(stringIndex, a.key);
         const double angle = valueAtNote(stringIndex.bridgeAngleDegrees, a.key, Scale::Linear) * pi / 180.0;
-        double still = 0.0;
+        double silent = 0.0;
         double slow = std::numeric_limits<double>::infinity();
         for (const PartialModes& t : hammerPartialModes(stringIndex, a))
         {
@@ -135,7 +135,7 @@ SympatheticResonance::SympatheticResonance(const HammerString& stringIndex, int 
                 const std::complex<double> p = std::exp(e.lambda * dt);
                 const std::complex<double> q = std::exp(std::complex<double>(std::min(e.lambda.real(), -sigmaD), e.lambda.imag()) * dt);
                 const std::complex<double> g = e.share * c * dt;
-                still += (p * g / (1.0 - p)).imag();
+                silent += (p * g / (1.0 - p)).imag();
                 m_lambda.push_back(e.lambda);
                 m_input.push_back(g);
                 m_sr.push_back(static_cast<float>(p.real()));
@@ -147,7 +147,7 @@ SympatheticResonance::SympatheticResonance(const HammerString& stringIndex, int 
             }
         }
         m_from.push_back(static_cast<int>(m_sr.size()));
-        m_static.push_back(static_cast<float>(still));
+        m_static.push_back(static_cast<float>(silent));
         m_ringS.push_back(std::isfinite(slow) && slow > 0.0 ? kLn1000 / slow : 0.0);
     }
 }
@@ -163,17 +163,17 @@ SympatheticResonance::StepPoles SympatheticResonance::polesAt(int velocityLevel)
     for (std::size_t j = 0; j < static_cast<std::size_t>(kKeyCount); ++j)
     {
         const double sigmaD = kLn1000 / m_damperS[j];
-        double still = 0.0;
+        double silent = 0.0;
         for (auto k = static_cast<std::size_t>(m_from[j]); k < static_cast<std::size_t>(m_from[j + 1]); ++k)
         {
             const double sigma = -m_lambda[k].real();
             const std::complex<double> p =
                 std::exp(std::complex<double>(-(sigma + (std::max(sigma, sigmaD) - sigma) * share), m_lambda[k].imag()) * dt);
-            still += (p * m_input[k] / (1.0 - p)).imag();
+            silent += (p * m_input[k] / (1.0 - p)).imag();
             pole.re[k] = static_cast<float>(p.real());
             pole.im[k] = static_cast<float>(p.imag());
         }
-        pole.staticPart[j] = static_cast<float>(still);
+        pole.staticPart[j] = static_cast<float>(silent);
     }
     return pole;
 }
@@ -194,7 +194,7 @@ SympatheticReach SympatheticResonance::reach(const OpenStrings& open, std::int64
 {
     SympatheticReach r;
     const std::int64_t excitationEnd = forceEnd + m_bodyTicks;
-    std::int64_t still = forceEnd;
+    std::int64_t silent = forceEnd;
     for (int j = 0; j < kKeyCount; ++j)
     {
         const auto J = static_cast<std::size_t>(j);
@@ -202,7 +202,7 @@ SympatheticReach SympatheticResonance::reach(const OpenStrings& open, std::int64
         const double ringSamples = m_ringS[J] * m_rate;
         if (kKeyMin + j >= m_undampedFrom)
         {
-            still = std::max(still, excitationEnd + static_cast<std::int64_t>(std::ceil(belowDb / 60.0 * ringSamples)));
+            silent = std::max(silent, excitationEnd + static_cast<std::int64_t>(std::ceil(belowDb / 60.0 * ringSamples)));
             continue;
         }
         static const std::vector<OpenStretch> kNone;
@@ -234,9 +234,9 @@ SympatheticReach SympatheticResonance::reach(const OpenStrings& open, std::int64
             t = next;
         }
         r.to.push_back(t);
-        still = std::max(still, t);
+        silent = std::max(silent, t);
     }
-    r.end = still + m_bodyTicks;
+    r.end = silent + m_bodyTicks;
     return r;
 }
 

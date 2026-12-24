@@ -317,9 +317,9 @@ void Axis::wheelEvent(QWheelEvent* event)
         if (height)
         {
             // the height moves in whole steps: a fine wheel accumulates until it makes one notch
-            m_radRest += rad;
-            const int notches = m_radRest / 120;
-            m_radRest -= notches * 120;
+            m_wheelRest += rad;
+            const int notches = m_wheelRest / 120;
+            m_wheelRest -= notches * 120;
             if (notches != 0)
                 setRowPercent(m_rowPercent + notches * kHeightStep,
                                  static_cast<int>(event->position().y()));

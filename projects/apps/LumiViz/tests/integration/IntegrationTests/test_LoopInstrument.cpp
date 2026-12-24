@@ -380,7 +380,7 @@ TEST_SUITE("LoopInstrument")
         CHECK(tamed.loudness == doctest::Approx(kInstrumentLoudnessMax));
         CHECK(tamed.layers[0].voices == 3);
         CHECK(tamed.layers[0].hold == doctest::Approx(1.0));
-        CHECK(tamed.layers[0].oscillation == Oscillation::Sinus);  // the default
+        CHECK(tamed.layers[0].oscillation == Oscillation::Sine);  // the default
         CHECK(tamed.layers[0].offsetSemitones == 24);
         CHECK(tamed.layers[0].onsetMs == doctest::Approx(0.0));
         CHECK(tamed.layers[0].drive().value == doctest::Approx(1.0));
@@ -901,9 +901,9 @@ TEST_SUITE("LoopInstrument")
         half.layers[1].on = false;
         CHECK(renderTone(half, 57, 500.0, kRate).data == a.data);
         half.layers[0].on = false;
-        const Sound still = renderTone(half, 57, 500.0, kRate);
-        CHECK(still.frames() == 22050);
-        CHECK(peak(still.data) == 0.0f);
+        const Sound silent = renderTone(half, 57, 500.0, kRate);
+        CHECK(silent.frames() == 22050);
+        CHECK(peak(silent.data) == 0.0f);
 
         // --- Level of the whole instrument
         Instrument softer = bottom;
@@ -911,10 +911,10 @@ TEST_SUITE("LoopInstrument")
         CHECK(peak(renderTone(softer, 57, 500.0, kRate).data) == doctest::Approx(0.5f * peak(a.data)));
 
         // --- Drive: 0 is off (the same values), more reshapes and stays below the old magnitude
-        Instrument sinus;
-        sinus.layers[0].hold = 1.0;
-        const Sound cleaned = renderTone(sinus, 57, 500.0, kRate);
-        Instrument distorted = sinus;
+        Instrument sine;
+        sine.layers[0].hold = 1.0;
+        const Sound cleaned = renderTone(sine, 57, 500.0, kRate);
+        Instrument distorted = sine;
         distorted.layers[0].fetchDrive().value = 1.0;
         const Sound hard = renderTone(distorted, 57, 500.0, kRate);
         REQUIRE(hard.data.size() == cleaned.data.size());
@@ -1256,7 +1256,7 @@ TEST_SUITE("LoopInstrument")
     // held sine: what the filter leaves of it is its effect at this one frequency.
     TEST_CASE("Loop Instrument 11e: the filter — high-pass; band-pass and resonance; the low-pass without resonance stays as it was")
     {
-        const auto sinus = [](double cutoff, FilterKind kind, double resonance) {
+        const auto sine = [](double cutoff, FilterKind kind, double resonance) {
             Instrument instrument;
             Layer& s = instrument.layers[0];
             s.attackMs = 0.0;
@@ -1274,22 +1274,22 @@ TEST_SUITE("LoopInstrument")
             for (std::int64_t t = 8820; t < 22050; ++t) largest = std::max(largest, std::abs(sound.data[static_cast<std::size_t>(2 * t)]));
             return static_cast<double>(largest);
         };
-        const double open = stays(sinus(0.0, FilterKind::LowPass, 0.0));
+        const double open = stays(sine(0.0, FilterKind::LowPass, 0.0));
         CHECK(open == doctest::Approx(0.5).epsilon(0.001));
         // Cutoff at "open": the kind does not count — sample for sample the same tone
-        CHECK(renderTone(sinus(0.0, FilterKind::HighPass, 0.7), 57, 300.0, kRate).data ==
-              renderTone(sinus(0.0, FilterKind::LowPass, 0.0), 57, 300.0, kRate).data);
+        CHECK(renderTone(sine(0.0, FilterKind::HighPass, 0.7), 57, 300.0, kRate).data ==
+              renderTone(sine(0.0, FilterKind::LowPass, 0.0), 57, 300.0, kRate).data);
 
         // --- the low-pass without resonance is the earlier one: two first-order stages, half at the cutoff
         {
-            const Instrument old = sinus(1.0, FilterKind::LowPass, 0.0);
+            const Instrument old = sine(1.0, FilterKind::LowPass, 0.0);
             const Sound sound = renderTone(old, 57, 300.0, kRate);
             // recalculated the way the tone core did it until stage 11d
             const double a = 1.0 - std::exp(-2.0 * 3.14159265358979323846 * toneHz(57) / kRate);
             double f1 = 0.0;
             double f2 = 0.0;
             double largestDeviation = 0.0;
-            const Sound raw = renderTone(sinus(0.0, FilterKind::LowPass, 0.0), 57, 300.0, kRate);
+            const Sound raw = renderTone(sine(0.0, FilterKind::LowPass, 0.0), 57, 300.0, kRate);
             for (std::int64_t t = 0; t < 4410; ++t)  // in the held part: the envelope is at 1
             {
                 const double value = t == 0 ? 0.0 : static_cast<double>(raw.data[static_cast<std::size_t>(2 * t)]) / 0.5;
@@ -1303,33 +1303,33 @@ TEST_SUITE("LoopInstrument")
         }
 
         // --- High-pass: far below the cutoff almost nothing remains, far above it everything
-        CHECK(stays(sinus(8.0, FilterKind::HighPass, 0.0)) < 0.012);   // 220 Hz against 1760 Hz: one sixty-fourth
-        CHECK(stays(sinus(8.0, FilterKind::HighPass, 0.0)) > 0.004);
-        CHECK(stays(sinus(0.2, FilterKind::HighPass, 0.0)) == doctest::Approx(0.5).epsilon(0.03));
+        CHECK(stays(sine(8.0, FilterKind::HighPass, 0.0)) < 0.012);   // 220 Hz against 1760 Hz: one sixty-fourth
+        CHECK(stays(sine(8.0, FilterKind::HighPass, 0.0)) > 0.004);
+        CHECK(stays(sine(0.2, FilterKind::HighPass, 0.0)) == doctest::Approx(0.5).epsilon(0.03));
         // the low-pass by contrast lets the same tone below the same cutoff through
-        CHECK(stays(sinus(8.0, FilterKind::LowPass, 0.0)) > 0.45);
+        CHECK(stays(sine(8.0, FilterKind::LowPass, 0.0)) > 0.45);
 
         // --- Band-pass: full at the cutoff, less beside it — and with resonance the band becomes narrower
-        CHECK(stays(sinus(1.0, FilterKind::Bandpass, 0.0)) == doctest::Approx(0.5).epsilon(0.03));
-        const double wide = stays(sinus(8.0, FilterKind::Bandpass, 0.0));
-        const double narrow = stays(sinus(8.0, FilterKind::Bandpass, 1.0));
+        CHECK(stays(sine(1.0, FilterKind::Bandpass, 0.0)) == doctest::Approx(0.5).epsilon(0.03));
+        const double wide = stays(sine(8.0, FilterKind::Bandpass, 0.0));
+        const double narrow = stays(sine(8.0, FilterKind::Bandpass, 1.0));
         CHECK(wide == doctest::Approx(0.5 * 0.177).epsilon(0.08));  // Q factor 0.707, one eighth of the cutoff
         CHECK(narrow < wide / 10.0);
-        CHECK(stays(sinus(1.0, FilterKind::Bandpass, 1.0)) == doctest::Approx(0.5).epsilon(0.03));  // the peak stays
+        CHECK(stays(sine(1.0, FilterKind::Bandpass, 1.0)) == doctest::Approx(0.5).epsilon(0.03));  // the peak stays
 
         // --- Resonance at the low-pass: emphasized at the cutoff, set softer below it (the peak does not run away)
-        const double emphasized = stays(sinus(1.0, FilterKind::LowPass, 1.0));
+        const double emphasized = stays(sine(1.0, FilterKind::LowPass, 1.0));
         CHECK(emphasized == doctest::Approx(0.5 * 2.83).epsilon(0.05));  // Q factor 11.3, set softer by a quarter
-        CHECK(stays(sinus(8.0, FilterKind::LowPass, 1.0)) == doctest::Approx(0.5 * 0.25).epsilon(0.05));
-        CHECK(stays(sinus(1.0, FilterKind::LowPass, 0.5)) > stays(sinus(1.0, FilterKind::LowPass, 0.25)));
+        CHECK(stays(sine(8.0, FilterKind::LowPass, 1.0)) == doctest::Approx(0.5 * 0.25).epsilon(0.05));
+        CHECK(stays(sine(1.0, FilterKind::LowPass, 0.5)) > stays(sine(1.0, FilterKind::LowPass, 0.25)));
         // a touch of resonance is a different low-pass than none: 0.707 at the cutoff instead of half
-        CHECK(stays(sinus(1.0, FilterKind::LowPass, 0.01)) > stays(sinus(1.0, FilterKind::LowPass, 0.0)) + 0.05);
+        CHECK(stays(sine(1.0, FilterKind::LowPass, 0.01)) > stays(sine(1.0, FilterKind::LowPass, 0.0)) + 0.05);
         // the same at the high-pass
-        CHECK(stays(sinus(1.0, FilterKind::HighPass, 1.0)) == doctest::Approx(0.5 * 2.83).epsilon(0.05));
+        CHECK(stays(sine(1.0, FilterKind::HighPass, 1.0)) == doctest::Approx(0.5 * 2.83).epsilon(0.05));
 
         // --- Noise through the high-pass: the lows are missing — the sign changes more often
         {
-            Instrument noise = sinus(0.0, FilterKind::LowPass, 0.0);
+            Instrument noise = sine(0.0, FilterKind::LowPass, 0.0);
             noise.layers[0].oscillation = Oscillation::WhiteNoise;
             const auto changes = [](const Sound& sound) {
                 int number = 0;
@@ -1348,7 +1348,7 @@ TEST_SUITE("LoopInstrument")
 
         // --- the file: since version 7 kind and resonance are at the Filter in the chain `path`
         //     (`filterType`, `resonance`), in version 6 flat at the layer (`filterType`, `filterResonance`)
-        Instrument instrument = sinus(4.6, FilterKind::Bandpass, 0.15);
+        Instrument instrument = sine(4.6, FilterKind::Bandpass, 0.15);
         instrument.layers.push_back(Layer{});
         instrument.layers[1].fetchFilter().kind = FilterKind::HighPass;
         const QJsonObject json = asJson(instrument);
@@ -1432,7 +1432,7 @@ TEST_SUITE("LoopInstrument")
             };
             // Snare at F#3 (185 Hz): two sines and noise above 1800 Hz (times 9.7)
             Instrument snare;
-            snare.layers = {strike(Oscillation::Sinus, 0.6, 180.0), strike(Oscillation::Sinus, 0.35, 110.0),
+            snare.layers = {strike(Oscillation::Sine, 0.6, 180.0), strike(Oscillation::Sine, 0.35, 110.0),
                                withFilter(strike(Oscillation::WhiteNoise, 0.9, 250.0), FilterKind::HighPass, 9.7, 0.0)};
             snare.layers[1].offsetSemitones = 10;
             // Clap at C4 (262 Hz): noise around 1200 Hz (times 4.6), three short strikes and the release tail
@@ -1533,7 +1533,7 @@ TEST_SUITE("LoopInstrument")
         CHECK(renderTone(noise, 48, 200.0, kRate).data == low.data);
 
         // --- Pitch sweep on a sine: A3, 220 Hz — in 20 ms just under nine zero crossings
-        Instrument tone = held(Oscillation::Sinus);
+        Instrument tone = held(Oscillation::Sine);
         const Sound even = renderTone(tone, 57, 600.0, kRate);
         const int start = 882;  // 20 ms
         CHECK(changes(even, 0, start) >= 8);
@@ -1650,13 +1650,13 @@ TEST_SUITE("LoopInstrument")
                 return all;
             };
             Instrument kick;
-            kick.layers = {strike(Oscillation::Sinus, 1.0, 480.0), strike(Oscillation::WhiteNoise, 0.25, 10.0)};
+            kick.layers = {strike(Oscillation::Sine, 1.0, 480.0), strike(Oscillation::WhiteNoise, 0.25, 10.0)};
             kick.layers[0].pitchStartHt = 22.0;
             kick.layers[0].pitchTimeMs = 105.0;
             Instrument kickDrive = kick;
             kickDrive.layers[0].fetchDrive().value = 0.19;
             Instrument tomtom;
-            tomtom.layers = {strike(Oscillation::Sinus, 1.0, 420.0), strike(Oscillation::WhiteNoise, 0.15, 10.0)};
+            tomtom.layers = {strike(Oscillation::Sine, 1.0, 420.0), strike(Oscillation::WhiteNoise, 0.15, 10.0)};
             tomtom.layers[0].pitchStartHt = 10.0;
             tomtom.layers[0].pitchTimeMs = 120.0;
             Instrument zap;

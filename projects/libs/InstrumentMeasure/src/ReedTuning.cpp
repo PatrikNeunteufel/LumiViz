@@ -196,8 +196,8 @@ double tuneReed(const ReedPerformance& performance, int reedNote, double pressur
 ReedBend measureBend(const ReedPerformance& performance, double f0, int reedNote, double pressurePa)
 {
     ReedBend b;
-    const auto miss = [&](double f) { return measureReedKey(performance, f0, reedNote, pressurePa, f); };
-    const ReedKey open = miss(1.0);
+    const auto measureTone = [&](double f) { return measureReedKey(performance, f0, reedNote, pressurePa, f); };
+    const ReedKey open = measureTone(1.0);
     const auto cent = [&](const ReedKey& x) { return std::min(0.0, 1200.0 * std::log2(x.hz / open.hz)); };
     if (!open.speaks || open.hz <= 0.0)
     {
@@ -210,7 +210,7 @@ ReedBend measureBend(const ReedPerformance& performance, double f0, int reedNote
     for (int k = 0; k < 16; ++k)
     {
         const double f = core_models::reed::bendStep(k);
-        const ReedKey x = miss(f);
+        const ReedKey x = measureTone(f);
         if (!x.speaks || x.hz <= 0.0)
         {
             first = f;
@@ -223,7 +223,7 @@ ReedBend measureBend(const ReedPerformance& performance, double f0, int reedNote
     for (int r = 0; r < 12 && first > 0.0 && goodF / first > 1.01; ++r)
     {
         const double center = std::sqrt(goodF * first);
-        const ReedKey x = miss(center);
+        const ReedKey x = measureTone(center);
         if (x.speaks && x.hz > 0.0)
         {
             goodF = center;

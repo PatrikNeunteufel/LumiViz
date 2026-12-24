@@ -114,7 +114,7 @@ std::vector<SMode> section(const Values& w, double f0, double length, double pos
         const double sigmaV = (sigmaEarly - sigmaString) / w.course;
         std::vector<double> omega;
         for (const double c : courseCent(w.course, w.cent)) omega.push_back(omegaK * std::exp2(c / 1200.0));
-        const double sinus = std::sin(k * kPi * position);
+        const double sine = std::sin(k * kPi * position);
         for (const hammer::PlaneMode& e : hammer::planeModes(omega, w.delta, w.gamma, sigmaString, sigmaV, w.h * sigmaV))
         {
             SMode m;
@@ -123,8 +123,8 @@ std::vector<SMode> section(const Values& w, double f0, double length, double pos
             m.sigmaEarly = sigmaEarly;
             m.weight = std::abs(e.share);
             m.m.lambda = e.lambda;
-            m.m.input = (b0 / omegaK) * e.share * sinus;
-            m.m.pickupPoint = sinus / w.course;
+            m.m.input = (b0 / omegaK) * e.share * sine;
+            m.m.pickupPoint = sine / w.course;
             m.tangent = (std::abs(e.share) > 0.0 ? (e.share / omegaK).real() : 0.0) * (-2.0 / (k * kPi));
             if (magnetic)
             {

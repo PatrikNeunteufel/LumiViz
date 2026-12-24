@@ -455,13 +455,13 @@ bool Playback::render(std::int64_t positionMs, float deltaSeconds, QSize size,
     return true;
 }
 
-void Playback::forEachRenderer(const std::function<void(MultiEffectVisualizer&)>& tu)
+void Playback::forEachRenderer(const std::function<void(MultiEffectVisualizer&)>& action)
 {
     for (auto& [key, run] : m_runs)
-        if (run.renderer != nullptr) tu(*run.renderer);
+        if (run.renderer != nullptr) action(*run.renderer);
     for (auto& [key, run] : m_freshRuns)
-        if (run.renderer != nullptr) tu(*run.renderer);
-    if (m_karaokeHolder != nullptr) tu(*m_karaokeHolder);
+        if (run.renderer != nullptr) action(*run.renderer);
+    if (m_karaokeHolder != nullptr) action(*m_karaokeHolder);
 }
 
 }  // namespace lumi::composer

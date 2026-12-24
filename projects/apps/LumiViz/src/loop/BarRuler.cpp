@@ -808,9 +808,9 @@ void BarRuler::paintEvent(QPaintEvent*)
                     if (triangle)
                     {
                         const QPointF peak(field.center().x() + 0.5, field.top() + 0.5);
-                        const QPolygonF form({peak, QPointF(field.right() + 0.5, field.bottom() + 0.5),
+                        const QPolygonF shape({peak, QPointF(field.right() + 0.5, field.bottom() + 0.5),
                                               QPointF(field.left() + 0.5, field.bottom() + 0.5)});
-                        p.drawPolygon(form);
+                        p.drawPolygon(shape);
                         p.setBrush(Qt::NoBrush);
                         // the snowflake in the lower, wider part of the triangle, slightly smaller
                         QFont tiny = p.font();
@@ -1391,11 +1391,11 @@ void BarRuler::mouseReleaseEvent(QMouseEvent* event)
         m_tempoIndex = -1;
         m_dragRunning = false;
         unsetCursor();
-        const QString was = m_tempoJumpNew           ? tr("Add tempo jump")
+        const QString what = m_tempoJumpNew           ? tr("Add tempo jump")
                             : m_tempoNew               ? tr("Add tempo point")
                             : grip == Handle::TempoLine ? tr("Move tempo jump")
                                                        : tr("Move tempo point");
-        if (!reportTempo(dragged, was)) update();
+        if (!reportTempo(dragged, what)) update();
         Q_EMIT hint(tempoGesture(event->position().toPoint()));
         return;
     }
@@ -1494,7 +1494,7 @@ void BarRuler::keyPressEvent(QKeyEvent* event)
     QWidget::keyPressEvent(event);
 }
 
-void BarRuler::apply(const Loop& fresh, int channel, int clip, const QString& was)
+void BarRuler::apply(const Loop& fresh, int channel, int clip, const QString& what)
 {
     m_loop = fresh;
     setLength(displayBars(fresh) * kTicksPerBar);
@@ -1505,7 +1505,7 @@ void BarRuler::apply(const Loop& fresh, int channel, int clip, const QString& wa
     adjustScrolling();
     update();
     Q_EMIT selectionChanged();
-    Q_EMIT edited(fresh, was);
+    Q_EMIT edited(fresh, what);
 }
 
 bool BarRuler::newClip(int channel, int bar, PatternKind kind)
@@ -1864,10 +1864,10 @@ void BarRuler::wheelEvent(QWheelEvent* event)
         return;
     }
     const QPoint degrees = event->angleDelta();
-    m_faderRadRest += degrees.y() != 0 ? degrees.y() : degrees.x();  // with Shift the system often reports the wheel as
+    m_faderWheelRest += degrees.y() != 0 ? degrees.y() : degrees.x();  // with Shift the system often reports the wheel as
                                                                      // horizontal
-    const int notches = m_faderRadRest / 120;
-    m_faderRadRest -= notches * 120;
+    const int notches = m_faderWheelRest / 120;
+    m_faderWheelRest -= notches * 120;
     if (notches != 0)
     {
         const double step = keys == Qt::ShiftModifier ? 0.1 : 0.5;

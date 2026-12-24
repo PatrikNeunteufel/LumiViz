@@ -199,9 +199,9 @@ TEST_CASE("Loop hammer tone 31b decay: one string with Decay; three in two stage
         const double hz = toneHz(key);
         const double t60 = valueAtNote(grandpianotest::stringOf(instrument.layers[0]).decayS, key, lumi::core_models::Scale::Logarithmic);
         const Sound sound = tone(instrument, key, 4000.0);
-        const double fall = level(sound, hz, 0.5) - level(sound, hz, 3.5);
-        MESSAGE("E1: " << fall << " dB in 3 s, expected " << 60.0 * 3.0 / t60);
-        CHECK(fall == doctest::Approx(60.0 * 3.0 / t60).epsilon(0.15));
+        const double testCase = level(sound, hz, 0.5) - level(sound, hz, 3.5);
+        MESSAGE("E1: " << testCase << " dB in 3 s, expected " << 60.0 * 3.0 / t60);
+        CHECK(testCase == doctest::Approx(60.0 * 3.0 / t60).epsilon(0.15));
     }
     SUBCASE("three detuned strings: later slower than early")
     {
@@ -889,8 +889,8 @@ TEST_CASE("Loop hammer tone 31d-7 modes in two planes")
         for (const PlaneMode& m : modes)
         {
             sum += m.share;
-            REQUIRE(m.form.size() == 6);
-            for (int j = 0; j < 3; ++j) CHECK(std::abs(m.form[static_cast<std::size_t>(2 * j + 1)]) < 1e-12);
+            REQUIRE(m.shape.size() == 6);
+            for (int j = 0; j < 3; ++j) CHECK(std::abs(m.shape[static_cast<std::size_t>(2 * j + 1)]) < 1e-12);
         }
         CHECK(std::abs(sum - 1.0) < 1e-9);
         // and the same modes as the course in one plane

@@ -186,7 +186,7 @@ class ShapeImage : public QWidget
 public:
     explicit ShapeImage(QWidget* parent = nullptr);
     /// `form` = nullptr: nothing to show (no shape named or not found).
-    void setForm(const std::shared_ptr<const shape::ToneShape>& form, double harmonics, double angleDegrees);
+    void setShape(const std::shared_ptr<const shape::ToneShape>& shape, double harmonics, double angleDegrees);
     /// The drawing and the shape as it plays — as closed strokes in
     /// the coordinates of the shape (−1 … 1, y upward); empty = nothing to show.
     [[nodiscard]] const QPolygonF& drawing() const { return m_drawing; }
@@ -267,7 +267,7 @@ public:
 
     // --- what the controls trigger (also for tests) -------------------
     /// Change the copy; images, controls and title follow.
-    void change(const std::function<void(Instrument&)>& tu);
+    void change(const std::function<void(Instrument&)>& action);
 
     // --- the layers (stage 10c) --------------------------------------------
     /// The slot of the selected layer; its controls are in the middle.
@@ -275,7 +275,7 @@ public:
     [[nodiscard]] const Layer& layer() const { return m_instrument.layers[static_cast<std::size_t>(m_selected)]; }
     void select(int slot);
     /// Change the selected layer.
-    void changeLayer(const std::function<void(Layer&)>& tu);
+    void changeLayer(const std::function<void(Layer&)>& action);
     /// A new layer with basic settings; it is selected afterwards.
     /// false = the instrument already carries `kLayersMax`.
     bool newLayer();
@@ -661,7 +661,7 @@ private:
     // --- Shape only (stage 19e)
     std::vector<std::size_t> m_shapeOnly;      ///< Slots: Harmonics, Harmonics envelope, Angle, Start
     std::vector<QWidget*> m_shapeRows;      ///< what else is only visible for Shape
-    QLabel* m_formName = nullptr;
+    QLabel* m_shapeName = nullptr;
     QPushButton* m_shapeSelection = nullptr;
     QPushButton* m_shapeEdit = nullptr;  ///< Edit... (stage 20a)
     ShapeWindow* m_shapeWindow = nullptr;
@@ -675,7 +675,7 @@ private:
     /// Where in the list the colour dot of a layer is (in points of the viewport).
     [[nodiscard]] QRect colorDotRect(int slot) const;
     QComboBox* m_shapeContour = nullptr;
-    QCheckBox* m_formStereo = nullptr;
+    QCheckBox* m_shapeStereo = nullptr;
     QCheckBox* m_shapeBackward = nullptr;
     /// The drawing of the selected layer, read once per reference (for the Contour row);
     /// `m_shapeFound` = it could be read.

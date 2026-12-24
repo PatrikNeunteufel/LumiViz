@@ -208,7 +208,7 @@ TEST_SUITE("ComposerTemplates")
             const Composition k = load(QStringLiteral("composer_K_loop.lvcomp"));
             const Clip& loopClip = k.channels[1].clips[0];
             CHECK(isLoop(loopClip.file));
-            CHECK(loopClip.quellMs == 0);  // a loop has no end
+            CHECK(loopClip.sourceMs == 0);  // a loop has no end
             CHECK(loopClip.out.durationMs == 10000);
             CHECK(k.channels[2].clips[0].in.durationMs == 10000);
             CHECK_FALSE(isLoop(k.channels[2].clips[0].file));
@@ -280,12 +280,12 @@ TEST_SUITE("ComposerTemplates")
         SUBCASE("C song change: overlap 0:30 to 0:40; crossing at 0:35; gap 1:00 to 1:10")
         {
             const Composition k = load(QStringLiteral("composer_C_songwechsel.lvcomp"));
-            const Clip& sinus = k.channels[1].clips[0];
+            const Clip& sine = k.channels[1].clips[0];
             const Clip& kick = k.channels[2].clips[0];
-            CHECK(sinus.out.durationMs == 10000);
+            CHECK(sine.out.durationMs == 10000);
             CHECK(kick.in.durationMs == 10000);
             CHECK(k.audioClipsAt(35000).size() == 2);
-            CHECK(sinus.levelAt(35000 - sinus.startMs) == doctest::Approx(0.5).epsilon(0.02));
+            CHECK(sine.levelAt(35000 - sine.startMs) == doctest::Approx(0.5).epsilon(0.02));
             CHECK(kick.levelAt(35000 - kick.startMs) == doctest::Approx(0.5).epsilon(0.02));
             CHECK(k.channels[1].clips[1].in.durationMs == 10000);  // the third song fades in alone
             CHECK(k.audioClipsAt(5000).empty());    // the first song starts at 0:10

@@ -373,7 +373,7 @@ struct Measurement
 };
 
 /// One voice through one conversion, `ht` semitones, length times `stretch`; measured in the middle.
-Measurement miss(const TimeStretcher& u, const Voice& s, const std::vector<float>& in, double ht, double stretch,
+Measurement measureTone(const TimeStretcher& u, const Voice& s, const std::vector<float>& in, double ht, double stretch,
              std::vector<float>* output = nullptr)
 {
     const auto n = static_cast<std::int64_t>(in.size() / 2);
@@ -449,8 +449,8 @@ TEST_SUITE("LoopTimeStretcherBenchmark")
         CHECK(all == doctest::Approx(s.f0).epsilon(0.02));
         CHECK(good >= 0.95 * all);
         // silence has marks every 5 ms and is not sung
-        const std::vector<double> still(static_cast<std::size_t>(kRate / 10), 0.0);
-        const std::vector<PsolaMarker> empty = psolaMarkers(still, kRate, measurePitchContour(std::vector<float>(kRate / 5, 0.0f), kRate));
+        const std::vector<double> silent(static_cast<std::size_t>(kRate / 10), 0.0);
+        const std::vector<PsolaMarker> empty = psolaMarkers(silent, kRate, measurePitchContour(std::vector<float>(kRate / 5, 0.0f), kRate));
         REQUIRE(empty.size() == 20);
         CHECK(empty[1] == PsolaMarker{240, false});
 
@@ -474,7 +474,7 @@ TEST_SUITE("LoopTimeStretcherBenchmark")
             for (const double ht : {-5.0, 5.0})
             {
                 CAPTURE(ht);
-                const Measurement p = miss(*psola, *s, in, ht, 1.0);
+                const Measurement p = measureTone(*psola, *s, in, ht, 1.0);
                 MESSAGE("PSOLA " << name << " " << ht << ": " << p.cent << " cents, envelope " << p.envelopeDb << " dB, F1 "
                                  << p.f1Percent << " %, F2 " << p.f2Percent << " %, level " << p.levelDb << " dB, beside "
                                  << p.secondaryDb << " dB (sound " << p.sideInDb << ")");
@@ -482,7 +482,7 @@ TEST_SUITE("LoopTimeStretcherBenchmark")
                 CHECK(p.envelopeDb < 3.0);
                 CHECK(std::abs(p.levelDb) < 3.0);
                 // without formant preservation the envelope moves along: the benchmark must see that
-                const Measurement g = miss(*signalsmith, *s, in, ht, 1.0);
+                const Measurement g = measureTone(*signalsmith, *s, in, ht, 1.0);
                 CHECK(g.cent < 5.0);
                 CHECK(g.envelopeDb > 2.0 * p.envelopeDb);
             }
@@ -528,7 +528,7 @@ TEST_SUITE("LoopTimeStretcherBenchmark")
                 for (const auto& u : all)
                 {
                     std::vector<float> out;
-                    const Measurement m = miss(*u, s, in, ht, stretch, &out);
+                    const Measurement m = measureTone(*u, s, in, ht, stretch, &out);
                     msPer[brief(*u)] += m.ms;
                     secondsPer[brief(*u)] += 3.0 * stretch;
                     t << "| " << QString::fromStdString(brief(*u)) << " | " << ht << " | " << stretch << " | " << number(m.cent)

@@ -423,8 +423,8 @@ TEST_CASE("XY Scope node in the image: left against right — Gain; Rotate 45; D
     }
     // --- silence: nothing crashes, at most one point in the center
     {
-        const Block still(2 * kValueCount, 0.0f);
-        CHECK(litPixels(imageOf(reason, still)) < 30);
+        const Block silent(2 * kValueCount, 0.0f);
+        CHECK(litPixels(imageOf(reason, silent)) < 30);
     }
 
     // --- the six bundled presets (decision X2 a, Patrik S121): Goniometer, Lissajous,

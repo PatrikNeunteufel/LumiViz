@@ -44,14 +44,14 @@ TEST_SUITE("MilkdropSamplerName")
 
     TEST_CASE("Filter/wrap prefix: both notations and both orders")
     {
-        struct Fall
+        struct Case
         {
             const char* name;
             bool bilinear;
             bool wrap;
         };
         // FW = bilinear+wrap, FC = bilinear+clamp, PW = point+wrap, PC = point+clamp
-        const Fall cases[] = {
+        const Case cases[] = {
             {"sampler_fw_bild", true, true},   {"sampler_FW_bild", true, true},
             {"sampler_fc_bild", true, false},  {"sampler_FC_bild", true, false},
             {"sampler_pw_bild", false, true},  {"sampler_PW_bild", false, true},
@@ -62,7 +62,7 @@ TEST_SUITE("MilkdropSamplerName")
             // Also without the sampler_ prefix
             {"PC_bild", false, false},
         };
-        for (const Fall& f : cases)
+        for (const Case& f : cases)
         {
             CAPTURE(f.name);
             const auto parsed = parseSamplerName(f.name);

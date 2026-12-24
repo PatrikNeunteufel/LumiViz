@@ -148,8 +148,8 @@ TEST_SUITE("Loop recording")
         CHECK(peakIn(loudness, {0, 12000}) == doctest::Approx(0.9f).epsilon(0.001));
         CHECK(loudness[2 * 6000] == doctest::Approx(piece[2 * 6000] * 0.9f / peakIn(piece, {0, 12000})).epsilon(0.001));
         // Silence stays silence
-        const std::vector<float> still = cutOut(data, kRate, {0, 4800}, true);
-        CHECK(peakIn(still, {0, 4800}) == 0.0f);
+        const std::vector<float> silent = cutOut(data, kRate, {0, 4800}, true);
+        CHECK(peakIn(silent, {0, 4800}) == 0.0f);
 
         // the excerpt is clamped to the recording; nothing in it: empty
         CHECK(cutOut(data, kRate, {40000, 99999999}, false).size() == 2 * 8000);

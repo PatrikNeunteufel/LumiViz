@@ -174,7 +174,7 @@ public:
     [[nodiscard]] const std::vector<StartUp>& startUps() const { return m_startUps; }
 
     /// Visit every existing renderer — e.g. to pass audio data.
-    void forEachRenderer(const std::function<void(MultiEffectVisualizer&)>& tu);
+    void forEachRenderer(const std::function<void(MultiEffectVisualizer&)>& action);
 
 private:
     struct Run

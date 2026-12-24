@@ -823,7 +823,7 @@ struct NoteAtBridge
     std::vector<int> keys;
     std::vector<int> bridges;  ///< per bridge point the bridge (S304: 1 = the 4' bridge); shorter = 0
     Frames start = 0;
-    bool still = true;  ///< no note, or one that does not work
+    bool silent = true;  ///< no note, or one that does not work
     std::vector<double> rest;  ///< 34k-8d-2: the remainder of the flageolet at the bridge point of the note (index 0),
                                ///< per frame from the start
     Bridge starr;         ///< without a body in the job; `job.bridge` then points here
@@ -926,7 +926,7 @@ void buildNote(const PluckPerformance& performance, const ToneJob& job, NoteAtBr
     const bool hand = n.damped && performance.perString();
     if (hand)
         for (LoopString& s : note.strings) s.points = palmMutePoints(performance, s.values);
-    out.still = false;
+    out.silent = false;
     out.body = job.bridge;
     const Bridge* bridge = out.body.get();
     const Bridge::Point* point = bridge != nullptr ? bridge->pointFor(note.bridgeKey) : nullptr;
@@ -985,7 +985,7 @@ void buildNote(const PluckPerformance& performance, const ToneJob& job, NoteAtBr
         }
         if (a.plucks.empty())  // no register on (RG1 a) or a string that does not work: silent
         {
-            out.still = true;
+            out.silent = true;
             return;
         }
         note.pluck = a.plucks.front().pluck;
@@ -1017,7 +1017,7 @@ public:
     PluckCalculation(const PluckPerformance& performance, const ToneJob& job) : m_factor(performance.outputReference > 0.0 ? 1.0 / performance.outputReference : 1.0)
     {
         buildNote(performance, job, m_note);
-        if (!m_note.still) m_loop.emplace(m_note.job);
+        if (!m_note.silent) m_loop.emplace(m_note.job);
     }
 
     void advance(Frames frames, std::vector<BridgeForce>& forces) override

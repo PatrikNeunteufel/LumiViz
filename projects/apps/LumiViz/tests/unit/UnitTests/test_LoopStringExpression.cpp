@@ -86,7 +86,7 @@ Instrument ks()
 }
 
 /// An instrument with strings and a sine layer that rings on for a long time after the release.
-Instrument sinus()
+Instrument sine()
 {
     Instrument instrument;
     instrument.strings = guitar();
@@ -189,11 +189,11 @@ TEST_SUITE("LoopStringExpression")
     {
         // a sine layer next to the acoustic string: only the layer becomes softer
         Instrument both = waveform(false);
-        Layer s = sinus().layers[0];
+        Layer s = sine().layers[0];
         s.onsetMs = 0.0;
         both.layers.push_back(s);
         Instrument stringOnly = waveform(false);
-        Instrument sineOnly = sinus();
+        Instrument sineOnly = sine();
         ToneSpec half = tone(64, 5);
         half.patternExpression = {{0, 500}};
         const Sound with = renderTone(both, half, kRate);
@@ -306,7 +306,7 @@ TEST_SUITE("LoopStringExpression")
         Loop withLane = dense;
         withLane.pattern.front().timeLanes.from(ControlLane::Expression) = {{0.0, 0.2}, {15.0, 1.0}};
         Instrument instrument = waveform(true);
-        const auto miss = [&](const Loop& l) {
+        const auto measureTone = [&](const Loop& l) {
             const QStringList names = l.soundNames(strings);
             QSet<QString> own(names.begin(), names.end());
             const auto start = std::chrono::steady_clock::now();
@@ -318,8 +318,8 @@ TEST_SUITE("LoopStringExpression")
             const auto ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count();
             return std::pair<qsizetype, double>{own.size(), ms};
         };
-        const auto [tonesWithout, msWithout] = miss(dense);
-        const auto [tonesWith, msWith] = miss(withLane);
+        const auto [tonesWithout, msWithout] = measureTone(dense);
+        const auto [tonesWith, msWith] = measureTone(withLane);
         MESSAGE("16 notes without Expression: " << tonesWithout << " tones in " << msWithout << " ms, with: " << tonesWith
                                              << " tones in " << msWith << " ms");
         CHECK(tonesWith >= tonesWithout);

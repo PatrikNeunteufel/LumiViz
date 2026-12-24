@@ -853,7 +853,7 @@ Result leftMeasured(std::span<const float> stereo, int rate, int midi)
     std::vector<double> sum(left.size());
     for (std::size_t i = 0; i < sum.size(); ++i) sum[i] = left[i] + right[i];
     left.resize(endBeforeFade(sum, rate));
-    return miss(left, rate, keyFrequency(midi), lumi::core_models::fft());
+    return measureTone(left, rate, keyFrequency(midi), lumi::core_models::fft());
 }
 
 struct ImageCurve
@@ -1058,7 +1058,7 @@ TEST_CASE("Loop Salamander 31d-7 what determines the depth in the course (LUMIVI
     REQUIRE(loaded.has_value());
     const std::vector<KeyValues> salamander = keyValuesFrom(*loaded);
 
-    struct Fall
+    struct Case
     {
         QString name;
         QColor color;
@@ -1069,7 +1069,7 @@ TEST_CASE("Loop Salamander 31d-7 what determines the depth in the course (LUMIVI
         double impulse = 0.0;  ///< u (US2 a): 1 + u : 1 : 1 − u
         double lateFactor = 1.0;  ///< `lateDecay` of the default times this much (US7: the second stage at 81)
     };
-    const std::vector<Fall> cases{
+    const std::vector<Case> cases{
         {QStringLiteral("Vorgabe"), QColor(150, 150, 150), 2},
         {QStringLiteral("γ = 20°, δ = 2 Cent"), QColor(30, 90, 220), 0, 20.0, 2.0},
         {QStringLiteral("γ = 20°, δ = 0"), QColor(0, 160, 160), 0, 20.0, 0.0},
@@ -1111,7 +1111,7 @@ TEST_CASE("Loop Salamander 31d-7 what determines the depth in the course (LUMIVI
         report << "MIDI " << midi << ": Salamander v12 " << text(depths(sal.measurement)) << "| tiefe_db v6-v16 " << std::fixed
                 << std::setprecision(1) << (it != salamander.end() ? it->depthDb.value : 0.0) << '\n';
         std::array<std::vector<ImageCurve>, 2> images{std::vector<ImageCurve>{sal}, std::vector<ImageCurve>{sal}};
-        for (const Fall& f : cases)
+        for (const Case& f : cases)
         {
             lumi::core_models::hammer::HammerString stringIndex = lumi::core_models::hammer::defaultHammerString();
             const auto everywhere = [](double value) {
@@ -1226,7 +1226,7 @@ TEST_CASE("Loop Salamander 31d-7 B the second stage in the treble (LUMIVIZ_31D7_
     REQUIRE(loaded.has_value());
     const std::vector<KeyValues> salamander = keyValuesFrom(*loaded);
 
-    struct Fall
+    struct Case
     {
         QString name;
         QColor color;
@@ -1236,7 +1236,7 @@ TEST_CASE("Loop Salamander 31d-7 B the second stage in the treble (LUMIVIZ_31D7_
         double detuneFactor = 1.0;
         bool detuneLikeBeating = false;  ///< the detune = the beating of Salamander in cents (RB1-1, S154)
     };
-    const std::vector<Fall> cases{
+    const std::vector<Case> cases{
         {QStringLiteral("Vorgabe"), QColor(150, 150, 150)},
         {QStringLiteral("u = 0,25, Decay, Late decay wie Salamander, Verstimmung = Schwebung Salamander"), QColor(0, 130, 0), 0.25,
          true, true, 1.0, true},
@@ -1279,7 +1279,7 @@ TEST_CASE("Loop Salamander 31d-7 B the second stage in the treble (LUMIVIZ_31D7_
                 << sw->kinkS.value << ")\n";
         std::vector<ImageCurve> curves{{QStringLiteral("Salamander v%1").arg(kLayer), Qt::black, leftMeasured(wav->stereo, wav->rate, midi)}};
         row(curves.front().name, curves.front().measurement);
-        for (const Fall& f : cases)
+        for (const Case& f : cases)
         {
             lumi::core_models::hammer::HammerString stringIndex = lumi::core_models::hammer::defaultHammerString();
             const auto everywhere = [](double value) {
@@ -1500,7 +1500,7 @@ TEST_CASE("Loop Salamander 31d-7 B modes against tone (LUMIVIZ_31D7_MODEN)")
             }
             const double durationS = midi <= 72 ? 12.0 : 8.0;
             const std::vector<double> sum = modeltest::modeTone(stringIndex, midi, kStep, durationS, 12);
-            const Result fromModes = miss(sum, modeltest::kRate, keyFrequency(midi), lumi::core_models::fft());
+            const Result fromModes = measureTone(sum, modeltest::kRate, keyFrequency(midi), lumi::core_models::fft());
             const lumi::loop::Instrument instrument = modeltest::grandPiano(QStringLiteral("lib:steinway_d"), &stringIndex);
             const lumi::loop::Sound sound = modeltest::tone(instrument, midi, kStep);
             const Result fromTone = leftMeasured(sound.data, modeltest::kRate, midi);

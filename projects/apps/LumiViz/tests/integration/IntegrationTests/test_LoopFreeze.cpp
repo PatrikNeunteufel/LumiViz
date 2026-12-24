@@ -127,10 +127,10 @@ QByteArray instrumentInputs(const Instrument& instrument)
     for (const Layer& layer : instrument.layers)
     {
         if (layer.oscillation == Oscillation::Sample) hash.addData(content(sampleFile(layer.sample)));
-        if (layer.oscillation == Oscillation::Form)
+        if (layer.oscillation == Oscillation::Shape)
         {
             lumi::shape::Drawing drawing;
-            if (lumi::shape::getDrawing(layer.form, drawing))
+            if (lumi::shape::getDrawing(layer.shape, drawing))
                 hash.addData(QJsonDocument(lumi::shape::asJson(drawing)).toJson(QJsonDocument::Compact));
         }
     }

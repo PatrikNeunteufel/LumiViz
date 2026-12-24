@@ -164,10 +164,10 @@ Deviation loopAgainstExact(const Loop& s, double extra, double toHz, std::size_t
 {
     const double w = s.extraB == s.extraA ? 0.0 : (extra - s.extraA) / (s.extraB - s.extraA);
     const Bore whole = wholeBore(s.bore, extra);
-    const double zylL = s.bore.cylinderLengthM + extra;
+    const double cylinderL = s.bore.cylinderLengthM + extra;
     const std::vector<Peak> exact = peaksOf([&](double f) { return std::abs(inputImpedance(whole, f)); }, 15.0, toHz);
     const std::vector<Peak> loop =
-        peaksOf([&](double f) { return std::abs(loopImpedance(s.term, s.a, s.b, w, zylL, f, kRate)); }, 15.0, toHz);
+        peaksOf([&](double f) { return std::abs(loopImpedance(s.term, s.a, s.b, w, cylinderL, f, kRate)); }, 15.0, toHz);
     Deviation a = compare(exact, loop, number);
     MESSAGE(name << ", mix " << w << ": largest deviation " << a.cent << " Cent, " << a.percent << " %\n" << a.rows);
     return a;
@@ -334,8 +334,8 @@ TEST_CASE("InstrumentModels 34m-7a wave loop in the time step equal to the calcu
     for (const double w : {0.0, 0.5})
     {
         const double extra = w * brass::kSlideConn88HM;
-        const double zylL = s.bore.cylinderLengthM + extra;
-        WaveLoop loop(s.term, s.a, zylL, kRate);
+        const double cylinderL = s.bore.cylinderLengthM + extra;
+        WaveLoop loop(s.term, s.a, cylinderL, kRate);
         loop.setSecondSet(s.b);
         loop.setMix(w);
         // the pressure at the lip for a flow impulse (1 m³/s in one tick), 2^17 ticks
@@ -349,10 +349,10 @@ TEST_CASE("InstrumentModels 34m-7a wave loop in the time step equal to the calcu
         double largest = 0.0;
         for (const double f : frequencies)
         {
-            const Complex zt = dft(p, f), zf = loopImpedance(s.term, s.a, s.b, w, zylL, f, kRate);
+            const Complex zt = dft(p, f), zf = loopImpedance(s.term, s.a, s.b, w, cylinderL, f, kRate);
             largest = std::max(largest, std::abs(zt / zf - 1.0));
         }
-        MESSAGE("Mix " << w << ", cylinder " << zylL << " m: largest relative deviation time step against frequency domain " << largest);
+        MESSAGE("Mix " << w << ", cylinder " << cylinderL << " m: largest relative deviation time step against frequency domain " << largest);
         // there is no integer delay; the linear interpolation of the fractional delay damps up to 0.9 kHz
         // by less than 0.4 % per round trip
         CHECK(largest < 0.05);
@@ -495,8 +495,8 @@ TEST_CASE("InstrumentModels 34m-7a alphorn: poles from the transfer; complex res
         double largest = 0.0;
         for (const double f : {92.4, 740.0, 2000.0, 4500.0, 9000.0, 15000.0})
         {
-            const Complex form = cutOff(out.bank, f, y.size()) + firResponse(out.fir, f, kRate);
-            largest = std::max(largest, std::abs(dft(y, f) / form - 1.0));
+            const Complex shape = cutOff(out.bank, f, y.size()) + firResponse(out.fir, f, kRate);
+            largest = std::max(largest, std::abs(dft(y, f) / shape - 1.0));
         }
         MESSAGE("Tube output against the sampled form: largest relative deviation " << largest);
         CHECK(largest < 1e-6);

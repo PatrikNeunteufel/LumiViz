@@ -32,7 +32,7 @@ ChordDiagramWindow chordDiagramWindow(const Chord& chord)
 }
 
 ChordDiagramPlacement::ChordDiagramPlacement(const QRectF& field, int strings, ChordDiagramWindow fretWindow)
-    : m_brett(field), m_strings(std::max(1, strings)), m_window(fretWindow)
+    : m_fretboard(field), m_strings(std::max(1, strings)), m_window(fretWindow)
 {
     m_window.count = std::max(1, m_window.count);
     m_window.first = std::max(1, m_window.first);
@@ -41,13 +41,13 @@ ChordDiagramPlacement::ChordDiagramPlacement(const QRectF& field, int strings, C
 
 double ChordDiagramPlacement::xOfString(int stringIndex) const
 {
-    if (m_strings < 2) return m_brett.center().x();
-    return m_brett.left() + stringIndex * m_brett.width() / (m_strings - 1);
+    if (m_strings < 2) return m_fretboard.center().x();
+    return m_fretboard.left() + stringIndex * m_fretboard.width() / (m_strings - 1);
 }
 
 double ChordDiagramPlacement::yOfLine(int fret) const
 {
-    return m_brett.top() + (fret - (m_window.first - 1)) * m_brett.height() / m_window.count;
+    return m_fretboard.top() + (fret - (m_window.first - 1)) * m_fretboard.height() / m_window.count;
 }
 
 QPointF ChordDiagramPlacement::point(int stringIndex, int fret) const
@@ -57,25 +57,25 @@ QPointF ChordDiagramPlacement::point(int stringIndex, int fret) const
 
 QPointF ChordDiagramPlacement::top(int stringIndex) const
 {
-    return {xOfString(stringIndex), m_brett.top() - m_topHeight / 2.0};
+    return {xOfString(stringIndex), m_fretboard.top() - m_topHeight / 2.0};
 }
 
 std::optional<ChordDiagramPlacement::Match> ChordDiagramPlacement::hits(QPointF place) const
 {
-    const double distance = m_strings < 2 ? m_brett.width() + 20.0 : m_brett.width() / (m_strings - 1);
-    const int stringIndex = m_strings < 2 ? 0 : static_cast<int>(std::lround((place.x() - m_brett.left()) / distance));
+    const double distance = m_strings < 2 ? m_fretboard.width() + 20.0 : m_fretboard.width() / (m_strings - 1);
+    const int stringIndex = m_strings < 2 ? 0 : static_cast<int>(std::lround((place.x() - m_fretboard.left()) / distance));
     if (stringIndex < 0 || stringIndex >= m_strings || std::abs(place.x() - xOfString(stringIndex)) > distance / 2.0) return std::nullopt;
-    if (place.y() < m_brett.top() - m_topHeight || place.y() > m_brett.bottom()) return std::nullopt;
-    if (place.y() < m_brett.top()) return Match{stringIndex, 0};
-    const double height = m_brett.height() / m_window.count;
-    const int inner = std::clamp(static_cast<int>(std::floor((place.y() - m_brett.top()) / height)), 0, m_window.count - 1);
+    if (place.y() < m_fretboard.top() - m_topHeight || place.y() > m_fretboard.bottom()) return std::nullopt;
+    if (place.y() < m_fretboard.top()) return Match{stringIndex, 0};
+    const double height = m_fretboard.height() / m_window.count;
+    const int inner = std::clamp(static_cast<int>(std::floor((place.y() - m_fretboard.top()) / height)), 0, m_window.count - 1);
     return Match{stringIndex, m_window.first + inner};
 }
 
 double ChordDiagramPlacement::radius() const
 {
-    const double fretboardWidth = m_strings < 2 ? m_brett.width() : m_brett.width() / (m_strings - 1);
-    return std::max(1.5, std::min(fretboardWidth, m_brett.height() / m_window.count) * 0.36);
+    const double fretboardWidth = m_strings < 2 ? m_fretboard.width() : m_fretboard.width() / (m_strings - 1);
+    return std::max(1.5, std::min(fretboardWidth, m_fretboard.height() / m_window.count) * 0.36);
 }
 
 ChordDiagramPlacement chordDiagramPlacementIn(const QRectF& outer, const Chord& chord, ChordDiagramSize size,
@@ -88,9 +88,9 @@ ChordDiagramPlacement chordDiagramPlacementIn(const QRectF& outer, const Chord& 
     const double right = outer.width() * 0.08;
     const double top = outer.height() * (size == ChordDiagramSize::Small ? 0.16 : 0.12);
     const double bottom = outer.height() * 0.04;
-    const QRectF brett(outer.left() + left, outer.top() + top, outer.width() - left - right,
+    const QRectF fretboard(outer.left() + left, outer.top() + top, outer.width() - left - right,
                        outer.height() - top - bottom);
-    return ChordDiagramPlacement(brett, strings, f);
+    return ChordDiagramPlacement(fretboard, strings, f);
 }
 
 void drawChordDiagram(QPainter& p, const QRectF& outer, const Chord& chord, ChordDiagramSize size,
@@ -99,7 +99,7 @@ void drawChordDiagram(QPainter& p, const QRectF& outer, const Chord& chord, Chor
     if (!chord.isChordDiagram()) return;
     const ChordDiagramPlacement placement = chordDiagramPlacementIn(outer, chord, size, fretWindow);
     const ChordDiagramWindow& f = placement.fretWindow();
-    const QRectF& brett = placement.fretboard();
+    const QRectF& fretboard = placement.fretboard();
     const int strings = static_cast<int>(chord.emptyStrings.size());
     const bool large = size == ChordDiagramSize::Large;
     p.save();
@@ -111,26 +111,26 @@ void drawChordDiagram(QPainter& p, const QRectF& outer, const Chord& chord, Chor
 
     // strings and frets; at the nut the first line is thick
     p.setPen(QPen(line, 1.0));
-    for (int s = 0; s < strings; ++s) p.drawLine(QPointF(placement.xOfString(s), brett.top()), QPointF(placement.xOfString(s), brett.bottom()));
+    for (int s = 0; s < strings; ++s) p.drawLine(QPointF(placement.xOfString(s), fretboard.top()), QPointF(placement.xOfString(s), fretboard.bottom()));
     for (int b = f.first; b <= f.first - 1 + f.count; ++b)
-        p.drawLine(QPointF(brett.left(), placement.yOfLine(b)), QPointF(brett.right(), placement.yOfLine(b)));
+        p.drawLine(QPointF(fretboard.left(), placement.yOfLine(b)), QPointF(fretboard.right(), placement.yOfLine(b)));
     if (f.atNut())
     {
         p.setPen(QPen(palette.color(QPalette::Text), large ? 4.0 : 2.5, Qt::SolidLine, Qt::FlatCap));
-        p.drawLine(QPointF(brett.left(), brett.top()), QPointF(brett.right(), brett.top()));
+        p.drawLine(QPointF(fretboard.left(), fretboard.top()), QPointF(fretboard.right(), fretboard.top()));
     }
     else
     {
         p.setPen(QPen(line, 1.0));
-        p.drawLine(QPointF(brett.left(), brett.top()), QPointF(brett.right(), brett.top()));
+        p.drawLine(QPointF(fretboard.left(), fretboard.top()), QPointF(fretboard.right(), fretboard.top()));
         QFont textFont = p.font();
-        textFont.setPixelSize(std::max(8, static_cast<int>(brett.height() / f.count * (large ? 0.42 : 0.6))));
+        textFont.setPixelSize(std::max(8, static_cast<int>(fretboard.height() / f.count * (large ? 0.42 : 0.6))));
         p.setFont(textFont);
         p.setPen(palette.color(QPalette::Text));
         const double y = placement.point(0, f.first).y();
         // to the left of the dot (and of the beam of a barre), not below it
-        const double rim = brett.left() - placement.radius() - 2.0;
-        p.drawText(QRectF(outer.left(), y - brett.height(), std::max(1.0, rim - outer.left()), 2 * brett.height()),
+        const double rim = fretboard.left() - placement.radius() - 2.0;
+        p.drawText(QRectF(outer.left(), y - fretboard.height(), std::max(1.0, rim - outer.left()), 2 * fretboard.height()),
                    Qt::AlignRight | Qt::AlignVCenter, QString::number(f.first));
     }
 

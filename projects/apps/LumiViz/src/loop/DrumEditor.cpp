@@ -232,9 +232,9 @@ void StepGrid::wheelEvent(QWheelEvent* event)
     if (height)
     {
         // the height goes in whole steps: a fine wheel accumulates until it is one notch
-        m_radRest += notches;
-        const int whole = m_radRest / 120;
-        m_radRest -= whole * 120;
+        m_wheelRest += notches;
+        const int whole = m_wheelRest / 120;
+        m_wheelRest -= whole * 120;
         if (whole != 0) setRowPercent(m_rowPercent + whole * lumi::ui::Axis::kHeightStep);
         lumi::ui::Axis::detachAltFromMenu(*event);
     }
@@ -498,14 +498,14 @@ void StepGrid::frameTo(QPoint place)
     mark(places);
 }
 
-void StepGrid::apply(const Pattern& fresh, const std::vector<StepPlace>& markers, const QString& was)
+void StepGrid::apply(const Pattern& fresh, const std::vector<StepPlace>& markers, const QString& what)
 {
     const bool different = fresh.rows != m_pattern.rows;
     m_pattern = fresh;
     m_markers = markers;
     update();
     Q_EMIT selectionChanged();
-    if (different) Q_EMIT changed(m_pattern, was);
+    if (different) Q_EMIT changed(m_pattern, what);
 }
 
 bool StepGrid::copy()
@@ -1051,12 +1051,12 @@ void DrumEditor::setupUI()
         m_grid->setRightClickDeletes(on);
         QSettings().setValue(QLatin1String(kRightClickDeletes), on);
     });
-    connect(m_grid, &StepGrid::changed, this, [this](const Pattern& fresh, const QString& was) {
+    connect(m_grid, &StepGrid::changed, this, [this](const Pattern& fresh, const QString& what) {
         Loop version = m_loop;
         Pattern* target = patternIn(version, m_pattern);
         if (target == nullptr) return;
         target->rows = fresh.rows;
-        Q_EMIT edited(version, was);
+        Q_EMIT edited(version, what);
     });
     resize(944, 330);
     if (geometryRemembered()) (void)restoreGeometry(QSettings().value(QLatin1String(kGeometry)).toByteArray());
@@ -1626,14 +1626,14 @@ void DrumEditor::renameTrack(int track, const QString& name)
     Q_EMIT edited(fresh, tr("Rename track"));
 }
 
-bool DrumEditor::changeTrack(int track, const QString& was, const std::function<void(Track&)>& tu)
+bool DrumEditor::changeTrack(int track, const QString& what, const std::function<void(Track&)>& action)
 {
     Loop fresh = m_loop;
     Pattern* target = patternIn(fresh, m_pattern);
     if (target == nullptr || track < 0 || track >= static_cast<int>(target->lanes.size())) return false;
-    tu(target->lanes[static_cast<std::size_t>(track)]);
+    action(target->lanes[static_cast<std::size_t>(track)]);
     if (fresh == m_loop) return false;
-    Q_EMIT edited(fresh, was);
+    Q_EMIT edited(fresh, what);
     return true;
 }
 

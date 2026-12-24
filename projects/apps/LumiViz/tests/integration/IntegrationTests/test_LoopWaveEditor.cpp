@@ -192,9 +192,9 @@ struct Inventory
         file = QDir(folder.path()).filePath(QStringLiteral("voc.wav"));
         writeWav(file);
         editor.setDecoder(&twoSeconds);
-        QObject::connect(&editor, &WaveEditor::edited, [this](const Loop& fresh, const QString& was) {
+        QObject::connect(&editor, &WaveEditor::edited, [this](const Loop& fresh, const QString& what) {
             mostRecent = fresh;
-            reported << was;
+            reported << what;
             editor.setLoop(fresh);  // like the Loop panel after undo
         });
         REQUIRE(editor.showState(probe(file), QStringLiteral("Voc")));

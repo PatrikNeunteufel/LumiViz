@@ -213,9 +213,9 @@ TEST_SUITE("LoopAutotune")
             CHECK(n.sections.empty());
             CHECK_FALSE(n.singleVoice);
         }
-        CHECK(nearestTone(61.1, 0, Scale::Moll) == 62);  // C minor: C, D, E♭ … — D is 0.9 away, C 1.1
-        CHECK(inKey(70, 0, Scale::Moll));               // B
-        CHECK_FALSE(inKey(71, 0, Scale::Moll));         // H
+        CHECK(nearestTone(61.1, 0, Scale::Minor) == 62);  // C minor: C, D, E♭ … — D is 0.9 away, C 1.1
+        CHECK(inKey(70, 0, Scale::Minor));               // B
+        CHECK_FALSE(inKey(71, 0, Scale::Minor));         // H
         CHECK(inKey(66, 7, Scale::Dur));                // G-Dur: Fis
     }
 

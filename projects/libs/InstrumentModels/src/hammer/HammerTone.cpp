@@ -135,7 +135,7 @@ struct Mode
     double hz = 0.0;       ///< the frequency of the partial
     /// Per position 2j + a (string j, principal direction a) the displacement per unit of the state — only the
     /// nonzero ones (`PlaneMode::form`; for the longitudinal oscillation, P5 a).
-    std::vector<std::pair<int, Complex>> form;
+    std::vector<std::pair<int, Complex>> shape;
 };
 
 /// A longitudinal mode (Bank 2010, eqs. 20, 27, 28): only its dynamic response counts — the full one
@@ -175,7 +175,7 @@ public:
         // only the positions that a mode carries (with γ = 0 the vertical ones)
         std::vector<bool> carried(static_cast<std::size_t>(m_slots), false);
         for (const Mode& m : modes)
-            for (const auto& [position, f] : m.form) carried[static_cast<std::size_t>(position)] = true;
+            for (const auto& [position, f] : m.shape) carried[static_cast<std::size_t>(position)] = true;
         for (int i = 0; i < m_slots; ++i)
             if (carried[static_cast<std::size_t>(i)]) m_carried.push_back(static_cast<std::size_t>(i));
         // the contributions of the modes to the displacements flat, in the order of the modes (S156: otherwise the shapes
@@ -186,7 +186,7 @@ public:
             const Mode& m = modes[j];
             if (m.partial > m_partials) continue;
             const std::size_t from = static_cast<std::size_t>(m.partial) * positions;
-            for (const auto& [position, f] : m.form) m_contributions.push_back({j, from + static_cast<std::size_t>(position), f.real(), f.imag()});
+            for (const auto& [position, f] : m.shape) m_contributions.push_back({j, from + static_cast<std::size_t>(position), f.real(), f.imag()});
         }
         const double sigma = w.sigmaEarly1 * kLongitudinalSpeedRatio;
         for (int k = 1;; ++k)
@@ -371,8 +371,8 @@ std::complex<double> struckDisplacement(const PlaneMode& mode, int course, doubl
     for (int j = 1; j < course; ++j)  // the first string stays free
     {
         const auto i = static_cast<std::size_t>(2 * j);
-        if (i + 1 >= mode.form.size()) break;
-        sum += std::cos(gamma) * mode.form[i] - std::sin(gamma) * mode.form[i + 1];
+        if (i + 1 >= mode.shape.size()) break;
+        sum += std::cos(gamma) * mode.shape[i] - std::sin(gamma) * mode.shape[i + 1];
     }
     return course > 1 ? sum / static_cast<double>(course - 1) : sum;
 }
@@ -414,7 +414,7 @@ std::vector<PlaneMode> planeModes(const std::vector<double>& omega, double delta
         for (int s = 0; s < 2 * n; ++s)
             a(z, s) -= sigmaV * vertical[static_cast<std::size_t>(z)] * vertical[static_cast<std::size_t>(s)] +
                        sigmaH * horizontal[static_cast<std::size_t>(z)] * horizontal[static_cast<std::size_t>(s)];
-    const EigenDecomposition zer = decomposeSmall(a);
+    const EigenDecomposition decomposition = decomposeSmall(a);
     // the hammer pushes vertically with F/N, at the bridge the sum of the vertical shares counts
     std::vector<PlaneMode> modes;
     double largest = 0.0;
@@ -424,14 +424,14 @@ std::vector<PlaneMode> planeModes(const std::vector<double>& omega, double delta
         Complex in(0.0, 0.0);
         for (int i = 0; i < 2 * n; ++i)
         {
-            out += vertical[static_cast<std::size_t>(i)] * zer.right(i, m);
-            in += zer.left(m, i) * vertical[static_cast<std::size_t>(i)] * impulse[static_cast<std::size_t>(i / 2)];
+            out += vertical[static_cast<std::size_t>(i)] * decomposition.right(i, m);
+            in += decomposition.left(m, i) * vertical[static_cast<std::size_t>(i)] * impulse[static_cast<std::size_t>(i / 2)];
         }
         PlaneMode mode;
-        mode.lambda = zer.values[static_cast<std::size_t>(m)] + Complex(0.0, center);
+        mode.lambda = decomposition.values[static_cast<std::size_t>(m)] + Complex(0.0, center);
         mode.share = out * in / static_cast<double>(n);
         if (std::abs(out) > 0.0)
-            for (int i = 0; i < 2 * n; ++i) mode.form.push_back(zer.right(i, m) / out);
+            for (int i = 0; i < 2 * n; ++i) mode.shape.push_back(decomposition.right(i, m) / out);
         largest = std::max(largest, std::abs(mode.share));
         modes.push_back(std::move(mode));
     }
@@ -607,19 +607,19 @@ void computeHammerTone(const HammerString& stringIndex, const HammerStrike& stri
         const int k = t.partial;
         const double fk = t.hz;
         const double omegaK = 2.0 * pi * fk;
-        const double sinus = t.sinus;
+        const double sine = t.sine;
         for (const PlaneMode& m : t.modes)
         {
             Mode mode;
-            mode.input = (b0 / omegaK) * m.share * sinus;
+            mode.input = (b0 / omegaK) * m.share * sine;
             mode.lambda = m.lambda;
             mode.pol = std::exp(m.lambda * dt);
             mode.poleFine = std::exp(m.lambda * dtFine);
             // the damper shortens the decay time (Bank 2010, p. 12), it never lengthens it
             const Complex damped(std::min(m.lambda.real(), -w.sigmaDamper), m.lambda.imag());
             mode.poleDamper = std::exp(damped * dt);
-            mode.pickupPoint = sinus / w.course;
-            if (una) mode.pickupUna = sinus * struckDisplacement(m, w.course, w.gamma);
+            mode.pickupPoint = sine / w.course;
+            if (una) mode.pickupUna = sine * struckDisplacement(m, w.course, w.gamma);
             // eq. 16; at the bridge the transverse force acts with cos α (HT4 a)
             mode.bridge = k * pi * w.t0 / w.length * std::cos(w.angle);
             mode.partial = k;
@@ -627,10 +627,10 @@ void computeHammerTone(const HammerString& stringIndex, const HammerStrike& stri
             // only what counts: with γ = 0 the horizontal side of a vertical mode differs from zero after the decomposition
             // only in the noise (around 10⁻¹⁷)
             double largest = 0.0;
-            for (const Complex& f : m.form) largest = std::max(largest, std::abs(f));
-            for (std::size_t i = 0; i < m.form.size(); ++i)
-                if (m.form[i] != Complex(0.0, 0.0) && std::abs(m.form[i]) >= 1e-12 * largest)
-                    mode.form.emplace_back(static_cast<int>(i), m.form[i]);
+            for (const Complex& f : m.shape) largest = std::max(largest, std::abs(f));
+            for (std::size_t i = 0; i < m.shape.size(); ++i)
+                if (m.shape[i] != Complex(0.0, 0.0) && std::abs(m.shape[i]) >= 1e-12 * largest)
+                    mode.shape.emplace_back(static_cast<int>(i), m.shape[i]);
             modes.push_back(std::move(mode));
         }
     }
@@ -781,9 +781,9 @@ void computeHammerTone(const HammerString& stringIndex, const HammerStrike& stri
     for (const Mode& m : modes)
     {
         Complex z = m.state;
-        bool still = false;
+        bool silent = false;
         std::int64_t i = n;
-        for (std::size_t s = firstSegment; s < pieces.size() && i < frames && !still; ++s)
+        for (std::size_t s = firstSegment; s < pieces.size() && i < frames && !silent; ++s)
         {
             const Complex pol = poleWithDamper(m, w.sigmaDamper, pieces[s].share, dt);
             const std::int64_t end = segmentEnd(s);
@@ -793,7 +793,7 @@ void computeHammerTone(const HammerString& stringIndex, const HammerStrike& stri
                 z *= pol;
                 if ((i & 63) == 0 && std::abs(m.bridge * z) < threshold)
                 {
-                    still = true;
+                    silent = true;
                     break;
                 }
             }

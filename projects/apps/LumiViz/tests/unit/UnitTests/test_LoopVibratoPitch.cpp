@@ -65,7 +65,7 @@ Loop laneLoop(std::vector<Note> notes, int times = 1, int bars = 1)
 }
 
 /// A sine without an envelope that interferes: full at once, held.
-Instrument sinus(double rangeHt = kPitchRangeDefault, double vibratoHz = 0.0, double vibratoCent = 0.0)
+Instrument sine(double rangeHt = kPitchRangeDefault, double vibratoHz = 0.0, double vibratoCent = 0.0)
 {
     Instrument instrument;
     instrument.name = QStringLiteral("probe");
@@ -186,22 +186,22 @@ TEST_SUITE("LoopVibratoPitch")
         tone.durationMs = 1000;
         const double a4 = 440.0;
         // without a lane
-        CHECK(mean(frequencies(renderTone(sinus(), tone, kRate), 100.0, 900.0)) == doctest::Approx(a4).epsilon(1e-3));
+        CHECK(mean(frequencies(renderTone(sine(), tone, kRate), 100.0, 900.0)) == doctest::Approx(a4).epsilon(1e-3));
         // +1 semitone, within the span
         tone.pitch = {{0, 100}};
-        CHECK(mean(frequencies(renderTone(sinus(), tone, kRate), 100.0, 900.0)) ==
+        CHECK(mean(frequencies(renderTone(sine(), tone, kRate), 100.0, 900.0)) ==
               doctest::Approx(a4 * std::exp2(1.0 / 12.0)).epsilon(1e-3));
         // +7 semitones: capped with the default ±2, complete with ±12
         tone.pitch = {{0, 700}};
-        CHECK(mean(frequencies(renderTone(sinus(2.0), tone, kRate), 100.0, 900.0)) ==
+        CHECK(mean(frequencies(renderTone(sine(2.0), tone, kRate), 100.0, 900.0)) ==
               doctest::Approx(a4 * std::exp2(2.0 / 12.0)).epsilon(1e-3));
-        CHECK(mean(frequencies(renderTone(sinus(12.0), tone, kRate), 100.0, 900.0)) ==
+        CHECK(mean(frequencies(renderTone(sine(12.0), tone, kRate), 100.0, 900.0)) ==
               doctest::Approx(a4 * std::exp2(7.0 / 12.0)).epsilon(1e-3));
         // a fall: from 0 to −2 semitones between 500 and 900 ms
         tone.pitch = {{0, 0}, {500, 0}, {900, -200}};
-        const Sound fall = renderTone(sinus(), tone, kRate);
-        CHECK(mean(frequencies(fall, 100.0, 450.0)) == doctest::Approx(a4).epsilon(1e-3));
-        CHECK(mean(frequencies(fall, 900.0, 990.0)) == doctest::Approx(a4 * std::exp2(-2.0 / 12.0)).epsilon(2e-3));
+        const Sound testCase = renderTone(sine(), tone, kRate);
+        CHECK(mean(frequencies(testCase, 100.0, 450.0)) == doctest::Approx(a4).epsilon(1e-3));
+        CHECK(mean(frequencies(testCase, 900.0, 990.0)) == doctest::Approx(a4 * std::exp2(-2.0 / 12.0)).epsilon(2e-3));
     }
 
     TEST_CASE("Loop Vibrato Pitch 28c-1b: Vibrato — without its own rate 5.5 Hz with the depth of the lane; 0 switches it off")
@@ -211,7 +211,7 @@ TEST_SUITE("LoopVibratoPitch")
         tone.height = 69;
         tone.durationMs = 2000;
         tone.vibrato = {{0, 50}};  // 50 Cent
-        const std::vector<double> hz = frequencies(renderTone(sinus(), tone, kRate), 200.0, 1900.0);
+        const std::vector<double> hz = frequencies(renderTone(sine(), tone, kRate), 200.0, 1900.0);
         REQUIRE(hz.size() > 100);
         const double high = *std::max_element(hz.begin(), hz.end());
         const double low = *std::min_element(hz.begin(), hz.end());
@@ -226,21 +226,21 @@ TEST_SUITE("LoopVibratoPitch")
         CHECK(crossings / 1.7 == doctest::Approx(kVibratoHzDefault).epsilon(0.1));
 
         // a layer with its own vibrato (30 ct, 6 Hz): the lane at 0 switches it off (SF4 a)
-        ToneSpec still = tone;
-        still.vibrato = {{0, 0}};
-        const std::vector<double> quiet = frequencies(renderTone(sinus(2.0, 6.0, 30.0), still, kRate), 200.0, 1900.0);
+        ToneSpec silent = tone;
+        silent.vibrato = {{0, 0}};
+        const std::vector<double> quiet = frequencies(renderTone(sine(2.0, 6.0, 30.0), silent, kRate), 200.0, 1900.0);
         CHECK(*std::max_element(quiet.begin(), quiet.end()) == doctest::Approx(440.0).epsilon(1e-3));
         // without a lane its own one sounds
         ToneSpec own = tone;
         own.vibrato.clear();
-        const std::vector<double> isOscillating = frequencies(renderTone(sinus(2.0, 6.0, 30.0), own, kRate), 200.0, 1900.0);
+        const std::vector<double> isOscillating = frequencies(renderTone(sine(2.0, 6.0, 30.0), own, kRate), 200.0, 1900.0);
         CHECK(1200.0 * std::log2(*std::max_element(isOscillating.begin(), isOscillating.end()) / 440.0) ==
               doctest::Approx(30.0).epsilon(0.1));
     }
 
     TEST_CASE("Loop Vibrato Pitch 28c-1b: the file — pitchRange on every layer; always; version 14")
     {
-        Instrument instrument = sinus(7.0);
+        Instrument instrument = sine(7.0);
         const QJsonObject json = asJson(instrument);
         CHECK(json.value(QStringLiteral("version")).toInt() == kInstrumentFormatVersion);  // pitchRange since 14; the latest one is
                                                                                            // written
@@ -276,7 +276,7 @@ TEST_SUITE("LoopVibratoPitch")
         curved.sanitize();
         const auto measure = [](const Loop& loop) {
             const Procedure procedure = plane(loop, kRate);
-            const Instrument instrument = sinus();
+            const Instrument instrument = sine();
             const auto start = std::chrono::steady_clock::now();
             for (const QString& name : procedure.soundNames)
             {

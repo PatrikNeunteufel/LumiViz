@@ -73,7 +73,7 @@ Composition probe()
     a1.name = QStringLiteral("A1");
     a1.clips = {clipOf(QStringLiteral("Song.mp3"), 5000, 50000)};
     a1.clips[0].onsetMs = 2000;
-    a1.clips[0].quellMs = 60000;
+    a1.clips[0].sourceMs = 60000;
     a1.clips[0].setFades(2000, 8000);
 
     Channel ch3;
@@ -128,7 +128,7 @@ void click(QWidget& target, QPoint place)
     mouse(target, QEvent::MouseButtonRelease, place, Qt::LeftButton, Qt::NoButton);
 }
 
-void rad(QWidget& target, QPoint place, int grid, Qt::KeyboardModifiers keys, bool transverse = false)
+void wheel(QWidget& target, QPoint place, int grid, Qt::KeyboardModifiers keys, bool transverse = false)
 {
     QWheelEvent event(QPointF(place), QPointF(target.mapToGlobal(place)), QPoint(),
                          transverse ? QPoint(grid, 0) : QPoint(0, grid), Qt::NoButton, keys, Qt::NoScrollPhase,
@@ -253,15 +253,15 @@ TEST_SUITE("Axis")
                  a.holdFollowPlayhead(true);
                  a.setPosition(30000);
              }},
-            {"19_rad_ctrl_alt", [](Timeline& a) { rad(a, QPoint(400, 150), 240, Qt::ControlModifier | Qt::AltModifier); }},
-            {"20_rad_ctrl", [](Timeline& a) { rad(a, QPoint(620, 150), 360, Qt::ControlModifier); }},
-            {"21_rad_alt", [](Timeline& a) { rad(a, QPoint(400, 200), -240, Qt::AltModifier); }},
+            {"19_rad_ctrl_alt", [](Timeline& a) { wheel(a, QPoint(400, 150), 240, Qt::ControlModifier | Qt::AltModifier); }},
+            {"20_rad_ctrl", [](Timeline& a) { wheel(a, QPoint(620, 150), 360, Qt::ControlModifier); }},
+            {"21_rad_alt", [](Timeline& a) { wheel(a, QPoint(400, 200), -240, Qt::AltModifier); }},
             {"22_rad_rollen",
              [](Timeline& a) {
                  a.zoomTime(4.0, a.xOf(0));
-                 rad(a, QPoint(400, 150), -240, Qt::ShiftModifier);
-                 rad(a, QPoint(400, 150), -120, Qt::NoModifier, true);
-                 rad(a, QPoint(400, 150), -120, Qt::NoModifier);
+                 wheel(a, QPoint(400, 150), -240, Qt::ShiftModifier);
+                 wheel(a, QPoint(400, 150), -120, Qt::NoModifier, true);
+                 wheel(a, QPoint(400, 150), -120, Qt::NoModifier);
              }},
             {"23_schwenken",
              [](Timeline& a) {

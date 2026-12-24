@@ -58,8 +58,8 @@ public:
                 {
                     if (layer.oscillation == lp::Oscillation::Sample)
                         layer.sample = fresh(Kind::Sample, layer.sample, basis);
-                    else if (layer.oscillation == lp::Oscillation::Form)
-                        layer.form = fresh(Kind::Contour, layer.form, basis);
+                    else if (layer.oscillation == lp::Oscillation::Shape)
+                        layer.shape = fresh(Kind::Contour, layer.shape, basis);
                 }
                 return QJsonDocument(lp::asJson(instrument)).toJson(QJsonDocument::Indented);
             }

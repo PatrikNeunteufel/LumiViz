@@ -216,8 +216,8 @@ int dragEdge(Composition& composition, int channel, int clip, bool left, std::in
     {
         if (left)
             timeMs = std::max(timeMs, self.startMs - self.onsetMs);
-        else if (self.quellMs > 0)
-            timeMs = std::min(timeMs, self.startMs + (self.quellMs - self.onsetMs));
+        else if (self.sourceMs > 0)
+            timeMs = std::min(timeMs, self.startMs + (self.sourceMs - self.onsetMs));
     }
 
     if (left)
@@ -274,7 +274,7 @@ namespace
 /// Put a new clip into a channel of the kind `art` — the shared way
 /// for presets and songs.
 int insert(Composition& composition, int channel, ChannelKind kind, const QString& file,
-             std::int64_t startMs, std::int64_t durationMs, std::int64_t quellMs, Collision impulse);
+             std::int64_t startMs, std::int64_t durationMs, std::int64_t sourceMs, Collision impulse);
 }  // namespace
 
 int insertClip(Composition& composition, int channel, const QString& file, std::int64_t startMs,
@@ -296,7 +296,7 @@ int insertSong(Composition& composition, int channel, const QString& file, std::
 namespace
 {
 int insert(Composition& composition, int channel, ChannelKind kind, const QString& file,
-             std::int64_t startMs, std::int64_t durationMs, std::int64_t quellMs, Collision impulse)
+             std::int64_t startMs, std::int64_t durationMs, std::int64_t sourceMs, Collision impulse)
 {
     if (channel < 0 || channel >= static_cast<int>(composition.channels.size())) return -1;
     Channel& k = composition.channels[static_cast<std::size_t>(channel)];
@@ -320,7 +320,7 @@ int insert(Composition& composition, int channel, ChannelKind kind, const QStrin
     fresh.file = file;
     fresh.startMs = start;
     fresh.endMs = start + duration;
-    fresh.quellMs = quellMs;
+    fresh.sourceMs = sourceMs;
     const int slot = placeClip(k.clips, std::move(fresh), start, impulse, -1);
     adjustLength(composition);
     return slot;
@@ -446,20 +446,20 @@ bool readFades(const VisualClip& clip, Fades& fades)
 {
     fades = Fades{};
     // a shape with points of its own does not present itself as a curve shape with handles
-    if ((clip.in.durationMs > 0 && !simple(clip.in.form)) ||
-        (clip.out.durationMs > 0 && !simple(clip.out.form)))
+    if ((clip.in.durationMs > 0 && !simple(clip.in.shape)) ||
+        (clip.out.durationMs > 0 && !simple(clip.out.shape)))
         return false;
     if (clip.in.durationMs > 0)
     {
         fades.fadeInMs = clip.in.durationMs;
-        fades.fadeInShape = clip.in.form.points.front().form;
-        fades.fadeInBezier = clip.in.form.points.front().bezier;
+        fades.fadeInShape = clip.in.shape.points.front().shape;
+        fades.fadeInBezier = clip.in.shape.points.front().bezier;
     }
     if (clip.out.durationMs > 0)
     {
         fades.fadeOutMs = clip.out.durationMs;
-        fades.fadeOutShape = clip.out.form.points.front().form;
-        fades.fadeOutBezier = clip.out.form.points.front().bezier;
+        fades.fadeOutShape = clip.out.shape.points.front().shape;
+        fades.fadeOutBezier = clip.out.shape.points.front().bezier;
     }
     return true;
 }
@@ -601,9 +601,9 @@ bool setSegmentExtent(VisualClip& clip, int piece, std::int64_t extentMs)
     return true;
 }
 
-const char* curveShapeName(CurveShape form)
+const char* curveShapeName(CurveShape shape)
 {
-    switch (form)
+    switch (shape)
     {
         case CurveShape::Linear: return "Linear";
         case CurveShape::SCurve: return "S-curve";

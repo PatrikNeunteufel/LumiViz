@@ -150,8 +150,8 @@ double wurlitzerMassKg(int n)
     const double k = kSteelE * w * t * t * t / (4.0 * l * l * l);
     const double mReed = kSteelRho * w * t * l;
     const double omega = 2.0 * kPi * hzOf(32 + n);
-    const double mLot = std::max(0.0, k / (omega * omega) - kOverhangModalShare * mReed);
-    return mReed + mLot / kOverhangModalShare;
+    const double mSolder = std::max(0.0, k / (omega * omega) - kOverhangModalShare * mReed);
+    return mReed + mSolder / kOverhangModalShare;
 }
 
 Curve wurlitzerMass()

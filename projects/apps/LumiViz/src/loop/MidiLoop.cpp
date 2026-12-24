@@ -1023,15 +1023,15 @@ MidiPreview preview(const MidiFile& file, const MidiOptions& options, std::size_
                 if (start + static_cast<std::int64_t>(s) >= to) row[s] = 0.0;
     }
     // two empty bars after it: the loop does not start over during the release tail
-    Pattern still;
-    still.name = QStringLiteral("(silence)");
-    still.bars = 2;
-    still.kind = PatternKind::Instrument;
-    still.instrument = QStringLiteral("grand_piano");
+    Pattern silent;
+    silent.name = QStringLiteral("(silence)");
+    silent.bars = 2;
+    silent.kind = PatternKind::Instrument;
+    silent.instrument = QStringLiteral("grand_piano");
     Channel channel;
-    channel.name = still.name;
-    channel.clips.emplace_back(still.name, loop.passBars(), 1);
-    loop.pattern.push_back(std::move(still));
+    channel.name = silent.name;
+    channel.clips.emplace_back(silent.name, loop.passBars(), 1);
+    loop.pattern.push_back(std::move(silent));
     loop.channels.push_back(std::move(channel));
     loop.sanitize();
     const TempoMap axis = loop.timeline();

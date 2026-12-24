@@ -32,7 +32,7 @@ namespace
 constexpr int kRate = 44100;
 
 /// Stereo sine, left with `amplitudeL`, right with `amplitudeR`.
-std::vector<float> sinus(double seconds, double amplitudeL, double amplitudeR, double hz = 440.0)
+std::vector<float> sine(double seconds, double amplitudeL, double amplitudeR, double hz = 440.0)
 {
     const auto frames = static_cast<std::size_t>(seconds * kRate);
     std::vector<float> out(frames * 2);
@@ -58,7 +58,7 @@ TEST_SUITE("ComposerLimiter")
 {
     TEST_CASE("Limiter: below the ceiling the same bit for bit and only about 5 ms later")
     {
-        std::vector<float> tone = sinus(2.0, 0.9, 0.7);
+        std::vector<float> tone = sine(2.0, 0.9, 0.7);
         tone[1000] = MasterLimiter::kCeiling;  // exactly at the ceiling it does not act
         const std::vector<float> previous = tone;
         MasterLimiter b(kRate);
@@ -77,8 +77,8 @@ TEST_SUITE("ComposerLimiter")
     {
         // one second +6 dB (amplitude 2), then three seconds −6 dB (0.5) — at 80 ms the
         // way back to exactly 1 takes about 1.1 s (ln 10⁶ · 80 ms)
-        std::vector<float> loudness = sinus(1.0, 2.0, 1.0);
-        const std::vector<float> soft = sinus(3.0, 0.5, 0.5);
+        std::vector<float> loudness = sine(1.0, 2.0, 1.0);
+        const std::vector<float> soft = sine(3.0, 0.5, 0.5);
         std::vector<float> tone = loudness;
         tone.insert(tone.end(), soft.begin(), soft.end());
         const std::vector<float> previous = tone;
@@ -105,7 +105,7 @@ TEST_SUITE("ComposerLimiter")
         // without look-ahead the gain jumped from 1 to about 0.25 within one frame —
         // that clicked. Now it falls over the look-ahead.
         std::vector<float> tone(static_cast<std::size_t>(kRate) / 10 * 2, 0.0f);
-        const std::vector<float> strike = sinus(0.5, 4.0, 4.0, 100.0);
+        const std::vector<float> strike = sine(0.5, 4.0, 4.0, 100.0);
         tone.insert(tone.end(), strike.begin(), strike.end());
         tone.resize(tone.size() + static_cast<std::size_t>(kRate) * 2 * 2, 0.0f);  // two seconds of silence
         MasterLimiter b(kRate);
@@ -125,7 +125,7 @@ TEST_SUITE("ComposerLimiter")
 
     TEST_CASE("Limiter: piecewise as in one go; reset")
     {
-        std::vector<float> whole = sinus(1.5, 1.6, 1.2, 100.0);
+        std::vector<float> whole = sine(1.5, 1.6, 1.2, 100.0);
         std::vector<float> piecewise = whole;
         MasterLimiter a(kRate);
         a.process(whole.data(), whole.size() / 2);

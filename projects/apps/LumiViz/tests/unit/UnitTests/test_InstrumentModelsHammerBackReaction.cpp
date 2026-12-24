@@ -22,7 +22,7 @@ namespace
 {
 
 /// A bridge with one mode near `hz` and one far up (it sets the limit); all keys 21 … 108 move it equally.
-std::shared_ptr<const lumi::core_models::Bridge> bridgeWithMode(double hz, double loss = 0.015, double form = 0.3)
+std::shared_ptr<const lumi::core_models::Bridge> bridgeWithMode(double hz, double loss = 0.015, double shape = 0.3)
 {
     auto bridge = std::make_shared<lumi::core_models::Bridge>();
     bridge->modes = {{hz, loss, 0.0}, {5000.0, 0.02, 0.0}};
@@ -30,7 +30,7 @@ std::shared_ptr<const lumi::core_models::Bridge> bridgeWithMode(double hz, doubl
     {
         lumi::core_models::Bridge::Point p;
         p.key = t;
-        p.form = {form, 0.0};
+        p.shape = {shape, 0.0};
         bridge->points.push_back(p);
     }
     return bridge;

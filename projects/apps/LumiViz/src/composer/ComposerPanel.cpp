@@ -130,12 +130,12 @@ std::int64_t tickMs(double msPerPixel)
 class CompositionCommand : public ICommand
 {
 public:
-    CompositionCommand(Session& session, Composition after, QString was)
+    CompositionCommand(Session& session, Composition after, QString what)
         : m_session(&session),
           m_loadCount(session.loadCount()),
           m_before(session.composition()),
           m_after(std::move(after)),
-          m_was(was.toStdString())
+          m_what(what.toStdString())
     {
     }
 
@@ -149,7 +149,7 @@ public:
     {
         if (valid()) m_session->applyComposition(m_before);
     }
-    [[nodiscard]] std::string description() const override { return m_was; }
+    [[nodiscard]] std::string description() const override { return m_what; }
 
 private:
     [[nodiscard]] bool valid() const { return m_session != nullptr && m_session->loadCount() == m_loadCount; }
@@ -158,7 +158,7 @@ private:
     int m_loadCount;
     Composition m_before;
     Composition m_after;
-    std::string m_was;
+    std::string m_what;
 };
 }  // namespace
 
@@ -692,9 +692,9 @@ void Timeline::paintEvent(QPaintEvent*)
         }
         if (!shadow.empty())
         {
-            const int xFall = xOf(shadow.front().startMs);
+            const int xShadow = xOf(shadow.front().startMs);
             p.setPen(QPen(pal.color(QPalette::Highlight), 2.0));
-            p.drawLine(xFall, target.top(), xFall, target.bottom());
+            p.drawLine(xShadow, target.top(), xShadow, target.bottom());
         }
         p.setClipRect(rowsArea);
         if (k < 0 && !shadow.empty())
@@ -951,10 +951,10 @@ QPoint Timeline::bezierHandle(int channel, int clip, bool fadeIn, int nr) const
     // Handles here only for a fade with ONE Bézier section; a shape with points
     // of its own belongs in the Curve Editor
     const ClipFade& fade = fadeIn ? c.in : c.out;
-    if (fade.durationMs <= 0 || !simple(fade.form) ||
-        fade.form.points.front().form != CurveShape::Bezier || x1 - x0 < 8)
+    if (fade.durationMs <= 0 || !simple(fade.shape) ||
+        fade.shape.points.front().shape != CurveShape::Bezier || x1 - x0 < 8)
         return {-1, -1};
-    const BezierHandles& g = fade.form.points.front().bezier;
+    const BezierHandles& g = fade.shape.points.front().bezier;
     const double bx = g[static_cast<std::size_t>(nr * 2)];
     const double by = g[static_cast<std::size_t>(nr * 2 + 1)];
     // the fade-out is the same shape, read backward (mirrored at the y axis)
@@ -964,7 +964,7 @@ QPoint Timeline::bezierHandle(int channel, int clip, bool fadeIn, int nr) const
             r.bottom() - 1 - static_cast<int>(level * (r.height() - 3) + 0.5)};
 }
 
-void Timeline::setFadeShape(int channel, int clip, bool fadeIn, CurveShape form)
+void Timeline::setFadeShape(int channel, int clip, bool fadeIn, CurveShape shape)
 {
     if (!m_edit || !m_loaded) return;
     QRect r;
@@ -978,8 +978,8 @@ void Timeline::setFadeShape(int channel, int clip, bool fadeIn, CurveShape form)
     // only this side: the other keeps its shape, even one with points of its own
     ClipFade& fade = fadeIn ? c.in : c.out;
     const BezierHandles grips =
-        simple(fade.form) ? fade.form.points.front().bezier : kDefaultBezier;
-    fade.form = simpleFade(form, grips);
+        simple(fade.shape) ? fade.shape.points.front().bezier : kDefaultBezier;
+    fade.shape = simpleFade(shape, grips);
     if (fade.durationMs <= 0) fade.durationMs = std::min<std::int64_t>(2000, c.durationMs() / 4);
     writeClip(fresh, channel, clip, c);
     apply(fresh, channel, clip);
@@ -993,11 +993,11 @@ void Timeline::setFadePreset(int channel, int clip, bool fadeIn, const QString& 
     Clip store;
     const Clip* pointer = clipIn(fresh, channel, clip, store);
     if (pointer == nullptr) return;
-    LevelShape form;
-    if (!formpresets::load(formpresets::find(FormKind::Fade, name).filePath, FormKind::Fade, form)) return;
+    LevelShape shape;
+    if (!formpresets::load(formpresets::find(ShapeKind::Fade, name).filePath, ShapeKind::Fade, shape)) return;
     VisualClip c = *pointer;
     ClipFade& fade = fadeIn ? c.in : c.out;
-    fade.form = form;
+    fade.shape = shape;
     if (fade.durationMs <= 0) fade.durationMs = std::min<std::int64_t>(2000, c.durationMs() / 4);
     writeClip(fresh, channel, clip, c);
     apply(fresh, channel, clip);
@@ -1013,9 +1013,9 @@ void Timeline::setSegmentPreset(int channel, int clip, int piece, const QString&
     if (pointer == nullptr) return;
     VisualClip c = *pointer;
     if (piece < 0 || piece >= static_cast<int>(c.pieces.size())) return;
-    LevelShape form;
-    if (!formpresets::load(formpresets::find(FormKind::Piece, name).filePath, FormKind::Piece, form)) return;
-    c.pieces[static_cast<std::size_t>(piece)].form = form;
+    LevelShape shape;
+    if (!formpresets::load(formpresets::find(ShapeKind::Piece, name).filePath, ShapeKind::Piece, shape)) return;
+    c.pieces[static_cast<std::size_t>(piece)].shape = shape;
     writeClip(fresh, channel, clip, c);
     apply(fresh, channel, clip);
     Q_EMIT edited(fresh, tr("Change shape curve"));
@@ -1284,9 +1284,9 @@ void Timeline::dragTo(QPoint place, Qt::KeyboardModifiers keys)
                 const double height = std::max(1.0, fixed.baseLevel * (r.height() - 3));
                 const double level =
                     std::clamp(static_cast<double>(r.bottom() - 1 - place.y()) / height, 0.0, 1.0);
-                LevelShape& form = (fadeIn ? fixed.in : fixed.out).form;
-                if (!simple(form)) return;
-                BezierHandles& g = form.points.front().bezier;
+                LevelShape& shape = (fadeIn ? fixed.in : fixed.out).shape;
+                if (!simple(shape)) return;
+                BezierHandles& g = shape.points.front().bezier;
                 g[nr * 2] = fadeIn ? x : 1.0 - x;  // the fade-out runs backward
                 g[nr * 2 + 1] = level;
             }
@@ -1429,18 +1429,18 @@ void Timeline::mouseReleaseEvent(QMouseEvent* event)
     update();
     if (same(m_composition, m_beforeDrag)) return;
     Q_EMIT selectionChanged();  // the clip has new times
-    QString was = tr("Change fade");
+    QString what = tr("Change fade");
     switch (grip)
     {
-        case Handle::Move: was = tr("Move clip"); break;
+        case Handle::Move: what = tr("Move clip"); break;
         case Handle::EdgeLeft:
-        case Handle::EdgeRight: was = m_channel == kMaster ? tr("Change the end") : tr("Resize clip"); break;
-        case Handle::SegmentPlacement: was = tr("Move shape"); break;
+        case Handle::EdgeRight: what = m_channel == kMaster ? tr("Change the end") : tr("Resize clip"); break;
+        case Handle::SegmentPlacement: what = tr("Move shape"); break;
         case Handle::SegmentLeft:
-        case Handle::SegmentRight: was = tr("Change shape width"); break;
+        case Handle::SegmentRight: what = tr("Change shape width"); break;
         default: break;
     }
-    Q_EMIT edited(m_composition, was);
+    Q_EMIT edited(m_composition, what);
 }
 
 void Timeline::keyPressEvent(QKeyEvent* event)
@@ -1893,11 +1893,11 @@ void Timeline::contextMenuEvent(QContextMenuEvent* event)
             const VisualClip& selected = *clipIn(m_composition, channel, clip, store);
             // The list is the fade presets — bundled ones and the user's own; the check
             // mark is on the one whose shape the fade currently has.
-            const std::vector<formpresets::Entry> presets = formpresets::list(FormKind::Fade);
+            const std::vector<formpresets::Entry> presets = formpresets::list(ShapeKind::Fade);
             for (const bool fadeIn : {true, false})
             {
                 const ClipFade& fade = fadeIn ? selected.in : selected.out;
-                const bool showing = fade.durationMs > 0 && simple(fade.form);
+                const bool showing = fade.durationMs > 0 && simple(fade.shape);
                 QMenu* shapes = menu.addMenu(fadeIn ? tr("Fade in") : tr("Fade out"));
                 bool found = false;
                 for (const formpresets::Entry& e : presets)
@@ -1905,8 +1905,8 @@ void Timeline::contextMenuEvent(QContextMenuEvent* event)
                     QAction* a = shapes->addAction(e.name);
                     a->setCheckable(true);
                     LevelShape f;
-                    if (!found && fade.durationMs > 0 && formpresets::load(e.filePath, FormKind::Fade, f) &&
-                        same(f, fade.form))
+                    if (!found && fade.durationMs > 0 && formpresets::load(e.filePath, ShapeKind::Fade, f) &&
+                        same(f, fade.shape))
                     {
                         a->setChecked(true);
                         found = true;
@@ -1919,12 +1919,12 @@ void Timeline::contextMenuEvent(QContextMenuEvent* event)
                 // without a preset folder (the app does not find `asset/composer`): the seven fixed shapes
                 for (int f = 0; f < kCurveShapes; ++f)
                 {
-                    const auto form = static_cast<CurveShape>(f);
-                    QAction* a = shapes->addAction(QString::fromLatin1(curveShapeName(form)));
+                    const auto shape = static_cast<CurveShape>(f);
+                    QAction* a = shapes->addAction(QString::fromLatin1(curveShapeName(shape)));
                     a->setCheckable(true);
-                    a->setChecked(showing && fade.form.points.front().form == form);
-                    connect(a, &QAction::triggered, this, [this, channel, clip, fadeIn, form] {
-                        setFadeShape(channel, clip, fadeIn, form);
+                    a->setChecked(showing && fade.shape.points.front().shape == shape);
+                    connect(a, &QAction::triggered, this, [this, channel, clip, fadeIn, shape] {
+                        setFadeShape(channel, clip, fadeIn, shape);
                     });
                 }
             }
@@ -1945,12 +1945,12 @@ void Timeline::contextMenuEvent(QContextMenuEvent* event)
                 const ClipSegment& piece = c.pieces[static_cast<std::size_t>(below.piece)];
                 QMenu* shapes = menu.addMenu(tr("Shape"));
                 bool found = false;
-                for (const formpresets::Entry& e : formpresets::list(FormKind::Piece))
+                for (const formpresets::Entry& e : formpresets::list(ShapeKind::Piece))
                 {
                     QAction* a = shapes->addAction(e.name);
                     a->setCheckable(true);
                     LevelShape f;
-                    if (!found && formpresets::load(e.filePath, FormKind::Piece, f) && same(f, piece.form))
+                    if (!found && formpresets::load(e.filePath, ShapeKind::Piece, f) && same(f, piece.shape))
                     {
                         a->setChecked(true);
                         found = true;
@@ -2544,7 +2544,7 @@ void ComposerPanel::setupUI()
         if (m_session != nullptr) m_session->setSync(on);
     });
     connect(m_timeline, &Timeline::edited, this,
-            [this](const Composition& fresh, const QString& was) { applyEdit(fresh, was); });
+            [this](const Composition& fresh, const QString& what) { applyEdit(fresh, what); });
     connect(m_mixMode, QOverload<int>::of(&QComboBox::activated), this, [this](int index) {
         const VisualClip* clip = m_timeline->selection();
         if (clip == nullptr || m_session == nullptr || !m_timeline->edit()) return;
@@ -2700,7 +2700,7 @@ void ComposerPanel::openCurve(Part part)
     {
         // a window of the panel's own (decision Patrik S96) — not a seam
         m_curves = new CurveWindow(this);
-        connect(m_curves, &CurveWindow::clipChanged, this, [this](const VisualClip& clip, const QString& was) {
+        connect(m_curves, &CurveWindow::clipChanged, this, [this](const VisualClip& clip, const QString& what) {
             if (m_session == nullptr || !m_session->loaded() || !m_timeline->edit()) return;
             const int k = m_timeline->selectedChannel();
             const int c = m_timeline->selectedClip();
@@ -2710,7 +2710,7 @@ void ComposerPanel::openCurve(Part part)
                 // a curve of the whole composition (S100; S101: MASTER, VISUAL
                 // or AUDIO): the placement of the segments becomes a fixed time
                 fresh.setCurveFromClip(clip, m_timeline->selectedMasterKind());
-                applyEdit(fresh, was);
+                applyEdit(fresh, what);
                 return;
             }
             if (k < 0 || k >= static_cast<int>(fresh.channels.size())) return;
@@ -2722,7 +2722,7 @@ void ComposerPanel::openCurve(Part part)
             target.in = clip.in;
             target.out = clip.out;
             target.pieces = clip.pieces;
-            applyEdit(fresh, was);
+            applyEdit(fresh, what);
         });
     }
     m_curves->show();
@@ -2884,7 +2884,7 @@ LoudnessDialog* ComposerPanel::openMatching(int channel, int clip, bool asTarget
     if (m_session == nullptr || !m_session->loaded() || !m_timeline->edit()) return nullptr;
     auto* dialog = new LoudnessDialog(
         *m_session, services().tryResolve<IAudioEngine>(),
-        [this](const Composition& fresh, const QString& was) { applyEdit(fresh, was); }, this);
+        [this](const Composition& fresh, const QString& what) { applyEdit(fresh, what); }, this);
     dialog->setAttribute(Qt::WA_DeleteOnClose);
     m_matching = dialog;
     // while it is open, editing is suspended: Edit grayed out, the check mark stays (G5-2 a)
@@ -2925,11 +2925,11 @@ void ComposerPanel::showMatchingButton()
     m_matchingButton->setEnabled(hasAudio && m_timeline->edit());
 }
 
-void ComposerPanel::applyEdit(const Composition& fresh, const QString& was)
+void ComposerPanel::applyEdit(const Composition& fresh, const QString& what)
 {
     if (m_session == nullptr || !m_session->loaded()) return;
     if (auto* bus = services().tryResolve<ICommandBus>())
-        (void)bus->execute(std::make_unique<CompositionCommand>(*m_session, fresh, was));
+        (void)bus->execute(std::make_unique<CompositionCommand>(*m_session, fresh, what));
     else
         m_session->applyComposition(fresh);
 }
@@ -3030,7 +3030,7 @@ void ComposerPanel::showClip()
     showMatchingButton();
     if (tone)
     {
-        const QSignalBlocker still(m_gain);
+        const QSignalBlocker silent(m_gain);
         m_gain->setValue(clip->gainDb);
     }
     // Sync on Effect Chain (C3c) follows the clicked clip

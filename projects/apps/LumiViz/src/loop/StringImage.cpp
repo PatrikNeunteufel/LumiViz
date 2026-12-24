@@ -172,8 +172,8 @@ void StringImage::paintEvent(QPaintEvent* /*event*/)
     QPainter painter(this);
     painter.setRenderHint(QPainter::Antialiasing);
     const QColor text = palette().color(QPalette::WindowText);
-    QColor matt = text;
-    matt.setAlphaF(0.55);
+    QColor dimmed = text;
+    dimmed.setAlphaF(0.55);
     const QColor pickupColor = palette().color(QPalette::Highlight);
     const int y = stringY();
     QFont tiny = font();
@@ -193,7 +193,7 @@ void StringImage::paintEvent(QPaintEvent* /*event*/)
     painter.drawLine(left(), y - 9, left(), y + 9);
     painter.drawLine(right(), y - 9, right(), y + 9);
     // the string
-    painter.setPen(QPen(matt, 1.6));
+    painter.setPen(QPen(dimmed, 1.6));
     painter.drawLine(left(), y, right(), y);
 
     // the pickups: below the string, one line per coil
@@ -206,8 +206,8 @@ void StringImage::paintEvent(QPaintEvent* /*event*/)
             if (a.kind == PickupKind::Piezo)
             {
                 // fixed at the bridge, not draggable
-                painter.fillRect(QRect(right() - 6, y + 4, 6, 10), matt);
-                drawLabel(right() - 3, y + 30, tr("piezo"), matt);
+                painter.fillRect(QRect(right() - 6, y + 4, 6, 10), dimmed);
+                drawLabel(right() - 3, y + 30, tr("piezo"), dimmed);
                 continue;
             }
             std::vector<double> coils = {a.mmFromBridge};
@@ -233,7 +233,7 @@ void StringImage::paintEvent(QPaintEvent* /*event*/)
 
     // bottom: what is where, and that something can be dragged
     const int bottom = height() - 4;
-    painter.setPen(matt);
+    painter.setPen(dimmed);
     painter.drawText(left() - 4, bottom, tr("nut"));
     const QString bridge = tr("bridge");
     painter.drawText(right() + 4 - mass.horizontalAdvance(bridge), bottom, bridge);

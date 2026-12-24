@@ -627,9 +627,9 @@ TEST_CASE("Loop procedure: voices; positions and volumes of the strikes")
     SUBCASE("a channel that is off has no voices — the pass stays equally long")
     {
         loop.channels[0].on = false;
-        const Procedure still = plane(loop, kCoreRate);
-        CHECK(still.voices.empty());
-        CHECK(still.passFrames == 352800);
+        const Procedure silent = plane(loop, kCoreRate);
+        CHECK(silent.voices.empty());
+        CHECK(silent.passFrames == 352800);
     }
     SUBCASE("a clip repeats its pattern")
     {
@@ -860,7 +860,7 @@ TEST_CASE("Loop core: the release tail reaches into the next pass and before the
 
 TEST_CASE("Loop core: where there is nothing to play there is silence")
 {
-    const auto still = [](const std::vector<float>& block) {
+    const auto silent = [](const std::vector<float>& block) {
         return std::all_of(block.begin(), block.end(), [](float w) { return w == 0.0f; });
     };
     SUBCASE("an empty loop")
@@ -869,19 +869,19 @@ TEST_CASE("Loop core: where there is nothing to play there is silence")
         empty.sanitize();
         const Procedure procedure = plane(empty, kCoreRate);
         CHECK(procedure.passFrames == kSmall);  // one bar of 16 steps
-        CHECK(still(computeRange(procedure, {}, 0, 1000)));
+        CHECK(silent(computeRange(procedure, {}, 0, 1000)));
     }
     SUBCASE("a voice without a sound")
     {
         const Procedure procedure = plane(smallLoop({1, 1, 1, 1}), kCoreRate);
-        CHECK(still(computeRange(procedure, {}, 0, 1000)));
-        CHECK(still(computeRange(procedure, {Sound{}}, 0, 1000)));
+        CHECK(silent(computeRange(procedure, {}, 0, 1000)));
+        CHECK(silent(computeRange(procedure, {Sound{}}, 0, 1000)));
         const Procedure withoutSound = plane(smallLoop({1, 1, 1, 1}, QString()), kCoreRate);
-        CHECK(still(computeRange(withoutSound, {constantSound(100, 1.0f)}, 0, 1000)));
+        CHECK(silent(computeRange(withoutSound, {constantSound(100, 1.0f)}, 0, 1000)));
     }
     SUBCASE("a procedure without a rate")
     {
         const Procedure procedure = plane(smallLoop({1, 1, 1, 1}), 0);
-        CHECK(still(computeRange(procedure, {constantSound(100, 1.0f)}, 0, 1000)));
+        CHECK(silent(computeRange(procedure, {constantSound(100, 1.0f)}, 0, 1000)));
     }
 }

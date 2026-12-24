@@ -426,7 +426,7 @@ bool MidiWindow::setSound(int voice, const QString& soundRef)
         if (list->findData(soundRef) < 0) list->insertItem(0, instrument.title, soundRef);  // just saved, or a path
         choice.instrument = soundRef;
     }
-    const QSignalBlocker still(list);
+    const QSignalBlocker silent(list);
     list->setCurrentIndex(list->findData(soundRef));
     compute();
     return true;

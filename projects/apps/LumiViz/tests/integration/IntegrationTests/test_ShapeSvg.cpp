@@ -198,7 +198,7 @@ TEST_CASE("Shape SVG in the window: Open SVG... replaces or adds — fitted; one
     CHECK(z.contours[0].color != z.contours[1].color);
     CHECK(window.area()->view().contains(QRectF(10.0, 10.0, 80.0, 80.0)));
     CHECK(window.current() == 1);
-    CHECK(window.form() != nullptr);
+    CHECK(window.shape() != nullptr);
 
     // --- Add: to the end, fitted into the visible section without its margin; the origin stays
     const QRectF view = window.area()->view();

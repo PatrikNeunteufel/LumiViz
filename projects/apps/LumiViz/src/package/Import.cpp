@@ -266,43 +266,43 @@ ReadResult read(const QString& file)
 /// The names at the receiver: per kind old -> new, only where they change.
 using Renaming = std::map<Kind, std::map<QString, QString>>;
 
-QString newName(const Renaming& um, Kind kind, const QString& ref)
+QString newName(const Renaming& renaming, Kind kind, const QString& ref)
 {
     if (!ref.startsWith(kOwn)) return ref;
-    const auto a = um.find(kind);
-    if (a == um.end()) return ref;
+    const auto a = renaming.find(kind);
+    if (a == renaming.end()) return ref;
     const auto it = a->second.find(ref.mid(kOwn.size()));
     return it == a->second.end() ? ref : kOwn + it->second;
 }
 
-void renameRefs(lp::Instrument& instrument, const Renaming& um)
+void renameRefs(lp::Instrument& instrument, const Renaming& renaming)
 {
     for (lp::Layer& s : instrument.layers)
     {
-        s.sample = newName(um, Kind::Sample, s.sample);
-        s.form = newName(um, Kind::Contour, s.form);
+        s.sample = newName(renaming, Kind::Sample, s.sample);
+        s.shape = newName(renaming, Kind::Contour, s.shape);
     }
 }
 
-void renameRefs(lp::DrumKit& kit, const Renaming& um)
+void renameRefs(lp::DrumKit& kit, const Renaming& renaming)
 {
     for (lp::KitSound& k : kit.sounds)
     {
-        k.instrument = newName(um, Kind::Instrument, k.instrument);
-        k.sound = newName(um, Kind::Sample, k.sound);
+        k.instrument = newName(renaming, Kind::Instrument, k.instrument);
+        k.sound = newName(renaming, Kind::Sample, k.sound);
     }
 }
 
-void renameRefs(lp::Loop& loop, const Renaming& um)
+void renameRefs(lp::Loop& loop, const Renaming& renaming)
 {
     for (lp::Pattern& m : loop.pattern)
     {
-        m.instrument = newName(um, Kind::Instrument, m.instrument);
-        m.kit = newName(um, Kind::Kit, m.kit);
+        m.instrument = newName(renaming, Kind::Instrument, m.instrument);
+        m.kit = newName(renaming, Kind::Kit, m.kit);
         for (lp::Track& s : m.lanes)
         {
-            s.instrument = newName(um, Kind::Instrument, s.instrument);
-            s.sound = newName(um, Kind::Sample, s.sound);
+            s.instrument = newName(renaming, Kind::Instrument, s.instrument);
+            s.sound = newName(renaming, Kind::Sample, s.sound);
         }
     }
 }
@@ -315,7 +315,7 @@ bool writeRaw(const QString& filePath, const QByteArray& data)
 }
 
 /// Writes a file of the package to `filePath`, with rewritten references.
-bool write(Kind kind, const QByteArray& data, const QString& filePath, const Renaming& um)
+bool write(Kind kind, const QByteArray& data, const QString& filePath, const Renaming& renaming)
 {
     if (!QDir().mkpath(QFileInfo(filePath).absolutePath())) return false;
     const QJsonObject json = QJsonDocument::fromJson(data).object();
@@ -325,21 +325,21 @@ bool write(Kind kind, const QByteArray& data, const QString& filePath, const Ren
         {
             lp::Instrument instrument;
             if (!lp::fromJson(json, instrument)) return false;
-            renameRefs(instrument, um);
+            renameRefs(instrument, renaming);
             return lp::saveInstrument(instrument, filePath);
         }
         case Kind::Kit:
         {
             lp::DrumKit kit;
             if (!lp::fromJson(json, kit)) return false;
-            renameRefs(kit, um);
+            renameRefs(kit, renaming);
             return lp::saveKit(filePath, kit);
         }
         case Kind::Loop:
         {
             lp::Loop loop;
             if (!lp::fromJson(json, loop)) return false;
-            renameRefs(loop, um);
+            renameRefs(loop, renaming);
             return lp::saveLoop(loop, filePath);
         }
         case Kind::Contour:
@@ -361,7 +361,7 @@ bool write(Kind kind, const QByteArray& data, const QString& filePath, const Ren
         {
             lp::Loop part;
             if (!lp::exchangeFromText(data, *exchangeKind(kind), part)) return false;
-            renameRefs(part, um);
+            renameRefs(part, renaming);
             return lp::saveExchange(*exchangeKind(kind), part, filePath);
         }
     }
@@ -478,7 +478,7 @@ PackageResult importPackage(const QString& file, const PackageSelection& choice)
         bool replace;
     };
     std::vector<Job> jobs;
-    Renaming um;
+    Renaming renaming;
     for (const PackageFile& d : p.files)
     {
         const auto w = choice.perFile.find(d.filePath);
@@ -507,7 +507,7 @@ PackageResult importPackage(const QString& file, const PackageSelection& choice)
                 else
                 {
                     const QString name = keepBothName(p, d);
-                    um[d.kind][d.name] = name;
+                    renaming[d.kind][d.name] = name;
                     jobs.push_back({&d, name, true, false});
                     ++result.renamed;
                     result.renamings << d.name + QStringLiteral(" → ") + name;
@@ -532,7 +532,7 @@ PackageResult importPackage(const QString& file, const PackageSelection& choice)
         if (a.replace && !d.ownFile.isEmpty() &&
             QFileInfo(d.ownFile).absoluteFilePath() != QFileInfo(filePath).absoluteFilePath())
             QFile::remove(d.ownFile);
-        if (!write(d.kind, g.data.at(d.filePath), filePath, um))
+        if (!write(d.kind, g.data.at(d.filePath), filePath, renaming))
         {
             result.errorText = QStringLiteral("Can't write %1").arg(filePath);
             return result;
@@ -541,7 +541,7 @@ PackageResult importPackage(const QString& file, const PackageSelection& choice)
     }
     if (p.needsTarget())
     {
-        if (!write(p.kind, g.data.at(p.mainPath), choice.target, um))
+        if (!write(p.kind, g.data.at(p.mainPath), choice.target, renaming))
         {
             result.errorText = QStringLiteral("Can't write %1").arg(choice.target);
             return result;

@@ -46,9 +46,9 @@ QString fromFile(const QString& entry, const QString& baseFolder)
 /// with the curve shape (1 − f(t)); today a fade runs backward as a fade-out
 /// (g(1 − t)). The same contour therefore needs g(u) = 1 − f(1 − u): the shape
 /// mirrored at the midpoint.
-LevelShape oldFadeOut(CurveShape form, const BezierHandles& grips)
+LevelShape oldFadeOut(CurveShape shape, const BezierHandles& grips)
 {
-    switch (form)
+    switch (shape)
     {
         case CurveShape::EaseIn: return simpleFade(CurveShape::EaseOut);
         case CurveShape::EaseOut: return simpleFade(CurveShape::EaseIn);
@@ -67,7 +67,7 @@ LevelShape oldFadeOut(CurveShape form, const BezierHandles& grips)
         case CurveShape::Linear:
         case CurveShape::SCurve: break;  // symmetric in itself
     }
-    return simpleFade(form);
+    return simpleFade(shape);
 }
 
 }  // namespace
@@ -92,9 +92,9 @@ double VisualClip::levelAt(std::int64_t timeInClipMs) const
                           0.0, 1.0);
     };
     if (v.in.extentMs() > 0 && timeInClipMs < v.in.toMs)
-        return reason * fadeLevel(in.form, share(v.in), false);
+        return reason * fadeLevel(in.shape, share(v.in), false);
     if (v.out.extentMs() > 0 && timeInClipMs >= v.out.fromMs)
-        return reason * fadeLevel(out.form, share(v.out), true);
+        return reason * fadeLevel(out.shape, share(v.out), true);
     for (std::size_t i = 0; i < pieces.size(); ++i)
     {
         const Area& b = v.pieces[i];
@@ -102,16 +102,16 @@ double VisualClip::levelAt(std::int64_t timeInClipMs) const
         const bool behind = timeInClipMs >= b.toMs && b.toMs < durationMs();
         if (b.extentMs() <= 0 || timeInClipMs < b.fromMs || behind) continue;
         // the shape: 1 = the base level stays, 0 = fully deflected
-        const double w = pieces[i].form.value(share(b));
+        const double w = pieces[i].shape.value(share(b));
         return pieces[i].flipped ? reason + (1.0 - reason) * (1.0 - w) : reason * w;
     }
     return reason;
 }
 
-void VisualClip::setFades(std::int64_t fadeInMs, std::int64_t fadeOutMs, CurveShape form)
+void VisualClip::setFades(std::int64_t fadeInMs, std::int64_t fadeOutMs, CurveShape shape)
 {
-    in = {std::max<std::int64_t>(0, fadeInMs), simpleFade(form)};
-    out = {std::max<std::int64_t>(0, fadeOutMs), simpleFade(form)};
+    in = {std::max<std::int64_t>(0, fadeInMs), simpleFade(shape)};
+    out = {std::max<std::int64_t>(0, fadeOutMs), simpleFade(shape)};
 }
 
 double VisualClip::gainFactor() const
@@ -154,10 +154,10 @@ void fromOldPoints(VisualClip& clip, std::vector<OldPoint> points)
         if ((n == 2 && isFadeIn != isFadeOut) || (n >= 3 && isFadeIn && isFadeOut))
         {
             if (isFadeIn)
-                clip.in = {points[1].timeMs, simpleFade(points[0].form, points[0].bezier)};
+                clip.in = {points[1].timeMs, simpleFade(points[0].shape, points[0].bezier)};
             if (isFadeOut)
                 clip.out = {duration - points[n - 2].timeMs,
-                            oldFadeOut(points[n - 2].form, points[n - 2].bezier)};
+                            oldFadeOut(points[n - 2].shape, points[n - 2].bezier)};
             return;
         }
     }
@@ -166,17 +166,17 @@ void fromOldPoints(VisualClip& clip, std::vector<OldPoint> points)
     ClipSegment piece;
     piece.placement = 0.5;
     piece.extentMs = duration;
-    piece.form.kind = FormKind::Piece;
-    piece.form.points.clear();
+    piece.shape.kind = ShapeKind::Piece;
+    piece.shape.points.clear();
     if (points.front().timeMs > 0)  // before the first point its level applied
-        piece.form.points.push_back(ShapePoint{0.0, points.front().level});
+        piece.shape.points.push_back(ShapePoint{0.0, points.front().level});
     for (const OldPoint& p : points)
-        piece.form.points.push_back(ShapePoint{static_cast<double>(p.timeMs) / static_cast<double>(duration),
-                                               p.level, p.form, p.bezier});
+        piece.shape.points.push_back(ShapePoint{static_cast<double>(p.timeMs) / static_cast<double>(duration),
+                                               p.level, p.shape, p.bezier});
     if (points.back().timeMs < duration)  // after the last one, the last
     {
-        piece.form.points.back().form = CurveShape::Linear;
-        piece.form.points.push_back(ShapePoint{1.0, points.back().level});
+        piece.shape.points.back().shape = CurveShape::Linear;
+        piece.shape.points.push_back(ShapePoint{1.0, points.back().level});
     }
     clip.pieces.push_back(std::move(piece));
 }
@@ -284,7 +284,7 @@ Clip Composition::curveAsClip(std::vector<int>* origin, MasterKind kind) const
         t.placement = static_cast<double>(s.centerMs) / static_cast<double>(c.endMs);
         t.extentMs = s.extentMs;
         t.flipped = s.flipped;
-        t.form = s.form;
+        t.shape = s.shape;
         c.pieces.push_back(std::move(t));
         if (origin != nullptr) origin->push_back(static_cast<int>(i));
     }
@@ -297,9 +297,9 @@ void Composition::setCurveFromClip(const Clip& clip, MasterKind kind)
     MasterCurve curve = masterCurve(kind);
     curve.baseLevel = std::clamp(clip.baseLevel, 0.0, 1.0);
     curve.fadeInMs = std::max<std::int64_t>(0, clip.in.durationMs);
-    curve.fadeInShape = clip.in.form;
+    curve.fadeInShape = clip.in.shape;
     curve.fadeOutMs = std::max<std::int64_t>(0, clip.out.durationMs);
-    curve.fadeOutShape = clip.out.form;
+    curve.fadeOutShape = clip.out.shape;
     // what lies beyond the end was not carried by the clip — it stays
     std::vector<TotalSegment> fresh;
     for (const TotalSegment& s : curve.pieces)
@@ -314,7 +314,7 @@ void Composition::setCurveFromClip(const Clip& clip, MasterKind kind)
                 std::llround(std::clamp(t.placement, 0.0, 1.0) * static_cast<double>(end)), 0, end - 1);
             s.extentMs = std::max<std::int64_t>(0, t.extentMs);
             s.flipped = t.flipped;
-            s.form = t.form;
+            s.shape = t.shape;
             fresh.push_back(std::move(s));
         }
     }
@@ -382,7 +382,7 @@ void Composition::sanitize(QStringList* report)
             c.startMs = std::max<std::int64_t>(0, c.startMs);
             // onset and song length exist only on audio
             c.onsetMs = tone ? std::max<std::int64_t>(0, c.onsetMs) : 0;
-            c.quellMs = tone ? std::max<std::int64_t>(0, c.quellMs) : 0;
+            c.sourceMs = tone ? std::max<std::int64_t>(0, c.sourceMs) : 0;
             // gain exists only on audio (S126, L1 a)
             c.gainDb = tone && std::isfinite(c.gainDb) ? std::clamp(c.gainDb, kGainMinDb, kGainMaxDb) : 0.0;
             if (c.endMs <= c.startMs)
@@ -397,15 +397,15 @@ void Composition::sanitize(QStringList* report)
             for (ClipFade* b : {&c.in, &c.out})
             {
                 b->durationMs = std::max<std::int64_t>(0, b->durationMs);
-                b->form.kind = FormKind::Fade;
-                b->form.sanitize();
+                b->shape.kind = ShapeKind::Fade;
+                b->shape.sanitize();
             }
             for (ClipSegment& s : c.pieces)
             {
                 s.placement = std::clamp(s.placement, 0.0, 1.0);
                 s.extentMs = std::max<std::int64_t>(0, s.extentMs);
-                s.form.kind = FormKind::Piece;
-                s.form.sanitize();
+                s.shape.kind = ShapeKind::Piece;
+                s.shape.sanitize();
             }
         }
         std::stable_sort(channel.clips.begin(), channel.clips.end(),
@@ -432,15 +432,15 @@ void Composition::sanitize(QStringList* report)
     baseLevel = std::clamp(baseLevel, 0.0, 1.0);
     for (LevelShape* f : {&fadeInShape, &fadeOutShape})
     {
-        f->kind = FormKind::Fade;
+        f->kind = ShapeKind::Fade;
         f->sanitize();
     }
     for (TotalSegment& s : totalSegments)
     {
         s.centerMs = std::max<std::int64_t>(0, s.centerMs);
         s.extentMs = std::max<std::int64_t>(0, s.extentMs);
-        s.form.kind = FormKind::Piece;
-        s.form.sanitize();
+        s.shape.kind = ShapeKind::Piece;
+        s.shape.sanitize();
     }
     // Visual master and audio master (S101): the same rules
     for (MasterCurve* curve : {&visualCurve, &audioCurve, &karaokeCurve})
@@ -450,15 +450,15 @@ void Composition::sanitize(QStringList* report)
         curve->baseLevel = std::clamp(curve->baseLevel, 0.0, 1.0);
         for (LevelShape* f : {&curve->fadeInShape, &curve->fadeOutShape})
         {
-            f->kind = FormKind::Fade;
+            f->kind = ShapeKind::Fade;
             f->sanitize();
         }
         for (TotalSegment& s : curve->pieces)
         {
             s.centerMs = std::max<std::int64_t>(0, s.centerMs);
             s.extentMs = std::max<std::int64_t>(0, s.extentMs);
-            s.form.kind = FormKind::Piece;
-            s.form.sanitize();
+            s.shape.kind = ShapeKind::Piece;
+            s.shape.sanitize();
         }
     }
 }
@@ -500,14 +500,14 @@ void Composition::completeAudio(const SongLength& lengthOf)
         {
             if (isLoop(c.file))
             {
-                c.quellMs = 0;  // a loop has no end: it repeats until its clip ends
+                c.sourceMs = 0;  // a loop has no end: it repeats until its clip ends
                 continue;
             }
-            if (c.quellMs <= 0 && lengthOf) c.quellMs = std::max<std::int64_t>(0, lengthOf(c.file));
-            if (c.quellMs <= 0) continue;  // unknown: the clip stays as it is
+            if (c.sourceMs <= 0 && lengthOf) c.sourceMs = std::max<std::int64_t>(0, lengthOf(c.file));
+            if (c.sourceMs <= 0) continue;  // unknown: the clip stays as it is
             // the onset lies within the song, and the clip ends with it at the latest
-            c.onsetMs = std::clamp<std::int64_t>(c.onsetMs, 0, c.quellMs);
-            const std::int64_t rest = c.quellMs - c.onsetMs;
+            c.onsetMs = std::clamp<std::int64_t>(c.onsetMs, 0, c.sourceMs);
+            const std::int64_t rest = c.sourceMs - c.onsetMs;
             if (c.durationMs() > rest) c.endMs = c.startMs + std::max<std::int64_t>(1, rest);
         }
     }
@@ -540,7 +540,7 @@ QJsonObject asJson(const Composition& composition, const QString& baseFolder)
                 if (tone)
                 {
                     o.insert(QStringLiteral("offset"), static_cast<double>(c.onsetMs));
-                    if (c.quellMs > 0) o.insert(QStringLiteral("sourceLength"), static_cast<double>(c.quellMs));
+                    if (c.sourceMs > 0) o.insert(QStringLiteral("sourceLength"), static_cast<double>(c.sourceMs));
                     if (c.gainDb != 0.0) o.insert(QStringLiteral("gain"), c.gainDb);
                 }
                 else
@@ -550,7 +550,7 @@ QJsonObject asJson(const Composition& composition, const QString& baseFolder)
                 const auto fade = [](const ClipFade& b) {
                     QJsonObject bo;
                     bo.insert(QStringLiteral("ms"), static_cast<double>(b.durationMs));
-                    bo.insert(QStringLiteral("shape"), formAsJson(b.form));
+                    bo.insert(QStringLiteral("shape"), shapeAsJson(b.shape));
                     return bo;
                 };
                 if (c.in.durationMs > 0) o.insert(QStringLiteral("fadeIn"), fade(c.in));
@@ -564,7 +564,7 @@ QJsonObject asJson(const Composition& composition, const QString& baseFolder)
                         so.insert(QStringLiteral("pos"), s.placement);
                         so.insert(QStringLiteral("width"), static_cast<double>(s.extentMs));
                         so.insert(QStringLiteral("flipped"), s.flipped);
-                        so.insert(QStringLiteral("shape"), formAsJson(s.form));
+                        so.insert(QStringLiteral("shape"), shapeAsJson(s.shape));
                         pieces.append(so);
                     }
                     o.insert(QStringLiteral("shapes"), pieces);
@@ -599,9 +599,9 @@ QJsonObject asJson(const Composition& composition, const QString& baseFolder)
         fade.insert(QStringLiteral("out"), static_cast<double>(composition.fadeOutMs));
         // the shapes (S100) only when they deviate from the linear default
         if (composition.fadeInMs > 0 && !same(composition.fadeInShape, simpleFade()))
-            fade.insert(QStringLiteral("inShape"), formAsJson(composition.fadeInShape));
+            fade.insert(QStringLiteral("inShape"), shapeAsJson(composition.fadeInShape));
         if (composition.fadeOutMs > 0 && !same(composition.fadeOutShape, simpleFade()))
-            fade.insert(QStringLiteral("outShape"), formAsJson(composition.fadeOutShape));
+            fade.insert(QStringLiteral("outShape"), shapeAsJson(composition.fadeOutShape));
         root.insert(QStringLiteral("fade"), fade);
     }
     // Base level and segments of the whole composition (S100): the placement as a
@@ -617,7 +617,7 @@ QJsonObject asJson(const Composition& composition, const QString& baseFolder)
             so.insert(QStringLiteral("at"), static_cast<double>(s.centerMs));
             so.insert(QStringLiteral("width"), static_cast<double>(s.extentMs));
             so.insert(QStringLiteral("flipped"), s.flipped);
-            so.insert(QStringLiteral("shape"), formAsJson(s.form));
+            so.insert(QStringLiteral("shape"), shapeAsJson(s.shape));
             pieces.append(so);
         }
         if (!pieces.isEmpty()) level.insert(QStringLiteral("shapes"), pieces);
@@ -632,13 +632,13 @@ QJsonObject asJson(const Composition& composition, const QString& baseFolder)
         {
             o.insert(QStringLiteral("in"), static_cast<double>(curve.fadeInMs));
             if (!same(curve.fadeInShape, simpleFade()))
-                o.insert(QStringLiteral("inShape"), formAsJson(curve.fadeInShape));
+                o.insert(QStringLiteral("inShape"), shapeAsJson(curve.fadeInShape));
         }
         if (curve.fadeOutMs > 0)
         {
             o.insert(QStringLiteral("out"), static_cast<double>(curve.fadeOutMs));
             if (!same(curve.fadeOutShape, simpleFade()))
-                o.insert(QStringLiteral("outShape"), formAsJson(curve.fadeOutShape));
+                o.insert(QStringLiteral("outShape"), shapeAsJson(curve.fadeOutShape));
         }
         if (curve.baseLevel < 1.0) o.insert(QStringLiteral("base"), curve.baseLevel);
         QJsonArray pieces;
@@ -648,7 +648,7 @@ QJsonObject asJson(const Composition& composition, const QString& baseFolder)
             so.insert(QStringLiteral("at"), static_cast<double>(s.centerMs));
             so.insert(QStringLiteral("width"), static_cast<double>(s.extentMs));
             so.insert(QStringLiteral("flipped"), s.flipped);
-            so.insert(QStringLiteral("shape"), formAsJson(s.form));
+            so.insert(QStringLiteral("shape"), shapeAsJson(s.shape));
             pieces.append(so);
         }
         if (!pieces.isEmpty()) o.insert(QStringLiteral("shapes"), pieces);
@@ -690,7 +690,7 @@ bool fromJson(const QJsonObject& root, Composition& composition, const QString& 
         s.centerMs = static_cast<std::int64_t>(so.value(QStringLiteral("at")).toDouble());
         s.extentMs = static_cast<std::int64_t>(so.value(QStringLiteral("width")).toDouble());
         s.flipped = so.value(QStringLiteral("flipped")).toBool(false);
-        if (!shapeFromJson(so.value(QStringLiteral("shape")).toObject(), s.form)) s.form = dip();
+        if (!shapeFromJson(so.value(QStringLiteral("shape")).toObject(), s.shape)) s.shape = dip();
         fresh.totalSegments.push_back(std::move(s));
     }
     // Visual master and audio master (S101); without an object (files up to S100)
@@ -711,7 +711,7 @@ bool fromJson(const QJsonObject& root, Composition& composition, const QString& 
             s.centerMs = static_cast<std::int64_t>(so.value(QStringLiteral("at")).toDouble());
             s.extentMs = static_cast<std::int64_t>(so.value(QStringLiteral("width")).toDouble());
             s.flipped = so.value(QStringLiteral("flipped")).toBool(false);
-            if (!shapeFromJson(so.value(QStringLiteral("shape")).toObject(), s.form)) s.form = dip();
+            if (!shapeFromJson(so.value(QStringLiteral("shape")).toObject(), s.shape)) s.shape = dip();
             curve.pieces.push_back(std::move(s));
         }
     };
@@ -754,18 +754,18 @@ bool fromJson(const QJsonObject& root, Composition& composition, const QString& 
                 if (channel.kind == ChannelKind::Audio)
                 {
                     c.onsetMs = static_cast<std::int64_t>(o.value(QStringLiteral("offset")).toDouble());
-                    c.quellMs = static_cast<std::int64_t>(o.value(QStringLiteral("sourceLength")).toDouble());
+                    c.sourceMs = static_cast<std::int64_t>(o.value(QStringLiteral("sourceLength")).toDouble());
                     c.gainDb = o.value(QStringLiteral("gain")).toDouble(0.0);  // missing up to S126: 0 dB
                     if (isLoop(file))
-                        c.quellMs = 0;  // a loop has no end (see `isLoop`)
-                    else if (c.quellMs <= 0 && lengthOf)
-                        c.quellMs = lengthOf(file);
+                        c.sourceMs = 0;  // a loop has no end (see `isLoop`)
+                    else if (c.sourceMs <= 0 && lengthOf)
+                        c.sourceMs = lengthOf(file);
                     // Until S95 an audio clip had no end: it reaches to the end of its
                     // song (without a known length `sanitize` gives it one second and
                     // reports it).
                     if (!o.contains(QStringLiteral("end")))
                         c.endMs = std::max<std::int64_t>(0, c.startMs) +
-                                   std::max<std::int64_t>(0, c.quellMs - std::max<std::int64_t>(0, c.onsetMs));
+                                   std::max<std::int64_t>(0, c.sourceMs - std::max<std::int64_t>(0, c.onsetMs));
                 }
                 // Until S95: the level curve as points in milliseconds (`levels`).
                 // It is translated into fades or a segment; only the new version is
@@ -780,7 +780,7 @@ bool fromJson(const QJsonObject& root, Composition& composition, const QString& 
                         OldPoint p;
                         p.timeMs = static_cast<std::int64_t>(po.value(QStringLiteral("t")).toDouble());
                         p.level = po.value(QStringLiteral("level")).toDouble(1.0);
-                        p.form = static_cast<CurveShape>(
+                        p.shape = static_cast<CurveShape>(
                             std::clamp(po.value(QStringLiteral("curve")).toInt(), 0, kCurveShapes - 1));
                         const QJsonArray grips = po.value(QStringLiteral("bezier")).toArray();
                         if (grips.size() == 4)
@@ -803,8 +803,8 @@ bool fromJson(const QJsonObject& root, Composition& composition, const QString& 
                     if (!o.value(field).isObject()) return;
                     const QJsonObject bo = o.value(field).toObject();
                     b.durationMs = static_cast<std::int64_t>(bo.value(QStringLiteral("ms")).toDouble());
-                    if (!shapeFromJson(bo.value(QStringLiteral("shape")).toObject(), b.form))
-                        b.form = simpleFade();
+                    if (!shapeFromJson(bo.value(QStringLiteral("shape")).toObject(), b.shape))
+                        b.shape = simpleFade();
                 };
                 fade(QStringLiteral("fadeIn"), c.in);
                 fade(QStringLiteral("fadeOut"), c.out);
@@ -816,8 +816,8 @@ bool fromJson(const QJsonObject& root, Composition& composition, const QString& 
                     s.placement = so.value(QStringLiteral("pos")).toDouble(0.5);
                     s.extentMs = static_cast<std::int64_t>(so.value(QStringLiteral("width")).toDouble());
                     s.flipped = so.value(QStringLiteral("flipped")).toBool(false);
-                    if (!shapeFromJson(so.value(QStringLiteral("shape")).toObject(), s.form))
-                        s.form = dip();
+                    if (!shapeFromJson(so.value(QStringLiteral("shape")).toObject(), s.shape))
+                        s.shape = dip();
                     c.pieces.push_back(std::move(s));
                 }
                 channel.clips.push_back(std::move(c));

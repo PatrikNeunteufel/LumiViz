@@ -629,11 +629,11 @@ void KitWindow::showButtons()
                                : tr("Choose a row first"));
 }
 
-bool KitWindow::change(const std::function<void(DrumKit&)>& tu)
+bool KitWindow::change(const std::function<void(DrumKit&)>& action)
 {
     if (isWriteProtected()) return false;
     DrumKit fresh = m_kit;
-    tu(fresh);
+    action(fresh);
     if (fresh == m_kit)
     {
         showAll();  // a selection that names the same thing again is right again
@@ -646,10 +646,10 @@ bool KitWindow::change(const std::function<void(DrumKit&)>& tu)
     return true;
 }
 
-bool KitWindow::changeRow(int row, const std::function<void(KitSound&)>& tu)
+bool KitWindow::changeRow(int row, const std::function<void(KitSound&)>& action)
 {
     if (row < 0 || row >= static_cast<int>(m_kit.sounds.size())) return false;
-    return change([&](DrumKit& kit) { tu(kit.sounds[static_cast<std::size_t>(row)]); });
+    return change([&](DrumKit& kit) { action(kit.sounds[static_cast<std::size_t>(row)]); });
 }
 
 bool KitWindow::setSound(int row, const QString& sound)

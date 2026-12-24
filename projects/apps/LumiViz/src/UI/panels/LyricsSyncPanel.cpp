@@ -122,8 +122,8 @@ public:
     /// Time below the x coordinate (center = playback position).
     [[nodiscard]] std::int64_t timeAt(int x) const
     {
-        const double proPixel = 2.0 * kWindowMs / std::max(1, width());
-        return m_pos + static_cast<std::int64_t>((x - width() / 2.0) * proPixel);
+        const double perPixel = 2.0 * kWindowMs / std::max(1, width());
+        return m_pos + static_cast<std::int64_t>((x - width() / 2.0) * perPixel);
     }
 
 protected:
@@ -134,7 +134,7 @@ protected:
         const int w = width();
         const int h = height();
         const double centerY = h / 2.0;
-        const double msProPixel = 2.0 * kWindowMs / std::max(1, w);
+        const double msPerPixel = 2.0 * kWindowMs / std::max(1, w);
         // Text color, toned down: in the dark theme `Mid` can hardly be told
         // from the background (seen in the snapshot)
         QColor waveform = palette().color(QPalette::Text);
@@ -146,9 +146,9 @@ protected:
             p.setPen(waveform);
             for (int x = 0; x < w; ++x)
             {
-                const double t0 = m_pos + (x - w / 2.0) * msProPixel;
+                const double t0 = m_pos + (x - w / 2.0) * msPerPixel;
                 const auto i0 = static_cast<std::int64_t>(t0 / kMsPerValue);
-                const auto i1 = static_cast<std::int64_t>((t0 + msProPixel) / kMsPerValue);
+                const auto i1 = static_cast<std::int64_t>((t0 + msPerPixel) / kMsPerValue);
                 float peak = 0.0f;
                 for (std::int64_t i = std::max<std::int64_t>(0, i0);
                      i <= i1 && i < static_cast<std::int64_t>(m_envelope.size()); ++i)
@@ -167,7 +167,7 @@ protected:
         // times of the lines
         for (const std::int64_t t : m_markers)
         {
-            const double x = w / 2.0 + static_cast<double>(t - m_pos) / msProPixel;
+            const double x = w / 2.0 + static_cast<double>(t - m_pos) / msPerPixel;
             if (x < 0.0 || x > w) continue;
             const bool selected = t == m_selected;
             p.setPen(QPen(palette().color(selected ? QPalette::Highlight : QPalette::Text),

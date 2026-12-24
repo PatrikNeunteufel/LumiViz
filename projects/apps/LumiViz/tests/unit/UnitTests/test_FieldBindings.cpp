@@ -225,8 +225,8 @@ TEST_SUITE("FieldBindings")
         REQUIRE(alphain != nullptr);
         CHECK(alphain->alias == "alphain");
         CHECK(alphain->aliasScale == doctest::Approx(1.0 / 255.0));
-        const ft::Field* ob = find("setRenderMode", "overrideBlend");
-        REQUIRE(ob != nullptr);
-        CHECK(ob->name == "overrideblend");  // previous script name = schema name
+        const ft::Field* overrideBlend = find("setRenderMode", "overrideBlend");
+        REQUIRE(overrideBlend != nullptr);
+        CHECK(overrideBlend->name == "overrideblend");  // previous script name = schema name
     }
 }

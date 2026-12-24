@@ -188,8 +188,8 @@ TEST_SUITE("LoopEditorVoices")
         InstrumentEditor editor;
         std::vector<QString> reported;
         Loop mostRecent = loop;
-        QObject::connect(&editor, &InstrumentEditor::edited, &editor, [&](const Loop& fresh, const QString& was) {
-            reported.push_back(was);
+        QObject::connect(&editor, &InstrumentEditor::edited, &editor, [&](const Loop& fresh, const QString& what) {
+            reported.push_back(what);
             mostRecent = fresh;
             editor.setLoop(fresh);  // like the loop panel
         });

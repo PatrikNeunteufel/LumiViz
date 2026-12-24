@@ -221,10 +221,10 @@ TEST_SUITE("LoopPedal")
         REQUIRE(front > 0.0);
         CHECK(effective(held, 100.0, 400.0) == doctest::Approx(front).epsilon(0.01));
         // between the end of the release tail (500 + 50 ms) and the release
-        const double still = effective(dry, 700.0, 1400.0);
+        const double silent = effective(dry, 700.0, 1400.0);
         const double isPlaying = effective(held, 700.0, 1400.0);
-        MESSAGE("RMS value: front " << front << ", 700 to 1400 ms without pedal " << still << ", with " << isPlaying);
-        CHECK(still < 0.01 * front);
+        MESSAGE("RMS value: front " << front << ", 700 to 1400 ms without pedal " << silent << ", with " << isPlaying);
+        CHECK(silent < 0.01 * front);
         CHECK(isPlaying > 0.5 * front);
         // silent after the release (1500 ms) and the release tail
         CHECK(effective(held, 1700.0, 1990.0) < 0.01 * front);

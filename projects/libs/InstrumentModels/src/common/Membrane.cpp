@@ -295,7 +295,7 @@ FellMode valuesFrom(const std::vector<Fell>& membranes, const Order& o, int idx,
     fm.coefficients.resize(static_cast<std::size_t>(n));
     for (int i = 0; i < n; ++i) fm.coefficients[static_cast<std::size_t>(i)] = z.vectors[static_cast<std::size_t>(i * n + idx)];
     // Normalization: the largest magnitude of the shape to 1 (positive)
-    const auto form = [&](int r, int f) {
+    const auto shape = [&](int r, int f) {
         double w = 0.0;
         for (int i = 0; i < nb; ++i) w += fm.coefficients[static_cast<std::size_t>(f * nb + i)] * o.table[static_cast<std::size_t>(r * nb + i)];
         return w;
@@ -304,7 +304,7 @@ FellMode valuesFrom(const std::vector<Fell>& membranes, const Order& o, int idx,
     for (int f = 0; f < fz; ++f)
         for (int r = 0; r <= 200; ++r)
         {
-            const double w = form(r, f);
+            const double w = shape(r, f);
             if (std::abs(w) > largest)
             {
                 largest = std::abs(w);
@@ -326,10 +326,10 @@ FellMode valuesFrom(const std::vector<Fell>& membranes, const Order& o, int idx,
         }
     }
     int changes = 0;
-    double before = form(0, stronger);
+    double before = shape(0, stronger);
     for (int r = 1; r < 200; ++r)
     {
-        const double w = form(r, stronger);
+        const double w = shape(r, stronger);
         if (std::abs(w) > 1e-6)
         {
             if ((w < 0.0) != (before < 0.0)) ++changes;

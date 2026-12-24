@@ -205,9 +205,9 @@ TEST_CASE("Loop Salamander 7.5.8 measurement on a foreign structure is continuou
     CHECK_FALSE(one.beating);
 
     // without beating in the tone, structure with 1 Hz: a small share
-    const StructureValues still = measureAtStructure(synthetic(2.0, 10.0, 2.0, 0.0, 1.0, 10.0), structure(0, 1000, 2.0, 1.0));
-    REQUIRE(still.beating);
-    CHECK(still.beatingDb < 0.5);
+    const StructureValues silent = measureAtStructure(synthetic(2.0, 10.0, 2.0, 0.0, 1.0, 10.0), structure(0, 1000, 2.0, 1.0));
+    REQUIRE(silent.beating);
+    CHECK(silent.beatingDb < 0.5);
 
     // the structure reaches farther than the tone: shortened to the tone; without a structure or too short: not measured
     const StructureValues brief = measureAtStructure(synthetic(2.0, 10.0, 2.0, 6.0, 1.0, 5.0), structure(0, 1000, 2.0, 1.0));

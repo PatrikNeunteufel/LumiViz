@@ -585,7 +585,7 @@ public:
 
 Q_SIGNALS:
     /// The notes have changed: the pattern afterwards and a word for Undo.
-    void changed(const lumi::loop::Pattern& fresh, const QString& was);
+    void changed(const lumi::loop::Pattern& fresh, const QString& what);
     /// A key of the keyboard has been clicked.
     void toneRequested(int height);
     /// The wheel has scrolled (the scroll bars of the window follow).
@@ -665,7 +665,7 @@ private:
     [[nodiscard]] bool hiddenStay(const Pattern& previous, const Pattern& fresh) const;
     void reportHidden();
     void voiceViewChanged();
-    void applyVoices(const Pattern& fresh, const QString& was);
+    void applyVoices(const Pattern& fresh, const QString& what);
     void addVoiceMenu(QMenu& menu);
     void addManualMenu(QMenu& menu);  // S304
     void drawHidden(QPainter& p);
@@ -683,7 +683,7 @@ private:
     }
     /// Apply a change of its own: show it, set the marks, report it.
     /// false = it would have changed a hidden note (31g): nothing happens, the message says so.
-    bool apply(const Pattern& fresh, const std::vector<NotePlace>& markers, const QString& was);
+    bool apply(const Pattern& fresh, const std::vector<NotePlace>& markers, const QString& what);
     bool moveMarked(int stepOffset, int pitchOffset, bool wrapAround);
     /// Put the marks in order: what no longer exists is dropped;
     /// the selected note is among them.
@@ -736,7 +736,7 @@ private:
     double m_bpm = 120.0;  ///< Stage 24e: for the offset of the chord notes
     double m_stepWidth = kStepWidth;  ///< E-Z1 a: the zoom of the time (with a fraction so that it does not drift)
     int m_rowPercent = 100;                ///< E-Z1 a: the zoom of the height
-    int m_radRest = 0;  ///< what of the mouse wheel did not add up to a whole detent yet (height zoom)
+    int m_wheelRest = 0;  ///< what of the mouse wheel did not add up to a whole detent yet (height zoom)
     /// Grips and strokes per note in the order of the pattern — planned on
     /// a sorted copy (during a drag the pattern is not sanitized).
     void plane(std::vector<Handle>* grips, std::vector<StrokePlan>* strokes) const;
@@ -754,7 +754,7 @@ private:
     /// G: *Edit bend...* — the dialog `bendDialog` (via `executeDialog`).
     void askBend();
     /// The marked notes with this change, one step for Undo; false = it changes nothing.
-    bool changeMarked(const std::function<void(Note&)>& change, const QString& was);
+    bool changeMarked(const std::function<void(Note&)>& change, const QString& what);
     /// Draw the tab lines (from `paintEvent`).
     void drawTab(QPainter& p, const std::vector<Handle>& grips, const std::vector<StrokePlan>& strokes);
     /// The smaller font of the tab lines.
@@ -789,7 +789,7 @@ private:
     /// The field for the value of a point (double click, §4q; `executeDialog`: can be queried in tests).
     void askLaneValue(const StripLane& lane, int index);
     /// Report a change to the lanes (one step for Undo).
-    void reportLanes(const QString& was);
+    void reportLanes(const QString& what);
     /// Draw the lanes (from `paintEvent`).
     void drawLanes(QPainter& p);
     /// Tooltip, menu and cursor in the lanes; false = the place is not in them.
@@ -952,7 +952,7 @@ Q_SIGNALS:
     /// is a window of its own, the main window's shortcut does not apply there.
     void undoRequested(bool repeat);
     /// A change is done: the new version of the loop and a word for Undo.
-    void edited(const lumi::loop::Loop& fresh, const QString& was);
+    void edited(const lumi::loop::Loop& fresh, const QString& what);
     /// "Play pattern" / "Stop": play this pattern alone, or stop.
     void playRequested(bool play);
     /// A click into the row of bars (B4 b): if the pattern is playing alone, it jumps there.

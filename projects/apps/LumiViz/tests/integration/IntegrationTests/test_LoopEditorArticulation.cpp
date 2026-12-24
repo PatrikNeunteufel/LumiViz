@@ -235,7 +235,7 @@ TEST_CASE("Loop instrument editor articulation: J — the lane Strum at the top;
 
     QStringList reported;
     QObject::connect(&grid, &NoteGrid::changed, &grid,
-                     [&](const Pattern&, const QString& was) { reported << was; });
+                     [&](const Pattern&, const QString& what) { reported << what; });
     // an empty step: nothing
     CHECK_FALSE(grid.toggleStroke(1));
     CHECK(reported.isEmpty());
@@ -326,8 +326,8 @@ TEST_CASE("Loop instrument editor articulation: J and L through the editor — t
     InstrumentEditor editor;
     Loop loop = probe(file);  // 3/4: a chord on 0, an E2 alone on 4
     QStringList reported;
-    QObject::connect(&editor, &InstrumentEditor::edited, &editor, [&](const Loop& fresh, const QString& was) {
-        reported << was;
+    QObject::connect(&editor, &InstrumentEditor::edited, &editor, [&](const Loop& fresh, const QString& what) {
+        reported << what;
         loop = fresh;
         editor.setLoop(loop);
     });
@@ -391,7 +391,7 @@ TEST_CASE("Loop instrument editor articulation: L and M — the menu Strum; the 
     grid.showPitch(45);
     QStringList reported;
     QObject::connect(&grid, &NoteGrid::changed, &grid,
-                     [&](const Pattern&, const QString& was) { reported << was; });
+                     [&](const Pattern&, const QString& what) { reported << what; });
 
     // nothing marked: nothing to do
     CHECK_FALSE(grid.setStrokeKind(StrokeKind::Up));
@@ -531,8 +531,8 @@ TEST_CASE("Loop instrument editor articulation: H — the row Strum of the patte
     InstrumentEditor editor;  // not shown: no window
     Loop loop = probe(keysFile);
     QStringList reported;
-    QObject::connect(&editor, &InstrumentEditor::edited, &editor, [&](const Loop& fresh, const QString& was) {
-        reported << was;
+    QObject::connect(&editor, &InstrumentEditor::edited, &editor, [&](const Loop& fresh, const QString& what) {
+        reported << what;
         loop = fresh;
         editor.setLoop(loop);
     });

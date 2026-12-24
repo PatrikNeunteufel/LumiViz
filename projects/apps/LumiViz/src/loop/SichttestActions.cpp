@@ -39,8 +39,8 @@ Result loadLoop(LoopPanel& panel, const QString& root, const QJsonObject& argume
 
 Result playback(LoopPanel& panel, const QJsonObject& arguments)
 {
-    const QString was = lumi::sichttest::argument(arguments, QStringLiteral("wert")).toLower();
-    if (was == QLatin1String("start"))
+    const QString what = lumi::sichttest::argument(arguments, QStringLiteral("wert")).toLower();
+    if (what == QLatin1String("start"))
     {
         if (!panel.loaded()) return errorText(QStringLiteral("No loop is loaded."));
         if (composerLeadsAudio())
@@ -48,7 +48,7 @@ Result playback(LoopPanel& panel, const QJsonObject& arguments)
         if (!panel.play()) return errorText(QStringLiteral("The loop could not start (no audio engine or no mixer)."));
         return ok();
     }
-    if (was == QLatin1String("stopp") || was == QLatin1String("stop"))
+    if (what == QLatin1String("stopp") || what == QLatin1String("stop"))
     {
         panel.stop();
         return ok();

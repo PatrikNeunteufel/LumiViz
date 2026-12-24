@@ -208,7 +208,7 @@ public:
     [[nodiscard]] const std::vector<Sampling>& bridgePoints() const { return m_bridge; }
 
     /// The volume a shape displaces: ∫ w dS over the plate (for the air cavity, `AirCavity.hpp`).
-    [[nodiscard]] double volumeM3(const std::vector<double>& form) const
+    [[nodiscard]] double volumeM3(const std::vector<double>& shape) const
     {
         double sum = 0.0;
         for (std::size_t p = 0; p < m_area.size(); ++p)
@@ -218,7 +218,7 @@ public:
             for (int i = 0; i < m_nk; ++i)
             {
                 const int g = m_dofIndex[basis + static_cast<std::size_t>(i)];
-                if (g >= 0) w += m_shapeValues[basis + static_cast<std::size_t>(i)] * form[static_cast<std::size_t>(g)];
+                if (g >= 0) w += m_shapeValues[basis + static_cast<std::size_t>(i)] * shape[static_cast<std::size_t>(g)];
             }
             sum += w * m_area[p];
         }
@@ -228,7 +228,7 @@ public:
     /// The volume of a shape per section along y (KQ59 a, for the tube in `AirCavity.hpp`): section z reaches
     /// from `from` + z · `step` to one step further; a Gauss point before or behind counts towards the first or last one.
     /// The sum is `volumeM3(form)` except for rounding.
-    [[nodiscard]] std::vector<double> volumeAlongTube(const std::vector<double>& form, double from, double step, int sections) const
+    [[nodiscard]] std::vector<double> volumeAlongTube(const std::vector<double>& shape, double from, double step, int sections) const
     {
         std::vector<double> out(static_cast<std::size_t>(std::max(sections, 0)), 0.0);
         if (out.empty() || !(step > 0.0)) return out;
@@ -239,7 +239,7 @@ public:
             for (int i = 0; i < m_nk; ++i)
             {
                 const int g = m_dofIndex[basis + static_cast<std::size_t>(i)];
-                if (g >= 0) w += m_shapeValues[basis + static_cast<std::size_t>(i)] * form[static_cast<std::size_t>(g)];
+                if (g >= 0) w += m_shapeValues[basis + static_cast<std::size_t>(i)] * shape[static_cast<std::size_t>(g)];
             }
             const int z = std::clamp(static_cast<int>(std::floor((m_y[p] - from) / step)), 0, sections - 1);
             out[static_cast<std::size_t>(z)] += w * m_area[p];
@@ -251,7 +251,7 @@ public:
     {
         ModeInBody out;
         out.frequencyHz = mode.frequencyHz;
-        if (m_energy != nullptr) out.materialShare = m_energy->shares(mode.form);
+        if (m_energy != nullptr) out.materialShare = m_energy->shares(mode.shape);
         out.lossFactor = lossFactorFromShares(m_damping, mode.frequencyHz, out.materialShare, m_materialLoss);
         if (!m_springs.empty())
         {
@@ -259,14 +259,14 @@ public:
             double uSprings = 0.0, loss = 0.0;
             for (const Spring& f : m_springs)
             {
-                const double w = valueAt(f.place, mode.form);
+                const double w = valueAt(f.place, mode.shape);
                 const double u = 0.5 * f.stiffness * w * w;
                 uSprings += u;
                 loss += u * f.lossFactor;
             }
             double uPlate = 0.0;
             if (m_energy != nullptr)
-                for (const double u : m_energy->perMaterial(mode.form)) uPlate += u;
+                for (const double u : m_energy->perMaterial(mode.shape)) uPlate += u;
             else
             {
                 const double omega = 2.0 * std::numbers::pi * mode.frequencyHz;
@@ -278,7 +278,7 @@ public:
                 out.lossFactor = (1.0 - out.springShare) * out.lossFactor + loss / sum;
             }
         }
-        for (const Sampling& a : m_bridge) out.atBridgePoint.push_back(valueAt(a, mode.form));
+        for (const Sampling& a : m_bridge) out.atBridgePoint.push_back(valueAt(a, mode.shape));
 
         const double k = 2.0 * std::numbers::pi * mode.frequencyHz / m_air.speedOfSound;
         // the back side: reversed sign, shadowed first-order above shadowHz
@@ -294,7 +294,7 @@ public:
             for (int i = 0; i < m_nk; ++i)
             {
                 const int g = m_dofIndex[basis + static_cast<std::size_t>(i)];
-                if (g >= 0) w += m_shapeValues[basis + static_cast<std::size_t>(i)] * mode.form[static_cast<std::size_t>(g)];
+                if (g >= 0) w += m_shapeValues[basis + static_cast<std::size_t>(i)] * mode.shape[static_cast<std::size_t>(g)];
             }
             if (w == 0.0) continue;
             for (std::size_t h = 0; h < sum.size(); ++h)

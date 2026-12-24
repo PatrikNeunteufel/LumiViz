@@ -220,11 +220,11 @@ QByteArray instrumentFingerprint(const Instrument& instrument)
             hash.addData(QByteArrayView("|sample|"));
             hash.addData(fileRevision(sampleFile(layer.sample)));
         }
-        else if (layer.oscillation == Oscillation::Form)
+        else if (layer.oscillation == Oscillation::Shape)
         {
             hash.addData(QByteArrayView("|shape|"));
             shape::Drawing drawing;
-            if (shape::getDrawing(layer.form, drawing))
+            if (shape::getDrawing(layer.shape, drawing))
                 hash.addData(QJsonDocument(shape::asJson(drawing)).toJson(QJsonDocument::Compact));
         }
     }

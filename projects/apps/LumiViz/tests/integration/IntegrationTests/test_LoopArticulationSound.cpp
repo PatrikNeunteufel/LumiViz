@@ -124,12 +124,12 @@ TEST_SUITE("LoopArticulationSound")
         }
 
         // --- a layer that is not an Extended KS / Waveguide string stays as it is (S-W6 a)
-        Instrument sinus;
-        sinus.layers[0].oscillation = Oscillation::Sinus;
+        Instrument sine;
+        sine.layers[0].oscillation = Oscillation::Sine;
         ToneSpec all = tone(57, -1, 500);
         all.direction = Direction::Up;
         all.articulations = kPalmMute | kTapping;
-        CHECK(renderTone(sinus, all, kRate).data == renderTone(sinus, 57, 500, kRate).data);
+        CHECK(renderTone(sine, all, kRate).data == renderTone(sine, 57, 500, kRate).data);
         Instrument classic = stringIndex(StringModel::Classic);
         CHECK(renderTone(classic, all, kRate).data == renderTone(classic, 57, 500, kRate).data);
     }
@@ -425,10 +425,10 @@ TEST_SUITE("LoopArticulationSound")
         // a recording for the sample layer: a sine at A3, one second
         const QString recording = QStringLiteral("user:folgt_probe");
         {
-            std::vector<float> sinus(static_cast<std::size_t>(2 * kRate));
-            for (std::size_t i = 0; i < sinus.size() / 2; ++i)
-                sinus[2 * i] = sinus[2 * i + 1] = static_cast<float>(0.5 * std::sin(2.0 * 3.14159265358979323846 * toneHz(57) * i / kRate));
-            rememberSampleData(recording, kRate, std::move(sinus));
+            std::vector<float> sine(static_cast<std::size_t>(2 * kRate));
+            for (std::size_t i = 0; i < sine.size() / 2; ++i)
+                sine[2 * i] = sine[2 * i + 1] = static_cast<float>(0.5 * std::sin(2.0 * 3.14159265358979323846 * toneHz(57) * i / kRate));
+            rememberSampleData(recording, kRate, std::move(sine));
         }
         // eighths at 100 BPM: the change 300 ms after the stroke
         ToneSpec legato = tone(57, 2, 600);
@@ -438,14 +438,14 @@ TEST_SUITE("LoopArticulationSound")
         ToneSpec even = tone(57, 2, 600);
         ToneSpec straightLong = tone(57, 2, 900);
 
-        for (const Oscillation kind : {Oscillation::Sinus, Oscillation::Sawtooth, Oscillation::Square, Oscillation::Form, Oscillation::Sample,
+        for (const Oscillation kind : {Oscillation::Sine, Oscillation::Sawtooth, Oscillation::Square, Oscillation::Shape, Oscillation::Sample,
                                      Oscillation::String})
         {
             CAPTURE(static_cast<int>(kind));
             Instrument instrument = stringIndex(StringModel::Classic);  // Classic: a remaining layer
             Layer& s = instrument.layers[0];
             s.oscillation = kind;
-            s.form = QStringLiteral("circle");
+            s.shape = QStringLiteral("circle");
             s.sample = recording;
             s.rootNote = 57;
             s.hold = 1.0;
@@ -490,7 +490,7 @@ TEST_SUITE("LoopArticulationSound")
     {
         Instrument three = stringIndex(StringModel::ExtendedKs);
         Layer follows;
-        follows.oscillation = Oscillation::Sinus;
+        follows.oscillation = Oscillation::Sine;
         follows.followsString = true;
         Layer own;
         own.oscillation = Oscillation::Sawtooth;

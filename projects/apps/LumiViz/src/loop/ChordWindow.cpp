@@ -576,9 +576,9 @@ bool ChordWindow::fits(const Chord& chord) const
 {
     const QString kind = m_kind->currentData().toString();
     if (!kind.isEmpty() && chord.kind != kind) return false;
-    const QString heu = QStringList{chord.title, chord.kind, chord.description, chord.name, placementText(chord)}.join(QLatin1Char(' '));
+    const QString haystack = QStringList{chord.title, chord.kind, chord.description, chord.name, placementText(chord)}.join(QLatin1Char(' '));
     const QStringList words = m_search->text().split(QLatin1Char(' '), Qt::SkipEmptyParts);
-    return std::all_of(words.begin(), words.end(), [&heu](const QString& word) { return heu.contains(word, Qt::CaseInsensitive); });
+    return std::all_of(words.begin(), words.end(), [&haystack](const QString& word) { return haystack.contains(word, Qt::CaseInsensitive); });
 }
 
 std::vector<ChordGallery::Group> ChordWindow::groupsOf(const QString& folder) const

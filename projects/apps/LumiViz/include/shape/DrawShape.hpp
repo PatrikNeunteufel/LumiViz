@@ -62,7 +62,7 @@ struct DrawShape
 
 /// The slots of the contours that `contour` means: 0 = every one with a check mark, otherwise the
 /// one with this id (also without a check mark). Empty = none.
-[[nodiscard]] std::vector<std::size_t> addressedContours(const DrawShape& form, int contour);
+[[nodiscard]] std::vector<std::size_t> addressedContours(const DrawShape& shape, int contour);
 
 /// The outline of the contour with `harmonics` partials as a closed path of
 /// `points` points, at its position in the drawing. Remembered until one of the

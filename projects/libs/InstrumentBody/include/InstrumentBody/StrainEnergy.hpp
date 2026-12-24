@@ -80,7 +80,7 @@ public:
 
     /// U_m per material (J for a shape normalized with respect to M: ½ ω² split up); what belongs to no
     /// material (slot −1) does not count. `form` numbered like K and M.
-    [[nodiscard]] std::vector<double> perMaterial(const std::vector<double>& form) const
+    [[nodiscard]] std::vector<double> perMaterial(const std::vector<double>& shape) const
     {
         std::vector<double> u(static_cast<std::size_t>(m_materials), 0.0);
         std::vector<double> w(static_cast<std::size_t>(m_nk)), fx(static_cast<std::size_t>(m_nk)), fy(static_cast<std::size_t>(m_nk));
@@ -91,7 +91,7 @@ public:
             {
                 const auto value = [&](int g) {
                     const int i = el.free[static_cast<std::size_t>(3 * a + g)];
-                    return i >= 0 ? form[static_cast<std::size_t>(i)] : 0.0;
+                    return i >= 0 ? shape[static_cast<std::size_t>(i)] : 0.0;
                 };
                 w[static_cast<std::size_t>(a)] = value(0);
                 fx[static_cast<std::size_t>(a)] = value(1);
@@ -127,9 +127,9 @@ public:
     }
 
     /// The shares U_m / U per material (sum 1); empty if the shape carries no energy.
-    [[nodiscard]] std::vector<double> shares(const std::vector<double>& form) const
+    [[nodiscard]] std::vector<double> shares(const std::vector<double>& shape) const
     {
-        std::vector<double> u = perMaterial(form);
+        std::vector<double> u = perMaterial(shape);
         double sum = 0.0;
         for (const double v : u) sum += v;
         if (!(sum > 0.0)) return {};

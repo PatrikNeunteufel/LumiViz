@@ -146,8 +146,8 @@ MuteProfileDialog::MuteProfileDialog(QWidget* parent) : QDialog(parent)
                            "quietly under an announcement."));
     fields->addRow(tr("Level while muted:"), m_level);
 
-    const auto row = [this, fields](const QString& title, QDoubleSpinBox*& duration, QComboBox*& form,
-                                      const char* durationName, const char* nameForm, const QString& tip) {
+    const auto row = [this, fields](const QString& title, QDoubleSpinBox*& duration, QComboBox*& shape,
+                                      const char* durationName, const char* nameShape, const QString& tip) {
         auto* series = new QHBoxLayout();
         duration = new QDoubleSpinBox(this);
         duration->setObjectName(QString::fromLatin1(durationName));
@@ -157,11 +157,11 @@ MuteProfileDialog::MuteProfileDialog(QWidget* parent) : QDialog(parent)
         duration->setSuffix(QStringLiteral(" s"));
         duration->setToolTip(tip);
         series->addWidget(duration);
-        form = new QComboBox(this);
-        form->setObjectName(QString::fromLatin1(nameForm));
-        form->setToolTip(tr("The curve of this fade — the fade presets of the Composer."));
-        for (const formpresets::Entry& e : formpresets::list(FormKind::Fade)) form->addItem(e.name, e.name);
-        series->addWidget(form, 1);
+        shape = new QComboBox(this);
+        shape->setObjectName(QString::fromLatin1(nameShape));
+        shape->setToolTip(tr("The curve of this fade — the fade presets of the Composer."));
+        for (const formpresets::Entry& e : formpresets::list(ShapeKind::Fade)) shape->addItem(e.name, e.name);
+        series->addWidget(shape, 1);
         fields->addRow(title, series);
     };
     row(tr("Fade out:"), m_fadeOut, m_fadeOutShape, "muteAus", "muteAusForm",
@@ -240,15 +240,15 @@ void MuteProfileDialog::loadSelected()
     m_delete->setEnabled(!e.filePath.isEmpty() && !e.bundled);
 }
 
-void MuteProfileDialog::showShape(QComboBox* choice, const LevelShape& form)
+void MuteProfileDialog::showShape(QComboBox* choice, const LevelShape& shape)
 {
     // an earlier "(custom)" entry goes away
     if (const int old = choice->findData(kOwnShape); old >= 0) choice->removeItem(old);
     for (int i = 0; i < choice->count(); ++i)
     {
         LevelShape preset;
-        const formpresets::Entry e = formpresets::find(FormKind::Fade, choice->itemData(i).toString());
-        if (!e.filePath.isEmpty() && formpresets::load(e.filePath, FormKind::Fade, preset) && same(preset, form))
+        const formpresets::Entry e = formpresets::find(ShapeKind::Fade, choice->itemData(i).toString());
+        if (!e.filePath.isEmpty() && formpresets::load(e.filePath, ShapeKind::Fade, preset) && same(preset, shape))
         {
             choice->setCurrentIndex(i);
             return;
@@ -263,9 +263,9 @@ LevelShape MuteProfileDialog::shapeOf(const QComboBox* choice, const LevelShape&
 {
     const QString name = choice->currentData().toString();
     if (name == kOwnShape) return fallback;
-    LevelShape form;
-    const formpresets::Entry e = formpresets::find(FormKind::Fade, name);
-    if (!e.filePath.isEmpty() && formpresets::load(e.filePath, FormKind::Fade, form)) return form;
+    LevelShape shape;
+    const formpresets::Entry e = formpresets::find(ShapeKind::Fade, name);
+    if (!e.filePath.isEmpty() && formpresets::load(e.filePath, ShapeKind::Fade, shape)) return shape;
     return fallback;
 }
 

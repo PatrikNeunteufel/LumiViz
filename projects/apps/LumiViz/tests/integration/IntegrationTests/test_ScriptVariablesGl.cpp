@@ -352,12 +352,12 @@ TEST_CASE("ScriptVariables: ISF controls can be set by script under their key")
 
     // S85: own uniform with a field name (`blend`) -> `in_blend`; the names
     // now come from the field table instead of the old hand-written list.
-    ShadertoyParams stKoll;
-    stKoll.code =
+    ShadertoyParams stCollision;
+    stCollision.code =
         "uniform float blend;\n"
         "void mainImage(out vec4 c, in vec2 p) { c = vec4(blend, 0.0, 0.0, 1.0); }\n";
-    stKoll.frameCode = "in_blend = 1;";
-    CHECK(renderNode(stKoll).redF() > 0.95);
+    stCollision.frameCode = "in_blend = 1;";
+    CHECK(renderNode(stCollision).redF() > 0.95);
 }
 
 TEST_CASE("Script active (S83): off = no slot runs and neither does the song slot")

@@ -774,8 +774,8 @@ TEST_CASE("Loop brass 34m-10e: breath and lip in the instrument editor after the
     loop.sanitize();
     InstrumentEditor editor;
     QStringList reported;
-    QObject::connect(&editor, &InstrumentEditor::edited, &editor, [&](const Loop& fresh, const QString& was) {
-        reported << was;
+    QObject::connect(&editor, &InstrumentEditor::edited, &editor, [&](const Loop& fresh, const QString& what) {
+        reported << what;
         loop = fresh;
         editor.setLoop(loop);
     });
@@ -886,8 +886,8 @@ TEST_CASE("Loop brass 34m-10f-6a: the row Breath in the instrument editor after 
     REQUIRE(loop.findPattern(name) != nullptr);
     InstrumentEditor editor;
     QStringList reported;
-    QObject::connect(&editor, &InstrumentEditor::edited, &editor, [&](const Loop& fresh, const QString& was) {
-        reported << was;
+    QObject::connect(&editor, &InstrumentEditor::edited, &editor, [&](const Loop& fresh, const QString& what) {
+        reported << what;
         loop = fresh;
         editor.setLoop(loop);
     });
@@ -956,11 +956,11 @@ TEST_CASE("Loop brass 34m-10f-6a: the row Breath in the instrument editor after 
 
     // a thread of its own computes the sum: on the longest piece with lungs (Kuehreihen, 734 notes) a change does not
     // hold up the editor (S283: synchronously 124 ms per change)
-    Loop kueh;
+    Loop kuehreihen;
     // since 6E-1 a (S284) the piece breathes by itself
-    REQUIRE(loadLoop(QStringLiteral("asset/loop/modelled_instruments/full/kuehreihen_appenzeller_demo.lvloop"), kueh));
+    REQUIRE(loadLoop(QStringLiteral("asset/loop/modelled_instruments/full/kuehreihen_appenzeller_demo.lvloop"), kuehreihen));
     InstrumentEditor longEditor;
-    REQUIRE(longEditor.showState(kueh, QStringLiteral("Alphorn")));
+    REQUIRE(longEditor.showState(kuehreihen, QStringLiteral("Alphorn")));
     const auto t0 = std::chrono::steady_clock::now();
     longEditor.waitForBreath();
     const double sumMs = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
@@ -968,7 +968,7 @@ TEST_CASE("Loop brass 34m-10f-6a: the row Breath in the instrument editor after 
     double setLoopMs = 1e9;
     for (int i = 0; i < 3; ++i)
     {
-        Loop l = kueh;
+        Loop l = kuehreihen;
         l.pattern.front().loudness = 0.5 + 0.1 * i;  // a change that makes the sum compute anew
         const auto t1 = std::chrono::steady_clock::now();
         longEditor.setLoop(l);
@@ -1514,7 +1514,7 @@ TEST_CASE("Loop brass 34m compute time: trombone; trumpet and alphorn through th
     // (RZ1-1 a); the core alone is measured by `LUMIVIZ_34M7C_ZEIT`.
     double heaviest = 0.0;
     std::string which;
-    const auto miss = [&](const Instrument& inst, const ToneSpec& t, const std::string& was) {
+    const auto measureTone = [&](const Instrument& inst, const ToneSpec& t, const std::string& what) {
         double best = 1e9;
         std::size_t frames = 0;
         // 34m-10d-4: with a seed like an occurrence in the program (fluctuation and noise, SA1 a); measured alternately
@@ -1533,12 +1533,12 @@ TEST_CASE("Loop brass 34m compute time: trombone; trumpet and alphorn through th
             without = std::min(without, std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count());
         }
         const double x = best / (static_cast<double>(frames) / kRate);
-        MESSAGE(inst.name.toStdString() << " " << was << " at " << t.height << ": " << 100.0 * x << " % of real time (without random "
+        MESSAGE(inst.name.toStdString() << " " << what << " at " << t.height << ": " << 100.0 * x << " % of real time (without random "
                                         << 100.0 * without / (static_cast<double>(frames) / kRate) << " %)");
         if (x > heaviest)
         {
             heaviest = x;
-            which = inst.name.toStdString() + " " + was;
+            which = inst.name.toStdString() + " " + what;
         }
     };
     for (const std::string& name : {std::string("trombone"), std::string("trumpet"), std::string("alphorn")})
@@ -1549,17 +1549,17 @@ TEST_CASE("Loop brass 34m compute time: trombone; trumpet and alphorn through th
         {
             ToneSpec t = tone(height, 2000);
             t.instrument = inst.name;
-            miss(inst, t, "ruhig");
+            measureTone(inst, t, "ruhig");
         }
         ToneSpec c = tone(sp[sp.size() / 2].note, 2000);
         c.instrument = inst.name;
         c.patternExpression = {{0, 0}, {2000, 1000}};
-        miss(inst, c, "Crescendo");
+        measureTone(inst, c, "Crescendo");
         if (name == "trombone")
         {
             ToneSpec w = c;
             w.switchContour = {{QStringLiteral("mute"), {{0, 3.0}}}, {QStringLiteral("wah"), {{0, 0.0}, {1000, 1.0}, {2000, 0.5}}}};
-            miss(inst, w, "Harmon und Wah");
+            measureTone(inst, w, "Harmon und Wah");
         }
     }
     MESSAGE("heaviest tone: " << which << " " << 100.0 * heaviest << " % of real time");
@@ -2350,8 +2350,8 @@ TEST_CASE("Loop brass 34m-10f-6b: the lane Breath marks in the instrument editor
         if (x.name == name) x.timeLanes.breath = {{28.0, 0.3}, {64.0, 0.3}, {96.0, 0.3}};
     InstrumentEditor editor;
     QStringList reported;
-    QObject::connect(&editor, &InstrumentEditor::edited, &editor, [&](const Loop& fresh, const QString& was) {
-        reported << was;
+    QObject::connect(&editor, &InstrumentEditor::edited, &editor, [&](const Loop& fresh, const QString& what) {
+        reported << what;
         loop = fresh;
         editor.setLoop(loop);
     });
@@ -2503,8 +2503,8 @@ TEST_CASE("Loop brass 34m-10f-6c: the lane Lungs in the instrument editor after 
     const QString name = QStringLiteral("Alphorn 1");
     InstrumentEditor editor;
     QStringList reported;
-    QObject::connect(&editor, &InstrumentEditor::edited, &editor, [&](const Loop& fresh, const QString& was) {
-        reported << was;
+    QObject::connect(&editor, &InstrumentEditor::edited, &editor, [&](const Loop& fresh, const QString& what) {
+        reported << what;
         loop = fresh;
         editor.setLoop(loop);
     });
@@ -3057,8 +3057,8 @@ TEST_CASE("Loop brass 34m-10h-4: slurred notes in the instrument editor after th
     const QString name = loop.pattern.front().name;
     InstrumentEditor editor;
     QStringList reported;
-    QObject::connect(&editor, &InstrumentEditor::edited, &editor, [&](const Loop& fresh, const QString& was) {
-        reported << was;
+    QObject::connect(&editor, &InstrumentEditor::edited, &editor, [&](const Loop& fresh, const QString& what) {
+        reported << what;
         loop = fresh;
         editor.setLoop(loop);
     });

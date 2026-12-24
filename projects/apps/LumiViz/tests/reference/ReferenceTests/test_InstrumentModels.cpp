@@ -178,10 +178,10 @@ TEST_CASE("InstrumentModels 34d Soft and Practice through lanes")
     // Practice pressed: the moderator damps the strike
     ToneJob practice = without;
     practice.lanes.push_back(Lane{std::string(kLanePractice), {{0, 1.0}}});
-    std::vector<float> filz;
-    core->compute(practice, filz);
-    CHECK(filz != normal);
-    CHECK(peak(filz) < peak(normal));
+    std::vector<float> felt;
+    core->compute(practice, felt);
+    CHECK(felt != normal);
+    CHECK(peak(felt) < peak(normal));
 
     // Soft with factor 1 (default): bit for bit as without (IC: tempo · 1)
     const std::shared_ptr<const ToneCore> neutral = cores().create(kCoreName, valuesFrom(defaultHammerString()));

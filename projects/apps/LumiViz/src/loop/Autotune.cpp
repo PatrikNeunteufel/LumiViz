@@ -17,7 +17,7 @@ namespace
 
 /// The degrees of major and natural minor from the root note.
 constexpr std::array<int, 7> kDur{0, 2, 4, 5, 7, 9, 11};
-constexpr std::array<int, 7> kMoll{0, 2, 3, 5, 7, 8, 10};
+constexpr std::array<int, 7> kMinor{0, 2, 3, 5, 7, 8, 10};
 
 /// The section that contains second `t` (sections sorted by start, without overlap);
 /// nullptr = none.
@@ -48,7 +48,7 @@ bool inKey(int tone, int rootNote, Scale scale)
 {
     if (scale == Scale::Chromatic) return true;
     const int velocityLevel = ((tone - rootNote) % 12 + 12) % 12;
-    const auto& scaleSteps = scale == Scale::Dur ? kDur : kMoll;
+    const auto& scaleSteps = scale == Scale::Dur ? kDur : kMinor;
     return std::find(scaleSteps.begin(), scaleSteps.end(), velocityLevel) != scaleSteps.end();
 }
 

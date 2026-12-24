@@ -939,14 +939,14 @@ void InstrumentCreator::setupUI()
     title(tr("Oscillator"), "oscillator");
     m_waveform = new QComboBox(this);
     m_waveform->setObjectName(QStringLiteral("creatorWaveform"));
-    m_waveform->addItem(tr("Sine"), static_cast<int>(Oscillation::Sinus));
+    m_waveform->addItem(tr("Sine"), static_cast<int>(Oscillation::Sine));
     m_waveform->addItem(tr("Triangle"), static_cast<int>(Oscillation::Triangle));
     m_waveform->addItem(tr("Saw"), static_cast<int>(Oscillation::Sawtooth));
     m_waveform->addItem(tr("Square"), static_cast<int>(Oscillation::Square));
     m_waveform->addItem(tr("Noise"), static_cast<int>(Oscillation::WhiteNoise));  // stage 11d
     m_waveform->addItem(tr("Plucked string"), static_cast<int>(Oscillation::String));
     m_waveform->addItem(tr("Sample"), static_cast<int>(Oscillation::Sample));
-    m_waveform->addItem(tr("Shape"), static_cast<int>(Oscillation::Form));  // stage 19e
+    m_waveform->addItem(tr("Shape"), static_cast<int>(Oscillation::Shape));  // stage 19e
     {
         const int row = gridLayout->rowCount();
         gridLayout->addWidget(new QLabel(tr("Waveform"), this), row, 0);
@@ -979,7 +979,7 @@ void InstrumentCreator::setupUI()
             // a recording for the first time: it sounds the way it is — held at full level
             if (waveform == Oscillation::Sample && s.oscillation != Oscillation::Sample && s.sample.isEmpty()) s.hold = 1.0;
             // a shape for the first time: a bundled one, so that something sounds right away
-            if (waveform == Oscillation::Form && s.form.isEmpty()) s.form = QStringLiteral("heart");
+            if (waveform == Oscillation::Shape && s.shape.isEmpty()) s.shape = QStringLiteral("heart");
             s.oscillation = waveform;
         });
     });
@@ -987,9 +987,9 @@ void InstrumentCreator::setupUI()
     // --- Shape only (stage 19e; sketch approved, Patrik S120)
     {
         auto* name = new QLabel(tr("Shape"), this);
-        m_formName = new QLabel(this);
-        m_formName->setObjectName(QStringLiteral("creatorShapeName"));
-        m_formName->setEnabled(false);  // gray: an info
+        m_shapeName = new QLabel(this);
+        m_shapeName->setObjectName(QStringLiteral("creatorShapeName"));
+        m_shapeName->setEnabled(false);  // gray: an info
         m_shapeSelection = new QPushButton(tr("Browse..."), this);
         m_shapeSelection->setObjectName(QStringLiteral("creatorShapeBrowse"));
         m_shapeSelection->setToolTip(tr("Choose the shape: a built-in one, one of your own, or a shape file"));
@@ -1003,7 +1003,7 @@ void InstrumentCreator::setupUI()
         shapeRow->addWidget(m_shapeEdit);
         const int row = gridLayout->rowCount();
         gridLayout->addWidget(name, row, 0);
-        gridLayout->addWidget(m_formName, row, 1);
+        gridLayout->addWidget(m_shapeName, row, 1);
         gridLayout->addWidget(shapeButtons, row, 2);
         auto* contour = new QLabel(tr("Contour"), this);
         m_shapeContour = new QComboBox(this);
@@ -1013,7 +1013,7 @@ void InstrumentCreator::setupUI()
         const int second = gridLayout->rowCount();
         gridLayout->addWidget(contour, second, 0);
         gridLayout->addWidget(m_shapeContour, second, 1, 1, 2);
-        m_shapeRows = {name, m_formName, shapeButtons, m_shapeSelection, m_shapeEdit, contour, m_shapeContour};
+        m_shapeRows = {name, m_shapeName, shapeButtons, m_shapeSelection, m_shapeEdit, contour, m_shapeContour};
         connect(m_shapeSelection, &QPushButton::clicked, this, &InstrumentCreator::showShapeSelection);
         connect(m_shapeEdit, &QPushButton::clicked, this, [this] { (void)openShapeEditing(true); });
         connect(m_shapeContour, &QComboBox::activated, this, [this](int index) {
@@ -1053,9 +1053,9 @@ void InstrumentCreator::setupUI()
                                  "matters behind a Drive, next to a second layer with the same shape, and in a scope"));
     m_shapeOnly.push_back(m_controls.size() - 1);
     {
-        m_formStereo = new QCheckBox(tr("Stereo XY"), this);
-        m_formStereo->setObjectName(QStringLiteral("creatorShapeStereoXY"));
-        m_formStereo->setToolTip(tr("Left plays the sideways movement of the pen, right its up-and-down movement — an "
+        m_shapeStereo = new QCheckBox(tr("Stereo XY"), this);
+        m_shapeStereo->setObjectName(QStringLiteral("creatorShapeStereoXY"));
+        m_shapeStereo->setToolTip(tr("Left plays the sideways movement of the pen, right its up-and-down movement — an "
                                     "XY scope then draws the shape"));
         m_shapeBackward = new QCheckBox(tr("Reverse"), this);
         m_shapeBackward->setObjectName(QStringLiteral("creatorShapeReverse"));
@@ -1064,14 +1064,14 @@ void InstrumentCreator::setupUI()
         auto* checkBox = new QWidget(this);
         auto* series = new QHBoxLayout(checkBox);
         series->setContentsMargins(0, 0, 0, 0);
-        series->addWidget(m_formStereo);
+        series->addWidget(m_shapeStereo);
         series->addWidget(m_shapeBackward);
         series->addStretch(1);
         gridLayout->addWidget(checkBox, gridLayout->rowCount(), 1, 1, 2);
         m_shapeRows.push_back(checkBox);
-        m_shapeRows.push_back(m_formStereo);
+        m_shapeRows.push_back(m_shapeStereo);
         m_shapeRows.push_back(m_shapeBackward);
-        connect(m_formStereo, &QCheckBox::toggled, this, [this](bool on) { changeLayer([on](Layer& s) { s.stereoXY = on; }); });
+        connect(m_shapeStereo, &QCheckBox::toggled, this, [this](bool on) { changeLayer([on](Layer& s) { s.stereoXY = on; }); });
         connect(m_shapeBackward, &QCheckBox::toggled, this,
                 [this](bool on) { changeLayer([on](Layer& s) { s.backward = on; }); });
     }
@@ -1406,8 +1406,8 @@ void InstrumentCreator::setupUI()
                // the ring duration at 220 Hz on the open string: the damper 40 mm in front of the bridge, rho = Mute²
                const double m = std::clamp(i.handDamping, 0.0, 1.0);
                const double scaleLength = scaleLengthOf(m_instrument.strings);
-               const double sinus = std::sin(3.14159265358979323846 * 40.0 / scaleLength);
-               const double isPlaying = 6.91 / (6.91 / i.ringSeconds + 2.0 * 220.0 * m * m * sinus * sinus);
+               const double sine = std::sin(3.14159265358979323846 * 40.0 / scaleLength);
+               const double isPlaying = 6.91 / (6.91 / i.ringSeconds + 2.0 * 220.0 * m * m * sine * sine);
                return tr("%1 · rings %2 s at 220 Hz").arg(percent(i.handDamping)).arg(isPlaying, 0, 'f', isPlaying < 1.0 ? 2 : 1);
            })
         .slider->setToolTip(tr("Palm mute: how firmly the side of the hand rests on the strings, about 40 mm\n"
@@ -1830,10 +1830,10 @@ void InstrumentCreator::select(int slot)
     showAll();
 }
 
-void InstrumentCreator::changeLayer(const std::function<void(Layer&)>& tu)
+void InstrumentCreator::changeLayer(const std::function<void(Layer&)>& action)
 {
     const auto slot = static_cast<std::size_t>(m_selected);
-    change([&tu, slot](Instrument& i) { tu(i.layers[slot]); });
+    change([&action, slot](Instrument& i) { action(i.layers[slot]); });
 }
 
 bool InstrumentCreator::newLayer()
@@ -1998,10 +1998,10 @@ bool InstrumentCreator::changed() const
     return !(m_instrument == m_preset);
 }
 
-void InstrumentCreator::change(const std::function<void(Instrument&)>& tu)
+void InstrumentCreator::change(const std::function<void(Instrument&)>& action)
 {
     Instrument fresh = m_instrument;
-    tu(fresh);
+    action(fresh);
     if (fresh.layers.empty()) fresh.layers.push_back(Layer{});
     adoptCoreStrings(fresh);  // 34k-8f (ZG2 a): the set of a core takes precedence, without a core the limit is dropped
     if (fresh == m_instrument) return;
@@ -2368,10 +2368,10 @@ void InstrumentCreator::showList()
         // "~" (S-L13 a): in a legato the layer follows the string
         const bool follows = m_instrument.strings.isStringInstrument() && layerFollowsString(s);
         // a core layer (34d) names its core: "1 Hammer string · Core Grand piano"
-        const QString was = isCoreLayer(s) ? tr("Core %1").arg(CoreView::coreTitle(s))
+        const QString what = isCoreLayer(s) ? tr("Core %1").arg(CoreView::coreTitle(s))
                                               : m_waveform->itemText(m_waveform->findData(static_cast<int>(s.oscillation)));
         entry->setText(tr("%1 · %2%3\nLevel %4 % · %5%6 st")
-                             .arg(layerTitle(s, slot), was, follows ? QStringLiteral(" ~") : QString())
+                             .arg(layerTitle(s, slot), what, follows ? QStringLiteral(" ~") : QString())
                              .arg(rounded(s.loudness * 100.0))
                              .arg(s.offsetSemitones > 0 ? QStringLiteral("+") : QString())
                              .arg(s.offsetSemitones));
@@ -2675,7 +2675,7 @@ void InstrumentCreator::showAll()
     }
     // what the oscillation does not know stays hidden
     const bool stringIndex = selected.oscillation == Oscillation::String;
-    const bool sinus = selected.oscillation == Oscillation::Sinus;
+    const bool sine = selected.oscillation == Oscillation::Sine;
     const auto showState = [this](std::size_t slot, bool on) {
         Control& r = m_controls[slot];
         r.name->setVisible(on);
@@ -2686,20 +2686,20 @@ void InstrumentCreator::showAll()
     const bool whiteNoise = selected.oscillation == Oscillation::WhiteNoise;
     for (const std::size_t slot : m_notString) showState(slot, !stringIndex);
     for (const std::size_t slot : m_notSample) showState(slot, !stringIndex && !sample && !whiteNoise);
-    for (const std::size_t slot : m_sineOnly) showState(slot, sinus);
+    for (const std::size_t slot : m_sineOnly) showState(slot, sine);
     for (const std::size_t slot : m_sampleOnly) showState(slot, sample);
     for (const std::size_t slot : m_pitchSweepOnly) showState(slot, !stringIndex && !whiteNoise);
     // --- Shape only (stage 19e): the shape, its contours, the four controls and the two check boxes
-    const bool form = selected.oscillation == Oscillation::Form;
-    for (const std::size_t slot : m_shapeOnly) showState(slot, form);
-    for (QWidget* part : m_shapeRows) part->setVisible(form);
-    if (form)
+    const bool shape = selected.oscillation == Oscillation::Shape;
+    for (const std::size_t slot : m_shapeOnly) showState(slot, shape);
+    for (QWidget* part : m_shapeRows) part->setVisible(shape);
+    if (shape)
     {
-        readShape(selected.form);
-        m_formName->setText(selected.form.isEmpty() ? tr("(none)")
-                            : !m_shapeFound        ? tr("%1 (not found)").arg(selected.form)
+        readShape(selected.shape);
+        m_shapeName->setText(selected.shape.isEmpty() ? tr("(none)")
+                            : !m_shapeFound        ? tr("%1 (not found)").arg(selected.shape)
                                                      : m_shapeDrawing.title);
-        m_formName->setToolTip(shape::isContourFile(selected.form) ? QDir::toNativeSeparators(selected.form) : selected.form);
+        m_shapeName->setToolTip(shape::isContourFile(selected.shape) ? QDir::toNativeSeparators(selected.shape) : selected.shape);
         m_shapeEdit->setEnabled(m_shapeFound);
         m_shapeEdit->setToolTip(m_shapeFound ? tr("Draw, move and order the contours of this shape and save it")
                                                     : tr("The shape of this layer is not found — choose one with Browse..."));
@@ -2719,9 +2719,9 @@ void InstrumentCreator::showAll()
             slot = m_shapeContour->count() - 1;
         }
         m_shapeContour->setCurrentIndex(slot);
-        const QSignalBlocker stereoBlocker(m_formStereo);
+        const QSignalBlocker stereoBlocker(m_shapeStereo);
         const QSignalBlocker reverseBlocker(m_shapeBackward);
-        m_formStereo->setChecked(selected.stereoXY);
+        m_shapeStereo->setChecked(selected.stereoXY);
         m_shapeBackward->setChecked(selected.backward);
     }
     // without a path there is no time to set
@@ -3158,8 +3158,8 @@ void InstrumentCreator::showPath()
     // a string names its method: "Plucked string · Waveguide" (stage 23e, §4)
     if (stringIndex) source += QString::fromUtf8(" · %1").arg(m_stringModel->itemText(m_stringModel->findData(static_cast<int>(s.stringModel))));
     // a shape layer names its shape: "Shape · Heart"
-    if (s.oscillation == Oscillation::Form && !s.form.isEmpty())
-        source += QString::fromUtf8(" · %1").arg(m_shapeRead == s.form && m_shapeFound ? m_shapeDrawing.title : s.form);
+    if (s.oscillation == Oscillation::Shape && !s.shape.isEmpty())
+        source += QString::fromUtf8(" · %1").arg(m_shapeRead == s.shape && m_shapeFound ? m_shapeDrawing.title : s.shape);
     boxes.push_back(PathBox{tr("Source"), source, false, false, tr("What makes the tone: waveform, transpose, pitch sweep, vibrato")});
     for (const LayerEffectBlock& effectBlock : s.series)
     {
@@ -3440,7 +3440,7 @@ void InstrumentCreator::setShape(const QString& soundRef)
 {
     m_shapeReadPresent = false;  // read again even with the same ref: the file may be a different one
     changeLayer([&soundRef](Layer& s) {
-        s.form = soundRef;
+        s.shape = soundRef;
         s.shapeContour = 0;  // a different shape has different contours
     });
 }
@@ -3487,9 +3487,9 @@ void InstrumentCreator::setUpShapeWindow()
 
 bool InstrumentCreator::openShapeEditing(bool showWindow)
 {
-    if (layer().oscillation != Oscillation::Form) return false;
+    if (layer().oscillation != Oscillation::Shape) return false;
     setUpShapeWindow();
-    if (!m_shapeWindow->edit(layer().form)) return false;
+    if (!m_shapeWindow->edit(layer().shape)) return false;
     if (showWindow)
     {
         m_shapeWindow->show();
@@ -3501,7 +3501,7 @@ bool InstrumentCreator::openShapeEditing(bool showWindow)
 
 bool InstrumentCreator::openNewShape(bool showWindow)
 {
-    if (layer().oscillation != Oscillation::Form) return false;
+    if (layer().oscillation != Oscillation::Shape) return false;
     setUpShapeWindow();
     m_shapeWindow->beginNew();
     if (showWindow)
@@ -3515,7 +3515,7 @@ bool InstrumentCreator::openNewShape(bool showWindow)
 
 void InstrumentCreator::applyShape(const QString& soundRef)
 {
-    if (layer().oscillation != Oscillation::Form) return;
+    if (layer().oscillation != Oscillation::Shape) return;
     m_shapeReadPresent = false;  // read anew even with the same ref
     m_shapeMessage.clear();
     shape::Drawing drawing;
@@ -3528,7 +3528,7 @@ void InstrumentCreator::applyShape(const QString& soundRef)
     if (checked.empty() || drawing.usage == shape::Usage::OnePath)
     {
         changeLayer([&soundRef](Layer& s) {
-            s.form = soundRef;
+            s.shape = soundRef;
             s.shapeContour = 0;
         });
         showAll();
@@ -3546,13 +3546,13 @@ void InstrumentCreator::applyShape(const QString& soundRef)
             for (std::size_t i = 0; i < instrument.layers.size(); ++i)
             {
                 const Layer& s = instrument.layers[i];
-                if (static_cast<int>(i) != except && s.oscillation == Oscillation::Form && s.form == soundRef && s.shapeContour == contour)
+                if (static_cast<int>(i) != except && s.oscillation == Oscillation::Shape && s.shape == soundRef && s.shapeContour == contour)
                     return true;
             }
             return false;
         };
         Layer& open = instrument.layers[static_cast<std::size_t>(slot)];
-        const bool keeps = open.form == soundRef && std::find(checked.begin(), checked.end(), open.shapeContour) != checked.end();
+        const bool keeps = open.shape == soundRef && std::find(checked.begin(), checked.end(), open.shapeContour) != checked.end();
         if (!keeps)
         {
             int own = checked.front();
@@ -3562,7 +3562,7 @@ void InstrumentCreator::applyShape(const QString& soundRef)
                     own = k;
                     break;
                 }
-            open.form = soundRef;
+            open.shape = soundRef;
             open.shapeContour = own;
         }
         Layer copy = open;
@@ -3640,20 +3640,20 @@ ShapeImage::ShapeImage(QWidget* parent) : QWidget(parent)
     setMinimumHeight(120);
 }
 
-void ShapeImage::setForm(const std::shared_ptr<const shape::ToneShape>& form, double harmonics, double angleDegrees)
+void ShapeImage::setShape(const std::shared_ptr<const shape::ToneShape>& shape, double harmonics, double angleDegrees)
 {
     m_drawing.clear();
     m_outline.clear();
     m_angleDegrees = angleDegrees;
-    if (form != nullptr && !form->empty())
+    if (shape != nullptr && !shape->empty())
     {
         // one round trip of the pen — with several contours including the jumps between them
         constexpr int kPoints = 720;
         for (int n = 0; n <= kPoints; ++n)
         {
             const double roundTrip = static_cast<double>(n % kPoints) / kPoints;
-            const shape::Point drawn = shape::toneValue(*form, roundTrip, shape::kHarmonicsMax);
-            const shape::Point played = shape::toneValue(*form, roundTrip, harmonics);
+            const shape::Point drawn = shape::toneValue(*shape, roundTrip, shape::kHarmonicsMax);
+            const shape::Point played = shape::toneValue(*shape, roundTrip, harmonics);
             m_drawing << QPointF(drawn.real(), drawn.imag());
             m_outline << QPointF(played.real(), played.imag());
         }
@@ -3761,14 +3761,14 @@ void InstrumentCreator::showImages()
     const bool sample = selected.oscillation == Oscillation::Sample;
     m_imageHint->setVisible(sample);
     // --- a shape layer is selected: below One cycle the drawing, the shape and Angle
-    const bool form = selected.oscillation == Oscillation::Form;
-    m_shapeImageTitle->setVisible(form);
-    m_shapeImage->setVisible(form);
-    m_shapeLegend->setVisible(form);
-    if (form)
+    const bool shape = selected.oscillation == Oscillation::Shape;
+    m_shapeImageTitle->setVisible(shape);
+    m_shapeImage->setVisible(shape);
+    m_shapeLegend->setVisible(shape);
+    if (shape)
     {
         const double partials = std::clamp(selected.harmonics, 1.0, kShapeHarmonicsMax);
-        m_shapeImage->setForm(shape::toneShapeFor(selected.form, selected.shapeContour), partials, selected.angleDegrees);
+        m_shapeImage->setShape(shape::toneShapeFor(selected.shape, selected.shapeContour), partials, selected.angleDegrees);
         m_shapeLegend->setText(tr("Dashed: the drawing · solid: with %1 harmonics · arrow: Angle")
                                    .arg(partials < 10.0 ? QString::number(partials, 'f', 1) : QString::number(rounded(partials))));
     }

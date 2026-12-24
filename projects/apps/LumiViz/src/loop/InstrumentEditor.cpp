@@ -163,19 +163,19 @@ bool NoteGrid::atEdge(const Note& note, int x) const
 
 void NoteGrid::showCursor(QPoint place)
 {
-    Qt::CursorShape form = Qt::ArrowCursor;
+    Qt::CursorShape shape = Qt::ArrowCursor;
     if (const int slot = noteAt(place); slot >= 0)
-        form = atEdge(m_pattern.notes[static_cast<std::size_t>(slot)], place.x()) ? Qt::SizeHorCursor : Qt::SizeAllCursor;
+        shape = atEdge(m_pattern.notes[static_cast<std::size_t>(slot)], place.x()) ? Qt::SizeHorCursor : Qt::SizeAllCursor;
     else if (place.x() < kKeyboardWidth && pitchAt(place.y()) >= 0)
-        form = Qt::PointingHandCursor;
+        shape = Qt::PointingHandCursor;
     else if (strumAt(place) >= 0)
-        form = Qt::PointingHandCursor;  // J: a stroke in the Strum lane can be toggled
+        shape = Qt::PointingHandCursor;  // J: a stroke in the Strum lane can be toggled
     else if (m_breathes && place.y() >= breathTop() && place.y() < gridTop() && place.x() >= kKeyboardWidth)
-        form = breathMarkAt(place) >= 0 ? Qt::OpenHandCursor : Qt::CrossCursor;  // 34m-10f-6b
+        shape = breathMarkAt(place) >= 0 ? Qt::OpenHandCursor : Qt::CrossCursor;  // 34m-10f-6b
     else if (const int nr = laneAt(place.y()); nr >= 0 && place.y() < tabTop() && place.x() >= kKeyboardWidth)
         // §4q (SPT-2): over a point the open hand, over the line of a jump the double arrow, otherwise the
         // crosshair (a click sets a point); GS-5-3: the pedals open a window
-        form = visibleLanes()[static_cast<std::size_t>(nr)].pedals ? Qt::PointingHandCursor
+        shape = visibleLanes()[static_cast<std::size_t>(nr)].pedals ? Qt::PointingHandCursor
                : lanePointAt(nr, place) >= 0                           ? Qt::OpenHandCursor
                : jumpLineAt(nr, place) >= 0                        ? Qt::SizeHorCursor
                                                                       : Qt::CrossCursor;
@@ -194,8 +194,8 @@ void NoteGrid::showCursor(QPoint place)
     else if (tabStringAt(place.y()) >= 0)
         // Stage 26c: a number can be dragged to another string, an empty position takes a fret,
         // the name of the string auditions it
-        form = place.x() < kKeyboardWidth ? Qt::PointingHandCursor : tabNoteAt(place) >= 0 ? Qt::SizeVerCursor : Qt::IBeamCursor;
-    if (cursor().shape() != form) setCursor(form);
+        shape = place.x() < kKeyboardWidth ? Qt::PointingHandCursor : tabNoteAt(place) >= 0 ? Qt::SizeVerCursor : Qt::IBeamCursor;
+    if (cursor().shape() != shape) setCursor(shape);
 }
 
 void NoteGrid::setPattern(const Pattern& pattern, int beatsPerBar, int stepsPerBeat)
@@ -553,8 +553,8 @@ void NoteGrid::askSpread(double defaultValue)
     QDialog prompt(this);
     prompt.setObjectName(QStringLiteral("strumSpreadQuestion"));
     prompt.setWindowTitle(tr("Spread"));
-    auto* form = new QVBoxLayout(&prompt);
-    form->addWidget(new QLabel(tr("From one string to the next, for the chords of the selected notes:"), &prompt));
+    auto* shape = new QVBoxLayout(&prompt);
+    shape->addWidget(new QLabel(tr("From one string to the next, for the chords of the selected notes:"), &prompt));
     auto* valueBox = new QDoubleSpinBox(&prompt);
     valueBox->setObjectName(QStringLiteral("strumSpreadValue"));
     valueBox->setRange(-1.0, kSpreadMaxMs);
@@ -563,11 +563,11 @@ void NoteGrid::askSpread(double defaultValue)
     // at the very bottom: like the pattern (the Strum row)
     valueBox->setSpecialValueText(tr("Like the pattern (%1 ms)").arg(m_pattern.strum.spreadMs));
     valueBox->setValue(defaultValue);
-    form->addWidget(valueBox);
+    shape->addWidget(valueBox);
     auto* buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &prompt);
     connect(buttons, &QDialogButtonBox::accepted, &prompt, &QDialog::accept);
     connect(buttons, &QDialogButtonBox::rejected, &prompt, &QDialog::reject);
-    form->addWidget(buttons);
+    shape->addWidget(buttons);
     if (lumi::ui::executeDialog(prompt) != QDialog::Accepted) return;
     (void)setStrokeSpread(valueBox->value());
 }
@@ -853,14 +853,14 @@ void NoteGrid::dropEvent(QDropEvent* event)
 
 // --- Legato, Slide, Bend (stage 26d; S-L3 a A–G, S-T5 a C, E) ----------------------
 
-bool NoteGrid::changeMarked(const std::function<void(Note&)>& change, const QString& was)
+bool NoteGrid::changeMarked(const std::function<void(Note&)>& change, const QString& what)
 {
     if (!m_strings.isStringInstrument() || m_markers.empty()) return false;
     Pattern fresh = m_pattern;
     for (Note& note : fresh.notes)
         if (isMarked(note)) change(note);
     if (fresh.notes == m_pattern.notes) return false;
-    apply(fresh, m_markers, was);
+    apply(fresh, m_markers, what);
     return true;
 }
 
@@ -930,7 +930,7 @@ void NoteGrid::askBend()
     QDialog prompt(this);
     prompt.setObjectName(QStringLiteral("bendDialog"));
     prompt.setWindowTitle(tr("Edit bend"));
-    auto* form = new QVBoxLayout(&prompt);
+    auto* shape = new QVBoxLayout(&prompt);
     auto* row = new QHBoxLayout;
     row->addWidget(new QLabel(tr("Template"), &prompt));
     auto* templateValue = new QComboBox(&prompt);
@@ -946,16 +946,16 @@ void NoteGrid::askBend()
     for (const double h : bendHeights()) height->addItem(bendText(h), h);
     row->addWidget(height);
     row->addStretch(1);
-    form->addLayout(row);
+    shape->addLayout(row);
     auto* curve = new BendCurve(&prompt);
     curve->setPoints(now);
-    form->addWidget(curve, 1);
+    shape->addWidget(curve, 1);
     auto* hint = new QLabel(tr("Drag a point · double-click an empty spot to add one, a point to remove it · "
                                   "left to right: the length of the note"),
                                &prompt);
     hint->setEnabled(false);
     hint->setWordWrap(true);
-    form->addWidget(hint);
+    shape->addWidget(hint);
     // what the curve currently is: a template (otherwise no choice — an own shape) and its height
     const auto showSelection = [templateValue, height, curve] {
         std::vector<BendPoint> points = curve->points();
@@ -979,7 +979,7 @@ void NoteGrid::askBend()
     auto* buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &prompt);
     connect(buttons, &QDialogButtonBox::accepted, &prompt, &QDialog::accept);
     connect(buttons, &QDialogButtonBox::rejected, &prompt, &QDialog::reject);
-    form->addWidget(buttons);
+    shape->addWidget(buttons);
     prompt.resize(480, 320);
     if (lumi::ui::executeDialog(prompt) != QDialog::Accepted) return;
     (void)setBend(curve->points());
@@ -1365,7 +1365,7 @@ void NoteGrid::setInsertMarker(int step)
     Q_EMIT selectionChanged();
 }
 
-bool NoteGrid::apply(const Pattern& fresh, const std::vector<NotePlace>& markers, const QString& was)
+bool NoteGrid::apply(const Pattern& fresh, const std::vector<NotePlace>& markers, const QString& what)
 {
     if (!hiddenStay(m_pattern, fresh))  // 31g: hidden notes do not change
     {
@@ -1380,7 +1380,7 @@ bool NoteGrid::apply(const Pattern& fresh, const std::vector<NotePlace>& markers
     alignMarkers();  // 31g: pasted notes may lie in a hidden voice
     update();
     Q_EMIT selectionChanged();
-    if (different) Q_EMIT changed(m_pattern, was);
+    if (different) Q_EMIT changed(m_pattern, what);
     return true;
 }
 
@@ -2593,12 +2593,12 @@ void NoteGrid::mouseReleaseEvent(QMouseEvent* event)
         return;
     }
     Q_EMIT selectionChanged();
-    const QString was = m_new                       ? tr("Add note")
+    const QString what = m_new                       ? tr("Add note")
                         : tension == Drag::Length        ? tr("Change note length")
                         : tension == Drag::Move   ? tr("Move note")
                         : tension == Drag::Group        ? tr("Move notes")
                                                     : tr("Change note volume");
-    Q_EMIT changed(m_pattern, was);
+    Q_EMIT changed(m_pattern, what);
 }
 
 void NoteGrid::mouseDoubleClickEvent(QMouseEvent* event)
@@ -2852,17 +2852,17 @@ void NoteGrid::contextMenuEvent(QContextMenuEvent* event)
         bend->setObjectName(QStringLiteral("instrumentBendMenu"));
         bend->setEnabled(anything);
         // what all marked ones have in common; otherwise no check mark
-        std::optional<std::optional<BendTemplate>> form;
+        std::optional<std::optional<BendTemplate>> shape;
         std::optional<double> height;
         for (std::size_t k = 0; k < allMarked.size(); ++k)
         {
             const std::vector<BendPoint>& b = m_pattern.notes[allMarked[k]].bend;
             if (k == 0)
             {
-                form = bendTemplateOf(b);
+                shape = bendTemplateOf(b);
                 height = bendHeight(b);
             }
-            if (form && *form != bendTemplateOf(b)) form.reset();
+            if (shape && *shape != bendTemplateOf(b)) shape.reset();
             if (height && *height != bendHeight(b)) height.reset();
         }
         for (const BendTemplate templateValue : {BendTemplate::None, BendTemplate::Bend, BendTemplate::BendRelease, BendTemplate::PreBend,
@@ -2870,7 +2870,7 @@ void NoteGrid::contextMenuEvent(QContextMenuEvent* event)
         {
             QAction* a = bend->addAction(bendTemplateName(templateValue), this, [this, templateValue] { (void)setBendTemplate(templateValue); });
             a->setCheckable(true);
-            a->setChecked(form && *form == templateValue);
+            a->setChecked(shape && *shape == templateValue);
         }
         bend->addSeparator();
         for (const double h : bendHeights())
@@ -2999,9 +2999,9 @@ void NoteGrid::wheelEvent(QWheelEvent* event)
         if (height)
         {
             // the height goes in whole steps: a fine wheel accumulates until it makes one detent
-            m_radRest += notches;
-            const int whole = m_radRest / 120;
-            m_radRest -= whole * 120;
+            m_wheelRest += notches;
+            const int whole = m_wheelRest / 120;
+            m_wheelRest -= whole * 120;
             if (whole != 0)
                 setRowPercent(m_rowPercent + whole * lumi::ui::Axis::kHeightStep,
                                  static_cast<int>(event->position().y()));
@@ -3409,7 +3409,7 @@ void InstrumentEditor::setupUI()
     slider(m_loudness, false);
     slider(m_pan, true);
 
-    connect(m_grid, &NoteGrid::changed, this, [this](const Pattern& fresh, const QString& was) {
+    connect(m_grid, &NoteGrid::changed, this, [this](const Pattern& fresh, const QString& what) {
         Loop version = m_loop;
         Pattern* target = patternIn(version, m_pattern);
         if (target == nullptr) return;
@@ -3425,7 +3425,7 @@ void InstrumentEditor::setupUI()
             showAll();  // nothing changed: the grid shows again what applies
             return;
         }
-        Q_EMIT edited(version, was);
+        Q_EMIT edited(version, what);
     });
     connect(m_grid, &NoteGrid::toneRequested, this, &InstrumentEditor::toneRequested);
     connect(m_grid, &NoteGrid::selectionChanged, this, &InstrumentEditor::showSelection);

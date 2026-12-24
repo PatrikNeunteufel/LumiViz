@@ -35,7 +35,7 @@ struct PathBox
     QString title;             ///< „Filter"
     QString value;              ///< the line below: "High-pass ×2.3"
     bool dashed = false;  ///< dashed border: it exists exactly once (Envelope)
-    bool matt = false;         ///< gray text: it is not doing anything right now (switched off, skipped)
+    bool dimmed = false;         ///< gray text: it is not doing anything right now (switched off, skipped)
     QString help;             ///< Tooltip; empty = the general one
     /// The box stands for several that are not the same in everything (Clip
     /// effects with several clips; finding Patrik S119, decisions X5 a and

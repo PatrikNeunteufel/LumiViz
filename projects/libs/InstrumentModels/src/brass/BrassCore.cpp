@@ -284,7 +284,7 @@ const std::vector<Field<BrassPerformance>>& fields()
         v.push_back(number<BrassPerformance>("pressureMost", "Tuning: blowing pressure at most (0 = no limit)", "Blowing", "Pa", 0.0, 1e5,
                                      &BrassPerformance::pressureMaxPa));
         v.push_back(number<BrassPerformance>("untunedThreshold", "Threshold without tuning", "Blowing", "Pa", 1.0, 1e5, &BrassPerformance::thresholdWithoutTuningPa));
-        v.push_back(number<BrassPerformance>("attackTime", "Rise of the pressure", "Blowing", "s", 1e-4, 1.0, &BrassPerformance::anblasS));
+        v.push_back(number<BrassPerformance>("attackTime", "Rise of the pressure", "Blowing", "s", 1e-4, 1.0, &BrassPerformance::blowS));
         v.push_back(number<BrassPerformance>("pressureRelease", "Release of the pressure", "Blowing", "s", 1e-4, 2.0, &BrassPerformance::detachS));
         v.push_back(number<BrassPerformance>("slideTime", "Slide movement", "Blowing", "s", 1e-3, 2.0, &BrassPerformance::slideMotionS));
         // 34m-10h-1, 34m-10h-2 (BH1 a, BH3 a): at the change between two slurred notes; adjustable in the Creator since

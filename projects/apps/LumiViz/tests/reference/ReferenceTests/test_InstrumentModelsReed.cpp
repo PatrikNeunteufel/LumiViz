@@ -1251,12 +1251,12 @@ TEST_CASE("InstrumentModels 34j-6 measurement case freeReed: the target quantiti
         std::vector<double> l(static_cast<std::size_t>(3 * count));
         parallelPer(l.size(), [&](std::size_t k) { l[k] = toneLufs(s, s.noteMin + static_cast<int>(k / 3), 0.5 * static_cast<double>(k % 3)); });
         double tlo[3] = {1e9, 1e9, 1e9}, thi[3] = {-1e9, -1e9, -1e9};
-        int still = 0;
+        int silent = 0;
         for (std::size_t k = 0; k < l.size(); ++k)
         {
             if (l[k] <= lumi::audio::kLufsSilence + 1.0)
             {
-                ++still;
+                ++silent;
                 continue;
             }
             tlo[k % 3] = std::min(tlo[k % 3], l[k]);
@@ -1264,7 +1264,7 @@ TEST_CASE("InstrumentModels 34j-6 measurement case freeReed: the target quantiti
         }
         std::snprintf(zz, sizeof zz, "**Ton %s** (alle Choere, Gehaeuse, Bezug): Lautheit ueber den Umfang bei Expression 0 / 0,5 / 1: %.1f / %.1f / %.1f LU, "
                       "%d still\n",
-                      s.name.c_str(), thi[0] - tlo[0], thi[1] - tlo[1], thi[2] - tlo[2], still);
+                      s.name.c_str(), thi[0] - tlo[0], thi[1] - tlo[1], thi[2] - tlo[2], silent);
         o << zz;
         MESSAGE(zz);
     }
@@ -1326,14 +1326,14 @@ TEST_CASE("InstrumentModels 34j-6 measurement case freeReed: the target quantiti
         parallelPer(notes.size(), [&](std::size_t i) {
             const int n = notes[i];
             const double f0 = valueAtNote(s.naturalFrequencyPerNote, n, Scale::Logarithmic);
-            const auto miss = [&](double f) { return lumi::measure::measureReedKey(s, f0, n, windCenter(s), f); };
-            const double openHz = miss(1.0).hz;
+            const auto measureTone = [&](double f) { return lumi::measure::measureReedKey(s, f0, n, windCenter(s), f); };
+            const double openHz = measureTone(1.0).hz;
             std::vector<std::pair<double, double>> trueValues = {{1.0, 0.0}};
             double last = 1.0, first = 0.0;
             for (int k = 1; k <= 32; ++k)
             {
                 const double f = std::exp2(-k / 8.0);
-                const lumi::measure::ReedKey x = miss(f);
+                const lumi::measure::ReedKey x = measureTone(f);
                 if (!x.speaks)
                 {
                     first = f;
@@ -1346,7 +1346,7 @@ TEST_CASE("InstrumentModels 34j-6 measurement case freeReed: the target quantiti
             for (int r = 0; r < 12 && first > 0.0 && goodF / first > 1.01; ++r)
             {
                 const double center = std::sqrt(goodF * first);
-                const lumi::measure::ReedKey x = miss(center);
+                const lumi::measure::ReedKey x = measureTone(center);
                 if (x.speaks)
                 {
                     goodF = center;
@@ -1364,7 +1364,7 @@ TEST_CASE("InstrumentModels 34j-6 measurement case freeReed: the target quantiti
                     if (f > goodF)
                     {
                         const auto it = std::find_if(trueValues.begin(), trueValues.end(), [&](const auto& w) { return std::abs(w.first / f - 1.0) < 1e-9; });
-                        p.emplace_back(f, it != trueValues.end() ? it->second : 1200.0 * std::log2(miss(f).hz / openHz));
+                        p.emplace_back(f, it != trueValues.end() ? it->second : 1200.0 * std::log2(measureTone(f).hz / openHz));
                     }
                 p.emplace_back(goodF, goodC);
                 for (const auto& [f, c] : trueValues)

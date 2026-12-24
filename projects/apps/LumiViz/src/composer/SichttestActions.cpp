@@ -122,20 +122,20 @@ Result playheadAction(VisualizerWidget& host, const QJsonObject& arguments)
 
 Result playback(VisualizerWidget& host, const QJsonObject& arguments)
 {
-    const QString was = lumi::sichttest::argument(arguments, QStringLiteral("wert")).toLower();
+    const QString what = lumi::sichttest::argument(arguments, QStringLiteral("wert")).toLower();
     Session& session = Session::forWidget(host);
-    if (was == QLatin1String("start"))
+    if (what == QLatin1String("start"))
     {
         if (!session.loaded()) return errorText(QStringLiteral("No composition is loaded."));
         session.play();
         return session.running() ? ok() : errorText(QStringLiteral("The composition does not play."));
     }
-    if (was == QLatin1String("pause"))
+    if (what == QLatin1String("pause"))
     {
         session.pause();
         return ok();
     }
-    if (was == QLatin1String("stopp") || was == QLatin1String("stop"))
+    if (what == QLatin1String("stopp") || what == QLatin1String("stop"))
     {
         session.stop();
         return ok();

@@ -166,9 +166,9 @@ TEST_SUITE("LoopWaveBarRuler")
         axis.setDecoder(&threeSeconds);
         Loop last;
         QStringList reported;
-        QObject::connect(&axis, &BarRuler::edited, [&](const Loop& fresh, const QString& was) {
+        QObject::connect(&axis, &BarRuler::edited, [&](const Loop& fresh, const QString& what) {
             last = fresh;
-            reported << was;
+            reported << what;
         });
         QString title;
         BarRuler::setFileChoiceForTests([&](bool, const QString& t, const QString&, const QString&) {

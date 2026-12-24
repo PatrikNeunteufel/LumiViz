@@ -886,7 +886,7 @@ bool ClipEffectWindow::setEffectsOn(bool on)
     return true;
 }
 
-bool ClipEffectWindow::change(const std::function<void(ClipEffects&)>& was)
+bool ClipEffectWindow::change(const std::function<void(ClipEffects&)>& what)
 {
     if (m_places.empty()) return false;
     Loop fresh = m_loop;
@@ -895,12 +895,12 @@ bool ClipEffectWindow::change(const std::function<void(ClipEffects&)>& was)
         const ClipPlace& place = m_places[static_cast<std::size_t>(slot)];
         const int clip = findClip(fresh, place);
         if (clip < 0) continue;
-        was(fresh.channels[static_cast<std::size_t>(place.channel)].clips[static_cast<std::size_t>(clip)].effects);
+        what(fresh.channels[static_cast<std::size_t>(place.channel)].clips[static_cast<std::size_t>(clip)].effects);
     }
     return notify(fresh);
 }
 
-bool ClipEffectWindow::changeAll(const std::function<void(ClipEffects&)>& was)
+bool ClipEffectWindow::changeAll(const std::function<void(ClipEffects&)>& what)
 {
     if (m_places.empty()) return false;
     Loop fresh = m_loop;
@@ -908,7 +908,7 @@ bool ClipEffectWindow::changeAll(const std::function<void(ClipEffects&)>& was)
     {
         const int clip = findClip(fresh, place);
         if (clip < 0) continue;
-        was(fresh.channels[static_cast<std::size_t>(place.channel)].clips[static_cast<std::size_t>(clip)].effects);
+        what(fresh.channels[static_cast<std::size_t>(place.channel)].clips[static_cast<std::size_t>(clip)].effects);
     }
     return notify(fresh);
 }

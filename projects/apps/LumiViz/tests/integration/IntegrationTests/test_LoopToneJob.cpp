@@ -63,7 +63,7 @@ struct JobApp
 };
 
 /// A sine of 440 Hz, one second, stereo: what the fake decoder makes of every existing file.
-std::vector<float> sinus(int rate)
+std::vector<float> sine(int rate)
 {
     std::vector<float> values;
     for (int i = 0; i < rate; ++i)
@@ -132,7 +132,7 @@ TEST_SUITE("Loop tone job")
         std::atomic<int> decoded{0};
         const Decoder decoder = [&decoded](const QString& file, int rate, double) {
             ++decoded;
-            return QFileInfo::exists(file) ? sinus(rate) : std::vector<float>{};
+            return QFileInfo::exists(file) ? sine(rate) : std::vector<float>{};
         };
 
         // --- on the calling thread
@@ -183,7 +183,7 @@ TEST_SUITE("Loop tone job")
         const Decoder decoder = [&](const QString&, int rate, double) {
             inside = true;
             while (!free) std::this_thread::yield();
-            return sinus(rate);
+            return sine(rate);
         };
         toneCache().clear();
         ToneJob job(names, kRate, decoder);

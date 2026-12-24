@@ -1126,12 +1126,12 @@ TEST_CASE("Lyrics Trail S90 LB1: the trail adopts the line image with word statu
     const int hH = band(layerHalf, 0, 240).bright;
     const int hV = band(layerFull, 0, 240).bright;
     MESSAGE("Layer: bright with half a line " << hH << ", with a whole one " << hV);
-    if (const QString schnapp = qEnvironmentVariable("LUMIVIZ_LB1_SNAP"); !schnapp.isEmpty())
+    if (const QString snapFile = qEnvironmentVariable("LUMIVIZ_LB1_SNAP"); !snapFile.isEmpty())
     {
-        layerHalf.save(schnapp + "/trail_ebene_halb.png");
-        layerFull.save(schnapp + "/trail_ebene_voll.png");
-        run(half, tp, false, 12800, 13100).save(schnapp + "/trail_kette_halb.png");
-        run(full, tp, false, 12800, 13100).save(schnapp + "/trail_kette_voll.png");
+        layerHalf.save(snapFile + "/trail_ebene_halb.png");
+        layerFull.save(snapFile + "/trail_ebene_voll.png");
+        run(half, tp, false, 12800, 13100).save(snapFile + "/trail_kette_halb.png");
+        run(full, tp, false, 12800, 13100).save(snapFile + "/trail_kette_voll.png");
     }
     CHECK(hH > 0);
     CHECK(hH < hV * 0.9);
@@ -1345,7 +1345,7 @@ TEST_CASE("Lyrics S90 LB1b: preview lines — size; weight; placement; line spac
     };
     // `previewBright`: the preview line is bright and the running one dark —
     // or the other way round. This way each of the two can be measured alone.
-    const auto miss = [](LyricsParams lp, bool previewBright) {
+    const auto measureTone = [](LyricsParams lp, bool previewBright) {
         lp.fontHeight = -24;
         lp.outline = false;
         lp.previewLines = 1;
@@ -1388,8 +1388,8 @@ TEST_CASE("Lyrics S90 LB1b: preview lines — size; weight; placement; line spac
     };
 
     const LyricsParams defaultValue;
-    const Image row = miss(defaultValue, false);
-    const Image preview = miss(defaultValue, true);
+    const Image row = measureTone(defaultValue, false);
+    const Image preview = measureTone(defaultValue, true);
     REQUIRE(row.bright > 0);
     REQUIRE(preview.bright > 0);
     const double distance = preview.y - row.y;
@@ -1398,47 +1398,47 @@ TEST_CASE("Lyrics S90 LB1b: preview lines — size; weight; placement; line spac
     // Size: half the font size = about a quarter of the area; the running one stays
     LyricsParams tiny;
     tiny.previewScale = 50;
-    CHECK(miss(tiny, true).bright < preview.bright * 0.4);
-    CHECK(miss(tiny, true).bright > preview.bright * 0.1);
-    CHECK(miss(tiny, false).bright == row.bright);
-    CHECK(miss(tiny, false).y == doctest::Approx(row.y));
+    CHECK(measureTone(tiny, true).bright < preview.bright * 0.4);
+    CHECK(measureTone(tiny, true).bright > preview.bright * 0.1);
+    CHECK(measureTone(tiny, false).bright == row.bright);
+    CHECK(measureTone(tiny, false).y == doctest::Approx(row.y));
     LyricsParams large;
     large.previewScale = 150;
-    CHECK(miss(large, true).bright > preview.bright * 1.7);
+    CHECK(measureTone(large, true).bright > preview.bright * 1.7);
 
     // Weight: normal instead of bold — thinner, so fewer bright pixels
     LyricsParams thin;
     thin.previewWeight = 400;
-    CHECK(miss(thin, true).bright < preview.bright * 0.95);
-    CHECK(miss(thin, false).bright == row.bright);  // the running one stays bold
+    CHECK(measureTone(thin, true).bright < preview.bright * 0.95);
+    CHECK(measureTone(thin, false).bright == row.bright);  // the running one stays bold
     LyricsParams bold;
     bold.previewWeight = 700;  // like the line itself: nothing changes
-    CHECK(miss(bold, true).bright == preview.bright);
+    CHECK(measureTone(bold, true).bright == preview.bright);
 
     // Placement: 10 % of 320 px to the right, 20 % of 240 px down
     LyricsParams placement;
     placement.previewXShift = 10;
     placement.previewYShift = 20;
-    const Image shifted = miss(placement, true);
+    const Image shifted = measureTone(placement, true);
     CHECK(shifted.bright == preview.bright);
     CHECK(shifted.x == doctest::Approx(preview.x + 32.0).epsilon(0.01));
     CHECK(shifted.y == doctest::Approx(preview.y + 48.0).epsilon(0.01));
-    CHECK(miss(placement, false).x == doctest::Approx(row.x));
-    CHECK(miss(placement, false).y == doctest::Approx(row.y));
+    CHECK(measureTone(placement, false).x == doctest::Approx(row.x));
+    CHECK(measureTone(placement, false).y == doctest::Approx(row.y));
 
     // Line spacing: twice as wide (230 instead of 115 %)
     LyricsParams farEnd;
     farEnd.lineSpacing = 230;
-    CHECK(miss(farEnd, true).y - miss(farEnd, false).y ==
+    CHECK(measureTone(farEnd, true).y - measureTone(farEnd, false).y ==
           doctest::Approx(2.0 * distance).epsilon(0.05));
 
     // by script: the fields are script variables (Init, because they rasterize anew)
     LyricsParams script;
     script.initCode = "previewscale = 50; previewyshift = 20;";
-    const Image s = miss(script, true);
+    const Image s = measureTone(script, true);
     LyricsParams bothParams = tiny;
     bothParams.previewYShift = 20;
-    const Image f = miss(bothParams, true);
+    const Image f = measureTone(bothParams, true);
     // (with a script the graphics card assembles the line from masks, without one
     // the CPU rasterizes — the edges differ by fractions of a pixel)
     MESSAGE("Preview 50 %: bright pixels by script (masks) " << s.bright << ", by field (CPU) " << f.bright);
@@ -1525,9 +1525,9 @@ TEST_CASE("Lyrics S90 LB2: the current word — color; size; Reflow/Overlay; flo
         }
         return vis.debugGrabRootSurface();
     };
-    const QString schnapp = qEnvironmentVariable("LUMIVIZ_LB1_SNAP");
+    const QString snapFile = qEnvironmentVariable("LUMIVIZ_LB1_SNAP");
     const auto remember = [&](const QImage& img, const char* name) {
-        if (!schnapp.isEmpty()) img.save(schnapp + '/' + QLatin1String(name) + ".png");
+        if (!snapFile.isEmpty()) img.save(snapFile + '/' + QLatin1String(name) + ".png");
         return img;
     };
 
@@ -2110,7 +2110,7 @@ TEST_CASE("Lyrics S90: one font size per song — long lines determine font and 
         int height = 0;  ///< Height of the bright line
         int y = 0;      ///< its top edge
     };
-    const auto miss = [](int textFont, bool previewBright) {
+    const auto measureTone = [](int textFont, bool previewBright) {
         LyricsParams lp;
         lp.fontHeight = -textFont;
         lp.outline = false;
@@ -2150,10 +2150,10 @@ TEST_CASE("Lyrics S90: one font size per song — long lines determine font and 
     // the same size, and the line spacing goes along: same
     // line height, same spacing, same placement. (Until S90 the spacing followed
     // the font size that was set: same letters, but 1.5 times the spacing.)
-    const Mass z40 = miss(40, false);
-    const Mass z60 = miss(60, false);
-    const Mass v40 = miss(40, true);
-    const Mass v60 = miss(60, true);
+    const Mass z40 = measureTone(40, false);
+    const Mass z60 = measureTone(60, false);
+    const Mass v40 = measureTone(40, true);
+    const Mass v60 = measureTone(60, true);
     MESSAGE("Font 40: line y=" << z40.y << " h=" << z40.height << ", preview y=" << v40.y
             << " h=" << v40.height << " | Font 60: line y=" << z60.y << " h=" << z60.height
             << ", preview y=" << v60.y);
@@ -2165,7 +2165,7 @@ TEST_CASE("Lyrics S90: one font size per song — long lines determine font and 
     CHECK(std::abs(v40.height - z40.height) <= 1);
     // Lower limit 50 %: at 200 px the line does not fit even at half the font size
     // — it is then shrunk further on its own and is still completely in the image
-    const Mass z200 = miss(200, false);
+    const Mass z200 = measureTone(200, false);
     CHECK(z200.height > 0);
     CHECK(z200.height <= z40.height + 1);
 
@@ -2301,7 +2301,7 @@ TEST_CASE("Lyrics S90 LB1: scenes of the Lyrics node (snapshots for the comparis
     namespace ly = lumi::multieffect::lyrics;
     MultiEffectVisualizer::notifyPlayState(false);
     MultiEffectVisualizer::setKaraokeLayer(false);
-    const QString schnapp = qEnvironmentVariable("LUMIVIZ_LB1_SNAP");
+    const QString snapFile = qEnvironmentVariable("LUMIVIZ_LB1_SNAP");
     const char* synced = "[00:10.00]MMMM <00:11.50>gggg\n[00:13.00]IIII jjjj\n"
                            "[00:16.00]Third line\n[00:19.00]Fourth\n";
 
@@ -2336,7 +2336,7 @@ TEST_CASE("Lyrics S90 LB1: scenes of the Lyrics node (snapshots for the comparis
         vis.render(1.0f / 60.0f);
         const QImage img = layer ? vis.debugGrabWithKaraoke() : vis.debugGrabRootSurface();
         MultiEffectVisualizer::setKaraokeLayer(false);
-        if (!schnapp.isEmpty()) img.save(schnapp + '/' + QLatin1String(name) + ".png");
+        if (!snapFile.isEmpty()) img.save(snapFile + '/' + QLatin1String(name) + ".png");
         return img;
     };
     // does the image differ from the bare background?
@@ -2780,13 +2780,13 @@ TEST_CASE("Karaoke layer S88: blend modes of the line compute as stated; the out
     REQUIRE(inner.size() > 300);
 
     // Expectation per mode for source white, coverage 1, over (64,128,192)
-    struct Fall
+    struct Case
     {
         int kind;
         const char* name;
         int r, g, b;
     };
-    const Fall cases[] = {
+    const Case cases[] = {
         {1, "1_additive", 255, 255, 255},
         {2, "2_5050", 160, 192, 224},
         {3, "3_subtract", 0, 0, 0},
@@ -2806,7 +2806,7 @@ TEST_CASE("Karaoke layer S88: blend modes of the line compute as stated; the out
         }
         return n;
     };
-    for (const Fall& f : cases)
+    for (const Case& f : cases)
     {
         CAPTURE(f.name);
         const QImage image = window(f.kind, 100, 1, 11000, f.name);
@@ -3348,20 +3348,20 @@ TEST_CASE("Lyrics S88: blend modes on the node compute as in the karaoke layer")
             if (normal.pixel(x, y) == qRgb(0, 0, 0)) ++blackNormal;
     REQUIRE(blackNormal > 100);  // the outline with Replace
 
-    struct Fall
+    struct Case
     {
         int kind;
         const char* name;
         int r, g, b;
     };
     // Source white, coverage 1, over (64,128,192) — the same table as for the layer
-    const Fall cases[] = {
+    const Case cases[] = {
         {1, "1_additive", 255, 255, 255}, {2, "2_5050", 160, 192, 224},
         {3, "3_subtract", 0, 0, 0},       {4, "4_invert", 191, 127, 63},
         {5, "5_xor", 191, 127, 63},       {6, "6_multiply", 64, 128, 192},
         {7, "7_maximum", 255, 255, 255},  {8, "8_minimum", 64, 128, 192},
     };
-    for (const Fall& f : cases)
+    for (const Case& f : cases)
     {
         CAPTURE(f.name);
         const QImage img = image(f.kind, f.name);
@@ -3637,10 +3637,10 @@ TEST_CASE("Lyrics Trail S87: in a list with feedback the line drifts away to the
         double sum = 0.0;  ///< Brightness over everything
         double y = 0.0;      ///< Center of gravity in y
     };
-    const QString schnapp = qEnvironmentVariable("LUMIVIZ_TRAIL_SNAP");
+    const QString snapFile = qEnvironmentVariable("LUMIVIZ_TRAIL_SNAP");
     const auto imageAt = [&](int frame) {
         const QImage img = vis.debugGrabRootSurface();
-        if (!schnapp.isEmpty()) img.save(schnapp + QStringLiteral("/trail_%1.png").arg(frame, 3, 10, QLatin1Char('0')));
+        if (!snapFile.isEmpty()) img.save(snapFile + QStringLiteral("/trail_%1.png").arg(frame, 3, 10, QLatin1Char('0')));
         Image b;
         double weighted = 0.0;
         for (int y = 0; y < img.height(); ++y)
@@ -3826,9 +3826,9 @@ TEST_CASE("Modulation F4d: LFO rate in beats — on the beat; in phase; follows 
     // File: rateBeats is stored too and is missing if the LFO runs freely
     ChainNode n;
     n.params = BloomParams{};
-    FieldModulation m = mod("intensity", ModSource::LfoSinus, 0.1, 2.0);
+    FieldModulation m = mod("intensity", ModSource::LfoSine, 0.1, 2.0);
     m.rateBeats = 4.0;
-    n.mods = {m, mod("radius", ModSource::LfoSinus, 0.1, 2.0)};
+    n.mods = {m, mod("radius", ModSource::LfoSine, 0.1, 2.0)};
     ChainNode root;
     root.params = ListParams{};
     root.children = {n};

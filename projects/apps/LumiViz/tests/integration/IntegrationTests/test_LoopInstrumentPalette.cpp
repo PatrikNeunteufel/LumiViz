@@ -390,8 +390,8 @@ TEST_CASE("Loop Instruments window in the editor: Browse opens it for the base â
     InstrumentEditor editor;  // not shown: no window
     Loop loop = probe();
     QStringList reported;
-    QObject::connect(&editor, &InstrumentEditor::edited, &editor, [&](const Loop& fresh, const QString& was) {
-        reported << was;
+    QObject::connect(&editor, &InstrumentEditor::edited, &editor, [&](const Loop& fresh, const QString& what) {
+        reported << what;
         loop = fresh;
         editor.setLoop(loop);  // like the panel: the version counts
     });

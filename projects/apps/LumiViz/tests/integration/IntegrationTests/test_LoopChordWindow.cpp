@@ -351,8 +351,8 @@ TEST_CASE("Loop chord window 26e-2: through the editor — Chords...; Use at the
 
     InstrumentEditor editor;
     QStringList reported;
-    QObject::connect(&editor, &InstrumentEditor::edited, &editor, [&](const Loop& fresh, const QString& was) {
-        reported << was;
+    QObject::connect(&editor, &InstrumentEditor::edited, &editor, [&](const Loop& fresh, const QString& what) {
+        reported << what;
         loop = fresh;
         editor.setLoop(loop);
     });

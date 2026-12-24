@@ -251,7 +251,7 @@ Specification specificationOf(const Vec& magnitude, const Partials& tt, double r
     }
     // magnitude on 0 … fs/2 (NFFT/2 + 1 positions), minimum phase through the cepstrum
     const std::size_t nh = kNfft / 2 + 1;
-    std::vector<cplx> spek(nh);
+    std::vector<cplx> spectrum(nh);
     Vec gu(nh);
     std::optional<Pchip> ip;
     if (v.fk.size() >= 2) ip.emplace(v.fk, v.g);
@@ -260,17 +260,17 @@ Specification specificationOf(const Vec& magnitude, const Partials& tt, double r
         const double fu = static_cast<double>(i) * (rate / 2.0) / static_cast<double>(nh - 1);
         double w = fu < v.fk.front() ? v.g.front() : (fu > v.fk.back() ? v.g.back() : (ip ? (*ip)(fu) : v.g.front()));
         gu[i] = std::max(w, 1e-6);
-        spek[i] = std::log(gu[i]);
+        spectrum[i] = std::log(gu[i]);
     }
     const core_models::Fft& fft = core_models::fft();
     Vec c(kNfft);
-    fft.backward(spek, c);
+    fft.backward(spectrum, c);
     for (std::size_t i = 1; i < kNfft / 2; ++i) c[i] *= 2.0;
     for (std::size_t i = kNfft / 2 + 1; i < kNfft; ++i) c[i] = 0.0;
-    fft.forward(c, spek);
+    fft.forward(c, spectrum);
     // phase: unwrap(angle(exp(X))) = Im X, unwrapped
     std::vector<cplx> e(nh);
-    for (std::size_t i = 0; i < nh; ++i) e[i] = std::exp(spek[i]);
+    for (std::size_t i = 0; i < nh; ++i) e[i] = std::exp(spectrum[i]);
     Vec ph = delayOf(e);
     for (double& p : ph) p = -p;
     Vec fu(nh);
@@ -2063,10 +2063,10 @@ std::optional<TableKey> designPerKey(const StringValues& string, double length, 
             // CE1 a: longer chains only as long as UL2 a does not hold
             if (M > kChainTarget && best && best->rating.holds()) break;
             std::vector<std::pair<Vec, Vec>> starts;
-            for (double fak : {1.02, 1.3})
+            for (double factor : {1.02, 1.3})
             {
                 Vec r0, th0;
-                startFrom(s.rest, std::min(s.fz.back() * fak, 19500.0), s.rate, M, r0, th0);
+                startFrom(s.rest, std::min(s.fz.back() * factor, 19500.0), s.rate, M, r0, th0);
                 starts.emplace_back(r0, th0);
             }
             if (M <= 4)
@@ -2183,14 +2183,14 @@ std::optional<TableString> designPerString(const StringValues& string, double sc
     {
         double qFactor;
         Series series;
-        double fak, reg;
+        double factor, reg;
         Rating b, h, a;
     };
     std::optional<Candidate> best;
-    for (const auto& [fak, reg] : std::vector<std::pair<double, double>>{{1.02, 0.05}, {1.02, 0.1}, {1.3, 0.05}, {1.3, 0.1}})
+    for (const auto& [factor, reg] : std::vector<std::pair<double, double>>{{1.02, 0.05}, {1.02, 0.1}, {1.3, 0.05}, {1.3, 0.1}})
     {
         Vec r0, th0;
-        startFrom(fret[0].rest, std::min(fret[0].fz.back() * fak, 19500.0), options.rate, M, r0, th0);
+        startFrom(fret[0].rest, std::min(fret[0].fz.back() * factor, 19500.0), options.rate, M, r0, th0);
         Series series;
         try
         {
@@ -2204,7 +2204,7 @@ std::optional<TableString> designPerString(const StringValues& string, double sc
         const double qFactor = (eb.evaluable && eh.evaluable && ea.evaluable)
                                  ? std::max({eb.centLargest, eh.centLargest, ea.centLargest})
                                  : std::numeric_limits<double>::infinity();
-        if (!best || qFactor < best->qFactor) best = Candidate{qFactor, series, fak, reg, eb, eh, ea};
+        if (!best || qFactor < best->qFactor) best = Candidate{qFactor, series, factor, reg, eb, eh, ea};
     }
     if (!best) return std::nullopt;
     for (int m = 0; m < M; ++m)
@@ -2212,7 +2212,7 @@ std::optional<TableString> designPerString(const StringValues& string, double sc
         t.radiusSeries.emplace_back(best->series.A.begin() + m * (P + 1), best->series.A.begin() + (m + 1) * (P + 1));
         t.angleSeries.emplace_back(best->series.B.begin() + m * (P + 1), best->series.B.begin() + (m + 1) * (P + 1));
     }
-    t.startFactor = best->fak;
+    t.startFactor = best->factor;
     t.damping = best->reg;
     t.fretsRating = best->b;
     t.halfRating = best->h;

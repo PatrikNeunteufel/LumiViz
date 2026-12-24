@@ -251,7 +251,7 @@ struct ToneBarMode
 {
     double hz = 0.0;
     double t60S = 0.0;
-    double form = 0.0;      ///< φ at the strike position
+    double shape = 0.0;      ///< φ at the strike position
     double pickup = 0.0;  ///< φ at the pickup
     double radiation = 0.0;
     bool torsion = false;

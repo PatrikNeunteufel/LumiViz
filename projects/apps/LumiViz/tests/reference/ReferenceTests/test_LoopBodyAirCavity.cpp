@@ -152,7 +152,7 @@ Computed compute(const kp::BuildPlan& plan, const kp::PlateElement& element, dou
     {
         kp::Mode mode;
         mode.frequencyHz = std::sqrt(std::max(0.0, solver.eigenvalues()(i))) / (2.0 * kPi);
-        mode.form.assign(solver.eigenvectors().col(i).data(), solver.eigenvectors().col(i).data() + n);
+        mode.shape.assign(solver.eigenvectors().col(i).data(), solver.eigenvectors().col(i).data() + n);
         g.modes.push_back(std::move(mode));
     }
     return g;
@@ -459,12 +459,12 @@ TEST_CASE("Loop body 34k-5 air cavity on the computed plate")
     const double area = kp::area(plan.plate);
     CHECK(evaluation.volumeM3(one) < area);
     CHECK(evaluation.volumeM3(one) > 0.7 * area);
-    std::vector<double> sum = r.modes[0].form;
-    for (std::size_t i = 0; i < sum.size(); ++i) sum[i] += 2.0 * r.modes[2].form[i];
+    std::vector<double> sum = r.modes[0].shape;
+    for (std::size_t i = 0; i < sum.size(); ++i) sum[i] += 2.0 * r.modes[2].shape[i];
     CHECK(evaluation.volumeM3(sum) ==
-          doctest::Approx(evaluation.volumeM3(r.modes[0].form) + 2.0 * evaluation.volumeM3(r.modes[2].form)).epsilon(1e-10));
+          doctest::Approx(evaluation.volumeM3(r.modes[0].shape) + 2.0 * evaluation.volumeM3(r.modes[2].shape)).epsilon(1e-10));
     // the first mode of the clamped plate has one antinode: it displaces volume
-    CHECK(std::abs(evaluation.volumeM3(r.modes[0].form)) > 1e-3);
+    CHECK(std::abs(evaluation.volumeM3(r.modes[0].shape)) > 1e-3);
 
     // a huge cavity: one mode of the air near 0 Hz, the modes of the plate stay
     plan.cavity = {1.0e9, 1.7, 30.0, "Test"};
@@ -504,7 +504,7 @@ TEST_CASE("Loop body 34k-5 air cavity on the computed plate")
     double lane = 0.0, target = g.alpha / g.acousticMass;
     for (const kp::ModeInBody& m : ml.modes) lane += std::pow(2.0 * kPi * m.frequencyHz, 2);
     for (const kp::Mode& m : r.modes)
-        target += std::pow(2.0 * kPi * m.frequencyHz, 2) + g.alpha * std::pow(evaluation.volumeM3(m.form), 2);
+        target += std::pow(2.0 * kPi * m.frequencyHz, 2) + g.alpha * std::pow(evaluation.volumeM3(m.shape), 2);
     CHECK(lane == doctest::Approx(target).epsilon(1e-9));
     // the share of the air sums to 1 over all modes
     double airSum = 0.0;
@@ -572,7 +572,7 @@ TEST_CASE("Loop body 34k-5 air cavity the bundled oud (KQ10 a; KQ42 a to KQ45 a)
     }
     // KQ44 a: the rosettes as mass at the rim of the hole — per hole a soft ring with its own material, 11.4 / 1 / 1 g,
     // almost without stiffness (E 10 MPa against 10 GPa of the wood)
-    const double rosetteGramm[3] = {11.4, 1.0, 1.0};
+    const double rosetteGrams[3] = {11.4, 1.0, 1.0};
     for (std::size_t j = 0; j < 3; ++j)
     {
         const kp::Rib& r = plan.ribs[7 + j];
@@ -583,7 +583,7 @@ TEST_CASE("Loop body 34k-5 air cavity the bundled oud (KQ10 a; KQ42 a to KQ45 a)
         CHECK_FALSE(material->source.empty());
         double length = 0.0;
         for (std::size_t q = 0; q + 1 < r.line.size(); ++q) length += std::hypot(r.line[q + 1].x - r.line[q].x, r.line[q + 1].y - r.line[q].y);
-        CHECK(1000.0 * material->density * length * r.width.front() * r.height.front() == doctest::Approx(rosetteGramm[j]).epsilon(0.01));
+        CHECK(1000.0 * material->density * length * r.width.front() * r.height.front() == doctest::Approx(rosetteGrams[j]).epsilon(0.01));
     }
     // the bridge: 17 cm long (Fig. 3), cross-section and wood assumed and fitted, 24.5 g
     REQUIRE(plan.bridges.size() == 1);
@@ -751,8 +751,8 @@ TEST_CASE("Loop body 34k-5 air cavity the bundled lute (KQ11 a; KQ12 a; LK1 a; L
         return 20.0 * std::log10(std::abs(y));
     };
     // a quantity against its bound; a known deviation (value != 0) lies outside and does not grow
-    auto check = [](const char* was, double measured, double bound, double known, double performance) {
-        CAPTURE(was);
+    auto check = [](const char* what, double measured, double bound, double known, double performance) {
+        CAPTURE(what);
         CAPTURE(measured);
         if (known == 0.0)
         {

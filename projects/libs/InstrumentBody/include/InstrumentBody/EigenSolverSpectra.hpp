@@ -377,7 +377,7 @@ private:
                 {
                     Mode mode;
                     mode.frequencyHz = result.frequenciesHz.back();
-                    mode.form.assign(g.phi.data(), g.phi.data() + n);
+                    mode.shape.assign(g.phi.data(), g.phi.data() + n);
                     a.perMode(mode);
                 }
             }

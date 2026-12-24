@@ -368,9 +368,9 @@ TEST_SUITE("LoopArrangement")
 
         int changes = 0;
         QString mostRecent;
-        QObject::connect(&axis, &BarRuler::edited, &axis, [&](const Loop& fresh, const QString& was) {
+        QObject::connect(&axis, &BarRuler::edited, &axis, [&](const Loop& fresh, const QString& what) {
             ++changes;
-            mostRecent = was;
+            mostRecent = what;
             axis.showEdited(fresh);
         });
         const auto click = [&axis](QPoint place, Qt::KeyboardModifiers add = Qt::NoModifier) {
@@ -517,9 +517,9 @@ TEST_SUITE("LoopArrangement")
 
         int changes = 0;
         QString mostRecent;
-        QObject::connect(&axis, &BarRuler::edited, &axis, [&](const Loop& fresh, const QString& was) {
+        QObject::connect(&axis, &BarRuler::edited, &axis, [&](const Loop& fresh, const QString& what) {
             ++changes;
-            mostRecent = was;
+            mostRecent = what;
             axis.showEdited(fresh);  // like the panel: the version comes back
         });
 
@@ -1079,19 +1079,19 @@ TEST_SUITE("LoopArrangement")
         CHECK(panel.loop().channels[0].gainDb == 0.0);
 
         // --- the wheel: 0.5 dB per notch, with Shift 0.1 dB; it does not scroll there
-        const auto rad = [&axis](QPoint place, int degree, Qt::KeyboardModifiers add = Qt::NoModifier) {
+        const auto wheel = [&axis](QPoint place, int degree, Qt::KeyboardModifiers add = Qt::NoModifier) {
             QWheelEvent event(QPointF(place), QPointF(axis.mapToGlobal(place)), QPoint(), QPoint(0, degree), Qt::NoButton,
                                  add, Qt::NoScrollPhase, false);
             QCoreApplication::sendEvent(&axis, &event);
         };
         const QRect field1 = axis.faderField(1);
-        rad(field1.center(), 240);
+        wheel(field1.center(), 240);
         CHECK(panel.loop().channels[1].gainDb == doctest::Approx(5.0));
-        rad(field1.center(), -120, Qt::ShiftModifier);
+        wheel(field1.center(), -120, Qt::ShiftModifier);
         CHECK(panel.loop().channels[1].gainDb == doctest::Approx(4.9));
-        rad(field1.center(), 60);  // half a notch: nothing yet
+        wheel(field1.center(), 60);  // half a notch: nothing yet
         CHECK(panel.loop().channels[1].gainDb == doctest::Approx(4.9));
-        rad(field1.center(), 60);
+        wheel(field1.center(), 60);
         CHECK(panel.loop().channels[1].gainDb == doctest::Approx(5.5));  // 4.9 + 0.5 = 5.4, rounded to the half dB
         // Ctrl+click: 0 dB
         mouse(axis, QEvent::MouseButtonPress, field1.center(), Qt::LeftButton, Qt::LeftButton, Qt::ControlModifier);

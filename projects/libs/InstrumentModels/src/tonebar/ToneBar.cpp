@@ -148,7 +148,7 @@ ToneBarModes toneBarModes(const ToneBarPerformance& s, const ToneBarStroke& a)
         m.hz = hz;
         const double xi = xi1 * std::pow(r, kappaXi);
         m.t60S = kLn1000 / (xi * 2.0 * kPi * hz);
-        m.form = shapeAt(f.modes[static_cast<std::size_t>(k)], f.beam, position);
+        m.shape = shapeAt(f.modes[static_cast<std::size_t>(k)], f.beam, position);
         m.pickup = shapeAt(f.modes[static_cast<std::size_t>(k)], f.beam, pickup);
         m.radiation = std::pow(static_cast<double>(k + 1), gExp);
         result.toneBar.push_back(m);
@@ -165,7 +165,7 @@ ToneBarModes toneBarModes(const ToneBarPerformance& s, const ToneBarStroke& a)
             ToneBarMode m;
             m.hz = hz;
             m.t60S = logw(s.torsionT60S, n);
-            m.form = std::sqrt(24.0) * offset * std::cos(k * kPi * position);
+            m.shape = std::sqrt(24.0) * offset * std::cos(k * kPi * position);
             m.pickup = 0.0;
             m.radiation = std::pow(static_cast<double>(k), gExp);
             m.torsion = true;
@@ -228,7 +228,7 @@ std::int64_t toneBarTail(const ToneBarPerformance& s, const ToneBarStroke& a, st
             const Complex d = std::sqrt(0.25 * (ls - lp) * (ls - lp) - p.coupling * p.coupling);
             sig = -std::max((0.5 * (ls + lp) + d).real(), (0.5 * (ls + lp) - d).real());
         }
-        if (std::abs(sm.form) > 1e-9) sigma = std::min(sigma, sig);
+        if (std::abs(sm.shape) > 1e-9) sigma = std::min(sigma, sig);
     }
     if (!(sigma < 1e299)) return 1;
     return std::clamp<std::int64_t>(static_cast<std::int64_t>(std::ceil(kLn1000 / sigma * a.rate)), 1, std::max<std::int64_t>(1, maxFrames));
@@ -249,7 +249,7 @@ void computeToneBarTone(const ToneBarPerformance& s, const ToneBarStroke& a, std
     std::vector<Mode> modes;
     for (const ToneBarMode& m : sm.toneBar)
     {
-        Mode mode = modeFrom(m.hz, m.t60S, mass, m.form, m.form, acoustic ? m.radiation : m.pickup,
+        Mode mode = modeFrom(m.hz, m.t60S, mass, m.shape, m.shape, acoustic ? m.radiation : m.pickup,
                             acoustic ? Output::Acceleration : Output::Displacement);
         modes.push_back(mode);
     }
@@ -375,7 +375,7 @@ void computeToneBarTone(const ToneBarPerformance& s, const ToneBarStroke& a, std
         const ToneBarModes smB = toneBarModes(sb, begin);
         for (std::size_t k = 0; k < bm.size() && k < smB.toneBar.size(); ++k)
         {
-            phiB[k] = smB.toneBar[k].form;
+            phiB[k] = smB.toneBar[k].shape;
             passThrough += phiB[k] * phiB[k] * dt / mass;
         }
         const double e = std::clamp(a.expression, 0.0, 1.0);

@@ -474,14 +474,14 @@ void DrumCore::compute(const ToneJob& job, std::vector<float>& tone, InnerQuanti
         tone.assign(static_cast<std::size_t>(std::max<Frames>(0, job.frames)), 0.0f);
         return;
     }
-    const auto will = [&](std::string_view name) {
+    const auto wanted = [&](std::string_view name) {
         return innerQuantities != nullptr && std::find(innerQuantities->requested.begin(), innerQuantities->requested.end(), name) != innerQuantities->requested.end();
     };
-    const bool measure = will("contact") || will("glide");
+    const bool measure = wanted("contact") || wanted("glide");
     DrumMeasurement measurement;
     computeDrumTone(m_performance, strokeFrom(m_performance, job), tone, job.frames, measure ? &measurement : nullptr);
-    if (will("contact")) innerQuantities->result.push_back(InnerQuantity{"contact", "s, N", {measurement.contactS, measurement.forcePeakN}});
-    if (will("glide")) innerQuantities->result.push_back(InnerQuantity{"glide", "cent", {measurement.glideCent}});
+    if (wanted("contact")) innerQuantities->result.push_back(InnerQuantity{"contact", "s, N", {measurement.contactS, measurement.forcePeakN}});
+    if (wanted("glide")) innerQuantities->result.push_back(InnerQuantity{"glide", "cent", {measurement.glideCent}});
 }
 
 }  // namespace lumi::core_models::drum

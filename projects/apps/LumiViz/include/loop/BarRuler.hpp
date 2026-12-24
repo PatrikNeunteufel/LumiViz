@@ -322,7 +322,7 @@ Q_SIGNALS:
     /// A clip was clicked — or the free area (then -1, -1).
     void selectionChanged();
     /// A change is finished: the new version and a word on it for undo.
-    void edited(const lumi::loop::Loop& fresh, const QString& was);
+    void edited(const lumi::loop::Loop& fresh, const QString& what);
     /// The editor of this base is to open.
     void editorRequested(const QString& pattern);
     /// *Record wave clip...* (stage 15k-1): record from this bar in this channel.
@@ -394,7 +394,7 @@ private:
     /// SPT-5: the menu in the tempo row; false = the place is not in it.
     bool tempoMenu(const QContextMenuEvent& event);
     /// SPT-5: sanitize a changed lane and report it as an undo step; false = nothing changed.
-    bool reportTempo(Loop fresh, const QString& was);
+    bool reportTempo(Loop fresh, const QString& what);
     int m_tempoIndex = -1;        ///< the grabbed point of the tempo lane
     bool m_tempoNew = false;      ///< the drag started with a new point
     bool m_tempoJumpNew = false;  ///< the drag started with Shift+click (a new jump)
@@ -426,7 +426,7 @@ private:
     void dragTo(QPoint place);
     void abortDrag();
     /// Show a self-created version, set the selection and report it.
-    void apply(const Loop& fresh, int channel, int clip, const QString& was);
+    void apply(const Loop& fresh, int channel, int clip, const QString& what);
 
     Loop m_loop;
     bool m_loaded = false;
@@ -461,7 +461,7 @@ private:
     int m_faderStartY = 0;
     double m_faderStartDb = 0.0;
     int m_faderUnderMouse = -1;   ///< highlighted while the mouse is over it
-    int m_faderRadRest = 0;      ///< a fine wheel accumulates until it reaches a notch
+    int m_faderWheelRest = 0;      ///< a fine wheel accumulates until it reaches a notch
 };
 
 }  // namespace lumi::loop

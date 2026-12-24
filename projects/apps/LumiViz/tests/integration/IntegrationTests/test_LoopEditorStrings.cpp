@@ -87,8 +87,8 @@ TEST_CASE("Loop instrument editor strings: String choice; the numbers; pin; out 
     InstrumentEditor editor;  // not shown: no window
     Loop loop = probe(file);
     QStringList reported;
-    QObject::connect(&editor, &InstrumentEditor::edited, &editor, [&](const Loop& fresh, const QString& was) {
-        reported << was;
+    QObject::connect(&editor, &InstrumentEditor::edited, &editor, [&](const Loop& fresh, const QString& what) {
+        reported << what;
         loop = fresh;
         editor.setLoop(loop);
     });

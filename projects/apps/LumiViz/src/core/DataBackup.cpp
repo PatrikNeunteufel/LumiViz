@@ -491,24 +491,24 @@ ImportResult importData(const QString& file, const QString& userFolder, const Im
             continue;
         }
 
-        Choice was = Choice::Mine;
+        Choice what = Choice::Mine;
         switch (choice.rule)
         {
-            case Rule::KeepMine: was = Choice::Mine; break;
-            case Rule::Replace: was = Choice::Imported; break;
-            case Rule::KeepBoth: was = Choice::Both; break;
+            case Rule::KeepMine: what = Choice::Mine; break;
+            case Rule::Replace: what = Choice::Imported; break;
+            case Rule::KeepBoth: what = Choice::Both; break;
             case Rule::PerFile:
             {
                 const auto match = choice.perFile.find(rel);
-                was = match == choice.perFile.end() ? Choice::Mine : match->second;
+                what = match == choice.perFile.end() ? Choice::Mine : match->second;
                 break;
             }
         }
-        if (was == Choice::Mine)
+        if (what == Choice::Mine)
         {
             ++result.skipped;
         }
-        else if (was == Choice::Imported)
+        else if (what == Choice::Imported)
         {
             if (!write(rel, entry)) return fail(rel);
             ++result.replaced;

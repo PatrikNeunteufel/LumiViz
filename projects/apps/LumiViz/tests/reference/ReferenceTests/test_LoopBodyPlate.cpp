@@ -175,7 +175,7 @@ TEST_CASE("Loop body 31c-3 shape functions")
 TEST_CASE("Loop body 31c-3 integration")
 {
     // ∫_triangle x^a y^b = a! b! / (a + b + 2)!
-    const auto fak = [](int z) {
+    const auto factorial = [](int z) {
         double f = 1.0;
         for (int i = 2; i <= z; ++i) f *= i;
         return f;
@@ -189,7 +189,7 @@ TEST_CASE("Loop body 31c-3 integration")
             {
                 double s = 0.0;
                 for (const auto& [x, y, w] : points) s += w * std::pow(x, a) * std::pow(y, b);
-                CHECK_MESSAGE(s == doctest::Approx(fak(a) * fak(b) / fak(a + b + 2)).epsilon(1e-12), "n ", n, " x^", a, " y^", b);
+                CHECK_MESSAGE(s == doctest::Approx(factorial(a) * factorial(b) / factorial(a + b + 2)).epsilon(1e-12), "n ", n, " x^", a, " y^", b);
             }
         }
     }
@@ -820,8 +820,8 @@ std::vector<std::array<double, 2>> navierAtPoint(const kp::Material& mat, double
             Eigen::GeneralizedSelfAdjointEigenSolver<Eigen::Matrix3d> l(k, m);
             const double place = std::sin(al * p.x) * std::sin(be * p.y);
             // vᵀ M v = 1 per area; integrated over the plate sin² · sin² = a b / 4
-            for (int ast = 0; ast < 3; ++ast)
-                out.push_back({l.eigenvalues()(ast), l.eigenvectors()(0, ast) * l.eigenvectors()(0, ast) * place * place * 4.0 / (a * b)});
+            for (int branch = 0; branch < 3; ++branch)
+                out.push_back({l.eigenvalues()(branch), l.eigenvectors()(0, branch) * l.eigenvectors()(0, branch) * place * place * 4.0 / (a * b)});
         }
     }
     std::sort(out.begin(), out.end());
@@ -946,8 +946,8 @@ TEST_CASE("Loop body KQ46 point springs")
         kp::Mode mode;
         mode.frequencyHz = hz(mm.lambda(0));
         const Eigen::VectorXd column = mm.shapes.col(0);
-        mode.form.assign(column.data(), column.data() + column.size());
-        const double w = kp::valueAt(from, mode.form);
+        mode.shape.assign(column.data(), column.data() + column.size());
+        const double w = kp::valueAt(from, mode.shape);
         const double share = spring * w * w / mm.lambda(0);  // U_F / U for a shape normalized with respect to M
         CHECK(share > 0.1);
         CHECK(share < 0.6);

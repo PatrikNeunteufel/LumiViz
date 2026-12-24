@@ -57,7 +57,7 @@ Pattern fullWave(const QString& file)
     w.followsTempo = true;
     w.pitchKind = PitchKind::Voice;
     w.autotune.rootNote = 9;
-    w.autotune.scale = Scale::Moll;
+    w.autotune.scale = Scale::Minor;
     w.autotune.strength = 0.8;
     w.autotune.speedMs = 35.0;
     w.autotune.sections = {{1.5, 2.0, 69, -12, 1.0, 0.0}, {2.5, 3.25, 72, 0, 0.6, 50.0}};

@@ -250,9 +250,9 @@ TEST_SUITE("Loop menus")
         int changes = 0;
         QString mostRecent;
         Loop last = drums();
-        QObject::connect(&editor, &DrumEditor::edited, &editor, [&](const Loop& fresh, const QString& was) {
+        QObject::connect(&editor, &DrumEditor::edited, &editor, [&](const Loop& fresh, const QString& what) {
             ++changes;
-            mostRecent = was;
+            mostRecent = what;
             last = fresh;
             editor.setLoop(fresh);
         });
@@ -438,10 +438,10 @@ TEST_SUITE("Loop menus")
         three.channels.push_back({QStringLiteral("Bass"), true, {}});
         axis.setLoop(three, true);
         Loop last = three;
-        QString was;
+        QString what;
         QObject::connect(&axis, &BarRuler::edited, &axis, [&](const Loop& fresh, const QString& w) {
             last = fresh;
-            was = w;
+            what = w;
             axis.showEdited(fresh);
         });
         // the center of a row, measured once at the start (after reordering, channel 0 has no clip any more)
@@ -464,7 +464,7 @@ TEST_SUITE("Loop menus")
             CHECK(axis.grab().save(image + QStringLiteral(".kanal.png")));
         mouse(QEvent::MouseButtonRelease, QPoint(10, center(2)), Qt::NoButton);
         CHECK(axis.draggedChannel() == -1);
-        CHECK(was == QStringLiteral("Move channel"));
+        CHECK(what == QStringLiteral("Move channel"));
         CHECK(last.channels[0].name == QStringLiteral("Perc"));
         CHECK(last.channels[1].name == QStringLiteral("Bass"));
         CHECK(last.channels[2].name == QStringLiteral("Drums"));
@@ -473,17 +473,17 @@ TEST_SUITE("Loop menus")
         CHECK(axis.selection()->pattern == QStringLiteral("B"));
 
         // --- a click without motion moves nothing; Esc aborts
-        was.clear();
+        what.clear();
         mouse(QEvent::MouseButtonPress, QPoint(10, center(0)), Qt::LeftButton);
         mouse(QEvent::MouseButtonRelease, QPoint(10, center(0)), Qt::NoButton);
-        CHECK(was.isEmpty());
+        CHECK(what.isEmpty());
         mouse(QEvent::MouseButtonPress, QPoint(10, center(0)), Qt::LeftButton);
         mouse(QEvent::MouseMove, QPoint(10, center(2)), Qt::LeftButton);
         QKeyEvent esc(QEvent::KeyPress, Qt::Key_Escape, Qt::NoModifier);
         QCoreApplication::sendEvent(&axis, &esc);
         CHECK(axis.draggedChannel() == -1);
         mouse(QEvent::MouseButtonRelease, QPoint(10, center(2)), Qt::NoButton);
-        CHECK(was.isEmpty());
+        CHECK(what.isEmpty());
 
         // --- right click: at the top Move channel up is gray; Move channel down puts it one lower
         right(axis, QPoint(10, center(0)));
@@ -512,10 +512,10 @@ TEST_SUITE("Loop menus")
         strike.sanitize();
         DrumEditor editor;  // laid out, but not on the screen: the rows need their position
         Loop last = strike;
-        QString was;
+        QString what;
         QObject::connect(&editor, &DrumEditor::edited, &editor, [&](const Loop& fresh, const QString& w) {
             last = fresh;
-            was = w;
+            what = w;
             editor.setLoop(fresh);
         });
         REQUIRE(editor.showPattern(strike, QStringLiteral("Grund")));
@@ -550,21 +550,21 @@ TEST_SUITE("Loop menus")
         if (const QString image = qEnvironmentVariable("LUMIVIZ_LOOP_UMSORTIEREN_BILD"); !image.isEmpty())
             CHECK(editor.grab().save(image + QStringLiteral(".spur.png")));
         mouse(0, QEvent::MouseButtonRelease, 2, Qt::NoButton);
-        CHECK(was == QStringLiteral("Move track"));
+        CHECK(what == QStringLiteral("Move track"));
         CHECK(names() == QStringList{QStringLiteral("Snare"), QStringLiteral("Hat"), QStringLiteral("Kick")});
         CHECK(last.pattern[0].rows[2][0] == doctest::Approx(1.0));  // the steps of the kick moved along
         CHECK(editor.grid()->track() == 2);
         CHECK(tick->isHidden());
 
         // --- Esc aborts
-        was.clear();
+        what.clear();
         mouse(0, QEvent::MouseButtonPress, 0, Qt::LeftButton);
         mouse(0, QEvent::MouseMove, 2, Qt::LeftButton);
         QKeyEvent esc(QEvent::KeyPress, Qt::Key_Escape, Qt::NoModifier);
         QCoreApplication::sendEvent(&editor, &esc);
         CHECK(editor.draggedTrack() == -1);
         mouse(0, QEvent::MouseButtonRelease, 2, Qt::NoButton);
-        CHECK(was.isEmpty());
+        CHECK(what.isEmpty());
 
         // --- right click: at the bottom Move track down is gray; Move track up
         editor.trackMenu(2, QPoint());

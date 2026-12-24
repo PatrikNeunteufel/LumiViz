@@ -959,7 +959,7 @@ private:
         std::string shapeRef;        ///< what `shapeForm` stands for
         bool shapeRead = false;       ///< `shapeRef` has been tried (even if it failed)
         std::uint64_t shapeVersion = 0;  ///< `drawingVersion` when reading (stage 20a)
-        lumi::shape::DrawShape shapeForm;
+        lumi::shape::DrawShape drawnShape;
         double shapeRoundTrip = 0.0;        ///< 0 … 1
 
         // XY Scope (S121): EEL quartet (Point per sample) and the gradient

@@ -227,7 +227,7 @@ QStringList core(Run& run, const Composition& target, bool withPlayback)
 }
 
 /// A first run and what it leaves behind.
-struct Fall
+struct Case
 {
     const char* name;
     std::function<void(Run&)> firstRun;  ///< empty = there was none
@@ -263,7 +263,7 @@ TEST_SUITE("ComposerSichttestStart")
         REQUIRE(dir.isValid());
         const QString transientFile = dir.filePath(QStringLiteral("weg.lvcomp"));
 
-        const std::vector<Fall> cases = {
+        const std::vector<Case> cases = {
             {"erster Start, nichts gemerkt", {}},
             {"dieselbe Vorlage lief, Resume aus", [&](Run& l) { REQUIRE(l.session().openFile(templateB)); }},
             {"andere Vorlage lief bei 0:25, Resume an",
@@ -325,14 +325,14 @@ TEST_SUITE("ComposerSichttestStart")
             QStringList first;       // the status after Vorbereiten in the first case
             QSet<QString> starts;   // the restored statuses, before Vorbereiten
 
-            for (const Fall& fall : cases)
+            for (const Case& testCase : cases)
             {
-                const std::string fallName = fall.name;
-                CAPTURE(fallName);
+                const std::string caseName = testCase.name;
+                CAPTURE(caseName);
                 QSettings().clear();
                 QFile::remove(transientFile);
 
-                if (fall.firstRun)
+                if (testCase.firstRun)
                 {
                     Run before;
                     if (!before.isSteady())
@@ -340,11 +340,11 @@ TEST_SUITE("ComposerSichttestStart")
                         MESSAGE("No visualizer or no visible window (headless?) — skipped");
                         return;
                     }
-                    fall.firstRun(before);
+                    testCase.firstRun(before);
                     QCoreApplication::processEvents();
                     before.session().saveState();  // as with aboutToQuit
                 }
-                if (fall.fileMissing) REQUIRE(QFile::remove(transientFile));
+                if (testCase.fileMissing) REQUIRE(QFile::remove(transientFile));
 
                 // --- the restart: new window, new panel, seam N4
                 Run run;
@@ -355,7 +355,7 @@ TEST_SUITE("ComposerSichttestStart")
                 }
                 const bool restored = restoreComposition(run.widget);
                 QCoreApplication::processEvents();
-                CHECK(restored == (static_cast<bool>(fall.firstRun) && !fall.fileMissing));
+                CHECK(restored == (static_cast<bool>(testCase.firstRun) && !testCase.fileMissing));
                 starts.insert(
                     (core(run, target, false)
                      << QStringLiteral("laeuft=%1").arg(run.session().running())
@@ -370,9 +370,9 @@ TEST_SUITE("ComposerSichttestStart")
                 CHECK_MESSAGE(status == first, status.join(QStringLiteral(" | ")).toStdString());
 
                 // what the four actions do NOT touch: it comes through from the settings
-                CHECK(run.session().loop() == fall.loop);
-                CHECK(run.session().sync() == fall.sync);
-                CHECK(run.checkBox("composerScrollWithPlayhead")->isChecked() == fall.followPlayhead);
+                CHECK(run.session().loop() == testCase.loop);
+                CHECK(run.session().sync() == testCase.sync);
+                CHECK(run.checkBox("composerScrollWithPlayhead")->isChecked() == testCase.followPlayhead);
 
                 if (path == Path::Load)
                 {
@@ -385,8 +385,8 @@ TEST_SUITE("ComposerSichttestStart")
                 else
                 {
                     // the path of Open Composition plays — unless the setting holds it
-                    CHECK(run.session().running() == !fall.openHolds);
-                    if (!fall.openHolds)
+                    CHECK(run.session().running() == !testCase.openHolds);
+                    if (!testCase.openHolds)
                         CHECK(wait([&] { return run.session().positionMs() > 300; }));
                 }
 

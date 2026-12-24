@@ -177,7 +177,7 @@ TEST_CASE("Loop family 1 34i the bundled instruments of family 1 carry their pre
     // the three on the core of the grand piano: values like the preset, the tone at key 60 bit for bit like IC
     const std::map<std::string, std::string> hammerNames = {
         {"upright_piano", "klasse1_Upright_m60_a-12"}, {"honky_tonk_piano", "klasse1_Honkytonk_m60_a-12"}, {"electric_grand_piano", "klasse1_CP70_m60_a-12"}};
-    const core_models::ParameterTable& htafel = hammer::coreType().table;
+    const core_models::ParameterTable& hammerTable = hammer::coreType().table;
     for (const hammer::Preset& v : hammer::templates())
     {
         CAPTURE(v.name);
@@ -188,17 +188,17 @@ TEST_CASE("Loop family 1 34i the bundled instruments of family 1 carry their pre
         CHECK(s.coreName == QStringLiteral("hammerString"));
         REQUIRE(actual.keyboard.has_value());
         CHECK(*actual.keyboard == keyboardOf(v.name));
-        CHECK(core_models::isUnmeasured(htafel, s.coreValues));
+        CHECK(core_models::isUnmeasured(hammerTable, s.coreValues));
         core_models::Values target = hammer::valuesOf(v);
-        REQUIRE(core_models::sanitizeValues(htafel, target).empty());
-        for (const core_models::ParameterSpec& a : htafel.values)
+        REQUIRE(core_models::sanitizeValues(hammerTable, target).empty());
+        for (const core_models::ParameterSpec& a : hammerTable.values)
         {
             CAPTURE(a.name);
             const core_models::Value* w = s.coreValues.find(a.name);
             REQUIRE(w != nullptr);
             CHECK_MESSAGE(*w == *target.find(a.name), "stale — LUMIVIZ_KLASSE1_INSTRUMENTE_SCHREIBEN=1, instrument_catalog.py");
         }
-        CHECK(core_models::keyRangeOf(htafel, s.coreValues) == v.keyRange);
+        CHECK(core_models::keyRangeOf(hammerTable, s.coreValues) == v.keyRange);
         hammer::HammerStrike a;
         a.key = 60;
         a.hz = 440.0 * std::exp2((60 - 69) / 12.0);

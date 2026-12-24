@@ -340,8 +340,8 @@ Point centerOf(const Path& path, const Piece& s)
 ToneShape toneShape(const Drawing& drawing, int contour)
 {
     Path path = plane(drawing, contour);
-    ToneShape form;
-    if (path.pieces.empty()) return form;
+    ToneShape shape;
+    if (path.pieces.empty()) return shape;
 
     if (path.polylines.size() == 1)
     {
@@ -355,18 +355,18 @@ ToneShape toneShape(const Drawing& drawing, int contour)
         ToneContour one;
         one.series = series(points);
         one.series.center = Point{0.0, 0.0};  // zero anyway, apart from rounding
-        form.contours.push_back(std::move(one));
-        return form;
+        shape.contours.push_back(std::move(one));
+        return shape;
     }
 
     // --- the round trip: every piece according to its length, a jump in between (and back to the first)
     const std::size_t number = path.pieces.size();
-    form.jump = kJumpShare;
+    shape.jump = kJumpShare;
     std::vector<double> segmentLengths(path.polylines.size(), 0.0);
     for (std::size_t z = 0; z < path.polylines.size(); ++z) segmentLengths[z] = length(path.polylines[z]);
     double total = 0.0;
     for (const Piece& s : path.pieces) total += segmentLengths[s.tension] * s.keyRange;
-    const double forContours = 1.0 - form.jump * static_cast<double>(number);
+    const double forContours = 1.0 - shape.jump * static_cast<double>(number);
     // --- the mean of the whole way to the origin, the farthest point to 1
     Point mean{0.0, 0.0};
     std::vector<double> share(number, 0.0);
@@ -377,7 +377,7 @@ ToneShape toneShape(const Drawing& drawing, int contour)
         mean += share[i] * centerOf(path, s);
         const Point from = endOf(path, s);
         const Point to = startOf(path, path.pieces[(i + 1) % number]);
-        mean += form.jump * 0.5 * (from + to);
+        mean += shape.jump * 0.5 * (from + to);
     }
     double farthest = 0.0;
     for (const std::vector<Point>& tension : path.polylines)
@@ -398,9 +398,9 @@ ToneShape toneShape(const Drawing& drawing, int contour)
         one.share = share[i];
         one.start = s.from;
         one.keyRange = s.keyRange;
-        form.contours.push_back(std::move(one));
+        shape.contours.push_back(std::move(one));
     }
-    return form;
+    return shape;
 }
 
 std::vector<std::pair<QPointF, QPointF>> jumpLines(const Drawing& drawing)
@@ -436,34 +436,34 @@ bool bridgingAllowed(const Drawing& drawing, int from, int to)
     return root(from) != root(to);
 }
 
-Point toneValue(const ToneShape& form, double roundTrip, double harmonics, double highest)
+Point toneValue(const ToneShape& shape, double roundTrip, double harmonics, double highest)
 {
-    if (form.contours.empty()) return Point{0.0, 0.0};
-    if (form.contours.size() == 1) return value(form.contours.front().series, roundTrip, std::min(harmonics, std::max(1.0, highest)));
+    if (shape.contours.empty()) return Point{0.0, 0.0};
+    if (shape.contours.size() == 1) return value(shape.contours.front().series, roundTrip, std::min(harmonics, std::max(1.0, highest)));
 
     double u = roundTrip - std::floor(roundTrip);
-    const std::size_t number = form.contours.size();
+    const std::size_t number = shape.contours.size();
     // a piece that owns a part of the round trip is traversed correspondingly faster and carries proportionally
     // fewer; with a part of the contour (extent < 1) correspondingly more
     const auto partials = [&](const ToneContour& k) { return std::min(harmonics, std::max(1.0, highest * k.share / k.keyRange)); };
     const auto end = [](const ToneContour& k) { return k.keyRange >= 1.0 ? k.start : k.start + k.keyRange; };
     for (std::size_t i = 0; i < number; ++i)
     {
-        const ToneContour& k = form.contours[i];
+        const ToneContour& k = shape.contours[i];
         if (u < k.share) return value(k.series, k.start + u / k.share * k.keyRange, partials(k), /*withCenter=*/true);
         u -= k.share;
-        if (u < form.jump)
+        if (u < shape.jump)
         {
             // the jump: straight from where this piece ends to where the next one starts
-            const ToneContour& n = form.contours[(i + 1) % number];
+            const ToneContour& n = shape.contours[(i + 1) % number];
             const Point from = value(k.series, end(k), partials(k), true);
             const Point to = value(n.series, n.start, partials(n), true);
-            return from + (to - from) * (u / form.jump);
+            return from + (to - from) * (u / shape.jump);
         }
-        u -= form.jump;
+        u -= shape.jump;
     }
     // rounding at the end of the round trip: the start of the first one
-    const ToneContour& first = form.contours.front();
+    const ToneContour& first = shape.contours.front();
     return value(first.series, first.start, partials(first), true);
 }
 
@@ -479,8 +479,8 @@ std::shared_ptr<const ToneShape> toneShapeFor(const QString& ref, int contour)
     Drawing drawing;
     if (!ref.isEmpty() && getDrawing(ref, drawing))
     {
-        ToneShape form = toneShape(drawing, contour);
-        if (!form.empty()) fresh = std::make_shared<const ToneShape>(std::move(form));
+        ToneShape shape = toneShape(drawing, contour);
+        if (!shape.empty()) fresh = std::make_shared<const ToneShape>(std::move(shape));
     }
     const std::lock_guard<std::mutex> support(mutex());
     return rememberedShapes().emplace(key, std::move(fresh)).first->second;

@@ -172,8 +172,8 @@ TEST_CASE("Loop sound generator: silence without a program and the position stay
     (void)render(generator, 500);
     CHECK(generator.position() == 500);
     generator.setProgram(nullptr);
-    const std::vector<float> still = render(generator, 500);
-    CHECK(std::all_of(still.begin(), still.end(), [](float w) { return w == 0.0f; }));
+    const std::vector<float> silent = render(generator, 500);
+    CHECK(std::all_of(silent.begin(), silent.end(), [](float w) { return w == 0.0f; }));
     CHECK(generator.position() == 500);
 }
 
@@ -245,10 +245,10 @@ TEST_CASE("Loop kit: the engine decodes the sounds — stereo; at the requested 
     CHECK(bothSame);               // mono to both sides
     CHECK(peak == doctest::Approx(0.9f).epsilon(0.01));
 
-    const std::vector<float> um = engine.decodeStereo(kick, 48000, 30.0);
-    MESSAGE("kick.wav at 48000 Hz: " << um.size() / 2 << " samples");
-    CHECK(um.size() / 2 > 23900u);
-    CHECK(um.size() / 2 < 24100u);
+    const std::vector<float> resampled = engine.decodeStereo(kick, 48000, 30.0);
+    MESSAGE("kick.wav at 48000 Hz: " << resampled.size() / 2 << " samples");
+    CHECK(resampled.size() / 2 > 23900u);
+    CHECK(resampled.size() / 2 < 24100u);
 
     CHECK(engine.decodeStereo(kick, 44100, 0.1).size() / 2 == 4410u);
     CHECK(engine.decodeStereo(QStringLiteral("C:/gibts/nicht.wav"), 44100, 30.0).empty());

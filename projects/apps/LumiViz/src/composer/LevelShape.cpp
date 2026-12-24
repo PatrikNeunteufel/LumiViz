@@ -31,10 +31,10 @@ struct Part
 
 }  // namespace
 
-double curveValue(CurveShape form, double t)
+double curveValue(CurveShape shape, double t)
 {
     t = std::clamp(t, 0.0, 1.0);
-    switch (form)
+    switch (shape)
     {
         case CurveShape::SCurve: return t * t * (3.0 - 2.0 * t);
         case CurveShape::EaseIn: return t * t;
@@ -75,17 +75,17 @@ double bezierValue(const BezierHandles& grips, double t)
 
 double curveValue(const ShapePoint& point, double t)
 {
-    return point.form == CurveShape::Bezier ? bezierValue(point.bezier, t) : curveValue(point.form, t);
+    return point.shape == CurveShape::Bezier ? bezierValue(point.bezier, t) : curveValue(point.shape, t);
 }
 
-bool simple(const LevelShape& form)
+bool simple(const LevelShape& shape)
 {
-    return form.points.size() == 2;
+    return shape.points.size() == 2;
 }
 
 double LevelShape::value(double x) const
 {
-    if (points.empty()) return kind == FormKind::Fade ? std::clamp(x, 0.0, 1.0) : 1.0;
+    if (points.empty()) return kind == ShapeKind::Fade ? std::clamp(x, 0.0, 1.0) : 1.0;
     if (x <= points.front().x) return std::clamp(points.front().y, 0.0, 1.0);
     if (x >= points.back().x) return std::clamp(points.back().y, 0.0, 1.0);
     for (std::size_t i = 0; i + 1 < points.size(); ++i)
@@ -111,7 +111,7 @@ void LevelShape::sanitize()
     std::stable_sort(points.begin(), points.end(),
                      [](const ShapePoint& a, const ShapePoint& b) { return a.x < b.x; });
 
-    const bool fade = kind == FormKind::Fade;
+    const bool fade = kind == ShapeKind::Fade;
     if (points.empty() || points.front().x > 0.0)
         points.insert(points.begin(), ShapePoint{0.0, fade ? 0.0 : 1.0});
     // the last point at x = 1 — a single point at 0 does not count as the end
@@ -123,68 +123,68 @@ void LevelShape::sanitize()
     }
 }
 
-LevelShape simpleFade(CurveShape form, const BezierHandles& bezier)
+LevelShape simpleFade(CurveShape shape, const BezierHandles& bezier)
 {
     LevelShape f;
-    f.kind = FormKind::Fade;
-    f.points = {ShapePoint{0.0, 0.0, form, bezier}, ShapePoint{1.0, 1.0}};
+    f.kind = ShapeKind::Fade;
+    f.points = {ShapePoint{0.0, 0.0, shape, bezier}, ShapePoint{1.0, 1.0}};
     return f;
 }
 
 LevelShape dip()
 {
     LevelShape f;
-    f.kind = FormKind::Piece;
+    f.kind = ShapeKind::Piece;
     f.points = {ShapePoint{0.0, 1.0, CurveShape::SCurve}, ShapePoint{0.5, 0.0, CurveShape::SCurve},
                 ShapePoint{1.0, 1.0}};
     return f;
 }
 
-double fadeLevel(const LevelShape& form, double x, bool atEnd)
+double fadeLevel(const LevelShape& shape, double x, bool atEnd)
 {
     x = std::clamp(x, 0.0, 1.0);
-    return form.value(atEnd ? 1.0 - x : x);
+    return shape.value(atEnd ? 1.0 - x : x);
 }
 
-double segmentLevel(const LevelShape& form, double x, bool flipped)
+double segmentLevel(const LevelShape& shape, double x, bool flipped)
 {
-    const double level = form.value(std::clamp(x, 0.0, 1.0));
+    const double level = shape.value(std::clamp(x, 0.0, 1.0));
     return flipped ? 1.0 - level : level;
 }
 
 bool same(const LevelShape& a, const LevelShape& b)
 {
-    return formAsJson(a) == formAsJson(b);
+    return shapeAsJson(a) == shapeAsJson(b);
 }
 
-QJsonObject formAsJson(const LevelShape& form)
+QJsonObject shapeAsJson(const LevelShape& shape)
 {
     QJsonArray points;
-    for (const ShapePoint& p : form.points)
+    for (const ShapePoint& p : shape.points)
     {
         QJsonObject po;
         po.insert(QStringLiteral("x"), p.x);
         po.insert(QStringLiteral("y"), p.y);
-        po.insert(QStringLiteral("curve"), static_cast<int>(p.form));
-        if (p.form == CurveShape::Bezier)
+        po.insert(QStringLiteral("curve"), static_cast<int>(p.shape));
+        if (p.shape == CurveShape::Bezier)
             po.insert(QStringLiteral("bezier"),
                       QJsonArray{p.bezier[0], p.bezier[1], p.bezier[2], p.bezier[3]});
         points.append(po);
     }
     QJsonObject o;
-    o.insert(QStringLiteral("kind"), form.kind == FormKind::Piece ? QStringLiteral("shape")
+    o.insert(QStringLiteral("kind"), shape.kind == ShapeKind::Piece ? QStringLiteral("shape")
                                                                  : QStringLiteral("fade"));
     o.insert(QStringLiteral("points"), points);
     return o;
 }
 
-bool shapeFromJson(const QJsonObject& object, LevelShape& form)
+bool shapeFromJson(const QJsonObject& object, LevelShape& shape)
 {
     if (!object.value(QStringLiteral("points")).isArray()) return false;
     LevelShape fresh;
     fresh.kind = object.value(QStringLiteral("kind")).toString() == QLatin1String("shape")
-                  ? FormKind::Piece
-                  : FormKind::Fade;
+                  ? ShapeKind::Piece
+                  : ShapeKind::Fade;
     const QJsonArray points = object.value(QStringLiteral("points")).toArray();
     for (const QJsonValue& pv : points)
     {
@@ -192,7 +192,7 @@ bool shapeFromJson(const QJsonObject& object, LevelShape& form)
         ShapePoint p;
         p.x = po.value(QStringLiteral("x")).toDouble();
         p.y = po.value(QStringLiteral("y")).toDouble();
-        p.form = static_cast<CurveShape>(
+        p.shape = static_cast<CurveShape>(
             std::clamp(po.value(QStringLiteral("curve")).toInt(), 0, kCurveShapes - 1));
         const QJsonArray grips = po.value(QStringLiteral("bezier")).toArray();
         if (grips.size() == 4)
@@ -200,7 +200,7 @@ bool shapeFromJson(const QJsonObject& object, LevelShape& form)
         fresh.points.push_back(p);
     }
     fresh.sanitize();
-    form = std::move(fresh);
+    shape = std::move(fresh);
     return true;
 }
 

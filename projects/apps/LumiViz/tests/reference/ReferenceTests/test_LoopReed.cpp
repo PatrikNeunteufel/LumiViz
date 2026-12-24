@@ -616,27 +616,27 @@ TEST_CASE("Loop reed 34j-9 compute time: accordion (musette and bass side) and t
     };
     double heaviest = 0.0;
     std::string which;
-    const auto miss = [&](const std::string& name, int note, const std::string& was) {
+    const auto measureTone = [&](const std::string& name, int note, const std::string& what) {
         const Instrument inst = instrumentOf(name);
         const std::shared_ptr<const core_models::ToneCore> k = core_models::cores().create(reed::kCoreName, inst.layers[0].coreValues);
         REQUIRE(k != nullptr);
         core_models::ToneJob a = core_models::singleNote(note, 440.0 * std::exp2((note - 69) / 12.0), 0, 2 * kRate, 0, kRate);
         a.frames = 2 * kRate + k->tail(a, 4 * kRate);
         const double x = share(*k, a);
-        MESSAGE(name << " " << was << " at " << note << ": " << 100.0 * x << " % of real time");
+        MESSAGE(name << " " << what << " at " << note << ": " << 100.0 * x << " % of real time");
         if (x > heaviest)
         {
             heaviest = x;
             which = name + " " + std::to_string(note);
         }
     };
-    miss("accordion", 69, "Musette (zwei Choere)");
-    miss("accordion", 41, "Bass-Seite (8′ + 4′)");
-    miss("accordion", 29, "tiefster Bass");
+    measureTone("accordion", 69, "Musette (zwei Choere)");
+    measureTone("accordion", 41, "Bass-Seite (8′ + 4′)");
+    measureTone("accordion", 29, "tiefster Bass");
     for (const std::string name : {"harmonium", "melodica", "harmonica"})
     {
         const reed::ReedPerformance& s = templateValue(name).performance;
-        miss(name, (s.noteMin + s.noteMax) / 2, "Mitte");
+        measureTone(name, (s.noteMin + s.noteMax) / 2, "Mitte");
     }
     const std::shared_ptr<const core_models::ToneCore> f = core_models::cores().create("hammerString", core_models::defaults(core_models::cores().type("hammerString")->table));
     REQUIRE(f != nullptr);

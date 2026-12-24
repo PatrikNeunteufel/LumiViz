@@ -310,7 +310,7 @@ TEST_SUITE("LoopCreatorArticulation")
         Instrument instrument = guitar(StringModel::Waveguide);
         Layer area;
         area.name = QStringLiteral("Pad");
-        area.oscillation = Oscillation::Sinus;
+        area.oscillation = Oscillation::Sine;
         instrument.layers.push_back(area);
         creator.openInstrument(instrument);
 

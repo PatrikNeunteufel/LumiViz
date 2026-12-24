@@ -466,11 +466,11 @@ void DataPerFileDialog::updateSum()
     int keeps = 0;
     int replaced = 0;
     int both = 0;
-    for (const auto& [rel, was] : choice())
+    for (const auto& [rel, what] : choice())
     {
-        if (was == ds::Choice::Mine)
+        if (what == ds::Choice::Mine)
             ++keeps;
-        else if (was == ds::Choice::Imported)
+        else if (what == ds::Choice::Imported)
             ++replaced;
         else
             ++both;

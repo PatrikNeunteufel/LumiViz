@@ -30,7 +30,7 @@ void ensureSeries(DrawContour& contour)
 
 DrawShape drawShape(const Drawing& drawing)
 {
-    DrawShape form;
+    DrawShape shape;
     double left = std::numeric_limits<double>::max();
     double right = std::numeric_limits<double>::lowest();
     double bottom = std::numeric_limits<double>::max();
@@ -56,25 +56,25 @@ DrawShape drawShape(const Drawing& drawing)
             bottom = std::min(bottom, p.imag());
             top = std::max(top, p.imag());
         }
-        form.contours.push_back(std::move(z));
+        shape.contours.push_back(std::move(z));
     }
-    if (form.contours.empty()) return form;
+    if (shape.contours.empty()) return shape;
 
     // all together: the center of the frame to the origin, the longer side to −1 … 1
     const Point center{(left + right) * 0.5, (bottom + top) * 0.5};
     const double half = std::max(right - left, top - bottom) * 0.5;
     const double mass = half > 0.0 ? 1.0 / half : 1.0;
-    for (DrawContour& z : form.contours)
+    for (DrawContour& z : shape.contours)
         for (Point& p : z.points) p = (p - center) * mass;
-    return form;
+    return shape;
 }
 
-std::vector<std::size_t> addressedContours(const DrawShape& form, int contour)
+std::vector<std::size_t> addressedContours(const DrawShape& shape, int contour)
 {
     std::vector<std::size_t> slotList;
-    for (std::size_t i = 0; i < form.contours.size(); ++i)
+    for (std::size_t i = 0; i < shape.contours.size(); ++i)
     {
-        const DrawContour& z = form.contours[i];
+        const DrawContour& z = shape.contours[i];
         if (contour == 0 ? z.selected : z.id == contour) slotList.push_back(i);
     }
     return slotList;

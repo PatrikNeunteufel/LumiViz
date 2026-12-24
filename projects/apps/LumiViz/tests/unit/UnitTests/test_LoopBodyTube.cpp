@@ -247,22 +247,22 @@ TEST_CASE("Loop body KQ71 The openings from their geometry: integrals; masses; r
     // the masses: own correction inside and outside, neighbors in the wall in full, free half and outside 0.72
     {
         const double rho = 1.2;
-        const std::vector<kp::Opening> oe = {opening(0.2, 0.16, 0.05, 0.015), opening(0.42, 0.18, 0.05, 0.012)};
-        const std::vector<double> g = kp::openingIntegrals(oe);
-        const std::vector<double> wall = kp::openingMasses(oe, kp::OpeningEnvironment::Wall, rho);
-        const std::vector<double> free = kp::openingMasses(oe, kp::OpeningEnvironment::Free, rho);
+        const std::vector<kp::Opening> openings = {opening(0.2, 0.16, 0.05, 0.015), opening(0.42, 0.18, 0.05, 0.012)};
+        const std::vector<double> g = kp::openingIntegrals(openings);
+        const std::vector<double> wall = kp::openingMasses(openings, kp::OpeningEnvironment::Wall, rho);
+        const std::vector<double> free = kp::openingMasses(openings, kp::OpeningEnvironment::Free, rho);
         for (std::size_t i = 0; i < 2; ++i)
         {
-            const double own = rho * g[i * 2 + i] / (2.0 * kPi * oe[i].area * oe[i].area);
-            CHECK(wall[i * 2 + i] == doctest::Approx(rho * oe[i].lip / oe[i].area + 2.0 * own));
-            CHECK(free[i * 2 + i] == doctest::Approx(rho * oe[i].lip / oe[i].area + 1.72 * own));
+            const double own = rho * g[i * 2 + i] / (2.0 * kPi * openings[i].area * openings[i].area);
+            CHECK(wall[i * 2 + i] == doctest::Approx(rho * openings[i].lip / openings[i].area + 2.0 * own));
+            CHECK(free[i * 2 + i] == doctest::Approx(rho * openings[i].lip / openings[i].area + 1.72 * own));
             // the own outer correction of a rectangle of 16 x 5 cm in radii of the circle of equal area: below
             // 0.85 (circle), the harp report §24.2 gives 0.71–0.80 for the openings of the harp
-            const double r = std::sqrt(oe[i].area / kPi);
-            CHECK(own * oe[i].area / rho / r > 0.6);
-            CHECK(own * oe[i].area / rho / r < 0.85);
+            const double r = std::sqrt(openings[i].area / kPi);
+            CHECK(own * openings[i].area / rho / r > 0.6);
+            CHECK(own * openings[i].area / rho / r < 0.85);
         }
-        CHECK(wall[1] == doctest::Approx(rho * g[1] / (2.0 * kPi * oe[0].area * oe[1].area)));
+        CHECK(wall[1] == doctest::Approx(rho * g[1] / (2.0 * kPi * openings[0].area * openings[1].area)));
         CHECK(free[1] == doctest::Approx(0.5 * wall[1]));
         CHECK(wall[1] == wall[2]);
     }
@@ -382,14 +382,14 @@ TEST_CASE("Loop body KQ71 The openings from their geometry in the build plan and
     c10.remove(QStringLiteral("openingModel"));
     c10.remove(QStringLiteral("surroundings"));
     c10.remove(QStringLiteral("innerLoss"));
-    QJsonArray oe10;
+    QJsonArray openings10;
     for (const QJsonValue& v : c.value(QStringLiteral("openings")).toArray())
     {
         QJsonObject o = v.toObject();
         o.remove(QStringLiteral("length"));
-        oe10.append(o);
+        openings10.append(o);
     }
-    c10[QStringLiteral("openings")] = oe10;
+    c10[QStringLiteral("openings")] = openings10;
     ten[QStringLiteral("cavity")] = c10;
     ten[QStringLiteral("version")] = 10;
     kp::BuildPlan old;

@@ -200,12 +200,12 @@ TEST_SUITE("MovementSlices")
 
     TEST_CASE("Table in slices == table in one piece; entry by entry")
     {
-        struct Fall
+        struct Case
         {
             const char* code;
             bool rect, wrap, subpixel;
         };
-        const Fall cases[] = {
+        const Case cases[] = {
             {"x = x + (cos(y * 18) * .02); y = y + (sin(x * 14) * .03);", true, false, true},
             {"r = r + 0.04; d = d * (0.96 + cos(d * $PI) * 0.05);", false, false, true},
             {"r = cos(r * 3)", false, true, true},
@@ -215,7 +215,7 @@ TEST_SUITE("MovementSlices")
             {"n = n + 1; x = x + sin(n * 0.001) * 0.1;", true, false, true},
         };
         constexpr int w = 97, h = 61;  // odd: w/2 and h/2 round
-        for (const Fall& f : cases)
+        for (const Case& f : cases)
         {
             CAPTURE(f.code);
             ScriptGridModule whole;

@@ -169,9 +169,9 @@ TEST_CASE("SPT-5 Tempo row in the bar ruler: placement; click; drag; jump; menu;
     tempoMap.setLoop(probe(), true);
     int changes = 0;
     QString mostRecent;
-    QObject::connect(&tempoMap, &BarRuler::edited, &tempoMap, [&](const Loop& fresh, const QString& was) {
+    QObject::connect(&tempoMap, &BarRuler::edited, &tempoMap, [&](const Loop& fresh, const QString& what) {
         ++changes;
-        mostRecent = was;
+        mostRecent = what;
         tempoMap.showEdited(fresh);  // like the panel
     });
     QString hint;
@@ -277,8 +277,8 @@ TEST_CASE("SPT-5 Tempo row in the bar ruler: placement; click; drag; jump; menu;
     const QPoint newFront(tempoMap.xOfTempoPosition(32.0), tempoMap.yOfTempo(84.5));
     bool shapeAt = false;
     rightClick(tempoMap, newFront, [&](QMenu& menu) -> QAction* {
-        auto* form = menu.findChild<QMenu*>(QStringLiteral("loopTempoShapeMenu"));
-        shapeAt = form != nullptr && form->isEnabled();
+        auto* shape = menu.findChild<QMenu*>(QStringLiteral("loopTempoShapeMenu"));
+        shapeAt = shape != nullptr && shape->isEnabled();
         return actionWithText(menu, QStringLiteral("2 —"));
     });
     CHECK(shapeAt);
@@ -287,8 +287,8 @@ TEST_CASE("SPT-5 Tempo row in the bar ruler: placement; click; drag; jump; menu;
     // no ramp starts at the second point of the jump: the shape is locked
     bool shapeAtEnd = true;
     rightClick(tempoMap, QPoint(tempoMap.xOfTempoPosition(80.0), tempoMap.yOfTempo(120.0)), [&](QMenu& menu) -> QAction* {
-        auto* form = menu.findChild<QMenu*>(QStringLiteral("loopTempoShapeMenu"));
-        shapeAtEnd = form != nullptr && form->isEnabled();
+        auto* shape = menu.findChild<QMenu*>(QStringLiteral("loopTempoShapeMenu"));
+        shapeAtEnd = shape != nullptr && shape->isEnabled();
         return nullptr;
     });
     CHECK_FALSE(shapeAtEnd);

@@ -186,7 +186,7 @@ TEST_SUITE("ComposerMute")
         REQUIRE(profileFromJson(json, loaded));
         CHECK(same(loaded, p));
         CHECK(loaded.fadeInMs == 2500);
-        CHECK(loaded.fadeInShape.points.front().form == CurveShape::Bezier);
+        CHECK(loaded.fadeInShape.points.front().shape == CurveShape::Bezier);
 
         // anything else is not a profile — the target stays as it was
         QJsonObject foreign = json;

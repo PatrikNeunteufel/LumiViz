@@ -127,7 +127,7 @@ TEST_CASE("Shape window: draw with Pen — clicks; freehand; double-click; Enter
     auto* saveAs = window.findChild<QPushButton*>(QStringLiteral("shapeSaveAs"));
     CHECK_FALSE(save->isEnabled());
     CHECK_FALSE(saveAs->isEnabled());
-    CHECK(window.form() == nullptr);
+    CHECK(window.shape() == nullptr);
     CHECK(window.history()->left().empty());
 
     // --- three clicks and one click on the first point: a triangle
@@ -143,7 +143,7 @@ TEST_CASE("Shape window: draw with Pen — clicks; freehand; double-click; Enter
     CHECK(first.id == 1);
     CHECK(shape::pathAsText(first.path) == QStringLiteral("M 50 50 L 150 50 L 100 150 L 50 50 Z"));
     CHECK(window.current() == 1);
-    CHECK(window.form() != nullptr);
+    CHECK(window.shape() != nullptr);
     CHECK(window.share(1) == doctest::Approx(1.0));
     CHECK(window.history()->left().size() == 401);
     QTreeWidget* list = window.list();
@@ -345,13 +345,13 @@ TEST_CASE("Shape window: the list Contours; Move point; Save as... and Save; Use
     // --- Used by: an own instrument with a Shape layer that names the shape
     Instrument lead;
     lead.title = QStringLiteral("Triangle Lead");
-    lead.layers[0].oscillation = Oscillation::Form;
-    lead.layers[0].form = soundRef;
+    lead.layers[0].oscillation = Oscillation::Shape;
+    lead.layers[0].shape = soundRef;
     REQUIRE(saveOwn(lead, QStringLiteral("triangle_lead")));
     Instrument otherOne;
     otherOne.title = QStringLiteral("Heart Pad");
-    otherOne.layers[0].oscillation = Oscillation::Form;
-    otherOne.layers[0].form = QStringLiteral("heart");
+    otherOne.layers[0].oscillation = Oscillation::Shape;
+    otherOne.layers[0].shape = QStringLiteral("heart");
     REQUIRE(saveOwn(otherOne, QStringLiteral("heart_pad")));
     CHECK(ownInstrumentsWithShape(soundRef) == QStringList{QStringLiteral("Triangle Lead")});
     CHECK(ownInstrumentsWithShape(QStringLiteral("heart")) == QStringList{QStringLiteral("Heart Pad")});
@@ -445,14 +445,14 @@ TEST_CASE("Shape window in the Creator: Edit... and New shape... — the layer p
     InstrumentCreator creator;  // not shown: no window
     Instrument fresh;
     fresh.title = QStringLiteral("Shape test");
-    fresh.layers[0].oscillation = Oscillation::Form;
-    fresh.layers[0].form = QStringLiteral("heart");
+    fresh.layers[0].oscillation = Oscillation::Shape;
+    fresh.layers[0].shape = QStringLiteral("heart");
     creator.openInstrument(fresh);
     auto* edit = creator.findChild<QPushButton*>(QStringLiteral("creatorShapeEdit"));
     REQUIRE(edit != nullptr);
     CHECK(edit->isEnabled());
     CHECK(edit->text() == QStringLiteral("Edit..."));
-    auto* formName = creator.findChild<QLabel*>(QStringLiteral("creatorShapeName"));
+    auto* shapeName = creator.findChild<QLabel*>(QStringLiteral("creatorShapeName"));
 
     // --- Edit...: the bundled shape opens; Save as... creates an own one, the layer plays it
     REQUIRE(creator.openShapeEditing(false));
@@ -461,9 +461,9 @@ TEST_CASE("Shape window in the Creator: Edit... and New shape... — the layer p
     CHECK(window->soundRef() == QStringLiteral("heart"));
     window->renameTo(1, QStringLiteral("Mein Herz"));
     REQUIRE(window->saveAs(QStringLiteral("Herz 2")) == QStringLiteral("user:herz_2"));
-    CHECK(creator.layer().form == QStringLiteral("user:herz_2"));
+    CHECK(creator.layer().shape == QStringLiteral("user:herz_2"));
     CHECK(creator.layer().shapeContour == 1);  // Use as: Layers (the default) — the first checked contour (L1 a, since 20d)
-    CHECK(formName->text() == QStringLiteral("Herz 2"));
+    CHECK(shapeName->text() == QStringLiteral("Herz 2"));
 
     // --- New shape...: empty; what is saved is what the layer plays
     REQUIRE(creator.openNewShape(false));
@@ -471,8 +471,8 @@ TEST_CASE("Shape window in the Creator: Edit... and New shape... — the layer p
     CHECK(window->drawing().contours.empty());
     const int a = window->addContour(triangle());
     REQUIRE(window->saveAs(QStringLiteral("Dreieck")) == QStringLiteral("user:dreieck"));
-    CHECK(creator.layer().form == QStringLiteral("user:dreieck"));
-    CHECK(formName->text() == QStringLiteral("Dreieck"));
+    CHECK(creator.layer().shape == QStringLiteral("user:dreieck"));
+    CHECK(shapeName->text() == QStringLiteral("Dreieck"));
 
     CHECK(creator.layer().shapeContour == a);
 
@@ -488,7 +488,7 @@ TEST_CASE("Shape window in the Creator: Edit... and New shape... — the layer p
     CHECK(creator.layer().shapeContour == a);
     REQUIRE(creator.instrument().layers.size() == 2);
     CHECK(creator.instrument().layers[1].shapeContour == b);
-    CHECK(creator.instrument().layers[1].form == QStringLiteral("user:dreieck"));
+    CHECK(creator.instrument().layers[1].shape == QStringLiteral("user:dreieck"));
     CHECK(creator.instrument().layers[1].harmonics == doctest::Approx(7.0));
     CHECK(creator.instrument().layers[1].name == QStringLiteral("Lead · Contour"));
     // saved once more: no duplicates
@@ -512,7 +512,7 @@ TEST_CASE("Shape window in the Creator: Edit... and New shape... — the layer p
     CHECK_FALSE(edit->isEnabled());
     CHECK_FALSE(creator.openShapeEditing(false));
     // not a Shape layer: neither Edit... nor New shape...
-    creator.changeLayer([](Layer& s) { s.oscillation = Oscillation::Sinus; });
+    creator.changeLayer([](Layer& s) { s.oscillation = Oscillation::Sine; });
     CHECK_FALSE(creator.openShapeEditing(false));
     CHECK_FALSE(creator.openNewShape(false));
 }

@@ -45,12 +45,12 @@ constexpr double kLevel = 0.5;  ///< the headroom of every computed oscillation 
 constexpr int kA2 = 45;         ///< 110 Hz
 
 /// An instrument with a shape layer that is fully there at once and stays that way.
-Instrument formInstrument(const char* form, const std::function<void(Layer&)>& change = {})
+Instrument shapeInstrument(const char* shape, const std::function<void(Layer&)>& change = {})
 {
     Instrument instrument;
     Layer& s = instrument.layers[0];
-    s.oscillation = Oscillation::Form;
-    s.form = QString::fromLatin1(form);
+    s.oscillation = Oscillation::Shape;
+    s.shape = QString::fromLatin1(shape);
     s.attackMs = 0.0;
     s.hold = 1.0;
     s.releaseMs = 5.0;
@@ -130,14 +130,14 @@ TEST_CASE("Shape tone: a circle is a pure sine — with Stereo XY left and right
 {
     const double hz = toneHz(kA2);
     const Window f = window(hz);
-    const std::vector<float> mono = tone(formInstrument("circle"));
+    const std::vector<float> mono = tone(shapeInstrument("circle"));
     REQUIRE(!mono.empty());
     CHECK(strength(mono, 0, hz, 1, f) == doctest::Approx(kLevel).epsilon(0.01));
     for (const int k : {2, 3, 4, 5, 8, 16}) CHECK(strength(mono, 0, hz, k, f) < 0.002);
     // without Stereo XY the sides are equal
     for (std::size_t i = 0; i + 1 < mono.size(); i += 2) REQUIRE(mono[i] == mono[i + 1]);
 
-    const std::vector<float> xy = tone(formInstrument("circle", [](Layer& s) { s.stereoXY = true; }));
+    const std::vector<float> xy = tone(shapeInstrument("circle", [](Layer& s) { s.stereoXY = true; }));
     CHECK(strength(xy, 0, hz, 1, f) == doctest::Approx(kLevel).epsilon(0.01));
     CHECK(strength(xy, 1, hz, 1, f) == doctest::Approx(kLevel).epsilon(0.01));
     // left cosine, right sine: the sum of the squares stands still
@@ -153,7 +153,7 @@ TEST_CASE("Shape tone: above Harmonics and above the band limit there is nothing
 {
     const double hz = toneHz(kA2);
     const Window f = window(hz);
-    const std::vector<float> acht = tone(formInstrument("square", [](Layer& s) { s.harmonics = 8.0; }));
+    const std::vector<float> acht = tone(shapeInstrument("square", [](Layer& s) { s.harmonics = 8.0; }));
     CHECK(strength(acht, 0, hz, 1, f) > 0.2);
     CHECK(strength(acht, 0, hz, 7, f) > 0.002);
     for (int k = 9; k <= 40; ++k)
@@ -169,7 +169,7 @@ TEST_CASE("Shape tone: above Harmonics and above the band limit there is nothing
     const int c7 = 96;
     const double high = toneHz(c7);
     const Window fHigh = window(high, 400);
-    const std::vector<float> many = tone(formInstrument("square", [](Layer& s) { s.harmonics = 64.0; }), c7);
+    const std::vector<float> many = tone(shapeInstrument("square", [](Layer& s) { s.harmonics = 64.0; }), c7);
     CHECK(strength(many, 0, high, 1, fHigh) > 0.2);
     CHECK(strength(many, 0, high, 7, fHigh) > 0.002);
     CHECK(strength(many, 0, high, 10, fHigh) < 0.002);  // 20.9 kHz: could still be represented but is left out
@@ -180,7 +180,7 @@ TEST_CASE("Shape tone: Angle rotates the shape — Start and Reverse do not chan
     const double hz = toneHz(kA2);
     const Window f = window(hz);
     const auto heart = [](const std::function<void(Layer&)>& change) {
-        return tone(formInstrument("heart", [&](Layer& s) {
+        return tone(shapeInstrument("heart", [&](Layer& s) {
             s.harmonics = 16.0;
             change(s);
         }));
@@ -230,7 +230,7 @@ TEST_CASE("Shape tone: Harmonics runs smoothly — and under the Harmonics envel
     const double hz = toneHz(kA2);
     const Window f = window(hz);
     const auto fifthPartial = [&](double harmonics) {
-        return strength(tone(formInstrument("square", [&](Layer& s) { s.harmonics = harmonics; })), 0, hz, 5, f);
+        return strength(tone(shapeInstrument("square", [&](Layer& s) { s.harmonics = harmonics; })), 0, hz, 5, f);
     };
     const double whole = fifthPartial(5.0);
     REQUIRE(whole > 0.005);
@@ -245,13 +245,13 @@ TEST_CASE("Shape tone: Harmonics runs smoothly — and under the Harmonics envel
         s.decayMs = 100.0;
         s.hold = 0.5;
     };
-    const std::vector<float> moved = tone(formInstrument("square", [&](Layer& s) {
+    const std::vector<float> moved = tone(shapeInstrument("square", [&](Layer& s) {
                                               envelope(s);
                                               s.harmonics = 2.0;
                                               s.harmonicsEnvelope = 40.0;
                                           }),
                                           kA2, 1700.0);
-    const std::vector<float> fixed = tone(formInstrument("square", [&](Layer& s) {
+    const std::vector<float> fixed = tone(shapeInstrument("square", [&](Layer& s) {
                                             envelope(s);
                                             s.harmonics = 22.0;
                                         }),
@@ -265,7 +265,7 @@ TEST_CASE("Shape tone: Harmonics runs smoothly — and under the Harmonics envel
     CHECK(strength(moved, 0, hz, 23, late) < 0.001);
     // at the peak of the envelope more is there than while it holds: 2 + 12 times the envelope, falling
     // slowly — shortly after the peak (about 14) the 11th partial plays, late (below 9) no longer
-    const std::vector<float> slow = tone(formInstrument("square", [](Layer& s) {
+    const std::vector<float> slow = tone(shapeInstrument("square", [](Layer& s) {
                                                s.attackMs = 200.0;
                                                s.decayMs = 1500.0;
                                                s.hold = 0.5;
@@ -276,7 +276,7 @@ TEST_CASE("Shape tone: Harmonics runs smoothly — and under the Harmonics envel
     CHECK(strength(slow, 0, hz, 11, window(hz, 4, 205.0)) > 0.0008);
     CHECK(strength(slow, 0, hz, 11, window(hz, 40, 1250.0)) < 0.0003);
     // nothing jumps: no step from value to value is larger than in a fixed tone with 42
-    const std::vector<float> full = tone(formInstrument("square", [](Layer& s) { s.harmonics = 42.0; }), kA2, 1700.0);
+    const std::vector<float> full = tone(shapeInstrument("square", [](Layer& s) { s.harmonics = 42.0; }), kA2, 1700.0);
     const auto largestStep = [](const std::vector<float>& data) {
         double largest = 0.0;
         for (std::size_t i = 2; i < data.size(); i += 2)
@@ -286,7 +286,7 @@ TEST_CASE("Shape tone: Harmonics runs smoothly — and under the Harmonics envel
     CHECK(largestStep(moved) <= largestStep(full) * 1.2);
 
     // negative: the note starts rounder and arrives at the shape
-    const std::vector<float> rounder = tone(formInstrument("square", [&](Layer& s) {
+    const std::vector<float> rounder = tone(shapeInstrument("square", [&](Layer& s) {
                                               envelope(s);
                                               s.harmonics = 22.0;
                                               s.harmonicsEnvelope = -40.0;
@@ -304,7 +304,7 @@ TEST_CASE("Shape tone: the level — the shape measured at the farthest point; t
     double largest = 0.0;
     for (int degree = 0; degree < 360; degree += 15)
     {
-        const double s = peak(tone(formInstrument("square", [&](Layer& layer) {
+        const double s = peak(tone(shapeInstrument("square", [&](Layer& layer) {
                                     layer.harmonics = 64.0;
                                     layer.angleDegrees = degree;
                                 })),
@@ -322,7 +322,7 @@ TEST_CASE("Shape tone: the level — the shape measured at the farthest point; t
         {
             CAPTURE(name);
             CAPTURE(harmonics);
-            const double s = peak(tone(formInstrument(name, [&](Layer& layer) { layer.harmonics = harmonics; })), f);
+            const double s = peak(tone(shapeInstrument(name, [&](Layer& layer) { layer.harmonics = harmonics; })), f);
             CHECK(s <= kLevel * 1.05);
             CHECK(s >= kLevel * 0.4);
         }
@@ -330,33 +330,33 @@ TEST_CASE("Shape tone: the level — the shape measured at the farthest point; t
 
 TEST_CASE("Shape tone: voices; Pitch sweep and Level apply — without a shape the layer is silent")
 {
-    const std::vector<float> one = tone(formInstrument("heart"));
-    const std::vector<float> two = tone(formInstrument("heart", [](Layer& s) {
+    const std::vector<float> one = tone(shapeInstrument("heart"));
+    const std::vector<float> two = tone(shapeInstrument("heart", [](Layer& s) {
         s.voices = 2;
         s.detuneCent = 20.0;
     }));
     CHECK(largestDifference(one, two) > 0.05);
-    const std::vector<float> falling = tone(formInstrument("heart", [](Layer& s) { s.pitchStartHt = 12.0; }));
+    const std::vector<float> falling = tone(shapeInstrument("heart", [](Layer& s) { s.pitchStartHt = 12.0; }));
     CHECK(largestDifference(one, falling) > 0.05);
-    const std::vector<float> soft = tone(formInstrument("heart", [](Layer& s) { s.loudness = 0.5; }));
+    const std::vector<float> soft = tone(shapeInstrument("heart", [](Layer& s) { s.loudness = 0.5; }));
     for (std::size_t i = 0; i < one.size(); i += 97) REQUIRE(soft[i] == doctest::Approx(one[i] * 0.5f).epsilon(1.0e-4).scale(1.0));
     // the same call gives the same values
-    CHECK(tone(formInstrument("heart")) == one);
+    CHECK(tone(shapeInstrument("heart")) == one);
 
     // a shape that does not exist, none named, a contour that does not exist: silence at full length
-    for (const Instrument& muted : {formInstrument("gibt_es_nicht"), formInstrument(""),
-                                    formInstrument("heart", [](Layer& s) { s.shapeContour = 77; })})
+    for (const Instrument& muted : {shapeInstrument("gibt_es_nicht"), shapeInstrument(""),
+                                    shapeInstrument("heart", [](Layer& s) { s.shapeContour = 77; })})
     {
-        const std::vector<float> still = tone(muted);
-        REQUIRE(still.size() == one.size());
-        CHECK(std::all_of(still.begin(), still.end(), [](float value) { return value == 0.0f; }));
+        const std::vector<float> silent = tone(muted);
+        REQUIRE(silent.size() == one.size());
+        CHECK(std::all_of(silent.begin(), silent.end(), [](float value) { return value == 0.0f; }));
     }
 }
 
 TEST_CASE("Shape tone: the file — version 9; there and back; an older one; one from tomorrow")
 {
     CHECK(kInstrumentFormatVersion >= 9);  // the fields exist since version 9; the latest one is written (S132: 10)
-    Instrument instrument = formInstrument("user:mein_herz", [](Layer& s) {
+    Instrument instrument = shapeInstrument("user:mein_herz", [](Layer& s) {
         s.shapeContour = 3;
         s.harmonics = 37.5;
         s.harmonicsEnvelope = -12.0;
@@ -370,12 +370,12 @@ TEST_CASE("Shape tone: the file — version 9; there and back; an older one; one
     CHECK(json.value(QStringLiteral("version")).toInt() == kInstrumentFormatVersion);
     const QJsonArray layers = json.value(QStringLiteral("layers")).toArray();
     REQUIRE(layers.size() == 2);
-    const QJsonObject form = layers[0].toObject();
-    CHECK(form.value(QStringLiteral("waveform")).toString() == QStringLiteral("shape"));
-    CHECK(form.value(QStringLiteral("shape")).toString() == QStringLiteral("user:mein_herz"));
-    CHECK(form.value(QStringLiteral("shapeHarmonics")).toDouble() == doctest::Approx(37.5));
+    const QJsonObject shape = layers[0].toObject();
+    CHECK(shape.value(QStringLiteral("waveform")).toString() == QStringLiteral("shape"));
+    CHECK(shape.value(QStringLiteral("shape")).toString() == QStringLiteral("user:mein_herz"));
+    CHECK(shape.value(QStringLiteral("shapeHarmonics")).toDouble() == doctest::Approx(37.5));
     // `harmonics` alone remains the list of the overtones of the sine
-    CHECK(form.value(QStringLiteral("harmonics")).isArray());
+    CHECK(shape.value(QStringLiteral("harmonics")).isArray());
     // a layer that plays no shape does not carry the fields
     CHECK_FALSE(layers[1].toObject().contains(QStringLiteral("shape")));
     CHECK_FALSE(layers[1].toObject().contains(QStringLiteral("shapeHarmonics")));
@@ -383,8 +383,8 @@ TEST_CASE("Shape tone: the file — version 9; there and back; an older one; one
     Instrument loaded;
     REQUIRE(fromJson(json, loaded));
     const Layer& s = loaded.layers[0];
-    CHECK(s.oscillation == Oscillation::Form);
-    CHECK(s.form == QStringLiteral("user:mein_herz"));
+    CHECK(s.oscillation == Oscillation::Shape);
+    CHECK(s.shape == QStringLiteral("user:mein_herz"));
     CHECK(s.shapeContour == 3);
     CHECK(s.harmonics == doctest::Approx(37.5));
     CHECK(s.harmonicsEnvelope == doctest::Approx(-12.0));
@@ -397,7 +397,7 @@ TEST_CASE("Shape tone: the file — version 9; there and back; an older one; one
     // what lies outside is brought into its limits
     QJsonObject wild = json;
     QJsonArray wildLayers = layers;
-    QJsonObject wildShape = form;
+    QJsonObject wildShape = shape;
     wildShape[QStringLiteral("shapeHarmonics")] = 9999;
     wildShape[QStringLiteral("shapeHarmonicsEnvelope")] = -9999;
     wildShape[QStringLiteral("shapeAngle")] = 720;
@@ -416,7 +416,7 @@ TEST_CASE("Shape tone: the file — version 9; there and back; an older one; one
     QJsonObject old = asJson(Instrument{});
     old[QStringLiteral("version")] = 8;
     REQUIRE(fromJson(old, loaded));
-    CHECK(loaded.layers[0].form.isEmpty());
+    CHECK(loaded.layers[0].shape.isEmpty());
     CHECK(loaded.layers[0].harmonics == doctest::Approx(Layer{}.harmonics));
     CHECK_FALSE(loaded.layers[0].stereoXY);
     // a version from tomorrow is rejected and reported
@@ -448,15 +448,15 @@ TEST_CASE("Shape tone: several contours as one path — each on its own with a s
     CHECK(shape::toneShape(without, 0).contours.size() == 1);
 
     // --- the path of the pen: connected, inside the frame, without a DC component
-    const auto checkPath = [](const shape::ToneShape& form, double harmonics) {
+    const auto checkPath = [](const shape::ToneShape& shape, double harmonics) {
         constexpr int kSteps = 200'000;
-        shape::Point previous = shape::toneValue(form, 0.0, harmonics);
+        shape::Point previous = shape::toneValue(shape, 0.0, harmonics);
         shape::Point sum{0.0, 0.0};
         double farthest = 0.0;
         double step = 0.0;
         for (int n = 1; n <= kSteps; ++n)
         {
-            const shape::Point p = shape::toneValue(form, static_cast<double>(n) / kSteps, harmonics);
+            const shape::Point p = shape::toneValue(shape, static_cast<double>(n) / kSteps, harmonics);
             step = std::max(step, std::abs(p - previous));
             farthest = std::max(farthest, std::abs(p));
             sum += p;
@@ -494,9 +494,9 @@ TEST_CASE("Shape tone: several contours as one path — each on its own with a s
     checkPath(threeShape, 512.0);
 
     // --- the layer: Contour 0 plays both, an id only the one
-    const std::vector<float> filePath = tone(formInstrument("heart_and_star"));
-    const std::vector<float> heartOnly = tone(formInstrument("heart_and_star", [](Layer& s) { s.shapeContour = 1; }));
-    const std::vector<float> starOnly = tone(formInstrument("heart_and_star", [](Layer& s) { s.shapeContour = 2; }));
+    const std::vector<float> filePath = tone(shapeInstrument("heart_and_star"));
+    const std::vector<float> heartOnly = tone(shapeInstrument("heart_and_star", [](Layer& s) { s.shapeContour = 1; }));
+    const std::vector<float> starOnly = tone(shapeInstrument("heart_and_star", [](Layer& s) { s.shapeContour = 2; }));
     const Window f = window(toneHz(kA2));
     CHECK(peak(filePath, f) > 0.2);
     CHECK(largestDifference(filePath, heartOnly) > 0.05);
@@ -531,26 +531,26 @@ TEST_CASE("Shape tone measurement: the compute time — and the edge of the jump
     };
     (void)shape::toneShapeFor(QStringLiteral("heart"), 0);           // the preparation does not count
     (void)shape::toneShapeFor(QStringLiteral("heart_and_star"), 0);
-    measure("heart, A2, 24 Harmonics", formInstrument("heart"), kA2);
-    measure("heart, A2, 64 Harmonics", formInstrument("heart", [](Layer& s) { s.harmonics = 64.0; }), kA2);
-    measure("heart, A1, 512 Harmonics (die Bandgrenze laesst 340)", formInstrument("heart", [](Layer& s) { s.harmonics = 512.0; }), 33);
-    measure("heart, A2, 64 Harmonics, drei Stimmen, Stereo XY", formInstrument("heart", [](Layer& s) {
+    measure("heart, A2, 24 Harmonics", shapeInstrument("heart"), kA2);
+    measure("heart, A2, 64 Harmonics", shapeInstrument("heart", [](Layer& s) { s.harmonics = 64.0; }), kA2);
+    measure("heart, A1, 512 Harmonics (die Bandgrenze laesst 340)", shapeInstrument("heart", [](Layer& s) { s.harmonics = 512.0; }), 33);
+    measure("heart, A2, 64 Harmonics, drei Stimmen, Stereo XY", shapeInstrument("heart", [](Layer& s) {
               s.harmonics = 64.0;
               s.voices = 3;
               s.detuneCent = 12.0;
               s.stereoXY = true;
           }),
           kA2);
-    measure("heart_and_star als ein Pfad, A2, 64 Harmonics", formInstrument("heart_and_star", [](Layer& s) { s.harmonics = 64.0; }), kA2);
+    measure("heart_and_star als ein Pfad, A2, 64 Harmonics", shapeInstrument("heart_and_star", [](Layer& s) { s.harmonics = 64.0; }), kA2);
     {
         // the preparation of a shape (once, then remembered)
         shape::Drawing drawing;
         REQUIRE(shape::getDrawing(QStringLiteral("heart_and_star"), drawing));
         const auto start = std::chrono::steady_clock::now();
-        const shape::ToneShape form = shape::toneShape(drawing, 0);
+        const shape::ToneShape shape = shape::toneShape(drawing, 0);
         MESSAGE("preparing heart_and_star (two contours): "
                 << std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count() << " ms");
-        CHECK(form.contours.size() == 2);
+        CHECK(shape.contours.size() == 2);
     }
 
     // --- the edge of the jump (B2 d): how much of the tone lies above what Harmonics allows?
@@ -566,7 +566,7 @@ TEST_CASE("Shape tone measurement: the compute time — and the edge of the jump
         const Window f = window(hz, 40);
         for (const double harmonics : {16.0, 48.0, 160.0})
         {
-            const std::vector<float> data = tone(formInstrument("heart_and_star", [&](Layer& s) { s.harmonics = harmonics; }), height);
+            const std::vector<float> data = tone(shapeInstrument("heart_and_star", [&](Layer& s) { s.harmonics = harmonics; }), height);
             double total = 0.0;
             for (std::int64_t t = f.from; t < f.to; ++t)
             {
@@ -604,19 +604,19 @@ TEST_CASE("Shape tone measurement: the compute time — and the edge of the jump
     for (const char* name : {"circle", "square", "triangle", "star", "heart"})
         for (const int harmonics : {4, 16, 64})
             place(QStringLiteral("form_%1_h%2").arg(QLatin1String(name)).arg(harmonics, 2, 10, QLatin1Char('0')),
-                 tone(formInstrument(name, [&](Layer& s) {
+                 tone(shapeInstrument(name, [&](Layer& s) {
                          soft(s);
                          s.harmonics = harmonics;
                      }),
                      kA2, 1200.0));
     // Angle, Stereo XY
     for (const int degree : {0, 45, 90})
-        place(QStringLiteral("heart_angle_%1").arg(degree, 2, 10, QLatin1Char('0')), tone(formInstrument("heart", [&](Layer& s) {
+        place(QStringLiteral("heart_angle_%1").arg(degree, 2, 10, QLatin1Char('0')), tone(shapeInstrument("heart", [&](Layer& s) {
                                                                                           soft(s);
                                                                                           s.angleDegrees = degree;
                                                                                       }),
                                                                                       kA2, 1200.0));
-    place(QStringLiteral("heart_stereo_xy"), tone(formInstrument("heart", [&](Layer& s) {
+    place(QStringLiteral("heart_stereo_xy"), tone(shapeInstrument("heart", [&](Layer& s) {
                                                     soft(s);
                                                     s.stereoXY = true;
                                                 }),
@@ -628,13 +628,13 @@ TEST_CASE("Shape tone measurement: the compute time — and the edge of the jump
         s.hold = 0.3;
         s.releaseMs = 300.0;
     };
-    place(QStringLiteral("star_envelope_opens"), tone(formInstrument("star", [&](Layer& s) {
+    place(QStringLiteral("star_envelope_opens"), tone(shapeInstrument("star", [&](Layer& s) {
                                                         longEnvelope(s);
                                                         s.harmonics = 2.0;
                                                         s.harmonicsEnvelope = 60.0;
                                                     }),
                                                     kA2, 2500.0));
-    place(QStringLiteral("star_envelope_closes"), tone(formInstrument("star", [&](Layer& s) {
+    place(QStringLiteral("star_envelope_closes"), tone(shapeInstrument("star", [&](Layer& s) {
                                                          longEnvelope(s);
                                                          s.harmonics = 62.0;
                                                          s.harmonicsEnvelope = -60.0;
@@ -644,19 +644,19 @@ TEST_CASE("Shape tone measurement: the compute time — and the edge of the jump
     for (const int harmonics : {16, 48, 160})
     {
         place(QStringLiteral("onepath_h%1").arg(harmonics, 3, 10, QLatin1Char('0')),
-             tone(formInstrument("heart_and_star", [&](Layer& s) {
+             tone(shapeInstrument("heart_and_star", [&](Layer& s) {
                      soft(s);
                      s.harmonics = harmonics;
                  }),
                  kA2, 1500.0));
         place(QStringLiteral("onepath_h%1_a4").arg(harmonics, 3, 10, QLatin1Char('0')),
-             tone(formInstrument("heart_and_star", [&](Layer& s) {
+             tone(shapeInstrument("heart_and_star", [&](Layer& s) {
                      soft(s);
                      s.harmonics = harmonics;
                  }),
                  69, 1500.0));
     }
-    place(QStringLiteral("onepath_only_heart_h48"), tone(formInstrument("heart_and_star", [&](Layer& s) {
+    place(QStringLiteral("onepath_only_heart_h48"), tone(shapeInstrument("heart_and_star", [&](Layer& s) {
                                                            soft(s);
                                                            s.harmonics = 48.0;
                                                            s.shapeContour = 1;
@@ -668,11 +668,11 @@ TEST_CASE("Shape tone measurement: the compute time — and the edge of the jump
     {
         shape::Drawing z;
         REQUIRE(shape::getDrawing(QString::fromLatin1(name), z));
-        const shape::ToneShape form = shape::toneShape(z, 0);
-        REQUIRE(form.contours.size() == 1);
+        const shape::ToneShape shape = shape::toneShape(z, 0);
+        REQUIRE(shape.contours.size() == 1);
         for (const int harmonics : {8, 24})
         {
-            shape::Series damped = form.contours[0].series;
+            shape::Series damped = shape.contours[0].series;
             for (int k = 1; k <= harmonics; ++k)
             {
                 const double x = kPi * k / (harmonics + 1.0);
@@ -688,7 +688,7 @@ TEST_CASE("Shape tone measurement: the compute time — and the edge of the jump
                 for (std::int64_t t = 0; t < frames; ++t)
                 {
                     const double fade = std::min({1.0, static_cast<double>(t) / 441.0, static_cast<double>(frames - 1 - t) / 4410.0});
-                    const shape::Point p = shape::value(damp ? damped : form.contours[0].series,
+                    const shape::Point p = shape::value(damp ? damped : shape.contours[0].series,
                                                        hz * static_cast<double>(t) / kRate, harmonics);
                     const auto w = static_cast<float>(p.real() * kLevel * fade);
                     data[static_cast<std::size_t>(2 * t)] = w;

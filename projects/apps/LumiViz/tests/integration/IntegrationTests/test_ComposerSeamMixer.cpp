@@ -258,16 +258,16 @@ bool writeMp3WithTags(const QString& file)
     header.append(static_cast<char>((n >> 21) & 0x7F)).append(static_cast<char>((n >> 14) & 0x7F));
     header.append(static_cast<char>((n >> 7) & 0x7F)).append(static_cast<char>(n & 0x7F));
 
-    QByteArray still(417, '\0');  // 144 * 128000 / 44100, without padding
-    still[0] = static_cast<char>(0xFF);
-    still[1] = static_cast<char>(0xFB);
-    still[2] = static_cast<char>(0x90);
-    still[3] = static_cast<char>(0x00);
+    QByteArray silent(417, '\0');  // 144 * 128000 / 44100, without padding
+    silent[0] = static_cast<char>(0xFF);
+    silent[1] = static_cast<char>(0xFB);
+    silent[2] = static_cast<char>(0x90);
+    silent[3] = static_cast<char>(0x00);
 
     QFile f(file);
     if (!f.open(QIODevice::WriteOnly)) return false;
     f.write(header + frame);
-    for (int i = 0; i < 120; ++i) f.write(still);  // about three seconds
+    for (int i = 0; i < 120; ++i) f.write(silent);  // about three seconds
     return f.error() == QFile::NoError;
 }
 

@@ -97,7 +97,7 @@ TEST_CASE("InstrumentMeasure 34e Partial measurement on a synthetic tone (case f
     // only ten partials present: without noise the search finds leaks of the window above them — the limit tells it so
     Settings settings;
     settings.highestPartial = 10;
-    const Result e = miss(tone, rate, f0 * std::sqrt(1.0 + b), fft(), settings);
+    const Result e = measureTone(tone, rate, f0 * std::sqrt(1.0 + b), fft(), settings);
     REQUIRE(e.detected);
     CHECK(e.b == doctest::Approx(b).epsilon(0.03));
     CHECK(e.f0 == doctest::Approx(f0).epsilon(1e-5));

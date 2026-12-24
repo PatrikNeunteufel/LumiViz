@@ -40,7 +40,7 @@ struct Application
 };
 
 /// The wheel at `place` with these keys, one notch (120) in or out.
-void rad(QWidget& target, QPoint place, Qt::KeyboardModifiers keys, int notches = 1)
+void wheel(QWidget& target, QPoint place, Qt::KeyboardModifiers keys, int notches = 1)
 {
     QWheelEvent e(place, target.mapToGlobal(place), QPoint(), QPoint(0, 120 * notches), Qt::NoButton, keys,
                   Qt::NoScrollPhase, false);
@@ -75,22 +75,22 @@ TEST_CASE("Loop editor zoom: instrument editor — Ctrl+wheel the time; Alt+whee
 
     // Ctrl+wheel in: factor 1.25 like the timeline; the step below the mouse stays put
     const QPoint mouse(grid.xFromStep(10) + 3, grid.yOfPitch(52) + 2);
-    rad(grid, mouse, Qt::ControlModifier);
+    wheel(grid, mouse, Qt::ControlModifier);
     CHECK(grid.stepWidth() == 20);
     CHECK(grid.stepAt(mouse.x()) == 10);
     CHECK(grid.rowPercent() == 100);
     CHECK(scrolled > 0);
     // further in, up to the limit; it stays there
-    for (int i = 0; i < 20; ++i) rad(grid, mouse, Qt::ControlModifier);
+    for (int i = 0; i < 20; ++i) wheel(grid, mouse, Qt::ControlModifier);
     CHECK(grid.stepWidth() == static_cast<int>(NoteGrid::kStepWidthMax));
-    for (int i = 0; i < 40; ++i) rad(grid, mouse, Qt::ControlModifier, -1);
+    for (int i = 0; i < 40; ++i) wheel(grid, mouse, Qt::ControlModifier, -1);
     CHECK(grid.stepWidth() == static_cast<int>(NoteGrid::kStepWidthMin));
     CHECK(grid.rollXMax() == 0);  // narrow: everything fits in
 
     // Alt+wheel: the height in steps of 10 %; the pitch below the mouse stays
     grid.zoomTime(static_cast<double>(NoteGrid::kStepWidth) / grid.stepWidth(), mouse.x());
     const QPoint onE3(grid.xFromStep(8) + 3, grid.yOfPitch(52) + 3);
-    rad(grid, onE3, Qt::AltModifier);
+    wheel(grid, onE3, Qt::AltModifier);
     CHECK(grid.rowPercent() == 100 + lumi::ui::Axis::kHeightStep);
     CHECK(grid.rowHeight() == NoteGrid::kRowHeight * 110 / 100);
     CHECK(grid.pitchAt(onE3.y()) == 52);
@@ -103,21 +103,21 @@ TEST_CASE("Loop editor zoom: instrument editor — Ctrl+wheel the time; Alt+whee
     QCoreApplication::sendEvent(&grid, &fine);
     CHECK(grid.rowPercent() == 120);
     // Limits of the timeline
-    for (int i = 0; i < 40; ++i) rad(grid, onE3, Qt::AltModifier);
+    for (int i = 0; i < 40; ++i) wheel(grid, onE3, Qt::AltModifier);
     CHECK(grid.rowPercent() == lumi::ui::Axis::kHeightMax);
-    for (int i = 0; i < 40; ++i) rad(grid, onE3, Qt::AltModifier, -1);
+    for (int i = 0; i < 40; ++i) wheel(grid, onE3, Qt::AltModifier, -1);
     CHECK(grid.rowPercent() == lumi::ui::Axis::kHeightMin);
 
     // Ctrl+Alt+wheel: both
     grid.setRowPercent(100);
-    rad(grid, onE3, Qt::ControlModifier | Qt::AltModifier);
+    wheel(grid, onE3, Qt::ControlModifier | Qt::AltModifier);
     CHECK(grid.stepWidth() == 20);
     CHECK(grid.rowPercent() == 110);
     CHECK(grid.zoomChanged());
 
     // the wheel alone still scrolls the pitches, Shift+wheel the time — without zooming
     const int y = grid.rollY();
-    rad(grid, onE3, Qt::NoModifier, -1);
+    wheel(grid, onE3, Qt::NoModifier, -1);
     CHECK(grid.rollY() > y);
     CHECK(grid.rowPercent() == 110);
 
@@ -165,7 +165,7 @@ TEST_CASE("Loop editor zoom: drum editor — Ctrl+wheel the time; Alt+wheel the 
     REQUIRE(scrollArea != nullptr);
     const QPoint mouse(grid->xFromStep(20) + 3, grid->yFromTrack(0) + 5);
     const int inWindow = mouse.x() - scrollArea->horizontalScrollBar()->value();
-    rad(*grid, mouse, Qt::ControlModifier);
+    wheel(*grid, mouse, Qt::ControlModifier);
     CHECK(grid->stepWidth() == 15);
     CHECK(grid->width() == grid->sizeHint().width());
     const int now = grid->stepAt(inWindow + scrollArea->horizontalScrollBar()->value());
@@ -173,7 +173,7 @@ TEST_CASE("Loop editor zoom: drum editor — Ctrl+wheel the time; Alt+wheel the 
     CHECK(grid->stepAt(grid->xFromStep(36) + 1) == 36);  // a click hits the right one when zoomed
 
     // Alt+wheel: the tracks higher, the header rows on the left grow along; below 100 % is not possible
-    rad(*grid, mouse, Qt::AltModifier);
+    wheel(*grid, mouse, Qt::AltModifier);
     CHECK(grid->rowPercent() == 110);
     CHECK(grid->yFromTrack(1) == StepGrid::kHeaderHeight + StepGrid::kRowHeight * 110 / 100);
     QCoreApplication::processEvents();
@@ -182,18 +182,18 @@ TEST_CASE("Loop editor zoom: drum editor — Ctrl+wheel the time; Alt+wheel the 
     for (QWidget* w : series)
         if (w->property("spur").isValid() && w->minimumHeight() == grid->rowHeight()) ++fitting;
     CHECK(fitting == 2);  // the two header rows
-    for (int i = 0; i < 5; ++i) rad(*grid, mouse, Qt::AltModifier, -1);
+    for (int i = 0; i < 5; ++i) wheel(*grid, mouse, Qt::AltModifier, -1);
     CHECK(grid->rowPercent() == StepGrid::kRowPercentMin);
 
     // the wheel alone does not zoom
-    rad(*grid, mouse, Qt::NoModifier, -1);
+    wheel(*grid, mouse, Qt::NoModifier, -1);
     CHECK(grid->stepWidth() == 15);
 
     // Fit: the whole pattern in the width
     auto* fit = editor.findChild<QPushButton*>(QStringLiteral("drumFit"));
     REQUIRE(fit != nullptr);
     CHECK(fit->toolTip().contains(QStringLiteral("Alt+Wheel")));
-    rad(*grid, mouse, Qt::AltModifier);
+    wheel(*grid, mouse, Qt::AltModifier);
     fit->click();
     QCoreApplication::processEvents();
     CHECK(grid->width() <= scrollArea->viewport()->width());

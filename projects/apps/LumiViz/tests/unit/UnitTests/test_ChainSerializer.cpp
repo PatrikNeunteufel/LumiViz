@@ -2405,7 +2405,7 @@ TEST_SUITE("Modulation F4")
         QStringList report;
         const ChainNode r = nodeFromJson(broken, &report);
         REQUIRE(r.mods.size() == 1);
-        CHECK(r.mods[0].source == ModSource::LfoSinus);  // default stays
+        CHECK(r.mods[0].source == ModSource::LfoSine);  // default stays
         CHECK(report.join(QStringLiteral(" | ")).contains(QStringLiteral("unknown source")));
     }
 

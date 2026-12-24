@@ -68,7 +68,7 @@ struct SampleFolder
 };
 
 /// A sine as a recording: `hz`, `seconds` long, at `rate`; half as loud on the right.
-std::vector<float> sinus(double hz, double seconds, int rate)
+std::vector<float> sine(double hz, double seconds, int rate)
 {
     const auto frames = static_cast<std::size_t>(seconds * rate);
     std::vector<float> data(2 * frames);
@@ -132,7 +132,7 @@ public:
     [[nodiscard]] std::vector<float> decodeStereo(const QString& filePath, int sampleRate, double) override
     {
         asked << filePath;
-        return QFileInfo::exists(filePath) ? sinus(440.0, 1.0, sampleRate) : std::vector<float>{};
+        return QFileInfo::exists(filePath) ? sine(440.0, 1.0, sampleRate) : std::vector<float>{};
     }
 };
 
@@ -202,7 +202,7 @@ TEST_SUITE("Loop Sample")
         const QString filePath = u.file(QStringLiteral("samples/ton.wav"), "AAAA");
 
         CHECK(sampleData(QStringLiteral("user:ton")) == nullptr);
-        rememberSampleData(QStringLiteral("user:ton"), 48000, sinus(440.0, 0.1, 48000));
+        rememberSampleData(QStringLiteral("user:ton"), 48000, sine(440.0, 0.1, 48000));
         const auto data = sampleData(QStringLiteral("user:ton"));
         REQUIRE(data != nullptr);
         CHECK(data->rate == 48000);
@@ -212,7 +212,7 @@ TEST_SUITE("Loop Sample")
         // Empty data is not remembered
         rememberSampleData(QStringLiteral("frei:leer"), 48000, {});
         CHECK(sampleData(QStringLiteral("frei:leer")) == nullptr);
-        rememberSampleData(QStringLiteral("frei:ohne_rate"), 0, sinus(440.0, 0.1, 48000));
+        rememberSampleData(QStringLiteral("frei:ohne_rate"), 0, sine(440.0, 0.1, 48000));
         CHECK(sampleData(QStringLiteral("frei:ohne_rate")) == nullptr);
 
         // the file becomes a different one: what was remembered no longer applies
@@ -221,7 +221,7 @@ TEST_SUITE("Loop Sample")
         CHECK(data->sound.frames() == 4800);  // whoever still holds it keeps it
 
         // remembered without a file (a test, a recording before saving)
-        rememberSampleData(QStringLiteral("frei:probe"), 44100, sinus(440.0, 0.1, 44100));
+        rememberSampleData(QStringLiteral("frei:probe"), 44100, sine(440.0, 0.1, 44100));
         REQUIRE(sampleData(QStringLiteral("frei:probe")) != nullptr);
         forgetSampleData(QStringLiteral("frei:probe"));
         CHECK(sampleData(QStringLiteral("frei:probe")) == nullptr);
@@ -232,7 +232,7 @@ TEST_SUITE("Loop Sample")
         const SampleFolder u;
         // the recording: A4 (440 Hz), one second, at 48000 — computing is done at 44100
         const QString soundRef = QStringLiteral("frei:a4");
-        rememberSampleData(soundRef, 48000, sinus(440.0, 1.0, 48000));
+        rememberSampleData(soundRef, 48000, sine(440.0, 1.0, 48000));
         const Instrument instrument = sampleInstrument(soundRef);
 
         // --- at the root note: 440 Hz, about 100 samples per oscillation; the sides stay different
@@ -461,7 +461,7 @@ TEST_SUITE("Loop Sample")
         const SampleFolder u;
         // the recording: A4 (440 Hz), one second
         const QString soundRef = QStringLiteral("frei:a4_sweep");
-        rememberSampleData(soundRef, 48000, sinus(440.0, 1.0, 48000));
+        rememberSampleData(soundRef, 48000, sine(440.0, 1.0, 48000));
         Instrument instrument = sampleInstrument(soundRef);
         const Sound even = renderTone(instrument, 69, 1500.0, kRate);
         CHECK(peak(even, 42000, 44000) > 0.9f);  // it sounds until just before one second

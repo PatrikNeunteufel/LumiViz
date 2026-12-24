@@ -105,12 +105,12 @@ void setLabelText(QLabel* label, const QString& text)
 class LoopCommand : public ICommand
 {
 public:
-    LoopCommand(LoopPanel& panel, Loop after, const QString& was)
+    LoopCommand(LoopPanel& panel, Loop after, const QString& what)
         : m_panel(&panel),
           m_loadCount(panel.loadCount()),
           m_before(panel.loop()),
           m_after(std::move(after)),
-          m_was(was.toStdString())
+          m_what(what.toStdString())
     {
     }
 
@@ -124,7 +124,7 @@ public:
     {
         if (valid()) m_panel->setLoop(m_before);
     }
-    [[nodiscard]] std::string description() const override { return m_was; }
+    [[nodiscard]] std::string description() const override { return m_what; }
 
 private:
     [[nodiscard]] bool valid() const { return m_panel != nullptr && m_panel->loadCount() == m_loadCount; }
@@ -133,7 +133,7 @@ private:
     int m_loadCount;
     Loop m_before;
     Loop m_after;
-    std::string m_was;
+    std::string m_what;
 };
 
 }  // namespace
@@ -750,11 +750,11 @@ bool LoopPanel::save(const QString& filePath)
     return true;
 }
 
-void LoopPanel::edit(const Loop& fresh, const QString& was)
+void LoopPanel::edit(const Loop& fresh, const QString& what)
 {
     if (!m_loaded) return;
     if (auto* bus = services().tryResolve<ICommandBus>())
-        (void)bus->execute(std::make_unique<LoopCommand>(*this, fresh, was));
+        (void)bus->execute(std::make_unique<LoopCommand>(*this, fresh, what));
     else
         setLoop(fresh);
 }

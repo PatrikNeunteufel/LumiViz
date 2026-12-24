@@ -175,7 +175,7 @@ public:
 
 Q_SIGNALS:
     /// A drag is finished: the new pattern and a word for undo.
-    void changed(const lumi::loop::Pattern& fresh, const QString& was);
+    void changed(const lumi::loop::Pattern& fresh, const QString& what);
     /// A click in the ruler: *Play pattern* starts there.
     void playheadSelected(int step);
     /// The width of a step has changed (Ctrl+wheel, Fit) — the scroll bar follows.
@@ -226,7 +226,7 @@ private:
     [[nodiscard]] double stepMs() const { return m_stepMs; }
     /// A step holds this many seconds of the file — with *Follow tempo* times the factor (15j).
     [[nodiscard]] double filePerStep() const { return m_stepMs / 1000.0 * m_tempo; }
-    void notify(const QString& was);
+    void notify(const QString& what);
 
     Pattern m_pattern;
     Pattern m_before;  ///< before the drag — only what has changed is reported
@@ -341,7 +341,7 @@ public:
 
 Q_SIGNALS:
     /// A change is finished: the new version of the loop and a word for undo.
-    void edited(const lumi::loop::Loop& fresh, const QString& was);
+    void edited(const lumi::loop::Loop& fresh, const QString& what);
     /// „Play pattern" / „Stop".
     void playRequested(bool play);
     /// A click in the ruler: if the pattern is playing alone, it jumps there.
@@ -363,7 +363,7 @@ private:
     void fitScrollBars();
     [[nodiscard]] const Pattern* basis() const { return m_loop.findPattern(m_pattern); }
     /// Change the pattern and report it; false = nothing changed.
-    bool change(const QString& was, const std::function<void(Pattern&)>& modification);
+    bool change(const QString& what, const std::function<void(Pattern&)>& modification);
     /// What the *Record sample* window has saved.
     void takeEdited(const QString& soundRef, double trimmedFrontMs);
     /// Stage 15i: measure the contour of the file (in the background, remembered per content).

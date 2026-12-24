@@ -117,9 +117,9 @@ TEST_CASE("Loop Clip effects: the window shows the chain of the marked clips —
     Loop loop = windowLoop();
     int changes = 0;
     QString mostRecent;
-    QObject::connect(&window, &ClipEffectWindow::edited, &window, [&](const Loop& fresh, const QString& was) {
+    QObject::connect(&window, &ClipEffectWindow::edited, &window, [&](const Loop& fresh, const QString& what) {
         ++changes;
-        mostRecent = was;
+        mostRecent = what;
         loop = fresh;
         window.showState(loop, window.places());  // like the panel: the version comes back
     });
@@ -252,11 +252,11 @@ TEST_CASE("Loop Clip effects: the window shows the chain of the marked clips —
         on->click();
         CHECK_FALSE(effectsIn(loop, 0, 1).value<ClipHall>().on);
         CHECK(effectsIn(loop, 0, 1).series.size() == 2);
-        CHECK(path->boxes()[2].matt);
+        CHECK(path->boxes()[2].dimmed);
         CHECK(effectsIn(loop, 0, 1).anyOn());  // the echo is still on
         on->click();
         CHECK(effectsIn(loop, 0, 1).value<ClipHall>().on);
-        CHECK_FALSE(path->boxes()[2].matt);
+        CHECK_FALSE(path->boxes()[2].dimmed);
 
         // --- ← Move, and dragging back
         CHECK(left->isEnabled());
@@ -334,7 +334,7 @@ TEST_CASE("Loop Clip effects: the window shows the chain of the marked clips —
         // — and "≠" before it as soon as any value differs (finding Patrik S119, X5 a)
         CHECK(path->boxes()[1].value == QString::fromUtf8("≠ mixed · 35 %"));
         CHECK(path->boxes()[2].value == QString::fromUtf8("≠ mixed"));  // Decay and Mix both differ
-        CHECK(path->boxes()[1].matt);  // switched off at the clip shown
+        CHECK(path->boxes()[1].dimmed);  // switched off at the clip shown
         CHECK(path->boxes()[1].deviates);
         CHECK(path->boxes()[2].deviates);
         CHECK_FALSE(path->boxes()[0].deviates);  // Clip and Out never

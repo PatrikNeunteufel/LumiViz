@@ -427,7 +427,7 @@ TEST_CASE("InstrumentModels 34m-7b performance: keys; target tone; rest gap; bet
 
 TEST_CASE("InstrumentModels 34m-7b core against the analysis at three tones each: tone; threshold; level")
 {
-    struct Fall
+    struct Case
     {
         std::string name;
         const BrassPerformance* performance;
@@ -436,7 +436,7 @@ TEST_CASE("InstrumentModels 34m-7b core against the analysis at three tones each
     const BrassPerformance& p = templateValue("trombone").performance;
     const BrassPerformance& tr = templateValue("trumpet").performance;
     const BrassPerformance& al = templateValue("alphorn").performance;
-    const std::vector<Fall> cases = {{"Posaune", &p, 2}, {"Posaune", &p, 4}, {"Posaune", &p, 6}, {"Trompete", &tr, 2}, {"Trompete", &tr, 4},
+    const std::vector<Case> cases = {{"Posaune", &p, 2}, {"Posaune", &p, 4}, {"Posaune", &p, 6}, {"Trompete", &tr, 2}, {"Trompete", &tr, 4},
                                       {"Trompete", &tr, 6}, {"Alphorn", &al, 4}, {"Alphorn", &al, 10}, {"Alphorn", &al, 16}};
     struct Result
     {
@@ -447,7 +447,7 @@ TEST_CASE("InstrumentModels 34m-7b core against the analysis at three tones each
     };
     std::vector<Result> e(cases.size());
     parallelPer(cases.size(), [&](std::size_t i) {
-        const Fall& f = cases[i];
+        const Case& f = cases[i];
         const bool modal = f.performance->resonator == Resonator::Modal;
         e[i].a = modal ? placeAtTone(*f.performance, static_cast<double>(f.peak) * kFis1) : placeOfPeak(*f.performance, f.peak);
         const Place& a = e[i].a;
@@ -457,7 +457,7 @@ TEST_CASE("InstrumentModels 34m-7b core against the analysis at three tones each
     });
     for (std::size_t i = 0; i < cases.size(); ++i)
     {
-        const Fall& f = cases[i];
+        const Case& f = cases[i];
         const Result& r = e[i];
         const double factor = r.c.pressurePa / r.a.pressurePa;
         const double c = r.c.hz > 0.0 ? cent(r.c.hz, r.a.hz) : 1e9;
@@ -719,7 +719,7 @@ std::vector<TimeCase> timeCases()
     const BrassPerformance& al = templateValue("alphorn").performance;
     const double wholeLength = length(p.bore.input) + p.bore.cylinderLengthM + length(p.bore.rest);
     const double z2 = wholeLength * (std::exp2(2.0 / 12.0) - 1.0);
-    const auto fall = [](std::string name, const BrassPerformance& s, const Place& o, double extra, int damper, bool handHalf) {
+    const auto testCase = [](std::string name, const BrassPerformance& s, const Place& o, double extra, int damper, bool handHalf) {
         TimeCase f;
         f.name = std::move(name);
         f.performance = &s;
@@ -736,7 +736,7 @@ std::vector<TimeCase> timeCases()
     };
     const Place oz = placeOfPeak(p, 4, z2);
     // the hand always in motion: wah-wah 4 Hz from closed to open and back, over the whole tone
-    TimeCase moved = fall("Posaune, Zug zwei Halbtoene, Harmon mit Hand stets bewegt (Wah 4 Hz)", p, oz, z2, 2, true);
+    TimeCase moved = testCase("Posaune, Zug zwei Halbtoene, Harmon mit Hand stets bewegt (Wah 4 Hz)", p, oz, z2, 2, true);
     moved.stroke.wah.clear();
     for (int k = 0; k <= 80; ++k) moved.stroke.wah.emplace_back(0.125 * k, k % 2 == 0 ? 0.0 : 1.0);
     // plus the slide always in motion: a chain of 8 notes per second between slide closed and two semitones (the slide
@@ -789,13 +789,13 @@ std::vector<TimeCase> timeCases()
             app.push_back(std::move(f));
         }
     }
-    std::vector<TimeCase> all = {fall("Posaune, Zug zu", p, placeOfPeak(p, 4), 0.0, -1, false),
-            fall("Posaune, Zug zwei Halbtoene (zwei Saetze)", p, oz, z2, -1, false),
-            fall("Posaune, Zug zwei Halbtoene, Harmon mit Hand halb (vier Saetze)", p, oz, z2, 2, true),
+    std::vector<TimeCase> all = {testCase("Posaune, Zug zu", p, placeOfPeak(p, 4), 0.0, -1, false),
+            testCase("Posaune, Zug zwei Halbtoene (zwei Saetze)", p, oz, z2, -1, false),
+            testCase("Posaune, Zug zwei Halbtoene, Harmon mit Hand halb (vier Saetze)", p, oz, z2, 2, true),
             moved,
             chain,
-            fall("Trompete", tr, placeOfPeak(tr, 4), 0.0, -1, false),
-            fall("Alphorn (modal)", al, placeAtTone(al, 8.0 * kFis1), 0.0, -1, false)};
+            testCase("Trompete", tr, placeOfPeak(tr, 4), 0.0, -1, false),
+            testCase("Alphorn (modal)", al, placeAtTone(al, 8.0 * kFis1), 0.0, -1, false)};
     for (TimeCase& f : app) all.push_back(std::move(f));
     return all;
 }
@@ -949,14 +949,14 @@ TEST_CASE("InstrumentModels 34m-7c measurement case compute time (LUMIVIZ_34M7C_
 
 TEST_CASE("InstrumentModels 34m-7d tuner at two keys each: pp; mf; ff to ±10 cents; threshold; end; curves")
 {
-    struct Fall
+    struct Case
     {
         std::string templateValue;
         std::vector<int> keys;
     };
     // trombone B♭2 and F3 (the slide tunes); trumpet F4 (open) and C5 (fingering 1); alphorn natural tones 8 and 12
-    const std::vector<Fall> cases = {{"trombone", {46, 53}}, {"trumpet", {65, 72}}, {"alphorn", {66, 73}}};
-    for (const Fall& f : cases)
+    const std::vector<Case> cases = {{"trombone", {46, 53}}, {"trumpet", {65, 72}}, {"alphorn", {66, 73}}};
+    for (const Case& f : cases)
     {
         const BrassPerformance& s = templateValue(f.templateValue).performance;
         std::vector<lumi::measure::BrassKeyReport> report;
@@ -2402,7 +2402,7 @@ TEST_CASE("InstrumentModels 34m-8 measurement case: shares per frame of the runn
     const Lane sp{std::string(lane::kExpression), {{0, 0.5}, {2 * kRate, 0.5}}};
     const BrassPerformance s = performanceFrom(valuesFromEvidence(templateValue("trombone")));
     volatile double sink = 0.0;
-    const auto miss = [&](const char* name, auto&& f) {
+    const auto measureTone = [&](const char* name, auto&& f) {
         double best = 1e300;
         for (int r = 0; r < 5; ++r)
         {
@@ -2415,10 +2415,10 @@ TEST_CASE("InstrumentModels 34m-8 measurement case: shares per frame of the runn
         }
         MESSAGE(name << ": " << 1e9 * best / kN << " ns per Frame, " << 100.0 * best / 2.0 << " % of real time for 2 s");
     };
-    miss("spurWert", [&](int n) { return laneValue(sp, n, 0.5); });
-    miss("pow", [&](int n) { return std::pow(2.72, 0.5 + 1e-9 * n); });
-    miss("blasdruck (Kurven je Frame)", [&](int n) { return blowingPressure(s, 57, 0.5 + 1e-9 * n); });
-    miss("ruhespalt", [&](int n) { return restGap(s, 100.0 + 1e-6 * n); });
+    measureTone("spurWert", [&](int n) { return laneValue(sp, n, 0.5); });
+    measureTone("pow", [&](int n) { return std::pow(2.72, 0.5 + 1e-9 * n); });
+    measureTone("blasdruck (Kurven je Frame)", [&](int n) { return blowingPressure(s, 57, 0.5 + 1e-9 * n); });
+    measureTone("ruhespalt", [&](int n) { return restGap(s, 100.0 + 1e-6 * n); });
 }
 
 namespace
@@ -2482,13 +2482,13 @@ TEST_CASE("InstrumentModels 34m-9 measurement case: the tuning at 44.1 and 96 kH
     for (const Preset& v : presets())
     {
         const BrassPerformance s = performanceFrom(valuesFromEvidence(v));
-        struct Fall
+        struct Case
         {
             int note;
             std::size_t strength;
             std::array<RateTone, 3> per;
         };
-        std::vector<Fall> f;
+        std::vector<Case> f;
         for (int note = s.noteMin; note <= s.noteMax; ++note)
             if (playable(s, note))
                 for (std::size_t k = 0; k < 3; ++k) f.push_back({note, k, {}});
@@ -2496,7 +2496,7 @@ TEST_CASE("InstrumentModels 34m-9 measurement case: the tuning at 44.1 and 96 kH
         for (const int r : rates) (void)preparedAt(s, r);
         const auto t0 = std::chrono::steady_clock::now();
         parallelPer(f.size() * rates.size(), [&](std::size_t i) {
-            Fall& x = f[i / rates.size()];
+            Case& x = f[i / rates.size()];
             x.per[i % rates.size()] = rateTone(s, x.note, x.strength, rates[i % rates.size()]);
         });
         const double seconds = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
@@ -2506,7 +2506,7 @@ TEST_CASE("InstrumentModels 34m-9 measurement case: the tuning at 44.1 and 96 kH
         {
             int isSteady = 0, hits = 0;
             double maxTarget = 0.0, maxAgainst = 0.0, dbMin = 1e9, dbMax = -1e9;
-            for (const Fall& x : f)
+            for (const Case& x : f)
             {
                 const RateTone& t = x.per[r];
                 const RateTone& b = x.per[1];
@@ -2529,7 +2529,7 @@ TEST_CASE("InstrumentModels 34m-9 measurement case: the tuning at 44.1 and 96 kH
         }
         o << "\nTasten, die bei einer Rate anders stehen oder mehr als 5 Cent von 48 kHz abweichen:\n\n";
         int listed = 0;
-        for (const Fall& x : f)
+        for (const Case& x : f)
         {
             const RateTone& b = x.per[1];
             for (const std::size_t r : {std::size_t{0}, std::size_t{2}})
@@ -2729,7 +2729,7 @@ BrassStroke sustainedTone(const BrassPerformance& s, int note, double holdS, std
 }
 
 /// Standard deviation of the pitch (B2, frames 40 ms) in cents and of the level in 50 ms frames in dB from `fromS` —
-/// like `miss` of the probes S275 / S279.
+/// like `measureTone` of the probes S275 / S279.
 std::pair<double, double> spread(const std::vector<float>& tone, double target, double fromS)
 {
     const auto from = static_cast<std::size_t>(fromS * kRate);
@@ -3118,7 +3118,7 @@ std::vector<BreathCase> breathKeyRange()
     }
     struct Audio
     {
-        std::size_t fall;
+        std::size_t testCase;
         std::string inst;
         int note;
         double e;
@@ -3162,7 +3162,7 @@ std::vector<BreathCase> breathKeyRange()
     {
         std::vector<double> c, d, c02, c28, c820, n, nh;
         for (const Audio& x : tones)
-            if (x.fall == f && x.m.valid)
+            if (x.testCase == f && x.m.valid)
             {
                 c.push_back(x.m.sdCent);
                 d.push_back(x.m.sdDbChannel);

@@ -968,9 +968,9 @@ TEST_CASE("Karaoke panel S92: trail presets — dropdown; load; (unsaved); Save 
     {
         const ChainNode drift = tp::forLayer(vis.karaokeChain().children[1]);
         REQUIRE(lumi::multieffect::saveChainToFile(drift, tp::assetDir() + "/Drift Up.lvtrail"));
-        ChainNode fall = drift;
-        std::get<BlitterFeedbackParams>(fall.children[0].params).scale = 44;
-        REQUIRE(lumi::multieffect::saveChainToFile(fall, tp::assetDir() + "/Fall Back.lvtrail"));
+        ChainNode testCase = drift;
+        std::get<BlitterFeedbackParams>(testCase.children[0].params).scale = 44;
+        REQUIRE(lumi::multieffect::saveChainToFile(testCase, tp::assetDir() + "/Fall Back.lvtrail"));
     }
     REQUIRE(tp::list().size() == 2);
 
@@ -3003,7 +3003,7 @@ TEST_CASE("PaletteUi S101: the Mute button — two buttons; one state; the profi
         CHECK(loaded.fadeOutMs == 200);
         CHECK(loaded.fadeInMs == 500);
         CHECK(loaded.visualsFollow);
-        CHECK(loaded.fadeOutShape.points.front().form == CurveShape::SCurve);
+        CHECK(loaded.fadeOutShape.points.front().shape == CurveShape::SCurve);
         CHECK(same(dialog.profile(), loaded));
 
         // the button now switches according to this profile, and the visuals follow
@@ -5327,14 +5327,14 @@ TEST_CASE("PaletteUi S88: Resume playback — status on quitting; resuming at th
     // counter-checks: quit while paused/stopped, file gone, no title -> it stays silent
     old.playingNow = false;
     saveResume(statusAtQuit(old));
-    DummyResumePlayer still;
-    still.list = audio.playlist;
-    CHECK_FALSE(resumePlayback(still, loadResume()));
-    CHECK(still.played.isEmpty());
-    CHECK(still.startCount == 0);
+    DummyResumePlayer silent;
+    silent.list = audio.playlist;
+    CHECK_FALSE(resumePlayback(silent, loadResume()));
+    CHECK(silent.played.isEmpty());
+    CHECK(silent.startCount == 0);
     ResumeStatus path = status;
     path.file = audio.dir.filePath(QStringLiteral("gibt es nicht.mp3"));
-    CHECK_FALSE(resumePlayback(still, path));
+    CHECK_FALSE(resumePlayback(silent, path));
     DummyResumePlayer empty;  // no title loaded
     saveResume(statusAtQuit(empty));
     CHECK(loadResume().file.isEmpty());

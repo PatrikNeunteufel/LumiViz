@@ -101,9 +101,9 @@ TEST_SUITE("LoopFollowPlayhead")
         CHECK(loop.passMs() == doctest::Approx(14000.0));
         CHECK(loop.stepsFromMs(7000.0) == doctest::Approx(56.0));
         CHECK(loop.stepsFromMs(125.0) == doctest::Approx(1.0));
-        Loop still;
-        still.bpm = 0.0;
-        CHECK(still.stepsFromMs(500.0) == 0.0);
+        Loop silent;
+        silent.bpm = 0.0;
+        CHECK(silent.stepsFromMs(500.0) == 0.0);
     }
 
     TEST_CASE("S127 W3 Axis: the rule of scrolling along for every scrolling view")

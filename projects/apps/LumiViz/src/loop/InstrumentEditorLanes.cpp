@@ -573,10 +573,10 @@ int NoteGrid::lanePointAt(int nr, QPoint place) const
     return best;
 }
 
-void NoteGrid::reportLanes(const QString& was)
+void NoteGrid::reportLanes(const QString& what)
 {
     update();
-    Q_EMIT changed(m_pattern, was);
+    Q_EMIT changed(m_pattern, what);
 }
 
 int NoteGrid::placeLanePoint(const StripLane& lane, lumi::loop::LanePoint point)
@@ -1031,7 +1031,7 @@ void NoteGrid::askPedals(double position)
     prompt.setObjectName(QStringLiteral("harpPedalsDialog"));
     const int bar = m_beats * m_perBeat > 0 ? static_cast<int>(position) / (m_beats * m_perBeat) + 1 : 1;
     prompt.setWindowTitle(tr("Pedals from bar %1").arg(bar));
-    auto* form = new QVBoxLayout(&prompt);
+    auto* shape = new QVBoxLayout(&prompt);
     auto* gridValue = new QGridLayout;
     const std::array<int, 7> status = pedalState(position);
     std::array<QButtonGroup*, 7> groups{};
@@ -1053,7 +1053,7 @@ void NoteGrid::askPedals(double position)
         groups[i]->button(status[i] + 1)->setChecked(true);
     }
     gridValue->setColumnMinimumWidth(4, 12);  // between D C B and E F G A
-    form->addLayout(gridValue);
+    shape->addLayout(gridValue);
     auto* row = new QHBoxLayout;
     auto* suggestion = new QPushButton(tr("Suggest from notes"), &prompt);
     suggestion->setObjectName(QStringLiteral("harpPedalsSuggest"));
@@ -1073,11 +1073,11 @@ void NoteGrid::askPedals(double position)
     row->addWidget(suggestion);
     row->addWidget(remove);
     row->addStretch();
-    form->addLayout(row);
+    shape->addLayout(row);
     auto* buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &prompt);
     connect(buttons, &QDialogButtonBox::accepted, &prompt, &QDialog::accept);
     connect(buttons, &QDialogButtonBox::rejected, &prompt, &QDialog::reject);
-    form->addWidget(buttons);
+    shape->addWidget(buttons);
     if (lumi::ui::executeDialog(prompt) != QDialog::Accepted) return;
     if (path)
     {

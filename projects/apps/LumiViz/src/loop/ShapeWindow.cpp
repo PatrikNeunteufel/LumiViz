@@ -519,28 +519,28 @@ ShapeCourse::ShapeCourse(QWidget* parent) : QWidget(parent)
     setMinimumHeight(70);
 }
 
-void ShapeCourse::setForm(const std::shared_ptr<const shape::ToneShape>& form, double harmonics)
+void ShapeCourse::setShape(const std::shared_ptr<const shape::ToneShape>& shape, double harmonics)
 {
     m_left.clear();
     m_right.clear();
     m_limits.clear();
-    if (form != nullptr && !form->empty())
+    if (shape != nullptr && !shape->empty())
     {
         constexpr int kPoints = 400;
         m_left.reserve(kPoints + 1);
         m_right.reserve(kPoints + 1);
         for (int n = 0; n <= kPoints; ++n)
         {
-            const shape::Point point = shape::toneValue(*form, static_cast<double>(n % kPoints) / kPoints, harmonics);
+            const shape::Point point = shape::toneValue(*shape, static_cast<double>(n % kPoints) / kPoints, harmonics);
             m_left.push_back(point.real());
             m_right.push_back(point.imag());
         }
-        if (form->contours.size() > 1)
+        if (shape->contours.size() > 1)
         {
             double position = 0.0;
-            for (std::size_t i = 0; i + 1 < form->contours.size(); ++i)
+            for (std::size_t i = 0; i + 1 < shape->contours.size(); ++i)
             {
-                position += form->contours[i].share + form->jump;
+                position += shape->contours[i].share + shape->jump;
                 m_limits.push_back(position);
             }
         }
@@ -1197,7 +1197,7 @@ void ShapeWindow::setHarmonics(double harmonics)
 {
     m_harmonics = std::clamp(harmonics, 1.0, static_cast<double>(shape::kHarmonicsMax));
     showHarmonics();
-    m_course->setForm(m_form, m_harmonics);
+    m_course->setShape(m_shape, m_harmonics);
     if (isPlaying())
     {
         stop();
@@ -1217,20 +1217,20 @@ void ShapeWindow::showHarmonics()
 
 void ShapeWindow::computeShape()
 {
-    shape::ToneShape form = shape::toneShape(m_drawing, 0);
-    m_form = form.empty() ? nullptr : std::make_shared<const shape::ToneShape>(std::move(form));
-    m_course->setForm(m_form, m_harmonics);
+    shape::ToneShape shape = shape::toneShape(m_drawing, 0);
+    m_shape = shape.empty() ? nullptr : std::make_shared<const shape::ToneShape>(std::move(shape));
+    m_course->setShape(m_shape, m_harmonics);
 }
 
 double ShapeWindow::share(int id) const
 {
-    if (m_form == nullptr) return -1.0;
+    if (m_shape == nullptr) return -1.0;
     // the shape contains the checked contours, in the order of the list
     std::size_t slot = 0;
     for (const shape::Contour& k : m_drawing.contours)
     {
         if (!k.selected) continue;
-        if (k.id == id) return slot < m_form->contours.size() ? m_form->contours[slot].share : -1.0;
+        if (k.id == id) return slot < m_shape->contours.size() ? m_shape->contours[slot].share : -1.0;
         ++slot;
     }
     return -1.0;
@@ -1239,12 +1239,12 @@ double ShapeWindow::share(int id) const
 std::vector<float> ShapeWindow::sound() const
 {
     std::vector<float> stereo;
-    if (m_form == nullptr) return stereo;
+    if (m_shape == nullptr) return stereo;
     stereo.resize(static_cast<std::size_t>(2 * kPlayRate));
     for (int n = 0; n < kPlayRate; ++n)
     {
         const double roundTrip = static_cast<double>(static_cast<long long>(n) * kPlayHz % kPlayRate) / kPlayRate;
-        const shape::Point point = shape::toneValue(*m_form, roundTrip, m_harmonics);
+        const shape::Point point = shape::toneValue(*m_shape, roundTrip, m_harmonics);
         stereo[static_cast<std::size_t>(2 * n)] = kPlayLevel * static_cast<float>(point.real());
         stereo[static_cast<std::size_t>(2 * n + 1)] = kPlayLevel * static_cast<float>(point.imag());
     }
@@ -1253,7 +1253,7 @@ std::vector<float> ShapeWindow::sound() const
 
 bool ShapeWindow::play()
 {
-    if (m_engine == nullptr || m_form == nullptr) return false;
+    if (m_engine == nullptr || m_shape == nullptr) return false;
     stop();
     m_source.setData(std::make_shared<const std::vector<float>>(sound()), kPlayRate, m_engine->getSampleRate());
     m_source.setExcerpt(Excerpt{0, kPlayRate});
@@ -1268,9 +1268,9 @@ bool ShapeWindow::play()
         return false;
     }
     m_mixer = mixer;
-    m_quellHandle = source;
+    m_sourceHandle = source;
     m_source.start();
-    m_engine->setSourcePaused(m_quellHandle, false);
+    m_engine->setSourcePaused(m_sourceHandle, false);
     m_engine->play(m_mixer);
     showButtons();
     return true;
@@ -1281,11 +1281,11 @@ void ShapeWindow::stop()
     if (m_mixer == INVALID_STREAM) return;
     if (m_engine != nullptr)
     {
-        m_engine->mixerRemoveSource(m_quellHandle);
+        m_engine->mixerRemoveSource(m_sourceHandle);
         m_engine->freeStream(m_mixer);
     }
     m_mixer = INVALID_STREAM;
-    m_quellHandle = INVALID_STREAM;
+    m_sourceHandle = INVALID_STREAM;
     showButtons();
 }
 
@@ -1382,7 +1382,7 @@ void ShapeWindow::showButtons()
     m_up->setEnabled(one && it != all.begin());
     m_down->setEnabled(one && it + 1 != all.end());
 
-    m_play->setEnabled(m_engine != nullptr && m_form != nullptr);
+    m_play->setEnabled(m_engine != nullptr && m_shape != nullptr);
     {
         const QSignalBlocker rest(m_play);
         m_play->setChecked(isPlaying());

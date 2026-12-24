@@ -136,7 +136,7 @@ TEST_CASE("Loop partial measurement HU2 Envelope forward: first stage; kink; who
         // the slow mode keeps the line of the first 0.5 s flatter (at −12 dB of the fast one it is at −20):
         // 2.5 s become about 2.6 s — hence 15 %
         const std::vector<Component> k = twoModes(261.6, 3e-4, 6, 2.5, 36.0, -20.0, 1.5);
-        const Result e = miss(create(k, 12.0, 0.1, 1e-6), kRate, 261.6, lumi::core_models::fft());
+        const Result e = measureTone(create(k, 12.0, 0.1, 1e-6), kRate, 261.6, lumi::core_models::fft());
         REQUIRE(e.detected);
         int kinks = 0;
         for (int n = 1; n <= 3; ++n)
@@ -162,7 +162,7 @@ TEST_CASE("Loop partial measurement HU2 Envelope forward: first stage; kink; who
     SUBCASE("one stage 4 s: forward 4 s; no kink; the whole tone from the peak to -20/-30/-40 dB")
     {
         const std::vector<double> tone = create(stringIndex(110.0, 1e-4, 12, 4.0), 6.0, 0.1, 1e-6);
-        const Result e = miss(tone, kRate, 110.0, lumi::core_models::fft());
+        const Result e = measureTone(tone, kRate, 110.0, lumi::core_models::fft());
         REQUIRE(e.detected);
         for (int n = 1; n <= 6; ++n)
         {
@@ -201,24 +201,24 @@ TEST_CASE("Loop partial measurement 31d-2 Onset; f0 and B")
         double b;
         int partials;
     } cases[] = {{55.0, 2e-4, 40}, {261.6, 4e-4, 30}, {1046.5, 1.5e-3, 18}};
-    for (const auto& fall : cases)
+    for (const auto& testCase : cases)
     {
-        CAPTURE(fall.f0);
-        const std::vector<Component> parts = stringIndex(fall.f0, fall.b, fall.partials, 10.0);
+        CAPTURE(testCase.f0);
+        const std::vector<Component> parts = stringIndex(testCase.f0, testCase.b, testCase.partials, 10.0);
         const std::vector<double> tone = create(parts, 4.0, 0.2, 1e-6);
-        const Result e = miss(tone, kRate, fall.f0 * std::sqrt(1.0 + fall.b), lumi::core_models::fft());
+        const Result e = measureTone(tone, kRate, testCase.f0 * std::sqrt(1.0 + testCase.b), lumi::core_models::fft());
         REQUIRE(e.detected);
-        MESSAGE("f0 " << fall.f0 << ": measured f0 " << e.f0 << ", B " << e.b << " ± " << e.bError << ", "
+        MESSAGE("f0 " << testCase.f0 << ": measured f0 " << e.f0 << ", B " << e.b << " ± " << e.bError << ", "
                       << e.partials.size() << " partials, onset " << e.onsetS << " s");
         CHECK(std::abs(e.onsetS - 0.2) < 0.001);
-        CHECK(e.f0 == doctest::Approx(fall.f0).epsilon(1e-4).scale(0.0));
-        CHECK(e.b == doctest::Approx(fall.b).epsilon(0.01).scale(0.0));
-        CHECK(e.bError < 0.01 * fall.b);
+        CHECK(e.f0 == doctest::Approx(testCase.f0).epsilon(1e-4).scale(0.0));
+        CHECK(e.b == doctest::Approx(testCase.b).epsilon(0.01).scale(0.0));
+        CHECK(e.bError < 0.01 * testCase.b);
         CHECK(e.partials.size() == parts.size());  // each one below 0.45·fs
         for (const Partial& t : e.partials)
         {
             CAPTURE(t.k);
-            CHECK(t.frequency == doctest::Approx(partialFrequency(fall.f0, fall.b, t.k)).epsilon(1e-4).scale(0.0));
+            CHECK(t.frequency == doctest::Approx(partialFrequency(testCase.f0, testCase.b, t.k)).epsilon(1e-4).scale(0.0));
         }
     }
 }
@@ -232,7 +232,7 @@ TEST_CASE("Loop partial measurement 31d-3 A foreign peak beside a weak partial")
     std::vector<Component> k = stringIndex(f0, b, 20, 10.0);
     k[1].amplitude *= 0.03;
     k.push_back({0.908 * partialFrequency(f0, b, 2), 0.15, 10.0, 10.0});
-    const Result e = miss(create(k, 4.0, 0.1, 1e-6), kRate, f0 * std::sqrt(1.0 + b), lumi::core_models::fft());
+    const Result e = measureTone(create(k, 4.0, 0.1, 1e-6), kRate, f0 * std::sqrt(1.0 + b), lumi::core_models::fft());
     REQUIRE(e.detected);
     MESSAGE("B measured " << e.b << ", " << e.partials.size() << " partials");
     CHECK(e.b == doctest::Approx(b).epsilon(0.01).scale(0.0));
@@ -245,7 +245,7 @@ TEST_CASE("Loop partial measurement 31d-3 A foreign peak beside a weak partial")
     std::vector<Component> r = stringIndex(f0, b, 20, 10.0);
     r[0].amplitude *= 0.03;
     r.push_back({0.927 * partialFrequency(f0, b, 1), 0.3, 10.0, 10.0});
-    const Result right = miss(create(r, 4.0, 0.1, 1e-6), kRate, f0 * std::sqrt(1.0 + b), lumi::core_models::fft());
+    const Result right = measureTone(create(r, 4.0, 0.1, 1e-6), kRate, f0 * std::sqrt(1.0 + b), lumi::core_models::fft());
     REQUIRE(right.detected);
     MESSAGE("with a mode below partial 1: B " << right.b << ", " << right.partials.size() << " partials");
     CHECK(right.b == doctest::Approx(b).epsilon(0.01).scale(0.0));
@@ -261,7 +261,7 @@ TEST_CASE("Loop partial measurement 31d-2 Two stages and one")
     // their mixed term does not average out, and there are no two separate decay times to measure
     SUBCASE("two stages: early 3 s; late 12 s; the late one 30 dB softer; cancellations at the transition")
     {
-        const Result e = miss(create(twoModes(110.0, 1e-4, 12, 3.0, 12.0, -30.0, 2.0), 8.0, 0.1, 1e-6), kRate, 110.0,
+        const Result e = measureTone(create(twoModes(110.0, 1e-4, 12, 3.0, 12.0, -30.0, 2.0), 8.0, 0.1, 1e-6), kRate, 110.0,
                                 lumi::core_models::fft());
         REQUIRE(e.detected);
         for (int n = 1; n <= 8; ++n)
@@ -278,7 +278,7 @@ TEST_CASE("Loop partial measurement 31d-2 Two stages and one")
     SUBCASE("short early stage as in Salamander: early 2 s; late 30 s; the late one 35 dB softer")
     {
         const std::vector<Component> k = twoModes(261.6, 3e-4, 6, 2.0, 30.0, -35.0, 1.5);
-        const Result e = miss(create(k, 12.0, 0.1, 1e-6), kRate, 261.6, lumi::core_models::fft());
+        const Result e = measureTone(create(k, 12.0, 0.1, 1e-6), kRate, 261.6, lumi::core_models::fft());
         REQUIRE(e.detected);
         for (int n = 1; n <= 4; ++n)
         {
@@ -300,7 +300,7 @@ TEST_CASE("Loop partial measurement 31d-2 Two stages and one")
         // 10 Hz apart: up to the kink (0.56 s) the modes beat 5.6 times — with 2 Hz only once, then two
         // decay times fundamentally cannot be separated (the fit to an exact envelope then gives 1.57 instead of
         // 1.5 s, with 10 Hz 1.502 s; S203, probe in Python)
-        const Result e = miss(create(twoModes(220.0, 0.0, 8, 1.5, 15.0, -20.0, 10.0), 8.0, 0.1, 1e-6), kRate, 220.0,
+        const Result e = measureTone(create(twoModes(220.0, 0.0, 8, 1.5, 15.0, -20.0, 10.0), 8.0, 0.1, 1e-6), kRate, 220.0,
                                 lumi::core_models::fft());
         REQUIRE(e.detected);
         for (int n = 1; n <= 6; ++n)
@@ -318,7 +318,7 @@ TEST_CASE("Loop partial measurement 31d-2 Two stages and one")
     }
     SUBCASE("flat kink as the harp in the treble: early 150 dB/s; late 20 dB/s; the late one 20 dB softer")
     {
-        const Result e = miss(create(twoModes(988.0, 0.0, 6, 0.4, 3.0, -20.0, 25.0), 4.0, 0.1, 1e-6), kRate, 988.0,
+        const Result e = measureTone(create(twoModes(988.0, 0.0, 6, 0.4, 3.0, -20.0, 25.0), 4.0, 0.1, 1e-6), kRate, 988.0,
                                 lumi::core_models::fft());
         REQUIRE(e.detected);
         for (int n = 1; n <= 4; ++n)
@@ -340,7 +340,7 @@ TEST_CASE("Loop partial measurement 31d-2 Two stages and one")
         std::vector<Component> k = stringIndex(110.0, 0.0, 6, 10.0);
         k[0].amplitude = 4e-5;
         k[0].t60Early = k[0].t60Late = 100.0;
-        const Result e = miss(create(k, 4.0, 0.1, 2e-5), kRate, 110.0, lumi::core_models::fft());
+        const Result e = measureTone(create(k, 4.0, 0.1, 2e-5), kRate, 110.0, lumi::core_models::fft());
         REQUIRE(e.detected);
         if (const Partial* t = e.partial(1)) CHECK_FALSE(t->decay.detected);
         REQUIRE(e.partial(2) != nullptr);
@@ -351,7 +351,7 @@ TEST_CASE("Loop partial measurement 31d-2 Two stages and one")
         // the dips go down to complete cancellation — the decay time stays 4 s, no second stage
         std::vector<Component> k = stringIndex(220.0, 0.0, 8, 4.0);
         for (const Component& c : stringIndex(220.0, 0.0, 8, 4.0)) k.push_back({c.frequency + 0.5, c.amplitude, 4.0, 4.0});
-        const Result e = miss(create(k, 6.0, 0.1, 1e-6), kRate, 220.0, lumi::core_models::fft());
+        const Result e = measureTone(create(k, 6.0, 0.1, 1e-6), kRate, 220.0, lumi::core_models::fft());
         REQUIRE(e.detected);
         for (int n = 1; n <= 6; ++n)
         {
@@ -365,7 +365,7 @@ TEST_CASE("Loop partial measurement 31d-2 Two stages and one")
     }
     SUBCASE("one stage: 4 s; no kink")
     {
-        const Result e = miss(create(stringIndex(110.0, 1e-4, 12, 4.0), 6.0, 0.1, 1e-6), kRate, 110.0, lumi::core_models::fft());
+        const Result e = measureTone(create(stringIndex(110.0, 1e-4, 12, 4.0), 6.0, 0.1, 1e-6), kRate, 110.0, lumi::core_models::fft());
         REQUIRE(e.detected);
         for (int n = 1; n <= 8; ++n)
         {
@@ -393,7 +393,7 @@ TEST_CASE("Loop partial measurement 31d-2 Beating")
     const double fb = f0 * std::exp2(2.0 / 1200.0);
     std::vector<Component> two = stringIndex(fa, 0.0, 10, 20.0);
     for (const Component& c : stringIndex(fb, 0.0, 10, 20.0)) two.push_back({c.frequency, 0.5 * c.amplitude, 20.0, 20.0});
-    const Result e = miss(create(two, 6.0, 0.1, 1e-6), kRate, f0, lumi::core_models::fft());
+    const Result e = measureTone(create(two, 6.0, 0.1, 1e-6), kRate, f0, lumi::core_models::fft());
     REQUIRE(e.detected);
     for (int n = 1; n <= 8; ++n)
     {
@@ -405,7 +405,7 @@ TEST_CASE("Loop partial measurement 31d-2 Beating")
         CHECK(t->beating.frequency == doctest::Approx(n * (fb - fa)).epsilon(0.02).scale(0.0));
     }
 
-    const Result alone = miss(create(stringIndex(f0, 0.0, 10, 20.0), 6.0, 0.1, 1e-6), kRate, f0, lumi::core_models::fft());
+    const Result alone = measureTone(create(stringIndex(f0, 0.0, 10, 20.0), 6.0, 0.1, 1e-6), kRate, f0, lumi::core_models::fft());
     REQUIRE(alone.detected);
     for (int n = 1; n <= 8; ++n)
     {
@@ -424,7 +424,7 @@ TEST_CASE("Loop partial measurement 31d-7 Depth of the dips")
         CAPTURE(r);
         std::vector<Component> k = stringIndex(220.0, 0.0, 8, 20.0);
         for (const Component& c : stringIndex(220.0, 0.0, 8, 20.0)) k.push_back({c.frequency + 0.5, r * c.amplitude, 20.0, 20.0});
-        const Result e = miss(create(k, 8.0, 0.1, 1e-6), kRate, 220.0, lumi::core_models::fft());
+        const Result e = measureTone(create(k, 8.0, 0.1, 1e-6), kRate, 220.0, lumi::core_models::fft());
         REQUIRE(e.detected);
         const double trueCurve = 20.0 * std::log10((1.0 + r) / (1.0 - r));
         for (int n = 1; n <= 3; ++n)
@@ -459,8 +459,8 @@ TEST_CASE("Loop partial measurement 31d-7 The range ends 90 dB below the peak")
     const std::vector<double> tone = create(k, 10.0, 0.1, 0.0);
     Settings withoutLimit;
     withoutLimit.lowerLimitDb = 1000.0;
-    const Result previous = miss(tone, kRate, 440.0, lumi::core_models::fft(), withoutLimit);
-    const Result e = miss(tone, kRate, 440.0, lumi::core_models::fft());
+    const Result previous = measureTone(tone, kRate, 440.0, lumi::core_models::fft(), withoutLimit);
+    const Result e = measureTone(tone, kRate, 440.0, lumi::core_models::fft());
     REQUIRE(e.detected);
     for (int n = 1; n <= 3; ++n)
     {
@@ -484,7 +484,7 @@ TEST_CASE("Loop partial measurement 31d-2 Brightness and highDecay")
 {
     SUBCASE("level per partial at the start: 1/k")
     {
-        const Result e = miss(create(stringIndex(110.0, 1e-4, 20, 10.0), 3.0, 0.1, 1e-6), kRate, 110.0, lumi::core_models::fft());
+        const Result e = measureTone(create(stringIndex(110.0, 1e-4, 20, 10.0), 3.0, 0.1, 1e-6), kRate, 110.0, lumi::core_models::fft());
         REQUIRE(e.detected);
         const Partial* first = e.partial(1);
         REQUIRE(first != nullptr);
@@ -508,7 +508,7 @@ TEST_CASE("Loop partial measurement 31d-2 Brightness and highDecay")
             const double r = static_cast<double>(i + 1);
             k[i].t60Early = k[i].t60Late = t60 / (1.0 + h * (r * r - 1.0));
         }
-        const Result e = miss(create(k, 8.0, 0.1, 1e-7), kRate, 110.0, lumi::core_models::fft());
+        const Result e = measureTone(create(k, 8.0, 0.1, 1e-7), kRate, 110.0, lumi::core_models::fft());
         REQUIRE(e.detected);
         REQUIRE(e.highDetected);
         MESSAGE("highDecay measured " << e.highDecay << " (σ = " << e.sigmaB1 << " + " << e.sigmaB3 << "·ω²)");
@@ -535,7 +535,7 @@ TEST_CASE("Loop partial measurement 31d-2 The noise limits the range")
 {
     // Partial 1 at −10.5 dB falls by 60 dB in 2 s; noise ±1e-4: the range ends before the
     // envelope lies in the noise, and after at least 40 dB
-    const Result e = miss(create(stringIndex(110.0, 0.0, 6, 2.0), 5.0, 0.1, 1e-4), kRate, 110.0, lumi::core_models::fft());
+    const Result e = measureTone(create(stringIndex(110.0, 0.0, 6, 2.0), 5.0, 0.1, 1e-4), kRate, 110.0, lumi::core_models::fft());
     REQUIRE(e.detected);
     const Partial* t = e.partial(1);
     REQUIRE(t != nullptr);
@@ -561,7 +561,7 @@ TEST_CASE("Loop partial measurement 31d-3 Fade at the end")
     MESSAGE("fade from 9 s on: measured up to " << static_cast<double>(end) / kRate << " s");
     CHECK(static_cast<double>(end) / kRate > 7.5);
     CHECK(static_cast<double>(end) / kRate < 9.0);
-    const Result e = miss(std::span<const double>(tone).first(end), kRate, 220.0, lumi::core_models::fft());
+    const Result e = measureTone(std::span<const double>(tone).first(end), kRate, 220.0, lumi::core_models::fft());
     REQUIRE(e.detected);
     for (int n = 1; n <= 6; ++n)
     {
@@ -580,7 +580,7 @@ TEST_CASE("Loop partial measurement 31d-3 Level; direct sound; third-octave band
     SUBCASE("level at the start and third-octave band of a sine")
     {
         const std::vector<double> tone = create({{1000.0, 0.5, 100.0, 100.0}}, 2.0, 0.1, 0.0);
-        const Result e = miss(tone, kRate, 1000.0, fft);
+        const Result e = measureTone(tone, kRate, 1000.0, fft);
         REQUIRE(e.detected);
         CHECK(std::abs(levelAtStart(tone, kRate, e.onsetS) - 20.0 * std::log10(0.5)) < 0.1);
         const std::vector<double> third = thirdOctaveLevels(tone, kRate, e.onsetS, fft);
@@ -596,7 +596,7 @@ TEST_CASE("Loop partial measurement 31d-3 Level; direct sound; third-octave band
     SUBCASE("direct sound: a strike before the tone raises it but the tone alone does not")
     {
         std::vector<double> tone = create(stringIndex(220.0, 0.0, 10, 10.0), 1.0, 0.1, 0.0);
-        const Result e = miss(tone, kRate, 220.0, fft);
+        const Result e = measureTone(tone, kRate, 220.0, fft);
         REQUIRE(e.detected);
         const double without = directSoundDb(tone, kRate, e.onsetS);
         // 3 ms of noise with ten times the peak from the onset on
@@ -606,7 +606,7 @@ TEST_CASE("Loop partial measurement 31d-3 Level; direct sound; third-octave band
             z = z * 6364136223846793005ull + 1442695040888963407ull;
             tone[static_cast<std::size_t>(0.1 * kRate) + i] += 3.0 * (static_cast<double>(z >> 11) / 9007199254740992.0 * 2.0 - 1.0);
         }
-        const Result withStrike = miss(tone, kRate, 220.0, fft);
+        const Result withStrike = measureTone(tone, kRate, 220.0, fft);
         const double with = directSoundDb(tone, kRate, withStrike.onsetS);
         MESSAGE("direct sound without " << without << " dB, with strike " << with << " dB");
         CHECK(std::abs(without) < 3.0);
@@ -620,7 +620,7 @@ TEST_CASE("Loop partial measurement 31d-3 Level; direct sound; third-octave band
         for (int n = 4; n <= 20; n += 2)
             k.push_back({2.0 * partialFrequency(f0, b, n / 2), 0.1 * 0.3 / n, 20.0, 20.0});
         const std::vector<double> tone = create(k, 5.0, 0.1, 1e-6);
-        const Result e = miss(tone, kRate, f0 * std::sqrt(1.0 + b), fft);
+        const Result e = measureTone(tone, kRate, f0 * std::sqrt(1.0 + b), fft);
         REQUIRE(e.detected);
         const std::vector<Phantom> p = phantoms(tone, kRate, e, fft);
         // n = 4 lies 0.5 Hz beside the transverse partial — closer than the resolution of 1 Hz: not counted
@@ -674,7 +674,7 @@ TEST_CASE("Loop partial measurement 31d-7 B Curve by Schroeder (7.5.1)")
     const double step = Settings{}.stepS;
     SUBCASE("one stage: 4 s — a straight line with −15 dB/s; range like the decay time")
     {
-        const Result e = miss(create(stringIndex(110.0, 1e-4, 8, 4.0), 6.0, 0.1, 1e-6), kRate, 110.0, lumi::core_models::fft());
+        const Result e = measureTone(create(stringIndex(110.0, 1e-4, 8, 4.0), 6.0, 0.1, 1e-6), kRate, 110.0, lumi::core_models::fft());
         REQUIRE(e.detected);
         for (int n = 1; n <= 3; ++n)
         {
@@ -699,7 +699,7 @@ TEST_CASE("Loop partial measurement 31d-7 B Curve by Schroeder (7.5.1)")
     }
     SUBCASE("two stages: early 3 s; late 12 s; the late one 30 dB softer")
     {
-        const Result e = miss(create(twoModes(110.0, 1e-4, 12, 3.0, 12.0, -30.0, 2.0), 8.0, 0.1, 1e-6), kRate, 110.0,
+        const Result e = measureTone(create(twoModes(110.0, 1e-4, 12, 3.0, 12.0, -30.0, 2.0), 8.0, 0.1, 1e-6), kRate, 110.0,
                                 lumi::core_models::fft());
         REQUIRE(e.detected);
         for (int n = 1; n <= 3; ++n)
@@ -725,7 +725,7 @@ TEST_CASE("Loop partial measurement 31d-7 B Curve by Schroeder (7.5.1)")
     {
         // a common end (K6 a) can lie past the own range in the noise — there the subtraction carries it
         const std::vector<double> tone = create(stringIndex(220.0, 0.0, 6, 3.0), 6.0, 0.1, 3e-4);
-        const Result e = miss(tone, kRate, 220.0, lumi::core_models::fft());
+        const Result e = measureTone(tone, kRate, 220.0, lumi::core_models::fft());
         REQUIRE(e.detected);
         for (int n = 1; n <= 2; ++n)
         {
@@ -760,7 +760,7 @@ TEST_CASE("Loop partial measurement 31d-7 B Curve by Schroeder (7.5.1)")
     }
     SUBCASE("a common end past the own range lengthens the curve")
     {
-        const Result e = miss(create(stringIndex(110.0, 1e-4, 8, 4.0), 6.0, 0.1, 1e-6), kRate, 110.0, lumi::core_models::fft());
+        const Result e = measureTone(create(stringIndex(110.0, 1e-4, 8, 4.0), 6.0, 0.1, 1e-6), kRate, 110.0, lumi::core_models::fft());
         const Partial* t = e.partial(1);
         REQUIRE(t != nullptr);
         const DecayCurve own = schroederCurve(*t, step, t->rangeFrom, t->rangeTo);
@@ -777,8 +777,8 @@ TEST_CASE("Loop partial measurement 31d-7 B Autocovariance of the residual (7.5.
     const double step = Settings{}.stepS;
     std::vector<Component> k = stringIndex(220.0, 0.0, 6, 20.0);
     for (const Component& c : stringIndex(220.0, 0.0, 6, 20.0)) k.push_back({c.frequency + 1.0, 0.5 * c.amplitude, 20.0, 20.0});
-    const Result e = miss(create(k, 8.0, 0.1, 1e-6), kRate, 220.0, lumi::core_models::fft());
-    const Result alone = miss(create(stringIndex(220.0, 0.0, 6, 20.0), 8.0, 0.1, 1e-6), kRate, 220.0, lumi::core_models::fft());
+    const Result e = measureTone(create(k, 8.0, 0.1, 1e-6), kRate, 220.0, lumi::core_models::fft());
+    const Result alone = measureTone(create(stringIndex(220.0, 0.0, 6, 20.0), 8.0, 0.1, 1e-6), kRate, 220.0, lumi::core_models::fft());
     REQUIRE(e.detected);
     REQUIRE(alone.detected);
     for (int n = 1; n <= 2; ++n)

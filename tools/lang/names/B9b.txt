@@ -11,7 +11,7 @@ Ab Down
 Art Kind
 ExportArt ExportKind
 FilterArt FilterKind
-FormArt FormKind
+FormArt ShapeKind
 InstrumentArt InstrumentKind
 MasterArt MasterKind
 MaterialArt MaterialKind
@@ -31,7 +31,7 @@ abS fromS
 abStart fromStart
 alsClip asClip
 alsFloat asFloat
-alsForm asForm
+alsForm asShape
 alsJson asJson
 alsLoop asLoop
 alsMidi asMidi
@@ -79,9 +79,9 @@ fallJeS fallPerS
 filterAn filterAt
 filterArt filterKind
 filterArtName filterKindName
-formAlsJson formAsJson
+formAlsJson shapeAsJson
 formAn shapeAt
-formDa formPresent
+formDa shapePresent
 handAlsText handAsText
 handZu handClosed
 imBand inBand

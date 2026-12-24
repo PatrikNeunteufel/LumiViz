@@ -245,9 +245,9 @@ TEST_CASE("IsfFilterWrapper: the vertex stage provides isf_vertShaderInit()")
     CHECK(has(vert, "gl_Position"));
     // The epilogue ALWAYS calls the initialization — even a shader that forgets
     // it gets a valid position and a filled varying.
-    const std::size_t epilog = vert.find("#undef main");
-    REQUIRE(epilog != std::string::npos);
-    CHECK(vert.find("isf_vertShaderInit();", epilog) != std::string::npos);
+    const std::size_t epilogue = vert.find("#undef main");
+    REQUIRE(epilogue != std::string::npos);
+    CHECK(vert.find("isf_vertShaderInit();", epilogue) != std::string::npos);
 
     // Here too: #line 1 directly before the user code.
     CHECK(has(vert, "#line 1\nvoid main() { isf_vertShaderInit(); }"));
