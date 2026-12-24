@@ -35,18 +35,18 @@ namespace lumi::composer
 
 namespace
 {
-const QColor kAnfasserFarbe(255, 220, 120);
+const QColor kHandleColor(255, 220, 120);
 
 /// Die Form des Teils im Clip; nullptr = der Clip hat das Teil nicht.
-Pegelform* formVon(VisualClip& clip, Teil teil)
+LevelShape* shapeOf(VisualClip& clip, Part part)
 {
-    if (!hatTeil(clip, teil)) return nullptr;
-    if (teil.art == TeilArt::Ein) return &clip.ein.form;
-    if (teil.art == TeilArt::Aus) return &clip.aus.form;
-    return &clip.stuecke[static_cast<std::size_t>(teil.stueck)].form;
+    if (!hasPart(clip, part)) return nullptr;
+    if (part.art == PartKind::In) return &clip.in.form;
+    if (part.art == PartKind::Off) return &clip.out.form;
+    return &clip.pieces[static_cast<std::size_t>(part.piece)].form;
 }
 
-double sekunden(std::int64_t ms)
+double seconds(std::int64_t ms)
 {
     return static_cast<double>(ms) / 1000.0;
 }
@@ -61,322 +61,322 @@ std::int64_t millis(double s)
 // Formflaeche
 // =============================================================================
 
-Formflaeche::Formflaeche(QWidget* parent) : QWidget(parent)
+ShapeCanvas::ShapeCanvas(QWidget* parent) : QWidget(parent)
 {
     setObjectName(QStringLiteral("composerFormflaeche"));
     setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
     setFocusPolicy(Qt::StrongFocus);  // Entf nimmt den gewaehlten Punkt weg
-    m_form = einfacheBlende();
+    m_form = simpleFade();
 }
 
-void Formflaeche::setForm(const Pegelform& form)
+void ShapeCanvas::setForm(const LevelShape& form)
 {
     m_form = form;
-    m_zug = Zug::Keiner;
-    if (m_gewaehlt >= static_cast<int>(m_form.punkte.size())) m_gewaehlt = -1;
+    m_drag = Drag::None;
+    if (m_selected >= static_cast<int>(m_form.points.size())) m_selected = -1;
     update();
 }
 
-void Formflaeche::setBearbeitbar(bool an)
+void ShapeCanvas::setEditable(bool an)
 {
-    if (an == m_bearbeitbar) return;
-    m_bearbeitbar = an;
-    m_zug = Zug::Keiner;
+    if (an == m_editable) return;
+    m_editable = an;
+    m_drag = Drag::None;
     update();
 }
 
-QRect Formflaeche::feld() const
+QRect ShapeCanvas::field() const
 {
     return rect().adjusted(14, 12, -14, -12);
 }
 
-void Formflaeche::setAnsicht(bool rueckwaerts, bool gekippt)
+void ShapeCanvas::setView(bool backward, bool flipped)
 {
-    if (rueckwaerts == m_rueckwaerts && gekippt == m_gekippt) return;
-    m_rueckwaerts = rueckwaerts;
-    m_gekippt = gekippt;
-    m_zug = Zug::Keiner;
+    if (backward == m_backward && flipped == m_flipped) return;
+    m_backward = backward;
+    m_flipped = flipped;
+    m_drag = Drag::None;
     update();
 }
 
 // Die Ansicht sitzt allein in diesen drei Funktionen: alles andere rechnet in
 // den Anteilen der Form.
-QPoint Formflaeche::ortVon(double x, double y) const
+QPoint ShapeCanvas::placeOf(double x, double y) const
 {
-    const QRect f = feld();
-    if (m_rueckwaerts) x = 1.0 - x;
-    if (m_gekippt) y = 1.0 - y;
+    const QRect f = field();
+    if (m_backward) x = 1.0 - x;
+    if (m_flipped) y = 1.0 - y;
     return {f.left() + static_cast<int>(std::lround(x * (f.width() - 1))),
             f.bottom() - static_cast<int>(std::lround(y * (f.height() - 1)))};
 }
 
-double Formflaeche::xVon(int px) const
+double ShapeCanvas::xOf(int px) const
 {
-    const QRect f = feld();
+    const QRect f = field();
     const double x = std::clamp(static_cast<double>(px - f.left()) / std::max(1, f.width() - 1), 0.0, 1.0);
-    return m_rueckwaerts ? 1.0 - x : x;
+    return m_backward ? 1.0 - x : x;
 }
 
-double Formflaeche::yVon(int py) const
+double ShapeCanvas::yOf(int py) const
 {
-    const QRect f = feld();
+    const QRect f = field();
     const double y = std::clamp(static_cast<double>(f.bottom() - py) / std::max(1, f.height() - 1), 0.0, 1.0);
-    return m_gekippt ? 1.0 - y : y;
+    return m_flipped ? 1.0 - y : y;
 }
 
-QPoint Formflaeche::punktOrt(int punkt) const
+QPoint ShapeCanvas::pointPlace(int point) const
 {
-    if (punkt < 0 || punkt >= static_cast<int>(m_form.punkte.size())) return {-1, -1};
-    const FormPunkt& p = m_form.punkte[static_cast<std::size_t>(punkt)];
-    return ortVon(p.x, p.y);
+    if (point < 0 || point >= static_cast<int>(m_form.points.size())) return {-1, -1};
+    const ShapePoint& p = m_form.points[static_cast<std::size_t>(point)];
+    return placeOf(p.x, p.y);
 }
 
-QPoint Formflaeche::anfasserOrt(int punkt, int nr) const
+QPoint ShapeCanvas::handlePlace(int point, int nr) const
 {
-    if (punkt < 0 || punkt + 1 >= static_cast<int>(m_form.punkte.size())) return {-1, -1};
-    const FormPunkt& a = m_form.punkte[static_cast<std::size_t>(punkt)];
-    const FormPunkt& b = m_form.punkte[static_cast<std::size_t>(punkt) + 1];
-    if (a.form != Kurvenform::Bezier) return {-1, -1};
+    if (point < 0 || point + 1 >= static_cast<int>(m_form.points.size())) return {-1, -1};
+    const ShapePoint& a = m_form.points[static_cast<std::size_t>(point)];
+    const ShapePoint& b = m_form.points[static_cast<std::size_t>(point) + 1];
+    if (a.form != CurveShape::Bezier) return {-1, -1};
     const double gx = a.bezier[static_cast<std::size_t>(nr * 2)];
     const double gy = a.bezier[static_cast<std::size_t>(nr * 2 + 1)];
-    return ortVon(a.x + gx * (b.x - a.x), a.y + gy * (b.y - a.y));
+    return placeOf(a.x + gx * (b.x - a.x), a.y + gy * (b.y - a.y));
 }
 
-int Formflaeche::punktBei(QPoint ort) const
+int ShapeCanvas::pointAt(QPoint place) const
 {
-    for (int i = 0; i < static_cast<int>(m_form.punkte.size()); ++i)
-        if ((punktOrt(i) - ort).manhattanLength() <= 8) return i;
+    for (int i = 0; i < static_cast<int>(m_form.points.size()); ++i)
+        if ((pointPlace(i) - place).manhattanLength() <= 8) return i;
     return -1;
 }
 
-int Formflaeche::abschnittBei(double x) const
+int ShapeCanvas::sectionAt(double x) const
 {
-    const int letzter = static_cast<int>(m_form.punkte.size()) - 2;
+    const int last = static_cast<int>(m_form.points.size()) - 2;
     int i = 0;
-    while (i < letzter && m_form.punkte[static_cast<std::size_t>(i) + 1].x <= x) ++i;
+    while (i < last && m_form.points[static_cast<std::size_t>(i) + 1].x <= x) ++i;
     return std::max(0, i);
 }
 
-bool Formflaeche::festX(int punkt) const
+bool ShapeCanvas::isFixedX(int point) const
 {
-    return punkt <= 0 || punkt >= static_cast<int>(m_form.punkte.size()) - 1;
+    return point <= 0 || point >= static_cast<int>(m_form.points.size()) - 1;
 }
 
-bool Formflaeche::festY(int punkt) const
+bool ShapeCanvas::isFixedY(int point) const
 {
     // eine Blende laeuft von (0,0) nach (1,1); die Enden eines Stuecks duerfen in der Hoehe wandern
-    return m_form.art == FormArt::Blende && festX(punkt);
+    return m_form.art == FormArt::Fade && isFixedX(point);
 }
 
-void Formflaeche::fuegePunktEin(double x, double y)
+void ShapeCanvas::insertPoint(double x, double y)
 {
-    if (!m_bearbeitbar || m_form.punkte.size() < 2) return;
+    if (!m_editable || m_form.points.size() < 2) return;
     x = std::clamp(x, 0.0, 1.0);
     y = std::clamp(y, 0.0, 1.0);
-    const int i = abschnittBei(x);
-    const FormPunkt& vor = m_form.punkte[static_cast<std::size_t>(i)];
-    m_form.punkte.insert(m_form.punkte.begin() + i + 1, FormPunkt{x, y, vor.form, vor.bezier});
-    m_gewaehlt = i + 1;
-    m_zug = Zug::Keiner;
+    const int i = sectionAt(x);
+    const ShapePoint& before = m_form.points[static_cast<std::size_t>(i)];
+    m_form.points.insert(m_form.points.begin() + i + 1, ShapePoint{x, y, before.form, before.bezier});
+    m_selected = i + 1;
+    m_drag = Drag::None;
     update();
-    Q_EMIT geaendert(m_form, tr("Add curve point"));
+    Q_EMIT changed(m_form, tr("Add curve point"));
 }
 
-void Formflaeche::loeschePunkt(int punkt)
+void ShapeCanvas::deletePoint(int point)
 {
-    if (!m_bearbeitbar || festX(punkt)) return;
-    m_form.punkte.erase(m_form.punkte.begin() + punkt);
-    m_gewaehlt = -1;
-    m_zug = Zug::Keiner;
+    if (!m_editable || isFixedX(point)) return;
+    m_form.points.erase(m_form.points.begin() + point);
+    m_selected = -1;
+    m_drag = Drag::None;
     update();
-    Q_EMIT geaendert(m_form, tr("Delete curve point"));
+    Q_EMIT changed(m_form, tr("Delete curve point"));
 }
 
-void Formflaeche::setzeAbschnittForm(int punkt, Kurvenform form)
+void ShapeCanvas::setSectionShape(int point, CurveShape form)
 {
-    if (!m_bearbeitbar || punkt < 0 || punkt + 1 >= static_cast<int>(m_form.punkte.size())) return;
-    FormPunkt& p = m_form.punkte[static_cast<std::size_t>(punkt)];
+    if (!m_editable || point < 0 || point + 1 >= static_cast<int>(m_form.points.size())) return;
+    ShapePoint& p = m_form.points[static_cast<std::size_t>(point)];
     if (p.form == form) return;
     p.form = form;
     update();
-    Q_EMIT geaendert(m_form, tr("Change curve shape"));
+    Q_EMIT changed(m_form, tr("Change curve shape"));
 }
 
-void Formflaeche::paintEvent(QPaintEvent*)
+void ShapeCanvas::paintEvent(QPaintEvent*)
 {
     QPainter p(this);
     p.setRenderHint(QPainter::Antialiasing, true);
     const QPalette pal = palette();
-    const QRect f = feld();
+    const QRect f = field();
     p.fillRect(rect(), pal.color(QPalette::Base));
 
     // Raster: Viertel in beiden Richtungen
-    QColor raster = pal.color(QPalette::Mid);
-    raster.setAlpha(110);
-    p.setPen(QPen(raster, 1.0));
+    QColor grid = pal.color(QPalette::Mid);
+    grid.setAlpha(110);
+    p.setPen(QPen(grid, 1.0));
     for (int i = 0; i <= 4; ++i)
     {
-        const QPoint unten = ortVon(i / 4.0, 0.0);
-        const QPoint links = ortVon(0.0, i / 4.0);
-        p.drawLine(unten.x(), f.top(), unten.x(), f.bottom());
-        p.drawLine(f.left(), links.y(), f.right(), links.y());
+        const QPoint bottom = placeOf(i / 4.0, 0.0);
+        const QPoint left = placeOf(0.0, i / 4.0);
+        p.drawLine(bottom.x(), f.top(), bottom.x(), f.bottom());
+        p.drawLine(f.left(), left.y(), f.right(), left.y());
     }
-    if (m_form.punkte.size() < 2) return;
+    if (m_form.points.size() < 2) return;
 
     // die Kurve, Pixel fuer Pixel
-    QPainterPath kurve;
+    QPainterPath curve;
     for (int px = f.left(); px <= f.right(); ++px)
     {
-        const double pegel = m_form.wert(xVon(px));
-        const QPointF ort(px, f.bottom() - (m_gekippt ? 1.0 - pegel : pegel) * (f.height() - 1));
+        const double level = m_form.value(xOf(px));
+        const QPointF place(px, f.bottom() - (m_flipped ? 1.0 - level : level) * (f.height() - 1));
         if (px == f.left())
-            kurve.moveTo(ort);
+            curve.moveTo(place);
         else
-            kurve.lineTo(ort);
+            curve.lineTo(place);
     }
-    QColor linie = pal.color(QPalette::Text);
-    if (!m_bearbeitbar) linie.setAlpha(140);
-    p.setPen(QPen(linie, 1.6));
+    QColor line = pal.color(QPalette::Text);
+    if (!m_editable) line.setAlpha(140);
+    p.setPen(QPen(line, 1.6));
     p.setBrush(Qt::NoBrush);
-    p.drawPath(kurve);
-    if (!m_bearbeitbar) return;
+    p.drawPath(curve);
+    if (!m_editable) return;
 
     // Bézier-Abschnitte: zwei Anfasser mit Hebeln zu ihren Punkten
-    for (int i = 0; i + 1 < static_cast<int>(m_form.punkte.size()); ++i)
+    for (int i = 0; i + 1 < static_cast<int>(m_form.points.size()); ++i)
     {
-        const QPoint a1 = anfasserOrt(i, 0);
+        const QPoint a1 = handlePlace(i, 0);
         if (a1.x() < 0) continue;
-        const QPoint a2 = anfasserOrt(i, 1);
-        p.setPen(QPen(kAnfasserFarbe, 1.0));
-        p.drawLine(punktOrt(i), a1);
-        p.drawLine(punktOrt(i + 1), a2);
-        p.setBrush(kAnfasserFarbe);
+        const QPoint a2 = handlePlace(i, 1);
+        p.setPen(QPen(kHandleColor, 1.0));
+        p.drawLine(pointPlace(i), a1);
+        p.drawLine(pointPlace(i + 1), a2);
+        p.setBrush(kHandleColor);
         p.drawEllipse(a1, 4, 4);
         p.drawEllipse(a2, 4, 4);
     }
     // die Punkte
     p.setRenderHint(QPainter::Antialiasing, false);
-    for (int i = 0; i < static_cast<int>(m_form.punkte.size()); ++i)
+    for (int i = 0; i < static_cast<int>(m_form.points.size()); ++i)
     {
-        const QPoint o = punktOrt(i);
+        const QPoint o = pointPlace(i);
         p.setPen(QPen(QColor(30, 30, 30), 1.0));
-        p.setBrush(i == m_gewaehlt ? pal.color(QPalette::Highlight) : QColor(Qt::white));
+        p.setBrush(i == m_selected ? pal.color(QPalette::Highlight) : QColor(Qt::white));
         p.drawRect(QRect(o.x() - 3, o.y() - 3, 7, 7));
     }
 }
 
-void Formflaeche::mousePressEvent(QMouseEvent* event)
+void ShapeCanvas::mousePressEvent(QMouseEvent* event)
 {
-    if (!m_bearbeitbar || event->button() != Qt::LeftButton) return;
-    const QPoint ort = event->position().toPoint();
+    if (!m_editable || event->button() != Qt::LeftButton) return;
+    const QPoint place = event->position().toPoint();
     setFocus(Qt::MouseFocusReason);
-    m_zug = Zug::Keiner;
-    m_bewegt = false;
-    m_vorZug = m_form;
+    m_drag = Drag::None;
+    m_moved = false;
+    m_beforeDrag = m_form;
     // zuerst die Anfasser — sie liegen oft dicht an ihren Punkten
-    for (int i = 0; i + 1 < static_cast<int>(m_form.punkte.size()); ++i)
+    for (int i = 0; i + 1 < static_cast<int>(m_form.points.size()); ++i)
         for (int nr = 0; nr < 2; ++nr)
         {
-            const QPoint a = anfasserOrt(i, nr);
-            if (a.x() < 0 || (a - ort).manhattanLength() > 8) continue;
-            m_zug = Zug::Anfasser;
-            m_zugPunkt = i;
-            m_zugNr = nr;
+            const QPoint a = handlePlace(i, nr);
+            if (a.x() < 0 || (a - place).manhattanLength() > 8) continue;
+            m_drag = Drag::Handle;
+            m_dragPoint = i;
+            m_dragHandleIndex = nr;
             return;
         }
-    m_gewaehlt = punktBei(ort);
-    if (m_gewaehlt >= 0 && !(festX(m_gewaehlt) && festY(m_gewaehlt)))
+    m_selected = pointAt(place);
+    if (m_selected >= 0 && !(isFixedX(m_selected) && isFixedY(m_selected)))
     {
-        m_zug = Zug::Punkt;
-        m_zugPunkt = m_gewaehlt;
+        m_drag = Drag::Point;
+        m_dragPoint = m_selected;
     }
     update();
 }
 
-void Formflaeche::mouseMoveEvent(QMouseEvent* event)
+void ShapeCanvas::mouseMoveEvent(QMouseEvent* event)
 {
-    if (m_zug == Zug::Keiner || !(event->buttons() & Qt::LeftButton)) return;
-    const QPoint ort = event->position().toPoint();
-    const auto i = static_cast<std::size_t>(m_zugPunkt);
-    if (m_zug == Zug::Punkt)
+    if (m_drag == Drag::None || !(event->buttons() & Qt::LeftButton)) return;
+    const QPoint place = event->position().toPoint();
+    const auto i = static_cast<std::size_t>(m_dragPoint);
+    if (m_drag == Drag::Point)
     {
-        FormPunkt& punkt = m_form.punkte[i];
+        ShapePoint& point = m_form.points[i];
         // ein Punkt bleibt zwischen seinen Nachbarn
-        if (!festX(m_zugPunkt))
-            punkt.x = std::clamp(xVon(ort.x()), m_form.punkte[i - 1].x, m_form.punkte[i + 1].x);
-        if (!festY(m_zugPunkt)) punkt.y = yVon(ort.y());
+        if (!isFixedX(m_dragPoint))
+            point.x = std::clamp(xOf(place.x()), m_form.points[i - 1].x, m_form.points[i + 1].x);
+        if (!isFixedY(m_dragPoint)) point.y = yOf(place.y());
     }
     else
     {
         // ein Anfasser: seine Lage im Rechteck des Abschnitts, je 0…1
-        FormPunkt& a = m_form.punkte[i];
-        const FormPunkt& b = m_form.punkte[i + 1];
-        const auto nr = static_cast<std::size_t>(m_zugNr);
+        ShapePoint& a = m_form.points[i];
+        const ShapePoint& b = m_form.points[i + 1];
+        const auto nr = static_cast<std::size_t>(m_dragHandleIndex);
         const double dx = b.x - a.x;
         const double dy = b.y - a.y;
-        a.bezier[nr * 2] = dx > 1e-9 ? std::clamp((xVon(ort.x()) - a.x) / dx, 0.0, 1.0) : 0.0;
+        a.bezier[nr * 2] = dx > 1e-9 ? std::clamp((xOf(place.x()) - a.x) / dx, 0.0, 1.0) : 0.0;
         // ein waagrechter Abschnitt hat keine Hoehe, in der der Anfasser wandern koennte
-        if (std::abs(dy) > 1e-9) a.bezier[nr * 2 + 1] = std::clamp((yVon(ort.y()) - a.y) / dy, 0.0, 1.0);
+        if (std::abs(dy) > 1e-9) a.bezier[nr * 2 + 1] = std::clamp((yOf(place.y()) - a.y) / dy, 0.0, 1.0);
     }
-    m_bewegt = true;
+    m_moved = true;
     update();
 }
 
-void Formflaeche::mouseReleaseEvent(QMouseEvent*)
+void ShapeCanvas::mouseReleaseEvent(QMouseEvent*)
 {
-    if (m_zug == Zug::Keiner) return;
-    const Zug zug = m_zug;
-    m_zug = Zug::Keiner;
-    if (!m_bewegt || gleich(m_form, m_vorZug)) return;
-    Q_EMIT geaendert(m_form, zug == Zug::Punkt ? tr("Move curve point") : tr("Change curve handle"));
+    if (m_drag == Drag::None) return;
+    const Drag tension = m_drag;
+    m_drag = Drag::None;
+    if (!m_moved || same(m_form, m_beforeDrag)) return;
+    Q_EMIT changed(m_form, tension == Drag::Point ? tr("Move curve point") : tr("Change curve handle"));
 }
 
-void Formflaeche::mouseDoubleClickEvent(QMouseEvent* event)
+void ShapeCanvas::mouseDoubleClickEvent(QMouseEvent* event)
 {
-    if (!m_bearbeitbar || event->button() != Qt::LeftButton) return;
-    const QPoint ort = event->position().toPoint();
-    m_zug = Zug::Keiner;
-    const int punkt = punktBei(ort);
-    if (punkt >= 0)
-        loeschePunkt(punkt);  // die Enden bleiben
+    if (!m_editable || event->button() != Qt::LeftButton) return;
+    const QPoint place = event->position().toPoint();
+    m_drag = Drag::None;
+    const int point = pointAt(place);
+    if (point >= 0)
+        deletePoint(point);  // die Enden bleiben
     else
-        fuegePunktEin(xVon(ort.x()), yVon(ort.y()));
+        insertPoint(xOf(place.x()), yOf(place.y()));
 }
 
-void Formflaeche::contextMenuEvent(QContextMenuEvent* event)
+void ShapeCanvas::contextMenuEvent(QContextMenuEvent* event)
 {
-    if (!m_bearbeitbar || m_form.punkte.size() < 2) return;
-    const QPoint ort = event->pos();
-    const int punkt = punktBei(ort);
-    const int letzter = static_cast<int>(m_form.punkte.size()) - 1;
+    if (!m_editable || m_form.points.size() < 2) return;
+    const QPoint place = event->pos();
+    const int point = pointAt(place);
+    const int last = static_cast<int>(m_form.points.size()) - 1;
     // der Abschnitt, der am Punkt beginnt — sonst der unter der Maus
-    const int abschnitt = punkt >= 0 && punkt < letzter ? punkt : abschnittBei(xVon(ort.x()));
+    const int section = point >= 0 && point < last ? point : sectionAt(xOf(place.x()));
 
     QMenu menu(this);
-    QMenu* formen = menu.addMenu(tr("Segment shape"));
-    for (int f = 0; f < kKurvenformen; ++f)
+    QMenu* shapes = menu.addMenu(tr("Segment shape"));
+    for (int f = 0; f < kCurveShapes; ++f)
     {
-        const auto form = static_cast<Kurvenform>(f);
-        QAction* a = formen->addAction(QString::fromLatin1(kurvenformName(form)));
+        const auto form = static_cast<CurveShape>(f);
+        QAction* a = shapes->addAction(QString::fromLatin1(curveShapeName(form)));
         a->setCheckable(true);
-        a->setChecked(m_form.punkte[static_cast<std::size_t>(abschnitt)].form == form);
-        connect(a, &QAction::triggered, this, [this, abschnitt, form] { setzeAbschnittForm(abschnitt, form); });
+        a->setChecked(m_form.points[static_cast<std::size_t>(section)].form == form);
+        connect(a, &QAction::triggered, this, [this, section, form] { setSectionShape(section, form); });
     }
     menu.addSeparator();
-    if (punkt < 0)
+    if (point < 0)
         menu.addAction(tr("Add point here"), this,
-                       [this, ort] { fuegePunktEin(xVon(ort.x()), yVon(ort.y())); });
-    else if (!festX(punkt))
-        menu.addAction(tr("Delete point"), this, [this, punkt] { loeschePunkt(punkt); });
-    lumi::ui::zeigeMenue(menu, event->globalPos());
+                       [this, place] { insertPoint(xOf(place.x()), yOf(place.y())); });
+    else if (!isFixedX(point))
+        menu.addAction(tr("Delete point"), this, [this, point] { deletePoint(point); });
+    lumi::ui::showMenu(menu, event->globalPos());
 }
 
-void Formflaeche::keyPressEvent(QKeyEvent* event)
+void ShapeCanvas::keyPressEvent(QKeyEvent* event)
 {
-    if (m_bearbeitbar && m_gewaehlt >= 0 &&
+    if (m_editable && m_selected >= 0 &&
         (event->key() == Qt::Key_Delete || event->key() == Qt::Key_Backspace))
     {
-        loeschePunkt(m_gewaehlt);
+        deletePoint(m_selected);
         return;
     }
     QWidget::keyPressEvent(event);
@@ -386,67 +386,67 @@ void Formflaeche::keyPressEvent(QKeyEvent* event)
 // KurvenFenster
 // =============================================================================
 
-KurvenFenster::KurvenFenster(QWidget* parent) : QWidget(parent, Qt::Tool)
+CurveWindow::CurveWindow(QWidget* parent) : QWidget(parent, Qt::Tool)
 {
     setObjectName(QStringLiteral("composerCurveEditor"));
     setWindowTitle(tr("Curve Editor"));
     setupUI();
     resize(460, 420);
-    zeige(nullptr, {}, {}, false);
+    showState(nullptr, {}, {}, false);
 }
 
-FormArt KurvenFenster::art() const
+FormArt CurveWindow::art() const
 {
-    return m_teil.art == TeilArt::Stueck ? FormArt::Stueck : FormArt::Blende;
+    return m_part.art == PartKind::Segment ? FormArt::Piece : FormArt::Fade;
 }
 
-Pegelform* KurvenFenster::form()
+LevelShape* CurveWindow::form()
 {
-    return formVon(m_clip, m_teil);
+    return shapeOf(m_clip, m_part);
 }
 
 template <typename Tu>
-void KurvenFenster::aendereWert(const QString& was, Tu tu)
+void CurveWindow::changeValue(const QString& was, Tu tu)
 {
-    if (!m_hat || !m_bearbeitbar) return;
-    VisualClip neu = m_clip;
-    schreibeFest(neu);
-    tu(neu);
-    Q_EMIT clipGeaendert(neu, was);
+    if (!m_hasValue || !m_editable) return;
+    VisualClip fresh = m_clip;
+    bakeLength(fresh);
+    tu(fresh);
+    Q_EMIT clipChanged(fresh, was);
 }
 
-void KurvenFenster::setupUI()
+void CurveWindow::setupUI()
 {
     auto* root = new QVBoxLayout(this);
     root->setContentsMargins(8, 8, 8, 8);
 
-    m_titel = new QLabel(this);
-    m_titel->setObjectName(QStringLiteral("curveTitle"));
-    root->addWidget(m_titel);
+    m_title = new QLabel(this);
+    m_title->setObjectName(QStringLiteral("curveTitle"));
+    root->addWidget(m_title);
 
     // --- Preset-Zeile
-    auto* zeile = new QHBoxLayout();
-    zeile->addWidget(new QLabel(tr("Preset:"), this));
+    auto* row = new QHBoxLayout();
+    row->addWidget(new QLabel(tr("Preset:"), this));
     m_presets = new QComboBox(this);
     m_presets->setObjectName(QStringLiteral("curvePreset"));
     m_presets->setToolTip(tr("Curve presets of this kind — fades for a fade in or fade out, shapes "
                              "for a shape inside the clip. Choosing one replaces the curve; "
                              "duration, width and position stay.\n\n"
                              "A fade preset fits both ends: as a fade out it plays backwards."));
-    zeile->addWidget(m_presets, 1);
-    m_speichern = new QPushButton(tr("Save..."), this);
-    m_speichern->setObjectName(QStringLiteral("curveSave"));
-    m_speichern->setToolTip(tr("Save this curve as a preset of your own"));
-    zeile->addWidget(m_speichern);
-    m_loeschen = new QPushButton(tr("Delete"), this);
-    m_loeschen->setObjectName(QStringLiteral("curveDelete"));
-    m_loeschen->setToolTip(tr("Delete the chosen preset — only your own; the built-in ones stay"));
-    zeile->addWidget(m_loeschen);
-    root->addLayout(zeile);
+    row->addWidget(m_presets, 1);
+    m_save = new QPushButton(tr("Save..."), this);
+    m_save->setObjectName(QStringLiteral("curveSave"));
+    m_save->setToolTip(tr("Save this curve as a preset of your own"));
+    row->addWidget(m_save);
+    m_delete = new QPushButton(tr("Delete"), this);
+    m_delete->setObjectName(QStringLiteral("curveDelete"));
+    m_delete->setToolTip(tr("Delete the chosen preset — only your own; the built-in ones stay"));
+    row->addWidget(m_delete);
+    root->addLayout(row);
 
     // --- die Form
-    m_flaeche = new Formflaeche(this);
-    m_flaeche->setToolTip(
+    m_canvas = new ShapeCanvas(this);
+    m_canvas->setToolTip(
         tr("The curve, without time: left to right is the duration or width, bottom to top the "
            "level.\n\n"
            "Drag a point to move it\n"
@@ -455,268 +455,268 @@ void KurvenFenster::setupUI()
            "Right-click — the shape of that segment (Bezier shows two handles)\n\n"
            "The curve is shown as it acts on the clip: a fade in rises from left to right, a "
            "fade out falls; a shape lowers the level and, flipped, raises it."));
-    root->addWidget(m_flaeche, 1);
-    m_hinweis = new QLabel(tr("No curve selected.\n\nIn the Composer, with Edit on: double-click a "
+    root->addWidget(m_canvas, 1);
+    m_hint = new QLabel(tr("No curve selected.\n\nIn the Composer, with Edit on: double-click a "
                               "fade or a shape of a clip — or right-click the clip."),
                            this);
-    m_hinweis->setObjectName(QStringLiteral("curveHint"));
-    m_hinweis->setAlignment(Qt::AlignCenter);
-    m_hinweis->setWordWrap(true);
-    root->addWidget(m_hinweis, 1);
-    m_ansicht = new QLabel(this);
-    m_ansicht->setObjectName(QStringLiteral("curveView"));
-    m_ansicht->setWordWrap(true);
-    root->addWidget(m_ansicht);
+    m_hint->setObjectName(QStringLiteral("curveHint"));
+    m_hint->setAlignment(Qt::AlignCenter);
+    m_hint->setWordWrap(true);
+    root->addWidget(m_hint, 1);
+    m_view = new QLabel(this);
+    m_view->setObjectName(QStringLiteral("curveView"));
+    m_view->setWordWrap(true);
+    root->addWidget(m_view);
 
     // --- das Teil am Clip
-    const auto zeitfeld = [this](const char* name) {
-        auto* feld = new QDoubleSpinBox(this);
-        feld->setObjectName(QLatin1String(name));
-        feld->setDecimals(2);
-        feld->setSingleStep(0.1);
-        feld->setRange(0.0, 86400.0);
-        feld->setSuffix(tr(" s"));
-        feld->setKeyboardTracking(false);
-        return feld;
+    const auto timeField = [this](const char* name) {
+        auto* field = new QDoubleSpinBox(this);
+        field->setObjectName(QLatin1String(name));
+        field->setDecimals(2);
+        field->setSingleStep(0.1);
+        field->setRange(0.0, 86400.0);
+        field->setSuffix(tr(" s"));
+        field->setKeyboardTracking(false);
+        return field;
     };
-    zeile = new QHBoxLayout();
-    m_dauerTitel = new QLabel(this);
-    zeile->addWidget(m_dauerTitel);
-    m_dauer = zeitfeld("curveDuration");
-    m_dauer->setMinimum(0.05);
-    zeile->addWidget(m_dauer);
-    m_jetzt = new QLabel(this);
-    m_jetzt->setObjectName(QStringLiteral("curveNow"));
-    m_jetzt->setToolTip(tr("The clip is too short for its fades and shapes: those that touch are "
+    row = new QHBoxLayout();
+    m_durationTitle = new QLabel(this);
+    row->addWidget(m_durationTitle);
+    m_duration = timeField("curveDuration");
+    m_duration->setMinimum(0.05);
+    row->addWidget(m_duration);
+    m_now = new QLabel(this);
+    m_now->setObjectName(QStringLiteral("curveNow"));
+    m_now->setToolTip(tr("The clip is too short for its fades and shapes: those that touch are "
                            "squeezed. The value on the left is the one you set — it comes back "
                            "when the clip gets longer. Change it here and what you see now "
                            "becomes the set value."));
-    zeile->addWidget(m_jetzt);
-    zeile->addSpacing(10);
-    m_lageTitel = new QLabel(tr("Position:"), this);
-    zeile->addWidget(m_lageTitel);
-    m_lage = zeitfeld("curvePosition");
-    m_lage->setToolTip(tr("Where the middle of the shape lies, counted from the start of the "
+    row->addWidget(m_now);
+    row->addSpacing(10);
+    m_placementTitle = new QLabel(tr("Position:"), this);
+    row->addWidget(m_placementTitle);
+    m_placement = timeField("curvePosition");
+    m_placement->setToolTip(tr("Where the middle of the shape lies, counted from the start of the "
                           "clip. When the clip changes its length, the shape keeps its share of it."));
-    zeile->addWidget(m_lage);
-    m_gekippt = new QCheckBox(tr("Flipped"), this);
-    m_gekippt->setObjectName(QStringLiteral("curveFlipped"));
-    m_gekippt->setToolTip(tr("Off: the shape lowers the level, from the base level towards "
+    row->addWidget(m_placement);
+    m_flipped = new QCheckBox(tr("Flipped"), this);
+    m_flipped->setObjectName(QStringLiteral("curveFlipped"));
+    m_flipped->setToolTip(tr("Off: the shape lowers the level, from the base level towards "
                              "nothing (a dip).\n"
                              "On: top and bottom swap — the shape raises the level, from the base "
                              "level towards full (a bump)."));
-    zeile->addWidget(m_gekippt);
-    zeile->addStretch(1);
-    root->addLayout(zeile);
+    row->addWidget(m_flipped);
+    row->addStretch(1);
+    root->addLayout(row);
 
-    zeile = new QHBoxLayout();
-    zeile->addWidget(new QLabel(tr("Base level of the clip:"), this));
-    m_grund = new QDoubleSpinBox(this);
-    m_grund->setObjectName(QStringLiteral("curveBase"));
-    m_grund->setDecimals(0);
-    m_grund->setRange(0.0, 100.0);
-    m_grund->setSingleStep(5.0);
-    m_grund->setSuffix(tr(" %"));
-    m_grund->setKeyboardTracking(false);
-    m_grund->setToolTip(tr("The level of the clip between its fades and shapes. Fades run from "
+    row = new QHBoxLayout();
+    row->addWidget(new QLabel(tr("Base level of the clip:"), this));
+    m_base = new QDoubleSpinBox(this);
+    m_base->setObjectName(QStringLiteral("curveBase"));
+    m_base->setDecimals(0);
+    m_base->setRange(0.0, 100.0);
+    m_base->setSingleStep(5.0);
+    m_base->setSuffix(tr(" %"));
+    m_base->setKeyboardTracking(false);
+    m_base->setToolTip(tr("The level of the clip between its fades and shapes. Fades run from "
                            "nothing up to it; a shape lowers from it or, flipped, raises from it.\n\n"
                            "At 0 % the clip shows only inside its flipped shapes."));
-    zeile->addWidget(m_grund);
-    zeile->addStretch(1);
-    root->addLayout(zeile);
+    row->addWidget(m_base);
+    row->addStretch(1);
+    root->addLayout(row);
 
-    connect(m_flaeche, &Formflaeche::geaendert, this, [this](const Pegelform& neueForm, const QString& was) {
-        if (!m_hat) return;
-        VisualClip neu = m_clip;
-        if (Pegelform* ziel = formVon(neu, m_teil)) *ziel = neueForm;
-        Q_EMIT clipGeaendert(neu, was);
+    connect(m_canvas, &ShapeCanvas::changed, this, [this](const LevelShape& newShape, const QString& was) {
+        if (!m_hasValue) return;
+        VisualClip fresh = m_clip;
+        if (LevelShape* target = shapeOf(fresh, m_part)) *target = newShape;
+        Q_EMIT clipChanged(fresh, was);
     });
-    connect(m_dauer, &QDoubleSpinBox::valueChanged, this, [this](double s) {
-        const Teil teil = m_teil;
-        aendereWert(teil.art == TeilArt::Stueck ? tr("Change shape width") : tr("Change fade duration"),
-                    [teil, s](VisualClip& c) {
-                        if (teil.art == TeilArt::Ein)
-                            c.ein.dauerMs = millis(s);
-                        else if (teil.art == TeilArt::Aus)
-                            c.aus.dauerMs = millis(s);
+    connect(m_duration, &QDoubleSpinBox::valueChanged, this, [this](double s) {
+        const Part part = m_part;
+        changeValue(part.art == PartKind::Segment ? tr("Change shape width") : tr("Change fade duration"),
+                    [part, s](VisualClip& c) {
+                        if (part.art == PartKind::In)
+                            c.in.durationMs = millis(s);
+                        else if (part.art == PartKind::Off)
+                            c.out.durationMs = millis(s);
                         else
-                            c.stuecke[static_cast<std::size_t>(teil.stueck)].weiteMs = millis(s);
+                            c.pieces[static_cast<std::size_t>(part.piece)].extentMs = millis(s);
                     });
     });
-    connect(m_lage, &QDoubleSpinBox::valueChanged, this, [this](double s) {
-        const Teil teil = m_teil;
-        if (teil.art != TeilArt::Stueck) return;
-        aendereWert(tr("Move shape"), [teil, s](VisualClip& c) {
-            const double dauer = std::max(1.0, static_cast<double>(c.dauerMs()));
-            c.stuecke[static_cast<std::size_t>(teil.stueck)].lage = std::clamp(s * 1000.0 / dauer, 0.0, 1.0);
+    connect(m_placement, &QDoubleSpinBox::valueChanged, this, [this](double s) {
+        const Part part = m_part;
+        if (part.art != PartKind::Segment) return;
+        changeValue(tr("Move shape"), [part, s](VisualClip& c) {
+            const double duration = std::max(1.0, static_cast<double>(c.durationMs()));
+            c.pieces[static_cast<std::size_t>(part.piece)].placement = std::clamp(s * 1000.0 / duration, 0.0, 1.0);
         });
     });
-    connect(m_gekippt, &QCheckBox::clicked, this, [this](bool an) {
-        if (!m_hat || !m_bearbeitbar || m_teil.art != TeilArt::Stueck) return;
-        VisualClip neu = m_clip;
-        neu.stuecke[static_cast<std::size_t>(m_teil.stueck)].gekippt = an;
-        Q_EMIT clipGeaendert(neu, tr("Flip shape"));
+    connect(m_flipped, &QCheckBox::clicked, this, [this](bool an) {
+        if (!m_hasValue || !m_editable || m_part.art != PartKind::Segment) return;
+        VisualClip fresh = m_clip;
+        fresh.pieces[static_cast<std::size_t>(m_part.piece)].flipped = an;
+        Q_EMIT clipChanged(fresh, tr("Flip shape"));
     });
-    connect(m_grund, &QDoubleSpinBox::valueChanged, this, [this](double prozent) {
-        if (!m_hat || !m_bearbeitbar) return;
-        VisualClip neu = m_clip;
-        neu.grundpegel = std::clamp(prozent / 100.0, 0.0, 1.0);
-        Q_EMIT clipGeaendert(neu, tr("Change base level"));
+    connect(m_base, &QDoubleSpinBox::valueChanged, this, [this](double percent) {
+        if (!m_hasValue || !m_editable) return;
+        VisualClip fresh = m_clip;
+        fresh.baseLevel = std::clamp(percent / 100.0, 0.0, 1.0);
+        Q_EMIT clipChanged(fresh, tr("Change base level"));
     });
     connect(m_presets, QOverload<int>::of(&QComboBox::activated), this, [this](int index) {
         const QString name = m_presets->itemData(index).toString();
-        if (name.isEmpty() || !ladePreset(name)) zeigePresets();  // zurueck auf das, was gilt
+        if (name.isEmpty() || !loadPreset(name)) showPresets();  // zurueck auf das, was gilt
     });
-    connect(m_speichern, &QPushButton::clicked, this, [this] {
-        if (!m_hat) return;
+    connect(m_save, &QPushButton::clicked, this, [this] {
+        if (!m_hasValue) return;
         // der Name eines eigenen Presets als Vorschlag: so laesst es sich ueberschreiben
-        const bool eigenes = !m_presets->currentData(Qt::UserRole + 1).toBool();
+        const bool own = !m_presets->currentData(Qt::UserRole + 1).toBool();
         bool ok = false;
         const QString name = QInputDialog::getText(
             this, tr("Save Curve Preset"), tr("Name:"), QLineEdit::Normal,
-            eigenes ? m_presets->currentData().toString() : QString(), &ok);
+            own ? m_presets->currentData().toString() : QString(), &ok);
         if (!ok) return;
-        if (!speicherePreset(name))
+        if (!savePreset(name))
             QMessageBox::warning(this, tr("Save Curve Preset"),
                                  tr("The preset could not be saved. Use letters, digits, spaces, "
                                     "- and _ for the name."));
     });
-    connect(m_loeschen, &QPushButton::clicked, this, [this] {
+    connect(m_delete, &QPushButton::clicked, this, [this] {
         const QString name = m_presets->currentData().toString();
         if (name.isEmpty()) return;
         if (QMessageBox::question(this, tr("Delete Curve Preset"),
                                   tr("Delete the preset \"%1\"?").arg(name)) == QMessageBox::Yes)
-            (void)loeschePreset(name);
+            (void)deletePreset(name);
     });
 }
 
-void KurvenFenster::zeige(const VisualClip* clip, Teil teil, const QString& name, bool bearbeitbar)
+void CurveWindow::showState(const VisualClip* clip, Part part, const QString& name, bool editable)
 {
-    m_hat = clip != nullptr && hatTeil(*clip, teil);
+    m_hasValue = clip != nullptr && hasPart(*clip, part);
     m_clip = clip != nullptr ? *clip : VisualClip{};
-    m_teil = teil;
-    m_bearbeitbar = m_hat && bearbeitbar;
+    m_part = part;
+    m_editable = m_hasValue && editable;
 
-    QString titel = tr("No curve selected");
-    if (m_hat)
+    QString title = tr("No curve selected");
+    if (m_hasValue)
     {
-        const QString was = teil.art == TeilArt::Ein   ? tr("Fade in")
-                            : teil.art == TeilArt::Aus ? tr("Fade out")
-                                                       : tr("Shape %1").arg(teil.stueck + 1);
-        titel = QStringLiteral("%1 — %2").arg(was, name);
-        if (!m_bearbeitbar) titel += tr("  (Edit is off)");
+        const QString was = part.art == PartKind::In   ? tr("Fade in")
+                            : part.art == PartKind::Off ? tr("Fade out")
+                                                       : tr("Shape %1").arg(part.piece + 1);
+        title = QStringLiteral("%1 — %2").arg(was, name);
+        if (!m_editable) title += tr("  (Edit is off)");
     }
-    m_titel->setText(titel);
+    m_title->setText(title);
 
     // Die Flaeche zeigt die Wirkung am Clip (Entscheid Patrik S96): eine
     // Ausblendung faellt, ein gekipptes Stueck hebt.
-    const bool rueckwaerts = m_hat && teil.art == TeilArt::Aus;
-    const bool gekippt =
-        m_hat && teil.art == TeilArt::Stueck && m_clip.stuecke[static_cast<std::size_t>(teil.stueck)].gekippt;
-    m_flaeche->setAnsicht(rueckwaerts, gekippt);
-    m_ansicht->setText(rueckwaerts ? tr("Shown as it plays: a fade out is the same curve as a fade in, "
+    const bool backward = m_hasValue && part.art == PartKind::Off;
+    const bool flipped =
+        m_hasValue && part.art == PartKind::Segment && m_clip.pieces[static_cast<std::size_t>(part.piece)].flipped;
+    m_canvas->setView(backward, flipped);
+    m_view->setText(backward ? tr("Shown as it plays: a fade out is the same curve as a fade in, "
                                         "backwards. Saved as a preset it fits both ends.")
-                       : gekippt   ? tr("Shown as it plays: flipped, the shape raises the level. "
+                       : flipped   ? tr("Shown as it plays: flipped, the shape raises the level. "
                                         "Saved as a preset it is the same curve, unflipped.")
                                    : QString());
-    m_ansicht->setVisible(rueckwaerts || gekippt);
+    m_view->setVisible(backward || flipped);
 
-    m_flaeche->setVisible(m_hat);
-    m_hinweis->setVisible(!m_hat);
-    if (m_hat) m_flaeche->setForm(*form());
-    m_flaeche->setBearbeitbar(m_bearbeitbar);
-    m_presets->setEnabled(m_bearbeitbar);
-    m_speichern->setEnabled(m_hat);
-    for (QWidget* w : {static_cast<QWidget*>(m_dauer), static_cast<QWidget*>(m_lage),
-                       static_cast<QWidget*>(m_gekippt), static_cast<QWidget*>(m_grund)})
-        w->setEnabled(m_bearbeitbar);
-    zeigeWerte();
-    zeigePresets();
+    m_canvas->setVisible(m_hasValue);
+    m_hint->setVisible(!m_hasValue);
+    if (m_hasValue) m_canvas->setForm(*form());
+    m_canvas->setEditable(m_editable);
+    m_presets->setEnabled(m_editable);
+    m_save->setEnabled(m_hasValue);
+    for (QWidget* w : {static_cast<QWidget*>(m_duration), static_cast<QWidget*>(m_placement),
+                       static_cast<QWidget*>(m_flipped), static_cast<QWidget*>(m_base)})
+        w->setEnabled(m_editable);
+    showValues();
+    showPresets();
 }
 
-void KurvenFenster::zeigeWerte()
+void CurveWindow::showValues()
 {
-    const bool stueck = m_hat && m_teil.art == TeilArt::Stueck;
-    m_dauerTitel->setText(stueck ? tr("Width:") : tr("Duration:"));
-    m_lageTitel->setVisible(stueck);
-    m_lage->setVisible(stueck);
-    m_gekippt->setVisible(stueck);
+    const bool piece = m_hasValue && m_part.art == PartKind::Segment;
+    m_durationTitle->setText(piece ? tr("Width:") : tr("Duration:"));
+    m_placementTitle->setVisible(piece);
+    m_placement->setVisible(piece);
+    m_flipped->setVisible(piece);
 
-    const QSignalBlocker ruheDauer(m_dauer);
-    const QSignalBlocker ruheLage(m_lage);
-    const QSignalBlocker ruheGrund(m_grund);
-    m_grund->setValue(m_clip.grundpegel * 100.0);
-    if (!m_hat)
+    const QSignalBlocker blockDuration(m_duration);
+    const QSignalBlocker blockPlacement(m_placement);
+    const QSignalBlocker blockBase(m_base);
+    m_base->setValue(m_clip.baseLevel * 100.0);
+    if (!m_hasValue)
     {
-        m_dauer->setValue(m_dauer->minimum());
-        m_jetzt->clear();
+        m_duration->setValue(m_duration->minimum());
+        m_now->clear();
         return;
     }
-    const std::int64_t eingestellt =
-        m_teil.art == TeilArt::Ein   ? m_clip.ein.dauerMs
-        : m_teil.art == TeilArt::Aus ? m_clip.aus.dauerMs
-                                     : m_clip.stuecke[static_cast<std::size_t>(m_teil.stueck)].weiteMs;
-    m_dauer->setValue(sekunden(eingestellt));
+    const std::int64_t configured =
+        m_part.art == PartKind::In   ? m_clip.in.durationMs
+        : m_part.art == PartKind::Off ? m_clip.out.durationMs
+                                     : m_clip.pieces[static_cast<std::size_t>(m_part.piece)].extentMs;
+    m_duration->setValue(seconds(configured));
     // beide Zahlen, wenn das Teil gestaucht ist (Entscheid Patrik S96)
-    const Bereich bereich = bereichVon(m_clip, m_teil);
-    m_jetzt->setText(bereich.gestaucht ? tr("(now %1 s)").arg(sekunden(bereich.weiteMs()), 0, 'f', 2)
+    const Area range = rangeOf(m_clip, m_part);
+    m_now->setText(range.compressed ? tr("(now %1 s)").arg(seconds(range.extentMs()), 0, 'f', 2)
                                        : QString());
-    if (stueck)
+    if (piece)
     {
-        const ClipStueck& s = m_clip.stuecke[static_cast<std::size_t>(m_teil.stueck)];
-        m_lage->setMaximum(std::max(0.0, sekunden(m_clip.dauerMs())));
-        m_lage->setValue(s.lage * sekunden(m_clip.dauerMs()));
-        m_gekippt->setChecked(s.gekippt);
+        const ClipSegment& s = m_clip.pieces[static_cast<std::size_t>(m_part.piece)];
+        m_placement->setMaximum(std::max(0.0, seconds(m_clip.durationMs())));
+        m_placement->setValue(s.placement * seconds(m_clip.durationMs()));
+        m_flipped->setChecked(s.flipped);
     }
 }
 
-void KurvenFenster::zeigePresets()
+void CurveWindow::showPresets()
 {
-    const QSignalBlocker ruhe(m_presets);
+    const QSignalBlocker rest(m_presets);
     m_presets->clear();
     m_presets->addItem(tr("(custom)"), QString());
-    int gleiches = 0;
-    if (m_hat)
+    int sameEntry = 0;
+    if (m_hasValue)
     {
-        const Pegelform* jetzt = form();
-        for (const formpresets::Eintrag& e : formpresets::liste(art()))
+        const LevelShape* now = form();
+        for (const formpresets::Entry& e : formpresets::list(art()))
         {
             m_presets->addItem(e.name, e.name);
-            m_presets->setItemData(m_presets->count() - 1, e.mitgeliefert, Qt::UserRole + 1);
-            Pegelform f;
-            if (gleiches == 0 && formpresets::lade(e.pfad, art(), f) && gleich(f, *jetzt))
-                gleiches = m_presets->count() - 1;
+            m_presets->setItemData(m_presets->count() - 1, e.bundled, Qt::UserRole + 1);
+            LevelShape f;
+            if (sameEntry == 0 && formpresets::load(e.filePath, art(), f) && same(f, *now))
+                sameEntry = m_presets->count() - 1;
         }
     }
-    m_presets->setCurrentIndex(gleiches);
+    m_presets->setCurrentIndex(sameEntry);
     // loeschen laesst sich nur ein eigenes
-    m_loeschen->setEnabled(gleiches > 0 && !m_presets->itemData(gleiches, Qt::UserRole + 1).toBool());
+    m_delete->setEnabled(sameEntry > 0 && !m_presets->itemData(sameEntry, Qt::UserRole + 1).toBool());
 }
 
-bool KurvenFenster::ladePreset(const QString& name)
+bool CurveWindow::loadPreset(const QString& name)
 {
-    if (!m_hat || !m_bearbeitbar) return false;
-    const formpresets::Eintrag e = formpresets::finde(art(), name);
-    Pegelform geladen;
-    if (e.pfad.isEmpty() || !formpresets::lade(e.pfad, art(), geladen)) return false;
-    VisualClip neu = m_clip;
-    *formVon(neu, m_teil) = geladen;
-    Q_EMIT clipGeaendert(neu, tr("Load curve preset"));
+    if (!m_hasValue || !m_editable) return false;
+    const formpresets::Entry e = formpresets::find(art(), name);
+    LevelShape loaded;
+    if (e.filePath.isEmpty() || !formpresets::load(e.filePath, art(), loaded)) return false;
+    VisualClip fresh = m_clip;
+    *shapeOf(fresh, m_part) = loaded;
+    Q_EMIT clipChanged(fresh, tr("Load curve preset"));
     return true;
 }
 
-bool KurvenFenster::speicherePreset(const QString& name)
+bool CurveWindow::savePreset(const QString& name)
 {
-    if (!m_hat) return false;
-    const bool ok = formpresets::speichere(name, *form());
-    zeigePresets();
+    if (!m_hasValue) return false;
+    const bool ok = formpresets::save(name, *form());
+    showPresets();
     return ok;
 }
 
-bool KurvenFenster::loeschePreset(const QString& name)
+bool CurveWindow::deletePreset(const QString& name)
 {
-    const bool ok = formpresets::loesche(art(), formpresets::finde(art(), name));
-    zeigePresets();
+    const bool ok = formpresets::deleteEntry(art(), formpresets::find(art(), name));
+    showPresets();
     return ok;
 }
 

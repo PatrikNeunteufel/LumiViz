@@ -37,7 +37,7 @@ enum class PresetIconKind
     Native,
     /// S88 (Entscheid Patrik): `.lvfx2` = Preset-Stapel (Kette mit Host-Gruppe)
     /// — eigenes Icon „Stapel" (`lumiviz_lvfx2.ico`), sonst wie Native.
-    NativeStapel,
+    NativeStack,
     /// S89: `.lvkar` = Karaoke-Preset (Stand der Karaoke-Ebene) — die Marke
     /// mit Mikrofon im Kreis (`lumiviz_karaoke.ico`), sonst wie Native.
     Karaoke,
@@ -48,7 +48,7 @@ enum class PresetIconKind
     /// Composer-Naht N8 (docs/ui/Composer_Konzept.md §12.2; S100, Entscheide
     /// Patrik): `.lvcomp` = Komposition des Composers — der Faecher mit
     /// Zeitstrahl und Abspielmarke (`lumiviz_lvcomp.ico`), sonst wie Native.
-    Komposition
+    Composition
 };
 
 /// Icon-Verzeichnis (asset/img/logo/icons) — leer, wenn nicht gefunden.
@@ -67,7 +67,7 @@ inline const QIcon& presetTypeIcon(PresetIconKind kind)
     static const QIcon kMilkDrop(presetIconDir() + QStringLiteral("/milkdrop.ico"));
     static const QIcon kNative(presetIconDir() + QStringLiteral("/lumiviz.ico"));
     // fehlt die Stapel-Datei (aelterer Asset-Stand), gilt das Icon der Familie
-    static const QIcon kStapel(
+    static const QIcon kStack(
         QFileInfo::exists(presetIconDir() + QStringLiteral("/lumiviz_lvfx2.ico"))
             ? presetIconDir() + QStringLiteral("/lumiviz_lvfx2.ico")
             : presetIconDir() + QStringLiteral("/lumiviz.ico"));
@@ -79,18 +79,18 @@ inline const QIcon& presetTypeIcon(PresetIconKind kind)
         QFileInfo::exists(presetIconDir() + QStringLiteral("/lumiviz_trail.ico"))
             ? presetIconDir() + QStringLiteral("/lumiviz_trail.ico")
             : presetIconDir() + QStringLiteral("/lumiviz.ico"));
-    static const QIcon kKomposition(
+    static const QIcon kComposition(
         QFileInfo::exists(presetIconDir() + QStringLiteral("/lumiviz_lvcomp.ico"))
             ? presetIconDir() + QStringLiteral("/lumiviz_lvcomp.ico")
             : presetIconDir() + QStringLiteral("/lumiviz.ico"));
     switch (kind)
     {
-        case PresetIconKind::Komposition: return kKomposition;
+        case PresetIconKind::Composition: return kComposition;
         case PresetIconKind::Karaoke: return kKaraoke;
         case PresetIconKind::Trail: return kTrail;
         case PresetIconKind::Avs: return kAvs;
         case PresetIconKind::MilkDrop: return kMilkDrop;
-        case PresetIconKind::NativeStapel: return kStapel;
+        case PresetIconKind::NativeStack: return kStack;
         default: return kNative;
     }
 }
@@ -102,13 +102,13 @@ inline const QIcon& presetTypeIconForSuffix(const QString& suffix)
     if (suffix.compare(QStringLiteral("milk"), Qt::CaseInsensitive) == 0)
         return presetTypeIcon(PresetIconKind::MilkDrop);
     if (suffix.compare(QStringLiteral("lvfx2"), Qt::CaseInsensitive) == 0)
-        return presetTypeIcon(PresetIconKind::NativeStapel);
+        return presetTypeIcon(PresetIconKind::NativeStack);
     if (suffix.compare(QStringLiteral("lvkar"), Qt::CaseInsensitive) == 0)
         return presetTypeIcon(PresetIconKind::Karaoke);
     if (suffix.compare(QStringLiteral("lvtrail"), Qt::CaseInsensitive) == 0)
         return presetTypeIcon(PresetIconKind::Trail);
     if (suffix.compare(QStringLiteral("lvcomp"), Qt::CaseInsensitive) == 0)  // Composer-Naht N8
-        return presetTypeIcon(PresetIconKind::Komposition);
+        return presetTypeIcon(PresetIconKind::Composition);
     if (suffix.compare(QStringLiteral("lvfx"), Qt::CaseInsensitive) == 0)
         return presetTypeIcon(PresetIconKind::Native);
     return presetTypeIcon(PresetIconKind::Avs);
@@ -120,24 +120,24 @@ inline const QIcon& presetTypeIconForSuffix(const QString& suffix)
 /// `lvdata`, `grad`. `endung` ohne Punkt, Gross und Klein gleich. Null-Icon,
 /// wenn es die Datei nicht gibt (aelterer Asset-Stand, unbekannte Endung) —
 /// der Aufrufer nimmt dann, was er bisher zeigte.
-inline QIcon dateiArtIcon(const QString& endung)
+inline QIcon fileKindIcon(const QString& extension)
 {
-    if (presetIconDir().isEmpty() || endung.isEmpty()) return {};
-    const QString pfad = presetIconDir() + QStringLiteral("/lumiviz_") + endung.toLower() + QStringLiteral(".ico");
-    return QFileInfo::exists(pfad) ? QIcon(pfad) : QIcon();
+    if (presetIconDir().isEmpty() || extension.isEmpty()) return {};
+    const QString filePath = presetIconDir() + QStringLiteral("/lumiviz_") + extension.toLower() + QStringLiteral(".ico");
+    return QFileInfo::exists(filePath) ? QIcon(filePath) : QIcon();
 }
 
 /// Das Icon zu einer Dateiendung, wenn LumiViz eines hat: die Preset-Formate
 /// und die Dateiarten aus `dateiArtIcon`. Null-Icon fuer alles andere — fuer
 /// Listen, in denen Dateien verschiedener Art stehen (S120, Entscheid A2 a).
-inline QIcon dateiIconFuerEndung(const QString& endung)
+inline QIcon fileIconForExtension(const QString& extension)
 {
-    const QString e = endung.toLower();
+    const QString e = extension.toLower();
     if (presetIconDir().isEmpty() || e.isEmpty()) return {};
     if (e == QLatin1String("milk2")) return presetTypeIcon(PresetIconKind::MilkDrop);
     for (const char* preset : {"avs", "milk", "lvfx", "lvfx2", "lvkar", "lvtrail", "lvcomp"})
         if (e == QLatin1String(preset)) return presetTypeIconForSuffix(e);
-    return dateiArtIcon(e);
+    return fileKindIcon(e);
 }
 
 }  // namespace lumi::ui

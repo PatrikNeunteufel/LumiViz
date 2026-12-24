@@ -13,163 +13,163 @@
 namespace lumi::composer
 {
 
-QString AbgleichZeile::name() const
+QString MatchingRow::name() const
 {
-    return QFileInfo(datei).completeBaseName();
+    return QFileInfo(file).completeBaseName();
 }
 
-std::vector<AbgleichZeile> Abgleich::lies(const Komposition& komposition)
+std::vector<MatchingRow> Matching::read(const Composition& composition)
 {
-    std::vector<AbgleichZeile> zeilen;
-    for (std::size_t k = 0; k < komposition.kanaele.size(); ++k)
+    std::vector<MatchingRow> rows;
+    for (std::size_t k = 0; k < composition.channels.size(); ++k)
     {
-        const Kanal& kanal = komposition.kanaele[k];
-        if (kanal.art != KanalArt::Audio) continue;
-        for (std::size_t c = 0; c < kanal.clips.size(); ++c)
+        const Channel& channel = composition.channels[k];
+        if (channel.art != ChannelKind::Audio) continue;
+        for (std::size_t c = 0; c < channel.clips.size(); ++c)
         {
-            const Clip& clip = kanal.clips[c];
-            AbgleichZeile z;
-            z.kanal = static_cast<int>(k);
+            const Clip& clip = channel.clips[c];
+            MatchingRow z;
+            z.channel = static_cast<int>(k);
             z.clip = static_cast<int>(c);
-            z.datei = clip.datei;
-            z.loop = istLoop(clip.datei);
+            z.file = clip.file;
+            z.loop = isLoop(clip.file);
             // ein Loop: ein Durchlauf, gleich wo der Clip beginnt (L3b a)
-            z.einsatzMs = z.loop ? 0 : clip.einsatzMs;
-            z.dauerMs = z.loop ? 0 : clip.dauerMs();
-            z.kanalName = kanal.name;
-            z.farbe = kanal.farbe;
-            z.spielt = kanal.an && clip.an;
-            z.gainVorherDb = clip.gainDb;
+            z.onsetMs = z.loop ? 0 : clip.onsetMs;
+            z.durationMs = z.loop ? 0 : clip.durationMs();
+            z.channelName = channel.name;
+            z.color = channel.color;
+            z.isPlaying = channel.an && clip.an;
+            z.gainBeforeDb = clip.gainDb;
             z.gainDb = clip.gainDb;
-            zeilen.push_back(std::move(z));
+            rows.push_back(std::move(z));
         }
     }
-    return zeilen;
+    return rows;
 }
 
-Abgleich::Abgleich(const Komposition& komposition) : m_zeilen(lies(komposition)) {}
+Matching::Matching(const Composition& composition) : m_rows(read(composition)) {}
 
-int Abgleich::zeileVon(int kanal, int clip) const
+int Matching::rowOf(int channel, int clip) const
 {
-    for (std::size_t i = 0; i < m_zeilen.size(); ++i)
-        if (m_zeilen[i].kanal == kanal && m_zeilen[i].clip == clip) return static_cast<int>(i);
+    for (std::size_t i = 0; i < m_rows.size(); ++i)
+        if (m_rows[i].channel == channel && m_rows[i].clip == clip) return static_cast<int>(i);
     return -1;
 }
 
-void Abgleich::setzeZiel(int zeile)
+void Matching::setTarget(int row)
 {
-    m_ziel = zeile >= 0 && zeile < static_cast<int>(m_zeilen.size()) ? zeile : -1;
+    m_target = row >= 0 && row < static_cast<int>(m_rows.size()) ? row : -1;
 }
 
-int Abgleich::lauteste() const
+int Matching::loudest() const
 {
-    int beste = -1;
-    for (std::size_t i = 0; i < m_zeilen.size(); ++i)
+    int best = -1;
+    for (std::size_t i = 0; i < m_rows.size(); ++i)
     {
-        const auto& m = m_zeilen[i].messung;
+        const auto& m = m_rows[i].measurement;
         if (!m.has_value() || m->silence) continue;
-        if (beste < 0 || m->lufs > m_zeilen[static_cast<std::size_t>(beste)].messung->lufs) beste = static_cast<int>(i);
+        if (best < 0 || m->lufs > m_rows[static_cast<std::size_t>(best)].measurement->lufs) best = static_cast<int>(i);
     }
-    return beste;
+    return best;
 }
 
-std::optional<double> Abgleich::vorschlag(int zeile) const
+std::optional<double> Matching::suggestion(int row) const
 {
-    if (zeile < 0 || zeile >= static_cast<int>(m_zeilen.size())) return std::nullopt;
-    const auto& eigen = m_zeilen[static_cast<std::size_t>(zeile)].messung;
-    if (!eigen.has_value() || eigen->silence) return std::nullopt;
-    double bezug = m_festLufs;
-    if (m_ziel >= 0)
+    if (row < 0 || row >= static_cast<int>(m_rows.size())) return std::nullopt;
+    const auto& own = m_rows[static_cast<std::size_t>(row)].measurement;
+    if (!own.has_value() || own->silence) return std::nullopt;
+    double reference = m_fixedLufs;
+    if (m_target >= 0)
     {
-        if (zeile == m_ziel) return 0.0;  // der Bezugsclip bekommt 0 dB
-        const auto& z = m_zeilen[static_cast<std::size_t>(m_ziel)].messung;
+        if (row == m_target) return 0.0;  // der Bezugsclip bekommt 0 dB
+        const auto& z = m_rows[static_cast<std::size_t>(m_target)].measurement;
         if (!z.has_value() || z->silence) return std::nullopt;
-        bezug = z->lufs;
+        reference = z->lufs;
     }
-    const double roh = bezug - eigen->lufs;
+    const double raw = reference - own->lufs;
     // auf ein Zehntel, wie das Feld Gain
-    return std::clamp(std::round(roh * 10.0) / 10.0, kGainMinDb, kGainMaxDb);
+    return std::clamp(std::round(raw * 10.0) / 10.0, kGainMinDb, kGainMaxDb);
 }
 
-std::optional<double> Abgleich::spitzeMitVorschlag(int zeile) const
+std::optional<double> Matching::peakWithSuggestion(int row) const
 {
-    const std::optional<double> v = vorschlag(zeile);
+    const std::optional<double> v = suggestion(row);
     if (!v.has_value()) return std::nullopt;
-    return m_zeilen[static_cast<std::size_t>(zeile)].messung->peakDb + *v;
+    return m_rows[static_cast<std::size_t>(row)].measurement->peakDb + *v;
 }
 
-int Abgleich::uebernimmVorschlaege()
+int Matching::applySuggestions()
 {
-    int anders = 0;
-    for (std::size_t i = 0; i < m_zeilen.size(); ++i)
+    int different = 0;
+    for (std::size_t i = 0; i < m_rows.size(); ++i)
     {
-        const std::optional<double> v = vorschlag(static_cast<int>(i));
-        if (!v.has_value() || m_zeilen[i].gainDb == *v) continue;
-        m_zeilen[i].gainDb = *v;
-        ++anders;
+        const std::optional<double> v = suggestion(static_cast<int>(i));
+        if (!v.has_value() || m_rows[i].gainDb == *v) continue;
+        m_rows[i].gainDb = *v;
+        ++different;
     }
-    return anders;
+    return different;
 }
 
-Komposition Abgleich::mitGains(const Komposition& in, bool imDialog) const
+Composition Matching::withGains(const Composition& in, bool imDialog) const
 {
-    Komposition aus = in;
-    for (const AbgleichZeile& z : m_zeilen)
+    Composition out = in;
+    for (const MatchingRow& z : m_rows)
     {
-        if (z.kanal < 0 || z.kanal >= static_cast<int>(aus.kanaele.size())) continue;
-        auto& clips = aus.kanaele[static_cast<std::size_t>(z.kanal)].clips;
+        if (z.channel < 0 || z.channel >= static_cast<int>(out.channels.size())) continue;
+        auto& clips = out.channels[static_cast<std::size_t>(z.channel)].clips;
         if (z.clip < 0 || z.clip >= static_cast<int>(clips.size())) continue;
-        clips[static_cast<std::size_t>(z.clip)].gainDb = imDialog ? z.gainDb : z.gainVorherDb;
+        clips[static_cast<std::size_t>(z.clip)].gainDb = imDialog ? z.gainDb : z.gainBeforeDb;
     }
-    return aus;
+    return out;
 }
 
-bool Abgleich::geaendert() const
+bool Matching::changed() const
 {
-    return std::any_of(m_zeilen.begin(), m_zeilen.end(),
-                       [](const AbgleichZeile& z) { return z.gainDb != z.gainVorherDb; });
+    return std::any_of(m_rows.begin(), m_rows.end(),
+                       [](const MatchingRow& z) { return z.gainDb != z.gainBeforeDb; });
 }
 
-std::vector<int> Abgleich::liesNeu(const Komposition& neu)
+std::vector<int> Matching::reread(const Composition& fresh)
 {
-    const AbgleichZeile* zielVorher = m_ziel >= 0 ? &m_zeilen[static_cast<std::size_t>(m_ziel)] : nullptr;
-    const AbgleichZeile zielKopie = zielVorher != nullptr ? *zielVorher : AbgleichZeile{};
-    std::vector<AbgleichZeile> neue = lies(neu);
-    std::vector<bool> vergeben(m_zeilen.size(), false);
-    std::vector<int> messen;
-    for (std::size_t i = 0; i < neue.size(); ++i)
+    const MatchingRow* targetBefore = m_target >= 0 ? &m_rows[static_cast<std::size_t>(m_target)] : nullptr;
+    const MatchingRow targetCopy = targetBefore != nullptr ? *targetBefore : MatchingRow{};
+    std::vector<MatchingRow> newOnes = read(fresh);
+    std::vector<bool> taken(m_rows.size(), false);
+    std::vector<int> toMeasure;
+    for (std::size_t i = 0; i < newOnes.size(); ++i)
     {
-        AbgleichZeile& n = neue[i];
+        MatchingRow& n = newOnes[i];
         // derselbe Clip: zuerst am selben Platz, sonst der erste freie
-        int treffer = -1;
-        for (std::size_t j = 0; j < m_zeilen.size(); ++j)
+        int matches = -1;
+        for (std::size_t j = 0; j < m_rows.size(); ++j)
         {
-            if (vergeben[j] || !m_zeilen[j].gleicherClip(n)) continue;
-            if (treffer < 0 || (m_zeilen[j].kanal == n.kanal && m_zeilen[j].clip == n.clip)) treffer = static_cast<int>(j);
+            if (taken[j] || !m_rows[j].isSameClip(n)) continue;
+            if (matches < 0 || (m_rows[j].channel == n.channel && m_rows[j].clip == n.clip)) matches = static_cast<int>(j);
         }
-        if (treffer < 0)
+        if (matches < 0)
         {
-            messen.push_back(static_cast<int>(i));
+            toMeasure.push_back(static_cast<int>(i));
             continue;
         }
-        vergeben[static_cast<std::size_t>(treffer)] = true;
-        const AbgleichZeile& alt = m_zeilen[static_cast<std::size_t>(treffer)];
+        taken[static_cast<std::size_t>(matches)] = true;
+        const MatchingRow& old = m_rows[static_cast<std::size_t>(matches)];
         // „vorher" ist, was die Komposition jetzt sagt (etwa nach Ctrl+Z); was
         // im Dialog geaendert war, bleibt im Dialog
-        if (alt.gainDb != alt.gainVorherDb) n.gainDb = alt.gainDb;
-        n.messung = alt.messung;
-        n.gemessenFehlgeschlagen = alt.gemessenFehlgeschlagen;
-        if (!n.messung.has_value() && !n.gemessenFehlgeschlagen) messen.push_back(static_cast<int>(i));
+        if (old.gainDb != old.gainBeforeDb) n.gainDb = old.gainDb;
+        n.measurement = old.measurement;
+        n.measurementFailed = old.measurementFailed;
+        if (!n.measurement.has_value() && !n.measurementFailed) toMeasure.push_back(static_cast<int>(i));
     }
-    m_zeilen = std::move(neue);
-    m_ziel = -1;
-    if (zielVorher != nullptr)
+    m_rows = std::move(newOnes);
+    m_target = -1;
+    if (targetBefore != nullptr)
     {
-        for (std::size_t i = 0; i < m_zeilen.size(); ++i)
-            if (m_zeilen[i].gleicherClip(zielKopie)) { m_ziel = static_cast<int>(i); break; }
-        if (m_ziel < 0) m_ziel = lauteste();
+        for (std::size_t i = 0; i < m_rows.size(); ++i)
+            if (m_rows[i].isSameClip(targetCopy)) { m_target = static_cast<int>(i); break; }
+        if (m_target < 0) m_target = loudest();
     }
-    return messen;
+    return toMeasure;
 }
 
 }  // namespace lumi::composer

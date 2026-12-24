@@ -704,7 +704,7 @@ void InstrumentPalette::showMenu(QPoint place)
                 (void)deleteSelected();
         });
     }
-    lumi::ui::zeigeMenue(menu, m_tree->viewport()->mapToGlobal(place));
+    lumi::ui::showMenu(menu, m_tree->viewport()->mapToGlobal(place));
 }
 
 void InstrumentPalette::undo()

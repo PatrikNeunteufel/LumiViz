@@ -157,8 +157,8 @@ public:
     /// vor. So erscheinen alle skriptbaren Felder eines Knotens gefaerbt, und
     /// ein Name wie `b` ist im Parameter-Skript der Beat, im Wave-Code Blau.
     explicit EelHighlighter(QTextDocument* doc, QSet<QString> conflicts = {},
-                            QHash<QString, SymCat> modul = {})
-        : QSyntaxHighlighter(doc), m_conflicts(std::move(conflicts)), m_modul(std::move(modul))
+                            QHash<QString, SymCat> module = {})
+        : QSyntaxHighlighter(doc), m_conflicts(std::move(conflicts)), m_module(std::move(module))
     {
         m_func.setForeground(QColor(0x4F, 0xC1, 0xFF));
         m_num.setForeground(QColor(0xB5, 0xCE, 0xA8));
@@ -199,7 +199,7 @@ protected:
             const QRegularExpressionMatch m = ids.next();
             const QString name = m.captured();
             if (m_funcNames.contains(name)) continue;
-            const SymCat cat = kategorie(name);
+            const SymCat cat = category(name);
             if (cat != SymCat::None)
                 setFormat(static_cast<int>(m.capturedStart()),
                           static_cast<int>(m.capturedLength()),
@@ -224,7 +224,7 @@ protected:
         {
             const QRegularExpressionMatch m = as.next();
             const QString name = m.captured(1);
-            const SymCat cat = kategorie(name);
+            const SymCat cat = category(name);
             // Eine Konstante zu ueberschreiben ist KEIN Fehler: `$PI` kam in
             // AVS erst spaeter, aeltere Presets setzen `pi` selbst — im Korpus
             // 629 Stueck, mehr als die 469 mit `$PI` (Befund Patrik, S54). Die
@@ -241,17 +241,17 @@ protected:
 
 private:
     /// Modul-Kategorie vor der globalen (F5).
-    [[nodiscard]] SymCat kategorie(const QString& name) const
+    [[nodiscard]] SymCat category(const QString& name) const
     {
-        const auto it = m_modul.constFind(name);
-        return it != m_modul.constEnd() ? *it : symbolCategory(name);
+        const auto it = m_module.constFind(name);
+        return it != m_module.constEnd() ? *it : symbolCategory(name);
     }
 
     QTextCharFormat m_func, m_num, m_comment, m_error;
     std::array<QTextCharFormat, 7> m_cat;  // indexed by SymCat
     QSet<QString> m_funcNames;
     QSet<QString> m_conflicts;  // globals double-declared elsewhere (init slot)
-    QHash<QString, SymCat> m_modul;  // Kategorien dieses Moduls (F5)
+    QHash<QString, SymCat> m_module;  // Kategorien dieses Moduls (F5)
     QRegularExpression m_funcRe, m_numRe, m_identRe, m_assignRe, m_commentRe;
 };
 
@@ -395,7 +395,7 @@ private:
 [[nodiscard]] inline QString slotScopeHtml(const QString& typeKey, const QString& field, const QString& label)
 {
     // Einheit des Point-Slots je Modul (Texte wie die Feld-Tooltips)
-    static const QHash<QString, QString> kPunkt = {
+    static const QHash<QString, QString> kDot = {
         {QStringLiteral("superScope"), QStringLiteral("once per <b>point</b> (<code>n</code> points; <code>i</code> runs 0..1)")},
         {QStringLiteral("superScope3d"), QStringLiteral("once per <b>point</b> (<code>n</code> points; <code>i</code> runs 0..1)")},
         {QStringLiteral("texerII"), QStringLiteral("once per <b>sprite</b> (<code>n</code> sprites; <code>i</code> runs 0..1)")},
@@ -407,25 +407,25 @@ private:
         {QStringLiteral("shape"),QStringLiteral("once per <b>point</b> of the line (<code>points</code> per contour; <code>i</code> runs 0..1)")},
     };
 
-    QString wann;
+    QString whenText;
     QString rest;
     const bool milk = typeKey == QLatin1String("milkdrop");
     if (field == QLatin1String("initCode") || field == QLatin1String("perFrameInit") ||
         (milk && label.endsWith(QLatin1String("Init"))))
     {
-        wann = QStringLiteral("<b>once</b> — when the node starts: on load, after any "
+        whenText = QStringLiteral("<b>once</b> — when the node starts: on load, after any "
                               "change to one of its scripts, and on reset");
         rest = QStringLiteral("Sets start values. Variables keep their values afterwards; "
                               "the other slots continue from them.");
     }
     else if (field == QLatin1String("songCode"))
     {
-        wann = QStringLiteral("<b>once per song change</b>, before the Frame slot of that frame");
+        whenText = QStringLiteral("<b>once per song change</b>, before the Frame slot of that frame");
     }
     else if (field == QLatin1String("lineCode") && typeKey == QLatin1String("lyricsTrail"))
     {
         // S91: am Lyrics Trail meint `line` die Zeile, die eben ging
-        wann = QStringLiteral("<b>once per line that has just ended</b> (when the Lyrics node "
+        whenText = QStringLiteral("<b>once per line that has just ended</b> (when the Lyrics node "
                               "it follows moves on), before the Frame slot of that frame");
         rest = QStringLiteral("Reads <code>line</code> (number of the line that has just ended "
                               "— the one this node draws) and <code>linecount</code>. The place "
@@ -434,7 +434,7 @@ private:
     }
     else if (field == QLatin1String("lineCode"))  // S89: Lyrics
     {
-        wann = QStringLiteral("<b>once per line change</b> of the lyrics, before the Frame "
+        whenText = QStringLiteral("<b>once per line change</b> of the lyrics, before the Frame "
                               "slot of that frame");
         rest = QStringLiteral("Reads <code>line</code> (running line, 0 = before the first) "
                               "and <code>linecount</code>. The place for whatever should "
@@ -442,7 +442,7 @@ private:
     }
     else if (field == QLatin1String("wordCode"))  // S90: Lyrics
     {
-        wann = QStringLiteral("<b>once per word change</b> of the lyrics, after Line and "
+        whenText = QStringLiteral("<b>once per word change</b> of the lyrics, after Line and "
                               "before the Frame slot of that frame");
         rest = QStringLiteral("Needs lyrics with word times. Reads <code>word</code> (word "
                               "being sung in the running line, 1 = first) and "
@@ -450,7 +450,7 @@ private:
     }
     else if (field == QLatin1String("beatCode"))
     {
-        wann = QStringLiteral("<b>once per beat</b> — in each frame with a beat, after the "
+        whenText = QStringLiteral("<b>once per beat</b> — in each frame with a beat, after the "
                               "Frame slot");
     }
     else if (field == QLatin1String("frameCode") || field == QLatin1String("perFrame") ||
@@ -458,50 +458,50 @@ private:
                        // S93: das Frame-Feld der Shape heisst „… · Frame (per instance)"
                        label.endsWith(QLatin1String("Frame (per instance)")))))
     {
-        wann = milk && label.startsWith(QLatin1String("Shape"))
+        whenText = milk && label.startsWith(QLatin1String("Shape"))
                    ? QStringLiteral("<b>once per frame and shape instance</b> "
                                     "(<code>instance</code> counts up)")
                    : QStringLiteral("<b>once per frame</b>, before the node draws");
     }
     else if (field == QLatin1String("perPixel"))
     {
-        wann = QStringLiteral("<b>once per mesh vertex</b>, every frame (not per screen pixel)");
+        whenText = QStringLiteral("<b>once per mesh vertex</b>, every frame (not per screen pixel)");
     }
     else if (milk && label.endsWith(QLatin1String("Point")))
     {
-        wann = QStringLiteral("<b>once per sample point</b> of the wave, every frame "
+        whenText = QStringLiteral("<b>once per sample point</b> of the wave, every frame "
                               "(<code>sample</code> runs 0..1)");
     }
     else if (field == QLatin1String("pointCode"))
     {
-        wann = kPunkt.value(typeKey, QStringLiteral("once per <b>point</b>")) +
+        whenText = kDot.value(typeKey, QStringLiteral("once per <b>point</b>")) +
                QStringLiteral(", after Init/Frame/Beat of the same frame");
         rest = QStringLiteral("The most frequent slot — keep it short.");
     }
     else if (field == QLatin1String("levelCode"))
     {
-        wann = QStringLiteral("once per <b>table entry</b> (256 levels per channel) — when "
+        whenText = QStringLiteral("once per <b>table entry</b> (256 levels per channel) — when "
                               "the table is built, or every frame with <i>Recompute</i>");
     }
     else if (field == QLatin1String("pixelCode"))
     {
-        wann = QStringLiteral("once per <b>distance value</b> <code>d</code> of the lookup "
+        whenText = QStringLiteral("once per <b>distance value</b> <code>d</code> of the lookup "
                               "table, every frame");
     }
     else if (field == QLatin1String("code") && milk)
     {
-        wann = QStringLiteral("<b>once per frame</b> for this sprite, before it is drawn");
+        whenText = QStringLiteral("<b>once per frame</b> for this sprite, before it is drawn");
     }
     else if (field == QLatin1String("code") && typeKey == QLatin1String("movement"))
     {
-        wann = QStringLiteral("once per <b>grid point</b>, only when the table is built "
+        whenText = QStringLiteral("once per <b>grid point</b>, only when the table is built "
                               "(a static table — it does not change per frame)");
     }
-    if (wann.isEmpty()) return {};
+    if (whenText.isEmpty()) return {};
     return QStringLiteral("<h3>This slot: %1</h3><p>Runs %2.%3</p>"
                           "<p><small>Order within a frame: Init (once) → Song → Frame → "
                           "Beat → per-point slot.</small></p><hr>")
-        .arg(label.toHtmlEscaped(), wann,
+        .arg(label.toHtmlEscaped(), whenText,
              rest.isEmpty() ? QString() : QStringLiteral(" ") + rest);
 }
 
@@ -564,20 +564,20 @@ struct ScriptEditorHooks
     /// Fertiger Herkunfts-Kopf (s. `herkunftKopf`), den der Export dem Code
     /// VORANSTELLT — sonst verliert eine exportierte Datei Autor und Lizenz
     /// ihres Originals (Befund S71, Lizenz-Pflicht S72). Leer = kein Kopf.
-    QString herkunftKopf;
+    QString originHeader;
     /// Vertrag dieses Feldes (`ShaderVertrag::key`, z. B. "pixelfilter").
     /// Steuert den Import-Dateifilter, das Ordner-Gedächtnis
     /// (`editor/shaderFileDir/<vertrag>`) und die Vertragsprüfung beim
     /// Import. Leer = keine Prüfung, gemeinsamer Ordner.
-    QString vertragKey;
+    QString contractKey;
     /// Schluessel der Shader-Vorlagen (S83, s. `ShaderVorlagen.hpp`), z. B.
     /// "pixelfilter" oder "milkdrop/warp". Nicht leer = der Dialog zeigt oben
     /// die Zeile „Template:" mit „Empty", den Vorlagen und „Save as
     /// template…". Die Auswahl gibt es NUR hier, nicht im Panel.
-    QString vorlagenKey;
+    QString templateKey;
     /// Kategorien der Variablen des Moduls (F5, S84) fuer den Highlighter im
     /// Groß-Editor — dieselben wie im Inline-Feld. Leer = nur global.
-    QHash<QString, SymCat> modulKategorien;
+    QHash<QString, SymCat> moduleCategories;
 };
 
 /**
@@ -588,25 +588,25 @@ struct ScriptEditorHooks
  * sind paarweise UNVEREINBAR — ein Shadertoy-Shader in einem pixelFilter
  * ergibt nur einen kryptischen Compilerfehler tief aus dem Wrapper.
  */
-struct ShaderVertrag
+struct ShaderContract
 {
     QString key;       ///< Namensbestandteil/Ordner, z. B. "shadertoy"
-    QString anzeige;   ///< Klartext fuer Meldungen, z. B. "Shadertoy"
-    QString funktion;  ///< Einstiegspunkt, z. B. "mainImage"
-    QString signatur;  ///< vollstaendige Signatur fuer die Meldung
-    QString endung;    ///< "glsl" oder "hlsl" — was die Datei wirklich ist
+    QString display;   ///< Klartext fuer Meldungen, z. B. "Shadertoy"
+    QString function;  ///< Einstiegspunkt, z. B. "mainImage"
+    QString signature;  ///< vollstaendige Signatur fuer die Meldung
+    QString extension;    ///< "glsl" oder "hlsl" — was die Datei wirklich ist
     /// Weitere Muster, die im Dateidialog ZUERST auftauchen sollen, weil der
     /// Knoten sie direkt annimmt (S72: der Stilfilter uebersetzt ISF-`.fs`
     /// automatisch). Ohne diesen Eintrag zeigte die Vorauswahl nur
     /// `*.pixelfilter.glsl` — eine frisch heruntergeladene ISF-Datei war im
     /// Dialog schlicht unsichtbar.
-    QString importZusatz;
+    QString importExtra;
 };
 
 /// Alle bekannten Vertraege (SSOT). Reihenfolge egal; `key` ist eindeutig.
-[[nodiscard]] inline const QList<ShaderVertrag>& shaderVertraege()
+[[nodiscard]] inline const QList<ShaderContract>& shaderContracts()
 {
-    static const QList<ShaderVertrag> kVertraege = {
+    static const QList<ShaderContract> kContracts = {
         {QStringLiteral("pixelfilter"), QStringLiteral("Pixel Filter"),
          QStringLiteral("farbe"), QStringLiteral("vec4 farbe(vec2 uv, vec4 src)"),
          QStringLiteral("glsl")},
@@ -634,22 +634,22 @@ struct ShaderVertrag
          QStringLiteral("shader_body"), QStringLiteral("shader_body { … }"),
          QStringLiteral("hlsl")},
     };
-    return kVertraege;
+    return kContracts;
 }
 
 /// Vertrag zu einem Schluessel (nullptr = unbekannt).
-[[nodiscard]] inline const ShaderVertrag* shaderVertrag(const QString& key)
+[[nodiscard]] inline const ShaderContract* shaderContract(const QString& key)
 {
-    for (const auto& v : shaderVertraege())
+    for (const auto& v : shaderContracts())
         if (v.key == key) return &v;
     return nullptr;
 }
 
 /// Kommt `funktion` im Text als AUFRUF/Definition vor (Wortgrenze + Klammer)?
-[[nodiscard]] inline bool nenntFunktion(const QString& text, const QString& funktion)
+[[nodiscard]] inline bool namesFunction(const QString& text, const QString& function)
 {
     const QRegularExpression re(QStringLiteral("\\b") +
-                                QRegularExpression::escape(funktion) +
+                                QRegularExpression::escape(function) +
                                 QStringLiteral("\\s*[({]"));
     return re.match(text).hasMatch();
 }
@@ -657,14 +657,14 @@ struct ShaderVertrag
 /// Traegt der Text einen eingebetteten ISF-JSON-Kopf (`/*{ … }*/` am Anfang)?
 /// Bei ISF steckt die Parameter-Deklaration IM Shader, nicht in einer
 /// Nachbardatei — eine `.fs` ist also fuer sich vollstaendig.
-[[nodiscard]] inline bool istIsfDatei(const QString& text)
+[[nodiscard]] inline bool isIsfFile(const QString& text)
 {
-    const QString kopf = text.left(400).trimmed();
-    return kopf.startsWith(QStringLiteral("/*")) &&
-           kopf.contains(QLatin1Char('{')) &&
-           (kopf.contains(QStringLiteral("\"ISFVSN\"")) ||
-            kopf.contains(QStringLiteral("\"INPUTS\"")) ||
-            kopf.contains(QStringLiteral("\"CATEGORIES\"")));
+    const QString header = text.left(400).trimmed();
+    return header.startsWith(QStringLiteral("/*")) &&
+           header.contains(QLatin1Char('{')) &&
+           (header.contains(QStringLiteral("\"ISFVSN\"")) ||
+            header.contains(QStringLiteral("\"INPUTS\"")) ||
+            header.contains(QStringLiteral("\"CATEGORIES\"")));
 }
 
 /**
@@ -674,36 +674,36 @@ struct ShaderVertrag
  * @return leerer String = passt (oder nichts Bekanntes erkannt, dann nicht
  *         meckern); sonst ein fertiger Warntext samt Handlungsempfehlung.
  */
-[[nodiscard]] inline QString pruefeShaderVertrag(const QString& text,
-                                                 const QString& eigenerKey)
+[[nodiscard]] inline QString checkShaderContract(const QString& text,
+                                                 const QString& ownKey)
 {
-    const ShaderVertrag* eigen = shaderVertrag(eigenerKey);
-    if (eigen == nullptr) return {};
+    const ShaderContract* own = shaderContract(ownKey);
+    if (own == nullptr) return {};
     // Erwarteter Einstieg vorhanden => passt, keine Warnung.
-    if (nenntFunktion(text, eigen->funktion)) return {};
-    if (istIsfDatei(text))
+    if (namesFunction(text, own->function)) return {};
+    if (isIsfFile(text))
     {
         return QObject::tr(
             "This file is an <b>ISF shader</b> (parameter declaration as "
             "JSON in the header).<br>The contract here is <code>%1</code>.<br><br>"
             "ISF files cannot be translated automatically yet — the "
             "code can still serve as a template. Load anyway?")
-            .arg(eigen->signatur);
+            .arg(own->signature);
     }
-    for (const auto& fremd : shaderVertraege())
+    for (const auto& foreign : shaderContracts())
     {
-        if (fremd.key == eigenerKey) continue;
+        if (foreign.key == ownKey) continue;
         // `main` identifiziert KEIN Format — es steht in fast jedem Shader.
         // Der ISF-Knoten hat es als Einstieg; wuerde er hier mitlaufen, waere
         // jede gewoehnliche `void main()`-Datei angeblich ein ISF-Filter.
         // ISF wird stattdessen an seinem JSON-Kopf erkannt (Zweig oben).
-        if (fremd.funktion == QLatin1String("main")) continue;
-        if (!nenntFunktion(text, fremd.funktion)) continue;
+        if (foreign.function == QLatin1String("main")) continue;
+        if (!namesFunction(text, foreign.function)) continue;
         return QObject::tr(
             "This file looks like a <b>%1</b> shader "
             "(<code>%2</code>).<br>But <code>%3</code> is expected here.<br><br>"
             "The <b>%1</b> node is responsible for it. Load anyway?")
-            .arg(fremd.anzeige, fremd.funktion, eigen->signatur);
+            .arg(foreign.display, foreign.function, own->signature);
     }
     return {};  // nichts Bekanntes erkannt — Fragment/Hilfsfunktionen erlauben
 }
@@ -716,22 +716,22 @@ struct ShaderVertrag
  * Qt fragt beim Speichern zwar ohnehin nach dem Ueberschreiben — ein freier
  * Vorschlag verhindert aber, dass man in die Lage ueberhaupt kommt.
  */
-[[nodiscard]] inline QString freierDateiname(const QString& ordner,
-                                             const QString& vorschlag)
+[[nodiscard]] inline QString freeFileName(const QString& folder,
+                                             const QString& suggestion)
 {
-    if (ordner.isEmpty() || !QFileInfo::exists(ordner + QLatin1Char('/') + vorschlag))
-        return vorschlag;
+    if (folder.isEmpty() || !QFileInfo::exists(folder + QLatin1Char('/') + suggestion))
+        return suggestion;
     // Stamm = alles vor der ERSTEN Endung, Rest = alle Endungen zusammen.
-    const int punkt = vorschlag.indexOf(QLatin1Char('.'));
-    const QString stamm = punkt < 0 ? vorschlag : vorschlag.left(punkt);
-    const QString endungen = punkt < 0 ? QString() : vorschlag.mid(punkt);
+    const int point = suggestion.indexOf(QLatin1Char('.'));
+    const QString naturalNote = point < 0 ? suggestion : suggestion.left(point);
+    const QString extensions = point < 0 ? QString() : suggestion.mid(point);
     for (int i = 2; i < 1000; ++i)
     {
-        const QString kandidat =
-            stamm + QLatin1Char('(') + QString::number(i) + QLatin1Char(')') + endungen;
-        if (!QFileInfo::exists(ordner + QLatin1Char('/') + kandidat)) return kandidat;
+        const QString candidate =
+            naturalNote + QLatin1Char('(') + QString::number(i) + QLatin1Char(')') + extensions;
+        if (!QFileInfo::exists(folder + QLatin1Char('/') + candidate)) return candidate;
     }
-    return vorschlag;
+    return suggestion;
 }
 
 /**
@@ -742,7 +742,7 @@ struct ShaderVertrag
  * @param slot optionaler Feld-Anteil (z. B. "image", "bufferA", "warp")
  */
 [[nodiscard]] inline QString shaderExportName(QString presetName,
-                                              const QString& vertragKey,
+                                              const QString& contractKey,
                                               const QString& slot = {})
 {
     static const QRegularExpression kBad(QStringLiteral("[\\\\/:*?\"<>|]"));
@@ -751,11 +751,11 @@ struct ShaderVertrag
     presetName = presetName.trimmed();
     presetName.replace(kWs, QStringLiteral("_"));
     if (presetName.isEmpty()) presetName = QStringLiteral("preset");
-    const ShaderVertrag* v = shaderVertrag(vertragKey);
-    const QString endung = v != nullptr ? v->endung : QStringLiteral("glsl");
+    const ShaderContract* v = shaderContract(contractKey);
+    const QString extension = v != nullptr ? v->extension : QStringLiteral("glsl");
     QString name = presetName;
     if (!slot.isEmpty()) name += QLatin1Char('.') + slot;
-    return name + QLatin1Char('.') + vertragKey + QLatin1Char('.') + endung;
+    return name + QLatin1Char('.') + contractKey + QLatin1Char('.') + extension;
 }
 
 /**
@@ -770,23 +770,23 @@ struct ShaderVertrag
  * ISF-Datei aussehen (ein Wächter-Test hält das fest). Alle vier Felder leer
  * ⇒ leerer Rückgabewert, dann wird gar nichts vorangestellt.
  */
-[[nodiscard]] inline QString herkunftKopf(const QString& name, const QString& autor,
-                                          const QString& url, const QString& lizenz)
+[[nodiscard]] inline QString originHeader(const QString& name, const QString& autor,
+                                          const QString& url, const QString& license)
 {
-    if (name.isEmpty() && autor.isEmpty() && url.isEmpty() && lizenz.isEmpty())
+    if (name.isEmpty() && autor.isEmpty() && url.isEmpty() && license.isEmpty())
         return {};
     QString k = QStringLiteral("/* LumiViz export — origin of the content\n");
-    const auto zeile = [&k](const char* feld, const QString& wert) {
-        if (!wert.isEmpty())
+    const auto row = [&k](const char* field, const QString& value) {
+        if (!value.isEmpty())
             k += QStringLiteral("   %1: %2\n")
-                     .arg(QString::fromUtf8(feld), QString(wert).replace(
+                     .arg(QString::fromUtf8(field), QString(value).replace(
                                                        QStringLiteral("*/"),
                                                        QStringLiteral("*_/")));
     };
-    zeile("Title", name);
-    zeile("Author", autor);
-    zeile("Source", url);
-    zeile("License", lizenz);
+    row("Title", name);
+    row("Author", autor);
+    row("Source", url);
+    row("License", license);
     k += QStringLiteral("   This license applies when passing it on.\n*/\n");
     return k;
 }
@@ -805,97 +805,97 @@ struct ShaderVertrag
  * Ausgelagert, damit der UI-Test die Zeile ohne modalen Dialog pruefen kann.
  * Widgets haengen an `parent`; Combo `shaderVorlage`, Knopf `shaderVorlageSpeichern`.
  */
-[[nodiscard]] inline QHBoxLayout* vorlagenZeile(QWidget* parent, QPlainTextEdit* editor,
+[[nodiscard]] inline QHBoxLayout* templateRow(QWidget* parent, QPlainTextEdit* editor,
                                                 const QString& key)
 {
     namespace sv = lumi::multieffect::shadervorlagen;
-    constexpr int kTextRolle = Qt::UserRole;
-    constexpr int kNameRolle = Qt::UserRole + 1;
+    constexpr int kTextRole = Qt::UserRole;
+    constexpr int kNameRole = Qt::UserRole + 1;
 
     auto* row = new QHBoxLayout();
     row->addWidget(new QLabel(QObject::tr("Template:"), parent));
-    auto* vorlagen = new QComboBox(parent);
-    vorlagen->setObjectName(QStringLiteral("shaderVorlage"));
-    vorlagen->setToolTip(
+    auto* templates = new QComboBox(parent);
+    templates->setObjectName(QStringLiteral("shaderVorlage"));
+    templates->setToolTip(
         QObject::tr("Replaces the editor content (Ctrl+Z takes it back). "
                     "Empty = just the required function body; * = your own; "
                     "(unsaved) = changed since the template was chosen."));
-    row->addWidget(vorlagen, 1);
-    auto* speichern = new QPushButton(QObject::tr("Save as template…"), parent);
-    speichern->setObjectName(QStringLiteral("shaderVorlageSpeichern"));
-    speichern->setToolTip(QObject::tr("Store the editor content as your own template."));
-    row->addWidget(speichern);
+    row->addWidget(templates, 1);
+    auto* saveButton = new QPushButton(QObject::tr("Save as template…"), parent);
+    saveButton->setObjectName(QStringLiteral("shaderVorlageSpeichern"));
+    saveButton->setToolTip(QObject::tr("Store the editor content as your own template."));
+    row->addWidget(saveButton);
 
     // Marke = Name der Vorlage, von der der Text stammt (leer = keine).
-    auto marke = std::make_shared<QString>();
-    const QString ausgangsText = editor->toPlainText();
-    auto ausgangsMarke = std::make_shared<QString>();
+    auto marker = std::make_shared<QString>();
+    const QString initialText = editor->toPlainText();
+    auto initialMarker = std::make_shared<QString>();
 
-    const auto fuelle = [vorlagen, key]() {
-        const QSignalBlocker blocker(vorlagen);
-        vorlagen->clear();
-        vorlagen->addItem(QString());  // Zustand: „(none)" / „(unsaved) – Name"
+    const auto fill = [templates, key]() {
+        const QSignalBlocker blocker(templates);
+        templates->clear();
+        templates->addItem(QString());  // Zustand: „(none)" / „(unsaved) – Name"
         for (const sv::Eintrag& e : sv::liste(key))
         {
-            vorlagen->addItem(e.builtin ? e.name : e.name + QStringLiteral(" *"), e.text);
-            vorlagen->setItemData(vorlagen->count() - 1, e.name, kNameRolle);
+            templates->addItem(e.builtin ? e.name : e.name + QStringLiteral(" *"), e.text);
+            templates->setItemData(templates->count() - 1, e.name, kNameRole);
         }
     };
     // Combo an den Text angleichen. Die Vorlage der Marke hat Vorrang vor
     // anderen mit gleichem Text (eigene Kopie einer mitgelieferten).
-    const auto abgleichen = [vorlagen, editor, marke, ausgangsText, ausgangsMarke]() {
+    const auto syncTemplates = [templates, editor, marker, initialText, initialMarker]() {
         const QString text = editor->toPlainText();
-        if (text == ausgangsText) *marke = *ausgangsMarke;
-        int treffer = marke->isEmpty() ? -1 : vorlagen->findData(*marke, kNameRolle);
-        if (treffer > 0 && vorlagen->itemData(treffer, kTextRolle).toString() != text)
-            treffer = -1;
-        for (int i = 1; treffer < 0 && i < vorlagen->count(); ++i)
-            if (vorlagen->itemData(i, kTextRolle).toString() == text) treffer = i;
-        const QSignalBlocker blocker(vorlagen);
-        if (treffer > 0) *marke = vorlagen->itemData(treffer, kNameRolle).toString();
-        vorlagen->setItemText(0, treffer < 0 && !marke->isEmpty()
-                                     ? QObject::tr("(unsaved) – %1").arg(*marke)
+        if (text == initialText) *marker = *initialMarker;
+        int matches = marker->isEmpty() ? -1 : templates->findData(*marker, kNameRole);
+        if (matches > 0 && templates->itemData(matches, kTextRole).toString() != text)
+            matches = -1;
+        for (int i = 1; matches < 0 && i < templates->count(); ++i)
+            if (templates->itemData(i, kTextRole).toString() == text) matches = i;
+        const QSignalBlocker blocker(templates);
+        if (matches > 0) *marker = templates->itemData(matches, kNameRole).toString();
+        templates->setItemText(0, matches < 0 && !marker->isEmpty()
+                                     ? QObject::tr("(unsaved) – %1").arg(*marker)
                                      : QObject::tr("(none)"));
-        vorlagen->setCurrentIndex(treffer > 0 ? treffer : 0);
+        templates->setCurrentIndex(matches > 0 ? matches : 0);
     };
-    fuelle();
-    abgleichen();
-    *ausgangsMarke = *marke;
+    fill();
+    syncTemplates();
+    *initialMarker = *marker;
 
-    QObject::connect(editor, &QPlainTextEdit::textChanged, vorlagen, abgleichen);
-    QObject::connect(vorlagen, &QComboBox::activated, vorlagen,
-                     [editor, vorlagen, marke, abgleichen](int idx) {
+    QObject::connect(editor, &QPlainTextEdit::textChanged, templates, syncTemplates);
+    QObject::connect(templates, &QComboBox::activated, templates,
+                     [editor, templates, marker, syncTemplates](int idx) {
                          if (idx <= 0)
                          {
-                             abgleichen();  // Zustandszeile ist keine Wahl
+                             syncTemplates();  // Zustandszeile ist keine Wahl
                              return;
                          }
-                         *marke = vorlagen->itemData(idx, kNameRolle).toString();
+                         *marker = templates->itemData(idx, kNameRole).toString();
                          QTextCursor c(editor->document());
                          c.select(QTextCursor::Document);
-                         c.insertText(vorlagen->itemData(idx, kTextRolle).toString());
-                         abgleichen();  // gleicher Text loest kein textChanged aus
+                         c.insertText(templates->itemData(idx, kTextRole).toString());
+                         syncTemplates();  // gleicher Text loest kein textChanged aus
                      });
     QObject::connect(
-        speichern, &QPushButton::clicked, parent,
-        [editor, key, fuelle, abgleichen, marke, ausgangsText, ausgangsMarke, parent]() {
+        saveButton, &QPushButton::clicked, parent,
+        [editor, key, fill, syncTemplates, marker, initialText, initialMarker, parent]() {
             bool ok = false;
             const QString name = QInputDialog::getText(
                 parent, QObject::tr("Save as template"), QObject::tr("Template name:"),
                 QLineEdit::Normal, QString(), &ok).trimmed();
             if (!ok || name.isEmpty()) return;
             // Derselbe Dateiname, den speichere() schreibt (bereinigt).
-            const QString ziel = sv::userDir(key) + QLatin1Char('/') +
+            const QString target = sv::userDir(key) + QLatin1Char('/') +
                                  lumi::multieffect::nodepresets::sanitize(name) +
                                  QLatin1Char('.') + sv::endung(key);
-            if (QFileInfo::exists(ziel) &&
+            if (QFileInfo::exists(target) &&
                 QMessageBox::question(parent, QObject::tr("Save as template"),
                                       QObject::tr("Your template '%1' already exists. "
                                                   "Overwrite it?")
                                           .arg(name)) != QMessageBox::Yes)
                 return;
-            QString pfad;
-            if (!sv::speichere(key, name, editor->toPlainText(), &pfad))
+            QString filePath;
+            if (!sv::speichere(key, name, editor->toPlainText(), &filePath))
             {
                 QMessageBox::warning(parent, QObject::tr("Save as template"),
                                      QObject::tr("Template '%1' could not be saved.")
@@ -903,11 +903,11 @@ struct ShaderVertrag
                 return;
             }
             // Marke = der GESCHRIEBENE (bereinigte) Name, nicht der eingetippte.
-            const QString datei = QFileInfo(pfad).fileName();
-            *marke = datei.left(datei.size() - sv::endung(key).size() - 1);
-            if (editor->toPlainText() == ausgangsText) *ausgangsMarke = *marke;
-            fuelle();
-            abgleichen();
+            const QString file = QFileInfo(filePath).fileName();
+            *marker = file.left(file.size() - sv::endung(key).size() - 1);
+            if (editor->toPlainText() == initialText) *initialMarker = *marker;
+            fill();
+            syncTemplates();
         });
     return row;
 }
@@ -935,7 +935,7 @@ struct ShaderVertrag
     QFont mono(QStringLiteral("Consolas"));
     mono.setStyleHint(QFont::Monospace);
     editor->setFont(mono);
-    if (eelHighlight) new EelHighlighter(editor->document(), conflicts, hooks.modulKategorien);
+    if (eelHighlight) new EelHighlighter(editor->document(), conflicts, hooks.moduleCategories);
     auto* ref = new QTextBrowser(split);
     ref->setHtml(refHtml);
     split->addWidget(editor);
@@ -945,8 +945,8 @@ struct ShaderVertrag
     lay->addWidget(split, 1);
 
     // Vorlagen (S83, Entscheid Patrik E4a): nur im Groß-Editor.
-    if (!hooks.vorlagenKey.isEmpty())
-        lay->insertLayout(0, vorlagenZeile(&dlg, editor, hooks.vorlagenKey));
+    if (!hooks.templateKey.isEmpty())
+        lay->insertLayout(0, templateRow(&dlg, editor, hooks.templateKey));
 
     // Status-/Fehlerzeile (S69): zeigt das Apply-Ergebnis IM Dialog — nicht
     // nur im Panel dahinter (Offene_Punkte §7 Punkt 1).
@@ -979,32 +979,32 @@ struct ShaderVertrag
         // S71). Der Ordner wird JE VERTRAG gemerkt — ein gemeinsames
         // Gedaechtnis fuehrte sonst direkt in die Verwechslung, weil die
         // Vertraege unvereinbar sind.
-        const ShaderVertrag* vertrag = shaderVertrag(hooks.vertragKey);
-        const QString eigeneEndung =
-            vertrag != nullptr ? vertrag->endung : QStringLiteral("glsl");
+        const ShaderContract* contract = shaderContract(hooks.contractKey);
+        const QString ownExtension =
+            contract != nullptr ? contract->extension : QStringLiteral("glsl");
         // Der eigene Vertrag steht zuerst; ISF (.fs/.vs) ist mit aufgefuehrt,
         // weil das die Konvention der groessten Filter-Fundgrube ist.
-        QString passend = QStringLiteral("*.%1.%2").arg(
-            hooks.vertragKey.isEmpty() ? QStringLiteral("*") : hooks.vertragKey,
-            eigeneEndung);
-        if (vertrag != nullptr && !vertrag->importZusatz.isEmpty())
-            passend += QLatin1Char(' ') + vertrag->importZusatz;
+        QString fitting = QStringLiteral("*.%1.%2").arg(
+            hooks.contractKey.isEmpty() ? QStringLiteral("*") : hooks.contractKey,
+            ownExtension);
+        if (contract != nullptr && !contract->importExtra.isEmpty())
+            fitting += QLatin1Char(' ') + contract->importExtra;
         const QString kRest =
             QObject::tr(";;Shader (*.glsl *.hlsl *.frag *.vert *.fs *.vs *.txt)"
                         ";;All Files (*)");
-        const QString filter = QObject::tr("Matching Shaders (%1)").arg(passend) + kRest;
+        const QString filter = QObject::tr("Matching Shaders (%1)").arg(fitting) + kRest;
         // Beim EXPORT ohne den Import-Zusatz: wir schreiben nie ISF, `*.fs`
         // waere dort ein falsches Versprechen.
         const QString exportFilter =
             QObject::tr("Matching Shaders (*.%1.%2)")
-                .arg(hooks.vertragKey.isEmpty() ? QStringLiteral("*")
-                                                : hooks.vertragKey,
-                     eigeneEndung) +
+                .arg(hooks.contractKey.isEmpty() ? QStringLiteral("*")
+                                                : hooks.contractKey,
+                     ownExtension) +
             kRest;
         const QString dirKey = QStringLiteral("editor/shaderFileDir/") +
-                               (hooks.vertragKey.isEmpty()
+                               (hooks.contractKey.isEmpty()
                                     ? QStringLiteral("allgemein")
-                                    : hooks.vertragKey);
+                                    : hooks.contractKey);
         const auto rememberedDir = [dirKey]() {
             QSettings s;
             QString d = s.value(dirKey, QString()).toString();
@@ -1017,7 +1017,7 @@ struct ShaderVertrag
         const auto rememberDir = [dirKey](const QString& filePath) {
             QSettings().setValue(dirKey, QFileInfo(filePath).absolutePath());
         };
-        const QString vertragKey = hooks.vertragKey;
+        const QString contractKey = hooks.contractKey;
         auto* importBtn =
             bb->addButton(QObject::tr("Import…"), QDialogButtonBox::ActionRole);
         importBtn->setToolTip(
@@ -1025,7 +1025,7 @@ struct ShaderVertrag
                         "(takes effect only with Apply/OK)."));
         QObject::connect(
             importBtn, &QPushButton::clicked, &dlg,
-            [editor, filter, vertragKey, rememberedDir, rememberDir, &dlg]() {
+            [editor, filter, contractKey, rememberedDir, rememberDir, &dlg]() {
                 const QString path = QFileDialog::getOpenFileName(
                     &dlg, QObject::tr("Import Shader"), rememberedDir(),
                     filter);
@@ -1038,21 +1038,21 @@ struct ShaderVertrag
                         QObject::tr("File not readable: %1").arg(path));
                     return;
                 }
-                const QString inhalt = QString::fromUtf8(f.readAll());
+                const QString content = QString::fromUtf8(f.readAll());
                 // VERTRAGSPRUEFUNG (S71): Ordner und Filter helfen nur beim
                 // gewohnten Weg — aus dem Download-Ordner greift keiner von
                 // beiden. Deshalb hier in den Inhalt schauen und WARNEN, statt
                 // den Nutzer in einen kryptischen Shader-Compilerfehler
                 // laufen zu lassen. Bewusst kein Verbot: Fragmente und
                 // Hilfsfunktionen zu laden bleibt erlaubt.
-                const QString warnung = pruefeShaderVertrag(inhalt, vertragKey);
-                if (!warnung.isEmpty())
+                const QString warning = checkShaderContract(content, contractKey);
+                if (!warning.isEmpty())
                 {
                     QMessageBox box(&dlg);
                     box.setIcon(QMessageBox::Warning);
                     box.setWindowTitle(QObject::tr("Different Shader Contract"));
                     box.setTextFormat(Qt::RichText);
-                    box.setText(warnung);
+                    box.setText(warning);
                     box.setStandardButtons(QMessageBox::Yes | QMessageBox::No);
                     box.setDefaultButton(QMessageBox::No);
                     box.button(QMessageBox::Yes)
@@ -1060,11 +1060,11 @@ struct ShaderVertrag
                     box.button(QMessageBox::No)->setText(QObject::tr("Cancel"));
                     if (box.exec() != QMessageBox::Yes) return;
                 }
-                editor->setPlainText(inhalt);
+                editor->setPlainText(content);
                 rememberDir(path);
             });
         const QString exportName = hooks.exportFileName;
-        const QString kopf = hooks.herkunftKopf;
+        const QString header = hooks.originHeader;
         auto* exportBtn =
             bb->addButton(QObject::tr("Export…"), QDialogButtonBox::ActionRole);
         exportBtn->setToolTip(
@@ -1072,12 +1072,12 @@ struct ShaderVertrag
                 .arg(exportName));
         QObject::connect(
             exportBtn, &QPushButton::clicked, &dlg,
-            [editor, exportFilter, exportName, kopf, rememberedDir, rememberDir,
+            [editor, exportFilter, exportName, header, rememberedDir, rememberDir,
              &dlg]() {
                 const QString dir = rememberedDir();
                 // Freien Namen vorschlagen, statt auf die Ueberschreib-Frage
                 // zu warten (Wunsch Patrik S71).
-                const QString name = freierDateiname(dir, exportName);
+                const QString name = freeFileName(dir, exportName);
                 QString start =
                     dir.isEmpty() ? name : dir + QLatin1Char('/') + name;
                 const QString path = QFileDialog::getSaveFileName(
@@ -1094,14 +1094,14 @@ struct ShaderVertrag
                 }
                 // Herkunft VORANSTELLEN (S72) — nur, wenn der Code sie nicht
                 // ohnehin schon traegt (Export einer zuvor exportierten Datei).
-                QString inhalt = editor->toPlainText();
-                if (!kopf.isEmpty() &&
-                    !inhalt.contains(QStringLiteral("LumiViz export")) &&
-                    !inhalt.contains(QStringLiteral("LumiViz-Export")))
+                QString content = editor->toPlainText();
+                if (!header.isEmpty() &&
+                    !content.contains(QStringLiteral("LumiViz export")) &&
+                    !content.contains(QStringLiteral("LumiViz-Export")))
                 {
-                    inhalt = kopf + inhalt;
+                    content = header + content;
                 }
-                f.write(inhalt.toUtf8());
+                f.write(content.toUtf8());
                 rememberDir(path);
             });
     }

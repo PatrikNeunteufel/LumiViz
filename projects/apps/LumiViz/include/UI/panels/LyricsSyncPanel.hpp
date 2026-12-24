@@ -76,27 +76,27 @@ public:
 
     /// Zur Zeile springen: genau auf ihre Zeit (`vorlaufMs` = 0, Knopf „▶" der
     /// Zeile) oder kurz davor (Doppelklick). false = die Zeile hat keine Zeit.
-    bool springeZu(int reihe, int vorlaufMs);
+    bool jumpToRow(int firstRow, int preRollMs);
 
     /// Spielzeit als Text: `1:23.4 / 3:45`.
-    [[nodiscard]] static QString spielzeitText(std::int64_t posMs, int dauerMs);
+    [[nodiscard]] static QString playTimeText(std::int64_t posMs, int durationMs);
 
     [[nodiscard]] int preferredArea() const override;
 
     /// Vorlauf beim Vorhoeren: so viele ms vor der Zeile setzt der Sprung an
     /// (Vorgabe; einstellbar seit S92, s. `setzeVorlaufMs`).
-    static constexpr int kVorlaufMs = 1500;
-    static constexpr int kVorlaufMaxMs = 10000;
+    static constexpr int kPreRollMs = 1500;
+    static constexpr int kPreRollMaxMs = 10000;
 
     /// S92 (Wunsch Patrik): Vorlauf des Doppelklicks einstellen — Feld
     /// „Pre-roll" und Untermenue im Kontextmenue; gemerkt ueber den Neustart
     /// (QSettings `lyricsSync/prerollMs`). 0 = genau auf die Zeile.
-    void setzeVorlaufMs(int ms);
-    [[nodiscard]] int vorlaufMs() const { return m_vorlaufMs; }
+    void setPreRollMs(int ms);
+    [[nodiscard]] int preRollMs() const { return m_preRollMs; }
 
     /// S92: zum Wort `wort` der markierten Zeile springen (`vorlaufMs` davor).
     /// false = das Wort hat keine Zeit.
-    bool springeZuWort(int wort, int vorlaufMs);
+    bool jumpToWord(int word, int preRollMs);
 
     /// S92 (Wunsch Patrik): Kontextmenue der Zeilenliste — die Eintraege
     /// richten sich nach der Zeile unter dem Zeiger: mit Zeit (springen,
@@ -104,32 +104,32 @@ public:
     /// davor), mit Wort-Zeiten (Clear word times), Textzeile (Tap, Voice).
     /// Immer da: Pre-roll, Words, Follow playback, Undo / Redo. `reihe` < 0 =
     /// freie Flaeche (nur die allgemeinen Eintraege).
-    void fuelleZeilenMenue(class QMenu& menu, int reihe);
+    void fillLineMenu(class QMenu& menu, int firstRow);
     /// S92: Kontextmenue des Wort-Streifens fuer das Wort `wort` der
     /// markierten Zeile (springen, Tap, verschieben, Wort-Zeiten loeschen).
-    void fuelleWortMenue(class QMenu& menu, int wort);
+    void fillWordMenu(class QMenu& menu, int word);
     /// Schritt der Knoepfe „−"/„+".
-    static constexpr int kSchrittMs = 100;
+    static constexpr int kStepMs = 100;
 
     /// Text des Titels in die Liste nehmen (verwirft die Arbeitskopie).
-    void lade(const TrackInfo& track, const lumi::multieffect::lyrics::Songtext& text);
+    void load(const TrackInfo& track, const lumi::multieffect::lyrics::Songtext& text);
 
     /// Der markierten Zeile die Position `posMs` geben und zur naechsten
     /// Textzeile ruecken. false = keine Zeile markiert.
-    bool tippe(std::int64_t posMs);
+    bool tap(std::int64_t posMs);
 
     /// Zeiten verschieben: der markierten Zeilen, oder (`abHier`) aller Zeilen
     /// ab der ersten markierten. Zeilen ohne Zeit bleiben ohne.
-    void verschiebe(int deltaMs, bool abHier);
+    void shiftLines(int deltaMs, bool fromHere);
 
     /// Zeit der markierten Zeilen loeschen.
-    void loescheZeit();
+    void deleteTime();
 
     /// S90 (LB5, Duett): die Stimme der markierten Textzeilen setzen — Knoepfe
     /// „Voice 1 / 2 / Both" und die Tasten 1 / 2 / 3 in der Liste. Die Stimme
     /// bestimmt die Farbe der Zeile; gespeichert wird sie als Marke am
     /// Zeilenanfang (`v1:`, `v2:`, `v1+v2:`).
-    void setzeStimme(lumi::multieffect::lyrics::Stimme stimme);
+    void setVoice(lumi::multieffect::lyrics::Stimme voice);
 
     /// S90 (LB5-2, Entscheide L6-1 a / L6-2 a): Wort-Zeiten klopfen. Mit dem
     /// Schalter „Words" zeigt ein Streifen unter der Liste die Worte der
@@ -137,41 +137,41 @@ public:
     /// rueckt zum naechsten — nach dem letzten zur naechsten Textzeile. Das
     /// erste Wort traegt die Zeit der Zeile. Gespeichert wird eine Zeile nur
     /// dann mit Wort-Zeiten, wenn ALLE ihre Worte eine haben.
-    void setWortModus(bool an);
-    [[nodiscard]] bool wortModus() const;
+    void setWordMode(bool an);
+    [[nodiscard]] bool wordMode() const;
     /// Das Wort der markierten Zeile waehlen, das der naechste Tap trifft.
-    void waehleWort(int index);
-    [[nodiscard]] int gewaehltesWort() const { return m_wort; }
+    void selectWord(int index);
+    [[nodiscard]] int selectedWord() const { return m_word; }
     /// Zeilen, die Wort-Zeiten haben, aber nicht fuer alle Worte.
-    [[nodiscard]] int offeneWortZeilen() const;
+    [[nodiscard]] int openWordLines() const;
     /// Die Wort-Zeiten der markierten Zeilen loeschen (die Zeit der Zeile bleibt).
-    void loescheWortZeiten();
+    void deleteWordTimes();
 
     /// Arbeitskopie als Songtext: nur Zeilen mit Zeit, nach Zeit geordnet.
-    [[nodiscard]] lumi::multieffect::lyrics::Songtext alsSongtext() const;
+    [[nodiscard]] lumi::multieffect::lyrics::Songtext asLyrics() const;
 
     /// Textzeilen ohne Zeit (Leerzeilen zaehlen nicht).
-    [[nodiscard]] int offeneZeilen() const;
+    [[nodiscard]] int openLines() const;
 
     /// Wohin gespeichert wuerde; leer = es gibt nichts zu speichern.
-    [[nodiscard]] QString zielPfad() const;
+    [[nodiscard]] QString targetPath() const;
 
     /// Speichern; false = noch offene Zeilen, kein Ziel oder Schreibfehler.
-    bool speichere();
+    bool save();
 
-    [[nodiscard]] bool geaendert() const { return m_geaendert; }
+    [[nodiscard]] bool changed() const { return m_changed; }
 
     /// S88: den letzten Schritt (Klopfen, Verschieben, Zeit loeschen, Zeit von
     /// Hand) zuruecknehmen bzw. wieder herstellen — Knoepfe und Ctrl+Z /
     /// Ctrl+Y in der Liste. Die Geschichte gilt fuer die Arbeitskopie: Laden
     /// und Speichern leeren sie. false = nichts zurueckzunehmen.
-    bool rueckgaengig();
-    bool wiederholen();
+    bool undo();
+    bool repeat();
 
     /// S88: Versatz, der nur fuer den Titel des Panels gilt (`offsets.json`,
     /// `audio::setzeSongtextTitelVersatz`) — sofort wirksam und gespeichert,
     /// unabhaengig von „Save". Ohne Titel geschieht nichts.
-    void setzeTitelVersatz(int ms);
+    void setTitleOffset(int ms);
 
     /// S91 (LB5-3, Entscheid L6-4 a): langsamer abspielen, damit sich Zeilen
     /// und Worte klopfen lassen — `prozent` 50..100 geht als Tempo an den
@@ -181,11 +181,11 @@ public:
     /// verborgen spielt der Player mit 100 %, der Schieber behaelt seinen Wert
     /// und gilt wieder, sobald das Panel gezeigt wird. Ein Titelwechsel
     /// aendert nichts.
-    void setzeTempo(int prozent);
+    void setTempo(int percent);
     static constexpr int kTempoMin = 50;
 
     /// Benutzerordner ersetzen (Tests — der echte bleibt unberuehrt).
-    void setBenutzerOrdner(const QString& ordner) { m_ordner = ordner; }
+    void setUserFolder(const QString& folder) { m_folder = folder; }
 
 protected:
     void onActivate() override;
@@ -195,71 +195,71 @@ protected:
 
 private:
     void setupUI();
-    void fuelleListe();
-    void zeigeZeile(int reihe);
-    void zeigeStand();
-    void passeStandHoehe();  ///< Mindesthoehe der Statuszeile fuer die jetzige Breite
-    void zeigePosition();
-    void vorschau();
-    void uebernimmLaufenden(bool erzwungen);
-    [[nodiscard]] QList<int> markierteReihen() const;
-    void zeigeTitelVersatz();
-    void zeigeWorte();  ///< den Wort-Streifen aus der markierten Zeile fuellen
+    void fillList();
+    void showRow(int firstRow);
+    void showStatus();
+    void adjustStatusHeight();  ///< Mindesthoehe der Statuszeile fuer die jetzige Breite
+    void showPosition();
+    void preview();
+    void adoptRunning(bool forced);
+    [[nodiscard]] QList<int> markedRows() const;
+    void showTitleOffset();
+    void showWords();  ///< den Wort-Streifen aus der markierten Zeile fuellen
     /// Worte der Zeile fuer den Streifen: ihre Wort-Eintraege, sonst am
     /// Leerraum getrennt und ohne Zeit (-1).
-    [[nodiscard]] static std::vector<lumi::multieffect::lyrics::Wort> worteVon(
+    [[nodiscard]] static std::vector<lumi::multieffect::lyrics::Wort> wordsOf(
         const lumi::multieffect::lyrics::Zeile& z);
-    class QListWidget* m_wortListe = nullptr;
-    QCheckBox* m_worteAn = nullptr;
-    QPushButton* m_wortLeeren = nullptr;
-    int m_wort = 0;  ///< Index des Worts, das der naechste Tap trifft
+    class QListWidget* m_wordList = nullptr;
+    QCheckBox* m_wordsOn = nullptr;
+    QPushButton* m_wordClear = nullptr;
+    int m_word = 0;  ///< Index des Worts, das der naechste Tap trifft
     /// Versatz, mit dem der Knoten rechnet: `[offset:]` der Datei + der des Titels.
-    [[nodiscard]] std::int64_t versatz() const { return m_text.versatzMs + m_titelVersatzMs; }
+    [[nodiscard]] std::int64_t offset() const { return m_text.versatzMs + m_titleOffsetMs; }
 
     /// Ein Stand der Arbeitskopie fuer Rueckgaengig (S88).
-    struct Stand
+    struct Revision
     {
-        std::vector<lumi::multieffect::lyrics::Zeile> zeilen;
-        bool geaendert = false;
-        int reihe = -1;  ///< erste markierte Reihe — nach dem Zuruecknehmen wieder markiert
+        std::vector<lumi::multieffect::lyrics::Zeile> rows;
+        bool changed = false;
+        int firstRow = -1;  ///< erste markierte Reihe — nach dem Zuruecknehmen wieder markiert
     };
-    static constexpr std::size_t kGeschichteMax = 200;
-    [[nodiscard]] Stand jetzigerStand() const;
-    void merke(Stand vorher);           ///< den Stand VOR einer Aenderung festhalten
-    void setzeStand(const Stand& s);
-    std::vector<Stand> m_zurueck;
-    std::vector<Stand> m_vor;
-    lumi::multieffect::lyrics::Songtext m_geladen;  ///< der Text, wie er geladen wurde
+    static constexpr std::size_t kHistoryMax = 200;
+    [[nodiscard]] Revision currentStatus() const;
+    void remember(Revision previous);           ///< den Stand VOR einer Aenderung festhalten
+    void setStatus(const Revision& s);
+    std::vector<Revision> m_undoStack;
+    std::vector<Revision> m_before;
+    lumi::multieffect::lyrics::Songtext m_loaded;  ///< der Text, wie er geladen wurde
     QPushButton* m_undo = nullptr;
     QPushButton* m_redo = nullptr;
 
-    std::int64_t m_titelVersatzMs = 0;       ///< Versatz nur dieses Titels (S88)
-    class QSpinBox* m_versatzFeld = nullptr;
+    std::int64_t m_titleOffsetMs = 0;       ///< Versatz nur dieses Titels (S88)
+    class QSpinBox* m_offsetField = nullptr;
     class QSlider* m_tempo = nullptr;        ///< Abspieltempo in Prozent (S91)
     QLabel* m_tempoText = nullptr;
-    int m_vorlaufMs = kVorlaufMs;            ///< Vorlauf des Doppelklicks (S92)
-    class QDoubleSpinBox* m_vorlauf = nullptr;
-    class QSlider* m_leiste = nullptr;       ///< Sprungleiste ueber den ganzen Titel (S92)
-    void wendeTempoAn();  ///< sichtbar: Wert des Schiebers an den Player; verborgen: 100 %
+    int m_preRollMs = kPreRollMs;            ///< Vorlauf des Doppelklicks (S92)
+    class QDoubleSpinBox* m_preRoll = nullptr;
+    class QSlider* m_bar = nullptr;       ///< Sprungleiste ueber den ganzen Titel (S92)
+    void applyTempo();  ///< sichtbar: Wert des Schiebers an den Player; verborgen: 100 %
     TrackInfo m_track;
     lumi::multieffect::lyrics::Songtext m_text;  ///< Arbeitskopie, Reihenfolge der Datei
-    bool m_geaendert = false;
-    bool m_fuellt = false;  ///< Liste wird gerade gefuellt (itemChanged ignorieren)
-    int m_laufend = -1;     ///< Reihe an der Abspielposition
-    QString m_ordner;
+    bool m_changed = false;
+    bool m_filling = false;  ///< Liste wird gerade gefuellt (itemChanged ignorieren)
+    int m_running = -1;     ///< Reihe an der Abspielposition
+    QString m_folder;
 
-    void ladeWellenform(const QString& pfad);
+    void loadWaveform(const QString& filePath);
 
-    QLabel* m_kopf = nullptr;
-    QLabel* m_zeit = nullptr;            ///< laufende Spielzeit
-    class LyricsWellenform* m_welle = nullptr;  ///< Ausschnitt um die Abspielposition
-    QString m_wellePfad;                 ///< Datei, deren Huellkurve geladen ist / wird
-    std::thread m_ladeFaden;             ///< dekodiert die Huellkurve
-    std::shared_ptr<std::atomic<bool>> m_abbruch;
-    QLabel* m_stand = nullptr;
-    QTableWidget* m_liste = nullptr;
+    QLabel* m_headPitch = nullptr;
+    QLabel* m_time = nullptr;            ///< laufende Spielzeit
+    class LyricsWaveform* m_waveform = nullptr;  ///< Ausschnitt um die Abspielposition
+    QString m_wavePath;                 ///< Datei, deren Huellkurve geladen ist / wird
+    std::thread m_loadThread;             ///< dekodiert die Huellkurve
+    std::shared_ptr<std::atomic<bool>> m_cancel;
+    QLabel* m_status = nullptr;
+    QTableWidget* m_list = nullptr;
     QPushButton* m_tap = nullptr;
-    QPushButton* m_speichern = nullptr;
-    QCheckBox* m_folgen = nullptr;
-    QTimer* m_uhr = nullptr;
+    QPushButton* m_save = nullptr;
+    QCheckBox* m_follow = nullptr;
+    QTimer* m_clock = nullptr;
 };

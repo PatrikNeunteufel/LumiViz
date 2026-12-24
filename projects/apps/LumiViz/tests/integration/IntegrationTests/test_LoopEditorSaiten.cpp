@@ -136,7 +136,7 @@ TEST_CASE("Loop Instrument Editor Saiten: String choice, die Nummern, Nadel, nic
     QStringList eintraege;
     bool autoGehakt = false;
     int gesperrt = 0;
-    lumi::ui::setzeMenueBeobachterFuerTests([&](QMenu& menue) -> QAction* {
+    lumi::ui::setMenuObserverForTests([&](QMenu& menue) -> QAction* {
         auto* saite = menue.findChild<QMenu*>(QStringLiteral("instrumentStringMenu"));
         if (saite == nullptr) return nullptr;
         QAction* wahlE2 = nullptr;
@@ -152,7 +152,7 @@ TEST_CASE("Loop Instrument Editor Saiten: String choice, die Nummern, Nadel, nic
     const QPoint aufNote(raster->xFromStep(12) + 4, raster->yOfPitch(40) + NoteGrid::kRowHeight / 2);
     QContextMenuEvent rechts(QContextMenuEvent::Mouse, aufNote, raster->mapToGlobal(aufNote));
     QCoreApplication::sendEvent(raster, &rechts);
-    lumi::ui::setzeMenueBeobachterFuerTests({});
+    lumi::ui::setMenuObserverForTests({});
     MESSAGE("Menue String: " << eintraege.join(QStringLiteral(" | ")).toStdString());
     REQUIRE(eintraege.size() == 7);
     CHECK(eintraege.front() == QStringLiteral("Auto (now 6)"));
@@ -206,14 +206,14 @@ TEST_CASE("Loop Instrument Editor Saiten: ohne Saiten bleibt alles wie bisher â€
     raster->showPitch(45);
     raster->mark({NotePlace{12, 40}});
     bool hatString = true;
-    lumi::ui::setzeMenueBeobachterFuerTests([&](QMenu& menue) -> QAction* {
+    lumi::ui::setMenuObserverForTests([&](QMenu& menue) -> QAction* {
         hatString = menue.findChild<QMenu*>(QStringLiteral("instrumentStringMenu")) != nullptr;
         return nullptr;
     });
     const QPoint aufNote(raster->xFromStep(12) + 4, raster->yOfPitch(40) + NoteGrid::kRowHeight / 2);
     QContextMenuEvent rechts(QContextMenuEvent::Mouse, aufNote, raster->mapToGlobal(aufNote));
     QCoreApplication::sendEvent(raster, &rechts);
-    lumi::ui::setzeMenueBeobachterFuerTests({});
+    lumi::ui::setMenuObserverForTests({});
     CHECK_FALSE(hatString);
     CHECK_FALSE(raster->setString(0));
 

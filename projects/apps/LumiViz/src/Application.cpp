@@ -384,7 +384,7 @@ bool Application::init(int argc, char* argv[])
                 probe.unlock();
             }
             m_impl->pInstanz = std::make_unique<lumi::core::SingleInstance>();
-            const QString datei = lumi::ui::startdatei::ausArgumenten(argumente);
+            const QString datei = lumi::ui::startupfile::fromArguments(argumente);
             switch (m_impl->pInstanz->start(name, datei))
             {
                 case lumi::core::SingleInstance::Role::HandedOver:
@@ -452,7 +452,7 @@ bool Application::init(int argc, char* argv[])
     // S101: gibt ein weiterer Start seine Datei ab, oeffnet sie das Hauptfenster
     if (m_impl->pInstanz != nullptr)
         QObject::connect(m_impl->pInstanz.get(), &lumi::core::SingleInstance::fileHandedOver,
-                         m_impl->pMainWindow.get(), &MainWindow::oeffneUebergebeneDatei);
+                         m_impl->pMainWindow.get(), &MainWindow::openHandedOverFile);
 
     // -------------------------------------------------------------------------
     // GPU Mismatch Check

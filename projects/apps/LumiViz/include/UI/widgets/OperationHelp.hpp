@@ -26,20 +26,20 @@ namespace lumi::ui
 {
 
 /// Bekommt das Menue; zurueck die Aktion, die gewaehlt wird (nullptr = keine).
-using MenueBeobachter = std::function<QAction*(QMenu&)>;
+using MenuObserver = std::function<QAction*(QMenu&)>;
 /// Bekommt den Dialog; zurueck `QDialog::Accepted` oder `QDialog::Rejected`.
-using DialogBeobachter = std::function<int(QDialog&)>;
+using DialogObserver = std::function<int(QDialog&)>;
 
 /// Das Menue an `global` zeigen und die gewaehlte Aktion ausloesen (wie `exec`).
-QAction* zeigeMenue(QMenu& menue, const QPoint& global);
+QAction* showMenu(QMenu& menu, const QPoint& global);
 /// Den Dialog modal ausfuehren (wie `exec`).
-int fuehreDialogAus(QDialog& dialog);
+int executeDialog(QDialog& dialog);
 /// Wie `QInputDialog::getText` mit `QLineEdit::Normal`, ueber `fuehreDialogAus`;
 /// der Dialog heisst `textQuestion`.
-QString frageText(QWidget* parent, const QString& titel, const QString& frage, const QString& vorgabe, bool* ok);
+QString askText(QWidget* parent, const QString& title, const QString& prompt, const QString& defaultValue, bool* ok);
 
 /// Nur fuer Tests; leer = wieder zeigen.
-void setzeMenueBeobachterFuerTests(MenueBeobachter beobachter);
-void setzeDialogBeobachterFuerTests(DialogBeobachter beobachter);
+void setMenuObserverForTests(MenuObserver observer);
+void setDialogObserverForTests(DialogObserver observer);
 
 }  // namespace lumi::ui

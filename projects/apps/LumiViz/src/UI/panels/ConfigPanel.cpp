@@ -696,7 +696,7 @@ void ConfigPanel::buildUIFromParams(const std::vector<ModuleParamDesc>& params)
                             this, [this, subGroup, groupKey, subGroupKey](const QPoint& pos) {
                                 QMenu menu(this);
                                 QAction* resetAct = menu.addAction(tr("Reset group to defaults"));
-                                if (lumi::ui::zeigeMenue(menu, subGroup->mapToGlobal(pos)) == resetAct)
+                                if (lumi::ui::showMenu(menu, subGroup->mapToGlobal(pos)) == resetAct)
                                 {
                                     resetGroupToDefaults(groupKey, subGroupKey);
                                 }
@@ -758,7 +758,7 @@ CollapsibleGroupBox* ConfigPanel::getOrCreateGroup(const QString& groupKey, cons
             this, [this, group, groupKey](const QPoint& pos) {
                 QMenu menu(this);
                 QAction* resetAct = menu.addAction(tr("Reset group to defaults"));
-                if (lumi::ui::zeigeMenue(menu, group->mapToGlobal(pos)) == resetAct)
+                if (lumi::ui::showMenu(menu, group->mapToGlobal(pos)) == resetAct)
                 {
                     resetGroupToDefaults(groupKey, QString());
                 }
@@ -1432,7 +1432,7 @@ void ConfigPanel::showParamContextMenu(QWidget* anchor, const QPoint& pos, const
     // an empty variant) cannot be reset safely — disable instead of guessing.
     resetAct->setEnabled(hasUsableDefault(desc));
 
-    if (lumi::ui::zeigeMenue(menu, anchor->mapToGlobal(pos)) == resetAct)
+    if (lumi::ui::showMenu(menu, anchor->mapToGlobal(pos)) == resetAct)
     {
         // Routed through onParamChanged -> CommandBus, so the reset is
         // one undo step like any other edit.

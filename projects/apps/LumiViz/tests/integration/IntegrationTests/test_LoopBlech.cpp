@@ -2406,7 +2406,7 @@ TEST_CASE("Loop Blech 34m-10f-6b: die Spur Breath marks im Instrument-Editor nac
 
     // Doppelklick: Dauer und Menge (34m-10f-8, EA1 a) in einem Dialog, ein Schritt
     QString titel;
-    lumi::ui::setzeDialogBeobachterFuerTests([&](QDialog& d) {
+    lumi::ui::setDialogObserverForTests([&](QDialog& d) {
         auto* dauer = d.findChild<QDoubleSpinBox*>(QStringLiteral("breathDuration"));
         auto* menge = d.findChild<QSpinBox*>(QStringLiteral("breathAmount"));
         REQUIRE(dauer != nullptr);
@@ -2420,7 +2420,7 @@ TEST_CASE("Loop Blech 34m-10f-6b: die Spur Breath marks im Instrument-Editor nac
         return static_cast<int>(QDialog::Accepted);
     });
     maus(QEvent::MouseButtonDblClick, QPoint(raster->xOfPosition(44.0), y), Qt::LeftButton);
-    lumi::ui::setzeDialogBeobachterFuerTests({});
+    lumi::ui::setDialogObserverForTests({});
     CHECK(titel == QStringLiteral("Breath mark"));
     REQUIRE(gemeldet.size() == 3);
     CHECK(gemeldet.back() == QStringLiteral("Breath mark 0.5 s, 40 %"));
@@ -3084,7 +3084,7 @@ TEST_CASE("Loop Blech 34m-10h-4: gebundene Noten im Instrument-Editor nach der S
     // das Menue: die Ueberschrift, vier Wahlen mit ihren Tasten (gestossen gilt), dann Fall, Doit, Growl; die Wahl Legato
     QStringList eintraege;
     markiere({4, 8});
-    lumi::ui::setzeMenueBeobachterFuerTests([&](QMenu& menue) -> QAction* {
+    lumi::ui::setMenuObserverForTests([&](QMenu& menue) -> QAction* {
         for (QAction* a : menue.actions())
             if (a->isCheckable()) eintraege << a->text() + (a->isChecked() ? QStringLiteral(" [x]") : QString());
         return menue.findChild<QAction*>(QStringLiteral("instrumentBind%1").arg(kLegato));
@@ -3100,7 +3100,7 @@ TEST_CASE("Loop Blech 34m-10h-4: gebundene Noten im Instrument-Editor nach der S
     // Soft tongue und Slide ueber das Menue; eines schliesst das andere aus, Tongued nimmt alle weg
     const auto waehle = [&](int schritt, int bit) {
         markiere({schritt});
-        lumi::ui::setzeMenueBeobachterFuerTests([bit](QMenu& menue) -> QAction* { return menue.findChild<QAction*>(QStringLiteral("instrumentBind%1").arg(bit)); });
+        lumi::ui::setMenuObserverForTests([bit](QMenu& menue) -> QAction* { return menue.findChild<QAction*>(QStringLiteral("instrumentBind%1").arg(bit)); });
         rechtsklickAuf(schritt);
     };
     waehle(16, kSlide);
@@ -3110,7 +3110,7 @@ TEST_CASE("Loop Blech 34m-10h-4: gebundene Noten im Instrument-Editor nach der S
     waehle(16, 0);
     CHECK(artVon(16) == 0);
     CHECK(gemeldet.back() == QStringLiteral("Tongued"));
-    lumi::ui::setzeMenueBeobachterFuerTests({});
+    lumi::ui::setMenuObserverForTests({});
 
     // die Tasten: T an zwei Noten, S am Slide, L schaltet an und aus
     markiere({16, 19});

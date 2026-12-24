@@ -66,29 +66,29 @@ TEST_CASE("Loop S128 N1 b: ComposerAbfragen — ohne Anmeldung die Vorgaben, ang
 
 TEST_CASE("Loop S128 N1 b: der Composer meldet an — der Loop bekommt dieselben Antworten wie AppAnbindung")
 {
-    composer::meldeLoopAbfragenAn();
+    composer::registerLoopQueries();
     // ohne geladene Komposition fuehrt keine Sitzung den Ton
-    CHECK(loop::composerLeadsAudio() == composer::fuehrtTon());
+    CHECK(loop::composerLeadsAudio() == composer::leadsAudio());
     CHECK_FALSE(loop::composerLeadsAudio());
-    CHECK(loop::composerLoopPositionsMs(QStringLiteral("beat.lvloop")) == composer::loopStellenMs(QStringLiteral("beat.lvloop")));
+    CHECK(loop::composerLoopPositionsMs(QStringLiteral("beat.lvloop")) == composer::loopPositionsMs(QStringLiteral("beat.lvloop")));
     CHECK(loop::composerLoopPositionMs(QStringLiteral("beat.lvloop")) == -1.0);
     loop::setComposerQueries({});  // die anderen Faelle laufen ohne Anmeldung
 }
 
 TEST_CASE("Loop S128 N1 b: die Farbreihen — kuehl und warm, laufen um, der Composer nimmt dieselben")
 {
-    CHECK(ui::kReihenFarben == 6);
-    CHECK(composer::kReihenFarben == ui::kReihenFarben);
-    CHECK(ui::reihenFarbe(ui::Farbreihe::Kuehl, 0) == 0x5785A5);  // das Blau, das CH1 schon immer hatte
-    CHECK(ui::reihenFarbe(ui::Farbreihe::Warm, 0) == 0x967855);   // das Orange der Audio-Clips bis S99
-    CHECK(ui::reihenFarbe(ui::Farbreihe::Kuehl, 6) == ui::reihenFarbe(ui::Farbreihe::Kuehl, 0));
-    CHECK(ui::reihenFarbe(ui::Farbreihe::Warm, -1) == ui::reihenFarbe(ui::Farbreihe::Warm, 5));
+    CHECK(ui::kSeriesColors == 6);
+    CHECK(composer::kSeriesColors == ui::kSeriesColors);
+    CHECK(ui::seriesColor(ui::ColorSeries::Cool, 0) == 0x5785A5);  // das Blau, das CH1 schon immer hatte
+    CHECK(ui::seriesColor(ui::ColorSeries::Warm, 0) == 0x967855);   // das Orange der Audio-Clips bis S99
+    CHECK(ui::seriesColor(ui::ColorSeries::Cool, 6) == ui::seriesColor(ui::ColorSeries::Cool, 0));
+    CHECK(ui::seriesColor(ui::ColorSeries::Warm, -1) == ui::seriesColor(ui::ColorSeries::Warm, 5));
     for (int nr = -3; nr < 9; ++nr)
     {
         CAPTURE(nr);
-        CHECK(composer::reihenFarbe(composer::KanalArt::Visual, nr) == ui::reihenFarbe(ui::Farbreihe::Kuehl, nr));
-        CHECK(composer::reihenFarbe(composer::KanalArt::Audio, nr) == ui::reihenFarbe(ui::Farbreihe::Warm, nr));
-        CHECK(ui::reihenFarbe(ui::Farbreihe::Kuehl, nr) != ui::reihenFarbe(ui::Farbreihe::Warm, nr));
+        CHECK(composer::seriesColor(composer::ChannelKind::Visual, nr) == ui::seriesColor(ui::ColorSeries::Cool, nr));
+        CHECK(composer::seriesColor(composer::ChannelKind::Audio, nr) == ui::seriesColor(ui::ColorSeries::Warm, nr));
+        CHECK(ui::seriesColor(ui::ColorSeries::Cool, nr) != ui::seriesColor(ui::ColorSeries::Warm, nr));
     }
 }
 

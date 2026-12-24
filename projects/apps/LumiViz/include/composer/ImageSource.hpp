@@ -42,126 +42,126 @@ class MultiEffectVisualizer;
 namespace lumi::composer
 {
 
-class Wiedergabe;
+class Playback;
 
 /// Was die Bildquelle ueber ihre Laufzeit mitfuehrt (C2a, Messung). Die Zeiten
 /// sind CPU-seitig — wie lange die GL-Aufrufe dauern, nicht wie lange die GPU
 /// rechnet; die GPU-Last zeigt die Bildrate bei Frame Mode Unlimited.
-struct Messung
+struct Measurement
 {
-    int bilder = 0;               ///< wirklich gerechnete Bilder
-    double dauerSekunden = 0.0;   ///< vom ersten bis zum letzten gerechneten Bild
-    double rechnenSummeMs = 0.0;  ///< Wiedergabe: Clips rechnen und mischen
-    double rechnenMaxMs = 0.0;
-    std::int64_t rechnenMaxStelleMs = 0;  ///< Stelle des laengsten Bilds
-    double erstesBildMs = 0.0;            ///< enthaelt das Anlegen der ersten Renderer
-    double spaeterMaxMs = 0.0;            ///< laengstes Bild NACH dem ersten (Ruck beim Vorwaermen)
-    std::int64_t spaeterMaxStelleMs = 0;
-    double zeichnenSummeMs = 0.0;         ///< das Gemischte ins Ziel
-    double zeichnenMaxMs = 0.0;
-    int gezeichnet = 0;
+    int images = 0;               ///< wirklich gerechnete Bilder
+    double durationSeconds = 0.0;   ///< vom ersten bis zum letzten gerechneten Bild
+    double computeSumMs = 0.0;  ///< Wiedergabe: Clips rechnen und mischen
+    double computeMaxMs = 0.0;
+    std::int64_t computeMaxPositionMs = 0;  ///< Stelle des laengsten Bilds
+    double firstFrameMs = 0.0;            ///< enthaelt das Anlegen der ersten Renderer
+    double laterMaxMs = 0.0;            ///< laengstes Bild NACH dem ersten (Ruck beim Vorwaermen)
+    std::int64_t laterMaxPositionMs = 0;
+    double drawSumMs = 0.0;         ///< das Gemischte ins Ziel
+    double drawMaxMs = 0.0;
+    int drawn = 0;
     int rendererMax = 0;  ///< hoechste Zahl gleichzeitiger Renderer (samt Karaoke-Traeger)
     /// Freier Grafikspeicher laut Treiber (GL_NVX_gpu_memory_info), in kB;
     /// negativ = der Treiber nennt ihn nicht. Der Wert gilt fuer das ganze
     /// System — andere Programme zaehlen mit.
-    int speicherFreiVorherKb = -1;
-    int speicherFreiTiefstKb = -1;
-    int speicherGesamtKb = -1;
+    int memoryFreeBeforeKb = -1;
+    int memoryFreeLowestKb = -1;
+    int memoryTotalKb = -1;
     /// Jedes Bild nach dem ersten, das laenger als `kLangMs` brauchte: Stelle
     /// und Dauer (hoechstens `kLangeMax` Eintraege, danach wird nur gezaehlt).
-    static constexpr double kLangMs = 50.0;
-    static constexpr int kLangeMax = 40;
-    struct LangesBild
+    static constexpr double kLongMs = 50.0;
+    static constexpr int kLongFramesMax = 40;
+    struct LongFrame
     {
-        std::int64_t stelleMs = 0;
+        std::int64_t positionMs = 0;
         double ms = 0.0;
         int renderer = 0;  ///< Renderer nach diesem Bild
     };
-    std::vector<LangesBild> lange;
-    int langeGesamt = 0;
+    std::vector<LongFrame> longFrames;
+    int longFramesTotal = 0;
     QString gpu;      ///< GL_RENDERER — auf welcher GPU gemessen wurde
-    QSize groesse;    ///< Bildgroesse des letzten gerechneten Bilds
+    QSize size;    ///< Bildgroesse des letzten gerechneten Bilds
 
-    [[nodiscard]] double rechnenMittelMs() const { return bilder > 0 ? rechnenSummeMs / bilder : 0.0; }
-    [[nodiscard]] double zeichnenMittelMs() const
+    [[nodiscard]] double computeMeanMs() const { return images > 0 ? computeSumMs / images : 0.0; }
+    [[nodiscard]] double drawMeanMs() const
     {
-        return gezeichnet > 0 ? zeichnenSummeMs / gezeichnet : 0.0;
+        return drawn > 0 ? drawSumMs / drawn : 0.0;
     }
     /// Die Zusammenfassung als Zeilen fuer das Log.
     [[nodiscard]] QStringList alsText() const;
 };
 
-class Bildquelle : public IVisualizer
+class ImageSource : public IVisualizer
 {
 public:
-    Bildquelle();
+    ImageSource();
     /// Mit eigener Uhr (Test: austauschbare Zeitquelle).
-    explicit Bildquelle(Uhr uhr);
-    ~Bildquelle() override;
-    Bildquelle(const Bildquelle&) = delete;
-    Bildquelle& operator=(const Bildquelle&) = delete;
+    explicit ImageSource(Clock clock);
+    ~ImageSource() override;
+    ImageSource(const ImageSource&) = delete;
+    ImageSource& operator=(const ImageSource&) = delete;
 
     // --- Steuerung (GUI-Thread, unter dem Render-Mutex) --------------------
 
     /// Neue Komposition: die Uhr haelt am Anfang, ihre Laenge ist die der
     /// Komposition. Die Renderer der alten werden mit dem naechsten Bild
     /// entladen (das braucht den GL-Kontext).
-    void setKomposition(Komposition komposition);
+    void setComposition(Composition composition);
     /// Bearbeiten (C3a): dieselbe Komposition in geaenderter Fassung — die
     /// Uhr behaelt Stelle und Lauf, die Clips behalten ihre Renderer (C3c).
-    void ersetzeKomposition(Komposition komposition);
-    [[nodiscard]] Uhr& uhr() { return m_uhr; }
-    [[nodiscard]] const Uhr& uhr() const { return m_uhr; }
+    void replaceComposition(Composition composition);
+    [[nodiscard]] Clock& clock() { return m_clock; }
+    [[nodiscard]] const Clock& clock() const { return m_clock; }
 
     /// Wohin das Gemischte gezeichnet wird. Vorgabe (negativ): der
     /// Standard-Framebuffer des Kontexts, also das Fenster.
-    void setZiel(int framebuffer) { m_ziel = framebuffer; }
+    void setTarget(int framebuffer) { m_target = framebuffer; }
 
     // --- Stand der Uhr fuer die Anzeige (C2b) — OHNE Mutex lesbar -----------
     /// Den Stand der Uhr festhalten. Ruft der Render-Thread je Bild und die
     /// GUI-Seite nach jedem Eingriff in die Uhr (unter dem Render-Mutex).
-    void spiegleStand()
+    void mirrorState()
     {
-        m_standStempel.store(wanduhrMs());
-        m_standStelle.store(m_uhr.stelleMs());
-        m_standLaeuft.store(m_uhr.laeuft());
-        m_standAmEnde.store(m_uhr.amEnde());
-        m_standLaenge.store(m_uhr.laengeMs());
-        m_standSchleife.store(m_uhr.schleife());
-        m_standZweite.store(m_uhr.zweiteStelleMs());
-        m_standUeberlappung.store(m_uhr.ueberlappungMs());
-        m_standUmgelaufen.store(m_uhr.umgelaufen());
+        m_stateStamp.store(wallClockMs());
+        m_statePosition.store(m_clock.positionMs());
+        m_stateRunning.store(m_clock.running());
+        m_stateAtEnd.store(m_clock.atEnd());
+        m_stateLength.store(m_clock.lengthMs());
+        m_stateLoop.store(m_clock.loop());
+        m_stateSecond.store(m_clock.secondPositionMs());
+        m_stateOverlap.store(m_clock.overlapMs());
+        m_stateWrapped.store(m_clock.wrapped());
     }
-    [[nodiscard]] std::int64_t standStelleMs() const { return m_standStelle.load(); }
+    [[nodiscard]] std::int64_t statePositionMs() const { return m_statePosition.load(); }
     /// Die Stelle im hinteren Fenster, die in der Schleife zugleich laeuft
     /// (Ueberlappung, S99); -1 = keine.
-    [[nodiscard]] std::int64_t standZweiteStelleMs() const { return m_standZweite.load(); }
+    [[nodiscard]] std::int64_t stateSecondPositionMs() const { return m_stateSecond.load(); }
     /// Laenge und wirksame Ueberlappung, wie die Uhr sie hat — fuer die Anzeige.
-    [[nodiscard]] std::int64_t standLaengeMs() const { return m_standLaenge.load(); }
-    [[nodiscard]] std::int64_t standUeberlappungMs() const { return m_standUeberlappung.load(); }
+    [[nodiscard]] std::int64_t stateLengthMs() const { return m_stateLength.load(); }
+    [[nodiscard]] std::int64_t stateOverlapMs() const { return m_stateOverlap.load(); }
     /// Beide Stellen JETZT, aus dem gespiegelten Stand hochgerechnet.
-    struct Stellen
+    struct Positions
     {
-        std::int64_t stelleMs = 0;
-        std::int64_t zweiteMs = -1;
-        std::int64_t umschlagInMs = -1;  ///< bis die Schleife umschlaegt; -1 = sie tut es nicht
+        std::int64_t positionMs = 0;
+        std::int64_t secondMs = -1;
+        std::int64_t wrapInMs = -1;  ///< bis die Schleife umschlaegt; -1 = sie tut es nicht
     };
-    [[nodiscard]] Stellen standStellenJetzt() const
+    [[nodiscard]] Positions statePositionsNow() const
     {
-        Stellen jetzt{m_standStelle.load(), m_standZweite.load(), -1};
-        if (!m_standLaeuft.load()) return jetzt;
-        const std::int64_t roh = jetzt.stelleMs + std::max<std::int64_t>(0, wanduhrMs() - m_standStempel.load());
-        const std::int64_t laenge = m_standLaenge.load();
-        if (laenge <= 0) return {roh, -1, -1};
-        if (!m_standSchleife.load()) return {std::min(roh, laenge), -1, -1};
-        const std::int64_t fenster = m_standUeberlappung.load();
-        const std::int64_t umlauf = laenge - fenster;
-        jetzt.stelleMs = roh % umlauf;
+        Positions now{m_statePosition.load(), m_stateSecond.load(), -1};
+        if (!m_stateRunning.load()) return now;
+        const std::int64_t raw = now.positionMs + std::max<std::int64_t>(0, wallClockMs() - m_stateStamp.load());
+        const std::int64_t length = m_stateLength.load();
+        if (length <= 0) return {raw, -1, -1};
+        if (!m_stateLoop.load()) return {std::min(raw, length), -1, -1};
+        const std::int64_t window = m_stateOverlap.load();
+        const std::int64_t roundTrip = length - window;
+        now.positionMs = raw % roundTrip;
         // schlug die Schleife seit dem letzten Bild um, ist das Ende jetzt da
-        const bool endeDa = m_standUmgelaufen.load() || roh >= umlauf;
-        jetzt.zweiteMs = fenster > 0 && endeDa && jetzt.stelleMs < fenster ? jetzt.stelleMs + umlauf : -1;
-        jetzt.umschlagInMs = umlauf - jetzt.stelleMs;
-        return jetzt;
+        const bool endReached = m_stateWrapped.load() || raw >= roundTrip;
+        now.secondMs = window > 0 && endReached && now.positionMs < window ? now.positionMs + roundTrip : -1;
+        now.wrapInMs = roundTrip - now.positionMs;
+        return now;
     }
     /// Die Stelle der Uhr JETZT, aus dem gespiegelten Stand hochgerechnet —
     /// fuer den Ton (C5b). Der gespiegelte Stand ist so alt wie das letzte
@@ -169,10 +169,10 @@ public:
     /// die Stelle um dessen Dauer zurueck, und der Ton wuerde an eine
     /// veraltete Stelle gesetzt (Befund im Hoertest S98, im Log neben
     /// „RenderThread: render 139 ms"). Gilt fuer die Wanduhr der Vorgabe.
-    [[nodiscard]] std::int64_t standStelleJetztMs() const { return standStellenJetzt().stelleMs; }
-    [[nodiscard]] bool standLaeuft() const { return m_standLaeuft.load(); }
+    [[nodiscard]] std::int64_t statePositionNowMs() const { return statePositionsNow().positionMs; }
+    [[nodiscard]] bool stateRunning() const { return m_stateRunning.load(); }
     /// Die Uhr ist am Ende von selbst zum Stehen gekommen.
-    [[nodiscard]] bool standAmEnde() const { return m_standAmEnde.load(); }
+    [[nodiscard]] bool stateAtEnd() const { return m_stateAtEnd.load(); }
 
     // --- Ein Clip fuer Effect Chain festhalten (C3c) — GUI unter dem Mutex ---
     //
@@ -182,50 +182,50 @@ public:
 
     /// Diesen Clip festhalten: er behaelt einen Renderer, auch wenn er nicht
     /// laeuft. (-1, -1) = keinen. Wirkt mit dem naechsten Bild.
-    void haltFest(int kanal, int clip);
+    void pinClip(int channel, int clip);
     /// Hat der Render-Thread den letzten Wunsch (und eine wartende Fassung
     /// der Komposition) schon verarbeitet? OHNE Mutex lesbar.
-    [[nodiscard]] bool festAngewandt() const { return m_angewandtNr.load() == m_wunschNr.load(); }
+    [[nodiscard]] bool pinApplied() const { return m_appliedNumber.load() == m_requestNumber.load(); }
     /// Der Renderer des festgehaltenen Clips, nullptr = (noch) keiner. Was
     /// hier herausgegeben wird, loescht die Bildquelle nicht, bis `gibFrei`
     /// gerufen ist — auch nicht, wenn sein Clip verschwindet oder der
     /// GL-Kontext geht.
-    [[nodiscard]] MultiEffectVisualizer* festerRenderer();
+    [[nodiscard]] MultiEffectVisualizer* pinnedRenderer();
     /// Derselbe Zeiger, nur zum Vergleichen: nichts wird dadurch geschuetzt.
-    [[nodiscard]] const MultiEffectVisualizer* festerRendererNurSehen() const;
+    [[nodiscard]] const MultiEffectVisualizer* pinnedRendererViewOnly() const;
     /// Die Oberflaeche haengt nicht mehr am herausgegebenen Renderer.
-    void gibFrei();
+    void releaseHold();
     /// Die Kette des festgehaltenen Clips wurde unter diesem Namen gespeichert
     /// (C3c Schritt 2) — VOR `ersetzeKomposition` mit dem neuen Verweis rufen,
     /// dann behaelt der Clip seinen Renderer.
-    void festerClipHeisstJetzt(const QString& datei);
+    void renamePinnedClip(const QString& file);
     /// Zaehlt jedes Mal, wenn der festgehaltene Clip einen anderen Renderer
     /// hat als im Bild davor (auch: keinen mehr). OHNE Mutex lesbar.
-    [[nodiscard]] int festStand() const { return m_festStand.load(); }
+    [[nodiscard]] int pinRevision() const { return m_pinRevision.load(); }
 
     // --- Auskunft (Stand des letzten Bilds) --------------------------------
-    [[nodiscard]] std::int64_t letzteStelleMs() const { return m_letzteStelle; }
-    [[nodiscard]] int rendererAnzahl() const;
-    [[nodiscard]] int gemischteClips() const;
+    [[nodiscard]] std::int64_t lastPositionMs() const { return m_lastPosition; }
+    [[nodiscard]] int rendererCount() const;
+    [[nodiscard]] int mixedClips() const;
     /// Lag die Karaoke-Ebene im letzten Bild ueber dem Gemischten?
-    [[nodiscard]] bool karaokeAufgelegt() const;
+    [[nodiscard]] bool karaokeOverlaid() const;
     /// Die Karaoke-Ebene der App (S101) — GUI unter dem Mutex. Der Traeger
     /// der Wiedergabe bekommt sie mit dem naechsten Bild, auch nach einem
     /// Verlust des GL-Kontexts wieder.
-    void setzeKaraokeEbene(lumi::multieffect::ChainNode ebene);
+    void setKaraokeLayer(lumi::multieffect::ChainNode layer);
     /// Der Renderer, der die Karaoke-Ebene rechnet — nur zum Ansehen (Tests).
-    [[nodiscard]] const MultiEffectVisualizer* karaokeTraegerNurSehen() const;
+    [[nodiscard]] const MultiEffectVisualizer* karaokeHolderViewOnly() const;
     /// Was beim Richten und beim Anlegen der Renderer auffiel.
-    [[nodiscard]] QStringList bericht() const;
+    [[nodiscard]] QStringList report() const;
     /// Wie viele Bilder wirklich gerechnet wurden (nicht nur noch einmal gezeigt).
-    [[nodiscard]] int gerechneteBilder() const { return m_gerechnet; }
+    [[nodiscard]] int computedFrames() const { return m_computed; }
     /// Zeiten, Renderer und Grafikspeicher seit dem Anlegen dieser Bildquelle.
-    [[nodiscard]] const Messung& messung() const { return m_messung; }
+    [[nodiscard]] const Measurement& measurement() const { return m_measurement; }
     /// Der Anlauf je Clip als Zeilen fuer das Log: Laden, Anlegen, erstes und
     /// zweites Bild — eine Zeile je angelegtem Renderer der laufenden Komposition.
-    [[nodiscard]] QStringList anlaufText() const;
+    [[nodiscard]] QStringList startUpText() const;
     /// Wie oft Audiodaten an einen Renderer gereicht wurden (Test).
-    [[nodiscard]] int debugAudioGereicht() const { return m_audioGereicht; }
+    [[nodiscard]] int debugAudioPassed() const { return m_audioPassed; }
 
     // --- IVisualizer -------------------------------------------------------
     [[nodiscard]] QString visualizerId() const override { return QStringLiteral("composer"); }
@@ -239,7 +239,7 @@ public:
     void render(float deltaTime) override;
     void resize(const QSize& size) override;
     void cleanup() override;
-    [[nodiscard]] bool isInitialized() const override { return m_angelegt; }
+    [[nodiscard]] bool isInitialized() const override { return m_created; }
 
     void updateSpectrum(const float* spectrum, int count) override;
     void updateWaveform(const float* waveform, int count) override;
@@ -249,65 +249,65 @@ public:
 private:
     /// Renderer, die seit dem letzten Bild dazukamen, bekommen die zuletzt
     /// gereichten Audiodaten — sonst warten sie bis zum naechsten Snapshot.
-    void versorgeNeue();
-    void reicheAlles(MultiEffectVisualizer& renderer);
+    void supplyNew();
+    void passAll(MultiEffectVisualizer& renderer);
 
-    Uhr m_uhr;
-    [[nodiscard]] static std::int64_t wanduhrMs()
+    Clock m_clock;
+    [[nodiscard]] static std::int64_t wallClockMs()
     {
         using namespace std::chrono;
         return duration_cast<milliseconds>(steady_clock::now().time_since_epoch()).count();
     }
-    std::atomic<std::int64_t> m_standStelle{0};
-    std::atomic<std::int64_t> m_standStempel{0};
-    std::atomic<std::int64_t> m_standLaenge{0};
-    std::atomic<bool> m_standSchleife{false};
-    std::atomic<std::int64_t> m_standZweite{-1};
-    std::atomic<std::int64_t> m_standUeberlappung{0};
-    std::atomic<bool> m_standUmgelaufen{false};
-    std::atomic<bool> m_standLaeuft{false};
-    std::atomic<bool> m_standAmEnde{false};
-    std::unique_ptr<Wiedergabe> m_wiedergabe;  ///< lebt zwischen initialize und cleanup
-    Komposition m_wartend;                     ///< gesetzt, aber noch nicht uebernommen
-    bool m_neueKomposition = false;
-    bool m_nurErsetzen = false;  ///< die wartende ist die bearbeitete Fassung der laufenden
+    std::atomic<std::int64_t> m_statePosition{0};
+    std::atomic<std::int64_t> m_stateStamp{0};
+    std::atomic<std::int64_t> m_stateLength{0};
+    std::atomic<bool> m_stateLoop{false};
+    std::atomic<std::int64_t> m_stateSecond{-1};
+    std::atomic<std::int64_t> m_stateOverlap{0};
+    std::atomic<bool> m_stateWrapped{false};
+    std::atomic<bool> m_stateRunning{false};
+    std::atomic<bool> m_stateAtEnd{false};
+    std::unique_ptr<Playback> m_playback;  ///< lebt zwischen initialize und cleanup
+    Composition m_pending;                     ///< gesetzt, aber noch nicht uebernommen
+    bool m_newComposition = false;
+    bool m_replaceOnly = false;  ///< die wartende ist die bearbeitete Fassung der laufenden
 
     // der festgehaltene Clip (C3c)
-    int m_festKanal = -1;  ///< der Wunsch der GUI
-    int m_festClip = -1;
-    Parkplatz m_park;
-    bool m_parkLeeren = false;  ///< der geparkte Renderer ist frei: mit dem naechsten Bild loeschen
-    bool m_dieselbeNachAnlegen = false;  ///< nach cleanup wartet dieselbe Komposition wieder
-    std::atomic<int> m_wunschNr{0};     ///< zaehlt Wuensche und neue Fassungen (GUI)
-    std::atomic<int> m_angewandtNr{0};  ///< was der Render-Thread davon verarbeitet hat
-    std::atomic<int> m_festStand{0};
-    MultiEffectVisualizer* m_festZuletzt = nullptr;  ///< nur zum Vergleichen, nie benutzen
-    QStringList m_richtBericht;
-    QStringList m_anlaufZuletzt;  ///< Anlauf-Zeilen der Clips beim letzten cleanup
+    int m_pinnedChannel = -1;  ///< der Wunsch der GUI
+    int m_pinnedClip = -1;
+    ParkingSlot m_park;
+    bool m_clearParking = false;  ///< der geparkte Renderer ist frei: mit dem naechsten Bild loeschen
+    bool m_sameAfterCreation = false;  ///< nach cleanup wartet dieselbe Komposition wieder
+    std::atomic<int> m_requestNumber{0};     ///< zaehlt Wuensche und neue Fassungen (GUI)
+    std::atomic<int> m_appliedNumber{0};  ///< was der Render-Thread davon verarbeitet hat
+    std::atomic<int> m_pinRevision{0};
+    MultiEffectVisualizer* m_lastPinned = nullptr;  ///< nur zum Vergleichen, nie benutzen
+    QStringList m_sanitizeReport;
+    QStringList m_lastStartUp;  ///< Anlauf-Zeilen der Clips beim letzten cleanup
 
-    QSize m_groesse;
-    QSize m_letzteGroesse;
-    std::int64_t m_letzteStelle = -1;
-    bool m_bildSteht = false;  ///< der Mischer haelt ein gueltiges Bild
-    bool m_letzteKaraoke = false;  ///< lag die Karaoke-Ebene im letzten gerechneten Bild an?
-    std::optional<lumi::multieffect::ChainNode> m_karaokeEbene;  ///< die Ebene der App (S101)
-    bool m_karaokeEbeneNeu = false;  ///< die Wiedergabe hat sie noch nicht
-    bool m_angelegt = false;
-    int m_ziel = -1;
-    int m_gerechnet = 0;
-    int m_audioGereicht = 0;
-    Messung m_messung;
-    QElapsedTimer m_laufzeit;  ///< ab dem ersten gerechneten Bild
+    QSize m_size;
+    QSize m_lastSize;
+    std::int64_t m_lastPosition = -1;
+    bool m_frameValid = false;  ///< der Mischer haelt ein gueltiges Bild
+    bool m_lastKaraoke = false;  ///< lag die Karaoke-Ebene im letzten gerechneten Bild an?
+    std::optional<lumi::multieffect::ChainNode> m_karaokeLayer;  ///< die Ebene der App (S101)
+    bool m_karaokeLayerNew = false;  ///< die Wiedergabe hat sie noch nicht
+    bool m_created = false;
+    int m_target = -1;
+    int m_computed = 0;
+    int m_audioPassed = 0;
+    Measurement m_measurement;
+    QElapsedTimer m_runtime;  ///< ab dem ersten gerechneten Bild
 
     // zuletzt gereichte Audiodaten
-    std::vector<float> m_spektrum;
-    std::vector<float> m_welle;
-    std::vector<float> m_spektrumStereo;
-    std::vector<float> m_welleStereo;
+    std::vector<float> m_spectrum;
+    std::vector<float> m_waveform;
+    std::vector<float> m_spectrumStereo;
+    std::vector<float> m_waveStereo;
     int m_stereoBins = 0;
     int m_stereoFrames = 0;
-    int m_stereoKanaele = 0;
-    std::vector<MultiEffectVisualizer*> m_versorgt;  ///< Renderer des letzten Bilds
+    int m_stereoChannels = 0;
+    std::vector<MultiEffectVisualizer*> m_supplied;  ///< Renderer des letzten Bilds
 };
 
 }  // namespace lumi::composer

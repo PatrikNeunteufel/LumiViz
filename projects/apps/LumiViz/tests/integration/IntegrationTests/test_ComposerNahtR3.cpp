@@ -160,7 +160,7 @@ TEST_CASE("Composer R3: Bildquelle im Render-Thread — leer wie immer, besetzt 
         auto quelle = std::make_unique<Zaehler>();
         quelle->meldeLoeschen = true;
         Zaehler* q = quelle.get();
-        faden.setBildquelle(q, nullptr);
+        faden.setImageSource(q, nullptr);
         REQUIRE(warte([&] { return q->bilder >= 1; }));
         CHECK(q->anlegen == 1);
         CHECK(q->anlegeThread.load() == &faden);
@@ -186,7 +186,7 @@ TEST_CASE("Composer R3: Bildquelle im Render-Thread — leer wie immer, besetzt 
 
         // --- Wegnehmen: aufraeumen und loeschen auf dem Render-Thread --------
         g_geloescht = 0;
-        faden.setBildquelle(nullptr, std::move(quelle));
+        faden.setImageSource(nullptr, std::move(quelle));
         REQUIRE(warte([&] { return g_geloescht == 1; }));
         CHECK(g_aufgeraeumtVorLoeschen == 1);
         CHECK(g_loeschThread.load() == &faden);
@@ -198,7 +198,7 @@ TEST_CASE("Composer R3: Bildquelle im Render-Thread — leer wie immer, besetzt 
 
         // --- Herunterfahren mit besetztem Platz ------------------------------
         Zaehler zweite;  // gehoert dem Test wie sonst der Fassade
-        faden.setBildquelle(&zweite, nullptr);
+        faden.setImageSource(&zweite, nullptr);
         REQUIRE(warte([&] { return zweite.bilder >= 1; }));
         faden.stopAndWait();
         CHECK(zweite.aufraeumen == 1);
@@ -216,8 +216,8 @@ TEST_CASE("Composer R3: Bildquelle im Render-Thread — leer wie immer, besetzt 
             // beide Kommandos liegen dann sicher im selben Durchlauf oder das
             // erste wurde noch nicht angefasst.
             QMutexLocker halt(&renderMutex);
-            faden.setBildquelle(q, nullptr);
-            faden.setBildquelle(nullptr, std::move(quelle));
+            faden.setImageSource(q, nullptr);
+            faden.setImageSource(nullptr, std::move(quelle));
         }
         CHECK(warte([&] { return g_geloescht == 1; }));
         const int ketteWeiter = kette.bilder;

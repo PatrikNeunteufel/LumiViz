@@ -33,9 +33,9 @@ QString menuText(const MenuItemDesc& desc, const ShortcutManager* hotkeys)
     QString text = QString::fromStdString(desc.title);
     if (desc.hotkeyAction.empty()) return text;
     const QString id = QString::fromStdString(desc.hotkeyAction);
-    const QKeySequence taste =
+    const QKeySequence key =
         hotkeys != nullptr ? hotkeys->sequenceFor(id) : ShortcutManager::defaultSequenceFor(id);
-    if (!taste.isEmpty()) text += QLatin1Char('\t') + taste.toString(QKeySequence::NativeText);
+    if (!key.isEmpty()) text += QLatin1Char('\t') + key.toString(QKeySequence::NativeText);
     return text;
 }
 
@@ -52,7 +52,7 @@ MenuManager::MenuManager(ServiceContainer& services, QObject* parent)
     // Eine umbelegte Taste erscheint sofort im Menue (§9.5)
     if (auto* hotkeys = m_services.tryResolve<ShortcutManager>())
         connect(hotkeys, &ShortcutManager::sequenceChanged, this,
-                &MenuManager::hotkeyTexteAktualisieren);
+                &MenuManager::updateHotkeyTexts);
 }
 
 MenuManager::~MenuManager()
@@ -376,7 +376,7 @@ QAction* MenuManager::createAction(const QString& actionId, QWidget* parent)
     return action;
 }
 
-void MenuManager::hotkeyTexteAktualisieren(const QString& hotkeyId)
+void MenuManager::updateHotkeyTexts(const QString& hotkeyId)
 {
     auto& registry = MenuRegistry::instance();
     const auto* hotkeys = m_services.tryResolve<ShortcutManager>();

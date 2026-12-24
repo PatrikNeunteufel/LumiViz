@@ -328,66 +328,66 @@ void SettingsPanel::onResetImportBrowserDir()
     }
 }
 
-void SettingsPanel::fuelleSuchordner(int waehle)
+void SettingsPanel::fillSearchFolders(int select)
 {
     if (m_pSearchDirList == nullptr) return;
-    const QStringList ordner = lumi::core::searchfolders::list();
+    const QStringList folder = lumi::core::searchfolders::list();
     {
-        const QSignalBlocker ruhe(m_pSearchDirList);
+        const QSignalBlocker rest(m_pSearchDirList);
         m_pSearchDirList->clear();
-        for (const QString& einer : ordner)
+        for (const QString& single : folder)
         {
-            auto* eintrag = new QListWidgetItem(QDir::toNativeSeparators(einer), m_pSearchDirList);
+            auto* entry = new QListWidgetItem(QDir::toNativeSeparators(single), m_pSearchDirList);
             // ein Ordner, den es gerade nicht gibt (ein Laufwerk fehlt), bleibt stehen — und sagt es
-            if (!QFileInfo(einer).isDir())
+            if (!QFileInfo(single).isDir())
             {
-                eintrag->setText(tr("%1  (not found)").arg(QDir::toNativeSeparators(einer)));
-                eintrag->setForeground(palette().color(QPalette::Disabled, QPalette::Text));
+                entry->setText(tr("%1  (not found)").arg(QDir::toNativeSeparators(single)));
+                entry->setForeground(palette().color(QPalette::Disabled, QPalette::Text));
             }
-            eintrag->setData(Qt::UserRole, einer);
+            entry->setData(Qt::UserRole, single);
         }
-        if (waehle >= 0 && waehle < m_pSearchDirList->count()) m_pSearchDirList->setCurrentRow(waehle);
+        if (select >= 0 && select < m_pSearchDirList->count()) m_pSearchDirList->setCurrentRow(select);
     }
-    const int zeile = m_pSearchDirList->currentRow();
-    m_pSearchDirRemoveButton->setEnabled(zeile >= 0);
-    m_pSearchDirUpButton->setEnabled(zeile > 0);
-    m_pSearchDirDownButton->setEnabled(zeile >= 0 && zeile < m_pSearchDirList->count() - 1);
+    const int row = m_pSearchDirList->currentRow();
+    m_pSearchDirRemoveButton->setEnabled(row >= 0);
+    m_pSearchDirUpButton->setEnabled(row > 0);
+    m_pSearchDirDownButton->setEnabled(row >= 0 && row < m_pSearchDirList->count() - 1);
 }
 
 void SettingsPanel::onAddSearchDir()
 {
-    QStringList ordner = lumi::core::searchfolders::list();
-    const QString start = ordner.isEmpty() ? QDir::homePath() : ordner.last();
+    QStringList folder = lumi::core::searchfolders::list();
+    const QString start = folder.isEmpty() ? QDir::homePath() : folder.last();
     const QString dir = QFileDialog::getExistingDirectory(this, tr("Add search folder"), start);
     if (dir.isEmpty()) return;  // abgebrochen — die Liste bleibt
-    ordner << dir;
-    lumi::core::searchfolders::setList(ordner);
-    const QStringList neu = lumi::core::searchfolders::list();
-    fuelleSuchordner(static_cast<int>(neu.indexOf(QDir::cleanPath(dir), 0, Qt::CaseInsensitive)));
+    folder << dir;
+    lumi::core::searchfolders::setList(folder);
+    const QStringList fresh = lumi::core::searchfolders::list();
+    fillSearchFolders(static_cast<int>(fresh.indexOf(QDir::cleanPath(dir), 0, Qt::CaseInsensitive)));
     BasicLogger::logInfo("SettingsPanel: search folder added (" + dir.toStdString() + "), " +
-                         std::to_string(neu.size()) + " in the list");
+                         std::to_string(fresh.size()) + " in the list");
 }
 
 void SettingsPanel::onRemoveSearchDir()
 {
-    const int zeile = m_pSearchDirList->currentRow();
-    QStringList ordner = lumi::core::searchfolders::list();
-    if (zeile < 0 || zeile >= ordner.size()) return;
-    const QString weg = ordner.takeAt(zeile);
-    lumi::core::searchfolders::setList(ordner);
-    fuelleSuchordner(std::min(zeile, static_cast<int>(ordner.size()) - 1));
-    BasicLogger::logInfo("SettingsPanel: search folder removed (" + weg.toStdString() + ")");
+    const int row = m_pSearchDirList->currentRow();
+    QStringList folder = lumi::core::searchfolders::list();
+    if (row < 0 || row >= folder.size()) return;
+    const QString path = folder.takeAt(row);
+    lumi::core::searchfolders::setList(folder);
+    fillSearchFolders(std::min(row, static_cast<int>(folder.size()) - 1));
+    BasicLogger::logInfo("SettingsPanel: search folder removed (" + path.toStdString() + ")");
 }
 
-void SettingsPanel::onMoveSearchDir(int richtung)
+void SettingsPanel::onMoveSearchDir(int direction)
 {
-    const int zeile = m_pSearchDirList->currentRow();
-    QStringList ordner = lumi::core::searchfolders::list();
-    const int ziel = zeile + richtung;
-    if (zeile < 0 || zeile >= ordner.size() || ziel < 0 || ziel >= ordner.size()) return;
-    ordner.swapItemsAt(zeile, ziel);
-    lumi::core::searchfolders::setList(ordner);
-    fuelleSuchordner(ziel);
+    const int row = m_pSearchDirList->currentRow();
+    QStringList folder = lumi::core::searchfolders::list();
+    const int target = row + direction;
+    if (row < 0 || row >= folder.size() || target < 0 || target >= folder.size()) return;
+    folder.swapItemsAt(row, target);
+    lumi::core::searchfolders::setList(folder);
+    fillSearchFolders(target);
 }
 
 void SettingsPanel::onOpenAppDataDir()
@@ -427,7 +427,7 @@ void SettingsPanel::setupUI()
     m_pTabWidget->addTab(createPerformanceTab(), tr("Performance"));
     m_pTabWidget->addTab(createPanelsTab(), tr("Panels"));
     m_pTabWidget->addTab(createEditorTab(), tr("Editor"));
-    m_pTabWidget->addTab(createKameraTab(), tr("Camera"));
+    m_pTabWidget->addTab(createCameraTab(), tr("Camera"));
     m_pTabWidget->addTab(createHotkeyTab(), tr("Hotkeys"));
 
     mainLayout->addWidget(m_pTabWidget);
@@ -475,17 +475,17 @@ QWidget* SettingsPanel::createAudioTab()
         connect(resume, &QCheckBox::toggled, this,
                 [](bool an) { lumi::audio::setResume(an); });
         // der Schalter im Player-Panel kann den Wert geaendert haben
-        auto* uhr = new QTimer(resume);
-        uhr->setInterval(1000);
-        connect(uhr, &QTimer::timeout, resume, [resume]() {
+        auto* clock = new QTimer(resume);
+        clock->setInterval(1000);
+        connect(clock, &QTimer::timeout, resume, [resume]() {
             const bool an = lumi::audio::resumeOn();
             if (resume->isChecked() != an)
             {
-                const QSignalBlocker ruhe(resume);
+                const QSignalBlocker rest(resume);
                 resume->setChecked(an);
             }
         });
-        uhr->start();
+        clock->start();
         layout->addRow(tr("Resume playback:"), resume);
     }
 
@@ -506,48 +506,48 @@ QWidget* SettingsPanel::createAudioTab()
         });
         layout->addRow(tr("Search lyrics online:"), online);
 
-        auto* ablage = new QComboBox(widget);
-        ablage->setObjectName(QStringLiteral("lyricsSaveLocation"));
-        ablage->addItems({tr("User folder"), tr("Next to the song")});
-        ablage->setCurrentIndex(
+        auto* store = new QComboBox(widget);
+        store->setObjectName(QStringLiteral("lyricsSaveLocation"));
+        store->addItems({tr("User folder"), tr("Next to the song")});
+        store->setCurrentIndex(
             QSettings().value(QStringLiteral("lyrics/saveLocation"), 0).toInt() == 1 ? 1 : 0);
-        ablage->setToolTip(
+        store->setToolTip(
             tr("Where lyrics fetched online are saved. User folder: %1. Next to the song: "
                "same name as the song with .lrc or .txt — if that folder is not writable, "
                "the user folder is used.")
                 .arg(QDir::toNativeSeparators(lumi::audio::lyricsFolder())));
-        connect(ablage, QOverload<int>::of(&QComboBox::currentIndexChanged), this,
+        connect(store, QOverload<int>::of(&QComboBox::currentIndexChanged), this,
                 [](int index) {
                     QSettings().setValue(QStringLiteral("lyrics/saveLocation"), index);
                 });
-        layout->addRow(tr("Save fetched lyrics:"), ablage);
+        layout->addRow(tr("Save fetched lyrics:"), store);
 
         // S87: Eintraege, die mit „Wrong lyrics" verworfen wurden — einsehen
         // und wieder freigeben
-        auto* sperren = new QPushButton(tr("Show…"), widget);
-        sperren->setObjectName(QStringLiteral("lyricsBlockedShow"));
-        sperren->setToolTip(
+        auto* blockListButton = new QPushButton(tr("Show…"), widget);
+        blockListButton->setObjectName(QStringLiteral("lyricsBlockedShow"));
+        blockListButton->setToolTip(
             tr("Lyrics entries you marked as wrong. They are not fetched again; unblock an "
                "entry here to allow it again."));
-        connect(sperren, &QPushButton::clicked, this,
-                [this]() { zeigeLyricsSperrliste(this); });
-        layout->addRow(tr("Blocked lyrics:"), sperren);
+        connect(blockListButton, &QPushButton::clicked, this,
+                [this]() { showLyricsBlockList(this); });
+        layout->addRow(tr("Blocked lyrics:"), blockListButton);
 
         // S88: Titel, zu denen der Dienst nichts hatte, werden eine Weile nicht
         // wieder gefragt — hier laesst sich das zuruecksetzen
-        auto* vergessen = new QPushButton(tr("Ask again"), widget);
-        vergessen->setObjectName(QStringLiteral("lyricsNotFoundForget"));
-        vergessen->setToolTip(
+        auto* forgetButton = new QPushButton(tr("Ask again"), widget);
+        forgetButton->setObjectName(QStringLiteral("lyricsNotFoundForget"));
+        forgetButton->setToolTip(
             tr("Tracks without lyrics online are remembered and not asked again for %1 days "
                "(instrumental: %2 days). This forgets them, so the next playback asks again.")
                 .arg(lumi::audio::kLyricsMemoDaysNotFound)
                 .arg(lumi::audio::kLyricsMemoDaysInstrumental));
-        connect(vergessen, &QPushButton::clicked, this, [vergessen]() {
+        connect(forgetButton, &QPushButton::clicked, this, [forgetButton]() {
             const int n = lumi::audio::forgetLyricsMisses();
-            QToolTip::showText(vergessen->mapToGlobal(QPoint(0, vergessen->height())),
-                               tr("%1 remembered track(s) forgotten.").arg(n), vergessen);
+            QToolTip::showText(forgetButton->mapToGlobal(QPoint(0, forgetButton->height())),
+                               tr("%1 remembered track(s) forgotten.").arg(n), forgetButton);
         });
-        layout->addRow(tr("Lyrics not found:"), vergessen);
+        layout->addRow(tr("Lyrics not found:"), forgetButton);
 
         /* Karaoke-Ebene: Schalter, Mischart und Staerke stehen seit S89 im Karaoke-Panel. */
     }
@@ -673,14 +673,14 @@ QWidget* SettingsPanel::createPanelsTab()
     // Originals und das der Vergleichslaeufe. Wirkt sofort auf jede Tabelle,
     // die ab jetzt entsteht.
     {
-        auto* tabelle = new QComboBox(widget);
-        tabelle->addItem(tr("Spread over frames (no freeze)"));
-        tabelle->addItem(tr("At once (like original AVS)"));
-        tabelle->setCurrentIndex(
+        auto* table = new QComboBox(widget);
+        table->addItem(tr("Spread over frames (no freeze)"));
+        table->addItem(tr("At once (like original AVS)"));
+        table->setCurrentIndex(
             QSettings().value(QLatin1String(MultiEffectVisualizer::kMovementEinstellung), false).toBool()
                 ? 1
                 : 0);
-        tabelle->setToolTip(
+        table->setToolTip(
             tr("The Movement effect evaluates its script once per pixel and stores the result "
                "in a table — about half a second per Movement in Full HD.\n\n"
                "Spread over frames: the table is built a few milliseconds per frame; until it "
@@ -689,138 +689,138 @@ QWidget* SettingsPanel::createPanelsTab()
                "these values over several frames instead of one instant.\n\n"
                "At once: the picture stands still while the table is built, exactly like "
                "original AVS. Choose this to compare a preset with the original."));
-        connect(tabelle, QOverload<int>::of(&QComboBox::currentIndexChanged), this, [](int index) {
+        connect(table, QOverload<int>::of(&QComboBox::currentIndexChanged), this, [](int index) {
             QSettings().setValue(QLatin1String(MultiEffectVisualizer::kMovementEinstellung),
                                  index == 1);
             MultiEffectVisualizer::setMovementScheibeMs(
                 index == 1 ? 0.0 : MultiEffectVisualizer::kMovementScheibeAppMs);
         });
-        layout->addRow(tr("Movement Table:"), tabelle);
+        layout->addRow(tr("Movement Table:"), table);
     }
 
     // Composer-Naht N9 (docs/ui/Composer_Konzept.md §12.2): was Open
     // Composition tut und was am Ende einer Komposition geschieht (S95).
     // Beides liest die Sitzung des Composers, wenn es so weit ist.
     {
-        using lumi::composer::AmEnde;
-        using lumi::composer::Sitzung;
-        auto* oeffnen = new QComboBox(widget);
-        oeffnen->setObjectName(QStringLiteral("composerOpenBehaviour"));
-        oeffnen->addItem(tr("Starts playing"));
-        oeffnen->addItem(tr("Holds at the start"));
-        oeffnen->setCurrentIndex(Sitzung::oeffnenHaelt() ? 1 : 0);
-        oeffnen->setToolTip(
+        using lumi::composer::AtEnd;
+        using lumi::composer::Session;
+        auto* openAfterImport = new QComboBox(widget);
+        openAfterImport->setObjectName(QStringLiteral("composerOpenBehaviour"));
+        openAfterImport->addItem(tr("Starts playing"));
+        openAfterImport->addItem(tr("Holds at the start"));
+        openAfterImport->setCurrentIndex(Session::openHolds() ? 1 : 0);
+        openAfterImport->setToolTip(
             tr("What File → Open Composition... does after loading.\n\n"
                "Starts playing: the Composer is switched on and the composition runs at once.\n\n"
                "Holds at the start: the Composer is switched on and waits at position zero — "
                "press Play in the Composer panel."));
-        connect(oeffnen, QOverload<int>::of(&QComboBox::currentIndexChanged), this,
-                [](int index) { Sitzung::setOeffnenHaelt(index == 1); });
-        layout->addRow(tr("Open Composition:"), oeffnen);
+        connect(openAfterImport, QOverload<int>::of(&QComboBox::currentIndexChanged), this,
+                [](int index) { Session::setOpenHolds(index == 1); });
+        layout->addRow(tr("Open Composition:"), openAfterImport);
 
-        auto* ende = new QComboBox(widget);
-        ende->setObjectName(QStringLiteral("composerAtEnd"));
-        ende->addItem(tr("Hold at the end"));
-        ende->addItem(tr("Return to the start"));
-        ende->addItem(tr("Switch the Composer off"));
-        ende->setCurrentIndex(static_cast<int>(Sitzung::amEnde()));
-        ende->setToolTip(
+        auto* end = new QComboBox(widget);
+        end->setObjectName(QStringLiteral("composerAtEnd"));
+        end->addItem(tr("Hold at the end"));
+        end->addItem(tr("Return to the start"));
+        end->addItem(tr("Switch the Composer off"));
+        end->setCurrentIndex(static_cast<int>(Session::atEnd()));
+        end->setToolTip(
             tr("What happens when a composition reaches its end and Loop is off.\n\n"
                "Hold at the end: the picture stays black, the karaoke layer keeps running, "
                "the Composer stays on. Play starts again from the beginning.\n\n"
                "Return to the start: jumps to position zero and waits there, like Stop.\n\n"
                "Switch the Composer off: the effect chain delivers the picture again; the "
                "composition stays loaded in the Composer panel."));
-        connect(ende, QOverload<int>::of(&QComboBox::currentIndexChanged), this,
-                [](int index) { Sitzung::setAmEnde(static_cast<AmEnde>(index)); });
-        layout->addRow(tr("End of a Composition:"), ende);
+        connect(end, QOverload<int>::of(&QComboBox::currentIndexChanged), this,
+                [](int index) { Session::setAtEnd(static_cast<AtEnd>(index)); });
+        layout->addRow(tr("End of a Composition:"), end);
 
         // Wechsel zwischen Player und Composer (Wunsch Patrik S98)
-        auto* playerWeiter = new QCheckBox(tr("Player resumes when the Composer hands the audio back"), widget);
-        playerWeiter->setObjectName(QStringLiteral("composerPlayerResumes"));
-        playerWeiter->setChecked(Sitzung::playerSpieltWeiter());
-        playerWeiter->setToolTip(
+        auto* playerResumes = new QCheckBox(tr("Player resumes when the Composer hands the audio back"), widget);
+        playerResumes->setObjectName(QStringLiteral("composerPlayerResumes"));
+        playerResumes->setChecked(Session::playerResumesPlaying());
+        playerResumes->setToolTip(
             tr("A composition with an audio channel pauses the player while it plays.\n\n"
                "On: if the player was playing when the Composer took over, it continues by "
                "itself when the Composer is switched off (or its last audio channel is disabled).\n\n"
                "Off: the player stays paused — press Play to continue."));
-        connect(playerWeiter, &QCheckBox::toggled, this,
-                [](bool an) { Sitzung::setPlayerSpieltWeiter(an); });
-        layout->addRow(tr("Composer off:"), playerWeiter);
+        connect(playerResumes, &QCheckBox::toggled, this,
+                [](bool an) { Session::setPlayerResumesPlaying(an); });
+        layout->addRow(tr("Composer off:"), playerResumes);
 
-        auto* nachEinWeiter = new QCheckBox(tr("Composition continues when the Composer is switched on again"), widget);
-        nachEinWeiter->setObjectName(QStringLiteral("composerResumesWhenSwitchedOn"));
-        nachEinWeiter->setChecked(Sitzung::laeuftNachEinWeiter());
-        nachEinWeiter->setToolTip(
+        auto* continueAfterOn = new QCheckBox(tr("Composition continues when the Composer is switched on again"), widget);
+        continueAfterOn->setObjectName(QStringLiteral("composerResumesWhenSwitchedOn"));
+        continueAfterOn->setChecked(Session::resumesWhenSwitchedOn());
+        continueAfterOn->setToolTip(
             tr("On: if the composition was playing when the Composer was switched off, it "
                "continues by itself when the Composer is switched on again.\n\n"
                "Off: Composer on waits at the remembered position — press Play to continue.\n\n"
                "A newly loaded composition follows \"Open Composition\" above."));
-        connect(nachEinWeiter, &QCheckBox::toggled, this,
-                [](bool an) { Sitzung::setLaeuftNachEinWeiter(an); });
-        layout->addRow(tr("Composer on:"), nachEinWeiter);
+        connect(continueAfterOn, &QCheckBox::toggled, this,
+                [](bool an) { Session::setResumesWhenSwitchedOn(an); });
+        layout->addRow(tr("Composer on:"), continueAfterOn);
 
         // Laenge eines hineingezogenen Bild-Clips (Wunsch Patrik S98)
-        auto* clipLaenge = new QSpinBox(widget);
-        clipLaenge->setObjectName(QStringLiteral("composerNewClipSeconds"));
-        clipLaenge->setRange(1, 600);
-        clipLaenge->setSuffix(tr(" s"));
-        clipLaenge->setValue(static_cast<int>(Sitzung::neuerClipMs() / 1000));
-        clipLaenge->setToolTip(
+        auto* clipLength = new QSpinBox(widget);
+        clipLength->setObjectName(QStringLiteral("composerNewClipSeconds"));
+        clipLength->setRange(1, 600);
+        clipLength->setSuffix(tr(" s"));
+        clipLength->setValue(static_cast<int>(Session::newClipMs() / 1000));
+        clipLength->setToolTip(
             tr("How long a preset becomes when it is dragged into a composition.\n\n"
                "In a gap it still ends at the next clip. Songs keep their own length."));
-        connect(clipLaenge, QOverload<int>::of(&QSpinBox::valueChanged), this,
-                [](int sekunden) { Sitzung::setNeuerClipSekunden(sekunden); });
-        layout->addRow(tr("New clip length:"), clipLaenge);
+        connect(clipLength, QOverload<int>::of(&QSpinBox::valueChanged), this,
+                [](int seconds) { Session::setNewClipSeconds(seconds); });
+        layout->addRow(tr("New clip length:"), clipLength);
 
         // Mitlaufen der Zeitachse mit der Abspielmarke (S102, Entscheid Patrik ZO6)
-        auto* mitlaufen = new QComboBox(widget);
-        mitlaufen->setObjectName(QStringLiteral("composerScrollWithPlayheadMode"));
-        mitlaufen->addItem(tr("Smooth"));
-        mitlaufen->addItem(tr("By page"));
-        mitlaufen->setCurrentIndex(Sitzung::mitlaufenSeitenweise() ? 1 : 0);
-        mitlaufen->setToolTip(
+        auto* followPlayhead = new QComboBox(widget);
+        followPlayhead->setObjectName(QStringLiteral("composerScrollWithPlayheadMode"));
+        followPlayhead->addItem(tr("Smooth"));
+        followPlayhead->addItem(tr("By page"));
+        followPlayhead->setCurrentIndex(Session::followPlayheadPageWise() ? 1 : 0);
+        followPlayhead->setToolTip(
             tr("How the Composer timeline follows the playhead while a composition plays and the "
                "time is zoomed in (switch \"Scroll with playhead\" in the Composer panel).\n\n"
                "Smooth: the playhead stays in the middle and the clips move under it.\n\n"
                "By page: the view stands still until the playhead leaves it, then turns one page."));
-        connect(mitlaufen, QOverload<int>::of(&QComboBox::currentIndexChanged), this,
-                [](int index) { Sitzung::setMitlaufenSeitenweise(index == 1); });
-        layout->addRow(tr("Scroll with playhead:"), mitlaufen);
+        connect(followPlayhead, QOverload<int>::of(&QComboBox::currentIndexChanged), this,
+                [](int index) { Session::setFollowPlayheadPageWise(index == 1); });
+        layout->addRow(tr("Scroll with playhead:"), followPlayhead);
 
         // Sichttest-Steuerung (S105, Entscheid Patrik L1: a mit Einstellung, Vorgabe aus).
         // Nur, wenn die Steuerung neben der Exe liegt: im Release-Paket fehlt der
         // Tester, der Haken haette dort keine Wirkung (Entscheid Patrik S105).
         if (lumi::sichttest::present())
         {
-            auto* sichttestSpielt = new QCheckBox(tr("A loaded template starts playing"), widget);
-            sichttestSpielt->setObjectName(QStringLiteral("composerSichttestPlaysAfterLoad"));
-            sichttestSpielt->setChecked(Sitzung::sichttestSpieltNachLaden());
-            sichttestSpielt->setToolTip(
+            auto* sichttestPlays = new QCheckBox(tr("A loaded template starts playing"), widget);
+            sichttestPlays->setObjectName(QStringLiteral("composerSichttestPlaysAfterLoad"));
+            sichttestPlays->setChecked(Session::sichttestPlaysAfterLoad());
+            sichttestPlays->setToolTip(
                 tr("Only for LumiViz started with --testing, when the tester Sichttest loads a "
                    "composition for a test section.\n\n"
                    "Off: the composition is loaded and waits — Composer off, position zero, nothing "
                    "plays. Every test section starts from the same state.\n\n"
                    "On: after loading, the Composer is switched on and the composition plays at once."));
-            connect(sichttestSpielt, &QCheckBox::toggled, this,
-                    [](bool an) { Sitzung::setSichttestSpieltNachLaden(an); });
-            layout->addRow(tr("Sichttest:"), sichttestSpielt);
+            connect(sichttestPlays, &QCheckBox::toggled, this,
+                    [](bool an) { Session::setSichttestPlaysAfterLoad(an); });
+            layout->addRow(tr("Sichttest:"), sichttestPlays);
         }
     }
 
     // MilkDrop-Puffer-Wechsel (S66): App-Default fuer Milkdrop-Nodes, deren
     // eigener Schalter auf "App-Einstellung" steht. Behalten = Original-
     // Semantik (jedes Preset erbt das Bild des Vorgaengers).
-    m_pMilkPufferWechselCombo = new QComboBox(widget);
-    m_pMilkPufferWechselCombo->addItem(tr("Keep image (original)"),
+    m_pMilkBufferChangeCombo = new QComboBox(widget);
+    m_pMilkBufferChangeCombo->addItem(tr("Keep image (original)"),
                                        QStringLiteral("behalten"));
-    m_pMilkPufferWechselCombo->addItem(tr("Clear (fresh start)"),
+    m_pMilkBufferChangeCombo->addItem(tr("Clear (fresh start)"),
                                        QStringLiteral("loeschen"));
-    m_pMilkPufferWechselCombo->addItem(tr("Fade (one-time mix, see %)"),
+    m_pMilkBufferChangeCombo->addItem(tr("Fade (one-time mix, see %)"),
                                        QStringLiteral("fading"));
-    m_pMilkPufferWechselCombo->addItem(tr("Fade out (over time, see s)"),
+    m_pMilkBufferChangeCombo->addItem(tr("Fade out (over time, see s)"),
                                        QStringLiteral("ausblenden"));
-    m_pMilkPufferWechselCombo->setToolTip(
+    m_pMilkBufferChangeCombo->setToolTip(
         tr("What happens to the inherited feedback image when a MilkDrop "
            "preset is replaced by another one. Keep = original MilkDrop "
            "behavior (presets inherit the predecessor's image). Clear = "
@@ -833,50 +833,50 @@ QWidget* SettingsPanel::createPanelsTab()
             settings.value(QStringLiteral("milkdrop/pufferWechsel"),
                            QStringLiteral("behalten"))
                 .toString();
-        const int idx = m_pMilkPufferWechselCombo->findData(stored);
-        m_pMilkPufferWechselCombo->setCurrentIndex(idx >= 0 ? idx : 0);
+        const int idx = m_pMilkBufferChangeCombo->findData(stored);
+        m_pMilkBufferChangeCombo->setCurrentIndex(idx >= 0 ? idx : 0);
     }
-    layout->addRow(tr("MilkDrop Preset Switch:"), m_pMilkPufferWechselCombo);
+    layout->addRow(tr("MilkDrop Preset Switch:"), m_pMilkBufferChangeCombo);
 
-    m_pMilkPufferFadingSpinBox = new QSpinBox(widget);
-    m_pMilkPufferFadingSpinBox->setRange(0, 100);
-    m_pMilkPufferFadingSpinBox->setSuffix(tr(" %"));
-    m_pMilkPufferFadingSpinBox->setToolTip(
+    m_pMilkBufferFadingSpinBox = new QSpinBox(widget);
+    m_pMilkBufferFadingSpinBox->setRange(0, 100);
+    m_pMilkBufferFadingSpinBox->setSuffix(tr(" %"));
+    m_pMilkBufferFadingSpinBox->setToolTip(
         tr("Fade mode only: how much of the inherited image survives "
            "(0 % = like Clear, 100 % = like Keep)."));
     {
         QSettings settings;
-        m_pMilkPufferFadingSpinBox->setValue(
+        m_pMilkBufferFadingSpinBox->setValue(
             settings.value(QStringLiteral("milkdrop/pufferFadingProzent"), 50)
                 .toInt());
     }
-    m_pMilkPufferFadingSpinBox->setEnabled(
-        m_pMilkPufferWechselCombo->currentData().toString() ==
+    m_pMilkBufferFadingSpinBox->setEnabled(
+        m_pMilkBufferChangeCombo->currentData().toString() ==
         QLatin1String("fading"));
-    layout->addRow(tr("MilkDrop Fade Amount:"), m_pMilkPufferFadingSpinBox);
+    layout->addRow(tr("MilkDrop Fade Amount:"), m_pMilkBufferFadingSpinBox);
 
-    m_pMilkPufferAusblendSpinBox = new QDoubleSpinBox(widget);
-    m_pMilkPufferAusblendSpinBox->setRange(0.1, 60.0);
-    m_pMilkPufferAusblendSpinBox->setSingleStep(0.5);
-    m_pMilkPufferAusblendSpinBox->setSuffix(tr(" s"));
-    m_pMilkPufferAusblendSpinBox->setToolTip(
+    m_pMilkBufferFadeOutSpinBox = new QDoubleSpinBox(widget);
+    m_pMilkBufferFadeOutSpinBox->setRange(0.1, 60.0);
+    m_pMilkBufferFadeOutSpinBox->setSingleStep(0.5);
+    m_pMilkBufferFadeOutSpinBox->setSuffix(tr(" s"));
+    m_pMilkBufferFadeOutSpinBox->setToolTip(
         tr("Fade-out mode only: how long until the inherited image has "
            "completely died away (fresh drawing of the new preset stays)."));
     {
         QSettings settings;
-        m_pMilkPufferAusblendSpinBox->setValue(
+        m_pMilkBufferFadeOutSpinBox->setValue(
             settings.value(QStringLiteral("milkdrop/pufferAusblendSek"), 2.0)
                 .toDouble());
     }
-    m_pMilkPufferAusblendSpinBox->setEnabled(
-        m_pMilkPufferWechselCombo->currentData().toString() ==
+    m_pMilkBufferFadeOutSpinBox->setEnabled(
+        m_pMilkBufferChangeCombo->currentData().toString() ==
         QLatin1String("ausblenden"));
-    layout->addRow(tr("MilkDrop Fade-out Time:"), m_pMilkPufferAusblendSpinBox);
+    layout->addRow(tr("MilkDrop Fade-out Time:"), m_pMilkBufferFadeOutSpinBox);
 
     // Sicht-Blende (S67): versteckt die Rausch-Saat (Kaltstart/Clear) hinter
     // einer kurzen Schwarz-Einblendung — rein kosmetisch, Dynamik unberuehrt.
-    m_pMilkSichtBlendeCheckBox = new QCheckBox(tr("Enable"), widget);
-    m_pMilkSichtBlendeCheckBox->setToolTip(
+    m_pMilkViewFadeCheckBox = new QCheckBox(tr("Enable"), widget);
+    m_pMilkViewFadeCheckBox->setToolTip(
         tr("Briefly fades in from black (~0.5 s) whenever a MilkDrop buffer "
            "starts from the fresh noise seed (app start, resize, Clear "
            "switch) — hides the visible noise. Purely cosmetic: the preset "
@@ -884,10 +884,10 @@ QWidget* SettingsPanel::createPanelsTab()
            "next time a preset or chain is loaded."));
     {
         QSettings settings;
-        m_pMilkSichtBlendeCheckBox->setChecked(
+        m_pMilkViewFadeCheckBox->setChecked(
             settings.value(QStringLiteral("milkdrop/sichtBlende"), true).toBool());
     }
-    layout->addRow(tr("MilkDrop Start Fade-in:"), m_pMilkSichtBlendeCheckBox);
+    layout->addRow(tr("MilkDrop Start Fade-in:"), m_pMilkViewFadeCheckBox);
 
     // Bilder-Suchordner (Vorgabe S50, umgesetzt S53): AVS legt seine Bilder im
     // AVS-Wurzelverzeichnis ab, die Presets aber in Unterordnern. Der Import
@@ -896,10 +896,10 @@ QWidget* SettingsPanel::createPanelsTab()
     // Seit S116 (Wunsch Patrik) eine Liste, und sie gilt auch fuer MilkDrop:
     // Texturen und Sprites, die beim Preset nicht liegen (core/Suchordner.hpp).
     {
-        auto* feld = new QWidget(widget);
-        auto* spalte = new QVBoxLayout(feld);
-        spalte->setContentsMargins(0, 0, 0, 0);
-        m_pSearchDirList = new QListWidget(feld);
+        auto* field = new QWidget(widget);
+        auto* column = new QVBoxLayout(field);
+        column->setContentsMargins(0, 0, 0, 0);
+        m_pSearchDirList = new QListWidget(field);
         m_pSearchDirList->setObjectName(QStringLiteral("settingsSearchDirs"));
         m_pSearchDirList->setMaximumHeight(m_pSearchDirList->fontMetrics().lineSpacing() * 5 + 8);
         m_pSearchDirList->setToolTip(
@@ -908,28 +908,28 @@ QWidget* SettingsPanel::createPanelsTab()
                "folders above it. Searched from top to bottom; in each folder also in \"textures\" and "
                "\"sprites\" for MilkDrop. Takes effect the next time a preset is loaded. The first folder "
                "is also where the image chooser of the Effect Chain editor starts."));
-        spalte->addWidget(m_pSearchDirList);
-        auto* reihe = new QHBoxLayout;
-        m_pSearchDirAddButton = new QPushButton(tr("Add..."), feld);
+        column->addWidget(m_pSearchDirList);
+        auto* series = new QHBoxLayout;
+        m_pSearchDirAddButton = new QPushButton(tr("Add..."), field);
         m_pSearchDirAddButton->setObjectName(QStringLiteral("settingsSearchDirAdd"));
-        m_pSearchDirRemoveButton = new QPushButton(tr("Remove"), feld);
+        m_pSearchDirRemoveButton = new QPushButton(tr("Remove"), field);
         m_pSearchDirRemoveButton->setObjectName(QStringLiteral("settingsSearchDirRemove"));
-        m_pSearchDirUpButton = new QPushButton(QStringLiteral("▲"), feld);
+        m_pSearchDirUpButton = new QPushButton(QStringLiteral("▲"), field);
         m_pSearchDirUpButton->setObjectName(QStringLiteral("settingsSearchDirUp"));
         m_pSearchDirUpButton->setToolTip(tr("Search this folder earlier"));
         m_pSearchDirUpButton->setFixedWidth(30);
-        m_pSearchDirDownButton = new QPushButton(QStringLiteral("▼"), feld);
+        m_pSearchDirDownButton = new QPushButton(QStringLiteral("▼"), field);
         m_pSearchDirDownButton->setObjectName(QStringLiteral("settingsSearchDirDown"));
         m_pSearchDirDownButton->setToolTip(tr("Search this folder later"));
         m_pSearchDirDownButton->setFixedWidth(30);
-        reihe->addWidget(m_pSearchDirAddButton);
-        reihe->addWidget(m_pSearchDirRemoveButton);
-        reihe->addWidget(m_pSearchDirUpButton);
-        reihe->addWidget(m_pSearchDirDownButton);
-        reihe->addStretch(1);
-        spalte->addLayout(reihe);
-        fuelleSuchordner();
-        layout->addRow(tr("Image and Texture Search Folders:"), feld);
+        series->addWidget(m_pSearchDirAddButton);
+        series->addWidget(m_pSearchDirRemoveButton);
+        series->addWidget(m_pSearchDirUpButton);
+        series->addWidget(m_pSearchDirDownButton);
+        series->addStretch(1);
+        column->addLayout(series);
+        fillSearchFolders();
+        layout->addRow(tr("Image and Texture Search Folders:"), field);
     }
 
     // Benutzerdaten-Ordner im Dateimanager oeffnen. Dort landen die eigenen
@@ -964,182 +964,182 @@ QWidget* SettingsPanel::createPanelsTab()
     // Dialog dort merkt die Wahl mit „Don't ask again" — hier laesst sie sich
     // aendern und zuruecknehmen.
     {
-        auto* wahl = new QComboBox(widget);
-        wahl->setObjectName(QStringLiteral("sampleCopyChoice"));
-        wahl->addItem(tr("Ask each time"), static_cast<int>(lumi::loop::SampleCopy::Ask));
-        wahl->addItem(tr("Copy to My samples"), static_cast<int>(lumi::loop::SampleCopy::Copy));
-        wahl->addItem(tr("Use it where it is"), static_cast<int>(lumi::loop::SampleCopy::InPlace));
-        wahl->setCurrentIndex(wahl->findData(static_cast<int>(lumi::loop::sampleCopyChoice())));
-        wahl->setToolTip(
+        auto* choice = new QComboBox(widget);
+        choice->setObjectName(QStringLiteral("sampleCopyChoice"));
+        choice->addItem(tr("Ask each time"), static_cast<int>(lumi::loop::SampleCopy::Ask));
+        choice->addItem(tr("Copy to My samples"), static_cast<int>(lumi::loop::SampleCopy::Copy));
+        choice->addItem(tr("Use it where it is"), static_cast<int>(lumi::loop::SampleCopy::InPlace));
+        choice->setCurrentIndex(choice->findData(static_cast<int>(lumi::loop::sampleCopyChoice())));
+        choice->setToolTip(
             tr("What happens to a sound file chosen with File... in the Instrument Creator. A copy "
                "in My samples goes along with an export and stays when the original moves; without "
                "a copy the instrument names the file where it lies."));
-        connect(wahl, QOverload<int>::of(&QComboBox::activated), widget, [wahl](int index) {
-            lumi::loop::setSampleCopyChoice(static_cast<lumi::loop::SampleCopy>(wahl->itemData(index).toInt()));
+        connect(choice, QOverload<int>::of(&QComboBox::activated), widget, [choice](int index) {
+            lumi::loop::setSampleCopyChoice(static_cast<lumi::loop::SampleCopy>(choice->itemData(index).toInt()));
         });
-        layout->addRow(tr("Chosen Sample Files:"), wahl);
+        layout->addRow(tr("Chosen Sample Files:"), choice);
     }
 
     // Loop, Stufe 29f (H3 a, TS1 a): die Grenze des Tonspeichers, was er gerade haelt,
     // und Clear. Eine kleinere Grenze gilt sofort; getippt wird erst mit Enter oder
     // beim Verlassen uebernommen, sonst verwuerfe eine halb getippte Zahl Toene.
     {
-        auto* zeile = new QWidget(widget);
-        auto* zeilenLayout = new QHBoxLayout(zeile);
-        zeilenLayout->setContentsMargins(0, 0, 0, 0);
-        auto* grenze = new QDoubleSpinBox(zeile);
-        grenze->setObjectName(QStringLiteral("loopSoundMemoryLimit"));
-        grenze->setRange(lumi::loop::kToneCacheMinMb / 1024.0, lumi::loop::kToneCacheMaxMb / 1024.0);
-        grenze->setSingleStep(0.25);
-        grenze->setDecimals(2);
-        grenze->setSuffix(tr(" GB"));
-        grenze->setKeyboardTracking(false);
-        grenze->setValue(lumi::loop::rememberedToneCacheLimitMb() / 1024.0);
-        const QString tipp =
+        auto* row = new QWidget(widget);
+        auto* rowLayout = new QHBoxLayout(row);
+        rowLayout->setContentsMargins(0, 0, 0, 0);
+        auto* limit = new QDoubleSpinBox(row);
+        limit->setObjectName(QStringLiteral("loopSoundMemoryLimit"));
+        limit->setRange(lumi::loop::kToneCacheMinMb / 1024.0, lumi::loop::kToneCacheMaxMb / 1024.0);
+        limit->setSingleStep(0.25);
+        limit->setDecimals(2);
+        limit->setSuffix(tr(" GB"));
+        limit->setKeyboardTracking(false);
+        limit->setValue(lumi::loop::rememberedToneCacheLimitMb() / 1024.0);
+        const QString tip =
             tr("Sounds the Loop has computed or decoded are kept in memory, so opening a loop or composition again "
                "starts at once. When the limit is reached, the sounds not used for the longest time go. Clear "
                "forgets all of them; they are computed again when needed. Nothing is kept after a restart.");
-        grenze->setToolTip(tipp);
-        connect(grenze, QOverload<double>::of(&QDoubleSpinBox::valueChanged), zeile, [](double gb) {
+        limit->setToolTip(tip);
+        connect(limit, QOverload<double>::of(&QDoubleSpinBox::valueChanged), row, [](double gb) {
             lumi::loop::rememberToneCacheLimitMb(static_cast<int>(std::lround(gb * 1024.0)));
         });
 
-        auto* belegt = new QLabel(zeile);
-        belegt->setObjectName(QStringLiteral("loopSoundMemoryInUse"));
-        belegt->setToolTip(tipp);
-        const auto zeigeStand = [belegt]() {
-            const lumi::loop::ToneCacheStatus stand = lumi::loop::toneCache().status();
-            const double mb = static_cast<double>(stand.bytes) / (1024.0 * 1024.0);
-            const QString menge = mb >= 1024.0 ? tr("%1 GB").arg(mb / 1024.0, 0, 'f', 2)
+        auto* occupied = new QLabel(row);
+        occupied->setObjectName(QStringLiteral("loopSoundMemoryInUse"));
+        occupied->setToolTip(tip);
+        const auto showStatus = [occupied]() {
+            const lumi::loop::ToneCacheStatus status = lumi::loop::toneCache().status();
+            const double mb = static_cast<double>(status.bytes) / (1024.0 * 1024.0);
+            const QString amount = mb >= 1024.0 ? tr("%1 GB").arg(mb / 1024.0, 0, 'f', 2)
                                                : tr("%1 MB").arg(static_cast<qint64>(std::llround(mb)));
-            const QString toene = stand.tones == 1 ? tr("1 sound") : tr("%1 sounds").arg(stand.tones);
-            const QString text = tr("in use: %1 · %2").arg(menge, toene);
-            if (belegt->text() != text) belegt->setText(text);
+            const QString tones = status.tones == 1 ? tr("1 sound") : tr("%1 sounds").arg(status.tones);
+            const QString text = tr("in use: %1 · %2").arg(amount, tones);
+            if (occupied->text() != text) occupied->setText(text);
         };
-        zeigeStand();
-        auto* uhr = new QTimer(belegt);
-        uhr->setInterval(1000);
-        connect(uhr, &QTimer::timeout, belegt, zeigeStand);
-        uhr->start();
+        showStatus();
+        auto* clock = new QTimer(occupied);
+        clock->setInterval(1000);
+        connect(clock, &QTimer::timeout, occupied, showStatus);
+        clock->start();
 
-        auto* leeren = new QPushButton(tr("Clear"), zeile);
-        leeren->setObjectName(QStringLiteral("loopSoundMemoryClear"));
-        leeren->setToolTip(tr("Forget all kept sounds. A loop that is playing keeps the sounds it holds; everything "
+        auto* clearAction = new QPushButton(tr("Clear"), row);
+        clearAction->setObjectName(QStringLiteral("loopSoundMemoryClear"));
+        clearAction->setToolTip(tr("Forget all kept sounds. A loop that is playing keeps the sounds it holds; everything "
                               "else is computed again when needed."));
-        connect(leeren, &QPushButton::clicked, belegt, [zeigeStand]() {
+        connect(clearAction, &QPushButton::clicked, occupied, [showStatus]() {
             lumi::loop::toneCache().clear();
-            zeigeStand();
+            showStatus();
         });
 
-        zeilenLayout->addWidget(grenze);
-        zeilenLayout->addWidget(belegt);
-        zeilenLayout->addWidget(leeren);
-        zeilenLayout->addStretch(1);
-        layout->addRow(tr("Loop Sound Memory:"), zeile);
+        rowLayout->addWidget(limit);
+        rowLayout->addWidget(occupied);
+        rowLayout->addWidget(clearAction);
+        rowLayout->addStretch(1);
+        layout->addRow(tr("Loop Sound Memory:"), row);
     }
 
     // Loop, Stufe 30e (F5 a, FZ3 a): die eingefrorenen Clips auf der Platte — gebaut wie die
     // Zeile darueber; Clear fragt nach, weil die Dateien von der Platte gehen
     {
-        auto* zeile = new QWidget(widget);
-        auto* zeilenLayout = new QHBoxLayout(zeile);
-        zeilenLayout->setContentsMargins(0, 0, 0, 0);
-        auto* grenze = new QDoubleSpinBox(zeile);
-        grenze->setObjectName(QStringLiteral("loopFrozenLimit"));
-        grenze->setRange(lumi::loop::kFrozenMinMb / 1024.0, lumi::loop::kFrozenMaxMb / 1024.0);
-        grenze->setSingleStep(0.25);
-        grenze->setDecimals(2);
-        grenze->setSuffix(tr(" GB"));
-        grenze->setKeyboardTracking(false);
-        grenze->setValue(lumi::loop::rememberedFrozenLimitMb() / 1024.0);
-        const QString tipp =
+        auto* row = new QWidget(widget);
+        auto* rowLayout = new QHBoxLayout(row);
+        rowLayout->setContentsMargins(0, 0, 0, 0);
+        auto* limit = new QDoubleSpinBox(row);
+        limit->setObjectName(QStringLiteral("loopFrozenLimit"));
+        limit->setRange(lumi::loop::kFrozenMinMb / 1024.0, lumi::loop::kFrozenMaxMb / 1024.0);
+        limit->setSingleStep(0.25);
+        limit->setDecimals(2);
+        limit->setSuffix(tr(" GB"));
+        limit->setKeyboardTracking(false);
+        limit->setValue(lumi::loop::rememberedFrozenLimitMb() / 1024.0);
+        const QString tip =
             tr("Frozen clips play a computed waveform instead of computing their sounds. The files lie in "
                "your user folder (%1) and can be computed again at any time — they are not part of Export... "
                "of your data. When the limit is reached, the clips not played for the longest time go.")
                 .arg(QDir::toNativeSeparators(lumi::loop::frozenFolder()));
-        grenze->setToolTip(tipp);
-        connect(grenze, QOverload<double>::of(&QDoubleSpinBox::valueChanged), zeile, [](double gb) {
+        limit->setToolTip(tip);
+        connect(limit, QOverload<double>::of(&QDoubleSpinBox::valueChanged), row, [](double gb) {
             lumi::loop::rememberFrozenLimitMb(static_cast<int>(std::lround(gb * 1024.0)));
         });
 
-        auto* belegt = new QLabel(zeile);
-        belegt->setObjectName(QStringLiteral("loopFrozenOnDisk"));
-        belegt->setToolTip(tipp);
-        const auto zeigeStand = [belegt]() {
-            const lumi::loop::FrozenStatus stand = lumi::loop::frozenStatus();
-            const double mb = static_cast<double>(stand.bytes) / (1024.0 * 1024.0);
-            const QString menge = mb >= 1024.0 ? tr("%1 GB").arg(mb / 1024.0, 0, 'f', 2)
+        auto* occupied = new QLabel(row);
+        occupied->setObjectName(QStringLiteral("loopFrozenOnDisk"));
+        occupied->setToolTip(tip);
+        const auto showStatus = [occupied]() {
+            const lumi::loop::FrozenStatus status = lumi::loop::frozenStatus();
+            const double mb = static_cast<double>(status.bytes) / (1024.0 * 1024.0);
+            const QString amount = mb >= 1024.0 ? tr("%1 GB").arg(mb / 1024.0, 0, 'f', 2)
                                                : tr("%1 MB").arg(static_cast<qint64>(std::llround(mb)));
-            const QString clips = stand.files == 1 ? tr("1 clip") : tr("%1 clips").arg(stand.files);
-            const QString text = tr("on disk: %1 · %2").arg(menge, clips);
-            if (belegt->text() != text) belegt->setText(text);
+            const QString clips = status.files == 1 ? tr("1 clip") : tr("%1 clips").arg(status.files);
+            const QString text = tr("on disk: %1 · %2").arg(amount, clips);
+            if (occupied->text() != text) occupied->setText(text);
         };
-        zeigeStand();
-        auto* uhr = new QTimer(belegt);
-        uhr->setInterval(1000);
-        connect(uhr, &QTimer::timeout, belegt, zeigeStand);
-        uhr->start();
+        showStatus();
+        auto* clock = new QTimer(occupied);
+        clock->setInterval(1000);
+        connect(clock, &QTimer::timeout, occupied, showStatus);
+        clock->start();
 
-        auto* leeren = new QPushButton(tr("Clear frozen clips"), zeile);
-        leeren->setObjectName(QStringLiteral("loopFrozenClear"));
-        leeren->setToolTip(tr("Delete all frozen waveforms. Frozen clips then compute their sounds again when they play."));
-        connect(leeren, &QPushButton::clicked, belegt, [this, zeigeStand]() {
-            QMessageBox frage(QMessageBox::Question, tr("Clear frozen clips"),
+        auto* clearAction = new QPushButton(tr("Clear frozen clips"), row);
+        clearAction->setObjectName(QStringLiteral("loopFrozenClear"));
+        clearAction->setToolTip(tr("Delete all frozen waveforms. Frozen clips then compute their sounds again when they play."));
+        connect(clearAction, &QPushButton::clicked, occupied, [this, showStatus]() {
+            QMessageBox prompt(QMessageBox::Question, tr("Clear frozen clips"),
                               tr("Delete all frozen waveforms from the disk? Frozen clips stay frozen and are "
                                  "computed again when they play."),
                               QMessageBox::Yes | QMessageBox::Cancel, this);
-            frage.setObjectName(QStringLiteral("loopFrozenClearQuestion"));
-            frage.setDefaultButton(QMessageBox::Cancel);
-            if (lumi::ui::fuehreDialogAus(frage) != QMessageBox::Yes) return;
+            prompt.setObjectName(QStringLiteral("loopFrozenClearQuestion"));
+            prompt.setDefaultButton(QMessageBox::Cancel);
+            if (lumi::ui::executeDialog(prompt) != QMessageBox::Yes) return;
             (void)lumi::loop::clearFrozen();
-            zeigeStand();
+            showStatus();
         });
 
-        zeilenLayout->addWidget(grenze);
-        zeilenLayout->addWidget(belegt);
-        zeilenLayout->addWidget(leeren);
-        zeilenLayout->addStretch(1);
-        layout->addRow(tr("Frozen Clips:"), zeile);
+        rowLayout->addWidget(limit);
+        rowLayout->addWidget(occupied);
+        rowLayout->addWidget(clearAction);
+        rowLayout->addStretch(1);
+        layout->addRow(tr("Frozen Clips:"), row);
     }
 
     // Loop, Stufe 30h (F4 a, FZ5 a D, FZ7 a): ab welcher Rechenzeit ein Clip die Sanduhr traegt —
     // und ob sie die Arbeit oder die Wartezeit zeigt; die Schwelle gilt fuer die gewaehlte Zahl
     {
-        auto* zeile = new QWidget(widget);
-        auto* zeilenLayout = new QHBoxLayout(zeile);
-        zeilenLayout->setContentsMargins(0, 0, 0, 0);
-        const QString tipp = tr("A clip whose sounds take longer to compute shows an hourglass with the time — "
+        auto* row = new QWidget(widget);
+        auto* rowLayout = new QHBoxLayout(row);
+        rowLayout->setContentsMargins(0, 0, 0, 0);
+        const QString tip = tr("A clip whose sounds take longer to compute shows an hourglass with the time — "
                                 "Freeze clip to start it at once. Computing work: all its sounds one after another "
                                 "on one core. Waiting time: divided by the threads that compute.");
-        auto* von = new QLabel(tr("from"), zeile);
-        auto* schwelle = new QDoubleSpinBox(zeile);
-        schwelle->setObjectName(QStringLiteral("loopFreezeHint"));
-        schwelle->setRange(lumi::loop::kFreezeHintMinS, lumi::loop::kFreezeHintMaxS);
-        schwelle->setSingleStep(0.1);
-        schwelle->setDecimals(1);
-        schwelle->setSuffix(tr(" s"));
-        schwelle->setKeyboardTracking(false);
-        schwelle->setValue(lumi::loop::rememberedFreezeHintS());
-        schwelle->setToolTip(tipp);
-        connect(schwelle, QOverload<double>::of(&QDoubleSpinBox::valueChanged), zeile,
+        auto* from = new QLabel(tr("from"), row);
+        auto* threshold = new QDoubleSpinBox(row);
+        threshold->setObjectName(QStringLiteral("loopFreezeHint"));
+        threshold->setRange(lumi::loop::kFreezeHintMinS, lumi::loop::kFreezeHintMaxS);
+        threshold->setSingleStep(0.1);
+        threshold->setDecimals(1);
+        threshold->setSuffix(tr(" s"));
+        threshold->setKeyboardTracking(false);
+        threshold->setValue(lumi::loop::rememberedFreezeHintS());
+        threshold->setToolTip(tip);
+        connect(threshold, QOverload<double>::of(&QDoubleSpinBox::valueChanged), row,
                 [](double s) { lumi::loop::rememberFreezeHintS(s); });
-        auto* of = new QLabel(tr("of"), zeile);
-        auto* art = new QComboBox(zeile);
+        auto* of = new QLabel(tr("of"), row);
+        auto* art = new QComboBox(row);
         art->setObjectName(QStringLiteral("loopFreezeHintKind"));
         art->addItem(tr("computing work"));
         art->addItem(tr("waiting time"));
         art->setCurrentIndex(lumi::loop::rememberedFreezeHintKind() == lumi::loop::FreezeHintKind::Waiting ? 1 : 0);
-        art->setToolTip(tipp);
-        connect(art, QOverload<int>::of(&QComboBox::currentIndexChanged), zeile, [](int i) {
+        art->setToolTip(tip);
+        connect(art, QOverload<int>::of(&QComboBox::currentIndexChanged), row, [](int i) {
             lumi::loop::rememberFreezeHintKind(i == 1 ? lumi::loop::FreezeHintKind::Waiting
                                                      : lumi::loop::FreezeHintKind::Work);
         });
-        zeilenLayout->addWidget(von);
-        zeilenLayout->addWidget(schwelle);
-        zeilenLayout->addWidget(of);
-        zeilenLayout->addWidget(art);
-        zeilenLayout->addStretch(1);
-        layout->addRow(tr("Freeze hint:"), zeile);
+        rowLayout->addWidget(from);
+        rowLayout->addWidget(threshold);
+        rowLayout->addWidget(of);
+        rowLayout->addWidget(art);
+        rowLayout->addStretch(1);
+        layout->addRow(tr("Freeze hint:"), row);
     }
 
     // Mitgeliefertes aus dem Projektordner statt aus der Kopie neben der Exe
@@ -1320,7 +1320,7 @@ QWidget* SettingsPanel::createEditorTab()
     return widget;
 }
 
-QWidget* SettingsPanel::createKameraTab()
+QWidget* SettingsPanel::createCameraTab()
 {
     // Kamera-Testaufnahmen (S70, Idee Patrik): kurze Clips benutzerlokal
     // aufnehmen. Dreifacher Nutzen (Offene_Punkte §7): der Windows-
@@ -1331,52 +1331,52 @@ QWidget* SettingsPanel::createKameraTab()
     auto* widget = new QWidget();
     auto* layout = new QFormLayout(widget);
 
-    m_pKamGeraetCombo = new QComboBox(widget);
-    m_pKamGeraetCombo->setToolTip(
+    m_pCamDeviceCombo = new QComboBox(widget);
+    m_pCamDeviceCombo->setToolTip(
         tr("Camera device for the camera clip. Filling this list does not "
            "open a camera — that only happens when you click Record."));
-    aktualisiereKamGeraete();
-    layout->addRow(tr("Camera:"), m_pKamGeraetCombo);
+    updateCamDevices();
+    layout->addRow(tr("Camera:"), m_pCamDeviceCombo);
 
-    auto* suchenBtn = new QPushButton(tr("Rescan Devices"), widget);
-    connect(suchenBtn, &QPushButton::clicked, this,
-            [this]() { aktualisiereKamGeraete(); });
-    layout->addRow(QString(), suchenBtn);
+    auto* searchBtn = new QPushButton(tr("Rescan Devices"), widget);
+    connect(searchBtn, &QPushButton::clicked, this,
+            [this]() { updateCamDevices(); });
+    layout->addRow(QString(), searchBtn);
 
-    m_pKamDauerSpin = new QSpinBox(widget);
-    m_pKamDauerSpin->setRange(2, 30);
-    m_pKamDauerSpin->setSuffix(tr(" s"));
-    m_pKamDauerSpin->setValue(
+    m_pCamDurationSpin = new QSpinBox(widget);
+    m_pCamDurationSpin->setRange(2, 30);
+    m_pCamDurationSpin->setSuffix(tr(" s"));
+    m_pCamDurationSpin->setValue(
         QSettings().value(QStringLiteral("kamera/aufnahmeDauer"), 5).toInt());
-    m_pKamDauerSpin->setToolTip(tr("Length of the camera clip in seconds."));
-    layout->addRow(tr("Duration:"), m_pKamDauerSpin);
+    m_pCamDurationSpin->setToolTip(tr("Length of the camera clip in seconds."));
+    layout->addRow(tr("Duration:"), m_pCamDurationSpin);
 
-    m_pKamAufnahmeButton = new QPushButton(tr("● Record Camera Clip"), widget);
-    m_pKamAufnahmeButton->setToolTip(
+    m_pCamRecordingButton = new QPushButton(tr("● Record Camera Clip"), widget);
+    m_pCamRecordingButton->setToolTip(
         tr("Starts the camera and records a clip into the per-user folder "
            "(Windows may ask for camera permission). The click also grants "
            "camera access to the Video Source nodes for this app session."));
-    connect(m_pKamAufnahmeButton, &QPushButton::clicked, this,
-            [this]() { starteTestaufnahme(); });
-    layout->addRow(m_pKamAufnahmeButton);
+    connect(m_pCamRecordingButton, &QPushButton::clicked, this,
+            [this]() { startTestRecording(); });
+    layout->addRow(m_pCamRecordingButton);
 
-    m_pKamStatusLabel = new QLabel(widget);
-    m_pKamStatusLabel->setWordWrap(true);
-    layout->addRow(m_pKamStatusLabel);
+    m_pCamStatusLabel = new QLabel(widget);
+    m_pCamStatusLabel->setWordWrap(true);
+    layout->addRow(m_pCamStatusLabel);
 
-    m_pKamListe = new QListWidget(widget);
-    m_pKamListe->setFixedHeight(120);
-    m_pKamListe->setToolTip(
+    m_pCamList = new QListWidget(widget);
+    m_pCamList->setFixedHeight(120);
+    m_pCamList->setToolTip(
         tr("Existing camera clips — selectable in the Video Source node "
            "under Source 'Camera Clip'."));
-    aktualisiereTestaufnahmenListe();
-    layout->addRow(tr("Camera clips:"), m_pKamListe);
+    updateTestRecordingList();
+    layout->addRow(tr("Camera clips:"), m_pCamList);
 
-    auto* loeschenBtn = new QPushButton(tr("Delete Selected Clip"), widget);
-    connect(loeschenBtn, &QPushButton::clicked, this, [this]() {
-        auto* item = m_pKamListe != nullptr ? m_pKamListe->currentItem() : nullptr;
+    auto* deleteBtn = new QPushButton(tr("Delete Selected Clip"), widget);
+    connect(deleteBtn, &QPushButton::clicked, this, [this]() {
+        auto* item = m_pCamList != nullptr ? m_pCamList->currentItem() : nullptr;
         if (item == nullptr) return;
-        const QString datei =
+        const QString file =
             lumi::services::LiveVideoFeed::testRecordingsFolder() +
             QStringLiteral("/") + item->text();
         if (QMessageBox::question(
@@ -1384,22 +1384,22 @@ QWidget* SettingsPanel::createKameraTab()
                 tr("Really delete '%1'?").arg(item->text())) !=
             QMessageBox::Yes)
             return;
-        QFile::remove(datei);
-        aktualisiereTestaufnahmenListe();
+        QFile::remove(file);
+        updateTestRecordingList();
     });
-    auto* ordnerBtn = new QPushButton(tr("Open Folder"), widget);
-    ordnerBtn->setToolTip(tr("Opens the per-user camera clips folder "
+    auto* folderBtn = new QPushButton(tr("Open Folder"), widget);
+    folderBtn->setToolTip(tr("Opens the per-user camera clips folder "
                              "in the file manager."));
-    connect(ordnerBtn, &QPushButton::clicked, this, []() {
+    connect(folderBtn, &QPushButton::clicked, this, []() {
         QDesktopServices::openUrl(QUrl::fromLocalFile(
             lumi::services::LiveVideoFeed::testRecordingsFolder()));
     });
-    auto* knopfZeile = new QWidget(widget);
-    auto* knopfLayout = new QHBoxLayout(knopfZeile);
-    knopfLayout->setContentsMargins(0, 0, 0, 0);
-    knopfLayout->addWidget(loeschenBtn);
-    knopfLayout->addWidget(ordnerBtn);
-    layout->addRow(knopfZeile);
+    auto* buttonRow = new QWidget(widget);
+    auto* buttonLayout = new QHBoxLayout(buttonRow);
+    buttonLayout->setContentsMargins(0, 0, 0, 0);
+    buttonLayout->addWidget(deleteBtn);
+    buttonLayout->addWidget(folderBtn);
+    layout->addRow(buttonRow);
 
     auto* hint = new QLabel(
         tr("Camera clips are stored per user (not in the project) and serve "
@@ -1415,52 +1415,52 @@ QWidget* SettingsPanel::createKameraTab()
     return widget;
 }
 
-void SettingsPanel::aktualisiereKamGeraete()
+void SettingsPanel::updateCamDevices()
 {
-    if (m_pKamGeraetCombo == nullptr) return;
-    const QString vorher = m_pKamGeraetCombo->currentData().toString();
-    m_pKamGeraetCombo->clear();
-    m_pKamGeraetCombo->addItem(tr("— none —"), QString());
-    const auto geraete = QMediaDevices::videoInputs();
-    for (const QCameraDevice& d : geraete)
+    if (m_pCamDeviceCombo == nullptr) return;
+    const QString previous = m_pCamDeviceCombo->currentData().toString();
+    m_pCamDeviceCombo->clear();
+    m_pCamDeviceCombo->addItem(tr("— none —"), QString());
+    const auto devices = QMediaDevices::videoInputs();
+    for (const QCameraDevice& d : devices)
     {
-        m_pKamGeraetCombo->addItem(d.description(), QString::fromUtf8(d.id()));
-        if (QString::fromUtf8(d.id()) == vorher)
-            m_pKamGeraetCombo->setCurrentIndex(m_pKamGeraetCombo->count() - 1);
+        m_pCamDeviceCombo->addItem(d.description(), QString::fromUtf8(d.id()));
+        if (QString::fromUtf8(d.id()) == previous)
+            m_pCamDeviceCombo->setCurrentIndex(m_pCamDeviceCombo->count() - 1);
     }
 }
 
-void SettingsPanel::aktualisiereTestaufnahmenListe()
+void SettingsPanel::updateTestRecordingList()
 {
-    if (m_pKamListe == nullptr) return;
-    m_pKamListe->clear();
-    const QDir ordner(lumi::services::LiveVideoFeed::testRecordingsFolder());
-    const auto eintraege = ordner.entryList(QDir::Files, QDir::Name);
-    for (const QString& name : eintraege) m_pKamListe->addItem(name);
+    if (m_pCamList == nullptr) return;
+    m_pCamList->clear();
+    const QDir folder(lumi::services::LiveVideoFeed::testRecordingsFolder());
+    const auto entries = folder.entryList(QDir::Files, QDir::Name);
+    for (const QString& name : entries) m_pCamList->addItem(name);
 }
 
-void SettingsPanel::starteTestaufnahme()
+void SettingsPanel::startTestRecording()
 {
-    if (m_pKamRecorder != nullptr) return;  // eine Aufnahme laeuft schon
-    const QString id = m_pKamGeraetCombo->currentData().toString();
+    if (m_pCamRecorder != nullptr) return;  // eine Aufnahme laeuft schon
+    const QString id = m_pCamDeviceCombo->currentData().toString();
     if (id.isEmpty())
     {
-        m_pKamStatusLabel->setText(tr("⚠ Please select a camera first."));
+        m_pCamStatusLabel->setText(tr("⚠ Please select a camera first."));
         return;
     }
-    QCameraDevice geraet;
-    const auto geraete = QMediaDevices::videoInputs();
-    for (const QCameraDevice& d : geraete)
+    QCameraDevice device;
+    const auto devices = QMediaDevices::videoInputs();
+    for (const QCameraDevice& d : devices)
     {
         if (QString::fromUtf8(d.id()) == id)
         {
-            geraet = d;
+            device = d;
             break;
         }
     }
-    if (geraet.isNull())
+    if (device.isNull())
     {
-        m_pKamStatusLabel->setText(tr("⚠ Camera no longer available — "
+        m_pCamStatusLabel->setText(tr("⚠ Camera no longer available — "
                                       "rescan devices."));
         return;
     }
@@ -1474,81 +1474,81 @@ void SettingsPanel::starteTestaufnahme()
     // Application::shutdown nach einer Testaufnahme nicht (Befund S71).
     feeds.rememberForeignFeed();
 
-    const int sek = m_pKamDauerSpin->value();
-    QSettings().setValue(QStringLiteral("kamera/aufnahmeDauer"), sek);
+    const int seconds = m_pCamDurationSpin->value();
+    QSettings().setValue(QStringLiteral("kamera/aufnahmeDauer"), seconds);
     // Dateiname englisch seit S84 (Entscheid 2a); vorhandene `testaufnahme_*`
     // bleiben gueltig — der Knoten merkt sich den Dateinamen, und der Ordner
     // (`testaufnahmen`) bleibt derselbe.
-    const QString datei =
+    const QString file =
         lumi::services::LiveVideoFeed::testRecordingsFolder() +
         QStringLiteral("/camera_clip_") +
         QDateTime::currentDateTime().toString(QStringLiteral("yyyyMMdd_HHmmss")) +
         QStringLiteral(".mp4");
 
-    m_pKamera = new QCamera(geraet, this);
-    m_pKamSession = new QMediaCaptureSession(this);
-    m_pKamRecorder = new QMediaRecorder(this);
-    m_pKamSession->setCamera(m_pKamera);
-    m_pKamSession->setRecorder(m_pKamRecorder);
-    m_pKamRecorder->setOutputLocation(QUrl::fromLocalFile(datei));
+    m_pCamera = new QCamera(device, this);
+    m_pCamSession = new QMediaCaptureSession(this);
+    m_pCamRecorder = new QMediaRecorder(this);
+    m_pCamSession->setCamera(m_pCamera);
+    m_pCamSession->setRecorder(m_pCamRecorder);
+    m_pCamRecorder->setOutputLocation(QUrl::fromLocalFile(file));
     QMediaFormat format(QMediaFormat::MPEG4);
     format.setVideoCodec(QMediaFormat::VideoCodec::H264);
-    m_pKamRecorder->setMediaFormat(format);
-    connect(m_pKamRecorder, &QMediaRecorder::errorOccurred, this,
+    m_pCamRecorder->setMediaFormat(format);
+    connect(m_pCamRecorder, &QMediaRecorder::errorOccurred, this,
             [this](QMediaRecorder::Error, const QString& text) {
-                m_pKamStatusLabel->setText(
+                m_pCamStatusLabel->setText(
                     tr("⚠ Recording failed: %1").arg(text));
-                beendeTestaufnahme();
+                finishTestRecording();
             });
-    connect(m_pKamRecorder, &QMediaRecorder::recorderStateChanged, this,
-            [this](QMediaRecorder::RecorderState zustand) {
-                if (zustand == QMediaRecorder::StoppedState)
-                    beendeTestaufnahme();
+    connect(m_pCamRecorder, &QMediaRecorder::recorderStateChanged, this,
+            [this](QMediaRecorder::RecorderState state) {
+                if (state == QMediaRecorder::StoppedState)
+                    finishTestRecording();
             });
-    m_pKamera->start();
-    m_pKamRecorder->record();
-    m_pKamStatusLabel->setText(tr("● Recording (%1 s)…").arg(sek));
-    m_pKamAufnahmeButton->setEnabled(false);
-    QTimer::singleShot(sek * 1000, this, [this]() {
-        if (m_pKamRecorder != nullptr) m_pKamRecorder->stop();
+    m_pCamera->start();
+    m_pCamRecorder->record();
+    m_pCamStatusLabel->setText(tr("● Recording (%1 s)…").arg(seconds));
+    m_pCamRecordingButton->setEnabled(false);
+    QTimer::singleShot(seconds * 1000, this, [this]() {
+        if (m_pCamRecorder != nullptr) m_pCamRecorder->stop();
     });
 }
 
-void SettingsPanel::beendeTestaufnahme(bool synchron)
+void SettingsPanel::finishTestRecording(bool synced)
 {
-    if (m_pKamRecorder == nullptr) return;  // schon abgeraeumt (Fehler-Pfad)
-    m_pKamRecorder->disconnect(this);  // gegen Reentry aus recorderStateChanged
-    if (m_pKamRecorder->recorderState() != QMediaRecorder::StoppedState)
-        m_pKamRecorder->stop();
-    if (m_pKamera != nullptr) m_pKamera->stop();
+    if (m_pCamRecorder == nullptr) return;  // schon abgeraeumt (Fehler-Pfad)
+    m_pCamRecorder->disconnect(this);  // gegen Reentry aus recorderStateChanged
+    if (m_pCamRecorder->recorderState() != QMediaRecorder::StoppedState)
+        m_pCamRecorder->stop();
+    if (m_pCamera != nullptr) m_pCamera->stop();
     // Die Session zuerst von ihren Teilnehmern loesen, damit die Zerstoerung
     // in keiner Reihenfolge auf ein halb abgebautes Gespann trifft.
-    if (m_pKamSession != nullptr)
+    if (m_pCamSession != nullptr)
     {
-        m_pKamSession->setRecorder(nullptr);
-        m_pKamSession->setCamera(nullptr);
+        m_pCamSession->setRecorder(nullptr);
+        m_pCamSession->setCamera(nullptr);
     }
-    if (synchron)
+    if (synced)
     {
         // Herunterfahren: keine Event-Loop mehr fuer deleteLater (s. Header)
-        delete m_pKamRecorder;
-        delete m_pKamSession;
-        delete m_pKamera;
+        delete m_pCamRecorder;
+        delete m_pCamSession;
+        delete m_pCamera;
     }
     else
     {
-        m_pKamRecorder->deleteLater();
-        if (m_pKamSession != nullptr) m_pKamSession->deleteLater();
-        if (m_pKamera != nullptr) m_pKamera->deleteLater();
+        m_pCamRecorder->deleteLater();
+        if (m_pCamSession != nullptr) m_pCamSession->deleteLater();
+        if (m_pCamera != nullptr) m_pCamera->deleteLater();
     }
-    m_pKamRecorder = nullptr;
-    m_pKamSession = nullptr;
-    m_pKamera = nullptr;
-    if (synchron) return;  // beim Beenden keine UI mehr anfassen
-    m_pKamAufnahmeButton->setEnabled(true);
-    if (!m_pKamStatusLabel->text().startsWith(QStringLiteral("⚠")))
-        m_pKamStatusLabel->setText(tr("✓ Camera clip saved."));
-    aktualisiereTestaufnahmenListe();
+    m_pCamRecorder = nullptr;
+    m_pCamSession = nullptr;
+    m_pCamera = nullptr;
+    if (synced) return;  // beim Beenden keine UI mehr anfassen
+    m_pCamRecordingButton->setEnabled(true);
+    if (!m_pCamStatusLabel->text().startsWith(QStringLiteral("⚠")))
+        m_pCamStatusLabel->setText(tr("✓ Camera clip saved."));
+    updateTestRecordingList();
 }
 
 void SettingsPanel::setupConnections()
@@ -1560,7 +1560,7 @@ void SettingsPanel::setupConnections()
     if (auto* app = QCoreApplication::instance())
     {
         connect(app, &QCoreApplication::aboutToQuit, this,
-                [this] { beendeTestaufnahme(true); });
+                [this] { finishTestRecording(true); });
     }
     connect(m_pAudioDeviceCombo, QOverload<int>::of(&QComboBox::currentIndexChanged),
             this, &SettingsPanel::onAudioDeviceChanged);
@@ -1582,16 +1582,16 @@ void SettingsPanel::setupConnections()
     connect(m_pSearchDirDownButton, &QPushButton::clicked, this, [this] { onMoveSearchDir(1); });
     // eine andere Zeile gewaehlt: nur die Knoepfe nachziehen (die Liste nicht neu fuellen —
     // sie meldet gerade selbst)
-    connect(m_pSearchDirList, &QListWidget::currentRowChanged, this, [this](int zeile) {
-        m_pSearchDirRemoveButton->setEnabled(zeile >= 0);
-        m_pSearchDirUpButton->setEnabled(zeile > 0);
-        m_pSearchDirDownButton->setEnabled(zeile >= 0 && zeile < m_pSearchDirList->count() - 1);
+    connect(m_pSearchDirList, &QListWidget::currentRowChanged, this, [this](int row) {
+        m_pSearchDirRemoveButton->setEnabled(row >= 0);
+        m_pSearchDirUpButton->setEnabled(row > 0);
+        m_pSearchDirDownButton->setEnabled(row >= 0 && row < m_pSearchDirList->count() - 1);
     });
-    connect(m_pExportDataButton, &QPushButton::clicked, this, [this] { lumi::ui::zeigeDatenExport(this); });
+    connect(m_pExportDataButton, &QPushButton::clicked, this, [this] { lumi::ui::showDataExport(this); });
     connect(m_pImportDataButton, &QPushButton::clicked, this,
             [this] {
-                lumi::ui::zeigeDatenImport(this, services().tryResolve<IEventBus>(),
-                                           lumi::ui::freezeTonVon(services().tryResolve<IAudioEngine>()).rate);
+                lumi::ui::showDataImport(this, services().tryResolve<IEventBus>(),
+                                           lumi::ui::freezeAudioOf(services().tryResolve<IAudioEngine>()).rate);
             });
     if (m_pBundledFromProjectCheckBox != nullptr)
         connect(m_pBundledFromProjectCheckBox, &QCheckBox::toggled, this,
@@ -1602,26 +1602,26 @@ void SettingsPanel::setupConnections()
                 settings.setValue(QStringLiteral("import/avsRenderScaleDivisor"),
                                   value);
             });
-    connect(m_pMilkPufferWechselCombo,
+    connect(m_pMilkBufferChangeCombo,
             QOverload<int>::of(&QComboBox::currentIndexChanged), this,
             [this](int index) {
                 if (index < 0) return;
                 const QString key =
-                    m_pMilkPufferWechselCombo->itemData(index).toString();
+                    m_pMilkBufferChangeCombo->itemData(index).toString();
                 QSettings settings;
                 settings.setValue(QStringLiteral("milkdrop/pufferWechsel"), key);
-                m_pMilkPufferFadingSpinBox->setEnabled(
+                m_pMilkBufferFadingSpinBox->setEnabled(
                     key == QLatin1String("fading"));
-                m_pMilkPufferAusblendSpinBox->setEnabled(
+                m_pMilkBufferFadeOutSpinBox->setEnabled(
                     key == QLatin1String("ausblenden"));
             });
-    connect(m_pMilkPufferFadingSpinBox,
+    connect(m_pMilkBufferFadingSpinBox,
             QOverload<int>::of(&QSpinBox::valueChanged), this, [](int value) {
                 QSettings settings;
                 settings.setValue(
                     QStringLiteral("milkdrop/pufferFadingProzent"), value);
             });
-    connect(m_pMilkPufferAusblendSpinBox,
+    connect(m_pMilkBufferFadeOutSpinBox,
             QOverload<double>::of(&QDoubleSpinBox::valueChanged), this,
             [](double value) {
                 QSettings settings;
@@ -1629,7 +1629,7 @@ void SettingsPanel::setupConnections()
                                   value);
             });
 
-    connect(m_pMilkSichtBlendeCheckBox, &QCheckBox::toggled, this,
+    connect(m_pMilkViewFadeCheckBox, &QCheckBox::toggled, this,
             [](bool checked) {
                 QSettings settings;
                 settings.setValue(QStringLiteral("milkdrop/sichtBlende"), checked);

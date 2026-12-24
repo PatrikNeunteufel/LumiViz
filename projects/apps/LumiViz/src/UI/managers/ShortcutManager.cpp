@@ -204,14 +204,14 @@ bool ShortcutManager::acceptsTextInput(const QWidget* widget)
     return false;
 }
 
-bool ShortcutManager::gehoertDemTextfeld(const QKeySequence& sequence, bool notWhileTyping,
-                                         bool aufnahmeFeld)
+bool ShortcutManager::belongsToTextField(const QKeySequence& sequence, bool notWhileTyping,
+                                         bool captureField)
 {
     // Im Textfeld bleibt nur Platz fuer modifizierte Kombinationen — eine
     // unmodifizierte Taste (oder Shift+Taste) gehoert dort dem Text.
     // Ausnahmen: das Aufnahmefeld schluckt grundsaetzlich alles, und eine
     // Aktion mit `notWhileTyping` ruht dort auch als Ctrl-Kombination (S92).
-    if (aufnahmeFeld || notWhileTyping) return true;
+    if (captureField || notWhileTyping) return true;
     if (sequence.isEmpty()) return true;
     const int key = sequence[0].toCombined();
     const int mods = key & static_cast<int>(Qt::KeyboardModifierMask);
@@ -234,7 +234,7 @@ bool ShortcutManager::shouldIgnoreWhileTyping(const QKeySequence& sequence,
     if (!focus->isVisible()) return false;
     const QWidget* window = focus->window();
     if (window != nullptr && !window->isActiveWindow()) return false;
-    return gehoertDemTextfeld(sequence, notWhileTyping,
+    return belongsToTextField(sequence, notWhileTyping,
                               qobject_cast<const QKeySequenceEdit*>(focus) != nullptr);
 }
 

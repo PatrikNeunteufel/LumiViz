@@ -193,7 +193,7 @@ public:
      * hier die Rueckfrage zu ungespeicherten Aenderungen ein. Ohne Waechter
      * wird immer gewechselt.
      */
-    void setVisualizerWechselWaechter(std::function<bool(const QString& vizId)> waechter);
+    void setVisualizerChangeGuard(std::function<bool(const QString& vizId)> guard);
 
     /**
      * @brief Gets a dock widget by title.
@@ -348,7 +348,7 @@ public slots:
      * greift ins Leere. `~MainWindow` ruft ihn vor `m_pServices.reset()`
      * (Bootstrap_Integration.md §6.8). Danach ist nur noch der Destruktor erlaubt.
      */
-    void baueAb();
+    void tearDown();
     
     /**
      * @brief Saves current layout as the new default.

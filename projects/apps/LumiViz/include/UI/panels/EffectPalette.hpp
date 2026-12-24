@@ -85,7 +85,7 @@ struct EffectType
 /// Module, die das vorhandene Bild umformen oder faerben. Was zeichnet oder
 /// steuert (auch Listen, Gruppen, Presets aus Dateien, Milkdrop-Elemente),
 /// gehoert nicht in den Trail.
-[[nodiscard]] inline bool karaokeTrailErlaubt(const EffectType& t)
+[[nodiscard]] inline bool karaokeTrailAllowed(const EffectType& t)
 {
     return t.make != nullptr && !t.fromFile && t.milkElement == MilkElement::None &&
            (t.role == Role::Transform || t.role == Role::Color);

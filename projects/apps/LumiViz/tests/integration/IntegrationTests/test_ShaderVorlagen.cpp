@@ -110,9 +110,9 @@ TEST_CASE("ShaderVorlagen: Empty steht vorn und nennt den Einstieg jedes Schlues
         CHECK(eintraege.front().name == QStringLiteral("Empty"));
         CHECK(eintraege.front().text == sv::leererRumpf(key));
         const auto* vertrag =
-            lumi::scriptedit::shaderVertrag(key.section(QLatin1Char('/'), 0, 0));
+            lumi::scriptedit::shaderContract(key.section(QLatin1Char('/'), 0, 0));
         REQUIRE(vertrag != nullptr);
-        CHECK(lumi::scriptedit::nenntFunktion(eintraege.front().text, vertrag->funktion));
+        CHECK(lumi::scriptedit::namesFunction(eintraege.front().text, vertrag->function));
     }
     CHECK(sv::liste(QStringLiteral("gibtsnicht")).empty());
     CHECK(sv::leererRumpf(QStringLiteral("gibtsnicht")).isEmpty());
@@ -154,14 +154,14 @@ TEST_CASE("ShaderVorlagen: jede mitgelieferte Vorlage nennt ihren Einstieg, HLSL
     {
         REQUIRE_MESSAGE(!sv::assetDir(key).isEmpty(), "asset/shadertemplates nicht gefunden");
         const auto* vertrag =
-            lumi::scriptedit::shaderVertrag(key.section(QLatin1Char('/'), 0, 0));
+            lumi::scriptedit::shaderContract(key.section(QLatin1Char('/'), 0, 0));
         REQUIRE(vertrag != nullptr);
         for (const sv::Eintrag& e : sv::liste(key))
         {
             INFO(key.toStdString() << " / " << e.name.toStdString());
-            CHECK(lumi::scriptedit::nenntFunktion(e.text, vertrag->funktion));
+            CHECK(lumi::scriptedit::namesFunction(e.text, vertrag->function));
             // Eine Vorlage darf nie wie eine ISF-Datei aussehen, wenn sie keine ist.
-            CHECK_FALSE(lumi::scriptedit::istIsfDatei(e.text));
+            CHECK_FALSE(lumi::scriptedit::isIsfFile(e.text));
             if (key.startsWith(QLatin1String("milkdrop")))
             {
                 const auto r = lumi::hlsl::transpile(e.text.toStdString(),

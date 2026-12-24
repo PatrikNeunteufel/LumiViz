@@ -962,7 +962,7 @@ bool ChordWindow::openDialog(const Chord& chordTemplate)
     ChordDialog dialog(chordTemplate, m_strings, m_strum, m_perBeat, m_playingStyle, this, m_lowest);
     connect(&dialog, &ChordDialog::previewRequested, this, &ChordWindow::previewRequested);
     connect(&dialog, &ChordDialog::playingStyleSelected, this, [this](ChordPlayingStyle art) { setPlayingStyle(art); });
-    if (lumi::ui::fuehreDialogAus(dialog) != QDialog::Accepted || dialog.saved().isEmpty()) return false;
+    if (lumi::ui::executeDialog(dialog) != QDialog::Accepted || dialog.saved().isEmpty()) return false;
     showOwn(dialog.saved());
     return true;
 }
@@ -1018,7 +1018,7 @@ bool ChordWindow::deleteSelected()
     QMessageBox prompt(QMessageBox::Question, tr("Chords"), tr("Delete your chord %1?").arg(a->title),
                       QMessageBox::Yes | QMessageBox::No, this);
     prompt.setObjectName(QStringLiteral("chordDeleteQuestion"));
-    if (lumi::ui::fuehreDialogAus(prompt) != QMessageBox::Yes) return false;
+    if (lumi::ui::executeDialog(prompt) != QMessageBox::Yes) return false;
     if (!deleteOwnChord(ref)) return false;
     m_favorites.removeAll(ref);
     m_mostRecent.removeAll(ref);

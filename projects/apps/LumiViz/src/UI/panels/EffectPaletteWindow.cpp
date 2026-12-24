@@ -278,20 +278,20 @@ void EffectPaletteWindow::buildTree()
     }
 }
 
-void EffectPaletteWindow::setUebergeordneterFilter(bool (*erlaubt)(const EffectType&),
-                                                   const QString& titel)
+void EffectPaletteWindow::setParentFilter(bool (*allowed)(const EffectType&),
+                                                   const QString& title)
 {
-    m_erlaubt = erlaubt;
-    if (!titel.isEmpty()) setWindowTitle(titel);
+    m_allowed = allowed;
+    if (!title.isEmpty()) setWindowTitle(title);
     // Rollen-Chips ohne erlaubten Eintrag ausblenden
     const auto& palette = effectPalette();
     for (size_t r = 0; r < std::size(kRoles) && r < m_roleChips.size(); ++r)
     {
-        bool hat = erlaubt == nullptr;
-        for (size_t i = 0; i < palette.size() && !hat; ++i)
-            hat = !palette[i].isHeader() && palette[i].role == kRoles[r] && erlaubt(palette[i]);
+        bool has = allowed == nullptr;
+        for (size_t i = 0; i < palette.size() && !has; ++i)
+            has = !palette[i].isHeader() && palette[i].role == kRoles[r] && allowed(palette[i]);
         m_roleChips[r]->setChecked(false);
-        m_roleChips[r]->setVisible(hat);
+        m_roleChips[r]->setVisible(has);
     }
     applyFilter();
 }
@@ -299,7 +299,7 @@ void EffectPaletteWindow::setUebergeordneterFilter(bool (*erlaubt)(const EffectT
 bool EffectPaletteWindow::matches(int paletteIndex) const
 {
     const EffectType& t = effectPalette()[static_cast<size_t>(paletteIndex)];
-    if (m_erlaubt != nullptr && !m_erlaubt(t)) return false;
+    if (m_allowed != nullptr && !m_allowed(t)) return false;
 
     auto groupPasses =[](const std::vector<QToolButton*>& chips, size_t hit) {
         bool any = false;
@@ -379,18 +379,18 @@ void EffectPaletteWindow::updateDetail()
     m_favButton->setChecked(m_favorites.contains(index));
 
     const EffectType& t = effectPalette()[static_cast<size_t>(index)];
-    QString formelText;  // nicht `slots` — das ist in Qt ein Makro
+    QString formulaText;  // nicht `slots` — das ist in Qt ein Makro
     if (t.milkElement != MilkElement::None)
-        formelText = tr("MilkDrop element code");
+        formulaText = tr("MilkDrop element code");
     else if (const auto* table = lumi::multieffect::scriptVariables(t.make()))
     {
         int count = 0;
         for (const auto& v : table->vars)
             count += static_cast<int>(lumi::multieffect::splitScriptVarNames(v.names).size());
-        formelText = tr("yes — %n module variable(s)", nullptr, count);
+        formulaText = tr("yes — %n module variable(s)", nullptr, count);
     }
     else
-        formelText = tr("none");
+        formulaText = tr("none");
 
     QString text = QStringLiteral("<b>%1</b><br><small>%2 · %3")
                        .arg(QString::fromUtf8(t.name).toHtmlEscaped(), originText(t.origin),
@@ -398,7 +398,7 @@ void EffectPaletteWindow::updateDetail()
     if (*t.originalName != '\0')
         text += QStringLiteral(" · „%1“").arg(QString::fromUtf8(t.originalName).toHtmlEscaped());
     text += QStringLiteral("</small><br>%1<br><small>%2 %3</small>")
-                .arg(QString::fromUtf8(t.summary).toHtmlEscaped(), tr("Formula fields:"), formelText);
+                .arg(QString::fromUtf8(t.summary).toHtmlEscaped(), tr("Formula fields:"), formulaText);
     if (!m_insertEnabled)
         text += QStringLiteral("<br><small><i>%1</i></small>")
                     .arg(tr("Select the \"Multi Effect\" visualizer to insert."));
@@ -419,26 +419,26 @@ void EffectPaletteWindow::requestAdd()
     emit addRequested(index);
 }
 
-QList<int> EffectPaletteWindow::gespeicherteFavoriten()
+QList<int> EffectPaletteWindow::savedFavorites()
 {
     return indicesForNames(QSettings().value(kKeyFavorites).toStringList());
 }
 
-QList<int> EffectPaletteWindow::gespeicherteZuletzt()
+QList<int> EffectPaletteWindow::savedRecent()
 {
     return indicesForNames(QSettings().value(kKeyRecent).toStringList());
 }
 
-void EffectPaletteWindow::merkeBenutzt(int paletteIndex)
+void EffectPaletteWindow::rememberUsed(int paletteIndex)
 {
     const auto& palette = effectPalette();
     if (paletteIndex < 0 || paletteIndex >= static_cast<int>(palette.size())) return;
     if (palette[static_cast<size_t>(paletteIndex)].isHeader()) return;
-    QList<int> zuletzt = gespeicherteZuletzt();
-    zuletzt.removeAll(paletteIndex);
-    zuletzt.prepend(paletteIndex);
-    while (zuletzt.size() > kRecentMax) zuletzt.removeLast();
-    QSettings().setValue(kKeyRecent, namesForIndices(zuletzt));
+    QList<int> mostRecent = savedRecent();
+    mostRecent.removeAll(paletteIndex);
+    mostRecent.prepend(paletteIndex);
+    while (mostRecent.size() > kRecentMax) mostRecent.removeLast();
+    QSettings().setValue(kKeyRecent, namesForIndices(mostRecent));
 }
 
 void EffectPaletteWindow::noteUsed(int paletteIndex)

@@ -568,7 +568,7 @@ void NoteGrid::askSpread(double defaultValue)
     connect(buttons, &QDialogButtonBox::accepted, &prompt, &QDialog::accept);
     connect(buttons, &QDialogButtonBox::rejected, &prompt, &QDialog::reject);
     form->addWidget(buttons);
-    if (lumi::ui::fuehreDialogAus(prompt) != QDialog::Accepted) return;
+    if (lumi::ui::executeDialog(prompt) != QDialog::Accepted) return;
     (void)setStrokeSpread(valueBox->value());
 }
 
@@ -981,7 +981,7 @@ void NoteGrid::askBend()
     connect(buttons, &QDialogButtonBox::rejected, &prompt, &QDialog::reject);
     form->addWidget(buttons);
     prompt.resize(480, 320);
-    if (lumi::ui::fuehreDialogAus(prompt) != QDialog::Accepted) return;
+    if (lumi::ui::executeDialog(prompt) != QDialog::Accepted) return;
     (void)setBend(curve->points());
 }
 
@@ -2923,7 +2923,7 @@ void NoteGrid::contextMenuEvent(QContextMenuEvent* event)
     }
     menu.addSeparator();
     menu.addAction(tr("Select all"), QKeySequence(Qt::CTRL | Qt::Key_A), this, [this] { markAll(); });
-    lumi::ui::zeigeMenue(menu, event->globalPos());
+    lumi::ui::showMenu(menu, event->globalPos());
 }
 
 void NoteGrid::zoomTime(double factor, int fixedX)
@@ -2942,7 +2942,7 @@ void NoteGrid::zoomTime(double factor, int fixedX)
 
 void NoteGrid::setRowPercent(int percent, int fixedY)
 {
-    const int fresh = std::clamp(percent, lumi::ui::Achse::kHoeheMin, lumi::ui::Achse::kHoeheMax);
+    const int fresh = std::clamp(percent, lumi::ui::Axis::kHeightMin, lumi::ui::Axis::kHeightMax);
     if (fresh == m_rowPercent) return;
     // the pitch under fixedY stays at its position
     const int top = fixedY < 0 ? 0 : std::max(0, fixedY - gridTop());
@@ -2970,8 +2970,8 @@ void NoteGrid::fitTo()
         high = max->height;
         const int rows = high - low + 3;
         const int percent = viewHeight() * 100 / (rows * kRowHeight);
-        m_rowPercent = std::clamp(percent - percent % lumi::ui::Achse::kHoeheSchritt, lumi::ui::Achse::kHoeheMin,
-                                     lumi::ui::Achse::kHoeheMax);
+        m_rowPercent = std::clamp(percent - percent % lumi::ui::Axis::kHeightStep, lumi::ui::Axis::kHeightMin,
+                                     lumi::ui::Axis::kHeightMax);
     }
     else
         m_rowPercent = 100;
@@ -2994,7 +2994,7 @@ void NoteGrid::wheelEvent(QWheelEvent* event)
     if (time || height)
     {
         if (time)
-            zoomTime(std::pow(lumi::ui::Achse::kZoomSchritt, notches / 120.0),
+            zoomTime(std::pow(lumi::ui::Axis::kZoomStep, notches / 120.0),
                       static_cast<int>(event->position().x()));
         if (height)
         {
@@ -3003,9 +3003,9 @@ void NoteGrid::wheelEvent(QWheelEvent* event)
             const int whole = m_radRest / 120;
             m_radRest -= whole * 120;
             if (whole != 0)
-                setRowPercent(m_rowPercent + whole * lumi::ui::Achse::kHoeheSchritt,
+                setRowPercent(m_rowPercent + whole * lumi::ui::Axis::kHeightStep,
                                  static_cast<int>(event->position().y()));
-            lumi::ui::Achse::loeseAltVomMenue(*event);
+            lumi::ui::Axis::detachAltFromMenu(*event);
         }
         event->accept();
         return;
@@ -3074,7 +3074,7 @@ void InstrumentEditor::setupUI()
     auto* fit = new QPushButton(tr("Fit"), this);
     fit->setObjectName(QStringLiteral("instrumentFit"));
     fit->setToolTip(tr("The whole pattern in width, the notes in height") + QStringLiteral("\n") +
-                    lumi::ui::Achse::zoomGesten().mid(0, 5).join(QLatin1Char('\n')));
+                    lumi::ui::Axis::zoomGestures().mid(0, 5).join(QLatin1Char('\n')));
     connect(fit, &QPushButton::clicked, this, [this] { m_grid->fitTo(); });
     header->addWidget(fit);
     header->addSpacing(8);
@@ -3136,7 +3136,7 @@ void InstrumentEditor::setupUI()
                              "at the insert marker or drag it onto the tab lines or the piano roll"));
     row->addWidget(new QLabel(tr("Instrument"), this));
     // the file icon of the instruments before the name (S120, decision Patrik A2 a)
-    if (const QIcon marker = lumi::ui::dateiArtIcon(QStringLiteral("lvinst")); !marker.isNull())
+    if (const QIcon marker = lumi::ui::fileKindIcon(QStringLiteral("lvinst")); !marker.isNull())
     {
         auto* icon = new QLabel(this);
         icon->setObjectName(QStringLiteral("instrumentSoundIcon"));
@@ -3847,13 +3847,13 @@ void InstrumentEditor::setPlaying(bool isPlaying, double step)
     if (isPlaying) m_grid->setSecondaryMarkers({});  // own Play: only the one marker
 }
 
-void InstrumentEditor::showMarker(double step, lumi::ui::Achse::Mitlaufen art, std::vector<double> beside)
+void InstrumentEditor::showMarker(double step, lumi::ui::Axis::FollowPlayhead art, std::vector<double> beside)
 {
     m_grid->setMarker(step);
     m_grid->setSecondaryMarkers(std::move(beside));
     if (step < 0.0 || m_rollX->isSliderDown() || m_rollX->maximum() <= 0) return;
     const int inContent = static_cast<int>(step * m_grid->stepWidth());
-    const int target = lumi::ui::Achse::rollFuerMarke(art, inContent, m_grid->viewWidth(), m_rollX->value());
+    const int target = lumi::ui::Axis::scrollForMarker(art, inContent, m_grid->viewWidth(), m_rollX->value());
     if (target != m_rollX->value()) m_rollX->setValue(target);  // the bar clamps and scrolls the grid
 }
 

@@ -376,7 +376,7 @@ void RecordingWindow::setupUI()
     connect(m_saveAs, &QPushButton::clicked, this, &RecordingWindow::askAndSaveAs);
     // Publish (Publish_Konzept.md P2 a): the saved sample — Save closes the window
     connect(m_publish, &QPushButton::clicked, this, [this] {
-        lumi::ui::veroeffentlicheAusFenster(this, lumi::package::Art::Sample,
+        lumi::ui::publishFromWindow(this, lumi::package::Art::Sample,
                                             lumi::package::fileOfRef(lumi::package::Art::Sample, m_soundRef, {}),
                                             changed());
     });

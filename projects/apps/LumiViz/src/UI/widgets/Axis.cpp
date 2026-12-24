@@ -30,143 +30,143 @@ namespace lumi::ui
 // Achse
 // =============================================================================
 
-Achse::Achse(int kopfZeilen, double feinsteJePixel, QWidget* parent)
-    : QWidget(parent), m_kopfZeilen(kopfZeilen), m_feinsteJePixel(feinsteJePixel)
+Axis::Axis(int headerRows, double finestPerPixel, QWidget* parent)
+    : QWidget(parent), m_headerRows(headerRows), m_finestPerPixel(finestPerPixel)
 {
 }
 
-void Achse::setzeKopfAnteil(int prozent)
+void Axis::setHeaderShare(int percent)
 {
-    prozent = std::max(10, prozent);
-    if (prozent == m_kopfAnteil) return;
-    m_kopfAnteil = prozent;
+    percent = std::max(10, percent);
+    if (percent == m_headerShare) return;
+    m_headerShare = percent;
     updateGeometry();
-    passeRollenAn();
+    adjustScrolling();
     update();
 }
 
-void Achse::setStelle(std::int64_t stelle)
+void Axis::setPosition(std::int64_t position)
 {
-    if (stelle == m_stelle) return;
-    m_stelle = stelle;
-    folgeDerMarke();
+    if (position == m_position) return;
+    m_position = position;
+    followMarker();
     update();
 }
 
-void Achse::folgeDerMarke()
+void Axis::followMarker()
 {
-    if (m_mitlaufen == Mitlaufen::Aus || zeitGanz() || m_tasteUnten || m_balkenGehalten) return;
-    const int imInhalt = static_cast<int>(std::floor(static_cast<double>(m_stelle) / einheitJePixel() + 0.5));
-    const int ziel = rollFuerMarke(m_mitlaufen, imInhalt, zeitBreite(), m_rollX);
-    if (ziel != m_rollX) setRollX(ziel);
+    if (m_followPlayhead == FollowPlayhead::Off || showsWholeTime() || m_buttonDown || m_scrollBarHeld) return;
+    const int inContent = static_cast<int>(std::floor(static_cast<double>(m_position) / unitsPerPixel() + 0.5));
+    const int target = scrollForMarker(m_followPlayhead, inContent, timeWidth(), m_rollX);
+    if (target != m_rollX) setRollX(target);
 }
 
-int Achse::rollFuerMarke(Mitlaufen art, int imInhalt, int breite, int rollJetzt)
+int Axis::scrollForMarker(FollowPlayhead art, int inContent, int width, int currentScroll)
 {
     // die Marke in der Mitte — am Anfang und am Ende laeuft sie selbst (der Aufrufer klemmt)
-    if (art == Mitlaufen::Stetig) return imInhalt - breite / 2;
+    if (art == FollowPlayhead::Continuous) return inContent - width / 2;
     // seitenweise: erst wenn die Marke den Ausschnitt verlaesst, dann steht sie links
-    const int imFenster = imInhalt - rollJetzt;
-    if (art == Mitlaufen::Seitenweise && (imFenster < 0 || imFenster >= breite)) return imInhalt;
-    return rollJetzt;
+    const int inWindow = inContent - currentScroll;
+    if (art == FollowPlayhead::PageWise && (inWindow < 0 || inWindow >= width)) return inContent;
+    return currentScroll;
 }
 
-void Achse::beginneNeu()
+void Axis::beginNew()
 {
-    m_stelle = 0;
+    m_position = 0;
     m_rollY = 0;  // ein anderer Inhalt beginnt oben —
     m_rollX = 0;  // und mit der ganzen Laenge auf der Breite (Entscheid Patrik ZO9: a)
-    m_einheitJePixel = 0.0;
+    m_unitsPerPixel = 0.0;
 }
 
-int Achse::zeitBreite() const
+int Axis::timeWidth() const
 {
-    return std::max(1, width() - headerWidth() - kRand);
+    return std::max(1, width() - headerWidth() - kBorder);
 }
 
-int Achse::xVon(std::int64_t stelle) const
+int Axis::xOf(std::int64_t position) const
 {
-    if (m_laenge <= 0) return headerWidth();
-    if (zeitGanz())
-        return headerWidth() + static_cast<int>(static_cast<double>(stelle) / static_cast<double>(m_laenge) *
-                                                  zeitBreite() + 0.5);
+    if (m_length <= 0) return headerWidth();
+    if (showsWholeTime())
+        return headerWidth() + static_cast<int>(static_cast<double>(position) / static_cast<double>(m_length) *
+                                                  timeWidth() + 0.5);
     // hineingezoomt (S102): der feste Massstab, um `rollX` nach links versetzt
-    return headerWidth() + static_cast<int>(std::floor(static_cast<double>(stelle) / einheitJePixel() + 0.5)) -
+    return headerWidth() + static_cast<int>(std::floor(static_cast<double>(position) / unitsPerPixel() + 0.5)) -
            m_rollX;
 }
 
-std::int64_t Achse::stelleVon(int x) const
+std::int64_t Axis::positionOf(int x) const
 {
-    if (m_laenge <= 0) return 0;
-    if (zeitGanz())
+    if (m_length <= 0) return 0;
+    if (showsWholeTime())
     {
-        const double anteil = static_cast<double>(x - headerWidth()) / static_cast<double>(zeitBreite());
+        const double share = static_cast<double>(x - headerWidth()) / static_cast<double>(timeWidth());
         return std::clamp<std::int64_t>(
-            static_cast<std::int64_t>(anteil * static_cast<double>(m_laenge) + 0.5), 0, m_laenge);
+            static_cast<std::int64_t>(share * static_cast<double>(m_length) + 0.5), 0, m_length);
     }
-    const double einheiten = static_cast<double>(x - headerWidth() + m_rollX) * einheitJePixel();
-    return std::clamp<std::int64_t>(static_cast<std::int64_t>(std::floor(einheiten + 0.5)), 0, m_laenge);
+    const double units = static_cast<double>(x - headerWidth() + m_rollX) * unitsPerPixel();
+    return std::clamp<std::int64_t>(static_cast<std::int64_t>(std::floor(units + 0.5)), 0, m_length);
 }
 
-double Achse::einheitJePixelGanz() const
+double Axis::unitsPerPixelWhole() const
 {
-    return m_laenge > 0 ? static_cast<double>(m_laenge) / zeitBreite() : 1.0;
+    return m_length > 0 ? static_cast<double>(m_length) / timeWidth() : 1.0;
 }
 
-double Achse::einheitJePixel() const
+double Axis::unitsPerPixel() const
 {
-    const double ganz = einheitJePixelGanz();
-    return m_einheitJePixel > 0.0 ? std::min(m_einheitJePixel, ganz) : ganz;
+    const double whole = unitsPerPixelWhole();
+    return m_unitsPerPixel > 0.0 ? std::min(m_unitsPerPixel, whole) : whole;
 }
 
-int Achse::rollXMax() const
+int Axis::rollXMax() const
 {
-    if (zeitGanz() || m_laenge <= 0) return 0;
-    const int inhalt = static_cast<int>(std::ceil(static_cast<double>(m_laenge) / einheitJePixel()));
-    return std::max(0, inhalt - zeitBreite());
+    if (showsWholeTime() || m_length <= 0) return 0;
+    const int content = static_cast<int>(std::ceil(static_cast<double>(m_length) / unitsPerPixel()));
+    return std::max(0, content - timeWidth());
 }
 
-void Achse::setRollX(int x)
+void Axis::setRollX(int x)
 {
     x = std::clamp(x, 0, rollXMax());
     if (x == m_rollX) return;
     m_rollX = x;
     update();
-    Q_EMIT rollenGeaendert();
+    Q_EMIT scrollingChanged();
 }
 
-void Achse::zoomeZeit(double faktor, int xFest)
+void Axis::zoomTime(double factor, int fixedX)
 {
-    if (!isLoaded() || m_laenge <= 0 || faktor <= 0.0) return;
-    const double ganz = einheitJePixelGanz();
-    const double alt = einheitJePixel();
+    if (!isLoaded() || m_length <= 0 || factor <= 0.0) return;
+    const double whole = unitsPerPixelWhole();
+    const double old = unitsPerPixel();
     // der Festpunkt: die Zeit unter `xFest` — ueber der Spalte der Namen die
     // an deren rechter Kante
-    const int x = std::max(xFest, headerWidth());
-    const double zeit = static_cast<double>(x - headerWidth() + m_rollX) * alt;
-    const double neu = std::max(m_feinsteJePixel, alt / faktor);
-    if (neu >= ganz * 0.999)
+    const int x = std::max(fixedX, headerWidth());
+    const double time = static_cast<double>(x - headerWidth() + m_rollX) * old;
+    const double fresh = std::max(m_finestPerPixel, old / factor);
+    if (fresh >= whole * 0.999)
     {
         // weiter heraus als die ganze Laenge geht es nicht
-        m_einheitJePixel = 0.0;
+        m_unitsPerPixel = 0.0;
         m_rollX = 0;
     }
     else
     {
-        m_einheitJePixel = neu;
-        m_rollX = std::clamp(static_cast<int>(std::floor(zeit / neu + 0.5)) - (x - headerWidth()), 0, rollXMax());
+        m_unitsPerPixel = fresh;
+        m_rollX = std::clamp(static_cast<int>(std::floor(time / fresh + 0.5)) - (x - headerWidth()), 0, rollXMax());
     }
     update();
-    Q_EMIT rollenGeaendert();
+    Q_EMIT scrollingChanged();
 }
 
-void Achse::setzeZoomZurueck()
+void Axis::resetZoom()
 {
-    zeigeZeitGanz();
-    setZeilenProzent(100);
+    showWholeTime();
+    setRowPercent(100);
 }
 
-QStringList Achse::zoomGesten()
+QStringList Axis::zoomGestures()
 {
     return {tr("Ctrl+Wheel — zoom the time"),
             tr("Alt+Wheel — zoom the row height"),
@@ -176,234 +176,234 @@ QStringList Achse::zoomGesten()
             tr("Middle mouse button — drag the view")};
 }
 
-void Achse::fuelleZoomMenue(QMenu& menu)
+void Axis::fillZoomMenu(QMenu& menu)
 {
     QMenu* zoom = menu.addMenu(tr("Zoom"));
-    QAction* fit = zoom->addAction(tr("Fit"), this, [this] { setzeZoomZurueck(); });
+    QAction* fit = zoom->addAction(tr("Fit"), this, [this] { resetZoom(); });
     fit->setShortcut(QKeySequence(Qt::CTRL | Qt::Key_0));  // nur als Anzeige — das Kuerzel fuehrt das Panel
     fit->setShortcutVisibleInContextMenu(true);
-    fit->setEnabled(zoomVerstellt());
+    fit->setEnabled(zoomChanged());
     zoom->addSeparator();
     // die Gesten zum Nachlesen (Entscheid Patrik ZO8: a) — grau, nichts zum Anklicken
-    for (const QString& geste : zoomGesten()) zoom->addAction(geste)->setEnabled(false);
+    for (const QString& gesture : zoomGestures()) zoom->addAction(gesture)->setEnabled(false);
 }
 
-void Achse::zeigeZeitGanz()
+void Axis::showWholeTime()
 {
-    if (zeitGanz()) return;
-    m_einheitJePixel = 0.0;
+    if (showsWholeTime()) return;
+    m_unitsPerPixel = 0.0;
     m_rollX = 0;
     update();
-    Q_EMIT rollenGeaendert();
+    Q_EMIT scrollingChanged();
 }
 
-int Achse::yVonZeile(int zeile) const
+int Axis::yOfRow(int row) const
 {
-    return zeileOben(zeile) + zeileHoch(zeile) / 2;
+    return rowTop(row) + rowHeight(row) / 2;
 }
 
-QSize Achse::sizeHint() const
+QSize Axis::sizeHint() const
 {
-    return {640, inhaltHoehe()};
+    return {640, contentHeight()};
 }
 
-QSize Achse::minimumSizeHint() const
+QSize Axis::minimumSizeHint() const
 {
     // das Lineal und zwei Zeilen: was nicht hineinpasst, rollt (S102)
-    return {headerWidth() + 160, kLinealHoehe + 2 * kZeilenHoehe};
+    return {headerWidth() + 160, kRulerHeight + 2 * kRowHeight};
 }
 
-int Achse::inhaltHoehe() const
+int Axis::contentHeight() const
 {
-    return kLinealHoehe + m_kopfZeilen * kopfHoch() + rowCount() * kanalHoch() + 4;
+    return kRulerHeight + m_headerRows * headerRowHeight() + rowCount() * channelHeight() + 4;
 }
 
-int Achse::zeileBei(int y) const
+int Axis::rowAt(int y) const
 {
-    if (y < kLinealHoehe) return kKeineZeile;
-    const int imInhalt = y + m_rollY;
-    const int zeilenOben = kLinealHoehe + m_kopfZeilen * kopfHoch();
-    if (imInhalt < zeilenOben)
-        return std::clamp((imInhalt - kLinealHoehe) / kopfHoch(), 0, m_kopfZeilen - 1) - m_kopfZeilen;
-    return (imInhalt - zeilenOben) / kanalHoch();
+    if (y < kRulerHeight) return kNoRow;
+    const int inContent = y + m_rollY;
+    const int rowsTop = kRulerHeight + m_headerRows * headerRowHeight();
+    if (inContent < rowsTop)
+        return std::clamp((inContent - kRulerHeight) / headerRowHeight(), 0, m_headerRows - 1) - m_headerRows;
+    return (inContent - rowsTop) / channelHeight();
 }
 
-bool Achse::namePasst(int hoch) const
+bool Axis::nameFits(int high) const
 {
-    return hoch >= fontMetrics().ascent();  // die Unterlaengen duerfen ueberstehen
+    return high >= fontMetrics().ascent();  // die Unterlaengen duerfen ueberstehen
 }
 
-void Achse::setZeilenProzent(int prozent, int yFest)
+void Axis::setRowPercent(int percent, int fixedY)
 {
-    prozent = std::clamp(prozent, kHoeheMin, kHoeheMax);
-    if (prozent == m_zeilenProzent) return;
+    percent = std::clamp(percent, kHeightMin, kHeightMax);
+    if (percent == m_rowPercent) return;
     // der Festpunkt: welche Zeile unter `yFest` liegt, und wie weit in ihr
-    const int y = std::max(yFest, kLinealHoehe);
-    const int zeile = zeileBei(y);
-    const double anteil = static_cast<double>(y - zeileOben(zeile)) / zeileHoch(zeile);
-    m_zeilenProzent = prozent;
+    const int y = std::max(fixedY, kRulerHeight);
+    const int row = rowAt(y);
+    const double share = static_cast<double>(y - rowTop(row)) / rowHeight(row);
+    m_rowPercent = percent;
     m_rollY = 0;  // `zeileOben` zaehlt jetzt vom Anfang des Inhalts
-    m_rollY = std::clamp(zeileOben(zeile) + static_cast<int>(anteil * zeileHoch(zeile) + 0.5) - y, 0,
+    m_rollY = std::clamp(rowTop(row) + static_cast<int>(share * rowHeight(row) + 0.5) - y, 0,
                          rollYMax());
     updateGeometry();
     update();
-    Q_EMIT rollenGeaendert();
-    Q_EMIT zeilenProzentGeaendert(m_zeilenProzent);
+    Q_EMIT scrollingChanged();
+    Q_EMIT rowPercentChanged(m_rowPercent);
 }
 
-int Achse::rollYMax() const
+int Axis::rollYMax() const
 {
-    return std::max(0, inhaltHoehe() - height());
+    return std::max(0, contentHeight() - height());
 }
 
-void Achse::setRollY(int y)
+void Axis::setRollY(int y)
 {
     y = std::clamp(y, 0, rollYMax());
     if (y == m_rollY) return;
     m_rollY = y;
     update();
-    Q_EMIT rollenGeaendert();
+    Q_EMIT scrollingChanged();
 }
 
-void Achse::passeRollenAn()
+void Axis::adjustScrolling()
 {
     m_rollY = std::clamp(m_rollY, 0, rollYMax());
     // passt die ganze Laenge beim festen Massstab wieder auf die Breite (das
     // Fenster ist breiter, der Inhalt kuerzer geworden), ist sie „ganz"
-    if (m_einheitJePixel > 0.0 && m_einheitJePixel >= einheitJePixelGanz() * 0.999) m_einheitJePixel = 0.0;
+    if (m_unitsPerPixel > 0.0 && m_unitsPerPixel >= unitsPerPixelWhole() * 0.999) m_unitsPerPixel = 0.0;
     m_rollX = std::clamp(m_rollX, 0, rollXMax());
-    Q_EMIT rollenGeaendert();
+    Q_EMIT scrollingChanged();
 }
 
-void Achse::resizeEvent(QResizeEvent* event)
+void Axis::resizeEvent(QResizeEvent* event)
 {
     QWidget::resizeEvent(event);
-    passeRollenAn();
+    adjustScrolling();
 }
 
-void Achse::loeseAltVomMenue(const QWheelEvent& event)
+void Axis::detachAltFromMenu(const QWheelEvent& event)
 {
     // Alt allein losgelassen schaltet unter Windows die Menueleiste auf
     // die Tastatur. Qt laesst das, sobald sich zwischen Druck und
     // Loslassen die Maus bewegt hat — das Rad zaehlt dabei nicht. Eine
     // Mausbewegung an ein Objekt ohne Wirkung holt es nach.
-    QObject niemand;
-    QMouseEvent bewegung(QEvent::MouseMove, event.position(), event.globalPosition(), Qt::NoButton, event.buttons(),
+    QObject nobody;
+    QMouseEvent motion(QEvent::MouseMove, event.position(), event.globalPosition(), Qt::NoButton, event.buttons(),
                          event.modifiers());
-    QCoreApplication::sendEvent(&niemand, &bewegung);
+    QCoreApplication::sendEvent(&nobody, &motion);
 }
 
-void Achse::wheelEvent(QWheelEvent* event)
+void Axis::wheelEvent(QWheelEvent* event)
 {
     // Entscheid Patrik ZO1: a (S102) — ohne Taste senkrecht rollen, Shift+Rad
     // waagrecht, Ctrl+Rad die Zeit zoomen, Alt+Rad die Zeilenhoehe,
     // Ctrl+Alt+Rad beides.
-    const QPoint grad = event->angleDelta();
-    const Qt::KeyboardModifiers tasten =
+    const QPoint degree = event->angleDelta();
+    const Qt::KeyboardModifiers keys =
         event->modifiers() & (Qt::ControlModifier | Qt::ShiftModifier | Qt::AltModifier);
     // mit einer Taste kann das System das Rad als waagrecht melden: es zaehlt die Achse, die sich bewegt
-    const int rad = grad.y() != 0 ? grad.y() : grad.x();
+    const int rad = degree.y() != 0 ? degree.y() : degree.x();
 
-    const bool zeit = tasten == Qt::ControlModifier || tasten == (Qt::ControlModifier | Qt::AltModifier);
-    const bool hoehe = tasten == Qt::AltModifier || tasten == (Qt::ControlModifier | Qt::AltModifier);
-    if (zeit || hoehe)
+    const bool time = keys == Qt::ControlModifier || keys == (Qt::ControlModifier | Qt::AltModifier);
+    const bool height = keys == Qt::AltModifier || keys == (Qt::ControlModifier | Qt::AltModifier);
+    if (time || height)
     {
         if (!isLoaded() || rad == 0)
         {
             event->ignore();
             return;
         }
-        if (zeit) zoomeZeit(std::pow(kZoomSchritt, rad / 120.0), static_cast<int>(event->position().x()));
-        if (hoehe)
+        if (time) zoomTime(std::pow(kZoomStep, rad / 120.0), static_cast<int>(event->position().x()));
+        if (height)
         {
             // die Hoehe geht in ganzen Schritten: ein feines Rad sammelt, bis es eine Raste ist
             m_radRest += rad;
-            const int rasten = m_radRest / 120;
-            m_radRest -= rasten * 120;
-            if (rasten != 0)
-                setZeilenProzent(m_zeilenProzent + rasten * kHoeheSchritt,
+            const int notches = m_radRest / 120;
+            m_radRest -= notches * 120;
+            if (notches != 0)
+                setRowPercent(m_rowPercent + notches * kHeightStep,
                                  static_cast<int>(event->position().y()));
-            loeseAltVomMenue(*event);
+            detachAltFromMenu(*event);
         }
         event->accept();  // auch am Anschlag: das Rad soll dann nichts anderes rollen
         return;
     }
     // 60 Pixel je Raste — etwa so weit wie die rollende Flaeche, in der die Achse bis S101 lag
-    const bool quer = tasten == Qt::ShiftModifier ||
-                      (tasten == Qt::NoModifier && std::abs(grad.x()) > std::abs(grad.y()));
-    if (quer)
+    const bool transverse = keys == Qt::ShiftModifier ||
+                      (keys == Qt::NoModifier && std::abs(degree.x()) > std::abs(degree.y()));
+    if (transverse)
     {
-        const int weg = tasten == Qt::ShiftModifier ? rad : grad.x();
-        const int vorher = m_rollX;
-        setRollX(m_rollX - weg * 60 / 120);
-        event->setAccepted(m_rollX != vorher);
+        const int path = keys == Qt::ShiftModifier ? rad : degree.x();
+        const int previous = m_rollX;
+        setRollX(m_rollX - path * 60 / 120);
+        event->setAccepted(m_rollX != previous);
         return;
     }
-    if (tasten != Qt::NoModifier || rollYMax() <= 0 || grad.y() == 0)
+    if (keys != Qt::NoModifier || rollYMax() <= 0 || degree.y() == 0)
     {
         event->ignore();
         return;
     }
-    const int vorher = m_rollY;
-    setRollY(m_rollY - grad.y() * 60 / 120);
-    event->setAccepted(m_rollY != vorher);
+    const int previous = m_rollY;
+    setRollY(m_rollY - degree.y() * 60 / 120);
+    event->setAccepted(m_rollY != previous);
 }
 
-void Achse::beginneSchwenken(QPoint ort)
+void Axis::beginPanning(QPoint place)
 {
-    m_schwenkt = true;
-    m_schwenkStart = ort;
-    m_schwenkRoll = QPoint(m_rollX, m_rollY);
+    m_isPanning = true;
+    m_panStart = place;
+    m_panScroll = QPoint(m_rollX, m_rollY);
     setCursor(Qt::ClosedHandCursor);
 }
 
-void Achse::schwenkeZu(QPoint ort)
+void Axis::panTo(QPoint place)
 {
     // der Inhalt folgt der Maus: nach rechts gezogen rollt er zurueck
-    setRollX(m_schwenkRoll.x() - (ort.x() - m_schwenkStart.x()));
-    setRollY(m_schwenkRoll.y() - (ort.y() - m_schwenkStart.y()));
+    setRollX(m_panScroll.x() - (place.x() - m_panStart.x()));
+    setRollY(m_panScroll.y() - (place.y() - m_panStart.y()));
 }
 
-void Achse::beendeSchwenken()
+void Axis::finishPanning()
 {
-    m_schwenkt = false;
+    m_isPanning = false;
     unsetCursor();
 }
 
-Achse::Flaechen Achse::flaechen() const
+Axis::Areas Axis::areas() const
 {
-    Flaechen f;
-    f.lineal = QRect(0, 0, width(), kLinealHoehe);
-    f.zeilen = QRect(0, kLinealHoehe, width(), std::max(0, height() - kLinealHoehe));
-    f.linealZeit = f.lineal.adjusted(headerWidth() - 1, 0, 0, 0);
-    f.zeilenZeit = f.zeilen.adjusted(headerWidth() - 1, 0, 0, 0);
+    Areas f;
+    f.ruler = QRect(0, 0, width(), kRulerHeight);
+    f.rows = QRect(0, kRulerHeight, width(), std::max(0, height() - kRulerHeight));
+    f.rulerTime = f.ruler.adjusted(headerWidth() - 1, 0, 0, 0);
+    f.rowsTime = f.rows.adjusted(headerWidth() - 1, 0, 0, 0);
     return f;
 }
 
-void Achse::zeichneLinealStriche(QPainter& p, std::int64_t schritt, int unten,
-                                 const std::function<QString(std::int64_t)>& beschriftung) const
+void Axis::drawRulerTicks(QPainter& p, std::int64_t step, int bottom,
+                                 const std::function<QString(std::int64_t)>& label) const
 {
     const QColor text = palette().color(QPalette::Text);
-    QColor linie = text;
-    linie.setAlpha(50);
+    QColor line = text;
+    line.setAlpha(50);
     // die Striche nur im sichtbaren Stueck Zeit: hineingezoomt waeren es sonst Tausende
-    const std::int64_t von = stelleVon(headerWidth()) / schritt * schritt;
-    const std::int64_t bis = std::min(m_laenge, stelleVon(width()) + schritt);
-    QFont klein = font();
-    klein.setPointSizeF(std::max(6.5, klein.pointSizeF() - 1.0));
-    p.setFont(klein);
-    for (std::int64_t stelle = von; stelle <= bis; stelle += schritt)
+    const std::int64_t from = positionOf(headerWidth()) / step * step;
+    const std::int64_t to = std::min(m_length, positionOf(width()) + step);
+    QFont tiny = font();
+    tiny.setPointSizeF(std::max(6.5, tiny.pointSizeF() - 1.0));
+    p.setFont(tiny);
+    for (std::int64_t position = from; position <= to; position += step)
     {
-        const int x = xVon(stelle);
-        p.setPen(linie);
-        p.drawLine(x, kLinealHoehe - 6, x, unten);
+        const int x = xOf(position);
+        p.setPen(line);
+        p.drawLine(x, kRulerHeight - 6, x, bottom);
         p.setPen(text);
-        const QString marke = beschriftung(stelle);
+        const QString marker = label(position);
         // am rechten Rand steht die Beschriftung links vom Strich, sonst waere sie abgeschnitten
-        if (x + 6 + p.fontMetrics().horizontalAdvance(marke) > width())
-            p.drawText(QRect(x - 83, 0, 80, kLinealHoehe - 4), Qt::AlignRight | Qt::AlignVCenter, marke);
+        if (x + 6 + p.fontMetrics().horizontalAdvance(marker) > width())
+            p.drawText(QRect(x - 83, 0, 80, kRulerHeight - 4), Qt::AlignRight | Qt::AlignVCenter, marker);
         else
-            p.drawText(QRect(x + 3, 0, 80, kLinealHoehe - 4), Qt::AlignLeft | Qt::AlignVCenter, marke);
+            p.drawText(QRect(x + 3, 0, 80, kRulerHeight - 4), Qt::AlignLeft | Qt::AlignVCenter, marker);
     }
     p.setFont(font());
 }
@@ -412,53 +412,53 @@ void Achse::zeichneLinealStriche(QPainter& p, std::int64_t schritt, int unten,
 // AchsenRahmen
 // =============================================================================
 
-AchsenRahmen::AchsenRahmen(Achse* achse, QWidget* parent) : QWidget(parent), m_achse(achse)
+AxisFrame::AxisFrame(Axis* axis, QWidget* parent) : QWidget(parent), m_axis(axis)
 {
-    m_senkrecht = new QScrollBar(Qt::Vertical, this);
-    m_senkrecht->setSingleStep(20);
-    m_waagrecht = new QScrollBar(Qt::Horizontal, this);
-    m_waagrecht->setSingleStep(20);
-    auto* gitter = new QGridLayout(this);
-    gitter->setContentsMargins(0, 0, 0, 0);
-    gitter->setSpacing(0);
-    gitter->addWidget(achse, 0, 0);
-    gitter->addWidget(m_senkrecht, 0, 1);
-    gitter->addWidget(m_waagrecht, 1, 0);
-    gitter->setRowStretch(0, 1);
-    gitter->setColumnStretch(0, 1);
-    connect(achse, &Achse::rollenGeaendert, this, &AchsenRahmen::gleicheAb);
-    connect(m_senkrecht, &QScrollBar::valueChanged, achse, &Achse::setRollY);
-    connect(m_waagrecht, &QScrollBar::valueChanged, achse, &Achse::setRollX);
+    m_vertical = new QScrollBar(Qt::Vertical, this);
+    m_vertical->setSingleStep(20);
+    m_horizontal = new QScrollBar(Qt::Horizontal, this);
+    m_horizontal->setSingleStep(20);
+    auto* gridValue = new QGridLayout(this);
+    gridValue->setContentsMargins(0, 0, 0, 0);
+    gridValue->setSpacing(0);
+    gridValue->addWidget(axis, 0, 0);
+    gridValue->addWidget(m_vertical, 0, 1);
+    gridValue->addWidget(m_horizontal, 1, 0);
+    gridValue->setRowStretch(0, 1);
+    gridValue->setColumnStretch(0, 1);
+    connect(axis, &Axis::scrollingChanged, this, &AxisFrame::syncScrollBars);
+    connect(m_vertical, &QScrollBar::valueChanged, axis, &Axis::setRollY);
+    connect(m_horizontal, &QScrollBar::valueChanged, axis, &Axis::setRollX);
     // ein gezogener Balken haelt das Mitlaufen an — sonst zoege die Abspielmarke ihn zurueck
-    for (QScrollBar* balken : {m_senkrecht, m_waagrecht})
+    for (QScrollBar* beam : {m_vertical, m_horizontal})
     {
-        connect(balken, &QScrollBar::sliderPressed, achse, [achse] { achse->halteMitlaufen(true); });
-        connect(balken, &QScrollBar::sliderReleased, achse, [achse] { achse->halteMitlaufen(false); });
+        connect(beam, &QScrollBar::sliderPressed, axis, [axis] { axis->holdFollowPlayhead(true); });
+        connect(beam, &QScrollBar::sliderReleased, axis, [axis] { axis->holdFollowPlayhead(false); });
     }
-    gleicheAb();
+    syncScrollBars();
 }
 
-void AchsenRahmen::gleicheAb()
+void AxisFrame::syncScrollBars()
 {
-    const int max = m_achse->rollYMax();
+    const int max = m_axis->rollYMax();
     {
-        const QSignalBlocker ruhe(m_senkrecht);
-        m_senkrecht->setRange(0, max);
+        const QSignalBlocker rest(m_vertical);
+        m_vertical->setRange(0, max);
         // eine Seite: was unter dem Lineal zu sehen ist
-        m_senkrecht->setPageStep(std::max(1, m_achse->height() - Achse::kLinealHoehe));
-        m_senkrecht->setValue(m_achse->rollY());
+        m_vertical->setPageStep(std::max(1, m_axis->height() - Axis::kRulerHeight));
+        m_vertical->setValue(m_axis->rollY());
     }
-    m_senkrecht->setVisible(max > 0);  // nur, wenn nicht alle Zeilen ins Fenster passen
+    m_vertical->setVisible(max > 0);  // nur, wenn nicht alle Zeilen ins Fenster passen
 
-    const int maxX = m_achse->rollXMax();
+    const int maxX = m_axis->rollXMax();
     {
-        const QSignalBlocker ruhe(m_waagrecht);
-        m_waagrecht->setRange(0, maxX);
+        const QSignalBlocker rest(m_horizontal);
+        m_horizontal->setRange(0, maxX);
         // eine Seite: die Zeit, die rechts der Namensspalte zu sehen ist
-        m_waagrecht->setPageStep(std::max(1, m_achse->width() - m_achse->headerWidth()));
-        m_waagrecht->setValue(m_achse->rollX());
+        m_horizontal->setPageStep(std::max(1, m_axis->width() - m_axis->headerWidth()));
+        m_horizontal->setValue(m_axis->rollX());
     }
-    m_waagrecht->setVisible(maxX > 0);  // nur, wenn in die Zeit hineingezoomt ist
+    m_horizontal->setVisible(maxX > 0);  // nur, wenn in die Zeit hineingezoomt ist
 }
 
 }  // namespace lumi::ui

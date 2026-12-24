@@ -190,7 +190,7 @@ void StepGrid::zoomTime(double factor, int fixedX)
 
 void StepGrid::setRowPercent(int percent)
 {
-    const int fresh = std::clamp(percent, kRowPercentMin, lumi::ui::Achse::kHoeheMax);
+    const int fresh = std::clamp(percent, kRowPercentMin, lumi::ui::Axis::kHeightMax);
     if (fresh == m_rowPercent) return;
     m_rowPercent = fresh;
     resize(sizeHint());
@@ -228,15 +228,15 @@ void StepGrid::wheelEvent(QWheelEvent* event)
         return;
     }
     if (time)
-        zoomTime(std::pow(lumi::ui::Achse::kZoomSchritt, notches / 120.0), static_cast<int>(event->position().x()));
+        zoomTime(std::pow(lumi::ui::Axis::kZoomStep, notches / 120.0), static_cast<int>(event->position().x()));
     if (height)
     {
         // the height goes in whole steps: a fine wheel accumulates until it is one notch
         m_radRest += notches;
         const int whole = m_radRest / 120;
         m_radRest -= whole * 120;
-        if (whole != 0) setRowPercent(m_rowPercent + whole * lumi::ui::Achse::kHoeheSchritt);
-        lumi::ui::Achse::loeseAltVomMenue(*event);
+        if (whole != 0) setRowPercent(m_rowPercent + whole * lumi::ui::Axis::kHeightStep);
+        lumi::ui::Axis::detachAltFromMenu(*event);
     }
     event->accept();
 }
@@ -842,7 +842,7 @@ void StepGrid::contextMenuEvent(QContextMenuEvent* event)
         menu.addAction(tr("Clear this step"), this, [this, here] { (void)clearStep(here); })->setEnabled(isSet);
     menu.addSeparator();
     menu.addAction(tr("Select all"), QKeySequence(Qt::CTRL | Qt::Key_A), this, [this] { markAll(); });
-    lumi::ui::zeigeMenue(menu, event->globalPos());
+    lumi::ui::showMenu(menu, event->globalPos());
 }
 
 // =============================================================================
@@ -903,7 +903,7 @@ void DrumEditor::setupUI()
     auto* fit = new QPushButton(tr("Fit"), this);
     fit->setObjectName(QStringLiteral("drumFit"));
     fit->setToolTip(tr("The whole pattern in width, the tracks at normal height") + QStringLiteral("\n") +
-                    lumi::ui::Achse::zoomGesten().mid(0, 5).join(QLatin1Char('\n')));
+                    lumi::ui::Axis::zoomGestures().mid(0, 5).join(QLatin1Char('\n')));
     connect(fit, &QPushButton::clicked, this, [this] { m_grid->fitTo(m_scrollArea->viewport()->width()); });
     header->addWidget(fit);
     header->addSpacing(8);
@@ -1527,7 +1527,7 @@ void DrumEditor::trackMenu(int track, QPoint place)
     }
     menu.addAction(tr("Rename track..."), this, [this, track, name = target->lanes[static_cast<std::size_t>(track)].name] {
         bool ok = false;
-        const QString fresh = lumi::ui::frageText(this, tr("Rename track"), tr("Name:"), name, &ok);
+        const QString fresh = lumi::ui::askText(this, tr("Rename track"), tr("Name:"), name, &ok);
         if (ok) renameTrack(track, fresh);
     });
     // 7b a: like the channels in the composer — also by dragging the name
@@ -1538,7 +1538,7 @@ void DrumEditor::trackMenu(int track, QPoint place)
     down->setObjectName(QStringLiteral("drumMoveTrackDown"));
     down->setEnabled(track + 1 < static_cast<int>(target->lanes.size()));
     menu.addAction(tr("Remove track"), this, [this, track] { deleteTrack(track); });
-    lumi::ui::zeigeMenue(menu, place);
+    lumi::ui::showMenu(menu, place);
 }
 
 void DrumEditor::setHint(const QString& text)
@@ -1557,7 +1557,7 @@ void DrumEditor::setPlaying(bool isPlaying, double step)
     if (isPlaying) m_grid->setSecondaryMarkers({});  // our own play: only the one marker
 }
 
-void DrumEditor::showMarker(double step, lumi::ui::Achse::Mitlaufen art, std::vector<double> beside)
+void DrumEditor::showMarker(double step, lumi::ui::Axis::FollowPlayhead art, std::vector<double> beside)
 {
     m_grid->setMarker(step);
     m_grid->setSecondaryMarkers(std::move(beside));
@@ -1566,7 +1566,7 @@ void DrumEditor::showMarker(double step, lumi::ui::Achse::Mitlaufen art, std::ve
     const int whole = static_cast<int>(step);
     const int inContent =
         m_grid->xFromStep(whole) + static_cast<int>((step - whole) * m_grid->stepWidth());
-    const int target = lumi::ui::Achse::rollFuerMarke(art, inContent, m_scrollArea->viewport()->width(), scrollBar->value());
+    const int target = lumi::ui::Axis::scrollForMarker(art, inContent, m_scrollArea->viewport()->width(), scrollBar->value());
     if (target != scrollBar->value()) scrollBar->setValue(target);  // the scroll bar clamps
 }
 
@@ -2103,7 +2103,7 @@ void DrumEditor::showKit()
 {
     m_kitButton->setText(kitText());  // the button draws the arrow of the menu itself
     // the file icon of the kits (S124, I2 a; A2 a: where a kit appears by name)
-    if (m_kitButton->icon().isNull()) m_kitButton->setIcon(lumi::ui::dateiArtIcon(QStringLiteral("lvkit")));
+    if (m_kitButton->icon().isNull()) m_kitButton->setIcon(lumi::ui::fileKindIcon(QStringLiteral("lvkit")));
     m_kitButton->setToolTip(tr("Choose a kit: every track takes the sound of its role, the steps stay. "
                               "\"(changed)\" means a track differs from the kit"));
     m_kitLine->setText(m_kitMessage);
@@ -2170,7 +2170,7 @@ void DrumEditor::fillKitMenu(QMenu* menu)
     menu->addSeparator();
     QAction* save = menu->addAction(tr("Save as kit..."), this, [this] {
         bool ok = false;
-        const QString title = lumi::ui::frageText(this, tr("Save as kit"), tr("Name of the kit:"), QString(), &ok);
+        const QString title = lumi::ui::askText(this, tr("Save as kit"), tr("Name of the kit:"), QString(), &ok);
         if (!ok || title.trimmed().isEmpty()) return;
         if (!saveAsKit(title).isEmpty()) return;
         // taken? Then ask whether to replace it
@@ -2286,7 +2286,7 @@ void DrumEditor::roleMenu(int track)
     menu.addSeparator();
     menu.addAction(tr("No role"), this, [this, track] { setRole(track, QString()); });
     const QWidget* label = m_tracks[static_cast<std::size_t>(track)].role;
-    lumi::ui::zeigeMenue(menu, label->mapToGlobal(QPoint(0, label->height())));
+    lumi::ui::showMenu(menu, label->mapToGlobal(QPoint(0, label->height())));
 }
 
 QStringList DrumEditor::missingRoles() const
@@ -2335,7 +2335,7 @@ void DrumEditor::newTrackClicked()
         menu.addAction(tr("%1 — from %2").arg(trackNameFrom(role), kit.title), this, [this, role] { (void)trackFromKit(role); });
     menu.addSeparator();
     menu.addAction(tr("Empty track"), this, [this] { addTrack(); });
-    lumi::ui::zeigeMenue(menu, m_newTrack->mapToGlobal(QPoint(0, m_newTrack->height())));
+    lumi::ui::showMenu(menu, m_newTrack->mapToGlobal(QPoint(0, m_newTrack->height())));
 }
 
 QString DrumEditor::saveAsKit(const QString& title, bool overwrite)

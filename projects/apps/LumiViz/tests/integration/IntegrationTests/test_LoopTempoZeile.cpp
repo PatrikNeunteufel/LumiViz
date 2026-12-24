@@ -67,10 +67,10 @@ void klick(QWidget& ziel, QPoint ort, Qt::KeyboardModifiers dazu = Qt::NoModifie
 /// Ein Rechtsklick; das Menue beantwortet `waehle` (nullptr = nichts).
 void rechtsklick(QWidget& ziel, QPoint ort, const std::function<QAction*(QMenu&)>& waehle)
 {
-    lumi::ui::setzeMenueBeobachterFuerTests(waehle);
+    lumi::ui::setMenuObserverForTests(waehle);
     QContextMenuEvent ereignis(QContextMenuEvent::Mouse, ort, ziel.mapToGlobal(ort));
     QCoreApplication::sendEvent(&ziel, &ereignis);
-    lumi::ui::setzeMenueBeobachterFuerTests({});
+    lumi::ui::setMenuObserverForTests({});
 }
 
 QAction* aktionMitText(QMenu& menue, const QString& anfang)
@@ -180,9 +180,9 @@ TEST_CASE("SPT-5 Tempo-Zeile in der Taktachse: Lage, Klick, Ziehen, Sprung, Menu
 
     // die Zeile direkt unter dem Lineal, ueber allen Kanaelen, zwei Kanalzeilen hoch
     const QRect zeile = achse.tempoRectangle();
-    CHECK(zeile.top() == BarRuler::kLinealHoehe);
+    CHECK(zeile.top() == BarRuler::kRulerHeight);
     CHECK(zeile.left() == achse.headerWidth());
-    CHECK(zeile.height() == 2 * BarRuler::kZeilenHoehe);
+    CHECK(zeile.height() == 2 * BarRuler::kRowHeight);
     CHECK(achse.channelAt(zeile.center().y()) == -1);
     CHECK(achse.currentTempoRange() == TempoRange{100.0, 140.0});
     CHECK(achse.tempoAtY(achse.yOfTempo(110.0)) == 110.0);
@@ -257,7 +257,7 @@ TEST_CASE("SPT-5 Tempo-Zeile in der Taktachse: Lage, Klick, Ziehen, Sprung, Menu
     CHECK(tempo()[1].bpm == 90.0);
 
     // Doppelklick: das Feld fuer das Tempo
-    lumi::ui::setzeDialogBeobachterFuerTests([](QDialog& dialog) {
+    lumi::ui::setDialogObserverForTests([](QDialog& dialog) {
         auto* feld = qobject_cast<QInputDialog*>(&dialog);
         REQUIRE(feld != nullptr);
         CHECK(feld->objectName() == QStringLiteral("loopTempoValueDialog"));
@@ -269,7 +269,7 @@ TEST_CASE("SPT-5 Tempo-Zeile in der Taktachse: Lage, Klick, Ziehen, Sprung, Menu
     QMouseEvent doppel(QEvent::MouseButtonDblClick, QPointF(vorn), QPointF(achse.mapToGlobal(vorn)), Qt::LeftButton,
                        Qt::LeftButton, Qt::NoModifier);
     QCoreApplication::sendEvent(&achse, &doppel);
-    lumi::ui::setzeDialogBeobachterFuerTests({});
+    lumi::ui::setDialogObserverForTests({});
     CHECK(zuletzt == QStringLiteral("Change tempo point"));
     CHECK(tempo()[0].bpm == 84.5);
 

@@ -74,7 +74,7 @@
 namespace
 {
 /// Das Hauptfenster als Eltern der Dialoge aus dem Menue.
-QWidget* hauptfenster()
+QWidget* mainWindow()
 {
     for (QWidget* w : QApplication::topLevelWidgets())
         if (qobject_cast<QMainWindow*>(w) != nullptr) return w;
@@ -231,7 +231,7 @@ void initMenuDefaults(MenuRegistry& registry)
             {"menu.file.publishfile", "menu.file", 510},
             "Publish a file...",
             [](ServiceContainer& svc) {
-                lumi::ui::zeigePublishDatei(hauptfenster(), lumi::ui::freezeTonVon(svc.tryResolve<IAudioEngine>()));
+                lumi::ui::showPublishFile(mainWindow(), lumi::ui::freezeAudioOf(svc.tryResolve<IAudioEngine>()));
             },
             {}, {}, ""
         },
@@ -242,8 +242,8 @@ void initMenuDefaults(MenuRegistry& registry)
             {"menu.file.importpackage", "menu.file", 520},
             "Import package...",
             [](ServiceContainer& svc) {
-                lumi::ui::zeigeImportPaket(hauptfenster(), QString(), svc.tryResolve<IEventBus>(),
-                                           lumi::ui::freezeTonVon(svc.tryResolve<IAudioEngine>()).rate);
+                lumi::ui::showImportPackage(mainWindow(), QString(), svc.tryResolve<IEventBus>(),
+                                           lumi::ui::freezeAudioOf(svc.tryResolve<IAudioEngine>()).rate);
             },
             {}, {}, ""
         },

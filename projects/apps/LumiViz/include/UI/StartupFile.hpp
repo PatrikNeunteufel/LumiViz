@@ -21,40 +21,40 @@
 #include <QString>
 #include <QStringList>
 
-namespace lumi::ui::startdatei
+namespace lumi::ui::startupfile
 {
 
 enum class Art
 {
-    Keine,       ///< keine Datei, oder eine, die LumiViz nicht oeffnet
+    None,       ///< keine Datei, oder eine, die LumiViz nicht oeffnet
     Preset,      ///< .avs, .milk, .lvfx, .lvfx2 — in die Effektkette
     Karaoke,     ///< .lvkar — in die Karaoke-Ebene, die Kette bleibt
-    Komposition  ///< .lvcomp — in den Composer
+    Composition  ///< .lvcomp — in den Composer
 };
 
-[[nodiscard]] inline Art art(const QString& pfad)
+[[nodiscard]] inline Art art(const QString& filePath)
 {
-    const QString endung = QFileInfo(pfad).suffix().toLower();
-    if (endung == QLatin1String("avs") || endung == QLatin1String("milk") ||
-        endung == QLatin1String("lvfx") || endung == QLatin1String("lvfx2"))
+    const QString extension = QFileInfo(filePath).suffix().toLower();
+    if (extension == QLatin1String("avs") || extension == QLatin1String("milk") ||
+        extension == QLatin1String("lvfx") || extension == QLatin1String("lvfx2"))
         return Art::Preset;
-    if (endung == QLatin1String("lvkar")) return Art::Karaoke;
-    if (endung == QLatin1String("lvcomp")) return Art::Komposition;
-    return Art::Keine;
+    if (extension == QLatin1String("lvkar")) return Art::Karaoke;
+    if (extension == QLatin1String("lvcomp")) return Art::Composition;
+    return Art::None;
 }
 
 /// Die Datei unter den Argumenten des Programms: die erste Angabe hinter dem
 /// Programmnamen, die kein Schalter ist (`-…`), eine vorhandene Datei benennt
 /// und von einer Art ist, die LumiViz oeffnet. Als absoluter Pfad — eine
 /// relative Angabe gilt ab dem Arbeitsverzeichnis. Leer = keine.
-[[nodiscard]] inline QString ausArgumenten(const QStringList& argumente)
+[[nodiscard]] inline QString fromArguments(const QStringList& arguments)
 {
-    for (qsizetype i = 1; i < argumente.size(); ++i)
+    for (qsizetype i = 1; i < arguments.size(); ++i)
     {
-        const QString& angabe = argumente[i];
-        if (angabe.startsWith(QLatin1Char('-'))) continue;
-        const QFileInfo datei(angabe);
-        if (datei.isFile() && art(angabe) != Art::Keine) return datei.absoluteFilePath();
+        const QString& spec = arguments[i];
+        if (spec.startsWith(QLatin1Char('-'))) continue;
+        const QFileInfo file(spec);
+        if (file.isFile() && art(spec) != Art::None) return file.absoluteFilePath();
     }
     return {};
 }
@@ -64,34 +64,34 @@ enum class Art
 /// Ungespeichertes. Sonst fragt der Empfaenger wie beim Doppelklick im Effect
 /// Browser. false = nichts gemeldet (keine Datei dieser Arten; eine
 /// Komposition oeffnet der Aufrufer).
-inline bool oeffne(IEventBus& bus, const QString& pfad, bool beimStart)
+inline bool openFile(IEventBus& bus, const QString& filePath, bool atStartup)
 {
-    switch (art(pfad))
+    switch (art(filePath))
     {
         case Art::Preset:
-            if (beimStart)
+            if (atStartup)
             {
-                startpreset::lade(bus, pfad);
+                startpreset::load(bus, filePath);
                 return true;
             }
-            switch (presetDateiArt(pfad))
+            switch (presetFileKind(filePath))
             {
-                case PresetDateiArt::Avs:
-                    bus.publish(ImportAvsPresetEvent{pfad.toStdString()});
+                case PresetFileKind::Avs:
+                    bus.publish(ImportAvsPresetEvent{filePath.toStdString()});
                     break;
-                case PresetDateiArt::Milk:
-                    bus.publish(ImportMilkPresetEvent{pfad.toStdString()});
+                case PresetFileKind::Milk:
+                    bus.publish(ImportMilkPresetEvent{filePath.toStdString()});
                     break;
-                case PresetDateiArt::Kette:
-                    bus.publish(LoadEffectChainEvent{pfad.toStdString()});
+                case PresetFileKind::Chain:
+                    bus.publish(LoadEffectChainEvent{filePath.toStdString()});
                     break;
             }
             return true;
         case Art::Karaoke:
-            bus.publish(LoadKaraokePresetEvent{pfad.toStdString()});
+            bus.publish(LoadKaraokePresetEvent{filePath.toStdString()});
             return true;
-        case Art::Keine:
-        case Art::Komposition:
+        case Art::None:
+        case Art::Composition:
             break;
     }
     return false;

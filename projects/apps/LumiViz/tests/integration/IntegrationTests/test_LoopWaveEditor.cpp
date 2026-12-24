@@ -366,7 +366,7 @@ TEST_SUITE("LoopWaveEditor")
             CHECK(b.zuletzt.findPattern(QStringLiteral("Voc"))->timeLanes.from(ControlLane::Expression).size() == 1);
             // das Menue: Clear lane
             QStringList eintraege;
-            lumi::ui::setzeMenueBeobachterFuerTests([&](QMenu& menue) -> QAction* {
+            lumi::ui::setMenuObserverForTests([&](QMenu& menue) -> QAction* {
                 QAction* leeren = nullptr;
                 for (QAction* a : menue.actions())
                 {
@@ -378,7 +378,7 @@ TEST_SUITE("LoopWaveEditor")
             const QPoint frei(200, f->laneTop() + 20);
             QContextMenuEvent rechts(QContextMenuEvent::Mouse, frei, f->mapToGlobal(frei));
             QCoreApplication::sendEvent(f, &rechts);
-            lumi::ui::setzeMenueBeobachterFuerTests({});
+            lumi::ui::setMenuObserverForTests({});
             CHECK(eintraege == QStringList{QStringLiteral("Delete point (off)"), QStringLiteral("Clear lane")});
             CHECK(b.gemeldet.back() == QStringLiteral("Clear lane"));
             CHECK(b.zuletzt.findPattern(QStringLiteral("Voc"))->timeLanes.from(ControlLane::Expression).empty());
@@ -584,7 +584,7 @@ TEST_SUITE("LoopWaveEditor")
         REQUIRE(noten().size() == 2);
         CHECK(noten()[0].end == doctest::Approx(0.75).epsilon(0.02));
         QStringList eintraege;
-        lumi::ui::setzeMenueBeobachterFuerTests([&](QMenu& menue) -> QAction* {
+        lumi::ui::setMenuObserverForTests([&](QMenu& menue) -> QAction* {
             QAction* verbinden = nullptr;
             for (QAction* a : menue.actions())
             {
@@ -597,7 +597,7 @@ TEST_SUITE("LoopWaveEditor")
         const QPoint links(static_cast<int>(f->xOfFile(0.6)), cY);
         QContextMenuEvent rechts(QContextMenuEvent::Mouse, links, f->mapToGlobal(links));
         QCoreApplication::sendEvent(f, &rechts);
-        lumi::ui::setzeMenueBeobachterFuerTests({});
+        lumi::ui::setMenuObserverForTests({});
         CHECK(eintraege == QStringList{QStringLiteral("Split here"), QStringLiteral("Join with next"),
                                        QStringLiteral("Delete note"), QStringLiteral("Clear notes")});
         CHECK(b.gemeldet.back() == QStringLiteral("Join notes"));

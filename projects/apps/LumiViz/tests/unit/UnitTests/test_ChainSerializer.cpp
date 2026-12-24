@@ -2683,7 +2683,7 @@ TEST_SUITE("Ungespeicherte Aenderungen")
     // .lvfx/.lvfx2 — sonst verhaelt es sich wie Save As.
     TEST_CASE("Save gegen Save As: still nur in die eigene Datei mit passender Endung")
     {
-        using lumi::ui::stillSpeicherbar;
+        using lumi::ui::silentlySavable;
         QTemporaryDir eigen;
         QTemporaryDir mitgeliefert;
         REQUIRE(eigen.isValid());
@@ -2703,29 +2703,29 @@ TEST_SUITE("Ungespeicherte Aenderungen")
         QDir(mitgeliefert.path()).mkpath(QStringLiteral("unter/ordner"));
         const QString tief = lege(mitgeliefert.filePath(QStringLiteral("unter/ordner/x.lvfx")));
 
-        CHECK(stillSpeicherbar(flach, false, geschuetzt));
-        CHECK(stillSpeicherbar(stapel, true, geschuetzt));
+        CHECK(silentlySavable(flach, false, geschuetzt));
+        CHECK(silentlySavable(stapel, true, geschuetzt));
         // neue Kette: kein laufendes Preset
-        CHECK_FALSE(stillSpeicherbar(QString(), false, geschuetzt));
+        CHECK_FALSE(silentlySavable(QString(), false, geschuetzt));
         // importiert: keine eigene Kette
-        CHECK_FALSE(stillSpeicherbar(avs, false, geschuetzt));
-        CHECK_FALSE(stillSpeicherbar(milk, false, geschuetzt));
+        CHECK_FALSE(silentlySavable(avs, false, geschuetzt));
+        CHECK_FALSE(silentlySavable(milk, false, geschuetzt));
         // die Endung muesste wechseln (Host-Gruppe dazu / weg)
-        CHECK_FALSE(stillSpeicherbar(flach, true, geschuetzt));
-        CHECK_FALSE(stillSpeicherbar(stapel, false, geschuetzt));
+        CHECK_FALSE(silentlySavable(flach, true, geschuetzt));
+        CHECK_FALSE(silentlySavable(stapel, false, geschuetzt));
         // mitgeliefert: nie still, auch nicht in Unterordnern und bei anderer Schreibweise
-        CHECK_FALSE(stillSpeicherbar(beispiel, false, geschuetzt));
-        CHECK_FALSE(stillSpeicherbar(tief, false, geschuetzt));
-        CHECK_FALSE(stillSpeicherbar(beispiel.toUpper(), false, geschuetzt));
+        CHECK_FALSE(silentlySavable(beispiel, false, geschuetzt));
+        CHECK_FALSE(silentlySavable(tief, false, geschuetzt));
+        CHECK_FALSE(silentlySavable(beispiel.toUpper(), false, geschuetzt));
         // ein Ordner mit gleichem Namensanfang ist NICHT geschuetzt
-        CHECK(stillSpeicherbar(flach, false, {eigen.path().chopped(1)}));
+        CHECK(silentlySavable(flach, false, {eigen.path().chopped(1)}));
         // die Datei gibt es nicht mehr: lieber fragen
-        CHECK_FALSE(stillSpeicherbar(eigen.filePath(QStringLiteral("weg.lvfx")), false, geschuetzt));
+        CHECK_FALSE(silentlySavable(eigen.filePath(QStringLiteral("weg.lvfx")), false, geschuetzt));
 
-        CHECK(lumi::ui::kettenEndung(true) == QStringLiteral(".lvfx2"));
-        CHECK(lumi::ui::kettenEndung(false) == QStringLiteral(".lvfx"));
+        CHECK(lumi::ui::chainExtension(true) == QStringLiteral(".lvfx2"));
+        CHECK(lumi::ui::chainExtension(false) == QStringLiteral(".lvfx"));
         // der Programmordner gilt immer als mitgeliefert
-        CHECK(lumi::ui::mitgelieferteOrdner().contains(QCoreApplication::applicationDirPath()));
+        CHECK(lumi::ui::bundledFolders().contains(QCoreApplication::applicationDirPath()));
     }
 
     TEST_CASE("Karaoke-Ebene: Vorgabe und geladenes Preset ungeaendert, Edit geaendert")

@@ -25,81 +25,81 @@ namespace lumi::composer
 {
 
 /// Fixed level: Vorgabe nach L3 a.
-inline constexpr double kAbgleichFestLufs = -14.0;
+inline constexpr double kMatchingFixedLufs = -14.0;
 
-struct AbgleichZeile
+struct MatchingRow
 {
-    int kanal = -1;
+    int channel = -1;
     int clip = -1;
-    QString datei;
+    QString file;
     bool loop = false;
-    std::int64_t einsatzMs = 0;  ///< Song: ab hier im Song; Loop: unbeachtet (ein Durchlauf)
-    std::int64_t dauerMs = 0;    ///< Song: so lange spielt der Clip
-    QString kanalName;
-    std::int32_t farbe = -1;
-    bool spielt = true;          ///< Kanal und Clip an — sonst grau, gemessen wird trotzdem
-    double gainVorherDb = 0.0;   ///< beim Oeffnen des Dialogs (bzw. als die Zeile dazukam)
+    std::int64_t onsetMs = 0;  ///< Song: ab hier im Song; Loop: unbeachtet (ein Durchlauf)
+    std::int64_t durationMs = 0;    ///< Song: so lange spielt der Clip
+    QString channelName;
+    std::int32_t color = -1;
+    bool isPlaying = true;          ///< Kanal und Clip an — sonst grau, gemessen wird trotzdem
+    double gainBeforeDb = 0.0;   ///< beim Oeffnen des Dialogs (bzw. als die Zeile dazukam)
     double gainDb = 0.0;         ///< im Dialog
-    std::optional<audio::Loudness> messung;
-    bool gemessenFehlgeschlagen = false;  ///< nicht lesbar: keine Werte, kein Vorschlag
+    std::optional<audio::Loudness> measurement;
+    bool measurementFailed = false;  ///< nicht lesbar: keine Werte, kein Vorschlag
 
     /// Derselbe Clip im Sinn des Neu-Lesens: dieselbe Datei, derselbe Ausschnitt.
-    [[nodiscard]] bool gleicherClip(const AbgleichZeile& o) const
+    [[nodiscard]] bool isSameClip(const MatchingRow& o) const
     {
-        return datei == o.datei && loop == o.loop && einsatzMs == o.einsatzMs && dauerMs == o.dauerMs;
+        return file == o.file && loop == o.loop && onsetMs == o.onsetMs && durationMs == o.durationMs;
     }
     /// Der Name des Clips: der Dateiname ohne Endung.
     [[nodiscard]] QString name() const;
 };
 
-class Abgleich
+class Matching
 {
 public:
     /// Je Ton-Clip aller Audio-Kanaele eine Zeile, in der Reihenfolge der Kanaele.
-    explicit Abgleich(const Komposition& komposition);
+    explicit Matching(const Composition& composition);
 
-    [[nodiscard]] const std::vector<AbgleichZeile>& zeilen() const { return m_zeilen; }
-    [[nodiscard]] std::vector<AbgleichZeile>& zeilen() { return m_zeilen; }
+    [[nodiscard]] const std::vector<MatchingRow>& rows() const { return m_rows; }
+    [[nodiscard]] std::vector<MatchingRow>& rows() { return m_rows; }
     /// Die Zeile eines Clips, -1 = keine.
-    [[nodiscard]] int zeileVon(int kanal, int clip) const;
+    [[nodiscard]] int rowOf(int channel, int clip) const;
 
     // --- Ziel (L3 a) ----------------------------------------------------------
     /// Eine Zeile als Ziel; -1 = Fixed level.
-    void setzeZiel(int zeile);
-    [[nodiscard]] int ziel() const { return m_ziel; }
-    void setzeFestLufs(double lufs) { m_festLufs = lufs; }
-    [[nodiscard]] double festLufs() const { return m_festLufs; }
+    void setTarget(int row);
+    [[nodiscard]] int target() const { return m_target; }
+    void setFixedLufs(double lufs) { m_fixedLufs = lufs; }
+    [[nodiscard]] double fixedLufs() const { return m_fixedLufs; }
     /// Die lauteste gemessene Zeile, -1 = noch keine gemessen.
-    [[nodiscard]] int lauteste() const;
+    [[nodiscard]] int loudest() const;
 
     // --- Vorschlag ------------------------------------------------------------
     /// Das vorgeschlagene Gain einer Zeile in dB, geklemmt auf
     /// `kGainMinDb`…`kGainMaxDb`. nullopt = sie oder das Ziel ist nicht
     /// gemessen, oder still.
-    [[nodiscard]] std::optional<double> vorschlag(int zeile) const;
+    [[nodiscard]] std::optional<double> suggestion(int row) const;
     /// Die Spitze, die sie mit dem Vorschlag haette, in dBFS; nullopt = keiner.
-    [[nodiscard]] std::optional<double> spitzeMitVorschlag(int zeile) const;
+    [[nodiscard]] std::optional<double> peakWithSuggestion(int row) const;
     /// Jede Zeile mit Vorschlag bekommt ihn als Gain (Use suggestions).
     /// Liefert, wie viele sich geaendert haben.
-    int uebernimmVorschlaege();
+    int applySuggestions();
 
     // --- Komposition ----------------------------------------------------------
     /// `in` mit den Gains des Dialogs (`imDialog`) oder denen von vorher.
-    [[nodiscard]] Komposition mitGains(const Komposition& in, bool imDialog) const;
+    [[nodiscard]] Composition withGains(const Composition& in, bool imDialog) const;
     /// Hat eine Zeile ein anderes Gain als vorher?
-    [[nodiscard]] bool geaendert() const;
+    [[nodiscard]] bool changed() const;
     /// Die Komposition hat sich geaendert: Liste neu lesen. `neu` traegt keine
     /// Vorschau (sie kommt von aussen, etwa Ctrl+Z): ihr Gain ist das neue
     /// „vorher" jeder Zeile. Zeilen desselben Clips behalten ihre Messung und,
     /// wenn im Dialog geaendert, ihr Gain im Dialog; sonst folgt es `neu`. Das Ziel folgt seinem Clip; fehlt er, gilt
     /// die lauteste. Liefert die Zeilen, die neu gemessen werden muessen.
-    std::vector<int> liesNeu(const Komposition& neu);
+    std::vector<int> reread(const Composition& fresh);
 
 private:
-    static std::vector<AbgleichZeile> lies(const Komposition& komposition);
-    std::vector<AbgleichZeile> m_zeilen;
-    int m_ziel = -1;
-    double m_festLufs = kAbgleichFestLufs;
+    static std::vector<MatchingRow> read(const Composition& composition);
+    std::vector<MatchingRow> m_rows;
+    int m_target = -1;
+    double m_fixedLufs = kMatchingFixedLufs;
 };
 
 }  // namespace lumi::composer

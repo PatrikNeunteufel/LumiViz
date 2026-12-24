@@ -254,7 +254,7 @@ void LoopPanel::askForTags()
     formLayout->addRow(buttons);
     connect(buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
     connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
-    if (lumi::ui::fuehreDialogAus(dialog) != QDialog::Accepted) return;
+    if (lumi::ui::executeDialog(dialog) != QDialog::Accepted) return;
     LoopTags tags;
     tags.title = title->text().trimmed();
     tags.artist = artist->text().trimmed();
@@ -275,7 +275,7 @@ void LoopPanel::setupUI()
     // long as a loop is loaded
     m_fileIcon = new QLabel(this);
     m_fileIcon->setObjectName(QStringLiteral("loopFileIcon"));
-    if (const QIcon marker = lumi::ui::dateiArtIcon(QStringLiteral("lvloop")); !marker.isNull())
+    if (const QIcon marker = lumi::ui::fileKindIcon(QStringLiteral("lvloop")); !marker.isNull())
         m_fileIcon->setPixmap(marker.pixmap(18, 18));
     m_fileIcon->setVisible(false);
     m_fileRow = new QLabel(this);
@@ -358,7 +358,7 @@ void LoopPanel::setupUI()
     m_fit = new QPushButton(tr("Fit"), this);
     m_fit->setObjectName(QStringLiteral("loopFit"));
     m_fit->setToolTip(tr("Show the whole loop, rows in normal height (Ctrl+0)") + QLatin1Char('\n') +
-                      lumi::ui::Achse::zoomGesten().join(QLatin1Char('\n')));
+                      lumi::ui::Axis::zoomGestures().join(QLatin1Char('\n')));
     playLayout->addWidget(m_play);
     playLayout->addWidget(bpmName);
     playLayout->addWidget(m_bpm);
@@ -412,13 +412,13 @@ void LoopPanel::setupUI()
     outer->addLayout(playLayout);
 
     m_barRuler = new BarRuler(this);
-    m_barRuler->setZeilenProzent(QSettings().value(QLatin1String(kRowPercent), 100).toInt());
+    m_barRuler->setRowPercent(QSettings().value(QLatin1String(kRowPercent), 100).toInt());
     // Stage 15e: the bar ruler reads wave files via the engine, as it is at the time of reading
     m_barRuler->setDecoder([this](const QString& file, int rate, double maxSeconds) {
         IAudioEngine* engine = services().tryResolve<IAudioEngine>();
         return engine != nullptr ? engine->decodeStereo(file, rate, maxSeconds) : std::vector<float>{};
     });
-    outer->addWidget(new lumi::ui::AchsenRahmen(m_barRuler, this), 1);
+    outer->addWidget(new lumi::ui::AxisFrame(m_barRuler, this), 1);
 
     m_clipRow = new QLabel(this);
     m_clipRow->setObjectName(QStringLiteral("loopClip"));
@@ -446,9 +446,9 @@ void LoopPanel::setupUI()
     connect(m_saveAs, &QPushButton::clicked, this, [this] { (void)saveWithDialog(true); });
     // Publish (Publish_Konzept.md P2 a): the saved file; if unsaved, it offers to save
     connect(m_publish, &QPushButton::clicked, this, [this] {
-        lumi::ui::veroeffentlicheAusFenster(this, lumi::package::Art::Loop, m_file, m_file.isEmpty() || unsaved(),
+        lumi::ui::publishFromWindow(this, lumi::package::Art::Loop, m_file, m_file.isEmpty() || unsaved(),
                                             [this] { return saveWithDialog(m_file.isEmpty()) ? m_file : QString(); },
-                                            lumi::ui::freezeTonVon(services().tryResolve<IAudioEngine>()));
+                                            lumi::ui::freezeAudioOf(services().tryResolve<IAudioEngine>()));
     });
     connect(m_play, &QPushButton::clicked, this, [this] {
         if (m_loopPlayer.isPlaying() && !isPreviewing())
@@ -465,10 +465,10 @@ void LoopPanel::setupUI()
     connect(m_beats, &QSpinBox::valueChanged, this, [this](int beats) { setGrid(beats, m_perBeat->value()); });
     connect(m_perBeat, &QSpinBox::valueChanged, this, [this](int perBeat) { setGrid(m_beats->value(), perBeat); });
     connect(m_swing, &QDoubleSpinBox::valueChanged, this, [this](double percent) { setSwing(percent / 100.0); });
-    connect(m_fit, &QPushButton::clicked, m_barRuler, &BarRuler::setzeZoomZurueck);
+    connect(m_fit, &QPushButton::clicked, m_barRuler, &BarRuler::resetZoom);
     auto* fitShortcut = new QShortcut(QKeySequence(Qt::CTRL | Qt::Key_0), this);
     fitShortcut->setContext(Qt::WidgetWithChildrenShortcut);
-    connect(fitShortcut, &QShortcut::activated, m_barRuler, &BarRuler::setzeZoomZurueck);
+    connect(fitShortcut, &QShortcut::activated, m_barRuler, &BarRuler::resetZoom);
 
     connect(m_barRuler, &BarRuler::edited, this, &LoopPanel::edit);
     connect(m_barRuler, &BarRuler::selectionChanged, this, &LoopPanel::showClip);
@@ -500,7 +500,7 @@ void LoopPanel::setupUI()
     connect(m_barRuler, &BarRuler::sourceRequested, this, [this](int channel, int start) { (void)restoreSourceOf(ClipPlace{channel, start}); });
     // B4 (S124): a click into the ruler — jump there, or start there
     connect(m_barRuler, &BarRuler::positionSelected, this, &LoopPanel::setStartPosition);
-    connect(m_barRuler, &BarRuler::zeilenProzentGeaendert, this,
+    connect(m_barRuler, &BarRuler::rowPercentChanged, this,
             [](int percent) { QSettings().setValue(QLatin1String(kRowPercent), percent); });
 }
 
@@ -613,7 +613,7 @@ bool LoopPanel::importMidiTracks(int bar)
     if (!file)
     {
         QMessageBox box(QMessageBox::Warning, title, message, QMessageBox::Ok, this);
-        lumi::ui::fuehreDialogAus(box);
+        lumi::ui::executeDialog(box);
         return false;
     }
     MidiWindow window(std::move(*file), filePath, &m_loop, bar, this);
@@ -644,7 +644,7 @@ bool LoopPanel::executeMidi(MidiWindow& window)
     });
     m_midi = &window;
     showStatus();
-    const bool imported = lumi::ui::fuehreDialogAus(window) == QDialog::Accepted;
+    const bool imported = lumi::ui::executeDialog(window) == QDialog::Accepted;
     m_midi = nullptr;
     finishPreview();
     return imported;
@@ -989,7 +989,7 @@ bool LoopPanel::openExport(std::optional<ClipPlace> clip)
         return engine != nullptr ? engine->decodeStereo(file, rate, maxSeconds) : std::vector<float>{};
     };
     ExportWindow window(std::move(templateValue), name, text, std::move(decoder), this);
-    (void)lumi::ui::fuehreDialogAus(window);
+    (void)lumi::ui::executeDialog(window);
     return true;
 }
 
@@ -1008,7 +1008,7 @@ bool LoopPanel::exportMidi(std::optional<int> channel)
     const QString title = channel ? tr("Export track as MIDI") : tr("Export MIDI");
     const auto notify = [this, &title](QMessageBox::Icon art, const QString& text) {
         QMessageBox box(art, title, text, QMessageBox::Ok, this);
-        lumi::ui::fuehreDialogAus(box);
+        lumi::ui::executeDialog(box);
     };
     Loop loop = m_loop;
     loop.sanitize();
@@ -1708,15 +1708,15 @@ void LoopPanel::showStatus()
     m_play->setToolTip(may ? tr("Play the loop from the start; the player pauses meanwhile")
                             : tr("The Composer plays the audio — start it in the Composer panel"));
     m_hint->setVisible(!may);
-    m_fit->setEnabled(m_barRuler->zoomVerstellt());
+    m_fit->setEnabled(m_barRuler->zoomChanged());
 
     // the playback marker; with Scroll with playhead the visible section follows it (W3 a), in the way set for the Composer
-    using FollowPlayhead = lumi::ui::Achse::Mitlaufen;
-    const FollowPlayhead art = !m_followPlayhead->isChecked()                  ? FollowPlayhead::Aus
-                          : followPlayheadPageWise()                 ? FollowPlayhead::Seitenweise
-                                                                   : FollowPlayhead::Stetig;
+    using FollowPlayhead = lumi::ui::Axis::FollowPlayhead;
+    const FollowPlayhead art = !m_followPlayhead->isChecked()                  ? FollowPlayhead::Off
+                          : followPlayheadPageWise()                 ? FollowPlayhead::PageWise
+                                                                   : FollowPlayhead::Continuous;
     // if a pattern plays on its own, the marker runs in the editor — the arrangement has no position for it
-    m_barRuler->setMitlaufen(arrangement >= 0.0 ? art : FollowPlayhead::Aus);
+    m_barRuler->setFollowPlayhead(arrangement >= 0.0 ? art : FollowPlayhead::Off);
     m_barRuler->setPlaying(arrangement >= 0.0);
     if (arrangement >= 0.0) m_barRuler->setPositionSteps(arrangement);
     m_barRuler->setSecondaryPositionSteps(beside);

@@ -49,7 +49,7 @@ namespace lumi::ui
 enum class MilkElement;
 }
 namespace lumi::ui {
-class PresetZeile;
+class PresetRow;
 class EffectPaletteWindow;
 }
 
@@ -144,7 +144,7 @@ public:
     struct KaraokeTrail {};
     MultiEffectPanel(ServiceContainer& services, KaraokeTrail, QWidget* parent = nullptr);
     /// Baum und Editor neu aus dem Visualizer lesen (nach einem Laden von aussen).
-    void baumNeuLesen();
+    void rereadTree();
 
     // --- Trail-Presets in der Kette (S92, Wunsch Patrik) — `TrailPresetStore` ---
     //
@@ -155,10 +155,10 @@ public:
     /// Liste -> als letztes Element hinein, ein Effekt -> direkt darunter,
     /// leer -> ans Ende der Kette. Die Liste mischt additiv ins Bild
     /// (`trailpresets::fuerKette`). false = gibt es nicht / kein Kettenbaum.
-    bool fuegeTrailPresetEin(const QString& name, const QList<int>& ziel);
+    bool insertTrailPreset(const QString& name, const QList<int>& targetCombo);
     /// Die Effect List an `path` samt Kindern als eigenes Trail-Preset
     /// speichern — ohne Dialog. false = keine Effect List oder Schreibfehler.
-    bool speichereAlsTrailPreset(const QList<int>& path, const QString& name);
+    bool saveAsTrailPreset(const QList<int>& path, const QString& name);
     /// Kontextmenue des Kettenbaums fuer den Knoten an `path` (leer = freie
     /// Flaeche): „Save as trail preset…" nur an einer Effect List, „Add trail
     /// preset" mit allen Trail-Presets immer. An einem Milkdrop-Knoten, einer
@@ -166,45 +166,45 @@ public:
     /// custom shape", „Add sprite…". Immer (S93): „Add module" mit den
     /// Favoriten und den zuletzt benutzten Modulen der Palette, „Add preset"
     /// mit den Favoriten und den zuletzt benutzten Presets der Kette.
-    void fuelleKettenMenue(class QMenu& menu, const QList<int>& path);
+    void fillChainMenu(class QMenu& menu, const QList<int>& path);
     /// Paletteneintrag einfuegen, bezogen auf `ziel` (S93; der Kern von „+",
     /// Doppelklick in der Palette und „Add module" im Kontextmenue): Liste
     /// oder Host-Gruppe -> hinein, Effekt -> direkt darunter, leer -> ans Ende;
     /// ein Milkdrop-Element in den Milkdrop-Knoten an `ziel`. Fuehrt
     /// „Recently used" der Palette nach. false = nichts eingefuegt.
-    bool fuegeModulEin(int paletteIndex, const QList<int>& ziel);
+    bool insertModule(int paletteIndex, const QList<int>& targetCombo);
     /// Preset-Datei als Presetverweis in die Kette einfuegen (S93) — derselbe
     /// Weg wie das Ziehen aus dem Effect Browser, der Ort wie bei
     /// `fuegeTrailPresetEin`. false = kein Kettenbaum, Datei unlesbar oder
     /// Tiefenregel (dann hat der Nutzer eine Meldung gesehen).
-    bool fuegePresetVerweisEin(const QString& datei, const QList<int>& ziel);
+    bool insertPresetLink(const QString& file, const QList<int>& targetCombo);
     /// Wave, Shape oder Sprite in den Milkdrop-Knoten an `anker` legen (der
     /// Knoten selbst, eine Sektion oder ein Element) und das Neue markieren.
     /// `bild` (nur Sprite): Bilddatei, wird als Image eingetragen. false =
     /// kein Milkdrop-Knoten oder Obergrenze erreicht.
-    bool fuegeMilkElementEin(lumi::ui::MilkElement art, const QList<int>& anker,
-                             const QString& bild = {});
+    bool insertMilkElementAt(lumi::ui::MilkElement art, const QList<int>& anchor,
+                             const QString& image = {});
     /// Auge der Wurzel des gebundenen Baums — im Trail-Modus „Trail on/off".
-    [[nodiscard]] bool wurzelAn();
-    void setWurzelAn(bool an);
+    [[nodiscard]] bool rootOn();
+    void setRootOn(bool an);
     ~MultiEffectPanel() override = default;
 
     // --- Karaoke-Ebene als Ganzes (nur im eingeschraenkten Modus sinnvoll) ---
     /// Karaoke-Preset laden; false = unlesbar oder keine Karaoke-Datei (die
     /// Ebene bleibt dann, wie sie ist).
-    bool karaokeLaden(const QString& datei, QStringList* report = nullptr);
+    bool loadKaraoke(const QString& file, QStringList* report = nullptr);
     /// Den Stand der Ebene in `datei` schreiben.
-    bool karaokeSpeichern(const QString& datei);
+    bool saveKaraoke(const QString& file);
     /// Zurueck auf das mitgelieferte Aussehen.
-    void karaokeVorgabe();
+    void karaokeDefaults();
     /// Die Ebene JETZT in ihre Ablage schreiben (sonst kurz nach jedem Edit).
-    void speichereKaraokeJetzt();
-    [[nodiscard]] bool hatHost() const { return m_host != nullptr; }
+    void saveKaraokeNow();
+    [[nodiscard]] bool hasHost() const { return m_host != nullptr; }
     /// Visualizer und Render-Mutex, an denen das Panel haengt (null ohne Host).
     [[nodiscard]] MultiEffectVisualizer* host() const { return m_host; }
     [[nodiscard]] QMutex* renderMutex() const { return m_mutex; }
     /// Zeigt die laufende Kette selbst Lyrics (dann tritt die Ebene zurueck)?
-    [[nodiscard]] bool ketteZeigtLyrics();
+    [[nodiscard]] bool chainShowsLyrics();
 
     /// Das Panel bringt seine Scrollareas selbst mit (aussen waagrecht, Baum
     /// und Editor senkrecht) — keine zweite von Qt-ADS darum (S78).
@@ -213,32 +213,32 @@ public:
     /// Welchen Baum des Visualizers das Panel bearbeitet (KE2, Entscheid K2 a):
     /// die Effektkette (Vorgabe) oder die Karaoke-Ebene (`karaokeKette()`).
     /// `KaraokeTrail`: nur die Trail-Liste der Ebene (deren Kind 1) als Wurzel.
-    enum class Baum { Kette, Karaoke, KaraokeTrail };
-    void setBaum(Baum baum);
-    [[nodiscard]] Baum baum() const { return m_baum; }
+    enum class Tree { Chain, Karaoke, KaraokeTrail };
+    void setTree(Tree tree);
+    [[nodiscard]] Tree tree() const { return m_treeKind; }
 
 private:
     /// Wurzel des gebundenen Baums — nur mit gesetztem m_host aufrufen.
-    [[nodiscard]] lumi::multieffect::ChainNode& wurzel();
+    [[nodiscard]] lumi::multieffect::ChainNode& rootNode();
     /// Den gebundenen Baum neu uebersetzen (unter dem Render-Mutex).
-    void uebersetze();
-    Baum m_baum = Baum::Kette;
+    void recompile();
+    Tree m_treeKind = Tree::Chain;
     /// Eingeschraenkter Modus: der Knoten, auf dem der Editor fest steht
     /// (leer = normaler Betrieb mit Baum).
-    QList<int> m_festerPfad;
+    QList<int> m_fixedPath;
     /// Nach jedem Neuaufbau des Baums: im eingeschraenkten Modus den festen
     /// Knoten wieder in den Editor holen.
-    void zeigeFestenKnoten();
-    QTimer* m_karaokeSpeichern = nullptr;  ///< sammelt Edits vor dem Schreiben
+    void showFixedNode();
+    QTimer* m_karaokeSaveTimer = nullptr;  ///< sammelt Edits vor dem Schreiben
     /// Preset-Zeile der Kette (S89) — nur im normalen Betrieb, nicht in den
     /// Reitern des Karaoke-Panels (das hat seine eigene).
-    lumi::ui::PresetZeile* m_presetZeile = nullptr;
-    void richteKaraokeSpeichernEin();
+    lumi::ui::PresetRow* m_presetRow = nullptr;
+    void setUpKaraokeSaving();
     /// Trail-Modus, unter dem Render-Mutex nach jeder Strukturaenderung: der
     /// Lyrics Trail steht wieder als Letztes auf der obersten Ebene.
-    void ordneKaraokeTrail();
+    void arrangeKaraokeTrail();
     /// Trail-Modus: ist `path` der feste Lyrics-Trail-Knoten? (unter dem Mutex)
-    [[nodiscard]] bool istFesterTrail(const QList<int>& path);
+    [[nodiscard]] bool isFixedTrail(const QList<int>& path);
 
     void setupUI();
     void connectToActiveVisualizer();
@@ -248,47 +248,47 @@ private:
     /// Baum neu aufbauen. `aufklappZustandBehalten` (S82): eingeklappte
     /// Container bleiben zu (Strukturaenderung); false = alles offen
     /// (frisch geladene Kette).
-    void rebuildTree(bool aufklappZustandBehalten = false);
+    void rebuildTree(bool keepExpansionState = false);
     /// Kamera-Freigabe-Dialog (S70): fragt EINMAL je geladener Kette nach,
     /// wenn sie eine Kamera-Quelle enthaelt und die Freigabe dieses App-Laufs
     /// noch fehlt — der Dialog selbst ist die ausdrueckliche Nutzeraktion
     /// des Kamera-Vertrags (Offene_Punkte §7). Laeuft queued nach rebuildTree.
-    void pruefeKameraFreigabe();
+    void checkCameraPermission();
     void addTreeItem(QTreeWidgetItem* parentItem,
                      const lumi::multieffect::ChainNode& node, QList<int> path);
     [[nodiscard]] lumi::multieffect::ChainNode* nodeAtPath(const QList<int>& path);
     /// Herkunfts-Kopf fuer den Shader-Export dieses Knotens (S72) — leer, wenn
     /// der Typ keine Herkunft traegt oder sie unbelegt ist. Nimmt den STAND
     /// BEIM AUFRUF, damit ein zwischenzeitlicher Import im Export landet.
-    [[nodiscard]] QString herkunftKopfFuer(const QList<int>& path);
+    [[nodiscard]] QString originHeaderFor(const QList<int>& path);
     /// Import-Hinweise des zuletzt geladenen ISF-Shaders je Knoten (S72).
     /// Sie stehen als Zeile IM PANEL, nicht in einem Dialog (Entscheid
     /// Patrik: "das sollte kein Dialogfeld zeigen sondern einfach im Panel
     /// stehn") — ein Dialog je Effekt beim Laden einer Kette waere eine
     /// Klickorgie. Bewusst nur zur Laufzeit: die Hinweise gelten dem eben
     /// geladenen Shader, nicht dem Preset.
-    QHash<std::uint64_t, QString> m_isfHinweise;
+    QHash<std::uint64_t, QString> m_isfHints;
     /// Zuletzt geladene/gespeicherte Knoten-Voreinstellung je Knoten (S83):
     /// die Preset-Combo zeigt sie nach dem Neuaufbau des Editors wieder an,
     /// nach der ersten Aenderung als „(unsaved) – Name" (Entscheid Patrik a).
     /// Nur zur Laufzeit, wie m_isfHinweise.
     /// Schluessel `nodeId/section/element` — section −1 = der Knoten selbst,
     /// sonst ein Milkdrop-Element (1 Wave, 2 Shape, 4 Sprite).
-    struct PresetMarke
+    struct PresetMarker
     {
         QString name;
-        bool geaendert{false};
+        bool changed{false};
         std::uint64_t nodeId{0};
         int section{-1};
         int element{-1};
     };
-    QHash<QString, PresetMarke> m_presetMarken;
+    QHash<QString, PresetMarker> m_presetMarkers;
     /// Combo der Preset-Zeile im offenen Editor (lebt mit m_propPage).
     QPointer<QComboBox> m_presetCombo;
-    QString m_presetComboSchluessel;
+    QString m_presetComboKey;
     /// Markiert die Voreinstellung als geaendert und zieht die Combo nach.
     /// Aufrufer: `mutate` (jede Parameter-Mutation laeuft dort durch).
-    void markierePresetGeaendert(const QString& schluessel);
+    void markPresetChanged(const QString& key);
     [[nodiscard]] QList<int> currentPath() const;
     /// All selected item paths (same parent, sorted by index). Falls back to the
     /// current item when the selection is empty.
@@ -310,7 +310,7 @@ private:
     /// Preset-Combo auf „(unsaved)".
     void mutate(const QList<int>& path,
                 const std::function<void(lumi::multieffect::ChainNode&)>& fn,
-                bool aendertVoreinstellung = true);
+                bool changesPreset = true);
     void mutateStructure(const std::function<void()>& fn);
     void setNodeEnabled(const QList<int>& path, bool enabled);
     /// „+": Palettenfenster oeffnen bzw. nach vorn holen (S79).
@@ -324,24 +324,24 @@ private:
     void onPresetFileDrop(const QStringList& files, QTreeWidgetItem* target, ChainDrop where);
     /// Einfuegeort eines Drops (Eltern-Pfad + Position, -1 = anhaengen) nach
     /// denselben Regeln wie beim Verschieben. Unter dem Render-Mutex.
-    void dropOrt(const QList<int>& targetPath, ChainDrop where, QList<int>& elternPfad,
+    void dropPlace(const QList<int>& targetPath, ChainDrop where, QList<int>& parentPath,
                  int& pos);
     /// Gemeinsamer Kern: neuen Knoten als `pos`-tes Kind von `parentPath`
     /// einfuegen (pos < 0 = anhaengen), markieren, Editor aufbauen.
     /// `datei` (S84): Preset-Datei fuer Eintraege mit `fromFile` — nicht leer
     /// = kein Dateidialog.
     bool insertPaletteNode(int paletteIndex, const QList<int>& parentPath, int pos,
-                           const QString& datei = {});
+                           const QString& file = {});
     /// Milkdrop-Element (Wave/Shape/Sprite) in den Milkdrop-Node an `anchorPath`.
     bool insertMilkElement(int paletteIndex, const QList<int>& anchorPath);
     /// „Preset as Group" (S82): Preset-Datei → Inhalt einer Host-Gruppe, mit
     /// Meldungen (Probleme, verschachtelte Gruppen). Leeres `datei` = Datei-
     /// dialog (setzt `datei`). false = abgebrochen oder unlesbar.
-    bool presetGruppeLaden(QString& datei,
-                           std::vector<lumi::multieffect::ChainNode>& outInhalt);
+    bool loadPresetGroup(QString& file,
+                           std::vector<lumi::multieffect::ChainNode>& outContent);
     /// Knoten umbenennen (S82) — unter dem Render-Mutex (aus mutate). Host-
     /// Gruppen bleiben eindeutig benannt, Host-Switcher-Listen ziehen mit.
-    void umbenennenLocked(lumi::multieffect::ChainNode& n, std::string neu);
+    void renameLocked(lumi::multieffect::ChainNode& n, std::string fresh);
     void onRemove();
     void onClone();
     void onMove(int delta);
@@ -366,14 +366,14 @@ private:
     /// Eintrag, Beschreibungstexte brechen um und duerfen die Seite nicht
     /// verbreitern,
     /// Code-Felder scrollen in sich. Doku: MultiEffectPanel.md §Feldbreiten.
-    void begrenzeFeldbreiten(QFormLayout* form);
+    void limitFieldWidths(QFormLayout* form);
     /// Mindestbreite des Editor-Bereichs = Mindestbreite der aktuellen Seite;
     /// ist das Dock schmaler, scrollt die aeussere Scrollarea seitlich (S78).
     /// Queued nach dem Aufbau: neue Kinder zaehlen erst, wenn sie gezeigt sind.
-    void aktualisiereMindestbreite();
+    void updateMinimumWidth();
     /// Breite zwischen Feld und Aussenkante des Editors (Innenrand, Rahmen,
     /// senkrechter Balken) — Baustein beider Mindestbreiten.
-    [[nodiscard]] int editorRahmen() const;
+    [[nodiscard]] int editorFrame() const;
     /// Zeile „Voreinstellung" (Laden/Speichern/Loeschen) — gilt fuer jeden
     /// Knotentyp, s. `NodePresetStore` und Knoten-Parameter-Konzept §3.
     /// `section`/`element` (S83): −1 = der Knoten; sonst ein Milkdrop-Element
@@ -423,7 +423,7 @@ private:
     bool m_selecting = false;  ///< guards recursive selection enforcement
     /// Kamera-Dialog schon gezeigt (je geladener Kette; Reset bei
     /// EffectChainChangedEvent/setHost — Struktur-Edits fragen nicht erneut).
-    bool m_kameraDialogGezeigt = false;
+    bool m_cameraDialogShown = false;
 
     /// Non-null backing for the gradient combo's preview delegate (the delegate
     /// renders each preset into its own temp module; it only needs a live ptr).

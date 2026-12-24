@@ -38,48 +38,48 @@ class QPushButton;
 namespace lumi::composer
 {
 
-class Formflaeche : public QWidget
+class ShapeCanvas : public QWidget
 {
     Q_OBJECT
 
 public:
-    explicit Formflaeche(QWidget* parent = nullptr);
+    explicit ShapeCanvas(QWidget* parent = nullptr);
 
     /// Die Form, die gezeigt wird; eine laufende Bewegung der Maus endet.
-    void setForm(const Pegelform& form);
-    [[nodiscard]] const Pegelform& form() const { return m_form; }
+    void setForm(const LevelShape& form);
+    [[nodiscard]] const LevelShape& form() const { return m_form; }
     /// Die Flaeche zeigt die Wirkung am Clip (Entscheid Patrik S96): `rueckwaerts`
     /// = als Ausblendung, an der y-Achse gespiegelt; `gekippt` = oben und unten
     /// getauscht. Die Form selbst bleibt, wie sie ist — nur die Ansicht wechselt.
-    void setAnsicht(bool rueckwaerts, bool gekippt);
-    [[nodiscard]] bool rueckwaerts() const { return m_rueckwaerts; }
-    [[nodiscard]] bool gekippt() const { return m_gekippt; }
+    void setView(bool backward, bool flipped);
+    [[nodiscard]] bool backward() const { return m_backward; }
+    [[nodiscard]] bool flipped() const { return m_flipped; }
     /// Aus: nur ansehen.
-    void setBearbeitbar(bool an);
-    [[nodiscard]] bool bearbeitbar() const { return m_bearbeitbar; }
+    void setEditable(bool an);
+    [[nodiscard]] bool editable() const { return m_editable; }
 
     // --- Schritte (auch fuer Tests); jeder meldet `geaendert` ----------------
     /// Einen Punkt setzen; er uebernimmt die Form des Abschnitts, in den er faellt.
-    void fuegePunktEin(double x, double y);
+    void insertPoint(double x, double y);
     /// Einen Punkt wegnehmen — nicht den ersten, nicht den letzten.
-    void loeschePunkt(int punkt);
+    void deletePoint(int point);
     /// Die Form des Abschnitts, der bei `punkt` beginnt.
-    void setzeAbschnittForm(int punkt, Kurvenform form);
+    void setSectionShape(int point, CurveShape form);
 
     // --- Geometrie (auch fuer Tests) ----------------------------------------
     /// Wo der Punkt (x, y) DER FORM auf der Flaeche liegt — in der Ansicht.
-    [[nodiscard]] QPoint ortVon(double x, double y) const;
-    [[nodiscard]] QPoint punktOrt(int punkt) const;
+    [[nodiscard]] QPoint placeOf(double x, double y) const;
+    [[nodiscard]] QPoint pointPlace(int point) const;
     /// Einer der zwei Bézier-Anfasser (`nr` 0 oder 1) des Abschnitts, der bei
     /// `punkt` beginnt; (-1,-1) = der Abschnitt ist keine Bézier-Kurve.
-    [[nodiscard]] QPoint anfasserOrt(int punkt, int nr) const;
+    [[nodiscard]] QPoint handlePlace(int point, int nr) const;
     /// Der Punkt unter `ort`, -1 = keiner.
-    [[nodiscard]] int punktBei(QPoint ort) const;
-    [[nodiscard]] int gewaehlterPunkt() const { return m_gewaehlt; }
+    [[nodiscard]] int pointAt(QPoint place) const;
+    [[nodiscard]] int selectedPoint() const { return m_selected; }
 
 Q_SIGNALS:
     /// Ein Schritt ist fertig (Maus losgelassen, Punkt gesetzt, Form gewaehlt).
-    void geaendert(const lumi::composer::Pegelform& form, const QString& was);
+    void changed(const lumi::composer::LevelShape& form, const QString& was);
 
 protected:
     void paintEvent(QPaintEvent* event) override;
@@ -93,92 +93,92 @@ protected:
     [[nodiscard]] QSize minimumSizeHint() const override { return {200, 140}; }
 
 private:
-    [[nodiscard]] QRect feld() const;
-    [[nodiscard]] double xVon(int px) const;
-    [[nodiscard]] double yVon(int py) const;
+    [[nodiscard]] QRect field() const;
+    [[nodiscard]] double xOf(int px) const;
+    [[nodiscard]] double yOf(int py) const;
     /// Der Abschnitt, in den `x` faellt: der Punkt, bei dem er beginnt.
-    [[nodiscard]] int abschnittBei(double x) const;
+    [[nodiscard]] int sectionAt(double x) const;
     /// Darf der Punkt in dieser Richtung bewegt werden?
-    [[nodiscard]] bool festX(int punkt) const;
-    [[nodiscard]] bool festY(int punkt) const;
+    [[nodiscard]] bool isFixedX(int point) const;
+    [[nodiscard]] bool isFixedY(int point) const;
 
-    Pegelform m_form;
-    bool m_bearbeitbar = true;
-    bool m_rueckwaerts = false;
-    bool m_gekippt = false;
-    int m_gewaehlt = -1;
+    LevelShape m_form;
+    bool m_editable = true;
+    bool m_backward = false;
+    bool m_flipped = false;
+    int m_selected = -1;
 
-    enum class Zug
+    enum class Drag
     {
-        Keiner,
-        Punkt,
-        Anfasser,
+        None,
+        Point,
+        Handle,
     };
-    Zug m_zug = Zug::Keiner;
-    int m_zugPunkt = -1;
-    int m_zugNr = 0;       ///< welcher Anfasser
-    bool m_bewegt = false;
-    Pegelform m_vorZug;
+    Drag m_drag = Drag::None;
+    int m_dragPoint = -1;
+    int m_dragHandleIndex = 0;       ///< welcher Anfasser
+    bool m_moved = false;
+    LevelShape m_beforeDrag;
 };
 
-class KurvenFenster : public QWidget
+class CurveWindow : public QWidget
 {
     Q_OBJECT
 
 public:
-    explicit KurvenFenster(QWidget* parent = nullptr);
+    explicit CurveWindow(QWidget* parent = nullptr);
 
     /// Das Teil eines Clips zeigen. `clip` nullptr oder ein Teil, das der Clip
     /// nicht hat: das Fenster ist leer und sagt, wie man eine Kurve oeffnet.
-    void zeige(const VisualClip* clip, Teil teil, const QString& name, bool bearbeitbar);
-    [[nodiscard]] Teil teil() const { return m_teil; }
-    [[nodiscard]] bool hatKurve() const { return m_hat; }
-    [[nodiscard]] Formflaeche* flaeche() const { return m_flaeche; }
+    void showState(const VisualClip* clip, Part part, const QString& name, bool editable);
+    [[nodiscard]] Part part() const { return m_part; }
+    [[nodiscard]] bool hasCurve() const { return m_hasValue; }
+    [[nodiscard]] ShapeCanvas* area() const { return m_canvas; }
 
     // --- Presets (auch fuer Tests) -------------------------------------------
     /// Die Form eines Presets dieser Art laden. false = gibt es nicht.
-    bool ladePreset(const QString& name);
+    bool loadPreset(const QString& name);
     /// Die gezeigte Form als eigenes Preset speichern.
-    bool speicherePreset(const QString& name);
+    bool savePreset(const QString& name);
     /// Das eigene Preset loeschen. false = mitgeliefert oder gibt es nicht.
-    bool loeschePreset(const QString& name);
+    bool deletePreset(const QString& name);
 
 Q_SIGNALS:
     /// Der Clip mit der Aenderung — das Panel fuehrt sie aus.
-    void clipGeaendert(const lumi::composer::VisualClip& clip, const QString& was);
+    void clipChanged(const lumi::composer::VisualClip& clip, const QString& was);
 
 private:
     void setupUI();
     /// Die Liste der Presets neu lesen und das waehlen, das der Form gleicht.
-    void zeigePresets();
+    void showPresets();
     /// Die Felder unten aus `m_clip`.
-    void zeigeWerte();
-    [[nodiscard]] Pegelform* form();
+    void showValues();
+    [[nodiscard]] LevelShape* form();
     [[nodiscard]] FormArt art() const;
     /// Eine Aenderung an Dauer, Weite oder Lage: erst den sichtbaren Stand
     /// festschreiben (Entscheid Patrik S96), dann `tu`, dann melden.
     template <typename Tu>
-    void aendereWert(const QString& was, Tu tu);
+    void changeValue(const QString& was, Tu tu);
 
     VisualClip m_clip;
-    Teil m_teil;
-    bool m_hat = false;
-    bool m_bearbeitbar = false;
+    Part m_part;
+    bool m_hasValue = false;
+    bool m_editable = false;
 
-    QLabel* m_titel = nullptr;
+    QLabel* m_title = nullptr;
     QComboBox* m_presets = nullptr;
-    QPushButton* m_speichern = nullptr;
-    QPushButton* m_loeschen = nullptr;
-    Formflaeche* m_flaeche = nullptr;
-    QLabel* m_hinweis = nullptr;
-    QLabel* m_ansicht = nullptr;        ///< sagt, wenn die Flaeche gespiegelt zeigt
-    QLabel* m_dauerTitel = nullptr;
-    QDoubleSpinBox* m_dauer = nullptr;  ///< Dauer der Blende bzw. Weite des Stuecks
-    QLabel* m_jetzt = nullptr;          ///< „now 2.1 s", wenn das Teil gestaucht ist
-    QLabel* m_lageTitel = nullptr;
-    QDoubleSpinBox* m_lage = nullptr;
-    QCheckBox* m_gekippt = nullptr;
-    QDoubleSpinBox* m_grund = nullptr;
+    QPushButton* m_save = nullptr;
+    QPushButton* m_delete = nullptr;
+    ShapeCanvas* m_canvas = nullptr;
+    QLabel* m_hint = nullptr;
+    QLabel* m_view = nullptr;        ///< sagt, wenn die Flaeche gespiegelt zeigt
+    QLabel* m_durationTitle = nullptr;
+    QDoubleSpinBox* m_duration = nullptr;  ///< Dauer der Blende bzw. Weite des Stuecks
+    QLabel* m_now = nullptr;          ///< „now 2.1 s", wenn das Teil gestaucht ist
+    QLabel* m_placementTitle = nullptr;
+    QDoubleSpinBox* m_placement = nullptr;
+    QCheckBox* m_flipped = nullptr;
+    QDoubleSpinBox* m_base = nullptr;
 };
 
 }  // namespace lumi::composer

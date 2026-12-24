@@ -461,7 +461,7 @@ TEST_SUITE("Loop Export")
         // jedes Fenster Export audio wird gefangen und nicht gezeigt
         QStringList clips;
         QStringList enthalten;
-        lumi::ui::setzeDialogBeobachterFuerTests([&](QDialog& d) {
+        lumi::ui::setDialogObserverForTests([&](QDialog& d) {
             if (auto* fenster = qobject_cast<ExportWindow*>(&d))
             {
                 clips << fenster->findChild<QLabel*>(QStringLiteral("exportClip"))->text();
@@ -498,15 +498,15 @@ TEST_SUITE("Loop Export")
 
         // --- der Composer: der Eintrag am Loop-Clip, auch ohne Edit, und das Fenster dazu
         using namespace lumi::composer;
-        Komposition k = neueKomposition();
-        REQUIRE(fuegeKanalEin(k, {}, KanalArt::Audio) == 1);
-        REQUIRE(fuegeSongEin(k, 1, beispielPfad("effects_demo.lvloop"), 10000, 20000) == 0);
+        Composition k = newComposition();
+        REQUIRE(insertChannel(k, {}, ChannelKind::Audio) == 1);
+        REQUIRE(insertSong(k, 1, beispielPfad("effects_demo.lvloop"), 10000, 20000) == 0);
         ComposerPanel panel(dienste);
-        panel.zeitachse()->resize(900, 320);
-        panel.zeitachse()->setKomposition(k, true);
-        (void)panel.zeitachse()->grab();
+        panel.timeline()->resize(900, 320);
+        panel.timeline()->setComposition(k, true);
+        (void)panel.timeline()->grab();
         QStringList namen;
-        lumi::ui::setzeMenueBeobachterFuerTests([&](QMenu& menue) -> QAction* {
+        lumi::ui::setMenuObserverForTests([&](QMenu& menue) -> QAction* {
             QAction* exportEintrag = nullptr;
             for (QAction* a : menue.actions())
             {
@@ -515,9 +515,9 @@ TEST_SUITE("Loop Export")
             }
             return exportEintrag;
         });
-        Zeitachse& achse = *panel.zeitachse();
-        REQUIRE_FALSE(achse.bearbeiten());
-        const QPoint ort(achse.xVon(20000), achse.yVonZeile(1) + 4);
+        Timeline& achse = *panel.timeline();
+        REQUIRE_FALSE(achse.edit());
+        const QPoint ort(achse.xOf(20000), achse.yOfRow(1) + 4);
         QContextMenuEvent ereignis(QContextMenuEvent::Mouse, ort, achse.mapToGlobal(ort));
         QCoreApplication::sendEvent(&achse, &ereignis);
         CHECK(namen.contains(QStringLiteral("composerExportLoopAudio")));
@@ -525,8 +525,8 @@ TEST_SUITE("Loop Export")
         CHECK(clips.back().startsWith(QStringLiteral("effects_demo in ")));
         CHECK(enthalten.back() ==
               QStringLiteral("the loop from 0:00 for 0:20, with its faders — without the composition's gain, fades and limiter"));
-        CHECK_FALSE(panel.oeffneLoopExport(0, 0));  // kein Audio-Kanal
-        lumi::ui::setzeMenueBeobachterFuerTests({});
-        lumi::ui::setzeDialogBeobachterFuerTests({});
+        CHECK_FALSE(panel.openLoopExport(0, 0));  // kein Audio-Kanal
+        lumi::ui::setMenuObserverForTests({});
+        lumi::ui::setDialogObserverForTests({});
     }
 }

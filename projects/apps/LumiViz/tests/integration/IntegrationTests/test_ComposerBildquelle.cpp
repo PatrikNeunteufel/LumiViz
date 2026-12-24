@@ -96,14 +96,14 @@ QString balkenPreset(const QTemporaryDir& dir, const QString& name, uint32_t far
     return pfad;
 }
 
-Kanal visualKanal(const QString& name, const QString& datei, std::int64_t start, std::int64_t ende)
+Channel visualKanal(const QString& name, const QString& datei, std::int64_t start, std::int64_t ende)
 {
     VisualClip c;
-    c.datei = datei;
+    c.file = datei;
     c.startMs = start;
-    c.endeMs = ende;
-    Kanal k;
-    k.art = KanalArt::Visual;
+    c.endMs = ende;
+    Channel k;
+    k.art = ChannelKind::Visual;
     k.name = name;
     k.clips = {c};
     return k;
@@ -193,23 +193,23 @@ TEST_SUITE("ComposerBildquelle")
         const QString balken = balkenPreset(dir, QStringLiteral("Balken.lvfx"), 0xFFFFFF);
 
         // Rot 0–1000 unten, Blau 500–1500 darueber, Balken 2000–4000
-        Komposition k;
-        k.kanaele.push_back(visualKanal(QStringLiteral("CH1"), rot, 0, 1000));
-        k.kanaele.push_back(visualKanal(QStringLiteral("CH2"), blau, 500, 1500));
-        k.kanaele.push_back(visualKanal(QStringLiteral("CH3"), balken, 2000, 4000));
+        Composition k;
+        k.channels.push_back(visualKanal(QStringLiteral("CH1"), rot, 0, 1000));
+        k.channels.push_back(visualKanal(QStringLiteral("CH2"), blau, 500, 1500));
+        k.channels.push_back(visualKanal(QStringLiteral("CH3"), balken, 2000, 4000));
 
         std::int64_t zeit = 0;  // die Wanduhr des Tests
-        Bildquelle quelle{Uhr([&zeit] { return zeit; })};
+        ImageSource quelle{Clock([&zeit] { return zeit; })};
         const QSize groesse(64, 48);
         QOpenGLFramebufferObject ziel(groesse);
-        quelle.setZiel(static_cast<int>(ziel.handle()));
-        quelle.setKomposition(k);
-        CHECK(quelle.uhr().laengeMs() == 4000);
-        CHECK_FALSE(quelle.uhr().laeuft());
+        quelle.setTarget(static_cast<int>(ziel.handle()));
+        quelle.setComposition(k);
+        CHECK(quelle.clock().lengthMs() == 4000);
+        CHECK_FALSE(quelle.clock().running());
 
         const float spektrum[4] = {0.1f, 0.2f, 0.3f, 0.4f};
         quelle.updateSpectrum(spektrum, 4);  // vor dem Anlegen: nur gemerkt
-        CHECK(quelle.debugAudioGereicht() == 0);
+        CHECK(quelle.debugAudioPassed() == 0);
 
         quelle.initialize();
         quelle.resize(groesse);
@@ -219,113 +219,113 @@ TEST_SUITE("ComposerBildquelle")
         // --- Stelle 0, Uhr steht: Rot; der neue Renderer bekommt das Gemerkte
         quelle.render(0.016f);
         CHECK(ziel.toImage().pixelColor(32, 24) == kRot);
-        CHECK(quelle.gemischteClips() == 1);
-        CHECK(quelle.gerechneteBilder() == 1);
+        CHECK(quelle.mixedClips() == 1);
+        CHECK(quelle.computedFrames() == 1);
         // Rot laeuft, Blau und Balken sind vorgewaermt (Vorlauf 2 s) — alle
         // drei bekommen das Gemerkte genau einmal
-        CHECK(quelle.rendererAnzahl() == 3);
-        CHECK(quelle.debugAudioGereicht() == 3);
+        CHECK(quelle.rendererCount() == 3);
+        CHECK(quelle.debugAudioPassed() == 3);
 
         // steht die Uhr, wird nicht neu gerechnet — das Bild bleibt
         quelle.render(0.016f);
         quelle.render(0.016f);
-        CHECK(quelle.gerechneteBilder() == 1);
+        CHECK(quelle.computedFrames() == 1);
         CHECK(ziel.toImage().pixelColor(32, 24) == kRot);
 
         // --- Sprung bei stehender Uhr: einmal rechnen, dann wieder stehen ----
-        quelle.uhr().springe(700);
+        quelle.clock().jumpTo(700);
         quelle.render(0.016f);
         CHECK(ziel.toImage().pixelColor(32, 24) == kBlau);  // Blau liegt ueber Rot
-        CHECK(quelle.gemischteClips() == 2);
-        CHECK(quelle.letzteStelleMs() == 700);
+        CHECK(quelle.mixedClips() == 2);
+        CHECK(quelle.lastPositionMs() == 700);
         quelle.render(0.016f);
-        CHECK(quelle.gerechneteBilder() == 2);
+        CHECK(quelle.computedFrames() == 2);
 
         // Audiodaten gehen an jeden vorhandenen Renderer
-        const int vorher = quelle.debugAudioGereicht();
+        const int vorher = quelle.debugAudioPassed();
         quelle.updateSpectrum(spektrum, 4);
-        CHECK(quelle.debugAudioGereicht() == vorher + quelle.rendererAnzahl());
+        CHECK(quelle.debugAudioPassed() == vorher + quelle.rendererCount());
 
         // --- Luecke: schwarz --------------------------------------------------
-        quelle.uhr().springe(1700);
+        quelle.clock().jumpTo(1700);
         quelle.render(0.016f);
         CHECK(ziel.toImage().pixelColor(32, 24) == kSchwarz);
-        CHECK(quelle.gemischteClips() == 0);
+        CHECK(quelle.mixedClips() == 0);
 
         // --- laufende Uhr: jedes Bild wird gerechnet, das Visual bewegt sich --
-        quelle.uhr().springe(2000);
-        quelle.uhr().starte();
-        CHECK(quelle.uhr().laeuft());
+        quelle.clock().jumpTo(2000);
+        quelle.clock().start();
+        CHECK(quelle.clock().running());
         zeit += 100;
         quelle.render(0.1f);
         const QImage a = ziel.toImage();
         zeit += 100;
         quelle.render(0.1f);
         const QImage b = ziel.toImage();
-        CHECK(quelle.letzteStelleMs() == 2200);
+        CHECK(quelle.lastPositionMs() == 2200);
         CHECK(verschieden(a, b) > 0);
-        const int gerechnet = quelle.gerechneteBilder();
+        const int gerechnet = quelle.computedFrames();
 
         // --- Stopp: das Bild steht, auch ueber mehrere Bilder ----------------
-        quelle.uhr().stoppe();
+        quelle.clock().stop();
         zeit += 500;
         quelle.render(0.1f);
         const QImage c = ziel.toImage();
         quelle.render(0.1f);
         CHECK(verschieden(c, ziel.toImage()) == 0);
-        CHECK(quelle.gerechneteBilder() == gerechnet);  // Stelle unveraendert: nichts gerechnet
+        CHECK(quelle.computedFrames() == gerechnet);  // Stelle unveraendert: nichts gerechnet
         CHECK(verschieden(b, c) == 0);
 
         // --- Ende der Komposition: die Uhr haelt, das Bild ist schwarz --------
-        quelle.uhr().starte();
+        quelle.clock().start();
         zeit += 10000;
         quelle.render(0.1f);
-        CHECK_FALSE(quelle.uhr().laeuft());
-        CHECK(quelle.letzteStelleMs() == 4000);
+        CHECK_FALSE(quelle.clock().running());
+        CHECK(quelle.lastPositionMs() == 4000);
         CHECK(ziel.toImage().pixelColor(32, 24) == kSchwarz);
 
         // --- Groesse aendert sich bei stehender Uhr: einmal neu rechnen ------
-        quelle.uhr().springe(200);
+        quelle.clock().jumpTo(200);
         quelle.render(0.016f);
-        const int vorGroesse = quelle.gerechneteBilder();
+        const int vorGroesse = quelle.computedFrames();
         const QSize gross(96, 72);
         QOpenGLFramebufferObject ziel2(gross);
-        quelle.setZiel(static_cast<int>(ziel2.handle()));
+        quelle.setTarget(static_cast<int>(ziel2.handle()));
         quelle.resize(gross);
         quelle.render(0.016f);
-        CHECK(quelle.gerechneteBilder() == vorGroesse + 1);
+        CHECK(quelle.computedFrames() == vorGroesse + 1);
         CHECK(ziel2.toImage().pixelColor(90, 66) == kRot);
 
         // --- Messung: zaehlt, was gerechnet wurde ------------------------------
         {
-            const Messung& m = quelle.messung();
-            CHECK(m.bilder == quelle.gerechneteBilder());
-            CHECK(m.gezeichnet > m.bilder);  // stehende Bilder werden nur noch einmal gezeigt
+            const Measurement& m = quelle.measurement();
+            CHECK(m.images == quelle.computedFrames());
+            CHECK(m.drawn > m.images);  // stehende Bilder werden nur noch einmal gezeigt
             CHECK(m.rendererMax == 3);
-            CHECK(m.rechnenSummeMs > 0.0);
-            CHECK(m.rechnenMaxMs >= m.rechnenMittelMs());
-            CHECK(m.erstesBildMs > 0.0);
-            CHECK(m.rechnenMaxMs >= m.erstesBildMs);
-            CHECK(m.zeichnenMaxMs >= m.zeichnenMittelMs());
+            CHECK(m.computeSumMs > 0.0);
+            CHECK(m.computeMaxMs >= m.computeMeanMs());
+            CHECK(m.firstFrameMs > 0.0);
+            CHECK(m.computeMaxMs >= m.firstFrameMs);
+            CHECK(m.drawMaxMs >= m.drawMeanMs());
             // Grafikspeicher: entweder beide Werte oder keiner
-            CHECK((m.speicherFreiVorherKb >= 0) == (m.speicherFreiTiefstKb >= 0));
-            if (m.speicherFreiVorherKb >= 0)
+            CHECK((m.memoryFreeBeforeKb >= 0) == (m.memoryFreeLowestKb >= 0));
+            if (m.memoryFreeBeforeKb >= 0)
             {
-                CHECK(m.speicherFreiTiefstKb <= m.speicherFreiVorherKb);
+                CHECK(m.memoryFreeLowestKb <= m.memoryFreeBeforeKb);
             }
             CHECK_FALSE(m.gpu.isEmpty());
-            CHECK(m.groesse == gross);  // die Groesse des letzten gerechneten Bilds
+            CHECK(m.size == gross);  // die Groesse des letzten gerechneten Bilds
             const QStringList text = m.alsText();
             REQUIRE(text.size() == 6);
-            CHECK(text[0].contains(QStringLiteral("%1 frames computed").arg(m.bilder)));
+            CHECK(text[0].contains(QStringLiteral("%1 frames computed").arg(m.images)));
             for (const QString& zeile : text) MESSAGE(zeile.toStdString());
         }
-        CHECK(Messung{}.alsText().size() == 1);  // nichts gerechnet: eine Zeile
+        CHECK(Measurement{}.alsText().size() == 1);  // nichts gerechnet: eine Zeile
 
         // --- Anlauf je Clip: Rot beim Betreten, Blau und Balken vorgewaermt;
         //     nach den Spruengen kamen Renderer neu dazu — jeder steht einmal da
         {
-            const QStringList anlauf = quelle.anlaufText();
+            const QStringList anlauf = quelle.startUpText();
             CHECK(anlauf.size() >= 3);
             // im ersten Bild: erst die vorgewaermten, dann der laufende
             CHECK(anlauf[0].contains(QStringLiteral("warmed up")));
@@ -337,31 +337,31 @@ TEST_SUITE("ComposerBildquelle")
         }
 
         // --- Aufraeumen und erneut anlegen: die Komposition ist noch da ------
-        const QStringList anlaufVorher = quelle.anlaufText();
-        const int bilderVorher = quelle.messung().bilder;
+        const QStringList anlaufVorher = quelle.startUpText();
+        const int bilderVorher = quelle.measurement().images;
         quelle.cleanup();
         CHECK_FALSE(quelle.isInitialized());
-        CHECK(quelle.rendererAnzahl() == 0);
+        CHECK(quelle.rendererCount() == 0);
         // Messung und Anlauf bleiben lesbar — so kommt die Zusammenfassung
         // auch ins Log, wenn die App mit laufender Komposition beendet wird
-        CHECK(quelle.messung().bilder == bilderVorher);
-        CHECK(quelle.anlaufText() == anlaufVorher);
-        CHECK_FALSE(quelle.anlaufText().isEmpty());
+        CHECK(quelle.measurement().images == bilderVorher);
+        CHECK(quelle.startUpText() == anlaufVorher);
+        CHECK_FALSE(quelle.startUpText().isEmpty());
         quelle.initialize();
         quelle.resize(gross);
-        quelle.uhr().springe(700);
+        quelle.clock().jumpTo(700);
         quelle.render(0.016f);
         CHECK(ziel2.toImage().pixelColor(48, 36) == kBlau);
 
         // --- fehlende Datei: gemeldet, das Bild bleibt schwarz ----------------
-        Komposition fehlt;
-        fehlt.kanaele.push_back(
+        Composition fehlt;
+        fehlt.channels.push_back(
             visualKanal(QStringLiteral("CH1"), dir.filePath(QStringLiteral("gibtsnicht.lvfx")), 0, 1000));
-        quelle.setKomposition(fehlt);
-        CHECK(quelle.uhr().stelleMs() == 0);  // neue Komposition: angehalten am Anfang
+        quelle.setComposition(fehlt);
+        CHECK(quelle.clock().positionMs() == 0);  // neue Komposition: angehalten am Anfang
         quelle.render(0.016f);
         CHECK(ziel2.toImage().pixelColor(48, 36) == kSchwarz);
-        CHECK_FALSE(quelle.bericht().isEmpty());
+        CHECK_FALSE(quelle.report().isEmpty());
 
         quelle.cleanup();
     }
@@ -405,33 +405,33 @@ TEST_SUITE("ComposerBildquelle")
         QTemporaryDir dir;
         REQUIRE(dir.isValid());
         const QString balken = balkenPreset(dir, QStringLiteral("Balken.lvfx"), 0xFFFFFF);
-        Komposition k;
-        k.kanaele.push_back(visualKanal(QStringLiteral("CH1"), balken, 0, 2000));
+        Composition k;
+        k.channels.push_back(visualKanal(QStringLiteral("CH1"), balken, 0, 2000));
 
         std::int64_t zeit = 0;
-        Bildquelle quelle{Uhr([&zeit] { return zeit; })};
+        ImageSource quelle{Clock([&zeit] { return zeit; })};
         const QSize groesse(256, 128);
         QOpenGLFramebufferObject ziel(groesse);
-        quelle.setZiel(static_cast<int>(ziel.handle()));
-        quelle.setKomposition(k);
+        quelle.setTarget(static_cast<int>(ziel.handle()));
+        quelle.setComposition(k);
         quelle.initialize();
         quelle.resize(groesse);
 
         // die Uhr laeuft bis 500 ms und haelt dort
         MultiEffectVisualizer::setKaraokeEbene(false);
-        quelle.uhr().starte();
+        quelle.clock().start();
         for (int i = 0; i < 5; ++i)
         {
             zeit += 100;
             quelle.render(0.1f);
         }
-        quelle.uhr().stoppe();
+        quelle.clock().stop();
         quelle.render(0.1f);
         const QImage clipSteht = ziel.toImage();
-        const int gerechnet = quelle.gerechneteBilder();
+        const int gerechnet = quelle.computedFrames();
         quelle.render(0.1f);
-        CHECK(quelle.gerechneteBilder() == gerechnet);  // ohne Ebene: nichts zu tun
-        CHECK_FALSE(quelle.karaokeAufgelegt());
+        CHECK(quelle.computedFrames() == gerechnet);  // ohne Ebene: nichts zu tun
+        CHECK_FALSE(quelle.karaokeOverlaid());
 
         // Ebene an, Uhr steht weiter: jedes Bild wird neu gemischt, der Text
         // liegt darueber — und wechselt mit der Abspielstelle des Lieds
@@ -442,36 +442,36 @@ TEST_SUITE("ComposerBildquelle")
         MultiEffectVisualizer::setKaraokeEbene(true);
         MultiEffectVisualizer::notifyPlayPosition(11000);
         for (int i = 0; i < 5; ++i) quelle.render(1.0f / 60.0f);
-        CHECK(quelle.gerechneteBilder() == gerechnet + 5);
-        CHECK(quelle.karaokeAufgelegt());
+        CHECK(quelle.computedFrames() == gerechnet + 5);
+        CHECK(quelle.karaokeOverlaid());
         const QImage zeile1 = ziel.toImage();
         CHECK(verschieden(zeile1, clipSteht) > 0);
 
         MultiEffectVisualizer::notifyPlayPosition(14000);  // naechste Zeile
         for (int i = 0; i < 5; ++i) quelle.render(1.0f / 60.0f);
-        CHECK(quelle.karaokeAufgelegt());
+        CHECK(quelle.karaokeOverlaid());
         CHECK(verschieden(ziel.toImage(), zeile1) > 0);  // der Text ist weitergelaufen
 
         // Ebene aus: der Text ist weg, und der Clip steht noch genau so da wie
         // beim Halt — er wurde in der Zwischenzeit nicht weitergerechnet
         MultiEffectVisualizer::setKaraokeEbene(false);
         quelle.render(1.0f / 60.0f);
-        CHECK_FALSE(quelle.karaokeAufgelegt());
+        CHECK_FALSE(quelle.karaokeOverlaid());
         CHECK(verschieden(ziel.toImage(), clipSteht) == 0);
-        const int nachAus = quelle.gerechneteBilder();
+        const int nachAus = quelle.computedFrames();
         quelle.render(1.0f / 60.0f);
-        CHECK(quelle.gerechneteBilder() == nachAus);  // wieder Ruhe
+        CHECK(quelle.computedFrames() == nachAus);  // wieder Ruhe
 
         // Ende der Komposition: schwarz, die Uhr haelt — der Text laeuft trotzdem
         MultiEffectVisualizer::setKaraokeEbene(true);
-        quelle.uhr().starte();
+        quelle.clock().start();
         zeit += 10000;
         quelle.render(0.1f);
-        CHECK_FALSE(quelle.uhr().laeuft());
-        CHECK(quelle.gemischteClips() == 0);
+        CHECK_FALSE(quelle.clock().running());
+        CHECK(quelle.mixedClips() == 0);
         MultiEffectVisualizer::notifyPlayPosition(11000);
         for (int i = 0; i < 5; ++i) quelle.render(1.0f / 60.0f);
-        CHECK(quelle.karaokeAufgelegt());
+        CHECK(quelle.karaokeOverlaid());
         const QImage endeZeile1 = ziel.toImage();
         MultiEffectVisualizer::notifyPlayPosition(14000);
         for (int i = 0; i < 5; ++i) quelle.render(1.0f / 60.0f);
@@ -510,44 +510,44 @@ TEST_SUITE("ComposerBildquelle")
         const QString blau = farbPreset(dir, QStringLiteral("Blau.lvfx"), 0x0000FF);
 
         // Rot 0–10 s, Blau 60–70 s (weit weg: weder laufend noch vorgewaermt)
-        Komposition k;
-        k.kanaele.push_back(visualKanal(QStringLiteral("CH1"), rot, 0, 10000));
-        k.kanaele.push_back(visualKanal(QStringLiteral("CH2"), blau, 60000, 70000));
+        Composition k;
+        k.channels.push_back(visualKanal(QStringLiteral("CH1"), rot, 0, 10000));
+        k.channels.push_back(visualKanal(QStringLiteral("CH2"), blau, 60000, 70000));
         std::int64_t zeit = 0;
-        Bildquelle quelle{Uhr([&zeit] { return zeit; })};
+        ImageSource quelle{Clock([&zeit] { return zeit; })};
         const QSize groesse(64, 48);
         QOpenGLFramebufferObject ziel(groesse);
-        quelle.setZiel(static_cast<int>(ziel.handle()));
-        quelle.setKomposition(k);
+        quelle.setTarget(static_cast<int>(ziel.handle()));
+        quelle.setComposition(k);
         quelle.initialize();
         quelle.resize(groesse);
         const auto mitte = [&] { return ziel.toImage().pixelColor(32, 24); };
         const QColor kRot(255, 0, 0), kGruen(0, 255, 0);
 
         quelle.render(0.016f);
-        CHECK(quelle.festAngewandt());
-        CHECK(quelle.rendererAnzahl() == 1);  // nur Rot
-        CHECK(quelle.festerRenderer() == nullptr);  // nichts festgehalten
+        CHECK(quelle.pinApplied());
+        CHECK(quelle.rendererCount() == 1);  // nur Rot
+        CHECK(quelle.pinnedRenderer() == nullptr);  // nichts festgehalten
 
         // --- Blau festhalten: er bekommt einen Renderer, obwohl er nicht dran ist
-        const int stand = quelle.festStand();
-        quelle.haltFest(1, 0);
-        CHECK_FALSE(quelle.festAngewandt());  // erst mit dem naechsten Bild
-        const int vorher = quelle.gerechneteBilder();
+        const int stand = quelle.pinRevision();
+        quelle.pinClip(1, 0);
+        CHECK_FALSE(quelle.pinApplied());  // erst mit dem naechsten Bild
+        const int vorher = quelle.computedFrames();
         quelle.render(0.016f);  // die Uhr steht — der Wunsch rechnet trotzdem einmal
-        CHECK(quelle.gerechneteBilder() == vorher + 1);
-        CHECK(quelle.festAngewandt());
-        CHECK(quelle.festStand() == stand + 1);
-        CHECK(quelle.rendererAnzahl() == 2);
-        CHECK(quelle.festerRendererNurSehen() != nullptr);
-        MultiEffectVisualizer* const blauer = quelle.festerRenderer();  // ab jetzt geschuetzt
+        CHECK(quelle.computedFrames() == vorher + 1);
+        CHECK(quelle.pinApplied());
+        CHECK(quelle.pinRevision() == stand + 1);
+        CHECK(quelle.rendererCount() == 2);
+        CHECK(quelle.pinnedRendererViewOnly() != nullptr);
+        MultiEffectVisualizer* const blauer = quelle.pinnedRenderer();  // ab jetzt geschuetzt
         REQUIRE(blauer != nullptr);
         CHECK(mitte() == kRot);  // gemischt wird er nicht: seine Zeit ist nicht da
 
         // solange die Oberflaeche an ihm haengt, wird jedes Bild gerechnet (Uhr steht)
         quelle.render(0.016f);
         quelle.render(0.016f);
-        CHECK(quelle.gerechneteBilder() == vorher + 3);
+        CHECK(quelle.computedFrames() == vorher + 3);
 
         // --- seine Kette aendern (wie Effect Chain) und an seine Stelle springen: gruen
         {
@@ -560,51 +560,51 @@ TEST_SUITE("ComposerBildquelle")
             wurzel.children.push_back(std::move(fuellen));
             (void)blauer->setChain(std::move(wurzel));
         }
-        quelle.uhr().springe(65000);
+        quelle.clock().jumpTo(65000);
         quelle.render(0.016f);
         CHECK(mitte() == kGruen);
-        CHECK(quelle.festerRenderer() == blauer);
+        CHECK(quelle.pinnedRenderer() == blauer);
 
         // --- der GL-Kontext geht und kommt (Fenster umgehaengt): derselbe Renderer,
         //     dieselbe geaenderte Kette — der Zeiger der Oberflaeche blieb gueltig
         quelle.cleanup();
-        CHECK(quelle.festerRenderer() == blauer);  // geparkt, nicht geloescht
+        CHECK(quelle.pinnedRenderer() == blauer);  // geparkt, nicht geloescht
         CHECK(blauer->chain().children.size() == 1);
         quelle.initialize();
         quelle.resize(groesse);
         quelle.render(0.016f);
-        CHECK(quelle.festerRenderer() == blauer);
+        CHECK(quelle.pinnedRenderer() == blauer);
         CHECK(mitte() == kGruen);
 
         // --- die Komposition bearbeiten: Blau wird geloescht. Der Renderer, an dem die
         //     Oberflaeche haengt, bleibt am Leben, bis sie ihn freigibt
-        Komposition ohne = k;
-        ohne.kanaele[1].clips.clear();
-        quelle.ersetzeKomposition(ohne);
+        Composition ohne = k;
+        ohne.channels[1].clips.clear();
+        quelle.replaceComposition(ohne);
         quelle.render(0.016f);
-        CHECK(quelle.festerRendererNurSehen() == nullptr);  // festgehalten ist nichts mehr
+        CHECK(quelle.pinnedRendererViewOnly() == nullptr);  // festgehalten ist nichts mehr
         CHECK(blauer->chain().children.size() == 1);        // das Objekt lebt noch
-        quelle.haltFest(-1, -1);
-        quelle.gibFrei();
+        quelle.pinClip(-1, -1);
+        quelle.releaseHold();
         quelle.render(0.016f);  // jetzt geht er (auf dem Render-Thread)
-        CHECK(quelle.festerRenderer() == nullptr);
+        CHECK(quelle.pinnedRenderer() == nullptr);
 
         // --- einen anderen Clip festhalten, waehrend die Oberflaeche noch am ersten haengt:
         //     der erste bleibt gueltig, bis der zweite herausgegeben ist
-        quelle.ersetzeKomposition(k);
-        quelle.haltFest(1, 0);
+        quelle.replaceComposition(k);
+        quelle.pinClip(1, 0);
         quelle.render(0.016f);
-        MultiEffectVisualizer* const eins = quelle.festerRenderer();
+        MultiEffectVisualizer* const eins = quelle.pinnedRenderer();
         REQUIRE(eins != nullptr);
-        quelle.uhr().springe(30000);  // weder Rot noch Blau laeuft
-        quelle.haltFest(0, 0);
+        quelle.clock().jumpTo(30000);  // weder Rot noch Blau laeuft
+        quelle.pinClip(0, 0);
         quelle.render(0.016f);  // Blau ist nicht mehr festgehalten und nicht dran: geparkt
         CHECK(eins->chain().children.size() == 1);  // lebt
-        MultiEffectVisualizer* const zwei = quelle.festerRenderer();
+        MultiEffectVisualizer* const zwei = quelle.pinnedRenderer();
         REQUIRE(zwei != nullptr);
         CHECK(zwei != eins);
         quelle.render(0.016f);  // der alte ist frei und geht
-        CHECK(quelle.festerRenderer() == zwei);
+        CHECK(quelle.pinnedRenderer() == zwei);
 
         quelle.cleanup();
     }
@@ -668,34 +668,34 @@ TEST_SUITE("ComposerBildquelle")
         CHECK(mitte() == QColor(0, 255, 0));  // Platz leer: der eine Visualizer
 
         // --- Komposition: Rot 0–60 s, darueber Blau ab 30 s -------------------
-        Komposition k;
-        k.kanaele.push_back(visualKanal(QStringLiteral("CH1"), rot, 0, 60000));
-        k.kanaele.push_back(visualKanal(QStringLiteral("CH2"), blau, 30000, 60000));
-        auto quelle = std::make_unique<Bildquelle>();
-        Bildquelle* q = quelle.get();
-        q->setKomposition(k);
-        q->uhr().starte();
-        faden.setBildquelle(q, nullptr);
+        Composition k;
+        k.channels.push_back(visualKanal(QStringLiteral("CH1"), rot, 0, 60000));
+        k.channels.push_back(visualKanal(QStringLiteral("CH2"), blau, 30000, 60000));
+        auto quelle = std::make_unique<ImageSource>();
+        ImageSource* q = quelle.get();
+        q->setComposition(k);
+        q->clock().start();
+        faden.setImageSource(q, nullptr);
         REQUIRE(warte([&] {
             QMutexLocker halt(&renderMutex);
-            return q->gerechneteBilder() >= 3;
+            return q->computedFrames() >= 3;
         }));
         REQUIRE(nimmAuf());
         CHECK(mitte() == QColor(255, 0, 0));
         {
             QMutexLocker halt(&renderMutex);
-            CHECK(q->gemischteClips() == 1);
-            CHECK(q->bericht().isEmpty());
+            CHECK(q->mixedClips() == 1);
+            CHECK(q->report().isEmpty());
         }
 
         // Sprung von der GUI-Seite, unter dem Render-Mutex
         {
             QMutexLocker halt(&renderMutex);
-            q->uhr().springe(40000);
+            q->clock().jumpTo(40000);
         }
         REQUIRE(warte([&] {
             QMutexLocker halt(&renderMutex);
-            return q->letzteStelleMs() >= 40000;
+            return q->lastPositionMs() >= 40000;
         }));
         REQUIRE(nimmAuf());
         CHECK(mitte() == QColor(0, 0, 255));
@@ -709,7 +709,7 @@ TEST_SUITE("ComposerBildquelle")
         CHECK(aufnahme.pixelColor(2, 2) == QColor(0, 0, 255));
 
         // --- Wegnehmen: der eine Visualizer rechnet wieder --------------------
-        faden.setBildquelle(nullptr, std::move(quelle));
+        faden.setImageSource(nullptr, std::move(quelle));
         const int weiter = kette.bilder;
         REQUIRE(warte([&] { return kette.bilder >= weiter + 3; }));
         REQUIRE(nimmAuf());
@@ -729,10 +729,10 @@ TEST_SUITE("ComposerBildquelle")
         QTemporaryDir dir;
         REQUIRE(dir.isValid());
         const QString rot = farbPreset(dir, QStringLiteral("Rot.lvfx"), 0xFF0000);
-        Komposition k;
-        k.kanaele.push_back(visualKanal(QStringLiteral("CH1"), rot, 0, 60000));
+        Composition k;
+        k.channels.push_back(visualKanal(QStringLiteral("CH1"), rot, 0, 60000));
         const QString datei = dir.filePath(QStringLiteral("probe.lvcomp"));
-        REQUIRE(speichereKomposition(k, datei));
+        REQUIRE(saveComposition(k, datei));
 
         ServiceContainer dienste;
         VisualizerWidget widget(dienste);
@@ -762,7 +762,7 @@ TEST_SUITE("ComposerBildquelle")
             return;
         }
         const QColor kRot(255, 0, 0);
-        CHECK_FALSE(lumi::composer::kompositionLaeuft(widget));
+        CHECK_FALSE(lumi::composer::isCompositionRunning(widget));
         IVisualizer* const kette = widget.visualizer();
 
         // keine Komposition: nichts aendert sich
@@ -772,130 +772,130 @@ TEST_SUITE("ComposerBildquelle")
             REQUIRE(f.open(QIODevice::WriteOnly));
             f.write("{\"irgendwas\": 1}");
         }
-        CHECK_FALSE(starteKomposition(widget, unsinn));
-        CHECK_FALSE(kompositionLaeuft(widget));
+        CHECK_FALSE(startComposition(widget, unsinn));
+        CHECK_FALSE(isCompositionRunning(widget));
 
         // einschalten: die Komposition liefert das Bild, die Kette bleibt der Host
         QStringList bericht;
-        REQUIRE(starteKomposition(widget, datei, &bericht));
+        REQUIRE(startComposition(widget, datei, &bericht));
         CHECK(bericht.isEmpty());
-        CHECK(kompositionLaeuft(widget));
+        CHECK(isCompositionRunning(widget));
         CHECK(widget.visualizer() == kette);
         REQUIRE(warte([&] {
             QMutexLocker halt(&widget.renderMutex());
-            auto* q = dynamic_cast<Bildquelle*>(widget.bildquelle());
-            return q != nullptr && q->gerechneteBilder() >= 3;
+            auto* q = dynamic_cast<ImageSource*>(widget.imageSource());
+            return q != nullptr && q->computedFrames() >= 3;
         }));
         REQUIRE(nimmAuf());
         CHECK(mitte() == kRot);
         {
             QMutexLocker halt(&widget.renderMutex());
-            auto* q = dynamic_cast<Bildquelle*>(widget.bildquelle());
+            auto* q = dynamic_cast<ImageSource*>(widget.imageSource());
             REQUIRE(q != nullptr);
-            CHECK(q->uhr().laeuft());  // C2a: die Uhr startet sofort
+            CHECK(q->clock().running());  // C2a: die Uhr startet sofort
         }
 
         // die Messung der laufenden Komposition ist von aussen lesbar
-        CHECK(messungDerKomposition(widget).size() == 6);
+        CHECK(measurementOfComposition(widget).size() == 6);
 
         // noch einmal oeffnen ersetzt die laufende
-        REQUIRE(starteKomposition(widget, datei));
-        CHECK(kompositionLaeuft(widget));
+        REQUIRE(startComposition(widget, datei));
+        CHECK(isCompositionRunning(widget));
 
         // ausschalten: die Kette liefert wieder das Bild
-        schliesseKomposition(widget);
-        CHECK_FALSE(kompositionLaeuft(widget));
+        closeComposition(widget);
+        CHECK_FALSE(isCompositionRunning(widget));
         CHECK(widget.visualizer() == kette);
         REQUIRE(nimmAuf());
         REQUIRE(nimmAuf());  // sicher ein Bild NACH dem Wegnehmen
         CHECK(mitte() != kRot);
-        CHECK(messungDerKomposition(widget).isEmpty());
-        schliesseKomposition(widget);  // zweimal schadet nicht
+        CHECK(measurementOfComposition(widget).isEmpty());
+        closeComposition(widget);  // zweimal schadet nicht
 
         // --- die App wird mit laufender Komposition beendet (Befund S94): die
         //     Zusammenfassung kommt beim Beenden ins Log, nichts haengt. Das
         //     Log selbst prueft dieser Test nicht — nur, dass der Weg laeuft.
-        REQUIRE(starteKomposition(widget, datei));
+        REQUIRE(startComposition(widget, datei));
         REQUIRE(warte([&] {
             QMutexLocker halt(&widget.renderMutex());
-            auto* q = dynamic_cast<Bildquelle*>(widget.bildquelle());
-            return q != nullptr && q->gerechneteBilder() >= 3;
+            auto* q = dynamic_cast<ImageSource*>(widget.imageSource());
+            return q != nullptr && q->computedFrames() >= 3;
         }));
         QTimer::singleShot(0, &app, &QCoreApplication::quit);
         QApplication::exec();  // loest aboutToQuit aus
-        CHECK(kompositionLaeuft(widget));              // niemand hat sie geschlossen
-        CHECK(messungDerKomposition(widget).size() == 6);  // und sie ist noch lesbar
+        CHECK(isCompositionRunning(widget));              // niemand hat sie geschlossen
+        CHECK(measurementOfComposition(widget).size() == 6);  // und sie ist noch lesbar
     }
 
     TEST_CASE("C5b Bildquelle: die Stelle JETZT — der gespiegelte Stand, hochgerechnet")
     {
         // Befund im Hoertest S98: der gespiegelte Stand ist so alt wie das letzte Bild; rechnet
         // der Render-Thread ein langes, bekam der Ton eine veraltete Stelle. Kein GL noetig.
-        Bildquelle q;
-        q.uhr().springe(1000);
-        q.spiegleStand();
+        ImageSource q;
+        q.clock().jumpTo(1000);
+        q.mirrorState();
         QThread::msleep(60);
-        CHECK(q.standStelleJetztMs() == 1000);  // die Uhr steht: nichts wird hochgerechnet
+        CHECK(q.statePositionNowMs() == 1000);  // die Uhr steht: nichts wird hochgerechnet
 
-        q.uhr().starte();
-        q.spiegleStand();
+        q.clock().start();
+        q.mirrorState();
         QThread::msleep(150);  // niemand spiegelt — wie waehrend eines langen Bildes
-        CHECK(q.standStelleMs() < 1020);  // der Stand ist alt ...
-        const std::int64_t jetzt = q.standStelleJetztMs();
+        CHECK(q.statePositionMs() < 1020);  // der Stand ist alt ...
+        const std::int64_t jetzt = q.statePositionNowMs();
         CHECK(jetzt >= 1140);  // ... die Stelle JETZT nicht
         CHECK(jetzt < 1500);
-        CHECK(std::llabs(jetzt - q.uhr().stelleMs()) < 15);  // sie stimmt mit der Uhr selbst
+        CHECK(std::llabs(jetzt - q.clock().positionMs()) < 15);  // sie stimmt mit der Uhr selbst
 
         // am Ende haelt sie; in der Schleife laeuft sie vorn weiter
-        q.uhr().setLaengeMs(1200);
-        q.spiegleStand();
+        q.clock().setLengthMs(1200);
+        q.mirrorState();
         QThread::msleep(150);
-        CHECK(q.standStelleJetztMs() == 1200);
-        q.uhr().setSchleife(true);
-        q.uhr().springe(1150);
-        q.uhr().starte();
-        q.spiegleStand();
+        CHECK(q.statePositionNowMs() == 1200);
+        q.clock().setLoop(true);
+        q.clock().jumpTo(1150);
+        q.clock().start();
+        q.mirrorState();
         QThread::msleep(150);
-        const std::int64_t rund = q.standStelleJetztMs();
+        const std::int64_t rund = q.statePositionNowMs();
         CHECK(rund >= 90);
         CHECK(rund < 400);
 
         // --- Ueberlappung in der Schleife (S99): beide Stellen, hochgerechnet
-        Bildquelle r;
-        r.uhr().setLaengeMs(10000);
-        r.uhr().setUeberlappungMs(2000);  // Umlauf 8 s
-        r.uhr().setSchleife(true);
+        ImageSource r;
+        r.clock().setLengthMs(10000);
+        r.clock().setOverlapMs(2000);  // Umlauf 8 s
+        r.clock().setLoop(true);
         // die Uhr steht im hinteren Fenster: beide Stellen, wie die Uhr sie nennt
-        r.uhr().springe(8500);
-        r.spiegleStand();
-        CHECK(r.standStelleMs() == 500);
-        CHECK(r.standZweiteStelleMs() == 8500);
-        CHECK(r.standUeberlappungMs() == 2000);
-        CHECK(r.standLaengeMs() == 10000);
-        CHECK(r.standStellenJetzt().stelleMs == 500);
-        CHECK(r.standStellenJetzt().zweiteMs == 8500);
+        r.clock().jumpTo(8500);
+        r.mirrorState();
+        CHECK(r.statePositionMs() == 500);
+        CHECK(r.stateSecondPositionMs() == 8500);
+        CHECK(r.stateOverlapMs() == 2000);
+        CHECK(r.stateLengthMs() == 10000);
+        CHECK(r.statePositionsNow().positionMs == 500);
+        CHECK(r.statePositionsNow().secondMs == 8500);
         // sie laeuft, niemand spiegelt: beide ruecken zusammen vor
-        r.uhr().starte();
-        r.spiegleStand();
+        r.clock().start();
+        r.mirrorState();
         QThread::msleep(150);
-        Bildquelle::Stellen beide = r.standStellenJetzt();
-        CHECK(beide.stelleMs >= 640);
-        CHECK(beide.stelleMs < 1000);
-        CHECK(beide.zweiteMs == beide.stelleMs + 8000);
-        CHECK(std::llabs(beide.stelleMs - r.uhr().stelleMs()) < 15);
+        ImageSource::Positions beide = r.statePositionsNow();
+        CHECK(beide.positionMs >= 640);
+        CHECK(beide.positionMs < 1000);
+        CHECK(beide.secondMs == beide.positionMs + 8000);
+        CHECK(std::llabs(beide.positionMs - r.clock().positionMs()) < 15);
         // kurz vor dem Umschlag der ERSTEN Runde gespiegelt, danach gelesen: das Ende ist jetzt da
-        r.uhr().springe(7950);
-        r.spiegleStand();
-        CHECK(r.standZweiteStelleMs() == -1);  // erste Runde: noch kein Ende, das hineinspielt
+        r.clock().jumpTo(7950);
+        r.mirrorState();
+        CHECK(r.stateSecondPositionMs() == -1);  // erste Runde: noch kein Ende, das hineinspielt
         QThread::msleep(150);
-        beide = r.standStellenJetzt();
-        CHECK(beide.stelleMs >= 90);
-        CHECK(beide.stelleMs < 400);
-        CHECK(beide.zweiteMs == beide.stelleMs + 8000);
+        beide = r.statePositionsNow();
+        CHECK(beide.positionMs >= 90);
+        CHECK(beide.positionMs < 400);
+        CHECK(beide.secondMs == beide.positionMs + 8000);
         // ein Sprung ins vordere Fenster: keine zweite Stelle
-        r.uhr().springe(300);
-        r.spiegleStand();
+        r.clock().jumpTo(300);
+        r.mirrorState();
         QThread::msleep(40);
-        CHECK(r.standStellenJetzt().zweiteMs == -1);
+        CHECK(r.statePositionsNow().secondMs == -1);
     }
 }

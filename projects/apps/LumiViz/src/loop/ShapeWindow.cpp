@@ -944,7 +944,7 @@ void ShapeWindow::setupUI()
     // Publish (Publish_Konzept.md P2 a): the saved shape — Save closes the window, so
     // Publish only asks whether the saved version should go
     connect(m_publish, &QPushButton::clicked, this, [this] {
-        lumi::ui::veroeffentlicheAusFenster(this, lumi::package::Art::Contour,
+        lumi::ui::publishFromWindow(this, lumi::package::Art::Contour,
                                             lumi::package::fileOfRef(lumi::package::Art::Contour, m_soundRef, {}),
                                             changed());
     });

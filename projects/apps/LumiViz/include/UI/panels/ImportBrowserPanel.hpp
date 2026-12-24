@@ -70,13 +70,13 @@ public:
     [[nodiscard]] int preferredArea() const override;
 
     /// Das laufende Preset, wie das Hauptfenster es gemeldet hat (leer = keins).
-    [[nodiscard]] const QString& aktivesPreset() const { return m_lastPreset; }
+    [[nodiscard]] const QString& activePreset() const { return m_lastPreset; }
     /// Ordner, den der Browser gerade zeigt.
-    [[nodiscard]] QString ordner() const { return m_dir.absolutePath(); }
+    [[nodiscard]] QString folder() const { return m_dir.absolutePath(); }
     /// In den Ordner des laufenden Presets wechseln und es markieren (S93,
     /// Knopf ◎). Loest dafuer die Ansicht „★ Favorites", einen Typfilter oder
     /// Suchtext, wenn sie es verdecken. false = nichts laeuft / Datei fehlt.
-    bool springeZumAktivenPreset();
+    bool jumpToActivePreset();
 
     /// Per-item role Qt::UserRole+1 — what a double-click should do. Oeffentlich,
     /// weil es der Eingabe-Vertrag von nextPresetRow() ist.
@@ -95,7 +95,7 @@ public:
         /// Komposition (.lvcomp) — ein Doppelklick oeffnet sie im Composer.
         /// Kein Preset: nicht im Blaettern, nicht bei den Favoriten, nicht in
         /// die Kette ziehbar.
-        Type_Komposition = 6
+        Type_Composition = 6
     };
 
     /**
@@ -124,11 +124,11 @@ public:
      * Presets und Karaoke-Presets (.lvkar) getrennt. Meldet die Aenderung als
      * PresetListsChangedEvent. Ordner und ".." tun nichts (false).
      */
-    bool schalteFavorit(int reihe);
+    bool toggleFavorite(int series);
 
     /// Die Ansicht „★ Favorites" ein- oder ausschalten (aus = Filter „All").
-    void setFavoritenAnsicht(bool an);
-    [[nodiscard]] bool favoritenAnsicht() const { return m_filter == Filter::Favoriten; }
+    void setFavoritesView(bool an);
+    [[nodiscard]] bool favoritesView() const { return m_filter == Filter::Favorites; }
 
 protected:
     void onActivate() override;
@@ -154,10 +154,10 @@ private:
         All = 3,
         /// S91: keine Ordneransicht — alle Favoriten (Kette und Karaoke) aus
         /// allen Ordnern als eine Liste; Pfadzeile, Up und Browse ruhen.
-        Favoriten = 4
+        Favorites = 4
     };
-    void refreshFavoriten();  ///< die Liste der Ansicht „★ Favorites" aufbauen
-    void zeigeKontextMenue(const QPoint& stelle);
+    void refreshFavorites();  ///< die Liste der Ansicht „★ Favorites" aufbauen
+    void showContextMenu(const QPoint& position);
 
     void setupUI();
     void setupConnections();
@@ -180,8 +180,8 @@ private:
     /// wenn die Liste es zeigt, markieren. Leer = nichts laeuft unter einem
     /// Namen. Gesichert und beim Start geladen wird es NICHT hier
     /// (UI/StartPreset.hpp); der Ordner des Browsers bleibt, wo er ist.
-    void merkeLaufendesPreset(const QString& pfad);
-    void aktualisiereSprungKnopf();
+    void rememberRunningPreset(const QString& filePath);
+    void updateJumpButton();
 
     /// Gemeinsamer Weg "Eintrag oeffnen" fuer Doppelklick und
     /// Blaettern-Hotkey.
@@ -217,5 +217,5 @@ private:
     IEventBus::SubscriberHandle m_stepSubscription;
     /// Permanent: das laufende Preset wird auch gemerkt, wenn dieses Panel
     /// nie sichtbar war (S93).
-    IEventBus::SubscriberHandle m_laufendSubscription;
+    IEventBus::SubscriberHandle m_runningSubscription;
 };

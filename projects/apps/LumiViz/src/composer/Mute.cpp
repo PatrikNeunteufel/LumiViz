@@ -30,106 +30,106 @@ namespace
 {
 const QString kFormat = QStringLiteral("lumiviz-mute");
 constexpr int kVersion = 1;
-const QLatin1String kGewaehlt("composer/muteProfile");
-const QString kUnterordner = QStringLiteral("composer/mutes");
+const QLatin1String kSelected("composer/muteProfile");
+const QString kSubfolder = QStringLiteral("composer/mutes");
 }  // namespace
 
 // =============================================================================
 // Das Profil
 // =============================================================================
 
-void MuteProfil::richte()
+void MuteProfile::sanitize()
 {
-    ausblendeMs = std::max<std::int64_t>(0, ausblendeMs);
-    einblendeMs = std::max<std::int64_t>(0, einblendeMs);
-    zielPegel = std::clamp(zielPegel, 0.0, 1.0);
-    for (Pegelform* f : {&ausblendeForm, &einblendeForm})
+    fadeOutMs = std::max<std::int64_t>(0, fadeOutMs);
+    fadeInMs = std::max<std::int64_t>(0, fadeInMs);
+    targetLevel = std::clamp(targetLevel, 0.0, 1.0);
+    for (LevelShape* f : {&fadeOutShape, &fadeInShape})
     {
-        f->art = FormArt::Blende;
-        f->richte();
+        f->art = FormArt::Fade;
+        f->sanitize();
     }
 }
 
-QJsonObject profilAlsJson(const MuteProfil& profil)
+QJsonObject profileToJson(const MuteProfile& profile)
 {
-    MuteProfil p = profil;
-    p.richte();
+    MuteProfile p = profile;
+    p.sanitize();
     QJsonObject o;
     o.insert(QStringLiteral("format"), kFormat);
     o.insert(QStringLiteral("version"), kVersion);
-    o.insert(QStringLiteral("level"), p.zielPegel);
-    o.insert(QStringLiteral("out"), static_cast<double>(p.ausblendeMs));
-    o.insert(QStringLiteral("outShape"), formAlsJson(p.ausblendeForm));
-    o.insert(QStringLiteral("in"), static_cast<double>(p.einblendeMs));
-    o.insert(QStringLiteral("inShape"), formAlsJson(p.einblendeForm));
-    o.insert(QStringLiteral("visualsFollow"), p.visualsFolgen);
+    o.insert(QStringLiteral("level"), p.targetLevel);
+    o.insert(QStringLiteral("out"), static_cast<double>(p.fadeOutMs));
+    o.insert(QStringLiteral("outShape"), formAlsJson(p.fadeOutShape));
+    o.insert(QStringLiteral("in"), static_cast<double>(p.fadeInMs));
+    o.insert(QStringLiteral("inShape"), formAlsJson(p.fadeInShape));
+    o.insert(QStringLiteral("visualsFollow"), p.visualsFollow);
     return o;
 }
 
-bool profilAusJson(const QJsonObject& objekt, MuteProfil& profil)
+bool profileFromJson(const QJsonObject& object, MuteProfile& profile)
 {
-    if (objekt.value(QStringLiteral("format")).toString() != kFormat) return false;
-    MuteProfil p;
-    p.zielPegel = objekt.value(QStringLiteral("level")).toDouble(0.0);
-    p.ausblendeMs = static_cast<std::int64_t>(objekt.value(QStringLiteral("out")).toDouble(0.0));
-    p.einblendeMs = static_cast<std::int64_t>(objekt.value(QStringLiteral("in")).toDouble(0.0));
-    p.visualsFolgen = objekt.value(QStringLiteral("visualsFollow")).toBool(false);
+    if (object.value(QStringLiteral("format")).toString() != kFormat) return false;
+    MuteProfile p;
+    p.targetLevel = object.value(QStringLiteral("level")).toDouble(0.0);
+    p.fadeOutMs = static_cast<std::int64_t>(object.value(QStringLiteral("out")).toDouble(0.0));
+    p.fadeInMs = static_cast<std::int64_t>(object.value(QStringLiteral("in")).toDouble(0.0));
+    p.visualsFollow = object.value(QStringLiteral("visualsFollow")).toBool(false);
     // ohne Form: linear
-    if (!formAusJson(objekt.value(QStringLiteral("outShape")).toObject(), p.ausblendeForm))
-        p.ausblendeForm = einfacheBlende();
-    if (!formAusJson(objekt.value(QStringLiteral("inShape")).toObject(), p.einblendeForm))
-        p.einblendeForm = einfacheBlende();
-    p.richte();
-    profil = std::move(p);
+    if (!shapeFromJson(object.value(QStringLiteral("outShape")).toObject(), p.fadeOutShape))
+        p.fadeOutShape = simpleFade();
+    if (!shapeFromJson(object.value(QStringLiteral("inShape")).toObject(), p.fadeInShape))
+        p.fadeInShape = simpleFade();
+    p.sanitize();
+    profile = std::move(p);
     return true;
 }
 
-bool gleich(const MuteProfil& a, const MuteProfil& b)
+bool same(const MuteProfile& a, const MuteProfile& b)
 {
-    return profilAlsJson(a) == profilAlsJson(b);
+    return profileToJson(a) == profileToJson(b);
 }
 
 // =============================================================================
 // Der Verlauf
 // =============================================================================
 
-void MuteVerlauf::setProfil(const MuteProfil& profil)
+void MuteContour::setProfile(const MuteProfile& profile)
 {
-    m_profil = profil;
-    m_profil.richte();
+    m_profile = profile;
+    m_profile.sanitize();
 }
 
-void MuteVerlauf::schalte(bool stumm, std::int64_t jetztMs)
+void MuteContour::toggle(bool muted, std::int64_t nowMs)
 {
-    if (stumm == m_stumm) return;
-    const double jetzt = faktorBei(jetztMs);
-    m_laufend = m_profil;
-    m_stumm = stumm;
-    m_von = jetzt;
-    m_ziel = stumm ? m_laufend.zielPegel : 1.0;
-    m_startMs = jetztMs;
+    if (muted == m_muted) return;
+    const double now = factorAt(nowMs);
+    m_running = m_profile;
+    m_muted = muted;
+    m_from = now;
+    m_target = muted ? m_running.targetLevel : 1.0;
+    m_startMs = nowMs;
     // Der ganze Weg (voll <-> Zielpegel) dauert die Zeit des Profils; ein
     // Teilweg — mitten in einer Blende umgeschaltet — anteilig kuerzer.
-    const double ganz = 1.0 - m_laufend.zielPegel;
-    const double anteil = ganz > 0.0 ? std::clamp(std::abs(m_ziel - m_von) / ganz, 0.0, 1.0) : 0.0;
-    const std::int64_t voll = stumm ? m_laufend.ausblendeMs : m_laufend.einblendeMs;
-    m_dauerMs = static_cast<std::int64_t>(std::llround(static_cast<double>(voll) * anteil));
+    const double whole = 1.0 - m_running.targetLevel;
+    const double share = whole > 0.0 ? std::clamp(std::abs(m_target - m_from) / whole, 0.0, 1.0) : 0.0;
+    const std::int64_t full = muted ? m_running.fadeOutMs : m_running.fadeInMs;
+    m_durationMs = static_cast<std::int64_t>(std::llround(static_cast<double>(full) * share));
 }
 
-double MuteVerlauf::faktorBei(std::int64_t jetztMs) const
+double MuteContour::factorAt(std::int64_t nowMs) const
 {
-    if (m_dauerMs <= 0 || jetztMs >= m_startMs + m_dauerMs) return m_ziel;
-    if (jetztMs <= m_startMs) return m_von;
-    const double x = static_cast<double>(jetztMs - m_startMs) / static_cast<double>(m_dauerMs);
+    if (m_durationMs <= 0 || nowMs >= m_startMs + m_durationMs) return m_target;
+    if (nowMs <= m_startMs) return m_from;
+    const double x = static_cast<double>(nowMs - m_startMs) / static_cast<double>(m_durationMs);
     // die Ausblendung liest ihre Form rueckwaerts (1 -> 0), wie am Clip
-    const double weg = m_stumm ? 1.0 - blendenPegel(m_laufend.ausblendeForm, x, true)
-                               : blendenPegel(m_laufend.einblendeForm, x, false);
-    return m_von + (m_ziel - m_von) * std::clamp(weg, 0.0, 1.0);
+    const double path = m_muted ? 1.0 - fadeLevel(m_running.fadeOutShape, x, true)
+                               : fadeLevel(m_running.fadeInShape, x, false);
+    return m_from + (m_target - m_from) * std::clamp(path, 0.0, 1.0);
 }
 
-bool MuteVerlauf::blendet(std::int64_t jetztMs) const
+bool MuteContour::isFading(std::int64_t nowMs) const
 {
-    return m_dauerMs > 0 && jetztMs < m_startMs + m_dauerMs;
+    return m_durationMs > 0 && nowMs < m_startMs + m_durationMs;
 }
 
 // =============================================================================
@@ -138,88 +138,88 @@ bool MuteVerlauf::blendet(std::int64_t jetztMs) const
 
 namespace
 {
-QPointer<MuteSchalter>& derSchalter()
+QPointer<MuteSwitch>& muteSwitch()
 {
-    static QPointer<MuteSchalter> schalter;  // wird null, wenn die QApplication ihn loescht
-    return schalter;
+    static QPointer<MuteSwitch> switchControl;  // wird null, wenn die QApplication ihn loescht
+    return switchControl;
 }
-constexpr int kTaktMs = 16;
+constexpr int kIntervalMs = 16;
 }  // namespace
 
-MuteSchalter::MuteSchalter(QObject* parent) : QObject(parent)
+MuteSwitch::MuteSwitch(QObject* parent) : QObject(parent)
 {
-    m_uhr.start();
-    m_takt = new QTimer(this);
-    m_takt->setInterval(kTaktMs);
-    connect(m_takt, &QTimer::timeout, this, &MuteSchalter::takt);
+    m_clock.start();
+    m_tickTimer = new QTimer(this);
+    m_tickTimer->setInterval(kIntervalMs);
+    connect(m_tickTimer, &QTimer::timeout, this, &MuteSwitch::bar);
     // Beim Beenden: kein Takt mehr auf einen Player, den es gleich nicht mehr gibt
     if (QCoreApplication* app = QCoreApplication::instance())
         connect(app, &QCoreApplication::aboutToQuit, this, [this] {
-            m_takt->stop();
+            m_tickTimer->stop();
             m_player = nullptr;
         });
-    ladeProfil();
+    loadProfile();
 }
 
-MuteSchalter& MuteSchalter::instanz()
+MuteSwitch& MuteSwitch::instance()
 {
-    if (derSchalter().isNull()) derSchalter() = new MuteSchalter(QCoreApplication::instance());
-    return *derSchalter();
+    if (muteSwitch().isNull()) muteSwitch() = new MuteSwitch(QCoreApplication::instance());
+    return *muteSwitch();
 }
 
-MuteSchalter* MuteSchalter::vorhanden()
+MuteSwitch* MuteSwitch::present()
 {
-    return derSchalter().data();
+    return muteSwitch().data();
 }
 
-void MuteSchalter::setPlayer(IAudioPlayer* player)
+void MuteSwitch::setPlayer(IAudioPlayer* player)
 {
     m_player = player;
-    if (m_player != nullptr) m_player->setLevel(static_cast<float>(faktor()));
+    if (m_player != nullptr) m_player->setLevel(static_cast<float>(factor()));
 }
 
-std::int64_t MuteSchalter::jetzt() const
+std::int64_t MuteSwitch::now() const
 {
-    return m_testUhr ? m_testUhr() : m_uhr.elapsed();
+    return m_testClock ? m_testClock() : m_clock.elapsed();
 }
 
-void MuteSchalter::setUhrFuerTests(std::function<std::int64_t()> uhr)
+void MuteSwitch::setClockForTests(std::function<std::int64_t()> clock)
 {
-    m_testUhr = std::move(uhr);
+    m_testClock = std::move(clock);
 }
 
-void MuteSchalter::ladeProfil()
+void MuteSwitch::loadProfile()
 {
-    m_verlauf.setProfil(muteprofile::gewaehltesProfil());
+    m_course.setProfile(muteprofile::selectedProfile());
 }
 
-void MuteSchalter::schalte(bool stumm)
+void MuteSwitch::toggle(bool muted)
 {
-    if (stumm == m_verlauf.stumm()) return;
+    if (muted == m_course.muted()) return;
     // „Visuals follow" gilt fuer die ganze Absenkung, auch fuer ihr Einblenden:
     // was beim Stummschalten galt, gilt bis der Ton wieder voll ist.
-    if (stumm) m_visualsFolgen = m_verlauf.profil().visualsFolgen;
-    m_verlauf.schalte(stumm, jetzt());
-    takt();
-    if (m_verlauf.blendet(jetzt())) m_takt->start();
-    Q_EMIT geschaltet(stumm);
+    if (muted) m_visualsFollow = m_course.profile().visualsFollow;
+    m_course.toggle(muted, now());
+    bar();
+    if (m_course.isFading(now())) m_tickTimer->start();
+    Q_EMIT toggled(muted);
 }
 
-double MuteSchalter::faktor() const
+double MuteSwitch::factor() const
 {
-    return m_verlauf.faktorBei(jetzt());
+    return m_course.factorAt(now());
 }
 
-double MuteSchalter::faktorFuerVisuals() const
+double MuteSwitch::factorForVisuals() const
 {
-    return m_visualsFolgen ? faktor() : 1.0;
+    return m_visualsFollow ? factor() : 1.0;
 }
 
-void MuteSchalter::takt()
+void MuteSwitch::bar()
 {
-    const std::int64_t zeit = jetzt();
-    if (m_player != nullptr) m_player->setLevel(static_cast<float>(m_verlauf.faktorBei(zeit)));
-    if (!m_verlauf.blendet(zeit)) m_takt->stop();
+    const std::int64_t time = now();
+    if (m_player != nullptr) m_player->setLevel(static_cast<float>(m_course.factorAt(time)));
+    if (!m_course.isFading(time)) m_tickTimer->stop();
 }
 
 // =============================================================================
@@ -232,139 +232,139 @@ namespace muteprofile
 namespace
 {
 
-QString& testWurzel()
+QString& testRoot()
 {
-    static QString wurzel;
-    return wurzel;
+    static QString root;
+    return root;
 }
 
-void sammle(const QString& ordner, bool mitgeliefert, std::vector<Eintrag>& aus)
+void collect(const QString& folder, bool bundled, std::vector<Entry>& out)
 {
-    if (ordner.isEmpty()) return;
-    const QDir dir(ordner);
+    if (folder.isEmpty()) return;
+    const QDir dir(folder);
     if (!dir.exists()) return;
-    const QStringList dateien = dir.entryList({QLatin1Char('*') + QLatin1String(endung())}, QDir::Files,
+    const QStringList files = dir.entryList({QLatin1Char('*') + QLatin1String(extension())}, QDir::Files,
                                               QDir::Name | QDir::IgnoreCase);
-    for (const QString& datei : dateien)
-        aus.push_back({QFileInfo(datei).completeBaseName(), dir.filePath(datei), mitgeliefert});
+    for (const QString& file : files)
+        out.push_back({QFileInfo(file).completeBaseName(), dir.filePath(file), bundled});
 }
 
 /// Neben der Exe oder im Projektordner (core/Mitgeliefert.hpp, S114).
-QString sucheAsset()
+QString findAsset()
 {
-    return lumi::core::bundled::folder(kUnterordner);
+    return lumi::core::bundled::folder(kSubfolder);
 }
 
 }  // namespace
 
-const char* endung()
+const char* extension()
 {
     return ".lvmute";
 }
 
-QString assetOrdner()
+QString assetFolder()
 {
-    if (!testWurzel().isEmpty()) return QDir(testWurzel()).filePath(QStringLiteral("asset/") + kUnterordner);
-    static const QString kOrdner = sucheAsset();  // einmal aufgeloest und gemerkt
-    return kOrdner;
+    if (!testRoot().isEmpty()) return QDir(testRoot()).filePath(QStringLiteral("asset/") + kSubfolder);
+    static const QString kFolder = findAsset();  // einmal aufgeloest und gemerkt
+    return kFolder;
 }
 
-QString benutzerOrdner()
+QString userFolder()
 {
-    if (!testWurzel().isEmpty()) return QDir(testWurzel()).filePath(QStringLiteral("user/") + kUnterordner);
+    if (!testRoot().isEmpty()) return QDir(testRoot()).filePath(QStringLiteral("user/") + kSubfolder);
     const QString basis = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
     if (basis.isEmpty()) return {};
-    return QDir(basis).filePath(kUnterordner);
+    return QDir(basis).filePath(kSubfolder);
 }
 
-std::vector<Eintrag> liste()
+std::vector<Entry> list()
 {
-    std::vector<Eintrag> eigene;
-    sammle(benutzerOrdner(), false, eigene);
-    std::vector<Eintrag> aus;
-    sammle(assetOrdner(), true, aus);
+    std::vector<Entry> own;
+    collect(userFolder(), false, own);
+    std::vector<Entry> out;
+    collect(assetFolder(), true, out);
     // ein eigenes mit dem Namen eines mitgelieferten verdraengt es
-    aus.erase(std::remove_if(aus.begin(), aus.end(),
-                             [&eigene](const Eintrag& e) {
-                                 return std::any_of(eigene.cbegin(), eigene.cend(), [&e](const Eintrag& o) {
+    out.erase(std::remove_if(out.begin(), out.end(),
+                             [&own](const Entry& e) {
+                                 return std::any_of(own.cbegin(), own.cend(), [&e](const Entry& o) {
                                      return QString::compare(o.name, e.name, Qt::CaseInsensitive) == 0;
                                  });
                              }),
-              aus.end());
-    aus.insert(aus.end(), eigene.begin(), eigene.end());
-    return aus;
+              out.end());
+    out.insert(out.end(), own.begin(), own.end());
+    return out;
 }
 
-Eintrag finde(const QString& name)
+Entry find(const QString& name)
 {
-    for (const Eintrag& e : liste())
+    for (const Entry& e : list())
         if (QString::compare(e.name, name, Qt::CaseInsensitive) == 0) return e;
     return {};
 }
 
-bool lade(const QString& pfad, MuteProfil& profil)
+bool load(const QString& filePath, MuteProfile& profile)
 {
-    QFile datei(pfad);
-    if (!datei.open(QIODevice::ReadOnly)) return false;
-    QJsonParseError fehler;
-    const QJsonDocument doc = QJsonDocument::fromJson(datei.readAll(), &fehler);
-    if (fehler.error != QJsonParseError::NoError || !doc.isObject()) return false;
-    return profilAusJson(doc.object(), profil);
+    QFile file(filePath);
+    if (!file.open(QIODevice::ReadOnly)) return false;
+    QJsonParseError errorText;
+    const QJsonDocument doc = QJsonDocument::fromJson(file.readAll(), &errorText);
+    if (errorText.error != QJsonParseError::NoError || !doc.isObject()) return false;
+    return profileFromJson(doc.object(), profile);
 }
 
-bool speichere(const QString& name, const MuteProfil& profil, QString* pfad)
+bool save(const QString& name, const MuteProfile& profile, QString* filePath)
 {
-    const QString sauber = lumi::multieffect::nodepresets::sanitize(name);
-    const QString ordner = benutzerOrdner();
-    if (sauber.isEmpty() || ordner.isEmpty()) return false;
-    if (!QDir().mkpath(ordner)) return false;
-    const QString ziel = QDir(ordner).filePath(sauber + QLatin1String(endung()));
-    QSaveFile datei(ziel);
-    if (!datei.open(QIODevice::WriteOnly)) return false;
-    if (datei.write(QJsonDocument(profilAlsJson(profil)).toJson(QJsonDocument::Indented)) < 0 ||
-        !datei.commit())
+    const QString clean = lumi::multieffect::nodepresets::sanitize(name);
+    const QString folder = userFolder();
+    if (clean.isEmpty() || folder.isEmpty()) return false;
+    if (!QDir().mkpath(folder)) return false;
+    const QString target = QDir(folder).filePath(clean + QLatin1String(extension()));
+    QSaveFile file(target);
+    if (!file.open(QIODevice::WriteOnly)) return false;
+    if (file.write(QJsonDocument(profileToJson(profile)).toJson(QJsonDocument::Indented)) < 0 ||
+        !file.commit())
         return false;
-    if (pfad != nullptr) *pfad = ziel;
+    if (filePath != nullptr) *filePath = target;
     return true;
 }
 
-bool loesche(const Eintrag& eintrag)
+bool deleteKit(const Entry& entry)
 {
-    if (eintrag.mitgeliefert || eintrag.pfad.isEmpty()) return false;
+    if (entry.bundled || entry.filePath.isEmpty()) return false;
     // nur, was wirklich im Benutzerordner liegt
-    const QString ordner = QDir::cleanPath(benutzerOrdner());
-    if (ordner.isEmpty() ||
-        QDir::cleanPath(QFileInfo(eintrag.pfad).absolutePath()).compare(ordner, Qt::CaseInsensitive) != 0)
+    const QString folder = QDir::cleanPath(userFolder());
+    if (folder.isEmpty() ||
+        QDir::cleanPath(QFileInfo(entry.filePath).absolutePath()).compare(folder, Qt::CaseInsensitive) != 0)
         return false;
-    return QFile::remove(eintrag.pfad);
+    return QFile::remove(entry.filePath);
 }
 
-QString gewaehlt()
+QString selected()
 {
-    return QSettings().value(kGewaehlt).toString();
+    return QSettings().value(kSelected).toString();
 }
 
-void setGewaehlt(const QString& name)
+void setSelected(const QString& name)
 {
     if (name.isEmpty())
-        QSettings().remove(kGewaehlt);
+        QSettings().remove(kSelected);
     else
-        QSettings().setValue(kGewaehlt, name);
+        QSettings().setValue(kSelected, name);
 }
 
-MuteProfil gewaehltesProfil()
+MuteProfile selectedProfile()
 {
-    MuteProfil profil;
-    const QString name = gewaehlt();
-    if (name.isEmpty()) return profil;
-    const Eintrag e = finde(name);
-    if (!e.pfad.isEmpty()) (void)lade(e.pfad, profil);
-    return profil;
+    MuteProfile profile;
+    const QString name = selected();
+    if (name.isEmpty()) return profile;
+    const Entry e = find(name);
+    if (!e.filePath.isEmpty()) (void)load(e.filePath, profile);
+    return profile;
 }
 
-void setzeWurzelFuerTests(const QString& wurzel)
+void setRootForTests(const QString& root)
 {
-    testWurzel() = wurzel;
+    testRoot() = root;
 }
 
 }  // namespace muteprofile

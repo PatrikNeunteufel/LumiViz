@@ -49,7 +49,7 @@ struct Fang
 
     Fang()
     {
-        lumi::ui::setzeMenueBeobachterFuerTests([this](QMenu& menue) -> QAction* {
+        lumi::ui::setMenuObserverForTests([this](QMenu& menue) -> QAction* {
             texte.clear();
             QAction* gewaehlt = nullptr;
             for (QAction* a : menue.actions())
@@ -60,7 +60,7 @@ struct Fang
             }
             return gewaehlt;
         });
-        lumi::ui::setzeDialogBeobachterFuerTests([this](QDialog& d) {
+        lumi::ui::setDialogObserverForTests([this](QDialog& d) {
             if (auto* box = qobject_cast<QMessageBox*>(&d)) meldungen << box->text();
             return static_cast<int>(QDialog::Accepted);
         });
@@ -72,8 +72,8 @@ struct Fang
     }
     ~Fang()
     {
-        lumi::ui::setzeMenueBeobachterFuerTests({});
-        lumi::ui::setzeDialogBeobachterFuerTests({});
+        lumi::ui::setMenuObserverForTests({});
+        lumi::ui::setDialogObserverForTests({});
         BarRuler::setFileChoiceForTests({});
         setExchangeBaseForTests({});
     }

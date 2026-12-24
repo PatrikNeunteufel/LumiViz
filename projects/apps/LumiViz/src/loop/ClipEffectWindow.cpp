@@ -978,7 +978,7 @@ void ClipEffectWindow::showAddMenu(QPoint bottom)
     connect(menu.addAction(tr("Echo")), &QAction::triggered, this, [this] { (void)newEffectBlock(ClipEcho{}); });
     connect(menu.addAction(tr("Reverb")), &QAction::triggered, this, [this] { (void)newEffectBlock(ClipHall{}); });
     connect(menu.addAction(tr("Sidechain")), &QAction::triggered, this, [this] { (void)newEffectBlock(ClipSidechain{}); });
-    lumi::ui::zeigeMenue(menu, m_path->mapToGlobal(bottom));
+    lumi::ui::showMenu(menu, m_path->mapToGlobal(bottom));
 }
 
 bool ClipEffectWindow::copy()

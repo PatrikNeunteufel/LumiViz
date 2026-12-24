@@ -11,17 +11,17 @@
 namespace lumi::ui
 {
 
-std::int32_t reihenFarbe(Farbreihe reihe, int nr)
+std::int32_t seriesColor(ColorSeries series, int nr)
 {
     // kühl — Blau (die Farbe, die CH1 schon immer hatte), Violett, Grün,
     // Türkis, Magenta, Indigo; warm — Orange (der Ton aller Audio-Clips bis
     // S99), Rot, Gelb, Rosa, Rotorange, Ocker.
-    static constexpr std::array<std::int32_t, kReihenFarben> kuehl = {0x5785A5, 0x8157A5, 0x57A57E,
+    static constexpr std::array<std::int32_t, kSeriesColors> cool = {0x5785A5, 0x8157A5, 0x57A57E,
                                                                      0x57A5A5, 0xA557A5, 0x5757A5};
-    static constexpr std::array<std::int32_t, kReihenFarben> warm = {0x967855, 0x965555, 0x968D55,
+    static constexpr std::array<std::int32_t, kSeriesColors> warm = {0x967855, 0x965555, 0x968D55,
                                                                     0x96556B, 0x966755, 0x968555};
-    const auto platz = static_cast<std::size_t>(((nr % kReihenFarben) + kReihenFarben) % kReihenFarben);
-    return reihe == Farbreihe::Warm ? warm[platz] : kuehl[platz];
+    const auto slot = static_cast<std::size_t>(((nr % kSeriesColors) + kSeriesColors) % kSeriesColors);
+    return series == ColorSeries::Warm ? warm[slot] : cool[slot];
 }
 
 }  // namespace lumi::ui

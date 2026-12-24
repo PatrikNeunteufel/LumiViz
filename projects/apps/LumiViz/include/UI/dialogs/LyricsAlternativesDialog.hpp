@@ -55,79 +55,79 @@ class LyricsAlternativesDialog : public QDialog
     Q_OBJECT
 
 public:
-    static constexpr int kSpalten = 3;  ///< so viele Fassungen stehen nebeneinander
+    static constexpr int kColumnCount = 3;  ///< so viele Fassungen stehen nebeneinander
 
     /// `aktuelleId` = Kennung des gerade gezeigten Texts (0 = keine/unbekannt;
     /// dann wird die gezeigte Fassung am Wortlaut erkannt).
-    LyricsAlternativesDialog(const TrackInfo& track, qint64 aktuelleId,
+    LyricsAlternativesDialog(const TrackInfo& track, qint64 currentId,
                              QWidget* parent = nullptr);
 
     /// Kandidaten anzeigen — von der Netzantwort gerufen; oeffentlich fuer
     /// Tests ohne Netz. Sortiert nach der Naehe der Dauer zur Datei.
-    void zeigeKandidaten(std::vector<lumi::audio::LyricsCandidate> kandidaten);
+    void showCandidates(std::vector<lumi::audio::LyricsCandidate> candidates);
 
     /// Die Fassung in Vergleichsspalte `spalte` uebernehmen (ihr Knopf „Use").
-    void uebernehmen(int spalte = 0);
+    void applySelected(int column = 0);
 
     /// Balken auf die Zeile bei `posMs` setzen (vom Zeitgeber gerufen;
     /// oeffentlich fuer Tests).
-    void zeigePosition(std::int64_t posMs);
+    void showPosition(std::int64_t posMs);
 
     /// Kopfzeile (Titel, Laenge, Spielzeit), Balken und Titelwechsel nachfuehren
     /// — vom Zeitgeber gerufen; oeffentlich fuer Tests.
-    void aktualisiere();
+    void refresh();
 
     /// Auf den Titel wechseln, der jetzt laeuft (Knopf im Hinweis nach einem
     /// Songwechsel): Suchbegriffe, Liste und Suche beginnen neu.
-    void nimmLaufendenTitel();
+    void takeRunningTitle();
 
     /// Benutzerordner ersetzen (Tests — der echte bleibt unberuehrt).
-    void setBenutzerOrdner(const QString& ordner) { m_ordner = ordner; }
+    void setUserFolder(const QString& folder) { m_folder = folder; }
 
     /// Keine Suche beim Oeffnen (Tests).
-    static void setzeSucheBeimOeffnen(bool an);
+    static void setSearchOnOpen(bool an);
 
 private:
-    struct Spalte
+    struct Column
     {
-        QWidget* rahmen = nullptr;
-        QLabel* kopf = nullptr;
-        QPushButton* nehmen = nullptr;
+        QWidget* frame = nullptr;
+        QLabel* header = nullptr;
+        QPushButton* useButton = nullptr;
         QPlainTextEdit* text = nullptr;
-        int kandidat = -1;   ///< Index in m_kandidaten, -1 = leer
-        int zeile = -1;      ///< zuletzt markierte Zeile
+        int candidate = -1;   ///< Index in m_kandidaten, -1 = leer
+        int row = -1;      ///< zuletzt markierte Zeile
     };
 
-    void suche();
-    void sende();
-    void fertig(QNetworkReply* reply);
-    void auswahlGeaendert();
-    void vermerke();
-    [[nodiscard]] bool istAktuell(const lumi::audio::LyricsCandidate& k) const;
-    [[nodiscard]] QString ordner() const;
+    void search();
+    void send();
+    void showReply(QNetworkReply* reply);
+    void selectionChanged();
+    void addRemarks();
+    [[nodiscard]] bool isCurrent(const lumi::audio::LyricsCandidate& k) const;
+    [[nodiscard]] QString folder() const;
 
     TrackInfo m_track;
-    qint64 m_aktuelleId = 0;
-    QString m_ordner;
-    std::vector<lumi::audio::LyricsCandidate> m_kandidaten;
+    qint64 m_currentId = 0;
+    QString m_folder;
+    std::vector<lumi::audio::LyricsCandidate> m_candidates;
 
-    QLabel* m_kopf = nullptr;         ///< Titel, Laenge und Spielzeit
-    QWidget* m_wechsel = nullptr;     ///< Hinweis „ein anderer Titel laeuft" + Knopf
-    QLabel* m_wechselText = nullptr;
-    QLineEdit* m_titel = nullptr;
+    QLabel* m_headPitch = nullptr;         ///< Titel, Laenge und Spielzeit
+    QWidget* m_change = nullptr;     ///< Hinweis „ein anderer Titel laeuft" + Knopf
+    QLabel* m_changeText = nullptr;
+    QLineEdit* m_title = nullptr;
     QLineEdit* m_interpret = nullptr;
-    QPushButton* m_suchen = nullptr;
+    QPushButton* m_browse = nullptr;
     QLabel* m_status = nullptr;
-    QTableWidget* m_tabelle = nullptr;
-    QCheckBox* m_folgen = nullptr;
-    std::array<Spalte, kSpalten> m_spalten;
+    QTableWidget* m_table = nullptr;
+    QCheckBox* m_follow = nullptr;
+    std::array<Column, kColumnCount> m_columns;
 
     QNetworkAccessManager* m_net = nullptr;
-    QNetworkReply* m_laufend = nullptr;
+    QNetworkReply* m_running = nullptr;
     QTimer m_timer;   ///< Wiederholung der Suche nach 429/503
-    QTimer m_marke;   ///< Abspielposition in den Texten
-    int m_versuch = 0;
+    QTimer m_marker;   ///< Abspielposition in den Texten
+    int m_attempt = 0;
 };
 
 /// Sperrliste zeigen und Eintraege wieder freigeben (Settings → Audio).
-void zeigeLyricsSperrliste(QWidget* parent, const QString& benutzerOrdner = QString());
+void showLyricsBlockList(QWidget* parent, const QString& userFolder = QString());

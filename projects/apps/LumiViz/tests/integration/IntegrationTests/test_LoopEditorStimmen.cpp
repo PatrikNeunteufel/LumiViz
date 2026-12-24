@@ -99,7 +99,7 @@ QPoint stelle(NoteGrid* raster, int schritt, int hoehe)
 /// Im Menue (oder dem Untermenue mit diesem Namen) den Eintrag mit diesem Text waehlen; er schreibt alle Eintraege mit.
 void waehleImMenue(const QString& untermenue, const QString& text, QStringList* alle = nullptr)
 {
-    lumi::ui::setzeMenueBeobachterFuerTests([=](QMenu& menue) -> QAction* {
+    lumi::ui::setMenuObserverForTests([=](QMenu& menue) -> QAction* {
         QMenu* wo = untermenue.isEmpty() ? &menue : menue.findChild<QMenu*>(untermenue);
         REQUIRE(wo != nullptr);
         QAction* wahl = nullptr;
@@ -117,7 +117,7 @@ void rechtsklick(QWidget* ziel, QPoint ort)
 {
     QContextMenuEvent e(QContextMenuEvent::Mouse, ort, ziel->mapToGlobal(ort));
     QCoreApplication::sendEvent(ziel, &e);
-    lumi::ui::setzeMenueBeobachterFuerTests({});
+    lumi::ui::setMenuObserverForTests({});
 }
 
 void stimmenMenue(VoiceRow* zeile, int nr, const QString& text, QStringList* alle = nullptr)
@@ -125,12 +125,12 @@ void stimmenMenue(VoiceRow* zeile, int nr, const QString& text, QStringList* all
     waehleImMenue({}, text, alle);
     REQUIRE(zeile->button(nr) != nullptr);
     Q_EMIT zeile->button(nr)->customContextMenuRequested(QPoint(3, 3));
-    lumi::ui::setzeMenueBeobachterFuerTests({});
+    lumi::ui::setMenuObserverForTests({});
 }
 
 void antworte(const QString& name)
 {
-    lumi::ui::setzeDialogBeobachterFuerTests([name](QDialog& d) {
+    lumi::ui::setDialogObserverForTests([name](QDialog& d) {
         auto* feld = qobject_cast<QInputDialog*>(&d);
         REQUIRE(feld != nullptr);
         feld->setTextValue(name);
@@ -267,7 +267,7 @@ TEST_SUITE("LoopEditorStimmen")
         antworte(QStringLiteral("Solo & more"));
         waehleImMenue(QStringLiteral("instrumentVoiceMenu"), QStringLiteral("New voice..."));
         rechtsklick(raster, stelle(raster, 8, 67));
-        lumi::ui::setzeDialogBeobachterFuerTests({});
+        lumi::ui::setDialogObserverForTests({});
         CHECK(gemeldet.size() == vorher + 2);
         CHECK(zuletzt.pattern.front().voices.value(2) == QStringLiteral("Solo & more"));
         CHECK(noten()[2].voice == 3);
@@ -277,7 +277,7 @@ TEST_SUITE("LoopEditorStimmen")
         // umbenennen und entfernen
         antworte(QStringLiteral("Bass"));
         stimmenMenue(zeile, 2, QStringLiteral("Rename..."));
-        lumi::ui::setzeDialogBeobachterFuerTests({});
+        lumi::ui::setDialogObserverForTests({});
         CHECK(zuletzt.pattern.front().voices.value(1) == QStringLiteral("Bass"));
         stimmenMenue(zeile, 1, QStringLiteral("Remove voice (its notes stay)"));
         CHECK(noten().size() == 4);

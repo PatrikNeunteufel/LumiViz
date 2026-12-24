@@ -201,7 +201,7 @@ void VoiceRow::showMenu(int nr, QPoint global)
         entry(tr("Rename..."), Action::Rename);
         entry(tr("Remove voice (its notes stay)"), Action::Remove);
     }
-    lumi::ui::zeigeMenue(menu, global);
+    lumi::ui::showMenu(menu, global);
 }
 
 }  // namespace lumi::loop

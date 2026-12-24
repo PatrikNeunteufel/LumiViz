@@ -520,7 +520,7 @@ void NoteGrid::askLaneValue(const StripLane& lane, int index)
                                            : l != nullptr && l->unit == QLatin1String("cent");
     dialog.setDoubleDecimals(whole ? 0 : 2);
     dialog.setDoubleValue((*points)[static_cast<std::size_t>(index)].value);
-    if (lumi::ui::fuehreDialogAus(dialog) != QDialog::Accepted) return;
+    if (lumi::ui::executeDialog(dialog) != QDialog::Accepted) return;
     (void)setLaneValue(lane, index, dialog.doubleValue());
 }
 
@@ -1078,7 +1078,7 @@ void NoteGrid::askPedals(double position)
     connect(buttons, &QDialogButtonBox::accepted, &prompt, &QDialog::accept);
     connect(buttons, &QDialogButtonBox::rejected, &prompt, &QDialog::reject);
     form->addWidget(buttons);
-    if (lumi::ui::fuehreDialogAus(prompt) != QDialog::Accepted) return;
+    if (lumi::ui::executeDialog(prompt) != QDialog::Accepted) return;
     if (path)
     {
         (void)removePedalChange(position);
@@ -1139,7 +1139,7 @@ bool NoteGrid::laneMenu(const QContextMenuEvent& event)
         menu.setObjectName(QStringLiteral("instrumentLaneMenu"));
         menu.addAction(tr("Remove change"), this, [this, position] { (void)removePedalChange(position); })->setEnabled(isPresent);
         menu.addAction(tr("Clear lane"), this, [this, lane] { (void)clearLane(lane); })->setEnabled(hasValues(lane));
-        lumi::ui::zeigeMenue(menu, event.globalPos());
+        lumi::ui::showMenu(menu, event.globalPos());
         return true;
     }
     // §4q (SPT-2): a right click on a point deletes it; at a free position the menu
@@ -1151,7 +1151,7 @@ bool NoteGrid::laneMenu(const QContextMenuEvent& event)
     QMenu menu(this);
     menu.setObjectName(QStringLiteral("instrumentLaneMenu"));
     menu.addAction(tr("Clear lane"), this, [this, lane] { (void)clearLane(lane); })->setEnabled(hasValues(lane));
-    lumi::ui::zeigeMenue(menu, event.globalPos());
+    lumi::ui::showMenu(menu, event.globalPos());
     return true;
 }
 
@@ -1274,7 +1274,7 @@ void NoteGrid::askBreathDuration(int index)
     connect(buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
     connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
     gridValue->addWidget(buttons, 2, 0, 1, 3);
-    if (lumi::ui::fuehreDialogAus(dialog) != QDialog::Accepted) return;
+    if (lumi::ui::executeDialog(dialog) != QDialog::Accepted) return;
     (void)setBreathMark(index, duration->value(), amount->value() / 100.0);
 }
 

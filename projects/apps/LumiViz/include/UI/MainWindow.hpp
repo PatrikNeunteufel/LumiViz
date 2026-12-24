@@ -169,7 +169,7 @@ public slots:
      * ihrer Endung — wie der Doppelklick im Effect Browser, mit dessen
      * Rueckfragen. Leer = nur das Fenster nach vorn.
      */
-    void oeffneUebergebeneDatei(const QString& datei);
+    void openHandedOverFile(const QString& file);
 
     /**
      * @brief Toggles fullscreen mode.
@@ -308,18 +308,18 @@ private:
      * ist, ist hoechstwahrscheinlich ein Unfall. Ohne Aenderungen bleibt das
      * Vollbild, und es wird nichts gefragt.
      */
-    [[nodiscard]] bool darfKetteErsetzen(const QString& title);
+    [[nodiscard]] bool mayReplaceChain(const QString& title);
 
     /**
      * @brief Kette speichern. `saveAs` false = „Save" (ohne Dialog, wenn die
      *        Regel in UI/PresetSpeichern.hpp es erlaubt), true = immer fragen.
      * @return true = gespeichert; false = abgebrochen oder fehlgeschlagen
      */
-    bool speichereKette(bool saveAs);
+    bool saveChain(bool saveAs);
 
     /// @brief Das laufende Preset (Datei) — SSOT bleibt der ScreenshotManager.
-    void setzeLaufendesPreset(const QString& absolutePath);
-    [[nodiscard]] QString laufendesPreset() const;
+    void setRunningPreset(const QString& absolutePath);
+    [[nodiscard]] QString runningPreset() const;
 
     // =========================================================================
     // Private Members

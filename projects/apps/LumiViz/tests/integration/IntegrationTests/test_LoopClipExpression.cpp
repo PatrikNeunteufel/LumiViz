@@ -102,7 +102,7 @@ void taste(QWidget& ziel, Qt::Key k, Qt::KeyboardModifiers dazu = Qt::NoModifier
 QStringList menueAm(QWidget& ziel, QPoint ort, const QString& waehle = {})
 {
     QStringList eintraege;
-    lumi::ui::setzeMenueBeobachterFuerTests([&](QMenu& menue) -> QAction* {
+    lumi::ui::setMenuObserverForTests([&](QMenu& menue) -> QAction* {
         QAction* treffer = nullptr;
         for (QAction* a : menue.actions())
         {
@@ -114,7 +114,7 @@ QStringList menueAm(QWidget& ziel, QPoint ort, const QString& waehle = {})
     });
     QContextMenuEvent rechts(QContextMenuEvent::Mouse, ort, ziel.mapToGlobal(ort));
     QCoreApplication::sendEvent(&ziel, &rechts);
-    lumi::ui::setzeMenueBeobachterFuerTests({});
+    lumi::ui::setMenuObserverForTests({});
     return eintraege;
 }
 

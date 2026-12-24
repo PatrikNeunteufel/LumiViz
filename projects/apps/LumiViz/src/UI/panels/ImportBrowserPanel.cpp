@@ -67,7 +67,7 @@ ImportBrowserPanel::ImportBrowserPanel(ServiceContainer& services, QWidget* pare
     const QString lastDir = settings.value(QStringLiteral("lastDir")).toString();
     m_filter = static_cast<Filter>(std::clamp(
         settings.value(QStringLiteral("filter"), static_cast<int>(Filter::All)).toInt(),
-        static_cast<int>(Filter::Avs), static_cast<int>(Filter::Favoriten)));
+        static_cast<int>(Filter::Avs), static_cast<int>(Filter::Favorites)));
     settings.endGroup();
 
     // S93 (Entscheid Patrik 1a): das laufende Preset gehoert dem Hauptfenster
@@ -75,7 +75,7 @@ ImportBrowserPanel::ImportBrowserPanel(ServiceContainer& services, QWidget* pare
     // Browser MARKIERT nur noch, was laeuft, und merkt sich seinen eigenen
     // Ordner. Er wechselt NICHT von selbst dorthin, woher das laufende Preset
     // kommt; dafuer gibt es den Knopf „zum aktiven Preset".
-    m_lastPreset = lumi::ui::PresetListen::laufendesKettenPreset();
+    m_lastPreset = lumi::ui::PresetLists::runningChainPreset();
 
     QString start = lastDir;
     if (start.isEmpty() || !QDir(start).exists())
@@ -111,9 +111,9 @@ ImportBrowserPanel::ImportBrowserPanel(ServiceContainer& services, QWidget* pare
         // Hauptfenster — egal, ob es ueber diesen Browser, die Preset-Zeile,
         // File → Load oder Save As kam. Der Browser markiert es, wenn sein
         // Ordner es zeigt.
-        m_laufendSubscription = bus->subscribeScoped<CurrentPresetChangedEvent>(
+        m_runningSubscription = bus->subscribeScoped<CurrentPresetChangedEvent>(
             [this](const CurrentPresetChangedEvent& e) {
-                merkeLaufendesPreset(QString::fromStdString(e.path));
+                rememberRunningPreset(QString::fromStdString(e.path));
             });
     }
 }
@@ -156,14 +156,14 @@ void ImportBrowserPanel::restoreState()
     refresh();
 }
 
-void ImportBrowserPanel::merkeLaufendesPreset(const QString& pfad)
+void ImportBrowserPanel::rememberRunningPreset(const QString& filePath)
 {
     // Nur merken und markieren — gesichert und beim Start geladen wird es vom
     // Hauptfenster (UI/StartPreset.hpp). Leer = neue Kette ohne Namen: dann
     // laeuft nichts, was sich markieren liesse. Der Ordner des Browsers
     // bleibt, wo er ist.
-    m_lastPreset = pfad;
-    aktualisiereSprungKnopf();
+    m_lastPreset = filePath;
+    updateJumpButton();
     if (m_pListWidget == nullptr) return;
     if (m_lastPreset.isEmpty())
         m_pListWidget->setCurrentRow(-1);
@@ -171,40 +171,40 @@ void ImportBrowserPanel::merkeLaufendesPreset(const QString& pfad)
         selectLastPresetInList();
 }
 
-bool ImportBrowserPanel::springeZumAktivenPreset()
+bool ImportBrowserPanel::jumpToActivePreset()
 {
     if (m_lastPreset.isEmpty() || !QFileInfo::exists(m_lastPreset))
     {
         setStatus(tr("No active preset to jump to"));
         return false;
     }
-    const auto steht = [this] {
+    const auto isSteady = [this] {
         const QListWidgetItem* item = m_pListWidget->currentItem();
         return item != nullptr && !item->isHidden() &&
                QFileInfo(item->data(Qt::UserRole).toString()) == QFileInfo(m_lastPreset);
     };
     // Die Ansicht „★ Favorites" hat keinen Ordner — ist das aktive Preset dort
     // nicht zu sehen, zurueck in die Ordneransicht.
-    if (m_filter == Filter::Favoriten)
+    if (m_filter == Filter::Favorites)
     {
         m_pListWidget->setCurrentRow(-1);
         selectLastPresetInList();
-        if (steht()) return true;
+        if (isSteady()) return true;
         m_pFilterCombo->setCurrentIndex(static_cast<int>(Filter::All));
     }
     m_pListWidget->setCurrentRow(-1);
     navigateTo(QFileInfo(m_lastPreset).absolutePath());
-    if (!steht())
+    if (!isSteady())
     {
         // Typfilter oder Suchtext verdecken es: beides loesen
         m_pSearchEdit->clear();
         m_pFilterCombo->setCurrentIndex(static_cast<int>(Filter::All));
         selectLastPresetInList();
     }
-    return steht();
+    return isSteady();
 }
 
-void ImportBrowserPanel::aktualisiereSprungKnopf()
+void ImportBrowserPanel::updateJumpButton()
 {
     if (m_pJumpButton == nullptr) return;
     const bool da = !m_lastPreset.isEmpty();
@@ -275,7 +275,7 @@ QStringList ImportBrowserPanel::currentNameFilters() const
             return {QStringLiteral("*.lvfx"), QStringLiteral("*.lvfx2"), QStringLiteral("*.lvkar"),
                     QStringLiteral("*.lvcomp")};
         case Filter::All:  break;
-        case Filter::Favoriten: break;  // keine Ordneransicht — refreshFavoriten()
+        case Filter::Favorites: break;  // keine Ordneransicht — refreshFavoriten()
     }
     return {QStringLiteral("*.avs"), QStringLiteral("*.milk"),
             QStringLiteral("*.lvfx"), QStringLiteral("*.lvfx2"), QStringLiteral("*.lvkar"),
@@ -288,7 +288,7 @@ int ImportBrowserPanel::entryTypeForSuffix(const QString& suffix)
     if (suffix.compare(QStringLiteral("lvfx"), Qt::CaseInsensitive) == 0) return Type_Lvfx;
     if (suffix.compare(QStringLiteral("lvfx2"), Qt::CaseInsensitive) == 0) return Type_Lvfx;
     if (suffix.compare(QStringLiteral("lvkar"), Qt::CaseInsensitive) == 0) return Type_Karaoke;
-    if (suffix.compare(QStringLiteral("lvcomp"), Qt::CaseInsensitive) == 0) return Type_Komposition;
+    if (suffix.compare(QStringLiteral("lvcomp"), Qt::CaseInsensitive) == 0) return Type_Composition;
     return Type_Avs;
 }
 
@@ -298,13 +298,13 @@ void ImportBrowserPanel::refresh()
 
     // S91: die Ansicht „★ Favorites" hat keinen Ordner — Pfadzeile, Up und
     // Browse ruhen dort
-    const bool ordner = m_filter != Filter::Favoriten;
-    m_pPathEdit->setEnabled(ordner);
-    m_pUpButton->setEnabled(ordner);
-    m_pBrowseButton->setEnabled(ordner);
-    if (!ordner)
+    const bool folder = m_filter != Filter::Favorites;
+    m_pPathEdit->setEnabled(folder);
+    m_pUpButton->setEnabled(folder);
+    m_pBrowseButton->setEnabled(folder);
+    if (!folder)
     {
-        refreshFavoriten();
+        refreshFavorites();
         return;
     }
 
@@ -317,7 +317,7 @@ void ImportBrowserPanel::refresh()
 
     // Parent entry (unless at a filesystem root).
     // Nur Preset-Dateien sind ziehbar (S84), Ordner und ".." nicht.
-    const auto nichtZiehbar = [](QListWidgetItem* item) {
+    const auto notDraggable = [](QListWidgetItem* item) {
         item->setFlags(item->flags() & ~Qt::ItemIsDragEnabled);
     };
     if (!m_dir.isRoot())
@@ -325,7 +325,7 @@ void ImportBrowserPanel::refresh()
         auto* up = new QListWidgetItem(upIcon, QStringLiteral(".."), m_pListWidget);
         up->setData(Qt::UserRole, m_dir.absolutePath());
         up->setData(Qt::UserRole + 1, Type_Up);
-        nichtZiehbar(up);
+        notDraggable(up);
     }
 
     // Sub-folders first (always shown, regardless of the preset filter).
@@ -337,7 +337,7 @@ void ImportBrowserPanel::refresh()
         item->setData(Qt::UserRole, fi.absoluteFilePath());
         item->setData(Qt::UserRole + 1, Type_Dir);
         item->setToolTip(fi.absoluteFilePath());
-        nichtZiehbar(item);
+        notDraggable(item);
     }
 
     // Matching preset files — Format-Icon je Endung (avs/milkdrop/lumiviz,
@@ -349,14 +349,14 @@ void ImportBrowserPanel::refresh()
     // S92 (Entscheid Patrik 2a): die Ablage der laufenden Karaoke-Ebene
     // (`current.lvkar`) ist kein Preset — sie laedt sich nur in sich selbst
     // und ist als Speicherziel gesperrt. Erkannt am Pfad, nicht am Namen.
-    const QString ablage = MultiEffectVisualizer::karaokeAblage().isEmpty()
+    const QString store = MultiEffectVisualizer::karaokeAblage().isEmpty()
                                ? QString()
-                               : lumi::ui::PresetListen::normal(MultiEffectVisualizer::karaokeAblage());
+                               : lumi::ui::PresetLists::normal(MultiEffectVisualizer::karaokeAblage());
     for (const QFileInfo& fi : files)
     {
-        if (!ablage.isEmpty() &&
-            lumi::ui::PresetListen::normal(fi.absoluteFilePath())
-                    .compare(ablage, Qt::CaseInsensitive) == 0)
+        if (!store.isEmpty() &&
+            lumi::ui::PresetLists::normal(fi.absoluteFilePath())
+                    .compare(store, Qt::CaseInsensitive) == 0)
             continue;
         const QIcon& icon = haveTypeIcons
                                 ? lumi::ui::presetTypeIconForSuffix(fi.suffix())
@@ -364,17 +364,17 @@ void ImportBrowserPanel::refresh()
         // S91: Favoriten tragen einen Stern vor dem Namen
         const int type = entryTypeForSuffix(fi.suffix());
         // eine Komposition (Composer-Naht N8) ist kein Preset: kein Favorit
-        const bool favorit = type != Type_Komposition &&
-                             lumi::ui::PresetListen::istFavorit(
-                                 type == Type_Karaoke ? lumi::ui::PresetArt::Karaoke : lumi::ui::PresetArt::Kette,
+        const bool favorite = type != Type_Composition &&
+                             lumi::ui::PresetLists::isFavorite(
+                                 type == Type_Karaoke ? lumi::ui::PresetArt::Karaoke : lumi::ui::PresetArt::Chain,
                                  fi.absoluteFilePath());
         auto* item = new QListWidgetItem(
-            icon, favorit ? QString::fromUtf8("★ ") + fi.fileName() : fi.fileName(), m_pListWidget);
+            icon, favorite ? QString::fromUtf8("★ ") + fi.fileName() : fi.fileName(), m_pListWidget);
         item->setData(Qt::UserRole, fi.absoluteFilePath());
         item->setData(Qt::UserRole + 1, type);
         item->setToolTip(fi.absoluteFilePath());
         // eine Komposition laesst sich nicht in die Kette ziehen (Composer-Naht N8)
-        if (type == Type_Komposition) nichtZiehbar(item);
+        if (type == Type_Composition) notDraggable(item);
         ++presetCount;
     }
 
@@ -389,25 +389,25 @@ void ImportBrowserPanel::refresh()
     setStatus(tr("%1 preset(s) · %2 folder(s)").arg(presetCount).arg(dirs.size()));
 }
 
-void ImportBrowserPanel::refreshFavoriten()
+void ImportBrowserPanel::refreshFavorites()
 {
     using lumi::ui::PresetArt;
-    using lumi::ui::PresetListen;
+    using lumi::ui::PresetLists;
     m_pListWidget->clear();
     m_pPathEdit->setText(tr("Favorites from all folders"));
 
     // Ketten- und Karaoke-Favoriten in einer Liste, nach Dateiname geordnet
-    QFileInfoList dateien;
-    for (const PresetArt art : {PresetArt::Kette, PresetArt::Karaoke})
-        for (const QString& pfad : PresetListen::favoriten(art)) dateien.append(QFileInfo(pfad));
-    std::sort(dateien.begin(), dateien.end(), [](const QFileInfo& a, const QFileInfo& b) {
+    QFileInfoList files;
+    for (const PresetArt art : {PresetArt::Chain, PresetArt::Karaoke})
+        for (const QString& filePath : PresetLists::favorites(art)) files.append(QFileInfo(filePath));
+    std::sort(files.begin(), files.end(), [](const QFileInfo& a, const QFileInfo& b) {
         const int c = a.fileName().compare(b.fileName(), Qt::CaseInsensitive);
         return c != 0 ? c < 0 : a.absoluteFilePath() < b.absoluteFilePath();
     });
 
     const QIcon fileIcon = style()->standardIcon(QStyle::SP_FileIcon);
     const bool haveTypeIcons = !lumi::ui::presetIconDir().isEmpty();
-    for (const QFileInfo& fi : dateien)
+    for (const QFileInfo& fi : files)
     {
         const QIcon& icon =
             haveTypeIcons ? lumi::ui::presetTypeIconForSuffix(fi.suffix()) : fileIcon;
@@ -429,55 +429,55 @@ void ImportBrowserPanel::refreshFavoriten()
     }
     onSearchChanged(m_pSearchEdit->text());
     selectLastPresetInList();
-    setStatus(tr("%1 favorite(s)").arg(dateien.size()));
+    setStatus(tr("%1 favorite(s)").arg(files.size()));
 }
 
-bool ImportBrowserPanel::schalteFavorit(int reihe)
+bool ImportBrowserPanel::toggleFavorite(int series)
 {
     using lumi::ui::PresetArt;
-    using lumi::ui::PresetListen;
-    if (m_pListWidget == nullptr || reihe < 0 || reihe >= m_pListWidget->count()) return false;
-    const QListWidgetItem* item = m_pListWidget->item(reihe);
+    using lumi::ui::PresetLists;
+    if (m_pListWidget == nullptr || series < 0 || series >= m_pListWidget->count()) return false;
+    const QListWidgetItem* item = m_pListWidget->item(series);
     const int type = item->data(Qt::UserRole + 1).toInt();
     if (type != Type_Avs && type != Type_Milk && type != Type_Lvfx && type != Type_Karaoke)
         return false;
-    const QString pfad = item->data(Qt::UserRole).toString();
-    const PresetArt art = type == Type_Karaoke ? PresetArt::Karaoke : PresetArt::Kette;
-    PresetListen::setzeFavorit(art, pfad, !PresetListen::istFavorit(art, pfad));
+    const QString filePath = item->data(Qt::UserRole).toString();
+    const PresetArt art = type == Type_Karaoke ? PresetArt::Karaoke : PresetArt::Chain;
+    PresetLists::setFavorite(art, filePath, !PresetLists::isFavorite(art, filePath));
     // die Preset-Zeilen der Panels ziehen nach; ist dieses Panel sichtbar,
     // kommt das Ereignis auch hier an — sonst die Liste selbst neu aufbauen
-    bool gemeldet = false;
+    bool reported = false;
     if (auto* bus = eventBus())
     {
         bus->publish(PresetListsChangedEvent{});
-        gemeldet = !m_eventSubscriptions.empty();
+        reported = !m_eventSubscriptions.empty();
     }
-    if (!gemeldet) refresh();
+    if (!reported) refresh();
     return true;
 }
 
-void ImportBrowserPanel::setFavoritenAnsicht(bool an)
+void ImportBrowserPanel::setFavoritesView(bool an)
 {
-    m_pFilterCombo->setCurrentIndex(static_cast<int>(an ? Filter::Favoriten : Filter::All));
+    m_pFilterCombo->setCurrentIndex(static_cast<int>(an ? Filter::Favorites : Filter::All));
 }
 
-void ImportBrowserPanel::zeigeKontextMenue(const QPoint& stelle)
+void ImportBrowserPanel::showContextMenu(const QPoint& position)
 {
     using lumi::ui::PresetArt;
-    using lumi::ui::PresetListen;
-    const QListWidgetItem* item = m_pListWidget->itemAt(stelle);
+    using lumi::ui::PresetLists;
+    const QListWidgetItem* item = m_pListWidget->itemAt(position);
     if (item == nullptr) return;
     const int type = item->data(Qt::UserRole + 1).toInt();
     if (type != Type_Avs && type != Type_Milk && type != Type_Lvfx && type != Type_Karaoke) return;
-    const bool favorit = PresetListen::istFavorit(
-        type == Type_Karaoke ? PresetArt::Karaoke : PresetArt::Kette,
+    const bool favorite = PresetLists::isFavorite(
+        type == Type_Karaoke ? PresetArt::Karaoke : PresetArt::Chain,
         item->data(Qt::UserRole).toString());
-    const int reihe = m_pListWidget->row(item);
-    QMenu menue(this);
-    const QAction* schalten =
-        menue.addAction(favorit ? tr("Remove from favorites") : tr("Add to favorites"));
-    if (lumi::ui::zeigeMenue(menue, m_pListWidget->viewport()->mapToGlobal(stelle)) == schalten)
-        schalteFavorit(reihe);
+    const int series = m_pListWidget->row(item);
+    QMenu menu(this);
+    const QAction* toggleAction =
+        menu.addAction(favorite ? tr("Remove from favorites") : tr("Add to favorites"));
+    if (lumi::ui::showMenu(menu, m_pListWidget->viewport()->mapToGlobal(position)) == toggleAction)
+        toggleFavorite(series);
 }
 
 void ImportBrowserPanel::selectLastPresetInList()
@@ -510,12 +510,12 @@ void ImportBrowserPanel::openEntry(int type, const QString& path)
 {
     // S91: ein Favorit, dessen Datei es nicht mehr gibt, faellt aus der Liste
     // (nur in der Ansicht „★ Favorites" — im Ordner steht er gar nicht)
-    if (m_filter == Filter::Favoriten && type != Type_Up && type != Type_Dir &&
+    if (m_filter == Filter::Favorites && type != Type_Up && type != Type_Dir &&
         !QFileInfo::exists(path))
     {
         const QString name = QFileInfo(path).fileName();
-        lumi::ui::PresetListen::vergiss(type == Type_Karaoke ? lumi::ui::PresetArt::Karaoke
-                                                              : lumi::ui::PresetArt::Kette,
+        lumi::ui::PresetLists::forget(type == Type_Karaoke ? lumi::ui::PresetArt::Karaoke
+                                                              : lumi::ui::PresetArt::Chain,
                                         path);
         if (auto* bus = eventBus()) bus->publish(PresetListsChangedEvent{});
         refresh();
@@ -565,14 +565,14 @@ void ImportBrowserPanel::openEntry(int type, const QString& path)
             }
             return;
 
-        case Type_Komposition:
+        case Type_Composition:
             // Composer-Naht N8 (docs/ui/Composer_Konzept.md §12.2; S100): derselbe
             // Weg wie File → Open Composition — mit der Rueckfrage bei Ungespeichertem
             if (auto* bus = eventBus())
             {
-                lumi::composer::OpenCompositionEvent oeffnen;
-                oeffnen.path = path.toStdString();
-                bus->publish(oeffnen);
+                lumi::composer::OpenCompositionEvent openEvent;
+                openEvent.path = path.toStdString();
+                bus->publish(openEvent);
                 setStatus(tr("↺ opening composition %1").arg(QFileInfo(path).fileName()));
             }
             return;
@@ -594,15 +594,15 @@ int ImportBrowserPanel::nextPresetRow(const QList<int>& types, int from, int del
     // Tastendruck etwas laedt statt ins Leere zu laufen.
     int row = from;
     if (row < 0 || row >= types.size()) row = step > 0 ? -1 : types.size();
-    const auto istPreset = [&](int zeile) {
-        const int type = types.at(zeile);
+    const auto isPreset = [&](int lineText) {
+        const int type = types.at(lineText);
         // Ordner und ".." werden uebersprungen — Stufe 1 blaettert nur ueber die
         // Presets des AKTIVEN Verzeichnisses, ohne Rekursion (Entscheid 2).
         return type == Type_Avs || type == Type_Milk || type == Type_Lvfx;
     };
     for (row += step; row >= 0 && row < types.size(); row += step)
     {
-        if (istPreset(row)) return row;
+        if (isPreset(row)) return row;
     }
     // Am Ende umlaufen (Entscheid Patrik S60, §9.3): vom anderen Ende her das
     // erste Preset — aber nicht das, von dem aus geblaettert wurde.
@@ -610,7 +610,7 @@ int ImportBrowserPanel::nextPresetRow(const QList<int>& types, int from, int del
          row >= 0 && row < types.size(); row += step)
     {
         if (row == from) return -1;
-        if (istPreset(row)) return row;
+        if (isPreset(row)) return row;
     }
     return -1;
 }
@@ -634,7 +634,7 @@ void ImportBrowserPanel::onPresetStep(int delta)
                           std::to_string(types.size()) + " entries)");
     if (row < 0)
     {
-        setStatus(m_filter == Filter::Favoriten ? tr("No other favorite to step to")
+        setStatus(m_filter == Filter::Favorites ? tr("No other favorite to step to")
                                                 : tr("No other preset in this folder"));
         return;
     }
@@ -644,8 +644,8 @@ void ImportBrowserPanel::onPresetStep(int delta)
     onItemDoubleClicked(m_pListWidget->item(row));
     // Umgelaufen (§9.3): sagen, dass es von vorn bzw. hinten weitergeht — nach
     // dem Laden, damit die Meldung des Ladens sie nicht ueberschreibt.
-    const bool umgelaufen = from >= 0 && from < types.size() && (delta > 0 ? row < from : row > from);
-    if (umgelaufen)
+    const bool wrapped = from >= 0 && from < types.size() && (delta > 0 ? row < from : row > from);
+    if (wrapped)
         setStatus(delta > 0 ? tr("Back to the first preset") : tr("Back to the last preset"));
 }
 
@@ -769,7 +769,7 @@ void ImportBrowserPanel::setupUI()
     m_pJumpButton->setObjectName(QStringLiteral("effectBrowserJump"));
     m_pJumpButton->setFixedWidth(32);
     navLayout->addWidget(m_pJumpButton);
-    aktualisiereSprungKnopf();
+    updateJumpButton();
 
     mainLayout->addLayout(navLayout);
 
@@ -799,21 +799,21 @@ void ImportBrowserPanel::setupUI()
     // Entry list
     // Presets in die Effect Chain ziehen (S84): als Datei-URL, dort ein
     // Presetverweis. Ordner und ".." sind nicht ziehbar (Flags in refresh()).
-    auto* liste = new lumi::ui::DateiListe(this);
-    liste->pfadZumZiehen = [](const QListWidgetItem* item) {
+    auto* list = new lumi::ui::FileList(this);
+    list->pathToDrag = [](const QListWidgetItem* item) {
         const int type = item->data(Qt::UserRole + 1).toInt();
         return type == Type_Avs || type == Type_Milk || type == Type_Lvfx
                    ? item->data(Qt::UserRole).toString()
                    : QString();
     };
-    m_pListWidget = liste;
+    m_pListWidget = list;
     m_pListWidget->setObjectName(QStringLiteral("effectBrowserListe"));
     m_pListWidget->setAlternatingRowColors(true);
     m_pListWidget->setSelectionMode(QAbstractItemView::SingleSelection);
     // S91: Rechtsklick — Favorit setzen / nehmen, ohne zu laden
     m_pListWidget->setContextMenuPolicy(Qt::CustomContextMenu);
     connect(m_pListWidget, &QWidget::customContextMenuRequested, this,
-            &ImportBrowserPanel::zeigeKontextMenue);
+            &ImportBrowserPanel::showContextMenu);
     mainLayout->addWidget(m_pListWidget, 1);
 
     // Status line
@@ -832,7 +832,7 @@ void ImportBrowserPanel::setupConnections()
     connect(m_pBrowseButton, &QPushButton::clicked,
             this, &ImportBrowserPanel::onBrowseClicked);
     connect(m_pJumpButton, &QPushButton::clicked, this,
-            [this] { (void)springeZumAktivenPreset(); });
+            [this] { (void)jumpToActivePreset(); });
     connect(m_pPathEdit, &QLineEdit::returnPressed,
             this, &ImportBrowserPanel::onPathEntered);
     connect(m_pFilterCombo, QOverload<int>::of(&QComboBox::currentIndexChanged),

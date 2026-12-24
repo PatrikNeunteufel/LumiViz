@@ -148,12 +148,12 @@ TEST_CASE("Loop Editor Verbunden 26d: ueber den Editor — Legato und Slide im M
         QCoreApplication::sendEvent(raster, &rechts);
     };
     const auto waehle = [&](const QString& text) {
-        lumi::ui::setzeMenueBeobachterFuerTests([text](QMenu& menue) -> QAction* { return finde(menue, text); });
+        lumi::ui::setMenuObserverForTests([text](QMenu& menue) -> QAction* { return finde(menue, text); });
     };
 
     // E: unter den vier Haken zwei neue — Legato und Slide
     QStringList haken;
-    lumi::ui::setzeMenueBeobachterFuerTests([&](QMenu& menue) -> QAction* {
+    lumi::ui::setMenuObserverForTests([&](QMenu& menue) -> QAction* {
         for (QAction* a : menue.actions())
             if (a->isCheckable()) haken << a->text();
         return nullptr;
@@ -193,7 +193,7 @@ TEST_CASE("Loop Editor Verbunden 26d: ueber den Editor — Legato und Slide im M
     CHECK(mel().notes[static_cast<std::size_t>(platzVon(mel(), 0))].bend == bendTemplate(BendTemplate::BendRelease, 3.0));
     // das Menue zeigt, was gilt
     QStringList bendEintraege;
-    lumi::ui::setzeMenueBeobachterFuerTests([&](QMenu& menue) -> QAction* {
+    lumi::ui::setMenuObserverForTests([&](QMenu& menue) -> QAction* {
         auto* bend = menue.findChild<QMenu*>(QStringLiteral("instrumentBendMenu"));
         REQUIRE(bend != nullptr);
         for (QAction* a : bend->actions())
@@ -211,7 +211,7 @@ TEST_CASE("Loop Editor Verbunden 26d: ueber den Editor — Legato und Slide im M
     CHECK(gemeldet.back() == QStringLiteral("Bend: 2"));
     CHECK(mel().notes[static_cast<std::size_t>(platzVon(mel(), 0))].bend == bendTemplate(BendTemplate::BendRelease, 4.0));
     // „None" steht auch im Untermenue Voice (31g)
-    lumi::ui::setzeMenueBeobachterFuerTests([](QMenu& menue) -> QAction* {
+    lumi::ui::setMenuObserverForTests([](QMenu& menue) -> QAction* {
         return finde(*menue.findChild<QMenu*>(QStringLiteral("instrumentBendMenu")), QStringLiteral("None"));
     });
     rechtsklickAuf(0);
@@ -221,7 +221,7 @@ TEST_CASE("Loop Editor Verbunden 26d: ueber den Editor — Legato und Slide im M
     // G: Edit bend... — Pre-bend aus der Vorlage, dazu per Doppelklick ein Punkt in der Mitte
     waehle(QStringLiteral("Edit bend..."));
     bool gesehen = false;
-    lumi::ui::setzeDialogBeobachterFuerTests([&](QDialog& dialog) {
+    lumi::ui::setDialogObserverForTests([&](QDialog& dialog) {
         gesehen = dialog.objectName() == QStringLiteral("bendDialog");
         auto* kurve = dialog.findChild<BendCurve*>(QStringLiteral("bendCurve"));
         auto* vorlage = dialog.findChild<QComboBox*>(QStringLiteral("bendTemplate"));
@@ -246,8 +246,8 @@ TEST_CASE("Loop Editor Verbunden 26d: ueber den Editor — Legato und Slide im M
         return static_cast<int>(QDialog::Accepted);
     });
     rechtsklickAuf(0);
-    lumi::ui::setzeDialogBeobachterFuerTests({});
-    lumi::ui::setzeMenueBeobachterFuerTests({});
+    lumi::ui::setDialogObserverForTests({});
+    lumi::ui::setMenuObserverForTests({});
     CHECK(gesehen);
     const std::vector<BendPoint> gesetzt = mel().notes[static_cast<std::size_t>(platzVon(mel(), 0))].bend;
     REQUIRE(gesetzt.size() == 2);
@@ -257,7 +257,7 @@ TEST_CASE("Loop Editor Verbunden 26d: ueber den Editor — Legato und Slide im M
     CHECK(gemeldet.back() == QStringLiteral("Edit bend"));
 
     // in den Tab-Linien: ein Rechtsklick auf eine Zahl markiert ihre Note und oeffnet dasselbe Menue
-    lumi::ui::setzeMenueBeobachterFuerTests([](QMenu& menue) -> QAction* {
+    lumi::ui::setMenuObserverForTests([](QMenu& menue) -> QAction* {
         // die Vorlage „Bend" im Untermenue (das Untermenue selbst heisst auch so)
         auto* bend = menue.findChild<QMenu*>(QStringLiteral("instrumentBendMenu"));
         return bend != nullptr ? finde(*bend, QStringLiteral("Bend")) : nullptr;
@@ -268,7 +268,7 @@ TEST_CASE("Loop Editor Verbunden 26d: ueber den Editor — Legato und Slide im M
     REQUIRE(raster->tabNoteAt(zahl) == g3);
     QContextMenuEvent rechts(QContextMenuEvent::Mouse, zahl, raster->mapToGlobal(zahl));
     QCoreApplication::sendEvent(raster, &rechts);
-    lumi::ui::setzeMenueBeobachterFuerTests({});
+    lumi::ui::setMenuObserverForTests({});
     CHECK(mel().notes[static_cast<std::size_t>(platzVon(mel(), 8))].bend == bendTemplate(BendTemplate::Bend, 2.0));
 
     if (const QString ziel = qEnvironmentVariable("LUMIVIZ_EDITOR_VERBUNDEN_BILD"); !ziel.isEmpty())

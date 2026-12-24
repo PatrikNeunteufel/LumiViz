@@ -157,13 +157,13 @@ class Reader
 public:
     explicit Reader(Writer& writer) : m_writer(writer)
     {
-        lumi::ui::setzeMenueBeobachterFuerTests(
+        lumi::ui::setMenuObserverForTests(
             [this](QMenu& menu) -> QAction*
             {
                 readMenu(menu, m_context + QStringLiteral(" menu"));
                 return nullptr;
             });
-        lumi::ui::setzeDialogBeobachterFuerTests(
+        lumi::ui::setDialogObserverForTests(
             [this](QDialog& dialog)
             {
                 read(dialog, m_context + QStringLiteral(" dialog"));
@@ -172,8 +172,8 @@ public:
     }
     ~Reader()
     {
-        lumi::ui::setzeMenueBeobachterFuerTests({});
-        lumi::ui::setzeDialogBeobachterFuerTests({});
+        lumi::ui::setMenuObserverForTests({});
+        lumi::ui::setDialogObserverForTests({});
     }
     Reader(const Reader&) = delete;
     Reader& operator=(const Reader&) = delete;
@@ -589,8 +589,8 @@ TEST_SUITE("Lang snapshot")
         simple([] { return std::make_unique<lp::WaveEditor>(); }, "wave editor");
         simple([] { return std::make_unique<lp::LatencyWindow>(); }, "latency");
         simple([] { return std::make_unique<lp::ShapeWindow>(); }, "shape");
-        simple([] { return std::make_unique<lumi::composer::KurvenFenster>(); }, "curve");
-        simple([] { return std::make_unique<lumi::composer::MuteProfilDialog>(); }, "mute profile");
+        simple([] { return std::make_unique<lumi::composer::CurveWindow>(); }, "curve");
+        simple([] { return std::make_unique<lumi::composer::MuteProfileDialog>(); }, "mute profile");
         simple([] { return std::make_unique<lumi::ui::EffectPaletteWindow>(); }, "effect palette");
         simple(
             []
@@ -608,7 +608,7 @@ TEST_SUITE("Lang snapshot")
             },
             "chord");
         QSettings settings(temp.filePath(QStringLiteral("settings.ini")), QSettings::IniFormat);
-        simple([&] { return std::make_unique<lumi::ui::DatenExportDialog>(temp.path(), nullptr, &settings); },
+        simple([&] { return std::make_unique<lumi::ui::DataExportDialog>(temp.path(), nullptr, &settings); },
                "export data");
         {
             ServiceContainer services;
@@ -628,7 +628,7 @@ TEST_SUITE("Lang snapshot")
                                                                      &settings);
                 },
                 "publish");
-            simple([&] { return std::make_unique<lumi::ui::ImportPaketDialog>(packeTitan(stock), nullptr, &settings); },
+            simple([&] { return std::make_unique<lumi::ui::ImportPackageDialog>(packeTitan(stock), nullptr, &settings); },
                    "import package");
         }
         {
@@ -671,10 +671,10 @@ TEST_SUITE("Lang snapshot")
             }
             const QString archive = temp.filePath(QStringLiteral("all.lvdata"));
             REQUIRE(backup::exportData(user, choice, QJsonObject{}, archive, QStringLiteral("1.2.3")).ok);
-            simple([&] { return std::make_unique<lumi::ui::DatenImportDialog>(archive, user, nullptr, &settings); },
+            simple([&] { return std::make_unique<lumi::ui::DataImportDialog>(archive, user, nullptr, &settings); },
                    "import data");
             simple([&]
-                   { return std::make_unique<lumi::ui::DatenJeDateiDialog>(backup::openFile(archive, user).areas); },
+                   { return std::make_unique<lumi::ui::DataPerFileDialog>(backup::openFile(archive, user).areas); },
                    "import data per file");
         }
         {
@@ -686,9 +686,9 @@ TEST_SUITE("Lang snapshot")
             track.title = "Song";
             track.artist = "Somebody";
             track.durationMs = 240000;
-            LyricsAlternativesDialog::setzeSucheBeimOeffnen(false); // no search on the net
+            LyricsAlternativesDialog::setSearchOnOpen(false); // no search on the net
             simple([&] { return std::make_unique<LyricsAlternativesDialog>(track, 11); }, "lyrics alternatives");
-            LyricsAlternativesDialog::setzeSucheBeimOeffnen(true);
+            LyricsAlternativesDialog::setSearchOnOpen(true);
         }
         CHECK(writer.lines() > 1000);
     }
@@ -705,15 +705,15 @@ TEST_SUITE("Lang snapshot")
             widget.resize(200, 150);
             widget.show();
             lumi::composer::ComposerPanel panel(services);
-            panel.setFenster(&widget);
+            panel.setVisualizerWindow(&widget);
             panel.resize(1200, 500);
             show(panel);
-            REQUIRE(lumi::composer::Sitzung::fuer(widget).lade(asset("sichttest/composer_B_viele.lvcomp")));
+            REQUIRE(lumi::composer::Session::forWidget(widget).load(asset("sichttest/composer_B_viele.lvcomp")));
             QCoreApplication::processEvents();
             Reader reader(writer);
             snapshot(reader, panel, "composer");
-            lumi::composer::LautheitsDialog loudness(lumi::composer::Sitzung::fuer(widget), nullptr,
-                                                     [](const lumi::composer::Komposition&, const QString&) {});
+            lumi::composer::LoudnessDialog loudness(lumi::composer::Session::forWidget(widget), nullptr,
+                                                     [](const lumi::composer::Composition&, const QString&) {});
             snapshot(reader, loudness, "match loudness");
         }
         CHECK(writer.lines() > 100);

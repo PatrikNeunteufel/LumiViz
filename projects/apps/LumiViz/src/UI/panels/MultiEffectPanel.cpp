@@ -134,26 +134,26 @@ namespace {
 // --- Breiten-Vertrag des Panels (S78, Vorgabe Patrik) ---------------------
 // Jedes Feld hat mindestens kFeldMinBreite, keines wird breiter als das Panel,
 // und zum Panelrand bleiben mindestens kPanelRand. Doku: MultiEffectPanel.md.
-constexpr int kFeldMinBreite = 120;   ///< Mindestbreite jedes Editor-Felds
-constexpr int kPanelRand = 5;         ///< Abstand Inhalt <-> Panelrand
+constexpr int kFieldMinWidth = 120;   ///< Mindestbreite jedes Editor-Felds
+constexpr int kPanelMargin = 5;         ///< Abstand Inhalt <-> Panelrand
 /// Schmalste Dock-Stellung: Inhaltsbreite ohne Raender/Balken (etwa doppelte
 /// Feldbreite, Vorgabe Patrik S78 — Beschriftung + Feld nebeneinander).
-constexpr int kPanelMinInhalt = 2 * kFeldMinBreite;
-constexpr int kSeitenInnenrand = 4;   ///< Luft zwischen Scroll-Rahmen und Feldern
-constexpr int kComboZeichen = 3;      ///< Combo-Mindestbreite in Zeichen (Zeilen aus
+constexpr int kPanelMinContent = 2 * kFieldMinWidth;
+constexpr int kPageInnerMargin = 4;   ///< Luft zwischen Scroll-Rahmen und Feldern
+constexpr int kComboCharacters = 3;      ///< Combo-Mindestbreite in Zeichen (Zeilen aus
                                       ///< Combo + Knoepfen muessen auf 120 px passen)
-constexpr int kBaumNameMin = 120;     ///< Effektliste: Spalte Name
-constexpr int kBaumTypMin = 90;       ///< Effektliste: Spalte Typ
-constexpr int kBaumBeschreibungMin = 80;  ///< Effektliste: Spalte Beschreibung
+constexpr int kTreeNameMin = 120;     ///< Effektliste: Spalte Name
+constexpr int kTreeTypeMin = 90;       ///< Effektliste: Spalte Typ
+constexpr int kTreeDescriptionMin = 80;  ///< Effektliste: Spalte Beschreibung
 
 /// Combo nicht nach ihrem laengsten Eintrag bemessen (Qt-Vorgabe), sondern
 /// nach kComboZeichen — Dateinamen, Geraete-IDs oder Preset-Namen trieben die
 /// Seite sonst beliebig breit. Die aufgeklappte Liste zeigt die Eintraege
 /// trotzdem voll: sie darf breiter als die Combo sein.
-void begrenzeCombo(QComboBox* combo)
+void limitCombo(QComboBox* combo)
 {
     combo->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
-    combo->setMinimumContentsLength(kComboZeichen);
+    combo->setMinimumContentsLength(kComboCharacters);
     QAbstractItemView* view = combo->view();
     view->setMinimumWidth(view->sizeHintForColumn(0) +
                           view->verticalScrollBar()->sizeHint().width());
@@ -327,14 +327,14 @@ void collectInitGlobalsExcept(const ChainNode& node, const ChainNode* skip,
 /// Kategorien der Skriptvariablen DIESES Moduls fuer den Highlighter (Block F,
 /// F5, S84) — aus derselben Referenz wie die ⓘ-Seite. Milkdrop bleibt global:
 /// dort hat jede Sektion ihren eigenen Vertrag (b = Blau im Wave-Code).
-QHash<QString, lumi::scriptedit::SymCat> modulKategorien(const EffectParams& params)
+QHash<QString, lumi::scriptedit::SymCat> moduleCategories(const EffectParams& params)
 {
     using lumi::scriptedit::SymCat;
     QHash<QString, SymCat> out;
     if (std::holds_alternative<MilkdropNodeParams>(params)) return out;
     const auto* table = lumi::multieffect::scriptVariables(params);
     if (table == nullptr) return out;
-    const auto aufnehmen = [&out](const std::vector<lumi::multieffect::ScriptVar>& rows) {
+    const auto collectRows = [&out](const std::vector<lumi::multieffect::ScriptVar>& rows) {
         for (const auto& v : rows)
         {
             const std::string dir(v.dir);
@@ -352,8 +352,8 @@ QHash<QString, lumi::scriptedit::SymCat> modulKategorien(const EffectParams& par
             }
         }
     };
-    aufnehmen(table->vars);
-    aufnehmen(lumi::multieffect::scriptVarBaseRows(table->base));
+    collectRows(table->vars);
+    collectRows(lumi::multieffect::scriptVarBaseRows(table->base));
     return out;
 }
 
@@ -362,55 +362,55 @@ QHash<QString, lumi::scriptedit::SymCat> modulKategorien(const EffectParams& par
 // vierzig Knoten "No dedicated variable reference" zeigte).
 /// Block F, F4 (S85): Dialog einer Feld-Modulation. `m` rein und raus;
 /// Rueckgabe: 0 = abgebrochen, 1 = uebernehmen, 2 = entfernen.
-int modulationBearbeiten(QWidget* parent, const QString& feldLabel, FeldModulation& m,
-                         bool farbe)
+int editModulation(QWidget* parent, const QString& fieldLabel, FeldModulation& m,
+                         bool color)
 {
     QDialog dlg(parent);
     dlg.setObjectName(QStringLiteral("modulationDialog"));
-    dlg.setWindowTitle(QObject::tr("Modulation — %1").arg(feldLabel));
+    dlg.setWindowTitle(QObject::tr("Modulation — %1").arg(fieldLabel));
     auto* form = new QFormLayout(&dlg);
 
     // F4b (S86): an einem Farbfeld waehlt „Target", was sich bewegt
-    QComboBox* ziel = nullptr;
-    if (farbe)
+    QComboBox* targetCombo = nullptr;
+    if (color)
     {
-        ziel = new QComboBox(&dlg);
-        ziel->setObjectName(QStringLiteral("modTarget"));
-        ziel->addItems({QObject::tr("Brightness"), QObject::tr("Hue"), QObject::tr("Red"),
+        targetCombo = new QComboBox(&dlg);
+        targetCombo->setObjectName(QStringLiteral("modTarget"));
+        targetCombo->addItems({QObject::tr("Brightness"), QObject::tr("Hue"), QObject::tr("Red"),
                         QObject::tr("Green"), QObject::tr("Blue")});
         // ModZiel::Wert (0) gilt an Farbfeldern als Helligkeit
-        ziel->setCurrentIndex(std::max(0, static_cast<int>(m.ziel) - 1));
-        ziel->setToolTip(QObject::tr("What moves: brightness or hue of the colour, or one "
+        targetCombo->setCurrentIndex(std::max(0, static_cast<int>(m.ziel) - 1));
+        targetCombo->setToolTip(QObject::tr("What moves: brightness or hue of the colour, or one "
                                      "channel. Hue has no effect on grey colours."));
-        form->addRow(QObject::tr("Target"), ziel);
+        form->addRow(QObject::tr("Target"), targetCombo);
     }
 
-    auto* quelle = new QComboBox(&dlg);
-    quelle->setObjectName(QStringLiteral("modSource"));
-    const QStringList namen = {
+    auto* source = new QComboBox(&dlg);
+    source->setObjectName(QStringLiteral("modSource"));
+    const QStringList names = {
         QObject::tr("Bass"),          QObject::tr("Mid"),          QObject::tr("Treble"),
         QObject::tr("Level"),         QObject::tr("Beat envelope"), QObject::tr("LFO sine"),
         QObject::tr("LFO triangle"),  QObject::tr("LFO saw"),      QObject::tr("LFO square"),
         QObject::tr("LFO random (sample & hold)")};
-    quelle->addItems(namen);
-    quelle->setCurrentIndex(static_cast<int>(m.quelle));
-    quelle->setToolTip(QObject::tr("Audio sources and the beat envelope move 0..1 (one-sided); "
+    source->addItems(names);
+    source->setCurrentIndex(static_cast<int>(m.quelle));
+    source->setToolTip(QObject::tr("Audio sources and the beat envelope move 0..1 (one-sided); "
                                    "LFOs swing -1..1 around the slider value."));
-    form->addRow(QObject::tr("Source"), quelle);
+    form->addRow(QObject::tr("Source"), source);
 
-    auto* tiefe = new QDoubleSpinBox(&dlg);
-    tiefe->setObjectName(QStringLiteral("modDepth"));
-    tiefe->setRange(-4.0, 4.0);
-    tiefe->setSingleStep(0.05);
-    tiefe->setDecimals(3);
-    tiefe->setValue(m.tiefe);
-    tiefe->setToolTip(
-        farbe ? QObject::tr("How far: 1 = the full brightness or channel range, or one full "
+    auto* depth = new QDoubleSpinBox(&dlg);
+    depth->setObjectName(QStringLiteral("modDepth"));
+    depth->setRange(-4.0, 4.0);
+    depth->setSingleStep(0.05);
+    depth->setDecimals(3);
+    depth->setValue(m.tiefe);
+    depth->setToolTip(
+        color ? QObject::tr("How far: 1 = the full brightness or channel range, or one full "
                             "turn of the hue circle. Negative = inverted.")
               : QObject::tr("Share of the field's range (1 = full range, negative = "
                             "inverted). Fields without a known range: share of the "
                             "slider value. The result stays inside the range."));
-    form->addRow(QObject::tr("Depth"), tiefe);
+    form->addRow(QObject::tr("Depth"), depth);
 
     auto* rate = new QDoubleSpinBox(&dlg);
     rate->setObjectName(QStringLiteral("modRate"));
@@ -436,69 +436,69 @@ int modulationBearbeiten(QWidget* parent, const QString& feldLabel, FeldModulati
                                   "beat. Off: the free rate in Hz applies."));
     form->addRow(QObject::tr("Beat sync"), beats);
 
-    auto* glatt = new QDoubleSpinBox(&dlg);
-    glatt->setObjectName(QStringLiteral("modSmoothing"));
-    glatt->setRange(0.0, 60.0);
-    glatt->setSingleStep(0.05);
-    glatt->setDecimals(3);
-    glatt->setSuffix(QStringLiteral(" s"));
-    glatt->setValue(m.glaettung);
-    form->addRow(QObject::tr("Smoothing"), glatt);
+    auto* smooth = new QDoubleSpinBox(&dlg);
+    smooth->setObjectName(QStringLiteral("modSmoothing"));
+    smooth->setRange(0.0, 60.0);
+    smooth->setSingleStep(0.05);
+    smooth->setDecimals(3);
+    smooth->setSuffix(QStringLiteral(" s"));
+    smooth->setValue(m.glaettung);
+    form->addRow(QObject::tr("Smoothing"), smooth);
 
-    auto* aktiv = new QCheckBox(&dlg);
-    aktiv->setObjectName(QStringLiteral("modActive"));
-    aktiv->setChecked(m.aktiv);
-    form->addRow(QObject::tr("Active"), aktiv);
+    auto* active = new QCheckBox(&dlg);
+    active->setObjectName(QStringLiteral("modActive"));
+    active->setChecked(m.aktiv);
+    form->addRow(QObject::tr("Active"), active);
 
     // Rate nur fuer LFOs; Glaettung heisst beim Beat „Decay"
-    const auto passeAn = [&, rate, beats, glatt, quelle, form]() {
-        const auto q = static_cast<ModQuelle>(quelle->currentIndex());
+    const auto fitNow = [&, rate, beats, smooth, source, form]() {
+        const auto q = static_cast<ModQuelle>(source->currentIndex());
         beats->setEnabled(istLfo(q));
         rate->setEnabled(istLfo(q) && beats->value() <= 0.0);
-        glatt->setEnabled(!istLfo(q));
-        if (QWidget* l = form->labelForField(glatt))
+        smooth->setEnabled(!istLfo(q));
+        if (QWidget* l = form->labelForField(smooth))
             if (auto* lbl = qobject_cast<QLabel*>(l))
                 lbl->setText(q == ModQuelle::BeatHuelle ? QObject::tr("Decay")
                                                         : QObject::tr("Smoothing"));
-        glatt->setToolTip(q == ModQuelle::BeatHuelle
+        smooth->setToolTip(q == ModQuelle::BeatHuelle
                               ? QObject::tr("Time for the envelope to fall to about a third "
                                             "after a beat (0 = one frame).")
                               : QObject::tr("Smooths the audio value (time constant, 0 = "
                                             "none)."));
     };
-    passeAn();
-    QObject::connect(quelle, QOverload<int>::of(&QComboBox::currentIndexChanged), &dlg,
-                     [passeAn](int) { passeAn(); });
+    fitNow();
+    QObject::connect(source, QOverload<int>::of(&QComboBox::currentIndexChanged), &dlg,
+                     [fitNow](int) { fitNow(); });
     QObject::connect(beats, QOverload<double>::of(&QDoubleSpinBox::valueChanged), &dlg,
-                     [passeAn](double) { passeAn(); });
+                     [fitNow](double) { fitNow(); });
 
-    auto* knoepfe = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dlg);
-    auto* entfernen = knoepfe->addButton(QObject::tr("Remove"), QDialogButtonBox::DestructiveRole);
-    entfernen->setObjectName(QStringLiteral("modRemove"));
-    int ergebnis = 0;
-    QObject::connect(knoepfe, &QDialogButtonBox::accepted, &dlg, [&] {
-        ergebnis = 1;
+    auto* buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dlg);
+    auto* remove = buttons->addButton(QObject::tr("Remove"), QDialogButtonBox::DestructiveRole);
+    remove->setObjectName(QStringLiteral("modRemove"));
+    int result = 0;
+    QObject::connect(buttons, &QDialogButtonBox::accepted, &dlg, [&] {
+        result = 1;
         dlg.accept();
     });
-    QObject::connect(knoepfe, &QDialogButtonBox::rejected, &dlg, &QDialog::reject);
-    QObject::connect(entfernen, &QPushButton::clicked, &dlg, [&] {
-        ergebnis = 2;
+    QObject::connect(buttons, &QDialogButtonBox::rejected, &dlg, &QDialog::reject);
+    QObject::connect(remove, &QPushButton::clicked, &dlg, [&] {
+        result = 2;
         dlg.accept();
     });
-    form->addRow(knoepfe);
+    form->addRow(buttons);
     dlg.exec();
-    if (ergebnis == 1)
+    if (result == 1)
     {
-        m.quelle = static_cast<ModQuelle>(quelle->currentIndex());
-        m.tiefe = tiefe->value();
+        m.quelle = static_cast<ModQuelle>(source->currentIndex());
+        m.tiefe = depth->value();
         m.rateHz = rate->value();
         m.rateBeats = beats->value();
-        m.glaettung = glatt->value();
-        m.aktiv = aktiv->isChecked();
-        m.ziel = ziel != nullptr ? static_cast<ModZiel>(ziel->currentIndex() + 1)
+        m.glaettung = smooth->value();
+        m.aktiv = active->isChecked();
+        m.ziel = targetCombo != nullptr ? static_cast<ModZiel>(targetCombo->currentIndex() + 1)
                                  : ModZiel::Wert;
     }
-    return ergebnis;
+    return result;
 }
 
 QString scriptReferenceHtml(const EffectParams& params)
@@ -521,8 +521,8 @@ QString scriptReferenceHtml(const EffectParams& params)
             QString text = QString::fromUtf8(v.meaning).toHtmlEscaped();
             text.replace(kBacktick, QStringLiteral("<code>\\1</code>"));
             QString tip = lumi::multieffect::fielddocs::tooltip(typeKey, QString::fromUtf8(v.feld));
-            const int ende = tip.indexOf(QStringLiteral(". "));
-            if (ende > 0) tip = tip.left(ende + 1);
+            const int end = tip.indexOf(QStringLiteral(". "));
+            if (end > 0) tip = tip.left(end + 1);
             if (!tip.isEmpty())
                 text = tip.toHtmlEscaped().replace(kBacktick, QStringLiteral("<code>\\1</code>")) +
                        QStringLiteral("<br><small>") + text + QStringLiteral("</small>");
@@ -926,7 +926,7 @@ QString isfReferenceHtml()
         return QStringLiteral("<tr><td><code>%1</code></td><td>%2</td><td>%3</td></tr>")
             .arg(QString::fromUtf8(n), QString::fromUtf8(t), QString::fromUtf8(m));
     };
-    const QString sprache = table(
+    const QString language = table(
         row("RENDERSIZE", "vec2", "size of the target in pixels") +
         row("TIME, TIMEDELTA", "float", "seconds since start / since the last frame") +
         row("FRAMEINDEX", "int", "frames since (re)compilation") +
@@ -951,7 +951,7 @@ QString isfReferenceHtml()
                "<p>Optional. <code>isf_vertShaderInit()</code> sets position and "
                "coordinate; after that the shader may precompute its own varyings "
                "(neighbour coordinates). Empty = default.</p>")
-        .arg(sprache, extras);
+        .arg(language, extras);
 }
 
 } // namespace
@@ -966,18 +966,18 @@ QStringList ChainTreeWidget::mimeTypes() const
 namespace {
 /// Pfad des LETZTEN Milkdrop-Knotens in Baumreihenfolge (tiefe zuerst), leer =
 /// keiner. Ziel eines Milkdrop-Elements, das auf die Leerflaeche faellt (S80).
-QList<int> letzterMilkdropPfad(const ChainNode& node, const QList<int>& pfad = {})
+QList<int> lastMilkdropPath(const ChainNode& node, const QList<int>& filePath = {})
 {
-    QList<int> treffer;
-    if (!pfad.isEmpty() && std::holds_alternative<MilkdropNodeParams>(node.params))
-        treffer = pfad;
+    QList<int> matches;
+    if (!filePath.isEmpty() && std::holds_alternative<MilkdropNodeParams>(node.params))
+        matches = filePath;
     for (size_t i = 0; i < node.children.size(); ++i)
     {
         const QList<int> kind =
-            letzterMilkdropPfad(node.children[i], pfad + QList<int>{static_cast<int>(i)});
-        if (!kind.isEmpty()) treffer = kind;
+            lastMilkdropPath(node.children[i], filePath + QList<int>{static_cast<int>(i)});
+        if (!kind.isEmpty()) matches = kind;
     }
-    return treffer;
+    return matches;
 }
 
 /// Eigene Zeilen, ein Paletteneintrag oder Preset-Dateien (S84) — sonst
@@ -986,7 +986,7 @@ bool chainAccepts(const QDropEvent* event, const QObject* self)
 {
     return event->source() == self ||
            event->mimeData()->hasFormat(QString::fromUtf8(lumi::ui::kPaletteMime)) ||
-           !lumi::ui::presetDateien(event->mimeData()).isEmpty();
+           !lumi::ui::presetFiles(event->mimeData()).isEmpty();
 }
 }  // namespace
 
@@ -1026,8 +1026,8 @@ void ChainTreeWidget::dropEvent(QDropEvent* event)
     }
     else if (event->source() != this)
     {
-        const QStringList dateien = lumi::ui::presetDateien(event->mimeData());
-        if (!dateien.isEmpty() && onFileDrop) onFileDrop(dateien, target, where);
+        const QStringList files = lumi::ui::presetFiles(event->mimeData());
+        if (!files.isEmpty() && onFileDrop) onFileDrop(files, target, where);
     }
     else
     {
@@ -1091,18 +1091,18 @@ void ChainTreeWidget::fitColumns()
     m_fitting = true;
     QHeaderView* h = header();
     const int last = count - 1;
-    int belegt = 0;
+    int occupied = 0;
     for (int c = 0; c < last; ++c)
     {
         if (h->sectionSize(c) < m_columnMinimums[c])
             h->resizeSection(c, m_columnMinimums[c]);
-        belegt += h->sectionSize(c);
+        occupied += h->sectionSize(c);
     }
     // Die letzte Spalte fuellt den Rest; reicht der nicht fuer ihr Minimum,
     // wird der Baum breiter als sein Viewport — dann scrollt er (eigener Balken).
-    const int rest = viewport()->width() - belegt;
-    const int ziel = std::max(m_columnMinimums[last], rest);
-    if (h->sectionSize(last) != ziel) h->resizeSection(last, ziel);
+    const int rest = viewport()->width() - occupied;
+    const int targetCombo = std::max(m_columnMinimums[last], rest);
+    if (h->sectionSize(last) != targetCombo) h->resizeSection(last, targetCombo);
     m_fitting = false;
 }
 
@@ -1116,8 +1116,8 @@ MultiEffectPanel::MultiEffectPanel(ServiceContainer& services, QWidget* parent)
 MultiEffectPanel::MultiEffectPanel(ServiceContainer& services, KaraokeLyrics, QWidget* parent)
     : PanelBase(services, "karaoke_lyrics_editor", tr("Karaoke Lyrics"), parent)
 {
-    m_baum = Baum::Karaoke;
-    m_festerPfad = {0};  // Kind 0 der Ebene = ihr Lyrics-Knoten
+    m_treeKind = Tree::Karaoke;
+    m_fixedPath = {0};  // Kind 0 der Ebene = ihr Lyrics-Knoten
     setupUI();
     // Kein Baum, keine Werkzeugleiste: die Form der Ebene steht fest
     for (QWidget* w : {static_cast<QWidget*>(m_addButton), static_cast<QWidget*>(m_removeButton),
@@ -1125,138 +1125,138 @@ MultiEffectPanel::MultiEffectPanel(ServiceContainer& services, KaraokeLyrics, QW
                        static_cast<QWidget*>(m_downButton), static_cast<QWidget*>(m_tree)})
         w->hide();
     m_hint->setText(tr("The karaoke layer works with the \"Multi Effect\" visualizer."));
-    richteKaraokeSpeichernEin();
+    setUpKaraokeSaving();
     connectToActiveVisualizer();
 }
 
 MultiEffectPanel::MultiEffectPanel(ServiceContainer& services, KaraokeTrail, QWidget* parent)
     : PanelBase(services, "karaoke_trail_editor", tr("Karaoke Trail"), parent)
 {
-    m_baum = Baum::KaraokeTrail;
+    m_treeKind = Tree::KaraokeTrail;
     setupUI();
     m_hint->setText(tr("The karaoke layer works with the \"Multi Effect\" visualizer."));
     m_addButton->setToolTip(tr("Open the palette of modules allowed in the trail "
                                "(they transform or colour the trail image)"));
-    richteKaraokeSpeichernEin();
+    setUpKaraokeSaving();
     connectToActiveVisualizer();
 }
 
-void MultiEffectPanel::richteKaraokeSpeichernEin()
+void MultiEffectPanel::setUpKaraokeSaving()
 {
     // Edits sammeln und kurz danach in die Ablage schreiben — nicht unter dem
     // Render-Mutex und nicht bei jedem Reglerschritt
-    m_karaokeSpeichern = new QTimer(this);
-    m_karaokeSpeichern->setSingleShot(true);
-    m_karaokeSpeichern->setInterval(300);
-    connect(m_karaokeSpeichern, &QTimer::timeout, this, &MultiEffectPanel::speichereKaraokeJetzt);
+    m_karaokeSaveTimer = new QTimer(this);
+    m_karaokeSaveTimer->setSingleShot(true);
+    m_karaokeSaveTimer->setInterval(300);
+    connect(m_karaokeSaveTimer, &QTimer::timeout, this, &MultiEffectPanel::saveKaraokeNow);
     connect(qApp, &QCoreApplication::aboutToQuit, this, [this] {
-        if (m_karaokeSpeichern->isActive()) speichereKaraokeJetzt();
+        if (m_karaokeSaveTimer->isActive()) saveKaraokeNow();
     });
 }
 
-bool MultiEffectPanel::ketteZeigtLyrics()
+bool MultiEffectPanel::chainShowsLyrics()
 {
     if (m_host == nullptr || m_mutex == nullptr) return false;
     QMutexLocker lock(m_mutex);
     return m_host->ketteZeigtLyrics();
 }
 
-void MultiEffectPanel::baumNeuLesen()
+void MultiEffectPanel::rereadTree()
 {
-    m_presetMarken.clear();
+    m_presetMarkers.clear();
     rebuildTree();
     clearPropertyEditor();
-    zeigeFestenKnoten();
+    showFixedNode();
 }
 
-bool MultiEffectPanel::wurzelAn()
+bool MultiEffectPanel::rootOn()
 {
     if (m_host == nullptr || m_mutex == nullptr) return false;
     QMutexLocker lock(m_mutex);
-    return wurzel().enabled;
+    return rootNode().enabled;
 }
 
-void MultiEffectPanel::setWurzelAn(bool an)
+void MultiEffectPanel::setRootOn(bool an)
 {
     if (m_host == nullptr || m_mutex == nullptr) return;
     QMutexLocker lock(m_mutex);
-    wurzel().enabled = an;
-    uebersetze();
+    rootNode().enabled = an;
+    recompile();
 }
 
-bool MultiEffectPanel::istFesterTrail(const QList<int>& path)
+bool MultiEffectPanel::isFixedTrail(const QList<int>& path)
 {
-    if (m_baum != Baum::KaraokeTrail || path.size() != 1) return false;
+    if (m_treeKind != Tree::KaraokeTrail || path.size() != 1) return false;
     const ChainNode* n = nodeAtPath(path);
     return n != nullptr && std::holds_alternative<LyricsTrailParams>(n->params);
 }
 
-void MultiEffectPanel::ordneKaraokeTrail()
+void MultiEffectPanel::arrangeKaraokeTrail()
 {
-    if (m_baum != Baum::KaraokeTrail || m_host == nullptr) return;
-    auto& kinder = wurzel().children;
+    if (m_treeKind != Tree::KaraokeTrail || m_host == nullptr) return;
+    auto& children = rootNode().children;
     // der (letzte) Lyrics Trail der obersten Ebene wandert ans Ende
-    for (std::size_t i = kinder.size(); i-- > 0;)
+    for (std::size_t i = children.size(); i-- > 0;)
     {
-        if (!std::holds_alternative<LyricsTrailParams>(kinder[i].params)) continue;
-        std::rotate(kinder.begin() + static_cast<std::ptrdiff_t>(i),
-                    kinder.begin() + static_cast<std::ptrdiff_t>(i) + 1, kinder.end());
+        if (!std::holds_alternative<LyricsTrailParams>(children[i].params)) continue;
+        std::rotate(children.begin() + static_cast<std::ptrdiff_t>(i),
+                    children.begin() + static_cast<std::ptrdiff_t>(i) + 1, children.end());
         break;
     }
 }
 
-void MultiEffectPanel::zeigeFestenKnoten()
+void MultiEffectPanel::showFixedNode()
 {
-    if (m_festerPfad.isEmpty() || m_host == nullptr) return;
-    selectByPath(m_festerPfad);  // loest den Aufbau des Editors aus
+    if (m_fixedPath.isEmpty() || m_host == nullptr) return;
+    selectByPath(m_fixedPath);  // loest den Aufbau des Editors aus
 }
 
-void MultiEffectPanel::speichereKaraokeJetzt()
+void MultiEffectPanel::saveKaraokeNow()
 {
-    if (m_karaokeSpeichern != nullptr) m_karaokeSpeichern->stop();
-    const QString datei = MultiEffectVisualizer::karaokeAblage();
-    if (!datei.isEmpty()) (void)karaokeSpeichern(datei);
+    if (m_karaokeSaveTimer != nullptr) m_karaokeSaveTimer->stop();
+    const QString file = MultiEffectVisualizer::karaokeAblage();
+    if (!file.isEmpty()) (void)saveKaraoke(file);
 }
 
-bool MultiEffectPanel::karaokeSpeichern(const QString& datei)
+bool MultiEffectPanel::saveKaraoke(const QString& file)
 {
     if (m_host == nullptr || m_mutex == nullptr) return false;
-    ChainNode kopie;
+    ChainNode copy;
     {
         QMutexLocker lock(m_mutex);
-        kopie = m_host->karaokeKette();
+        copy = m_host->karaokeKette();
     }
-    QDir().mkpath(QFileInfo(datei).absolutePath());
-    return saveChainToFile(kopie, datei);  // ausserhalb des Render-Mutex
+    QDir().mkpath(QFileInfo(file).absolutePath());
+    return saveChainToFile(copy, file);  // ausserhalb des Render-Mutex
 }
 
-bool MultiEffectPanel::karaokeLaden(const QString& datei, QStringList* report)
+bool MultiEffectPanel::loadKaraoke(const QString& file, QStringList* report)
 {
     if (m_host == nullptr || m_mutex == nullptr) return false;
     {
         QMutexLocker lock(m_mutex);
-        if (!m_host->ladeKaraokeDatei(datei, report)) return false;
+        if (!m_host->ladeKaraokeDatei(file, report)) return false;
     }
-    m_presetMarken.clear();
+    m_presetMarkers.clear();
     rebuildTree();
     clearPropertyEditor();
-    zeigeFestenKnoten();
-    speichereKaraokeJetzt();
+    showFixedNode();
+    saveKaraokeNow();
     return true;
 }
 
-void MultiEffectPanel::karaokeVorgabe()
+void MultiEffectPanel::karaokeDefaults()
 {
     if (m_host == nullptr || m_mutex == nullptr) return;
     {
         QMutexLocker lock(m_mutex);
         m_host->setzeKaraokeVorgabe();
     }
-    m_presetMarken.clear();
+    m_presetMarkers.clear();
     rebuildTree();
     clearPropertyEditor();
-    zeigeFestenKnoten();
-    speichereKaraokeJetzt();
+    showFixedNode();
+    saveKaraokeNow();
 }
 
 void MultiEffectPanel::setupUI()
@@ -1266,23 +1266,23 @@ void MultiEffectPanel::setupUI()
     // ganze Inhalt seitlich — von den Beschriftungen zu den Feldern. Das Dock
     // selbst geht bis kFeldMinBreite herunter. Senkrecht scrollen Baum und
     // Editor je fuer sich, deshalb hier nur waagrecht.
-    auto* aussen = new QVBoxLayout(this);
-    aussen->setContentsMargins(0, 0, 0, 0);
-    auto* aussenScroll = new QScrollArea(this);
-    aussenScroll->setFrameShape(QFrame::NoFrame);
-    aussenScroll->setWidgetResizable(true);
-    aussenScroll->setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
-    aussenScroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAsNeeded);
-    auto* inhalt = new QWidget();
-    aussenScroll->setWidget(inhalt);
-    aussen->addWidget(aussenScroll);
+    auto* outer = new QVBoxLayout(this);
+    outer->setContentsMargins(0, 0, 0, 0);
+    auto* outerScroll = new QScrollArea(this);
+    outerScroll->setFrameShape(QFrame::NoFrame);
+    outerScroll->setWidgetResizable(true);
+    outerScroll->setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+    outerScroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAsNeeded);
+    auto* content = new QWidget();
+    outerScroll->setWidget(content);
+    outer->addWidget(outerScroll);
     // Die Mindestbreite des Panels (ein Feld + Raender) setzt
     // aktualisiereMindestbreite, sobald die Rahmenmasse bekannt sind.
 
-    auto* root = new QVBoxLayout(inhalt);
+    auto* root = new QVBoxLayout(content);
     // Rand zum Panel: Baum, Toolbar und Editor halten mindestens kPanelRand
     // Abstand — nirgends sonst ein Aussenrand.
-    root->setContentsMargins(kPanelRand, kPanelRand, kPanelRand, kPanelRand);
+    root->setContentsMargins(kPanelMargin, kPanelMargin, kPanelMargin, kPanelMargin);
 
     m_hint = new QLabel(tr("Select the \"Multi Effect\" visualizer to edit its chain."),
                         this);
@@ -1292,35 +1292,35 @@ void MultiEffectPanel::setupUI()
     // Preset-Zeile (S89, Auftrag Patrik): laufendes Preset, Favoriten, zuletzt
     // benutzt, Load…/Save/Save As… — dieselben Wege wie Menue File und Effect
     // Browser (die Rueckfrage zu ungespeicherten Aenderungen stellt das Fenster).
-    if (m_baum == Baum::Kette)
+    if (m_treeKind == Tree::Chain)
     {
-        using lumi::ui::PresetListen;
-        m_presetZeile = new lumi::ui::PresetZeile(lumi::ui::PresetArt::Kette, this);
-        m_presetZeile->setLaufend(PresetListen::laufendesKettenPreset());
+        using lumi::ui::PresetLists;
+        m_presetRow = new lumi::ui::PresetRow(lumi::ui::PresetArt::Chain, this);
+        m_presetRow->setRunning(PresetLists::runningChainPreset());
         // S93 (Wunsch Patrik): schnell ein neues Preset anfangen — derselbe Weg
         // wie File → New Effect Chain, samt Rueckfrage des Fensters
-        m_presetZeile->setNeuEintrag(tr("+ New empty effect chain"));
-        connect(m_presetZeile, &lumi::ui::PresetZeile::neu, this, [this] {
+        m_presetRow->setNewEntry(tr("+ New empty effect chain"));
+        connect(m_presetRow, &lumi::ui::PresetRow::fresh, this, [this] {
             if (IEventBus* bus = eventBus()) bus->publish(NewEffectChainEvent{});
         });
-        root->addWidget(m_presetZeile);
-        connect(m_presetZeile, &lumi::ui::PresetZeile::ladeDatei, this, [this](const QString& pfad) {
+        root->addWidget(m_presetRow);
+        connect(m_presetRow, &lumi::ui::PresetRow::loadFile, this, [this](const QString& filePath) {
             IEventBus* bus = eventBus();
             if (bus == nullptr) return;
-            switch (lumi::ui::presetDateiArt(pfad))
+            switch (lumi::ui::presetFileKind(filePath))
             {
-                case lumi::ui::PresetDateiArt::Avs:
-                    bus->publish(ImportAvsPresetEvent{pfad.toStdString()});
+                case lumi::ui::PresetFileKind::Avs:
+                    bus->publish(ImportAvsPresetEvent{filePath.toStdString()});
                     break;
-                case lumi::ui::PresetDateiArt::Milk:
-                    bus->publish(ImportMilkPresetEvent{pfad.toStdString()});
+                case lumi::ui::PresetFileKind::Milk:
+                    bus->publish(ImportMilkPresetEvent{filePath.toStdString()});
                     break;
-                case lumi::ui::PresetDateiArt::Kette:
-                    bus->publish(LoadEffectChainEvent{pfad.toStdString()});
+                case lumi::ui::PresetFileKind::Chain:
+                    bus->publish(LoadEffectChainEvent{filePath.toStdString()});
                     break;
             }
         });
-        connect(m_presetZeile, &lumi::ui::PresetZeile::ladenDialog, this, [this] {
+        connect(m_presetRow, &lumi::ui::PresetRow::loadDialog, this, [this] {
             // S91: die Zeile fuehrt jedes Preset (Favoriten, Zuletzt) — der
             // Dialog bietet deshalb auch .avs und .milk an
             IEventBus* bus = eventBus();
@@ -1329,25 +1329,25 @@ void MultiEffectPanel::setupUI()
             ev.anyPreset = true;
             bus->publish(ev);
         });
-        connect(m_presetZeile, &lumi::ui::PresetZeile::speichern, this, [this](bool saveAs) {
+        connect(m_presetRow, &lumi::ui::PresetRow::savePreset, this, [this](bool saveAs) {
             if (IEventBus* bus = eventBus()) bus->publish(SaveEffectChainEvent{saveAs});
         });
-        connect(m_presetZeile, &lumi::ui::PresetZeile::listenGeaendert, this, [this] {
+        connect(m_presetRow, &lumi::ui::PresetRow::listsChanged, this, [this] {
             if (IEventBus* bus = eventBus()) bus->publish(PresetListsChangedEvent{});
         });
         // der Stern hinter dem Namen: zweimal je Sekunde, nur bei sichtbarem Panel
-        auto* takt = new QTimer(this);
-        takt->setInterval(500);
-        connect(takt, &QTimer::timeout, this, [this] {
+        auto* bar = new QTimer(this);
+        bar->setInterval(500);
+        connect(bar, &QTimer::timeout, this, [this] {
             if (!isVisible() || m_host == nullptr || m_mutex == nullptr) return;
-            bool geaendert = false;
+            bool changed = false;
             {
                 QMutexLocker lock(m_mutex);
-                geaendert = m_host->ketteVermutlichGeaendert();
+                changed = m_host->ketteVermutlichGeaendert();
             }
-            m_presetZeile->setGeaendert(geaendert);
+            m_presetRow->setChanged(changed);
         });
-        takt->start();
+        bar->start();
     }
 
     // Toolbar: Palette (+) / entfernen / klonen / hoch / runter. Die Add-Combo
@@ -1388,7 +1388,7 @@ void MultiEffectPanel::setupUI()
     // Entscheid 2a (S78): Mindestbreiten je Spalte; reicht der Platz nicht,
     // scrollt der Baum mit eigenem Balken, das Panel bleibt, wie es ist.
     m_tree->setHorizontalScrollMode(QAbstractItemView::ScrollPerPixel);
-    m_tree->setColumnMinimums({kBaumNameMin, 30, kBaumTypMin, kBaumBeschreibungMin});
+    m_tree->setColumnMinimums({kTreeNameMin, 30, kTreeTypeMin, kTreeDescriptionMin});
     // Column 0 (Name) is the tree column: show the expand decoration + a clear
     // per-level indent so nested Effect Lists read as nested across levels.
     m_tree->setRootIsDecorated(true);
@@ -1400,7 +1400,7 @@ void MultiEffectPanel::setupUI()
     m_tree->configureDragDrop();
     // S92: Kontextmenue — Trail-Presets in die Kette und aus ihr heraus. Nur im
     // Baum der Kette; die Ebene hat ihre eigene Zeile im Karaoke-Panel.
-    if (m_baum == Baum::Kette)
+    if (m_treeKind == Tree::Chain)
     {
         m_tree->setContextMenuPolicy(Qt::CustomContextMenu);
         connect(m_tree, &QWidget::customContextMenuRequested, this, [this](const QPoint& p) {
@@ -1412,8 +1412,8 @@ void MultiEffectPanel::setupUI()
                 path = pathFromVariant(item->data(0, Qt::UserRole));
             }
             QMenu menu(this);
-            fuelleKettenMenue(menu, path);
-            if (!menu.isEmpty()) lumi::ui::zeigeMenue(menu, m_tree->viewport()->mapToGlobal(p));
+            fillChainMenu(menu, path);
+            if (!menu.isEmpty()) lumi::ui::showMenu(menu, m_tree->viewport()->mapToGlobal(p));
         });
     }
     m_tree->onDrop = [this](QTreeWidgetItem* s, QTreeWidgetItem* t, ChainDrop w) {
@@ -1435,8 +1435,8 @@ void MultiEffectPanel::setupUI()
     m_propScroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
     m_propContainer = new QWidget();
     m_propLayout = new QVBoxLayout(m_propContainer);
-    m_propLayout->setContentsMargins(kSeitenInnenrand, kSeitenInnenrand,
-                                     kSeitenInnenrand, kSeitenInnenrand);
+    m_propLayout->setContentsMargins(kPageInnerMargin, kPageInnerMargin,
+                                     kPageInnerMargin, kPageInnerMargin);
     m_propLayout->setAlignment(Qt::AlignTop);
     m_propScroll->setWidget(m_propContainer);
 
@@ -1450,7 +1450,7 @@ void MultiEffectPanel::setupUI()
     split->setStretchFactor(0, 1);
     split->setStretchFactor(1, 1);
     // Die Reiter des Karaoke-Panels merken ihre Stellung getrennt von der Kette
-    const QString splitKey = m_baum == Baum::Kette ? QStringLiteral("multieffect/chainSplitter")
+    const QString splitKey = m_treeKind == Tree::Chain ? QStringLiteral("multieffect/chainSplitter")
                                                    : QStringLiteral("karaoke/trailSplitter");
     {
         const QByteArray state = QSettings().value(splitKey).toByteArray();
@@ -1466,11 +1466,11 @@ void MultiEffectPanel::setupUI()
     // breiter ist, erreicht man per Seitwaerts-Scrollen. JETZT setzen, nicht
     // queued: Qt-ADS liest das Minimum beim Einhaengen ins Dock und bekommt
     // spaetere Aenderungen nicht mit (Sichttest S78: sonst Dock bis 0 px).
-    setMinimumWidth(kPanelMinInhalt + editorRahmen() + 2 * kPanelRand);
+    setMinimumWidth(kPanelMinContent + editorFrame() + 2 * kPanelMargin);
 
     // Keine feste Inhaltsbreite mehr (bis S77: 420 am Panel). Die Breite, ab der
     // seitlich gescrollt wird, ergibt sich aus Toolbar und Editor-Seite (S78).
-    aktualisiereMindestbreite();
+    updateMinimumWidth();
 
     connect(m_addButton, &QToolButton::clicked, this, &MultiEffectPanel::openPalette);
     connect(m_removeButton, &QToolButton::clicked, this, &MultiEffectPanel::onRemove);
@@ -1500,7 +1500,7 @@ void MultiEffectPanel::connectToActiveVisualizer()
                 // Composer-Naht N16: die Karaoke-Ebene gehoert der App. Wohin
                 // der Composer Effect Chain haengt (an einen Clip, an nichts),
                 // geht ihre Editoren nichts an — sie bleiben, wo sie sind.
-                if (m_baum != Baum::Kette && lumi::composer::meldetBindung()) return;
+                if (m_treeKind != Tree::Chain && lumi::composer::isReportingBinding()) return;
                 setHost(dynamic_cast<MultiEffectVisualizer*>(
                             static_cast<IVisualizer*>(e.visualizerPtr)),
                         e.renderMutex);
@@ -1510,22 +1510,22 @@ void MultiEffectPanel::connectToActiveVisualizer()
         m_eventSubscriptions.push_back(bus->subscribeScoped<VisualizerGoneEvent>([this](const VisualizerGoneEvent& e) {
             if (m_mutex != nullptr && e.renderMutex == m_mutex) setHost(nullptr, nullptr);
         }));
-        if (m_presetZeile != nullptr)  // S89: Preset-Zeile der Kette
+        if (m_presetRow != nullptr)  // S89: Preset-Zeile der Kette
         {
             m_eventSubscriptions.push_back(bus->subscribeScoped<CurrentPresetChangedEvent>(
                 [this](const CurrentPresetChangedEvent& e) {
-                    m_presetZeile->setGeaendert(false);
-                    m_presetZeile->setLaufend(QString::fromStdString(e.path));
+                    m_presetRow->setChanged(false);
+                    m_presetRow->setRunning(QString::fromStdString(e.path));
                 }));
             m_eventSubscriptions.push_back(bus->subscribeScoped<PresetListsChangedEvent>(
-                [this](const PresetListsChangedEvent&) { m_presetZeile->aktualisiere(); }));
+                [this](const PresetListsChangedEvent&) { m_presetRow->refresh(); }));
         }
         // The chain was replaced externally (AVS import / preset load) — rebuild.
         m_eventSubscriptions.push_back(bus->subscribeScoped<EffectChainChangedEvent>(
             [this](const EffectChainChangedEvent&) {
-                m_kameraDialogGezeigt = false;  // neue Kette darf neu fragen (S70)
+                m_cameraDialogShown = false;  // neue Kette darf neu fragen (S70)
                 // die Karaoke-Ebene aendert sich durch einen Kettenwechsel nicht
-                if (m_baum != Baum::Kette) return;
+                if (m_treeKind != Tree::Chain) return;
                 rebuildTree();
                 clearPropertyEditor();
             }));
@@ -1536,7 +1536,7 @@ void MultiEffectPanel::setHost(MultiEffectVisualizer* host, QMutex* mutex)
 {
     m_host = host;
     m_mutex = mutex;
-    m_kameraDialogGezeigt = false;  // neuer Host = neue Kette, neu fragen (S70)
+    m_cameraDialogShown = false;  // neuer Host = neue Kette, neu fragen (S70)
     const bool active = m_host != nullptr;
     m_hint->setVisible(!active);
     m_tree->setEnabled(active);
@@ -1550,7 +1550,7 @@ void MultiEffectPanel::setHost(MultiEffectVisualizer* host, QMutex* mutex)
     m_downButton->setEnabled(active);
     rebuildTree();
     clearPropertyEditor();
-    zeigeFestenKnoten();
+    showFixedNode();
 }
 
 // =============================================================================
@@ -1562,44 +1562,44 @@ namespace
 /// Aufklapp-Schluessel eines Baum-Items (S82): die nodeId des Knotens (ueber
 /// Neukompilieren stabil, anders als der Pfad) bzw. fuer Milkdrop-Sektionen
 /// Eltern-Schluessel + Sektion. Leer = kein merkbares Item.
-QString aufklappSchluessel(const QTreeWidgetItem* item)
+QString expansionKey(const QTreeWidgetItem* item)
 {
     const QVariant id = item->data(0, kNodeIdRole);
     if (id.isValid()) return QStringLiteral("n%1").arg(id.toULongLong());
     if (item->parent() == nullptr) return QString();
-    const QString eltern = aufklappSchluessel(item->parent());
-    if (eltern.isEmpty()) return QString();
-    return eltern + QStringLiteral("/") + item->text(0);
+    const QString parent = expansionKey(item->parent());
+    if (parent.isEmpty()) return QString();
+    return parent + QStringLiteral("/") + item->text(0);
 }
 
-void eingeklappteSammeln(const QTreeWidgetItem* item, QSet<QString>& zu)
+void collectCollapsed(const QTreeWidgetItem* item, QSet<QString>& zu)
 {
     if (item->childCount() > 0 && !item->isExpanded())
     {
-        const QString k = aufklappSchluessel(item);
+        const QString k = expansionKey(item);
         if (!k.isEmpty()) zu.insert(k);
     }
-    for (int i = 0; i < item->childCount(); ++i) eingeklappteSammeln(item->child(i), zu);
+    for (int i = 0; i < item->childCount(); ++i) collectCollapsed(item->child(i), zu);
 }
 
-void eingeklappteAnwenden(QTreeWidgetItem* item, const QSet<QString>& zu)
+void applyCollapsed(QTreeWidgetItem* item, const QSet<QString>& zu)
 {
-    if (item->childCount() > 0 && zu.contains(aufklappSchluessel(item)))
+    if (item->childCount() > 0 && zu.contains(expansionKey(item)))
         item->setExpanded(false);
-    for (int i = 0; i < item->childCount(); ++i) eingeklappteAnwenden(item->child(i), zu);
+    for (int i = 0; i < item->childCount(); ++i) applyCollapsed(item->child(i), zu);
 }
 }  // namespace
 
-void MultiEffectPanel::rebuildTree(bool aufklappZustandBehalten)
+void MultiEffectPanel::rebuildTree(bool keepExpansionState)
 {
     // Eingeklappte Container ueber den Neuaufbau retten (Befund Patrik S82:
     // „Zu dieser Gruppe wechseln" klappte die ganze Kette wieder auf). Neue
     // Knoten und eine frisch geladene Kette kommen weiterhin aufgeklappt.
-    QSet<QString> eingeklappt;
-    if (aufklappZustandBehalten)
+    QSet<QString> collapsed;
+    if (keepExpansionState)
     {
         for (int i = 0; i < m_tree->topLevelItemCount(); ++i)
-            eingeklappteSammeln(m_tree->topLevelItem(i), eingeklappt);
+            collectCollapsed(m_tree->topLevelItem(i), collapsed);
     }
 
     m_updating = true;
@@ -1607,29 +1607,29 @@ void MultiEffectPanel::rebuildTree(bool aufklappZustandBehalten)
     if (m_host != nullptr && m_mutex != nullptr)
     {
         QMutexLocker lock(m_mutex);
-        const ChainNode& root = wurzel();
+        const ChainNode& root = rootNode();
         for (int i = 0; i < static_cast<int>(root.children.size()); ++i)
         {
             addTreeItem(nullptr, root.children[i], {i});
         }
     }
     m_tree->expandAll();
-    if (!eingeklappt.isEmpty())
+    if (!collapsed.isEmpty())
     {
         for (int i = 0; i < m_tree->topLevelItemCount(); ++i)
-            eingeklappteAnwenden(m_tree->topLevelItem(i), eingeklappt);
+            applyCollapsed(m_tree->topLevelItem(i), collapsed);
     }
     m_updating = false;
     // Kamera-Freigabe-Dialog queued NACH dem Aufbau (kein Modal-Dialog mitten
     // im Tree-Umbau) — fragt nur, wenn die Kette eine Kamera-Quelle traegt.
     QMetaObject::invokeMethod(
-        this, [this] { pruefeKameraFreigabe(); }, Qt::QueuedConnection);
+        this, [this] { checkCameraPermission(); }, Qt::QueuedConnection);
 }
 
 namespace
 {
 /// Enthaelt die Kette (rekursiv) eine Kamera-Quelle mit gewaehltem Geraet?
-bool chainHatKameraQuelle(const ChainNode& node)
+bool chainHasCameraSource(const ChainNode& node)
 {
     if (const auto* p = std::get_if<VideoSourceParams>(&node.params))
     {
@@ -1637,39 +1637,39 @@ bool chainHatKameraQuelle(const ChainNode& node)
     }
     for (const ChainNode& child : node.children)
     {
-        if (chainHatKameraQuelle(child)) return true;
+        if (chainHasCameraSource(child)) return true;
     }
     return false;
 }
 }  // namespace
 
-void MultiEffectPanel::pruefeKameraFreigabe()
+void MultiEffectPanel::checkCameraPermission()
 {
     auto& feed = lumi::services::LiveVideoFeed::instance();
     if (m_host == nullptr || m_mutex == nullptr) return;
-    if (feed.cameraAllowed() || m_kameraDialogGezeigt) return;
-    bool hatKamera = false;
+    if (feed.cameraAllowed() || m_cameraDialogShown) return;
+    bool hasCamera = false;
     {
         QMutexLocker lock(m_mutex);
-        hatKamera = chainHatKameraQuelle(wurzel());
+        hasCamera = chainHasCameraSource(rootNode());
     }
-    if (!hatKamera) return;
-    m_kameraDialogGezeigt = true;  // je geladener Kette nur einmal fragen
+    if (!hasCamera) return;
+    m_cameraDialogShown = true;  // je geladener Kette nur einmal fragen
     // EINZIGE Vollbild-Ausnahme (Entscheid Patrik S70): der Dialog erscheint
     // auch ueber dem Vollbild — Eltern ist das AKTIVE Fenster (das Panel kann
     // dort versteckt sein) und der Dialog liegt immer obenauf.
-    QWidget* eltern = QApplication::activeWindow() != nullptr
+    QWidget* parent = QApplication::activeWindow() != nullptr
                           ? QApplication::activeWindow()
                           : static_cast<QWidget*>(this);
-    QMessageBox frage(QMessageBox::Question, tr("Camera source in preset"),
+    QMessageBox prompt(QMessageBox::Question, tr("Camera source in preset"),
                       tr("This preset contains a camera source. Cameras "
                          "never start automatically — allow it for this app run "
                          "now?\n\n(Windows may then ask for camera "
                          "permission. Without permission the "
                          "video node stays black.)"),
-                      QMessageBox::Yes | QMessageBox::No, eltern);
-    frage.setWindowFlag(Qt::WindowStaysOnTopHint, true);
-    if (frage.exec() == QMessageBox::Yes) feed.allowCamera();
+                      QMessageBox::Yes | QMessageBox::No, parent);
+    prompt.setWindowFlag(Qt::WindowStaysOnTopHint, true);
+    if (prompt.exec() == QMessageBox::Yes) feed.allowCamera();
 }
 
 void MultiEffectPanel::addTreeItem(QTreeWidgetItem* parentItem, const ChainNode& node,
@@ -1728,12 +1728,12 @@ void MultiEffectPanel::addTreeItem(QTreeWidgetItem* parentItem, const ChainNode&
     // Aenderung daran ginge beim Speichern verloren. Statt dessen der Pfad.
     if (node.isReference())
     {
-        const QString quelle =
+        const QString source =
             QString::fromStdString(std::get<HostGroupParams>(node.params).sourceFile);
         item->setText(2, tr("Preset Reference"));
         item->setToolTip(0, tr("Preset reference to %1 — %2 nodes, read fresh from the "
                                "file on load (not saved)")
-                                .arg(quelle)
+                                .arg(source)
                                 .arg(node.children.size()));
         item->setFlags(item->flags() & ~Qt::ItemIsDropEnabled);
     }
@@ -1913,31 +1913,31 @@ void MultiEffectPanel::addTreeItem(QTreeWidgetItem* parentItem, const ChainNode&
 
 // Der gebundene Baum (KE2): die Effektkette oder die Karaoke-Ebene. ALLE
 // Zugriffe des Panels auf den Baum laufen hier durch — nie direkt ueber m_host.
-ChainNode& MultiEffectPanel::wurzel()
+ChainNode& MultiEffectPanel::rootNode()
 {
-    if (m_baum == Baum::Kette) return m_host->chain();
-    ChainNode& ebene = m_host->karaokeKette();
+    if (m_treeKind == Tree::Chain) return m_host->chain();
+    ChainNode& layer = m_host->karaokeKette();
     // Trail-Modus: die Trail-Liste (Kind 1) ist die Wurzel dieses Panels
-    if (m_baum == Baum::KaraokeTrail && ebene.children.size() >= 2) return ebene.children[1];
-    return ebene;
+    if (m_treeKind == Tree::KaraokeTrail && layer.children.size() >= 2) return layer.children[1];
+    return layer;
 }
 
-void MultiEffectPanel::uebersetze()
+void MultiEffectPanel::recompile()
 {
-    if (m_baum != Baum::Kette)
+    if (m_treeKind != Tree::Chain)
     {
         (void)m_host->recompileKaraoke();
-        if (m_karaokeSpeichern != nullptr) m_karaokeSpeichern->start();
+        if (m_karaokeSaveTimer != nullptr) m_karaokeSaveTimer->start();
     }
     else
         (void)m_host->recompileChain();
 }
 
-void MultiEffectPanel::setBaum(Baum baum)
+void MultiEffectPanel::setTree(Tree tree)
 {
-    if (m_baum == baum) return;
-    m_baum = baum;
-    m_presetMarken.clear();
+    if (m_treeKind == tree) return;
+    m_treeKind = tree;
+    m_presetMarkers.clear();
     rebuildTree();
     clearPropertyEditor();
 }
@@ -1945,7 +1945,7 @@ void MultiEffectPanel::setBaum(Baum baum)
 ChainNode* MultiEffectPanel::nodeAtPath(const QList<int>& path)
 {
     if (m_host == nullptr) return nullptr;
-    ChainNode* node = &wurzel();
+    ChainNode* node = &rootNode();
     for (int idx : path)
     {
         if (idx < 0 || idx >= static_cast<int>(node->children.size())) return nullptr;
@@ -1954,7 +1954,7 @@ ChainNode* MultiEffectPanel::nodeAtPath(const QList<int>& path)
     return node;
 }
 
-QString MultiEffectPanel::herkunftKopfFuer(const QList<int>& path)
+QString MultiEffectPanel::originHeaderFor(const QList<int>& path)
 {
     Herkunft h;
     {
@@ -1965,7 +1965,7 @@ QString MultiEffectPanel::herkunftKopfFuer(const QList<int>& path)
         if (q == nullptr) return {};
         h = *q;  // Kopie: der Kopf wird ausserhalb des Locks gebaut
     }
-    return lumi::scriptedit::herkunftKopf(QString::fromStdString(h.name),
+    return lumi::scriptedit::originHeader(QString::fromStdString(h.name),
                                           QString::fromStdString(h.author),
                                           QString::fromStdString(h.url),
                                           QString::fromStdString(h.license));
@@ -1985,15 +1985,15 @@ QList<int> MultiEffectPanel::currentPath() const
 namespace
 {
 // Sicht einer Preset-Zeile — Definition bei addPresetRow (S83).
-QJsonObject sichtLesen(const ChainNode& n, int section, int element);
+QJsonObject readView(const ChainNode& n, int section, int element);
 }  // namespace
 
 void MultiEffectPanel::mutate(const QList<int>& path,
                               const std::function<void(ChainNode&)>& fn,
-                              bool aendertVoreinstellung)
+                              bool changesPreset)
 {
     if (m_host == nullptr || m_mutex == nullptr) return;
-    QStringList geaendert;
+    QStringList changed;
     {
         QMutexLocker lock(m_mutex);
         ChainNode* node = nodeAtPath(path);
@@ -2002,21 +2002,21 @@ void MultiEffectPanel::mutate(const QList<int>& path,
         // vorher/nachher vergleichen: Felder melden editingFinished auch ohne
         // Aenderung (Fokuswechsel). Ist eine Marke „(unsaved)", entfaellt ihr
         // Vergleich — beim Reglerziehen kostet das also nichts.
-        std::vector<std::pair<QString, QJsonObject>> vorher;
-        if (aendertVoreinstellung)
-            for (auto it = m_presetMarken.cbegin(); it != m_presetMarken.cend(); ++it)
-                if (it->nodeId == node->nodeId && !it->geaendert)
-                    vorher.emplace_back(it.key(),
-                                        sichtLesen(*node, it->section, it->element));
+        std::vector<std::pair<QString, QJsonObject>> previous;
+        if (changesPreset)
+            for (auto it = m_presetMarkers.cbegin(); it != m_presetMarkers.cend(); ++it)
+                if (it->nodeId == node->nodeId && !it->changed)
+                    previous.emplace_back(it.key(),
+                                        readView(*node, it->section, it->element));
         fn(*node);
-        for (const auto& [schluessel, json] : vorher)
+        for (const auto& [key, json] : previous)
         {
-            const PresetMarke& m = m_presetMarken[schluessel];
-            if (sichtLesen(*node, m.section, m.element) != json) geaendert.append(schluessel);
+            const PresetMarker& m = m_presetMarkers[key];
+            if (readView(*node, m.section, m.element) != json) changed.append(key);
         }
-        uebersetze();
+        recompile();
     }
-    for (const QString& schluessel : geaendert) markierePresetGeaendert(schluessel);
+    for (const QString& key : changed) markPresetChanged(key);
     // Refresh the affected item's label (name/clamps may have changed).
     // Milk-Sektions-/Element-Items (Sentinel-Pfade) NICHT umbenennen — sie
     // tragen ihre eigenen Labels, nicht den Node-Namen.
@@ -2044,163 +2044,163 @@ void MultiEffectPanel::mutateStructure(const std::function<void()>& fn)
     {
         QMutexLocker lock(m_mutex);
         fn();
-        ordneKaraokeTrail();  // nur im Trail-Modus: der Lyrics Trail bleibt zuletzt
-        uebersetze();
+        arrangeKaraokeTrail();  // nur im Trail-Modus: der Lyrics Trail bleibt zuletzt
+        recompile();
     }
     rebuildTree(/*aufklappZustandBehalten=*/true);
     clearPropertyEditor();
-    zeigeFestenKnoten();
+    showFixedNode();
 }
 
 // =============================================================================
 // Trail-Presets in der Kette (S92)
 // =============================================================================
 
-bool MultiEffectPanel::fuegeTrailPresetEin(const QString& name, const QList<int>& ziel)
+bool MultiEffectPanel::insertTrailPreset(const QString& name, const QList<int>& targetCombo)
 {
     namespace tp = lumi::multieffect::trailpresets;
-    if (m_host == nullptr || m_mutex == nullptr || m_baum != Baum::Kette) return false;
+    if (m_host == nullptr || m_mutex == nullptr || m_treeKind != Tree::Chain) return false;
     const tp::Entry e = tp::finde(name);
-    ChainNode liste;
-    if (e.path.isEmpty() || !tp::load(e.path, liste, nullptr)) return false;
-    ChainNode fresh = tp::fuerKette(std::move(liste), e.name);
+    ChainNode list;
+    if (e.path.isEmpty() || !tp::load(e.path, list, nullptr)) return false;
+    ChainNode fresh = tp::fuerKette(std::move(list), e.name);
 
     // wohin: wie beim Einfuegen aus der Palette (onAddEffect) — eine
     // Milkdrop-Sektion meint ihren Knoten
-    const QList<int> sel = splitMilkPath(ziel).nodePath;
-    QList<int> elternPfad;
+    const QList<int> sel = splitMilkPath(targetCombo).nodePath;
+    QList<int> parentPath;
     int pos = -1;  // -1 = anhaengen
     {
         QMutexLocker lock(m_mutex);
         const ChainNode* target = nodeAtPath(sel);
         if (target != nullptr && target->acceptsChildren())
         {
-            elternPfad = sel;
+            parentPath = sel;
         }
         else if (!sel.isEmpty())
         {
-            elternPfad = sel;
-            pos = elternPfad.takeLast() + 1;
+            parentPath = sel;
+            pos = parentPath.takeLast() + 1;
         }
     }
-    QList<int> neuerPfad;
+    QList<int> newPath;
     mutateStructure([&] {
-        ChainNode* eltern = nodeAtPath(elternPfad);
-        if (eltern == nullptr) return;
-        const int anzahl = static_cast<int>(eltern->children.size());
-        const int at = (pos < 0 || pos > anzahl) ? anzahl : pos;
-        eltern->children.insert(eltern->children.begin() + at, std::move(fresh));
-        neuerPfad = elternPfad;
-        neuerPfad << at;
+        ChainNode* parent = nodeAtPath(parentPath);
+        if (parent == nullptr) return;
+        const int count = static_cast<int>(parent->children.size());
+        const int at = (pos < 0 || pos > count) ? count : pos;
+        parent->children.insert(parent->children.begin() + at, std::move(fresh));
+        newPath = parentPath;
+        newPath << at;
     });
-    if (neuerPfad.isEmpty()) return false;
-    selectByPath(neuerPfad);
-    buildPropertyEditor(neuerPfad);
+    if (newPath.isEmpty()) return false;
+    selectByPath(newPath);
+    buildPropertyEditor(newPath);
     return true;
 }
 
-bool MultiEffectPanel::fuegePresetVerweisEin(const QString& datei, const QList<int>& ziel)
+bool MultiEffectPanel::insertPresetLink(const QString& file, const QList<int>& targetCombo)
 {
-    if (m_host == nullptr || m_mutex == nullptr || m_baum != Baum::Kette) return false;
-    if (datei.isEmpty()) return false;
+    if (m_host == nullptr || m_mutex == nullptr || m_treeKind != Tree::Chain) return false;
+    if (file.isEmpty()) return false;
     // Der Paletteneintrag „Preset Reference…" ist der eine Weg, einen Verweis
     // anzulegen (wie onPresetFileDrop) — hier bekommt er nur die Datei vor.
     const auto& palette = effectPalette();
-    int verweisIndex = -1;
-    for (size_t i = 0; i < palette.size() && verweisIndex < 0; ++i)
-        if (palette[i].fromFile && palette[i].asReference) verweisIndex = static_cast<int>(i);
-    if (verweisIndex < 0) return false;
+    int linkIndex = -1;
+    for (size_t i = 0; i < palette.size() && linkIndex < 0; ++i)
+        if (palette[i].fromFile && palette[i].asReference) linkIndex = static_cast<int>(i);
+    if (linkIndex < 0) return false;
 
     // wohin: wie fuegeTrailPresetEin — in eine Liste hinein, sonst darunter
-    const QList<int> sel = splitMilkPath(ziel).nodePath;
-    QList<int> elternPfad;
+    const QList<int> sel = splitMilkPath(targetCombo).nodePath;
+    QList<int> parentPath;
     int pos = -1;  // -1 = anhaengen
     {
         QMutexLocker lock(m_mutex);
         const ChainNode* target = nodeAtPath(sel);
         if (target != nullptr && target->acceptsChildren())
         {
-            elternPfad = sel;
+            parentPath = sel;
         }
         else if (!sel.isEmpty())
         {
-            elternPfad = sel;
-            pos = elternPfad.takeLast() + 1;
+            parentPath = sel;
+            pos = parentPath.takeLast() + 1;
         }
     }
-    return insertPaletteNode(verweisIndex, elternPfad, pos, datei);
+    return insertPaletteNode(linkIndex, parentPath, pos, file);
 }
 
-bool MultiEffectPanel::speichereAlsTrailPreset(const QList<int>& path, const QString& name)
+bool MultiEffectPanel::saveAsTrailPreset(const QList<int>& path, const QString& name)
 {
     namespace tp = lumi::multieffect::trailpresets;
     if (m_host == nullptr || m_mutex == nullptr || path.isEmpty()) return false;
-    ChainNode kopie;
+    ChainNode copy;
     {
         QMutexLocker lock(m_mutex);
         const ChainNode* n = nodeAtPath(path);
         if (n == nullptr || !std::holds_alternative<ListParams>(n->params)) return false;
-        kopie = *n;
+        copy = *n;
     }
-    return tp::save(name, kopie, nullptr);  // ausserhalb des Render-Mutex
+    return tp::save(name, copy, nullptr);  // ausserhalb des Render-Mutex
 }
 
 namespace
 {
 /// Dateidialog fuer das Bild eines Milkdrop-Sprites; merkt sich den Ordner.
 /// Leer = abgebrochen.
-QString waehleSpriteBild(QWidget* parent)
+QString selectSpriteImage(QWidget* parent)
 {
     QSettings settings;
-    const QString schluessel = QStringLiteral("milkdrop/spriteDir");
-    const QString datei = QFileDialog::getOpenFileName(
-        parent, QObject::tr("Sprite Image"), settings.value(schluessel).toString(),
+    const QString key = QStringLiteral("milkdrop/spriteDir");
+    const QString file = QFileDialog::getOpenFileName(
+        parent, QObject::tr("Sprite Image"), settings.value(key).toString(),
         QObject::tr("Images (*.png *.jpg *.jpeg *.jfif *.bmp);;All files (*)"));
-    if (!datei.isEmpty()) settings.setValue(schluessel, QFileInfo(datei).absolutePath());
-    return datei;
+    if (!file.isEmpty()) settings.setValue(key, QFileInfo(file).absolutePath());
+    return file;
 }
 }  // namespace
 
-void MultiEffectPanel::fuelleKettenMenue(QMenu& menu, const QList<int>& klick)
+void MultiEffectPanel::fillChainMenu(QMenu& menu, const QList<int>& click)
 {
     namespace tp = lumi::multieffect::trailpresets;
-    if (m_host == nullptr || m_mutex == nullptr || m_baum != Baum::Kette) return;
+    if (m_host == nullptr || m_mutex == nullptr || m_treeKind != Tree::Chain) return;
     // Der Rechtsklick kann auf einer Sektion oder einem Element eines
     // Milkdrop-Knotens liegen — fuer alles, was die Kette betrifft, zaehlt der
     // Knoten selbst.
-    const QList<int> milkAnker = klick;
-    const QList<int> path = splitMilkPath(klick).nodePath;
-    bool istListe = false;
-    bool istMilkdrop = false;
-    QString listenName;
+    const QList<int> milkAnchor = click;
+    const QList<int> path = splitMilkPath(click).nodePath;
+    bool isList = false;
+    bool isMilkdrop = false;
+    QString listName;
     if (!path.isEmpty())
     {
         QMutexLocker lock(m_mutex);
         const ChainNode* n = nodeAtPath(path);
-        istListe = n != nullptr && std::holds_alternative<ListParams>(n->params);
-        istMilkdrop = n != nullptr && std::holds_alternative<MilkdropNodeParams>(n->params);
-        if (istListe) listenName = QString::fromStdString(n->displayName);
+        isList = n != nullptr && std::holds_alternative<ListParams>(n->params);
+        isMilkdrop = n != nullptr && std::holds_alternative<MilkdropNodeParams>(n->params);
+        if (isList) listName = QString::fromStdString(n->displayName);
     }
-    if (istMilkdrop)
+    if (isMilkdrop)
     {
         // S93 (Wunsch Patrik): Wave, Shape und Sprite ohne den Umweg ueber
         // Dropdown und „+" — das Neue ist danach markiert.
         QAction* wave = menu.addAction(tr("Add custom wave"));
         wave->setObjectName(QStringLiteral("chainMenuMilkWave"));
-        connect(wave, &QAction::triggered, this, [this, milkAnker] {
-            (void)fuegeMilkElementEin(MilkElement::Wave, milkAnker);
+        connect(wave, &QAction::triggered, this, [this, milkAnchor] {
+            (void)insertMilkElementAt(MilkElement::Wave, milkAnchor);
         });
         QAction* shape = menu.addAction(tr("Add custom shape"));
         shape->setObjectName(QStringLiteral("chainMenuMilkShape"));
-        connect(shape, &QAction::triggered, this, [this, milkAnker] {
-            (void)fuegeMilkElementEin(MilkElement::Shape, milkAnker);
+        connect(shape, &QAction::triggered, this, [this, milkAnchor] {
+            (void)insertMilkElementAt(MilkElement::Shape, milkAnchor);
         });
         QAction* sprite = menu.addAction(tr("Add sprite…"));
         sprite->setObjectName(QStringLiteral("chainMenuMilkSprite"));
         sprite->setToolTip(tr("Asks for the image file and adds a sprite that shows it."));
-        connect(sprite, &QAction::triggered, this, [this, milkAnker] {
-            const QString bild = waehleSpriteBild(this);
-            if (!bild.isEmpty()) (void)fuegeMilkElementEin(MilkElement::Sprite, milkAnker, bild);
+        connect(sprite, &QAction::triggered, this, [this, milkAnchor] {
+            const QString image = selectSpriteImage(this);
+            if (!image.isEmpty()) (void)insertMilkElementAt(MilkElement::Sprite, milkAnchor, image);
         });
         menu.setToolTipsVisible(true);
         menu.addSeparator();
@@ -2213,112 +2213,112 @@ void MultiEffectPanel::fuelleKettenMenue(QMenu& menu, const QList<int>& klick)
         QMenu* module = menu.addMenu(tr("Add module"));
         module->setObjectName(QStringLiteral("chainMenuAddModule"));
         module->setToolTipsVisible(true);
-        const auto fuelle = [this, module, path, milkAnker, istMilkdrop](const QString& titel,
-                                                                        const QList<int>& indizes) {
-            if (indizes.isEmpty()) return;
-            module->addSection(titel);
-            for (int index : indizes)
+        const auto fill = [this, module, path, milkAnchor, isMilkdrop](const QString& title,
+                                                                        const QList<int>& indices) {
+            if (indices.isEmpty()) return;
+            module->addSection(title);
+            for (int index : indices)
             {
-                const EffectType& typ = effectPalette()[static_cast<size_t>(index)];
-                const bool milkElement = typ.milkElement != MilkElement::None;
-                QAction* a = module->addAction(QString::fromUtf8(typ.name));
+                const EffectType& type = effectPalette()[static_cast<size_t>(index)];
+                const bool milkElement = type.milkElement != MilkElement::None;
+                QAction* a = module->addAction(QString::fromUtf8(type.name));
                 a->setObjectName(QStringLiteral("chainMenuAddModuleEntry"));
-                a->setEnabled(!milkElement || istMilkdrop);
-                a->setToolTip(milkElement && !istMilkdrop
+                a->setEnabled(!milkElement || isMilkdrop);
+                a->setToolTip(milkElement && !isMilkdrop
                                   ? tr("Needs a Milkdrop node — right-click one.")
-                                  : QString::fromUtf8(typ.summary));
-                const QList<int> ziel = milkElement ? milkAnker : path;
+                                  : QString::fromUtf8(type.summary));
+                const QList<int> targetCombo = milkElement ? milkAnchor : path;
                 connect(a, &QAction::triggered, this,
-                        [this, index, ziel] { (void)fuegeModulEin(index, ziel); });
+                        [this, index, targetCombo] { (void)insertModule(index, targetCombo); });
             }
         };
-        fuelle(tr("Favorites"), EffectPaletteWindow::gespeicherteFavoriten());
-        fuelle(tr("Recently used"), EffectPaletteWindow::gespeicherteZuletzt());
+        fill(tr("Favorites"), EffectPaletteWindow::savedFavorites());
+        fill(tr("Recently used"), EffectPaletteWindow::savedRecent());
         if (!module->isEmpty()) module->addSeparator();
-        QAction* alle = module->addAction(tr("All modules…"));
-        alle->setObjectName(QStringLiteral("chainMenuAddModuleAll"));
-        alle->setToolTip(tr("Opens the module palette. Mark favorites there with the star."));
-        connect(alle, &QAction::triggered, this, [this] { openPalette(); });
+        QAction* all = module->addAction(tr("All modules…"));
+        all->setObjectName(QStringLiteral("chainMenuAddModuleAll"));
+        all->setToolTip(tr("Opens the module palette. Mark favorites there with the star."));
+        connect(all, &QAction::triggered, this, [this] { openPalette(); });
     }
     // S93 (Entscheid Patrik 2a): Favoriten und zuletzt benutzte Presets als
     // Presetverweis an die Klickstelle — die Preset-Zeile darueber LAEDT sie,
     // hier kommen sie IN die Kette.
     {
         using lumi::ui::PresetArt;
-        using lumi::ui::PresetListen;
+        using lumi::ui::PresetLists;
         QMenu* presets = menu.addMenu(tr("Add preset"));
         presets->setObjectName(QStringLiteral("chainMenuAddPreset"));
         presets->setToolTipsVisible(true);
-        const QStringList favoriten = PresetListen::favoriten(PresetArt::Kette);
-        const QStringList zuletzt = PresetListen::zuletzt(PresetArt::Kette);
-        const auto fuelle = [this, presets, path](const QString& titel, const QStringList& dateien) {
-            if (dateien.isEmpty()) return;
-            presets->addSection(titel);
-            for (const QString& datei : dateien)
+        const QStringList favorites = PresetLists::favorites(PresetArt::Chain);
+        const QStringList mostRecent = PresetLists::mostRecent(PresetArt::Chain);
+        const auto fill = [this, presets, path](const QString& title, const QStringList& files) {
+            if (files.isEmpty()) return;
+            presets->addSection(title);
+            for (const QString& file : files)
             {
-                QAction* a = presets->addAction(QFileInfo(datei).completeBaseName());
+                QAction* a = presets->addAction(QFileInfo(file).completeBaseName());
                 a->setObjectName(QStringLiteral("chainMenuAddPresetEntry"));
-                const bool da = QFileInfo::exists(datei);
+                const bool da = QFileInfo::exists(file);
                 a->setEnabled(da);
                 a->setToolTip(da ? tr("Adds this preset as a preset reference:\n%1")
-                                       .arg(QDir::toNativeSeparators(datei))
-                                 : tr("File not found:\n%1").arg(QDir::toNativeSeparators(datei)));
+                                       .arg(QDir::toNativeSeparators(file))
+                                 : tr("File not found:\n%1").arg(QDir::toNativeSeparators(file)));
                 connect(a, &QAction::triggered, this,
-                        [this, datei, path] { (void)fuegePresetVerweisEin(datei, path); });
+                        [this, file, path] { (void)insertPresetLink(file, path); });
             }
         };
-        fuelle(tr("Favorites"), favoriten);
-        fuelle(tr("Recent"), zuletzt);
-        if (favoriten.isEmpty() && zuletzt.isEmpty())
+        fill(tr("Favorites"), favorites);
+        fill(tr("Recent"), mostRecent);
+        if (favorites.isEmpty() && mostRecent.isEmpty())
         {
-            QAction* leer = presets->addAction(tr("(no favorites or recent presets yet)"));
-            leer->setEnabled(false);
+            QAction* empty = presets->addAction(tr("(no favorites or recent presets yet)"));
+            empty->setEnabled(false);
         }
     }
-    if (istListe)
+    if (isList)
     {
         QAction* a = menu.addAction(tr("Save as trail preset…"));
         a->setObjectName(QStringLiteral("chainMenuSaveTrail"));
         a->setToolTip(tr("Saves this Effect List with everything in it as a trail preset for the "
                          "karaoke layer (Karaoke panel, tab Lyrics Trail)."));
-        connect(a, &QAction::triggered, this, [this, path, listenName] {
+        connect(a, &QAction::triggered, this, [this, path, listName] {
             bool ok = false;
             const QString name = QInputDialog::getText(
                 this, tr("Save Trail Preset"), tr("Name:"), QLineEdit::Normal,
-                listenName.isEmpty() ? tr("My Trail") : listenName, &ok);
+                listName.isEmpty() ? tr("My Trail") : listName, &ok);
             if (!ok) return;
-            const auto vorhanden = lumi::multieffect::trailpresets::finde(
+            const auto present = lumi::multieffect::trailpresets::finde(
                 lumi::multieffect::nodepresets::sanitize(name));
-            if (!vorhanden.path.isEmpty() && !vorhanden.builtin &&
+            if (!present.path.isEmpty() && !present.builtin &&
                 QMessageBox::question(this, tr("Save Trail Preset"),
-                                      tr("\"%1\" exists. Overwrite it?").arg(vorhanden.name)) !=
+                                      tr("\"%1\" exists. Overwrite it?").arg(present.name)) !=
                     QMessageBox::Yes)
                 return;
-            if (!speichereAlsTrailPreset(path, name))
+            if (!saveAsTrailPreset(path, name))
                 QMessageBox::warning(this, tr("Save Trail Preset"),
                                      tr("Could not save \"%1\".").arg(name));
         });
     }
-    const std::vector<tp::Entry> alle = tp::list();
-    if (alle.empty()) return;
-    QMenu* einfuegen = menu.addMenu(tr("Add trail preset"));
-    einfuegen->setObjectName(QStringLiteral("chainMenuAddTrail"));
-    einfuegen->setToolTipsVisible(true);
-    bool strich = false;
-    for (const tp::Entry& e : alle)
+    const std::vector<tp::Entry> all = tp::list();
+    if (all.empty()) return;
+    QMenu* insertMenu = menu.addMenu(tr("Add trail preset"));
+    insertMenu->setObjectName(QStringLiteral("chainMenuAddTrail"));
+    insertMenu->setToolTipsVisible(true);
+    bool tick = false;
+    for (const tp::Entry& e : all)
     {
-        if (!e.builtin && !strich && !einfuegen->isEmpty())
+        if (!e.builtin && !tick && !insertMenu->isEmpty())
         {
-            einfuegen->addSeparator();
-            strich = true;
+            insertMenu->addSeparator();
+            tick = true;
         }
-        QAction* a = einfuegen->addAction(e.name);
+        QAction* a = insertMenu->addAction(e.name);
         a->setObjectName(QStringLiteral("chainMenuAddTrailEntry"));
         a->setToolTip(tr("Adds the trail preset as an Effect List (output: Additive). It follows "
                          "the first Lyrics node of the chain; place it before that node."));
         const QString name = e.name;
         connect(a, &QAction::triggered, this,
-                [this, name, path] { (void)fuegeTrailPresetEin(name, path); });
+                [this, name, path] { (void)insertTrailPreset(name, path); });
     }
 }
 
@@ -2330,8 +2330,8 @@ void MultiEffectPanel::openPalette()
         connect(m_palette, &lumi::ui::EffectPaletteWindow::addRequested, this,
                 &MultiEffectPanel::onAddEffect);
     }
-    if (m_baum == Baum::KaraokeTrail)
-        m_palette->setUebergeordneterFilter(&lumi::ui::karaokeTrailErlaubt,
+    if (m_treeKind == Tree::KaraokeTrail)
+        m_palette->setParentFilter(&lumi::ui::karaokeTrailAllowed,
                                             tr("Karaoke Trail Palette"));
     m_palette->setInsertEnabled(m_active);
     m_palette->present();
@@ -2339,10 +2339,10 @@ void MultiEffectPanel::openPalette()
 
 void MultiEffectPanel::onAddEffect(int paletteIndex)
 {
-    (void)fuegeModulEin(paletteIndex, currentPath());
+    (void)insertModule(paletteIndex, currentPath());
 }
 
-bool MultiEffectPanel::fuegeModulEin(int paletteIndex, const QList<int>& sel)
+bool MultiEffectPanel::insertModule(int paletteIndex, const QList<int>& sel)
 {
     if (m_host == nullptr) return false;
     const auto& palette = effectPalette();
@@ -2364,22 +2364,22 @@ bool MultiEffectPanel::fuegeModulEin(int paletteIndex, const QList<int>& sel)
         // Vorher landete er in den letzten beiden Faellen immer ganz unten in
         // der Root — bei einer verschachtelten Kette also weit weg von der
         // Stelle, an der man gerade arbeitet.
-        QList<int> elternPfad;
+        QList<int> parentPath;
         int pos = -1;  // -1 = anhaengen
         {
             QMutexLocker lock(m_mutex);
             const ChainNode* target = nodeAtPath(sel);
             if (target != nullptr && target->acceptsChildren())  // kein Verweis (S82)
             {
-                elternPfad = sel;
+                parentPath = sel;
             }
             else if (!sel.isEmpty())
             {
-                elternPfad = sel;
-                pos = elternPfad.takeLast() + 1;
+                parentPath = sel;
+                pos = parentPath.takeLast() + 1;
             }
         }
-        ok = insertPaletteNode(paletteIndex, elternPfad, pos);
+        ok = insertPaletteNode(paletteIndex, parentPath, pos);
     }
     if (!ok) return false;
     // „Recently used" gehoert der Palette; ist ihr Fenster noch nie geoeffnet
@@ -2387,7 +2387,7 @@ bool MultiEffectPanel::fuegeModulEin(int paletteIndex, const QList<int>& sel)
     if (m_palette != nullptr)
         m_palette->noteUsed(paletteIndex);
     else
-        lumi::ui::EffectPaletteWindow::merkeBenutzt(paletteIndex);
+        lumi::ui::EffectPaletteWindow::rememberUsed(paletteIndex);
     return true;
 }
 
@@ -2415,44 +2415,44 @@ void MultiEffectPanel::onPaletteDrop(int paletteIndex, QTreeWidgetItem* target,
                 // direkt darueber, also der letzte in Baumreihenfolge. Vorher
                 // ging das Element dort still verloren; nur „direkt unter der
                 // letzten Zeile" traf zufaellig dessen Sprites-Sektion.
-                QList<int> anker = targetPath;
-                if (anker.isEmpty() || where == ChainDrop::Viewport)
+                QList<int> anchor = targetPath;
+                if (anchor.isEmpty() || where == ChainDrop::Viewport)
                 {
                     QMutexLocker lock(m_mutex);
-                    anker = letzterMilkdropPfad(wurzel());
+                    anchor = lastMilkdropPath(rootNode());
                 }
-                ok = insertMilkElement(paletteIndex, anker);
+                ok = insertMilkElement(paletteIndex, anchor);
             }
             else
             {
-                QList<int> elternPfad;
+                QList<int> parentPath;
                 int pos = -1;
-                dropOrt(targetPath, where, elternPfad, pos);
-                ok = insertPaletteNode(paletteIndex, elternPfad, pos);
+                dropPlace(targetPath, where, parentPath, pos);
+                ok = insertPaletteNode(paletteIndex, parentPath, pos);
             }
             if (ok && m_palette != nullptr) m_palette->noteUsed(paletteIndex);
         },
         Qt::QueuedConnection);
 }
 
-void MultiEffectPanel::dropOrt(const QList<int>& targetPath, ChainDrop where,
-                               QList<int>& elternPfad, int& pos)
+void MultiEffectPanel::dropPlace(const QList<int>& targetPath, ChainDrop where,
+                               QList<int>& parentPath, int& pos)
 {
     // Ziel auf eine Milkdrop-Sektion/-Element: gemeint ist der Node.
     const MilkPathInfo mp = splitMilkPath(targetPath);
-    const QList<int> ziel = mp.nodePath;
+    const QList<int> targetCombo = mp.nodePath;
     const ChainDrop wo = mp.section >= 0 ? ChainDrop::Below : where;
 
     // Dieselben Regeln wie beim Verschieben (moveNodesLocked).
-    elternPfad.clear();
+    parentPath.clear();
     pos = -1;
-    if (ziel.isEmpty() || wo == ChainDrop::Viewport) return;
+    if (targetCombo.isEmpty() || wo == ChainDrop::Viewport) return;
     QMutexLocker lock(m_mutex);
-    const ChainNode* tnode = nodeAtPath(ziel);
-    elternPfad = ziel;
-    const int idx = elternPfad.takeLast();
+    const ChainNode* tnode = nodeAtPath(targetCombo);
+    parentPath = targetCombo;
+    const int idx = parentPath.takeLast();
     if (wo == ChainDrop::OnItem && tnode != nullptr && tnode->acceptsChildren())
-        elternPfad = ziel;  // hinein, ans Ende
+        parentPath = targetCombo;  // hinein, ans Ende
     else if (wo == ChainDrop::Above)
         pos = idx;
     else
@@ -2463,29 +2463,29 @@ void MultiEffectPanel::onPresetFileDrop(const QStringList& files, QTreeWidgetIte
                                         ChainDrop where)
 {
     if (m_host == nullptr || files.isEmpty()) return;
-    if (m_baum != Baum::Kette) return;  // Presets gehoeren in die Kette, nicht in die Ebene
+    if (m_treeKind != Tree::Chain) return;  // Presets gehoeren in die Kette, nicht in die Ebene
     // Der Paletteneintrag „Preset Reference…" ist der eine Weg, einen Verweis
     // anzulegen — der Drop gibt ihm nur die Datei vor (kein Dateidialog).
     const auto& palette = effectPalette();
-    int verweisIndex = -1;
-    for (size_t i = 0; i < palette.size() && verweisIndex < 0; ++i)
-        if (palette[i].fromFile && palette[i].asReference) verweisIndex = static_cast<int>(i);
-    if (verweisIndex < 0) return;
+    int linkIndex = -1;
+    for (size_t i = 0; i < palette.size() && linkIndex < 0; ++i)
+        if (palette[i].fromFile && palette[i].asReference) linkIndex = static_cast<int>(i);
+    if (linkIndex < 0) return;
     QList<int> targetPath;
     if (target != nullptr) targetPath = pathFromVariant(target->data(0, Qt::UserRole));
 
     // Wie onPaletteDrop: erst nach dem dropEvent des Baums einfuegen.
     QMetaObject::invokeMethod(
         this,
-        [this, files, verweisIndex, targetPath, where] {
-            QList<int> elternPfad;
+        [this, files, linkIndex, targetPath, where] {
+            QList<int> parentPath;
             int pos = -1;
-            dropOrt(targetPath, where, elternPfad, pos);
-            for (const QString& datei : files)
+            dropPlace(targetPath, where, parentPath, pos);
+            for (const QString& file : files)
             {
                 // Erster Fehlschlag (Tiefenregel, unlesbare Datei) beendet den
                 // Zug — sonst kaeme dieselbe Meldung einmal je Datei.
-                if (!insertPaletteNode(verweisIndex, elternPfad, pos, datei)) break;
+                if (!insertPaletteNode(linkIndex, parentPath, pos, file)) break;
                 if (pos >= 0) ++pos;
             }
         },
@@ -2493,13 +2493,13 @@ void MultiEffectPanel::onPresetFileDrop(const QStringList& files, QTreeWidgetIte
 }
 
 bool MultiEffectPanel::insertPaletteNode(int paletteIndex, const QList<int>& parentPath,
-                                         int pos, const QString& datei)
+                                         int pos, const QString& file)
 {
     const EffectType& chosen = effectPalette()[static_cast<size_t>(paletteIndex)];
     if (chosen.make == nullptr) return false;
     // Trail der Karaoke-Ebene (KE3): nur Erlaubtes — auch wenn der Eintrag aus
     // dem Palettenfenster der Kette herübergezogen wird
-    if (m_baum == Baum::KaraokeTrail && !lumi::ui::karaokeTrailErlaubt(chosen)) return false;
+    if (m_treeKind == Tree::KaraokeTrail && !lumi::ui::karaokeTrailAllowed(chosen)) return false;
     ChainNode fresh;
     fresh.params = chosen.make();
 
@@ -2508,7 +2508,7 @@ bool MultiEffectPanel::insertPaletteNode(int paletteIndex, const QList<int>& par
         // Tiefenregel VOR dem Dateidialog — sonst waehlt man umsonst eine Datei
         {
             QMutexLocker lock(m_mutex);
-            if (pathTouchesHostGroup(wurzel(), parentPath))
+            if (pathTouchesHostGroup(rootNode(), parentPath))
             {
                 QMessageBox::information(
                     this, tr("Preset as Group"),
@@ -2517,33 +2517,33 @@ bool MultiEffectPanel::insertPaletteNode(int paletteIndex, const QList<int>& par
                 return false;
             }
         }
-        QString quelle = datei;  // leer = Dateidialog
-        std::vector<ChainNode> inhalt;
-        if (!presetGruppeLaden(quelle, inhalt)) return false;
-        fresh.children = std::move(inhalt);
-        fresh.displayName = QFileInfo(quelle).completeBaseName().toStdString();
+        QString source = file;  // leer = Dateidialog
+        std::vector<ChainNode> content;
+        if (!loadPresetGroup(source, content)) return false;
+        fresh.children = std::move(content);
+        fresh.displayName = QFileInfo(source).completeBaseName().toStdString();
         auto& hg = std::get<HostGroupParams>(fresh.params);
-        hg.sourceFile = quelle.toStdString();
+        hg.sourceFile = source.toStdString();
         hg.verweis = chosen.asReference;  // Presetverweis: nur der Pfad wird gespeichert
     }
 
-    QList<int> neuerPfad;
+    QList<int> newPath;
     mutateStructure([&] {
-        ChainNode* eltern = nodeAtPath(parentPath);
-        if (eltern == nullptr) return;
+        ChainNode* parent = nodeAtPath(parentPath);
+        if (parent == nullptr) return;
 
         // Tiefenregel (HG1, Entwurf §5.1): keine Host-Gruppe in eine
         // Host-Gruppe einfuegen — weder direkt noch in eine Liste darunter.
         // Geprueft wird der EINFUEGE-ORT, nicht die Auswahl: seit der neue
         // Knoten neben einem markierten Effekt landen kann, sind das zwei
         // verschiedene Dinge.
-        if (fresh.isHostGroup() && pathTouchesHostGroup(wurzel(), parentPath)) return;
+        if (fresh.isHostGroup() && pathTouchesHostGroup(rootNode(), parentPath)) return;
 
-        const int anzahl = static_cast<int>(eltern->children.size());
-        const int at = (pos < 0 || pos > anzahl) ? anzahl : pos;
-        eltern->children.insert(eltern->children.begin() + at, std::move(fresh));
-        neuerPfad = parentPath;
-        neuerPfad << at;
+        const int count = static_cast<int>(parent->children.size());
+        const int at = (pos < 0 || pos > count) ? count : pos;
+        parent->children.insert(parent->children.begin() + at, std::move(fresh));
+        newPath = parentPath;
+        newPath << at;
     });
 
     // Den neuen Knoten markieren UND seinen Editor aufbauen. Ohne das blieb die
@@ -2553,70 +2553,70 @@ bool MultiEffectPanel::insertPaletteNode(int paletteIndex, const QList<int>& par
     // neu aufbaut und dabei `clearPropertyEditor()` ruft — ob `setCurrentItem`
     // danach ein Auswahl-Signal ausloest, haengt daran, ob der Baum die alte
     // Auswahl schon wiederhergestellt hat. Der Aufruf ist idempotent.
-    if (neuerPfad.isEmpty()) return false;
-    selectByPath(neuerPfad);
-    buildPropertyEditor(neuerPfad);
+    if (newPath.isEmpty()) return false;
+    selectByPath(newPath);
+    buildPropertyEditor(newPath);
     return true;
 }
 
-bool MultiEffectPanel::presetGruppeLaden(QString& datei, std::vector<ChainNode>& outInhalt)
+bool MultiEffectPanel::loadPresetGroup(QString& file, std::vector<ChainNode>& outContent)
 {
-    const QString titel = tr("Preset as Group");
-    if (datei.isEmpty())
+    const QString title = tr("Preset as Group");
+    if (file.isEmpty())
     {
         QSettings settings;
-        const QString schluessel = QStringLiteral("effectPalette/presetGroupDir");
-        datei = QFileDialog::getOpenFileName(
-            this, titel, settings.value(schluessel).toString(),
+        const QString key = QStringLiteral("effectPalette/presetGroupDir");
+        file = QFileDialog::getOpenFileName(
+            this, title, settings.value(key).toString(),
             tr("Presets (*.avs *.milk *.lvfx *.lvfx2);;AVS Presets (*.avs);;"
                "MilkDrop Presets (*.milk);;LumiViz Effect Chains (*.lvfx *.lvfx2)"));
-        if (datei.isEmpty()) return false;
-        settings.setValue(schluessel, QFileInfo(datei).absolutePath());
+        if (file.isEmpty()) return false;
+        settings.setValue(key, QFileInfo(file).absolutePath());
     }
 
-    ChainNode baum;
+    ChainNode tree;
     QStringList report;
-    if (!MultiEffectVisualizer::buildPresetTree(datei, baum, &report))
+    if (!MultiEffectVisualizer::buildPresetTree(file, tree, &report))
     {
-        QString text = tr("Could not load:\n%1").arg(datei);
+        QString text = tr("Could not load:\n%1").arg(file);
         if (!report.isEmpty()) text += QStringLiteral("\n\n") + report.join('\n');
-        QMessageBox::warning(this, titel, text);
+        QMessageBox::warning(this, title, text);
         return false;
     }
     // Tiefenregel: die Quelle darf selbst Gruppen haben — sie werden beim
     // Kompilieren zur Effect List degradiert (wie beim .lvfx-Import)
-    if (chainHasHostGroup(baum))
+    if (chainHasHostGroup(tree))
     {
         QMessageBox::information(
-            this, titel,
+            this, title,
             tr("The source itself contains host groups — inside this "
                "group they run as Effect Lists (depth rule)."));
     }
     // "ℹ"-Zeilen sind reine Bestaetigungen — nur echte Probleme melden
-    QStringList probleme;
-    for (const QString& zeile : report)
+    QStringList problems;
+    for (const QString& row : report)
     {
-        if (!zeile.startsWith(QStringLiteral("ℹ"))) probleme.append(zeile);
+        if (!row.startsWith(QStringLiteral("ℹ"))) problems.append(row);
     }
-    if (!probleme.isEmpty())
+    if (!problems.isEmpty())
     {
-        QMessageBox::information(this, titel,
-                                 tr("Loaded, with notes:\n\n%1").arg(probleme.join('\n')));
+        QMessageBox::information(this, title,
+                                 tr("Loaded, with notes:\n\n%1").arg(problems.join('\n')));
     }
-    outInhalt = MultiEffectVisualizer::presetGroupChildren(std::move(baum));
+    outContent = MultiEffectVisualizer::presetGroupChildren(std::move(tree));
     return true;
 }
 
 bool MultiEffectPanel::insertMilkElement(int paletteIndex, const QList<int>& anchorPath)
 {
     const EffectType& chosen = effectPalette()[static_cast<size_t>(paletteIndex)];
-    return fuegeMilkElementEin(chosen.milkElement, anchorPath);
+    return insertMilkElementAt(chosen.milkElement, anchorPath);
 }
 
-bool MultiEffectPanel::fuegeMilkElementEin(MilkElement art, const QList<int>& anchorPath,
-                                           const QString& bild)
+bool MultiEffectPanel::insertMilkElementAt(MilkElement art, const QList<int>& anchorPath,
+                                           const QString& image)
 {
-    if (m_baum != Baum::Kette) return false;  // die Karaoke-Ebene kennt keine Milkdrop-Nodes
+    if (m_treeKind != Tree::Chain) return false;  // die Karaoke-Ebene kennt keine Milkdrop-Nodes
     if (m_host == nullptr || m_mutex == nullptr) return false;
     // Milkdrop-Node-Inhalt (N3.1/N3.3): landet im PresetState des Milkdrop-Nodes
     // (bzw. seiner Sektion/seines Elements), nicht in der Chain.
@@ -2657,7 +2657,7 @@ bool MultiEffectPanel::fuegeMilkElementEin(MilkElement art, const QList<int>& an
             {
                 lumi::milkdrop::SpriteState sp;
                 sp.index = nextFreeMilkIndex(preset.sprites);
-                sp.imageName = QDir::fromNativeSeparators(bild).toStdString();
+                sp.imageName = QDir::fromNativeSeparators(image).toStdString();
                 preset.sprites.push_back(std::move(sp));
                 ++milk->revision;
                 newSel = mp.nodePath;
@@ -2676,12 +2676,12 @@ void MultiEffectPanel::onRemove()
 {
     const QList<QList<int>> paths = selectedPaths();
     if (paths.isEmpty()) return;  // never remove the root
-    if (m_baum == Baum::KaraokeTrail && m_mutex != nullptr)
+    if (m_treeKind == Tree::KaraokeTrail && m_mutex != nullptr)
     {
         // der Lyrics Trail am Ende der Liste ist fest (KE3)
         QMutexLocker lock(m_mutex);
         for (const QList<int>& p : paths)
-            if (istFesterTrail(p)) return;
+            if (isFixedTrail(p)) return;
     }
 
     // Milk-Elemente (N3.1/N3.3): selektierte Waves/Shapes/Sprites entfernen.
@@ -2751,10 +2751,10 @@ void MultiEffectPanel::onClone()
 {
     const QList<int> path = currentPath();
     if (path.isEmpty()) return;  // root is not clonable
-    if (m_baum == Baum::KaraokeTrail && m_mutex != nullptr)
+    if (m_treeKind == Tree::KaraokeTrail && m_mutex != nullptr)
     {
         QMutexLocker lock(m_mutex);
-        if (istFesterTrail(path)) return;  // es gibt genau einen Lyrics Trail (KE3)
+        if (isFixedTrail(path)) return;  // es gibt genau einen Lyrics Trail (KE3)
     }
 
     // Milk-Elemente (N3.1/N3.3): Wave/Shape/Sprite duplizieren (Einfuegung
@@ -2910,7 +2910,7 @@ void MultiEffectPanel::setNodeEnabled(const QList<int>& path, bool enabled)
     if (ChainNode* node = nodeAtPath(path))
     {
         node->enabled = enabled;
-        uebersetze();  // no structural change -> paths stay valid
+        recompile();  // no structural change -> paths stay valid
     }
 }
 
@@ -2984,7 +2984,7 @@ bool MultiEffectPanel::moveNodesLocked(const QList<QList<int>>& srcPaths,
     int dstIndex = 0;
     if (targetPath.isEmpty() || where == ChainDrop::Viewport)
     {
-        dstIndex = static_cast<int>(wurzel().children.size());
+        dstIndex = static_cast<int>(rootNode().children.size());
     }
     else
     {
@@ -3013,7 +3013,7 @@ bool MultiEffectPanel::moveNodesLocked(const QList<QList<int>>& srcPaths,
     }
 
     // Tiefenregel (HG1): Teilbaeume MIT Host-Gruppe nicht in eine Gruppe ziehen.
-    if (pathTouchesHostGroup(wurzel(), dstParentPath))
+    if (pathTouchesHostGroup(rootNode(), dstParentPath))
     {
         for (const QList<int>& sp : srcPaths)
         {
@@ -3052,7 +3052,7 @@ bool MultiEffectPanel::moveNodesLocked(const QList<QList<int>>& srcPaths,
     ChainNode* dstParent = nodeAtPath(dstParentPath);
     if (dstParent == nullptr)
     {
-        dstParent = &wurzel();
+        dstParent = &rootNode();
         dstParentPath = {};
         dstIndex = static_cast<int>(dstParent->children.size());
     }
@@ -3085,7 +3085,7 @@ bool MultiEffectPanel::moveNodeLocked(const QList<int>& srcPath,
     if (targetPath.isEmpty() || where == ChainDrop::Viewport)
     {
         dstParentPath = {};  // dropped on empty space -> end of root
-        dstIndex = static_cast<int>(wurzel().children.size());
+        dstIndex = static_cast<int>(rootNode().children.size());
     }
     else
     {
@@ -3128,7 +3128,7 @@ bool MultiEffectPanel::moveNodeLocked(const QList<int>& srcPath,
     }
 
     // Tiefenregel (HG1): Teilbaum MIT Host-Gruppe nicht in eine Gruppe ziehen.
-    if (pathTouchesHostGroup(wurzel(), dstParentPath))
+    if (pathTouchesHostGroup(rootNode(), dstParentPath))
     {
         ChainNode* srcNode = nodeAtPath(srcPath);
         if (srcNode != nullptr && chainHasHostGroup(*srcNode)) return false;
@@ -3159,7 +3159,7 @@ bool MultiEffectPanel::moveNodeLocked(const QList<int>& srcPath,
     if (dstParent == nullptr)
     {
         // Should not happen after the guards; fall back to root append.
-        dstParent = &wurzel();
+        dstParent = &rootNode();
         dstParentPath = {};
         dstIndex = static_cast<int>(dstParent->children.size());
     }
@@ -3260,7 +3260,7 @@ void MultiEffectPanel::syncMilkEyes(const QList<int>& nodePath)
         p << (kMilkSectionBase + section);
         return itemAtPath(p);
     };
-    const auto aus = [this](bool on) {
+    const auto out = [this](bool on) {
         return on ? QString() : tr(" (off)");
     };
 
@@ -3268,7 +3268,7 @@ void MultiEffectPanel::syncMilkEyes(const QList<int>& nodePath)
     int wavesOn = 0;
     if (QTreeWidgetItem* el = elemItem(1, kMilkBasisWaveElement))
     {
-        el->setText(0, tr("Base waveform") + aus(basisOn));
+        el->setText(0, tr("Base waveform") + out(basisOn));
         setEye(el, basisOn);
     }
     for (int i = 0; i < static_cast<int>(waves.size()); ++i)
@@ -3277,7 +3277,7 @@ void MultiEffectPanel::syncMilkEyes(const QList<int>& nodePath)
         if (QTreeWidgetItem* el = elemItem(1, i))
         {
             const Elem& w = waves[static_cast<std::size_t>(i)];
-            el->setText(0, tr("Wave %1").arg(w.index) + aus(w.enabled));
+            el->setText(0, tr("Wave %1").arg(w.index) + out(w.enabled));
             setEye(el, w.enabled);
         }
     }
@@ -3293,7 +3293,7 @@ void MultiEffectPanel::syncMilkEyes(const QList<int>& nodePath)
         if (QTreeWidgetItem* el = elemItem(2, i))
         {
             const Elem& s = shapes[static_cast<std::size_t>(i)];
-            el->setText(0, tr("Shape %1").arg(s.index) + aus(s.enabled));
+            el->setText(0, tr("Shape %1").arg(s.index) + out(s.enabled));
             setEye(el, s.enabled);
         }
     }
@@ -3308,7 +3308,7 @@ void MultiEffectPanel::syncMilkEyes(const QList<int>& nodePath)
         {
             const Elem& sp = sprites[static_cast<std::size_t>(i)];
             el->setText(0, tr("Sprite %1 — %2").arg(sp.index).arg(sp.name) +
-                               aus(sp.enabled));
+                               out(sp.enabled));
             setEye(el, sp.enabled);
         }
     }
@@ -3317,21 +3317,21 @@ void MultiEffectPanel::syncMilkEyes(const QList<int>& nodePath)
     m_updating = false;
 }
 
-void MultiEffectPanel::umbenennenLocked(ChainNode& n, std::string neu)
+void MultiEffectPanel::renameLocked(ChainNode& n, std::string fresh)
 {
     if (!n.isHostGroup() || m_host == nullptr)
     {
-        n.displayName = std::move(neu);
+        n.displayName = std::move(fresh);
         return;
     }
     // Host-Gruppe (S82): Name ist die ID fuer den Host Switcher — eindeutig
     // halten (belegt → naechster freier Zaehler) und wie ein IDE-Refactoring
     // in jede Switcher-Liste nachtragen
-    if (neu.empty()) neu = effectTypeName(n.params);
-    const std::string alt = n.displayName;
-    const std::string frei = freierHostGruppenName(wurzel(), neu, &n);
-    n.displayName = frei;
-    if (alt != frei) (void)hostGruppeUmbenennenInSwitchern(wurzel(), alt, frei);
+    if (fresh.empty()) fresh = effectTypeName(n.params);
+    const std::string old = n.displayName;
+    const std::string free = freierHostGruppenName(rootNode(), fresh, &n);
+    n.displayName = free;
+    if (old != free) (void)hostGruppeUmbenennenInSwitchern(rootNode(), old, free);
 }
 
 void MultiEffectPanel::onItemChanged(QTreeWidgetItem* item, int column)
@@ -3342,7 +3342,7 @@ void MultiEffectPanel::onItemChanged(QTreeWidgetItem* item, int column)
     {
         // Column 0 is the editable name (enable lives on the eye toggle now).
         const std::string name = item->text(0).toStdString();
-        mutate(path, [&](ChainNode& n) { umbenennenLocked(n, name); },
+        mutate(path, [&](ChainNode& n) { renameLocked(n, name); },
                /*aendertVoreinstellung=*/false);
     }
     else if (column == 3)
@@ -3432,7 +3432,7 @@ void MultiEffectPanel::clearPropertyEditor()
     // nested QFormLayout's widgets alive (they stacked up → overlap + lag).
     delete m_propPage;
     m_propPage = nullptr;
-    aktualisiereMindestbreite();
+    updateMinimumWidth();
 }
 
 #if defined(_MSC_VER)
@@ -3728,11 +3728,11 @@ namespace
 {
 /// Zustandszeile der Preset-Combo (Index 0): ohne Namen „(none)", sonst die
 /// bearbeitete Voreinstellung.
-QString presetStatusText(const QString& geaenderteVoreinstellung)
+QString presetStatusText(const QString& changedPreset)
 {
-    return geaenderteVoreinstellung.isEmpty()
+    return changedPreset.isEmpty()
                ? MultiEffectPanel::tr("(none)")
-               : MultiEffectPanel::tr("(unsaved) – %1").arg(geaenderteVoreinstellung);
+               : MultiEffectPanel::tr("(unsaved) – %1").arg(changedPreset);
 }
 
 // --- Sicht einer Preset-Zeile (S83) -------------------------------------------
@@ -3743,7 +3743,7 @@ QString presetStatusText(const QString& geaenderteVoreinstellung)
 // die Sektionen 0 = Code und 5 = Parameter (`element` = -1).
 
 /// Typ-Schluessel der Sicht (leer = kein Preset-Pfad).
-QString sichtTypKey(const EffectParams& params, int section)
+QString viewTypeKey(const EffectParams& params, int section)
 {
     namespace np = lumi::multieffect::nodepresets;
     switch (section)
@@ -3762,44 +3762,44 @@ QString sichtTypKey(const EffectParams& params, int section)
 /// Preset-Dokument. Parameter = alle skalaren Felder AUSSER Code, Shadern,
 /// Element-Listen und Meta — also Basiswerte, Basis-Waveform, Gestaltung,
 /// „bisher"-Schalter, Regelwerk.
-QJsonObject milkSektionLesen(const lumi::milkdrop::PresetState& preset, int section)
+QJsonObject readMilkSection(const lumi::milkdrop::PresetState& preset, int section)
 {
-    const QJsonObject alles =
+    const QJsonObject all =
         lumi::milkdrop::presetToJson(preset).value(QStringLiteral("preset")).toObject();
     static const QStringList kCode = {QStringLiteral("perFrameInit"),
                                       QStringLiteral("perFrame"), QStringLiteral("perPixel")};
     QJsonObject o;
     if (section == 0)
     {
-        for (const QString& k : kCode) o[k] = alles.value(k);
+        for (const QString& k : kCode) o[k] = all.value(k);
         return o;
     }
-    static const QStringList kKeineParameter = {
+    static const QStringList kNoParameters = {
         QStringLiteral("warpShader"), QStringLiteral("compShader"), QStringLiteral("waves"),
         QStringLiteral("shapes"),     QStringLiteral("sprites"),    QStringLiteral("name"),
         QStringLiteral("generation"), QStringLiteral("psVersion")};
-    o = alles;
-    for (const QString& k : kCode + kKeineParameter) o.remove(k);
+    o = all;
+    for (const QString& k : kCode + kNoParameters) o.remove(k);
     return o;
 }
 
 /// Die Felder der Sicht, OHNE Rahmen (Knoten: type/name/description/enabled/
 /// children, Element: index/enabled) — genau das, was eine Datei traegt.
 /// Leer = das Element gibt es (nicht mehr).
-QJsonObject sichtLesen(const ChainNode& n, int section, int element)
+QJsonObject readView(const ChainNode& n, int section, int element)
 {
     namespace md = lumi::milkdrop;
     QJsonObject o;
     if (section < 0)
     {
         o = nodeToJson(n);
-        for (const QString& rahmen : lumi::multieffect::nodepresets::knotenRahmen())
-            o.remove(rahmen);
+        for (const QString& frame : lumi::multieffect::nodepresets::knotenRahmen())
+            o.remove(frame);
         return o;
     }
     const auto* mp = std::get_if<MilkdropNodeParams>(&n.params);
     if (mp == nullptr) return {};
-    if (section == 0 || section == 5) return milkSektionLesen(mp->preset, section);
+    if (section == 0 || section == 5) return readMilkSection(mp->preset, section);
     if (element < 0) return {};
     const auto e = static_cast<std::size_t>(element);
     if (section == 1 && e < mp->preset.waves.size()) o = md::waveToJson(mp->preset.waves[e]);
@@ -3814,20 +3814,20 @@ QJsonObject sichtLesen(const ChainNode& n, int section, int element)
 }
 
 /// Schreibt `felder` in die Sicht zurueck; der Rahmen bleibt, wie er ist.
-void sichtSchreiben(ChainNode& n, int section, int element, const QJsonObject& felder,
+void writeView(ChainNode& n, int section, int element, const QJsonObject& jsonFields,
                     QStringList* report)
 {
     namespace md = lumi::milkdrop;
     if (section < 0)
     {
-        QJsonObject o = felder;
+        QJsonObject o = jsonFields;
         o[QStringLiteral("type")] = effectTypeKey(n.params);
         n.params = nodeFromJson(o, report).params;
         // Der Song-Slot liegt am Knoten, nicht in den params (S82) — sichtLesen
         // gibt ihn mit, also muss er hier auch zurueck (S87: sonst verlor eine
         // Voreinstellung mit Song-Skript genau dieses Skript).
-        if (felder.contains(QStringLiteral("songCode")))
-            n.songCode = felder.value(QStringLiteral("songCode")).toString().toStdString();
+        if (jsonFields.contains(QStringLiteral("songCode")))
+            n.songCode = jsonFields.value(QStringLiteral("songCode")).toString().toStdString();
         return;
     }
     auto* mp = std::get_if<MilkdropNodeParams>(&n.params);
@@ -3838,7 +3838,7 @@ void sichtSchreiben(ChainNode& n, int section, int element, const QJsonObject& f
         // alles andere (Waves, Shader, Name …) reist unveraendert mit.
         QJsonObject doc = md::presetToJson(mp->preset);
         QJsonObject pr = doc.value(QStringLiteral("preset")).toObject();
-        for (auto it = felder.constBegin(); it != felder.constEnd(); ++it)
+        for (auto it = jsonFields.constBegin(); it != jsonFields.constEnd(); ++it)
             pr[it.key()] = it.value();
         doc[QStringLiteral("preset")] = pr;
         mp->preset = md::presetFromJson(doc, report);
@@ -3847,34 +3847,34 @@ void sichtSchreiben(ChainNode& n, int section, int element, const QJsonObject& f
     }
     if (element < 0) return;
     const auto e = static_cast<std::size_t>(element);
-    const auto ueber = [&felder](QJsonObject o) {
-        for (auto it = felder.constBegin(); it != felder.constEnd(); ++it)
+    const auto oversampling = [&jsonFields](QJsonObject o) {
+        for (auto it = jsonFields.constBegin(); it != jsonFields.constEnd(); ++it)
             o[it.key()] = it.value();
         return o;
     };
     if (section == 1 && e < mp->preset.waves.size())
-        mp->preset.waves[e] = md::waveFromJson(ueber(md::waveToJson(mp->preset.waves[e])));
+        mp->preset.waves[e] = md::waveFromJson(oversampling(md::waveToJson(mp->preset.waves[e])));
     else if (section == 2 && e < mp->preset.shapes.size())
-        mp->preset.shapes[e] = md::shapeFromJson(ueber(md::shapeToJson(mp->preset.shapes[e])));
+        mp->preset.shapes[e] = md::shapeFromJson(oversampling(md::shapeToJson(mp->preset.shapes[e])));
     else if (section == 4 && e < mp->preset.sprites.size())
         mp->preset.sprites[e] =
-            md::spriteFromJson(ueber(md::spriteToJson(mp->preset.sprites[e])));
+            md::spriteFromJson(oversampling(md::spriteToJson(mp->preset.sprites[e])));
     else return;
     ++mp->revision;  // wie milkOf: der Renderer uebernimmt nur neue Revisionen
 }
 
-QString markenSchluessel(std::uint64_t nodeId, int section, int element)
+QString markerKey(std::uint64_t nodeId, int section, int element)
 {
     return QStringLiteral("%1/%2/%3").arg(nodeId).arg(section).arg(element);
 }
 }  // namespace
 
-void MultiEffectPanel::markierePresetGeaendert(const QString& schluessel)
+void MultiEffectPanel::markPresetChanged(const QString& key)
 {
-    auto it = m_presetMarken.find(schluessel);
-    if (it == m_presetMarken.end() || it->geaendert) return;
-    it->geaendert = true;
-    if (m_presetCombo == nullptr || m_presetComboSchluessel != schluessel) return;
+    auto it = m_presetMarkers.find(key);
+    if (it == m_presetMarkers.end() || it->changed) return;
+    it->changed = true;
+    if (m_presetCombo == nullptr || m_presetComboKey != key) return;
     const QSignalBlocker blocker(m_presetCombo.data());
     m_presetCombo->setItemText(0, presetStatusText(it->name));
     m_presetCombo->setCurrentIndex(0);
@@ -3885,7 +3885,7 @@ void MultiEffectPanel::addPresetRow(QFormLayout* form, const QList<int>& path,
                                     int section, int element)
 {
     namespace np = lumi::multieffect::nodepresets;
-    const QString typeKey = sichtTypKey(params, section);
+    const QString typeKey = viewTypeKey(params, section);
     if (typeKey.isEmpty()) return;
 
     std::uint64_t nodeId = 0;
@@ -3894,13 +3894,13 @@ void MultiEffectPanel::addPresetRow(QFormLayout* form, const QList<int>& path,
         const ChainNode* node = nodeAtPath(path);
         if (node == nullptr) return;
         // Basis-Welle & Co. sind keine Elemente mit eigenem Feldsatz.
-        if (section >= 0 && sichtLesen(*node, section, element).isEmpty()) return;
+        if (section >= 0 && readView(*node, section, element).isEmpty()) return;
         nodeId = node->nodeId;
     }
-    const QString schluessel = markenSchluessel(nodeId, section, element);
+    const QString key = markerKey(nodeId, section, element);
     // Neu aufbauen ueber den VOLLEN Baum-Pfad — sonst verliesse der Editor
     // nach dem Laden die Element-Ansicht.
-    const auto neuAufbauen = [this, rawPath] {
+    const auto rebuild = [this, rawPath] {
         QMetaObject::invokeMethod(
             this, [this, rawPath] { buildPropertyEditor(rawPath); }, Qt::QueuedConnection);
     };
@@ -3910,7 +3910,7 @@ void MultiEffectPanel::addPresetRow(QFormLayout* form, const QList<int>& path,
     hl->setContentsMargins(0, 0, 0, 0);
 
     const std::vector<np::Entry> entries = np::list(typeKey);
-    const auto eintragNamens = [entries](const QString& name) {
+    const auto entryNamed = [entries](const QString& name) {
         if (name.isEmpty()) return -1;
         for (std::size_t i = 0; i < entries.size(); ++i)
             if (entries[i].name == name) return static_cast<int>(i);
@@ -3918,27 +3918,27 @@ void MultiEffectPanel::addPresetRow(QFormLayout* form, const QList<int>& path,
     };
     // Marke der Sicht (S83): eine inzwischen geloeschte Voreinstellung
     // vergessen, sonst zeigte die Combo einen Namen ohne Datei.
-    PresetMarke marke = m_presetMarken.value(schluessel);
-    const int markeIdx = eintragNamens(marke.name);
-    if (markeIdx < 0 && !marke.name.isEmpty())
+    PresetMarker marker = m_presetMarkers.value(key);
+    const int markerIdx = entryNamed(marker.name);
+    if (markerIdx < 0 && !marker.name.isEmpty())
     {
-        m_presetMarken.remove(schluessel);
-        marke = {};
+        m_presetMarkers.remove(key);
+        marker = {};
     }
 
     auto* combo = new QComboBox(row);
     combo->setObjectName(QStringLiteral("knotenPreset"));
     // Index 0 = Zustand ohne passenden Eintrag: „(none)" oder, sobald eine
     // geladene Voreinstellung bearbeitet wurde, „(unsaved) – Name".
-    combo->addItem(presetStatusText(marke.geaendert ? marke.name : QString()));
+    combo->addItem(presetStatusText(marker.changed ? marker.name : QString()));
     for (const np::Entry& e : entries)
         combo->addItem(e.builtin ? e.name : e.name + QStringLiteral(" *"));
     {
         const QSignalBlocker blocker(combo);
-        combo->setCurrentIndex(markeIdx >= 0 && !marke.geaendert ? markeIdx + 1 : 0);
+        combo->setCurrentIndex(markerIdx >= 0 && !marker.changed ? markerIdx + 1 : 0);
     }
     m_presetCombo = combo;
-    m_presetComboSchluessel = schluessel;
+    m_presetComboKey = key;
     combo->setToolTip(section < 0
                           ? tr("Named parameter sets for this node type (* = your own). "
                                "Loading replaces every stored field including the scripts.")
@@ -3956,39 +3956,39 @@ void MultiEffectPanel::addPresetRow(QFormLayout* form, const QList<int>& path,
     delBtn->setToolTip(tr("Delete the selected preset (your own only)"));
     // Ziel des Loeschens: der gewaehlte Eintrag, bei „(unsaved) – Name" die
     // Voreinstellung, von der der Stand stammt.
-    const auto zielEintrag = [this, combo, schluessel, eintragNamens]() {
+    const auto targetEntry = [this, combo, key, entryNamed]() {
         const int i = combo->currentIndex() - 1;
-        return i >= 0 ? i : eintragNamens(m_presetMarken.value(schluessel).name);
+        return i >= 0 ? i : entryNamed(m_presetMarkers.value(key).name);
     };
-    const auto loeschbar = [entries](int i) {
+    const auto deletable = [entries](int i) {
         return i >= 0 && i < static_cast<int>(entries.size()) &&
                !entries[static_cast<std::size_t>(i)].builtin;
     };
-    delBtn->setEnabled(loeschbar(zielEintrag()));
+    delBtn->setEnabled(deletable(targetEntry()));
 
     hl->addWidget(combo, 1);
     hl->addWidget(saveBtn);
     hl->addWidget(delBtn);
 
     connect(combo, QOverload<int>::of(&QComboBox::currentIndexChanged), this,
-            [this, path, section, element, nodeId, schluessel, typeKey, entries, delBtn,
-             zielEintrag, loeschbar, neuAufbauen](int idx) {
-                delBtn->setEnabled(loeschbar(zielEintrag()));
+            [this, path, section, element, nodeId, key, typeKey, entries, delBtn,
+             targetEntry, deletable, rebuild](int idx) {
+                delBtn->setEnabled(deletable(targetEntry()));
                 const int i = idx - 1;  // Index 0 ist die Zustandszeile
                 if (i < 0 || i >= static_cast<int>(entries.size())) return;
                 const np::Entry& e = entries[static_cast<std::size_t>(i)];
 
                 // Frisch aus dem Modell: die Datei wird DARUEBER gelegt, ein
                 // Teil-Preset (Figur) laesst den Rest der Felder stehen.
-                QJsonObject felder;
+                QJsonObject jsonFields;
                 {
                     QMutexLocker lock(m_mutex);
                     const ChainNode* node = nodeAtPath(path);
                     if (node == nullptr) return;
-                    felder = sichtLesen(*node, section, element);
+                    jsonFields = readView(*node, section, element);
                 }
                 QStringList report;
-                if (!np::loadJson(e.path, typeKey, felder, &report))
+                if (!np::loadJson(e.path, typeKey, jsonFields, &report))
                 {
                     // Dialog direkt (wie ConfigPanel): Panels sind nur im
                     // Fensterbetrieb bedienbar — die Vollbild-Regel aus S52
@@ -4002,50 +4002,50 @@ void MultiEffectPanel::addPresetRow(QFormLayout* form, const QList<int>& path,
                 // Eine Mutation: unter renderMutex + recompileChain. Kein Undo —
                 // das Ketten-Panel haengt nicht am CommandBus.
                 mutate(path, [&](ChainNode& n) {
-                    sichtSchreiben(n, section, element, felder, &report);
+                    writeView(n, section, element, jsonFields, &report);
                 });
                 // Nach mutate: das hat die Marke eben als geaendert gesetzt.
-                m_presetMarken[schluessel] = PresetMarke{e.name, false, nodeId, section, element};
+                m_presetMarkers[key] = PresetMarker{e.name, false, nodeId, section, element};
                 // Die Werte haben sich alle geaendert — Editor neu aufbauen (nicht
                 // aus dem Signal heraus, sonst stirbt das Widget unter uns).
-                neuAufbauen();
+                rebuild();
             });
 
     connect(saveBtn, &QToolButton::clicked, this,
-            [this, path, section, element, nodeId, schluessel, typeKey, neuAufbauen]() {
+            [this, path, section, element, nodeId, key, typeKey, rebuild]() {
                 // Frisch aus dem Modell lesen: der Schnappschuss des Editors ist
                 // vom Aufbau, zwischenzeitliche Reglerbewegungen fehlen darin.
-                QJsonObject felder;
+                QJsonObject jsonFields;
                 {
                     QMutexLocker lock(m_mutex);
                     const ChainNode* node = nodeAtPath(path);
                     if (node == nullptr) return;
-                    felder = sichtLesen(*node, section, element);
+                    jsonFields = readView(*node, section, element);
                 }
-                QStringList alle = felder.keys();
-                alle.sort(Qt::CaseInsensitive);
+                QStringList all = jsonFields.keys();
+                all.sort(Qt::CaseInsensitive);
 
                 QString name;
                 QStringList fields;
-                if (!askPresetToSave(alle, name, fields)) return;
+                if (!askPresetToSave(all, name, fields)) return;
 
                 QString written;
-                if (!np::saveJson(name, typeKey, felder, fields, &written))
+                if (!np::saveJson(name, typeKey, jsonFields, fields, &written))
                 {
                     QMessageBox::warning(this, tr("Preset"),
                                          tr("Preset '%1' could not be saved.").arg(name));
                     return;
                 }
                 // Der Dateiname ist bereinigt (sanitize) — die Combo listet ihn so.
-                m_presetMarken[schluessel] = PresetMarke{
+                m_presetMarkers[key] = PresetMarker{
                     QFileInfo(written).completeBaseName(), false, nodeId, section, element};
-                neuAufbauen();
+                rebuild();
             });
 
     connect(delBtn, &QToolButton::clicked, this,
-            [this, schluessel, entries, zielEintrag, loeschbar, neuAufbauen]() {
-                const int i = zielEintrag();
-                if (!loeschbar(i)) return;
+            [this, key, entries, targetEntry, deletable, rebuild]() {
+                const int i = targetEntry();
+                if (!deletable(i)) return;
                 const np::Entry& e = entries[static_cast<std::size_t>(i)];
                 if (QMessageBox::question(
                         this, tr("Delete preset"),
@@ -4059,9 +4059,9 @@ void MultiEffectPanel::addPresetRow(QFormLayout* form, const QList<int>& path,
                         tr("Preset '%1' could not be deleted.").arg(e.name));
                     return;
                 }
-                if (m_presetMarken.value(schluessel).name == e.name)
-                    m_presetMarken.remove(schluessel);
-                neuAufbauen();
+                if (m_presetMarkers.value(key).name == e.name)
+                    m_presetMarkers.remove(key);
+                rebuild();
             });
 
     form->addRow(tr("Preset"), row);
@@ -4138,7 +4138,7 @@ void MultiEffectPanel::buildPropertyEditor(const QList<int>& rawPath)
         form->addRow(label, edit);
     };
     addLine(tr("Name"), QString::fromStdString(nodeName),
-            [this](ChainNode& n, std::string v) { umbenennenLocked(n, v); });
+            [this](ChainNode& n, std::string v) { renameLocked(n, v); });
     addLine(tr("Description"), QString::fromStdString(nodeDesc),
             [](ChainNode& n, std::string v) { n.description = std::move(v); });
 
@@ -4204,58 +4204,58 @@ void MultiEffectPanel::buildPropertyEditor(const QList<int>& rawPath)
         // Block F, F4 (S85): modulierbare Felder bekommen rechts einen „~"-
         // Knopf (hervorgehoben, wenn belegt) und die Live-Anzeige des
         // modulierten Werts. Nur in der echten Knotenansicht.
-        const ft::Typ* modTyp = ft::typ(params);
-        const ft::Feld* modFeld =
-            modTyp != nullptr ? ft::feldNachJson(*modTyp, field) : nullptr;
-        if (milkSection < 0 && milkElem < 0 && modFeld != nullptr &&
-            ft::modulierbar(*modTyp, *modFeld))
+        const ft::Typ* modType = ft::typ(params);
+        const ft::Feld* modField =
+            modType != nullptr ? ft::feldNachJson(*modType, field) : nullptr;
+        if (milkSection < 0 && milkElem < 0 && modField != nullptr &&
+            ft::modulierbar(*modType, *modField))
         {
-            const std::string feldName(field);
-            const bool istFarbe = modFeld->art == ft::Art::Farbe;  // F4b (S86)
-            auto* zeile = new QWidget(m_propPage);
-            auto* hl = new QHBoxLayout(zeile);
+            const std::string fieldName(field);
+            const bool isColor = modField->art == ft::Art::Farbe;  // F4b (S86)
+            auto* row = new QWidget(m_propPage);
+            auto* hl = new QHBoxLayout(row);
             hl->setContentsMargins(0, 0, 0, 0);
             hl->setSpacing(4);
             hl->addWidget(widget, 1);
-            auto* live = new QLabel(zeile);
+            auto* live = new QLabel(row);
             live->setObjectName(QStringLiteral("modLive_") + QLatin1String(field));
             live->setToolTip(tr("Current value with modulation"));
-            QFont klein = live->font();
-            klein.setPointSizeF(klein.pointSizeF() * 0.85);
-            live->setFont(klein);
+            QFont tiny = live->font();
+            tiny.setPointSizeF(tiny.pointSizeF() * 0.85);
+            live->setFont(tiny);
             hl->addWidget(live);
-            auto* knopf = new QToolButton(zeile);
-            knopf->setObjectName(QStringLiteral("mod_") + QLatin1String(field));
-            knopf->setText(QStringLiteral("~"));
-            knopf->setCheckable(true);
-            bool belegt = false;
-            for (const FeldModulation& m : nodeMods) belegt = belegt || m.feld == feldName;
-            knopf->setChecked(belegt);
-            knopf->setToolTip(tr("Modulate this field without a formula (audio, beat or LFO)"));
-            hl->addWidget(knopf);
+            auto* button = new QToolButton(row);
+            button->setObjectName(QStringLiteral("mod_") + QLatin1String(field));
+            button->setText(QStringLiteral("~"));
+            button->setCheckable(true);
+            bool occupied = false;
+            for (const FeldModulation& m : nodeMods) occupied = occupied || m.feld == fieldName;
+            button->setChecked(occupied);
+            button->setToolTip(tr("Modulate this field without a formula (audio, beat or LFO)"));
+            hl->addWidget(button);
             // QPointer: mutate kann die Seite neu bauen, dann ist der Knopf weg
-            connect(knopf, &QToolButton::clicked, this,
-                    [this, path, feldName, label, istFarbe,
-                     knopf = QPointer<QToolButton>(knopf)](bool) {
+            connect(button, &QToolButton::clicked, this,
+                    [this, path, fieldName, label, isColor,
+                     button = QPointer<QToolButton>(button)](bool) {
                         FeldModulation m;
-                        m.feld = feldName;
-                        bool vorhanden = false;
+                        m.feld = fieldName;
+                        bool present = false;
                         {
                             QMutexLocker lock(m_mutex);
                             if (const ChainNode* n = nodeAtPath(path))
                                 for (const FeldModulation& x : n->mods)
-                                    if (x.feld == feldName)
+                                    if (x.feld == fieldName)
                                     {
                                         m = x;
-                                        vorhanden = true;
+                                        present = true;
                                     }
                         }
-                        const int e = modulationBearbeiten(this, label, m, istFarbe);
+                        const int e = editModulation(this, label, m, isColor);
                         if (e == 1)
                         {
                             mutate(path, [&](ChainNode& n) {
                                 for (FeldModulation& x : n.mods)
-                                    if (x.feld == feldName)
+                                    if (x.feld == fieldName)
                                     {
                                         x = m;
                                         return;
@@ -4263,36 +4263,36 @@ void MultiEffectPanel::buildPropertyEditor(const QList<int>& rawPath)
                                 n.mods.push_back(m);
                             }, /*aendertVoreinstellung=*/false);
                         }
-                        else if (e == 2 && vorhanden)
+                        else if (e == 2 && present)
                         {
                             mutate(path, [&](ChainNode& n) {
                                 std::erase_if(n.mods, [&](const FeldModulation& x) {
-                                    return x.feld == feldName;
+                                    return x.feld == fieldName;
                                 });
                             }, /*aendertVoreinstellung=*/false);
                         }
-                        if (knopf) knopf->setChecked(e == 1 || (e == 0 && vorhanden));
+                        if (button) button->setChecked(e == 1 || (e == 0 && present));
                     });
             // Live-Anzeige: liest nur, was die Laufzeit ohnehin rechnet (~10 Hz)
-            auto* uhr = new QTimer(zeile);
-            uhr->setInterval(100);
-            connect(uhr, &QTimer::timeout, live, [this, live, nodeId, feldName, istFarbe]() {
+            auto* clock = new QTimer(row);
+            clock->setInterval(100);
+            connect(clock, &QTimer::timeout, live, [this, live, nodeId, fieldName, isColor]() {
                 if (m_host == nullptr || m_mutex == nullptr) return;
                 std::optional<double> w;
                 {
                     QMutexLocker lock(m_mutex);
-                    w = m_host->modulierterWert(nodeId, feldName);
+                    w = m_host->modulierterWert(nodeId, fieldName);
                 }
                 if (!w)
                     live->setText(QString());
-                else if (istFarbe)  // Farbe: als #RRGGBB
+                else if (isColor)  // Farbe: als #RRGGBB
                     live->setText(QStringLiteral("→ #%1").arg(
                         static_cast<uint>(*w) & 0xFFFFFFu, 6, 16, QLatin1Char('0')));
                 else
                     live->setText(QStringLiteral("→ %1").arg(*w, 0, 'g', 4));
             });
-            uhr->start();
-            widget = zeile;
+            clock->start();
+            widget = row;
         }
         form->addRow(label, widget);
         // Der Hinweis gehoert auch an die Beschriftung — wer den Namen nicht
@@ -4430,7 +4430,7 @@ void MultiEffectPanel::buildPropertyEditor(const QList<int>& rawPath)
         // Raster statt Zeile (S78): N Farbfelder in EINER Zeile machten die
         // Seite mit jeder Farbe breiter. Je kFarbenJeZeile ein Umbruch, die
         // +/−-Knoepfe in einer eigenen Zeile darunter.
-        constexpr int kFarbenJeZeile = 4;  // 4x24 + 3x3 < kFeldMinBreite
+        constexpr int kColorsPerRow = 4;  // 4x24 + 3x3 < kFeldMinBreite
         auto* grid = new QGridLayout(colorsWidget);
         grid->setContentsMargins(0, 0, 0, 0);
         grid->setSpacing(3);
@@ -4453,7 +4453,7 @@ void MultiEffectPanel::buildPropertyEditor(const QList<int>& rawPath)
                                 cs[static_cast<size_t>(ci)] = c;
                         });
                     });
-            grid->addWidget(sw, ci / kFarbenJeZeile, ci % kFarbenJeZeile);
+            grid->addWidget(sw, ci / kColorsPerRow, ci % kColorsPerRow);
         }
         auto* addC = new QToolButton(colorsWidget);
         addC->setText("+");
@@ -4474,20 +4474,20 @@ void MultiEffectPanel::buildPropertyEditor(const QList<int>& rawPath)
             QMetaObject::invokeMethod(
                 this, [this, path] { buildPropertyEditor(path); }, Qt::QueuedConnection);
         });
-        auto* knoepfe = new QHBoxLayout();
-        knoepfe->addWidget(addC);
-        knoepfe->addWidget(delC);
-        knoepfe->addStretch();
-        const int zeilen = (static_cast<int>(colors.size()) + kFarbenJeZeile - 1) /
-                           kFarbenJeZeile;
-        grid->addLayout(knoepfe, zeilen, 0, 1, kFarbenJeZeile);
-        grid->setColumnStretch(kFarbenJeZeile, 1);  // Felder links buendig
+        auto* buttons = new QHBoxLayout();
+        buttons->addWidget(addC);
+        buttons->addWidget(delC);
+        buttons->addStretch();
+        const int rows = (static_cast<int>(colors.size()) + kColorsPerRow - 1) /
+                           kColorsPerRow;
+        grid->addLayout(buttons, rows, 0, 1, kColorsPerRow);
+        grid->setColumnStretch(kColorsPerRow, 1);  // Felder links buendig
         addRow(field, label, colorsWidget, toolTip);
     };
     // Milkdrop-Sektionen tauschen die Referenz unten gegen ihr Original-Set
     // aus (Befund S42: eine generische Tabelle passte zu keinem Slot richtig)
     QString scriptRef = scriptReferenceHtml(params);
-    const QHash<QString, lumi::scriptedit::SymCat> modulKat = modulKategorien(params);
+    const QHash<QString, lumi::scriptedit::SymCat> symbolCategories = moduleCategories(params);
 
     // Global conflict set: globals this node's init declares that another node's
     // init also declares (Skript_Variablen_Konzept §6.3) — flagged red in init.
@@ -4499,7 +4499,7 @@ void MultiEffectPanel::buildPropertyEditor(const QList<int>& rawPath)
         {
             QMutexLocker lock(m_mutex);
             const ChainNode* node = nodeAtPath(path);
-            collectInitGlobalsExcept(wurzel(), node, others);
+            collectInitGlobalsExcept(rootNode(), node, others);
         }
         for (const QString& g : cur)
             if (others.contains(g)) initConflicts.insert(g);
@@ -4509,16 +4509,16 @@ void MultiEffectPanel::buildPropertyEditor(const QList<int>& rawPath)
     // Knoten, nicht mehr nur fuer Shadertoy. Reine Anzeige: die Felder gehoeren
     // dem Import, von Hand aendert man sie nicht. Ohne sichtbare Lizenz wandern
     // fremde Shader unbemerkt in weitergegebene `.lvfx` (Vorgabe Patrik S71).
-    auto addHerkunft = [&](const Herkunft& h) {
+    auto addOrigin = [&](const Herkunft& h) {
         if (h.leer()) return;
         const QString name = h.name.empty() ? tr("(untitled)")
                                             : QString::fromStdString(h.name);
         const QString autor = h.author.empty() ? tr("unknown")
                                                : QString::fromStdString(h.author);
-        const QString lizenz = h.license.empty()
+        const QString license = h.license.empty()
                                    ? tr("unknown")
                                    : QString::fromStdString(h.license);
-        QString text = tr("%1 by %2 — licence: %3").arg(name, autor, lizenz);
+        QString text = tr("%1 by %2 — licence: %3").arg(name, autor, license);
         if (!h.url.empty())
             text += QStringLiteral("\n") + QString::fromStdString(h.url);
         auto* meta = new QLabel(text, m_propContainer);
@@ -4532,7 +4532,7 @@ void MultiEffectPanel::buildPropertyEditor(const QList<int>& rawPath)
     auto addScript = [&](const char* field, const QString& label,
                          const std::string& value,
                          std::function<void(ChainNode&, std::string)> set,
-                         const QString& hinweis = QString()) {
+                         const QString& hint = QString()) {
         const bool isInit = label.startsWith(QLatin1String("Init"));
         const QSet<QString> conflicts = isInit ? initConflicts : QSet<QString>{};
         // S85: die ⓘ-Seite beginnt mit dem Takt DIESES Slots
@@ -4547,7 +4547,7 @@ void MultiEffectPanel::buildPropertyEditor(const QList<int>& rawPath)
         QFont mono(QStringLiteral("Consolas"));
         mono.setStyleHint(QFont::Monospace);
         edit->setFont(mono);
-        new EelHighlighter(edit->document(), conflicts, modulKat);
+        new EelHighlighter(edit->document(), conflicts, symbolCategories);
         connect(edit, &QPlainTextEdit::textChanged, this, [this, path, set, edit]() {
             const std::string text = edit->toPlainText().toStdString();
             mutate(path, [&](ChainNode& n) { set(n, text); });
@@ -4557,9 +4557,9 @@ void MultiEffectPanel::buildPropertyEditor(const QList<int>& rawPath)
         auto* header = new QWidget(m_propContainer);
         auto* hl = new QHBoxLayout(header);
         hl->setContentsMargins(0, 0, 0, 0);
-        auto* kopf = new QLabel(label, header);
-        kopf->setToolTip(hinweis);  // leer = der Hinweis des Kastens (Feldtabelle) gilt
-        hl->addWidget(kopf);
+        auto* headerRow = new QLabel(label, header);
+        headerRow->setToolTip(hint);  // leer = der Hinweis des Kastens (Feldtabelle) gilt
+        hl->addWidget(headerRow);
         hl->addStretch(1);
         auto* varsBtn = new QToolButton(header);
         varsBtn->setText(QString::fromUtf8("ⓘ"));  // ⓘ
@@ -4574,15 +4574,15 @@ void MultiEffectPanel::buildPropertyEditor(const QList<int>& rawPath)
         // Groß-Editor mit Apply/Beautify (S69): Apply schreibt ins Inline-Feld
         // (textChanged -> mutate -> recompileChain) und probt die EEL-Syntax
         // synchron im Dialekt des Knotens (Milkdrop vs. AVS — eel.div-Grenze).
-        const bool milkDialekt = fieldTypeKey == QLatin1String("milkdrop");
+        const bool milkDialect = fieldTypeKey == QLatin1String("milkdrop");
         connect(expandBtn, &QToolButton::clicked, this,
-                [this, edit, label, slotRef, conflicts, milkDialekt, modulKat]() {
+                [this, edit, label, slotRef, conflicts, milkDialect, symbolCategories]() {
                     lumi::scriptedit::ScriptEditorHooks hooks;
-                    hooks.modulKategorien = modulKat;
-                    hooks.apply = [edit, milkDialekt](const QString& t) -> QString {
+                    hooks.moduleCategories = symbolCategories;
+                    hooks.apply = [edit, milkDialect](const QString& t) -> QString {
                         edit->setPlainText(t);  // textChanged -> mutate
                         const auto probe = lumi::eel::transpile(
-                            t.toStdString(), milkDialekt
+                            t.toStdString(), milkDialect
                                                  ? lumi::eel::Dialect::Milkdrop
                                                  : lumi::eel::Dialect::Avs);
                         return probe.ok ? QString()
@@ -4651,7 +4651,7 @@ void MultiEffectPanel::buildPropertyEditor(const QList<int>& rawPath)
         font->setInsertPolicy(QComboBox::NoInsert);
         font->lineEdit()->setPlaceholderText(tr("(default font)"));
         {
-            const QSignalBlocker ruhe(font);
+            const QSignalBlocker rest(font);
             if (value.empty())
             {
                 font->setCurrentIndex(-1);
@@ -4662,13 +4662,13 @@ void MultiEffectPanel::buildPropertyEditor(const QList<int>& rawPath)
                 font->setCurrentText(QString::fromStdString(value));
             }
         }
-        const auto setze = [this, path, set](const QString& name) {
+        const auto apply = [this, path, set](const QString& name) {
             const std::string v = name.trimmed().toStdString();
             mutate(path, [&](ChainNode& n) { set(n, v); });
         };
-        connect(font, &QComboBox::textActivated, this, setze);
+        connect(font, &QComboBox::textActivated, this, apply);
         connect(font->lineEdit(), &QLineEdit::editingFinished, this,
-                [font, setze]() { setze(font->currentText()); });
+                [font, apply]() { apply(font->currentText()); });
         addRow(field, label, font);
     };
     // Fremdsprachen-Code-Editor (GLSL, Strang S): wie addScript mit ⓘ-Referenz
@@ -4681,7 +4681,7 @@ void MultiEffectPanel::buildPropertyEditor(const QList<int>& rawPath)
                              const QString& placeholder, const QString& refHtml,
                              const QString& toolTip, int minHeight,
                              const QString& exportName,
-                             const QString& vorlagenKey,
+                             const QString& templateKey,
                              std::function<void(ChainNode&, std::string)> set) {
         auto* edit = new QPlainTextEdit(m_propContainer);
         edit->setPlainText(QString::fromStdString(value));
@@ -4715,14 +4715,14 @@ void MultiEffectPanel::buildPropertyEditor(const QList<int>& rawPath)
         // Render-Thread — der Dialog pollt den Treiber-Fehler des Knotens
         // nach (#line 1: Zeilennummern des Nutzer-Codes, wie im Panel).
         connect(expandBtn, &QToolButton::clicked, this,
-                [this, edit, label, refHtml, path, exportName, vorlagenKey]() {
+                [this, edit, label, refHtml, path, exportName, templateKey]() {
                     lumi::scriptedit::ScriptEditorHooks hooks;
                     hooks.exportFileName = exportName;
-                    hooks.vertragKey = vorlagenKey.section(QLatin1Char('/'), 0, 0);
-                    hooks.vorlagenKey = vorlagenKey;
+                    hooks.contractKey = templateKey.section(QLatin1Char('/'), 0, 0);
+                    hooks.templateKey = templateKey;
                     // Herkunft JETZT holen, nicht beim Aufbau der Zeile: ein
                     // zwischenzeitlicher Import soll im Export stehen (S72).
-                    hooks.herkunftKopf = herkunftKopfFuer(path);
+                    hooks.originHeader = originHeaderFor(path);
                     hooks.apply = [edit](const QString& t) -> QString {
                         edit->setPlainText(t);  // textChanged -> mutate
                         return {};
@@ -5987,7 +5987,7 @@ void MultiEffectPanel::buildPropertyEditor(const QList<int>& rawPath)
     {
         // Shadertoy-Node (Strang S, S65): Code in mainImage-Konvention, ein
         // Fragment-Pass. Herkunft (S3-Import) ist reine Anzeige.
-        addHerkunft(p->herkunft);
+        addOrigin(p->herkunft);
 
         // Kompilierfehler des Render-Hosts: dank `#line 1` im Wrapper tragen
         // die Treiber-Logs die Zeilennummern des NUTZER-Codes. Aktualisiert
@@ -6444,10 +6444,10 @@ void MultiEffectPanel::buildPropertyEditor(const QList<int>& rawPath)
     else if (auto* p = std::get_if<IsfFilterParams>(&params))
     {
         namespace ic = lumi::multieffect::isffilter;
-        uint64_t isfNodeIdVorab = 0;
+        uint64_t isfNodeIdAhead = 0;
         {
             QMutexLocker lock(m_mutex);
-            if (ChainNode* n = nodeAtPath(path)) isfNodeIdVorab = n->nodeId;
+            if (ChainNode* n = nodeAtPath(path)) isfNodeIdAhead = n->nodeId;
         }
 
         // --- Import: EIGENER Knopf, nicht im Groß-Editor (Entscheid Patrik
@@ -6463,20 +6463,20 @@ void MultiEffectPanel::buildPropertyEditor(const QList<int>& rawPath)
                 QSettings s;
                 const QString dirKey =
                     QStringLiteral("editor/shaderFileDir/isffilter");
-                const QString pfad = QFileDialog::getOpenFileName(
+                const QString filePath = QFileDialog::getOpenFileName(
                     this, tr("Import ISF filter"),
                     s.value(dirKey, QString()).toString(),
                     tr("ISF shaders (*.fs);;All files (*)"));
-                if (pfad.isEmpty()) return;
-                QFile f(pfad);
+                if (filePath.isEmpty()) return;
+                QFile f(filePath);
                 if (!f.open(QIODevice::ReadOnly | QIODevice::Text))
                 {
                     QMessageBox::warning(this, tr("ISF import"),
-                                         tr("File not readable: %1").arg(pfad));
+                                         tr("File not readable: %1").arg(filePath));
                     return;
                 }
-                const QString inhalt = QString::fromUtf8(f.readAll());
-                const QFileInfo fi(pfad);
+                const QString content = QString::fromUtf8(f.readAll());
+                const QFileInfo fi(filePath);
                 // Der `.vs`-Begleiter liegt NEBEN der `.fs` — der Dialog
                 // liefert nur eine Datei, die Schwester wird hier gesucht.
                 QString vertex;
@@ -6486,7 +6486,7 @@ void MultiEffectPanel::buildPropertyEditor(const QList<int>& rawPath)
                     vertex = QString::fromUtf8(vf.readAll());
 
                 const auto r = lumi::isf::importiereIsf(
-                    inhalt, fi.completeBaseName(), vertex);
+                    content, fi.completeBaseName(), vertex);
                 if (!r.ok)
                 {
                     QMessageBox::warning(this, tr("ISF import"), r.error);
@@ -6507,11 +6507,11 @@ void MultiEffectPanel::buildPropertyEditor(const QList<int>& rawPath)
                     // dauerhaft den Namen der ERSTEN Datei, waehrend Herkunft
                     // und Inhalt laengst zur zweiten gehoerten (Sichttest
                     // Patrik S72: Knoten „3d Rotate" zeigte „Auto Levels").
-                    const bool nameVomImport =
+                    const bool nameFromImport =
                         n.displayName.empty() || n.displayName == "ISF Filter" ||
                         n.displayName == ip.herkunft.name;
                     ip.herkunft = r.herkunft;
-                    if (nameVomImport) n.displayName = r.herkunft.name;
+                    if (nameFromImport) n.displayName = r.herkunft.name;
                 });
                 // Hinweise stehen IM PANEL, nicht in einem Dialog (Entscheid
                 // Patrik S72) — ein Dialog je Effekt waere eine Klickorgie.
@@ -6520,9 +6520,9 @@ void MultiEffectPanel::buildPropertyEditor(const QList<int>& rawPath)
                     if (ChainNode* n = nodeAtPath(path))
                     {
                         if (r.report.isEmpty())
-                            m_isfHinweise.remove(n->nodeId);
+                            m_isfHints.remove(n->nodeId);
                         else
-                            m_isfHinweise[n->nodeId] =
+                            m_isfHints[n->nodeId] =
                                 r.report.join(QLatin1Char('\n'));
                     }
                 }
@@ -6534,14 +6534,14 @@ void MultiEffectPanel::buildPropertyEditor(const QList<int>& rawPath)
         }
 
         // Herkunft/Lizenz als FELD, nicht als Dialog (Entscheid Patrik S72).
-        addHerkunft(p->herkunft);
+        addOrigin(p->herkunft);
 
         // Import-Hinweise ebenso als Zeile statt als Dialog.
         {
-            const QString hinweise = m_isfHinweise.value(isfNodeIdVorab);
-            if (!hinweise.isEmpty())
+            const QString hints = m_isfHints.value(isfNodeIdAhead);
+            if (!hints.isEmpty())
             {
-                auto* lbl = new QLabel(hinweise, m_propContainer);
+                auto* lbl = new QLabel(hints, m_propContainer);
                 lbl->setWordWrap(true);
                 lbl->setStyleSheet(QStringLiteral("color:#a0a0a0"));
                 form->addRow(lbl);
@@ -6552,15 +6552,15 @@ void MultiEffectPanel::buildPropertyEditor(const QList<int>& rawPath)
         // nicht ihrer Bindung — eine Quelle auf „schwarz" ist ein Filter, der
         // Schwarz filtert; KEINE Quelle ist ein Generator.
         {
-            int bilder = 0;
+            int images = 0;
             for (const auto& q : p->quellen)
             {
                 if (q.bindung != ic::kQuelleAudioWave &&
                     q.bindung != ic::kQuelleAudioFft)
-                    ++bilder;
+                    ++images;
             }
             auto* info = new QLabel(
-                tr("Kind: %1").arg(lumi::isf::sortenName(bilder)),
+                tr("Kind: %1").arg(lumi::isf::sortenName(images)),
                 m_propContainer);
             info->setToolTip(tr("Follows from the number of image inputs — "
                                 "adding or removing inputs changes it."));
@@ -6589,10 +6589,10 @@ void MultiEffectPanel::buildPropertyEditor(const QList<int>& rawPath)
         //     "+" und "✕". Ein selbst geschriebener Knoten bekommt seine
         //     Eingänge so von Hand; beim Import füllt der Parser sie.
         {
-            QStringList bindungen = {tr("Chain image"), tr("black"),
+            QStringList bindings = {tr("Chain image"), tr("black"),
                                      tr("Audio (waveform)"), tr("Audio (spectrum)")};
             for (int n = 1; n <= ic::kQuelleBufferAnzahl; ++n)
-                bindungen << tr("AVS buffer %1").arg(n);
+                bindings << tr("AVS buffer %1").arg(n);
             // Kodierung -> Combo-Index (die Werte sind nicht lückenlos).
             const auto zuIndex = [](int b) {
                 if (b == ic::kQuelleKette) return 0;
@@ -6602,7 +6602,7 @@ void MultiEffectPanel::buildPropertyEditor(const QList<int>& rawPath)
                 return 4 + std::clamp(b - ic::kQuelleBufferBasis, 0,
                                       ic::kQuelleBufferAnzahl - 1);
             };
-            const auto zuBindung = [](int i) {
+            const auto toBinding = [](int i) {
                 if (i == 0) return ic::kQuelleKette;
                 if (i == 1) return ic::kQuelleSchwarz;
                 if (i == 2) return ic::kQuelleAudioWave;
@@ -6620,7 +6620,7 @@ void MultiEffectPanel::buildPropertyEditor(const QList<int>& rawPath)
                     tr("Identifier under which the shader samples this input "
                        "(e.g. inputImage)."));
                 auto* combo = new QComboBox(row);
-                combo->addItems(bindungen);
+                combo->addItems(bindings);
                 combo->setCurrentIndex(zuIndex(q.bindung));
                 auto* del = new QToolButton(row);
                 del->setText(QStringLiteral("✕"));
@@ -6640,11 +6640,11 @@ void MultiEffectPanel::buildPropertyEditor(const QList<int>& rawPath)
                             });
                         });
                 connect(combo, QOverload<int>::of(&QComboBox::currentIndexChanged),
-                        this, [this, path, qi, zuBindung](int idx) {
-                            mutate(path, [qi, idx, zuBindung](ChainNode& n) {
+                        this, [this, path, qi, toBinding](int idx) {
+                            mutate(path, [qi, idx, toBinding](ChainNode& n) {
                                 auto& ip = std::get<IsfFilterParams>(n.params);
                                 if (qi < ip.quellen.size())
-                                    ip.quellen[qi].bindung = zuBindung(idx);
+                                    ip.quellen[qi].bindung = toBinding(idx);
                             });
                         });
                 connect(del, &QToolButton::clicked, this, [this, path, qi]() {
@@ -6680,16 +6680,16 @@ void MultiEffectPanel::buildPropertyEditor(const QList<int>& rawPath)
         //     Uniforms — eine Änderung kostet KEINE Neuübersetzung.
         if (!p->parameter.leer())
         {
-            auto* baum = lumi::parambaum::baueParameterBaum(
+            auto* tree = lumi::paramtree::buildParameterTree(
                 m_propContainer, p->parameter,
-                [this, path](const lumi::multieffect::ParamGruppe& neu) {
-                    mutate(path, [&neu](ChainNode& n) {
-                        std::get<IsfFilterParams>(n.params).parameter = neu;
+                [this, path](const lumi::multieffect::ParamGruppe& fresh) {
+                    mutate(path, [&fresh](ChainNode& n) {
+                        std::get<IsfFilterParams>(n.params).parameter = fresh;
                     });
                 });
-            baum->setMinimumHeight(120);
-            baum->setMaximumHeight(280);
-            form->addRow(baum);
+            tree->setMinimumHeight(120);
+            tree->setMaximumHeight(280);
+            form->addRow(tree);
         }
 
         // --- Die beiden Shader-Stufen ---------------------------------------
@@ -6921,7 +6921,7 @@ void MultiEffectPanel::buildPropertyEditor(const QList<int>& rawPath)
                               g->crossfadeSeconds = v;
                           for (ChainNode& ch : c.children) sync(ch);
                       };
-                      sync(wurzel());
+                      sync(rootNode());
                   });
         const QStringList curveNames = {tr("Linear"), tr("S-curve (smooth)"),
                                         tr("Ease-In"), tr("Ease-Out"),
@@ -6948,12 +6948,12 @@ void MultiEffectPanel::buildPropertyEditor(const QList<int>& rawPath)
                     if (n.isHostGroup()) n.enabled = (&n == me);
                     for (ChainNode& c : n.children) toggle(c);
                 };
-                toggle(wurzel());
+                toggle(rootNode());
             });
         });
         form->addRow(switchBtn);
 
-        const auto editorNeu = [this, path]() {
+        const auto rebuildEditor = [this, path]() {
             QMetaObject::invokeMethod(
                 this, [this, path] { buildPropertyEditor(path); }, Qt::QueuedConnection);
         };
@@ -6961,11 +6961,11 @@ void MultiEffectPanel::buildPropertyEditor(const QList<int>& rawPath)
         // --- Presetverweis (S82): der Inhalt kommt aus der Datei und wird
         // nicht gespeichert. Gelesen wird AUSSERHALB des Render-Locks, erst
         // das Einsetzen laeuft unter mutateStructure.
-        const auto verweisLaden = [this, path, editorNeu](const QString& datei) {
+        const auto loadLink = [this, path, rebuildEditor](const QString& file) {
             ChainNode probe;
             HostGroupParams hp;
             hp.verweis = true;
-            hp.sourceFile = datei.toStdString();
+            hp.sourceFile = file.toStdString();
             probe.params = hp;
             QStringList report;
             MultiEffectVisualizer::resolvePresetReferences(probe, QString(), &report);
@@ -6974,36 +6974,36 @@ void MultiEffectPanel::buildPropertyEditor(const QList<int>& rawPath)
                 QMessageBox::information(this, tr("Preset reference"), report.join('\n'));
             }
             mutateStructure([&] {
-                ChainNode* ziel = nodeAtPath(path);
-                auto* hg = ziel != nullptr ? std::get_if<HostGroupParams>(&ziel->params)
+                ChainNode* targetCombo = nodeAtPath(path);
+                auto* hg = targetCombo != nullptr ? std::get_if<HostGroupParams>(&targetCombo->params)
                                            : nullptr;
                 if (hg == nullptr) return;
-                hg->sourceFile = datei.toStdString();
+                hg->sourceFile = file.toStdString();
                 hg->verweis = true;
-                ziel->children = std::move(probe.children);
+                targetCombo->children = std::move(probe.children);
             });
-            editorNeu();
+            rebuildEditor();
         };
 
-        auto* verweisBox = new QCheckBox(tr("Preset reference (save the path only)"),
+        auto* linkBox = new QCheckBox(tr("Preset reference (save the path only)"),
                                          m_propContainer);
-        verweisBox->setChecked(p->verweis);
-        verweisBox->setToolTip(
+        linkBox->setChecked(p->verweis);
+        linkBox->setToolTip(
             tr("On: the chain saves only the path; the content is read fresh from "
                "the file on every load and does not appear in the tree.\n"
                "Off: the content is a copy in the chain and freely editable."));
-        const std::string quelleJetzt = p->sourceFile;
-        connect(verweisBox, &QCheckBox::toggled, this,
-                [this, path, quelleJetzt, verweisLaden, editorNeu](bool an) {
+        const std::string currentSource = p->sourceFile;
+        connect(linkBox, &QCheckBox::toggled, this,
+                [this, path, currentSource, loadLink, rebuildEditor](bool an) {
                     if (an)
                     {
-                        if (quelleJetzt.empty())
+                        if (currentSource.empty())
                         {
                             QMessageBox::information(
                                 this, tr("Preset reference"),
                                 tr("The group has no source file yet — load a "
                                    "preset first, then turn it into a reference."));
-                            editorNeu();
+                            rebuildEditor();
                             return;
                         }
                         if (QMessageBox::question(
@@ -7012,57 +7012,57 @@ void MultiEffectPanel::buildPropertyEditor(const QList<int>& rawPath)
                                    "the file; your own changes to it will be lost.")) !=
                             QMessageBox::Yes)
                         {
-                            editorNeu();
+                            rebuildEditor();
                             return;
                         }
-                        verweisLaden(QString::fromStdString(quelleJetzt));
+                        loadLink(QString::fromStdString(currentSource));
                         return;
                     }
                     // Aus: der geladene Inhalt bleibt — jetzt als Kopie in der Kette
                     mutateStructure([&] {
-                        ChainNode* ziel = nodeAtPath(path);
-                        if (auto* hg = ziel != nullptr
-                                           ? std::get_if<HostGroupParams>(&ziel->params)
+                        ChainNode* targetCombo = nodeAtPath(path);
+                        if (auto* hg = targetCombo != nullptr
+                                           ? std::get_if<HostGroupParams>(&targetCombo->params)
                                            : nullptr)
                             hg->verweis = false;
                     });
-                    editorNeu();
+                    rebuildEditor();
                 });
-        form->addRow(verweisBox);
+        form->addRow(linkBox);
 
         if (p->verweis)
         {
             // Pfad eintippen oder waehlen; „Neu laden" liest die Datei erneut
-            auto* zeile = new QWidget(m_propContainer);
-            auto* reihe = new QHBoxLayout(zeile);
-            reihe->setContentsMargins(0, 0, 0, 0);
-            auto* pfadEdit = new QLineEdit(QString::fromStdString(p->sourceFile), zeile);
-            pfadEdit->setObjectName(QStringLiteral("presetVerweisPfad"));
-            auto* oeffnen = new QPushButton(tr("Open…"), zeile);
-            auto* neu = new QPushButton(tr("Reload"), zeile);
-            reihe->addWidget(pfadEdit, 1);
-            reihe->addWidget(oeffnen);
-            reihe->addWidget(neu);
-            form->addRow(tr("Reference to"), zeile);
-            if (!QFileInfo::exists(pfadEdit->text()))
-                pfadEdit->setToolTip(tr("File not found — the group stays empty."));
-            connect(pfadEdit, &QLineEdit::editingFinished, this, [pfadEdit, verweisLaden,
-                                                                  alt = p->sourceFile]() {
-                if (pfadEdit->text().toStdString() == alt) return;  // nur Fokuswechsel
-                verweisLaden(pfadEdit->text());
+            auto* row = new QWidget(m_propContainer);
+            auto* series = new QHBoxLayout(row);
+            series->setContentsMargins(0, 0, 0, 0);
+            auto* pathEdit = new QLineEdit(QString::fromStdString(p->sourceFile), row);
+            pathEdit->setObjectName(QStringLiteral("presetVerweisPfad"));
+            auto* openButton = new QPushButton(tr("Open…"), row);
+            auto* fresh = new QPushButton(tr("Reload"), row);
+            series->addWidget(pathEdit, 1);
+            series->addWidget(openButton);
+            series->addWidget(fresh);
+            form->addRow(tr("Reference to"), row);
+            if (!QFileInfo::exists(pathEdit->text()))
+                pathEdit->setToolTip(tr("File not found — the group stays empty."));
+            connect(pathEdit, &QLineEdit::editingFinished, this, [pathEdit, loadLink,
+                                                                  old = p->sourceFile]() {
+                if (pathEdit->text().toStdString() == old) return;  // nur Fokuswechsel
+                loadLink(pathEdit->text());
             });
-            connect(oeffnen, &QPushButton::clicked, this, [this, verweisLaden]() {
+            connect(openButton, &QPushButton::clicked, this, [this, loadLink]() {
                 QSettings settings;
-                const QString schluessel = QStringLiteral("effectPalette/presetGroupDir");
-                const QString datei = QFileDialog::getOpenFileName(
-                    this, tr("Preset reference"), settings.value(schluessel).toString(),
+                const QString key = QStringLiteral("effectPalette/presetGroupDir");
+                const QString file = QFileDialog::getOpenFileName(
+                    this, tr("Preset reference"), settings.value(key).toString(),
                     tr("Presets (*.avs *.milk *.lvfx *.lvfx2)"));
-                if (datei.isEmpty()) return;
-                settings.setValue(schluessel, QFileInfo(datei).absolutePath());
-                verweisLaden(datei);
+                if (file.isEmpty()) return;
+                settings.setValue(key, QFileInfo(file).absolutePath());
+                loadLink(file);
             });
-            connect(neu, &QPushButton::clicked, this,
-                    [pfadEdit, verweisLaden]() { verweisLaden(pfadEdit->text()); });
+            connect(fresh, &QPushButton::clicked, this,
+                    [pathEdit, loadLink]() { loadLink(pathEdit->text()); });
         }
         else if (!p->sourceFile.empty())
         {
@@ -7075,42 +7075,42 @@ void MultiEffectPanel::buildPropertyEditor(const QList<int>& rawPath)
         // Preset laden / aus der Quelle neu laden (S82, vorher nur .lvfx): der
         // Inhalt ist eine KOPIE (Entscheid Patrik S82, 2a) — die Quelle wird
         // nur auf Knopfdruck neu gelesen, eigene Aenderungen gehen dabei verloren.
-        const auto inhaltErsetzen = [this, path](QString datei) {
-            bool hatInhalt = false;
+        const auto replaceContent = [this, path](QString file) {
+            bool hasContent = false;
             {
                 QMutexLocker lock(m_mutex);
-                const ChainNode* gruppe = nodeAtPath(path);
-                hatInhalt = gruppe != nullptr && !gruppe->children.empty();
+                const ChainNode* group = nodeAtPath(path);
+                hasContent = group != nullptr && !group->children.empty();
             }
-            if (hatInhalt &&
+            if (hasContent &&
                 QMessageBox::question(
                     this, tr("Load preset into group"),
                     tr("Replace the group's current content? Your own "
                        "changes to it will be lost.")) != QMessageBox::Yes)
                 return;
-            std::vector<ChainNode> inhalt;
-            if (!presetGruppeLaden(datei, inhalt)) return;
+            std::vector<ChainNode> content;
+            if (!loadPresetGroup(file, content)) return;
             mutateStructure([&] {
-                ChainNode* ziel = nodeAtPath(path);
-                auto* hg = ziel != nullptr
-                               ? std::get_if<HostGroupParams>(&ziel->params)
+                ChainNode* targetCombo = nodeAtPath(path);
+                auto* hg = targetCombo != nullptr
+                               ? std::get_if<HostGroupParams>(&targetCombo->params)
                                : nullptr;
                 if (hg == nullptr) return;
-                ziel->children = std::move(inhalt);
-                hg->sourceFile = datei.toStdString();
+                targetCombo->children = std::move(content);
+                hg->sourceFile = file.toStdString();
             });
         };
         if (!p->verweis && !p->sourceFile.empty())
         {
-            const QString quelle = QString::fromStdString(p->sourceFile);
+            const QString source = QString::fromStdString(p->sourceFile);
             auto* reloadBtn = new QPushButton(tr("Reload from source"), m_propContainer);
-            reloadBtn->setEnabled(QFileInfo::exists(quelle));
-            reloadBtn->setToolTip(QFileInfo::exists(quelle)
+            reloadBtn->setEnabled(QFileInfo::exists(source));
+            reloadBtn->setToolTip(QFileInfo::exists(source)
                                       ? tr("Reads %1 again and replaces the "
-                                           "group's content.").arg(quelle)
-                                      : tr("Source file not found: %1").arg(quelle));
+                                           "group's content.").arg(source)
+                                      : tr("Source file not found: %1").arg(source));
             connect(reloadBtn, &QPushButton::clicked, this,
-                    [inhaltErsetzen, quelle]() { inhaltErsetzen(quelle); });
+                    [replaceContent, source]() { replaceContent(source); });
             form->addRow(reloadBtn);
         }
         if (!p->verweis)
@@ -7118,7 +7118,7 @@ void MultiEffectPanel::buildPropertyEditor(const QList<int>& rawPath)
             auto* importBtn = new QPushButton(
                 tr("Load preset into this group (.avs, .milk, .lvfx)..."), m_propContainer);
             connect(importBtn, &QPushButton::clicked, this,
-                    [inhaltErsetzen]() { inhaltErsetzen(QString()); });
+                    [replaceContent]() { replaceContent(QString()); });
             form->addRow(importBtn);
         }
     }
@@ -7137,112 +7137,112 @@ void MultiEffectPanel::buildPropertyEditor(const QList<int>& rawPath)
 
         // Gruppen der aktiven Kette (oberste Ebene) — Quelle fuer „Hinzufuegen"
         // und fuer die Markierung fehlender Eintraege
-        QStringList vorhanden;
+        QStringList present;
         uint64_t switcherId = 0;
         {
             QMutexLocker lock(m_mutex);
-            for (const ChainNode& c : wurzel().children)
-                if (c.isHostGroup()) vorhanden << QString::fromStdString(c.displayName);
+            for (const ChainNode& c : rootNode().children)
+                if (c.isHostGroup()) present << QString::fromStdString(c.displayName);
             if (const ChainNode* self = nodeAtPath(path)) switcherId = self->nodeId;
         }
-        const auto neuAufbauen = [this, path]() {
+        const auto rebuild = [this, path]() {
             QMetaObject::invokeMethod(
                 this, [this, path] { buildPropertyEditor(path); }, Qt::QueuedConnection);
         };
 
-        auto* liste = new QListWidget(m_propContainer);
-        liste->setObjectName(QStringLiteral("hostSwitcherGroups"));
+        auto* list = new QListWidget(m_propContainer);
+        list->setObjectName(QStringLiteral("hostSwitcherGroups"));
         for (size_t i = 0; i < p->groups.size(); ++i)
         {
             const QString name = QString::fromStdString(p->groups[i]);
             auto* item = new QListWidgetItem(
                 QStringLiteral("%1   %2").arg(i + 1).arg(name) +
-                    (vorhanden.contains(name) ? QString() : tr("   (missing in the chain)")),
-                liste);
+                    (present.contains(name) ? QString() : tr("   (missing in the chain)")),
+                list);
             item->setData(Qt::UserRole, static_cast<int>(i));
         }
-        liste->setMaximumHeight(140);
-        form->addRow(tr("Groups"), liste);
+        list->setMaximumHeight(140);
+        form->addRow(tr("Groups"), list);
 
         // Aendern der Liste: eine Operation auf `groups`, danach Editor neu
-        const auto listeAendern = [this, path, neuAufbauen](
+        const auto changeList = [this, path, rebuild](
                                       std::function<void(std::vector<std::string>&)> fn) {
             mutate(path, [&](ChainNode& n) { fn(std::get<HostSwitcherParams>(n.params).groups); });
-            neuAufbauen();
+            rebuild();
         };
 
-        auto* knoepfe = new QWidget(m_propContainer);
-        auto* reihe = new QHBoxLayout(knoepfe);
-        reihe->setContentsMargins(0, 0, 0, 0);
-        auto* auswahl = new QComboBox(knoepfe);
-        for (const QString& name : vorhanden)
+        auto* buttons = new QWidget(m_propContainer);
+        auto* series = new QHBoxLayout(buttons);
+        series->setContentsMargins(0, 0, 0, 0);
+        auto* selection = new QComboBox(buttons);
+        for (const QString& name : present)
         {
             if (std::find(p->groups.begin(), p->groups.end(), name.toStdString()) ==
                 p->groups.end())
-                auswahl->addItem(name);
+                selection->addItem(name);
         }
-        auto* dazu = new QPushButton(tr("Add"), knoepfe);
-        dazu->setEnabled(auswahl->count() > 0);
-        auto* hoch = new QPushButton(QStringLiteral("▲"), knoepfe);
-        auto* runter = new QPushButton(QStringLiteral("▼"), knoepfe);
-        auto* weg = new QPushButton(tr("Remove"), knoepfe);
-        hoch->setToolTip(tr("Move the selected group up one position (index - 1)"));
-        runter->setToolTip(tr("Move the selected group down one position (index + 1)"));
-        reihe->addWidget(auswahl, 1);
-        reihe->addWidget(dazu);
-        reihe->addWidget(hoch);
-        reihe->addWidget(runter);
-        reihe->addWidget(weg);
-        form->addRow(QString(), knoepfe);
+        auto* add = new QPushButton(tr("Add"), buttons);
+        add->setEnabled(selection->count() > 0);
+        auto* high = new QPushButton(QStringLiteral("▲"), buttons);
+        auto* down = new QPushButton(QStringLiteral("▼"), buttons);
+        auto* removeButton = new QPushButton(tr("Remove"), buttons);
+        high->setToolTip(tr("Move the selected group up one position (index - 1)"));
+        down->setToolTip(tr("Move the selected group down one position (index + 1)"));
+        series->addWidget(selection, 1);
+        series->addWidget(add);
+        series->addWidget(high);
+        series->addWidget(down);
+        series->addWidget(removeButton);
+        form->addRow(QString(), buttons);
 
-        connect(dazu, &QPushButton::clicked, this, [auswahl, listeAendern]() {
-            const std::string name = auswahl->currentText().toStdString();
+        connect(add, &QPushButton::clicked, this, [selection, changeList]() {
+            const std::string name = selection->currentText().toStdString();
             if (name.empty()) return;
-            listeAendern([&](std::vector<std::string>& g) { g.push_back(name); });
+            changeList([&](std::vector<std::string>& g) { g.push_back(name); });
         });
-        const auto verschieben = [liste, listeAendern](int delta) {
-            const int i = liste->currentRow();
+        const auto applyMove = [list, changeList](int delta) {
+            const int i = list->currentRow();
             if (i < 0) return;
-            listeAendern([&](std::vector<std::string>& g) {
+            changeList([&](std::vector<std::string>& g) {
                 const int j = i + delta;
                 if (j < 0 || j >= static_cast<int>(g.size())) return;
                 std::swap(g[static_cast<size_t>(i)], g[static_cast<size_t>(j)]);
             });
         };
-        connect(hoch, &QPushButton::clicked, this, [verschieben]() { verschieben(-1); });
-        connect(runter, &QPushButton::clicked, this, [verschieben]() { verschieben(+1); });
-        connect(weg, &QPushButton::clicked, this, [liste, listeAendern]() {
-            const int i = liste->currentRow();
+        connect(high, &QPushButton::clicked, this, [applyMove]() { applyMove(-1); });
+        connect(down, &QPushButton::clicked, this, [applyMove]() { applyMove(+1); });
+        connect(removeButton, &QPushButton::clicked, this, [list, changeList]() {
+            const int i = list->currentRow();
             if (i < 0) return;
-            listeAendern([&](std::vector<std::string>& g) {
+            changeList([&](std::vector<std::string>& g) {
                 if (i < static_cast<int>(g.size())) g.erase(g.begin() + i);
             });
         });
 
         // Laufende Gruppe (Laufzeitwert, halbsekuendlich nachgefuehrt)
-        auto* laeuft = new QLabel(m_propContainer);
-        form->addRow(tr("Running"), laeuft);
+        auto* runningLabel = new QLabel(m_propContainer);
+        form->addRow(tr("Running"), runningLabel);
         // Kopie der Namen: `p` zeigt in die lokale Editor-Kopie der Params, die
         // mit diesem Aufruf endet — der Timer lebt laenger
-        const std::vector<std::string> namen = p->groups;
-        const auto laeuftAktualisieren = [this, laeuft, switcherId, namen]() {
+        const std::vector<std::string> names = p->groups;
+        const auto updateRunning = [this, runningLabel, switcherId, names]() {
             int idx = 0;
             {
                 QMutexLocker lock(m_mutex);
                 if (m_host != nullptr) idx = m_host->debugSwitcherIndex(switcherId);
             }
-            if (idx < 1 || idx > static_cast<int>(namen.size()))
+            if (idx < 1 || idx > static_cast<int>(names.size()))
             {
-                laeuft->setText(tr("—"));
+                runningLabel->setText(tr("—"));
                 return;
             }
-            laeuft->setText(QStringLiteral("%1 — %2").arg(idx).arg(
-                QString::fromStdString(namen[static_cast<size_t>(idx - 1)])));
+            runningLabel->setText(QStringLiteral("%1 — %2").arg(idx).arg(
+                QString::fromStdString(names[static_cast<size_t>(idx - 1)])));
         };
-        auto* takt = new QTimer(laeuft);
-        connect(takt, &QTimer::timeout, laeuft, laeuftAktualisieren);
-        takt->start(500);
-        laeuftAktualisieren();
+        auto* bar = new QTimer(runningLabel);
+        connect(bar, &QTimer::timeout, runningLabel, updateRunning);
+        bar->start(500);
+        updateRunning();
 
         addInt("startIndex", tr("Start group"), p->startIndex, 1,
                std::max(1, static_cast<int>(p->groups.size())),
@@ -7263,18 +7263,18 @@ void MultiEffectPanel::buildPropertyEditor(const QList<int>& rawPath)
         addBool("keepState", tr("Keep group state"), p->keepState,
                 [](ChainNode& n, bool v) { std::get<HostSwitcherParams>(n.params).keepState = v; });
         {
-            auto* leeren = new QPushButton(tr("Reset buffers"), m_propContainer);
-            leeren->setObjectName(QStringLiteral("hostSwitcherResetBuffers"));
-            leeren->setToolTip(
+            auto* clearAction = new QPushButton(tr("Reset buffers"), m_propContainer);
+            clearAction->setObjectName(QStringLiteral("hostSwitcherResetBuffers"));
+            clearAction->setToolTip(
                 tr("Makes the resting groups of this list start completely fresh the next "
                    "time they are entered (picture, run time, scripts, particles). The group "
                    "that is running now is not touched. Script: clearbuffers = 1."));
-            connect(leeren, &QPushButton::clicked, this, [this, switcherId] {
+            connect(clearAction, &QPushButton::clicked, this, [this, switcherId] {
                 if (m_host == nullptr || m_mutex == nullptr) return;
                 QMutexLocker lock(m_mutex);
                 m_host->leereSwitcherPuffer(switcherId);
             });
-            form->addRow(QString(), leeren);
+            form->addRow(QString(), clearAction);
         }
         addScript("initCode", tr("Init"), p->initCode, [](ChainNode& n, std::string v) { std::get<HostSwitcherParams>(n.params).initCode = std::move(v); });
         addScript("frameCode", tr("Frame"), p->frameCode, [](ChainNode& n, std::string v) { std::get<HostSwitcherParams>(n.params).frameCode = std::move(v); });
@@ -7353,7 +7353,7 @@ void MultiEffectPanel::buildPropertyEditor(const QList<int>& rawPath)
                        "crutches. Custom = the individual switches count."));
                 form->addRow(tr("Rule set"), rwCombo);
 
-                const auto effektiv = lumi::milkdrop::effektiveSchalter(p->preset);
+                const auto effective = lumi::milkdrop::effektiveSchalter(p->preset);
                 const bool custom = p->preset.regelwerk == Regelwerk::Benutzerdefiniert;
                 const auto makeSwitch = [&](const QString& label, const QString& tip,
                                             bool PS::* member, bool shown) {
@@ -7374,25 +7374,25 @@ void MultiEffectPanel::buildPropertyEditor(const QList<int>& rawPath)
                     tr("D3D9 division contract"),
                     tr("D3D9 computes legacy float: 0/0 = 0, x/0 stays finite — "
                        "IEEE NaN would blacken sums (S64, Rainbow Attack NEON)."),
-                    &PS::divVertragD3d9, effektiv.divVertragD3d9);
+                    &PS::divVertragD3d9, effective.divVertragD3d9);
                 auto* cbUnorm = makeSwitch(
                     tr("UNORM8 truncation"),
                     tr("D3D9 truncates on 8-bit writes, GL rounds — without "
                        "truncation the decay stalls at v*(1-d) < 0.5/255 "
                        "(S64, R211 grey floor)."),
-                    &PS::unormTrunkierung, effektiv.unormTrunkierung);
+                    &PS::unormTrunkierung, effective.unormTrunkierung);
                 auto* cbQ = makeSwitch(
                     tr("q garbage epsilon"),
                     tr("Without per_frame_init the original reads uninitialised "
                        "heap (q = 1e-6 instead of 0) — divisions stay finite "
                        "(S64, R series)."),
-                    &PS::qGarbageEpsilon, effektiv.qGarbageEpsilon);
+                    &PS::qGarbageEpsilon, effective.qGarbageEpsilon);
                 auto* cbUv = makeSwitch(
                     tr("UV sanitize"),
                     tr("NaN UVs → 0 (D3D9 conversion rule) and huge UVs wrapped "
                        "into the tile in double precision (fixed point keeps bits — "
                        "S64, 2077 look)."),
-                    &PS::uvSanitize, effektiv.uvSanitize);
+                    &PS::uvSanitize, effective.uvSanitize);
 
                 connect(rwCombo, QOverload<int>::of(&QComboBox::currentIndexChanged),
                         this,
@@ -7493,10 +7493,10 @@ void MultiEffectPanel::buildPropertyEditor(const QList<int>& rawPath)
                 form->addRow(tr("Audio"), audioCombo);
 
                 // Seitenverhaeltnis der Custom-Waves (S81, Entscheid Patrik a)
-                auto* aspektCombo = new QComboBox(m_propContainer);
-                aspektCombo->addItems({tr("LumiViz (previous)"), tr("Original (MilkDrop)")});
-                aspektCombo->setCurrentIndex(p->preset.aspektOriginal ? 1 : 0);
-                aspektCombo->setToolTip(
+                auto* aspectCombo = new QComboBox(m_propContainer);
+                aspectCombo->addItems({tr("LumiViz (previous)"), tr("Original (MilkDrop)")});
+                aspectCombo->setCurrentIndex(p->preset.aspektOriginal ? 1 : 0);
+                aspectCombo->setToolTip(
                     tr("How custom waves map their x/y values onto the image. Original "
                        "(default) = like MilkDrop: on a widescreen image the curve is "
                        "stretched vertically by the aspect ratio (4:3 by 4/3, 16:9 "
@@ -7505,24 +7505,24 @@ void MultiEffectPanel::buildPropertyEditor(const QList<int>& rawPath)
                        "of the image (0 = left/bottom, 1 = right/top edge), the "
                        "curve stays unstretched in the image; the look of sessions 39 "
                        "to 80."));
-                connect(aspektCombo, QOverload<int>::of(&QComboBox::currentIndexChanged),
+                connect(aspectCombo, QOverload<int>::of(&QComboBox::currentIndexChanged),
                         this, [this, path, milkOf](int idx) {
                             mutate(path, [&](ChainNode& n) {
                                 milkOf(n).preset.aspektOriginal = idx == 1;
                             });
                         });
-                form->addRow(tr("Aspect ratio (waves)"), aspektCombo);
+                form->addRow(tr("Aspect ratio (waves)"), aspectCombo);
 
                 // Shader wie die Referenz (S130 WP1 a, WP2 b: y; S131 S1 a: dazu rad/ang
                 // und Wrap von sampler_main; S2 a: quadratische Matrizen): je Pass ein Schalter
-                const auto yCombo = [&](bool original, const QString& tipp, auto setze) {
+                const auto yCombo = [&](bool original, const QString& tip, auto apply) {
                     auto* combo = new QComboBox(m_propContainer);
                     combo->addItems({tr("LumiViz (previous)"), tr("Original (MilkDrop)")});
                     combo->setCurrentIndex(original ? 1 : 0);
-                    combo->setToolTip(tipp);
+                    combo->setToolTip(tip);
                     connect(combo, QOverload<int>::of(&QComboBox::currentIndexChanged), this,
-                            [this, path, milkOf, setze](int idx) {
-                                mutate(path, [&](ChainNode& n) { setze(milkOf(n).preset, idx == 1); });
+                            [this, path, milkOf, apply](int idx) {
+                                mutate(path, [&](ChainNode& n) { apply(milkOf(n).preset, idx == 1); });
                             });
                     return combo;
                 };
@@ -7597,24 +7597,24 @@ void MultiEffectPanel::buildPropertyEditor(const QList<int>& rawPath)
                        "100 % = like Keep."));
                 form->addRow(tr("Fading inheritance (%)"), fadeSlider);
 
-                auto* ausblendSpin = new QDoubleSpinBox(m_propContainer);
-                ausblendSpin->setRange(0.1, 60.0);
-                ausblendSpin->setSingleStep(0.5);
-                ausblendSpin->setSuffix(tr(" s"));
-                ausblendSpin->setValue(p->pufferAusblendSek);
-                ausblendSpin->setEnabled(p->pufferWechsel ==
+                auto* fadeOutSpin = new QDoubleSpinBox(m_propContainer);
+                fadeOutSpin->setRange(0.1, 60.0);
+                fadeOutSpin->setSingleStep(0.5);
+                fadeOutSpin->setSuffix(tr(" s"));
+                fadeOutSpin->setValue(p->pufferAusblendSek);
+                fadeOutSpin->setEnabled(p->pufferWechsel ==
                                          PufferWechsel::Ausblenden);
-                ausblendSpin->setToolTip(
+                fadeOutSpin->setToolTip(
                     tr("Fade out: time until the inherited image has fully "
                        "disappeared (the echo is additionally damped every "
                        "frame; fresh drawings of the new preset "
                        "stay)."));
-                form->addRow(tr("Fade-out duration"), ausblendSpin);
+                form->addRow(tr("Fade-out duration"), fadeOutSpin);
 
                 connect(pwCombo,
                         QOverload<int>::of(&QComboBox::currentIndexChanged),
                         this,
-                        [this, path, fadeSlider, ausblendSpin](int idx) {
+                        [this, path, fadeSlider, fadeOutSpin](int idx) {
                             const auto pw = static_cast<PufferWechsel>(
                                 std::clamp(idx, 0, 4));
                             mutate(path, [&](ChainNode& n) {
@@ -7622,7 +7622,7 @@ void MultiEffectPanel::buildPropertyEditor(const QList<int>& rawPath)
                                     .pufferWechsel = pw;
                             });
                             fadeSlider->setEnabled(pw == PufferWechsel::Fading);
-                            ausblendSpin->setEnabled(pw ==
+                            fadeOutSpin->setEnabled(pw ==
                                                      PufferWechsel::Ausblenden);
                         });
                 connect(fadeSlider, &QSlider::valueChanged, this,
@@ -7632,7 +7632,7 @@ void MultiEffectPanel::buildPropertyEditor(const QList<int>& rawPath)
                                     .pufferFading = v / 100.0;
                             });
                         });
-                connect(ausblendSpin,
+                connect(fadeOutSpin,
                         QOverload<double>::of(&QDoubleSpinBox::valueChanged),
                         this, [this, path](double v) {
                             mutate(path, [&](ChainNode& n) {
@@ -7949,8 +7949,8 @@ void MultiEffectPanel::buildPropertyEditor(const QList<int>& rawPath)
                                     hlslExportBase, QStringLiteral("milkdrop"),
                                     isWarp ? QStringLiteral("warp")
                                            : QStringLiteral("comp"));
-                            hooks.vertragKey = QStringLiteral("milkdrop");
-                            hooks.vorlagenKey = isWarp ? QStringLiteral("milkdrop/warp")
+                            hooks.contractKey = QStringLiteral("milkdrop");
+                            hooks.templateKey = isWarp ? QStringLiteral("milkdrop/warp")
                                                        : QStringLiteral("milkdrop/comp");
                             hooks.apply = [edit, isWarp](const QString& t) -> QString {
                                 edit->setPlainText(t);  // textChanged -> mutate
@@ -8027,34 +8027,34 @@ void MultiEffectPanel::buildPropertyEditor(const QList<int>& rawPath)
                         // S93: Feld + „…" — der Dateidialog traegt den vollen
                         // Pfad ein; von Hand geht weiter ein Name relativ zum
                         // Preset-Ordner.
-                        const std::function<void(ChainNode&, std::string)> setBild =
+                        const std::function<void(ChainNode&, std::string)> setImage =
                             spriteSet([](SpriteState& s, std::string v) {
                                 s.imageName = std::move(v);
                             });
-                        auto* zeile = new QWidget(m_propContainer);
-                        auto* zl = new QHBoxLayout(zeile);
+                        auto* row = new QWidget(m_propContainer);
+                        auto* zl = new QHBoxLayout(row);
                         zl->setContentsMargins(0, 0, 0, 0);
-                        auto* edit = new QLineEdit(QString::fromStdString(sp.imageName), zeile);
+                        auto* edit = new QLineEdit(QString::fromStdString(sp.imageName), row);
                         edit->setObjectName(QStringLiteral("milkSpriteImage"));
-                        auto* waehle = new QToolButton(zeile);
-                        waehle->setObjectName(QStringLiteral("milkSpriteImageBrowse"));
-                        waehle->setText(QStringLiteral("…"));
-                        waehle->setToolTip(tr("Choose the image file"));
+                        auto* select = new QToolButton(row);
+                        select->setObjectName(QStringLiteral("milkSpriteImageBrowse"));
+                        select->setText(QStringLiteral("…"));
+                        select->setToolTip(tr("Choose the image file"));
                         zl->addWidget(edit, 1);
-                        zl->addWidget(waehle);
-                        const auto uebernimm = [this, path, setBild, edit]() {
+                        zl->addWidget(select);
+                        const auto apply = [this, path, setImage, edit]() {
                             const std::string t =
                                 QDir::fromNativeSeparators(edit->text()).toStdString();
-                            mutate(path, [&](ChainNode& n) { setBild(n, t); });
+                            mutate(path, [&](ChainNode& n) { setImage(n, t); });
                         };
-                        connect(edit, &QLineEdit::editingFinished, this, uebernimm);
-                        connect(waehle, &QToolButton::clicked, this, [this, edit, uebernimm]() {
-                            const QString bild = waehleSpriteBild(this);
-                            if (bild.isEmpty()) return;
-                            edit->setText(QDir::fromNativeSeparators(bild));
-                            uebernimm();
+                        connect(edit, &QLineEdit::editingFinished, this, apply);
+                        connect(select, &QToolButton::clicked, this, [this, edit, apply]() {
+                            const QString image = selectSpriteImage(this);
+                            if (image.isEmpty()) return;
+                            edit->setText(QDir::fromNativeSeparators(image));
+                            apply();
                         });
-                        addRow("imageName", tr("Image"), zeile,
+                        addRow("imageName", tr("Image"), row,
                                tr("Image file: a full path (button …), or a file name relative "
                                   "to the preset's texture folder"));
                     }
@@ -8215,7 +8215,7 @@ void MultiEffectPanel::buildPropertyEditor(const QList<int>& rawPath)
                     addRow(field, label, spin, tip);
                     return spin;
                 };
-                const QString skriptHinweis =
+                const QString scriptHint =
                     tr(" Readable and writable in per_frame code as %1 (radians).");
 
                 auto* cbLin = makeCheck(
@@ -8228,13 +8228,13 @@ void MultiEffectPanel::buildPropertyEditor(const QList<int>& rawPath)
                     "gestaltLinStaerke", tr("  Strength (px/frame)"),
                     p->preset.gestaltLinStaerke, 0.0, 4.0, 0.05, 4, &PS::gestaltLinStaerke,
                     tr("1 px/frame = 60 px/s at 60 fps.") +
-                        skriptHinweis.arg(QStringLiteral("drift_lin")));
+                        scriptHint.arg(QStringLiteral("drift_lin")));
                 auto* spLinR = makeSpin(
                     "gestaltLinRichtung", tr("  Direction (°)"),
                     p->preset.gestaltLinRichtung, 0.0, 360.0, 5.0, 1,
                     &PS::gestaltLinRichtung,
                     tr("0 = right, 90 = up, 180 = left, 270 = down.") +
-                        skriptHinweis.arg(QStringLiteral("drift_dir")));
+                        scriptHint.arg(QStringLiteral("drift_dir")));
 
                 auto* cbRad = makeCheck(
                     "gestaltRadAn", tr("Radial drift"), p->preset.gestaltRadAn,
@@ -8247,24 +8247,24 @@ void MultiEffectPanel::buildPropertyEditor(const QList<int>& rawPath)
                     "gestaltRadStaerke", tr("  Strength (px/frame)"),
                     p->preset.gestaltRadStaerke, 0.0, 4.0, 0.05, 4, &PS::gestaltRadStaerke,
                     tr("1 px/frame = 60 px/s at 60 fps.") +
-                        skriptHinweis.arg(QStringLiteral("drift_rad")));
+                        scriptHint.arg(QStringLiteral("drift_rad")));
                 makeSpin(
                     "gestaltRadWinkel", tr("  Angle (°)"),
                     p->preset.gestaltRadWinkel, 0.0, 360.0, 5.0, 1, &PS::gestaltRadWinkel,
                     tr("0 = outwards, 90 = counter-clockwise swirl, "
                        "180 = pull inwards, 270 = clockwise swirl; "
                        "spirals in between.") +
-                        skriptHinweis.arg(QStringLiteral("drift_ang")));
+                        scriptHint.arg(QStringLiteral("drift_ang")));
                 makeSpin("gestaltRadCx", tr("  Centre X (0–1)"), p->preset.gestaltRadCx,
                          0.0, 1.0, 0.05, 3, &PS::gestaltRadCx,
                          tr("0 = left edge, 1 = right edge.") +
-                             skriptHinweis.arg(QStringLiteral("drift_cx")));
+                             scriptHint.arg(QStringLiteral("drift_cx")));
                 makeSpin("gestaltRadCy", tr("  Centre Y (0–1)"), p->preset.gestaltRadCy,
                          0.0, 1.0, 0.05, 3, &PS::gestaltRadCy,
                          tr("0 = bottom edge, 1 = top edge.") +
-                             skriptHinweis.arg(QStringLiteral("drift_cy")));
+                             scriptHint.arg(QStringLiteral("drift_cy")));
 
-                auto* cbWeich = makeCheck(
+                auto* cbSmooth = makeCheck(
                     "gestaltWeichAn", tr("Soften"), p->preset.gestaltWeichAn,
                     &PS::gestaltWeichAn,
                     tr("Blends the image with the neighbouring pixel every frame (oscillates by "
@@ -8274,37 +8274,37 @@ void MultiEffectPanel::buildPropertyEditor(const QList<int>& rawPath)
                     "gestaltWeich", tr("  Strength (0–1)"), p->preset.gestaltWeich, 0.0, 1.0,
                     0.05, 2, &PS::gestaltWeich,
                     tr("0 = sharp, 1 = full half-pixel oscillation.") +
-                        skriptHinweis.arg(QStringLiteral("weich")));
+                        scriptHint.arg(QStringLiteral("weich")));
 
-                auto* knoepfe = new QWidget(m_propContainer);
-                auto* kl = new QHBoxLayout(knoepfe);
+                auto* buttons = new QWidget(m_propContainer);
+                auto* kl = new QHBoxLayout(buttons);
                 kl->setContentsMargins(0, 0, 0, 0);
-                auto* bOriginal = new QPushButton(tr("Original"), knoepfe);
+                auto* bOriginal = new QPushButton(tr("Original"), buttons);
                 bOriginal->setToolTip(tr("All three tools off — like the original: "
                                          "the image stands still and sharp."));
-                auto* bSog = new QPushButton(QString::fromUtf8("Soft pull ↖"), knoepfe);
+                auto* bSog = new QPushButton(QString::fromUtf8("Soft pull ↖"), buttons);
                 bSog->setToolTip(tr("Linear drift 0.7071 px at 135° and Soften 1: "
                                     "the image drifts softly away to the upper left — the look "
                                     "LumiViz had up to session 80."));
                 kl->addWidget(bOriginal);
                 kl->addWidget(bSog);
                 kl->addStretch();
-                form->addRow(tr("Setting"), knoepfe);
+                form->addRow(tr("Setting"), buttons);
                 // Die Knoepfe setzen nur die Bedienelemente — deren Signale
                 // schreiben wie bei Handbedienung in die Kette.
-                connect(bOriginal, &QPushButton::clicked, this, [cbLin, cbRad, cbWeich] {
+                connect(bOriginal, &QPushButton::clicked, this, [cbLin, cbRad, cbSmooth] {
                     cbLin->setChecked(false);
                     cbRad->setChecked(false);
-                    cbWeich->setChecked(false);
+                    cbSmooth->setChecked(false);
                 });
                 connect(bSog, &QPushButton::clicked, this,
-                        [cbLin, cbRad, cbWeich, spLinS, spLinR, spW] {
+                        [cbLin, cbRad, cbSmooth, spLinS, spLinR, spW] {
                             spLinS->setValue(0.7071);
                             spLinR->setValue(135.0);
                             spW->setValue(1.0);
                             cbLin->setChecked(true);
                             cbRad->setChecked(false);
-                            cbWeich->setChecked(true);
+                            cbSmooth->setChecked(true);
                         });
             }
 
@@ -8390,14 +8390,14 @@ void MultiEffectPanel::buildPropertyEditor(const QList<int>& rawPath)
             // Tags des laufenden Titels (S86): Menue fuegt den Platzhalter an
             // der Schreibmarke ein — der Text bleibt Vorlage, eingesetzt wird
             // beim Zeichnen (TextTags.hpp).
-            auto* tagKnopf = new QToolButton(m_propContainer);
-            tagKnopf->setObjectName(QStringLiteral("textInsertTag"));
-            tagKnopf->setText(tr("Insert tag"));
-            tagKnopf->setPopupMode(QToolButton::InstantPopup);
-            tagKnopf->setToolTip(tr("Inserts a tag of the playing track at the cursor."));
-            auto* menue = new QMenu(tagKnopf);
-            const auto eintrag = [menue, edit](const QString& titel, const QString& text) {
-                QAction* a = menue->addAction(titel);
+            auto* tagButton = new QToolButton(m_propContainer);
+            tagButton->setObjectName(QStringLiteral("textInsertTag"));
+            tagButton->setText(tr("Insert tag"));
+            tagButton->setPopupMode(QToolButton::InstantPopup);
+            tagButton->setToolTip(tr("Inserts a tag of the playing track at the cursor."));
+            auto* menu = new QMenu(tagButton);
+            const auto entry = [menu, edit](const QString& title, const QString& text) {
+                QAction* a = menu->addAction(title);
                 a->setData(text);
                 QObject::connect(a, &QAction::triggered, edit,
                                  [edit, text]() { edit->insertPlainText(text); });
@@ -8405,16 +8405,16 @@ void MultiEffectPanel::buildPropertyEditor(const QList<int>& rawPath)
             for (const std::string_view name : lumi::multieffect::texttags::kNamen)
             {
                 const QString n = QString::fromUtf8(name.data(), static_cast<int>(name.size()));
-                eintrag(QStringLiteral("{%1}").arg(n), QStringLiteral("{%1}").arg(n));
+                entry(QStringLiteral("{%1}").arg(n), QStringLiteral("{%1}").arg(n));
             }
-            menue->addSeparator();
-            eintrag(tr("Artist – Title"), QStringLiteral("[{artist} – ]{title}"));
-            eintrag(tr("Artist – Title (Year)"),
+            menu->addSeparator();
+            entry(tr("Artist – Title"), QStringLiteral("[{artist} – ]{title}"));
+            entry(tr("Artist – Title (Year)"),
                     QStringLiteral("[{artist} – ]{title}[ ({year})]"));
-            eintrag(tr("Title; Artist; Album (one after another)"),
+            entry(tr("Title; Artist; Album (one after another)"),
                     QStringLiteral("{title};{artist};{album}"));
-            tagKnopf->setMenu(menue);
-            form->addRow(QString(), tagKnopf);
+            tagButton->setMenu(menu);
+            form->addRow(QString(), tagButton);
         }
         addFontFace("fontFace", tr("Font"), p->fontFace,
                     [](ChainNode& n, std::string v) { std::get<TextParams>(n.params).fontFace = std::move(v); });
@@ -8429,20 +8429,20 @@ void MultiEffectPanel::buildPropertyEditor(const QList<int>& rawPath)
             auto* bold = new QCheckBox(m_propContainer);
             bold->setObjectName(QStringLiteral("fontBold"));
             bold->setChecked(p->fontWeight >= 600);
-            auto* gewicht = m_propContainer->findChild<QSpinBox*>(QStringLiteral("fontWeight"));
-            connect(bold, &QCheckBox::toggled, this, [this, path, gewicht](bool an) {
+            auto* weight = m_propContainer->findChild<QSpinBox*>(QStringLiteral("fontWeight"));
+            connect(bold, &QCheckBox::toggled, this, [this, path, weight](bool an) {
                 const int w = an ? 700 : 400;
                 mutate(path, [w](ChainNode& n) { std::get<TextParams>(n.params).fontWeight = w; });
-                if (gewicht != nullptr)
+                if (weight != nullptr)
                 {
-                    const QSignalBlocker ruhe(gewicht);
-                    gewicht->setValue(w);
+                    const QSignalBlocker rest(weight);
+                    weight->setValue(w);
                 }
             });
-            if (gewicht != nullptr)
-                connect(gewicht, QOverload<int>::of(&QSpinBox::valueChanged), bold,
+            if (weight != nullptr)
+                connect(weight, QOverload<int>::of(&QSpinBox::valueChanged), bold,
                         [bold](int v) {
-                            const QSignalBlocker ruhe(bold);
+                            const QSignalBlocker rest(bold);
                             bold->setChecked(v >= 600);
                         });
             form->addRow(tr("Bold"), bold);
@@ -8502,104 +8502,104 @@ void MultiEffectPanel::buildPropertyEditor(const QList<int>& rawPath)
         // Zeile, und der Stand eines laufenden Online-Abrufs („…downloading…").
         {
             namespace ly = lumi::multieffect::lyrics;
-            auto* tabelle = new QWidget(m_propContainer);
-            tabelle->setObjectName(QStringLiteral("lyricsTable"));
-            auto* gl = new QGridLayout(tabelle);
+            auto* table = new QWidget(m_propContainer);
+            table->setObjectName(QStringLiteral("lyricsTable"));
+            auto* gl = new QGridLayout(table);
             gl->setContentsMargins(0, 0, 0, 0);
             gl->setHorizontalSpacing(8);
             gl->setVerticalSpacing(2);
             gl->setColumnStretch(1, 1);
-            int reihe = 0;
-            const auto wert = [tabelle, gl, &reihe](const QString& titel, const char* name) {
-                auto* kopf = new QLabel(titel, tabelle);
-                kopf->setEnabled(false);  // gedaempft wie eine Spaltenueberschrift
-                auto* w = new QLabel(tabelle);
+            int series = 0;
+            const auto value = [table, gl, &series](const QString& title, const char* name) {
+                auto* headerRow = new QLabel(title, table);
+                headerRow->setEnabled(false);  // gedaempft wie eine Spaltenueberschrift
+                auto* w = new QLabel(table);
                 w->setObjectName(QLatin1String(name));
                 w->setWordWrap(true);
                 w->setTextInteractionFlags(Qt::TextSelectableByMouse);
-                gl->addWidget(kopf, reihe, 0, Qt::AlignTop);
-                gl->addWidget(w, reihe, 1);
-                ++reihe;
+                gl->addWidget(headerRow, series, 0, Qt::AlignTop);
+                gl->addWidget(w, series, 1);
+                ++series;
                 return w;
             };
-            auto* status = wert(tr("Status"), "lyricsStatus");
-            auto* quelle = wert(tr("Source"), "lyricsSource");
-            auto* takt = wert(tr("Timing"), "lyricsTiming");
-            auto* zeilen = wert(tr("Lines"), "lyricsLines");
-            auto* herkunft = wert(tr("Origin"), "lyricsOrigin");
-            auto* datei = wert(tr("File"), "lyricsFile");
-            quelle->setToolTip(
+            auto* status = value(tr("Status"), "lyricsStatus");
+            auto* source = value(tr("Source"), "lyricsSource");
+            auto* bar = value(tr("Timing"), "lyricsTiming");
+            auto* rows = value(tr("Lines"), "lyricsLines");
+            auto* origin = value(tr("Origin"), "lyricsOrigin");
+            auto* file = value(tr("File"), "lyricsFile");
+            source->setToolTip(
                 tr("Search order: embedded synced lyrics, <song>.lrc next to the song, "
                    "<artist> - <title>.lrc in the user folder, embedded unsynced lyrics, "
                    "<song>.txt next to the song, .txt in the user folder."));
-            herkunft->setToolTip(
+            origin->setToolTip(
                 tr("Where fetched lyrics came from — written into the file as [source:…]."));
             // Ordner der gelesenen Datei oeffnen (Wunsch Patrik S86) — nur bei
             // einer eigenen Datei, nicht bei eingebettetem Text
             // S88 (Wunsch Patrik): die Knoepfe stehen in zwei Reihen unter der
             // Tabelle — oben was den Text ersetzt (Alternatives…, Wrong lyrics),
             // unten was die Datei betrifft (Lyrics file…, Open folder)
-            auto* knopfZeile = new QWidget(tabelle);
-            auto* kl = new QGridLayout(knopfZeile);
+            auto* buttonRow = new QWidget(table);
+            auto* kl = new QGridLayout(buttonRow);
             kl->setContentsMargins(0, 2, 0, 0);
             kl->setHorizontalSpacing(6);
             kl->setVerticalSpacing(2);
             kl->setColumnStretch(2, 1);
-            auto* ordner = new QToolButton(knopfZeile);
-            ordner->setObjectName(QStringLiteral("lyricsOpenFolder"));
-            ordner->setText(tr("Open folder"));
-            ordner->setToolTip(tr("Opens the folder of the lyrics file that is being shown."));
-            connect(ordner, &QToolButton::clicked, tabelle, []() {
-                const QString pfad =
+            auto* folder = new QToolButton(buttonRow);
+            folder->setObjectName(QStringLiteral("lyricsOpenFolder"));
+            folder->setText(tr("Open folder"));
+            folder->setToolTip(tr("Opens the folder of the lyrics file that is being shown."));
+            connect(folder, &QToolButton::clicked, table, []() {
+                const QString filePath =
                     QString::fromStdString(MultiEffectVisualizer::songtextDatei());
-                if (!pfad.isEmpty())
+                if (!filePath.isEmpty())
                     QDesktopServices::openUrl(
-                        QUrl::fromLocalFile(QFileInfo(pfad).absolutePath()));
+                        QUrl::fromLocalFile(QFileInfo(filePath).absolutePath()));
             });
             // S87 (Wunsch Patrik): eine andere Fassung suchen bzw. den
             // gezeigten Text als falsch verwerfen (loeschen + sperren)
-            auto* andere = new QToolButton(knopfZeile);
-            andere->setObjectName(QStringLiteral("lyricsAlternatives"));
-            andere->setText(tr("Alternatives…"));
-            andere->setToolTip(
+            auto* other = new QToolButton(buttonRow);
+            other->setObjectName(QStringLiteral("lyricsAlternatives"));
+            other->setText(tr("Alternatives…"));
+            other->setToolTip(
                 tr("Search lrclib.net for other versions of the lyrics — with your own search "
                    "terms if the tags do not fit. The version shown now is replaced, not "
                    "blocked."));
-            auto* falsch = new QToolButton(knopfZeile);
-            falsch->setObjectName(QStringLiteral("lyricsWrong"));
-            falsch->setText(tr("Wrong lyrics"));
-            falsch->setToolTip(
+            auto* wrongButton = new QToolButton(buttonRow);
+            wrongButton->setObjectName(QStringLiteral("lyricsWrong"));
+            wrongButton->setText(tr("Wrong lyrics"));
+            wrongButton->setToolTip(
                 tr("Discards the lyrics shown: deletes the fetched file and blocks this entry, "
                    "so it is not fetched again. Only for lyrics fetched online. The block list "
                    "is in Settings → Audio."));
             // S88 (Entscheid Patrik: kopieren): eine vorhandene Datei zuweisen
-            auto* zuweisen = new QToolButton(knopfZeile);
-            zuweisen->setObjectName(QStringLiteral("lyricsAssignFile"));
-            zuweisen->setText(tr("Lyrics file…"));
-            zuweisen->setToolTip(
+            auto* assignButton = new QToolButton(buttonRow);
+            assignButton->setObjectName(QStringLiteral("lyricsAssignFile"));
+            assignButton->setText(tr("Lyrics file…"));
+            assignButton->setToolTip(
                 tr("Assign a .lrc or .txt file to the playing track. The file is copied to the "
                    "user folder under the name of the track and replaces a file of that name "
                    "there; the original stays where it is."));
-            connect(zuweisen, &QToolButton::clicked, tabelle, [this]() {
-                const TrackInfo titel = lumi::audio::runningTitle();
-                if (titel.filePath.isEmpty()) return;
-                const QString pfad = QFileDialog::getOpenFileName(
-                    this, tr("Lyrics file for %1").arg(titel.title),
-                    QFileInfo(titel.filePath).absolutePath(),
+            connect(assignButton, &QToolButton::clicked, table, [this]() {
+                const TrackInfo title = lumi::audio::runningTitle();
+                if (title.filePath.isEmpty()) return;
+                const QString filePath = QFileDialog::getOpenFileName(
+                    this, tr("Lyrics file for %1").arg(title.title),
+                    QFileInfo(title.filePath).absolutePath(),
                     tr("Lyrics (*.lrc *.txt);;All files (*)"));
-                if (pfad.isEmpty()) return;
-                const auto z = lumi::audio::assignLyrics(titel, pfad);
+                if (filePath.isEmpty()) return;
+                const auto z = lumi::audio::assignLyrics(title, filePath);
                 if (!z.ok)
                 {
                     QMessageBox::warning(
                         this, tr("Lyrics file"),
                         tr("No lyrics could be taken from %1 (empty or unreadable, the track has "
                            "no title, or the user folder is not writable).")
-                            .arg(QDir::toNativeSeparators(pfad)));
+                            .arg(QDir::toNativeSeparators(filePath)));
                     return;
                 }
                 // derselbe Titel laeuft noch: zeigen, was die Suche jetzt liefert
-                if (lumi::audio::runningTitle().filePath == titel.filePath)
+                if (lumi::audio::runningTitle().filePath == title.filePath)
                 {
                     MultiEffectVisualizer::setSongtext(z.valid);
                     MultiEffectVisualizer::setSongtextAbruf(lumi::audio::LyricsFetch::Ruhe);
@@ -8613,78 +8613,78 @@ void MultiEffectPanel::buildPropertyEditor(const QList<int>& rawPath)
                                  QString::fromStdString(z.valid.quelle)));
             });
             // gleich breite Knoepfe je Spalte: die beiden Reihen stehen buendig
-            for (QToolButton* k : {andere, falsch, zuweisen, ordner})
+            for (QToolButton* k : {other, wrongButton, assignButton, folder})
                 k->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
-            kl->addWidget(andere, 0, 0);
-            kl->addWidget(falsch, 0, 1);
-            kl->addWidget(zuweisen, 1, 0);
-            kl->addWidget(ordner, 1, 1);
-            gl->addWidget(knopfZeile, reihe, 0, 1, 2);
-            ++reihe;
+            kl->addWidget(other, 0, 0);
+            kl->addWidget(wrongButton, 0, 1);
+            kl->addWidget(assignButton, 1, 0);
+            kl->addWidget(folder, 1, 1);
+            gl->addWidget(buttonRow, series, 0, 1, 2);
+            ++series;
             // S88 (Entscheid Patrik a): Versatz nur fuer den laufenden Titel —
             // liegt in offsets.json im Benutzerordner, nicht am Knoten. Eigene
             // Formularzeile unter der Tabelle (Wunsch Patrik: Beschriftung ganz
             // links wie die anderen, nicht umbrochen in der Tabellenspalte).
-            auto* titelVersatz = new QSpinBox(m_propContainer);
-            titelVersatz->setObjectName(QStringLiteral("lyricsTrackOffset"));
-            titelVersatz->setRange(-60000, 60000);
-            titelVersatz->setSingleStep(50);
-            titelVersatz->setSuffix(tr(" ms"));
-            titelVersatz->setToolTip(
+            auto* titleOffset = new QSpinBox(m_propContainer);
+            titleOffset->setObjectName(QStringLiteral("lyricsTrackOffset"));
+            titleOffset->setRange(-60000, 60000);
+            titleOffset->setSingleStep(50);
+            titleOffset->setSuffix(tr(" ms"));
+            titleOffset->setToolTip(
                 tr("Timing offset for the playing track only: positive = the lyrics appear "
                    "earlier, negative = later. It is remembered per track and adds to "
                    "\"Timing offset (ms)\" below and to an [offset:] line in the lyrics file."));
-            connect(titelVersatz, QOverload<int>::of(&QSpinBox::valueChanged), titelVersatz,
+            connect(titleOffset, QOverload<int>::of(&QSpinBox::valueChanged), titleOffset,
                     [](int ms) {
-                        const TrackInfo titel = lumi::audio::runningTitle();
-                        if (titel.filePath.isEmpty()) return;
+                        const TrackInfo title = lumi::audio::runningTitle();
+                        if (title.filePath.isEmpty()) return;
                         MultiEffectVisualizer::setSongtextTitelVersatz(ms);
-                        lumi::audio::setLyricsTitleOffset(titel, ms);
+                        lumi::audio::setLyricsTitleOffset(title, ms);
                     });
-            const auto oeffneAlternativen = [this]() {
-                const TrackInfo titel = lumi::audio::runningTitle();
-                if (titel.filePath.isEmpty()) return;
+            const auto openAlternatives = [this]() {
+                const TrackInfo title = lumi::audio::runningTitle();
+                if (title.filePath.isEmpty()) return;
                 const auto a = MultiEffectVisualizer::songtextAngaben();
                 // nicht modal: der Player bleibt bedienbar, der Balken im
                 // Dialog laeuft mit dem Titel
                 auto* dlg = new LyricsAlternativesDialog(
-                    titel, lumi::audio::lrclibId(a.herkunft), this);
+                    title, lumi::audio::lrclibId(a.herkunft), this);
                 dlg->setAttribute(Qt::WA_DeleteOnClose);
                 dlg->show();
             };
-            connect(andere, &QToolButton::clicked, tabelle, oeffneAlternativen);
-            connect(falsch, &QToolButton::clicked, tabelle, [this, oeffneAlternativen]() {
-                const TrackInfo titel = lumi::audio::runningTitle();
+            connect(other, &QToolButton::clicked, table, openAlternatives);
+            connect(wrongButton, &QToolButton::clicked, table, [this, openAlternatives]() {
+                const TrackInfo title = lumi::audio::runningTitle();
                 const auto a = MultiEffectVisualizer::songtextAngaben();
-                if (titel.filePath.isEmpty() || a.herkunft.empty()) return;
+                if (title.filePath.isEmpty() || a.herkunft.empty()) return;
                 if (QMessageBox::question(
                         this, tr("Wrong lyrics"),
                         tr("Discard these lyrics and block this entry?\n\nThe fetched file is "
                            "deleted. You can lift the block in Settings → Audio.")) !=
                     QMessageBox::Yes)
                     return;
-                if (!lumi::audio::discardLyrics(titel, a.herkunft, a.datei)) return;
+                if (!lumi::audio::discardLyrics(title, a.herkunft, a.datei)) return;
                 MultiEffectVisualizer::setSongtext({});
                 MultiEffectVisualizer::setSongtextAbruf(lumi::audio::LyricsFetch::Ruhe);
-                oeffneAlternativen();
+                openAlternatives();
             });
-            const auto zeige = [status, quelle, takt, zeilen, herkunft, datei, ordner, andere,
-                                falsch, titelVersatz, zuweisen]() {
+            const auto showState = [status, source, bar, rows, origin, file, folder, other,
+                                wrongButton, titleOffset, assignButton]() {
                 const auto a = MultiEffectVisualizer::songtextAngaben();
-                andere->setEnabled(!lumi::audio::runningTitle().filePath.isEmpty());
-                zuweisen->setEnabled(!lumi::audio::runningTitle().filePath.isEmpty());
+                other->setEnabled(!lumi::audio::runningTitle().filePath.isEmpty());
+                assignButton->setEnabled(!lumi::audio::runningTitle().filePath.isEmpty());
                 // der Wert gehoert zum Titel: beim Songwechsel (und wenn Lyrics
                 // Sync ihn verstellt) nachziehen — nicht, waehrend getippt wird
-                titelVersatz->setEnabled(!lumi::audio::runningTitle().filePath.isEmpty());
-                const int versatz = static_cast<int>(MultiEffectVisualizer::songtextTitelVersatzMs());
-                if (!titelVersatz->hasFocus() && titelVersatz->value() != versatz)
+                titleOffset->setEnabled(!lumi::audio::runningTitle().filePath.isEmpty());
+                const int offset = static_cast<int>(MultiEffectVisualizer::songtextTitelVersatzMs());
+                if (!titleOffset->hasFocus() && titleOffset->value() != offset)
                 {
-                    const QSignalBlocker ruhe(titelVersatz);
-                    titelVersatz->setValue(versatz);
+                    const QSignalBlocker rest(titleOffset);
+                    titleOffset->setValue(offset);
                 }
-                falsch->setEnabled(a.vorhanden && lumi::audio::lrclibId(a.herkunft) > 0);
-                const QString strich = QStringLiteral("—");
-                const auto setze = [](QLabel* l, const QString& t) {
+                wrongButton->setEnabled(a.vorhanden && lumi::audio::lrclibId(a.herkunft) > 0);
+                const QString tick = QStringLiteral("—");
+                const auto apply = [](QLabel* l, const QString& t) {
                     if (l->text() != t) l->setText(t);
                 };
                 QString st;
@@ -8700,23 +8700,23 @@ void MultiEffectPanel::buildPropertyEditor(const QList<int>& rawPath)
                     st = tr("No lyrics found — the online search failed.");
                 else
                     st = tr("No lyrics found for the playing track.");
-                setze(status, st);
-                setze(quelle, a.vorhanden ? QString::fromStdString(a.quelle) : strich);
-                setze(takt, !a.vorhanden ? strich : a.synchron ? tr("synced") : tr("not synced"));
-                setze(zeilen, a.vorhanden ? QString::number(a.zeilen) : strich);
-                setze(herkunft, a.herkunft.empty() ? strich : QString::fromStdString(a.herkunft));
-                const QString pfad = QString::fromStdString(a.datei);
-                setze(datei, pfad.isEmpty() ? strich : QFileInfo(pfad).fileName());
-                if (datei->toolTip() != pfad) datei->setToolTip(pfad);
-                ordner->setEnabled(!pfad.isEmpty());
+                apply(status, st);
+                apply(source, a.vorhanden ? QString::fromStdString(a.quelle) : tick);
+                apply(bar, !a.vorhanden ? tick : a.synchron ? tr("synced") : tr("not synced"));
+                apply(rows, a.vorhanden ? QString::number(a.zeilen) : tick);
+                apply(origin, a.herkunft.empty() ? tick : QString::fromStdString(a.herkunft));
+                const QString filePath = QString::fromStdString(a.datei);
+                apply(file, filePath.isEmpty() ? tick : QFileInfo(filePath).fileName());
+                if (file->toolTip() != filePath) file->setToolTip(filePath);
+                folder->setEnabled(!filePath.isEmpty());
             };
-            zeige();
-            auto* uhr = new QTimer(tabelle);
-            uhr->setInterval(500);
-            connect(uhr, &QTimer::timeout, tabelle, zeige);
-            uhr->start();
-            form->addRow(tr("Lyrics"), tabelle);
-            form->addRow(tr("Offset for this track"), titelVersatz);
+            showState();
+            auto* clock = new QTimer(table);
+            clock->setInterval(500);
+            connect(clock, &QTimer::timeout, table, showState);
+            clock->start();
+            form->addRow(tr("Lyrics"), table);
+            form->addRow(tr("Offset for this track"), titleOffset);
         }
         addFontFace("fontFace", tr("Font"), p->fontFace,
                     [](ChainNode& n, std::string v) { std::get<LyricsParams>(n.params).fontFace = std::move(v); });
@@ -8806,14 +8806,14 @@ void MultiEffectPanel::buildPropertyEditor(const QList<int>& rawPath)
         // Lyrics Trail (S87): zeichnet die eben beendete Zeile noch einmal —
         // was in der Kette danach kommt, laesst sie verschwinden.
         {
-            auto* hinweis = new QLabel(
+            auto* hint = new QLabel(
                 tr("Draws the lyrics line that just ended once more, at this place in the "
                    "chain. Put a Fadeout, Blur or Movement after it (in a list that keeps its "
                    "picture) to let the line fade or drift away. Font and position come from "
                    "the Lyrics node. Synced lyrics only."),
                 m_propContainer);
-            hinweis->setWordWrap(true);
-            form->addRow(hinweis);
+            hint->setWordWrap(true);
+            form->addRow(hint);
         }
         addText("source", tr("Lyrics node"), p->source,
                 [](ChainNode& n, std::string v) { std::get<LyricsTrailParams>(n.params).source = std::move(v); });
@@ -8844,32 +8844,32 @@ void MultiEffectPanel::buildPropertyEditor(const QList<int>& rawPath)
         // Shape (S121, Shape_Konzept §10): zeichnet die Konturen einer
         // `.lvcontour` aus ihrer Fourier-Reihe. Die Zeichnung wird hier nur
         // gelesen, um die Liste der Konturen zu zeigen.
-        lumi::shape::Drawing zeichnung;
-        const QString nennung = QString::fromStdString(p->shape);
-        const bool gefunden = lumi::shape::getDrawing(nennung, zeichnung);
+        lumi::shape::Drawing drawing;
+        const QString soundRef = QString::fromStdString(p->shape);
+        const bool found = lumi::shape::getDrawing(soundRef, drawing);
         {
-            auto* zeile = new QWidget(m_propContainer);
-            auto* hl = new QHBoxLayout(zeile);
+            auto* row = new QWidget(m_propContainer);
+            auto* hl = new QHBoxLayout(row);
             hl->setContentsMargins(0, 0, 0, 0);
             hl->setSpacing(4);
-            auto* combo = new QComboBox(zeile);
+            auto* combo = new QComboBox(row);
             combo->setObjectName(QStringLiteral("shapeChoice"));
             for (const lumi::shape::Drawing& z : lumi::shape::drawings())
                 combo->addItem(z.title, z.name);
             for (const lumi::shape::Drawing& z : lumi::shape::ownDrawings())
                 combo->addItem(tr("%1 (own)").arg(z.title), z.name);
-            int platz = combo->findData(nennung);
-            if (platz < 0)
+            int slot = combo->findData(soundRef);
+            if (slot < 0)
             {
                 // eine Datei an freiem Ort — oder eine, die es nicht mehr gibt
-                combo->addItem(gefunden ? QFileInfo(nennung).fileName()
-                                        : tr("%1 (not found)").arg(nennung),
-                               nennung);
-                platz = combo->count() - 1;
+                combo->addItem(found ? QFileInfo(soundRef).fileName()
+                                        : tr("%1 (not found)").arg(soundRef),
+                               soundRef);
+                slot = combo->count() - 1;
             }
-            combo->setCurrentIndex(platz);
-            const auto setze = [this, path](const QString& neu) {
-                const std::string v = neu.toStdString();
+            combo->setCurrentIndex(slot);
+            const auto apply = [this, path](const QString& fresh) {
+                const std::string v = fresh.toStdString();
                 // eine andere Zeichnung hat andere Konturen: die Wahl faellt auf „alle"
                 mutate(path, [&](ChainNode& n) {
                     std::get<ShapeParams>(n.params).shape = v;
@@ -8879,47 +8879,47 @@ void MultiEffectPanel::buildPropertyEditor(const QList<int>& rawPath)
                     this, [this, path] { buildPropertyEditor(path); }, Qt::QueuedConnection);
             };
             connect(combo, QOverload<int>::of(&QComboBox::activated), this,
-                    [combo, setze](int index) { setze(combo->itemData(index).toString()); });
+                    [combo, apply](int index) { apply(combo->itemData(index).toString()); });
             hl->addWidget(combo, 1);
-            auto* browse = new QPushButton(tr("Browse..."), zeile);
+            auto* browse = new QPushButton(tr("Browse..."), row);
             browse->setObjectName(QStringLiteral("shapeBrowse"));
             browse->setToolTip(tr("Open a shape file (.lvcontour) from anywhere. The node keeps "
                                   "the path, the file stays where it is."));
-            connect(browse, &QPushButton::clicked, this, [this, setze]() {
+            connect(browse, &QPushButton::clicked, this, [this, apply]() {
                 QSettings settings;
-                const QString schluessel = QStringLiteral("effectPalette/shapeDir");
-                const QString datei = QFileDialog::getOpenFileName(
-                    this, tr("Open shape"), settings.value(schluessel).toString(),
+                const QString key = QStringLiteral("effectPalette/shapeDir");
+                const QString file = QFileDialog::getOpenFileName(
+                    this, tr("Open shape"), settings.value(key).toString(),
                     tr("LumiViz shapes (*.lvcontour)"));
-                if (datei.isEmpty()) return;
-                settings.setValue(schluessel, QFileInfo(datei).absolutePath());
-                setze(datei);
+                if (file.isEmpty()) return;
+                settings.setValue(key, QFileInfo(file).absolutePath());
+                apply(file);
             });
             hl->addWidget(browse);
-            addRow("shape", tr("Shape"), zeile);
+            addRow("shape", tr("Shape"), row);
         }
-        if (!gefunden)
+        if (!found)
         {
-            auto* hinweis = new QLabel(tr("The shape was not found. Nothing is drawn."), m_propContainer);
-            hinweis->setObjectName(QStringLiteral("shapeMissing"));
-            hinweis->setWordWrap(true);
-            form->addRow(hinweis);
+            auto* hint = new QLabel(tr("The shape was not found. Nothing is drawn."), m_propContainer);
+            hint->setObjectName(QStringLiteral("shapeMissing"));
+            hint->setWordWrap(true);
+            form->addRow(hint);
         }
         {
             auto* combo = new QComboBox(m_propContainer);
             combo->addItem(tr("All ticked"), 0);
-            for (const lumi::shape::Contour& k : zeichnung.contours)
+            for (const lumi::shape::Contour& k : drawing.contours)
                 combo->addItem(k.name.isEmpty() ? tr("Contour %1").arg(k.id) : k.name, k.id);
-            int platz = combo->findData(p->contour);
-            if (platz < 0)
+            int slot = combo->findData(p->contour);
+            if (slot < 0)
             {
                 combo->addItem(tr("Contour %1 (missing)").arg(p->contour), p->contour);
-                platz = combo->count() - 1;
+                slot = combo->count() - 1;
             }
-            combo->setCurrentIndex(platz);
+            combo->setCurrentIndex(slot);
             connect(combo, QOverload<int>::of(&QComboBox::activated), this, [this, path, combo](int index) {
-                const int kennung = combo->itemData(index).toInt();
-                mutate(path, [&](ChainNode& n) { std::get<ShapeParams>(n.params).contour = kennung; });
+                const int id = combo->itemData(index).toInt();
+                mutate(path, [&](ChainNode& n) { std::get<ShapeParams>(n.params).contour = id; });
             });
             addRow("contour", tr("Contour"), combo);
         }
@@ -9049,20 +9049,20 @@ void MultiEffectPanel::buildPropertyEditor(const QList<int>& rawPath)
             auto* combo = new QComboBox(m_propContainer);
             combo->addItem(tr("— none —"), QString());
             int selected = 0;
-            const QString aktuelleId = QString::fromStdString(p->cameraId);
-            const auto geraete = QMediaDevices::videoInputs();
-            for (const QCameraDevice& d : geraete)
+            const QString currentId = QString::fromStdString(p->cameraId);
+            const auto devices = QMediaDevices::videoInputs();
+            for (const QCameraDevice& d : devices)
             {
                 combo->addItem(d.description(), QString::fromUtf8(d.id()));
-                if (QString::fromUtf8(d.id()) == aktuelleId)
+                if (QString::fromUtf8(d.id()) == currentId)
                     selected = combo->count() - 1;
             }
-            if (selected == 0 && !aktuelleId.isEmpty())
+            if (selected == 0 && !currentId.isEmpty())
             {
                 // Gespeicherte, gerade abwesende Kamera sichtbar halten —
                 // sonst wuerde ein Panel-Besuch die Wahl still loeschen.
-                combo->addItem(tr("(not connected) %1").arg(aktuelleId),
-                               aktuelleId);
+                combo->addItem(tr("(not connected) %1").arg(currentId),
+                               currentId);
                 selected = combo->count() - 1;
             }
             combo->setCurrentIndex(selected);
@@ -9099,18 +9099,18 @@ void MultiEffectPanel::buildPropertyEditor(const QList<int>& rawPath)
             auto* combo = new QComboBox(m_propContainer);
             combo->addItem(tr("— none —"), QString());
             int selected = 0;
-            const QString aktuell = QString::fromStdString(p->recordingName);
-            const QDir ordner(
+            const QString current = QString::fromStdString(p->recordingName);
+            const QDir folder(
                 lumi::services::LiveVideoFeed::testRecordingsFolder());
-            const auto eintraege = ordner.entryList(QDir::Files, QDir::Name);
-            for (const QString& name : eintraege)
+            const auto entries = folder.entryList(QDir::Files, QDir::Name);
+            for (const QString& name : entries)
             {
                 combo->addItem(name, name);
-                if (name == aktuell) selected = combo->count() - 1;
+                if (name == current) selected = combo->count() - 1;
             }
-            if (selected == 0 && !aktuell.isEmpty())
+            if (selected == 0 && !current.isEmpty())
             {
-                combo->addItem(tr("(missing) %1").arg(aktuell), aktuell);
+                combo->addItem(tr("(missing) %1").arg(current), current);
                 selected = combo->count() - 1;
             }
             combo->setCurrentIndex(selected);
@@ -9217,12 +9217,12 @@ void MultiEffectPanel::buildPropertyEditor(const QList<int>& rawPath)
                   [](ChainNode& n, std::string v) { n.songCode = std::move(v); });
     }
 
-    begrenzeFeldbreiten(form);
+    limitFieldWidths(form);
     m_propLayout->addWidget(m_propPage);
-    aktualisiereMindestbreite();
+    updateMinimumWidth();
 }
 
-void MultiEffectPanel::begrenzeFeldbreiten(QFormLayout* form)
+void MultiEffectPanel::limitFieldWidths(QFormLayout* form)
 {
     // Texte (Beschreibungen, Hinweise, Fehler): umbrechen und die Seite nie
     // verbreitern. Mindestbreite 1 statt der Qt-Vorgabe (= laengstes Wort):
@@ -9230,19 +9230,19 @@ void MultiEffectPanel::begrenzeFeldbreiten(QFormLayout* form)
     // schob die Seite sonst beliebig auf — jetzt wird so ein Wort am Rand
     // abgeschnitten, der Rest bricht um. Die Beschriftungen der Label-Spalte
     // bleiben einzeilig: zu ihnen scrollt man, wenn das Dock schmal ist.
-    QSet<QWidget*> beschriftungen;
+    QSet<QWidget*> labels;
     for (int r = 0; r < form->rowCount(); ++r)
         if (QLayoutItem* it = form->itemAt(r, QFormLayout::LabelRole))
-            if (QWidget* w = it->widget()) beschriftungen.insert(w);
+            if (QWidget* w = it->widget()) labels.insert(w);
     for (QLabel* label : m_propPage->findChildren<QLabel*>())
     {
-        if (beschriftungen.contains(label)) continue;
+        if (labels.contains(label)) continue;
         label->setWordWrap(true);
         label->setMinimumWidth(1);
     }
 
     // Combos: nicht nach dem laengsten Eintrag bemessen.
-    for (QComboBox* combo : m_propPage->findChildren<QComboBox*>()) begrenzeCombo(combo);
+    for (QComboBox* combo : m_propPage->findChildren<QComboBox*>()) limitCombo(combo);
 
     // Code- und Textfelder: an die Panelbreite gebunden, scrollen in sich
     // (Vorgabe Patrik S78) — ihre Qt-Mindestbreite ist ohnehin klein, hier nur
@@ -9250,7 +9250,7 @@ void MultiEffectPanel::begrenzeFeldbreiten(QFormLayout* form)
     for (QAbstractScrollArea* area : m_propPage->findChildren<QAbstractScrollArea*>())
         if (qobject_cast<QPlainTextEdit*>(area) != nullptr ||
             qobject_cast<QAbstractItemView*>(area) != nullptr)
-            area->setMinimumWidth(kFeldMinBreite);
+            area->setMinimumWidth(kFieldMinWidth);
 
     // Felder: gemeinsame Mindestbreite. Einfache Bedienelemente bekommen sie
     // fest (das deckelt zugleich breite Qt-Vorgaben, etwa Spinboxen mit
@@ -9259,30 +9259,30 @@ void MultiEffectPanel::begrenzeFeldbreiten(QFormLayout* form)
     // ihre Knoepfe uebereinanderschieben.
     for (int r = 0; r < form->rowCount(); ++r)
     {
-        for (const auto rolle : {QFormLayout::FieldRole, QFormLayout::SpanningRole})
+        for (const auto role : {QFormLayout::FieldRole, QFormLayout::SpanningRole})
         {
-            QLayoutItem* it = form->itemAt(r, rolle);
+            QLayoutItem* it = form->itemAt(r, role);
             QWidget* w = it != nullptr ? it->widget() : nullptr;
             if (w == nullptr || qobject_cast<QLabel*>(w) != nullptr) continue;
             if (w->layout() == nullptr)
-                w->setMinimumWidth(kFeldMinBreite);
-            else if (w->minimumSizeHint().width() < kFeldMinBreite)
-                w->setMinimumWidth(kFeldMinBreite);
+                w->setMinimumWidth(kFieldMinWidth);
+            else if (w->minimumSizeHint().width() < kFieldMinWidth)
+                w->setMinimumWidth(kFieldMinWidth);
         }
     }
 }
 
-int MultiEffectPanel::editorRahmen() const
+int MultiEffectPanel::editorFrame() const
 {
     // Alles, was im Editor zwischen Feld und Scrollarea-Aussenkante liegt. Den
     // senkrechten Balken immer einrechnen: sonst wuerde das Panel beim
     // Auftauchen des Balkens um dessen Breite zu schmal.
-    const QMargins innen = m_propLayout->contentsMargins();
-    return innen.left() + innen.right() + 2 * m_propScroll->frameWidth() +
+    const QMargins inner = m_propLayout->contentsMargins();
+    return inner.left() + inner.right() + 2 * m_propScroll->frameWidth() +
            m_propScroll->verticalScrollBar()->sizeHint().width();
 }
 
-void MultiEffectPanel::aktualisiereMindestbreite()
+void MultiEffectPanel::updateMinimumWidth()
 {
     // Queued: eben eingefuegte Kinder zaehlen im Layout erst, wenn Qt sie
     // gezeigt hat (das passiert selbst queued nach addWidget).
@@ -9298,22 +9298,22 @@ void MultiEffectPanel::aktualisiereMindestbreite()
                     QLayoutItem* it = form->itemAt(r, QFormLayout::FieldRole);
                     QWidget* w = it != nullptr ? it->widget() : nullptr;
                     if (w == nullptr) continue;
-                    const int breite = std::max(w->minimumWidth(),
+                    const int width = std::max(w->minimumWidth(),
                                                 w->minimumSizeHint().width());
-                    if (breite <= kFeldMinBreite) continue;
+                    if (width <= kFieldMinWidth) continue;
                     QString name;
                     if (QLayoutItem* l = form->itemAt(r, QFormLayout::LabelRole))
                         if (auto* lbl = qobject_cast<QLabel*>(l->widget()))
                             name = lbl->text();
                     BasicLogger::logInfo(
                         "Effect Chain: Feldzeile '" + name.toStdString() +
-                        "' braucht " + std::to_string(breite) + " px (> " +
-                        std::to_string(kFeldMinBreite) + ")");
+                        "' braucht " + std::to_string(width) + " px (> " +
+                        std::to_string(kFieldMinWidth) + ")");
                 }
-        const int seite = m_propPage != nullptr
-                              ? std::max(kFeldMinBreite, m_propPage->minimumSizeHint().width())
-                              : kFeldMinBreite;
-        m_propScroll->setMinimumWidth(seite + editorRahmen());
+        const int side = m_propPage != nullptr
+                              ? std::max(kFieldMinWidth, m_propPage->minimumSizeHint().width())
+                              : kFieldMinWidth;
+        m_propScroll->setMinimumWidth(side + editorFrame());
     });
 }
 #if defined(_MSC_VER)

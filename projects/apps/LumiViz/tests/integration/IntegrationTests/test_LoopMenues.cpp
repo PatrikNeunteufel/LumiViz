@@ -56,7 +56,7 @@ struct Fang
 
     Fang()
     {
-        lumi::ui::setzeMenueBeobachterFuerTests([this](QMenu& menue) -> QAction* {
+        lumi::ui::setMenuObserverForTests([this](QMenu& menue) -> QAction* {
             ++menues;
             texte.clear();
             grau.clear();
@@ -70,7 +70,7 @@ struct Fang
             }
             return gewaehlt;
         });
-        lumi::ui::setzeDialogBeobachterFuerTests([this](QDialog& d) {
+        lumi::ui::setDialogObserverForTests([this](QDialog& d) {
             dialogTitel = d.windowTitle();
             if (auto* frage = qobject_cast<QInputDialog*>(&d)) dialogText = frage->textValue();
             return dialog(d);
@@ -78,8 +78,8 @@ struct Fang
     }
     ~Fang()
     {
-        lumi::ui::setzeMenueBeobachterFuerTests({});
-        lumi::ui::setzeDialogBeobachterFuerTests({});
+        lumi::ui::setMenuObserverForTests({});
+        lumi::ui::setDialogObserverForTests({});
     }
 };
 

@@ -33,41 +33,41 @@ namespace lumi::composer
 // Ein Loop als Quelle (S109, Loop_Konzept §4e)
 // =============================================================================
 
-struct Tonfuehrung::LoopQuelle
+struct AudioRouting::LoopSource
 {
-    lumi::loop::SoundGenerator erzeuger;  ///< die Quelle im Mixer; lebt laenger als sie
-    QString datei;
+    lumi::loop::SoundGenerator generator;  ///< die Quelle im Mixer; lebt laenger als sie
+    QString file;
     lumi::loop::Loop loop;               ///< gerichtet — was gerade spielt
-    std::uint64_t gesehen = 0;           ///< `offenFassung` beim letzten Blick ins Loop-Panel
-    std::shared_ptr<const lumi::loop::Sounds> klaenge;
-    QStringList klangNamen;              ///< die Klaenge, zu denen `klaenge` gehoert
-    std::uint64_t instrumente = 0;       ///< `instrumentFassung()` beim Laden der Klaenge
+    std::uint64_t seen = 0;           ///< `offenFassung` beim letzten Blick ins Loop-Panel
+    std::shared_ptr<const lumi::loop::Sounds> sounds;
+    QStringList soundNames;              ///< die Klaenge, zu denen `klaenge` gehoert
+    std::uint64_t instruments = 0;       ///< `instrumentFassung()` beim Laden der Klaenge
     int rate = 0;
-    double durchlaufMs = 0.0;            ///< ein Durchlauf, wie der Klangerzeuger ihn spielt
+    double passMs = 0.0;            ///< ein Durchlauf, wie der Klangerzeuger ihn spielt
     /// Rechnet Toene, die nicht im Speicher lagen (Stufe 29e) — zu `auftragNamen`.
-    std::unique_ptr<lumi::loop::ToneJob> auftrag;
-    QStringList auftragNamen;
-    std::uint64_t auftragInstrumente = 0;
-    lumi::loop::Frozen auftragEingefroren;  ///< die eingefrorenen Clips zu `auftragNamen` (Stufe 30f)
+    std::unique_ptr<lumi::loop::ToneJob> job;
+    QStringList jobNames;
+    std::uint64_t jobInstruments = 0;
+    lumi::loop::Frozen jobFrozen;  ///< die eingefrorenen Clips zu `auftragNamen` (Stufe 30f)
     /// Eine eingefrorene Wellenform liess sich nicht laden (30f): im naechsten Takt neu
     /// planen — ihr Clip spielt dann live.
-    bool neuPlanen = false;
+    bool replan = false;
     /// `frozenFassung()` beim letzten Planen (Stufe 30g): liegt eine Wellenform neu vor oder
     /// ging eine, wird neu geplant — auch wenn sich der Loop nicht geaendert hat.
-    std::uint64_t frozenGesehen = 0;
+    std::uint64_t frozenSeen = 0;
     /// Er spielt mit Luecken: was fehlte, schweigt, bis der Auftrag fertig ist
     /// (H2 a, TV7 a D). Sonst klingt waehrend des Auftrags das bisherige Programm (C).
-    bool lueckenhaft = false;
+    bool incomplete = false;
 
     /// Den Loop holen: die Fassung, die das Loop-Panel offen hat (auch die
     /// ungespeicherte, L7 a) — sonst die Datei. false = kein Loop.
-    bool lies()
+    bool read()
     {
-        gesehen = lumi::loop::openVersion();
-        lumi::loop::Loop neu;
-        if (!lumi::loop::getOpenLoop(datei, neu) && !lumi::loop::loadLoop(datei, neu)) return false;
-        neu.sanitize();
-        loop = neu;
+        seen = lumi::loop::openVersion();
+        lumi::loop::Loop fresh;
+        if (!lumi::loop::getOpenLoop(file, fresh) && !lumi::loop::loadLoop(file, fresh)) return false;
+        fresh.sanitize();
+        loop = fresh;
         return true;
     }
 
@@ -77,112 +77,112 @@ struct Tonfuehrung::LoopQuelle
     /// den Rest im Hintergrund. Bis er da ist, klingt das bisherige Programm
     /// (C); gab es keines, spielt der Clip ohne die fehlenden Noten (D).
     /// `verworfen`: wohin ein ueberholter Auftrag geht, um auszulaufen.
-    void baue(IAudioEngine& engine, std::vector<std::unique_ptr<lumi::loop::ToneJob>>& verworfen)
+    void build(IAudioEngine& engine, std::vector<std::unique_ptr<lumi::loop::ToneJob>>& discarded)
     {
         rate = engine.getSampleRate();
-        frozenGesehen = lumi::loop::frozenRevision();
+        frozenSeen = lumi::loop::frozenRevision();
         // die Saiten der Instrumente (Stufe 23b): dieselbe Auskunft fuer Namen und Programm
-        const lumi::loop::InstrumentLookup saiten = lumi::loop::instrumentInfo();
+        const lumi::loop::InstrumentLookup strings = lumi::loop::instrumentInfo();
         // eingefrorene Clips (Stufe 30f) spielen ihre Wellenform, wenn sie zum jetzigen Abdruck vorliegt
-        const lumi::loop::Frozen eingefroren = lumi::loop::frozenOf(loop, rate, saiten);
-        const QStringList namen = loop.soundNames(saiten, eingefroren);
+        const lumi::loop::Frozen frozen = lumi::loop::frozenOf(loop, rate, strings);
+        const QStringList names = loop.soundNames(strings, frozen);
         // auch wenn eine Instrument-Datei neu gespeichert wurde
-        const std::uint64_t fassung = lumi::loop::instrumentRevision();
-        const auto verwirf = [&verworfen](std::unique_ptr<lumi::loop::ToneJob>& a) {
+        const std::uint64_t version = lumi::loop::instrumentRevision();
+        const auto discard = [&discarded](std::unique_ptr<lumi::loop::ToneJob>& a) {
             if (a == nullptr) return;
             a->abort();
-            verworfen.push_back(std::move(a));
+            discarded.push_back(std::move(a));
         };
         // gehoeren die Klaenge zu diesen Namen? Nur dann passt ein neues Programm zu ihnen —
         // `plane` sucht sie ueber die Namen des Loops (S144: sonst spielte eine Stimme bis zum
         // Ende des Auftrags einen fremden Klang oder schwiege)
-        bool passt = klaenge != nullptr && namen == klangNamen;
-        if (klaenge != nullptr && namen == klangNamen && fassung == instrumente)
-            verwirf(auftrag);  // dieselben Klaenge: ein laufender Auftrag ist ueberholt
-        else if (auftrag == nullptr || namen != auftragNamen || fassung != auftragInstrumente)
+        bool fits = sounds != nullptr && names == soundNames;
+        if (sounds != nullptr && names == soundNames && version == instruments)
+            discard(job);  // dieselben Klaenge: ein laufender Auftrag ist ueberholt
+        else if (job == nullptr || names != jobNames || version != jobInstruments)
         {
-            verwirf(auftrag);
-            auto neu = std::make_unique<lumi::loop::ToneJob>(
-                namen, rate, [&engine](const QString& datei, int r, double maxSekunden) {
-                    return engine.decodeStereo(datei, r, maxSekunden);
+            discard(job);
+            auto fresh = std::make_unique<lumi::loop::ToneJob>(
+                names, rate, [&engine](const QString& file, int r, double maxSeconds) {
+                    return engine.decodeStereo(file, r, maxSeconds);
                 });
-            if (neu->fromCache())
+            if (fresh->fromCache())
             {
-                setzeKlaenge(neu->sounds(), namen, fassung);
-                passt = true;
+                setSounds(fresh->sounds(), names, version);
+                fits = true;
             }
             else
             {
                 // D: noch nichts zu spielen — was im Speicher lag, klingt schon, der Rest schweigt
-                if (klaenge == nullptr)
+                if (sounds == nullptr)
                 {
-                    klaenge = std::make_shared<const lumi::loop::Sounds>(neu->sounds());
-                    lueckenhaft = true;
-                    passt = true;  // die Klaenge dieser Namen, mit Luecken
+                    sounds = std::make_shared<const lumi::loop::Sounds>(fresh->sounds());
+                    incomplete = true;
+                    fits = true;  // die Klaenge dieser Namen, mit Luecken
                 }
-                neu->start();
-                auftrag = std::move(neu);
-                auftragNamen = namen;
-                auftragInstrumente = fassung;
-                auftragEingefroren = eingefroren;
+                fresh->start();
+                job = std::move(fresh);
+                jobNames = names;
+                jobInstruments = version;
+                jobFrozen = frozen;
             }
         }
         // C: die Klaenge gehoeren zu einer frueheren Fassung — es klingt das bisherige Programm,
         // bis der Auftrag fertig ist (`pruefe`)
-        if (!passt) return;
-        const auto programm = lumi::loop::buildProgram(loop, rate, klaenge, saiten, eingefroren);
-        durchlaufMs = rate > 0 ? 1000.0 * static_cast<double>(programm->procedure.passFrames) / rate : 0.0;
-        erzeuger.setProgram(programm);
+        if (!fits) return;
+        const auto program = lumi::loop::buildProgram(loop, rate, sounds, strings, frozen);
+        passMs = rate > 0 ? 1000.0 * static_cast<double>(program->procedure.passFrames) / rate : 0.0;
+        generator.setProgram(program);
     }
 
     /// Ist der Auftrag fertig, mit seinen Klaengen neu uebersetzen (je Takt).
     /// true = umgeschaltet.
-    bool pruefe(std::vector<std::unique_ptr<lumi::loop::ToneJob>>& verworfen)
+    bool check(std::vector<std::unique_ptr<lumi::loop::ToneJob>>& discarded)
     {
-        if (auftrag == nullptr || !auftrag->done()) return false;
-        setzeKlaenge(auftrag->sounds(), auftragNamen, auftragInstrumente);
-        auftrag->abort();  // fertig: seine Threads laufen gerade aus
-        verworfen.push_back(std::move(auftrag));
+        if (job == nullptr || !job->done()) return false;
+        setSounds(job->sounds(), jobNames, jobInstruments);
+        job->abort();  // fertig: seine Threads laufen gerade aus
+        discarded.push_back(std::move(job));
         // fehlt eine eingefrorene Wellenform, schweigt ihr Clip bis zum naechsten Takt (30f)
-        neuPlanen = lumi::loop::frozenMissing(auftragNamen, *klaenge);
-        const auto programm =
-            lumi::loop::buildProgram(loop, rate, klaenge, lumi::loop::instrumentInfo(), auftragEingefroren);
-        durchlaufMs = rate > 0 ? 1000.0 * static_cast<double>(programm->procedure.passFrames) / rate : 0.0;
-        erzeuger.setProgram(programm);
+        replan = lumi::loop::frozenMissing(jobNames, *sounds);
+        const auto program =
+            lumi::loop::buildProgram(loop, rate, sounds, lumi::loop::instrumentInfo(), jobFrozen);
+        passMs = rate > 0 ? 1000.0 * static_cast<double>(program->procedure.passFrames) / rate : 0.0;
+        generator.setProgram(program);
         return true;
     }
 
-    void setzeKlaenge(lumi::loop::Sounds neu, const QStringList& namen, std::uint64_t fassung)
+    void setSounds(lumi::loop::Sounds fresh, const QStringList& names, std::uint64_t version)
     {
-        klaenge = std::make_shared<const lumi::loop::Sounds>(std::move(neu));
-        klangNamen = namen;
-        instrumente = fassung;
-        lueckenhaft = false;
+        sounds = std::make_shared<const lumi::loop::Sounds>(std::move(fresh));
+        soundNames = names;
+        instruments = version;
+        incomplete = false;
     }
 
     /// Die Stelle im Durchlauf zu einer Stelle im Loop (er wiederholt sich).
-    [[nodiscard]] double imDurchlauf(std::int64_t sollMs) const
+    [[nodiscard]] double inPass(std::int64_t targetMs) const
     {
-        if (durchlaufMs <= 0.0) return 0.0;
-        const double rest = std::fmod(static_cast<double>(sollMs), durchlaufMs);
-        return rest < 0.0 ? rest + durchlaufMs : rest;
+        if (passMs <= 0.0) return 0.0;
+        const double rest = std::fmod(static_cast<double>(targetMs), passMs);
+        return rest < 0.0 ? rest + passMs : rest;
     }
 
-    void setze(std::int64_t sollMs)
+    void set(std::int64_t targetMs)
     {
-        erzeuger.setPosition(std::llround(imDurchlauf(sollMs) * rate / 1000.0));
+        generator.setPosition(std::llround(inPass(targetMs) * rate / 1000.0));
     }
 
     /// Wie weit der Klangerzeuger neben der Stelle liegt — im Kreis gemessen:
     /// kurz vor dem Ende des Durchlaufs ist nah an seinem Anfang.
-    [[nodiscard]] std::int64_t daneben(std::int64_t sollMs) const
+    [[nodiscard]] std::int64_t deviationFrom(std::int64_t targetMs) const
     {
-        if (durchlaufMs <= 0.0 || rate <= 0) return 0;
-        const double ist = 1000.0 * static_cast<double>(erzeuger.positionInPass()) / rate;
-        double abstand = ist - imDurchlauf(sollMs);
-        if (abstand > durchlaufMs / 2.0) abstand -= durchlaufMs;
-        if (abstand < -durchlaufMs / 2.0) abstand += durchlaufMs;
-        return std::llround(abstand);
+        if (passMs <= 0.0 || rate <= 0) return 0;
+        const double actual = 1000.0 * static_cast<double>(generator.positionInPass()) / rate;
+        double distance = actual - inPass(targetMs);
+        if (distance > passMs / 2.0) distance -= passMs;
+        if (distance < -passMs / 2.0) distance += passMs;
+        return std::llround(distance);
     }
 
     /// Der Loop als laufender Song: seine Tags, ohne Titel der Dateiname; die
@@ -190,8 +190,8 @@ struct Tonfuehrung::LoopQuelle
     [[nodiscard]] TrackInfo alsSong() const
     {
         // dasselbe wie im Panel Loop (S127, 7a); die Laenge ist die des Klangerzeugers
-        TrackInfo song = lumi::loop::loopAlsSong(loop, datei, rate);
-        song.durationMs = static_cast<int>(std::lround(durchlaufMs));
+        TrackInfo song = lumi::loop::loopAlsSong(loop, file, rate);
+        song.durationMs = static_cast<int>(std::lround(passMs));
         return song;
     }
 };
@@ -199,38 +199,38 @@ struct Tonfuehrung::LoopQuelle
 namespace
 {
 /// So viele Takte lebt der Klangerzeuger einer entfernten Quelle noch.
-constexpr int kAbgeloestTakte = 4;
+constexpr int kReplacedTicks = 4;
 
 /// Titel, Kuenstler und Laenge eines ausgeschalteten Ton-Clips (S130, C1 c) —
 /// dasselbe, was das Player-Panel zeigte, wenn er spielte. Er hat keine Quelle
 /// im Mixer: eine Datei wird dafuer kurz geoeffnet, ein Loop gelesen.
-TrackInfo liesAusgeschalteten(IAudioEngine& engine, const QString& datei)
+TrackInfo readDisabled(IAudioEngine& engine, const QString& file)
 {
-    if (istLoop(datei))
+    if (isLoop(file))
     {
         lumi::loop::Loop loop;
-        if (lumi::loop::getOpenLoop(datei, loop) || lumi::loop::loadLoop(datei, loop))
+        if (lumi::loop::getOpenLoop(file, loop) || lumi::loop::loadLoop(file, loop))
         {
             loop.sanitize();
-            return lumi::loop::loopAlsSong(loop, datei, engine.getSampleRate());
+            return lumi::loop::loopAlsSong(loop, file, engine.getSampleRate());
         }
     }
-    else if (const AudioStreamHandle h = engine.createStream(datei); h != INVALID_STREAM)
+    else if (const AudioStreamHandle h = engine.createStream(file); h != INVALID_STREAM)
     {
-        TrackInfo song = readTrackInfo(engine, h, datei);
+        TrackInfo song = readTrackInfo(engine, h, file);
         engine.freeStream(h);
         return song;
     }
     TrackInfo song;  // nicht zu lesen: der Name der Datei, wie auf der Zeitachse
-    song.filePath = datei;
-    song.title = QFileInfo(datei).completeBaseName();
+    song.filePath = file;
+    song.title = QFileInfo(file).completeBaseName();
     return song;
 }
 }  // namespace
 
-bool Tonfuehrung::uebernimm(IAudioEngine& engine, IAudioPlayer& player)
+bool AudioRouting::apply(IAudioEngine& engine, IAudioPlayer& player)
 {
-    if (fuehrt()) return true;
+    if (isLeading()) return true;
     const AudioStreamHandle mixer = engine.createMixer();
     if (mixer == INVALID_STREAM) return false;  // die Engine hat keinen Mixer
     m_engine = &engine;
@@ -238,358 +238,358 @@ bool Tonfuehrung::uebernimm(IAudioEngine& engine, IAudioPlayer& player)
     m_mixer = mixer;
     // der Player schweigt, und die Playlist ruht: ohne sie spielt am Titelende
     // nichts von selbst weiter
-    m_playerSpielte = player.isPlaying();
-    if (m_playerSpielte) player.pause();
+    m_playerWasPlaying = player.isPlaying();
+    if (m_playerWasPlaying) player.pause();
     m_playlist = player.playlist();
     player.setPlaylist(nullptr);
-    m_quellen.clear();
-    m_loopStellen.clear();
-    m_laut = -1.0f;
+    m_sources.clear();
+    m_loopPositions.clear();
+    m_loudness = -1.0f;
     m_limiter = -1;
-    m_laufend = {};
-    m_laufendDauerMs = 0;
-    m_aus = {};
-    m_ausDauerMs = 0;
-    m_ausLoop = false;
-    m_liefZuletzt = false;
-    m_nachgesetzt = 0;
+    m_running = {};
+    m_runningDurationMs = 0;
+    m_off = {};
+    m_disabledDurationMs = 0;
+    m_disabledIsLoop = false;
+    m_ranLast = false;
+    m_repositionCount = 0;
     return true;
 }
 
-void Tonfuehrung::gibFrei(bool playerWeiter)
+void AudioRouting::releaseHold(bool playerResumes)
 {
-    if (!fuehrt()) return;
-    for (const Quelle& q : m_quellen)
+    if (!isLeading()) return;
+    for (const Source& q : m_sources)
     {
         if (q.handle != INVALID_STREAM) m_engine->mixerRemoveSource(q.handle);
-        if (q.loop != nullptr) verwirfAuftrag(*q.loop);
+        if (q.loop != nullptr) discardJob(*q.loop);
     }
     // die Klangerzeuger der Loops leben, bis der Mixer fort ist
-    const std::vector<Quelle> bisher = std::move(m_quellen);
-    m_quellen.clear();
-    m_loopStellen.clear();
+    const std::vector<Source> soFar = std::move(m_sources);
+    m_sources.clear();
+    m_loopPositions.clear();
     m_engine->freeStream(m_mixer);
-    m_abgeloest.clear();
+    m_replaced.clear();
     m_player->setPlaylist(m_playlist);
-    if (playerWeiter && m_playerSpielte) m_player->play();
-    m_playerSpielte = false;
+    if (playerResumes && m_playerWasPlaying) m_player->play();
+    m_playerWasPlaying = false;
     m_engine = nullptr;
     m_player = nullptr;
     m_playlist = nullptr;
     m_mixer = INVALID_STREAM;
 }
 
-void Tonfuehrung::verwirfAuftrag(LoopQuelle& loop)
+void AudioRouting::discardJob(LoopSource& loop)
 {
-    if (loop.auftrag == nullptr) return;
-    loop.auftrag->abort();
-    m_verworfen.push_back(std::move(loop.auftrag));
+    if (loop.job == nullptr) return;
+    loop.job->abort();
+    m_discarded.push_back(std::move(loop.job));
 }
 
-Tonfuehrung::Vorbereitung Tonfuehrung::vorbereitung() const
+AudioRouting::Preparation AudioRouting::preparation() const
 {
-    Vorbereitung v;
-    for (const Quelle& q : m_quellen)
+    Preparation v;
+    for (const Source& q : m_sources)
     {
-        if (q.loop == nullptr || q.loop->auftrag == nullptr) continue;
-        v.erledigt += q.loop->auftrag->doneCount();
-        v.gesamt += q.loop->auftrag->total();
-        v.luecken = v.luecken || q.loop->lueckenhaft;
+        if (q.loop == nullptr || q.loop->job == nullptr) continue;
+        v.doneCount += q.loop->job->doneCount();
+        v.total += q.loop->job->total();
+        v.gaps = v.gaps || q.loop->incomplete;
     }
     return v;
 }
 
-void Tonfuehrung::warteAufToene()
+void AudioRouting::waitForTones()
 {
-    for (Quelle& q : m_quellen)
+    for (Source& q : m_sources)
     {
-        if (q.loop == nullptr || q.loop->auftrag == nullptr) continue;
-        q.loop->auftrag->wait();
-        (void)q.loop->pruefe(m_verworfen);
+        if (q.loop == nullptr || q.loop->job == nullptr) continue;
+        q.loop->job->wait();
+        (void)q.loop->check(m_discarded);
     }
 }
 
-int Tonfuehrung::quellen() const
+int AudioRouting::sources() const
 {
-    return static_cast<int>(std::count_if(m_quellen.begin(), m_quellen.end(),
-                                          [](const Quelle& q) { return q.handle != INVALID_STREAM; }));
+    return static_cast<int>(std::count_if(m_sources.begin(), m_sources.end(),
+                                          [](const Source& q) { return q.handle != INVALID_STREAM; }));
 }
 
-double Tonfuehrung::loopStelleMs(const QString& datei) const
+double AudioRouting::loopPositionMs(const QString& file) const
 {
-    const std::vector<double> stellen = loopStellenMs(datei);
-    return stellen.empty() ? -1.0 : stellen.front();
+    const std::vector<double> positions = loopPositionsMs(file);
+    return positions.empty() ? -1.0 : positions.front();
 }
 
-std::vector<double> Tonfuehrung::loopStellenMs(const QString& datei) const
+std::vector<double> AudioRouting::loopPositionsMs(const QString& file) const
 {
-    if (datei.isEmpty()) return {};
-    const QFileInfo gesucht(datei);
-    std::vector<LoopStelle> treffer;
-    for (const LoopStelle& l : m_loopStellen)
-        if (l.datei == datei || QFileInfo(l.datei) == gesucht) treffer.push_back(l);
-    if (treffer.empty()) return {};
+    if (file.isEmpty()) return {};
+    const QFileInfo wanted(file);
+    std::vector<LoopPosition> matches;
+    for (const LoopPosition& l : m_loopPositions)
+        if (l.file == file || QFileInfo(l.file) == wanted) matches.push_back(l);
+    if (matches.empty()) return {};
     // der lauteste nach der Regel des laufenden Songs (W2 a): bei Gleichstand der erste
-    constexpr double kGleich = 1e-6;
-    std::size_t lautester = 0;
-    for (std::size_t i = 1; i < treffer.size(); ++i)
-        if (treffer[i].pegel > treffer[lautester].pegel + kGleich) lautester = i;
-    std::rotate(treffer.begin(), treffer.begin() + static_cast<std::ptrdiff_t>(lautester),
-                treffer.begin() + static_cast<std::ptrdiff_t>(lautester) + 1);
+    constexpr double kSame = 1e-6;
+    std::size_t loudest = 0;
+    for (std::size_t i = 1; i < matches.size(); ++i)
+        if (matches[i].level > matches[loudest].level + kSame) loudest = i;
+    std::rotate(matches.begin(), matches.begin() + static_cast<std::ptrdiff_t>(loudest),
+                matches.begin() + static_cast<std::ptrdiff_t>(loudest) + 1);
     // die leiseren danach, die lauteren zuerst
-    std::stable_sort(treffer.begin() + 1, treffer.end(),
-                     [](const LoopStelle& a, const LoopStelle& b) { return a.pegel > b.pegel; });
-    std::vector<double> stellen;
-    stellen.reserve(treffer.size());
-    for (const LoopStelle& l : treffer) stellen.push_back(l.ms);
-    return stellen;
+    std::stable_sort(matches.begin() + 1, matches.end(),
+                     [](const LoopPosition& a, const LoopPosition& b) { return a.level > b.level; });
+    std::vector<double> positions;
+    positions.reserve(matches.size());
+    for (const LoopPosition& l : matches) positions.push_back(l.ms);
+    return positions;
 }
 
-int Tonfuehrung::loops() const
+int AudioRouting::loops() const
 {
-    return static_cast<int>(std::count_if(m_quellen.begin(), m_quellen.end(), [](const Quelle& q) {
+    return static_cast<int>(std::count_if(m_sources.begin(), m_sources.end(), [](const Source& q) {
         return q.handle != INVALID_STREAM && q.loop != nullptr;
     }));
 }
 
-Tonfuehrung::Ergebnis Tonfuehrung::takt(const Komposition& komposition, std::int64_t stelleMs, bool laeuft,
-                                        Schleifenlage schleife)
+AudioRouting::Result AudioRouting::bar(const Composition& composition, std::int64_t positionMs, bool running,
+                                        LoopPlacement loopStream)
 {
-    Ergebnis ergebnis;
-    if (!fuehrt()) return ergebnis;
+    Result result;
+    if (!isLeading()) return result;
     IAudioEngine& engine = *m_engine;
 
     // --- der Player schweigt; seine Lautstaerke und sein Mute gelten fuer den ganzen Mixer
     if (m_player->isPlaying())
     {
         m_player->pause();
-        ergebnis.playerAngehalten = true;
+        result.playerHalted = true;
     }
     // Lautstaerke und Mute des Players — und sein Pegel (Naht N17): der Mute
     // fuer Durchsagen gilt so auch, wenn der Composer den Ton fuehrt (S101)
-    const float laut = m_player->isMuted() ? 0.0f : m_player->volume() * m_player->level();
-    if (laut != m_laut)
+    const float loudness = m_player->isMuted() ? 0.0f : m_player->volume() * m_player->level();
+    if (loudness != m_loudness)
     {
-        engine.setVolume(m_mixer, laut);
-        m_laut = laut;
+        engine.setVolume(m_mixer, loudness);
+        m_loudness = loudness;
     }
     // der Limiter der Komposition (G4b a, S127): nur bei einem Wechsel an den
     // Mixer — eine Engine ohne Limiter antwortet false, dann bleibt es beim Versuch
-    const int limiter = komposition.limiter ? 1 : 0;
+    const int limiter = composition.limiter ? 1 : 0;
     if (limiter != m_limiter)
     {
-        engine.setMixerLimiter(m_mixer, komposition.limiter);
+        engine.setMixerLimiter(m_mixer, composition.limiter);
         m_limiter = limiter;
     }
 
-    const bool liefZuletzt = m_liefZuletzt;
-    m_liefZuletzt = laeuft;
+    const bool ranLast = m_ranLast;
+    m_ranLast = running;
 
     // --- Auftraege, die ausgelaufen sind (Stufe 29e): wer ruht, blockiert nicht mehr
-    std::erase_if(m_verworfen, [](const std::unique_ptr<lumi::loop::ToneJob>& a) { return a->isResting(); });
+    std::erase_if(m_discarded, [](const std::unique_ptr<lumi::loop::ToneJob>& a) { return a->isResting(); });
 
     // --- Klangerzeuger, deren Quelle vor ein paar Takten ging: jetzt duerfen sie gehen
-    for (Abgeloest& a : m_abgeloest) --a.takte;
-    m_abgeloest.erase(std::remove_if(m_abgeloest.begin(), m_abgeloest.end(),
-                                     [](const Abgeloest& a) { return a.takte <= 0; }),
-                      m_abgeloest.end());
+    for (Replaced& a : m_replaced) --a.bars;
+    m_replaced.erase(std::remove_if(m_replaced.begin(), m_replaced.end(),
+                                     [](const Replaced& a) { return a.bars <= 0; }),
+                      m_replaced.end());
 
     // --- die Stimmen dieses Takts: jeder Ton-Clip, der spielt oder gleich
     //     beginnt, an seiner Stelle der Zeitachse. Ausserhalb der Schleife ist
     //     das die Stelle der Uhr; im Fenster der Ueberlappung (S99) kommen die
     //     Clips der hinteren Stelle dazu, und vor dem Umschlag die ersten der
     //     naechsten Runde (im Vorlauf, an einer Stelle vor null).
-    struct Stimme
+    struct Voice
     {
         const Clip* clip;
-        std::int64_t stelleMs;  ///< ihre Stelle auf der Zeitachse
-        std::int64_t sollMs;    ///< die Stelle im Song, die dort zu hoeren ist
+        std::int64_t positionMs;  ///< ihre Stelle auf der Zeitachse
+        std::int64_t targetMs;    ///< die Stelle im Song, die dort zu hoeren ist
     };
-    std::vector<Stimme> stimmen;
-    const auto stimme = [](const Clip* clip, std::int64_t stelle) {
-        return Stimme{clip, stelle, clip->songStelle(std::max<std::int64_t>(0, stelle - clip->startMs))};
+    std::vector<Voice> voices;
+    const auto voice = [](const Clip* clip, std::int64_t position) {
+        return Voice{clip, position, clip->songPosition(std::max<std::int64_t>(0, position - clip->startMs))};
     };
-    const auto hat = [&stimmen](const Clip* clip) {
-        return std::find_if(stimmen.begin(), stimmen.end(),
-                            [clip](const Stimme& s) { return s.clip == clip; });
+    const auto has = [&voices](const Clip* clip) {
+        return std::find_if(voices.begin(), voices.end(),
+                            [clip](const Voice& s) { return s.clip == clip; });
     };
-    for (const Clip* clip : komposition.toeneBei(stelleMs, kVorlaufMs)) stimmen.push_back(stimme(clip, stelleMs));
-    if (schleife.zweiteMs >= 0)
+    for (const Clip* clip : composition.audioClipsAt(positionMs, kPreRollMs)) voices.push_back(voice(clip, positionMs));
+    if (loopStream.secondMs >= 0)
     {
-        for (const Clip* clip : komposition.toeneBei(schleife.zweiteMs))
+        for (const Clip* clip : composition.audioClipsAt(loopStream.secondMs))
         {
-            const auto vorn = hat(clip);
-            if (vorn == stimmen.end() || komposition.songsDoppelt)
-                stimmen.push_back(stimme(clip, schleife.zweiteMs));
+            const auto front = has(clip);
+            if (front == voices.end() || composition.songsOverlap)
+                voices.push_back(voice(clip, loopStream.secondMs));
             else
-                *vorn = stimme(clip, schleife.zweiteMs);  // ohne zweite Quelle spielt er sein Ende aus
+                *front = voice(clip, loopStream.secondMs);  // ohne zweite Quelle spielt er sein Ende aus
         }
     }
-    if (schleife.umschlagInMs >= 0 && schleife.umschlagInMs <= kVorlaufMs)
+    if (loopStream.wrapInMs >= 0 && loopStream.wrapInMs <= kPreRollMs)
     {
-        for (const Clip* clip : komposition.toeneBei(-schleife.umschlagInMs, kVorlaufMs))
-            if (hat(clip) == stimmen.end() || komposition.songsDoppelt)
-                stimmen.push_back(stimme(clip, -schleife.umschlagInMs));
+        for (const Clip* clip : composition.audioClipsAt(-loopStream.wrapInMs, kPreRollMs))
+            if (has(clip) == voices.end() || composition.songsOverlap)
+                voices.push_back(voice(clip, -loopStream.wrapInMs));
     }
 
     // --- die Quellen des Mixers den Stimmen zuordnen. Eine Quelle bleibt bei
     //     der Stimme ihres Clips, deren Stelle im Song ihr am naechsten liegt:
     //     so spielt am Umschlag die laufende Quelle das Ende weiter, und der
     //     Anfang bekommt eine frische — nichts wird dafuer neu gesetzt.
-    const auto schluesselVon = [](const Clip* clip) {
-        return Schluessel{clip->datei, clip->startMs, clip->einsatzMs};
+    const auto keyOf = [](const Clip* clip) {
+        return Key{clip->file, clip->startMs, clip->onsetMs};
     };
-    struct Paar
+    struct Pair
     {
-        std::int64_t abstand;
-        std::size_t quelle;
-        std::size_t stimme;
+        std::int64_t distance;
+        std::size_t source;
+        std::size_t voice;
     };
-    std::vector<Paar> paare;
-    for (std::size_t s = 0; s < stimmen.size(); ++s)
-        for (std::size_t q = 0; q < m_quellen.size(); ++q)
-            if (m_quellen[q].schluessel == schluesselVon(stimmen[s].clip))
-                paare.push_back({std::llabs(m_quellen[q].sollMs - stimmen[s].sollMs), q, s});
-    std::stable_sort(paare.begin(), paare.end(), [](const Paar& a, const Paar& b) { return a.abstand < b.abstand; });
-    constexpr std::size_t kKeine = static_cast<std::size_t>(-1);
-    std::vector<std::size_t> quelleVon(stimmen.size(), kKeine);
-    for (Quelle& q : m_quellen) q.vergeben = false;
-    for (const Paar& p : paare)
+    std::vector<Pair> pairs;
+    for (std::size_t s = 0; s < voices.size(); ++s)
+        for (std::size_t q = 0; q < m_sources.size(); ++q)
+            if (m_sources[q].key == keyOf(voices[s].clip))
+                pairs.push_back({std::llabs(m_sources[q].targetMs - voices[s].targetMs), q, s});
+    std::stable_sort(pairs.begin(), pairs.end(), [](const Pair& a, const Pair& b) { return a.distance < b.distance; });
+    constexpr std::size_t kNone = static_cast<std::size_t>(-1);
+    std::vector<std::size_t> sourceOf(voices.size(), kNone);
+    for (Source& q : m_sources) q.taken = false;
+    for (const Pair& p : pairs)
     {
-        if (m_quellen[p.quelle].vergeben || quelleVon[p.stimme] != kKeine) continue;
-        m_quellen[p.quelle].vergeben = true;
-        quelleVon[p.stimme] = p.quelle;
+        if (m_sources[p.source].taken || sourceOf[p.voice] != kNone) continue;
+        m_sources[p.source].taken = true;
+        sourceOf[p.voice] = p.source;
     }
-    std::vector<Quelle> quellen;  // danach: quellen[i] gehoert zu stimmen[i]
-    quellen.reserve(stimmen.size());
-    for (std::size_t s = 0; s < stimmen.size(); ++s)
+    std::vector<Source> sources;  // danach: quellen[i] gehoert zu stimmen[i]
+    sources.reserve(voices.size());
+    for (std::size_t s = 0; s < voices.size(); ++s)
     {
-        if (quelleVon[s] != kKeine)
+        if (sourceOf[s] != kNone)
         {
-            quellen.push_back(m_quellen[quelleVon[s]]);
+            sources.push_back(m_sources[sourceOf[s]]);
             continue;
         }
-        const Clip* clip = stimmen[s].clip;
-        Quelle q;
-        q.schluessel = schluesselVon(clip);
-        q.sollMs = stimmen[s].sollMs;
+        const Clip* clip = voices[s].clip;
+        Source q;
+        q.key = keyOf(clip);
+        q.targetMs = voices[s].targetMs;
         // laesst sie sich nicht oeffnen, bleibt der Eintrag: ein Versuch, dann Stille
-        if (istLoop(clip->datei))
+        if (isLoop(clip->file))
         {
             // ein Loop: sein eigener Klangerzeuger im Mixer (angehalten eingehaengt).
             // Eine Song-Laenge hat er nicht — `dauerMs` bleibt 0, er endet nie.
-            auto loop = std::make_shared<LoopQuelle>();
-            loop->datei = clip->datei;
-            if (loop->lies())
+            auto loop = std::make_shared<LoopSource>();
+            loop->file = clip->file;
+            if (loop->read())
             {
-                loop->baue(engine, m_verworfen);
-                q.handle = engine.mixerAddGenerator(m_mixer, &loop->erzeuger);
+                loop->build(engine, m_discarded);
+                q.handle = engine.mixerAddGenerator(m_mixer, &loop->generator);
                 if (q.handle != INVALID_STREAM)
                 {
-                    loop->setze(std::max<std::int64_t>(0, clip->einsatzMs));
+                    loop->set(std::max<std::int64_t>(0, clip->onsetMs));
                     q.loop = std::move(loop);
                     // War dieser Clip zuletzt der laufende Song, wird er neu
                     // gemeldet: seine Fassung kann seither eine andere sein
                     // (Titel, Laenge) — bei einer Datei aendert sich das nie.
-                    if (q.schluessel == m_laufend) m_laufend = {};
+                    if (q.key == m_running) m_running = {};
                 }
             }
         }
         else
         {
-            q.handle = engine.mixerAddSource(m_mixer, clip->datei);
+            q.handle = engine.mixerAddSource(m_mixer, clip->file);
             if (q.handle != INVALID_STREAM)
             {
-                q.dauerMs = engine.getDurationMs(q.handle);
-                engine.setSourcePositionMs(q.handle, static_cast<int>(std::max<std::int64_t>(0, clip->einsatzMs)));
+                q.durationMs = engine.getDurationMs(q.handle);
+                engine.setSourcePositionMs(q.handle, static_cast<int>(std::max<std::int64_t>(0, clip->onsetMs)));
             }
         }
-        quellen.push_back(q);
+        sources.push_back(q);
     }
-    for (const Quelle& q : m_quellen)
-        if (!q.vergeben && q.handle != INVALID_STREAM)
+    for (const Source& q : m_sources)
+        if (!q.taken && q.handle != INVALID_STREAM)
         {
             engine.mixerRemoveSource(q.handle);
             if (q.loop != nullptr)
             {
-                verwirfAuftrag(*q.loop);  // er laeuft aus, ohne dass jemand auf ihn wartet
-                m_abgeloest.push_back({q.loop, kAbgeloestTakte});
+                discardJob(*q.loop);  // er laeuft aus, ohne dass jemand auf ihn wartet
+                m_replaced.push_back({q.loop, kReplacedTicks});
             }
         }
-    m_quellen = std::move(quellen);
+    m_sources = std::move(sources);
 
     // --- je Stimme: Pegel, Stelle, laufen — und wer der laufende Song ist
-    m_loopStellen.clear();
-    const Clip* bester = nullptr;
-    const Quelle* besteQuelle = nullptr;
-    double bestPegel = -1.0;
-    std::int64_t besteStelle = 0;
-    bool besterZuEnde = false;
-    constexpr double kGleich = 1e-6;
-    for (std::size_t s = 0; s < stimmen.size(); ++s)
+    m_loopPositions.clear();
+    const Clip* best = nullptr;
+    const Source* bestSource = nullptr;
+    double bestLevel = -1.0;
+    std::int64_t bestPosition = 0;
+    bool bestAtEnd = false;
+    constexpr double kSame = 1e-6;
+    for (std::size_t s = 0; s < voices.size(); ++s)
     {
-        const Clip* clip = stimmen[s].clip;
-        Quelle& q = m_quellen[s];
-        const std::int64_t stimmStelle = stimmen[s].stelleMs;
-        const std::int64_t soll = stimmen[s].sollMs;
+        const Clip* clip = voices[s].clip;
+        Source& q = m_sources[s];
+        const std::int64_t voicePosition = voices[s].positionMs;
+        const std::int64_t target = voices[s].targetMs;
         // Ist diese Stimme gesprungen (Lineal, Stop, ein Sprung im Song)? Ein
         // Schritt im Song, wie ihn kein Takt macht: rueckwaerts oder weit
         // voraus — bei stehender oder eben angelaufener Uhr jede Bewegung.
         // Der Umschlag der Schleife ist keiner: die Stimme des Endes laeuft
         // stetig weiter.
-        const std::int64_t schritt = soll - q.sollMs;
-        bool sprang = laeuft && liefZuletzt ? (schritt < -kToleranzMs || schritt > kSprungMs)
-                                            : schritt != 0;
-        q.sollMs = soll;
+        const std::int64_t step = target - q.targetMs;
+        bool jumped = running && ranLast ? (step < -kToleranceMs || step > kJumpMs)
+                                            : step != 0;
+        q.targetMs = target;
         if (q.handle == INVALID_STREAM) continue;
         // Toene, die im Hintergrund fertig wurden (Stufe 29e): jetzt umschalten
         if (q.loop != nullptr)
         {
-            const double vorher = q.loop->durchlaufMs;
-            if (q.loop->pruefe(m_verworfen) && q.loop->durchlaufMs != vorher) sprang = true;
-            if (q.loop->neuPlanen || q.loop->frozenGesehen != lumi::loop::frozenRevision())
+            const double previous = q.loop->passMs;
+            if (q.loop->check(m_discarded) && q.loop->passMs != previous) jumped = true;
+            if (q.loop->replan || q.loop->frozenSeen != lumi::loop::frozenRevision())
             {
                 // eine eingefrorene Wellenform fehlte (30f), oder eine liegt neu vor (30g)
-                q.loop->neuPlanen = false;
-                q.loop->baue(engine, m_verworfen);
+                q.loop->replan = false;
+                q.loop->build(engine, m_discarded);
             }
         }
         // Ein Loop, den das Loop-Panel offen hat, folgt dessen Fassung (L7 a):
         // geaendert hat sich nur etwas, wenn das Panel seit dem letzten Blick
         // gemeldet hat. Ist der Durchlauf danach anders lang (Tempo, Clips),
         // liegt dieselbe Stelle der Uhr woanders im Loop — dann wird gesetzt.
-        if (q.loop != nullptr && lumi::loop::openVersion() != q.loop->gesehen)
+        if (q.loop != nullptr && lumi::loop::openVersion() != q.loop->seen)
         {
-            q.loop->gesehen = lumi::loop::openVersion();
-            lumi::loop::Loop neu;
-            if (lumi::loop::getOpenLoop(clip->datei, neu))
+            q.loop->seen = lumi::loop::openVersion();
+            lumi::loop::Loop fresh;
+            if (lumi::loop::getOpenLoop(clip->file, fresh))
             {
-                neu.sanitize();
-                if (!(neu == q.loop->loop))
+                fresh.sanitize();
+                if (!(fresh == q.loop->loop))
                 {
-                    const double vorher = q.loop->durchlaufMs;
-                    const bool tagsAnders = !(neu.tags == q.loop->loop.tags);
-                    q.loop->loop = neu;
-                    q.loop->baue(engine, m_verworfen);
-                    if (q.loop->durchlaufMs != vorher) sprang = true;
+                    const double previous = q.loop->passMs;
+                    const bool tagsDifferent = !(fresh.tags == q.loop->loop.tags);
+                    q.loop->loop = fresh;
+                    q.loop->build(engine, m_discarded);
+                    if (q.loop->passMs != previous) jumped = true;
                     // der laufende Song heisst jetzt anders: er wird neu gemeldet
-                    if ((tagsAnders || q.loop->durchlaufMs != vorher) && q.schluessel == m_laufend) m_laufend = {};
+                    if ((tagsDifferent || q.loop->passMs != previous) && q.key == m_running) m_running = {};
                 }
             }
         }
-        const auto daneben = [&engine, &q](std::int64_t stelle) -> std::int64_t {
-            return q.loop != nullptr ? q.loop->daneben(stelle) : engine.getSourcePositionMs(q.handle) - stelle;
+        const auto deviationFrom = [&engine, &q](std::int64_t position) -> std::int64_t {
+            return q.loop != nullptr ? q.loop->deviationFrom(position) : engine.getSourcePositionMs(q.handle) - position;
         };
-        const auto setzeStelle = [&engine, &q](std::int64_t stelle) {
+        const auto setPosition = [&engine, &q](std::int64_t position) {
             if (q.loop != nullptr)
-                q.loop->setze(stelle);
+                q.loop->set(position);
             else
-                engine.setSourcePositionMs(q.handle, static_cast<int>(stelle));
+                engine.setSourcePositionMs(q.handle, static_cast<int>(position));
         };
-        const std::int64_t imClip = stimmStelle - clip->startMs;
+        const std::int64_t imClip = voicePosition - clip->startMs;
         // im Vorlauf, oder der Song ist vor dem Ende seines Clips aus: die Quelle haelt
-        const bool zuEnde = q.dauerMs > 0 && soll >= q.dauerMs;
-        if (imClip < 0 || zuEnde)
+        const bool atEnd = q.durationMs > 0 && target >= q.durationMs;
+        if (imClip < 0 || atEnd)
         {
             if (q.imClip)
             {
@@ -600,51 +600,51 @@ Tonfuehrung::Ergebnis Tonfuehrung::takt(const Komposition& komposition, std::int
         }
         // die Pegelkurve des Clips mal die Kurven der ganzen Komposition an der
         // Stelle der Stimme — MASTER und, nur fuer den Ton, AUDIO (S101)
-        const double pegelWert = clip->pegelBei(imClip) * komposition.tonPegelBei(stimmStelle);
-        if (!zuEnde)
+        const double levelValue = clip->levelAt(imClip) * composition.audioLevelAt(voicePosition);
+        if (!atEnd)
         {
             // zu hoeren ist der Pegel mal das Gain des Clips (S126, L1 a); den
             // laufenden Song bestimmt weiter die Pegelkurve allein (unten)
-            const auto pegel = static_cast<float>(pegelWert * clip->gainFaktor());
-            if (pegel != q.pegel)
+            const auto level = static_cast<float>(levelValue * clip->gainFactor());
+            if (level != q.level)
             {
-                engine.setVolume(q.handle, pegel);
-                q.pegel = pegel;
+                engine.setVolume(q.handle, level);
+                q.level = level;
             }
-            const bool einstieg = !q.imClip;
-            bool setze = einstieg || sprang;
-            if (!setze && laeuft && std::llabs(stimmStelle - q.gesetztBeiMs) >= kSchonfristMs)
+            const bool entering = !q.imClip;
+            bool set = entering || jumped;
+            if (!set && running && std::llabs(voicePosition - q.setAtMs) >= kGracePeriodMs)
             {
-                const std::int64_t abstand = daneben(soll);
-                if (!q.hatGrund)
+                const std::int64_t distance = deviationFrom(target);
+                if (!q.hasBaseOffset)
                 {
                     // Was die Engine als „zu hoeren" meldet, liegt um die Latenz
                     // der Ausgabe hinter der Uhr (gemessen S98: stetig etwa 45 ms
                     // am Geraet des Rechners; ueber Funk ein Vielfaches). Das ist
                     // der Grundabstand dieser Quelle, kein Davonlaufen.
-                    q.grundMs = abstand;
-                    q.hatGrund = true;
+                    q.baseOffsetMs = distance;
+                    q.hasBaseOffset = true;
                 }
-                else if (std::llabs(abstand - q.grundMs) > kToleranzMs)
+                else if (std::llabs(distance - q.baseOffsetMs) > kToleranceMs)
                 {
                     // die Quelle ist der Uhr davongelaufen (oder sie ihr)
-                    setze = true;
-                    ++m_nachgesetzt;
-                    if (m_nachgesetzt <= 200 || m_nachgesetzt % 50 == 0)
+                    set = true;
+                    ++m_repositionCount;
+                    if (m_repositionCount <= 200 || m_repositionCount % 50 == 0)
                         BasicLogger::logInfo("Composer: audio source realigned to the clock (" +
-                                             std::to_string(abstand - q.grundMs) + " ms off its usual " +
-                                             std::to_string(q.grundMs) + " ms, " +
-                                             QFileInfo(clip->datei).fileName().toStdString() + ", " +
-                                             std::to_string(m_nachgesetzt) + " so far)");
+                                             std::to_string(distance - q.baseOffsetMs) + " ms off its usual " +
+                                             std::to_string(q.baseOffsetMs) + " ms, " +
+                                             QFileInfo(clip->file).fileName().toStdString() + ", " +
+                                             std::to_string(m_repositionCount) + " so far)");
                 }
             }
-            if (setze)
+            if (set)
             {
-                setzeStelle(soll);
-                q.gesetztBeiMs = stimmStelle;
-                q.hatGrund = false;  // nach dem Setzen neu messen
+                setPosition(target);
+                q.setAtMs = voicePosition;
+                q.hasBaseOffset = false;  // nach dem Setzen neu messen
             }
-            if (einstieg)
+            if (entering)
             {
                 engine.setSourcePaused(q.handle, false);
                 q.imClip = true;
@@ -652,144 +652,144 @@ Tonfuehrung::Ergebnis Tonfuehrung::takt(const Komposition& komposition, std::int
         }
         // die Stellen je Loop fuer Panel und Editoren (S127, W2 a; S130, W8 a): jeder Clip,
         // mit seinem Pegel — wer der lauteste ist, rechnet `loopStellenMs`
-        if (q.loop != nullptr) m_loopStellen.push_back({clip->datei, q.loop->imDurchlauf(soll), pegelWert});
+        if (q.loop != nullptr) m_loopPositions.push_back({clip->file, q.loop->inPass(target), levelValue});
         // der laufende Song: der hoechste Wert der Pegelkurve; bei Gleichstand
         // der bisherige, sonst der oberste Kanal (der erste in der Liste)
-        const bool gleich = bester != nullptr && std::abs(pegelWert - bestPegel) <= kGleich;
-        if (bester == nullptr || (!gleich && pegelWert > bestPegel) || (gleich && q.schluessel == m_laufend))
+        const bool same = best != nullptr && std::abs(levelValue - bestLevel) <= kSame;
+        if (best == nullptr || (!same && levelValue > bestLevel) || (same && q.key == m_running))
         {
-            bester = clip;
-            besteQuelle = &q;
-            bestPegel = pegelWert;
-            besteStelle = soll;
-            besterZuEnde = zuEnde;
+            best = clip;
+            bestSource = &q;
+            bestLevel = levelValue;
+            bestPosition = target;
+            bestAtEnd = atEnd;
         }
     }
 
     // --- haelt die Uhr, haelt der Mixer
-    const bool mixerSpielt = engine.isPlaying(m_mixer);
-    if (laeuft && !mixerSpielt)
+    const bool mixerPlaying = engine.isPlaying(m_mixer);
+    if (running && !mixerPlaying)
         engine.play(m_mixer);
-    else if (!laeuft && mixerSpielt)
+    else if (!running && mixerPlaying)
         engine.pause(m_mixer);
 
-    if (bester != nullptr)
+    if (best != nullptr)
     {
-        ergebnis.hatSong = true;
+        result.hasSong = true;
         // ein Loop zaehlt als laufender Song (Entscheid Patrik S109): seine
         // Laenge ist ein Durchlauf, seine Stelle die im laufenden Durchlauf
-        const LoopQuelle* loop = besteQuelle->loop.get();
-        ergebnis.songStelleMs =
-            loop != nullptr ? static_cast<std::int64_t>(loop->imDurchlauf(besteStelle)) : besteStelle;
-        ergebnis.songLaeuft = laeuft && !besterZuEnde;
-        if (!(besteQuelle->schluessel == m_laufend))
+        const LoopSource* loop = bestSource->loop.get();
+        result.songPositionMs =
+            loop != nullptr ? static_cast<std::int64_t>(loop->inPass(bestPosition)) : bestPosition;
+        result.songRunning = running && !bestAtEnd;
+        if (!(bestSource->key == m_running))
         {
-            m_laufend = besteQuelle->schluessel;
-            ergebnis.songGewechselt = true;
-            ergebnis.song =
-                loop != nullptr ? loop->alsSong() : readTrackInfo(engine, besteQuelle->handle, bester->datei);
-            m_laufendDauerMs = loop != nullptr ? ergebnis.song.durationMs : besteQuelle->dauerMs;
+            m_running = bestSource->key;
+            result.songChanged = true;
+            result.song =
+                loop != nullptr ? loop->alsSong() : readTrackInfo(engine, bestSource->handle, best->file);
+            m_runningDurationMs = loop != nullptr ? result.song.durationMs : bestSource->durationMs;
         }
-        ergebnis.songDauerMs = m_laufendDauerMs;
+        result.songDurationMs = m_runningDurationMs;
     }
 
     // --- kein Song zu hoeren: liegt an der Stelle ein ausgeschalteter Ton-Clip
     //     (S130, Entscheid Patrik C1 c)? Der oberste Kanal zuerst, wie beim Song.
-    const Clip* stumm = nullptr;
-    if (bester == nullptr)
-        for (const Kanal& kanal : komposition.kanaele)
+    const Clip* muted = nullptr;
+    if (best == nullptr)
+        for (const Channel& channel : composition.channels)
         {
-            if (kanal.art != KanalArt::Audio || !kanal.an) continue;
-            const auto da = std::find_if(kanal.clips.begin(), kanal.clips.end(), [stelleMs](const Clip& c) {
-                return !c.an && c.startMs <= stelleMs && stelleMs < c.endeMs;
+            if (channel.art != ChannelKind::Audio || !channel.an) continue;
+            const auto da = std::find_if(channel.clips.begin(), channel.clips.end(), [positionMs](const Clip& c) {
+                return !c.an && c.startMs <= positionMs && positionMs < c.endMs;
             });
-            if (da != kanal.clips.end())
+            if (da != channel.clips.end())
             {
-                stumm = &*da;
+                muted = &*da;
                 break;
             }
         }
-    if (stumm == nullptr)
+    if (muted == nullptr)
     {
-        m_aus = {};
-        return ergebnis;
+        m_off = {};
+        return result;
     }
-    ergebnis.hatAus = true;
-    if (!(schluesselVon(stumm) == m_aus))
+    result.hasDisabled = true;
+    if (!(keyOf(muted) == m_off))
     {
-        m_aus = schluesselVon(stumm);
-        ergebnis.ausGewechselt = true;
-        ergebnis.aus = liesAusgeschalteten(engine, stumm->datei);
-        m_ausDauerMs = ergebnis.aus.durationMs;
-        m_ausLoop = istLoop(stumm->datei);
+        m_off = keyOf(muted);
+        result.disabledChanged = true;
+        result.out = readDisabled(engine, muted->file);
+        m_disabledDurationMs = result.out.durationMs;
+        m_disabledIsLoop = isLoop(muted->file);
     }
-    const std::int64_t soll = stumm->songStelle(stelleMs - stumm->startMs);
-    ergebnis.ausStelleMs = m_ausLoop && m_ausDauerMs > 0 ? soll % m_ausDauerMs : soll;
-    ergebnis.ausDauerMs = m_ausDauerMs;
-    return ergebnis;
+    const std::int64_t target = muted->songPosition(positionMs - muted->startMs);
+    result.disabledPositionMs = m_disabledIsLoop && m_disabledDurationMs > 0 ? target % m_disabledDurationMs : target;
+    result.disabledDurationMs = m_disabledDurationMs;
+    return result;
 }
 
-std::int64_t Tonfuehrung::stelleImAus(const Komposition& komposition, double anteil) const
+std::int64_t AudioRouting::positionInDisabled(const Composition& composition, double share) const
 {
-    if (m_aus.startMs < 0 || m_ausDauerMs <= 0) return -1;
-    for (const Kanal& kanal : komposition.kanaele)
+    if (m_off.startMs < 0 || m_disabledDurationMs <= 0) return -1;
+    for (const Channel& channel : composition.channels)
     {
-        if (kanal.art != KanalArt::Audio) continue;
-        for (const Clip& c : kanal.clips)
+        if (channel.art != ChannelKind::Audio) continue;
+        for (const Clip& c : channel.clips)
         {
-            if (c.an || !(Schluessel{c.datei, c.startMs, c.einsatzMs} == m_aus)) continue;
+            if (c.an || !(Key{c.file, c.startMs, c.onsetMs} == m_off)) continue;
             // wie im laufenden Song (bei einem Loop: im ersten Durchlauf des Clips)
-            const auto imSong = static_cast<std::int64_t>(std::clamp(anteil, 0.0, 1.0) * m_ausDauerMs);
-            return std::clamp<std::int64_t>(c.startMs + (imSong - c.einsatzMs), c.startMs, c.endeMs - 1);
+            const auto imSong = static_cast<std::int64_t>(std::clamp(share, 0.0, 1.0) * m_disabledDurationMs);
+            return std::clamp<std::int64_t>(c.startMs + (imSong - c.onsetMs), c.startMs, c.endMs - 1);
         }
     }
     return -1;
 }
 
-std::int64_t Tonfuehrung::stelleImLaufenden(const Komposition& komposition, double anteil) const
+std::int64_t AudioRouting::positionInRunning(const Composition& composition, double share) const
 {
-    if (m_laufend.startMs < 0 || m_laufendDauerMs <= 0) return -1;
-    for (const Kanal& kanal : komposition.kanaele)
+    if (m_running.startMs < 0 || m_runningDurationMs <= 0) return -1;
+    for (const Channel& channel : composition.channels)
     {
-        if (kanal.art != KanalArt::Audio || !kanal.an) continue;
-        for (const Clip& c : kanal.clips)
+        if (channel.art != ChannelKind::Audio || !channel.an) continue;
+        for (const Clip& c : channel.clips)
         {
-            if (!c.an || !(Schluessel{c.datei, c.startMs, c.einsatzMs} == m_laufend)) continue;
-            const auto imSong = static_cast<std::int64_t>(std::clamp(anteil, 0.0, 1.0) * m_laufendDauerMs);
+            if (!c.an || !(Key{c.file, c.startMs, c.onsetMs} == m_running)) continue;
+            const auto imSong = static_cast<std::int64_t>(std::clamp(share, 0.0, 1.0) * m_runningDurationMs);
             // was vor dem Einsatz oder hinter dem Ende des Clips laege, gibt es in der Komposition nicht
-            return std::clamp<std::int64_t>(c.startMs + (imSong - c.einsatzMs), c.startMs, c.endeMs - 1);
+            return std::clamp<std::int64_t>(c.startMs + (imSong - c.onsetMs), c.startMs, c.endMs - 1);
         }
     }
     return -1;
 }
 
-std::int64_t Tonfuehrung::songAnfang(const Komposition& komposition, std::int64_t stelleMs, bool vor)
+std::int64_t AudioRouting::songStart(const Composition& composition, std::int64_t positionMs, bool before)
 {
     // die eingeschalteten Songs aller eingeschalteten Audio-Kanaele, nach ihrem Anfang
     std::vector<Clip> clips;
-    for (const Kanal& kanal : komposition.kanaele)
-        if (kanal.art == KanalArt::Audio && kanal.an)
-            std::copy_if(kanal.clips.begin(), kanal.clips.end(), std::back_inserter(clips),
+    for (const Channel& channel : composition.channels)
+        if (channel.art == ChannelKind::Audio && channel.an)
+            std::copy_if(channel.clips.begin(), channel.clips.end(), std::back_inserter(clips),
                          [](const Clip& c) { return c.an; });
     std::stable_sort(clips.begin(), clips.end(),
                      [](const Clip& a, const Clip& b) { return a.startMs < b.startMs; });
-    if (vor)
+    if (before)
     {
         for (const Clip& c : clips)
-            if (c.startMs > stelleMs) return c.startMs;
+            if (c.startMs > positionMs) return c.startMs;
         return -1;
     }
-    std::int64_t ziel = -1;
+    std::int64_t target = -1;
     for (const Clip& c : clips)
     {
-        if (c.startMs > stelleMs) break;
+        if (c.startMs > positionMs) break;
         // mitten im Song: an seinen Anfang; in seinen ersten Sekunden: zum Song davor
-        const bool drin = stelleMs < c.endeMs;
-        if (drin && stelleMs - c.startMs <= kZurueckMs)
-            return ziel >= 0 ? ziel : c.startMs;
-        ziel = c.startMs;
+        const bool inside = positionMs < c.endMs;
+        if (inside && positionMs - c.startMs <= kBackMs)
+            return target >= 0 ? target : c.startMs;
+        target = c.startMs;
     }
-    return ziel;
+    return target;
 }
 
 }  // namespace lumi::composer

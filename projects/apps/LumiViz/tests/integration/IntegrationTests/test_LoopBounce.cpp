@@ -104,7 +104,7 @@ struct MenueFang
     QString waehle;
     MenueFang()
     {
-        lumi::ui::setzeMenueBeobachterFuerTests([this](QMenu& menue) -> QAction* {
+        lumi::ui::setMenuObserverForTests([this](QMenu& menue) -> QAction* {
             texte.clear();
             QAction* gewaehlt = nullptr;
             for (QAction* a : menue.actions())
@@ -116,7 +116,7 @@ struct MenueFang
             return gewaehlt;
         });
     }
-    ~MenueFang() { lumi::ui::setzeMenueBeobachterFuerTests({}); }
+    ~MenueFang() { lumi::ui::setMenuObserverForTests({}); }
 };
 
 void rechts(QWidget& ziel, QPoint ort)

@@ -69,20 +69,20 @@ public:
      * @return alte Indizes in neuer Reihenfolge; die gezogenen bleiben
      *         untereinander in ihrer Reihenfolge. Frei von Widgets, pruefbar.
      */
-    [[nodiscard]] static std::vector<int> neueReihenfolge(int anzahl, const QList<int>& zeilen,
-                                                          int ziel);
+    [[nodiscard]] static std::vector<int> newOrder(int count, const QList<int>& rows,
+                                                          int target);
 
     /// Gezogene Zeilen vor `ziel` stellen — im DIENST (moveTrack); die Liste
     /// folgt ueber das PlaylistChangedEvent (S84). Vorher sortierte Qt nur die
     /// Anzeige um, und ein Doppelklick spielte danach den falschen Titel.
-    static void verschiebeZeilen(IPlaylist& playlist, const QList<int>& zeilen, int ziel);
+    static void moveRows(IPlaylist& playlist, const QList<int>& rows, int target);
 
     /// Rolle der Listeneintraege, unter der die Dauer in ms liegt (S87);
     /// 0 / ungesetzt = noch nicht gelesen oder nicht lesbar.
-    static constexpr int kDauerRolle = 0x0101;  // Qt::UserRole + 1
+    static constexpr int kDurationRole = 0x0101;  // Qt::UserRole + 1
 
     /// `3:07` bzw. `1:02:03` — die Anzeige der Dauer rechts in der Zeile.
-    [[nodiscard]] static QString dauerText(int ms);
+    [[nodiscard]] static QString durationText(int ms);
 
 protected:
     void onActivate() override;
@@ -132,9 +132,9 @@ private:
     
     // S87: Dauer je Titel — nach und nach gelesen, damit eine lange Liste
     // die Oberflaeche nicht anhaelt (Pfad -> ms, 0 = nicht lesbar)
-    void fuelleDauern();
-    QTimer* m_dauerUhr = nullptr;
-    QHash<QString, int> m_dauern;
+    void fillDurations();
+    QTimer* m_durationTimer = nullptr;
+    QHash<QString, int> m_durations;
 
     // State
     int m_currentPlayingIndex = -1;

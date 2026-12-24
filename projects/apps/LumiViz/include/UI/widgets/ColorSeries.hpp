@@ -15,16 +15,16 @@
 namespace lumi::ui
 {
 
-enum class Farbreihe : int
+enum class ColorSeries : int
 {
-    Kuehl = 0,  ///< Blau, Violett, Grün, Türkis, Magenta, Indigo
+    Cool = 0,  ///< Blau, Violett, Grün, Türkis, Magenta, Indigo
     Warm = 1,   ///< Orange, Rot, Gelb, Rosa, Rotorange, Ocker
 };
 
 /// So viele Farben hat eine Reihe.
-inline constexpr int kReihenFarben = 6;
+inline constexpr int kSeriesColors = 6;
 
 /// Die Farbe `nr` der Reihe als 0xRRGGBB; `nr` läuft um (auch negativ).
-[[nodiscard]] std::int32_t reihenFarbe(Farbreihe reihe, int nr);
+[[nodiscard]] std::int32_t seriesColor(ColorSeries series, int nr);
 
 }  // namespace lumi::ui

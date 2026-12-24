@@ -154,7 +154,7 @@ TEST_SUITE("MovementScheiben")
             vis.setBeatPeriodOverride(30);
             vis.initialize();
             vis.resize(groesse);
-            lumi::composer::Leinwand bild;
+            lumi::composer::Canvas bild;
             std::vector<float> spektrum(256), welle(576);
             for (int i = 0; i < bilder; ++i)
             {
@@ -168,10 +168,10 @@ TEST_SUITE("MovementScheiben")
                                                      std::exp(-static_cast<double>(n) / 40.0));
                 vis.updateSpectrum(spektrum.data(), static_cast<int>(spektrum.size()));
                 vis.updateWaveform(welle.data(), static_cast<int>(welle.size()));
-                bild.rendere(vis, 1.0f / 60.0f, groesse);
+                bild.render(vis, 1.0f / 60.0f, groesse);
                 if (vis.movementTabelleImBau()) fertigAb[modus] = i + 1;  // letztes Bau-Bild + 1
             }
-            ende[modus] = bild.bild().convertToFormat(QImage::Format_RGB32);
+            ende[modus] = bild.image().convertToFormat(QImage::Format_RGB32);
             if (!aus.isEmpty())
                 ende[modus].save(aus + (modus == 0 ? QStringLiteral("/sofort.png")
                                                    : QStringLiteral("/scheiben.png")));
@@ -301,12 +301,12 @@ TEST_SUITE("MovementScheiben")
             vis.setChain(movementKette(code, true));
             vis.initialize();
             vis.resize(groesse);
-            lumi::composer::Leinwand bild;
+            lumi::composer::Canvas bild;
             for (int i = 0; i < kBilder; ++i)
             {
-                bild.rendere(vis, kDelta, groesse);
+                bild.render(vis, kDelta, groesse);
                 CHECK_FALSE(vis.movementTabelleImBau());
-                soll.push_back(bild.bild());
+                soll.push_back(bild.image());
             }
             vis.cleanup();
         }
@@ -321,10 +321,10 @@ TEST_SUITE("MovementScheiben")
             vis.setChain(movementKette(code, true));
             vis.initialize();
             vis.resize(groesse);
-            lumi::composer::Leinwand bild;
+            lumi::composer::Canvas bild;
             for (int i = 0; i < kBilder; ++i)
             {
-                bild.rendere(vis, kDelta, groesse);
+                bild.render(vis, kDelta, groesse);
                 if (vis.movementTabelleImBau())
                 {
                     CHECK(fertigAb < 0);  // einmal fertig, immer fertig
@@ -333,7 +333,7 @@ TEST_SUITE("MovementScheiben")
                 {
                     if (fertigAb < 0) fertigAb = i;
                     CAPTURE(i);
-                    CHECK(verschieden(bild.bild(), soll[static_cast<size_t>(i)]) == 0);
+                    CHECK(verschieden(bild.image(), soll[static_cast<size_t>(i)]) == 0);
                 }
             }
             vis.cleanup();
@@ -349,17 +349,17 @@ TEST_SUITE("MovementScheiben")
             vis.setChain(movementKette(code, true));
             vis.initialize();
             vis.resize(groesse);
-            lumi::composer::Leinwand bild;
+            lumi::composer::Canvas bild;
             for (int i = 0; i < 3; ++i)
             {
-                bild.rendere(vis, kDelta, groesse);
+                bild.render(vis, kDelta, groesse);
                 CHECK_FALSE(vis.movementTabelleImBau());
-                CHECK(verschieden(bild.bild(), soll[static_cast<size_t>(i)]) == 0);
+                CHECK(verschieden(bild.image(), soll[static_cast<size_t>(i)]) == 0);
             }
             // andere Groesse = andere Tabelle: wieder ein Bau
             const QSize gross(128, 80);
             vis.resize(gross);
-            bild.rendere(vis, kDelta, gross);
+            bild.render(vis, kDelta, gross);
             CHECK(vis.movementTabelleImBau());
             vis.cleanup();
         }
@@ -376,9 +376,9 @@ TEST_SUITE("MovementScheiben")
             vis.setChain(movementKette(unrein, true));
             vis.initialize();
             vis.resize(groesse);
-            lumi::composer::Leinwand bild;
-            for (int i = 0; i < kBilder; ++i) bild.rendere(vis, kDelta, groesse);
-            unreinSoll = bild.bild();
+            lumi::composer::Canvas bild;
+            for (int i = 0; i < kBilder; ++i) bild.render(vis, kDelta, groesse);
+            unreinSoll = bild.image();
             vis.cleanup();
             MultiEffectVisualizer::setMovementScheibeMs(1.0e-9);
         }
@@ -389,12 +389,12 @@ TEST_SUITE("MovementScheiben")
             vis.setChain(movementKette(unrein, true));
             vis.initialize();
             vis.resize(groesse);
-            lumi::composer::Leinwand bild;
-            bild.rendere(vis, kDelta, groesse);
+            lumi::composer::Canvas bild;
+            bild.render(vis, kDelta, groesse);
             CHECK(vis.movementTabelleImBau());  // auch der zweite Lauf baut selbst
-            for (int i = 1; i < kBilder; ++i) bild.rendere(vis, kDelta, groesse);
+            for (int i = 1; i < kBilder; ++i) bild.render(vis, kDelta, groesse);
             CHECK_FALSE(vis.movementTabelleImBau());
-            CHECK(verschieden(bild.bild(), unreinSoll) == 0);
+            CHECK(verschieden(bild.image(), unreinSoll) == 0);
             vis.cleanup();
         }
         CHECK(MultiEffectVisualizer::movementTabellenImSpeicher() == 1);  // nichts dazugekommen
@@ -457,11 +457,11 @@ TEST_SUITE("MovementScheiben")
         vis.setBeatPeriodOverride(30);  // Beat auf Bild 0, 30, 60, 90 …
         vis.initialize();
         vis.resize(groesse);
-        lumi::composer::Leinwand bild;
+        lumi::composer::Canvas bild;
         int bauBilder = 0;
         for (int i = 0; i < 100; ++i)
         {
-            bild.rendere(vis, 0.02f, groesse);
+            bild.render(vis, 0.02f, groesse);
             if (vis.movementTabelleImBau()) ++bauBilder;
         }
         // Vier Besuche des Knotens haetten allein vier Zeilen ergeben; mit dem

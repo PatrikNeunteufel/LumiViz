@@ -27,31 +27,31 @@ namespace se = lumi::scriptedit;
 
 TEST_CASE("ShaderVertrag: die SSOT kennt jeden Vertrag genau einmal")
 {
-    const auto& alle = se::shaderVertraege();
+    const auto& alle = se::shaderContracts();
     REQUIRE(!alle.isEmpty());
     for (const auto& v : alle)
     {
         CHECK(!v.key.isEmpty());
-        CHECK(!v.funktion.isEmpty());
-        CHECK(!v.signatur.isEmpty());
+        CHECK(!v.function.isEmpty());
+        CHECK(!v.signature.isEmpty());
         // Die Signatur muss den Einstieg auch wirklich nennen — sonst zeigt die
         // Warnung beim Import auf eine Funktion, die es so nicht gibt.
-        CHECK(v.signatur.contains(v.funktion));
+        CHECK(v.signature.contains(v.function));
         // Die Endung sagt, was die Datei WIRKLICH ist: Milkdrop = HLSL (S71),
         // ISF = `.fs` (die Konvention der Bibliothek, S72).
-        CHECK((v.endung == QStringLiteral("glsl") || v.endung == QStringLiteral("hlsl") ||
-               v.endung == QStringLiteral("fs")));
+        CHECK((v.extension == QStringLiteral("glsl") || v.extension == QStringLiteral("hlsl") ||
+               v.extension == QStringLiteral("fs")));
         // Nachschlagen liefert denselben Eintrag zurueck.
-        const se::ShaderVertrag* gefunden = se::shaderVertrag(v.key);
+        const se::ShaderContract* gefunden = se::shaderContract(v.key);
         REQUIRE(gefunden != nullptr);
-        CHECK(gefunden->funktion == v.funktion);
+        CHECK(gefunden->function == v.function);
     }
-    CHECK(se::shaderVertrag(QStringLiteral("gibtsnicht")) == nullptr);
+    CHECK(se::shaderContract(QStringLiteral("gibtsnicht")) == nullptr);
     // Der S70-Befund als Waechter: `filter` ist in GLSL RESERVIERT, der
     // pixelFilter-Vertrag heisst deshalb `farbe`.
-    const se::ShaderVertrag* pf = se::shaderVertrag(QStringLiteral("pixelfilter"));
+    const se::ShaderContract* pf = se::shaderContract(QStringLiteral("pixelfilter"));
     REQUIRE(pf != nullptr);
-    CHECK(pf->funktion == QStringLiteral("farbe"));
+    CHECK(pf->function == QStringLiteral("farbe"));
 
     // ISF hat einen EIGENEN Knoten (Entscheid Patrik S72) — der Stilfilter
     // bleibt, was er war. Nur dort gehoert `*.fs` in die Vorauswahl des
@@ -59,13 +59,13 @@ TEST_CASE("ShaderVertrag: die SSOT kennt jeden Vertrag genau einmal")
     // Eintrag stand im Dialog nur `*.<vertrag>.<endung>`, eine frisch
     // heruntergeladene ISF-Datei war also unsichtbar — Befund S72, Frage
     // Patrik „wie kann ich die nun importieren?".)
-    CHECK(pf->importZusatz.isEmpty());
-    const se::ShaderVertrag* isf = se::shaderVertrag(QStringLiteral("isffilter"));
+    CHECK(pf->importExtra.isEmpty());
+    const se::ShaderContract* isf = se::shaderContract(QStringLiteral("isffilter"));
     REQUIRE(isf != nullptr);
-    CHECK(isf->importZusatz.contains(QStringLiteral("*.fs")));
-    CHECK(isf->endung == QStringLiteral("fs"));
-    CHECK(se::shaderVertrag(QStringLiteral("shadertoy"))->importZusatz.isEmpty());
-    CHECK(se::shaderVertrag(QStringLiteral("milkdrop"))->importZusatz.isEmpty());
+    CHECK(isf->importExtra.contains(QStringLiteral("*.fs")));
+    CHECK(isf->extension == QStringLiteral("fs"));
+    CHECK(se::shaderContract(QStringLiteral("shadertoy"))->importExtra.isEmpty());
+    CHECK(se::shaderContract(QStringLiteral("milkdrop"))->importExtra.isEmpty());
 }
 
 TEST_CASE("ShaderVertrag: Import erkennt den fremden Vertrag und benennt ihn")
@@ -76,21 +76,21 @@ TEST_CASE("ShaderVertrag: Import erkennt den fremden Vertrag und benennt ihn")
         QStringLiteral("void mainImage(out vec4 fragColor, in vec2 fragCoord)\n"
                        "{ fragColor = vec4(1.0); }\n");
     const QString warnung =
-        se::pruefeShaderVertrag(shadertoy, QStringLiteral("pixelfilter"));
+        se::checkShaderContract(shadertoy, QStringLiteral("pixelfilter"));
     CHECK(!warnung.isEmpty());
     CHECK(warnung.contains(QStringLiteral("Shadertoy")));
 
     // Derselbe Inhalt im RICHTIGEN Feld: keine Warnung.
-    CHECK(se::pruefeShaderVertrag(shadertoy, QStringLiteral("shadertoy")).isEmpty());
+    CHECK(se::checkShaderContract(shadertoy, QStringLiteral("shadertoy")).isEmpty());
 
     // Ein passender pixelFilter ebenfalls nicht.
     const QString filter =
         QStringLiteral("vec4 farbe(vec2 uv, vec4 src) { return 1.0 - src; }\n");
-    CHECK(se::pruefeShaderVertrag(filter, QStringLiteral("pixelfilter")).isEmpty());
+    CHECK(se::checkShaderContract(filter, QStringLiteral("pixelfilter")).isEmpty());
 
     // Fragmente/Hilfsfunktionen bleiben erlaubt (Entscheid Patrik S71): nichts
     // Bekanntes erkannt => keine Warnung, nicht etwa ein Verbot.
-    CHECK(se::pruefeShaderVertrag(QStringLiteral("float helfer(float x){return x;}"),
+    CHECK(se::checkShaderContract(QStringLiteral("float helfer(float x){return x;}"),
                                   QStringLiteral("pixelfilter"))
               .isEmpty());
 
@@ -99,7 +99,7 @@ TEST_CASE("ShaderVertrag: Import erkennt den fremden Vertrag und benennt ihn")
         "/*{\n  \"DESCRIPTION\": \"test\",\n  \"CATEGORIES\": [\"FX\"]\n}*/\n"
         "void main() { gl_FragColor = vec4(0.0); }\n");
     const QString isfWarnung =
-        se::pruefeShaderVertrag(isf, QStringLiteral("pixelfilter"));
+        se::checkShaderContract(isf, QStringLiteral("pixelfilter"));
     CHECK(!isfWarnung.isEmpty());
     CHECK(isfWarnung.contains(QStringLiteral("ISF")));
 }
@@ -131,7 +131,7 @@ TEST_CASE("Herkunft: der Export-Kopf traegt Autor und Lizenz")
 {
     // BEFUND S71: der Export schrieb nur den Code — beim Weitergeben ging die
     // Herkunft verloren. Der Kopf schliesst das (Lizenz-Pflicht S72).
-    const QString kopf = se::herkunftKopf(
+    const QString kopf = se::originHeader(
         QStringLiteral("Seascape"), QStringLiteral("TDM"),
         QStringLiteral("https://www.shadertoy.com/view/Ms2SD1"),
         QStringLiteral("CC BY-NC-SA 3.0"));
@@ -143,7 +143,7 @@ TEST_CASE("Herkunft: der Export-Kopf traegt Autor und Lizenz")
     // WAECHTER: der Kopf darf NIE wie ein ISF-Kopf aussehen — `/*{` ist dort
     // die Formaterkennung, und ein Export ist keine ISF-Datei.
     CHECK_FALSE(kopf.startsWith(QStringLiteral("/*{")));
-    CHECK(se::pruefeShaderVertrag(kopf + QStringLiteral("vec4 farbe(vec2 uv, vec4 s)"
+    CHECK(se::checkShaderContract(kopf + QStringLiteral("vec4 farbe(vec2 uv, vec4 s)"
                                                         "{ return s; }"),
                                   QStringLiteral("pixelfilter"))
               .isEmpty());
@@ -151,10 +151,10 @@ TEST_CASE("Herkunft: der Export-Kopf traegt Autor und Lizenz")
     // Der Block muss sich schliessen — ein `*/` IM Wert wuerde ihn sonst
     // vorzeitig beenden und den Rest des Shaders zu Kommentar machen.
     const QString boshaft =
-        se::herkunftKopf(QStringLiteral("x */ int hack;"), {}, {}, {});
+        se::originHeader(QStringLiteral("x */ int hack;"), {}, {}, {});
     CHECK_FALSE(boshaft.contains(QStringLiteral("*/ int hack")));
     CHECK(boshaft.endsWith(QStringLiteral("*/\n")));
 
     // Nichts bekannt => gar kein Kopf (kein leerer Kommentarblock im Export).
-    CHECK(se::herkunftKopf({}, {}, {}, {}).isEmpty());
+    CHECK(se::originHeader({}, {}, {}, {}).isEmpty());
 }

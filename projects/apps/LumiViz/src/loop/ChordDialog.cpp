@@ -390,7 +390,7 @@ void ChordDialog::askFinger(int stringIndex, QPoint global)
         a->setChecked(f == now);
         connect(a, &QAction::triggered, this, [this, stringIndex, f] { selectFinger(stringIndex, f); });
     }
-    lumi::ui::zeigeMenue(menu, global);
+    lumi::ui::showMenu(menu, global);
 }
 
 void ChordDialog::setFirstFret(int fret)

@@ -36,18 +36,18 @@ public:
     ~TagViewPanel() override = default;
 
     /// Groesste Kantenlaenge der Cover-Vorschau in Pixeln.
-    static constexpr int kCoverKante = 256;
+    static constexpr int kCoverEdge = 256;
 
     [[nodiscard]] int preferredArea() const override;
 
     /// Zeigt die Tags von `track`; ein leerer `filePath` heisst „kein Titel".
-    void zeige(const TrackInfo& track);
+    void showState(const TrackInfo& track);
 
     /// S88: zeigt den Songtext, den der Lyrics-Knoten gerade fuehrt
     /// (`MultiEffectVisualizer::songtext()`), mit seiner Quelle. Laeuft im
     /// Betrieb zweimal je Sekunde — ein online geholter oder nachtraeglich
     /// gewaehlter Text kommt spaeter als der Titelwechsel.
-    void zeigeSongtext();
+    void showLyrics();
 
 protected:
     void onActivate() override;
@@ -55,7 +55,7 @@ protected:
 
 private:
     void setupUI();
-    QLabel* zeile(const char* name, const QString& beschriftung);
+    QLabel* row(const char* name, const QString& label);
 
     QLabel* m_cover = nullptr;
     QLabel* m_title = nullptr;
@@ -68,6 +68,6 @@ private:
     QLabel* m_format = nullptr;
     QLabel* m_lyricsSource = nullptr;
     class QPlainTextEdit* m_lyrics = nullptr;
-    class QTimer* m_uhr = nullptr;  ///< haelt den Songtext aktuell (nur eingeblendet)
+    class QTimer* m_clock = nullptr;  ///< haelt den Songtext aktuell (nur eingeblendet)
     class QFormLayout* m_form = nullptr;
 };

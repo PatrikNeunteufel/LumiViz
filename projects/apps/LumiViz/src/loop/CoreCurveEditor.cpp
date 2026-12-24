@@ -218,7 +218,7 @@ void CoreCurveEditor::askValue(int note, bool own)
     if (place == list.end()) return;
     bool ok = false;
     const QString unit = m_spec.unit.isEmpty() ? QString() : QStringLiteral(" (%1)").arg(m_spec.unit);
-    const QString text = lumi::ui::frageText(this, tr("Set value"),
+    const QString text = lumi::ui::askText(this, tr("Set value"),
                                              tr("Value at %1%2, %3 to %4:").arg(toneName(note), unit, shortNumber(m_spec.from), shortNumber(m_spec.to)),
                                              QString::number(place->value, 'g', 6), &ok);
     if (!ok) return;
@@ -306,7 +306,7 @@ void CoreCurveEditor::contextMenuEvent(QContextMenuEvent* event)
     else
         connect(menu.addAction(tr("Give %1 its own value").arg(toneName(note))), &QAction::triggered, this,
                 [this, note, value] { (void)setOwn(note, value); });
-    lumi::ui::zeigeMenue(menu, event->globalPos());
+    lumi::ui::showMenu(menu, event->globalPos());
 }
 
 void CoreCurveEditor::leaveEvent(QEvent* /*event*/)

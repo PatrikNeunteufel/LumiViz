@@ -31,33 +31,33 @@ namespace lumi::composer
 // Der Knopf
 // =============================================================================
 
-MuteKnopf::MuteKnopf(ServiceContainer& dienste, QWidget* parent)
-    : QPushButton(tr("Mute"), parent), m_dienste(dienste)
+MuteButton::MuteButton(ServiceContainer& services, QWidget* parent)
+    : QPushButton(tr("Mute"), parent), m_services(services)
 {
     setObjectName(QStringLiteral("muteKnopf"));
     setCheckable(true);
     // gedrueckt = abgesenkt: deutlich zu sehen, auch aus dem Augenwinkel
     setStyleSheet(QStringLiteral("QPushButton:checked { background-color: #b0461f; color: white; }"));
-    MuteSchalter& schalter = MuteSchalter::instanz();
-    connect(this, &QPushButton::clicked, this, [this](bool stumm) { schalte(stumm); });
-    connect(&schalter, &MuteSchalter::geschaltet, this, [this](bool) { zeigeStand(); });
-    zeigeStand();
+    MuteSwitch& switchControl = MuteSwitch::instance();
+    connect(this, &QPushButton::clicked, this, [this](bool muted) { toggleMute(muted); });
+    connect(&switchControl, &MuteSwitch::toggled, this, [this](bool) { showStatus(); });
+    showStatus();
 }
 
-void MuteKnopf::schalte(bool stumm)
+void MuteButton::toggleMute(bool muted)
 {
-    MuteSchalter& schalter = MuteSchalter::instanz();
-    schalter.setPlayer(m_dienste.tryResolve<IAudioPlayer>());
-    schalter.schalte(stumm);
-    zeigeStand();
+    MuteSwitch& switchControl = MuteSwitch::instance();
+    switchControl.setPlayer(m_services.tryResolve<IAudioPlayer>());
+    switchControl.toggle(muted);
+    showStatus();
 }
 
-void MuteKnopf::zeigeStand()
+void MuteButton::showStatus()
 {
-    const MuteSchalter& schalter = MuteSchalter::instanz();
-    setChecked(schalter.stumm());
-    const QString name = muteprofile::gewaehlt();
-    const MuteProfil profil = muteprofile::gewaehltesProfil();
+    const MuteSwitch& switchControl = MuteSwitch::instance();
+    setChecked(switchControl.muted());
+    const QString name = muteprofile::selected();
+    const MuteProfile profile = muteprofile::selectedProfile();
     setToolTip(tr("Lowers the sound for an announcement and brings it back — the way the mute "
                   "profile says.\n\n"
                   "Profile: %1 (down to %2 % in %3 s, back in %4 s)\n\n"
@@ -67,49 +67,49 @@ void MuteKnopf::zeigeStand()
                   "stays as it is.\n\n"
                   "Right-click: choose a mute profile, edit the profiles.")
                    .arg(name.isEmpty() ? tr("(default)") : name)
-                   .arg(qRound(profil.zielPegel * 100.0))
-                   .arg(static_cast<double>(profil.ausblendeMs) / 1000.0, 0, 'f', 1)
-                   .arg(static_cast<double>(profil.einblendeMs) / 1000.0, 0, 'f', 1));
+                   .arg(qRound(profile.targetLevel * 100.0))
+                   .arg(static_cast<double>(profile.fadeOutMs) / 1000.0, 0, 'f', 1)
+                   .arg(static_cast<double>(profile.fadeInMs) / 1000.0, 0, 'f', 1));
 }
 
-void MuteKnopf::waehleProfil(const QString& name)
+void MuteButton::selectProfile(const QString& name)
 {
-    muteprofile::setGewaehlt(name);
-    MuteSchalter::instanz().ladeProfil();
+    muteprofile::setSelected(name);
+    MuteSwitch::instance().loadProfile();
 }
 
-void MuteKnopf::oeffneProfile()
+void MuteButton::openProfiles()
 {
-    MuteProfilDialog dialog(this);
+    MuteProfileDialog dialog(this);
     dialog.exec();
-    MuteSchalter::instanz().ladeProfil();
-    zeigeStand();
+    MuteSwitch::instance().loadProfile();
+    showStatus();
 }
 
-void MuteKnopf::contextMenuEvent(QContextMenuEvent* event)
+void MuteButton::contextMenuEvent(QContextMenuEvent* event)
 {
     QMenu menu(this);
-    const QString gewaehlt = muteprofile::gewaehlt();
-    QAction* vorgabe = menu.addAction(tr("(default)"));
-    vorgabe->setCheckable(true);
-    vorgabe->setChecked(gewaehlt.isEmpty());
-    connect(vorgabe, &QAction::triggered, this, [this] {
-        waehleProfil(QString());
-        zeigeStand();
+    const QString selected = muteprofile::selected();
+    QAction* defaultValue = menu.addAction(tr("(default)"));
+    defaultValue->setCheckable(true);
+    defaultValue->setChecked(selected.isEmpty());
+    connect(defaultValue, &QAction::triggered, this, [this] {
+        selectProfile(QString());
+        showStatus();
     });
-    for (const muteprofile::Eintrag& e : muteprofile::liste())
+    for (const muteprofile::Entry& e : muteprofile::list())
     {
         QAction* a = menu.addAction(e.name);
         a->setCheckable(true);
-        a->setChecked(QString::compare(e.name, gewaehlt, Qt::CaseInsensitive) == 0);
+        a->setChecked(QString::compare(e.name, selected, Qt::CaseInsensitive) == 0);
         connect(a, &QAction::triggered, this, [this, name = e.name] {
-            waehleProfil(name);
-            zeigeStand();
+            selectProfile(name);
+            showStatus();
         });
     }
     menu.addSeparator();
-    menu.addAction(tr("Edit mute profiles..."), this, [this] { oeffneProfile(); });
-    lumi::ui::zeigeMenue(menu, event->globalPos());
+    menu.addAction(tr("Edit mute profiles..."), this, [this] { openProfiles(); });
+    lumi::ui::showMenu(menu, event->globalPos());
 }
 
 // =============================================================================
@@ -119,188 +119,188 @@ void MuteKnopf::contextMenuEvent(QContextMenuEvent* event)
 namespace
 {
 /// Eintrag der Formen-Liste fuer eine Form, die kein Preset ist.
-const QString kEigeneForm = QStringLiteral("<custom>");
+const QString kOwnShape = QStringLiteral("<custom>");
 }  // namespace
 
-MuteProfilDialog::MuteProfilDialog(QWidget* parent) : QDialog(parent)
+MuteProfileDialog::MuteProfileDialog(QWidget* parent) : QDialog(parent)
 {
     setWindowTitle(tr("Mute Profiles"));
     auto* root = new QVBoxLayout(this);
 
-    auto* oben = new QHBoxLayout();
-    oben->addWidget(new QLabel(tr("Profile:"), this));
-    m_liste = new QComboBox(this);
-    m_liste->setObjectName(QStringLiteral("muteProfilListe"));
-    m_liste->setToolTip(tr("The mute profile the Mute button uses. Built-in profiles come first, "
+    auto* top = new QHBoxLayout();
+    top->addWidget(new QLabel(tr("Profile:"), this));
+    m_list = new QComboBox(this);
+    m_list->setObjectName(QStringLiteral("muteProfilListe"));
+    m_list->setToolTip(tr("The mute profile the Mute button uses. Built-in profiles come first, "
                            "your own follow."));
-    oben->addWidget(m_liste, 1);
-    root->addLayout(oben);
+    top->addWidget(m_list, 1);
+    root->addLayout(top);
 
-    auto* felder = new QFormLayout();
-    m_pegel = new QDoubleSpinBox(this);
-    m_pegel->setObjectName(QStringLiteral("mutePegel"));
-    m_pegel->setRange(0.0, 100.0);
-    m_pegel->setDecimals(0);
-    m_pegel->setSuffix(QStringLiteral(" %"));
-    m_pegel->setToolTip(tr("The level the sound is lowered to. 0 % = silent; 20 % keeps the music "
+    auto* fields = new QFormLayout();
+    m_level = new QDoubleSpinBox(this);
+    m_level->setObjectName(QStringLiteral("mutePegel"));
+    m_level->setRange(0.0, 100.0);
+    m_level->setDecimals(0);
+    m_level->setSuffix(QStringLiteral(" %"));
+    m_level->setToolTip(tr("The level the sound is lowered to. 0 % = silent; 20 % keeps the music "
                            "quietly under an announcement."));
-    felder->addRow(tr("Level while muted:"), m_pegel);
+    fields->addRow(tr("Level while muted:"), m_level);
 
-    const auto zeile = [this, felder](const QString& titel, QDoubleSpinBox*& dauer, QComboBox*& form,
-                                      const char* nameDauer, const char* nameForm, const QString& tipp) {
-        auto* reihe = new QHBoxLayout();
-        dauer = new QDoubleSpinBox(this);
-        dauer->setObjectName(QString::fromLatin1(nameDauer));
-        dauer->setRange(0.0, 60.0);
-        dauer->setDecimals(1);
-        dauer->setSingleStep(0.1);
-        dauer->setSuffix(QStringLiteral(" s"));
-        dauer->setToolTip(tipp);
-        reihe->addWidget(dauer);
+    const auto row = [this, fields](const QString& title, QDoubleSpinBox*& duration, QComboBox*& form,
+                                      const char* durationName, const char* nameForm, const QString& tip) {
+        auto* series = new QHBoxLayout();
+        duration = new QDoubleSpinBox(this);
+        duration->setObjectName(QString::fromLatin1(durationName));
+        duration->setRange(0.0, 60.0);
+        duration->setDecimals(1);
+        duration->setSingleStep(0.1);
+        duration->setSuffix(QStringLiteral(" s"));
+        duration->setToolTip(tip);
+        series->addWidget(duration);
         form = new QComboBox(this);
         form->setObjectName(QString::fromLatin1(nameForm));
         form->setToolTip(tr("The curve of this fade — the fade presets of the Composer."));
-        for (const formpresets::Eintrag& e : formpresets::liste(FormArt::Blende)) form->addItem(e.name, e.name);
-        reihe->addWidget(form, 1);
-        felder->addRow(titel, reihe);
+        for (const formpresets::Entry& e : formpresets::list(FormArt::Fade)) form->addItem(e.name, e.name);
+        series->addWidget(form, 1);
+        fields->addRow(title, series);
     };
-    zeile(tr("Fade out:"), m_aus, m_ausForm, "muteAus", "muteAusForm",
+    row(tr("Fade out:"), m_fadeOut, m_fadeOutShape, "muteAus", "muteAusForm",
           tr("How long the sound takes to go down. 0 = at once."));
-    zeile(tr("Fade in:"), m_ein, m_einForm, "muteEin", "muteEinForm",
+    row(tr("Fade in:"), m_fadeIn, m_fadeInShape, "muteEin", "muteEinForm",
           tr("How long the sound takes to come back. 0 = at once."));
 
     m_visuals = new QCheckBox(tr("Visuals follow"), this);
     m_visuals->setObjectName(QStringLiteral("muteVisuals"));
     m_visuals->setToolTip(tr("Off: the visuals keep reacting to the full music while it is lowered.\n"
                              "On: they calm down with the sound."));
-    felder->addRow(QString(), m_visuals);
-    root->addLayout(felder);
+    fields->addRow(QString(), m_visuals);
+    root->addLayout(fields);
 
-    auto* unten = new QHBoxLayout();
-    auto* sichern = new QPushButton(tr("Save As..."), this);
-    sichern->setObjectName(QStringLiteral("muteSaveAs"));
-    sichern->setToolTip(tr("Saves these settings as your own mute profile and selects it."));
-    unten->addWidget(sichern);
-    m_loeschen = new QPushButton(tr("Delete"), this);
-    m_loeschen->setObjectName(QStringLiteral("muteDelete"));
-    m_loeschen->setToolTip(tr("Deletes the selected profile. Only your own profiles can be deleted."));
-    unten->addWidget(m_loeschen);
-    unten->addStretch(1);
-    auto* schliessen = new QPushButton(tr("Close"), this);
-    schliessen->setDefault(true);
-    unten->addWidget(schliessen);
-    root->addLayout(unten);
+    auto* bottom = new QHBoxLayout();
+    auto* save = new QPushButton(tr("Save As..."), this);
+    save->setObjectName(QStringLiteral("muteSaveAs"));
+    save->setToolTip(tr("Saves these settings as your own mute profile and selects it."));
+    bottom->addWidget(save);
+    m_delete = new QPushButton(tr("Delete"), this);
+    m_delete->setObjectName(QStringLiteral("muteDelete"));
+    m_delete->setToolTip(tr("Deletes the selected profile. Only your own profiles can be deleted."));
+    bottom->addWidget(m_delete);
+    bottom->addStretch(1);
+    auto* closeButton = new QPushButton(tr("Close"), this);
+    closeButton->setDefault(true);
+    bottom->addWidget(closeButton);
+    root->addLayout(bottom);
 
-    connect(schliessen, &QPushButton::clicked, this, &QDialog::accept);
-    connect(m_liste, QOverload<int>::of(&QComboBox::activated), this, [this](int) {
-        muteprofile::setGewaehlt(m_liste->currentData().toString());
-        ladeGewaehltes();
+    connect(closeButton, &QPushButton::clicked, this, &QDialog::accept);
+    connect(m_list, QOverload<int>::of(&QComboBox::activated), this, [this](int) {
+        muteprofile::setSelected(m_list->currentData().toString());
+        loadSelected();
     });
-    connect(sichern, &QPushButton::clicked, this, [this] {
+    connect(save, &QPushButton::clicked, this, [this] {
         bool ok = false;
-        const QString vorschlag =
-            muteprofile::gewaehlt().isEmpty() ? tr("My mute") : muteprofile::gewaehlt();
+        const QString suggestion =
+            muteprofile::selected().isEmpty() ? tr("My mute") : muteprofile::selected();
         const QString name = QInputDialog::getText(this, tr("Save Mute Profile"), tr("Name:"),
-                                                   QLineEdit::Normal, vorschlag, &ok);
+                                                   QLineEdit::Normal, suggestion, &ok);
         if (!ok) return;
-        if (!speichereAls(name))
+        if (!saveAs(name))
             QMessageBox::warning(this, tr("Save Mute Profile"), tr("Could not save \"%1\".").arg(name));
     });
-    connect(m_loeschen, &QPushButton::clicked, this, [this] {
-        const muteprofile::Eintrag e = muteprofile::finde(m_liste->currentData().toString());
-        if (e.pfad.isEmpty() || e.mitgeliefert) return;
+    connect(m_delete, &QPushButton::clicked, this, [this] {
+        const muteprofile::Entry e = muteprofile::find(m_list->currentData().toString());
+        if (e.filePath.isEmpty() || e.bundled) return;
         if (QMessageBox::question(this, tr("Delete Mute Profile"),
                                   tr("Delete your mute profile \"%1\"?").arg(e.name)) != QMessageBox::Yes)
             return;
-        if (muteprofile::loesche(e)) muteprofile::setGewaehlt(QString());
-        fuelleListe(muteprofile::gewaehlt());
-        ladeGewaehltes();
+        if (muteprofile::deleteKit(e)) muteprofile::setSelected(QString());
+        fillList(muteprofile::selected());
+        loadSelected();
     });
 
-    fuelleListe(muteprofile::gewaehlt());
-    ladeGewaehltes();
+    fillList(muteprofile::selected());
+    loadSelected();
 }
 
-void MuteProfilDialog::fuelleListe(const QString& waehle)
+void MuteProfileDialog::fillList(const QString& select)
 {
-    m_liste->clear();
-    m_liste->addItem(tr("(default)"), QString());
-    for (const muteprofile::Eintrag& e : muteprofile::liste())
-        m_liste->addItem(e.mitgeliefert ? e.name : tr("%1 (yours)").arg(e.name), e.name);
+    m_list->clear();
+    m_list->addItem(tr("(default)"), QString());
+    for (const muteprofile::Entry& e : muteprofile::list())
+        m_list->addItem(e.bundled ? e.name : tr("%1 (yours)").arg(e.name), e.name);
     int index = 0;
-    for (int i = 0; i < m_liste->count(); ++i)
-        if (QString::compare(m_liste->itemData(i).toString(), waehle, Qt::CaseInsensitive) == 0) index = i;
-    m_liste->setCurrentIndex(index);
+    for (int i = 0; i < m_list->count(); ++i)
+        if (QString::compare(m_list->itemData(i).toString(), select, Qt::CaseInsensitive) == 0) index = i;
+    m_list->setCurrentIndex(index);
 }
 
-void MuteProfilDialog::ladeGewaehltes()
+void MuteProfileDialog::loadSelected()
 {
-    zeige(muteprofile::gewaehltesProfil());
-    const muteprofile::Eintrag e = muteprofile::finde(m_liste->currentData().toString());
-    m_loeschen->setEnabled(!e.pfad.isEmpty() && !e.mitgeliefert);
+    showState(muteprofile::selectedProfile());
+    const muteprofile::Entry e = muteprofile::find(m_list->currentData().toString());
+    m_delete->setEnabled(!e.filePath.isEmpty() && !e.bundled);
 }
 
-void MuteProfilDialog::zeigeForm(QComboBox* wahl, const Pegelform& form)
+void MuteProfileDialog::showShape(QComboBox* choice, const LevelShape& form)
 {
     // ein frueherer Eintrag „(custom)" geht
-    if (const int alt = wahl->findData(kEigeneForm); alt >= 0) wahl->removeItem(alt);
-    for (int i = 0; i < wahl->count(); ++i)
+    if (const int old = choice->findData(kOwnShape); old >= 0) choice->removeItem(old);
+    for (int i = 0; i < choice->count(); ++i)
     {
-        Pegelform preset;
-        const formpresets::Eintrag e = formpresets::finde(FormArt::Blende, wahl->itemData(i).toString());
-        if (!e.pfad.isEmpty() && formpresets::lade(e.pfad, FormArt::Blende, preset) && gleich(preset, form))
+        LevelShape preset;
+        const formpresets::Entry e = formpresets::find(FormArt::Fade, choice->itemData(i).toString());
+        if (!e.filePath.isEmpty() && formpresets::load(e.filePath, FormArt::Fade, preset) && same(preset, form))
         {
-            wahl->setCurrentIndex(i);
+            choice->setCurrentIndex(i);
             return;
         }
     }
     // keine der Listen-Formen: sie bleibt erhalten und heisst „(custom)"
-    wahl->addItem(tr("(custom)"), kEigeneForm);
-    wahl->setCurrentIndex(wahl->count() - 1);
+    choice->addItem(tr("(custom)"), kOwnShape);
+    choice->setCurrentIndex(choice->count() - 1);
 }
 
-Pegelform MuteProfilDialog::formVon(const QComboBox* wahl, const Pegelform& sonst)
+LevelShape MuteProfileDialog::shapeOf(const QComboBox* choice, const LevelShape& fallback)
 {
-    const QString name = wahl->currentData().toString();
-    if (name == kEigeneForm) return sonst;
-    Pegelform form;
-    const formpresets::Eintrag e = formpresets::finde(FormArt::Blende, name);
-    if (!e.pfad.isEmpty() && formpresets::lade(e.pfad, FormArt::Blende, form)) return form;
-    return sonst;
+    const QString name = choice->currentData().toString();
+    if (name == kOwnShape) return fallback;
+    LevelShape form;
+    const formpresets::Entry e = formpresets::find(FormArt::Fade, name);
+    if (!e.filePath.isEmpty() && formpresets::load(e.filePath, FormArt::Fade, form)) return form;
+    return fallback;
 }
 
-void MuteProfilDialog::zeige(const MuteProfil& profil)
+void MuteProfileDialog::showState(const MuteProfile& profile)
 {
-    m_geladen = profil;
-    m_pegel->setValue(profil.zielPegel * 100.0);
-    m_aus->setValue(static_cast<double>(profil.ausblendeMs) / 1000.0);
-    m_ein->setValue(static_cast<double>(profil.einblendeMs) / 1000.0);
-    zeigeForm(m_ausForm, profil.ausblendeForm);
-    zeigeForm(m_einForm, profil.einblendeForm);
-    m_visuals->setChecked(profil.visualsFolgen);
+    m_loaded = profile;
+    m_level->setValue(profile.targetLevel * 100.0);
+    m_fadeOut->setValue(static_cast<double>(profile.fadeOutMs) / 1000.0);
+    m_fadeIn->setValue(static_cast<double>(profile.fadeInMs) / 1000.0);
+    showShape(m_fadeOutShape, profile.fadeOutShape);
+    showShape(m_fadeInShape, profile.fadeInShape);
+    m_visuals->setChecked(profile.visualsFollow);
 }
 
-MuteProfil MuteProfilDialog::profil() const
+MuteProfile MuteProfileDialog::profile() const
 {
-    MuteProfil p;
-    p.zielPegel = m_pegel->value() / 100.0;
-    p.ausblendeMs = static_cast<std::int64_t>(m_aus->value() * 1000.0 + 0.5);
-    p.einblendeMs = static_cast<std::int64_t>(m_ein->value() * 1000.0 + 0.5);
-    p.ausblendeForm = formVon(m_ausForm, m_geladen.ausblendeForm);
-    p.einblendeForm = formVon(m_einForm, m_geladen.einblendeForm);
-    p.visualsFolgen = m_visuals->isChecked();
-    p.richte();
+    MuteProfile p;
+    p.targetLevel = m_level->value() / 100.0;
+    p.fadeOutMs = static_cast<std::int64_t>(m_fadeOut->value() * 1000.0 + 0.5);
+    p.fadeInMs = static_cast<std::int64_t>(m_fadeIn->value() * 1000.0 + 0.5);
+    p.fadeOutShape = shapeOf(m_fadeOutShape, m_loaded.fadeOutShape);
+    p.fadeInShape = shapeOf(m_fadeInShape, m_loaded.fadeInShape);
+    p.visualsFollow = m_visuals->isChecked();
+    p.sanitize();
     return p;
 }
 
-bool MuteProfilDialog::speichereAls(const QString& name)
+bool MuteProfileDialog::saveAs(const QString& name)
 {
-    QString pfad;
-    if (!muteprofile::speichere(name, profil(), &pfad)) return false;
-    const QString gespeichert = QFileInfo(pfad).completeBaseName();
-    muteprofile::setGewaehlt(gespeichert);
-    fuelleListe(gespeichert);
-    ladeGewaehltes();
+    QString filePath;
+    if (!muteprofile::save(name, profile(), &filePath)) return false;
+    const QString saved = QFileInfo(filePath).completeBaseName();
+    muteprofile::setSelected(saved);
+    fillList(saved);
+    loadSelected();
     return true;
 }
 

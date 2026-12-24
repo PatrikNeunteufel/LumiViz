@@ -60,7 +60,7 @@ public:
     ~AudioBrowserPanel() override;
 
     /// Kantenlaenge der Listen-Icons (Cover brauchen mehr als 16 px).
-    static constexpr int kIconKante = 32;
+    static constexpr int kIconEdge = 32;
 
     [[nodiscard]] int preferredArea() const override;
 
@@ -73,16 +73,16 @@ public:
         Type_Loop = 3  ///< eine `.lvloop` (S109)
     };
     /// Die Endung der Loop-Dateien (klein, ohne Punkt).
-    static constexpr const char* kLoopEndung = "lvloop";
+    static constexpr const char* kLoopExtension = "lvloop";
 
     /// Der laufende Titel, wie der Player ihn gemeldet hat (leer = keiner).
-    [[nodiscard]] const QString& aktuellerTitel() const { return m_aktuell; }
+    [[nodiscard]] const QString& currentTitle() const { return m_current; }
     /// Ordner, den der Browser gerade zeigt.
-    [[nodiscard]] QString ordner() const { return m_dir.absolutePath(); }
+    [[nodiscard]] QString folder() const { return m_dir.absolutePath(); }
     /// In den Ordner des laufenden Titels wechseln und ihn markieren (S93,
     /// Knopf ◎ — wie im Effect Browser). Loest dafuer einen Suchtext, der ihn
     /// verdeckt. false = kein Titel / Datei fehlt.
-    bool springeZumAktuellenTitel();
+    bool jumpToCurrentTitle();
 
 protected:
     void onActivate() override;
@@ -102,14 +102,14 @@ private:
     /// Den laufenden Titel uebernehmen (S93, wie der Effect Browser das
     /// laufende Preset): merken und, wenn die Liste ihn zeigt, markieren. Der
     /// Ordner des Browsers bleibt, wo er ist.
-    void merkeAktuellenTitel(const QString& pfad);
+    void rememberCurrentTitle(const QString& filePath);
     /// Den laufenden Titel in der Liste markieren, ohne ihn zu spielen.
-    void markiereAktuellenTitel();
-    void aktualisiereSprungKnopf();
+    void markCurrentTitle();
+    void updateJumpButton();
 
-    QString m_aktuell;  ///< laufender Titel (leer = keiner)
+    QString m_current;  ///< laufender Titel (leer = keiner)
     /// Permanent: der Titel wird auch gemerkt, wenn das Panel nie sichtbar war.
-    IEventBus::SubscriberHandle m_titelSubscription;
+    IEventBus::SubscriberHandle m_titleSubscription;
 
     QLineEdit* m_pPathEdit = nullptr;
     QPushButton* m_pJumpButton = nullptr;  ///< ◎ zum laufenden Titel (S93)
@@ -123,7 +123,7 @@ private:
 
     /// Cover als Icon (S84): eingebettet → Ordnerbild → Typ-Icon. Geladen im
     /// Hintergrund; das Typ-Icon steht, bis (und falls) ein Cover kommt.
-    std::unique_ptr<lumi::audio::CoverLoader> m_coverLader;
-    int m_coverAuftrag = 0;
-    QHash<QString, QListWidgetItem*> m_eintragNachPfad;  ///< fuer eintreffende Cover
+    std::unique_ptr<lumi::audio::CoverLoader> m_coverLoader;
+    int m_coverJob = 0;
+    QHash<QString, QListWidgetItem*> m_entryByPath;  ///< fuer eintreffende Cover
 };

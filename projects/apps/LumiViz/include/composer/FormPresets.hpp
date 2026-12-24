@@ -33,40 +33,40 @@
 namespace lumi::composer::formpresets
 {
 
-struct Eintrag
+struct Entry
 {
     QString name;               ///< Anzeigename (= Dateiname ohne Endung)
-    QString pfad;               ///< absolut; leer = gibt es nicht
-    bool mitgeliefert = false;  ///< aus `asset/` — nicht ueberschreibbar
+    QString filePath;               ///< absolut; leer = gibt es nicht
+    bool bundled = false;  ///< aus `asset/` — nicht ueberschreibbar
 };
 
 /// Endung der Presets dieser Art, mit Punkt.
-[[nodiscard]] const char* endung(FormArt art);
+[[nodiscard]] const char* extension(FormArt art);
 
 /// Alle Presets der Art: erst die mitgelieferten, dann die eigenen, je nach
 /// Namen sortiert. Ein eigenes mit dem Namen eines mitgelieferten verdraengt es.
-[[nodiscard]] std::vector<Eintrag> liste(FormArt art);
+[[nodiscard]] std::vector<Entry> list(FormArt art);
 
 /// Eintrag mit diesem Namen (ohne Gross/Klein); leerer Pfad = gibt es nicht.
-[[nodiscard]] Eintrag finde(FormArt art, const QString& name);
+[[nodiscard]] Entry find(FormArt art, const QString& name);
 
 /// Ein Preset lesen. false = unlesbar, kein Kurven-Preset oder eines der
 /// anderen Art — `form` bleibt dann, wie sie war.
-[[nodiscard]] bool lade(const QString& pfad, FormArt art, Pegelform& form);
+[[nodiscard]] bool load(const QString& filePath, FormArt art, LevelShape& form);
 
 /// `form` als eigenes Preset ihrer Art speichern (der Name wird bereinigt,
 /// eine gleichnamige eigene Datei ueberschrieben). false = ungueltiger Name
 /// oder Schreibfehler.
-[[nodiscard]] bool speichere(const QString& name, const Pegelform& form, QString* pfad = nullptr);
+[[nodiscard]] bool save(const QString& name, const LevelShape& form, QString* filePath = nullptr);
 
 /// Ein eigenes Preset loeschen. Mitgelieferte werden NICHT geloescht.
-[[nodiscard]] bool loesche(FormArt art, const Eintrag& eintrag);
+[[nodiscard]] bool deleteEntry(FormArt art, const Entry& entry);
 
-[[nodiscard]] QString benutzerOrdner(FormArt art);  ///< wird nicht angelegt
-[[nodiscard]] QString assetOrdner(FormArt art);     ///< leer, wenn nicht gefunden
+[[nodiscard]] QString userFolder(FormArt art);  ///< wird nicht angelegt
+[[nodiscard]] QString assetFolder(FormArt art);     ///< leer, wenn nicht gefunden
 
 /// Test-Haken: Unterordner `user/` und `asset/` unter `wurzel`; leer =
 /// normales Verhalten.
-void setzeWurzelFuerTests(const QString& wurzel);
+void setRootForTests(const QString& root);
 
 }  // namespace lumi::composer::formpresets

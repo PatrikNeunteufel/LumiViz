@@ -160,7 +160,7 @@ public:
      * @param retire vorige Bildquelle; wird auf dem Render-Thread aufgeraeumt
      *               und GELOESCHT
      */
-    void setBildquelle(IVisualizer* quelle, std::unique_ptr<IVisualizer> retire);
+    void setImageSource(IVisualizer* source, std::unique_ptr<IVisualizer> retire);
 
     /**
      * @brief Change frame pacing (swap interval is applied on the thread)
@@ -217,7 +217,7 @@ private:
     QMutex& m_renderMutex;
 
     /// Diagnose (S84): Runden, in denen makeCurrent scheiterte (nur Render-Thread).
-    int m_wartendeFrames = 0;
+    int m_waitingFrames = 0;
 
     // Loop state (m_mutex)
     QMutex m_mutex;
@@ -236,9 +236,9 @@ private:
     std::unique_ptr<IVisualizer> m_pendingRetire;
 
     // Composer-Naht R3: Bildquellen-Kommando (m_mutex)
-    bool m_hasQuelle = false;
-    IVisualizer* m_pendingQuelle = nullptr;
-    std::vector<std::unique_ptr<IVisualizer>> m_pendingQuelleRetire;
+    bool m_hasSource = false;
+    IVisualizer* m_pendingSource = nullptr;
+    std::vector<std::unique_ptr<IVisualizer>> m_pendingSourceRetire;
 
     // Pacing command (m_mutex)
     RenderPacing m_pacing = RenderPacing::Limited;
@@ -260,5 +260,5 @@ private:
 
     // Render-thread-only state
     IVisualizer* m_current = nullptr;  ///< non-owning (facade owns)
-    IVisualizer* m_quelle = nullptr;   ///< Composer-Naht R3; non-owning (facade owns)
+    IVisualizer* m_source = nullptr;   ///< Composer-Naht R3; non-owning (facade owns)
 };

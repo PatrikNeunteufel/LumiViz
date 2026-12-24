@@ -190,12 +190,12 @@ TEST_CASE("Loop Akkord Dialog 26e-3: der Dialog Edit chord — Griffbrett mit de
     CHECK(dialog.hint().isEmpty());  // die Aenderung nimmt den Hinweis weg
     // Rechtsklick auf einen Punkt: das Menue der Finger
     QStringList eintraege;
-    lumi::ui::setzeMenueBeobachterFuerTests([&](QMenu& menue) -> QAction* {
+    lumi::ui::setMenuObserverForTests([&](QMenu& menue) -> QAction* {
         for (QAction* a : menue.actions()) eintraege << a->text();
         return menue.actions().at(3);  // Finger 3
     });
     klicke(brett, lage().point(1, 3), Qt::RightButton);
-    lumi::ui::setzeMenueBeobachterFuerTests({});
+    lumi::ui::setMenuObserverForTests({});
     CHECK(eintraege == QStringList{QStringLiteral("No finger"), QStringLiteral("Finger 1"), QStringLiteral("Finger 2"),
                                    QStringLiteral("Finger 3"), QStringLiteral("Finger 4")});
     CHECK(dialog.chord().finger[1] == 3);
@@ -284,7 +284,7 @@ TEST_CASE("Loop Akkord Dialog 26e-3: im Fenster — New, Edit (Vorlage und eigen
     fenster.reread();
 
     // New: der Dialog kommt mit einem leeren Griffbild dieser Stimmung
-    lumi::ui::setzeDialogBeobachterFuerTests([](QDialog& d) {
+    lumi::ui::setDialogObserverForTests([](QDialog& d) {
         auto& dialog = dynamic_cast<ChordDialog&>(d);
         CHECK(dialog.chord().emptyStrings == standard().openNote);
         CHECK(dialog.chord().frets == std::vector<int>(6, -1));
@@ -306,7 +306,7 @@ TEST_CASE("Loop Akkord Dialog 26e-3: im Fenster — New, Edit (Vorlage und eigen
     REQUIRE(fenster.select(QStringLiteral("guitar/c_major_1")));
     REQUIRE(fenster.shiftFrets(2));
     QString titel;
-    lumi::ui::setzeDialogBeobachterFuerTests([&](QDialog& d) {
+    lumi::ui::setDialogObserverForTests([&](QDialog& d) {
         auto& dialog = dynamic_cast<ChordDialog&>(d);
         titel = dialog.windowTitle();
         CHECK(dialog.chord().frets == std::vector<int>{-1, 5, 4, 2, 3, 2});
@@ -321,7 +321,7 @@ TEST_CASE("Loop Akkord Dialog 26e-3: im Fenster — New, Edit (Vorlage und eigen
     CHECK(vorlage.frets == std::vector<int>{-1, 3, 2, 0, 1, 0});  // die Vorlage bleibt
 
     // Edit an einem eigenen: es ersetzt sich, kein neues
-    lumi::ui::setzeDialogBeobachterFuerTests([&](QDialog& d) {
+    lumi::ui::setDialogObserverForTests([&](QDialog& d) {
         auto& dialog = dynamic_cast<ChordDialog&>(d);
         titel = dialog.windowTitle();
         dialog.setTitle(QStringLiteral("D shape"));
@@ -336,7 +336,7 @@ TEST_CASE("Loop Akkord Dialog 26e-3: im Fenster — New, Edit (Vorlage und eigen
     CHECK(ersetzt.title == QStringLiteral("D shape"));
     CHECK(QDir(wegwerf.ordner.path()).entryList({QStringLiteral("*.lvchord")}).size() == 2);
     // Cancel speichert nichts
-    lumi::ui::setzeDialogBeobachterFuerTests([](QDialog&) { return static_cast<int>(QDialog::Rejected); });
+    lumi::ui::setDialogObserverForTests([](QDialog&) { return static_cast<int>(QDialog::Rejected); });
     CHECK_FALSE(fenster.edit());
     CHECK_FALSE(fenster.fresh());
 
@@ -349,16 +349,16 @@ TEST_CASE("Loop Akkord Dialog 26e-3: im Fenster — New, Edit (Vorlage und eigen
     fenster.setFavorite(true);
     REQUIRE(fenster.favorites().contains(QStringLiteral("user:c_3")));
     QString frage;
-    lumi::ui::setzeDialogBeobachterFuerTests([&](QDialog& d) {
+    lumi::ui::setDialogObserverForTests([&](QDialog& d) {
         frage = d.objectName();
         return static_cast<int>(QMessageBox::No);
     });
     CHECK_FALSE(fenster.deleteSelected());
     CHECK(frage == QStringLiteral("chordDeleteQuestion"));
     CHECK(QFileInfo::exists(ownChordFile(QStringLiteral("c_3"))));
-    lumi::ui::setzeDialogBeobachterFuerTests([](QDialog&) { return static_cast<int>(QMessageBox::Yes); });
+    lumi::ui::setDialogObserverForTests([](QDialog&) { return static_cast<int>(QMessageBox::Yes); });
     REQUIRE(fenster.deleteSelected());
-    lumi::ui::setzeDialogBeobachterFuerTests({});
+    lumi::ui::setDialogObserverForTests({});
     CHECK_FALSE(QFileInfo::exists(ownChordFile(QStringLiteral("c_3"))));
     CHECK_FALSE(fenster.favorites().contains(QStringLiteral("user:c_3")));
     CHECK(fenster.treeRows().back() == QStringLiteral("Your chords (2)"));

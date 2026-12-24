@@ -34,7 +34,7 @@ namespace lumi::composer
 /// Wie ein Clip auf das trifft, was unter ihm liegt. Jede Art nimmt einen
 /// Pegel: `ergebnis = mix(unten, art(unten, oben), pegel)` — Pegel 0 laesst
 /// das Untere stehen, Pegel 1 ist die volle Mischart.
-enum class Mischart : int
+enum class MixMode : int
 {
     Normal = 0,    ///< das Obere ersetzt das Untere (mit Pegel: ueberblenden)
     Additive = 1,  ///< unten + oben, begrenzt
@@ -45,74 +45,74 @@ enum class Mischart : int
     Xor = 6,       ///< je Farbkanal bitweise
 };
 
-inline constexpr int kMischarten = 7;
+inline constexpr int kBlendModes = 7;
 
 /// Name der Mischart fuer die Oberflaeche (englisch, wie die App).
-[[nodiscard]] const char* mischartName(Mischart art);
+[[nodiscard]] const char* mixModeName(MixMode art);
 
 /**
  * Das Bild eines Renderers: ein Framebuffer-Objekt in Fenstergroesse, in das
  * der Renderer seinen Present legt (Composer-Naht R1) — samt Render Scale und
  * Post-Bloom, also genau so, wie er allein am Fenster stuende.
  */
-class Leinwand
+class Canvas
 {
 public:
-    Leinwand();
-    ~Leinwand();
-    Leinwand(const Leinwand&) = delete;
-    Leinwand& operator=(const Leinwand&) = delete;
+    Canvas();
+    ~Canvas();
+    Canvas(const Canvas&) = delete;
+    Canvas& operator=(const Canvas&) = delete;
 
     /// Ein Bild des Renderers in diese Leinwand rechnen. Setzt Present-Ziel
     /// und Viewport, ruft `render`, stellt das Present-Ziel danach wieder auf
     /// das Fenster. Braucht einen aktuellen GL-Kontext.
-    void rendere(MultiEffectVisualizer& renderer, float deltaSekunden, QSize groesse);
+    void render(MultiEffectVisualizer& renderer, float deltaSeconds, QSize size);
 
-    [[nodiscard]] unsigned int textur() const;
+    [[nodiscard]] unsigned int texture() const;
     [[nodiscard]] unsigned int framebuffer() const;
-    [[nodiscard]] QSize groesse() const;
-    [[nodiscard]] QImage bild() const;
+    [[nodiscard]] QSize size() const;
+    [[nodiscard]] QImage image() const;
 
 private:
     std::unique_ptr<QOpenGLFramebufferObject> m_fbo;
 };
 
-class Mischer
+class Mixer
 {
 public:
-    Mischer();
-    ~Mischer();
-    Mischer(const Mischer&) = delete;
-    Mischer& operator=(const Mischer&) = delete;
+    Mixer();
+    ~Mixer();
+    Mixer(const Mixer&) = delete;
+    Mixer& operator=(const Mixer&) = delete;
 
     /// Neues Bild beginnen: Groesse sicherstellen, Grund schwarz.
     /// false = GL-Mittel liessen sich nicht anlegen.
-    bool beginne(QSize groesse);
+    bool begin(QSize size);
     /// Eine Textur ueber das bisher Gemischte legen. Pegel <= 0 tut nichts.
-    void lege(unsigned int textur, double pegel, Mischart art);
-    void lege(const Leinwand& bild, double pegel, Mischart art)
+    void blend(unsigned int texture, double level, MixMode art);
+    void blend(const Canvas& image, double level, MixMode art)
     {
-        lege(bild.textur(), pegel, art);
+        blend(image.texture(), level, art);
     }
 
     /// Framebuffer, der das Gemischte haelt — gebunden kann ein Renderer die
     /// Karaoke-Ebene darueberlegen (`legeKaraokeEbeneAuf`).
     [[nodiscard]] unsigned int framebuffer() const;
-    void binde();
-    [[nodiscard]] unsigned int textur() const;
-    [[nodiscard]] QImage bild() const;
+    void bind();
+    [[nodiscard]] unsigned int texture() const;
+    [[nodiscard]] QImage image() const;
     /// Das Gemischte 1:1 in einen Framebuffer zeichnen (0 = das Fenster).
-    void zeichneIn(unsigned int framebuffer, QSize groesse);
+    void drawInto(unsigned int framebuffer, QSize size);
 
 private:
-    bool stelleSicher(QSize groesse);
-    void durchgang(unsigned int unten, unsigned int oben, double pegel, int art);
+    bool ensure(QSize size);
+    void drawPass(unsigned int bottom, unsigned int top, double level, int art);
 
     std::unique_ptr<QOpenGLShaderProgram> m_shader;
     std::unique_ptr<QOpenGLVertexArrayObject> m_vao;
     std::unique_ptr<QOpenGLBuffer> m_vbo;
-    std::unique_ptr<QOpenGLFramebufferObject> m_bild[2];
-    int m_aktuell = 0;
+    std::unique_ptr<QOpenGLFramebufferObject> m_image[2];
+    int m_current = 0;
 };
 
 }  // namespace lumi::composer

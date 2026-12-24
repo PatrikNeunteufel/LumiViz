@@ -108,15 +108,15 @@ TEST_SUITE("LoopMitlaufen")
 
     TEST_CASE("S127 W3 Achse: die Regel des Mitrollens fuer jede rollende Ansicht")
     {
-        using lumi::ui::Achse;
+        using lumi::ui::Axis;
         // stetig: die Marke in der Mitte (geklemmt wird vom Aufrufer)
-        CHECK(Achse::rollFuerMarke(Achse::Mitlaufen::Stetig, 500, 200, 0) == 400);
-        CHECK(Achse::rollFuerMarke(Achse::Mitlaufen::Stetig, 50, 200, 0) == -50);
+        CHECK(Axis::scrollForMarker(Axis::FollowPlayhead::Continuous, 500, 200, 0) == 400);
+        CHECK(Axis::scrollForMarker(Axis::FollowPlayhead::Continuous, 50, 200, 0) == -50);
         // seitenweise: nur wenn die Marke den Ausschnitt verlaesst, dann steht sie links
-        CHECK(Achse::rollFuerMarke(Achse::Mitlaufen::Seitenweise, 150, 200, 0) == 0);
-        CHECK(Achse::rollFuerMarke(Achse::Mitlaufen::Seitenweise, 200, 200, 0) == 200);
-        CHECK(Achse::rollFuerMarke(Achse::Mitlaufen::Seitenweise, 50, 200, 100) == 50);
+        CHECK(Axis::scrollForMarker(Axis::FollowPlayhead::PageWise, 150, 200, 0) == 0);
+        CHECK(Axis::scrollForMarker(Axis::FollowPlayhead::PageWise, 200, 200, 0) == 200);
+        CHECK(Axis::scrollForMarker(Axis::FollowPlayhead::PageWise, 50, 200, 100) == 50);
         // aus: bleiben
-        CHECK(Achse::rollFuerMarke(Achse::Mitlaufen::Aus, 900, 200, 30) == 30);
+        CHECK(Axis::scrollForMarker(Axis::FollowPlayhead::Off, 900, 200, 30) == 30);
     }
 }

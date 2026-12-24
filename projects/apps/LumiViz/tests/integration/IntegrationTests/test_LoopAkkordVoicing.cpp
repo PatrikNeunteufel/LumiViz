@@ -242,7 +242,7 @@ TEST_CASE("Loop Akkord Voicing 26f: das Fenster ohne Saiten — Galerie, Oktave,
     }
 
     // H: New — der Dialog mit der Klaviatur, Toene mit der Maus
-    lumi::ui::setzeDialogBeobachterFuerTests([](QDialog& d) {
+    lumi::ui::setDialogObserverForTests([](QDialog& d) {
         auto& dialog = dynamic_cast<ChordDialog&>(d);
         CHECK(dialog.isVoicing());
         CHECK(dialog.keyboardFrom() == 36);  // drei Oktaven ab dem C unter der Oktave 3
@@ -276,7 +276,7 @@ TEST_CASE("Loop Akkord Voicing 26f: das Fenster ohne Saiten — Galerie, Oktave,
         return dialog.result();
     });
     REQUIRE(fenster.fresh());
-    lumi::ui::setzeDialogBeobachterFuerTests({});
+    lumi::ui::setDialogObserverForTests({});
     CHECK(fenster.selected() == QStringLiteral("user:c"));
     const Chord gespeichert = hole(QStringLiteral("user:c"));
     CHECK_FALSE(gespeichert.isChordDiagram());

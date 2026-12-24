@@ -681,7 +681,7 @@ void CoreView::editList(const core_models::ParameterSpec& spec)
     table->resizeColumnsToContents();
     dialog.resize(std::clamp(table->horizontalHeader()->length() + 80, 420, 1100), 360);
 
-    if (lumi::ui::fuehreDialogAus(dialog) != QDialog::Accepted) return;
+    if (lumi::ui::executeDialog(dialog) != QDialog::Accepted) return;
     read();
     if (!(fresh == *list)) Q_EMIT valueChanged(qs(spec.name), core_models::Value(std::move(fresh)));
 }

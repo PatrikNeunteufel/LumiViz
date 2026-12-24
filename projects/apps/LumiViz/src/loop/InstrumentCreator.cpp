@@ -1777,7 +1777,7 @@ void InstrumentCreator::setupUI()
     });
     // Publish (Publish_Konzept.md P2 a): the saved file; a bundled one has none
     connect(m_publish, &QPushButton::clicked, this, [this] {
-        lumi::ui::veroeffentlicheAusFenster(this, lumi::package::Art::Instrument, m_file, changed());
+        lumi::ui::publishFromWindow(this, lumi::package::Art::Instrument, m_file, changed());
     });
     connect(m_keys, &KeyStrip::key, this, [this](int totalHeight) {
         m_repeatPitch = totalHeight;  // also without Repeat: with it, it starts later
@@ -1924,7 +1924,7 @@ void InstrumentCreator::showSources()
         settings.setValue(QLatin1String(kLastFolder), QFileInfo(filePath).absolutePath());
         (void)layersFrom(source);
     });
-    lumi::ui::zeigeMenue(menu, m_newFrom->mapToGlobal(QPoint(0, m_newFrom->height())));
+    lumi::ui::showMenu(menu, m_newFrom->mapToGlobal(QPoint(0, m_newFrom->height())));
 }
 
 void InstrumentCreator::openInstrument(const Instrument& instrument)
@@ -2536,7 +2536,7 @@ bool InstrumentCreator::askForLevel()
     keep->setObjectName(QStringLiteral("creatorLevelKeep"));
     QPushButton* cancel = prompt.addButton(QMessageBox::Cancel);
     prompt.setDefaultButton(matchAction);
-    (void)lumi::ui::fuehreDialogAus(prompt);
+    (void)lumi::ui::executeDialog(prompt);
     const QAbstractButton* selected = prompt.clickedButton();
     if (selected == nullptr || selected == cancel) return false;
     if (selected == matchAction) (void)match();
@@ -3111,7 +3111,7 @@ void InstrumentCreator::showAddMenu(QPoint bottom)
     connect(menu.addAction(tr("Drive")), &QAction::triggered, this, [this] { (void)insertDrive(); });
     // every layer has exactly one Envelope: it is there but cannot be added a second time
     menu.addAction(tr("Envelope — already in the path"))->setEnabled(false);
-    lumi::ui::zeigeMenue(menu, m_path->mapToGlobal(bottom));
+    lumi::ui::showMenu(menu, m_path->mapToGlobal(bottom));
 }
 
 void InstrumentCreator::showPath()
@@ -3470,7 +3470,7 @@ void InstrumentCreator::showShapeSelection()
     });
     menu.addSeparator();
     connect(menu.addAction(tr("New shape...")), &QAction::triggered, this, [this] { (void)openNewShape(true); });
-    lumi::ui::zeigeMenue(menu, m_shapeSelection->mapToGlobal(QPoint(0, m_shapeSelection->height())));
+    lumi::ui::showMenu(menu, m_shapeSelection->mapToGlobal(QPoint(0, m_shapeSelection->height())));
 }
 
 void InstrumentCreator::setUpShapeWindow()
@@ -3613,7 +3613,7 @@ void InstrumentCreator::showColorMenu(int slot, QPoint wo)
     automatic->setChecked(m_instrument.layers[static_cast<std::size_t>(slot)].color.isEmpty());
     automatic->setToolTip(tr("The colour of its waveform family — a Shape layer takes the colour of its contour"));
     connect(automatic, &QAction::triggered, this, [this, slot] { setLayerColor(slot, QString()); });
-    lumi::ui::zeigeMenue(menu, wo);
+    lumi::ui::showMenu(menu, wo);
 }
 
 QRect InstrumentCreator::colorDotRect(int slot) const
@@ -3719,7 +3719,7 @@ void InstrumentCreator::showSampleSelection()
     group(tr("My samples"), own);
     menu.addSeparator();
     connect(menu.addAction(tr("From file...")), &QAction::triggered, this, &InstrumentCreator::askForSampleFile);
-    lumi::ui::zeigeMenue(menu, m_sampleSelection->mapToGlobal(QPoint(0, m_sampleSelection->height())));
+    lumi::ui::showMenu(menu, m_sampleSelection->mapToGlobal(QPoint(0, m_sampleSelection->height())));
 }
 
 void InstrumentCreator::askForSampleFile()

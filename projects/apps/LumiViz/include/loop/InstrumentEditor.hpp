@@ -838,7 +838,7 @@ public:
     /// excerpt follows it (W3 a) — not while the scroll bar is being dragged.
     /// `beside`: the positions of the softer clips of the same loop in the composer,
     /// drawn paler (S130, W8 a); the excerpt follows only `step`.
-    void showMarker(double step, lumi::ui::Achse::Mitlaufen art, std::vector<double> beside = {});
+    void showMarker(double step, lumi::ui::Axis::FollowPlayhead art, std::vector<double> beside = {});
     /// The peak of the sum as long as something plays; below zero = no display.
     void setPeak(double peak);
     /// A sentence below the instrument row: why the keys stay silent right now

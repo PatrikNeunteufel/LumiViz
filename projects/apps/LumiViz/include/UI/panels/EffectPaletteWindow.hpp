@@ -69,10 +69,10 @@ public:
     /// Favoriten und „Recently used", wie sie gespeichert sind (S93) — fuer
     /// das Kontextmenue der Kette, das sie ohne dieses Fenster zeigt.
     /// Paletten-Indizes; was es in der Palette nicht mehr gibt, faellt weg.
-    [[nodiscard]] static QList<int> gespeicherteFavoriten();
-    [[nodiscard]] static QList<int> gespeicherteZuletzt();
+    [[nodiscard]] static QList<int> savedFavorites();
+    [[nodiscard]] static QList<int> savedRecent();
     /// `noteUsed` ohne Fenster: nur die gespeicherte Liste nachfuehren.
-    static void merkeBenutzt(int paletteIndex);
+    static void rememberUsed(int paletteIndex);
 
     /// Oeffnen bzw. nach vorn holen, Fokus in die Suche.
     void present();
@@ -80,7 +80,7 @@ public:
     /// Uebergeordneter Filter (S89, KE3): nur Eintraege, fuer die `erlaubt`
     /// true liefert, erscheinen ueberhaupt — unabhaengig von Suche und Chips.
     /// Rollen-Chips, hinter denen kein erlaubter Eintrag steht, verschwinden.
-    void setUebergeordneterFilter(bool (*erlaubt)(const EffectType&), const QString& titel);
+    void setParentFilter(bool (*allowed)(const EffectType&), const QString& title);
 
 signals:
     void addRequested(int paletteIndex);
@@ -113,7 +113,7 @@ private:
     QToolButton* m_favButton = nullptr;
     QPushButton* m_addButton = nullptr;
     bool m_insertEnabled = false;
-    bool (*m_erlaubt)(const EffectType&) = nullptr;  ///< nullptr = alles
+    bool (*m_allowed)(const EffectType&) = nullptr;  ///< nullptr = alles
 
     QList<int> m_favorites;  ///< Paletten-Indizes
     QList<int> m_recent;     ///< juengster zuerst

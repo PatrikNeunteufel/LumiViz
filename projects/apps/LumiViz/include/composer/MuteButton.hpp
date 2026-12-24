@@ -29,60 +29,60 @@ class ServiceContainer;
 namespace lumi::composer
 {
 
-class MuteKnopf : public QPushButton
+class MuteButton : public QPushButton
 {
     Q_OBJECT
 
 public:
     /// `dienste`: daraus holt sich der Knopf beim Schalten den Player.
-    explicit MuteKnopf(ServiceContainer& dienste, QWidget* parent = nullptr);
+    explicit MuteButton(ServiceContainer& services, QWidget* parent = nullptr);
 
     /// Ein Profil waehlen (der Weg des Rechtsklicks); leer = die Vorgabe ohne
     /// Datei. Gilt ab dem naechsten Umschalten, fuer beide Knoepfe.
-    static void waehleProfil(const QString& name);
+    static void selectProfile(const QString& name);
     /// Der Dialog der Profile (der Weg des Rechtsklicks).
-    void oeffneProfile();
+    void openProfiles();
 
 protected:
     void contextMenuEvent(QContextMenuEvent* event) override;
 
 private:
-    void schalte(bool stumm);
-    void zeigeStand();
+    void toggleMute(bool muted);
+    void showStatus();
 
-    ServiceContainer& m_dienste;
+    ServiceContainer& m_services;
 };
 
-class MuteProfilDialog : public QDialog
+class MuteProfileDialog : public QDialog
 {
     Q_OBJECT
 
 public:
-    explicit MuteProfilDialog(QWidget* parent = nullptr);
+    explicit MuteProfileDialog(QWidget* parent = nullptr);
 
     /// Was die Felder gerade zeigen.
-    [[nodiscard]] MuteProfil profil() const;
+    [[nodiscard]] MuteProfile profile() const;
     /// Die Felder auf dieses Profil stellen.
-    void zeige(const MuteProfil& profil);
+    void showState(const MuteProfile& profile);
     /// Die Felder als eigenes Profil speichern und waehlen (der Weg von
     /// „Save As..."). false = ungueltiger Name oder Schreibfehler.
-    bool speichereAls(const QString& name);
+    bool saveAs(const QString& name);
 
 private:
-    void fuelleListe(const QString& waehle);
-    void ladeGewaehltes();
-    [[nodiscard]] static Pegelform formVon(const QComboBox* wahl, const Pegelform& sonst);
-    static void zeigeForm(QComboBox* wahl, const Pegelform& form);
+    void fillList(const QString& select);
+    void loadSelected();
+    [[nodiscard]] static LevelShape shapeOf(const QComboBox* choice, const LevelShape& fallback);
+    static void showShape(QComboBox* choice, const LevelShape& form);
 
-    QComboBox* m_liste = nullptr;
-    QDoubleSpinBox* m_pegel = nullptr;
-    QDoubleSpinBox* m_aus = nullptr;
-    QComboBox* m_ausForm = nullptr;
-    QDoubleSpinBox* m_ein = nullptr;
-    QComboBox* m_einForm = nullptr;
+    QComboBox* m_list = nullptr;
+    QDoubleSpinBox* m_level = nullptr;
+    QDoubleSpinBox* m_fadeOut = nullptr;
+    QComboBox* m_fadeOutShape = nullptr;
+    QDoubleSpinBox* m_fadeIn = nullptr;
+    QComboBox* m_fadeInShape = nullptr;
     QCheckBox* m_visuals = nullptr;
-    QPushButton* m_loeschen = nullptr;
-    MuteProfil m_geladen;  ///< traegt die Formen, die kein Preset der Liste sind
+    QPushButton* m_delete = nullptr;
+    MuteProfile m_loaded;  ///< traegt die Formen, die kein Preset der Liste sind
 };
 
 }  // namespace lumi::composer

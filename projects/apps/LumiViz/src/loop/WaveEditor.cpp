@@ -909,7 +909,7 @@ void WaveCanvas::noteMenu(QContextMenuEvent* event)
     menu.addSeparator();
     QAction* clearAction = menu.addAction(tr("Clear notes"));
     clearAction->setEnabled(!at.sections.empty());
-    QAction* selected = lumi::ui::zeigeMenue(menu, event->globalPos());
+    QAction* selected = lumi::ui::showMenu(menu, event->globalPos());
     if (selected == nullptr) return;
     m_before = m_pattern;
     if (selected == splitAction)
@@ -967,7 +967,7 @@ void WaveCanvas::contextMenuEvent(QContextMenuEvent* event)
     path->setEnabled(point >= 0);
     QAction* clearAction = menu.addAction(tr("Clear lane"));
     clearAction->setEnabled(!m_pattern.timeLanes.from(lane).empty());
-    QAction* selected = lumi::ui::zeigeMenue(menu, event->globalPos());
+    QAction* selected = lumi::ui::showMenu(menu, event->globalPos());
     if (selected == nullptr) return;
     m_before = m_pattern;
     std::vector<LanePoint>& points = m_pattern.timeLanes.from(lane);
@@ -1206,7 +1206,7 @@ void WaveEditor::setupUI()
     auto* fit = new QPushButton(tr("Fit"), this);
     fit->setObjectName(QStringLiteral("waveFit"));
     fit->setToolTip(tr("The whole pattern in width") + QStringLiteral("\n") +
-                    lumi::ui::Achse::zoomGesten().mid(0, 2).join(QLatin1Char('\n')));
+                    lumi::ui::Axis::zoomGestures().mid(0, 2).join(QLatin1Char('\n')));
     header->addWidget(fit);
     header->addSpacing(8);
     header->addWidget(new QLabel(tr("Bars"), this));
@@ -1264,7 +1264,7 @@ void WaveEditor::setupUI()
     m_fadeIn->setToolTip(tr("Fade in at the start of what is heard — the start of the section or of the pattern"));
     m_fadeOut->setToolTip(tr("Fade out at the end of what is heard — the end of the section, the file or the pattern"));
     file->addWidget(new QLabel(tr("File"), this));
-    if (const QIcon marker = lumi::ui::dateiArtIcon(QStringLiteral("wav")); !marker.isNull())
+    if (const QIcon marker = lumi::ui::fileKindIcon(QStringLiteral("wav")); !marker.isNull())
     {
         auto* icon = new QLabel(this);
         icon->setPixmap(marker.pixmap(18, 18));

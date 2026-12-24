@@ -46,54 +46,54 @@ class QTimer;
 namespace lumi::composer
 {
 
-struct MuteProfil
+struct MuteProfile
 {
-    std::int64_t ausblendeMs = 400;  ///< vom vollen Pegel bis zum Zielpegel
-    Pegelform ausblendeForm = einfacheBlende();
-    std::int64_t einblendeMs = 800;  ///< vom Zielpegel zurueck auf voll
-    Pegelform einblendeForm = einfacheBlende();
-    double zielPegel = 0.0;  ///< 0…1 — worauf abgesenkt wird
+    std::int64_t fadeOutMs = 400;  ///< vom vollen Pegel bis zum Zielpegel
+    LevelShape fadeOutShape = simpleFade();
+    std::int64_t fadeInMs = 800;  ///< vom Zielpegel zurueck auf voll
+    LevelShape fadeInShape = simpleFade();
+    double targetLevel = 0.0;  ///< 0…1 — worauf abgesenkt wird
     /// Sehen die Visuals die Absenkung (Entscheid Patrik S101, AM3: c)? Vorgabe
     /// nein: das Bild reagiert weiter auf die volle Musik.
-    bool visualsFolgen = false;
+    bool visualsFollow = false;
 
     /// Dauern nicht negativ, Zielpegel 0…1, Formen als Blenden gerichtet.
-    void richte();
+    void sanitize();
 };
 
-[[nodiscard]] bool gleich(const MuteProfil& a, const MuteProfil& b);
-[[nodiscard]] QJsonObject profilAlsJson(const MuteProfil& profil);
+[[nodiscard]] bool same(const MuteProfile& a, const MuteProfile& b);
+[[nodiscard]] QJsonObject profileToJson(const MuteProfile& profile);
 /// false = kein Mute-Profil; `profil` bleibt dann, wie es war.
-bool profilAusJson(const QJsonObject& objekt, MuteProfil& profil);
+bool profileFromJson(const QJsonObject& object, MuteProfile& profile);
 
 /// Der Verlauf des Pegels. Die Zeit kommt vom Aufrufer (Millisekunden einer
 /// stetigen Uhr) — so laesst er sich ohne Warten pruefen.
-class MuteVerlauf
+class MuteContour
 {
 public:
     /// Gilt ab dem naechsten Umschalten; eine laufende Blende laeuft zu Ende.
-    void setProfil(const MuteProfil& profil);
-    [[nodiscard]] const MuteProfil& profil() const { return m_profil; }
+    void setProfile(const MuteProfile& profile);
+    [[nodiscard]] const MuteProfile& profile() const { return m_profile; }
 
     /// Umschalten: stumm = zum Zielpegel hin, sonst zurueck auf voll — vom
     /// Pegel aus, der bei `jetztMs` gilt. Mitten in einer Blende dauert der
     /// Rest entsprechend kuerzer.
-    void schalte(bool stumm, std::int64_t jetztMs);
-    [[nodiscard]] bool stumm() const { return m_stumm; }
+    void toggle(bool muted, std::int64_t nowMs);
+    [[nodiscard]] bool muted() const { return m_muted; }
 
     /// Der Faktor am Ton bei `jetztMs`: 1 = voll, Zielpegel = ganz abgesenkt.
-    [[nodiscard]] double faktorBei(std::int64_t jetztMs) const;
+    [[nodiscard]] double factorAt(std::int64_t nowMs) const;
     /// Laeuft bei `jetztMs` noch eine Blende?
-    [[nodiscard]] bool blendet(std::int64_t jetztMs) const;
+    [[nodiscard]] bool isFading(std::int64_t nowMs) const;
 
 private:
-    MuteProfil m_profil;
-    MuteProfil m_laufend;  ///< das Profil der Blende, die gerade laeuft
-    bool m_stumm = false;
+    MuteProfile m_profile;
+    MuteProfile m_running;  ///< das Profil der Blende, die gerade laeuft
+    bool m_muted = false;
     std::int64_t m_startMs = 0;
-    std::int64_t m_dauerMs = 0;  ///< 0 = keine Blende, es gilt `m_ziel`
-    double m_von = 1.0;
-    double m_ziel = 1.0;
+    std::int64_t m_durationMs = 0;  ///< 0 = keine Blende, es gilt `m_ziel`
+    double m_from = 1.0;
+    double m_target = 1.0;
 };
 
 /**
@@ -105,84 +105,84 @@ private:
  * N17) — waehrend einer Blende in einem eigenen Takt. Der Composer liest ihn
  * dort je Takt mit der Lautstaerke. Lebt als Kind der QApplication.
  */
-class MuteSchalter : public QObject
+class MuteSwitch : public QObject
 {
     Q_OBJECT
 
 public:
     /// Der Schalter der App; beim ersten Aufruf angelegt (braucht eine
     /// QCoreApplication).
-    [[nodiscard]] static MuteSchalter& instanz();
+    [[nodiscard]] static MuteSwitch& instance();
     /// Gibt es ihn schon? Wer nur lesen will, legt ihn nicht an.
-    [[nodiscard]] static MuteSchalter* vorhanden();
+    [[nodiscard]] static MuteSwitch* present();
 
     /// Wessen Ton geschaltet wird — einmal gesetzt (nullptr = keiner).
     void setPlayer(IAudioPlayer* player);
 
     /// Umschalten nach dem gewaehlten Profil (`muteprofile::gewaehltesProfil`).
-    void schalte(bool stumm);
-    [[nodiscard]] bool stumm() const { return m_verlauf.stumm(); }
+    void toggle(bool muted);
+    [[nodiscard]] bool muted() const { return m_course.muted(); }
     /// Das Profil wurde gewechselt oder geaendert: es gilt ab dem naechsten
     /// Umschalten.
-    void ladeProfil();
+    void loadProfile();
 
     /// Der Faktor am Ton jetzt.
-    [[nodiscard]] double faktor() const;
+    [[nodiscard]] double factor() const;
     /// Der Faktor fuer Spektrum und Wellenform der Visuals jetzt: 1, solange
     /// das Profil der laufenden Absenkung „Visuals follow" nicht traegt.
-    [[nodiscard]] double faktorFuerVisuals() const;
+    [[nodiscard]] double factorForVisuals() const;
 
     /// Test-Haken: die Zeit von aussen (Millisekunden); nullptr = die Uhr.
-    void setUhrFuerTests(std::function<std::int64_t()> uhr);
+    void setClockForTests(std::function<std::int64_t()> clock);
     /// Den Takt einmal von Hand ausloesen (Test).
-    void takt();
+    void bar();
 
 Q_SIGNALS:
     /// Der Zustand „stumm" hat gewechselt.
-    void geschaltet(bool stumm);
+    void toggled(bool muted);
 
 private:
-    explicit MuteSchalter(QObject* parent);
-    [[nodiscard]] std::int64_t jetzt() const;
+    explicit MuteSwitch(QObject* parent);
+    [[nodiscard]] std::int64_t now() const;
 
-    MuteVerlauf m_verlauf;
-    bool m_visualsFolgen = false;  ///< aus dem Profil der laufenden Absenkung
+    MuteContour m_course;
+    bool m_visualsFollow = false;  ///< aus dem Profil der laufenden Absenkung
     IAudioPlayer* m_player = nullptr;
-    QTimer* m_takt = nullptr;
-    QElapsedTimer m_uhr;
-    std::function<std::int64_t()> m_testUhr;
+    QTimer* m_tickTimer = nullptr;
+    QElapsedTimer m_clock;
+    std::function<std::int64_t()> m_testClock;
 };
 
 /// Mute-Profile als Dateien — derselbe Zuschnitt wie `formpresets`.
 namespace muteprofile
 {
 
-using Eintrag = formpresets::Eintrag;
+using Entry = formpresets::Entry;
 
-[[nodiscard]] const char* endung();  ///< `.lvmute`
+[[nodiscard]] const char* extension();  ///< `.lvmute`
 /// Erst die mitgelieferten, dann die eigenen, je nach Namen sortiert; ein
 /// eigenes mit dem Namen eines mitgelieferten verdraengt es.
-[[nodiscard]] std::vector<Eintrag> liste();
-[[nodiscard]] Eintrag finde(const QString& name);
-[[nodiscard]] bool lade(const QString& pfad, MuteProfil& profil);
+[[nodiscard]] std::vector<Entry> list();
+[[nodiscard]] Entry find(const QString& name);
+[[nodiscard]] bool load(const QString& filePath, MuteProfile& profile);
 /// Als eigenes Profil speichern (Name bereinigt, gleichnamiges eigenes
 /// ueberschrieben). false = ungueltiger Name oder Schreibfehler.
-[[nodiscard]] bool speichere(const QString& name, const MuteProfil& profil, QString* pfad = nullptr);
+[[nodiscard]] bool save(const QString& name, const MuteProfile& profile, QString* filePath = nullptr);
 /// Ein eigenes Profil loeschen. Mitgelieferte werden NICHT geloescht.
-[[nodiscard]] bool loesche(const Eintrag& eintrag);
+[[nodiscard]] bool deleteKit(const Entry& entry);
 
-[[nodiscard]] QString benutzerOrdner();  ///< wird nicht angelegt
-[[nodiscard]] QString assetOrdner();     ///< leer, wenn nicht gefunden
+[[nodiscard]] QString userFolder();  ///< wird nicht angelegt
+[[nodiscard]] QString assetFolder();     ///< leer, wenn nicht gefunden
 
 /// Das gewaehlte Profil ueber den Neustart (`composer/muteProfile`, der Name).
 /// Fehlt es oder gibt es die Datei nicht mehr, gilt die Vorgabe von `MuteProfil`.
-[[nodiscard]] QString gewaehlt();
-void setGewaehlt(const QString& name);
-[[nodiscard]] MuteProfil gewaehltesProfil();
+[[nodiscard]] QString selected();
+void setSelected(const QString& name);
+[[nodiscard]] MuteProfile selectedProfile();
 
 /// Test-Haken: Unterordner `user/` und `asset/` unter `wurzel`; leer =
 /// normales Verhalten.
-void setzeWurzelFuerTests(const QString& wurzel);
+void setRootForTests(const QString& root);
 
 }  // namespace muteprofile
 

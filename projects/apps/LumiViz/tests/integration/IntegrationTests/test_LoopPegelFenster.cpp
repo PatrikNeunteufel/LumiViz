@@ -75,7 +75,7 @@ TEST_SUITE("LoopPegelFenster")
             ~Zurueck()
             {
                 setOwnInstrumentFolderForTests(QString());
-                lumi::ui::setzeDialogBeobachterFuerTests({});
+                lumi::ui::setDialogObserverForTests({});
             }
         } zurueck;
 
@@ -128,7 +128,7 @@ TEST_SUITE("LoopPegelFenster")
         QString antwort;
         int fragen = 0;
         QString frageText;
-        lumi::ui::setzeDialogBeobachterFuerTests([&](QDialog& d) {
+        lumi::ui::setDialogObserverForTests([&](QDialog& d) {
             if (d.objectName() == QStringLiteral("creatorLevelQuestion"))
             {
                 ++fragen;

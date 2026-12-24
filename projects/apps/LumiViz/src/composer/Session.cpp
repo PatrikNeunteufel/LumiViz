@@ -42,184 +42,184 @@ namespace lumi::composer
 namespace
 {
 const QLatin1String kResume("composer/resume");
-const QLatin1String kSchleife("composer/loop");
-const QLatin1String kOeffnenHaelt("composer/openHolds");
-const QLatin1String kAmEnde("composer/atEnd");
-const QLatin1String kPlayerWeiter("composer/playerResumes");
-const QLatin1String kNachEinWeiter("composer/resumesWhenSwitchedOn");
-const QLatin1String kNeuerClip("composer/newClipSeconds");
-const QLatin1String kMitlaufenAn("composer/scrollWithPlayheadOn");
-const QLatin1String kMitlaufenArt("composer/scrollWithPlayhead");
+const QLatin1String kLoop("composer/loop");
+const QLatin1String kOpenHolds("composer/openHolds");
+const QLatin1String kAtEnd("composer/atEnd");
+const QLatin1String kPlayerResumes("composer/playerResumes");
+const QLatin1String kResumesWhenSwitchedOn("composer/resumesWhenSwitchedOn");
+const QLatin1String kNewClip("composer/newClipSeconds");
+const QLatin1String kFollowPlayheadOn("composer/scrollWithPlayheadOn");
+const QLatin1String kFollowPlayheadKind("composer/scrollWithPlayhead");
 const QLatin1String kSync("composer/syncEffectChain");
-const QLatin1String kSichttestSpielt("composer/sichttestPlaysAfterLoad");
+const QLatin1String kSichttestPlays("composer/sichttestPlaysAfterLoad");
 // der Stand ueber den Neustart
-const QLatin1String kStandDatei("composer/session/file");
-const QLatin1String kStandAn("composer/session/on");
-const QLatin1String kStandStelle("composer/session/positionMs");
-const QLatin1String kStandLief("composer/session/wasPlaying");
+const QLatin1String kStateFile("composer/session/file");
+const QLatin1String kStateOn("composer/session/on");
+const QLatin1String kStatePosition("composer/session/positionMs");
+const QLatin1String kStateWasRunning("composer/session/wasPlaying");
 
-constexpr int kTaktMs = 33;
+constexpr int kIntervalMs = 33;
 }  // namespace
 
 // =============================================================================
 // Anlegen
 // =============================================================================
 
-Sitzung::Sitzung(VisualizerWidget& widget) : QObject(&widget), m_widget(widget)
+Session::Session(VisualizerWidget& widget) : QObject(&widget), m_widget(widget)
 {
-    m_schleife = QSettings().value(kSchleife, false).toBool();
+    m_loop = QSettings().value(kLoop, false).toBool();
 
-    m_takt = new QTimer(this);
-    m_takt->setInterval(kTaktMs);
-    connect(m_takt, &QTimer::timeout, this, &Sitzung::beimTakt);
+    m_tickTimer = new QTimer(this);
+    m_tickTimer->setInterval(kIntervalMs);
+    connect(m_tickTimer, &QTimer::timeout, this, &Session::onTick);
 
     // Beim geordneten Beenden: den Stand fuer den naechsten Start festhalten
     // und die Messung einer noch laufenden Komposition ins Log schreiben
     // (Befund S94 — sonst kaeme sie nie dorthin). Der Render-Thread ist dann
     // schon angehalten, die Bildquelle lebt noch.
     connect(qApp, &QCoreApplication::aboutToQuit, this, [this]() {
-        sichereStand();
-        gibTonFrei(false);  // solange Player und Engine noch leben: die Playlist haengt wieder
-        loeseKette();  // die Panels nicht an einem Clip haengen lassen, wenn alles abgebaut wird
-        protokolliereMessung();
+        saveState();
+        releaseAudio(false);  // solange Player und Engine noch leben: die Playlist haengt wieder
+        detachChain();  // die Panels nicht an einem Clip haengen lassen, wenn alles abgebaut wird
+        logMeasurement();
     });
     m_sync = QSettings().value(kSync, false).toBool();
 }
 
-Sitzung& Sitzung::fuer(VisualizerWidget& widget)
+Session& Session::forWidget(VisualizerWidget& widget)
 {
-    if (Sitzung* da = finde(widget)) return *da;
-    return *new Sitzung(widget);  // Kind des Fensters
+    if (Session* da = find(widget)) return *da;
+    return *new Session(widget);  // Kind des Fensters
 }
 
-Sitzung* Sitzung::finde(const VisualizerWidget& widget)
+Session* Session::find(const VisualizerWidget& widget)
 {
-    return widget.findChild<Sitzung*>(QString(), Qt::FindDirectChildrenOnly);
+    return widget.findChild<Session*>(QString(), Qt::FindDirectChildrenOnly);
 }
 
-Bildquelle* Sitzung::quelle() const
+ImageSource* Session::source() const
 {
-    return dynamic_cast<Bildquelle*>(m_widget.bildquelle());
+    return dynamic_cast<ImageSource*>(m_widget.imageSource());
 }
 
 // =============================================================================
 // Die Komposition
 // =============================================================================
 
-bool Sitzung::lade(const QString& pfad, QStringList* bericht)
+bool Session::load(const QString& filePath, QStringList* report)
 {
-    Komposition neu;
+    Composition fresh;
     // C5: die Laenge der Songs kennt die Audio-Engine — ein Ton-Clip reicht nie
     // ueber seinen Song hinaus, einer aus einer alten Datei bis zu dessen Schluss
-    SongLaenge laenge;
-    if (IAudioEngine* engine = m_widget.dienste().tryResolve<IAudioEngine>())
-        laenge = [engine](const QString& datei) {
-            return static_cast<std::int64_t>(engine->probeDurationMs(datei));
+    SongLength length;
+    if (IAudioEngine* engine = m_widget.serviceContainer().tryResolve<IAudioEngine>())
+        length = [engine](const QString& file) {
+            return static_cast<std::int64_t>(engine->probeDurationMs(file));
         };
-    if (!ladeKomposition(pfad, neu, bericht, laenge)) return false;
-    neu.richte();  // was das Panel zeigt, ist was laeuft
+    if (!loadComposition(filePath, fresh, report, length)) return false;
+    fresh.sanitize();  // was das Panel zeigt, ist was laeuft
     // S100: eine Datei ohne Kanalfarben bekommt sie hier, nach der Reihenfolge
     // der Kanaele — sie gilt damit nicht als geaendert, die Farben stehen beim
     // naechsten Speichern in der Datei
-    neu.vergibFarben();
+    fresh.assignColors();
 
     setAn(false);
-    m_komposition = std::move(neu);
-    m_gespeichert = m_komposition;
-    m_datei = QFileInfo(pfad).absoluteFilePath();
-    m_geladen = true;
-    ++m_ladung;
-    m_stelleMs = 0;
-    m_liefVorAus = false;  // eine andere Komposition laeuft nicht „weiter"
-    bereiteToeneVor();     // H1 a: die Toene der Loop-Clips schon jetzt, im Hintergrund
-    Q_EMIT kompositionGeaendert();
-    Q_EMIT geaendert();
+    m_composition = std::move(fresh);
+    m_saved = m_composition;
+    m_file = QFileInfo(filePath).absoluteFilePath();
+    m_loaded = true;
+    ++m_loadCount;
+    m_positionMs = 0;
+    m_ranBeforeOff = false;  // eine andere Komposition laeuft nicht „weiter"
+    prepareTones();     // H1 a: die Toene der Loop-Clips schon jetzt, im Hintergrund
+    Q_EMIT compositionChanged();
+    Q_EMIT changed();
     return true;
 }
 
-bool Sitzung::oeffne(const QString& pfad, QStringList* bericht)
+bool Session::openFile(const QString& filePath, QStringList* report)
 {
-    if (!lade(pfad, bericht)) return false;
+    if (!load(filePath, report)) return false;
     setAn(true);
     BasicLogger::logInfo("Composer: composition started: " +
-                         QDir::toNativeSeparators(pfad).toStdString());
-    if (!oeffnenHaelt()) spiele();
+                         QDir::toNativeSeparators(filePath).toStdString());
+    if (!openHolds()) play();
     return true;
 }
 
-void Sitzung::neu()
+void Session::fresh()
 {
     setAn(false);
-    m_komposition = neueKomposition();
-    m_gespeichert = m_komposition;
-    m_datei.clear();
-    m_geladen = true;
-    ++m_ladung;
-    m_stelleMs = 0;
-    m_liefVorAus = false;  // eine andere Komposition laeuft nicht „weiter"
+    m_composition = newComposition();
+    m_saved = m_composition;
+    m_file.clear();
+    m_loaded = true;
+    ++m_loadCount;
+    m_positionMs = 0;
+    m_ranBeforeOff = false;  // eine andere Komposition laeuft nicht „weiter"
     BasicLogger::logInfo("Composer: new composition");
-    Q_EMIT kompositionGeaendert();
-    Q_EMIT geaendert();
+    Q_EMIT compositionChanged();
+    Q_EMIT changed();
 }
 
-void Sitzung::entlade()
+void Session::unload()
 {
-    if (!m_geladen) return;
+    if (!m_loaded) return;
     setAn(false);
-    m_komposition = Komposition{};
-    m_gespeichert = Komposition{};
-    m_datei.clear();
-    m_geladen = false;
-    ++m_ladung;
-    m_stelleMs = 0;
-    m_liefVorAus = false;  // eine andere Komposition laeuft nicht „weiter"
+    m_composition = Composition{};
+    m_saved = Composition{};
+    m_file.clear();
+    m_loaded = false;
+    ++m_loadCount;
+    m_positionMs = 0;
+    m_ranBeforeOff = false;  // eine andere Komposition laeuft nicht „weiter"
     BasicLogger::logInfo("Composer: composition closed");
-    Q_EMIT kompositionGeaendert();
-    Q_EMIT geaendert();
+    Q_EMIT compositionChanged();
+    Q_EMIT changed();
 }
 
 // =============================================================================
 // Bearbeiten und Speichern
 // =============================================================================
 
-void Sitzung::setzeKomposition(Komposition neu)
+void Session::applyComposition(Composition fresh)
 {
-    if (!m_geladen) return;
-    neu.richte();
-    neu.vergibFarben();  // in der Sitzung hat jeder Kanal seine Farbe (S100), wie nach dem Laden
-    if (gleich(neu, m_komposition)) return;
-    m_komposition = std::move(neu);
-    if (Bildquelle* q = quelle())
+    if (!m_loaded) return;
+    fresh.sanitize();
+    fresh.assignColors();  // in der Sitzung hat jeder Kanal seine Farbe (S100), wie nach dem Laden
+    if (same(fresh, m_composition)) return;
+    m_composition = std::move(fresh);
+    if (ImageSource* q = source())
     {
-        QMutexLocker halt(&m_widget.renderMutex());
-        q->ersetzeKomposition(m_komposition);
-        q->spiegleStand();
+        QMutexLocker support(&m_widget.renderMutex());
+        q->replaceComposition(m_composition);
+        q->mirrorState();
     }
-    m_stelleMs = std::clamp<std::int64_t>(m_stelleMs, 0, laengeMs());
-    bereiteToeneVor();  // ein neuer Loop-Clip bringt neue Toene (Stufe 29e)
-    Q_EMIT kompositionBearbeitet();
-    Q_EMIT geaendert();
+    m_positionMs = std::clamp<std::int64_t>(m_positionMs, 0, lengthMs());
+    prepareTones();  // ein neuer Loop-Clip bringt neue Toene (Stufe 29e)
+    Q_EMIT compositionEdited();
+    Q_EMIT changed();
 }
 
-bool Sitzung::ungespeichert() const
+bool Session::unsaved() const
 {
-    return m_geladen && !gleich(m_komposition, m_gespeichert);
+    return m_loaded && !same(m_composition, m_saved);
 }
 
-bool Sitzung::speichere()
+bool Session::save()
 {
-    return m_geladen && speichereNach(m_datei);
+    return m_loaded && saveTo(m_file);
 }
 
-bool Sitzung::speichereNach(const QString& pfad)
+bool Session::saveTo(const QString& filePath)
 {
-    if (!m_geladen || pfad.isEmpty()) return false;
-    if (!speichereKomposition(m_komposition, pfad)) return false;
-    m_gespeichert = m_komposition;
-    m_datei = QFileInfo(pfad).absoluteFilePath();
+    if (!m_loaded || filePath.isEmpty()) return false;
+    if (!saveComposition(m_composition, filePath)) return false;
+    m_saved = m_composition;
+    m_file = QFileInfo(filePath).absoluteFilePath();
     BasicLogger::logInfo("Composer: composition saved: " +
-                         QDir::toNativeSeparators(m_datei).toStdString());
-    Q_EMIT geaendert();
+                         QDir::toNativeSeparators(m_file).toStdString());
+    Q_EMIT changed();
     return true;
 }
 
@@ -227,60 +227,60 @@ bool Sitzung::speichereNach(const QString& pfad)
 // Composer on
 // =============================================================================
 
-void Sitzung::setAn(bool an)
+void Session::setAn(bool an)
 {
     if (an == this->an()) return;
     if (an)
     {
-        if (!m_geladen) return;
+        if (!m_loaded) return;
         // Gesetzt wird vor der Uebergabe an den Render-Thread — danach nur
         // noch unter dem Render-Mutex.
-        auto neu = std::make_unique<Bildquelle>();
-        neu->setKomposition(m_komposition);
-        neu->uhr().setSchleife(m_schleife);
-        neu->uhr().springe(m_stelleMs);
+        auto fresh = std::make_unique<ImageSource>();
+        fresh->setComposition(m_composition);
+        fresh->clock().setLoop(m_loop);
+        fresh->clock().jumpTo(m_positionMs);
         // Einstellung (Wunsch Patrik S98): lief die Komposition, als der Composer
         // ausgeschaltet wurde, laeuft sie beim Einschalten weiter
-        if (m_liefVorAus && laeuftNachEinWeiter())
+        if (m_ranBeforeOff && resumesWhenSwitchedOn())
         {
             // H2 a: erst, wenn die Toene der Loop-Clips da sind — sonst wartet sie (Stufe 29e)
-            bereiteToeneVor();
-            if (toeneDa())
-                neu->uhr().starte();
+            prepareTones();
+            if (tonesPresent())
+                fresh->clock().start();
             else
-                m_wartetAufToene = true;
+                m_isWaitingForTones = true;
         }
-        m_liefVorAus = false;
-        neu->spiegleStand();
+        m_ranBeforeOff = false;
+        fresh->mirrorState();
         {
             // die Karaoke-Ebene der App schon fuer das erste Bild (S101)
-            QMutexLocker halt(&m_widget.renderMutex());
-            m_karaokeVon = nullptr;
-            gleicheKaraokeAb(*neu);
+            QMutexLocker support(&m_widget.renderMutex());
+            m_karaokeSource = nullptr;
+            syncKaraoke(*fresh);
         }
-        m_widget.setBildquelle(std::move(neu));
+        m_widget.setImageSource(std::move(fresh));
         if (!this->an()) return;  // das Fenster hat keinen Render-Thread
-        m_takt->start();
-        m_festStand = -1;
-        bindeKette();  // Effect Chain: an den angeklickten Clip oder zur Ruhe
+        m_tickTimer->start();
+        m_pinRevision = -1;
+        bindChain();  // Effect Chain: an den angeklickten Clip oder zur Ruhe
         BasicLogger::logInfo("Composer: on");
     }
     else
     {
-        m_liefVorAus = laeuft() || m_wartetAufToene;
-        m_wartetAufToene = false;
-        loeseKette();  // Effect Chain zurueck an die Kette, BEVOR die Renderer der Clips gehen
-        gibTonFrei();  // der Player gehoert wieder der Playlist
-        protokolliereMessung();
+        m_ranBeforeOff = running() || m_isWaitingForTones;
+        m_isWaitingForTones = false;
+        detachChain();  // Effect Chain zurueck an die Kette, BEVOR die Renderer der Clips gehen
+        releaseAudio();  // der Player gehoert wieder der Playlist
+        logMeasurement();
         {
-            QMutexLocker halt(&m_widget.renderMutex());
-            m_stelleMs = quelle()->uhr().rueckkehrMs();  // im Fenster der Schleife die hintere Stelle
+            QMutexLocker support(&m_widget.renderMutex());
+            m_positionMs = source()->clock().returnMs();  // im Fenster der Schleife die hintere Stelle
         }
-        m_takt->stop();
-        m_widget.setBildquelle(nullptr);
+        m_tickTimer->stop();
+        m_widget.setImageSource(nullptr);
         BasicLogger::logInfo("Composer: off");
     }
-    Q_EMIT geaendert();
+    Q_EMIT changed();
 }
 
 // =============================================================================
@@ -292,70 +292,70 @@ namespace
 IEventBus* g_bus = nullptr;
 }  // namespace
 
-void Sitzung::setzeBus(IEventBus* bus)
+void Session::setBus(IEventBus* bus)
 {
     g_bus = bus;
 }
 
-void Sitzung::setSync(bool an)
+void Session::setSync(bool an)
 {
     if (an == m_sync) return;
     m_sync = an;
     QSettings().setValue(kSync, an);
-    bindeKette();
-    Q_EMIT geaendert();
+    bindChain();
+    Q_EMIT changed();
 }
 
-void Sitzung::waehleClip(int kanal, int clip)
+void Session::selectClip(int channel, int clip)
 {
-    if (kanal == m_wahlKanal && clip == m_wahlClip) return;
-    m_wahlKanal = kanal;
-    m_wahlClip = clip;
+    if (channel == m_selectedChannel && clip == m_selectedClip) return;
+    m_selectedChannel = channel;
+    m_selectedClip = clip;
     // Nicht sofort: mitten in einem Bearbeitungsschritt nennt die Auswahl den
     // Clip schon unter seiner neuen Nummer, die Bildquelle kennt die neue
     // Fassung aber noch nicht. Der naechste Takt sieht beides zusammen.
-    m_bindungOffen = true;
+    m_bindingPending = true;
 }
 
 namespace
 {
-int g_meldet = 0;  ///< > 0: eine Sitzung verschickt gerade ihre Bindung (Naht N16)
+int g_reportingDepth = 0;  ///< > 0: eine Sitzung verschickt gerade ihre Bindung (Naht N16)
 
 /// Fuer die Dauer einer Meldung der Bindung — der Bus stellt sofort zu.
-struct MeldetBindung
+struct ReportingBinding
 {
-    MeldetBindung() { ++g_meldet; }
-    ~MeldetBindung() { --g_meldet; }
-    MeldetBindung(const MeldetBindung&) = delete;
-    MeldetBindung& operator=(const MeldetBindung&) = delete;
+    ReportingBinding() { ++g_reportingDepth; }
+    ~ReportingBinding() { --g_reportingDepth; }
+    ReportingBinding(const ReportingBinding&) = delete;
+    ReportingBinding& operator=(const ReportingBinding&) = delete;
 };
 }  // namespace
 
-bool Sitzung::meldetBindung()
+bool Session::isReportingBinding()
 {
-    return g_meldet > 0;
+    return g_reportingDepth > 0;
 }
 
-void Sitzung::meldeKette()
+void Session::reportChain()
 {
     if (g_bus == nullptr) return;
-    IVisualizer* kette = m_widget.visualizer();
-    const MeldetBindung meldung;
+    IVisualizer* chain = m_widget.visualizer();
+    const ReportingBinding message;
     g_bus->publish(VisualizerChangedEvent{
-        kette != nullptr ? kette->visualizerId().toStdString() : std::string(),
-        kette != nullptr ? kette->visualizerName().toStdString() : std::string(),
-        static_cast<void*>(kette), &m_widget.renderMutex()});
+        chain != nullptr ? chain->visualizerId().toStdString() : std::string(),
+        chain != nullptr ? chain->visualizerName().toStdString() : std::string(),
+        static_cast<void*>(chain), &m_widget.renderMutex()});
 }
 
-void Sitzung::meldeNichts()
+void Session::reportNothing()
 {
     if (g_bus == nullptr) return;
-    const MeldetBindung meldung;
+    const ReportingBinding message;
     g_bus->publish(VisualizerChangedEvent{std::string(), std::string(), nullptr,
                                           &m_widget.renderMutex()});
 }
 
-void Sitzung::gleicheKaraokeAb(Bildquelle& q)
+void Session::syncKaraoke(ImageSource& q)
 {
     // Die Ebene gehoert dem Renderer der App: an ihm haengt das Panel Karaoke,
     // auch waehrend eine Komposition das Bild liefert. Ist es kein Multi
@@ -363,171 +363,171 @@ void Sitzung::gleicheKaraokeAb(Bildquelle& q)
     const auto* app = dynamic_cast<const MultiEffectVisualizer*>(m_widget.visualizer());
     if (app == nullptr)
     {
-        m_karaokeVon = nullptr;
+        m_karaokeSource = nullptr;
         return;
     }
-    if (app == m_karaokeVon && app->karaokeFassung() == m_karaokeFassung) return;
-    m_karaokeVon = app;
-    m_karaokeFassung = app->karaokeFassung();
-    q.setzeKaraokeEbene(app->karaokeKette());
+    if (app == m_karaokeSource && app->karaokeFassung() == m_karaokeVersion) return;
+    m_karaokeSource = app;
+    m_karaokeVersion = app->karaokeFassung();
+    q.setKaraokeLayer(app->karaokeKette());
 }
 
-void Sitzung::loeseKette()
+void Session::detachChain()
 {
-    if (m_bindung == Bindung::Kette) return;
-    meldeKette();
-    m_bindung = Bindung::Kette;
-    m_gebunden = nullptr;
-    m_bindungOffen = false;
+    if (m_binding == Slur::Chain) return;
+    reportChain();
+    m_binding = Slur::Chain;
+    m_bound = nullptr;
+    m_bindingPending = false;
 }
 
-void Sitzung::bindeKette()
+void Session::bindChain()
 {
     if (g_bus == nullptr) return;
-    Bildquelle* q = quelle();
+    ImageSource* q = source();
     if (q == nullptr)  // Composer aus: die Kette der App
     {
-        loeseKette();
+        detachChain();
         return;
     }
 
-    if (!m_sync || m_wahlKanal < 0)  // ruht
+    if (!m_sync || m_selectedChannel < 0)  // ruht
     {
-        if (m_bindung != Bindung::Ruht)
+        if (m_binding != Slur::Idle)
         {
             // Erst an die Kette: Visualizer Config uebergeht „nichts" und
             // hinge sonst weiter an einem Clip. Dann Effect Chain an nichts.
-            meldeKette();
-            meldeNichts();
+            reportChain();
+            reportNothing();
         }
         {
-            QMutexLocker halt(&m_widget.renderMutex());
-            q->haltFest(-1, -1);
-            q->gibFrei();
+            QMutexLocker support(&m_widget.renderMutex());
+            q->pinClip(-1, -1);
+            q->releaseHold();
         }
-        m_bindung = Bindung::Ruht;
-        m_gebunden = nullptr;
-        m_bindungOffen = false;
+        m_binding = Slur::Idle;
+        m_bound = nullptr;
+        m_bindingPending = false;
         return;
     }
 
     // Der angeklickte Clip: festhalten, und sobald der Render-Thread so weit
     // ist, an seinen Renderer.
-    const MultiEffectVisualizer* soll = nullptr;
+    const MultiEffectVisualizer* target = nullptr;
     {
-        QMutexLocker halt(&m_widget.renderMutex());
-        q->haltFest(m_wahlKanal, m_wahlClip);
-        if (!q->festAngewandt())
+        QMutexLocker support(&m_widget.renderMutex());
+        q->pinClip(m_selectedChannel, m_selectedClip);
+        if (!q->pinApplied())
         {
-            m_bindungOffen = true;  // bis dahin bleibt, was ist — es ist geschuetzt
+            m_bindingPending = true;  // bis dahin bleibt, was ist — es ist geschuetzt
             return;
         }
-        soll = q->festerRendererNurSehen();
+        target = q->pinnedRendererViewOnly();
     }
-    m_bindungOffen = soll == nullptr;  // (noch) kein Renderer: der Takt versucht es wieder
-    if (m_bindung == Bindung::Clip && soll == m_gebunden) return;
+    m_bindingPending = target == nullptr;  // (noch) kein Renderer: der Takt versucht es wieder
+    if (m_binding == Slur::Clip && target == m_bound) return;
 
     // Weg vom bisherigen, bevor er freigegeben wird.
-    meldeKette();
-    if (soll == nullptr)
+    reportChain();
+    if (target == nullptr)
     {
-        meldeNichts();
-        QMutexLocker halt(&m_widget.renderMutex());
-        q->gibFrei();
-        m_bindung = Bindung::Ruht;
-        m_gebunden = nullptr;
+        reportNothing();
+        QMutexLocker support(&m_widget.renderMutex());
+        q->releaseHold();
+        m_binding = Slur::Idle;
+        m_bound = nullptr;
         return;
     }
     MultiEffectVisualizer* renderer = nullptr;
     {
-        QMutexLocker halt(&m_widget.renderMutex());
-        renderer = q->festerRenderer();  // ab hier geschuetzt
+        QMutexLocker support(&m_widget.renderMutex());
+        renderer = q->pinnedRenderer();  // ab hier geschuetzt
     }
     if (renderer == nullptr)
     {
-        meldeNichts();
-        m_bindung = Bindung::Ruht;
-        m_gebunden = nullptr;
-        m_bindungOffen = true;
+        reportNothing();
+        m_binding = Slur::Idle;
+        m_bound = nullptr;
+        m_bindingPending = true;
         return;
     }
-    const MeldetBindung meldung;
+    const ReportingBinding message;
     g_bus->publish(VisualizerChangedEvent{renderer->visualizerId().toStdString(),
                                           renderer->visualizerName().toStdString(),
                                           static_cast<void*>(static_cast<IVisualizer*>(renderer)),
                                           &m_widget.renderMutex()});
-    m_bindung = Bindung::Clip;
-    m_gebunden = renderer;
+    m_binding = Slur::Clip;
+    m_bound = renderer;
 }
 
 // -----------------------------------------------------------------------------
 // Die Kette eines Clips speichern (C3c Schritt 2)
 // -----------------------------------------------------------------------------
 
-QString Sitzung::gebundeneDatei() const
+QString Session::boundFile() const
 {
     // Ist die Bindung gerade im Umbruch (eine neue Auswahl, noch nicht
     // verarbeitet), nennt die Auswahl womoeglich schon einen anderen Clip.
-    if (m_bindung != Bindung::Clip || m_bindungOffen) return {};
-    if (m_wahlKanal < 0 || m_wahlKanal >= static_cast<int>(m_komposition.kanaele.size())) return {};
-    const auto& clips = m_komposition.kanaele[static_cast<std::size_t>(m_wahlKanal)].clips;
-    if (m_wahlClip < 0 || m_wahlClip >= static_cast<int>(clips.size())) return {};
-    return clips[static_cast<std::size_t>(m_wahlClip)].datei;
+    if (m_binding != Slur::Clip || m_bindingPending) return {};
+    if (m_selectedChannel < 0 || m_selectedChannel >= static_cast<int>(m_composition.channels.size())) return {};
+    const auto& clips = m_composition.channels[static_cast<std::size_t>(m_selectedChannel)].clips;
+    if (m_selectedClip < 0 || m_selectedClip >= static_cast<int>(clips.size())) return {};
+    return clips[static_cast<std::size_t>(m_selectedClip)].file;
 }
 
-bool Sitzung::gebundeneKetteHatHostGruppe() const
+bool Session::boundChainHasHostGroup() const
 {
-    if (m_bindung != Bindung::Clip || m_gebunden == nullptr) return false;
-    QMutexLocker halt(&m_widget.renderMutex());
-    return lumi::multieffect::chainHasHostGroup(m_gebunden->chain());
+    if (m_binding != Slur::Clip || m_bound == nullptr) return false;
+    QMutexLocker support(&m_widget.renderMutex());
+    return lumi::multieffect::chainHasHostGroup(m_bound->chain());
 }
 
-std::vector<std::pair<int, int>> Sitzung::andereClipsMitDerDatei() const
+std::vector<std::pair<int, int>> Session::otherClipsWithFile() const
 {
-    std::vector<std::pair<int, int>> andere;
-    const QString datei = gebundeneDatei();
-    if (datei.isEmpty()) return andere;
-    for (int k = 0; k < static_cast<int>(m_komposition.kanaele.size()); ++k)
+    std::vector<std::pair<int, int>> other;
+    const QString file = boundFile();
+    if (file.isEmpty()) return other;
+    for (int k = 0; k < static_cast<int>(m_composition.channels.size()); ++k)
     {
-        const auto& clips = m_komposition.kanaele[static_cast<std::size_t>(k)].clips;
+        const auto& clips = m_composition.channels[static_cast<std::size_t>(k)].clips;
         for (int c = 0; c < static_cast<int>(clips.size()); ++c)
         {
-            if (k == m_wahlKanal && c == m_wahlClip) continue;
-            if (QFileInfo(clips[static_cast<std::size_t>(c)].datei) == QFileInfo(datei))
-                andere.emplace_back(k, c);
+            if (k == m_selectedChannel && c == m_selectedClip) continue;
+            if (QFileInfo(clips[static_cast<std::size_t>(c)].file) == QFileInfo(file))
+                other.emplace_back(k, c);
         }
     }
-    return andere;
+    return other;
 }
 
-bool Sitzung::speichereClipKette(const QString& pfad, const std::vector<std::pair<int, int>>& auchDiese)
+bool Session::saveClipChain(const QString& filePath, const std::vector<std::pair<int, int>>& alsoThese)
 {
-    const QString alt = gebundeneDatei();
-    Bildquelle* q = quelle();
-    if (alt.isEmpty() || q == nullptr || m_gebunden == nullptr || pfad.isEmpty()) return false;
+    const QString old = boundFile();
+    ImageSource* q = source();
+    if (old.isEmpty() || q == nullptr || m_bound == nullptr || filePath.isEmpty()) return false;
     // nur Speichern unter: das Original bleibt, wie es ist
-    if (QFileInfo(pfad) == QFileInfo(alt)) return false;
-    const QString neu = QFileInfo(pfad).absoluteFilePath();
+    if (QFileInfo(filePath) == QFileInfo(old)) return false;
+    const QString fresh = QFileInfo(filePath).absoluteFilePath();
     {
-        QMutexLocker halt(&m_widget.renderMutex());
-        if (!m_gebunden->saveChainFile(neu)) return false;
-        m_gebunden->merkeKettenStand();  // ab jetzt gilt die Kette als gespeichert
-        q->festerClipHeisstJetzt(neu);   // sein Renderer gehoert jetzt zur neuen Datei
+        QMutexLocker support(&m_widget.renderMutex());
+        if (!m_bound->saveChainFile(fresh)) return false;
+        m_bound->merkeKettenStand();  // ab jetzt gilt die Kette als gespeichert
+        q->renamePinnedClip(fresh);   // sein Renderer gehoert jetzt zur neuen Datei
     }
-    Komposition fassung = m_komposition;
-    fassung.kanaele[static_cast<std::size_t>(m_wahlKanal)]
-        .clips[static_cast<std::size_t>(m_wahlClip)]
-        .datei = neu;
-    for (const auto& [k, c] : auchDiese)
+    Composition version = m_composition;
+    version.channels[static_cast<std::size_t>(m_selectedChannel)]
+        .clips[static_cast<std::size_t>(m_selectedClip)]
+        .file = fresh;
+    for (const auto& [k, c] : alsoThese)
     {
-        if (k < 0 || k >= static_cast<int>(fassung.kanaele.size())) continue;
-        auto& clips = fassung.kanaele[static_cast<std::size_t>(k)].clips;
+        if (k < 0 || k >= static_cast<int>(version.channels.size())) continue;
+        auto& clips = version.channels[static_cast<std::size_t>(k)].clips;
         if (c < 0 || c >= static_cast<int>(clips.size())) continue;
-        if (QFileInfo(clips[static_cast<std::size_t>(c)].datei) == QFileInfo(alt))
-            clips[static_cast<std::size_t>(c)].datei = neu;
+        if (QFileInfo(clips[static_cast<std::size_t>(c)].file) == QFileInfo(old))
+            clips[static_cast<std::size_t>(c)].file = fresh;
     }
-    BasicLogger::logInfo("Composer: clip preset saved as " + QDir::toNativeSeparators(neu).toStdString());
-    setzeKomposition(fassung);
+    BasicLogger::logInfo("Composer: clip preset saved as " + QDir::toNativeSeparators(fresh).toStdString());
+    applyComposition(version);
     return true;
 }
 
@@ -535,221 +535,221 @@ bool Sitzung::speichereClipKette(const QString& pfad, const std::vector<std::pai
 // Transport
 // =============================================================================
 
-void Sitzung::spiele()
+void Session::play()
 {
-    if (!m_geladen) return;
+    if (!m_loaded) return;
     setAn(true);
-    if (quelle() == nullptr) return;
+    if (source() == nullptr) return;
     // H2 a (Stufe 29e): erst, wenn die Toene aller Loop-Clips da sind — bis dahin steht die Uhr
-    bereiteToeneVor();
-    if (!toeneDa())
+    prepareTones();
+    if (!tonesPresent())
     {
-        m_wartetAufToene = true;
-        Q_EMIT geaendert();
+        m_isWaitingForTones = true;
+        Q_EMIT changed();
         return;
     }
-    m_wartetAufToene = false;
-    starteUhr();
+    m_isWaitingForTones = false;
+    startClock();
 }
 
-void Sitzung::starteUhr()
+void Session::startClock()
 {
-    Bildquelle* q = quelle();
+    ImageSource* q = source();
     if (q == nullptr) return;
     {
-        QMutexLocker halt(&m_widget.renderMutex());
-        q->uhr().starte();
-        q->spiegleStand();
+        QMutexLocker support(&m_widget.renderMutex());
+        q->clock().start();
+        q->mirrorState();
     }
-    Q_EMIT geaendert();
+    Q_EMIT changed();
 }
 
-void Sitzung::warteAufToene()
+void Session::waitForTones()
 {
-    if (m_toene != nullptr) m_toene->wait();
-    if (m_wartetAufToene && toeneDa())
+    if (m_tones != nullptr) m_tones->wait();
+    if (m_isWaitingForTones && tonesPresent())
     {
-        m_wartetAufToene = false;
-        starteUhr();
+        m_isWaitingForTones = false;
+        startClock();
     }
 }
 
-void Sitzung::verwirfToene()
+void Session::discardTones()
 {
-    if (m_toene == nullptr) return;
-    m_toene->abort();
-    m_toeneVerworfen.push_back(std::move(m_toene));
+    if (m_tones == nullptr) return;
+    m_tones->abort();
+    m_tonesDiscarded.push_back(std::move(m_tones));
 }
 
-bool Sitzung::toeneDa()
+bool Session::tonesPresent()
 {
-    if (m_toene == nullptr) return true;
-    if (!m_toene->done()) return false;
-    verwirfToene();  // fertig: die Toene liegen im Speicher, seine Threads laufen aus
+    if (m_tones == nullptr) return true;
+    if (!m_tones->done()) return false;
+    discardTones();  // fertig: die Toene liegen im Speicher, seine Threads laufen aus
     return true;
 }
 
-void Sitzung::bereiteToeneVor()
+void Session::prepareTones()
 {
-    std::erase_if(m_toeneVerworfen, [](const std::unique_ptr<lumi::loop::ToneJob>& a) { return a->isResting(); });
-    IAudioEngine* engine = m_widget.dienste().tryResolve<IAudioEngine>();
-    if (engine == nullptr || !m_geladen) return;  // ohne Engine kein Ton: nichts zu warten
+    std::erase_if(m_tonesDiscarded, [](const std::unique_ptr<lumi::loop::ToneJob>& a) { return a->isResting(); });
+    IAudioEngine* engine = m_widget.serviceContainer().tryResolve<IAudioEngine>();
+    if (engine == nullptr || !m_loaded) return;  // ohne Engine kein Ton: nichts zu warten
     // die Toene aller Loop-Clips der eingeschalteten Audio-Kanaele, je Loop-Datei einmal gelesen
-    const lumi::loop::InstrumentLookup saiten = lumi::loop::instrumentInfo();
+    const lumi::loop::InstrumentLookup strings = lumi::loop::instrumentInfo();
     const int rate = engine->getSampleRate();
-    QStringList namen;
-    QStringList gelesen;
-    for (const Kanal& kanal : m_komposition.kanaele)
+    QStringList names;
+    QStringList loaded;
+    for (const Channel& channel : m_composition.channels)
     {
-        if (kanal.art != KanalArt::Audio || !kanal.an) continue;
-        for (const Clip& clip : kanal.clips)
+        if (channel.art != ChannelKind::Audio || !channel.an) continue;
+        for (const Clip& clip : channel.clips)
         {
-            if (!clip.an || !istLoop(clip.datei) || gelesen.contains(clip.datei)) continue;
-            gelesen << clip.datei;
+            if (!clip.an || !isLoop(clip.file) || loaded.contains(clip.file)) continue;
+            loaded << clip.file;
             lumi::loop::Loop loop;
-            if (!lumi::loop::getOpenLoop(clip.datei, loop) && !lumi::loop::loadLoop(clip.datei, loop)) continue;
+            if (!lumi::loop::getOpenLoop(clip.file, loop) && !lumi::loop::loadLoop(clip.file, loop)) continue;
             loop.sanitize();
             // eingefrorene Clips (Stufe 30f): ihre Wellenform statt ihrer Toene
-            namen << loop.soundNames(saiten, lumi::loop::frozenOf(loop, rate, saiten));
+            names << loop.soundNames(strings, lumi::loop::frozenOf(loop, rate, strings));
         }
     }
-    const std::uint64_t fassung = lumi::loop::instrumentRevision();
-    if (m_toeneGeprueft && namen == m_toeneNamen && rate == m_toeneRate && fassung == m_toeneFassung) return;
-    verwirfToene();
-    m_toeneGeprueft = true;
-    m_toeneNamen = namen;
-    m_toeneRate = rate;
-    m_toeneFassung = fassung;
-    if (namen.isEmpty()) return;
-    auto auftrag = std::make_unique<lumi::loop::ToneJob>(
-        namen, rate, [engine](const QString& datei, int r, double maxSekunden) { return engine->decodeStereo(datei, r, maxSekunden); });
-    if (auftrag->fromCache()) return;  // alles im Speicher: nichts zu warten
-    auftrag->start();
-    m_toene = std::move(auftrag);
+    const std::uint64_t version = lumi::loop::instrumentRevision();
+    if (m_tonesChecked && names == m_toneNames && rate == m_tonesRate && version == m_tonesVersion) return;
+    discardTones();
+    m_tonesChecked = true;
+    m_toneNames = names;
+    m_tonesRate = rate;
+    m_tonesVersion = version;
+    if (names.isEmpty()) return;
+    auto job = std::make_unique<lumi::loop::ToneJob>(
+        names, rate, [engine](const QString& file, int r, double maxSeconds) { return engine->decodeStereo(file, r, maxSeconds); });
+    if (job->fromCache()) return;  // alles im Speicher: nichts zu warten
+    job->start();
+    m_tones = std::move(job);
 }
 
-void Sitzung::pausiere()
+void Session::pause()
 {
-    m_wartetAufToene = false;
-    Bildquelle* q = quelle();
+    m_isWaitingForTones = false;
+    ImageSource* q = source();
     if (q == nullptr) return;
     {
-        QMutexLocker halt(&m_widget.renderMutex());
-        q->uhr().stoppe();
-        q->spiegleStand();
+        QMutexLocker support(&m_widget.renderMutex());
+        q->clock().stop();
+        q->mirrorState();
     }
-    Q_EMIT geaendert();
+    Q_EMIT changed();
 }
 
-void Sitzung::stoppe()
+void Session::stop()
 {
-    m_wartetAufToene = false;
-    if (Bildquelle* q = quelle())
+    m_isWaitingForTones = false;
+    if (ImageSource* q = source())
     {
-        QMutexLocker halt(&m_widget.renderMutex());
-        q->uhr().stoppe();
-        q->uhr().anDenAnfang();
-        q->spiegleStand();
+        QMutexLocker support(&m_widget.renderMutex());
+        q->clock().stop();
+        q->clock().toStart();
+        q->mirrorState();
     }
-    m_stelleMs = 0;
-    Q_EMIT geaendert();
+    m_positionMs = 0;
+    Q_EMIT changed();
 }
 
-void Sitzung::springe(std::int64_t stelleMs)
+void Session::jumpTo(std::int64_t positionMs)
 {
-    if (!m_geladen) return;
-    stelleMs = std::clamp<std::int64_t>(stelleMs, 0, laengeMs());
-    if (Bildquelle* q = quelle())
+    if (!m_loaded) return;
+    positionMs = std::clamp<std::int64_t>(positionMs, 0, lengthMs());
+    if (ImageSource* q = source())
     {
-        QMutexLocker halt(&m_widget.renderMutex());
-        q->uhr().springe(stelleMs);
-        q->spiegleStand();
+        QMutexLocker support(&m_widget.renderMutex());
+        q->clock().jumpTo(positionMs);
+        q->mirrorState();
     }
-    m_stelleMs = stelleMs;
-    Q_EMIT geaendert();
+    m_positionMs = positionMs;
+    Q_EMIT changed();
 }
 
-bool Sitzung::laeuft() const
+bool Session::running() const
 {
-    const Bildquelle* q = quelle();
-    return q != nullptr && q->standLaeuft();
+    const ImageSource* q = source();
+    return q != nullptr && q->stateRunning();
 }
 
-std::int64_t Sitzung::stelleMs() const
+std::int64_t Session::positionMs() const
 {
-    const Bildquelle* q = quelle();
-    return q != nullptr ? q->standStelleMs() : m_stelleMs;
+    const ImageSource* q = source();
+    return q != nullptr ? q->statePositionMs() : m_positionMs;
 }
 
-std::int64_t Sitzung::zweiteStelleMs() const
+std::int64_t Session::secondPositionMs() const
 {
-    const Bildquelle* q = quelle();
-    return q != nullptr ? q->standZweiteStelleMs() : -1;
+    const ImageSource* q = source();
+    return q != nullptr ? q->stateSecondPositionMs() : -1;
 }
 
-void Sitzung::setSchleife(bool an)
+void Session::setLoop(bool an)
 {
-    if (an == m_schleife) return;
-    m_schleife = an;
-    QSettings().setValue(kSchleife, an);
-    if (Bildquelle* q = quelle())
+    if (an == m_loop) return;
+    m_loop = an;
+    QSettings().setValue(kLoop, an);
+    if (ImageSource* q = source())
     {
-        QMutexLocker halt(&m_widget.renderMutex());
-        q->uhr().setSchleife(an);
-        q->spiegleStand();
+        QMutexLocker support(&m_widget.renderMutex());
+        q->clock().setLoop(an);
+        q->mirrorState();
     }
-    Q_EMIT geaendert();
+    Q_EMIT changed();
 }
 
-void Sitzung::beimTakt()
+void Session::onTick()
 {
-    Bildquelle* q = quelle();
+    ImageSource* q = source();
     if (q == nullptr)
     {
-        m_takt->stop();
+        m_tickTimer->stop();
         return;
     }
     // Rechnet der Render-Thread gerade nicht (Fenster verdeckt), spiegelt
     // niemand den Stand — dann hier, aber ohne auf ihn zu warten.
     if (m_widget.renderMutex().tryLock())
     {
-        q->spiegleStand();
-        gleicheKaraokeAb(*q);  // S101: was im Panel Karaoke geschah, gilt auch hier
+        q->mirrorState();
+        syncKaraoke(*q);  // S101: was im Panel Karaoke geschah, gilt auch hier
         m_widget.renderMutex().unlock();
     }
     // Effect Chain (C3c): nachholen, was noch offen ist — und folgen, wenn der
     // festgehaltene Clip einen anderen Renderer hat (oder keinen mehr).
-    if (m_bindungOffen || q->festStand() != m_festStand)
+    if (m_bindingPending || q->pinRevision() != m_pinRevision)
     {
-        m_festStand = q->festStand();
-        bindeKette();
-        q = quelle();
+        m_pinRevision = q->pinRevision();
+        bindChain();
+        q = source();
         if (q == nullptr) return;
     }
     // H2 a (Stufe 29e): Play wartete auf die Toene der Loop-Clips — jetzt sind sie da
-    if (m_wartetAufToene && toeneDa())
+    if (m_isWaitingForTones && tonesPresent())
     {
-        m_wartetAufToene = false;
-        starteUhr();
+        m_isWaitingForTones = false;
+        startClock();
     }
-    fuehreTon(*q);  // C5: der Audiokanal fuehrt den Player
-    if (q->standAmEnde())
+    routeAudio(*q);  // C5: der Audiokanal fuehrt den Player
+    if (q->stateAtEnd())
     {
-        switch (amEnde())
+        switch (atEnd())
         {
-            case AmEnde::Halten:
+            case AtEnd::Hold:
                 break;
-            case AmEnde::AnDenAnfang:
-                stoppe();
+            case AtEnd::ToStart:
+                stop();
                 break;
-            case AmEnde::ComposerAus:
+            case AtEnd::ComposerOff:
                 setAn(false);
-                m_stelleMs = 0;
-                Q_EMIT geaendert();
+                m_positionMs = 0;
+                Q_EMIT changed();
                 return;
         }
     }
-    Q_EMIT takt();
+    Q_EMIT bar();
 }
 
 // =============================================================================
@@ -758,209 +758,209 @@ void Sitzung::beimTakt()
 
 namespace
 {
-Sitzung* g_fuehrende = nullptr;  ///< wer den Player fuehrt — es gibt nur einen Player
+Session* g_leadingSession = nullptr;  ///< wer den Player fuehrt — es gibt nur einen Player
 }  // namespace
 
-Sitzung::~Sitzung()
+Session::~Session()
 {
-    if (g_fuehrende == this) g_fuehrende = nullptr;
+    if (g_leadingSession == this) g_leadingSession = nullptr;
 }
 
-Sitzung* Sitzung::fuehrende()
+Session* Session::leadingSession()
 {
-    return g_fuehrende;
+    return g_leadingSession;
 }
 
-void Sitzung::fuehreTon(Bildquelle& q)
+void Session::routeAudio(ImageSource& q)
 {
-    IAudioPlayer* player = m_widget.dienste().tryResolve<IAudioPlayer>();
-    IAudioEngine* engine = m_widget.dienste().tryResolve<IAudioEngine>();
-    if (player == nullptr || engine == nullptr || m_komposition.tonKanal() < 0)
+    IAudioPlayer* player = m_widget.serviceContainer().tryResolve<IAudioPlayer>();
+    IAudioEngine* engine = m_widget.serviceContainer().tryResolve<IAudioEngine>();
+    if (player == nullptr || engine == nullptr || m_composition.audioChannel() < 0)
     {
-        gibTonFrei();  // kein Player, keine Engine oder kein eingeschalteter Audio-Kanal
+        releaseAudio();  // kein Player, keine Engine oder kein eingeschalteter Audio-Kanal
         return;
     }
-    if (!m_ton.fuehrt())
+    if (!m_audio.isLeading())
     {
-        if (g_fuehrende != nullptr && g_fuehrende != this) return;  // eine andere Sitzung hat ihn
-        if (m_tonVersagt) return;
-        if (!m_ton.uebernimm(*engine, *player))
+        if (g_leadingSession != nullptr && g_leadingSession != this) return;  // eine andere Sitzung hat ihn
+        if (m_audioFailed) return;
+        if (!m_audio.apply(*engine, *player))
         {
-            m_tonVersagt = true;
+            m_audioFailed = true;
             BasicLogger::logWarning("Composer: the audio engine has no mixer — audio channels stay silent");
             return;
         }
-        g_fuehrende = this;
-        m_songLief = false;
-        m_gemeldetLaeuft = -1;
-        m_stelleTakte = 0;
-        m_tonStand = {};
+        g_leadingSession = this;
+        m_songWasRunning = false;
+        m_reportedRunning = -1;
+        m_positionTicks = 0;
+        m_audioState = {};
         BasicLogger::logInfo("Composer: the audio channels play through the mixer");
-        Q_EMIT geaendert();
+        Q_EMIT changed();
     }
     // Die Uhr fuehrt: die Stelle aus dem gespiegelten Stand, auf JETZT
     // hochgerechnet — ohne auf den Render-Thread zu warten, und ohne dass ein
     // langes Bild dort die Stelle veralten laesst.
-    const bool laeuft = q.standLaeuft();
+    const bool running = q.stateRunning();
     // In der Schleife mit Ueberlappung (S99) kommen die zweite Stelle und die
     // Zeit bis zum Umschlag dazu.
-    const Bildquelle::Stellen stellen = q.standStellenJetzt();
-    Tonfuehrung::Ergebnis ergebnis = m_ton.takt(m_komposition, stellen.stelleMs, laeuft,
-                                                Schleifenlage{stellen.zweiteMs, stellen.umschlagInMs});
-    IEventBus* bus = m_widget.dienste().tryResolve<IEventBus>();
+    const ImageSource::Positions positions = q.statePositionsNow();
+    AudioRouting::Result result = m_audio.bar(m_composition, positions.positionMs, running,
+                                                LoopPlacement{positions.secondMs, positions.wrapInMs});
+    IEventBus* bus = m_widget.serviceContainer().tryResolve<IEventBus>();
     // Der Player hat dazwischengefunkt (etwa ein Doppelklick im Audio Browser)
     // und ist wieder angehalten: seine Meldungen gelten nicht — den laufenden
     // Song und „laeuft" noch einmal melden.
-    if (ergebnis.playerAngehalten)
+    if (result.playerHalted)
     {
-        m_gemeldetLaeuft = -1;
-        if (ergebnis.hatSong && !ergebnis.songGewechselt && m_tonStand.hatSong)
+        m_reportedRunning = -1;
+        if (result.hasSong && !result.songChanged && m_audioState.hasSong)
         {
-            ergebnis.songGewechselt = true;
-            ergebnis.song = m_tonStand.song;
+            result.songChanged = true;
+            result.song = m_audioState.song;
         }
     }
 
     // Der ausgeschaltete Clip ist vorbei (S130, C1 c): das zuerst melden — ein
     // Songwechsel im selben Takt kommt danach und gilt.
-    if (!ergebnis.hatAus && m_tonStand.hatAus)
+    if (!result.hasDisabled && m_audioState.hasDisabled)
     {
-        m_tonStand.hatAus = false;
-        m_tonStand.aus = {};
-        if (bus != nullptr) bus->publish(AusgeschalteterClipEvent{});
+        m_audioState.hasDisabled = false;
+        m_audioState.out = {};
+        if (bus != nullptr) bus->publish(DisabledClipEvent{});
     }
 
     // Der laufende Song geht dieselben Wege wie ein Titel des Players — ueber
     // den Bus: der Songwechsel (Tags, Songtext, Tag View, Audio Browser,
     // Player-Panel), die Stelle im Song und „laeuft" (Player-Panel, Renderer).
-    if (ergebnis.songGewechselt)
+    if (result.songChanged)
     {
-        m_tonStand.hatSong = true;
-        m_tonStand.song = ergebnis.song;
+        m_audioState.hasSong = true;
+        m_audioState.song = result.song;
         if (bus != nullptr)
         {
-            TrackChangedEvent ereignis;
-            ereignis.track = ergebnis.song;
-            bus->publish(ereignis);
+            TrackChangedEvent event;
+            event.track = result.song;
+            bus->publish(event);
         }
         BasicLogger::logInfo("Composer: current song: " +
-                             QFileInfo(ergebnis.song.filePath).fileName().toStdString());
+                             QFileInfo(result.song.filePath).fileName().toStdString());
     }
     // „laeuft" am Bus heisst: die KOMPOSITION laeuft (Entscheid Patrik S98: der
     // Play-Knopf des Player-Panels zeigt, was ein Druck auf ihn tut — auch in
     // einer Luecke).
-    if (bus != nullptr && m_gemeldetLaeuft != (laeuft ? 1 : 0))
+    if (bus != nullptr && m_reportedRunning != (running ? 1 : 0))
     {
-        PlaybackStateEvent zustand;
-        zustand.state = laeuft ? PlaybackState::Playing : PlaybackState::Paused;
-        zustand.previousState = m_gemeldetLaeuft == 1 ? PlaybackState::Playing : PlaybackState::Paused;
-        m_gemeldetLaeuft = laeuft ? 1 : 0;
-        bus->publish(zustand);
-        m_songLief = !ergebnis.songLaeuft;  // der Renderer hoert am Bus mit: gleich richtigstellen
+        PlaybackStateEvent state;
+        state.state = running ? PlaybackState::Playing : PlaybackState::Paused;
+        state.previousState = m_reportedRunning == 1 ? PlaybackState::Playing : PlaybackState::Paused;
+        m_reportedRunning = running ? 1 : 0;
+        bus->publish(state);
+        m_songWasRunning = !result.songRunning;  // der Renderer hoert am Bus mit: gleich richtigstellen
     }
     // Die Stelle im Song: an den Renderer in jedem Takt, an den Bus etwa
     // zehnmal je Sekunde — und sofort nach einem Songwechsel oder Sprung. In
     // einer Luecke kommt keine: der Balken des Player-Panels haelt.
-    if (ergebnis.hatSong)
+    if (result.hasSong)
     {
-        const int stelle = static_cast<int>(ergebnis.songStelleMs);
-        const bool sprung = std::abs(stelle - m_tonStand.stelleMs) > 500;
-        ++m_stelleTakte;
-        if (ergebnis.songGewechselt ||
-            (stelle != m_tonStand.stelleMs && (m_stelleTakte >= 3 || sprung)))
+        const int position = static_cast<int>(result.songPositionMs);
+        const bool jump = std::abs(position - m_audioState.positionMs) > 500;
+        ++m_positionTicks;
+        if (result.songChanged ||
+            (position != m_audioState.positionMs && (m_positionTicks >= 3 || jump)))
         {
-            m_stelleTakte = 0;
-            m_tonStand.stelleMs = stelle;
+            m_positionTicks = 0;
+            m_audioState.positionMs = position;
             if (bus != nullptr)
             {
-                PlaybackPositionEvent ort;
-                ort.positionMs = stelle;
-                ort.durationMs = ergebnis.songDauerMs;
-                ort.progress = ergebnis.songDauerMs > 0
-                                   ? static_cast<float>(stelle) / static_cast<float>(ergebnis.songDauerMs)
+                PlaybackPositionEvent place;
+                place.positionMs = position;
+                place.durationMs = result.songDurationMs;
+                place.progress = result.songDurationMs > 0
+                                   ? static_cast<float>(position) / static_cast<float>(result.songDurationMs)
                                    : 0.0f;
-                bus->publish(ort);
+                bus->publish(place);
             }
         }
-        MultiEffectVisualizer::notifyPlayPosition(ergebnis.songStelleMs);
+        MultiEffectVisualizer::notifyPlayPosition(result.songPositionMs);
     }
     // Nur ein ausgeschalteter Clip an der Stelle (S130, C1 c): an das
     // Player-Panel allein, mit seiner Stelle etwa zehnmal je Sekunde — nicht an
     // den Renderer und nicht als Songwechsel.
-    if (ergebnis.hatAus)
+    if (result.hasDisabled)
     {
-        const bool neu = ergebnis.ausGewechselt || !m_tonStand.hatAus || ergebnis.playerAngehalten;
-        if (ergebnis.ausGewechselt)
+        const bool fresh = result.disabledChanged || !m_audioState.hasDisabled || result.playerHalted;
+        if (result.disabledChanged)
         {
-            m_tonStand.aus = ergebnis.aus;
+            m_audioState.out = result.out;
         }
-        m_tonStand.hatAus = true;
-        const int stelle = static_cast<int>(ergebnis.ausStelleMs);
-        const bool sprung = std::abs(stelle - m_tonStand.ausStelleMs) > 500;
-        ++m_ausTakte;
-        if (neu || (stelle != m_tonStand.ausStelleMs && (m_ausTakte >= 3 || sprung)))
+        m_audioState.hasDisabled = true;
+        const int position = static_cast<int>(result.disabledPositionMs);
+        const bool jump = std::abs(position - m_audioState.disabledPositionMs) > 500;
+        ++m_disabledTicks;
+        if (fresh || (position != m_audioState.disabledPositionMs && (m_disabledTicks >= 3 || jump)))
         {
-            m_ausTakte = 0;
-            m_tonStand.ausStelleMs = stelle;
+            m_disabledTicks = 0;
+            m_audioState.disabledPositionMs = position;
             if (bus != nullptr)
             {
-                AusgeschalteterClipEvent ereignis;
-                ereignis.clip = m_tonStand.aus;
-                ereignis.stelleMs = stelle;
-                bus->publish(ereignis);
+                DisabledClipEvent event;
+                event.clip = m_audioState.out;
+                event.positionMs = position;
+                bus->publish(event);
             }
         }
     }
     // Dem Renderer gilt „laeuft" fuer den SONG: in einer Luecke und nach dem
     // Ende eines Songs zaehlen Karaoke und Lyrics nicht weiter.
-    if (ergebnis.songLaeuft != m_songLief || ergebnis.songGewechselt)
+    if (result.songRunning != m_songWasRunning || result.songChanged)
     {
-        m_songLief = ergebnis.songLaeuft;
-        MultiEffectVisualizer::notifyPlayState(m_songLief);
+        m_songWasRunning = result.songRunning;
+        MultiEffectVisualizer::notifyPlayState(m_songWasRunning);
     }
 }
 
-bool Sitzung::springeImSong(double anteil)
+bool Session::seekInSong(double share)
 {
     // zeigt das Player-Panel einen ausgeschalteten Clip (S130, C1 c), gilt der Klick ihm
-    const std::int64_t ziel = m_tonStand.hatAus ? m_ton.stelleImAus(m_komposition, anteil)
-                                                : m_ton.stelleImLaufenden(m_komposition, anteil);
-    if (ziel < 0) return false;
-    springe(ziel);
+    const std::int64_t target = m_audioState.hasDisabled ? m_audio.positionInDisabled(m_composition, share)
+                                                : m_audio.positionInRunning(m_composition, share);
+    if (target < 0) return false;
+    jumpTo(target);
     return true;
 }
 
-void Sitzung::gibTonFrei(bool melden)
+void Session::releaseAudio(bool notifyBus)
 {
-    m_tonVersagt = false;
-    if (!m_ton.fuehrt()) return;
-    const int nachgesetzt = m_ton.nachgesetzt();
+    m_audioFailed = false;
+    if (!m_audio.isLeading()) return;
+    const int repositionCount = m_audio.repositionCount();
     // Einstellung (Wunsch Patrik S98): spielte der Player, als der Composer den
     // Ton uebernahm, spielt er jetzt weiter — nicht beim Beenden der App
-    m_ton.gibFrei(melden && playerSpieltWeiter());
-    if (g_fuehrende == this) g_fuehrende = nullptr;
+    m_audio.releaseHold(notifyBus && playerResumesPlaying());
+    if (g_leadingSession == this) g_leadingSession = nullptr;
     BasicLogger::logInfo("Composer: the player is back with the playlist (audio sources realigned " +
-                         std::to_string(nachgesetzt) + " times)");
+                         std::to_string(repositionCount) + " times)");
     // Der Titel des Players gilt wieder als laufender Song — sonst zeigten
     // Karaoke und Tag View weiter den letzten Song der Komposition.
-    if (melden)
+    if (notifyBus)
     {
-        IAudioPlayer* player = m_widget.dienste().tryResolve<IAudioPlayer>();
-        IEventBus* bus = m_widget.dienste().tryResolve<IEventBus>();
-        const bool spielt = player != nullptr && player->isPlaying();
+        IAudioPlayer* player = m_widget.serviceContainer().tryResolve<IAudioPlayer>();
+        IEventBus* bus = m_widget.serviceContainer().tryResolve<IEventBus>();
+        const bool isPlaying = player != nullptr && player->isPlaying();
         if (player != nullptr && player->hasTrack())
         {
             if (bus != nullptr)
             {
-                TrackChangedEvent ereignis;
-                ereignis.track = player->currentTrack();
-                ereignis.playlistIndex = player->playlistIndex();
-                bus->publish(ereignis);
-                PlaybackPositionEvent ort;
-                ort.positionMs = player->positionMs();
-                ort.durationMs = player->durationMs();
-                ort.progress = player->positionFraction();
-                bus->publish(ort);
+                TrackChangedEvent event;
+                event.track = player->currentTrack();
+                event.playlistIndex = player->playlistIndex();
+                bus->publish(event);
+                PlaybackPositionEvent place;
+                place.positionMs = player->positionMs();
+                place.durationMs = player->durationMs();
+                place.progress = player->positionFraction();
+                bus->publish(place);
             }
             MultiEffectVisualizer::notifyPlayPosition(player->positionMs());
         }
@@ -968,7 +968,7 @@ void Sitzung::gibTonFrei(bool melden)
         // Songwechsel — sonst zeigten Player-Panel, Tag View, Karaoke und Audio
         // Browser weiter den letzten Song der Komposition. Nur, wenn ueberhaupt
         // einer gemeldet war.
-        else if (bus != nullptr && (m_tonStand.hatSong || m_tonStand.hatAus))
+        else if (bus != nullptr && (m_audioState.hasSong || m_audioState.hasDisabled))
         {
             bus->publish(TrackChangedEvent{});
         }
@@ -976,24 +976,24 @@ void Sitzung::gibTonFrei(bool melden)
         // Composer den Ton nicht mehr fuehrt (Play-Knopf, Loop-Knopf)
         if (bus != nullptr)
         {
-            PlaybackStateEvent zustand;
-            zustand.state = spielt ? PlaybackState::Playing : PlaybackState::Paused;
-            zustand.previousState = m_gemeldetLaeuft == 1 ? PlaybackState::Playing : PlaybackState::Paused;
-            bus->publish(zustand);
+            PlaybackStateEvent state;
+            state.state = isPlaying ? PlaybackState::Playing : PlaybackState::Paused;
+            state.previousState = m_reportedRunning == 1 ? PlaybackState::Playing : PlaybackState::Paused;
+            bus->publish(state);
         }
-        MultiEffectVisualizer::notifyPlayState(spielt);
-        m_songLief = false;
-        m_gemeldetLaeuft = -1;
-        m_tonStand = {};
+        MultiEffectVisualizer::notifyPlayState(isPlaying);
+        m_songWasRunning = false;
+        m_reportedRunning = -1;
+        m_audioState = {};
     }
-    Q_EMIT geaendert();
+    Q_EMIT changed();
 }
 
-bool Sitzung::springeZumSong(bool vor)
+bool Session::jumpToSong(bool before)
 {
-    const std::int64_t ziel = Tonfuehrung::songAnfang(m_komposition, stelleMs(), vor);
-    if (ziel < 0) return false;
-    springe(ziel);
+    const std::int64_t target = AudioRouting::songStart(m_composition, positionMs(), before);
+    if (target < 0) return false;
+    jumpTo(target);
     return true;
 }
 
@@ -1001,149 +1001,149 @@ bool Sitzung::springeZumSong(bool vor)
 // Einstellungen
 // =============================================================================
 
-bool Sitzung::resumeAn()
+bool Session::resumeAn()
 {
     return QSettings().value(kResume, false).toBool();
 }
 
-void Sitzung::setResume(bool an)
+void Session::setResume(bool an)
 {
     QSettings().setValue(kResume, an);
 }
 
-bool Sitzung::oeffnenHaelt()
+bool Session::openHolds()
 {
-    return QSettings().value(kOeffnenHaelt, false).toBool();
+    return QSettings().value(kOpenHolds, false).toBool();
 }
 
-void Sitzung::setOeffnenHaelt(bool haelt)
+void Session::setOpenHolds(bool holds)
 {
-    QSettings().setValue(kOeffnenHaelt, haelt);
+    QSettings().setValue(kOpenHolds, holds);
 }
 
-bool Sitzung::playerSpieltWeiter()
+bool Session::playerResumesPlaying()
 {
-    return QSettings().value(kPlayerWeiter, true).toBool();
+    return QSettings().value(kPlayerResumes, true).toBool();
 }
 
-void Sitzung::setPlayerSpieltWeiter(bool an)
+void Session::setPlayerResumesPlaying(bool an)
 {
-    QSettings().setValue(kPlayerWeiter, an);
+    QSettings().setValue(kPlayerResumes, an);
 }
 
-bool Sitzung::laeuftNachEinWeiter()
+bool Session::resumesWhenSwitchedOn()
 {
-    return QSettings().value(kNachEinWeiter, true).toBool();
+    return QSettings().value(kResumesWhenSwitchedOn, true).toBool();
 }
 
-void Sitzung::setLaeuftNachEinWeiter(bool an)
+void Session::setResumesWhenSwitchedOn(bool an)
 {
-    QSettings().setValue(kNachEinWeiter, an);
+    QSettings().setValue(kResumesWhenSwitchedOn, an);
 }
 
-std::int64_t Sitzung::neuerClipMs()
+std::int64_t Session::newClipMs()
 {
-    const int sekunden = QSettings().value(kNeuerClip, static_cast<int>(kNeuerClipMs / 1000)).toInt();
-    return static_cast<std::int64_t>(std::clamp(sekunden, 1, 600)) * 1000;
+    const int seconds = QSettings().value(kNewClip, static_cast<int>(kNewClipMs / 1000)).toInt();
+    return static_cast<std::int64_t>(std::clamp(seconds, 1, 600)) * 1000;
 }
 
-void Sitzung::setNeuerClipSekunden(int sekunden)
+void Session::setNewClipSeconds(int seconds)
 {
-    QSettings().setValue(kNeuerClip, std::clamp(sekunden, 1, 600));
+    QSettings().setValue(kNewClip, std::clamp(seconds, 1, 600));
 }
 
-bool Sitzung::mitlaufenAn()
+bool Session::followPlayheadOn()
 {
-    return QSettings().value(kMitlaufenAn, true).toBool();
+    return QSettings().value(kFollowPlayheadOn, true).toBool();
 }
 
-void Sitzung::setMitlaufenAn(bool an)
+void Session::setFollowPlayheadOn(bool an)
 {
-    QSettings().setValue(kMitlaufenAn, an);
+    QSettings().setValue(kFollowPlayheadOn, an);
 }
 
-bool Sitzung::mitlaufenSeitenweise()
+bool Session::followPlayheadPageWise()
 {
-    return QSettings().value(kMitlaufenArt, 0).toInt() == 1;
+    return QSettings().value(kFollowPlayheadKind, 0).toInt() == 1;
 }
 
-void Sitzung::setMitlaufenSeitenweise(bool seitenweise)
+void Session::setFollowPlayheadPageWise(bool pageWise)
 {
-    QSettings().setValue(kMitlaufenArt, seitenweise ? 1 : 0);
+    QSettings().setValue(kFollowPlayheadKind, pageWise ? 1 : 0);
 }
 
-bool Sitzung::sichttestSpieltNachLaden()
+bool Session::sichttestPlaysAfterLoad()
 {
-    return QSettings().value(kSichttestSpielt, false).toBool();
+    return QSettings().value(kSichttestPlays, false).toBool();
 }
 
-void Sitzung::setSichttestSpieltNachLaden(bool an)
+void Session::setSichttestPlaysAfterLoad(bool an)
 {
-    QSettings().setValue(kSichttestSpielt, an);
+    QSettings().setValue(kSichttestPlays, an);
 }
 
-AmEnde Sitzung::amEnde()
+AtEnd Session::atEnd()
 {
-    const int wert = QSettings().value(kAmEnde, 0).toInt();
-    return wert == 1 ? AmEnde::AnDenAnfang : wert == 2 ? AmEnde::ComposerAus : AmEnde::Halten;
+    const int value = QSettings().value(kAtEnd, 0).toInt();
+    return value == 1 ? AtEnd::ToStart : value == 2 ? AtEnd::ComposerOff : AtEnd::Hold;
 }
 
-void Sitzung::setAmEnde(AmEnde art)
+void Session::setAtEnd(AtEnd art)
 {
-    QSettings().setValue(kAmEnde, static_cast<int>(art));
+    QSettings().setValue(kAtEnd, static_cast<int>(art));
 }
 
 // =============================================================================
 // Ueber den Neustart
 // =============================================================================
 
-void Sitzung::sichereStand() const
+void Session::saveState() const
 {
-    std::int64_t stelle = m_stelleMs;
-    bool lief = false;
-    if (Bildquelle* q = quelle())
+    std::int64_t position = m_positionMs;
+    bool wasRunning = false;
+    if (ImageSource* q = source())
     {
-        QMutexLocker halt(&m_widget.renderMutex());
-        stelle = q->uhr().rueckkehrMs();  // im Fenster der Schleife die hintere Stelle
-        lief = q->uhr().laeuft();
+        QMutexLocker support(&m_widget.renderMutex());
+        position = q->clock().returnMs();  // im Fenster der Schleife die hintere Stelle
+        wasRunning = q->clock().running();
     }
     QSettings s;
-    s.setValue(kStandDatei, m_geladen ? m_datei : QString());
-    s.setValue(kStandAn, an());
-    s.setValue(kStandStelle, static_cast<qlonglong>(stelle));
-    s.setValue(kStandLief, lief);
+    s.setValue(kStateFile, m_loaded ? m_file : QString());
+    s.setValue(kStateOn, an());
+    s.setValue(kStatePosition, static_cast<qlonglong>(position));
+    s.setValue(kStateWasRunning, wasRunning);
 }
 
-bool Sitzung::stelleWiederHer(QStringList* bericht)
+bool Session::redo(QStringList* report)
 {
     QSettings s;
-    const QString datei = s.value(kStandDatei).toString();
-    if (datei.isEmpty() || !QFileInfo::exists(datei)) return false;
-    if (!lade(datei, bericht)) return false;
+    const QString file = s.value(kStateFile).toString();
+    if (file.isEmpty() || !QFileInfo::exists(file)) return false;
+    if (!load(file, report)) return false;
     BasicLogger::logInfo("Composer: restored composition: " +
-                         QDir::toNativeSeparators(datei).toStdString());
+                         QDir::toNativeSeparators(file).toStdString());
     if (!resumeAn()) return true;  // im Panel, Composer aus — die Effektkette laeuft
 
-    springe(s.value(kStandStelle, 0).toLongLong());
-    if (s.value(kStandAn, false).toBool())
+    jumpTo(s.value(kStatePosition, 0).toLongLong());
+    if (s.value(kStateOn, false).toBool())
     {
         setAn(true);
-        if (s.value(kStandLief, false).toBool()) spiele();
-        BasicLogger::logInfo("Composer: resumed at " + std::to_string(stelleMs() / 1000) + " s");
+        if (s.value(kStateWasRunning, false).toBool()) play();
+        BasicLogger::logInfo("Composer: resumed at " + std::to_string(positionMs() / 1000) + " s");
     }
     return true;
 }
 
-void Sitzung::protokolliereMessung()
+void Session::logMeasurement()
 {
-    QStringList zeilen;
+    QStringList rows;
     {
-        QMutexLocker halt(&m_widget.renderMutex());
-        const Bildquelle* q = quelle();
+        QMutexLocker support(&m_widget.renderMutex());
+        const ImageSource* q = source();
         if (q == nullptr) return;
-        zeilen = q->messung().alsText() + q->anlaufText();
+        rows = q->measurement().alsText() + q->startUpText();
     }
-    for (const QString& zeile : zeilen) BasicLogger::logInfo(zeile.toStdString());
+    for (const QString& row : rows) BasicLogger::logInfo(row.toStdString());
 }
 
 }  // namespace lumi::composer

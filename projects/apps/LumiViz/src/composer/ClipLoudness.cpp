@@ -33,76 +33,76 @@ namespace lumi::composer
 // Messen
 // =============================================================================
 
-std::optional<audio::Loudness> messeSong(IAudioEngine& engine, const QString& datei, std::int64_t einsatzMs,
-                                  std::int64_t dauerMs, int rate, const MessFortschritt& fortschritt)
+std::optional<audio::Loudness> measureSong(IAudioEngine& engine, const QString& file, std::int64_t onsetMs,
+                                  std::int64_t durationMs, int rate, const MeasurementProgress& progress)
 {
     if (rate <= 0) return std::nullopt;
-    audio::LoudnessMeasurement messung(rate);
-    const double gesamt = dauerMs > 0 ? static_cast<double>(dauerMs) * rate / 1000.0 : 0.0;
-    double bisher = 0.0;
-    const bool fertig = engine.decodeStereoChunks(
-        datei, rate, std::max<std::int64_t>(0, einsatzMs), std::max<std::int64_t>(0, dauerMs),
+    audio::LoudnessMeasurement measurement(rate);
+    const double total = durationMs > 0 ? static_cast<double>(durationMs) * rate / 1000.0 : 0.0;
+    double soFar = 0.0;
+    const bool done = engine.decodeStereoChunks(
+        file, rate, std::max<std::int64_t>(0, onsetMs), std::max<std::int64_t>(0, durationMs),
         [&](const float* stereo, std::size_t frames) {
-            messung.feed(stereo, frames);
-            bisher += static_cast<double>(frames);
-            return !fortschritt || fortschritt(gesamt > 0.0 ? std::min(1.0, bisher / gesamt) : 0.0);
+            measurement.feed(stereo, frames);
+            soFar += static_cast<double>(frames);
+            return !progress || progress(total > 0.0 ? std::min(1.0, soFar / total) : 0.0);
         });
-    if (!fertig) return std::nullopt;
-    return messung.result();
+    if (!done) return std::nullopt;
+    return measurement.result();
 }
 
-std::shared_ptr<const loop::Program> bereiteLoopVor(const QString& datei, IAudioEngine& engine, int rate)
+std::shared_ptr<const loop::Program> prepareLoop(const QString& file, IAudioEngine& engine, int rate)
 {
     if (rate <= 0) return nullptr;
     // wie die Tonfuehrung: was das Loop-Panel offen hat, auch ungespeichert
-    loop::Loop geladen;
-    if (!loop::getOpenLoop(datei, geladen) && !loop::loadLoop(datei, geladen)) return nullptr;
-    geladen.sanitize();
+    loop::Loop loaded;
+    if (!loop::getOpenLoop(file, loaded) && !loop::loadLoop(file, loaded)) return nullptr;
+    loaded.sanitize();
     // die Saiten der Instrumente (Stufe 23b): dieselbe Auskunft fuer Namen und Programm
-    const loop::InstrumentLookup saiten = loop::instrumentInfo();
+    const loop::InstrumentLookup strings = loop::instrumentInfo();
     // eingefrorene Clips (Stufe 30f) wie in der Tonfuehrung; liess sich eine Wellenform nicht
     // laden, nennt `eingefrorenVon` ihren Clip danach nicht mehr — einmal neu, er klingt live
-    loop::Frozen eingefroren = loop::frozenOf(geladen, rate, saiten);
-    QStringList namen = geladen.soundNames(saiten, eingefroren);
-    loop::Sounds geladeneKlaenge = loop::loadSounds(namen, engine, rate);
-    if (loop::frozenMissing(namen, geladeneKlaenge))
+    loop::Frozen frozen = loop::frozenOf(loaded, rate, strings);
+    QStringList names = loaded.soundNames(strings, frozen);
+    loop::Sounds loadedSounds = loop::loadSounds(names, engine, rate);
+    if (loop::frozenMissing(names, loadedSounds))
     {
-        eingefroren = loop::frozenOf(geladen, rate, saiten);
-        namen = geladen.soundNames(saiten, eingefroren);
-        geladeneKlaenge = loop::loadSounds(namen, engine, rate);
+        frozen = loop::frozenOf(loaded, rate, strings);
+        names = loaded.soundNames(strings, frozen);
+        loadedSounds = loop::loadSounds(names, engine, rate);
     }
-    auto klaenge = std::make_shared<const loop::Sounds>(std::move(geladeneKlaenge));
-    auto programm = loop::buildProgram(geladen, rate, std::move(klaenge), saiten, eingefroren);
-    if (programm == nullptr || programm->procedure.passFrames <= 0) return nullptr;
-    return programm;
+    auto sounds = std::make_shared<const loop::Sounds>(std::move(loadedSounds));
+    auto program = loop::buildProgram(loaded, rate, std::move(sounds), strings, frozen);
+    if (program == nullptr || program->procedure.passFrames <= 0) return nullptr;
+    return program;
 }
 
-std::optional<audio::Loudness> messeLoop(const std::shared_ptr<const loop::Program>& programm, int rate,
-                                  const MessFortschritt& fortschritt)
+std::optional<audio::Loudness> measureLoop(const std::shared_ptr<const loop::Program>& program, int rate,
+                                  const MeasurementProgress& progress)
 {
-    if (programm == nullptr || rate <= 0 || programm->procedure.passFrames <= 0) return std::nullopt;
+    if (program == nullptr || rate <= 0 || program->procedure.passFrames <= 0) return std::nullopt;
     // ein eigener Klangerzeuger; das Programm hat `bereiteLoopVor` eigens
     // gebaut — sein Gedaechtnis der Effekte teilt es mit keiner Wiedergabe
-    loop::SoundGenerator erzeuger;
-    erzeuger.setProgram(programm);
-    erzeuger.setPosition(0);
+    loop::SoundGenerator generator;
+    generator.setProgram(program);
+    generator.setPosition(0);
 
-    const std::int64_t durchlauf = programm->procedure.passFrames;
+    const std::int64_t pass = program->procedure.passFrames;
     constexpr int kBlock = 1024;
     std::vector<float> block(2 * kBlock);
-    audio::LoudnessMeasurement messung(rate);
-    for (std::int64_t stelle = 0; stelle < 2 * durchlauf; stelle += kBlock)
+    audio::LoudnessMeasurement measurement(rate);
+    for (std::int64_t position = 0; position < 2 * pass; position += kBlock)
     {
-        const int frames = static_cast<int>(std::min<std::int64_t>(kBlock, 2 * durchlauf - stelle));
-        erzeuger.render(block.data(), frames);
+        const int frames = static_cast<int>(std::min<std::int64_t>(kBlock, 2 * pass - position));
+        generator.render(block.data(), frames);
         // der erste Durchlauf klingt nur vor (L3b a); gemessen wird ab dem zweiten
-        const std::int64_t abHier = std::max<std::int64_t>(0, durchlauf - stelle);
-        if (abHier < frames)
-            messung.feed(block.data() + 2 * abHier, static_cast<std::size_t>(frames - abHier));
-        if (fortschritt && !fortschritt(static_cast<double>(stelle + frames) / static_cast<double>(2 * durchlauf)))
+        const std::int64_t fromHere = std::max<std::int64_t>(0, pass - position);
+        if (fromHere < frames)
+            measurement.feed(block.data() + 2 * fromHere, static_cast<std::size_t>(frames - fromHere));
+        if (progress && !progress(static_cast<double>(position + frames) / static_cast<double>(2 * pass)))
             return std::nullopt;
     }
-    return messung.result();
+    return measurement.result();
 }
 
 // =============================================================================
@@ -111,48 +111,48 @@ std::optional<audio::Loudness> messeLoop(const std::shared_ptr<const loop::Progr
 
 namespace
 {
-QString& dateiFuerTests()
+QString& fileForTests()
 {
-    static QString datei;
-    return datei;
+    static QString file;
+    return file;
 }
 
-constexpr int kFassung = 1;
+constexpr int kVersion = 1;
 }  // namespace
 
-QString SongLautheiten::standardDatei()
+QString SongLoudnesses::defaultFile()
 {
-    if (!dateiFuerTests().isEmpty()) return dateiFuerTests();
-    const QString ordner = QStandardPaths::writableLocation(QStandardPaths::CacheLocation);
-    if (ordner.isEmpty()) return {};
-    return QDir(ordner).filePath(QStringLiteral("composer_loudness.json"));
+    if (!fileForTests().isEmpty()) return fileForTests();
+    const QString folder = QStandardPaths::writableLocation(QStandardPaths::CacheLocation);
+    if (folder.isEmpty()) return {};
+    return QDir(folder).filePath(QStringLiteral("composer_loudness.json"));
 }
 
-void SongLautheiten::setzeDateiFuerTests(const QString& datei)
+void SongLoudnesses::setFileForTests(const QString& file)
 {
-    dateiFuerTests() = datei;
+    fileForTests() = file;
 }
 
-SongLautheiten::SongLautheiten() : SongLautheiten(standardDatei()) {}
+SongLoudnesses::SongLoudnesses() : SongLoudnesses(defaultFile()) {}
 
-SongLautheiten::SongLautheiten(QString datei) : m_datei(std::move(datei))
+SongLoudnesses::SongLoudnesses(QString file) : m_file(std::move(file))
 {
-    QFile f(m_datei);
-    if (m_datei.isEmpty() || !f.open(QIODevice::ReadOnly)) return;
-    const QJsonObject wurzel = QJsonDocument::fromJson(f.readAll()).object();
-    if (wurzel.value(QStringLiteral("version")).toInt() != kFassung) return;  // eine fremde Fassung: neu messen
-    for (const QJsonValue& v : wurzel.value(QStringLiteral("songs")).toArray())
+    QFile f(m_file);
+    if (m_file.isEmpty() || !f.open(QIODevice::ReadOnly)) return;
+    const QJsonObject root = QJsonDocument::fromJson(f.readAll()).object();
+    if (root.value(QStringLiteral("version")).toInt() != kVersion) return;  // eine fremde Fassung: neu messen
+    for (const QJsonValue& v : root.value(QStringLiteral("songs")).toArray())
     {
         const QJsonObject o = v.toObject();
         audio::Loudness l;
         l.lufs = o.value(QStringLiteral("lufs")).toDouble(audio::kLufsSilence);
         l.peakDb = o.value(QStringLiteral("peak")).toDouble(audio::kLufsSilence);
         l.silence = o.value(QStringLiteral("silent")).toBool(true);
-        m_werte[o.value(QStringLiteral("key")).toString()] = l;
+        m_values[o.value(QStringLiteral("key")).toString()] = l;
     }
 }
 
-QString SongLautheiten::schluessel(const QString& song, std::int64_t einsatzMs, std::int64_t dauerMs, int rate)
+QString SongLoudnesses::key(const QString& song, std::int64_t onsetMs, std::int64_t durationMs, int rate)
 {
     const QFileInfo info(song);
     if (!info.exists()) return {};
@@ -161,52 +161,52 @@ QString SongLautheiten::schluessel(const QString& song, std::int64_t einsatzMs, 
         .arg(QDir::cleanPath(info.absoluteFilePath()))
         .arg(info.size())
         .arg(info.lastModified().toMSecsSinceEpoch())
-        .arg(einsatzMs)
-        .arg(dauerMs)
+        .arg(onsetMs)
+        .arg(durationMs)
         .arg(rate);
 }
 
-std::optional<audio::Loudness> SongLautheiten::hole(const QString& song, std::int64_t einsatzMs, std::int64_t dauerMs,
+std::optional<audio::Loudness> SongLoudnesses::hole(const QString& song, std::int64_t onsetMs, std::int64_t durationMs,
                                              int rate) const
 {
-    const QString s = schluessel(song, einsatzMs, dauerMs, rate);
+    const QString s = key(song, onsetMs, durationMs, rate);
     if (s.isEmpty()) return std::nullopt;
-    const auto da = m_werte.find(s);
-    if (da == m_werte.end()) return std::nullopt;
+    const auto da = m_values.find(s);
+    if (da == m_values.end()) return std::nullopt;
     return da->second;
 }
 
-void SongLautheiten::merke(const QString& song, std::int64_t einsatzMs, std::int64_t dauerMs, int rate,
-                           const audio::Loudness& wert)
+void SongLoudnesses::remember(const QString& song, std::int64_t onsetMs, std::int64_t durationMs, int rate,
+                           const audio::Loudness& value)
 {
-    const QString s = schluessel(song, einsatzMs, dauerMs, rate);
+    const QString s = key(song, onsetMs, durationMs, rate);
     if (s.isEmpty()) return;
-    m_werte[s] = wert;
-    m_geaendert = true;
+    m_values[s] = value;
+    m_changed = true;
 }
 
-void SongLautheiten::vergiss(const QString& song)
+void SongLoudnesses::forget(const QString& song)
 {
-    const QString anfang = QDir::cleanPath(QFileInfo(song).absoluteFilePath()) + QLatin1Char('|');
-    for (auto it = m_werte.begin(); it != m_werte.end();)
+    const QString start = QDir::cleanPath(QFileInfo(song).absoluteFilePath()) + QLatin1Char('|');
+    for (auto it = m_values.begin(); it != m_values.end();)
     {
-        if (it->first.startsWith(anfang))
+        if (it->first.startsWith(start))
         {
-            it = m_werte.erase(it);
-            m_geaendert = true;
+            it = m_values.erase(it);
+            m_changed = true;
         }
         else
             ++it;
     }
 }
 
-bool SongLautheiten::schreibe()
+bool SongLoudnesses::write()
 {
-    if (!m_geaendert) return true;
-    if (m_datei.isEmpty()) return false;
-    QDir().mkpath(QFileInfo(m_datei).absolutePath());
+    if (!m_changed) return true;
+    if (m_file.isEmpty()) return false;
+    QDir().mkpath(QFileInfo(m_file).absolutePath());
     QJsonArray songs;
-    for (const auto& [s, l] : m_werte)
+    for (const auto& [s, l] : m_values)
     {
         QJsonObject o;
         o.insert(QStringLiteral("key"), s);
@@ -215,15 +215,15 @@ bool SongLautheiten::schreibe()
         o.insert(QStringLiteral("silent"), l.silence);
         songs.append(o);
     }
-    QJsonObject wurzel;
-    wurzel.insert(QStringLiteral("format"), QStringLiteral("LumiViz composer loudness cache"));
-    wurzel.insert(QStringLiteral("version"), kFassung);
-    wurzel.insert(QStringLiteral("songs"), songs);
-    QSaveFile f(m_datei);
+    QJsonObject root;
+    root.insert(QStringLiteral("format"), QStringLiteral("LumiViz composer loudness cache"));
+    root.insert(QStringLiteral("version"), kVersion);
+    root.insert(QStringLiteral("songs"), songs);
+    QSaveFile f(m_file);
     if (!f.open(QIODevice::WriteOnly)) return false;
-    f.write(QJsonDocument(wurzel).toJson(QJsonDocument::Indented));
+    f.write(QJsonDocument(root).toJson(QJsonDocument::Indented));
     if (!f.commit()) return false;
-    m_geaendert = false;
+    m_changed = false;
     return true;
 }
 

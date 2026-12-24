@@ -237,15 +237,15 @@ bool VisualizerWidget::setVisualizer(const QString& id)
 }
 
 // Composer-Naht R3
-void VisualizerWidget::setBildquelle(std::unique_ptr<IVisualizer> quelle)
+void VisualizerWidget::setImageSource(std::unique_ptr<IVisualizer> source)
 {
     if (m_thread == nullptr)
     {
         return;
     }
-    std::unique_ptr<IVisualizer> alt = std::move(m_bildquelle);
-    m_bildquelle = std::move(quelle);
-    m_thread->setBildquelle(m_bildquelle.get(), std::move(alt));
+    std::unique_ptr<IVisualizer> old = std::move(m_imageSource);
+    m_imageSource = std::move(source);
+    m_thread->setImageSource(m_imageSource.get(), std::move(old));
 }
 
 QString VisualizerWidget::currentVisualizerName() const
@@ -333,12 +333,12 @@ void VisualizerWidget::dragEnterEvent(QDragEnterEvent* event)
 
 void VisualizerWidget::dragMoveEvent(QDragMoveEvent* event)
 {
-    lumi::ui::nimmAbspielbaresAn(event, services());
+    lumi::ui::acceptPlayable(event, services());
 }
 
 void VisualizerWidget::dropEvent(QDropEvent* event)
 {
-    lumi::ui::legeAbspielbaresAb(event, services());
+    lumi::ui::dropPlayable(event, services());
 }
 
 // =============================================================================

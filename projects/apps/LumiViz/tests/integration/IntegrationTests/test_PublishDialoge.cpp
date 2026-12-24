@@ -36,7 +36,7 @@ namespace
 {
 
 namespace ds = lumi::core::databackup;
-using lumi::ui::ImportPaketDialog;
+using lumi::ui::ImportPackageDialog;
 using lumi::ui::PublishDialog;
 
 struct DialogApp
@@ -63,7 +63,7 @@ void bild(QWidget& fenster, const char* variable, const QString& zusatz = {})
 }
 
 /// Ein Ton fuer die Dialoge ohne Engine: die Rate, dekodiert wird nichts (Samples bleiben still).
-lumi::ui::FreezeTon stillerTon()
+lumi::ui::FreezeAudio stillerTon()
 {
     return {kFreezeRate, [](const QString&, int, double) { return std::vector<float>{}; }};
 }
@@ -74,12 +74,12 @@ struct Meldungen
     QStringList namen;
     Meldungen()
     {
-        lumi::ui::setzeDialogBeobachterFuerTests([this](QDialog& d) {
+        lumi::ui::setDialogObserverForTests([this](QDialog& d) {
             namen << d.objectName();
             return static_cast<int>(QMessageBox::Yes);
         });
     }
-    ~Meldungen() { lumi::ui::setzeDialogBeobachterFuerTests({}); }
+    ~Meldungen() { lumi::ui::setDialogObserverForTests({}); }
 };
 
 QStringList kinder(const QTreeWidgetItem* item, int spalte = 0)
@@ -103,7 +103,7 @@ TEST_SUITE("Publish")
         PublishDialog dialog(fund, nullptr, &einstellungen);
         CHECK(dialog.windowTitle() == QStringLiteral("Publish loop"));
 
-        QTreeWidget* baum = dialog.inhaltsBaum();
+        QTreeWidget* baum = dialog.contentTree();
         REQUIRE(baum->topLevelItemCount() == 3);  // das Hauptding, Bundled, Not found
         const QTreeWidgetItem* haupt = baum->topLevelItem(0);
         CHECK(haupt->text(0) == QStringLiteral("titan"));
@@ -126,20 +126,20 @@ TEST_SUITE("Publish")
         CHECK(kinder(fehlt) == QStringList{QStringLiteral("user:gibt_es_nicht")});
         CHECK(fehlt->isExpanded());
 
-        CHECK(dialog.summe().startsWith(QStringLiteral("8 files, ")));
+        CHECK(dialog.sum().startsWith(QStringLiteral("8 files, ")));
         QCheckBox* medien = dialog.findChild<QCheckBox*>(QStringLiteral("publishMedia"));
         REQUIRE(medien != nullptr);
         CHECK_FALSE(medien->isEnabled());  // Stufe P-B
 
         const QString ordner = QDir(b.tmp.path()).filePath(QStringLiteral("ausgabe"));
         REQUIRE(QDir().mkpath(ordner));
-        dialog.setzeZielOrdner(ordner);
-        dialog.setzeName(QStringLiteral("mein_titan"));  // ohne Endung: sie kommt dazu
-        CHECK(QFileInfo(dialog.paketDatei()).fileName() == QStringLiteral("mein_titan.lvdata"));
+        dialog.setTargetFolder(ordner);
+        dialog.setPackageName(QStringLiteral("mein_titan"));  // ohne Endung: sie kommt dazu
+        CHECK(QFileInfo(dialog.packageFile()).fileName() == QStringLiteral("mein_titan.lvdata"));
         bild(dialog, "LUMIVIZ_PUBLISH_DIALOG_BILD");
-        const pb::PackResult e = dialog.fuehreAus();
+        const pb::PackResult e = dialog.execute();
         REQUIRE_MESSAGE(e.ok, e.errorText.toStdString());
-        CHECK(pb::isPackage(dialog.paketDatei()));
+        CHECK(pb::isPackage(dialog.packageFile()));
         CHECK(QDir::fromNativeSeparators(einstellungen.value(QStringLiteral("data/lastPublishDir")).toString()) == ordner);
     }
 
@@ -156,8 +156,8 @@ TEST_SUITE("Publish")
         lege(QDir(e.samples).filePath(QStringLiteral("snare_hit.flac")), "andere snare");
         QSettings einstellungen(QDir(b.tmp.path()).filePath(QStringLiteral("einstellungen.ini")), QSettings::IniFormat);
 
-        ImportPaketDialog dialog(paket, nullptr, &einstellungen);
-        REQUIRE(dialog.inhalt().ok);
+        ImportPackageDialog dialog(paket, nullptr, &einstellungen);
+        REQUIRE(dialog.content().ok);
         CHECK(dialog.windowTitle() == QStringLiteral("Import package"));
         const QLabel* titel = dialog.findChild<QLabel*>(QStringLiteral("importPackageTitle"));
         REQUIRE(titel != nullptr);
@@ -167,7 +167,7 @@ TEST_SUITE("Publish")
         CHECK(info->text().contains(QStringLiteral("with LumiViz 1.2.3 · 8 files")));
 
         // Contents: der Loop, dann je Datei, wohin sie kommt
-        QTreeWidget* inhalt = dialog.inhaltsListe();
+        QTreeWidget* inhalt = dialog.contentList();
         REQUIRE(inhalt->topLevelItemCount() == 8);
         CHECK(inhalt->topLevelItem(0)->text(1) == QStringLiteral("Loop → Save to (below)"));
         QStringList wohin;
@@ -178,7 +178,7 @@ TEST_SUITE("Publish")
         CHECK(wohin.contains(QStringLiteral("pump_bass → Instruments, new")));
 
         // Same names: zwei Zeilen, Vorgabe Keep both mit dem neuen Namen, ▶ je Seite
-        QTreeWidget* gleiche = dialog.gleicheNamen();
+        QTreeWidget* gleiche = dialog.sameNames();
         REQUIRE(gleiche != nullptr);
         CHECK(gleiche->topLevelItemCount() == 2);
         const QString bassPfad = QStringLiteral("data/instruments/bass.lvinst");
@@ -186,11 +186,11 @@ TEST_SUITE("Publish")
         auto* bassWahl = dialog.findChild<QComboBox*>(QStringLiteral("use_") + bassPfad);
         REQUIRE(bassWahl != nullptr);
         CHECK(bassWahl->currentText() == QStringLiteral("Keep both → bass_2"));
-        CHECK(dialog.wahl(snarePfad) == ds::Choice::Both);
-        CHECK(dialog.summe() == QStringLiteral("Keep both renames 2 files; the package's loop will name them."));
+        CHECK(dialog.choice(snarePfad) == ds::Choice::Both);
+        CHECK(dialog.sum() == QStringLiteral("Keep both renames 2 files; the package's loop will name them."));
 
         QStringList gespielt;
-        QObject::connect(&dialog, &ImportPaketDialog::anspielenVerlangt,
+        QObject::connect(&dialog, &ImportPackageDialog::auditionRequested,
                          [&gespielt](int, const QString& datei) { gespielt << QFileInfo(datei).fileName(); });
         auto* mein = dialog.findChild<QToolButton*>(QStringLiteral("playMine_snare_hit"));
         auto* ihr = dialog.findChild<QToolButton*>(QStringLiteral("playPackage_snare_hit"));
@@ -201,27 +201,27 @@ TEST_SUITE("Publish")
         CHECK(gespielt == QStringList{QStringLiteral("snare_hit.flac"), QStringLiteral("snare_hit.wav")});
 
         // Notes: die fehlende Datei des Absenders, das Mitgelieferte ist da
-        const QStringList hinweise = dialog.hinweise();
+        const QStringList hinweise = dialog.hints();
         REQUIRE(hinweise.size() == 2);
         CHECK(hinweise[0].contains(QStringLiteral("user:gibt_es_nicht")));
         CHECK(hinweise[1].startsWith(QStringLiteral("Bundled with LumiViz, all present: ")));
 
         // Save to und Open after import
-        CHECK(QFileInfo(dialog.ziel()).fileName() == QStringLiteral("titan.lvloop"));
-        CHECK(dialog.oeffnen());
+        CHECK(QFileInfo(dialog.target()).fileName() == QStringLiteral("titan.lvloop"));
+        CHECK(dialog.openAfterImport());
         bild(dialog, "LUMIVIZ_IMPORT_PAKET_BILD");
 
-        dialog.setzeWahl(bassPfad, ds::Choice::Mine);
-        CHECK(dialog.summe() == QStringLiteral("Keep both renames 1 file; the package's loop will name them. "
+        dialog.setChoice(bassPfad, ds::Choice::Mine);
+        CHECK(dialog.sum() == QStringLiteral("Keep both renames 1 file; the package's loop will name them. "
                                                "Use mine keeps 1 file of yours."));
-        dialog.setzeAlle(ds::Choice::Imported);
-        CHECK(dialog.wahl(bassPfad) == ds::Choice::Imported);
-        dialog.setzeAlle(ds::Choice::Both);
-        dialog.setzeWahl(bassPfad, ds::Choice::Mine);
+        dialog.setAll(ds::Choice::Imported);
+        CHECK(dialog.choice(bassPfad) == ds::Choice::Imported);
+        dialog.setAll(ds::Choice::Both);
+        dialog.setChoice(bassPfad, ds::Choice::Mine);
 
         const QString ziel = QDir(e.loops).filePath(QStringLiteral("von_paket.lvloop"));
-        dialog.setzeZiel(ziel);
-        const pb::PackageResult ergebnis = dialog.fuehreAus();
+        dialog.setTarget(ziel);
+        const pb::PackageResult ergebnis = dialog.execute();
         REQUIRE_MESSAGE(ergebnis.ok, ergebnis.errorText.toStdString());
         CHECK(ergebnis.ownTaken == 1);
         CHECK(ergebnis.renamed == 1);
@@ -258,17 +258,17 @@ TEST_SUITE("Publish")
         const Empfaenger e(b.tmp.path());
         QSettings einstellungen(QDir(b.tmp.path()).filePath(QStringLiteral("einstellungen.ini")), QSettings::IniFormat);
 
-        ImportPaketDialog leer(paket, nullptr, &einstellungen);
-        REQUIRE(leer.inhalt().ok);
-        CHECK(leer.gleicheNamen() == nullptr);
-        CHECK(leer.summe().isEmpty());
+        ImportPackageDialog leer(paket, nullptr, &einstellungen);
+        REQUIRE(leer.content().ok);
+        CHECK(leer.sameNames() == nullptr);
+        CHECK(leer.sum().isEmpty());
 
         const QString sicherung = QDir(b.tmp.path()).filePath(QStringLiteral("sicherung.lvdata"));
         REQUIRE(ds::exportData(QDir(b.tmp.path()).filePath(QStringLiteral("user")), {{QStringLiteral("samples")}, false},
                                {}, sicherung, QStringLiteral("1.2.3"))
                     .ok);
-        ImportPaketDialog keins(sicherung, nullptr, &einstellungen);
-        CHECK_FALSE(keins.inhalt().ok);
+        ImportPackageDialog keins(sicherung, nullptr, &einstellungen);
+        CHECK_FALSE(keins.content().ok);
         auto* knopf = keins.findChild<QPushButton*>(QStringLiteral("importPackageGo"));
         REQUIRE(knopf != nullptr);
         CHECK_FALSE(knopf->isEnabled());
@@ -288,29 +288,29 @@ TEST_SUITE("Publish")
         // ohne Ton (wie bisher): keine Gruppe, kein Haken
         {
             PublishDialog ohne(fund, nullptr, &einstellungen);
-            CHECK(ohne.frozenGruppe() == nullptr);
-            CHECK(ohne.frozenHaken() == nullptr);
-            CHECK_FALSE(ohne.rechnet());
-            CHECK(ohne.summe().startsWith(QStringLiteral("8 files, ")));
+            CHECK(ohne.frozenGroup() == nullptr);
+            CHECK(ohne.frozenCheckBox() == nullptr);
+            CHECK_FALSE(ohne.isComputing());
+            CHECK(ohne.sum().startsWith(QStringLiteral("8 files, ")));
         }
 
         PublishDialog dialog(fund, nullptr, &einstellungen, stillerTon());
-        const QTreeWidgetItem* gruppe = dialog.frozenGruppe();
+        const QTreeWidgetItem* gruppe = dialog.frozenGroup();
         REQUIRE(gruppe != nullptr);
         CHECK(gruppe->text(0) == QStringLiteral("Frozen clips (2)"));
-        CHECK(gruppe->parent() == dialog.inhaltsBaum()->topLevelItem(0));
+        CHECK(gruppe->parent() == dialog.contentTree()->topLevelItem(0));
         CHECK(kinder(gruppe) == QStringList{QStringLiteral("Bass · bar 5"), QStringLiteral("Drums · bar 1")});
         CHECK(gruppe->child(0)->text(1).startsWith(QStringLiteral("ready · ")));
         CHECK(gruppe->child(1)->text(1).startsWith(QStringLiteral("computing")));  // ab dem Oeffnen
-        CHECK(dialog.rechnet());
+        CHECK(dialog.isComputing());
 
-        QCheckBox* haken = dialog.frozenHaken();
+        QCheckBox* haken = dialog.frozenCheckBox();
         REQUIRE(haken != nullptr);
         CHECK(haken->text() == QStringLiteral("Include frozen clips"));
         CHECK(haken->isChecked());  // Vorgabe an
-        CHECK(dialog.summe().startsWith(QStringLiteral("10 files, ")));
+        CHECK(dialog.sum().startsWith(QStringLiteral("10 files, ")));
         haken->setChecked(false);
-        CHECK(dialog.summe().startsWith(QStringLiteral("8 files, ")));
+        CHECK(dialog.sum().startsWith(QStringLiteral("8 files, ")));
         CHECK_FALSE(einstellungen.value(QStringLiteral("data/publishFrozen")).toBool());
         haken->setChecked(true);
         CHECK(einstellungen.value(QStringLiteral("data/publishFrozen")).toBool());
@@ -318,37 +318,37 @@ TEST_SUITE("Publish")
         // Publish, solange gerechnet wird: es wartet, der Fuss zeigt den Stand
         const QString ausgabe = QDir(b.tmp.path()).filePath(QStringLiteral("ausgabe"));
         REQUIRE(QDir().mkpath(ausgabe));
-        dialog.setzeZielOrdner(ausgabe);
+        dialog.setTargetFolder(ausgabe);
         Meldungen meldungen;
         auto* publish = dialog.findChild<QPushButton*>(QStringLiteral("publishGo"));
         REQUIRE(publish != nullptr);
         publish->click();
-        CHECK(dialog.wartet());
+        CHECK(dialog.isWaiting());
         CHECK_FALSE(publish->isEnabled());
-        CHECK(dialog.summe().startsWith(QStringLiteral("Freezing clip 1 of 1")));
+        CHECK(dialog.sum().startsWith(QStringLiteral("Freezing clip 1 of 1")));
         CHECK(meldungen.namen.isEmpty());
         bild(dialog, "LUMIVIZ_PUBLISH_FROZEN_BILD");
 
         // fertig gerechnet: Publish laeuft von selbst weiter
-        dialog.warteAufFreeze();
-        CHECK_FALSE(dialog.rechnet());
-        CHECK_FALSE(dialog.wartet());
+        dialog.waitForFreeze();
+        CHECK_FALSE(dialog.isComputing());
+        CHECK_FALSE(dialog.isWaiting());
         CHECK(gruppe->child(1)->text(1).startsWith(QStringLiteral("ready · ")));
         CHECK(meldungen.namen == QStringList{QStringLiteral("publishDone")});
         CHECK(dialog.result() == QDialog::Accepted);
-        const pb::PackageContent inhalt = pb::openPackage(dialog.paketDatei());
+        const pb::PackageContent inhalt = pb::openPackage(dialog.packageFile());
         REQUIRE_MESSAGE(inhalt.ok, inhalt.errorText.toStdString());
         CHECK(inhalt.frozen == 2);
         CHECK(QFileInfo::exists(lp::frozenFile(b.drums)));  // Gerechnetes bleibt im Ordner frozen
 
         // ein zweites Oeffnen: alles liegt vor, nichts rechnet; ohne Haken geht keine Wellenform mit
         PublishDialog zweiter(fund, nullptr, &einstellungen, stillerTon());
-        CHECK_FALSE(zweiter.rechnet());
-        REQUIRE(zweiter.frozenHaken() != nullptr);
-        zweiter.frozenHaken()->setChecked(false);
-        zweiter.setzeZielOrdner(ausgabe);
-        zweiter.setzeName(QStringLiteral("ohne_frozen"));
-        const pb::PackResult ohneFrozen = zweiter.fuehreAus();
+        CHECK_FALSE(zweiter.isComputing());
+        REQUIRE(zweiter.frozenCheckBox() != nullptr);
+        zweiter.frozenCheckBox()->setChecked(false);
+        zweiter.setTargetFolder(ausgabe);
+        zweiter.setPackageName(QStringLiteral("ohne_frozen"));
+        const pb::PackResult ohneFrozen = zweiter.execute();
         REQUIRE(ohneFrozen.ok);
         CHECK(ohneFrozen.frozen == 0);
     }
@@ -369,34 +369,34 @@ TEST_SUITE("Publish")
         const FrozenOrdner ordner(b.empfaenger);
         QSettings einstellungen(QDir(b.tmp.path()).filePath(QStringLiteral("einstellungen.ini")), QSettings::IniFormat);
 
-        ImportPaketDialog dialog(paket, nullptr, &einstellungen, kFreezeRate);
-        REQUIRE(dialog.inhalt().ok);
+        ImportPackageDialog dialog(paket, nullptr, &einstellungen, kFreezeRate);
+        REQUIRE(dialog.content().ok);
         const QLabel* info = dialog.findChild<QLabel*>(QStringLiteral("importPackageInfo"));
         REQUIRE(info != nullptr);
         CHECK(info->text().contains(QStringLiteral("· 10 files")));
-        QTreeWidget* inhalt = dialog.inhaltsListe();
+        QTreeWidget* inhalt = dialog.contentList();
         const QTreeWidgetItem* letzte = inhalt->topLevelItem(inhalt->topLevelItemCount() - 1);
         CHECK(letzte->text(0) == QStringLiteral("Frozen clips (2)"));
         CHECK(letzte->text(1).startsWith(QStringLiteral("→ frozen clips, ")));
-        CHECK(dialog.hinweise().contains(QStringLiteral("Frozen clips: the receiver checks them on import")));
+        CHECK(dialog.hints().contains(QStringLiteral("Frozen clips: the receiver checks them on import")));
         bild(dialog, "LUMIVIZ_PUBLISH_FROZEN_BILD", QStringLiteral("_import"));
 
-        dialog.setzeZiel(QDir(e.loops).filePath(QStringLiteral("titan.lvloop")));
-        const pb::PackageResult ergebnis = dialog.fuehreAus();
+        dialog.setTarget(QDir(e.loops).filePath(QStringLiteral("titan.lvloop")));
+        const pb::PackageResult ergebnis = dialog.execute();
         REQUIRE_MESSAGE(ergebnis.ok, ergebnis.errorText.toStdString());
         CHECK(ergebnis.frozenPlaced == 2);
-        CHECK(ImportPaketDialog::frozenMeldung(ergebnis) == QStringLiteral("Frozen clips: 2 of 2 ready to play"));
+        CHECK(ImportPackageDialog::frozenMessage(ergebnis) == QStringLiteral("Frozen clips: 2 of 2 ready to play"));
 
         pb::PackageResult teils;
         teils.frozenClips = 3;
         teils.frozenReady = 2;
-        CHECK(ImportPaketDialog::frozenMeldung(teils) ==
+        CHECK(ImportPackageDialog::frozenMessage(teils) ==
               QStringLiteral("Frozen clips: 2 of 3 ready to play — 1 will be computed here"));
-        CHECK(ImportPaketDialog::frozenMeldung(pb::PackageResult{}).isEmpty());
+        CHECK(ImportPackageDialog::frozenMessage(pb::PackageResult{}).isEmpty());
 
         // ohne Rate (wie bisher): nichts wird abgelegt
-        ImportPaketDialog ohne(paket, nullptr, &einstellungen);
-        ohne.setzeZiel(QDir(e.loops).filePath(QStringLiteral("titan_ohne.lvloop")));
-        CHECK(ohne.fuehreAus().frozenClips == 0);
+        ImportPackageDialog ohne(paket, nullptr, &einstellungen);
+        ohne.setTarget(QDir(e.loops).filePath(QStringLiteral("titan_ohne.lvloop")));
+        CHECK(ohne.execute().frozenClips == 0);
     }
 }

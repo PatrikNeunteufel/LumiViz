@@ -178,7 +178,7 @@ TEST_SUITE("LoopWaveTaktachse")
 
         // das Menue eines freien Takts: New wave clip... hinter New instrument clip
         QStringList texte;
-        lumi::ui::setzeMenueBeobachterFuerTests([&](QMenu& menue) -> QAction* {
+        lumi::ui::setMenuObserverForTests([&](QMenu& menue) -> QAction* {
             QAction* wave = nullptr;
             for (QAction* a : menue.actions())
             {
@@ -191,7 +191,7 @@ TEST_SUITE("LoopWaveTaktachse")
         const QPoint frei(achse.xOfBar(0) + 4, achse.clipRectangle(0, 0).center().y());
         QContextMenuEvent rechts(QContextMenuEvent::Mouse, frei, achse.mapToGlobal(frei));
         QCoreApplication::sendEvent(&achse, &rechts);
-        lumi::ui::setzeMenueBeobachterFuerTests({});
+        lumi::ui::setMenuObserverForTests({});
         const qsizetype instrument = texte.indexOf(QStringLiteral("New instrument clip"));
         REQUIRE(instrument >= 0);
         CHECK(texte.value(instrument + 1) == QStringLiteral("New wave clip..."));

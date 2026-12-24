@@ -75,12 +75,12 @@ void PlayerPanel::dragEnterEvent(QDragEnterEvent* event)
 
 void PlayerPanel::dragMoveEvent(QDragMoveEvent* event)
 {
-    lumi::ui::nimmAbspielbaresAn(event, services());
+    lumi::ui::acceptPlayable(event, services());
 }
 
 void PlayerPanel::dropEvent(QDropEvent* event)
 {
-    lumi::ui::legeAbspielbaresAb(event, services());
+    lumi::ui::dropPlayable(event, services());
 }
 
 // =============================================================================
@@ -120,14 +120,14 @@ void PlayerPanel::onActivate()
     // Composer-Naht N5, Anzeige (docs/ui/Composer_Konzept.md §8, §12.2): fuehrt
     // der Composer den Ton, gilt sein Stand — der laufende Song der
     // Komposition und ob sie laeuft — statt dem des (angehaltenen) Players.
-    const lumi::composer::TonStand stand = lumi::composer::tonStand();
-    if (stand.fuehrt)
+    const lumi::composer::AudioState status = lumi::composer::audioState();
+    if (status.isLeading)
     {
-        updatePlayButton(stand.laeuft);
-        if (stand.hatSong)
+        updatePlayButton(status.running);
+        if (status.hasSong)
         {
-            onTrackChanged(stand.song.title, stand.song.artist, stand.song.durationMs);
-            onPlaybackPositionChanged(stand.stelleMs, stand.song.durationMs);
+            onTrackChanged(status.song.title, status.song.artist, status.song.durationMs);
+            onPlaybackPositionChanged(status.positionMs, status.song.durationMs);
         }
     }
     // dasselbe fuer einen Loop, den das Panel Loop als laufenden Song meldet (S127, 7a)
@@ -143,13 +143,13 @@ void PlayerPanel::onActivate()
     // jetzt weder der Player einen Titel noch der Composer einen laufenden
     // Song, gilt der Ruhezustand — nicht, was vor dem Verdecken hier stand.
     const auto* player = services().tryResolve<IAudioPlayer>();
-    if ((player == nullptr || !player->hasTrack()) && !(stand.fuehrt && stand.hatSong) &&
+    if ((player == nullptr || !player->hasTrack()) && !(status.isLeading && status.hasSong) &&
         lumi::loop::runningLoop() == nullptr)
     {
-        zeigeRuhezustand();
+        showIdleState();
     }
     // liegt an der Stelle nur ein ausgeschalteter Clip, zeigt das Panel ihn (S130, C1 c)
-    if (stand.fuehrt && stand.hatAus) zeigeAusgeschaltet(stand.aus, stand.ausStelleMs);
+    if (status.isLeading && status.hasDisabled) showSwitchedOff(status.out, status.disabledPositionMs);
 }
 
 void PlayerPanel::onDeactivate()
@@ -179,15 +179,15 @@ void PlayerPanel::subscribeToEvents()
             // Player hat keinen. Das Panel geht in seinen Ruhezustand.
             if (e.track.filePath.isEmpty())
             {
-                zeigeRuhezustand();
+                showIdleState();
                 return;
             }
             onTrackChanged(e.track.title, e.track.artist, e.track.durationMs);
         }));
 
     // S130, Entscheid Patrik C1 c: ein ausgeschalteter Clip des Composers an der Stelle
-    m_eventSubscriptions.push_back(eventBus->subscribeScoped<lumi::composer::AusgeschalteterClipEvent>(
-        [this](const lumi::composer::AusgeschalteterClipEvent& e) { zeigeAusgeschaltet(e.clip, e.stelleMs); }));
+    m_eventSubscriptions.push_back(eventBus->subscribeScoped<lumi::composer::DisabledClipEvent>(
+        [this](const lumi::composer::DisabledClipEvent& e) { showSwitchedOff(e.clip, e.positionMs); }));
 
     // Playback state changed
     m_eventSubscriptions.push_back(eventBus->subscribeScoped<PlaybackStateEvent>(
@@ -336,7 +336,7 @@ void PlayerPanel::onProgressReleased()
     // Composer-Naht N5, Anzeige (docs/ui/Composer_Konzept.md §8, §12.2): fuehrt
     // der Composer den Ton, springt der Klick im laufenden Song der
     // Komposition — der Composer rechnet daraus die Stelle auf seiner Zeitachse.
-    if (lumi::composer::springeImSong(static_cast<double>(m_pProgressSlider->value()) / 1000.0))
+    if (lumi::composer::seekInSong(static_cast<double>(m_pProgressSlider->value()) / 1000.0))
     {
         return;
     }
@@ -367,13 +367,13 @@ void PlayerPanel::onProgressMoved(int value)
 void PlayerPanel::onTrackChanged(const QString& title, const QString& artist, int durationMs)
 {
     m_currentDurationMs = durationMs;
-    m_zeigtAus = false;
+    m_showsOff = false;
     
     // Update track info
     QString displayTitle = title.isEmpty() ? tr("Unknown Title") : title;
     // Composer-Naht N5, Anzeige (Entscheid Patrik S98): fuehrt der Composer den
     // Ton, ist es der laufende Song der Komposition — „Composer - <Song>".
-    if (lumi::composer::fuehrtTon())
+    if (lumi::composer::leadsAudio())
         displayTitle = tr("Composer - %1").arg(displayTitle);
     // S127, Entscheid Patrik 7a: spielt das Panel Loop den ganzen Loop, ist er der laufende Song
     else if (lumi::loop::runningLoop() != nullptr)
@@ -390,36 +390,36 @@ void PlayerPanel::onTrackChanged(const QString& title, const QString& artist, in
     BasicLogger::logInfo("PlayerPanel: Track changed - " + displayTitle.toStdString());
 }
 
-void PlayerPanel::zeigeAusgeschaltet(const TrackInfo& clip, int stelleMs)
+void PlayerPanel::showSwitchedOff(const TrackInfo& clip, int positionMs)
 {
     if (clip.filePath.isEmpty())
     {
         // vorbei: wieder der laufende Song des Composers, wo er stand — oder nichts
-        if (!m_zeigtAus) return;
-        m_zeigtAus = false;
-        const lumi::composer::TonStand stand = lumi::composer::tonStand();
-        if (stand.fuehrt && stand.hatSong)
+        if (!m_showsOff) return;
+        m_showsOff = false;
+        const lumi::composer::AudioState status = lumi::composer::audioState();
+        if (status.isLeading && status.hasSong)
         {
-            onTrackChanged(stand.song.title, stand.song.artist, stand.song.durationMs);
-            onPlaybackPositionChanged(stand.stelleMs, stand.song.durationMs);
+            onTrackChanged(status.song.title, status.song.artist, status.song.durationMs);
+            onPlaybackPositionChanged(status.positionMs, status.song.durationMs);
         }
         else
         {
-            zeigeRuhezustand();
+            showIdleState();
         }
         return;
     }
     // wie auf der Zeitachse (S126, D1 c): der Name mit „(off)"
-    const QString titel = clip.title.isEmpty() ? tr("Unknown Title") : clip.title;
-    m_pTrackLabel->setText(tr("Composer - %1 (off)").arg(titel));
+    const QString title = clip.title.isEmpty() ? tr("Unknown Title") : clip.title;
+    m_pTrackLabel->setText(tr("Composer - %1 (off)").arg(title));
     m_pArtistLabel->setText(clip.artist.isEmpty() ? tr("Unknown Artist") : clip.artist);
-    m_zeigtAus = true;
-    if (!m_isSeeking) zeigeStelle(stelleMs, clip.durationMs);
+    m_showsOff = true;
+    if (!m_isSeeking) showPosition(positionMs, clip.durationMs);
 }
 
-void PlayerPanel::zeigeRuhezustand()
+void PlayerPanel::showIdleState()
 {
-    m_zeigtAus = false;
+    m_showsOff = false;
     m_currentDurationMs = 0;
     m_pTrackLabel->setText(tr("No track loaded"));
     m_pArtistLabel->setText(QString());
@@ -440,10 +440,10 @@ void PlayerPanel::onPlaybackPositionChanged(int positionMs, int durationMs)
     {
         return;
     }
-    zeigeStelle(positionMs, durationMs);
+    showPosition(positionMs, durationMs);
 }
 
-void PlayerPanel::zeigeStelle(int positionMs, int durationMs)
+void PlayerPanel::showPosition(int positionMs, int durationMs)
 {
     m_currentDurationMs = durationMs;
 
@@ -490,7 +490,7 @@ void PlayerPanel::updatePlayButton(bool isPlaying)
     // den Ton fuehrt, ist der Loop-Knopf ausgegraut — die Schleife steht im
     // Composer-Panel. Hier, weil der Composer beim Uebernehmen und beim
     // Freigeben „laeuft / haelt" meldet und das Panel dabei hier vorbeikommt.
-    if (lumi::composer::fuehrtTon())
+    if (lumi::composer::leadsAudio())
     {
         m_pLoopButton->setEnabled(false);
         m_pLoopButton->setToolTip(tr("The Composer plays the audio — set the loop in the Composer panel"));
@@ -655,13 +655,13 @@ void PlayerPanel::setupUI()
         updateResumeButton(an);
     });
     // der Schalter in Settings → Audio kann den Wert geaendert haben
-    auto* resumeUhr = new QTimer(this);
-    resumeUhr->setInterval(1000);
-    connect(resumeUhr, &QTimer::timeout, this, [this]() {
+    auto* resumeTimer = new QTimer(this);
+    resumeTimer->setInterval(1000);
+    connect(resumeTimer, &QTimer::timeout, this, [this]() {
         const bool an = lumi::audio::resumeOn();
         if (m_pResumeButton->isChecked() != an) updateResumeButton(an);
     });
-    resumeUhr->start();
+    resumeTimer->start();
 
     buttonLayout->addSpacing(20);
 
@@ -683,7 +683,7 @@ void PlayerPanel::setupUI()
     // Composer-Naht N18 (docs/ui/Composer_Konzept.md §12.2; S101): der
     // Mute-Knopf fuer Durchsagen — senkt den Ton nach dem gewaehlten
     // Mute-Profil ab. Der Lautsprecher-Knopf oben bleibt das harte Mute.
-    buttonLayout->addWidget(lumi::composer::erzeugeMuteKnopf(services(), this));
+    buttonLayout->addWidget(lumi::composer::createMuteButton(services(), this));
 
     buttonLayout->addStretch();
     mainLayout->addLayout(buttonLayout);

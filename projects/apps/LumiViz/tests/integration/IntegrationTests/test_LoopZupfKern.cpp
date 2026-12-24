@@ -1053,7 +1053,7 @@ TEST_CASE("Loop GS-5-3 Instrument-Editor: die Spur Pedals der Harfe (GS15 a)")
     const int nr = static_cast<int>(std::find(sichtbar.begin(), sichtbar.end(), pedale) - sichtbar.begin());
     REQUIRE(nr < static_cast<int>(sichtbar.size()));
     QString titel;
-    lumi::ui::setzeDialogBeobachterFuerTests([&](QDialog& d) {
+    lumi::ui::setDialogObserverForTests([&](QDialog& d) {
         titel = d.windowTitle();
         auto* fis = d.findChild<QRadioButton*>(QStringLiteral("harpPedal_F_1"));
         REQUIRE(fis != nullptr);
@@ -1068,7 +1068,7 @@ TEST_CASE("Loop GS-5-3 Instrument-Editor: die Spur Pedals der Harfe (GS15 a)")
     CHECK(punkteVon("pedalF") == std::vector<LanePoint>{{8.0, 1.0}});
     CHECK_FALSE(raster->pedalPlayable(2));  // F4 unter Fis nicht mehr
     // ein Klick auf das Diagramm an 8: Remove change
-    lumi::ui::setzeDialogBeobachterFuerTests([&](QDialog& d) {
+    lumi::ui::setDialogObserverForTests([&](QDialog& d) {
         auto* weg = d.findChild<QPushButton*>(QStringLiteral("harpPedalsRemove"));
         REQUIRE(weg != nullptr);
         CHECK(weg->isEnabled());
@@ -1079,7 +1079,7 @@ TEST_CASE("Loop GS-5-3 Instrument-Editor: die Spur Pedals der Harfe (GS15 a)")
     QMouseEvent zweiter(QEvent::MouseButtonPress, QPointF(aufDiagramm), QPointF(raster->mapToGlobal(aufDiagramm)), Qt::LeftButton,
                         Qt::LeftButton, Qt::NoModifier);
     QCoreApplication::sendEvent(raster, &zweiter);
-    lumi::ui::setzeDialogBeobachterFuerTests({});
+    lumi::ui::setDialogObserverForTests({});
     CHECK(punkteVon("pedalF").empty());
     CHECK(raster->pedalChanges() == std::vector<double>{0.0, 4.0});
     // ohne Pedalmechanik keine Spur
@@ -1241,7 +1241,7 @@ TEST_CASE("Loop S304 Instrument-Editor: Spuren der Register und Menue Manual am 
         QCoreApplication::sendEvent(raster, &rechts);
     };
     raster->mark({NotePlace{0, 60}, NotePlace{4, 62}});
-    lumi::ui::setzeMenueBeobachterFuerTests([&](QMenu& menue) -> QAction* {
+    lumi::ui::setMenuObserverForTests([&](QMenu& menue) -> QAction* {
         auto* manual = menue.findChild<QMenu*>(QStringLiteral("instrumentManualMenu"));
         REQUIRE(manual != nullptr);
         REQUIRE(manual->actions().size() == 2);
@@ -1251,7 +1251,7 @@ TEST_CASE("Loop S304 Instrument-Editor: Spuren der Register und Menue Manual am 
         return manual->actions()[1];
     });
     rechtsklick();
-    lumi::ui::setzeMenueBeobachterFuerTests({});
+    lumi::ui::setMenuObserverForTests({});
     CHECK(gemeldet.back() == QStringLiteral("Upper manual"));
     CHECK((mel().notes[0].articulations & kUpperManual) != 0);
     CHECK((mel().notes[1].articulations & kUpperManual) != 0);

@@ -71,12 +71,12 @@ QOpenGLFunctions* gl()
     return ctx != nullptr ? ctx->functions() : nullptr;
 }
 
-std::unique_ptr<QOpenGLFramebufferObject> neuesBild(QSize groesse)
+std::unique_ptr<QOpenGLFramebufferObject> newImage(QSize size)
 {
     QOpenGLFramebufferObjectFormat format;
     format.setAttachment(QOpenGLFramebufferObject::NoAttachment);
     format.setInternalTextureFormat(GL_RGBA8);
-    auto fbo = std::make_unique<QOpenGLFramebufferObject>(groesse, format);
+    auto fbo = std::make_unique<QOpenGLFramebufferObject>(size, format);
     if (!fbo->isValid()) return nullptr;
     if (QOpenGLFunctions* f = gl())
     {
@@ -93,17 +93,17 @@ std::unique_ptr<QOpenGLFramebufferObject> neuesBild(QSize groesse)
 
 }  // namespace
 
-const char* mischartName(Mischart art)
+const char* mixModeName(MixMode art)
 {
     switch (art)
     {
-        case Mischart::Normal: return "Normal";
-        case Mischart::Additive: return "Additive";
-        case Mischart::Subtract: return "Subtract";
-        case Mischart::Maximum: return "Maximum";
-        case Mischart::Minimum: return "Minimum";
-        case Mischart::Multiply: return "Multiply";
-        case Mischart::Xor: return "XOR";
+        case MixMode::Normal: return "Normal";
+        case MixMode::Additive: return "Additive";
+        case MixMode::Subtract: return "Subtract";
+        case MixMode::Maximum: return "Maximum";
+        case MixMode::Minimum: return "Minimum";
+        case MixMode::Multiply: return "Multiply";
+        case MixMode::Xor: return "XOR";
     }
     return "Normal";
 }
@@ -112,40 +112,40 @@ const char* mischartName(Mischart art)
 // Leinwand
 // =============================================================================
 
-Leinwand::Leinwand() = default;
-Leinwand::~Leinwand() = default;
+Canvas::Canvas() = default;
+Canvas::~Canvas() = default;
 
-void Leinwand::rendere(MultiEffectVisualizer& renderer, float deltaSekunden, QSize groesse)
+void Canvas::render(MultiEffectVisualizer& renderer, float deltaSeconds, QSize size)
 {
     QOpenGLFunctions* f = gl();
-    if (f == nullptr || groesse.isEmpty()) return;
-    if (m_fbo == nullptr || m_fbo->size() != groesse) m_fbo = neuesBild(groesse);
+    if (f == nullptr || size.isEmpty()) return;
+    if (m_fbo == nullptr || m_fbo->size() != size) m_fbo = newImage(size);
     if (m_fbo == nullptr) return;
 
     // Der Renderer liest die Fenstergroesse aus dem Viewport und legt sein
     // fertiges Bild ins Present-Ziel (Composer-Naht R1).
-    f->glViewport(0, 0, groesse.width(), groesse.height());
+    f->glViewport(0, 0, size.width(), size.height());
     renderer.setPresentZiel(m_fbo->handle());
-    renderer.render(deltaSekunden);
+    renderer.render(deltaSeconds);
     renderer.setPresentZiel(0);
 }
 
-unsigned int Leinwand::textur() const
+unsigned int Canvas::texture() const
 {
     return m_fbo != nullptr ? m_fbo->texture() : 0;
 }
 
-unsigned int Leinwand::framebuffer() const
+unsigned int Canvas::framebuffer() const
 {
     return m_fbo != nullptr ? m_fbo->handle() : 0;
 }
 
-QSize Leinwand::groesse() const
+QSize Canvas::size() const
 {
     return m_fbo != nullptr ? m_fbo->size() : QSize();
 }
 
-QImage Leinwand::bild() const
+QImage Canvas::image() const
 {
     return m_fbo != nullptr ? m_fbo->toImage() : QImage();
 }
@@ -154,12 +154,12 @@ QImage Leinwand::bild() const
 // Mischer
 // =============================================================================
 
-Mischer::Mischer() = default;
-Mischer::~Mischer() = default;
+Mixer::Mixer() = default;
+Mixer::~Mixer() = default;
 
-bool Mischer::stelleSicher(QSize groesse)
+bool Mixer::ensure(QSize size)
 {
-    if (gl() == nullptr || groesse.isEmpty()) return false;
+    if (gl() == nullptr || size.isEmpty()) return false;
     if (m_shader == nullptr)
     {
         auto shader = std::make_unique<QOpenGLShaderProgram>();
@@ -168,57 +168,57 @@ bool Mischer::stelleSicher(QSize groesse)
             return false;
         m_shader = std::move(shader);
 
-        static const float kEcken[] = {-1.0f, -1.0f, 1.0f, -1.0f, -1.0f, 1.0f, 1.0f, 1.0f};
+        static const float kCorners[] = {-1.0f, -1.0f, 1.0f, -1.0f, -1.0f, 1.0f, 1.0f, 1.0f};
         m_vao = std::make_unique<QOpenGLVertexArrayObject>();
         m_vao->create();
         m_vao->bind();
         m_vbo = std::make_unique<QOpenGLBuffer>(QOpenGLBuffer::VertexBuffer);
         m_vbo->create();
         m_vbo->bind();
-        m_vbo->allocate(kEcken, static_cast<int>(sizeof(kEcken)));
+        m_vbo->allocate(kCorners, static_cast<int>(sizeof(kCorners)));
         QOpenGLFunctions* f = gl();
         f->glEnableVertexAttribArray(0);
         f->glVertexAttribPointer(0, 2, GL_FLOAT, GL_FALSE, 0, nullptr);
         m_vao->release();
         m_vbo->release();
     }
-    for (auto& bild : m_bild)
-        if (bild == nullptr || bild->size() != groesse)
+    for (auto& image : m_image)
+        if (image == nullptr || image->size() != size)
         {
-            bild = neuesBild(groesse);
-            if (bild == nullptr) return false;
+            image = newImage(size);
+            if (image == nullptr) return false;
         }
     return true;
 }
 
-bool Mischer::beginne(QSize groesse)
+bool Mixer::begin(QSize size)
 {
-    if (!stelleSicher(groesse)) return false;
+    if (!ensure(size)) return false;
     QOpenGLFunctions* f = gl();
-    m_aktuell = 0;
-    m_bild[0]->bind();
-    f->glViewport(0, 0, groesse.width(), groesse.height());
+    m_current = 0;
+    m_image[0]->bind();
+    f->glViewport(0, 0, size.width(), size.height());
     f->glClearColor(0.0f, 0.0f, 0.0f, 1.0f);
     f->glClear(GL_COLOR_BUFFER_BIT);
-    m_bild[0]->release();
+    m_image[0]->release();
     return true;
 }
 
-void Mischer::durchgang(unsigned int unten, unsigned int oben, double pegel, int art)
+void Mixer::drawPass(unsigned int bottom, unsigned int top, double level, int art)
 {
     QOpenGLFunctions* f = gl();
-    const GLboolean blendWar = f->glIsEnabled(GL_BLEND);
+    const GLboolean blendWas = f->glIsEnabled(GL_BLEND);
     f->glDisable(GL_BLEND);
     m_shader->bind();
     f->glActiveTexture(GL_TEXTURE0);
-    f->glBindTexture(GL_TEXTURE_2D, unten);
+    f->glBindTexture(GL_TEXTURE_2D, bottom);
     m_shader->setUniformValue("uUnten", 0);
     f->glActiveTexture(GL_TEXTURE1);
-    f->glBindTexture(GL_TEXTURE_2D, oben);
+    f->glBindTexture(GL_TEXTURE_2D, top);
     m_shader->setUniformValue("uOben", 1);
     f->glActiveTexture(GL_TEXTURE0);
     m_shader->setUniformValue("uArt", art);
-    m_shader->setUniformValue("uPegel", static_cast<float>(std::clamp(pegel, 0.0, 1.0)));
+    m_shader->setUniformValue("uPegel", static_cast<float>(std::clamp(level, 0.0, 1.0)));
     m_vao->bind();
     f->glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
     m_vao->release();
@@ -227,52 +227,52 @@ void Mischer::durchgang(unsigned int unten, unsigned int oben, double pegel, int
     f->glBindTexture(GL_TEXTURE_2D, 0);
     f->glActiveTexture(GL_TEXTURE0);
     f->glBindTexture(GL_TEXTURE_2D, 0);
-    if (blendWar) f->glEnable(GL_BLEND);
+    if (blendWas) f->glEnable(GL_BLEND);
 }
 
-void Mischer::lege(unsigned int textur, double pegel, Mischart art)
+void Mixer::blend(unsigned int texture, double level, MixMode art)
 {
-    if (m_shader == nullptr || m_bild[0] == nullptr || textur == 0 || pegel <= 0.0) return;
+    if (m_shader == nullptr || m_image[0] == nullptr || texture == 0 || level <= 0.0) return;
     QOpenGLFunctions* f = gl();
-    QOpenGLFramebufferObject& ziel = *m_bild[1 - m_aktuell];
-    ziel.bind();
-    f->glViewport(0, 0, ziel.width(), ziel.height());
-    durchgang(m_bild[m_aktuell]->texture(), textur, pegel, static_cast<int>(art));
-    ziel.release();
-    m_aktuell = 1 - m_aktuell;
+    QOpenGLFramebufferObject& target = *m_image[1 - m_current];
+    target.bind();
+    f->glViewport(0, 0, target.width(), target.height());
+    drawPass(m_image[m_current]->texture(), texture, level, static_cast<int>(art));
+    target.release();
+    m_current = 1 - m_current;
 }
 
-unsigned int Mischer::framebuffer() const
+unsigned int Mixer::framebuffer() const
 {
-    return m_bild[m_aktuell] != nullptr ? m_bild[m_aktuell]->handle() : 0;
+    return m_image[m_current] != nullptr ? m_image[m_current]->handle() : 0;
 }
 
-void Mischer::binde()
+void Mixer::bind()
 {
-    if (m_bild[m_aktuell] == nullptr) return;
-    m_bild[m_aktuell]->bind();
-    gl()->glViewport(0, 0, m_bild[m_aktuell]->width(), m_bild[m_aktuell]->height());
+    if (m_image[m_current] == nullptr) return;
+    m_image[m_current]->bind();
+    gl()->glViewport(0, 0, m_image[m_current]->width(), m_image[m_current]->height());
 }
 
-unsigned int Mischer::textur() const
+unsigned int Mixer::texture() const
 {
-    return m_bild[m_aktuell] != nullptr ? m_bild[m_aktuell]->texture() : 0;
+    return m_image[m_current] != nullptr ? m_image[m_current]->texture() : 0;
 }
 
-QImage Mischer::bild() const
+QImage Mixer::image() const
 {
-    return m_bild[m_aktuell] != nullptr ? m_bild[m_aktuell]->toImage() : QImage();
+    return m_image[m_current] != nullptr ? m_image[m_current]->toImage() : QImage();
 }
 
-void Mischer::zeichneIn(unsigned int framebuffer, QSize groesse)
+void Mixer::drawInto(unsigned int framebuffer, QSize size)
 {
-    if (m_shader == nullptr || m_bild[m_aktuell] == nullptr) return;
+    if (m_shader == nullptr || m_image[m_current] == nullptr) return;
     QOpenGLFunctions* f = gl();
     f->glBindFramebuffer(GL_FRAMEBUFFER, framebuffer);
-    f->glViewport(0, 0, groesse.width(), groesse.height());
+    f->glViewport(0, 0, size.width(), size.height());
     // Normal mit Pegel 1 = das Obere allein
-    durchgang(m_bild[m_aktuell]->texture(), m_bild[m_aktuell]->texture(), 1.0,
-              static_cast<int>(Mischart::Normal));
+    drawPass(m_image[m_current]->texture(), m_image[m_current]->texture(), 1.0,
+              static_cast<int>(MixMode::Normal));
 }
 
 }  // namespace lumi::composer

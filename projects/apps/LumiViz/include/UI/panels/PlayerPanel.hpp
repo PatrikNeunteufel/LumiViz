@@ -100,13 +100,13 @@ private:
 
     /// @brief Kein Titel geladen: „No track loaded", Kuenstler leer, Balken und
     ///        Zeit auf null (Composer-Naht N5, Anzeige).
-    void zeigeRuhezustand();
+    void showIdleState();
     /// @brief Ein ausgeschalteter Clip des Composers an der Stelle (S130,
     ///        Entscheid Patrik C1 c): „Composer - <Titel> (off)", der Balken
     ///        laeuft durch ihn. Leere Datei = vorbei: wieder der laufende Song.
-    void zeigeAusgeschaltet(const TrackInfo& clip, int stelleMs);
+    void showSwitchedOff(const TrackInfo& clip, int positionMs);
     /// @brief Balken und Zeit auf `positionMs` von `durationMs`.
-    void zeigeStelle(int positionMs, int durationMs);
+    void showPosition(int positionMs, int durationMs);
 
     /**
      * @brief Fuehrt einen Transport-Befehl aus (Hotkey, Menue oder eigener Knopf).
@@ -153,5 +153,5 @@ private:
     int m_currentDurationMs = 0;        ///< Current track duration
     /// zeigt gerade einen ausgeschalteten Clip des Composers (S130, C1 c) —
     /// ist er vorbei, holt das Panel den laufenden Song aus `tonStand()`
-    bool m_zeigtAus = false;
+    bool m_showsOff = false;
 };

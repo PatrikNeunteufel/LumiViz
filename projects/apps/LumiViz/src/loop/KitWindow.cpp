@@ -260,10 +260,10 @@ void KitWindow::setupUI()
         const QString file = lumi::package::fileOfRef(lumi::package::Art::Kit, m_kit.name, {});
         if (file.isEmpty())  // a bundled one: the message, no saving
         {
-            lumi::ui::veroeffentlicheAusFenster(this, lumi::package::Art::Kit, file, false);
+            lumi::ui::publishFromWindow(this, lumi::package::Art::Kit, file, false);
             return;
         }
-        lumi::ui::veroeffentlicheAusFenster(this, lumi::package::Art::Kit, file, changed(), [this, file] {
+        lumi::ui::publishFromWindow(this, lumi::package::Art::Kit, file, changed(), [this, file] {
             return save().isEmpty() ? QString() : file;
         });
     });

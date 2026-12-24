@@ -491,7 +491,7 @@ TEST_SUITE("Loop Freeze")
 
         int antwort = QMessageBox::Cancel;
         QStringList gefragt;
-        lumi::ui::setzeDialogBeobachterFuerTests([&](QDialog& d) {
+        lumi::ui::setDialogObserverForTests([&](QDialog& d) {
             gefragt << d.objectName();
             return antwort;
         });
@@ -545,7 +545,7 @@ TEST_SUITE("Loop Freeze")
             CHECK(settings.findChild<QComboBox*>(QStringLiteral("loopFreezeHintKind"))->currentText() ==
                   QStringLiteral("waiting time"));
         }
-        lumi::ui::setzeDialogBeobachterFuerTests({});
+        lumi::ui::setDialogObserverForTests({});
         setFrozenFolderForTests({});
     }
 

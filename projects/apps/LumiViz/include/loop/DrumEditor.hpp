@@ -290,7 +290,7 @@ public:
     /// visible part follows it (W3 a) — not while the scroll bar is being dragged.
     /// `beside`: the positions of the softer clips of the same loop in the composer,
     /// drawn paler (S130, W8 a); the visible part only follows `step`.
-    void showMarker(double step, lumi::ui::Achse::Mitlaufen art, std::vector<double> beside = {});
+    void showMarker(double step, lumi::ui::Axis::FollowPlayhead art, std::vector<double> beside = {});
     /// Where the grid currently is (the scroll bar), in pixels — for tests.
     [[nodiscard]] int rollX() const;
     /// The peak of the sum while something plays; below zero = no display.

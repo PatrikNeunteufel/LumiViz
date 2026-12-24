@@ -291,7 +291,7 @@ TEST_SUITE("LoopEditorSpuren")
         maus(raster, QEvent::MouseButtonRelease, zweiter, Qt::NoButton);
         CHECK(static_cast<int>(gemeldet.size()) == vorDoppel);  // greifen ohne ziehen aendert nichts
         QString titel;
-        lumi::ui::setzeDialogBeobachterFuerTests([&](QDialog& d) {
+        lumi::ui::setDialogObserverForTests([&](QDialog& d) {
             auto* feld = qobject_cast<QInputDialog*>(&d);
             REQUIRE(feld != nullptr);
             titel = d.windowTitle();
@@ -300,7 +300,7 @@ TEST_SUITE("LoopEditorSpuren")
             return static_cast<int>(QDialog::Accepted);
         });
         maus(raster, QEvent::MouseButtonDblClick, zweiter, Qt::LeftButton);
-        lumi::ui::setzeDialogBeobachterFuerTests({});
+        lumi::ui::setDialogObserverForTests({});
         CHECK(titel == QStringLiteral("Expression"));
         CHECK(gemeldet.back() == QStringLiteral("Change lane point"));
         CHECK(expression() == std::vector<LanePoint>{{6.25, 0.75}, {10.0, 0.4}});
@@ -312,7 +312,7 @@ TEST_SUITE("LoopEditorSpuren")
 
         // das Menue: Clear lane
         QStringList eintraege;
-        lumi::ui::setzeMenueBeobachterFuerTests([&](QMenu& menue) -> QAction* {
+        lumi::ui::setMenuObserverForTests([&](QMenu& menue) -> QAction* {
             QAction* leeren = nullptr;
             for (QAction* a : menue.actions())
             {
@@ -324,7 +324,7 @@ TEST_SUITE("LoopEditorSpuren")
         const QPoint frei(raster->xOfPosition(12.0), raster->laneTop(0) + 10);
         QContextMenuEvent rechts(QContextMenuEvent::Mouse, frei, raster->mapToGlobal(frei));
         QCoreApplication::sendEvent(raster, &rechts);
-        lumi::ui::setzeMenueBeobachterFuerTests({});
+        lumi::ui::setMenuObserverForTests({});
         CHECK(eintraege == QStringList{QStringLiteral("Clear lane")});  // SPT-2: einen Punkt loescht der Rechtsklick auf ihn
         CHECK(gemeldet.back() == QStringLiteral("Clear lane"));
         CHECK(expression().empty());

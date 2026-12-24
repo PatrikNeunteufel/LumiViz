@@ -188,7 +188,7 @@ void NoteGrid::askVoiceName(int nr, bool withMarked)
     const bool fresh = nr == 0;
     bool ok = false;
     const QString defaultValue = voiceName(m_pattern, fresh ? voiceCount(m_pattern) + 1 : nr);
-    const QString name = lumi::ui::frageText(this, fresh ? tr("New voice") : tr("Rename voice"),
+    const QString name = lumi::ui::askText(this, fresh ? tr("New voice") : tr("Rename voice"),
                                              tr("Name of the voice:"), defaultValue, &ok)
                              .trimmed();
     if (!ok || name.isEmpty()) return;

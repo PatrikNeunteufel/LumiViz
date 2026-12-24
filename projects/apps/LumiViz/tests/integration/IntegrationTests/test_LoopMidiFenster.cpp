@@ -178,14 +178,14 @@ struct Buehne
             filter = f;
             return antwort;
         });
-        lumi::ui::setzeDialogBeobachterFuerTests([this](QDialog& dialog) {
+        lumi::ui::setDialogObserverForTests([this](QDialog& dialog) {
             if (auto* box = qobject_cast<QMessageBox*>(&dialog)) meldungen << box->text();
             auto* f = qobject_cast<MidiWindow*>(&dialog);
             if (f == nullptr) return static_cast<int>(QDialog::Rejected);
             ++fenster;
             return imFenster ? imFenster(*f) : static_cast<int>(QDialog::Rejected);
         });
-        lumi::ui::setzeMenueBeobachterFuerTests([](QMenu& menue) -> QAction* {
+        lumi::ui::setMenuObserverForTests([](QMenu& menue) -> QAction* {
             for (QAction* a : menue.actions())
                 if (a->objectName() == QLatin1String("loopImportMidi")) return a;
             return nullptr;
@@ -194,8 +194,8 @@ struct Buehne
     ~Buehne()
     {
         BarRuler::setFileChoiceForTests({});
-        lumi::ui::setzeDialogBeobachterFuerTests({});
-        lumi::ui::setzeMenueBeobachterFuerTests({});
+        lumi::ui::setDialogObserverForTests({});
+        lumi::ui::setMenuObserverForTests({});
         toneCache().clear();
         QSettings().clear();
         QCoreApplication::setOrganizationName(org);

@@ -74,7 +74,7 @@ struct DockManager::Impl
 
     // Event subscription IDs
     std::vector<int> subscriptionIds;
-    std::function<bool(const QString&)> wechselWaechter;  ///< S89, s. setVisualizerWechselWaechter
+    std::function<bool(const QString&)> changeGuard;  ///< S89, s. setVisualizerWechselWaechter
 
     // Debounce flag for the native-handle resync after dock layout changes
     bool nativeResyncPending{false};
@@ -456,9 +456,9 @@ std::vector<VisualizerWidget*> DockManager::visualizers() const
     return m_impl->visualizers;
 }
 
-void DockManager::setVisualizerWechselWaechter(std::function<bool(const QString& vizId)> waechter)
+void DockManager::setVisualizerChangeGuard(std::function<bool(const QString& vizId)> guard)
 {
-    m_impl->wechselWaechter = std::move(waechter);
+    m_impl->changeGuard = std::move(guard);
 }
 
 ads::CDockWidget* DockManager::dockWidget(const QString& title) const
@@ -683,7 +683,7 @@ void DockManager::closeAll()
     m_impl->visualizers.clear();
 }
 
-void DockManager::baueAb()
+void DockManager::tearDown()
 {
     if (m_impl->pAdsDockManager == nullptr) return;
     BasicLogger::logDebug("DockManager::baueAb() - panels go before the services");
@@ -783,7 +783,7 @@ void DockManager::subscribeToEvents()
             QString vizId = QString::fromStdString(e.visualizerId);
             // S89: der Wechsel verwirft die Effektkette — erst den Waechter
             // fragen (ungespeicherte Aenderungen), dann wechseln
-            if (m_impl->wechselWaechter && !m_impl->wechselWaechter(vizId))
+            if (m_impl->changeGuard && !m_impl->changeGuard(vizId))
             {
                 BasicLogger::logInfo("Visualizer change cancelled: " + e.visualizerId);
                 return;

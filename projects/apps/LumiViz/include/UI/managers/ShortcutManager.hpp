@@ -93,8 +93,8 @@ public:
      * Ctrl-Kombination (S92). `aufnahmeFeld` = das Tastenaufnahme-Feld des
      * Editors, das grundsaetzlich alles schluckt.
      */
-    [[nodiscard]] static bool gehoertDemTextfeld(const QKeySequence& sequence,
-                                                 bool notWhileTyping, bool aufnahmeFeld);
+    [[nodiscard]] static bool belongsToTextField(const QKeySequence& sequence,
+                                                 bool notWhileTyping, bool captureField);
 
 Q_SIGNALS:
     /// Die Taste einer Aktion hat sich geaendert (gesetzt oder zurueckgesetzt) —

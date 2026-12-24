@@ -70,10 +70,10 @@ int nextBar(std::int64_t ticks)
 
 }  // namespace
 
-BarRuler::BarRuler(QWidget* parent) : lumi::ui::Achse(1, kFinestTicksPerPixel, parent)
+BarRuler::BarRuler(QWidget* parent) : lumi::ui::Axis(1, kFinestTicksPerPixel, parent)
 {
     setObjectName(QStringLiteral("loopTaktachse"));
-    setzeKopfAnteil(kTempoShare);  // SPT-5: the header row is the tempo row
+    setHeaderShare(kTempoShare);  // SPT-5: the header row is the tempo row
     setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);  // it scrolls itself
     setFocusPolicy(Qt::StrongFocus);                                // Del and Esc
     setMouseTracking(true);                                         // the cursor at the edges of the clips
@@ -93,14 +93,14 @@ void BarRuler::setLoop(const Loop& loop, bool loaded)
     m_loaded = loaded;
     m_handle = Handle::None;
     m_dragRunning = false;
-    setzeLaenge(loaded ? displayBars(loop) * kTicksPerBar : 0);
+    setLength(loaded ? displayBars(loop) * kTicksPerBar : 0);
     m_channel = -1;
     m_clip = -1;
     m_group.clear();
     m_frame = {};
-    beginneNeu();
+    beginNew();
     updateGeometry();
-    passeRollenAn();
+    adjustScrolling();
     update();
     Q_EMIT selectionChanged();
 }
@@ -110,11 +110,11 @@ void BarRuler::showEdited(const Loop& loop)
     m_handle = Handle::None;
     m_dragRunning = false;
     m_loop = loop;
-    setzeLaenge(displayBars(loop) * kTicksPerBar);
+    setLength(displayBars(loop) * kTicksPerBar);
     m_frame = {};
     sanitizeGroup();  // what no longer exists is dropped from the marks
     updateGeometry();
-    passeRollenAn();
+    adjustScrolling();
     update();
     Q_EMIT selectionChanged();  // even with the same selection: the clip may have new bars
 }
@@ -229,7 +229,7 @@ void BarRuler::setPlaying(bool isPlaying)
 void BarRuler::setPositionSteps(double steps)
 {
     const int perBar = std::max(1, m_loop.stepsPerBar());
-    setStelle(static_cast<std::int64_t>(steps / perBar * static_cast<double>(kTicksPerBar)));
+    setPosition(static_cast<std::int64_t>(steps / perBar * static_cast<double>(kTicksPerBar)));
 }
 
 void BarRuler::setSecondaryPositionSteps(std::vector<double> steps)
@@ -249,7 +249,7 @@ void BarRuler::setStartMarker(double steps)
 int BarRuler::stepAtX(int x) const
 {
     const int perBar = std::max(1, m_loop.stepsPerBar());
-    const double steps = static_cast<double>(stelleVon(x)) * perBar / static_cast<double>(kTicksPerBar);
+    const double steps = static_cast<double>(positionOf(x)) * perBar / static_cast<double>(kTicksPerBar);
     return std::clamp(static_cast<int>(std::lround(steps)), 0, std::max(0, m_loop.passSteps()));
 }
 
@@ -279,12 +279,12 @@ int BarRuler::rowCount() const
 
 int BarRuler::barAt(int x) const
 {
-    return static_cast<int>(stelleVon(x) / kTicksPerBar);
+    return static_cast<int>(positionOf(x) / kTicksPerBar);
 }
 
 int BarRuler::channelAt(int y) const
 {
-    const int row = zeileBei(y);
+    const int row = rowAt(y);
     return row >= 0 && row < static_cast<int>(m_loop.channels.size()) ? row : -1;
 }
 
@@ -296,7 +296,7 @@ QRect BarRuler::clipRectangle(int channel, int clip) const
     const LoopClip& c = clips[static_cast<std::size_t>(clip)];
     const int left = xOfBar(c.startBar);
     const int right = xOfBar(c.startBar + m_loop.clipBars(c));
-    return {left, zeileOben(channel) + 3, std::max(2, right - left), zeileHoch(channel) - 6};
+    return {left, rowTop(channel) + 3, std::max(2, right - left), rowHeight(channel) - 6};
 }
 
 QColor BarRuler::baseColor(const QString& pattern, bool an) const
@@ -305,10 +305,10 @@ QColor BarRuler::baseColor(const QString& pattern, bool an) const
     for (std::size_t i = 0; i < m_loop.pattern.size(); ++i)
         if (m_loop.pattern[i].name == pattern) nr = static_cast<int>(i);
     // twelve tones: first the cool, then the warm series
-    const int series = 2 * lumi::ui::kReihenFarben;
-    const bool warm = nr % series >= lumi::ui::kReihenFarben;
-    const std::int32_t rgb = lumi::ui::reihenFarbe(warm ? lumi::ui::Farbreihe::Warm : lumi::ui::Farbreihe::Kuehl,
-                                                   nr % lumi::ui::kReihenFarben);
+    const int series = 2 * lumi::ui::kSeriesColors;
+    const bool warm = nr % series >= lumi::ui::kSeriesColors;
+    const std::int32_t rgb = lumi::ui::seriesColor(warm ? lumi::ui::ColorSeries::Warm : lumi::ui::ColorSeries::Cool,
+                                                   nr % lumi::ui::kSeriesColors);
     QColor color = QColor::fromRgb(static_cast<QRgb>(rgb) | 0xFF000000u);
     if (!an) color = QColor::fromHsv(std::max(0, color.hue()), std::min(color.saturation(), 40), 110);
     return color;
@@ -332,13 +332,13 @@ double BarRuler::expressionAt(const QRect& clip, int y)
 
 double BarRuler::clipPositionAt(const LoopClip& clip, int x, bool free) const
 {
-    const double bars = static_cast<double>(stelleVon(x)) / kTicksPerBar - clip.startBar;
+    const double bars = static_cast<double>(positionOf(x)) / kTicksPerBar - clip.startBar;
     return free ? std::round(bars * 100.0) / 100.0 : std::round(bars * 16.0) / 16.0;
 }
 
 int BarRuler::xOfClipPosition(const LoopClip& clip, double position) const
 {
-    return xVon(std::llround((clip.startBar + position) * static_cast<double>(kTicksPerBar)));
+    return xOf(std::llround((clip.startBar + position) * static_cast<double>(kTicksPerBar)));
 }
 
 const ClipCurve* BarRuler::activeCurve() const
@@ -381,7 +381,7 @@ QRect BarRuler::overlayButton(int nr) const
     const QFontMetrics mass = fontMetrics();
     int x = 8 + mass.horizontalAdvance(tr("Overlay")) + 6;
     for (int i = 0; i < nr; ++i) x += mass.horizontalAdvance(curves[static_cast<std::size_t>(i)].name) + 12 + 4;
-    const QRect button(x, 3, mass.horizontalAdvance(curves[static_cast<std::size_t>(nr)].name) + 12, kLinealHoehe - 6);
+    const QRect button(x, 3, mass.horizontalAdvance(curves[static_cast<std::size_t>(nr)].name) + 12, kRulerHeight - 6);
     return button.right() <= headerWidth() - 4 ? button : QRect();
 }
 
@@ -571,10 +571,10 @@ void BarRuler::paintEvent(QPaintEvent*)
     line.setAlpha(50);
     const int channels = static_cast<int>(m_loop.channels.size());
     // the bottom edge of the row for a new channel (when scrolled it may lie above the border)
-    const int bottom = std::max(kLinealHoehe, zeileOben(channels + 1));
-    const Flaechen excerpts = flaechen();
+    const int bottom = std::max(kRulerHeight, rowTop(channels + 1));
+    const Areas excerpts = areas();
 
-    const std::int64_t step = tickSpacing(einheitJePixel());
+    const std::int64_t step = tickSpacing(unitsPerPixel());
     bool hasClips = false;
     for (const Channel& channel : m_loop.channels) hasClips = hasClips || !channel.clips.empty();
     const int xEnd = xOfBar(m_loop.passBars());
@@ -583,7 +583,7 @@ void BarRuler::paintEvent(QPaintEvent*)
     // passes; the clipping lets only its own part through each time.
     const auto drawBackdrop = [&] {
         // --- the ticks of the ruler: each carries the number of its bar
-        zeichneLinealStriche(p, step, bottom,
+        drawRulerTicks(p, step, bottom,
                              [](std::int64_t ticks) { return QString::number(ticks / kTicksPerBar + 1); });
         // --- the end of the pass: there the loop starts from the beginning again
         if (hasClips)
@@ -600,7 +600,7 @@ void BarRuler::paintEvent(QPaintEvent*)
             // B4: where Play starts — a green marker if it is not the beginning
             if (m_startSteps <= 0.0) return;
             const int perBar = std::max(1, m_loop.stepsPerBar());
-            const int x = xVon(static_cast<std::int64_t>(m_startSteps / perBar * static_cast<double>(kTicksPerBar)));
+            const int x = xOf(static_cast<std::int64_t>(m_startSteps / perBar * static_cast<double>(kTicksPerBar)));
             const QColor green(80, 200, 120);
             p.setPen(QPen(green, 1.5));
             p.drawLine(x, 0, x, bottom);
@@ -617,31 +617,31 @@ void BarRuler::paintEvent(QPaintEvent*)
         p.setPen(QPen(QColor(255, 90, 70, 120), 2.0));
         for (const double beside : m_secondarySteps)
         {
-            const int xSecondary = xVon(static_cast<std::int64_t>(beside / perBar * static_cast<double>(kTicksPerBar)));
+            const int xSecondary = xOf(static_cast<std::int64_t>(beside / perBar * static_cast<double>(kTicksPerBar)));
             p.drawLine(xSecondary, 0, xSecondary, bottom);
         }
-        const int x = xVon(stelle());
+        const int x = xOf(position());
         p.setPen(QPen(QColor(255, 90, 70), 2.0));
         p.drawLine(x, 0, x, bottom);
     };
 
     // --- first pass: the rows, below the ruler
-    p.setClipRect(excerpts.zeilenZeit);
+    p.setClipRect(excerpts.rowsTime);
     drawBackdrop();
     p.setFont(font());
     for (int k = 0; k <= channels; ++k)
     {
-        const int top = zeileOben(k);
-        const int high = zeileHoch(k);
-        if (top + high < kLinealHoehe || top > height()) continue;  // scrolled out of the window
-        p.setClipRect(excerpts.zeilen);
+        const int top = rowTop(k);
+        const int high = rowHeight(k);
+        if (top + high < kRulerHeight || top > height()) continue;  // scrolled out of the window
+        p.setClipRect(excerpts.rows);
         p.setPen(line);
         p.drawLine(0, top + high, width(), top + high);
         if (k == channels)
         {
             // the row on which a new channel is created
             p.setPen(pal.color(QPalette::Disabled, QPalette::Text));
-            if (namePasst(high))
+            if (nameFits(high))
                 p.drawText(QRect(8, top, headerWidth() - 12, high), Qt::AlignLeft | Qt::AlignVCenter,
                            tr("New channel"));
             continue;
@@ -651,7 +651,7 @@ void BarRuler::paintEvent(QPaintEvent*)
         if (!channel.an) name.setAlpha(110);
         p.setPen(name);
         const QString title = channel.an ? channel.name : tr("%1 (off)").arg(channel.name);
-        if (namePasst(high))
+        if (nameFits(high))
         {
             // the fader (27e-2, LL12 a): on the right in the header; dim at 0 dB, otherwise framed
             const QRect field = faderField(k);
@@ -673,7 +673,7 @@ void BarRuler::paintEvent(QPaintEvent*)
             p.drawText(field, Qt::AlignCenter, faderText(channel.gainDb));
         }
 
-        p.setClipRect(excerpts.zeilenZeit);
+        p.setClipRect(excerpts.rowsTime);
         for (int c = 0; c < static_cast<int>(channel.clips.size()); ++c)
         {
             const LoopClip& clip = channel.clips[static_cast<std::size_t>(c)];
@@ -718,7 +718,7 @@ void BarRuler::paintEvent(QPaintEvent*)
             int free = r.right() - 3;  // up to here there is room for badges on the right
             // the "fx" badge: an effect is switched on at this clip (stage 12);
             // if its switch is off (E1 a), it is shown dim — the chain stays
-            if (clip.effects.anyOn() && r.width() >= 48 && namePasst(r.height()))
+            if (clip.effects.anyOn() && r.width() >= 48 && nameFits(r.height()))
             {
                 const QString marker = QStringLiteral("fx");
                 const int labelWidth = fontMetrics().horizontalAdvance(marker) + 8;
@@ -736,7 +736,7 @@ void BarRuler::paintEvent(QPaintEvent*)
                 p.setPen(Qt::white);  // the name stays bright, even next to a dim badge
             }
             // Stage 15e (SK15-1 a): the badges of a wave clip — ~ Follow tempo, ♪ Autotune
-            if (basis != nullptr && basis->art == PatternKind::Wave && r.width() >= 48 && namePasst(r.height()))
+            if (basis != nullptr && basis->art == PatternKind::Wave && r.width() >= 48 && nameFits(r.height()))
             {
                 if (const QString marker = waveMarker(*basis, m_loop); !marker.isEmpty())
                 {
@@ -760,7 +760,7 @@ void BarRuler::paintEvent(QPaintEvent*)
             // the hourglass (stage 30h, FZ5 a A): in the place of the badge, only without a badge; without room
             // for the number only the hourglass
             if (fm != m_freeze.end() && fm->second.state == FrozenState::Off && fm->second.showTime &&
-                namePasst(r.height()))
+                nameFits(r.height()))
             {
                 const int left = std::max(r.left(), headerWidth()) + 6;
                 const int nameSpace = std::min(fontMetrics().horizontalAdvance(clip.pattern) + 8, 60);
@@ -780,7 +780,7 @@ void BarRuler::paintEvent(QPaintEvent*)
                     nameField.setRight(std::min(nameField.right(), field.left() - 4));
                 }
             }
-            if (fm != m_freeze.end() && fm->second.state != FrozenState::Off && namePasst(r.height()))
+            if (fm != m_freeze.end() && fm->second.state != FrozenState::Off && nameFits(r.height()))
             {
                 const FreezeMarker& marker = fm->second;
                 const int left = std::max(r.left(), headerWidth()) + 6;
@@ -837,7 +837,7 @@ void BarRuler::paintEvent(QPaintEvent*)
                                        : clip.pattern;
             // Stage 28g (finding S280): a clip that is silent over its whole length says so
             if (silentOverWholeLength(clip, m_loop.clipBars(clip))) label = tr("%1 · silent").arg(label);
-            if (namePasst(r.height()))
+            if (nameFits(r.height()))
             {
                 const QString caption =
                     fontMetrics().elidedText(label, Qt::ElideRight, std::max(0, nameField.width()));
@@ -857,7 +857,7 @@ void BarRuler::paintEvent(QPaintEvent*)
         }
     }
     drawTempo(p);  // SPT-5: the tempo row below the ruler
-    p.setClipRect(excerpts.zeilen);
+    p.setClipRect(excerpts.rows);
     p.setPen(line);
     p.drawLine(headerWidth() - 1, 0, headerWidth() - 1, bottom);
     // --- a channel is dragged by its name (7b a, as in the composer): its row
@@ -866,16 +866,16 @@ void BarRuler::paintEvent(QPaintEvent*)
     {
         QColor bright = pal.color(QPalette::Highlight);
         bright.setAlpha(45);
-        p.fillRect(QRect(0, zeileOben(m_channelDrag), width(), zeileHoch(m_channelDrag)), bright);
+        p.fillRect(QRect(0, rowTop(m_channelDrag), width(), rowHeight(m_channelDrag)), bright);
         if (m_channelTarget != m_channelDrag)
         {
             // dragged down it lands BELOW the target row, dragged up above it
-            const int y = zeileOben(m_channelTarget + (m_channelTarget > m_channelDrag ? 1 : 0));
+            const int y = rowTop(m_channelTarget + (m_channelTarget > m_channelDrag ? 1 : 0));
             p.setPen(QPen(pal.color(QPalette::Highlight), 3.0));
             p.drawLine(0, y, width(), y);
         }
     }
-    p.setClipRect(excerpts.zeilenZeit);
+    p.setClipRect(excerpts.rowsTime);
     if (m_handle == Handle::Frame && m_dragRunning)
     {
         // the frame that marks clips
@@ -889,18 +889,18 @@ void BarRuler::paintEvent(QPaintEvent*)
     drawTopLayer();
 
     // --- second pass: the ruler, above everything that has scrolled beneath it
-    p.setClipRect(excerpts.lineal);
-    p.fillRect(excerpts.lineal, pal.color(QPalette::AlternateBase));
-    p.setClipRect(excerpts.linealZeit);
+    p.setClipRect(excerpts.ruler);
+    p.fillRect(excerpts.ruler, pal.color(QPalette::AlternateBase));
+    p.setClipRect(excerpts.rulerTime);
     drawBackdrop();
-    p.setClipRect(excerpts.lineal);
+    p.setClipRect(excerpts.ruler);
     p.setPen(line);
     p.drawLine(headerWidth() - 1, 0, headerWidth() - 1, bottom);
     // Stage 28g (Ü1 a, sketch S280): on the left in the header the buttons of the overlays
     if (overlayButton(0).isValid())
     {
         p.setPen(pal.color(QPalette::Disabled, QPalette::Text));
-        p.drawText(QRect(8, 0, headerWidth() - 8, kLinealHoehe), Qt::AlignLeft | Qt::AlignVCenter, tr("Overlay"));
+        p.drawText(QRect(8, 0, headerWidth() - 8, kRulerHeight), Qt::AlignLeft | Qt::AlignVCenter, tr("Overlay"));
         const auto& curves = clipCurves();
         for (int nr = 0; nr < static_cast<int>(curves.size()); ++nr)
         {
@@ -915,7 +915,7 @@ void BarRuler::paintEvent(QPaintEvent*)
             p.drawText(button, Qt::AlignCenter, curves[static_cast<std::size_t>(nr)].name);
         }
     }
-    p.setClipRect(excerpts.linealZeit);
+    p.setClipRect(excerpts.rulerTime);
     drawTopLayer();
 }
 
@@ -946,15 +946,15 @@ BarRuler::Handle BarRuler::gripAt(QPoint place, int* channel, int* clip) const
 
 void BarRuler::mousePressEvent(QMouseEvent* event)
 {
-    merkeTaste(true);  // for this long the view does not follow along
+    rememberButton(true);  // for this long the view does not follow along
     if (m_loaded && event->button() == Qt::MiddleButton && m_handle == Handle::None)
     {
-        beginneSchwenken(event->position().toPoint());
+        beginPanning(event->position().toPoint());
         return;
     }
     if (!m_loaded || event->button() != Qt::LeftButton) return;
     const QPoint place = event->position().toPoint();
-    if (place.y() < kLinealHoehe && place.x() < headerWidth())
+    if (place.y() < kRulerHeight && place.x() < headerWidth())
     {
         // Stage 28g (Ü1 a): an overlay button switches the overlay on or off
         const auto& curves = clipCurves();
@@ -966,7 +966,7 @@ void BarRuler::mousePressEvent(QMouseEvent* event)
                 return;
             }
     }
-    if (place.y() < kLinealHoehe)
+    if (place.y() < kRulerHeight)
     {
         // B4 (S124): a click in the ruler selects the position — jump there or start there
         m_inRuler = true;
@@ -974,7 +974,7 @@ void BarRuler::mousePressEvent(QMouseEvent* event)
         return;
     }
     // SPT-5 (§4q): in the tempo row a point of the tempo lane
-    if (zeileBei(place.y()) == -1)
+    if (rowAt(place.y()) == -1)
     {
         if (place.x() >= headerWidth()) pressTempo(place, event->modifiers());
         return;
@@ -1078,7 +1078,7 @@ void BarRuler::mousePressEvent(QMouseEvent* event)
     m_groupBefore = m_group;
     m_goodChannel = 0;
     m_goodBar = 0;
-    m_dragOffset = stelleVon(place.x()) -
+    m_dragOffset = positionOf(place.x()) -
                    m_loop.channels[static_cast<std::size_t>(channel)].clips[static_cast<std::size_t>(clip)].startBar *
                        kTicksPerBar;
 }
@@ -1091,7 +1091,7 @@ void BarRuler::dragTo(QPoint place)
         update();
         return;
     }
-    const std::int64_t mouse = stelleVon(place.x());
+    const std::int64_t mouse = positionOf(place.x());
     if (m_handle == Handle::Move && m_groupBefore.size() > 1)
     {
         // The group as a whole: all by the same bars and channels. If there is no
@@ -1100,7 +1100,7 @@ void BarRuler::dragTo(QPoint place)
         const auto& previous = m_beforeDrag.channels[static_cast<std::size_t>(m_dragChannel)].clips;
         const ClipPlace dragged{m_dragChannel, previous[static_cast<std::size_t>(m_dragClip)].startBar};
         const int channels = static_cast<int>(m_beforeDrag.channels.size());
-        const int channelOffset = std::clamp(zeileBei(place.y()), 0, channels - 1) - m_dragChannel;
+        const int channelOffset = std::clamp(rowAt(place.y()), 0, channels - 1) - m_dragChannel;
         const int barOffset = nextBar(mouse - m_dragOffset) - dragged.startBar;
         const auto attempts = [this](int channelOffset, int barOffset) {
             Loop probe = m_beforeDrag;
@@ -1142,7 +1142,7 @@ void BarRuler::dragTo(QPoint place)
         {
             // the row under the mouse: the clip changes its channel
             const int channels = static_cast<int>(m_beforeDrag.channels.size());
-            const int requestedChannel = std::clamp(zeileBei(place.y()), 0, channels - 1);
+            const int requestedChannel = std::clamp(rowAt(place.y()), 0, channels - 1);
             const int fresh = shiftClip(m_loop, m_dragChannel, m_dragClip, requestedChannel, nextBar(mouse - m_dragOffset));
             if (fresh >= 0)
             {
@@ -1209,9 +1209,9 @@ void BarRuler::mouseMoveEvent(QMouseEvent* event)
         Q_EMIT positionSelected(stepAtX(place.x()));  // Dragging in the ruler: the position follows
         return;
     }
-    if (schwenkt())
+    if (isPanning())
     {
-        schwenkeZu(place);
+        panTo(place);
         return;
     }
     if (m_faderDrag >= 0 && (event->buttons() & Qt::LeftButton))
@@ -1233,7 +1233,7 @@ void BarRuler::mouseMoveEvent(QMouseEvent* event)
         // a channel is dragged by its name: it would drop on the row under the mouse
         if (m_channelTarget < 0 && (place - m_channelDragStart).manhattanLength() < 4) return;
         const int rows = static_cast<int>(m_loop.channels.size());
-        m_channelTarget = std::clamp(zeileBei(place.y()), 0, std::max(0, rows - 1));
+        m_channelTarget = std::clamp(rowAt(place.y()), 0, std::max(0, rows - 1));
         setCursor(Qt::ClosedHandCursor);
         update();
         return;
@@ -1251,7 +1251,7 @@ void BarRuler::mouseMoveEvent(QMouseEvent* event)
         return;
     }
     // SPT-5: over the tempo row cursor and hint say what is possible (§4q)
-    if (m_loaded && m_handle == Handle::None && zeileBei(place.y()) == -1 && place.x() >= headerWidth())
+    if (m_loaded && m_handle == Handle::None && rowAt(place.y()) == -1 && place.x() >= headerWidth())
     {
         setFaderUnderMouse(-1);
         Q_EMIT hint(tempoGesture(place));
@@ -1326,7 +1326,7 @@ void BarRuler::mouseMoveEvent(QMouseEvent* event)
 
 void BarRuler::mouseReleaseEvent(QMouseEvent* event)
 {
-    merkeTaste(event->buttons() != Qt::NoButton);
+    rememberButton(event->buttons() != Qt::NoButton);
     if (m_faderDrag >= 0 && event->button() == Qt::LeftButton)
     {
         // a drag on the fader is one undo step, however far it went
@@ -1346,10 +1346,10 @@ void BarRuler::mouseReleaseEvent(QMouseEvent* event)
         m_inRuler = false;
         return;
     }
-    if (schwenkt())
+    if (isPanning())
     {
         if (event->button() != Qt::MiddleButton) return;  // another button: the panning goes on
-        beendeSchwenken();
+        finishPanning();
         return;
     }
     if (m_channelDrag >= 0 && event->button() == Qt::LeftButton)
@@ -1425,8 +1425,8 @@ void BarRuler::mouseReleaseEvent(QMouseEvent* event)
         if (collects) select(m_channel, m_clip);
         return;
     }
-    setzeLaenge(displayBars(m_loop) * kTicksPerBar);
-    passeRollenAn();
+    setLength(displayBars(m_loop) * kTicksPerBar);
+    adjustScrolling();
     update();
     if (m_loop == m_beforeDrag) return;
     Q_EMIT selectionChanged();  // the clip has new bars
@@ -1497,12 +1497,12 @@ void BarRuler::keyPressEvent(QKeyEvent* event)
 void BarRuler::apply(const Loop& fresh, int channel, int clip, const QString& was)
 {
     m_loop = fresh;
-    setzeLaenge(displayBars(fresh) * kTicksPerBar);
+    setLength(displayBars(fresh) * kTicksPerBar);
     m_channel = channel;
     m_clip = clip;
     sanitizeGroup();
     updateGeometry();
-    passeRollenAn();
+    adjustScrolling();
     update();
     Q_EMIT selectionChanged();
     Q_EMIT edited(fresh, was);
@@ -1695,7 +1695,7 @@ bool BarRuler::event(QEvent* event)
         event->ignore();
         return true;
     }
-    return Achse::event(event);
+    return Axis::event(event);
 }
 
 void BarRuler::mouseDoubleClickEvent(QMouseEvent* event)
@@ -1715,7 +1715,7 @@ void BarRuler::mouseDoubleClickEvent(QMouseEvent* event)
         const double now = m_loop.channels[static_cast<std::size_t>(fader)].gainDb;
         const QString defaultValue = now <= kChannelGainMinDb ? QStringLiteral("-inf") : QString::number(now, 'f', 1);
         const QString input =
-            lumi::ui::frageText(this, tr("Channel gain"),
+            lumi::ui::askText(this, tr("Channel gain"),
                                 tr("Gain of %1 in dB, %2 to +%3 (%2 = silent):")
                                     .arg(m_loop.channels[static_cast<std::size_t>(fader)].name)
                                     .arg(kChannelGainMinDb, 0, 'f', 0)
@@ -1808,17 +1808,17 @@ void BarRuler::setChannelGain(int channel, double db)
 QRect BarRuler::faderField(int channel) const
 {
     if (channel < 0 || channel >= static_cast<int>(m_loop.channels.size())) return {};
-    const int high = zeileHoch(channel);
-    if (!namePasst(high)) return {};
+    const int high = rowHeight(channel);
+    if (!nameFits(high)) return {};
     const QFontMetrics mass = fontMetrics();
     const int labelWidth = mass.horizontalAdvance(QStringLiteral("−60.0 dB")) + 10;
     const int fieldHeight = mass.height() + 4;
-    return {headerWidth() - labelWidth - 8, zeileOben(channel) + (high - fieldHeight) / 2, labelWidth, fieldHeight};
+    return {headerWidth() - labelWidth - 8, rowTop(channel) + (high - fieldHeight) / 2, labelWidth, fieldHeight};
 }
 
 int BarRuler::faderAt(QPoint place) const
 {
-    if (!m_loaded || place.x() >= headerWidth() || place.y() < kLinealHoehe) return -1;
+    if (!m_loaded || place.x() >= headerWidth() || place.y() < kRulerHeight) return -1;
     const int channel = channelAt(place.y());
     return channel >= 0 && faderField(channel).contains(place) ? channel : -1;
 }
@@ -1849,7 +1849,7 @@ void BarRuler::setFaderUnderMouse(int channel)
 void BarRuler::leaveEvent(QEvent* event)
 {
     if (m_faderDrag < 0) setFaderUnderMouse(-1);
-    lumi::ui::Achse::leaveEvent(event);
+    lumi::ui::Axis::leaveEvent(event);
 }
 
 void BarRuler::wheelEvent(QWheelEvent* event)
@@ -1860,7 +1860,7 @@ void BarRuler::wheelEvent(QWheelEvent* event)
     const int fader = faderAt(event->position().toPoint());
     if (fader < 0 || (keys != Qt::NoModifier && keys != Qt::ShiftModifier))
     {
-        lumi::ui::Achse::wheelEvent(event);
+        lumi::ui::Axis::wheelEvent(event);
         return;
     }
     const QPoint degrees = event->angleDelta();
@@ -1922,7 +1922,7 @@ QString wordOf(ExchangeKind art)
 void notify(QWidget* parent, QMessageBox::Icon art, const QString& title, const QString& text)
 {
     QMessageBox box(art, title, text, QMessageBox::Ok, parent);
-    lumi::ui::fuehreDialogAus(box);
+    lumi::ui::executeDialog(box);
 }
 
 /// Asks for the file — suggested in the user folder of the kind under `name`.
@@ -2173,7 +2173,7 @@ bool BarRuler::overlayMenu(const QContextMenuEvent& event)
     menu.addAction(tr("Back to the clips (%1)").arg(QKeySequence(curve->key).toString()), this,
                    [this] { setOverlay(QString()); })
         ->setObjectName(QStringLiteral("loopOverlayLeave"));
-    lumi::ui::zeigeMenue(menu, event.globalPos());
+    lumi::ui::showMenu(menu, event.globalPos());
     return true;
 }
 
@@ -2182,10 +2182,10 @@ void BarRuler::contextMenuEvent(QContextMenuEvent* event)
     if (!m_loaded) return;
     const QPoint place = event->pos();
     QMenu menu(this);
-    if (place.y() < kLinealHoehe)
+    if (place.y() < kRulerHeight)
     {
-        fuelleZoomMenue(menu);
-        lumi::ui::zeigeMenue(menu, event->globalPos());
+        fillZoomMenu(menu);
+        lumi::ui::showMenu(menu, event->globalPos());
         return;
     }
     if (tempoMenu(*event)) return;  // SPT-5: Delete point, Ramp shape, Clear tempo
@@ -2197,7 +2197,7 @@ void BarRuler::contextMenuEvent(QContextMenuEvent* event)
         const Channel& k = m_loop.channels[static_cast<std::size_t>(channel)];
         menu.addAction(tr("Rename channel..."), this, [this, channel, name = k.name] {
             bool ok = false;
-            const QString fresh = lumi::ui::frageText(this, tr("Rename channel"), tr("Name:"), name, &ok);
+            const QString fresh = lumi::ui::askText(this, tr("Rename channel"), tr("Name:"), name, &ok);
             if (ok) renameChannel(channel, fresh);
         });
         // 7b a: as in the composer — also by dragging the name
@@ -2218,7 +2218,7 @@ void BarRuler::contextMenuEvent(QContextMenuEvent* event)
         // Stage 35f (ME1 a): the same channel as a MIDI file
         menu.addAction(tr("Export track as MIDI..."), this, [this, channel] { Q_EMIT midiExportRequested(channel); })
             ->setObjectName(QStringLiteral("loopExportTrackMidi"));
-        lumi::ui::zeigeMenue(menu, event->globalPos());
+        lumi::ui::showMenu(menu, event->globalPos());
         return;
     }
 
@@ -2309,7 +2309,7 @@ void BarRuler::contextMenuEvent(QContextMenuEvent* event)
             const LoopClip* selected = selection();
             if (selected == nullptr) return;
             bool ok = false;
-            const QString fresh = lumi::ui::frageText(this, tr("Rename base"), tr("Name:"), selected->pattern, &ok);
+            const QString fresh = lumi::ui::askText(this, tr("Rename base"), tr("Name:"), selected->pattern, &ok);
             if (ok) (void)renameBase(fresh);
         });
         rename->setEnabled(!group);
@@ -2362,8 +2362,8 @@ void BarRuler::contextMenuEvent(QContextMenuEvent* event)
             ->setObjectName(QStringLiteral("loopImportMidi"));
         menu.addAction(tr("Select all clips"), QKeySequence(Qt::CTRL | Qt::Key_A), this, [this] { markAll(); });
     }
-    fuelleZoomMenue(menu);
-    lumi::ui::zeigeMenue(menu, event->globalPos());
+    fillZoomMenu(menu);
+    lumi::ui::showMenu(menu, event->globalPos());
 }
 
 }  // namespace lumi::loop

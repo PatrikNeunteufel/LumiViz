@@ -33,53 +33,53 @@ class QToolButton;
 namespace lumi::ui
 {
 
-class PresetZeile : public QWidget
+class PresetRow : public QWidget
 {
     Q_OBJECT
 
 public:
-    explicit PresetZeile(PresetArt art, QWidget* parent = nullptr);
+    explicit PresetRow(PresetArt art, QWidget* parent = nullptr);
 
     /// Das laufende Preset (leer = keins / neu). Baut das Dropdown neu.
-    void setLaufend(const QString& pfad);
-    [[nodiscard]] QString laufend() const { return m_laufend; }
+    void setRunning(const QString& filePath);
+    [[nodiscard]] QString running() const { return m_running; }
     /// Ungespeicherte Aenderungen? Zeigt den Stern hinter dem Namen.
-    void setGeaendert(bool geaendert);
+    void setChanged(bool changed);
     /// Listen neu lesen (nach PresetListsChangedEvent).
-    void aktualisiere();
+    void refresh();
     /// Bedienbar? (ohne Multi-Effect-Visualizer nicht)
-    void setBedienbar(bool an);
+    void setOperable(bool an);
     /// Weitere Knoepfe hinter „Save As…" (z. B. „Default" im Karaoke-Panel).
-    void haengeAn(QWidget* knopf);
+    void appendButton(QWidget* button);
 
     /// Text der ersten Zeile, wenn kein Preset laeuft.
-    void setOhneNameText(const QString& text);
+    void setNoNameText(const QString& text);
 
     /// Fester Eintrag „neu anfangen" direkt unter dem laufenden Preset (S93,
     /// Wunsch Patrik) — immer da, auch wenn schon eine neue Kette laeuft.
     /// Ihn zu waehlen meldet `neu()`; leer = kein solcher Eintrag.
-    void setNeuEintrag(const QString& text);
+    void setNewEntry(const QString& text);
 
 signals:
-    void neu();                           ///< der Eintrag „neu anfangen"
-    void ladeDatei(const QString& pfad);  ///< Auswahl im Dropdown
-    void ladenDialog();                   ///< „Load…"
-    void speichern(bool saveAs);          ///< „Save" / „Save As…"
-    void listenGeaendert();               ///< ★ geschaltet oder ein fehlender Eintrag entfernt
+    void fresh();                           ///< der Eintrag „neu anfangen"
+    void loadFile(const QString& filePath);  ///< Auswahl im Dropdown
+    void loadDialog();                   ///< „Load…"
+    void savePreset(bool saveAs);          ///< „Save" / „Save As…"
+    void listsChanged();               ///< ★ geschaltet oder ein fehlender Eintrag entfernt
 
 protected:
     bool eventFilter(QObject* watched, QEvent* event) override;
 
 private:
-    void baueListe();
+    void buildList();
 
     PresetArt m_art;
-    QString m_laufend;
-    QString m_ohneName;
-    QString m_neuEintrag;  ///< leer = kein Eintrag „neu anfangen"
-    bool m_geaendert = false;
+    QString m_running;
+    QString m_noName;
+    QString m_newEntry;  ///< leer = kein Eintrag „neu anfangen"
+    bool m_changed = false;
     QComboBox* m_combo = nullptr;
-    QToolButton* m_stern = nullptr;
+    QToolButton* m_star = nullptr;
     QHBoxLayout* m_layout = nullptr;
 };
 

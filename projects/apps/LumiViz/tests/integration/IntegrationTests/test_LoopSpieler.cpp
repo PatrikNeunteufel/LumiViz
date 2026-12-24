@@ -918,20 +918,20 @@ namespace
 {
 
 /// Eine Komposition mit einem Audio-Kanal und einem Clip dieser Datei.
-lumi::composer::Komposition mitClip(const QString& datei, std::int64_t start, std::int64_t ende,
+lumi::composer::Composition mitClip(const QString& datei, std::int64_t start, std::int64_t ende,
                                     std::int64_t einsatz = 0)
 {
     lumi::composer::Clip clip;
-    clip.datei = datei;
+    clip.file = datei;
     clip.startMs = start;
-    clip.endeMs = ende;
-    clip.einsatzMs = einsatz;
-    lumi::composer::Kanal kanal;
-    kanal.art = lumi::composer::KanalArt::Audio;
+    clip.endMs = ende;
+    clip.onsetMs = einsatz;
+    lumi::composer::Channel kanal;
+    kanal.art = lumi::composer::ChannelKind::Audio;
     kanal.name = QStringLiteral("A1");
     kanal.clips = {clip};
-    lumi::composer::Komposition k;
-    k.kanaele = {kanal};
+    lumi::composer::Composition k;
+    k.channels = {kanal};
     return k;
 }
 
@@ -947,7 +947,7 @@ double stelleMs(const LoopPappEngine& engine)
 
 TEST_CASE("Loop im Composer: ein Loop-Clip ist ein Klangerzeuger im Mixer, wiederholt sich und zaehlt als Song")
 {
-    using lumi::composer::Tonfuehrung;
+    using lumi::composer::AudioRouting;
     QTemporaryDir ordner;
     REQUIRE(ordner.isValid());
     // 4 Takte zu einem Schlag, 4 Schritte je Schlag, 120 BPM: ein Durchlauf dauert 2000 ms
@@ -962,30 +962,30 @@ TEST_CASE("Loop im Composer: ein Loop-Clip ist ein Klangerzeuger im Mixer, wiede
 
     LoopPappEngine engine;
     SpielPlayer player;
-    Tonfuehrung fuehrung;
-    REQUIRE(fuehrung.uebernimm(engine, player));
+    AudioRouting fuehrung;
+    REQUIRE(fuehrung.apply(engine, player));
     // der Clip laeuft von 1000 bis 6000: zweieinhalb Durchlaeufe
-    const lumi::composer::Komposition k = mitClip(pfad, 1000, 6000);
+    const lumi::composer::Composition k = mitClip(pfad, 1000, 6000);
 
     SUBCASE("Vorlauf, Einstieg, Sprung ueber den Durchlauf hinaus, Ende")
     {
         // im Vorlauf: die Quelle steht schon im Mixer, angehalten — einen Song meldet noch niemand
-        Tonfuehrung::Ergebnis e = fuehrung.takt(k, 0, true);
-        fuehrung.warteAufToene();  // die Klaenge kommen aus dem Hintergrund (Stufe 29e)
-        CHECK(fuehrung.quellen() == 1);
+        AudioRouting::Result e = fuehrung.bar(k, 0, true);
+        fuehrung.waitForTones();  // die Klaenge kommen aus dem Hintergrund (Stufe 29e)
+        CHECK(fuehrung.sources() == 1);
         CHECK(fuehrung.loops() == 1);
         REQUIRE(engine.generator != nullptr);
         CHECK(engine.stream(engine.generatorQuelle).haelt);
-        CHECK_FALSE(e.hatSong);
+        CHECK_FALSE(e.hasSong);
         CHECK(engine.zahl(QStringLiteral("generator")) == 1);
         CHECK(engine.dekodiert == QStringList{QStringLiteral("C:/s/a.wav")});  // sein Klang ist geladen
 
         // der Einstieg: sie laeuft, von vorn — und ist der laufende Song, mit den Tags der Datei
-        e = fuehrung.takt(k, 1000, true);
+        e = fuehrung.bar(k, 1000, true);
         CHECK_FALSE(engine.stream(engine.generatorQuelle).haelt);
         CHECK(stelleMs(engine) == doctest::Approx(0.0));
-        REQUIRE(e.hatSong);
-        REQUIRE(e.songGewechselt);
+        REQUIRE(e.hasSong);
+        REQUIRE(e.songChanged);
         CHECK(e.song.filePath == pfad);
         CHECK(e.song.title == QStringLiteral("Mein Beat"));
         CHECK(e.song.artist == QStringLiteral("Ich"));
@@ -993,37 +993,37 @@ TEST_CASE("Loop im Composer: ein Loop-Clip ist ein Klangerzeuger im Mixer, wiede
         CHECK(e.song.year == QStringLiteral("2026"));
         CHECK(e.song.lyricsPlain == QStringLiteral("la la"));
         CHECK(e.song.durationMs == 2000);
-        CHECK(e.songDauerMs == 2000);
-        CHECK(e.songStelleMs == 0);
-        CHECK(e.songLaeuft);
+        CHECK(e.songDurationMs == 2000);
+        CHECK(e.songPositionMs == 0);
+        CHECK(e.songRunning);
 
         // derselbe Song im naechsten Takt: nicht noch einmal gemeldet
-        e = fuehrung.takt(k, 1033, true);
-        CHECK(e.hatSong);
-        CHECK_FALSE(e.songGewechselt);
+        e = fuehrung.bar(k, 1033, true);
+        CHECK(e.hasSong);
+        CHECK_FALSE(e.songChanged);
 
         // ein Sprung der Uhr in den zweiten Durchlauf: 3500 ms im Clip sind 1500 ms im Loop
-        e = fuehrung.takt(k, 4500, true);
+        e = fuehrung.bar(k, 4500, true);
         CHECK(stelleMs(engine) == doctest::Approx(1500.0).epsilon(0.001));
-        CHECK(e.songStelleMs == 1500);
-        CHECK(e.songDauerMs == 2000);
-        CHECK(fuehrung.nachgesetzt() == 0);  // ein Sprung ist kein Davonlaufen
+        CHECK(e.songPositionMs == 1500);
+        CHECK(e.songDurationMs == 2000);
+        CHECK(fuehrung.repositionCount() == 0);  // ein Sprung ist kein Davonlaufen
 
         // hinter dem Clip: die Quelle geht
-        e = fuehrung.takt(k, 6100, true);
-        CHECK(fuehrung.quellen() == 0);
+        e = fuehrung.bar(k, 6100, true);
+        CHECK(fuehrung.sources() == 0);
         CHECK(engine.generator == nullptr);
-        CHECK_FALSE(e.hatSong);
+        CHECK_FALSE(e.hasSong);
     }
 
     SUBCASE("laeuft der Klangerzeuger der Uhr davon, wird er nachgesetzt wie ein Song (T1 a)")
     {
-        (void)fuehrung.takt(k, 1000, true);
+        (void)fuehrung.bar(k, 1000, true);
         // die Engine aus Pappe rechnet nichts: der Klangerzeuger bleibt stehen, die Uhr laeuft
-        for (std::int64_t stelle = 1033; stelle <= 1490; stelle += 33) (void)fuehrung.takt(k, stelle, true);
-        CHECK(fuehrung.nachgesetzt() == 0);  // in der Schonfrist wird nicht geprueft
-        for (std::int64_t stelle = 1500; stelle <= 1800; stelle += 33) (void)fuehrung.takt(k, stelle, true);
-        CHECK(fuehrung.nachgesetzt() >= 1);
+        for (std::int64_t stelle = 1033; stelle <= 1490; stelle += 33) (void)fuehrung.bar(k, stelle, true);
+        CHECK(fuehrung.repositionCount() == 0);  // in der Schonfrist wird nicht geprueft
+        for (std::int64_t stelle = 1500; stelle <= 1800; stelle += 33) (void)fuehrung.bar(k, stelle, true);
+        CHECK(fuehrung.repositionCount() >= 1);
         // gesetzt wurde auf die Stelle der Uhr im Loop
         CHECK(stelleMs(engine) > 500.0);
         CHECK(stelleMs(engine) <= 800.0);
@@ -1031,36 +1031,36 @@ TEST_CASE("Loop im Composer: ein Loop-Clip ist ein Klangerzeuger im Mixer, wiede
 
     SUBCASE("der Einsatz: der Clip beginnt mitten im Durchlauf")
     {
-        const lumi::composer::Komposition mitEinsatz = mitClip(pfad, 1000, 6000, 500);
-        Tonfuehrung::Ergebnis e = fuehrung.takt(mitEinsatz, 1000, true);
+        const lumi::composer::Composition mitEinsatz = mitClip(pfad, 1000, 6000, 500);
+        AudioRouting::Result e = fuehrung.bar(mitEinsatz, 1000, true);
         CHECK(stelleMs(engine) == doctest::Approx(500.0).epsilon(0.001));
-        CHECK(e.songStelleMs == 500);
+        CHECK(e.songPositionMs == 500);
         // nach 1700 ms im Clip: 2200 ms im Loop, also 200 ms im zweiten Durchlauf
-        e = fuehrung.takt(mitEinsatz, 1000, false);
-        e = fuehrung.takt(mitEinsatz, 2700, false);
+        e = fuehrung.bar(mitEinsatz, 1000, false);
+        e = fuehrung.bar(mitEinsatz, 2700, false);
         CHECK(stelleMs(engine) == doctest::Approx(200.0).epsilon(0.001));
-        CHECK(e.songStelleMs == 200);
-        CHECK_FALSE(e.songLaeuft);  // die Uhr steht
+        CHECK(e.songPositionMs == 200);
+        CHECK_FALSE(e.songRunning);  // die Uhr steht
     }
 
     SUBCASE("hat das Loop-Panel die Datei offen, spielt der Clip dessen Fassung und folgt ihr (L7 a)")
     {
-        Tonfuehrung::Ergebnis e = fuehrung.takt(k, 1000, true);
-        fuehrung.warteAufToene();  // die Klaenge kommen aus dem Hintergrund (Stufe 29e)
-        REQUIRE(e.songGewechselt);
-        e = fuehrung.takt(k, 1400, true);
-        CHECK_FALSE(e.songGewechselt);
+        AudioRouting::Result e = fuehrung.bar(k, 1000, true);
+        fuehrung.waitForTones();  // die Klaenge kommen aus dem Hintergrund (Stufe 29e)
+        REQUIRE(e.songChanged);
+        e = fuehrung.bar(k, 1400, true);
+        CHECK_FALSE(e.songChanged);
 
         // das Panel meldet eine Fassung mit anderem Titel und doppeltem Tempo (Durchlauf 1000 ms)
         Loop offen = loop;
         offen.tags.title = QStringLiteral("Neuer Titel");
         offen.bpm = 240.0;
         reportOpen(pfad, offen);
-        e = fuehrung.takt(k, 1433, true);
-        REQUIRE(e.songGewechselt);  // er heisst jetzt anders: neu gemeldet
+        e = fuehrung.bar(k, 1433, true);
+        REQUIRE(e.songChanged);  // er heisst jetzt anders: neu gemeldet
         CHECK(e.song.title == QStringLiteral("Neuer Titel"));
         CHECK(e.song.durationMs == 1000);
-        CHECK(e.songDauerMs == 1000);
+        CHECK(e.songDurationMs == 1000);
         // dieselbe Stelle der Uhr liegt woanders im Loop: 433 ms im Clip sind 433 ms im kuerzeren Durchlauf
         CHECK(stelleMs(engine) == doctest::Approx(433.0).epsilon(0.01));
         CHECK(engine.zahl(QStringLiteral("generator")) == 1);  // dieselbe Quelle, kein neuer Klangerzeuger
@@ -1068,32 +1068,32 @@ TEST_CASE("Loop im Composer: ein Loop-Clip ist ein Klangerzeuger im Mixer, wiede
 
         // eine Meldung ohne Aenderung, und eine fuer eine andere Datei: nichts geschieht
         reportOpen(pfad, offen);
-        e = fuehrung.takt(k, 1466, true);
-        CHECK_FALSE(e.songGewechselt);
+        e = fuehrung.bar(k, 1466, true);
+        CHECK_FALSE(e.songChanged);
         Loop fremd = loop;
         fremd.tags.title = QStringLiteral("Fremd");
         reportOpen(ordner.filePath(QStringLiteral("anderer.lvloop")), fremd);
-        e = fuehrung.takt(k, 1500, true);
-        CHECK_FALSE(e.songGewechselt);
+        e = fuehrung.bar(k, 1500, true);
+        CHECK_FALSE(e.songChanged);
         reportOpen({}, {});  // aufraeumen: die Ablage gilt fuer das ganze Programm
 
         // eine neue Quelle (nach einem Ende) liest wieder die Datei
-        (void)fuehrung.takt(k, 9000, true);
+        (void)fuehrung.bar(k, 9000, true);
         CHECK(engine.generator == nullptr);
-        e = fuehrung.takt(k, 2000, true);
-        REQUIRE(e.songGewechselt);
+        e = fuehrung.bar(k, 2000, true);
+        REQUIRE(e.songChanged);
         CHECK(e.song.title == QStringLiteral("Mein Beat"));
         CHECK(e.song.durationMs == 2000);
     }
 
     SUBCASE("eine Datei, die kein Loop ist oder fehlt: ein Versuch, dann Stille")
     {
-        const lumi::composer::Komposition fehlt = mitClip(ordner.filePath(QStringLiteral("fehlt.lvloop")), 0, 4000);
-        Tonfuehrung::Ergebnis e = fuehrung.takt(fehlt, 100, true);
-        CHECK(fuehrung.quellen() == 0);
+        const lumi::composer::Composition fehlt = mitClip(ordner.filePath(QStringLiteral("fehlt.lvloop")), 0, 4000);
+        AudioRouting::Result e = fuehrung.bar(fehlt, 100, true);
+        CHECK(fuehrung.sources() == 0);
         CHECK(fuehrung.loops() == 0);
         CHECK(engine.generator == nullptr);
-        e = fuehrung.takt(fehlt, 133, true);
+        e = fuehrung.bar(fehlt, 133, true);
         CHECK(engine.zahl(QStringLiteral("generator")) == 0);
     }
 
@@ -1101,29 +1101,29 @@ TEST_CASE("Loop im Composer: ein Loop-Clip ist ein Klangerzeuger im Mixer, wiede
     {
         // D: der Clip beginnt, sein Klang wird noch gerechnet — der Klangerzeuger laeuft, still
         engine.halten = true;
-        (void)fuehrung.takt(k, 1000, true);
-        Tonfuehrung::Vorbereitung v = fuehrung.vorbereitung();
-        CHECK(v.gesamt == 1);
-        CHECK(v.erledigt == 0);
-        CHECK(v.luecken);
+        (void)fuehrung.bar(k, 1000, true);
+        AudioRouting::Preparation v = fuehrung.preparation();
+        CHECK(v.total == 1);
+        CHECK(v.doneCount == 0);
+        CHECK(v.gaps);
         REQUIRE(engine.generator != nullptr);
         CHECK(ersterWert(engine.generator) == 0.0f);
         engine.halten = false;
-        fuehrung.warteAufToene();
-        CHECK(fuehrung.vorbereitung().gesamt == 0);
+        fuehrung.waitForTones();
+        CHECK(fuehrung.preparation().total == 0);
 
         // C: das Panel meldet eine Fassung mit einem anderen Klang — bis er da ist, klingt der bisherige
         Loop offen = loop;
         offen.pattern[0].lanes[0].sound = QStringLiteral("C:/s/b.wav");
         engine.halten = true;
         reportOpen(pfad, offen);
-        (void)fuehrung.takt(k, 1033, true);
-        v = fuehrung.vorbereitung();
-        CHECK(v.gesamt == 1);
-        CHECK_FALSE(v.luecken);
+        (void)fuehrung.bar(k, 1033, true);
+        v = fuehrung.preparation();
+        CHECK(v.total == 1);
+        CHECK_FALSE(v.gaps);
         engine.halten = false;
-        fuehrung.warteAufToene();
-        CHECK(fuehrung.vorbereitung().gesamt == 0);
+        fuehrung.waitForTones();
+        CHECK(fuehrung.preparation().total == 0);
         CHECK(engine.dekodiert.contains(QStringLiteral("C:/s/b.wav")));
         reportOpen({}, {});
     }
@@ -1133,13 +1133,13 @@ TEST_CASE("Loop im Composer: ein Loop-Clip ist ein Klangerzeuger im Mixer, wiede
         Loop ohne = spielLoop({1, 0, 0, 0});
         const QString namenlos = ordner.filePath(QStringLiteral("Drums am Abend.lvloop"));
         REQUIRE(saveLoop(ohne, namenlos));
-        const Tonfuehrung::Ergebnis e = fuehrung.takt(mitClip(namenlos, 0, 4000), 0, true);
-        REQUIRE(e.songGewechselt);
+        const AudioRouting::Result e = fuehrung.bar(mitClip(namenlos, 0, 4000), 0, true);
+        REQUIRE(e.songChanged);
         CHECK(e.song.title == QStringLiteral("Drums am Abend"));
         CHECK(e.song.artist.isEmpty());
     }
 
-    fuehrung.gibFrei();
+    fuehrung.releaseHold();
     CHECK(engine.generator == nullptr);
 }
 
@@ -1283,15 +1283,15 @@ TEST_CASE("S127 Loop 3b im Composer: ein Loop mit Effekten — der Klangerzeuger
 
     LoopPappEngine engine;
     SpielPlayer player;
-    Tonfuehrung fuehrung;
-    REQUIRE(fuehrung.uebernimm(engine, player));
+    AudioRouting fuehrung;
+    REQUIRE(fuehrung.apply(engine, player));
     const auto bei = static_cast<std::int64_t>(std::llround(startTakt * msJeTakt));
-    const Komposition k = mitClip(pfad, 0, 120000);
-    (void)fuehrung.takt(k, bei, true);
+    const Composition k = mitClip(pfad, 0, 120000);
+    (void)fuehrung.bar(k, bei, true);
     // die Klaenge kommen aus dem Hintergrund (Stufe 29e); erst der naechste Takt schaltet um —
     // ohne das spielte der Clip still, wenn kein Fall davor den Tonspeicher gefuellt hat
-    fuehrung.warteAufToene();
-    (void)fuehrung.takt(k, bei, true);
+    fuehrung.waitForTones();
+    (void)fuehrung.bar(k, bei, true);
     REQUIRE(fuehrung.loops() == 1);
     const auto* erzeuger = dynamic_cast<const SoundGenerator*>(engine.generator);
     REQUIRE(erzeuger != nullptr);
@@ -1314,7 +1314,7 @@ TEST_CASE("S127 Loop 3b im Composer: ein Loop mit Effekten — der Klangerzeuger
     }
     CHECK(kaputt == 0);
     CHECK(spitze > 0.0f);
-    fuehrung.gibFrei();
+    fuehrung.releaseHold();
 }
 
 TEST_CASE("S127 W2 Loop im Composer: die Stelle je Loop fuer Panel und Editoren — der lauteste Clip, -1 ohne")
@@ -1326,57 +1326,57 @@ TEST_CASE("S127 W2 Loop im Composer: die Stelle je Loop fuer Panel und Editoren 
     REQUIRE(saveLoop(spielLoop({1, 0, 0, 0}), pfad));  // ein Durchlauf 2000 ms
 
     // A1: der Loop 1000–6000 auf vollem Pegel; A2: derselbe Loop 3000–8000, ab 300 ms, halb so laut
-    Komposition k = mitClip(pfad, 1000, 6000);
-    lumi::composer::Kanal zweiter = k.kanaele[0];
+    Composition k = mitClip(pfad, 1000, 6000);
+    lumi::composer::Channel zweiter = k.channels[0];
     zweiter.name = QStringLiteral("A2");
     zweiter.clips[0].startMs = 3000;
-    zweiter.clips[0].endeMs = 8000;
-    zweiter.clips[0].einsatzMs = 300;
-    zweiter.clips[0].grundpegel = 0.5;
-    k.kanaele.push_back(zweiter);
+    zweiter.clips[0].endMs = 8000;
+    zweiter.clips[0].onsetMs = 300;
+    zweiter.clips[0].baseLevel = 0.5;
+    k.channels.push_back(zweiter);
 
     LoopPappEngine engine;
     SpielPlayer player;
-    Tonfuehrung fuehrung;
-    CHECK(fuehrung.loopStelleMs(pfad) == -1.0);  // fuehrt noch nicht
-    REQUIRE(fuehrung.uebernimm(engine, player));
-    (void)fuehrung.takt(k, 0, true);
-    CHECK(fuehrung.loopStelleMs(pfad) == -1.0);  // im Vorlauf: noch kein Clip an der Stelle
-    (void)fuehrung.takt(k, 2500, true);
-    CHECK(fuehrung.loopStelleMs(pfad) == doctest::Approx(1500.0));
+    AudioRouting fuehrung;
+    CHECK(fuehrung.loopPositionMs(pfad) == -1.0);  // fuehrt noch nicht
+    REQUIRE(fuehrung.apply(engine, player));
+    (void)fuehrung.bar(k, 0, true);
+    CHECK(fuehrung.loopPositionMs(pfad) == -1.0);  // im Vorlauf: noch kein Clip an der Stelle
+    (void)fuehrung.bar(k, 2500, true);
+    CHECK(fuehrung.loopPositionMs(pfad) == doctest::Approx(1500.0));
     // die Schreibweise des Pfads zaehlt nicht
-    CHECK(fuehrung.loopStelleMs(QDir::toNativeSeparators(pfad)) == doctest::Approx(1500.0));
-    CHECK(fuehrung.loopStelleMs(ordner.filePath(QStringLiteral("anderer.lvloop"))) == -1.0);
-    CHECK(fuehrung.loopStelleMs({}) == -1.0);
+    CHECK(fuehrung.loopPositionMs(QDir::toNativeSeparators(pfad)) == doctest::Approx(1500.0));
+    CHECK(fuehrung.loopPositionMs(ordner.filePath(QStringLiteral("anderer.lvloop"))) == -1.0);
+    CHECK(fuehrung.loopPositionMs({}) == -1.0);
 
     // beide spielen: A1 bei 2500 im Clip = 500 im Durchlauf, A2 bei 500 + 300 = 800 — A1 ist lauter
-    (void)fuehrung.takt(k, 3500, true);
-    CHECK(fuehrung.loopStelleMs(pfad) == doctest::Approx(500.0));
+    (void)fuehrung.bar(k, 3500, true);
+    CHECK(fuehrung.loopPositionMs(pfad) == doctest::Approx(500.0));
     // S130 W8 a: beide Stellen, der lauteste zuerst
-    REQUIRE(fuehrung.loopStellenMs(pfad).size() == 2);
-    CHECK(fuehrung.loopStellenMs(pfad)[0] == doctest::Approx(500.0));
-    CHECK(fuehrung.loopStellenMs(pfad)[1] == doctest::Approx(800.0));
+    REQUIRE(fuehrung.loopPositionsMs(pfad).size() == 2);
+    CHECK(fuehrung.loopPositionsMs(pfad)[0] == doctest::Approx(500.0));
+    CHECK(fuehrung.loopPositionsMs(pfad)[1] == doctest::Approx(800.0));
     // jetzt ist A2 lauter
-    k.kanaele[0].clips[0].grundpegel = 0.4;
-    k.kanaele[1].clips[0].grundpegel = 1.0;
-    (void)fuehrung.takt(k, 3533, true);
-    CHECK(fuehrung.loopStelleMs(pfad) == doctest::Approx(833.0));
-    REQUIRE(fuehrung.loopStellenMs(pfad).size() == 2);
-    CHECK(fuehrung.loopStellenMs(pfad)[1] == doctest::Approx(533.0));
+    k.channels[0].clips[0].baseLevel = 0.4;
+    k.channels[1].clips[0].baseLevel = 1.0;
+    (void)fuehrung.bar(k, 3533, true);
+    CHECK(fuehrung.loopPositionMs(pfad) == doctest::Approx(833.0));
+    REQUIRE(fuehrung.loopPositionsMs(pfad).size() == 2);
+    CHECK(fuehrung.loopPositionsMs(pfad)[1] == doctest::Approx(533.0));
     // das Gain zaehlt nicht (W2 a: die Pegelkurve)
-    k.kanaele[0].clips[0].gainDb = 24.0;
-    (void)fuehrung.takt(k, 3566, true);
-    CHECK(fuehrung.loopStelleMs(pfad) == doctest::Approx(866.0));
+    k.channels[0].clips[0].gainDb = 24.0;
+    (void)fuehrung.bar(k, 3566, true);
+    CHECK(fuehrung.loopPositionMs(pfad) == doctest::Approx(866.0));
     // nur noch A2: hinter dem Ende von A1
-    (void)fuehrung.takt(k, 7000, true);
-    CHECK(fuehrung.loopStelleMs(pfad) == doctest::Approx(300.0));  // 4000 + 300 = 4300 → 300
-    CHECK(fuehrung.loopStellenMs(pfad).size() == 1);
+    (void)fuehrung.bar(k, 7000, true);
+    CHECK(fuehrung.loopPositionMs(pfad) == doctest::Approx(300.0));  // 4000 + 300 = 4300 → 300
+    CHECK(fuehrung.loopPositionsMs(pfad).size() == 1);
     // dahinter keiner, und frei gegeben auch nicht
-    (void)fuehrung.takt(k, 9000, true);
-    CHECK(fuehrung.loopStelleMs(pfad) == -1.0);
-    (void)fuehrung.takt(k, 2500, true);
-    fuehrung.gibFrei();
-    CHECK(fuehrung.loopStelleMs(pfad) == -1.0);
+    (void)fuehrung.bar(k, 9000, true);
+    CHECK(fuehrung.loopPositionMs(pfad) == -1.0);
+    (void)fuehrung.bar(k, 2500, true);
+    fuehrung.releaseHold();
+    CHECK(fuehrung.loopPositionMs(pfad) == -1.0);
 }
 
 TEST_CASE("S127 W1 W3 Loop Panel: die Marke in den Editoren beim Play des Arrangements, Scroll with playhead")
@@ -1434,7 +1434,7 @@ TEST_CASE("S127 W1 W3 Loop Panel: die Marke in den Editoren beim Play des Arrang
     // die Kaskade (W1 a, Zusatz Patrik): der Editor zeigt die Stelle im Muster, ohne Play pattern
     CHECK(editor->grid()->marker() == doctest::Approx(spt + 3));
     if (play != nullptr) CHECK(play->text() == QStringLiteral("Play pattern"));
-    CHECK(panel.barRuler()->mitlaufen() != lumi::ui::Achse::Mitlaufen::Aus);
+    CHECK(panel.barRuler()->followPlayhead() != lumi::ui::Axis::FollowPlayhead::Off);
     // ein anderes Muster im Editor: an dieser Stelle spielt es nicht
     REQUIRE(panel.openEditor(fill, false));
     panel.showStatusNow();
@@ -1442,7 +1442,7 @@ TEST_CASE("S127 W1 W3 Loop Panel: die Marke in den Editoren beim Play des Arrang
     // ohne Haken rollt die Achse nicht mit
     mitlaufen->setChecked(false);
     panel.showStatusNow();
-    CHECK(panel.barRuler()->mitlaufen() == lumi::ui::Achse::Mitlaufen::Aus);
+    CHECK(panel.barRuler()->followPlayhead() == lumi::ui::Axis::FollowPlayhead::Off);
     panel.stop();
     panel.showStatusNow();
     CHECK(editor->grid()->marker() < 0.0);
@@ -1595,47 +1595,47 @@ TEST_CASE("Loop im Composer: ein Loop-Clip hat kein Ende — die Komposition lae
 {
     using namespace lumi::composer;
     // ein Loop und ein Song, beide laenger als ihre Quelle (2000 ms)
-    Komposition k = mitClip(QStringLiteral("C:/x/beat.lvloop"), 0, 9000);
+    Composition k = mitClip(QStringLiteral("C:/x/beat.lvloop"), 0, 9000);
     Clip song;
-    song.datei = QStringLiteral("C:/x/lied.mp3");
+    song.file = QStringLiteral("C:/x/lied.mp3");
     song.startMs = 10000;
-    song.endeMs = 19000;
-    k.kanaele[0].clips.push_back(song);
-    CHECK(istLoop(QStringLiteral("C:/x/beat.lvloop")));
-    CHECK(istLoop(QStringLiteral("C:/x/BEAT.LVLOOP")));
-    CHECK_FALSE(istLoop(QStringLiteral("C:/x/lied.mp3")));
+    song.endMs = 19000;
+    k.channels[0].clips.push_back(song);
+    CHECK(isLoop(QStringLiteral("C:/x/beat.lvloop")));
+    CHECK(isLoop(QStringLiteral("C:/x/BEAT.LVLOOP")));
+    CHECK_FALSE(isLoop(QStringLiteral("C:/x/lied.mp3")));
 
-    k.ergaenzeTon([](const QString&) -> std::int64_t { return 2000; });
+    k.completeAudio([](const QString&) -> std::int64_t { return 2000; });
     // der Song wird auf seine Laenge gekuerzt, der Loop bleibt und traegt keine Song-Laenge
-    CHECK(k.kanaele[0].clips[0].endeMs == 9000);
-    CHECK(k.kanaele[0].clips[0].quellMs == 0);
-    CHECK(k.kanaele[0].clips[1].endeMs == 12000);
-    CHECK(k.kanaele[0].clips[1].quellMs == 2000);
+    CHECK(k.channels[0].clips[0].endMs == 9000);
+    CHECK(k.channels[0].clips[0].quellMs == 0);
+    CHECK(k.channels[0].clips[1].endMs == 12000);
+    CHECK(k.channels[0].clips[1].quellMs == 2000);
 
     // ein neuer Loop-Clip ist einen Durchlauf lang und laesst sich beliebig laenger ziehen
-    lumi::composer::Kanal leer;
-    leer.art = KanalArt::Audio;
-    k.kanaele.push_back(leer);
-    REQUIRE(fuegeSongEin(k, 1, QStringLiteral("C:/x/beat.lvloop"), 3000, 2000) == 0);
-    CHECK(k.kanaele[1].clips[0].startMs == 3000);
-    CHECK(k.kanaele[1].clips[0].endeMs == 5000);
-    CHECK(k.kanaele[1].clips[0].quellMs == 0);
-    REQUIRE(zieheKante(k, 1, 0, false, 30000) == 0);
-    CHECK(k.kanaele[1].clips[0].endeMs == 30000);
+    lumi::composer::Channel leer;
+    leer.art = ChannelKind::Audio;
+    k.channels.push_back(leer);
+    REQUIRE(insertSong(k, 1, QStringLiteral("C:/x/beat.lvloop"), 3000, 2000) == 0);
+    CHECK(k.channels[1].clips[0].startMs == 3000);
+    CHECK(k.channels[1].clips[0].endMs == 5000);
+    CHECK(k.channels[1].clips[0].quellMs == 0);
+    REQUIRE(dragEdge(k, 1, 0, false, 30000) == 0);
+    CHECK(k.channels[1].clips[0].endMs == 30000);
     // ein Song daneben haelt an seiner Laenge an
-    REQUIRE(fuegeSongEin(k, 1, QStringLiteral("C:/x/lied.mp3"), 40000, 2000) == 1);
-    REQUIRE(zieheKante(k, 1, 1, false, 60000) == 1);
-    CHECK(k.kanaele[1].clips[1].endeMs == 42000);
-    k.kanaele.pop_back();
+    REQUIRE(insertSong(k, 1, QStringLiteral("C:/x/lied.mp3"), 40000, 2000) == 1);
+    REQUIRE(dragEdge(k, 1, 1, false, 60000) == 1);
+    CHECK(k.channels[1].clips[1].endMs == 42000);
+    k.channels.pop_back();
 
     // ueber die Datei: dasselbe
     const QJsonObject json = alsJson(k);
-    Komposition gelesen;
-    REQUIRE(ausJson(json, gelesen, {}, nullptr, [](const QString&) -> std::int64_t { return 2000; }));
-    REQUIRE(gelesen.kanaele.size() == 1);
-    REQUIRE(gelesen.kanaele[0].clips.size() == 2);
-    CHECK(gelesen.kanaele[0].clips[0].endeMs == 9000);
-    CHECK(gelesen.kanaele[0].clips[0].quellMs == 0);
+    Composition gelesen;
+    REQUIRE(fromJson(json, gelesen, {}, nullptr, [](const QString&) -> std::int64_t { return 2000; }));
+    REQUIRE(gelesen.channels.size() == 1);
+    REQUIRE(gelesen.channels[0].clips.size() == 2);
+    CHECK(gelesen.channels[0].clips[0].endMs == 9000);
+    CHECK(gelesen.channels[0].clips[0].quellMs == 0);
 }
 
 // =============================================================================
@@ -1941,7 +1941,7 @@ public:
 
 TEST_CASE("Loop im Composer S144: nach einer Aenderung klingt bis zu den neuen Toenen das Bisherige (C) — auch wenn sich die Namen verschieben")
 {
-    using lumi::composer::Tonfuehrung;
+    using lumi::composer::AudioRouting;
     toneCache().clear();
     QTemporaryDir ordner;
     REQUIRE(ordner.isValid());
@@ -1952,12 +1952,12 @@ TEST_CASE("Loop im Composer S144: nach einer Aenderung klingt bis zu den neuen T
 
     KlangPappEngine engine;
     SpielPlayer player;
-    Tonfuehrung fuehrung;
-    REQUIRE(fuehrung.uebernimm(engine, player));
-    const lumi::composer::Komposition k = mitClip(pfad, 0, 60000);
-    (void)fuehrung.takt(k, 0, true);
-    fuehrung.warteAufToene();
-    (void)fuehrung.takt(k, 33, true);
+    AudioRouting fuehrung;
+    REQUIRE(fuehrung.apply(engine, player));
+    const lumi::composer::Composition k = mitClip(pfad, 0, 60000);
+    (void)fuehrung.bar(k, 0, true);
+    fuehrung.waitForTones();
+    (void)fuehrung.bar(k, 33, true);
     REQUIRE(engine.generator != nullptr);
     CHECK(ersterWert(engine.generator) == 0.5f);
 
@@ -1969,18 +1969,18 @@ TEST_CASE("Loop im Composer S144: nach einer Aenderung klingt bis zu den neuen T
     offen.pattern[0].rows.insert(offen.pattern[0].rows.begin(), std::vector<double>(4, 0.0));
     engine.halten = true;
     reportOpen(pfad, offen);
-    (void)fuehrung.takt(k, 66, true);
-    CHECK(fuehrung.vorbereitung().gesamt == 2);  // b und a — a liegt nicht im Speicher (die Datei gibt es nicht)
+    (void)fuehrung.bar(k, 66, true);
+    CHECK(fuehrung.preparation().total == 2);  // b und a — a liegt nicht im Speicher (die Datei gibt es nicht)
     // C: bis b da ist, klingt das bisherige Programm — a auf jedem Schritt
     CHECK(ersterWert(engine.generator) == 0.5f);
 
     engine.halten = false;
-    fuehrung.warteAufToene();
-    (void)fuehrung.takt(k, 99, true);
-    CHECK(fuehrung.vorbereitung().gesamt == 0);
+    fuehrung.waitForTones();
+    (void)fuehrung.bar(k, 99, true);
+    CHECK(fuehrung.preparation().total == 0);
     CHECK(ersterWert(engine.generator) == 0.5f);  // die neue Fassung: a schlaegt weiter, b schweigt
     reportOpen({}, {});
-    fuehrung.gibFrei();
+    fuehrung.releaseHold();
     toneCache().clear();
 }
 
@@ -1997,13 +1997,13 @@ TEST_CASE("Loop im Composer 30f: ein eingefrorener Clip im Loop-Clip spielt sein
 
     LoopPappEngine engine;
     SpielPlayer player;
-    lumi::composer::Tonfuehrung fuehrung;
-    REQUIRE(fuehrung.uebernimm(engine, player));
-    const lumi::composer::Komposition k = mitClip(pfad, 1000, 6000);
-    (void)fuehrung.takt(k, 0, true);
-    fuehrung.warteAufToene();
+    lumi::composer::AudioRouting fuehrung;
+    REQUIRE(fuehrung.apply(engine, player));
+    const lumi::composer::Composition k = mitClip(pfad, 1000, 6000);
+    (void)fuehrung.bar(k, 0, true);
+    fuehrung.waitForTones();
     REQUIRE(engine.generator != nullptr);
     CHECK(engine.dekodiert.isEmpty());  // nichts dekodiert: die Wellenform kommt aus `frozen`
     CHECK(ersterWert(engine.generator) == 0.25f);
-    fuehrung.gibFrei();
+    fuehrung.releaseHold();
 }

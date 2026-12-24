@@ -78,7 +78,7 @@ Result loadPreset(VisualizerWidget& mainWindow, const QString& root, const QJson
     if (file.isEmpty())
         return invalid(QStringLiteral("File not found: %1 (relative paths start at %2)")
                              .arg(QDir::toNativeSeparators(spec), QDir::toNativeSeparators(root)));
-    auto* bus = mainWindow.dienste().tryResolve<IEventBus>();
+    auto* bus = mainWindow.serviceContainer().tryResolve<IEventBus>();
     if (bus == nullptr) return errorText(QStringLiteral("There is no event bus."));
 
     // Every extension via its loading path; the tester has already asked the question about
@@ -101,7 +101,7 @@ Result karaoke(VisualizerWidget& mainWindow, const QJsonObject& arguments)
 {
     const std::optional<bool> an = onOrOff(arguments);
     if (!an.has_value()) return invalid(QStringLiteral("Expected: karaoke an|aus"));
-    KaraokePanel::setzeKaraokeAn(mainWindow.dienste().tryResolve<IEventBus>(), *an);
+    KaraokePanel::setKaraokeOn(mainWindow.serviceContainer().tryResolve<IEventBus>(), *an);
     return ok();
 }
 
@@ -116,10 +116,10 @@ Result loadKaraoke(VisualizerWidget& mainWindow, const QString& root, const QJso
     auto* host = dynamic_cast<MultiEffectVisualizer*>(mainWindow.visualizer());
     if (host == nullptr)
         return errorText(QStringLiteral("The karaoke layer works with the \"Multi Effect\" visualizer."));
-    const KaraokePanel::Ziel target{host, &mainWindow.renderMutex(), mainWindow.dienste().tryResolve<IEventBus>(),
+    const KaraokePanel::Target target{host, &mainWindow.renderMutex(), mainWindow.serviceContainer().tryResolve<IEventBus>(),
                                   mainWindow.window()};
     QStringList report;
-    if (!KaraokePanel::ladeUndZeigeKaraokeDatei(target, file, &report))
+    if (!KaraokePanel::loadAndShowKaraokeFile(target, file, &report))
         return errorText(QStringLiteral("Could not load %1: %2")
                           .arg(QDir::toNativeSeparators(file), report.join(QStringLiteral(" | "))));
     return ok(report.isEmpty()
@@ -135,7 +135,7 @@ Result loadTitle(VisualizerWidget& mainWindow, const QString& root, const QJsonO
     if (file.isEmpty())
         return invalid(QStringLiteral("File not found: %1 (relative paths start at %2)")
                              .arg(QDir::toNativeSeparators(spec), QDir::toNativeSeparators(root)));
-    auto* playlist = mainWindow.dienste().tryResolve<IPlaylist>();
+    auto* playlist = mainWindow.serviceContainer().tryResolve<IPlaylist>();
     if (playlist == nullptr) return errorText(QStringLiteral("There is no playlist."));
     int slot = playlist->indexOf(file);
     if (slot < 0) slot = playlist->addTrack(file);
@@ -145,7 +145,7 @@ Result loadTitle(VisualizerWidget& mainWindow, const QString& root, const QJsonO
     const QString play = arguments.value(QStringLiteral("spielen")).toString().trimmed().toLower();
     if (play == QLatin1String("ja"))
     {
-        auto* audioPlayer = mainWindow.dienste().tryResolve<IAudioPlayer>();
+        auto* audioPlayer = mainWindow.serviceContainer().tryResolve<IAudioPlayer>();
         if (audioPlayer == nullptr) return errorText(QStringLiteral("There is no player."));
         if (!audioPlayer->playIndex(slot))
             return errorText(QStringLiteral("The player could not start %1.")
@@ -161,7 +161,7 @@ Result loadTitle(VisualizerWidget& mainWindow, const QString& root, const QJsonO
 Result player(VisualizerWidget& mainWindow, const QJsonObject& arguments)
 {
     const QString was = argument(arguments, QStringLiteral("wert")).toLower();
-    auto* audioPlayer = mainWindow.dienste().tryResolve<IAudioPlayer>();
+    auto* audioPlayer = mainWindow.serviceContainer().tryResolve<IAudioPlayer>();
     if (audioPlayer == nullptr) return errorText(QStringLiteral("There is no player."));
     if (was == QLatin1String("start"))
     {

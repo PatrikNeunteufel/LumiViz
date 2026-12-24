@@ -126,10 +126,10 @@ const std::map<QString, RoundTrip>& roundTrips()
     {
         return [kind](const QString& from, const QString& to, QStringList&)
         {
-            lumi::composer::Pegelform form;
+            lumi::composer::LevelShape form;
             QString path;
-            return lumi::composer::formpresets::lade(from, kind, form) &&
-                   moved(lumi::composer::formpresets::speichere(QStringLiteral("snapshot"), form, &path), path, to);
+            return lumi::composer::formpresets::load(from, kind, form) &&
+                   moved(lumi::composer::formpresets::save(QStringLiteral("snapshot"), form, &path), path, to);
         };
     };
     static const std::map<QString, RoundTrip> all = {
@@ -171,19 +171,19 @@ const std::map<QString, RoundTrip>& roundTrips()
         {QStringLiteral("lvcomp"),
          [](const QString& from, const QString& to, QStringList& report)
          {
-             lumi::composer::Komposition composition;
-             return lumi::composer::ladeKomposition(from, composition, &report) &&
-                    lumi::composer::speichereKomposition(composition, to);
+             lumi::composer::Composition composition;
+             return lumi::composer::loadComposition(from, composition, &report) &&
+                    lumi::composer::saveComposition(composition, to);
          }},
-        {QStringLiteral("lvfade"), curve(FormArt::Blende)},
-        {QStringLiteral("lvshape"), curve(FormArt::Stueck)},
+        {QStringLiteral("lvfade"), curve(FormArt::Fade)},
+        {QStringLiteral("lvshape"), curve(FormArt::Piece)},
         {QStringLiteral("lvmute"),
          [](const QString& from, const QString& to, QStringList&)
          {
-             lumi::composer::MuteProfil profile;
+             lumi::composer::MuteProfile profile;
              QString path;
-             return lumi::composer::muteprofile::lade(from, profile) &&
-                    moved(lumi::composer::muteprofile::speichere(QStringLiteral("snapshot"), profile, &path), path, to);
+             return lumi::composer::muteprofile::load(from, profile) &&
+                    moved(lumi::composer::muteprofile::save(QStringLiteral("snapshot"), profile, &path), path, to);
          }},
         {QStringLiteral("lvtrail"),
          [](const QString& from, const QString& to, QStringList& report)

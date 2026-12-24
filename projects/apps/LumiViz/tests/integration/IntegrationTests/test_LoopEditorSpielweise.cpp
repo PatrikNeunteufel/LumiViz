@@ -431,7 +431,7 @@ TEST_CASE("Loop Instrument Editor Spielweise: L und M — das Menue Strum, die H
         QContextMenuEvent rechts(QContextMenuEvent::Mouse, aufNote, raster.mapToGlobal(aufNote));
         QCoreApplication::sendEvent(&raster, &rechts);
     };
-    lumi::ui::setzeMenueBeobachterFuerTests([&](QMenu& menue) -> QAction* {
+    lumi::ui::setMenuObserverForTests([&](QMenu& menue) -> QAction* {
         auto* strum = menue.findChild<QMenu*>(QStringLiteral("instrumentStrumMenu"));
         REQUIRE(strum != nullptr);
         QAction* together = nullptr;
@@ -455,7 +455,7 @@ TEST_CASE("Loop Instrument Editor Spielweise: L und M — das Menue Strum, die H
                                QStringLiteral("Slide")});
     CHECK(strokeAt(raster.pattern(), 0)->art == StrokeKind::Together);
     CHECK(strokeAt(raster.pattern(), 0)->spreadMs == 30.0);
-    lumi::ui::setzeMenueBeobachterFuerTests([&](QMenu& menue) -> QAction* {
+    lumi::ui::setMenuObserverForTests([&](QMenu& menue) -> QAction* {
         for (QAction* a : menue.actions())
             if (a->text() == QStringLiteral("Harmonic")) return a;
         return nullptr;
@@ -465,12 +465,12 @@ TEST_CASE("Loop Instrument Editor Spielweise: L und M — das Menue Strum, die H
     CHECK(raster.pattern().notes[6].articulations == kHarmonic);
 
     // Spread... ueber den Dialog: zurueck auf „wie das Muster"
-    lumi::ui::setzeMenueBeobachterFuerTests([&](QMenu& menue) -> QAction* {
+    lumi::ui::setMenuObserverForTests([&](QMenu& menue) -> QAction* {
         for (QAction* a : menue.findChild<QMenu*>(QStringLiteral("instrumentStrumMenu"))->actions())
             if (a->text().startsWith(QStringLiteral("Spread"))) return a;
         return nullptr;
     });
-    lumi::ui::setzeDialogBeobachterFuerTests([&](QDialog& dialog) {
+    lumi::ui::setDialogObserverForTests([&](QDialog& dialog) {
         CHECK(dialog.objectName() == QStringLiteral("strumSpreadQuestion"));
         auto* wert = dialog.findChild<QDoubleSpinBox*>(QStringLiteral("strumSpreadValue"));
         REQUIRE(wert != nullptr);
@@ -480,8 +480,8 @@ TEST_CASE("Loop Instrument Editor Spielweise: L und M — das Menue Strum, die H
         return static_cast<int>(QDialog::Accepted);
     });
     rechtsklick();
-    lumi::ui::setzeDialogBeobachterFuerTests({});
-    lumi::ui::setzeMenueBeobachterFuerTests({});
+    lumi::ui::setDialogObserverForTests({});
+    lumi::ui::setMenuObserverForTests({});
     CHECK(gemeldet.back() == QStringLiteral("Spread: like the pattern"));
     CHECK(strokeAt(raster.pattern(), 0)->spreadMs == -1.0);
     CHECK(strokeAt(raster.pattern(), 0)->art == StrokeKind::Together);
@@ -490,7 +490,7 @@ TEST_CASE("Loop Instrument Editor Spielweise: L und M — das Menue Strum, die H
     raster.setStrings(StringSet{});
     bool hatStrum = true;
     int hakenOhne = 0;
-    lumi::ui::setzeMenueBeobachterFuerTests([&](QMenu& menue) -> QAction* {
+    lumi::ui::setMenuObserverForTests([&](QMenu& menue) -> QAction* {
         hatStrum = menue.findChild<QMenu*>(QStringLiteral("instrumentStrumMenu")) != nullptr;
         for (QAction* a : menue.actions())
             if (a->isCheckable()) ++hakenOhne;
@@ -498,7 +498,7 @@ TEST_CASE("Loop Instrument Editor Spielweise: L und M — das Menue Strum, die H
     });
     raster.showPitch(45);
     rechtsklick();
-    lumi::ui::setzeMenueBeobachterFuerTests({});
+    lumi::ui::setMenuObserverForTests({});
     CHECK_FALSE(hatStrum);
     CHECK(hakenOhne == 0);
     CHECK_FALSE(raster.setStrokeKind(StrokeKind::Ab));

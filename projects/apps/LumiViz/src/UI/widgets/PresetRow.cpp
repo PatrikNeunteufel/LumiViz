@@ -24,11 +24,11 @@ namespace lumi::ui
 namespace
 {
 /// Ueberschrift im Dropdown: nicht waehlbar.
-void kopfzeile(QComboBox* combo, const QString& text)
+void headerLine(QComboBox* combo, const QString& text)
 {
     combo->addItem(text);
-    if (auto* modell = qobject_cast<QStandardItemModel*>(combo->model()))
-        if (QStandardItem* item = modell->item(combo->count() - 1))
+    if (auto* model = qobject_cast<QStandardItemModel*>(combo->model()))
+        if (QStandardItem* item = model->item(combo->count() - 1))
         {
             item->setFlags(Qt::NoItemFlags);
             QFont f = item->font();
@@ -38,25 +38,25 @@ void kopfzeile(QComboBox* combo, const QString& text)
 }
 
 /// Merkmal des Eintrags „neu anfangen" (er traegt keinen Pfad).
-constexpr int kRolleNeu = Qt::UserRole + 1;
+constexpr int kNewRole = Qt::UserRole + 1;
 }  // namespace
 
-PresetZeile::PresetZeile(PresetArt art, QWidget* parent)
+PresetRow::PresetRow(PresetArt art, QWidget* parent)
     : QWidget(parent)
     , m_art(art)
-    , m_ohneName(art == PresetArt::Kette ? tr("(new effect chain)") : tr("(karaoke layer)"))
+    , m_noName(art == PresetArt::Chain ? tr("(new effect chain)") : tr("(karaoke layer)"))
 {
     // Zwei Reihen: oben Dropdown und ★, darunter die Knoepfe — in einer Reihe
     // waere die Zeile breiter als ein schmal gestelltes Panel (S78-Vertrag:
     // das Panel scrollt dann seitlich, „Save As…" laege ausserhalb).
-    auto* aussen = new QVBoxLayout(this);
-    aussen->setContentsMargins(0, 0, 0, 0);
-    aussen->setSpacing(4);
-    auto* oben = new QHBoxLayout();
+    auto* outer = new QVBoxLayout(this);
+    outer->setContentsMargins(0, 0, 0, 0);
+    outer->setSpacing(4);
+    auto* top = new QHBoxLayout();
     m_layout = new QHBoxLayout();
-    aussen->addLayout(oben);
-    aussen->addLayout(m_layout);
-    oben->addWidget(new QLabel(tr("Preset:"), this));
+    outer->addLayout(top);
+    outer->addLayout(m_layout);
+    top->addWidget(new QLabel(tr("Preset:"), this));
 
     m_combo = new QComboBox(this);
     m_combo->setObjectName(QStringLiteral("presetZeileCombo"));
@@ -67,67 +67,67 @@ PresetZeile::PresetZeile(PresetArt art, QWidget* parent)
     // das Mausrad darf nichts laden (Entscheid 1a)
     m_combo->setFocusPolicy(Qt::StrongFocus);
     m_combo->installEventFilter(this);
-    oben->addWidget(m_combo, 1);
+    top->addWidget(m_combo, 1);
 
-    m_stern = new QToolButton(this);
-    m_stern->setObjectName(QStringLiteral("presetZeileStern"));
-    m_stern->setText(QString::fromUtf8("★"));
-    m_stern->setCheckable(true);
-    m_stern->setToolTip(tr("Favorite: keep the running preset in this list"));
-    oben->addWidget(m_stern);
+    m_star = new QToolButton(this);
+    m_star->setObjectName(QStringLiteral("presetZeileStern"));
+    m_star->setText(QString::fromUtf8("★"));
+    m_star->setCheckable(true);
+    m_star->setToolTip(tr("Favorite: keep the running preset in this list"));
+    top->addWidget(m_star);
 
-    auto* laden = new QPushButton(tr("Load…"), this);
-    laden->setObjectName(QStringLiteral("presetZeileLaden"));
-    auto* sichern = new QPushButton(tr("Save"), this);
-    sichern->setObjectName(QStringLiteral("presetZeileSpeichern"));
-    sichern->setToolTip(tr("Save into the running preset file. Asks for a place if there is "
+    auto* loadButton = new QPushButton(tr("Load…"), this);
+    loadButton->setObjectName(QStringLiteral("presetZeileLaden"));
+    auto* save = new QPushButton(tr("Save"), this);
+    save->setObjectName(QStringLiteral("presetZeileSpeichern"));
+    save->setToolTip(tr("Save into the running preset file. Asks for a place if there is "
                            "none yet, or if the file is not yours to overwrite."));
-    auto* sichernAls = new QPushButton(tr("Save As…"), this);
-    sichernAls->setObjectName(QStringLiteral("presetZeileSpeichernAls"));
-    for (QPushButton* b : {laden, sichern, sichernAls}) m_layout->addWidget(b);
+    auto* saveAs = new QPushButton(tr("Save As…"), this);
+    saveAs->setObjectName(QStringLiteral("presetZeileSpeichernAls"));
+    for (QPushButton* b : {loadButton, save, saveAs}) m_layout->addWidget(b);
     m_layout->addStretch(1);
 
     connect(m_combo, &QComboBox::activated, this, [this](int index) {
-        const QString pfad = m_combo->itemData(index).toString();
-        if (m_combo->itemData(index, kRolleNeu).toBool())
+        const QString filePath = m_combo->itemData(index).toString();
+        if (m_combo->itemData(index, kNewRole).toBool())
         {
             // erst zurueck auf das Laufende: wird die Rueckfrage zu
             // ungespeicherten Aenderungen verneint, steht es weiter da
-            baueListe();
-            emit neu();
+            buildList();
+            emit fresh();
             return;
         }
-        if (index == 0 || pfad.isEmpty())
+        if (index == 0 || filePath.isEmpty())
         {
-            baueListe();  // Kopfzeile oder das laufende Preset: nichts zu tun
+            buildList();  // Kopfzeile oder das laufende Preset: nichts zu tun
             return;
         }
-        if (!QFileInfo::exists(pfad))
+        if (!QFileInfo::exists(filePath))
         {
             // die Datei gibt es nicht mehr: aus beiden Listen
-            PresetListen::vergiss(m_art, pfad);
-            baueListe();
-            emit listenGeaendert();
+            PresetLists::forget(m_art, filePath);
+            buildList();
+            emit listsChanged();
             return;
         }
-        emit ladeDatei(pfad);
+        emit loadFile(filePath);
         // wurde das Laden abgebrochen, steht hier wieder das laufende Preset
-        baueListe();
+        buildList();
     });
-    connect(m_stern, &QToolButton::toggled, this, [this](bool an) {
-        if (m_laufend.isEmpty()) return;
-        PresetListen::setzeFavorit(m_art, m_laufend, an);
-        baueListe();
-        emit listenGeaendert();
+    connect(m_star, &QToolButton::toggled, this, [this](bool an) {
+        if (m_running.isEmpty()) return;
+        PresetLists::setFavorite(m_art, m_running, an);
+        buildList();
+        emit listsChanged();
     });
-    connect(laden, &QPushButton::clicked, this, [this] { emit ladenDialog(); });
-    connect(sichern, &QPushButton::clicked, this, [this] { emit speichern(false); });
-    connect(sichernAls, &QPushButton::clicked, this, [this] { emit speichern(true); });
+    connect(loadButton, &QPushButton::clicked, this, [this] { emit loadDialog(); });
+    connect(save, &QPushButton::clicked, this, [this] { emit savePreset(false); });
+    connect(saveAs, &QPushButton::clicked, this, [this] { emit savePreset(true); });
 
-    baueListe();
+    buildList();
 }
 
-bool PresetZeile::eventFilter(QObject* watched, QEvent* event)
+bool PresetRow::eventFilter(QObject* watched, QEvent* event)
 {
     if (watched == m_combo && event->type() == QEvent::Wheel)
     {
@@ -137,104 +137,104 @@ bool PresetZeile::eventFilter(QObject* watched, QEvent* event)
     return QWidget::eventFilter(watched, event);
 }
 
-void PresetZeile::setLaufend(const QString& pfad)
+void PresetRow::setRunning(const QString& filePath)
 {
-    m_laufend = pfad.isEmpty() ? QString() : PresetListen::normal(pfad);
-    baueListe();
+    m_running = filePath.isEmpty() ? QString() : PresetLists::normal(filePath);
+    buildList();
 }
 
-void PresetZeile::setGeaendert(bool geaendert)
+void PresetRow::setChanged(bool changed)
 {
-    if (m_geaendert == geaendert) return;
-    m_geaendert = geaendert;
+    if (m_changed == changed) return;
+    m_changed = changed;
     // nur die erste Zeile aendert sich — nicht die offene Liste neu bauen
-    m_combo->setItemText(0, (m_laufend.isEmpty() ? m_ohneName
-                                                 : QFileInfo(m_laufend).completeBaseName()) +
-                                (m_geaendert ? QStringLiteral(" *") : QString()));
+    m_combo->setItemText(0, (m_running.isEmpty() ? m_noName
+                                                 : QFileInfo(m_running).completeBaseName()) +
+                                (m_changed ? QStringLiteral(" *") : QString()));
 }
 
-void PresetZeile::aktualisiere()
+void PresetRow::refresh()
 {
-    baueListe();
+    buildList();
 }
 
-void PresetZeile::setBedienbar(bool an)
+void PresetRow::setOperable(bool an)
 {
     for (QWidget* w : findChildren<QWidget*>()) w->setEnabled(an);
-    if (an) m_stern->setEnabled(!m_laufend.isEmpty());  // ohne laufendes Preset kein Favorit
+    if (an) m_star->setEnabled(!m_running.isEmpty());  // ohne laufendes Preset kein Favorit
 }
 
-void PresetZeile::haengeAn(QWidget* knopf)
+void PresetRow::appendButton(QWidget* button)
 {
-    knopf->setParent(this);
-    m_layout->insertWidget(m_layout->count() - 1, knopf);  // vor dem Abstandhalter
+    button->setParent(this);
+    m_layout->insertWidget(m_layout->count() - 1, button);  // vor dem Abstandhalter
 }
 
-void PresetZeile::setOhneNameText(const QString& text)
+void PresetRow::setNoNameText(const QString& text)
 {
-    m_ohneName = text;
-    baueListe();
+    m_noName = text;
+    buildList();
 }
 
-void PresetZeile::setNeuEintrag(const QString& text)
+void PresetRow::setNewEntry(const QString& text)
 {
-    m_neuEintrag = text;
-    baueListe();
+    m_newEntry = text;
+    buildList();
 }
 
-void PresetZeile::baueListe()
+void PresetRow::buildList()
 {
-    const QSignalBlocker ruhe(m_combo);
-    const QSignalBlocker ruheStern(m_stern);
+    const QSignalBlocker rest(m_combo);
+    const QSignalBlocker quietStar(m_star);
     m_combo->clear();
 
     // Zeile 0: das laufende Preset
     const QString name =
-        m_laufend.isEmpty() ? m_ohneName : QFileInfo(m_laufend).completeBaseName();
-    m_combo->addItem(name + (m_geaendert ? QStringLiteral(" *") : QString()), m_laufend);
-    m_combo->setItemData(0, m_laufend.isEmpty() ? QString() : m_laufend, Qt::ToolTipRole);
+        m_running.isEmpty() ? m_noName : QFileInfo(m_running).completeBaseName();
+    m_combo->addItem(name + (m_changed ? QStringLiteral(" *") : QString()), m_running);
+    m_combo->setItemData(0, m_running.isEmpty() ? QString() : m_running, Qt::ToolTipRole);
 
     // Zeile 1 (S93): neu anfangen — immer da, vor Favoriten und Zuletzt
-    if (!m_neuEintrag.isEmpty())
+    if (!m_newEntry.isEmpty())
     {
-        m_combo->addItem(m_neuEintrag);
-        m_combo->setItemData(1, true, kRolleNeu);
+        m_combo->addItem(m_newEntry);
+        m_combo->setItemData(1, true, kNewRole);
         m_combo->setItemData(1, tr("Starts an empty chain for a new preset. Asks first if the "
                                    "running one has unsaved changes."),
                              Qt::ToolTipRole);
     }
 
     const bool icons = !presetIconDir().isEmpty();
-    const auto eintraege = [&](const QStringList& pfade) {
-        for (const QString& pfad : pfade)
+    const auto entries = [&](const QStringList& paths) {
+        for (const QString& filePath : paths)
         {
-            const QFileInfo fi(pfad);
+            const QFileInfo fi(filePath);
             if (icons)
-                m_combo->addItem(presetTypeIconForSuffix(fi.suffix()), fi.completeBaseName(), pfad);
+                m_combo->addItem(presetTypeIconForSuffix(fi.suffix()), fi.completeBaseName(), filePath);
             else
-                m_combo->addItem(fi.completeBaseName(), pfad);
+                m_combo->addItem(fi.completeBaseName(), filePath);
             const int i = m_combo->count() - 1;
-            m_combo->setItemData(i, pfad, Qt::ToolTipRole);
+            m_combo->setItemData(i, filePath, Qt::ToolTipRole);
             if (!fi.exists())  // fehlt: grau, faellt beim Anklicken aus der Liste
                 m_combo->setItemData(i, QColor(Qt::gray), Qt::ForegroundRole);
         }
     };
-    const QStringList favoriten = PresetListen::favoriten(m_art);
-    if (!favoriten.isEmpty())
+    const QStringList favorites = PresetLists::favorites(m_art);
+    if (!favorites.isEmpty())
     {
-        kopfzeile(m_combo, tr("— Favorites —"));
-        eintraege(favoriten);
+        headerLine(m_combo, tr("— Favorites —"));
+        entries(favorites);
     }
-    const QStringList zuletzt = PresetListen::zuletzt(m_art);
-    if (!zuletzt.isEmpty())
+    const QStringList mostRecent = PresetLists::mostRecent(m_art);
+    if (!mostRecent.isEmpty())
     {
-        kopfzeile(m_combo, tr("— Recent —"));
-        eintraege(zuletzt);
+        headerLine(m_combo, tr("— Recent —"));
+        entries(mostRecent);
     }
     m_combo->setCurrentIndex(0);
 
-    m_stern->setEnabled(!m_laufend.isEmpty());
-    m_stern->setChecked(!m_laufend.isEmpty() && PresetListen::istFavorit(m_art, m_laufend));
+    m_star->setEnabled(!m_running.isEmpty());
+    m_star->setChecked(!m_running.isEmpty() && PresetLists::isFavorite(m_art, m_running));
 }
 
 }  // namespace lumi::ui

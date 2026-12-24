@@ -102,9 +102,9 @@ TEST_CASE("C2a Messlauf: eine Komposition im Render-Thread (nur mit LUMIVIZ_COMP
     MultiEffectVisualizer::leereMovementSpeicher();
     MultiEffectVisualizer::setMovementScheibeMs(scheibeMs);
 
-    Komposition komposition;
+    Composition komposition;
     QStringList bericht;
-    REQUIRE(ladeKomposition(datei, komposition, &bericht));
+    REQUIRE(loadComposition(datei, komposition, &bericht));
     for (const QString& zeile : bericht) MESSAGE(zeile.toStdString());
 
     QSize groesse(1920, 1080);
@@ -141,13 +141,13 @@ TEST_CASE("C2a Messlauf: eine Komposition im Render-Thread (nur mit LUMIVIZ_COMP
     LeererVisualizer kette;
     faden.setVisualizer(&kette, nullptr);
 
-    auto quelle = std::make_unique<Bildquelle>();
-    Bildquelle* q = quelle.get();
-    q->setKomposition(komposition);
-    const std::int64_t laenge = q->uhr().laengeMs();
+    auto quelle = std::make_unique<ImageSource>();
+    ImageSource* q = quelle.get();
+    q->setComposition(komposition);
+    const std::int64_t laenge = q->clock().lengthMs();
     REQUIRE(laenge > 0);
-    q->uhr().starte();
-    faden.setBildquelle(q, nullptr);
+    q->clock().start();
+    faden.setImageSource(q, nullptr);
 
     // Kuenstliche Audiodaten, etwa 60-mal je Sekunde: ein wandernder Ton mit
     // einem Schlag alle halbe Sekunde
@@ -170,15 +170,15 @@ TEST_CASE("C2a Messlauf: eine Komposition im Render-Thread (nur mit LUMIVIZ_COMP
         QCoreApplication::processEvents(QEventLoop::AllEvents, 5);
         QThread::msleep(16);
         QMutexLocker halt(&renderMutex);
-        fertig = q->messung().bilder > 0 && !q->uhr().laeuft();
+        fertig = q->measurement().images > 0 && !q->clock().running();
     }
 
     QStringList zeilen;
     {
         QMutexLocker halt(&renderMutex);
-        zeilen = q->messung().alsText();
-        zeilen += q->anlaufText();
-        for (const QString& zeile : q->bericht()) zeilen << QStringLiteral("  remark: %1").arg(zeile);
+        zeilen = q->measurement().alsText();
+        zeilen += q->startUpText();
+        for (const QString& zeile : q->report()) zeilen << QStringLiteral("  remark: %1").arg(zeile);
     }
     if (!bildraten.empty())
     {
@@ -209,7 +209,7 @@ TEST_CASE("C2a Messlauf: eine Komposition im Render-Thread (nur mit LUMIVIZ_COMP
     }
 
     CHECK(fertig);
-    faden.setBildquelle(nullptr, std::move(quelle));
+    faden.setImageSource(nullptr, std::move(quelle));
     faden.stopAndWait();
     fenster.attachThread(nullptr);
 }

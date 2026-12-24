@@ -75,7 +75,7 @@ void ziehe(QWidget& ziel, QPointF von, QPointF nach, Qt::KeyboardModifiers dazu 
 void rechts(QWidget& ziel, QPointF ort, const QString& eintrag)
 {
     bool gefunden = false;
-    lumi::ui::setzeMenueBeobachterFuerTests([&](QMenu& menue) -> QAction* {
+    lumi::ui::setMenuObserverForTests([&](QMenu& menue) -> QAction* {
         for (QAction* a : menue.actions())
             if (a->text().startsWith(eintrag) && a->isEnabled())
             {
@@ -86,7 +86,7 @@ void rechts(QWidget& ziel, QPointF ort, const QString& eintrag)
     });
     QContextMenuEvent ereignis(QContextMenuEvent::Mouse, ort.toPoint(), ziel.mapToGlobal(ort.toPoint()));
     QCoreApplication::sendEvent(&ziel, &ereignis);
-    lumi::ui::setzeMenueBeobachterFuerTests({});
+    lumi::ui::setMenuObserverForTests({});
     CAPTURE(eintrag.toStdString());
     CHECK(gefunden);
 }
@@ -363,14 +363,14 @@ TEST_CASE("Loop Kern-Editor 31g: die Felle der Snare — Edit..., Zahl, Add, Rem
 
     // OK ohne Aenderung und Cancel nach einer: nichts geschieht
     const auto mit = [&](int ausgang, const std::function<void(QDialog&, QTableWidget&)>& tu) {
-        lumi::ui::setzeDialogBeobachterFuerTests([&](QDialog& dialog) {
+        lumi::ui::setDialogObserverForTests([&](QDialog& dialog) {
             auto* tabelle = dialog.findChild<QTableWidget*>(QStringLiteral("creatorCoreListTable"));
             REQUIRE(tabelle != nullptr);
             tu(dialog, *tabelle);
             return ausgang;
         });
         knopf->click();
-        lumi::ui::setzeDialogBeobachterFuerTests({});
+        lumi::ui::setDialogObserverForTests({});
     };
     int spalte = 0;  // die erste Zahl
     while (angabe.fields[static_cast<std::size_t>(spalte)].art != core_models::ValueKind::Number) ++spalte;

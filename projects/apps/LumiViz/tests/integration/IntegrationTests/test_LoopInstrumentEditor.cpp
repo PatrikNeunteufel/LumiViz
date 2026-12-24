@@ -632,12 +632,12 @@ TEST_SUITE("LoopInstrumentEditor")
         // --- Save: in die eigene Datei — weicht der Pegel ab (27f), fragt der Creator: so lassen
         schieber("creatorSustain")->setValue(50);
         CHECK(save->isEnabled());
-        lumi::ui::setzeDialogBeobachterFuerTests([](QDialog& d) {
+        lumi::ui::setDialogObserverForTests([](QDialog& d) {
             if (auto* lassen = d.findChild<QPushButton*>(QStringLiteral("creatorLevelKeep"))) lassen->click();
             return static_cast<int>(QDialog::Accepted);
         });
         save->click();
-        lumi::ui::setzeDialogBeobachterFuerTests({});
+        lumi::ui::setDialogObserverForTests({});
         CHECK(gespeichert.size() == 2);
         CHECK_FALSE(creator.changed());
         REQUIRE(loadInstrument(pfad, ausDatei));

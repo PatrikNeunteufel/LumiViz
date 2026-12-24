@@ -110,16 +110,16 @@ TEST_SUITE("ComposerClipLautheit")
         wert.peakDb = -0.5;
         wert.silence = false;
         {
-            SongLautheiten s(cache);
+            SongLoudnesses s(cache);
             CHECK_FALSE(s.hole(song, 0, 1000, kRate).has_value());
-            s.merke(song, 0, 1000, kRate, wert);
-            s.merke(anderer, 0, 1000, kRate, wert);
-            s.merke(ordner.filePath(QStringLiteral("fehlt.wav")), 0, 1000, kRate, wert);  // gibt es nicht: nichts
-            CHECK(s.anzahl() == 2);
-            REQUIRE(s.schreibe());  // legt auch den Ordner an
+            s.remember(song, 0, 1000, kRate, wert);
+            s.remember(anderer, 0, 1000, kRate, wert);
+            s.remember(ordner.filePath(QStringLiteral("fehlt.wav")), 0, 1000, kRate, wert);  // gibt es nicht: nichts
+            CHECK(s.count() == 2);
+            REQUIRE(s.write());  // legt auch den Ordner an
         }
         {
-            SongLautheiten s(cache);  // nach einem Neustart
+            SongLoudnesses s(cache);  // nach einem Neustart
             const std::optional<Loudness> da = s.hole(song, 0, 1000, kRate);
             REQUIRE(da.has_value());
             CHECK(da->lufs == doctest::Approx(-14.25));
@@ -130,14 +130,14 @@ TEST_SUITE("ComposerClipLautheit")
             CHECK_FALSE(s.hole(song, 0, 2000, kRate).has_value());
             CHECK_FALSE(s.hole(song, 0, 1000, 48000).has_value());
             // Measure again: vergessen, nur dieser Song
-            s.vergiss(song);
+            s.forget(song);
             CHECK_FALSE(s.hole(song, 0, 1000, kRate).has_value());
             CHECK(s.hole(anderer, 0, 1000, kRate).has_value());
-            REQUIRE(s.schreibe());
+            REQUIRE(s.write());
         }
         {
-            SongLautheiten s(cache);
-            CHECK(s.anzahl() == 1);
+            SongLoudnesses s(cache);
+            CHECK(s.count() == 1);
             // die Datei ersetzt (andere Groesse): gilt nicht mehr
             REQUIRE(schreibeWav(anderer, 0.0, 2.0, -20.0));
             CHECK_FALSE(s.hole(anderer, 0, 1000, kRate).has_value());
@@ -148,12 +148,12 @@ TEST_SUITE("ComposerClipLautheit")
             REQUIRE(f.open(QIODevice::WriteOnly));
             f.write("{ kein json");
         }
-        CHECK(SongLautheiten(cache).anzahl() == 0);
+        CHECK(SongLoudnesses(cache).count() == 0);
         // die Vorgabe laesst sich fuer Tests umlenken
-        SongLautheiten::setzeDateiFuerTests(cache);
-        CHECK(SongLautheiten::standardDatei() == cache);
-        SongLautheiten::setzeDateiFuerTests({});
-        CHECK(SongLautheiten::standardDatei() != cache);
+        SongLoudnesses::setFileForTests(cache);
+        CHECK(SongLoudnesses::defaultFile() == cache);
+        SongLoudnesses::setFileForTests({});
+        CHECK(SongLoudnesses::defaultFile() != cache);
     }
 
     TEST_CASE("G5 Loop messen: zwei Durchlaeufe, gemessen der zweite; Abbruch ueber den Fortschritt")
@@ -185,7 +185,7 @@ TEST_SUITE("ComposerClipLautheit")
         double zuletzt = -1.0;
         int meldungen = 0;
         const std::optional<Loudness> gemessen =
-            messeLoop(lumi::loop::buildProgram(loop, kRate, klaenge), kRate, [&](double anteil) {
+            measureLoop(lumi::loop::buildProgram(loop, kRate, klaenge), kRate, [&](double anteil) {
                 CHECK(anteil >= zuletzt);
                 zuletzt = anteil;
                 ++meldungen;
@@ -200,13 +200,13 @@ TEST_SUITE("ComposerClipLautheit")
 
         // abgebrochen: kein Ergebnis
         int bis = 0;
-        CHECK_FALSE(messeLoop(lumi::loop::buildProgram(loop, kRate, klaenge), kRate, [&](double) {
+        CHECK_FALSE(measureLoop(lumi::loop::buildProgram(loop, kRate, klaenge), kRate, [&](double) {
                         return ++bis < 5;
                     }).has_value());
         CHECK(bis == 5);
         // kein Programm, keine Rate
-        CHECK_FALSE(messeLoop(nullptr, kRate, {}).has_value());
-        CHECK_FALSE(messeLoop(lumi::loop::buildProgram(loop, kRate, klaenge), 0, {}).has_value());
+        CHECK_FALSE(measureLoop(nullptr, kRate, {}).has_value());
+        CHECK_FALSE(measureLoop(lumi::loop::buildProgram(loop, kRate, klaenge), 0, {}).has_value());
     }
 
     TEST_CASE("G5 Song messen ueber die BassEngine: der Ausschnitt, stueckweise dekodiert")
@@ -229,7 +229,7 @@ TEST_SUITE("ComposerClipLautheit")
 
         // nur der Ton
         double zuletzt = 0.0;
-        const std::optional<Loudness> ton = messeSong(engine, song, 5000, 5000, rate, [&](double a) {
+        const std::optional<Loudness> ton = measureSong(engine, song, 5000, 5000, rate, [&](double a) {
             zuletzt = a;
             return true;
         });
@@ -239,20 +239,20 @@ TEST_SUITE("ComposerClipLautheit")
         CHECK(ton->peakDb == doctest::Approx(-23.0).epsilon(0.01));
         CHECK(zuletzt == doctest::Approx(1.0).epsilon(0.01));
         // nur die Stille
-        const std::optional<Loudness> still = messeSong(engine, song, 0, 4000, rate, {});
+        const std::optional<Loudness> still = measureSong(engine, song, 0, 4000, rate, {});
         REQUIRE(still.has_value());
         CHECK(still->silence);
         // bis zum Ende (Dauer 0): die Stille liegt unter dem Gate, gemessen wird
         // der Ton — dazu die Bloecke von 400 ms ueber der Grenze von Stille zu
         // Ton; sie liegen ueber beiden Gates und ziehen leicht nach unten
         // (gemessen −23,12 LUFS, so rechnet R128)
-        const std::optional<Loudness> ganz = messeSong(engine, song, 0, 0, rate, {});
+        const std::optional<Loudness> ganz = measureSong(engine, song, 0, 0, rate, {});
         REQUIRE(ganz.has_value());
         CHECK(ganz->lufs < ton->lufs);
         CHECK(ganz->lufs > ton->lufs - 0.2);
         // abgebrochen, nicht lesbar
-        CHECK_FALSE(messeSong(engine, song, 0, 0, rate, [](double) { return false; }).has_value());
-        CHECK_FALSE(messeSong(engine, ordner.filePath(QStringLiteral("fehlt.wav")), 0, 0, rate, {}).has_value());
+        CHECK_FALSE(measureSong(engine, song, 0, 0, rate, [](double) { return false; }).has_value());
+        CHECK_FALSE(measureSong(engine, ordner.filePath(QStringLiteral("fehlt.wav")), 0, 0, rate, {}).has_value());
     }
 
     TEST_CASE("G5 Messung: einen echten Song dekodieren und messen (LUMIVIZ_BELEG_SONG, meldet nur Zahlen)")
@@ -275,7 +275,7 @@ TEST_SUITE("ComposerClipLautheit")
         {
             QElapsedTimer uhr;
             uhr.start();
-            const std::optional<Loudness> l = messeSong(bass, song, 0, 0, rate, {});
+            const std::optional<Loudness> l = measureSong(bass, song, 0, 0, rate, {});
             const qint64 ms = uhr.elapsed();
             REQUIRE(l.has_value());
             MESSAGE("Lauf " << lauf << ": " << ms << " ms — " << l->lufs << " LUFS, Spitze " << l->peakDb << " dB");

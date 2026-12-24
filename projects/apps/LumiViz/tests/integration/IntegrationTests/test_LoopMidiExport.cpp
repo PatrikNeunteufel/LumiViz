@@ -550,12 +550,12 @@ TEST_CASE("Loop MIDI 35f: Export MIDI... und Export track as MIDI... im Panel, S
         filter = f;
         return antwort;
     });
-    lumi::ui::setzeDialogBeobachterFuerTests([&](QDialog& dialog) {
+    lumi::ui::setDialogObserverForTests([&](QDialog& dialog) {
         if (auto* box = qobject_cast<QMessageBox*>(&dialog)) meldungen << box->text();
         // das Fenster des Imports: so, wie es vorschlaegt
         return static_cast<int>(qobject_cast<MidiWindow*>(&dialog) != nullptr ? QDialog::Accepted : QDialog::Rejected);
     });
-    lumi::ui::setzeMenueBeobachterFuerTests([&](QMenu& menue) -> QAction* {
+    lumi::ui::setMenuObserverForTests([&](QMenu& menue) -> QAction* {
         QString bild = qEnvironmentVariable("LUMIVIZ_MIDI_EXPORT_BILD");
         if (!bild.isEmpty())
         {
@@ -641,8 +641,8 @@ TEST_CASE("Loop MIDI 35f: Export MIDI... und Export track as MIDI... im Panel, S
     }
 
     BarRuler::setFileChoiceForTests({});
-    lumi::ui::setzeDialogBeobachterFuerTests({});
-    lumi::ui::setzeMenueBeobachterFuerTests({});
+    lumi::ui::setDialogObserverForTests({});
+    lumi::ui::setMenuObserverForTests({});
     toneCache().clear();
     QSettings().clear();
     QCoreApplication::setOrganizationName(org);

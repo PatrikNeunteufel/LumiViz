@@ -35,524 +35,524 @@ namespace lumi::composer
 namespace
 {
 
-enum Spalte : int
+enum Column : int
 {
-    kSpalteKanal = 0,
-    kSpalteClip,
-    kSpalteLautheit,
-    kSpalteSpitze,
-    kSpalteGain,
-    kSpalteVorschlag,
-    kSpalteSpielen,
-    kSpalten
+    kColumnChannel = 0,
+    kColumnClip,
+    kColumnLoudness,
+    kColumnPeak,
+    kColumnGain,
+    kColumnSuggestion,
+    kColumnPlay,
+    kColumnCount
 };
 
 /// Ein Wert in dB mit Vorzeichen, wie die Marke im Clip („+6.0 dB").
 QString dbText(double db)
 {
-    const double gerundet = std::round(db * 10.0) / 10.0;
-    return (gerundet > 0.0 ? QStringLiteral("+") : QString()) + QString::number(gerundet, 'f', 1) +
+    const double rounded = std::round(db * 10.0) / 10.0;
+    return (rounded > 0.0 ? QStringLiteral("+") : QString()) + QString::number(rounded, 'f', 1) +
            QStringLiteral(" dB");
 }
 
-QIcon farbIcon(std::int32_t farbe)
+QIcon colorIcon(std::int32_t color)
 {
-    QPixmap bild(12, 12);
-    bild.fill(Qt::transparent);
-    QPainter p(&bild);
+    QPixmap image(12, 12);
+    image.fill(Qt::transparent);
+    QPainter p(&image);
     p.setPen(Qt::NoPen);
-    p.setBrush(farbe >= 0 ? QColor::fromRgb(static_cast<QRgb>(farbe)) : QColor(Qt::gray));
+    p.setBrush(color >= 0 ? QColor::fromRgb(static_cast<QRgb>(color)) : QColor(Qt::gray));
     p.drawRoundedRect(QRectF(1, 1, 10, 10), 2, 2);
-    return QIcon(bild);
+    return QIcon(image);
 }
 
 }  // namespace
 
-LautheitsDialog::LautheitsDialog(Sitzung& sitzung, IAudioEngine* engine, Bearbeite bearbeite, QWidget* parent)
+LoudnessDialog::LoudnessDialog(Session& session, IAudioEngine* engine, Edit edit, QWidget* parent)
     : QDialog(parent),
-      m_sitzung(&sitzung),
+      m_session(&session),
       m_engine(engine),
-      m_bearbeite(std::move(bearbeite)),
-      m_abgleich(sitzung.komposition()),
-      m_prozent(std::make_shared<std::atomic<int>>(0))
+      m_edit(std::move(edit)),
+      m_matching(session.composition()),
+      m_percent(std::make_shared<std::atomic<int>>(0))
 {
     setObjectName(QStringLiteral("composerMatchLoudness"));
     setModal(false);
-    const QString name = sitzung.datei().isEmpty() ? tr("untitled") : QFileInfo(sitzung.datei()).completeBaseName();
+    const QString name = session.file().isEmpty() ? tr("untitled") : QFileInfo(session.file()).completeBaseName();
     setWindowTitle(tr("Match loudness – %1").arg(name));
     if (m_engine != nullptr && m_engine->getSampleRate() > 0) m_rate = m_engine->getSampleRate();
-    m_gesetzt = sitzung.komposition();
+    m_applied = session.composition();
 
-    auto* wurzel = new QVBoxLayout(this);
+    auto* root = new QVBoxLayout(this);
 
     // --- oben: Target und Measure again
-    auto* oben = new QHBoxLayout();
-    oben->addWidget(new QLabel(tr("Target:"), this));
-    m_ziel = new QComboBox(this);
-    m_ziel->setObjectName(QStringLiteral("matchTarget"));
-    m_ziel->setToolTip(tr("What the others are matched to. A clip: it keeps 0 dB, every other clip gets "
+    auto* top = new QHBoxLayout();
+    top->addWidget(new QLabel(tr("Target:"), this));
+    m_target = new QComboBox(this);
+    m_target->setObjectName(QStringLiteral("matchTarget"));
+    m_target->setToolTip(tr("What the others are matched to. A clip: it keeps 0 dB, every other clip gets "
                           "the difference of its loudness. Fixed level: every clip is matched to the "
                           "loudness on the right."));
-    oben->addWidget(m_ziel, 1);
-    m_festLufs = new QDoubleSpinBox(this);
-    m_festLufs->setObjectName(QStringLiteral("matchFixedLufs"));
-    m_festLufs->setRange(-40.0, -5.0);
-    m_festLufs->setDecimals(1);
-    m_festLufs->setSingleStep(0.5);
-    m_festLufs->setSuffix(tr(" LUFS"));
-    m_festLufs->setKeyboardTracking(false);
-    oben->addWidget(m_festLufs);
-    m_neuMessen = new QPushButton(tr("Measure again"), this);
-    m_neuMessen->setObjectName(QStringLiteral("matchMeasureAgain"));
-    m_neuMessen->setToolTip(tr("Measure every clip again, also songs LumiViz remembered."));
-    oben->addWidget(m_neuMessen);
-    wurzel->addLayout(oben);
+    top->addWidget(m_target, 1);
+    m_fixedLufs = new QDoubleSpinBox(this);
+    m_fixedLufs->setObjectName(QStringLiteral("matchFixedLufs"));
+    m_fixedLufs->setRange(-40.0, -5.0);
+    m_fixedLufs->setDecimals(1);
+    m_fixedLufs->setSingleStep(0.5);
+    m_fixedLufs->setSuffix(tr(" LUFS"));
+    m_fixedLufs->setKeyboardTracking(false);
+    top->addWidget(m_fixedLufs);
+    m_remeasure = new QPushButton(tr("Measure again"), this);
+    m_remeasure->setObjectName(QStringLiteral("matchMeasureAgain"));
+    m_remeasure->setToolTip(tr("Measure every clip again, also songs LumiViz remembered."));
+    top->addWidget(m_remeasure);
+    root->addLayout(top);
 
     // --- die Zeilen
-    m_tabelle = new QTableWidget(this);
-    m_tabelle->setObjectName(QStringLiteral("matchTable"));
-    m_tabelle->setColumnCount(kSpalten);
-    m_tabelle->setHorizontalHeaderLabels(
+    m_table = new QTableWidget(this);
+    m_table->setObjectName(QStringLiteral("matchTable"));
+    m_table->setColumnCount(kColumnCount);
+    m_table->setHorizontalHeaderLabels(
         {tr("Channel"), tr("Clip"), tr("Loudness"), tr("Peak"), tr("Gain"), tr("Suggested"), QString()});
-    m_tabelle->verticalHeader()->hide();
+    m_table->verticalHeader()->hide();
     // die markierte Zeile ist fett (eine Auswahl zeichnet sich ueber den Schiebern unsauber)
-    m_tabelle->setSelectionMode(QAbstractItemView::NoSelection);
-    m_tabelle->setFocusPolicy(Qt::NoFocus);
-    m_tabelle->setEditTriggers(QAbstractItemView::NoEditTriggers);
-    QHeaderView* kopf = m_tabelle->horizontalHeader();
-    for (int s : {kSpalteKanal, kSpalteLautheit, kSpalteSpitze, kSpalteVorschlag})
-        kopf->setSectionResizeMode(s, QHeaderView::ResizeToContents);
-    kopf->setSectionResizeMode(kSpalteClip, QHeaderView::Stretch);
-    kopf->setSectionResizeMode(kSpalteGain, QHeaderView::Fixed);
-    kopf->setSectionResizeMode(kSpalteSpielen, QHeaderView::Fixed);
-    m_tabelle->setColumnWidth(kSpalteGain, 190);
-    m_tabelle->setColumnWidth(kSpalteSpielen, 36);
-    m_tabelle->horizontalHeaderItem(kSpalteLautheit)
+    m_table->setSelectionMode(QAbstractItemView::NoSelection);
+    m_table->setFocusPolicy(Qt::NoFocus);
+    m_table->setEditTriggers(QAbstractItemView::NoEditTriggers);
+    QHeaderView* header = m_table->horizontalHeader();
+    for (int s : {kColumnChannel, kColumnLoudness, kColumnPeak, kColumnSuggestion})
+        header->setSectionResizeMode(s, QHeaderView::ResizeToContents);
+    header->setSectionResizeMode(kColumnClip, QHeaderView::Stretch);
+    header->setSectionResizeMode(kColumnGain, QHeaderView::Fixed);
+    header->setSectionResizeMode(kColumnPlay, QHeaderView::Fixed);
+    m_table->setColumnWidth(kColumnGain, 190);
+    m_table->setColumnWidth(kColumnPlay, 36);
+    m_table->horizontalHeaderItem(kColumnLoudness)
         ->setToolTip(tr("Loudness of what the clip plays, after EBU R128, without its level curve and gain"));
-    m_tabelle->horizontalHeaderItem(kSpalteSpitze)->setToolTip(tr("Highest sample of what the clip plays"));
-    wurzel->addWidget(m_tabelle, 1);
-    m_warnung = new QLabel(this);
-    m_warnung->setObjectName(QStringLiteral("matchWarning"));
-    m_warnung->setWordWrap(true);
-    m_warnung->setStyleSheet(QStringLiteral("color: #d8b400;"));
-    m_warnung->hide();
-    wurzel->addWidget(m_warnung);
+    m_table->horizontalHeaderItem(kColumnPeak)->setToolTip(tr("Highest sample of what the clip plays"));
+    root->addWidget(m_table, 1);
+    m_warning = new QLabel(this);
+    m_warning->setObjectName(QStringLiteral("matchWarning"));
+    m_warning->setWordWrap(true);
+    m_warning->setStyleSheet(QStringLiteral("color: #d8b400;"));
+    m_warning->hide();
+    root->addWidget(m_warning);
 
     // --- unten
-    auto* unten = new QHBoxLayout();
-    m_vorschlaege = new QPushButton(tr("Use suggestions"), this);
-    m_vorschlaege->setObjectName(QStringLiteral("matchUseSuggestions"));
-    m_vorschlaege->setToolTip(tr("Set every measured clip to its suggested gain. Nothing is kept before OK."));
-    unten->addWidget(m_vorschlaege);
+    auto* bottom = new QHBoxLayout();
+    m_suggestions = new QPushButton(tr("Use suggestions"), this);
+    m_suggestions->setObjectName(QStringLiteral("matchUseSuggestions"));
+    m_suggestions->setToolTip(tr("Set every measured clip to its suggested gain. Nothing is kept before OK."));
+    bottom->addWidget(m_suggestions);
     m_ab = new QPushButton(this);
     m_ab->setObjectName(QStringLiteral("matchListenAB"));
     m_ab->setCheckable(true);
     m_ab->setToolTip(tr("Switch what you hear while the Composer plays: A = the gains from before this "
                         "dialog, B = the gains in the dialog."));
-    unten->addWidget(m_ab);
-    unten->addStretch(1);
-    auto* abbrechen = new QPushButton(tr("Cancel"), this);
-    abbrechen->setObjectName(QStringLiteral("matchCancel"));
-    unten->addWidget(abbrechen);
+    bottom->addWidget(m_ab);
+    bottom->addStretch(1);
+    auto* cancel = new QPushButton(tr("Cancel"), this);
+    cancel->setObjectName(QStringLiteral("matchCancel"));
+    bottom->addWidget(cancel);
     m_ok = new QPushButton(tr("OK"), this);
     m_ok->setObjectName(QStringLiteral("matchOk"));
     m_ok->setDefault(true);
-    unten->addWidget(m_ok);
-    wurzel->addLayout(unten);
+    bottom->addWidget(m_ok);
+    root->addLayout(bottom);
 
-    connect(m_ok, &QPushButton::clicked, this, &LautheitsDialog::accept);
-    connect(abbrechen, &QPushButton::clicked, this, &LautheitsDialog::reject);
-    connect(m_vorschlaege, &QPushButton::clicked, this, &LautheitsDialog::nimmVorschlaege);
-    connect(m_ab, &QPushButton::toggled, this, [this](bool a) { hoereVorher(a); });
-    connect(m_neuMessen, &QPushButton::clicked, this, &LautheitsDialog::missNeu);
-    connect(m_ziel, QOverload<int>::of(&QComboBox::activated), this, [this](int index) {
-        m_zielVonHand = true;
-        m_abgleich.setzeZiel(index < static_cast<int>(m_abgleich.zeilen().size()) ? index : -1);
-        merkeZielwahl();
-        zeigeAlles();
+    connect(m_ok, &QPushButton::clicked, this, &LoudnessDialog::accept);
+    connect(cancel, &QPushButton::clicked, this, &LoudnessDialog::reject);
+    connect(m_suggestions, &QPushButton::clicked, this, &LoudnessDialog::takeSuggestions);
+    connect(m_ab, &QPushButton::toggled, this, [this](bool a) { listenBefore(a); });
+    connect(m_remeasure, &QPushButton::clicked, this, &LoudnessDialog::remeasure);
+    connect(m_target, QOverload<int>::of(&QComboBox::activated), this, [this](int index) {
+        m_targetByHand = true;
+        m_matching.setTarget(index < static_cast<int>(m_matching.rows().size()) ? index : -1);
+        rememberTargetChoice();
+        showAll();
     });
-    connect(m_festLufs, &QDoubleSpinBox::valueChanged, this, [this](double lufs) {
-        if (m_fuellt) return;
-        m_abgleich.setzeFestLufs(lufs);
-        merkeZielwahl();
-        zeigeAlles();
+    connect(m_fixedLufs, &QDoubleSpinBox::valueChanged, this, [this](double lufs) {
+        if (m_filling) return;
+        m_matching.setFixedLufs(lufs);
+        rememberTargetChoice();
+        showAll();
     });
-    connect(&sitzung, &Sitzung::kompositionBearbeitet, this, &LautheitsDialog::wennKompositionBearbeitet);
-    connect(&sitzung, &Sitzung::kompositionGeaendert, this, &LautheitsDialog::wennKompositionGewechselt);
+    connect(&session, &Session::compositionEdited, this, &LoudnessDialog::whenCompositionEdited);
+    connect(&session, &Session::compositionChanged, this, &LoudnessDialog::whenCompositionChanged);
 
     // Fortschritt der laufenden Messung, zehnmal je Sekunde
-    auto* uhr = new QTimer(this);
-    uhr->setInterval(100);
-    connect(uhr, &QTimer::timeout, this, [this] {
-        if (!m_laeuft) return;
-        for (std::size_t i = 0; i < m_abgleich.zeilen().size(); ++i)
-            if (m_abgleich.zeilen()[i].gleicherClip(m_inArbeit) && !m_abgleich.zeilen()[i].messung.has_value())
-                zeigeZeile(static_cast<int>(i));
+    auto* clock = new QTimer(this);
+    clock->setInterval(100);
+    connect(clock, &QTimer::timeout, this, [this] {
+        if (!m_running) return;
+        for (std::size_t i = 0; i < m_matching.rows().size(); ++i)
+            if (m_matching.rows()[i].isSameClip(m_inProgress) && !m_matching.rows()[i].measurement.has_value())
+                showRow(static_cast<int>(i));
     });
-    uhr->start();
+    clock->start();
 
     // die letzte Wahl (L3 a): Fixed level mit Wert — sonst der lauteste Clip
-    const QSettings einstellungen;
-    const bool fest = einstellungen.value(QLatin1String(kEinstellungFest), false).toBool();
-    m_abgleich.setzeFestLufs(einstellungen.value(QLatin1String(kEinstellungLufs), kAbgleichFestLufs).toDouble());
-    m_abgleich.setzeZiel(fest ? -1 : 0);
-    m_zielVonHand = fest;
+    const QSettings settings;
+    const bool fixed = settings.value(QLatin1String(kSettingFixed), false).toBool();
+    m_matching.setFixedLufs(settings.value(QLatin1String(kSettingLufs), kMatchingFixedLufs).toDouble());
+    m_matching.setTarget(fixed ? -1 : 0);
+    m_targetByHand = fixed;
 
-    baueTabelle();
-    resize(760, std::min(560, 170 + 30 * static_cast<int>(m_abgleich.zeilen().size())));
+    buildTable();
+    resize(760, std::min(560, 170 + 30 * static_cast<int>(m_matching.rows().size())));
 
     // messen: alles, was noch keinen Wert hat
-    for (const AbgleichZeile& z : m_abgleich.zeilen())
-        if (std::none_of(m_warten.begin(), m_warten.end(), [&](const AbgleichZeile& w) { return w.gleicherClip(z); }))
-            m_warten.push_back(z);
-    QTimer::singleShot(0, this, &LautheitsDialog::misseNaechste);
+    for (const MatchingRow& z : m_matching.rows())
+        if (std::none_of(m_waiting.begin(), m_waiting.end(), [&](const MatchingRow& w) { return w.isSameClip(z); }))
+            m_waiting.push_back(z);
+    QTimer::singleShot(0, this, &LoudnessDialog::measureNext);
 }
 
-LautheitsDialog::~LautheitsDialog()
+LoudnessDialog::~LoudnessDialog()
 {
-    halteMessungAn();
-    if (!m_fertig) stelleWiederHer();  // geschlossen, ohne OK und ohne Cancel
-    (void)m_gemerkt.schreibe();
+    haltMeasurement();
+    if (!m_done) redo();  // geschlossen, ohne OK und ohne Cancel
+    (void)m_remembered.write();
 }
 
 // =============================================================================
 // Oberflaeche
 // =============================================================================
 
-void LautheitsDialog::baueTabelle()
+void LoudnessDialog::buildTable()
 {
-    m_fuellt = true;
-    const auto& zeilen = m_abgleich.zeilen();
-    m_tabelle->setRowCount(static_cast<int>(zeilen.size()));
-    for (int i = 0; i < static_cast<int>(zeilen.size()); ++i)
+    m_filling = true;
+    const auto& rows = m_matching.rows();
+    m_table->setRowCount(static_cast<int>(rows.size()));
+    for (int i = 0; i < static_cast<int>(rows.size()); ++i)
     {
-        const AbgleichZeile& z = zeilen[static_cast<std::size_t>(i)];
-        auto* kanal = new QTableWidgetItem(farbIcon(z.farbe), z.kanalName);
+        const MatchingRow& z = rows[static_cast<std::size_t>(i)];
+        auto* channel = new QTableWidgetItem(colorIcon(z.color), z.channelName);
         auto* clip = new QTableWidgetItem(z.name() + (z.loop ? tr(" (loop)") : QString()));
-        clip->setToolTip(QFileInfo(z.datei).absoluteFilePath());
-        m_tabelle->setItem(i, kSpalteKanal, kanal);
-        m_tabelle->setItem(i, kSpalteClip, clip);
-        m_tabelle->setItem(i, kSpalteLautheit, new QTableWidgetItem);
-        m_tabelle->setItem(i, kSpalteSpitze, new QTableWidgetItem);
-        m_tabelle->setItem(i, kSpalteVorschlag, new QTableWidgetItem);
+        clip->setToolTip(QFileInfo(z.file).absoluteFilePath());
+        m_table->setItem(i, kColumnChannel, channel);
+        m_table->setItem(i, kColumnClip, clip);
+        m_table->setItem(i, kColumnLoudness, new QTableWidgetItem);
+        m_table->setItem(i, kColumnPeak, new QTableWidgetItem);
+        m_table->setItem(i, kColumnSuggestion, new QTableWidgetItem);
 
         // Gain: Schieber in Zehnteln, daneben der Wert
-        auto* feld = new QWidget(m_tabelle);
-        auto* reihe = new QHBoxLayout(feld);
-        reihe->setContentsMargins(4, 0, 4, 0);
-        auto* schieber = new QSlider(Qt::Horizontal, feld);
-        schieber->setObjectName(QStringLiteral("matchGainSlider"));
-        schieber->setRange(static_cast<int>(kGainMinDb * 10), static_cast<int>(kGainMaxDb * 10));
-        schieber->setMinimumWidth(110);
-        auto* wert = new QLabel(feld);
-        wert->setObjectName(QStringLiteral("matchGainValue"));
-        wert->setMinimumWidth(62);
-        wert->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
-        reihe->addWidget(schieber, 1);
-        reihe->addWidget(wert);
-        connect(schieber, &QSlider::valueChanged, this, [this, i](int zehntel) {
-            if (!m_fuellt) setzeGain(i, zehntel / 10.0);
+        auto* field = new QWidget(m_table);
+        auto* series = new QHBoxLayout(field);
+        series->setContentsMargins(4, 0, 4, 0);
+        auto* slider = new QSlider(Qt::Horizontal, field);
+        slider->setObjectName(QStringLiteral("matchGainSlider"));
+        slider->setRange(static_cast<int>(kGainMinDb * 10), static_cast<int>(kGainMaxDb * 10));
+        slider->setMinimumWidth(110);
+        auto* value = new QLabel(field);
+        value->setObjectName(QStringLiteral("matchGainValue"));
+        value->setMinimumWidth(62);
+        value->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
+        series->addWidget(slider, 1);
+        series->addWidget(value);
+        connect(slider, &QSlider::valueChanged, this, [this, i](int tenths) {
+            if (!m_filling) setGain(i, tenths / 10.0);
         });
-        m_tabelle->setCellWidget(i, kSpalteGain, feld);
+        m_table->setCellWidget(i, kColumnGain, field);
 
-        auto* spielen = new QToolButton(m_tabelle);
-        spielen->setObjectName(QStringLiteral("matchPlay"));
-        spielen->setText(QStringLiteral("▶"));
-        spielen->setToolTip(tr("Play from the middle of this clip"));
-        connect(spielen, &QToolButton::clicked, this, [this, i] { spieleZeile(i); });
-        m_tabelle->setCellWidget(i, kSpalteSpielen, spielen);
+        auto* play = new QToolButton(m_table);
+        play->setObjectName(QStringLiteral("matchPlay"));
+        play->setText(QStringLiteral("▶"));
+        play->setToolTip(tr("Play from the middle of this clip"));
+        connect(play, &QToolButton::clicked, this, [this, i] { playRow(i); });
+        m_table->setCellWidget(i, kColumnPlay, play);
     }
-    m_fuellt = false;
-    zeigeAlles();
+    m_filling = false;
+    showAll();
 }
 
-void LautheitsDialog::fuelleZiel()
+void LoudnessDialog::fillTarget()
 {
-    m_fuellt = true;
-    m_ziel->clear();
-    for (const AbgleichZeile& z : m_abgleich.zeilen())
+    m_filling = true;
+    m_target->clear();
+    for (const MatchingRow& z : m_matching.rows())
     {
-        QString text = z.kanalName + QStringLiteral(" · ") + z.name();
-        if (z.messung.has_value() && !z.messung->silence)
-            text += QStringLiteral(" (%1 LUFS)").arg(QString::number(z.messung->lufs, 'f', 1));
-        m_ziel->addItem(farbIcon(z.farbe), text);
+        QString text = z.channelName + QStringLiteral(" · ") + z.name();
+        if (z.measurement.has_value() && !z.measurement->silence)
+            text += QStringLiteral(" (%1 LUFS)").arg(QString::number(z.measurement->lufs, 'f', 1));
+        m_target->addItem(colorIcon(z.color), text);
     }
-    m_ziel->addItem(tr("Fixed level"));
-    const int ziel = m_abgleich.ziel();
-    m_ziel->setCurrentIndex(ziel >= 0 ? ziel : m_ziel->count() - 1);
-    m_festLufs->setValue(m_abgleich.festLufs());
-    m_festLufs->setVisible(ziel < 0);
-    m_fuellt = false;
+    m_target->addItem(tr("Fixed level"));
+    const int target = m_matching.target();
+    m_target->setCurrentIndex(target >= 0 ? target : m_target->count() - 1);
+    m_fixedLufs->setValue(m_matching.fixedLufs());
+    m_fixedLufs->setVisible(target < 0);
+    m_filling = false;
 }
 
-void LautheitsDialog::zeigeZeile(int i)
+void LoudnessDialog::showRow(int i)
 {
-    if (i < 0 || i >= m_tabelle->rowCount()) return;
-    const AbgleichZeile& z = m_abgleich.zeilen()[static_cast<std::size_t>(i)];
-    const bool wartet = std::any_of(m_warten.begin(), m_warten.end(),
-                                    [&](const AbgleichZeile& w) { return w.gleicherClip(z); });
-    QString laut;
-    QString spitze;
-    if (z.messung.has_value())
+    if (i < 0 || i >= m_table->rowCount()) return;
+    const MatchingRow& z = m_matching.rows()[static_cast<std::size_t>(i)];
+    const bool isWaiting = std::any_of(m_waiting.begin(), m_waiting.end(),
+                                    [&](const MatchingRow& w) { return w.isSameClip(z); });
+    QString loudness;
+    QString peak;
+    if (z.measurement.has_value())
     {
-        laut = z.messung->silence ? tr("silent") : QStringLiteral("%1 LUFS").arg(QString::number(z.messung->lufs, 'f', 1));
-        spitze = z.messung->silence && z.messung->peakDb <= audio::kLufsSilence ? QStringLiteral("–") : dbText(z.messung->peakDb);
+        loudness = z.measurement->silence ? tr("silent") : QStringLiteral("%1 LUFS").arg(QString::number(z.measurement->lufs, 'f', 1));
+        peak = z.measurement->silence && z.measurement->peakDb <= audio::kLufsSilence ? QStringLiteral("–") : dbText(z.measurement->peakDb);
     }
-    else if (z.gemessenFehlgeschlagen)
-        laut = tr("not readable");
-    else if (m_laeuft && z.gleicherClip(m_inArbeit))
-        laut = tr("Measuring… %1 %").arg(m_prozent->load());
-    else if (wartet)
-        laut = tr("Waiting…");
-    m_tabelle->item(i, kSpalteLautheit)->setText(laut);
-    m_tabelle->item(i, kSpalteSpitze)->setText(spitze);
+    else if (z.measurementFailed)
+        loudness = tr("not readable");
+    else if (m_running && z.isSameClip(m_inProgress))
+        loudness = tr("Measuring… %1 %").arg(m_percent->load());
+    else if (isWaiting)
+        loudness = tr("Waiting…");
+    m_table->item(i, kColumnLoudness)->setText(loudness);
+    m_table->item(i, kColumnPeak)->setText(peak);
 
     // der Vorschlag; gelb mit Warnzeichen, wenn die Spitze ueber 0 dB kaeme (L4 a)
-    QTableWidgetItem* vorschlag = m_tabelle->item(i, kSpalteVorschlag);
-    const std::optional<double> v = m_abgleich.vorschlag(i);
-    const std::optional<double> spitzeDanach = m_abgleich.spitzeMitVorschlag(i);
-    const bool warnt = spitzeDanach.has_value() && *spitzeDanach > 0.0;
+    QTableWidgetItem* suggestion = m_table->item(i, kColumnSuggestion);
+    const std::optional<double> v = m_matching.suggestion(i);
+    const std::optional<double> peakAfter = m_matching.peakWithSuggestion(i);
+    const bool warns = peakAfter.has_value() && *peakAfter > 0.0;
     QString text = v.has_value() ? dbText(*v) : QString();
-    if (v.has_value() && i == m_abgleich.ziel()) text += tr(" (target)");
-    if (warnt) text = QStringLiteral("⚠ ") + text;
-    vorschlag->setText(text);
-    vorschlag->setForeground(warnt ? QBrush(QColor(0xd8, 0xb4, 0x00)) : QBrush());
+    if (v.has_value() && i == m_matching.target()) text += tr(" (target)");
+    if (warns) text = QStringLiteral("⚠ ") + text;
+    suggestion->setText(text);
+    suggestion->setForeground(warns ? QBrush(QColor(0xd8, 0xb4, 0x00)) : QBrush());
 
     // grau: Kanal oder Clip aus — gemessen wird trotzdem
-    const QBrush schrift = z.spielt ? QBrush() : QBrush(palette().color(QPalette::Disabled, QPalette::Text));
-    for (int s : {kSpalteKanal, kSpalteClip, kSpalteLautheit, kSpalteSpitze})
+    const QBrush textBrush = z.isPlaying ? QBrush() : QBrush(palette().color(QPalette::Disabled, QPalette::Text));
+    for (int s : {kColumnChannel, kColumnClip, kColumnLoudness, kColumnPeak})
     {
-        QTableWidgetItem* zelle = m_tabelle->item(i, s);
-        zelle->setForeground(schrift);
-        QFont f = m_tabelle->font();
-        f.setBold(i == m_markiert);  // der Clip, neben dessen Gain der Dialog geoeffnet wurde
-        zelle->setFont(f);
+        QTableWidgetItem* cell = m_table->item(i, s);
+        cell->setForeground(textBrush);
+        QFont f = m_table->font();
+        f.setBold(i == m_marked);  // der Clip, neben dessen Gain der Dialog geoeffnet wurde
+        cell->setFont(f);
     }
-    m_tabelle->item(i, kSpalteClip)->setToolTip(QFileInfo(z.datei).absoluteFilePath() +
-                                                (z.spielt ? QString() : tr("\nThe clip or its channel is off.")));
+    m_table->item(i, kColumnClip)->setToolTip(QFileInfo(z.file).absoluteFilePath() +
+                                                (z.isPlaying ? QString() : tr("\nThe clip or its channel is off.")));
 
-    if (auto* feld = m_tabelle->cellWidget(i, kSpalteGain))
+    if (auto* field = m_table->cellWidget(i, kColumnGain))
     {
-        auto* schieber = feld->findChild<QSlider*>();
-        auto* wert = feld->findChild<QLabel*>();
-        const bool war = m_fuellt;
-        m_fuellt = true;
-        schieber->setValue(static_cast<int>(std::lround(z.gainDb * 10.0)));
-        m_fuellt = war;
-        wert->setText(dbText(z.gainDb));
-        QFont f = wert->font();
-        f.setBold(z.gainDb != z.gainVorherDb);  // geaendert im Dialog
-        wert->setFont(f);
-        wert->setToolTip(z.gainDb != z.gainVorherDb ? tr("Before: %1").arg(dbText(z.gainVorherDb)) : QString());
+        auto* slider = field->findChild<QSlider*>();
+        auto* value = field->findChild<QLabel*>();
+        const bool wasFilling = m_filling;
+        m_filling = true;
+        slider->setValue(static_cast<int>(std::lround(z.gainDb * 10.0)));
+        m_filling = wasFilling;
+        value->setText(dbText(z.gainDb));
+        QFont f = value->font();
+        f.setBold(z.gainDb != z.gainBeforeDb);  // geaendert im Dialog
+        value->setFont(f);
+        value->setToolTip(z.gainDb != z.gainBeforeDb ? tr("Before: %1").arg(dbText(z.gainBeforeDb)) : QString());
     }
 }
 
-void LautheitsDialog::zeigeAlles()
+void LoudnessDialog::showAll()
 {
-    fuelleZiel();
-    for (int i = 0; i < m_tabelle->rowCount(); ++i) zeigeZeile(i);
+    fillTarget();
+    for (int i = 0; i < m_table->rowCount(); ++i) showRow(i);
     const QString warn = warnText();
-    m_warnung->setText(warn);
-    m_warnung->setVisible(!warn.isEmpty());
-    m_ab->setText(m_vorher ? tr("Hearing: A (before)") : tr("Hearing: B (dialog)"));
-    bool vorschlagDa = false;
-    for (int i = 0; i < m_tabelle->rowCount(); ++i) vorschlagDa = vorschlagDa || m_abgleich.vorschlag(i).has_value();
-    m_vorschlaege->setEnabled(vorschlagDa);
+    m_warning->setText(warn);
+    m_warning->setVisible(!warn.isEmpty());
+    m_ab->setText(m_before ? tr("Hearing: A (before)") : tr("Hearing: B (dialog)"));
+    bool suggestionPresent = false;
+    for (int i = 0; i < m_table->rowCount(); ++i) suggestionPresent = suggestionPresent || m_matching.suggestion(i).has_value();
+    m_suggestions->setEnabled(suggestionPresent);
 }
 
-QString LautheitsDialog::warnText() const
+QString LoudnessDialog::warnText() const
 {
-    QStringList saetze;
-    const bool limiter = m_sitzung == nullptr || m_sitzung->komposition().limiter;
-    for (int i = 0; i < static_cast<int>(m_abgleich.zeilen().size()); ++i)
+    QStringList sentences;
+    const bool limiter = m_session == nullptr || m_session->composition().limiter;
+    for (int i = 0; i < static_cast<int>(m_matching.rows().size()); ++i)
     {
-        const std::optional<double> spitze = m_abgleich.spitzeMitVorschlag(i);
-        if (!spitze.has_value() || *spitze <= 0.0) continue;
-        const QString name = m_abgleich.zeilen()[static_cast<std::size_t>(i)].name();
-        saetze << (limiter ? tr("%1: peak would reach %2 – the limiter keeps it below 0 dB.")
+        const std::optional<double> peak = m_matching.peakWithSuggestion(i);
+        if (!peak.has_value() || *peak <= 0.0) continue;
+        const QString name = m_matching.rows()[static_cast<std::size_t>(i)].name();
+        sentences << (limiter ? tr("%1: peak would reach %2 – the limiter keeps it below 0 dB.")
                            : tr("%1: peak would reach %2 – with Limiter off it will clip."))
-                      .arg(name, dbText(*spitze));
+                      .arg(name, dbText(*peak));
     }
-    return saetze.join(QLatin1Char('\n'));
+    return sentences.join(QLatin1Char('\n'));
 }
 
 // =============================================================================
 // Bedienen
 // =============================================================================
 
-void LautheitsDialog::setzeZielClip(int kanal, int clip)
+void LoudnessDialog::setTargetClip(int channel, int clip)
 {
-    const int zeile = m_abgleich.zeileVon(kanal, clip);
-    if (zeile < 0) return;
-    m_abgleich.setzeZiel(zeile);
-    m_zielVonHand = true;
-    markiere(kanal, clip);
+    const int row = m_matching.rowOf(channel, clip);
+    if (row < 0) return;
+    m_matching.setTarget(row);
+    m_targetByHand = true;
+    mark(channel, clip);
 }
 
-void LautheitsDialog::markiere(int kanal, int clip)
+void LoudnessDialog::mark(int channel, int clip)
 {
-    m_markiert = m_abgleich.zeileVon(kanal, clip);
-    if (m_markiert >= 0) m_tabelle->scrollToItem(m_tabelle->item(m_markiert, kSpalteClip));
-    zeigeAlles();
+    m_marked = m_matching.rowOf(channel, clip);
+    if (m_marked >= 0) m_table->scrollToItem(m_table->item(m_marked, kColumnClip));
+    showAll();
 }
 
-bool LautheitsDialog::misst() const
+bool LoudnessDialog::isMeasuring() const
 {
-    return m_laeuft || !m_warten.empty();
+    return m_running || !m_waiting.empty();
 }
 
-void LautheitsDialog::setzeGain(int zeile, double db)
+void LoudnessDialog::setGain(int row, double db)
 {
-    if (zeile < 0 || zeile >= static_cast<int>(m_abgleich.zeilen().size())) return;
-    AbgleichZeile& z = m_abgleich.zeilen()[static_cast<std::size_t>(zeile)];
-    const double neu = std::clamp(std::round(db * 10.0) / 10.0, kGainMinDb, kGainMaxDb);
-    if (neu == z.gainDb) return;
-    z.gainDb = neu;
-    zeigeZeile(zeile);
-    zeigeVorschau();
+    if (row < 0 || row >= static_cast<int>(m_matching.rows().size())) return;
+    MatchingRow& z = m_matching.rows()[static_cast<std::size_t>(row)];
+    const double fresh = std::clamp(std::round(db * 10.0) / 10.0, kGainMinDb, kGainMaxDb);
+    if (fresh == z.gainDb) return;
+    z.gainDb = fresh;
+    showRow(row);
+    showPreview();
 }
 
-void LautheitsDialog::nimmVorschlaege()
+void LoudnessDialog::takeSuggestions()
 {
-    if (m_abgleich.uebernimmVorschlaege() == 0) return;
-    zeigeAlles();
-    zeigeVorschau();
+    if (m_matching.applySuggestions() == 0) return;
+    showAll();
+    showPreview();
 }
 
-void LautheitsDialog::hoereVorher(bool vorher)
+void LoudnessDialog::listenBefore(bool previous)
 {
-    if (m_ab->isChecked() != vorher)
+    if (m_ab->isChecked() != previous)
     {
         const QSignalBlocker still(m_ab);
-        m_ab->setChecked(vorher);
+        m_ab->setChecked(previous);
     }
-    if (m_vorher == vorher) return;
-    m_vorher = vorher;
-    zeigeAlles();
-    zeigeVorschau();
+    if (m_before == previous) return;
+    m_before = previous;
+    showAll();
+    showPreview();
 }
 
-void LautheitsDialog::spieleZeile(int zeile)
+void LoudnessDialog::playRow(int row)
 {
-    if (m_sitzung == nullptr || !m_sitzung->geladen()) return;
-    if (zeile < 0 || zeile >= static_cast<int>(m_abgleich.zeilen().size())) return;
-    const AbgleichZeile& z = m_abgleich.zeilen()[static_cast<std::size_t>(zeile)];
-    const Komposition& k = m_sitzung->komposition();
-    if (z.kanal >= static_cast<int>(k.kanaele.size())) return;
-    const auto& clips = k.kanaele[static_cast<std::size_t>(z.kanal)].clips;
+    if (m_session == nullptr || !m_session->loaded()) return;
+    if (row < 0 || row >= static_cast<int>(m_matching.rows().size())) return;
+    const MatchingRow& z = m_matching.rows()[static_cast<std::size_t>(row)];
+    const Composition& k = m_session->composition();
+    if (z.channel >= static_cast<int>(k.channels.size())) return;
+    const auto& clips = k.channels[static_cast<std::size_t>(z.channel)].clips;
     if (z.clip >= static_cast<int>(clips.size())) return;
     const Clip& clip = clips[static_cast<std::size_t>(z.clip)];
-    m_sitzung->springe(clip.startMs + clip.dauerMs() / 2);
-    if (!m_sitzung->laeuft()) m_sitzung->spiele();
+    m_session->jumpTo(clip.startMs + clip.durationMs() / 2);
+    if (!m_session->running()) m_session->play();
 }
 
-void LautheitsDialog::missNeu()
+void LoudnessDialog::remeasure()
 {
-    halteMessungAn();
-    m_warten.clear();
-    for (AbgleichZeile& z : m_abgleich.zeilen())
+    haltMeasurement();
+    m_waiting.clear();
+    for (MatchingRow& z : m_matching.rows())
     {
-        if (!z.loop) m_gemerkt.vergiss(z.datei);
-        z.messung.reset();
-        z.gemessenFehlgeschlagen = false;
-        if (std::none_of(m_warten.begin(), m_warten.end(), [&](const AbgleichZeile& w) { return w.gleicherClip(z); }))
-            m_warten.push_back(z);
+        if (!z.loop) m_remembered.forget(z.file);
+        z.measurement.reset();
+        z.measurementFailed = false;
+        if (std::none_of(m_waiting.begin(), m_waiting.end(), [&](const MatchingRow& w) { return w.isSameClip(z); }))
+            m_waiting.push_back(z);
     }
-    zeigeAlles();
-    misseNaechste();
+    showAll();
+    measureNext();
 }
 
-void LautheitsDialog::merkeZielwahl() const
+void LoudnessDialog::rememberTargetChoice() const
 {
-    QSettings einstellungen;
-    einstellungen.setValue(QLatin1String(kEinstellungFest), m_abgleich.ziel() < 0);
-    einstellungen.setValue(QLatin1String(kEinstellungLufs), m_abgleich.festLufs());
+    QSettings settings;
+    settings.setValue(QLatin1String(kSettingFixed), m_matching.target() < 0);
+    settings.setValue(QLatin1String(kSettingLufs), m_matching.fixedLufs());
 }
 
 // =============================================================================
 // Vorhoeren, OK, Cancel
 // =============================================================================
 
-void LautheitsDialog::setze(const Komposition& neu)
+void LoudnessDialog::set(const Composition& fresh)
 {
     // die Sitzung meldet „bearbeitet" noch waehrend des Aufrufs — das ist
     // dann der Dialog selbst, keine Aenderung von aussen
-    m_setztSelbst = true;
-    m_sitzung->setzeKomposition(neu);
-    m_setztSelbst = false;
-    m_gesetzt = m_sitzung->komposition();
+    m_settingItself = true;
+    m_session->applyComposition(fresh);
+    m_settingItself = false;
+    m_applied = m_session->composition();
 }
 
-void LautheitsDialog::zeigeVorschau()
+void LoudnessDialog::showPreview()
 {
-    if (m_fertig || m_sitzung == nullptr || !m_sitzung->geladen()) return;
-    setze(m_abgleich.mitGains(m_sitzung->komposition(), !m_vorher));
+    if (m_done || m_session == nullptr || !m_session->loaded()) return;
+    set(m_matching.withGains(m_session->composition(), !m_before));
 }
 
-void LautheitsDialog::stelleWiederHer()
+void LoudnessDialog::redo()
 {
-    if (m_sitzung == nullptr || !m_sitzung->geladen()) return;
-    setze(m_abgleich.mitGains(m_sitzung->komposition(), false));
+    if (m_session == nullptr || !m_session->loaded()) return;
+    set(m_matching.withGains(m_session->composition(), false));
 }
 
-void LautheitsDialog::wennKompositionBearbeitet()
+void LoudnessDialog::whenCompositionEdited()
 {
-    if (m_setztSelbst || m_fertig || m_sitzung == nullptr || gleich(m_sitzung->komposition(), m_gesetzt)) return;
+    if (m_settingItself || m_done || m_session == nullptr || same(m_session->composition(), m_applied)) return;
     // von aussen (etwa Ctrl+Z): die Liste neu lesen (G5-2 a)
-    const std::vector<int> neu = m_abgleich.liesNeu(m_sitzung->komposition());
-    for (int i : neu)
+    const std::vector<int> fresh = m_matching.reread(m_session->composition());
+    for (int i : fresh)
     {
-        const AbgleichZeile& z = m_abgleich.zeilen()[static_cast<std::size_t>(i)];
-        const bool schonDa = (m_laeuft && z.gleicherClip(m_inArbeit)) ||
-                             std::any_of(m_warten.begin(), m_warten.end(),
-                                         [&](const AbgleichZeile& w) { return w.gleicherClip(z); });
-        if (!schonDa) m_warten.push_back(z);
+        const MatchingRow& z = m_matching.rows()[static_cast<std::size_t>(i)];
+        const bool alreadyPresent = (m_running && z.isSameClip(m_inProgress)) ||
+                             std::any_of(m_waiting.begin(), m_waiting.end(),
+                                         [&](const MatchingRow& w) { return w.isSameClip(z); });
+        if (!alreadyPresent) m_waiting.push_back(z);
     }
-    if (m_markiert >= static_cast<int>(m_abgleich.zeilen().size())) m_markiert = -1;
-    m_gesetzt = m_sitzung->komposition();
-    baueTabelle();
-    zeigeVorschau();
-    if (!m_laeuft) misseNaechste();
+    if (m_marked >= static_cast<int>(m_matching.rows().size())) m_marked = -1;
+    m_applied = m_session->composition();
+    buildTable();
+    showPreview();
+    if (!m_running) measureNext();
 }
 
-void LautheitsDialog::wennKompositionGewechselt()
+void LoudnessDialog::whenCompositionChanged()
 {
     // eine andere Komposition (oder keine): diese gibt es nicht mehr
-    m_fertig = true;
-    halteMessungAn();
+    m_done = true;
+    haltMeasurement();
     QDialog::reject();
 }
 
-void LautheitsDialog::accept()
+void LoudnessDialog::accept()
 {
-    if (m_fertig) return;
-    halteMessungAn();
-    merkeZielwahl();
-    if (m_sitzung != nullptr && m_sitzung->geladen())
+    if (m_done) return;
+    haltMeasurement();
+    rememberTargetChoice();
+    if (m_session != nullptr && m_session->loaded())
     {
         // erst still zurueck auf vorher — dann EIN Schritt mit allen Gains
-        stelleWiederHer();
-        m_fertig = true;
-        if (m_abgleich.geaendert() && m_bearbeite)
-            m_bearbeite(m_abgleich.mitGains(m_sitzung->komposition(), true), tr("Match loudness"));
+        redo();
+        m_done = true;
+        if (m_matching.changed() && m_edit)
+            m_edit(m_matching.withGains(m_session->composition(), true), tr("Match loudness"));
     }
-    m_fertig = true;
-    (void)m_gemerkt.schreibe();
+    m_done = true;
+    (void)m_remembered.write();
     QDialog::accept();
 }
 
-void LautheitsDialog::reject()
+void LoudnessDialog::reject()
 {
-    if (m_fertig)
+    if (m_done)
     {
         QDialog::reject();
         return;
     }
-    halteMessungAn();
-    merkeZielwahl();
-    stelleWiederHer();
-    m_fertig = true;
-    (void)m_gemerkt.schreibe();
+    haltMeasurement();
+    rememberTargetChoice();
+    redo();
+    m_done = true;
+    (void)m_remembered.write();
     QDialog::reject();
 }
 
@@ -560,98 +560,98 @@ void LautheitsDialog::reject()
 // Messen (G5-3 a)
 // =============================================================================
 
-void LautheitsDialog::misseNaechste()
+void LoudnessDialog::measureNext()
 {
-    if (m_laeuft || m_fertig) return;
-    while (!m_warten.empty())
+    if (m_running || m_done) return;
+    while (!m_waiting.empty())
     {
-        const AbgleichZeile was = m_warten.front();
-        m_warten.erase(m_warten.begin());
+        const MatchingRow was = m_waiting.front();
+        m_waiting.erase(m_waiting.begin());
         // ein Song, den LumiViz schon kennt
         if (!was.loop)
-            if (const std::optional<audio::Loudness> da = m_gemerkt.hole(was.datei, was.einsatzMs, was.dauerMs, m_rate))
+            if (const std::optional<audio::Loudness> da = m_remembered.hole(was.file, was.onsetMs, was.durationMs, m_rate))
             {
-                nimmErgebnis(was, da);
+                takeResult(was, da);
                 continue;
             }
         if (m_engine == nullptr)
         {
-            nimmErgebnis(was, std::nullopt);
+            takeResult(was, std::nullopt);
             continue;
         }
         // ein Loop: im Thread der Oberflaeche vorbereiten, im eigenen Thread rechnen
-        std::shared_ptr<const loop::Program> programm;
+        std::shared_ptr<const loop::Program> program;
         if (was.loop)
         {
-            programm = bereiteLoopVor(was.datei, *m_engine, m_rate);
-            if (programm == nullptr)
+            program = prepareLoop(was.file, *m_engine, m_rate);
+            if (program == nullptr)
             {
-                nimmErgebnis(was, std::nullopt);
+                takeResult(was, std::nullopt);
                 continue;
             }
         }
-        m_inArbeit = was;
-        m_laeuft = true;
-        const int nr = ++m_lauf;
-        m_prozent->store(0);
-        m_abbruch = std::make_shared<std::atomic<bool>>(false);
+        m_inProgress = was;
+        m_running = true;
+        const int nr = ++m_runId;
+        m_percent->store(0);
+        m_cancel = std::make_shared<std::atomic<bool>>(false);
         IAudioEngine* engine = m_engine;
         const int rate = m_rate;
-        auto abbruch = m_abbruch;
-        auto prozent = m_prozent;
-        m_faden = std::thread([this, nr, was, programm, engine, rate, abbruch, prozent] {
-            const MessFortschritt melde = [abbruch, prozent](double anteil) {
-                prozent->store(static_cast<int>(anteil * 100.0));
-                return !abbruch->load();
+        auto cancel = m_cancel;
+        auto percent = m_percent;
+        m_thread = std::thread([this, nr, was, program, engine, rate, cancel, percent] {
+            const MeasurementProgress notify = [cancel, percent](double share) {
+                percent->store(static_cast<int>(share * 100.0));
+                return !cancel->load();
             };
-            std::optional<audio::Loudness> ergebnis = was.loop
-                                                   ? messeLoop(programm, rate, melde)
-                                                   : messeSong(*engine, was.datei, was.einsatzMs, was.dauerMs, rate, melde);
-            if (abbruch->load()) return;
+            std::optional<audio::Loudness> result = was.loop
+                                                   ? measureLoop(program, rate, notify)
+                                                   : measureSong(*engine, was.file, was.onsetMs, was.durationMs, rate, notify);
+            if (cancel->load()) return;
             QMetaObject::invokeMethod(
                 this,
-                [this, nr, was, ergebnis] {
+                [this, nr, was, result] {
                     // abgebrochen und schon eine neue Messung unterwegs: gilt nicht
-                    if (nr != m_lauf || !m_laeuft) return;
-                    if (m_faden.joinable()) m_faden.join();
-                    m_laeuft = false;
-                    nimmErgebnis(was, ergebnis);
-                    misseNaechste();
+                    if (nr != m_runId || !m_running) return;
+                    if (m_thread.joinable()) m_thread.join();
+                    m_running = false;
+                    takeResult(was, result);
+                    measureNext();
                 },
                 Qt::QueuedConnection);
         });
-        zeigeAlles();
+        showAll();
         return;
     }
-    (void)m_gemerkt.schreibe();
-    zeigeAlles();
-    Q_EMIT messungFertig();
+    (void)m_remembered.write();
+    showAll();
+    Q_EMIT measurementDone();
 }
 
-void LautheitsDialog::nimmErgebnis(const AbgleichZeile& was, std::optional<audio::Loudness> ergebnis)
+void LoudnessDialog::takeResult(const MatchingRow& was, std::optional<audio::Loudness> result)
 {
-    if (ergebnis.has_value() && !was.loop) m_gemerkt.merke(was.datei, was.einsatzMs, was.dauerMs, m_rate, *ergebnis);
-    for (AbgleichZeile& z : m_abgleich.zeilen())
+    if (result.has_value() && !was.loop) m_remembered.remember(was.file, was.onsetMs, was.durationMs, m_rate, *result);
+    for (MatchingRow& z : m_matching.rows())
     {
-        if (!z.gleicherClip(was)) continue;
-        z.messung = ergebnis;
-        z.gemessenFehlgeschlagen = !ergebnis.has_value();
+        if (!z.isSameClip(was)) continue;
+        z.measurement = result;
+        z.measurementFailed = !result.has_value();
     }
     // solange niemand ein Ziel gewaehlt hat, ist es der lauteste (L3 a)
-    if (!m_zielVonHand)
+    if (!m_targetByHand)
     {
-        const int laut = m_abgleich.lauteste();
-        if (laut >= 0) m_abgleich.setzeZiel(laut);
+        const int loudness = m_matching.loudest();
+        if (loudness >= 0) m_matching.setTarget(loudness);
     }
-    zeigeAlles();
+    showAll();
 }
 
-void LautheitsDialog::halteMessungAn()
+void LoudnessDialog::haltMeasurement()
 {
-    if (m_abbruch != nullptr) m_abbruch->store(true);
-    if (m_faden.joinable()) m_faden.join();
-    m_laeuft = false;
-    ++m_lauf;  // ein schon geschicktes Ergebnis gilt nicht mehr
+    if (m_cancel != nullptr) m_cancel->store(true);
+    if (m_thread.joinable()) m_thread.join();
+    m_running = false;
+    ++m_runId;  // ein schon geschicktes Ergebnis gilt nicht mehr
 }
 
 }  // namespace lumi::composer

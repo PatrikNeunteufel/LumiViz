@@ -15,56 +15,56 @@ namespace lumi::ui
 namespace
 {
 
-MenueBeobachter& menueBeobachter()
+MenuObserver& menuObserver()
 {
-    static MenueBeobachter beobachter;
-    return beobachter;
+    static MenuObserver observer;
+    return observer;
 }
 
-DialogBeobachter& dialogBeobachter()
+DialogObserver& dialogObserver()
 {
-    static DialogBeobachter beobachter;
-    return beobachter;
+    static DialogObserver observer;
+    return observer;
 }
 
 }  // namespace
 
-QAction* zeigeMenue(QMenu& menue, const QPoint& global)
+QAction* showMenu(QMenu& menu, const QPoint& global)
 {
-    if (!menueBeobachter()) return menue.exec(global);
-    QAction* gewaehlt = menueBeobachter()(menue);
+    if (!menuObserver()) return menu.exec(global);
+    QAction* selected = menuObserver()(menu);
     // wie exec: eine graue oder fremde Aktion loest nichts aus
-    if (gewaehlt != nullptr && gewaehlt->isEnabled()) gewaehlt->trigger();
-    return gewaehlt;
+    if (selected != nullptr && selected->isEnabled()) selected->trigger();
+    return selected;
 }
 
-int fuehreDialogAus(QDialog& dialog)
+int executeDialog(QDialog& dialog)
 {
-    if (!dialogBeobachter()) return dialog.exec();
-    return dialogBeobachter()(dialog);
+    if (!dialogObserver()) return dialog.exec();
+    return dialogObserver()(dialog);
 }
 
-QString frageText(QWidget* parent, const QString& titel, const QString& frage, const QString& vorgabe, bool* ok)
+QString askText(QWidget* parent, const QString& title, const QString& prompt, const QString& defaultValue, bool* ok)
 {
     QInputDialog dialog(parent);
     dialog.setObjectName(QStringLiteral("textQuestion"));
-    dialog.setWindowTitle(titel);
-    dialog.setLabelText(frage);
+    dialog.setWindowTitle(title);
+    dialog.setLabelText(prompt);
     dialog.setInputMode(QInputDialog::TextInput);
-    dialog.setTextValue(vorgabe);
-    const bool angenommen = fuehreDialogAus(dialog) == QDialog::Accepted;
-    if (ok != nullptr) *ok = angenommen;
-    return angenommen ? dialog.textValue() : QString();
+    dialog.setTextValue(defaultValue);
+    const bool accepted = executeDialog(dialog) == QDialog::Accepted;
+    if (ok != nullptr) *ok = accepted;
+    return accepted ? dialog.textValue() : QString();
 }
 
-void setzeMenueBeobachterFuerTests(MenueBeobachter beobachter)
+void setMenuObserverForTests(MenuObserver observer)
 {
-    menueBeobachter() = std::move(beobachter);
+    menuObserver() = std::move(observer);
 }
 
-void setzeDialogBeobachterFuerTests(DialogBeobachter beobachter)
+void setDialogObserverForTests(DialogObserver observer)
 {
-    dialogBeobachter() = std::move(beobachter);
+    dialogObserver() = std::move(observer);
 }
 
 }  // namespace lumi::ui

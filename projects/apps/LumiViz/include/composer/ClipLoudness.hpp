@@ -33,55 +33,55 @@ namespace lumi::composer
 {
 
 /// Meldet den Fortschritt einer Messung, 0…1; false = abbrechen.
-using MessFortschritt = std::function<bool(double anteil)>;
+using MeasurementProgress = std::function<bool(double share)>;
 
 /// Einen Song messen: `dauerMs` ab `einsatzMs` (0 = bis zum Ende), in `rate`.
 /// nullopt = nicht lesbar oder abgebrochen. Darf in einem eigenen Thread laufen.
-[[nodiscard]] std::optional<audio::Loudness> messeSong(IAudioEngine& engine, const QString& datei, std::int64_t einsatzMs,
-                                                std::int64_t dauerMs, int rate, const MessFortschritt& fortschritt);
+[[nodiscard]] std::optional<audio::Loudness> measureSong(IAudioEngine& engine, const QString& file, std::int64_t onsetMs,
+                                                std::int64_t durationMs, int rate, const MeasurementProgress& progress);
 
 /// Einen Loop zum Messen vorbereiten: die Fassung, die das Loop-Panel offen
 /// hat, sonst die Datei; mit seinen Klaengen in `rate`. nullptr = kein Loop
 /// oder nichts zu spielen. **Nur im Thread der Oberflaeche.**
-[[nodiscard]] std::shared_ptr<const loop::Program> bereiteLoopVor(const QString& datei, IAudioEngine& engine,
+[[nodiscard]] std::shared_ptr<const loop::Program> prepareLoop(const QString& file, IAudioEngine& engine,
                                                                    int rate);
 
 /// Einen vorbereiteten Loop messen: zwei Durchlaeufe, gemessen der zweite.
 /// Ohne Engine; darf in einem eigenen Thread laufen. Ein Programm aus
 /// `bereiteLoopVor` misst **einmal** — das Gedaechtnis seiner Effekte gehoert
 /// dieser Messung; fuer eine neue Messung neu vorbereiten.
-[[nodiscard]] std::optional<audio::Loudness> messeLoop(const std::shared_ptr<const loop::Program>& programm, int rate,
-                                                const MessFortschritt& fortschritt);
+[[nodiscard]] std::optional<audio::Loudness> measureLoop(const std::shared_ptr<const loop::Program>& program, int rate,
+                                                const MeasurementProgress& progress);
 
 /// Gemessene Songs, gemerkt in einer Datei (G5-3 a) — auch ueber einen
 /// Neustart. Ein Eintrag gilt, solange Groesse und Aenderungszeit der Datei
 /// gleich sind; Loops werden nie gemerkt. Nur im Thread der Oberflaeche.
-class SongLautheiten
+class SongLoudnesses
 {
 public:
     /// Die Datei im Cache-Ordner des Benutzers.
-    [[nodiscard]] static QString standardDatei();
+    [[nodiscard]] static QString defaultFile();
     /// Fuer Tests eine andere Datei; leer = wieder die Vorgabe.
-    static void setzeDateiFuerTests(const QString& datei);
+    static void setFileForTests(const QString& file);
 
-    SongLautheiten();
-    explicit SongLautheiten(QString datei);
+    SongLoudnesses();
+    explicit SongLoudnesses(QString file);
 
-    [[nodiscard]] std::optional<audio::Loudness> hole(const QString& song, std::int64_t einsatzMs, std::int64_t dauerMs,
+    [[nodiscard]] std::optional<audio::Loudness> hole(const QString& song, std::int64_t onsetMs, std::int64_t durationMs,
                                                int rate) const;
-    void merke(const QString& song, std::int64_t einsatzMs, std::int64_t dauerMs, int rate, const audio::Loudness& wert);
+    void remember(const QString& song, std::int64_t onsetMs, std::int64_t durationMs, int rate, const audio::Loudness& value);
     /// Die Eintraege zu diesem Song vergessen (Measure again).
-    void vergiss(const QString& song);
+    void forget(const QString& song);
     /// Schreiben, wenn sich etwas geaendert hat. false = nicht zu schreiben.
-    bool schreibe();
-    [[nodiscard]] int anzahl() const { return static_cast<int>(m_werte.size()); }
+    bool write();
+    [[nodiscard]] int count() const { return static_cast<int>(m_values.size()); }
 
 private:
-    [[nodiscard]] static QString schluessel(const QString& song, std::int64_t einsatzMs, std::int64_t dauerMs,
+    [[nodiscard]] static QString key(const QString& song, std::int64_t onsetMs, std::int64_t durationMs,
                                             int rate);
-    QString m_datei;
-    std::map<QString, audio::Loudness> m_werte;
-    bool m_geaendert = false;
+    QString m_file;
+    std::map<QString, audio::Loudness> m_values;
+    bool m_changed = false;
 };
 
 }  // namespace lumi::composer

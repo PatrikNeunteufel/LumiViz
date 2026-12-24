@@ -61,7 +61,7 @@ struct FreezeMarker
     [[nodiscard]] bool operator==(const FreezeMarker&) const = default;
 };
 
-class BarRuler : public lumi::ui::Achse
+class BarRuler : public lumi::ui::Axis
 {
     Q_OBJECT
 
@@ -225,7 +225,7 @@ public:
     [[nodiscard]] int channelTarget() const { return m_channelTarget; }
 
     // --- Geometry (also for tests) ----------------------------------------
-    [[nodiscard]] int xOfBar(int bar) const { return xVon(bar * kTicksPerBar); }
+    [[nodiscard]] int xOfBar(int bar) const { return xOf(bar * kTicksPerBar); }
     /// The bar in which `x` lies (0 = the first).
     [[nodiscard]] int barAt(int x) const;
     /// The channel of the row under `y`; -1 = none (ruler, the row for a

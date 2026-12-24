@@ -157,7 +157,7 @@ public:
      *        was der Konstruktor bekam: der Composer holt sich darueber Player
      *        und Audio-Engine, auch wenn sein Panel nie offen war.
      */
-    [[nodiscard]] ServiceContainer& dienste() { return services(); }
+    [[nodiscard]] ServiceContainer& serviceContainer() { return services(); }
 
     /**
      * @brief Composer-Naht R3 (docs/ui/Composer_Konzept.md §12.2): eine
@@ -170,8 +170,8 @@ public:
      *
      * @warning Zugriffe auf bildquelle() nur unter renderMutex().
      */
-    void setBildquelle(std::unique_ptr<IVisualizer> quelle);
-    [[nodiscard]] IVisualizer* bildquelle() const { return m_bildquelle.get(); }
+    void setImageSource(std::unique_ptr<IVisualizer> source);
+    [[nodiscard]] IVisualizer* imageSource() const { return m_imageSource.get(); }
 
     // =========================================================================
     // Frame Pacing
@@ -309,5 +309,5 @@ private:
 
     /// Composer-Naht R3: Bildquelle (hier im Besitz; GL-Lebenszyklus auf dem
     /// Render-Thread). Leer = der Visualizer liefert das Bild.
-    std::unique_ptr<IVisualizer> m_bildquelle;
+    std::unique_ptr<IVisualizer> m_imageSource;
 };

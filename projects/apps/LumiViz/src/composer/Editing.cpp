@@ -18,151 +18,151 @@ namespace
 using Clips = std::vector<VisualClip>;
 
 /// Der Kanal und sein Clip — nullptr, wenn es einen davon nicht gibt.
-Clips* clipsVon(Komposition& komposition, int kanal, int clip)
+Clips* clipsOf(Composition& composition, int channel, int clip)
 {
-    if (kanal < 0 || kanal >= static_cast<int>(komposition.kanaele.size())) return nullptr;
-    Kanal& k = komposition.kanaele[static_cast<std::size_t>(kanal)];
+    if (channel < 0 || channel >= static_cast<int>(composition.channels.size())) return nullptr;
+    Channel& k = composition.channels[static_cast<std::size_t>(channel)];
     if (clip < 0 || clip >= static_cast<int>(k.clips.size())) return nullptr;
     return &k.clips;
 }
 
-void verschiebeUm(VisualClip& clip, std::int64_t delta)
+void moveBy(VisualClip& clip, std::int64_t delta)
 {
     clip.startMs += delta;
-    clip.endeMs += delta;
+    clip.endMs += delta;
 }
 
 /// Anhalten: der Start, der `wunsch` am naechsten liegt und an dem ein Clip
 /// der Laenge `dauer` zwischen die anderen passt. Hinter dem letzten ist immer Platz.
-std::int64_t naechsterPlatz(const Clips& andere, std::int64_t wunsch, std::int64_t dauer)
+std::int64_t nearestSlot(const Clips& other, std::int64_t request, std::int64_t duration)
 {
-    std::int64_t bester = -1;
-    std::int64_t abstand = std::numeric_limits<std::int64_t>::max();
-    const auto pruefe = [&](std::int64_t von, std::int64_t bis) {
-        if (bis - von < dauer) return;
-        const std::int64_t platz = std::clamp(wunsch, von, bis - dauer);
-        const std::int64_t a = std::llabs(platz - wunsch);
-        if (a < abstand)
+    std::int64_t best = -1;
+    std::int64_t distance = std::numeric_limits<std::int64_t>::max();
+    const auto check = [&](std::int64_t from, std::int64_t to) {
+        if (to - from < duration) return;
+        const std::int64_t slot = std::clamp(request, from, to - duration);
+        const std::int64_t a = std::llabs(slot - request);
+        if (a < distance)
         {
-            abstand = a;
-            bester = platz;
+            distance = a;
+            best = slot;
         }
     };
-    std::int64_t frei = 0;
-    for (const VisualClip& o : andere)
+    std::int64_t free = 0;
+    for (const VisualClip& o : other)
     {
-        pruefe(frei, o.startMs);
-        frei = std::max(frei, o.endeMs);
+        check(free, o.startMs);
+        free = std::max(free, o.endMs);
     }
-    const std::int64_t hinten = std::max(wunsch, frei);
-    if (bester < 0 || std::llabs(hinten - wunsch) < abstand) bester = hinten;
-    return bester;
+    const std::int64_t back = std::max(request, free);
+    if (best < 0 || std::llabs(back - request) < distance) best = back;
+    return best;
 }
 
 /// Kuerzen: alles, was in [von, bis) liegt, weicht. Von einem Clip, der den
 /// Bereich ganz umschliesst, bleibt der vordere Teil.
-void kuerze(Clips& andere, std::int64_t von, std::int64_t bis)
+void shorten(Clips& other, std::int64_t from, std::int64_t to)
 {
-    for (VisualClip& o : andere)
+    for (VisualClip& o : other)
     {
-        if (o.endeMs <= von || o.startMs >= bis) continue;
-        if (o.startMs < von)
-            setzeGrenzen(o, o.startMs, von);
-        else if (o.endeMs > bis)
-            setzeGrenzen(o, bis, o.endeMs);
+        if (o.endMs <= from || o.startMs >= to) continue;
+        if (o.startMs < from)
+            setLimits(o, o.startMs, from);
+        else if (o.endMs > to)
+            setLimits(o, to, o.endMs);
         else
-            o.endeMs = o.startMs;  // ganz ueberdeckt
+            o.endMs = o.startMs;  // ganz ueberdeckt
     }
-    andere.erase(std::remove_if(andere.begin(), andere.end(),
-                                [](const VisualClip& o) { return o.dauerMs() < kMinClipMs; }),
-                 andere.end());
+    other.erase(std::remove_if(other.begin(), other.end(),
+                                [](const VisualClip& o) { return o.durationMs() < kMinClipMs; }),
+                 other.end());
 }
 
 /// Schieben nach links: die ersten `n` Clips liegen links der Kante `grenze`
 /// und weichen ihr aus. Liefert, um wie viel die Kante nach rechts ruecken
 /// muss, weil am Anfang der Zeitachse kein Platz mehr war.
-std::int64_t schiebeLinks(Clips& andere, int n, std::int64_t grenze)
+std::int64_t pushLeft(Clips& other, int n, std::int64_t limit)
 {
-    int geschoben = 0;
+    int pushed = 0;
     for (int i = n - 1; i >= 0; --i)
     {
-        VisualClip& o = andere[static_cast<std::size_t>(i)];
-        if (o.endeMs <= grenze) break;
-        verschiebeUm(o, grenze - o.endeMs);
-        grenze = o.startMs;
-        ++geschoben;
+        VisualClip& o = other[static_cast<std::size_t>(i)];
+        if (o.endMs <= limit) break;
+        moveBy(o, limit - o.endMs);
+        limit = o.startMs;
+        ++pushed;
     }
-    if (geschoben == 0) return 0;
-    const std::int64_t vorn = andere[static_cast<std::size_t>(n - geschoben)].startMs;
-    if (vorn >= 0) return 0;
-    for (int i = n - geschoben; i < n; ++i) verschiebeUm(andere[static_cast<std::size_t>(i)], -vorn);
-    return -vorn;
+    if (pushed == 0) return 0;
+    const std::int64_t front = other[static_cast<std::size_t>(n - pushed)].startMs;
+    if (front >= 0) return 0;
+    for (int i = n - pushed; i < n; ++i) moveBy(other[static_cast<std::size_t>(i)], -front);
+    return -front;
 }
 
 /// Schieben nach rechts: die Clips ab Platz `n` weichen der Kante `grenze` aus.
-void schiebeRechts(Clips& andere, int n, std::int64_t grenze)
+void pushRight(Clips& other, int n, std::int64_t limit)
 {
-    for (int i = n; i < static_cast<int>(andere.size()); ++i)
+    for (int i = n; i < static_cast<int>(other.size()); ++i)
     {
-        VisualClip& o = andere[static_cast<std::size_t>(i)];
-        if (o.startMs >= grenze) break;
-        verschiebeUm(o, grenze - o.startMs);
-        grenze = o.endeMs;
+        VisualClip& o = other[static_cast<std::size_t>(i)];
+        if (o.startMs >= limit) break;
+        moveBy(o, limit - o.startMs);
+        limit = o.endMs;
     }
 }
 
 /// Den bearbeiteten Clip wieder einsortieren; liefert seinen Platz.
-int setzeEin(Clips& andere, VisualClip ich)
+int insertInto(Clips& other, VisualClip self)
 {
-    const auto ort = std::find_if(andere.begin(), andere.end(), [&ich](const VisualClip& o) {
-        return o.startMs >= ich.startMs;
+    const auto place = std::find_if(other.begin(), other.end(), [&self](const VisualClip& o) {
+        return o.startMs >= self.startMs;
     });
-    const int platz = static_cast<int>(ort - andere.begin());
-    andere.insert(ort, std::move(ich));
-    return platz;
+    const int slot = static_cast<int>(place - other.begin());
+    other.insert(place, std::move(self));
+    return slot;
 }
 
 /// Den Clip `ich` (nicht in `andere`) an `start` legen, nach der Regel
 /// `stoss`. `links` = wie viele der anderen fuer das Schieben links von ihm
 /// liegen; -1 = aus der Lage bestimmen (die, deren Mitte vor seiner liegt).
-int platziere(Clips& andere, VisualClip ich, std::int64_t start, Stoss stoss, int links)
+int placeClip(Clips& other, VisualClip self, std::int64_t start, Collision impulse, int left)
 {
-    const std::int64_t dauer = ich.dauerMs();
-    if (links < 0)
+    const std::int64_t duration = self.durationMs();
+    if (left < 0)
     {
-        links = 0;
-        for (const VisualClip& o : andere)
-            if (o.startMs + o.endeMs < 2 * start + dauer) ++links;
+        left = 0;
+        for (const VisualClip& o : other)
+            if (o.startMs + o.endMs < 2 * start + duration) ++left;
     }
-    switch (stoss)
+    switch (impulse)
     {
-        case Stoss::Halten:
-            start = naechsterPlatz(andere, start, dauer);
+        case Collision::Hold:
+            start = nearestSlot(other, start, duration);
             break;
-        case Stoss::Kuerzen:
-            kuerze(andere, start, start + dauer);
+        case Collision::Shorten:
+            shorten(other, start, start + duration);
             break;
-        case Stoss::Schieben:
-            start += schiebeLinks(andere, links, start);
-            schiebeRechts(andere, links, start + dauer);
+        case Collision::Move:
+            start += pushLeft(other, left, start);
+            pushRight(other, left, start + duration);
             break;
     }
-    ich.startMs = start;
-    ich.endeMs = start + dauer;
-    return setzeEin(andere, std::move(ich));
+    self.startMs = start;
+    self.endMs = start + duration;
+    return insertInto(other, std::move(self));
 }
 
 /// Eine gesetzte Laenge waechst mit, wenn ein Clip ueber sie hinausragt.
-void passeLaengeAn(Komposition& komposition)
+void adjustLength(Composition& composition)
 {
-    if (komposition.laengeMs <= 0) return;
-    for (const Kanal& k : komposition.kanaele)
+    if (composition.lengthMs <= 0) return;
+    for (const Channel& k : composition.channels)
         for (const VisualClip& c : k.clips)
-            komposition.laengeMs = std::max(komposition.laengeMs, c.endeMs);
+            composition.lengthMs = std::max(composition.lengthMs, c.endMs);
 }
 }  // namespace
 
-void setzeGrenzen(VisualClip& clip, std::int64_t startMs, std::int64_t endeMs)
+void setLimits(VisualClip& clip, std::int64_t startMs, std::int64_t endMs)
 {
     // Die Blenden haengen an ihren Kanten, die Stuecke an ihrem Anteil — und
     // alle behalten ihre eingestellte Weite (Entscheid Patrik S96). Was nicht
@@ -170,100 +170,100 @@ void setzeGrenzen(VisualClip& clip, std::int64_t startMs, std::int64_t endeMs)
     // Ton: wird vorn etwas weggenommen, beginnt der Song entsprechend spaeter —
     // was bleibt, ist an derselben Stelle zu hoeren. (Am Bild zaehlt der
     // Einsatz nicht; `richte` und die Datei kennen ihn dort nicht.)
-    clip.einsatzMs = std::max<std::int64_t>(0, clip.einsatzMs + (startMs - clip.startMs));
+    clip.onsetMs = std::max<std::int64_t>(0, clip.onsetMs + (startMs - clip.startMs));
     clip.startMs = startMs;
-    clip.endeMs = startMs + std::max<std::int64_t>(0, endeMs - startMs);
+    clip.endMs = startMs + std::max<std::int64_t>(0, endMs - startMs);
 }
 
-int verschiebeClip(Komposition& komposition, int kanal, int clip, std::int64_t neuerStartMs,
-                   Stoss stoss)
+int moveClip(Composition& composition, int channel, int clip, std::int64_t newStartMs,
+                   Collision impulse)
 {
-    return versetzeClip(komposition, kanal, clip, kanal, neuerStartMs, stoss);
+    return shiftClip(composition, channel, clip, channel, newStartMs, impulse);
 }
 
-int versetzeClip(Komposition& komposition, int vonKanal, int clip, int nachKanal,
-                 std::int64_t neuerStartMs, Stoss stoss)
+int shiftClip(Composition& composition, int fromChannel, int clip, int toChannel,
+                 std::int64_t newStartMs, Collision impulse)
 {
-    Clips* quelle = clipsVon(komposition, vonKanal, clip);
-    if (quelle == nullptr) return -1;
+    Clips* source = clipsOf(composition, fromChannel, clip);
+    if (source == nullptr) return -1;
     // ein Clip wechselt nur in einen Kanal seiner Art: Bild zu Bild, Ton zu Ton
-    if (nachKanal < 0 || nachKanal >= static_cast<int>(komposition.kanaele.size()) ||
-        komposition.kanaele[static_cast<std::size_t>(nachKanal)].art !=
-            komposition.kanaele[static_cast<std::size_t>(vonKanal)].art)
+    if (toChannel < 0 || toChannel >= static_cast<int>(composition.channels.size()) ||
+        composition.channels[static_cast<std::size_t>(toChannel)].art !=
+            composition.channels[static_cast<std::size_t>(fromChannel)].art)
         return -1;
-    VisualClip ich = (*quelle)[static_cast<std::size_t>(clip)];
-    quelle->erase(quelle->begin() + clip);
-    Clips* clips = &komposition.kanaele[static_cast<std::size_t>(nachKanal)].clips;
+    VisualClip self = (*source)[static_cast<std::size_t>(clip)];
+    source->erase(source->begin() + clip);
+    Clips* clips = &composition.channels[static_cast<std::size_t>(toChannel)].clips;
 
     // Im eigenen Kanal liegen links die bisherigen Vorgaenger.
-    const int platz = platziere(*clips, std::move(ich), std::max<std::int64_t>(0, neuerStartMs),
-                                stoss, nachKanal == vonKanal ? clip : -1);
-    passeLaengeAn(komposition);
-    return platz;
+    const int slot = placeClip(*clips, std::move(self), std::max<std::int64_t>(0, newStartMs),
+                                impulse, toChannel == fromChannel ? clip : -1);
+    adjustLength(composition);
+    return slot;
 }
 
-int zieheKante(Komposition& komposition, int kanal, int clip, bool links, std::int64_t zeitMs,
-               Stoss stoss)
+int dragEdge(Composition& composition, int channel, int clip, bool left, std::int64_t timeMs,
+               Collision impulse)
 {
-    Clips* clips = clipsVon(komposition, kanal, clip);
+    Clips* clips = clipsOf(composition, channel, clip);
     if (clips == nullptr) return -1;
-    VisualClip ich = (*clips)[static_cast<std::size_t>(clip)];
+    VisualClip self = (*clips)[static_cast<std::size_t>(clip)];
     clips->erase(clips->begin() + clip);
     // Ton: der Clip zeigt nie mehr, als der Song hat — nach vorn nicht vor den
     // Anfang des Songs, nach hinten nicht hinter seinen Schluss
-    const bool ton = komposition.kanaele[static_cast<std::size_t>(kanal)].art == KanalArt::Audio;
-    if (ton)
+    const bool tone = composition.channels[static_cast<std::size_t>(channel)].art == ChannelKind::Audio;
+    if (tone)
     {
-        if (links)
-            zeitMs = std::max(zeitMs, ich.startMs - ich.einsatzMs);
-        else if (ich.quellMs > 0)
-            zeitMs = std::min(zeitMs, ich.startMs + (ich.quellMs - ich.einsatzMs));
+        if (left)
+            timeMs = std::max(timeMs, self.startMs - self.onsetMs);
+        else if (self.quellMs > 0)
+            timeMs = std::min(timeMs, self.startMs + (self.quellMs - self.onsetMs));
     }
 
-    if (links)
+    if (left)
     {
-        std::int64_t t = std::clamp<std::int64_t>(zeitMs, 0, ich.endeMs - kMinClipMs);
-        switch (stoss)
+        std::int64_t t = std::clamp<std::int64_t>(timeMs, 0, self.endMs - kMinClipMs);
+        switch (impulse)
         {
-            case Stoss::Halten:
-                if (clip > 0) t = std::max(t, (*clips)[static_cast<std::size_t>(clip - 1)].endeMs);
+            case Collision::Hold:
+                if (clip > 0) t = std::max(t, (*clips)[static_cast<std::size_t>(clip - 1)].endMs);
                 break;
-            case Stoss::Kuerzen:
-                kuerze(*clips, t, ich.endeMs);
+            case Collision::Shorten:
+                shorten(*clips, t, self.endMs);
                 break;
-            case Stoss::Schieben:
-                t += schiebeLinks(*clips, clip, t);
-                t = std::min(t, ich.endeMs - kMinClipMs);
+            case Collision::Move:
+                t += pushLeft(*clips, clip, t);
+                t = std::min(t, self.endMs - kMinClipMs);
                 break;
         }
-        setzeGrenzen(ich, t, ich.endeMs);
+        setLimits(self, t, self.endMs);
     }
     else
     {
-        std::int64_t t = std::max(zeitMs, ich.startMs + kMinClipMs);
-        switch (stoss)
+        std::int64_t t = std::max(timeMs, self.startMs + kMinClipMs);
+        switch (impulse)
         {
-            case Stoss::Halten:
+            case Collision::Hold:
                 if (clip < static_cast<int>(clips->size()))
                     t = std::min(t, (*clips)[static_cast<std::size_t>(clip)].startMs);
                 break;
-            case Stoss::Kuerzen:
-                kuerze(*clips, ich.startMs, t);
+            case Collision::Shorten:
+                shorten(*clips, self.startMs, t);
                 break;
-            case Stoss::Schieben:
-                schiebeRechts(*clips, clip, t);
+            case Collision::Move:
+                pushRight(*clips, clip, t);
                 break;
         }
-        setzeGrenzen(ich, ich.startMs, t);
+        setLimits(self, self.startMs, t);
     }
-    const int platz = setzeEin(*clips, std::move(ich));
-    passeLaengeAn(komposition);
-    return platz;
+    const int slot = insertInto(*clips, std::move(self));
+    adjustLength(composition);
+    return slot;
 }
 
-bool loescheClip(Komposition& komposition, int kanal, int clip)
+bool deleteClip(Composition& composition, int channel, int clip)
 {
-    Clips* clips = clipsVon(komposition, kanal, clip);
+    Clips* clips = clipsOf(composition, channel, clip);
     if (clips == nullptr) return false;
     clips->erase(clips->begin() + clip);
     return true;
@@ -273,350 +273,350 @@ namespace
 {
 /// Einen neuen Clip in einen Kanal der Art `art` legen — der gemeinsame Weg
 /// fuer Presets und Songs.
-int fuegeEin(Komposition& komposition, int kanal, KanalArt art, const QString& datei,
-             std::int64_t startMs, std::int64_t dauerMs, std::int64_t quellMs, Stoss stoss);
+int insert(Composition& composition, int channel, ChannelKind art, const QString& file,
+             std::int64_t startMs, std::int64_t durationMs, std::int64_t quellMs, Collision impulse);
 }  // namespace
 
-int fuegeClipEin(Komposition& komposition, int kanal, const QString& datei, std::int64_t startMs,
-                 std::int64_t dauerMs, Stoss stoss)
+int insertClip(Composition& composition, int channel, const QString& file, std::int64_t startMs,
+                 std::int64_t durationMs, Collision impulse)
 {
-    return fuegeEin(komposition, kanal, KanalArt::Visual, datei, startMs, dauerMs, 0, stoss);
+    return insert(composition, channel, ChannelKind::Visual, file, startMs, durationMs, 0, impulse);
 }
 
-int fuegeSongEin(Komposition& komposition, int kanal, const QString& datei, std::int64_t startMs,
-                 std::int64_t songMs, Stoss stoss)
+int insertSong(Composition& composition, int channel, const QString& file, std::int64_t startMs,
+                 std::int64_t songMs, Collision impulse)
 {
     // ohne bekannte Laenge: so lang wie ein neuer Bild-Clip. Ein Loop ist zu
     // Beginn einen Durchlauf lang (`songMs`) und laesst sich beliebig laenger
     // ziehen: er traegt keine Song-Laenge.
-    return fuegeEin(komposition, kanal, KanalArt::Audio, datei, startMs, songMs > 0 ? songMs : kNeuerClipMs,
-                    istLoop(datei) ? 0 : std::max<std::int64_t>(0, songMs), stoss);
+    return insert(composition, channel, ChannelKind::Audio, file, startMs, songMs > 0 ? songMs : kNewClipMs,
+                    isLoop(file) ? 0 : std::max<std::int64_t>(0, songMs), impulse);
 }
 
 namespace
 {
-int fuegeEin(Komposition& komposition, int kanal, KanalArt art, const QString& datei,
-             std::int64_t startMs, std::int64_t dauerMs, std::int64_t quellMs, Stoss stoss)
+int insert(Composition& composition, int channel, ChannelKind art, const QString& file,
+             std::int64_t startMs, std::int64_t durationMs, std::int64_t quellMs, Collision impulse)
 {
-    if (kanal < 0 || kanal >= static_cast<int>(komposition.kanaele.size())) return -1;
-    Kanal& k = komposition.kanaele[static_cast<std::size_t>(kanal)];
+    if (channel < 0 || channel >= static_cast<int>(composition.channels.size())) return -1;
+    Channel& k = composition.channels[static_cast<std::size_t>(channel)];
     if (k.art != art) return -1;
 
     std::int64_t start = std::max<std::int64_t>(0, startMs);
-    std::int64_t dauer = std::max(dauerMs, kMinClipMs);
-    if (stoss == Stoss::Halten)
+    std::int64_t duration = std::max(durationMs, kMinClipMs);
+    if (impulse == Collision::Hold)
     {
         // Faellt der Clip in freie Flaeche, reicht er hoechstens bis zum naechsten Clip.
-        bool frei = true;
-        std::int64_t naechster = std::numeric_limits<std::int64_t>::max();
+        bool free = true;
+        std::int64_t next = std::numeric_limits<std::int64_t>::max();
         for (const VisualClip& o : k.clips)
         {
-            if (o.startMs <= start && start < o.endeMs) frei = false;
-            if (o.startMs > start) naechster = std::min(naechster, o.startMs);
+            if (o.startMs <= start && start < o.endMs) free = false;
+            if (o.startMs > start) next = std::min(next, o.startMs);
         }
-        if (frei && naechster - start >= kMinClipMs) dauer = std::min(dauer, naechster - start);
+        if (free && next - start >= kMinClipMs) duration = std::min(duration, next - start);
     }
-    VisualClip neu;
-    neu.datei = datei;
-    neu.startMs = start;
-    neu.endeMs = start + dauer;
-    neu.quellMs = quellMs;
-    const int platz = platziere(k.clips, std::move(neu), start, stoss, -1);
-    passeLaengeAn(komposition);
-    return platz;
+    VisualClip fresh;
+    fresh.file = file;
+    fresh.startMs = start;
+    fresh.endMs = start + duration;
+    fresh.quellMs = quellMs;
+    const int slot = placeClip(k.clips, std::move(fresh), start, impulse, -1);
+    adjustLength(composition);
+    return slot;
 }
 }  // namespace
 
-int fuegeKopieEin(Komposition& komposition, int kanal, KanalArt art, const Clip& vorlage,
-                  std::int64_t startMs, Stoss stoss)
+int insertCopy(Composition& composition, int channel, ChannelKind art, const Clip& templateValue,
+                  std::int64_t startMs, Collision impulse)
 {
-    if (kanal < 0 || kanal >= static_cast<int>(komposition.kanaele.size())) return -1;
-    Kanal& k = komposition.kanaele[static_cast<std::size_t>(kanal)];
+    if (channel < 0 || channel >= static_cast<int>(composition.channels.size())) return -1;
+    Channel& k = composition.channels[static_cast<std::size_t>(channel)];
     if (k.art != art) return -1;
     // Blenden haengen an den Kanten, Stuecke an ihrem Anteil, der Einsatz am
     // Song: alles zieht mit dem Clip um, wenn nur Start und Ende wandern.
-    Clip neu = vorlage;
-    const std::int64_t dauer = std::max(vorlage.dauerMs(), kMinClipMs);
+    Clip fresh = templateValue;
+    const std::int64_t duration = std::max(templateValue.durationMs(), kMinClipMs);
     const std::int64_t start = std::max<std::int64_t>(0, startMs);
-    neu.startMs = start;
-    neu.endeMs = start + dauer;
-    const int platz = platziere(k.clips, std::move(neu), start, stoss, -1);
-    passeLaengeAn(komposition);
-    return platz;
+    fresh.startMs = start;
+    fresh.endMs = start + duration;
+    const int slot = placeClip(k.clips, std::move(fresh), start, impulse, -1);
+    adjustLength(composition);
+    return slot;
 }
 
-int fuegeKanalEin(Komposition& komposition, const QString& name, KanalArt art)
+int insertChannel(Composition& composition, const QString& name, ChannelKind art)
 {
-    Kanal neu;
-    neu.art = art;
-    neu.name = name;
-    if (neu.name.isEmpty())
+    Channel fresh;
+    fresh.art = art;
+    fresh.name = name;
+    if (fresh.name.isEmpty())
     {
         // Bild-Kanaele heissen CH1, CH2 ...; Ton-Kanaele A1, A2 ...
-        const QString muster = art == KanalArt::Audio ? QStringLiteral("A%1") : QStringLiteral("CH%1");
-        for (int n = 1; neu.name.isEmpty(); ++n)
+        const QString pattern = art == ChannelKind::Audio ? QStringLiteral("A%1") : QStringLiteral("CH%1");
+        for (int n = 1; fresh.name.isEmpty(); ++n)
         {
-            const QString kandidat = muster.arg(n);
-            const bool vergeben =
-                std::any_of(komposition.kanaele.begin(), komposition.kanaele.end(),
-                            [&kandidat](const Kanal& k) { return k.name == kandidat; });
-            if (!vergeben) neu.name = kandidat;
+            const QString candidate = pattern.arg(n);
+            const bool assign =
+                std::any_of(composition.channels.begin(), composition.channels.end(),
+                            [&candidate](const Channel& k) { return k.name == candidate; });
+            if (!assign) fresh.name = candidate;
         }
     }
     // S100 (Entscheid Patrik K1 b): die naechste freie Farbe der Reihe seiner Art
-    neu.farbe = komposition.freieFarbe(art);
-    komposition.kanaele.push_back(std::move(neu));
-    return static_cast<int>(komposition.kanaele.size()) - 1;
+    fresh.color = composition.freeColor(art);
+    composition.channels.push_back(std::move(fresh));
+    return static_cast<int>(composition.channels.size()) - 1;
 }
 
-bool loescheKanal(Komposition& komposition, int kanal)
+bool deleteChannel(Composition& composition, int channel)
 {
-    if (kanal < 0 || kanal >= static_cast<int>(komposition.kanaele.size())) return false;
-    komposition.kanaele.erase(komposition.kanaele.begin() + kanal);
+    if (channel < 0 || channel >= static_cast<int>(composition.channels.size())) return false;
+    composition.channels.erase(composition.channels.begin() + channel);
     return true;
 }
 
-bool verschiebeKanal(Komposition& komposition, int von, int nach)
+bool moveChannel(Composition& composition, int from, int to)
 {
-    const int anzahl = static_cast<int>(komposition.kanaele.size());
-    if (von < 0 || von >= anzahl || nach < 0 || nach >= anzahl || von == nach) return false;
-    auto& k = komposition.kanaele;
-    if (von < nach)
-        std::rotate(k.begin() + von, k.begin() + von + 1, k.begin() + nach + 1);
+    const int count = static_cast<int>(composition.channels.size());
+    if (from < 0 || from >= count || to < 0 || to >= count || from == to) return false;
+    auto& k = composition.channels;
+    if (from < to)
+        std::rotate(k.begin() + from, k.begin() + from + 1, k.begin() + to + 1);
     else
-        std::rotate(k.begin() + nach, k.begin() + von, k.begin() + von + 1);
+        std::rotate(k.begin() + to, k.begin() + from, k.begin() + from + 1);
     return true;
 }
 
-bool nachArtSortiert(const Komposition& komposition, bool bildZuerst)
+bool isSortedByKind(const Composition& composition, bool visualFirst)
 {
-    const KanalArt erste = bildZuerst ? KanalArt::Visual : KanalArt::Audio;
-    bool zweiteGesehen = false;
-    for (const Kanal& k : komposition.kanaele)
+    const ChannelKind first = visualFirst ? ChannelKind::Visual : ChannelKind::Audio;
+    bool secondSeen = false;
+    for (const Channel& k : composition.channels)
     {
-        if (k.art != erste)
-            zweiteGesehen = true;
-        else if (zweiteGesehen)
+        if (k.art != first)
+            secondSeen = true;
+        else if (secondSeen)
             return false;  // ein Kanal der ersten Art hinter einem der zweiten
     }
     return true;
 }
 
-std::vector<int> sortiereNachArt(Komposition& komposition, bool bildZuerst)
+std::vector<int> sortByKind(Composition& composition, bool visualFirst)
 {
-    if (nachArtSortiert(komposition, bildZuerst)) return {};
-    const KanalArt erste = bildZuerst ? KanalArt::Visual : KanalArt::Audio;
-    const int anzahl = static_cast<int>(komposition.kanaele.size());
+    if (isSortedByKind(composition, visualFirst)) return {};
+    const ChannelKind first = visualFirst ? ChannelKind::Visual : ChannelKind::Audio;
+    const int count = static_cast<int>(composition.channels.size());
     // die alten Plaetze in der neuen Reihenfolge — stabil: innerhalb der Art bleibt alles
-    std::vector<int> reihenfolge(static_cast<std::size_t>(anzahl));
-    for (int i = 0; i < anzahl; ++i) reihenfolge[static_cast<std::size_t>(i)] = i;
-    std::stable_partition(reihenfolge.begin(), reihenfolge.end(), [&](int alt) {
-        return komposition.kanaele[static_cast<std::size_t>(alt)].art == erste;
+    std::vector<int> order(static_cast<std::size_t>(count));
+    for (int i = 0; i < count; ++i) order[static_cast<std::size_t>(i)] = i;
+    std::stable_partition(order.begin(), order.end(), [&](int old) {
+        return composition.channels[static_cast<std::size_t>(old)].art == first;
     });
-    std::vector<Kanal> neu;
-    neu.reserve(komposition.kanaele.size());
-    std::vector<int> platz(static_cast<std::size_t>(anzahl), -1);
-    for (int n = 0; n < anzahl; ++n)
+    std::vector<Channel> fresh;
+    fresh.reserve(composition.channels.size());
+    std::vector<int> slot(static_cast<std::size_t>(count), -1);
+    for (int n = 0; n < count; ++n)
     {
-        const int alt = reihenfolge[static_cast<std::size_t>(n)];
-        platz[static_cast<std::size_t>(alt)] = n;
-        neu.push_back(std::move(komposition.kanaele[static_cast<std::size_t>(alt)]));
+        const int old = order[static_cast<std::size_t>(n)];
+        slot[static_cast<std::size_t>(old)] = n;
+        fresh.push_back(std::move(composition.channels[static_cast<std::size_t>(old)]));
     }
-    komposition.kanaele = std::move(neu);
-    return platz;
+    composition.channels = std::move(fresh);
+    return slot;
 }
 
-int platzNachVerschieben(int kanal, int von, int nach)
+int slotAfterMove(int channel, int from, int to)
 {
-    if (kanal < 0 || von == nach) return kanal;
-    if (kanal == von) return nach;
-    if (von < nach && kanal > von && kanal <= nach) return kanal - 1;
-    if (nach < von && kanal >= nach && kanal < von) return kanal + 1;
-    return kanal;
+    if (channel < 0 || from == to) return channel;
+    if (channel == from) return to;
+    if (from < to && channel > from && channel <= to) return channel - 1;
+    if (to < from && channel >= to && channel < from) return channel + 1;
+    return channel;
 }
 
-Komposition neueKomposition()
+Composition newComposition()
 {
-    Komposition k;
-    (void)fuegeKanalEin(k);
+    Composition k;
+    (void)insertChannel(k);
     return k;
 }
 
-bool liesBlenden(const VisualClip& clip, Blenden& blenden)
+bool readFades(const VisualClip& clip, Fades& fades)
 {
-    blenden = Blenden{};
+    fades = Fades{};
     // eine Form mit eigenen Punkten zeigt sich nicht als Kurvenform mit Anfassern
-    if ((clip.ein.dauerMs > 0 && !einfach(clip.ein.form)) ||
-        (clip.aus.dauerMs > 0 && !einfach(clip.aus.form)))
+    if ((clip.in.durationMs > 0 && !simple(clip.in.form)) ||
+        (clip.out.durationMs > 0 && !simple(clip.out.form)))
         return false;
-    if (clip.ein.dauerMs > 0)
+    if (clip.in.durationMs > 0)
     {
-        blenden.einMs = clip.ein.dauerMs;
-        blenden.einForm = clip.ein.form.punkte.front().form;
-        blenden.einBezier = clip.ein.form.punkte.front().bezier;
+        fades.fadeInMs = clip.in.durationMs;
+        fades.fadeInShape = clip.in.form.points.front().form;
+        fades.fadeInBezier = clip.in.form.points.front().bezier;
     }
-    if (clip.aus.dauerMs > 0)
+    if (clip.out.durationMs > 0)
     {
-        blenden.ausMs = clip.aus.dauerMs;
-        blenden.ausForm = clip.aus.form.punkte.front().form;
-        blenden.ausBezier = clip.aus.form.punkte.front().bezier;
+        fades.fadeOutMs = clip.out.durationMs;
+        fades.fadeOutShape = clip.out.form.points.front().form;
+        fades.fadeOutBezier = clip.out.form.points.front().bezier;
     }
     return true;
 }
 
-void setzeBlenden(VisualClip& clip, const Blenden& blenden)
+void setFades(VisualClip& clip, const Fades& fades)
 {
-    clip.ein = {std::max<std::int64_t>(0, blenden.einMs),
-                einfacheBlende(blenden.einForm, blenden.einBezier)};
-    clip.aus = {std::max<std::int64_t>(0, blenden.ausMs),
-                einfacheBlende(blenden.ausForm, blenden.ausBezier)};
+    clip.in = {std::max<std::int64_t>(0, fades.fadeInMs),
+                simpleFade(fades.fadeInShape, fades.fadeInBezier)};
+    clip.out = {std::max<std::int64_t>(0, fades.fadeOutMs),
+                simpleFade(fades.fadeOutShape, fades.fadeOutBezier)};
 }
 
-void schreibeFest(VisualClip& clip)
+void bakeLength(VisualClip& clip)
 {
-    const Verteilung v = clip.verteilung();
-    const std::int64_t dauer = clip.dauerMs();
-    if (v.ein.gestaucht) clip.ein.dauerMs = v.ein.weiteMs();
-    if (v.aus.gestaucht) clip.aus.dauerMs = v.aus.weiteMs();
-    for (std::size_t i = 0; i < clip.stuecke.size(); ++i)
+    const Distribution v = clip.distribution();
+    const std::int64_t duration = clip.durationMs();
+    if (v.in.compressed) clip.in.durationMs = v.in.extentMs();
+    if (v.out.compressed) clip.out.durationMs = v.out.extentMs();
+    for (std::size_t i = 0; i < clip.pieces.size(); ++i)
     {
-        if (!v.stuecke[i].gestaucht) continue;
-        clip.stuecke[i].weiteMs = v.stuecke[i].weiteMs();
-        if (dauer > 0)
-            clip.stuecke[i].lage = static_cast<double>(v.stuecke[i].vonMs + v.stuecke[i].bisMs) /
-                                   (2.0 * static_cast<double>(dauer));
+        if (!v.pieces[i].compressed) continue;
+        clip.pieces[i].extentMs = v.pieces[i].extentMs();
+        if (duration > 0)
+            clip.pieces[i].placement = static_cast<double>(v.pieces[i].fromMs + v.pieces[i].toMs) /
+                                   (2.0 * static_cast<double>(duration));
     }
 }
 
-bool hatTeil(const VisualClip& clip, Teil teil)
+bool hasPart(const VisualClip& clip, Part part)
 {
-    switch (teil.art)
+    switch (part.art)
     {
-        case TeilArt::Ein: return clip.ein.dauerMs > 0;
-        case TeilArt::Aus: return clip.aus.dauerMs > 0;
-        case TeilArt::Stueck:
-            return teil.stueck >= 0 && teil.stueck < static_cast<int>(clip.stuecke.size());
-        case TeilArt::Keins: break;
+        case PartKind::In: return clip.in.durationMs > 0;
+        case PartKind::Off: return clip.out.durationMs > 0;
+        case PartKind::Segment:
+            return part.piece >= 0 && part.piece < static_cast<int>(clip.pieces.size());
+        case PartKind::None: break;
     }
     return false;
 }
 
-Bereich bereichVon(const VisualClip& clip, Teil teil)
+Area rangeOf(const VisualClip& clip, Part part)
 {
-    if (!hatTeil(clip, teil)) return {};
-    const Verteilung v = clip.verteilung();
-    if (teil.art == TeilArt::Ein) return v.ein;
-    if (teil.art == TeilArt::Aus) return v.aus;
-    return v.stuecke[static_cast<std::size_t>(teil.stueck)];
+    if (!hasPart(clip, part)) return {};
+    const Distribution v = clip.distribution();
+    if (part.art == PartKind::In) return v.in;
+    if (part.art == PartKind::Off) return v.out;
+    return v.pieces[static_cast<std::size_t>(part.piece)];
 }
 
-Teil teilBei(const VisualClip& clip, std::int64_t zeitImClipMs)
+Part partAt(const VisualClip& clip, std::int64_t timeInClipMs)
 {
     // dieselbe Reihenfolge wie `VisualClip::pegelBei`
-    const Verteilung v = clip.verteilung();
-    if (v.ein.weiteMs() > 0 && zeitImClipMs < v.ein.bisMs) return {TeilArt::Ein, -1};
-    if (v.aus.weiteMs() > 0 && zeitImClipMs >= v.aus.vonMs) return {TeilArt::Aus, -1};
-    for (int i = 0; i < static_cast<int>(v.stuecke.size()); ++i)
+    const Distribution v = clip.distribution();
+    if (v.in.extentMs() > 0 && timeInClipMs < v.in.toMs) return {PartKind::In, -1};
+    if (v.out.extentMs() > 0 && timeInClipMs >= v.out.fromMs) return {PartKind::Off, -1};
+    for (int i = 0; i < static_cast<int>(v.pieces.size()); ++i)
     {
-        const Bereich& b = v.stuecke[static_cast<std::size_t>(i)];
-        if (b.weiteMs() > 0 && zeitImClipMs >= b.vonMs && zeitImClipMs < b.bisMs)
-            return {TeilArt::Stueck, i};
+        const Area& b = v.pieces[static_cast<std::size_t>(i)];
+        if (b.extentMs() > 0 && timeInClipMs >= b.fromMs && timeInClipMs < b.toMs)
+            return {PartKind::Segment, i};
     }
     return {};
 }
 
-int fuegeStueckEin(VisualClip& clip, std::int64_t mitteMs)
+int insertSegment(VisualClip& clip, std::int64_t centerMs)
 {
-    const std::int64_t dauer = std::max<std::int64_t>(1, clip.dauerMs());
-    ClipStueck neu;
-    neu.lage = std::clamp(static_cast<double>(mitteMs) / static_cast<double>(dauer), 0.0, 1.0);
-    neu.weiteMs = std::max<std::int64_t>(1, std::min(kNeuesStueckMs, dauer / 4));
-    clip.stuecke.push_back(std::move(neu));
-    return static_cast<int>(clip.stuecke.size()) - 1;
+    const std::int64_t duration = std::max<std::int64_t>(1, clip.durationMs());
+    ClipSegment fresh;
+    fresh.placement = std::clamp(static_cast<double>(centerMs) / static_cast<double>(duration), 0.0, 1.0);
+    fresh.extentMs = std::max<std::int64_t>(1, std::min(kNewSegmentMs, duration / 4));
+    clip.pieces.push_back(std::move(fresh));
+    return static_cast<int>(clip.pieces.size()) - 1;
 }
 
-bool loescheStueck(VisualClip& clip, int stueck)
+bool deleteSegment(VisualClip& clip, int piece)
 {
-    if (stueck < 0 || stueck >= static_cast<int>(clip.stuecke.size())) return false;
-    clip.stuecke.erase(clip.stuecke.begin() + stueck);
+    if (piece < 0 || piece >= static_cast<int>(clip.pieces.size())) return false;
+    clip.pieces.erase(clip.pieces.begin() + piece);
     return true;
 }
 
-Bereich spielraumVon(const VisualClip& clip, int stueck)
+Area clearanceOf(const VisualClip& clip, int piece)
 {
-    Bereich raum{0, std::max<std::int64_t>(0, clip.dauerMs()), false};
-    if (stueck < 0 || stueck >= static_cast<int>(clip.stuecke.size())) return raum;
-    const Verteilung v = clip.verteilung();
-    const Bereich& ich = v.stuecke[static_cast<std::size_t>(stueck)];
-    const std::int64_t mitte = ich.vonMs + ich.bisMs;  // doppelt — zum Vergleichen genuegt es
-    if (v.ein.weiteMs() > 0) raum.vonMs = std::max(raum.vonMs, v.ein.bisMs);
-    if (v.aus.weiteMs() > 0) raum.bisMs = std::min(raum.bisMs, v.aus.vonMs);
-    for (int j = 0; j < static_cast<int>(v.stuecke.size()); ++j)
+    Area space{0, std::max<std::int64_t>(0, clip.durationMs()), false};
+    if (piece < 0 || piece >= static_cast<int>(clip.pieces.size())) return space;
+    const Distribution v = clip.distribution();
+    const Area& self = v.pieces[static_cast<std::size_t>(piece)];
+    const std::int64_t center = self.fromMs + self.toMs;  // doppelt — zum Vergleichen genuegt es
+    if (v.in.extentMs() > 0) space.fromMs = std::max(space.fromMs, v.in.toMs);
+    if (v.out.extentMs() > 0) space.toMs = std::min(space.toMs, v.out.fromMs);
+    for (int j = 0; j < static_cast<int>(v.pieces.size()); ++j)
     {
-        if (j == stueck) continue;
-        const Bereich& b = v.stuecke[static_cast<std::size_t>(j)];
-        if (b.weiteMs() <= 0) continue;
-        const std::int64_t seine = b.vonMs + b.bisMs;
+        if (j == piece) continue;
+        const Area& b = v.pieces[static_cast<std::size_t>(j)];
+        if (b.extentMs() <= 0) continue;
+        const std::int64_t otherCenterTwice = b.fromMs + b.toMs;
         // bei gleicher Mitte entscheidet der Platz in der Liste — wie beim Verteilen
-        if (seine < mitte || (seine == mitte && j < stueck))
-            raum.vonMs = std::max(raum.vonMs, b.bisMs);
+        if (otherCenterTwice < center || (otherCenterTwice == center && j < piece))
+            space.fromMs = std::max(space.fromMs, b.toMs);
         else
-            raum.bisMs = std::min(raum.bisMs, b.vonMs);
+            space.toMs = std::min(space.toMs, b.fromMs);
     }
-    raum.bisMs = std::max(raum.bisMs, raum.vonMs);
-    return raum;
+    space.toMs = std::max(space.toMs, space.fromMs);
+    return space;
 }
 
-bool verschiebeStueck(VisualClip& clip, int stueck, std::int64_t mitteMs)
+bool moveSegment(VisualClip& clip, int piece, std::int64_t centerMs)
 {
-    if (stueck < 0 || stueck >= static_cast<int>(clip.stuecke.size())) return false;
-    schreibeFest(clip);
-    const std::int64_t dauer = clip.dauerMs();
-    if (dauer <= 0) return true;
-    ClipStueck& s = clip.stuecke[static_cast<std::size_t>(stueck)];
-    const Bereich raum = spielraumVon(clip, stueck);
-    const std::int64_t vorn = s.weiteMs / 2;  // wie `verteile` die Mitte teilt
-    const std::int64_t hinten = s.weiteMs - vorn;
-    const std::int64_t mitte = raum.weiteMs() >= s.weiteMs
-                                   ? std::clamp(mitteMs, raum.vonMs + vorn, raum.bisMs - hinten)
-                                   : (raum.vonMs + raum.bisMs) / 2;
-    s.lage = std::clamp(static_cast<double>(mitte) / static_cast<double>(dauer), 0.0, 1.0);
+    if (piece < 0 || piece >= static_cast<int>(clip.pieces.size())) return false;
+    bakeLength(clip);
+    const std::int64_t duration = clip.durationMs();
+    if (duration <= 0) return true;
+    ClipSegment& s = clip.pieces[static_cast<std::size_t>(piece)];
+    const Area space = clearanceOf(clip, piece);
+    const std::int64_t front = s.extentMs / 2;  // wie `verteile` die Mitte teilt
+    const std::int64_t back = s.extentMs - front;
+    const std::int64_t center = space.extentMs() >= s.extentMs
+                                   ? std::clamp(centerMs, space.fromMs + front, space.toMs - back)
+                                   : (space.fromMs + space.toMs) / 2;
+    s.placement = std::clamp(static_cast<double>(center) / static_cast<double>(duration), 0.0, 1.0);
     return true;
 }
 
-bool setzeStueckWeite(VisualClip& clip, int stueck, std::int64_t weiteMs)
+bool setSegmentExtent(VisualClip& clip, int piece, std::int64_t extentMs)
 {
-    if (stueck < 0 || stueck >= static_cast<int>(clip.stuecke.size())) return false;
-    schreibeFest(clip);
-    const Bereich ich = clip.verteilung().stuecke[static_cast<std::size_t>(stueck)];
-    const Bereich raum = spielraumVon(clip, stueck);
-    const std::int64_t mitte = (ich.vonMs + ich.bisMs) / 2;
+    if (piece < 0 || piece >= static_cast<int>(clip.pieces.size())) return false;
+    bakeLength(clip);
+    const Area self = clip.distribution().pieces[static_cast<std::size_t>(piece)];
+    const Area space = clearanceOf(clip, piece);
+    const std::int64_t center = (self.fromMs + self.toMs) / 2;
     // die Mitte bleibt: nach beiden Seiten gleich weit, bis an den naeheren Nachbarn
-    const std::int64_t hoechstens = 2 * std::min(mitte - raum.vonMs, raum.bisMs - mitte);
-    ClipStueck& s = clip.stuecke[static_cast<std::size_t>(stueck)];
-    s.weiteMs = std::clamp(weiteMs, kMinStueckMs, std::max(kMinStueckMs, hoechstens));
+    const std::int64_t maximum = 2 * std::min(center - space.fromMs, space.toMs - center);
+    ClipSegment& s = clip.pieces[static_cast<std::size_t>(piece)];
+    s.extentMs = std::clamp(extentMs, kMinSegmentMs, std::max(kMinSegmentMs, maximum));
     // die Mitte, wie sie zu sehen ist (ein Stueck an der Kante war hineingerueckt)
-    if (clip.dauerMs() > 0)
-        s.lage = std::clamp(static_cast<double>(mitte) / static_cast<double>(clip.dauerMs()), 0.0, 1.0);
+    if (clip.durationMs() > 0)
+        s.placement = std::clamp(static_cast<double>(center) / static_cast<double>(clip.durationMs()), 0.0, 1.0);
     return true;
 }
 
-const char* kurvenformName(Kurvenform form)
+const char* curveShapeName(CurveShape form)
 {
     switch (form)
     {
-        case Kurvenform::Linear: return "Linear";
-        case Kurvenform::SKurve: return "S-curve";
-        case Kurvenform::EaseIn: return "Ease in";
-        case Kurvenform::EaseOut: return "Ease out";
-        case Kurvenform::Exponentiell: return "Exponential";
-        case Kurvenform::Halten: return "Hold";
-        case Kurvenform::Bezier: return "Bezier";
+        case CurveShape::Linear: return "Linear";
+        case CurveShape::SCurve: return "S-curve";
+        case CurveShape::EaseIn: return "Ease in";
+        case CurveShape::EaseOut: return "Ease out";
+        case CurveShape::Exponential: return "Exponential";
+        case CurveShape::Hold: return "Hold";
+        case CurveShape::Bezier: return "Bezier";
     }
     return "Linear";
 }
 
-bool gleich(const Komposition& a, const Komposition& b)
+bool same(const Composition& a, const Composition& b)
 {
     return alsJson(a) == alsJson(b);
 }

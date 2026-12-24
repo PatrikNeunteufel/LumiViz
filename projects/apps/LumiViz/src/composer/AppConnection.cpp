@@ -33,307 +33,307 @@ namespace lumi::composer
 
 namespace
 {
-const char* const kLetzterOrdner = "composer/lastDir";
+const char* const kLastFolder = "composer/lastDir";
 }
 
-QStringList messungDerKomposition(VisualizerWidget& widget)
+QStringList measurementOfComposition(VisualizerWidget& widget)
 {
-    QMutexLocker halt(&widget.renderMutex());
-    const auto* quelle = dynamic_cast<const Bildquelle*>(widget.bildquelle());
-    return quelle != nullptr ? quelle->messung().alsText() : QStringList{};
+    QMutexLocker support(&widget.renderMutex());
+    const auto* source = dynamic_cast<const ImageSource*>(widget.imageSource());
+    return source != nullptr ? source->measurement().alsText() : QStringList{};
 }
 
-bool kompositionLaeuft(const VisualizerWidget& widget)
+bool isCompositionRunning(const VisualizerWidget& widget)
 {
-    return dynamic_cast<const Bildquelle*>(widget.bildquelle()) != nullptr;
+    return dynamic_cast<const ImageSource*>(widget.imageSource()) != nullptr;
 }
 
 // Seit C2b fuehrt die Sitzung des Fensters die Komposition (geladen ist nicht
 // an); die Funktionen hier sind der Weg des Menues und des Starts dorthin.
 
-bool starteKomposition(VisualizerWidget& widget, const QString& pfad, QStringList* bericht)
+bool startComposition(VisualizerWidget& widget, const QString& filePath, QStringList* report)
 {
-    return Sitzung::fuer(widget).oeffne(pfad, bericht);
+    return Session::forWidget(widget).openFile(filePath, report);
 }
 
-void schliesseKomposition(VisualizerWidget& widget)
+void closeComposition(VisualizerWidget& widget)
 {
-    Sitzung* sitzung = Sitzung::finde(widget);
-    if (sitzung == nullptr) return;
-    if (!darfKompositionErsetzen(widget, widget.window(), QObject::tr("Close Composition"))) return;
-    sitzung->entlade();
+    Session* session = Session::find(widget);
+    if (session == nullptr) return;
+    if (!mayReplaceComposition(widget, widget.window(), QObject::tr("Close Composition"))) return;
+    session->unload();
 }
 
-bool darfKompositionErsetzen(VisualizerWidget& widget, QWidget* eltern, const QString& titel)
+bool mayReplaceComposition(VisualizerWidget& widget, QWidget* parent, const QString& title)
 {
-    Sitzung* sitzung = Sitzung::finde(widget);
-    if (sitzung == nullptr || !sitzung->ungespeichert()) return true;
-    const QMessageBox::StandardButton wahl = QMessageBox::question(
-        eltern, titel,
+    Session* session = Session::find(widget);
+    if (session == nullptr || !session->unsaved()) return true;
+    const QMessageBox::StandardButton choice = QMessageBox::question(
+        parent, title,
         QObject::tr("The composition '%1' has unsaved changes.")
-            .arg(sitzung->datei().isEmpty() ? QObject::tr("untitled")
-                                            : QFileInfo(sitzung->datei()).fileName()),
+            .arg(session->file().isEmpty() ? QObject::tr("untitled")
+                                            : QFileInfo(session->file()).fileName()),
         QMessageBox::Save | QMessageBox::Discard | QMessageBox::Cancel, QMessageBox::Save);
-    if (wahl == QMessageBox::Cancel) return false;
-    if (wahl == QMessageBox::Discard) return true;
-    return speichereMitDialog(widget, eltern, false);
+    if (choice == QMessageBox::Cancel) return false;
+    if (choice == QMessageBox::Discard) return true;
+    return saveWithDialog(widget, parent, false);
 }
 
-bool speichereMitDialog(VisualizerWidget& widget, QWidget* eltern, bool immerFragen)
+bool saveWithDialog(VisualizerWidget& widget, QWidget* parent, bool alwaysAsk)
 {
-    Sitzung* sitzung = Sitzung::finde(widget);
-    if (sitzung == nullptr || !sitzung->geladen()) return false;
-    QString pfad = sitzung->datei();
-    const QString titel = immerFragen || pfad.isEmpty() ? QObject::tr("Save Composition As")
+    Session* session = Session::find(widget);
+    if (session == nullptr || !session->loaded()) return false;
+    QString filePath = session->file();
+    const QString title = alwaysAsk || filePath.isEmpty() ? QObject::tr("Save Composition As")
                                                         : QObject::tr("Save Composition");
-    if (immerFragen || pfad.isEmpty())
+    if (alwaysAsk || filePath.isEmpty())
     {
-        QSettings einstellungen;
-        const QString vorschlag =
-            !pfad.isEmpty() ? pfad
-                            : einstellungen.value(QLatin1String(kLetzterOrdner)).toString() +
+        QSettings settings;
+        const QString suggestion =
+            !filePath.isEmpty() ? filePath
+                            : settings.value(QLatin1String(kLastFolder)).toString() +
                                   QStringLiteral("/untitled.lvcomp");
-        pfad = QFileDialog::getSaveFileName(eltern, titel, vorschlag,
+        filePath = QFileDialog::getSaveFileName(parent, title, suggestion,
                                             QObject::tr("LumiViz Composition (*.lvcomp)"));
-        if (pfad.isEmpty()) return false;
-        if (!pfad.endsWith(QStringLiteral(".lvcomp"), Qt::CaseInsensitive))
-            pfad += QStringLiteral(".lvcomp");
-        einstellungen.setValue(QLatin1String(kLetzterOrdner), QFileInfo(pfad).absolutePath());
+        if (filePath.isEmpty()) return false;
+        if (!filePath.endsWith(QStringLiteral(".lvcomp"), Qt::CaseInsensitive))
+            filePath += QStringLiteral(".lvcomp");
+        settings.setValue(QLatin1String(kLastFolder), QFileInfo(filePath).absolutePath());
     }
-    if (sitzung->speichereNach(pfad)) return true;
-    QMessageBox::warning(eltern, titel,
+    if (session->saveTo(filePath)) return true;
+    QMessageBox::warning(parent, title,
                          QObject::tr("Could not save the composition:\n%1")
-                             .arg(QDir::toNativeSeparators(pfad)));
+                             .arg(QDir::toNativeSeparators(filePath)));
     return false;
 }
 
-bool clipKetteGebunden(const VisualizerWidget& widget)
+bool isClipChainBound(const VisualizerWidget& widget)
 {
-    const Sitzung* sitzung = Sitzung::finde(widget);
-    return sitzung != nullptr && sitzung->bindung() == Sitzung::Bindung::Clip;
+    const Session* session = Session::find(widget);
+    return session != nullptr && session->slur() == Session::Slur::Clip;
 }
 
-bool speichereClipKette(VisualizerWidget& widget, QWidget* eltern)
+bool saveClipChain(VisualizerWidget& widget, QWidget* parent)
 {
-    Sitzung* sitzung = Sitzung::finde(widget);
-    const QString titel = QObject::tr("Save Clip Preset As");
-    if (sitzung == nullptr) return false;
-    const QString alt = sitzung->gebundeneDatei();
-    if (alt.isEmpty())
+    Session* session = Session::find(widget);
+    const QString title = QObject::tr("Save Clip Preset As");
+    if (session == nullptr) return false;
+    const QString old = session->boundFile();
+    if (old.isEmpty())
     {
-        QMessageBox::information(eltern, titel,
+        QMessageBox::information(parent, title,
                                  QObject::tr("The Effect Chain panel is just switching to another "
                                              "clip. Please try again."));
         return false;
     }
 
     // --- der neue Name: nie das Original (Entscheid Patrik S95)
-    const QString endung = lumi::ui::kettenEndung(sitzung->gebundeneKetteHatHostGruppe());
-    const QFileInfo original(alt);
-    QString pfad = original.absolutePath() + QLatin1Char('/') + original.completeBaseName() +
-                   QStringLiteral("_comp") + endung;
+    const QString extension = lumi::ui::chainExtension(session->boundChainHasHostGroup());
+    const QFileInfo original(old);
+    QString filePath = original.absolutePath() + QLatin1Char('/') + original.completeBaseName() +
+                   QStringLiteral("_comp") + extension;
     for (;;)
     {
-        pfad = QFileDialog::getSaveFileName(eltern, titel, pfad,
+        filePath = QFileDialog::getSaveFileName(parent, title, filePath,
                                             QObject::tr("LumiViz Effect Chain (*.lvfx *.lvfx2)"));
-        if (pfad.isEmpty()) return false;
-        if (pfad.endsWith(QStringLiteral(".lvfx2"), Qt::CaseInsensitive))
-            pfad.chop(6);
-        else if (pfad.endsWith(QStringLiteral(".lvfx"), Qt::CaseInsensitive))
-            pfad.chop(5);
-        pfad += endung;
-        if (QFileInfo(pfad) != original) break;
+        if (filePath.isEmpty()) return false;
+        if (filePath.endsWith(QStringLiteral(".lvfx2"), Qt::CaseInsensitive))
+            filePath.chop(6);
+        else if (filePath.endsWith(QStringLiteral(".lvfx"), Qt::CaseInsensitive))
+            filePath.chop(5);
+        filePath += extension;
+        if (QFileInfo(filePath) != original) break;
         QMessageBox::information(
-            eltern, titel,
+            parent, title,
             QObject::tr("The preset of a clip is always saved under a new name, so the original "
                         "'%1' stays as it is. Please choose another name.")
                 .arg(original.fileName()));
     }
 
     // --- benutzen weitere Clips das alte Preset? Welche wechseln mit?
-    std::vector<std::pair<int, int>> auchDiese;
-    const std::vector<std::pair<int, int>> andere = sitzung->andereClipsMitDerDatei();
-    if (!andere.empty())
+    std::vector<std::pair<int, int>> alsoThese;
+    const std::vector<std::pair<int, int>> other = session->otherClipsWithFile();
+    if (!other.empty())
     {
-        QDialog frage(eltern);
-        frage.setWindowTitle(titel);
-        auto* aufbau = new QVBoxLayout(&frage);
-        aufbau->addWidget(new QLabel(
+        QDialog prompt(parent);
+        prompt.setWindowTitle(title);
+        auto* boxLayout = new QVBoxLayout(&prompt);
+        boxLayout->addWidget(new QLabel(
             QObject::tr("%n other clip(s) of this composition use '%1'.\n"
                         "Tick the ones that should switch to the new preset as well.",
-                        nullptr, static_cast<int>(andere.size()))
+                        nullptr, static_cast<int>(other.size()))
                 .arg(original.fileName()),
-            &frage));
-        auto* liste = new QListWidget(&frage);
-        for (const auto& [k, c] : andere)
+            &prompt));
+        auto* list = new QListWidget(&prompt);
+        for (const auto& [k, c] : other)
         {
-            const Kanal& kanal = sitzung->komposition().kanaele[static_cast<std::size_t>(k)];
-            const VisualClip& clip = kanal.clips[static_cast<std::size_t>(c)];
-            auto* zeile = new QListWidgetItem(
+            const Channel& channel = session->composition().channels[static_cast<std::size_t>(k)];
+            const VisualClip& clip = channel.clips[static_cast<std::size_t>(c)];
+            auto* row = new QListWidgetItem(
                 QStringLiteral("%1 · %2 – %3")
-                    .arg(kanal.name, ComposerPanel::zeitText(clip.startMs),
-                         ComposerPanel::zeitText(clip.endeMs)),
-                liste);
-            zeile->setFlags(zeile->flags() | Qt::ItemIsUserCheckable);
-            zeile->setCheckState(Qt::Checked);
+                    .arg(channel.name, ComposerPanel::timeText(clip.startMs),
+                         ComposerPanel::timeText(clip.endMs)),
+                list);
+            row->setFlags(row->flags() | Qt::ItemIsUserCheckable);
+            row->setCheckState(Qt::Checked);
         }
-        aufbau->addWidget(liste);
-        auto* knoepfe = new QDialogButtonBox(QDialogButtonBox::Save | QDialogButtonBox::Cancel, &frage);
-        QObject::connect(knoepfe, &QDialogButtonBox::accepted, &frage, &QDialog::accept);
-        QObject::connect(knoepfe, &QDialogButtonBox::rejected, &frage, &QDialog::reject);
-        aufbau->addWidget(knoepfe);
-        if (frage.exec() != QDialog::Accepted) return false;  // nichts geschrieben
-        for (int i = 0; i < liste->count(); ++i)
-            if (liste->item(i)->checkState() == Qt::Checked)
-                auchDiese.push_back(andere[static_cast<std::size_t>(i)]);
+        boxLayout->addWidget(list);
+        auto* buttons = new QDialogButtonBox(QDialogButtonBox::Save | QDialogButtonBox::Cancel, &prompt);
+        QObject::connect(buttons, &QDialogButtonBox::accepted, &prompt, &QDialog::accept);
+        QObject::connect(buttons, &QDialogButtonBox::rejected, &prompt, &QDialog::reject);
+        boxLayout->addWidget(buttons);
+        if (prompt.exec() != QDialog::Accepted) return false;  // nichts geschrieben
+        for (int i = 0; i < list->count(); ++i)
+            if (list->item(i)->checkState() == Qt::Checked)
+                alsoThese.push_back(other[static_cast<std::size_t>(i)]);
     }
 
-    if (sitzung->speichereClipKette(pfad, auchDiese)) return true;
-    QMessageBox::warning(eltern, titel,
-                         QObject::tr("Could not save:\n%1").arg(QDir::toNativeSeparators(pfad)));
+    if (session->saveClipChain(filePath, alsoThese)) return true;
+    QMessageBox::warning(parent, title,
+                         QObject::tr("Could not save:\n%1").arg(QDir::toNativeSeparators(filePath)));
     return false;
 }
 
-bool beginneKomposition(VisualizerWidget& widget, QWidget* eltern)
+bool beginComposition(VisualizerWidget& widget, QWidget* parent)
 {
-    if (!darfKompositionErsetzen(widget, eltern, QObject::tr("New Composition"))) return false;
-    Sitzung::fuer(widget).neu();
+    if (!mayReplaceComposition(widget, parent, QObject::tr("New Composition"))) return false;
+    Session::forWidget(widget).fresh();
     return true;
 }
 
-bool stelleKompositionWiederHer(VisualizerWidget& widget)
+bool restoreComposition(VisualizerWidget& widget)
 {
-    return Sitzung::fuer(widget).stelleWiederHer();
+    return Session::forWidget(widget).redo();
 }
 
-bool transport(TransportCommandEvent::Action aktion)
+bool transport(TransportCommandEvent::Action action)
 {
-    Sitzung* sitzung = Sitzung::fuehrende();
-    if (sitzung == nullptr) return false;  // kein Audiokanal fuehrt: der Player wie immer
-    using Aktion = TransportCommandEvent::Action;
-    switch (aktion)
+    Session* session = Session::leadingSession();
+    if (session == nullptr) return false;  // kein Audiokanal fuehrt: der Player wie immer
+    using Action = TransportCommandEvent::Action;
+    switch (action)
     {
-        case Aktion::PlayPause:
-            if (sitzung->laeuft())
-                sitzung->pausiere();
+        case Action::PlayPause:
+            if (session->running())
+                session->pause();
             else
-                sitzung->spiele();
+                session->play();
             return true;
-        case Aktion::Stop:
-            sitzung->stoppe();
+        case Action::Stop:
+            session->stop();
             return true;
-        case Aktion::Next:
-            (void)sitzung->springeZumSong(true);  // nach dem letzten Song bleibt alles, wo es ist
+        case Action::Next:
+            (void)session->jumpToSong(true);  // nach dem letzten Song bleibt alles, wo es ist
             return true;
-        case Aktion::Previous:
-            (void)sitzung->springeZumSong(false);
+        case Action::Previous:
+            (void)session->jumpToSong(false);
             return true;
-        case Aktion::VolumeUp:
-        case Aktion::VolumeDown:
-        case Aktion::ToggleMute:
+        case Action::VolumeUp:
+        case Action::VolumeDown:
+        case Action::ToggleMute:
             break;  // Lautstaerke und Mute bleiben beim Player
     }
     return false;
 }
 
-AudioStreamHandle tonMixer()
+AudioStreamHandle audioMixer()
 {
-    const Sitzung* sitzung = Sitzung::fuehrende();
-    return sitzung != nullptr ? static_cast<AudioStreamHandle>(sitzung->tonMixer()) : INVALID_STREAM;
+    const Session* session = Session::leadingSession();
+    return session != nullptr ? static_cast<AudioStreamHandle>(session->audioMixer()) : INVALID_STREAM;
 }
 
-bool fuehrtTon()
+bool leadsAudio()
 {
-    return Sitzung::fuehrende() != nullptr;
+    return Session::leadingSession() != nullptr;
 }
 
-std::vector<double> loopStellenMs(const QString& datei)
+std::vector<double> loopPositionsMs(const QString& file)
 {
-    const Sitzung* sitzung = Sitzung::fuehrende();
-    return sitzung != nullptr ? sitzung->loopStellenMs(datei) : std::vector<double>{};
+    const Session* session = Session::leadingSession();
+    return session != nullptr ? session->loopPositionsMs(file) : std::vector<double>{};
 }
 
-bool mitlaufenSeitenweise()
+bool followPlayheadPageWise()
 {
-    return Sitzung::mitlaufenSeitenweise();
+    return Session::followPlayheadPageWise();
 }
 
-void meldeLoopAbfragenAn()
+void registerLoopQueries()
 {
-    loop::setComposerQueries({[] { return fuehrtTon(); },
-                                 [](const QString& datei) { return loopStellenMs(datei); },
-                                 [] { return mitlaufenSeitenweise(); }});
+    loop::setComposerQueries({[] { return leadsAudio(); },
+                                 [](const QString& file) { return loopPositionsMs(file); },
+                                 [] { return followPlayheadPageWise(); }});
 }
 
-bool meldetBindung()
+bool isReportingBinding()
 {
-    return Sitzung::meldetBindung();
+    return Session::isReportingBinding();
 }
 
-QWidget* erzeugeMuteKnopf(ServiceContainer& dienste, QWidget* eltern)
+QWidget* createMuteButton(ServiceContainer& services, QWidget* parent)
 {
-    return new MuteKnopf(dienste, eltern);
+    return new MuteButton(services, parent);
 }
 
-float muteFaktorFuerVisuals()
+float muteFactorForVisuals()
 {
-    const MuteSchalter* schalter = MuteSchalter::vorhanden();
-    return schalter != nullptr ? static_cast<float>(schalter->faktorFuerVisuals()) : 1.0f;
+    const MuteSwitch* flags = MuteSwitch::present();
+    return flags != nullptr ? static_cast<float>(flags->factorForVisuals()) : 1.0f;
 }
 
-TonStand tonStand()
+AudioState audioState()
 {
-    TonStand stand;
-    const Sitzung* sitzung = Sitzung::fuehrende();
-    if (sitzung == nullptr) return stand;
-    const Sitzung::TonStand s = sitzung->tonStand();
-    stand.fuehrt = true;
-    stand.laeuft = sitzung->laeuft();
-    stand.hatSong = s.hatSong;
-    stand.song = s.song;
-    stand.stelleMs = s.stelleMs;
-    stand.hatAus = s.hatAus;
-    stand.aus = s.aus;
-    stand.ausStelleMs = s.ausStelleMs;
-    return stand;
+    AudioState status;
+    const Session* session = Session::leadingSession();
+    if (session == nullptr) return status;
+    const Session::AudioState s = session->audioState();
+    status.isLeading = true;
+    status.running = session->running();
+    status.hasSong = s.hasSong;
+    status.song = s.song;
+    status.positionMs = s.positionMs;
+    status.hasDisabled = s.hasDisabled;
+    status.out = s.out;
+    status.disabledPositionMs = s.disabledPositionMs;
+    return status;
 }
 
-bool springeImSong(double anteil)
+bool seekInSong(double share)
 {
-    Sitzung* sitzung = Sitzung::fuehrende();
-    if (sitzung == nullptr) return false;
-    (void)sitzung->springeImSong(anteil);  // ohne laufenden Song bleibt alles, wo es ist
+    Session* session = Session::leadingSession();
+    if (session == nullptr) return false;
+    (void)session->seekInSong(share);  // ohne laufenden Song bleibt alles, wo es ist
     return true;
 }
 
-bool oeffneKomposition(VisualizerWidget& widget, QWidget* eltern, const QString& pfad)
+bool openComposition(VisualizerWidget& widget, QWidget* parent, const QString& filePath)
 {
-    const QString titel = QObject::tr("Open Composition");
-    if (!darfKompositionErsetzen(widget, eltern, titel)) return false;
-    QString datei = pfad;
-    if (datei.isEmpty())
+    const QString title = QObject::tr("Open Composition");
+    if (!mayReplaceComposition(widget, parent, title)) return false;
+    QString file = filePath;
+    if (file.isEmpty())
     {
-        QSettings einstellungen;
-        datei = QFileDialog::getOpenFileName(
-            eltern, titel, einstellungen.value(QLatin1String(kLetzterOrdner)).toString(),
+        QSettings settings;
+        file = QFileDialog::getOpenFileName(
+            parent, title, settings.value(QLatin1String(kLastFolder)).toString(),
             QObject::tr("LumiViz Composition (*.lvcomp);;All Files (*)"));
-        if (datei.isEmpty()) return false;
-        einstellungen.setValue(QLatin1String(kLetzterOrdner), QFileInfo(datei).absolutePath());
+        if (file.isEmpty()) return false;
+        settings.setValue(QLatin1String(kLastFolder), QFileInfo(file).absolutePath());
     }
 
-    QStringList bericht;
-    if (!starteKomposition(widget, datei, &bericht))
+    QStringList report;
+    if (!startComposition(widget, file, &report))
     {
-        QMessageBox::warning(eltern, titel,
+        QMessageBox::warning(parent, title,
                              QObject::tr("Could not load the composition:\n%1")
-                                 .arg(QDir::toNativeSeparators(datei)));
+                                 .arg(QDir::toNativeSeparators(file)));
         return false;
     }
-    if (!bericht.isEmpty())
+    if (!report.isEmpty())
     {
-        QMessageBox::information(eltern, titel,
+        QMessageBox::information(parent, title,
                                  QObject::tr("The composition was loaded with remarks:\n%1")
-                                     .arg(bericht.join(QLatin1Char('\n'))));
+                                     .arg(report.join(QLatin1Char('\n'))));
     }
     return true;
 }

@@ -28,10 +28,10 @@
 namespace lumi::ui
 {
 
-class DateiListe : public QListWidget
+class FileList : public QListWidget
 {
 public:
-    explicit DateiListe(QWidget* parent = nullptr) : QListWidget(parent)
+    explicit FileList(QWidget* parent = nullptr) : QListWidget(parent)
     {
         setDragEnabled(true);
         setDragDropMode(QAbstractItemView::DragOnly);
@@ -39,7 +39,7 @@ public:
     }
 
     /// Datei eines Eintrags, leer = nicht ziehbar.
-    std::function<QString(const QListWidgetItem*)> pfadZumZiehen;
+    std::function<QString(const QListWidgetItem*)> pathToDrag;
 
 protected:
     [[nodiscard]] QStringList mimeTypes() const override
@@ -49,13 +49,13 @@ protected:
 
     [[nodiscard]] QMimeData* mimeData(const QList<QListWidgetItem*>& items) const override
     {
-        QStringList pfade;
+        QStringList paths;
         for (const QListWidgetItem* item : items)
         {
-            const QString pfad = pfadZumZiehen ? pfadZumZiehen(item) : QString();
-            if (!pfad.isEmpty()) pfade.append(pfad);
+            const QString filePath = pathToDrag ? pathToDrag(item) : QString();
+            if (!filePath.isEmpty()) paths.append(filePath);
         }
-        return dateiMime(pfade);
+        return fileMime(paths);
     }
 
     [[nodiscard]] Qt::DropActions supportedDropActions() const override

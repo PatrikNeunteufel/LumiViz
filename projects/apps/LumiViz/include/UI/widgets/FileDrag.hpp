@@ -27,12 +27,12 @@ namespace lumi::ui
 {
 
 /// Drag-Daten fuer lokale Dateien (Aufrufer uebernimmt den Besitz). Leer = nullptr.
-[[nodiscard]] inline QMimeData* dateiMime(const QStringList& pfade)
+[[nodiscard]] inline QMimeData* fileMime(const QStringList& paths)
 {
-    if (pfade.isEmpty()) return nullptr;
+    if (paths.isEmpty()) return nullptr;
     QList<QUrl> urls;
-    urls.reserve(pfade.size());
-    for (const QString& p : pfade) urls.append(QUrl::fromLocalFile(p));
+    urls.reserve(paths.size());
+    for (const QString& p : paths) urls.append(QUrl::fromLocalFile(p));
     auto* data = new QMimeData();
     data->setUrls(urls);
     return data;
@@ -41,46 +41,46 @@ namespace lumi::ui
 /// Lokale Dateien eines Drags mit einer der `endungen` (klein, ohne Punkt), in
 /// gezogener Reihenfolge. Anderes (Ordner, fremde Endungen, entfernte URLs)
 /// wird uebergangen.
-[[nodiscard]] inline QStringList dateienMitEndung(const QMimeData* data,
-                                                  const QStringList& endungen)
+[[nodiscard]] inline QStringList filesWithExtension(const QMimeData* data,
+                                                  const QStringList& extensions)
 {
-    QStringList pfade;
-    if (data == nullptr || !data->hasUrls()) return pfade;
+    QStringList paths;
+    if (data == nullptr || !data->hasUrls()) return paths;
     for (const QUrl& url : data->urls())
     {
         if (!url.isLocalFile()) continue;
         const QFileInfo fi(url.toLocalFile());
-        if (fi.isFile() && endungen.contains(fi.suffix(), Qt::CaseInsensitive))
-            pfade.append(fi.absoluteFilePath());
+        if (fi.isFile() && extensions.contains(fi.suffix(), Qt::CaseInsensitive))
+            paths.append(fi.absoluteFilePath());
     }
-    return pfade;
+    return paths;
 }
 
 /// Lokale Preset-Dateien eines Drags, in gezogener Reihenfolge (leer = keine).
-[[nodiscard]] inline QStringList presetDateien(const QMimeData* data)
+[[nodiscard]] inline QStringList presetFiles(const QMimeData* data)
 {
-    return dateienMitEndung(data, {QStringLiteral("avs"), QStringLiteral("milk"),
+    return filesWithExtension(data, {QStringLiteral("avs"), QStringLiteral("milk"),
                                    QStringLiteral("lvfx"), QStringLiteral("lvfx2")});
 }
 
 /// Zusatzformat eines Drags aus der Playlist (S84): die gezogenen Zeilen als
 /// „1,4,7". Neben den Datei-URLs, damit Doppel in der Playlist eindeutig
 /// bleiben — `indexOf(pfad)` faende immer nur den ersten.
-inline constexpr const char* kPlaylistZeilenMime = "application/x-lumiviz-playlist-rows";
+inline constexpr const char* kPlaylistRowsMime = "application/x-lumiviz-playlist-rows";
 
 /// Playlist-Zeilen eines Drags (leer = kein Playlist-Drag).
-[[nodiscard]] inline QList<int> playlistZeilen(const QMimeData* data)
+[[nodiscard]] inline QList<int> playlistRows(const QMimeData* data)
 {
-    QList<int> zeilen;
-    const QString mime = QString::fromUtf8(kPlaylistZeilenMime);
-    if (data == nullptr || !data->hasFormat(mime)) return zeilen;
-    for (const QByteArray& teil : data->data(mime).split(','))
+    QList<int> rows;
+    const QString mime = QString::fromUtf8(kPlaylistRowsMime);
+    if (data == nullptr || !data->hasFormat(mime)) return rows;
+    for (const QByteArray& part : data->data(mime).split(','))
     {
         bool ok = false;
-        const int z = teil.toInt(&ok);
-        if (ok && z >= 0) zeilen.append(z);
+        const int z = part.toInt(&ok);
+        if (ok && z >= 0) rows.append(z);
     }
-    return zeilen;
+    return rows;
 }
 
 }  // namespace lumi::ui

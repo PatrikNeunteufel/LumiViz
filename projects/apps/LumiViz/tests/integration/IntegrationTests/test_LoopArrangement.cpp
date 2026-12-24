@@ -404,18 +404,18 @@ TEST_SUITE("LoopArrangement")
         SUBCASE("ein Rahmen auf freier Flaeche markiert, was er beruehrt")
         {
             // von der freien Flaeche hinter Perc A hinauf bis in Drums B
-            const QPoint frei(achse.xOfBar(10), achse.yVonZeile(1));
-            ziehe(achse, frei, QPoint(achse.xOfBar(6), achse.yVonZeile(0)));
+            const QPoint frei(achse.xOfBar(10), achse.yOfRow(1));
+            ziehe(achse, frei, QPoint(achse.xOfBar(6), achse.yOfRow(0)));
             CHECK(achse.marked().size() == 3u);  // Drums A (bis 8), Drums B (ab 8), Perc A (bis 8)
             // ein Rahmen, der nichts trifft, nimmt die Marken weg
-            ziehe(achse, QPoint(achse.xOfBar(17), achse.yVonZeile(1)), QPoint(achse.xOfBar(19), achse.yVonZeile(1) + 6));
+            ziehe(achse, QPoint(achse.xOfBar(17), achse.yOfRow(1)), QPoint(achse.xOfBar(19), achse.yOfRow(1) + 6));
             CHECK(achse.marked().empty());
             // mit Ctrl kommt der Rahmen zu den Marken dazu
             klick(drumsA);
             maus(achse, QEvent::MouseButtonPress, frei, Qt::LeftButton, Qt::LeftButton, Qt::ControlModifier);
-            maus(achse, QEvent::MouseMove, QPoint(achse.xOfBar(7), achse.yVonZeile(1)), Qt::NoButton, Qt::LeftButton,
+            maus(achse, QEvent::MouseMove, QPoint(achse.xOfBar(7), achse.yOfRow(1)), Qt::NoButton, Qt::LeftButton,
                  Qt::ControlModifier);
-            maus(achse, QEvent::MouseButtonRelease, QPoint(achse.xOfBar(7), achse.yVonZeile(1)), Qt::LeftButton,
+            maus(achse, QEvent::MouseButtonRelease, QPoint(achse.xOfBar(7), achse.yOfRow(1)), Qt::LeftButton,
                  Qt::NoButton, Qt::ControlModifier);
             CHECK(achse.marked() == std::vector<ClipPlace>{{0, 0}, {1, 4}});
             CHECK(aenderungen == 0);
@@ -527,21 +527,21 @@ TEST_SUITE("LoopArrangement")
         {
             CHECK(BarRuler::displayBars(probe()) == 20);
             CHECK(BarRuler::displayBars(Loop{}) == 16);
-            CHECK(achse.zeitGanz());
+            CHECK(achse.showsWholeTime());
             CHECK(achse.xOfBar(0) == achse.headerWidth());
-            CHECK(achse.xOfBar(20) == achse.width() - BarRuler::kRand);
+            CHECK(achse.xOfBar(20) == achse.width() - BarRuler::kBorder);
             CHECK(achse.barAt(achse.xOfBar(5) + 3) == 5);
             const QRect a = achse.clipRectangle(0, 0);
             CHECK(a.left() == achse.xOfBar(0));
             CHECK(a.right() + 1 == achse.xOfBar(8));
-            CHECK(a.top() == achse.zeileOben(0) + 3);
+            CHECK(a.top() == achse.rowTop(0) + 3);
             CHECK(achse.clipRectangle(0, 9).isNull());
-            CHECK(achse.channelAt(achse.yVonZeile(1)) == 1);
-            CHECK(achse.channelAt(achse.yVonZeile(2)) == -1);  // die Zeile fuer einen neuen Kanal
+            CHECK(achse.channelAt(achse.yOfRow(1)) == 1);
+            CHECK(achse.channelAt(achse.yOfRow(2)) == -1);  // die Zeile fuer einen neuen Kanal
             CHECK(achse.channelAt(10) == -1);                  // das Lineal
             // SPT-5: unter dem Lineal die Tempo-Zeile (zwei Kanalzeilen hoch), darunter der erste Kanal
-            CHECK(achse.kopfHoch() == 2 * achse.kanalHoch());
-            CHECK(achse.zeileOben(0) == BarRuler::kLinealHoehe + achse.kopfHoch());
+            CHECK(achse.headerRowHeight() == 2 * achse.channelHeight());
+            CHECK(achse.rowTop(0) == BarRuler::kRulerHeight + achse.headerRowHeight());
             // verbundene Kopien tragen eine Farbe, eine andere Basis eine andere
             CHECK(achse.baseColor(QStringLiteral("A"), true) != achse.baseColor(QStringLiteral("B"), true));
             CHECK(achse.baseColor(QStringLiteral("A"), true) != achse.baseColor(QStringLiteral("A"), false));
@@ -560,7 +560,7 @@ TEST_SUITE("LoopArrangement")
             CHECK(achse.selection()->pattern == QStringLiteral("A"));
             CHECK(gewaehlt == 1);
             CHECK(aenderungen == 0);  // ein Klick aendert nichts
-            const QPoint daneben(achse.xOfBar(12) + 4, achse.yVonZeile(1));
+            const QPoint daneben(achse.xOfBar(12) + 4, achse.yOfRow(1));
             maus(achse, QEvent::MouseButtonPress, daneben, Qt::LeftButton, Qt::LeftButton);
             maus(achse, QEvent::MouseButtonRelease, daneben, Qt::LeftButton, Qt::NoButton);
             CHECK(achse.selection() == nullptr);
@@ -578,7 +578,7 @@ TEST_SUITE("LoopArrangement")
 
             // nach oben in Drums, hinter B (ab Takt 16)
             const QPoint jetzt = achse.clipRectangle(1, 0).center();
-            ziehe(achse, jetzt, QPoint(jetzt.x() + achse.xOfBar(8) - achse.xOfBar(0), achse.yVonZeile(0)));
+            ziehe(achse, jetzt, QPoint(jetzt.x() + achse.xOfBar(8) - achse.xOfBar(0), achse.yOfRow(0)));
             CHECK(aenderungen == 2);
             CHECK(achse.loop().channels[1].clips.empty());
             REQUIRE(achse.loop().channels[0].clips.size() == 3);
@@ -654,7 +654,7 @@ TEST_SUITE("LoopArrangement")
             achse.addChannel();
             CHECK(zuletzt == QStringLiteral("Add channel"));
             REQUIRE(achse.loop().channels.size() == 3);
-            CHECK(achse.channelAt(achse.yVonZeile(2)) == 2);
+            CHECK(achse.channelAt(achse.yOfRow(2)) == 2);
             achse.renameChannel(2, QStringLiteral("Bass"));
             CHECK(achse.loop().channels[2].name == QStringLiteral("Bass"));
             const int vorher = aenderungen;
@@ -679,16 +679,16 @@ TEST_SUITE("LoopArrangement")
         {
             achse.setPlaying(true);
             achse.setPositionSteps(24.0);  // 16 Schritte je Takt: anderthalb Takte
-            CHECK(achse.stelle() == BarRuler::kTicksPerBar * 3 / 2);
-            achse.zoomeZeit(4.0, achse.xOfBar(4));
-            CHECK_FALSE(achse.zeitGanz());
+            CHECK(achse.position() == BarRuler::kTicksPerBar * 3 / 2);
+            achse.zoomTime(4.0, achse.xOfBar(4));
+            CHECK_FALSE(achse.showsWholeTime());
             CHECK(achse.rollXMax() > 0);
-            achse.zoomeZeit(1e9, achse.xOfBar(4));
-            CHECK(achse.einheitJePixel() == doctest::Approx(BarRuler::kFinestTicksPerPixel));
+            achse.zoomTime(1e9, achse.xOfBar(4));
+            CHECK(achse.unitsPerPixel() == doctest::Approx(BarRuler::kFinestTicksPerPixel));
             CHECK(achse.xOfBar(5) - achse.xOfBar(4) == 240);
             CHECK_FALSE(achse.grab().isNull());
-            achse.setzeZoomZurueck();
-            CHECK(achse.zeitGanz());
+            achse.resetZoom();
+            CHECK(achse.showsWholeTime());
         }
 
         SUBCASE("ohne Loop: der Hinweis, und nichts laesst sich anlegen")
@@ -1104,7 +1104,7 @@ TEST_SUITE("LoopArrangement")
         // --- Doppelklick: tippen, auch mit Komma, Minuszeichen und -inf
         QString frage;
         QString antwort = QStringLiteral("−6,5 dB");
-        lumi::ui::setzeDialogBeobachterFuerTests([&](QDialog& d) {
+        lumi::ui::setDialogObserverForTests([&](QDialog& d) {
             auto* feld = d.findChild<QLineEdit*>();
             REQUIRE(feld != nullptr);
             frage = d.windowTitle();
@@ -1126,7 +1126,7 @@ TEST_SUITE("LoopArrangement")
         antwort = QStringLiteral("abc");  // keine Zahl: nichts
         doppelklick(feld0.center());
         CHECK(panel.loop().channels[0].gainDb == kChannelGainMinDb);
-        lumi::ui::setzeDialogBeobachterFuerTests({});
+        lumi::ui::setDialogObserverForTests({});
 
         // --- der Schalter Limiter (27e-3, LL7 a): gehoert zum Loop, Vorgabe an, ein Undo-Schritt
         auto* limiter = panel.findChild<QCheckBox*>(QStringLiteral("loopLimiter"));

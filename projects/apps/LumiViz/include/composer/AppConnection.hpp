@@ -51,54 +51,54 @@ struct CloseCompositionEvent : public Event
 };
 
 /// Liefert gerade eine Komposition das Bild dieses Fensters?
-[[nodiscard]] bool kompositionLaeuft(const VisualizerWidget& widget);
+[[nodiscard]] bool isCompositionRunning(const VisualizerWidget& widget);
 
 /// Eine `.lvcomp` laden, den Composer einschalten und abspielen (ausser die
 /// Einstellung „haelt am Anfang" ist gesetzt). Eine schon geladene Komposition
 /// wird ersetzt. false = die Datei ist keine Komposition; es bleibt alles, wie
 /// es war. `bericht` nennt, was gerichtet wurde und welche Dateien fehlen.
-bool starteKomposition(VisualizerWidget& widget, const QString& pfad,
-                       QStringList* bericht = nullptr);
+bool startComposition(VisualizerWidget& widget, const QString& filePath,
+                       QStringList* report = nullptr);
 
 /// Composer aus und die Komposition aus dem Panel — der Renderer der Kette
 /// liefert wieder das Bild.
-void schliesseKomposition(VisualizerWidget& widget);
+void closeComposition(VisualizerWidget& widget);
 
 /// Vor dem Ersetzen, Schliessen oder Beenden (Naht N10): hat die geladene
 /// Komposition ungespeicherte Aenderungen, fragt ein Dialog Save / Discard /
 /// Cancel (Regel S89). true = weiter. Ohne Aenderungen fragt nichts.
-[[nodiscard]] bool darfKompositionErsetzen(VisualizerWidget& widget, QWidget* eltern,
-                                           const QString& titel);
+[[nodiscard]] bool mayReplaceComposition(VisualizerWidget& widget, QWidget* parent,
+                                           const QString& title);
 
 /// Speichern mit Meldung bei Fehlern (C3b): in die geladene Datei — oder, mit
 /// `immerFragen` bzw. bei einer neuen Komposition ohne Datei, nach einem
 /// Dateidialog. false = abgebrochen oder nicht geschrieben.
-bool speichereMitDialog(VisualizerWidget& widget, QWidget* eltern, bool immerFragen);
+bool saveWithDialog(VisualizerWidget& widget, QWidget* parent, bool alwaysAsk);
 
 /// Eine neue, leere Komposition ins Panel (C3b) — nach der Rueckfrage zu
 /// ungespeicherten Aenderungen. false = abgebrochen.
-bool beginneKomposition(VisualizerWidget& widget, QWidget* eltern);
+bool beginComposition(VisualizerWidget& widget, QWidget* parent);
 
 /// Haengt Effect Chain gerade an einem Clip der Komposition (Sync on Effect
 /// Chain)? Dann gehoert „Save Effect Chain" dem Composer (Naht N11).
-[[nodiscard]] bool clipKetteGebunden(const VisualizerWidget& widget);
+[[nodiscard]] bool isClipChainBound(const VisualizerWidget& widget);
 
 /// Die Kette des Clips speichern, an dem Effect Chain haengt (Naht N11,
 /// Entscheid Patrik S95): immer mit Dateidialog und nie ueber das Original;
 /// der Clip zeigt danach auf die neue Datei. Benutzen weitere Clips das alte
 /// Preset, fragt eine Liste zum Ankreuzen, welche mitwechseln. false =
 /// abgebrochen oder nicht geschrieben.
-bool speichereClipKette(VisualizerWidget& widget, QWidget* eltern);
+bool saveClipChain(VisualizerWidget& widget, QWidget* parent);
 
 /// Beim Start der App (Naht N4): die zuletzt geladene Komposition wieder ins
 /// Panel; mit „Resume after restart" auch ihr Stand (Konzept §8). false = es
 /// gab keine.
-bool stelleKompositionWiederHer(VisualizerWidget& widget);
+bool restoreComposition(VisualizerWidget& widget);
 
 /// Die Messung der laufenden Komposition als Zeilen (Zeiten, Renderer,
 /// Grafikspeicher); leer, wenn keine laeuft. Dieselben Zeilen schreibt
 /// `schliesseKomposition` ins Log, bevor die Bildquelle geht.
-[[nodiscard]] QStringList messungDerKomposition(VisualizerWidget& widget);
+[[nodiscard]] QStringList measurementOfComposition(VisualizerWidget& widget);
 
 /// Ein Transport-Befehl des Player-Panels, eines Hotkeys oder des Menues (Naht
 /// N5, Entscheid Patrik S96): fuehrt ein Audiokanal des Composers den Player,
@@ -106,14 +106,14 @@ bool stelleKompositionWiederHer(VisualizerWidget& widget);
 /// Next / Previous (zum Anfang des naechsten bzw. vorigen Songs). true = der
 /// Composer hat ihn genommen. false = er fuehrt nicht, oder es ist Lautstaerke
 /// oder Mute — dann geht der Befehl wie immer an den Player.
-[[nodiscard]] bool transport(TransportCommandEvent::Action aktion);
+[[nodiscard]] bool transport(TransportCommandEvent::Action action);
 
 /// Der Mixer, in dem die Songs der Komposition laufen (Naht N13, Entscheid
 /// Patrik S97: die Visuals sehen die Summe mit den Pegeln): fuehrt der
 /// Composer Ton, lesen Spektrum und Wellenform ihn statt des Streams des
 /// Players. `INVALID_STREAM` = der Composer fuehrt keinen Ton — dann wie immer
 /// der Stream des Players.
-[[nodiscard]] AudioStreamHandle tonMixer();
+[[nodiscard]] AudioStreamHandle audioMixer();
 
 // --- Das Player-Panel bei fuehrendem Composer (Naht N5, Anzeige; Entscheid
 //     Patrik S98): es zeigt den laufenden Song als „Composer - <Song>". Titel,
@@ -121,31 +121,31 @@ bool stelleKompositionWiederHer(VisualizerWidget& widget);
 //     hoert — die Sitzung verschickt sie fuer den laufenden Song.
 
 /// Fuehrt der Composer gerade den Ton?
-[[nodiscard]] bool fuehrtTon();
+[[nodiscard]] bool leadsAudio();
 /// Die Stellen im Durchlauf des Loops `datei`, wie der Composer ihn gerade
 /// spielt (ms) — fuer die Marken im Panel Loop und in den Editoren (S127,
 /// Entscheide Patrik W1 a, W2 a): der lauteste Clip zuerst, dann die leiseren
 /// (S130, W8 a). Leer = er spielt ihn nicht.
-[[nodiscard]] std::vector<double> loopStellenMs(const QString& datei);
+[[nodiscard]] std::vector<double> loopPositionsMs(const QString& file);
 /// Rollt eine Achse mit der Marke seitenweise statt stetig? Die Einstellung
 /// des Composers (S102), auch fuer das Panel Loop (S127, W3 a).
-[[nodiscard]] bool mitlaufenSeitenweise();
+[[nodiscard]] bool followPlayheadPageWise();
 /// Beim Loop anmelden, was er vom Composer wissen muss — die drei Fragen
 /// oben (`loop/ComposerAbfragen`; S128, Entscheid Patrik N1 b: der Loop
 /// haengt nicht am Composer). Einmal beim Aufbau der App, vor den Panels.
-void meldeLoopAbfragenAn();
+void registerLoopQueries();
 /// Der laufende Song und sein Stand, fuer ein Panel, das erst jetzt sichtbar
 /// wird. `fuehrt` false = der Composer fuehrt keinen Ton; dann gilt der Player.
-struct TonStand
+struct AudioState
 {
-    bool fuehrt = false;
-    bool laeuft = false;   ///< die Komposition laeuft
-    bool hatSong = false;  ///< es wurde schon ein laufender Song gemeldet
+    bool isLeading = false;
+    bool running = false;   ///< die Komposition laeuft
+    bool hasSong = false;  ///< es wurde schon ein laufender Song gemeldet
     TrackInfo song;
-    int stelleMs = 0;      ///< die Stelle in ihm
-    bool hatAus = false;   ///< an der Stelle liegt nur ein ausgeschalteter Clip (S130, C1 c)
-    TrackInfo aus;         ///< dieser Clip
-    int ausStelleMs = 0;   ///< die Stelle in ihm
+    int positionMs = 0;      ///< die Stelle in ihm
+    bool hasDisabled = false;   ///< an der Stelle liegt nur ein ausgeschalteter Clip (S130, C1 c)
+    TrackInfo out;         ///< dieser Clip
+    int disabledPositionMs = 0;   ///< die Stelle in ihm
 };
 /// Fuer das Player-Panel (S130, Entscheid Patrik C1 c): an der Stelle ist
 /// kein Song zu hoeren, aber ein ausgeschalteter Ton-Clip liegt dort — das
@@ -154,41 +154,41 @@ struct TonStand
 /// Songtext und die Stelle der Visuals bleiben beim letzten gespielten Song.
 /// Kommt etwa zehnmal je Sekunde mit der Stelle; `clip.filePath` leer = es
 /// liegt keiner mehr dort, das Panel zeigt wieder, was davor stand.
-struct AusgeschalteterClipEvent : public Event
+struct DisabledClipEvent : public Event
 {
     EVENT_TYPE_NAME("ComposerAusgeschalteterClipEvent")
 
     TrackInfo clip;    ///< Titel, Kuenstler, Laenge wie bei einem Song
-    int stelleMs = 0;  ///< die Stelle in ihm
+    int positionMs = 0;  ///< die Stelle in ihm
 };
-[[nodiscard]] TonStand tonStand();
+[[nodiscard]] AudioState audioState();
 /// Ein Klick in den Balken des Player-Panels: im laufenden Song an den
 /// `anteil` (0…1) seiner Laenge — der Composer springt an die Stelle der
 /// Komposition, an der das zu hoeren ist. true = der Composer fuehrt den Ton
 /// und hat den Klick genommen (auch wenn es noch keinen Song gab). false = er
 /// fuehrt nicht; der Klick geht wie immer an den Player.
-[[nodiscard]] bool springeImSong(double anteil);
+[[nodiscard]] bool seekInSong(double share);
 
 /// Der Mute-Knopf fuer das Panel Player (Naht N18, Entscheid Patrik S101,
 /// AM2: c): ein fertiger Knopf, der den Mute der App nach dem gewaehlten
 /// Mute-Profil schaltet — derselbe wie im Panel Composer. Der Aufrufer legt
 /// ihn in sein Layout.
-[[nodiscard]] QWidget* erzeugeMuteKnopf(ServiceContainer& dienste, QWidget* eltern);
+[[nodiscard]] QWidget* createMuteButton(ServiceContainer& services, QWidget* parent);
 
 /// Der Faktor, mit dem Spektrum und Wellenform an die Visualizer gehen (Naht
 /// N13 / N17, S101): unter 1 nur, solange der Mute fuer Durchsagen absenkt
 /// UND sein Profil „Visuals follow" traegt. Sonst genau 1.
-[[nodiscard]] float muteFaktorFuerVisuals();
+[[nodiscard]] float muteFactorForVisuals();
 
 /// Meldet der Composer gerade, woran Effect Chain haengt (Naht N16, S101)?
 /// Wahr nur waehrend die Sitzung ein `VisualizerChangedEvent` verschickt — an
 /// einen Clip, an nichts oder zurueck an die Kette. Die Editoren der
 /// Karaoke-Ebene uebergehen solche Meldungen: die Ebene gehoert der App.
-[[nodiscard]] bool meldetBindung();
+[[nodiscard]] bool isReportingBinding();
 
 /// Der Weg des Menues: bei leerem Pfad nach der Datei fragen (letzter Ordner
 /// unter `composer/lastDir`), laden, Meldungen zeigen. false = abgebrochen
 /// oder nicht geladen.
-bool oeffneKomposition(VisualizerWidget& widget, QWidget* eltern, const QString& pfad = {});
+bool openComposition(VisualizerWidget& widget, QWidget* parent, const QString& filePath = {});
 
 }  // namespace lumi::composer

@@ -80,9 +80,9 @@ private Q_SLOTS:
     /// Ordner): einen hinzufuegen, den gewaehlten entfernen oder verschieben.
     void onAddSearchDir();
     void onRemoveSearchDir();
-    void onMoveSearchDir(int richtung);
+    void onMoveSearchDir(int direction);
     /// Die Liste aus den Einstellungen zeigen; `waehle` ist danach gewaehlt.
-    void fuelleSuchordner(int waehle = -1);
+    void fillSearchFolders(int select = -1);
 
 private:
     void setupUI();
@@ -99,14 +99,14 @@ private:
     QWidget* createEditorTab();
     /// Kamera-Testaufnahmen (S70): Geraetewahl + Aufnahme in den
     /// benutzerlokalen Ordner (LiveVideoFeed::testaufnahmenOrdner) + Liste.
-    QWidget* createKameraTab();
+    QWidget* createCameraTab();
     /// Fuellt die Kamera-Geraeteliste neu (das Aufzaehlen oeffnet KEINE Kamera).
-    void aktualisiereKamGeraete();
+    void updateCamDevices();
     /// Fuellt die Liste der vorhandenen Testaufnahmen neu.
-    void aktualisiereTestaufnahmenListe();
+    void updateTestRecordingList();
     /// Startet die Testaufnahme — DIE ausdrueckliche Nutzeraktion, die auch
     /// die Kamera-Freigabe dieses App-Laufs erteilt (LiveVideoFeed).
-    void starteTestaufnahme();
+    void startTestRecording();
     /**
      * @brief Beendet die Aufnahme, raeumt die Kamera-Objekte ab, frischt die Liste
      * @param synchron Objekte SOFORT zerstoeren statt per deleteLater
@@ -119,7 +119,7 @@ private:
      * bzw. per Parent-Destruktor mitten im Fenster-Abbau (Zombie-Klasse,
      * Befund S71). Der aboutToQuit-Haken raeumt deshalb `synchron = true`.
      */
-    void beendeTestaufnahme(bool synchron = false);
+    void finishTestRecording(bool synced = false);
     /// Hotkey-Editor (docs/ui/Hotkey_Konzept.md §6): Tabelle je Kategorie mit
     /// Aufnahmefeld, Kollisions-/Reservierungspruefung und Zuruecksetzen.
     QWidget* createHotkeyTab();
@@ -161,10 +161,10 @@ private:
     /// MilkDrop: App-Default fuer den Puffer-Wechsel beim Preset-Tausch (S66;
     /// QSettings "milkdrop/pufferWechsel" + "milkdrop/pufferFadingProzent" —
     /// gilt fuer Nodes mit Einstellung "App-Einstellung")
-    QComboBox* m_pMilkPufferWechselCombo = nullptr;
-    QSpinBox* m_pMilkPufferFadingSpinBox = nullptr;
-    QDoubleSpinBox* m_pMilkPufferAusblendSpinBox = nullptr;
-    QCheckBox* m_pMilkSichtBlendeCheckBox = nullptr;
+    QComboBox* m_pMilkBufferChangeCombo = nullptr;
+    QSpinBox* m_pMilkBufferFadingSpinBox = nullptr;
+    QDoubleSpinBox* m_pMilkBufferFadeOutSpinBox = nullptr;
+    QCheckBox* m_pMilkViewFadeCheckBox = nullptr;
 
     // Editor Tab (Beautify-Format, S69)
     QSpinBox* m_pEditorIndentSpinBox = nullptr;
@@ -172,16 +172,16 @@ private:
     QSpinBox* m_pEditorMaxBlankSpinBox = nullptr;
 
     // Kamera Tab (Testaufnahmen, S70)
-    QComboBox* m_pKamGeraetCombo = nullptr;
-    QSpinBox* m_pKamDauerSpin = nullptr;      ///< Aufnahmedauer in Sekunden
-    QPushButton* m_pKamAufnahmeButton = nullptr;
-    QLabel* m_pKamStatusLabel = nullptr;
-    QListWidget* m_pKamListe = nullptr;       ///< vorhandene Testaufnahmen
+    QComboBox* m_pCamDeviceCombo = nullptr;
+    QSpinBox* m_pCamDurationSpin = nullptr;      ///< Aufnahmedauer in Sekunden
+    QPushButton* m_pCamRecordingButton = nullptr;
+    QLabel* m_pCamStatusLabel = nullptr;
+    QListWidget* m_pCamList = nullptr;       ///< vorhandene Testaufnahmen
     /// Aufnahme-Objekte — nur waehrend einer laufenden Aufnahme belegt
     /// (QObject-Kinder des Panels; deleteLater beim Beenden).
-    QCamera* m_pKamera = nullptr;
-    QMediaCaptureSession* m_pKamSession = nullptr;
-    QMediaRecorder* m_pKamRecorder = nullptr;
+    QCamera* m_pCamera = nullptr;
+    QMediaCaptureSession* m_pCamSession = nullptr;
+    QMediaRecorder* m_pCamRecorder = nullptr;
 
     // Hotkeys Tab
     QLabel* m_pHotkeyStatusLabel = nullptr;

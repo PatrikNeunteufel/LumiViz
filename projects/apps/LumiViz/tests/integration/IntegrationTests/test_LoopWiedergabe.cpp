@@ -509,17 +509,17 @@ TEST_CASE("Loop im Composer, mit Ton: der Clip spielt im Mixer der BassEngine un
     player.laut = kSpielLeise;  // die Lautstaerke des Players gilt fuer den Mixer
     REQUIRE(player.volume() <= 0.05f);
     lumi::composer::Clip clip;
-    clip.datei = beispiel;
+    clip.file = beispiel;
     clip.startMs = 500;
-    clip.endeMs = 3600000;
-    lumi::composer::Kanal kanal;
-    kanal.art = lumi::composer::KanalArt::Audio;
+    clip.endMs = 3600000;
+    lumi::composer::Channel kanal;
+    kanal.art = lumi::composer::ChannelKind::Audio;
     kanal.clips = {clip};
-    lumi::composer::Komposition k;
-    k.kanaele = {kanal};
+    lumi::composer::Composition k;
+    k.channels = {kanal};
 
-    lumi::composer::Tonfuehrung fuehrung;
-    REQUIRE(fuehrung.uebernimm(engine, player));
+    lumi::composer::AudioRouting fuehrung;
+    REQUIRE(fuehrung.apply(engine, player));
     const int sekunden = std::clamp(qEnvironmentVariableIntValue("LUMIVIZ_LOOP_MESSUNG_S"), 0, 3600);
     const qint64 dauerMs = (sekunden > 0 ? sekunden : 3) * 1000;
     QElapsedTimer uhr;
@@ -530,20 +530,20 @@ TEST_CASE("Loop im Composer, mit Ton: der Clip spielt im Mixer der BassEngine un
     int songDauer = 0;
     while (uhr.elapsed() < dauerMs)
     {
-        const lumi::composer::Tonfuehrung::Ergebnis e = fuehrung.takt(k, uhr.elapsed(), true);
-        if (e.songGewechselt)
+        const lumi::composer::AudioRouting::Result e = fuehrung.bar(k, uhr.elapsed(), true);
+        if (e.songChanged)
         {
             gemeldet = true;
             song = e.song;
         }
-        if (e.hatSong) songDauer = e.songDauerMs;
+        if (e.hasSong) songDauer = e.songDurationMs;
         float links = 0.0f, rechts = 0.0f;
         engine.getChannelLevels(fuehrung.mixer(), links, rechts);
         groesster = std::max(groesster, std::max(links, rechts));
         QThread::msleep(33);
     }
-    MESSAGE("Loop-Clip ueber " << uhr.elapsed() << " ms: Quellen " << fuehrung.quellen() << ", davon Loops "
-                               << fuehrung.loops() << ", nachgesetzt " << fuehrung.nachgesetzt()
+    MESSAGE("Loop-Clip ueber " << uhr.elapsed() << " ms: Quellen " << fuehrung.sources() << ", davon Loops "
+                               << fuehrung.loops() << ", nachgesetzt " << fuehrung.repositionCount()
                                << " mal, groesster Pegel des Mixers " << std::to_string(groesster) << ", Song '"
                                << song.title.toStdString() << "' " << songDauer << " ms");
     CHECK(fuehrung.loops() == 1);
@@ -552,6 +552,6 @@ TEST_CASE("Loop im Composer, mit Ton: der Clip spielt im Mixer der BassEngine un
     CHECK(song.title == QStringLiteral("drums_demo"));  // das Beispiel traegt keine Tags: der Dateiname
     CHECK(songDauer == 32000);                          // 16 Takte bei 120 BPM
     // an der Uhr: in so kurzer Zeit laeuft er ihr nicht davon (Messung: Abstand unter 10 ms)
-    CHECK(fuehrung.nachgesetzt() == 0);
-    fuehrung.gibFrei();
+    CHECK(fuehrung.repositionCount() == 0);
+    fuehrung.releaseHold();
 }

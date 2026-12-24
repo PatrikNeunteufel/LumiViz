@@ -31,7 +31,7 @@ class QMutex;
 class QTabWidget;
 namespace lumi::ui
 {
-class PresetZeile;
+class PresetRow;
 }
 
 class KaraokePanel : public PanelBase
@@ -48,7 +48,7 @@ public:
     /// Der EINE Weg, die Ebene zu schalten (Panel, Menue, Tastenkuerzel — KE4):
     /// merkt die Einstellung (QSettings `karaoke/enabled`), schaltet den
     /// Renderer und meldet `KaraokeEnabledChangedEvent`. `bus` darf null sein.
-    static void setzeKaraokeAn(IEventBus* bus, bool an);
+    static void setKaraokeOn(IEventBus* bus, bool an);
 
     // --- Karaoke-Presets: Stand der ganzen Ebene als Datei (Entscheid K3 b) ---
     //
@@ -57,7 +57,7 @@ public:
     // des Aufrufers.
 
     /// Worauf geladen/gespeichert wird. `bus` und `parent` duerfen null sein.
-    struct Ziel
+    struct Target
     {
         MultiEffectVisualizer* host = nullptr;
         QMutex* mutex = nullptr;
@@ -67,31 +67,31 @@ public:
     /// Karaoke-Preset in die Ebene laden — OHNE Rueckfrage und ohne Dialog.
     /// Schreibt die Ablage, merkt das Preset als laufendes und als „zuletzt",
     /// meldet `KaraokeLayerChangedEvent`. false = unlesbar / kein Karaoke-Preset.
-    static bool ladeKaraokeDatei(const Ziel& ziel, const QString& pfad,
+    static bool loadKaraokeFile(const Target& target, const QString& filePath,
                                  QStringList* report = nullptr);
     /// Wie `ladeKaraokeDatei`, und schaltet die Ebene EIN, wenn sie aus ist
     /// (S92, Entscheid Patrik 1a) — der Weg des Doppelklicks im Effect
     /// Browser: wer ein Karaoke-Preset oeffnet, will es sehen. Bei einem
     /// Ladefehler bleibt der Schalter, wie er ist.
-    static bool ladeUndZeigeKaraokeDatei(const Ziel& ziel, const QString& pfad,
+    static bool loadAndShowKaraokeFile(const Target& target, const QString& filePath,
                                          QStringList* report = nullptr);
     /// Die Ebene nach `pfad` speichern — ohne Dialog. false = Schreibfehler
     /// oder `pfad` ist die Ablage der laufenden Ebene selbst.
-    static bool speichereKaraokeNach(const Ziel& ziel, const QString& pfad);
+    static bool saveKaraokeTo(const Target& target, const QString& filePath);
     /// „Save" (saveAs = false: in das laufende Karaoke-Preset, wenn es eines
     /// gibt) bzw. „Save As…" (immer Dateidialog). false = abgebrochen/Fehler.
-    static bool speichereKaraoke(const Ziel& ziel, bool saveAs);
+    static bool saveKaraoke(const Target& target, bool saveAs);
     /// Vor dem Ersetzen der Ebene (Laden, Default): hat sie ungespeicherte
     /// Aenderungen, fragt ein Dialog Save / Discard / Cancel (Entscheid 5a).
     /// true = weiter.
-    [[nodiscard]] static bool darfKaraokeErsetzen(const Ziel& ziel, const QString& titel);
+    [[nodiscard]] static bool mayReplaceKaraoke(const Target& target, const QString& title);
 
     /// Im Panel: mit Rueckfrage laden / zurueck auf das mitgelieferte Aussehen.
-    bool ladeDatei(const QString& pfad);
-    void setzeVorgabe();
+    bool loadFile(const QString& filePath);
+    void applyDefaults();
 
     /// Endung der Karaoke-Presets, mit Punkt.
-    static constexpr const char* kEndung = ".lvkar";
+    static constexpr const char* kExtension = ".lvkar";
 
     // --- Trail-Presets (S92, Wunsch Patrik): nur die Trail-Liste der Ebene ---
     //
@@ -103,17 +103,17 @@ public:
 
     /// Trail-Preset `name` in die Ebene laden — ohne Rueckfrage. Schreibt die
     /// Ablage und merkt den Namen. false = gibt es nicht / unlesbar.
-    bool ladeTrailPreset(const QString& name);
+    bool loadTrailPreset(const QString& name);
     /// Die Trail-Liste der Ebene als eigenes Trail-Preset speichern — ohne
     /// Dialog. false = ungueltiger Name oder Schreibfehler.
-    bool speichereTrailPreset(const QString& name);
+    bool saveTrailPreset(const QString& name);
     /// Ein eigenes Trail-Preset loeschen — ohne Rueckfrage. false = mitgeliefert
     /// oder nicht da.
-    bool loescheTrailPreset(const QString& name);
+    bool deleteTrailPreset(const QString& name);
     /// Name des Trail-Presets, von dem die Liste stammt (leer = keins).
     [[nodiscard]] static QString trailPresetName();
     /// Entspricht die Trail-Liste der Ebene gerade dem gemerkten Preset?
-    [[nodiscard]] bool trailPasstZumPreset();
+    [[nodiscard]] bool trailFitsPreset();
 
 protected:
     void showEvent(QShowEvent* event) override;
@@ -121,24 +121,24 @@ protected:
 
 private:
     void setupUI();
-    [[nodiscard]] Ziel ziel();
+    [[nodiscard]] Target target();
     /// „Trail on" auf den Stand der Ebene stellen (Auge der Trail-Liste).
-    void gleicheTrailSchalterAb();
+    void syncTrailSwitch();
     /// Dropdown der Trail-Presets neu fuellen — nur, wenn sich etwas geaendert hat.
-    void fuelleTrailPresets();
+    void fillTrailPresets();
     /// Zustandszeile (KE4): „Preset shows its own lyrics", solange die Ebene
     /// an ist und die laufende Kette selbst Lyrics zeigt — und der Stern der
     /// Preset-Zeile. Laeuft zweimal je Sekunde, nur bei sichtbarem Panel.
-    void aktualisiereZustand();
+    void updateState();
 
-    QCheckBox* m_schalter = nullptr;
-    QLabel* m_zustand = nullptr;
-    lumi::ui::PresetZeile* m_presetZeile = nullptr;
-    QTabWidget* m_reiter = nullptr;
+    QCheckBox* m_switch = nullptr;
+    QLabel* m_state = nullptr;
+    lumi::ui::PresetRow* m_presetRow = nullptr;
+    QTabWidget* m_tabs = nullptr;
     MultiEffectPanel* m_editor = nullptr;  ///< Reiter 1: der Lyrics-Knoten der Ebene
-    QCheckBox* m_trailSchalter = nullptr;
+    QCheckBox* m_trailSwitch = nullptr;
     MultiEffectPanel* m_trail = nullptr;   ///< Reiter 2: die Trail-Liste der Ebene
     class QComboBox* m_trailPresets = nullptr;
-    class QPushButton* m_trailLoeschen = nullptr;
-    QString m_trailStand;  ///< was das Dropdown zuletzt zeigte (Name, passt, Liste)
+    class QPushButton* m_trailDelete = nullptr;
+    QString m_trailStatus;  ///< was das Dropdown zuletzt zeigte (Name, passt, Liste)
 };

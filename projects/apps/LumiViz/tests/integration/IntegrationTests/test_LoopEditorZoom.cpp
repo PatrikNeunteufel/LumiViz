@@ -91,7 +91,7 @@ TEST_CASE("Loop Editor Zoom: Instrument-Editor — Ctrl+Rad die Zeit, Alt+Rad di
     raster.zoomTime(static_cast<double>(NoteGrid::kStepWidth) / raster.stepWidth(), maus.x());
     const QPoint aufE3(raster.xFromStep(8) + 3, raster.yOfPitch(52) + 3);
     rad(raster, aufE3, Qt::AltModifier);
-    CHECK(raster.rowPercent() == 100 + lumi::ui::Achse::kHoeheSchritt);
+    CHECK(raster.rowPercent() == 100 + lumi::ui::Axis::kHeightStep);
     CHECK(raster.rowHeight() == NoteGrid::kRowHeight * 110 / 100);
     CHECK(raster.pitchAt(aufE3.y()) == 52);
     CHECK(raster.stepWidth() == NoteGrid::kStepWidth);  // die Zeit nicht
@@ -104,9 +104,9 @@ TEST_CASE("Loop Editor Zoom: Instrument-Editor — Ctrl+Rad die Zeit, Alt+Rad di
     CHECK(raster.rowPercent() == 120);
     // Grenzen der Zeitachse
     for (int i = 0; i < 40; ++i) rad(raster, aufE3, Qt::AltModifier);
-    CHECK(raster.rowPercent() == lumi::ui::Achse::kHoeheMax);
+    CHECK(raster.rowPercent() == lumi::ui::Axis::kHeightMax);
     for (int i = 0; i < 40; ++i) rad(raster, aufE3, Qt::AltModifier, -1);
-    CHECK(raster.rowPercent() == lumi::ui::Achse::kHoeheMin);
+    CHECK(raster.rowPercent() == lumi::ui::Axis::kHeightMin);
 
     // Ctrl+Alt+Rad: beides
     raster.setRowPercent(100);
@@ -127,7 +127,7 @@ TEST_CASE("Loop Editor Zoom: Instrument-Editor — Ctrl+Rad die Zeit, Alt+Rad di
     CHECK(raster.stepWidth() * 64 <= raster.viewWidth());
     CHECK(raster.yOfPitch(64) >= raster.gridTop());
     CHECK(raster.yOfPitch(40) + raster.rowHeight() <= raster.loudnessTop());
-    CHECK(raster.rowPercent() % lumi::ui::Achse::kHoeheSchritt == 0);
+    CHECK(raster.rowPercent() % lumi::ui::Axis::kHeightStep == 0);
 
     // ein Klick trifft auch gezoomt die richtige Note
     const QPoint aufE4(raster.xFromStep(40) + 2, raster.yOfPitch(64) + 1);

@@ -44,7 +44,7 @@ QString tempoNumber(double bpm)
 
 QRect BarRuler::tempoRectangle() const
 {
-    return {headerWidth(), zeileOben(-1), std::max(0, width() - headerWidth()), zeileHoch(-1)};
+    return {headerWidth(), rowTop(-1), std::max(0, width() - headerWidth()), rowHeight(-1)};
 }
 
 TempoRange BarRuler::currentTempoRange() const
@@ -72,19 +72,19 @@ double BarRuler::tempoAtY(int y) const
 double BarRuler::tempoPositionAt(int x, bool free) const
 {
     const int perBar = std::max(1, m_loop.stepsPerBar());
-    const double position = static_cast<double>(stelleVon(x)) * perBar / static_cast<double>(kTicksPerBar);
+    const double position = static_cast<double>(positionOf(x)) * perBar / static_cast<double>(kTicksPerBar);
     return std::max(0.0, free ? std::round(position * 100.0) / 100.0 : std::round(position));
 }
 
 int BarRuler::xOfTempoPosition(double step) const
 {
     const int perBar = std::max(1, m_loop.stepsPerBar());
-    return xVon(std::llround(step / perBar * static_cast<double>(kTicksPerBar)));
+    return xOf(std::llround(step / perBar * static_cast<double>(kTicksPerBar)));
 }
 
 int BarRuler::tempoPointAt(QPoint place) const
 {
-    if (!m_loaded || zeileBei(place.y()) != -1 || place.x() < headerWidth()) return -1;
+    if (!m_loaded || rowAt(place.y()) != -1 || place.x() < headerWidth()) return -1;
     int best = -1;
     int distance = kTempoSnap + 1;
     for (int i = 0; i < static_cast<int>(m_loop.tempo.size()); ++i)
@@ -102,7 +102,7 @@ int BarRuler::tempoPointAt(QPoint place) const
 
 int BarRuler::tempoLineAt(QPoint place) const
 {
-    if (!m_loaded || zeileBei(place.y()) != -1 || place.x() < headerWidth()) return -1;
+    if (!m_loaded || rowAt(place.y()) != -1 || place.x() < headerWidth()) return -1;
     const std::vector<TempoPoint>& points = m_loop.tempo;
     for (std::size_t i = 0; i + 1 < points.size(); ++i)
     {
@@ -119,7 +119,7 @@ int BarRuler::tempoLineAt(QPoint place) const
 
 QString BarRuler::tempoGesture(QPoint place) const
 {
-    if (!m_loaded || zeileBei(place.y()) != -1 || place.x() < headerWidth()) return {};
+    if (!m_loaded || rowAt(place.y()) != -1 || place.x() < headerWidth()) return {};
     if (const int point = tempoPointAt(place); point >= 0)
     {
         const TempoPoint& p = m_loop.tempo[static_cast<std::size_t>(point)];
@@ -273,14 +273,14 @@ void BarRuler::askTempoValue(int index)
     dialog.setDoubleRange(kBpmMin, kBpmMax);
     dialog.setDoubleDecimals(1);
     dialog.setDoubleValue(m_loop.tempo[static_cast<std::size_t>(index)].bpm);
-    if (lumi::ui::fuehreDialogAus(dialog) != QDialog::Accepted) return;
+    if (lumi::ui::executeDialog(dialog) != QDialog::Accepted) return;
     (void)setTempoValue(index, dialog.doubleValue());
 }
 
 bool BarRuler::tempoMenu(const QContextMenuEvent& event)
 {
     const QPoint place = event.pos();
-    if (!m_loaded || zeileBei(place.y()) != -1) return false;
+    if (!m_loaded || rowAt(place.y()) != -1) return false;
     QMenu menu(this);
     menu.setObjectName(QStringLiteral("loopTempoMenu"));
     const int point = place.x() >= headerWidth() ? tempoPointAt(place) : -1;
@@ -307,26 +307,26 @@ bool BarRuler::tempoMenu(const QContextMenuEvent& event)
     }
     QAction* clearAction = menu.addAction(tr("Clear tempo"), this, [this] { (void)clearTempo(); });
     clearAction->setEnabled(!m_loop.tempo.empty());
-    lumi::ui::zeigeMenue(menu, event.globalPos());
+    lumi::ui::showMenu(menu, event.globalPos());
     return true;
 }
 
 void BarRuler::drawTempo(QPainter& p)
 {
-    const int top = zeileOben(-1);
-    const int high = zeileHoch(-1);
-    if (top + high < kLinealHoehe || top > height()) return;  // scrolled out of the window
+    const int top = rowTop(-1);
+    const int high = rowHeight(-1);
+    if (top + high < kRulerHeight || top > height()) return;  // scrolled out of the window
     const QPalette pal = palette();
     const QColor text = pal.color(QPalette::Text);
     QColor soft = text;
     soft.setAlpha(130);
     QColor line = text;
     line.setAlpha(50);
-    const Flaechen excerpts = flaechen();
+    const Areas excerpts = areas();
     const QRect row(0, top, width(), high);
 
     // --- the row and its header: "Tempo", the value range, the default from the field
-    p.setClipRect(excerpts.zeilen.intersected(row));
+    p.setClipRect(excerpts.rows.intersected(row));
     QColor reason = kTempoColor;  // a touch of the lane's color, on light as well as dark backgrounds
     reason.setAlpha(22);
     p.fillRect(row, reason);
@@ -342,7 +342,7 @@ void BarRuler::drawTempo(QPainter& p)
     bold.setBold(true);
     p.setFont(bold);
     p.setPen(text);
-    if (namePasst(high)) p.drawText(header, Qt::AlignLeft | Qt::AlignTop, tr("Tempo"));
+    if (nameFits(high)) p.drawText(header, Qt::AlignLeft | Qt::AlignTop, tr("Tempo"));
     p.setFont(tiny);
     p.setPen(soft);
     if (high >= 3 * lineHeight + 4)
@@ -355,8 +355,8 @@ void BarRuler::drawTempo(QPainter& p)
 
     // --- the lane to the right of the name column
     const QRect r = tempoRectangle();
-    p.setClipRect(excerpts.zeilenZeit.intersected(row));
-    const int left = std::max(r.left(), xVon(0));
+    p.setClipRect(excerpts.rowsTime.intersected(row));
+    const int left = std::max(r.left(), xOf(0));
     const int right = std::min(width(), xOfBar(displayBars(m_loop)));
     const std::vector<TempoPoint>& points = m_loop.tempo;
     // the default dashed gray up to the first point, labeled (§4q)
@@ -366,7 +366,7 @@ void BarRuler::drawTempo(QPainter& p)
         QPen tick(soft, 1.2);
         tick.setStyle(Qt::DashLine);
         p.setPen(tick);
-        p.drawLine(xVon(0), y, to, y);
+        p.drawLine(xOf(0), y, to, y);
         if (points.empty() || to - left > 70)
         {
             p.setPen(soft);
@@ -379,7 +379,7 @@ void BarRuler::drawTempo(QPainter& p)
         const TempoMap tempoMap = m_loop.timeline();
         const int perBar = std::max(1, m_loop.stepsPerBar());
         const auto positionOfX = [&](int x) {
-            return static_cast<double>(stelleVon(x)) * perBar / static_cast<double>(kTicksPerBar);
+            return static_cast<double>(positionOf(x)) * perBar / static_cast<double>(kTicksPerBar);
         };
         // the curve with fractions of a pixel — rounded to whole pixels, a shallow ramp becomes stepped
         const QRect rz = tempoRectangle();
