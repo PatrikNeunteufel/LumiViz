@@ -50,18 +50,18 @@ std::vector<int> inScheiben(ScriptGridModule& grid, int w, int h, bool wrap, boo
 {
     REQUIRE(grid.beginTransTable(w, h, wrap, subpixel));
     int n = 0;
-    ScriptGridModule::TransBau stand = ScriptGridModule::TransBau::Laeuft;
-    while (stand == ScriptGridModule::TransBau::Laeuft)
+    ScriptGridModule::TransBuild stand = ScriptGridModule::TransBuild::Running;
+    while (stand == ScriptGridModule::TransBuild::Running)
     {
-        CHECK(grid.transTableImBau());
+        CHECK(grid.transTableBuilding());
         stand = grid.continueTransTable(1.0e-9);
         ++n;
         REQUIRE(n <= h + 1);
     }
-    REQUIRE(stand == ScriptGridModule::TransBau::Fertig);
+    REQUIRE(stand == ScriptGridModule::TransBuild::Done);
     if (aufrufe != nullptr) *aufrufe = n;
     std::vector<int> tab = grid.takeTransTable();
-    CHECK_FALSE(grid.transTableImBau());
+    CHECK_FALSE(grid.transTableBuilding());
     return tab;
 }
 
@@ -97,8 +97,8 @@ struct ScheibenWaechter
 {
     ~ScheibenWaechter()
     {
-        MultiEffectVisualizer::setMovementScheibeMs(0.0);
-        MultiEffectVisualizer::leereMovementSpeicher();
+        MultiEffectVisualizer::setMovementSliceMs(0.0);
+        MultiEffectVisualizer::clearMovementCache();
     }
 };
 
@@ -141,8 +141,8 @@ TEST_SUITE("MovementScheiben")
         int fertigAb[2] = {-1, -1};
         for (int modus = 0; modus < 2; ++modus)
         {
-            MultiEffectVisualizer::leereMovementSpeicher();
-            MultiEffectVisualizer::setMovementScheibeMs(modus == 0 ? 0.0 : 4.0);
+            MultiEffectVisualizer::clearMovementCache();
+            MultiEffectVisualizer::setMovementSliceMs(modus == 0 ? 0.0 : 4.0);
             MultiEffectVisualizer vis;
             const QString endung = preset.section(QLatin1Char('.'), -1).toLower();
             const bool geladen = endung == QLatin1String("avs")    ? vis.loadAvsFile(preset)
@@ -169,7 +169,7 @@ TEST_SUITE("MovementScheiben")
                 vis.updateSpectrum(spektrum.data(), static_cast<int>(spektrum.size()));
                 vis.updateWaveform(welle.data(), static_cast<int>(welle.size()));
                 bild.render(vis, 1.0f / 60.0f, groesse);
-                if (vis.movementTabelleImBau()) fertigAb[modus] = i + 1;  // letztes Bau-Bild + 1
+                if (vis.movementTableBuilding()) fertigAb[modus] = i + 1;  // letztes Bau-Bild + 1
             }
             ende[modus] = bild.image().convertToFormat(QImage::Format_RGB32);
             if (!aus.isEmpty())
@@ -241,16 +241,16 @@ TEST_SUITE("MovementScheiben")
         ScriptGridModule grid;
         grid.setPointCode("x=x*0.9");
         grid.setRectCoords(true);
-        CHECK(grid.continueTransTable(1.0) == ScriptGridModule::TransBau::Fehler);  // nichts begonnen
+        CHECK(grid.continueTransTable(1.0) == ScriptGridModule::TransBuild::Error);  // nichts begonnen
 
         REQUIRE(grid.beginTransTable(w, h, false, true));
-        CHECK(grid.transTableFortschritt() == doctest::Approx(0.0));
-        CHECK(grid.continueTransTable(1.0e-9) == ScriptGridModule::TransBau::Laeuft);
-        CHECK(grid.transTableFortschritt() == doctest::Approx(1.0 / h));
+        CHECK(grid.transTableProgress() == doctest::Approx(0.0));
+        CHECK(grid.continueTransTable(1.0e-9) == ScriptGridModule::TransBuild::Running);
+        CHECK(grid.transTableProgress() == doctest::Approx(1.0 / h));
 
         // Neubeginn verwirft den halben Bau; ohne Grenze geht er in einem Stueck durch
         REQUIRE(grid.beginTransTable(w, h, false, true));
-        CHECK(grid.continueTransTable(0.0) == ScriptGridModule::TransBau::Fertig);
+        CHECK(grid.continueTransTable(0.0) == ScriptGridModule::TransBuild::Done);
         const std::vector<int> a = grid.takeTransTable();
         std::vector<int> b;
         REQUIRE(grid.buildTransTable(w, h, false, true, b));
@@ -258,7 +258,7 @@ TEST_SUITE("MovementScheiben")
 
         ScriptGridModule leer;
         CHECK_FALSE(leer.beginTransTable(w, h, false, true));
-        CHECK_FALSE(leer.transTableImBau());
+        CHECK_FALSE(leer.transTableBuilding());
     }
 
     TEST_CASE("Renderer: Vorgabe sofort; in Scheiben nach dem Bau bitgleich; Speicher; unreines Skript")
@@ -286,8 +286,8 @@ TEST_SUITE("MovementScheiben")
             return;
         }
         ScheibenWaechter waechter;
-        CHECK(MultiEffectVisualizer::movementScheibeMs() == doctest::Approx(0.0));  // Vorgabe
-        MultiEffectVisualizer::leereMovementSpeicher();
+        CHECK(MultiEffectVisualizer::movementSliceMs() == doctest::Approx(0.0));  // Vorgabe
+        MultiEffectVisualizer::clearMovementCache();
 
         const QSize groesse(96, 64);
         const std::string code = "x = x + (cos(y * 18) * .02); y = y + (sin(x * 14) * .03);";
@@ -305,16 +305,16 @@ TEST_SUITE("MovementScheiben")
             for (int i = 0; i < kBilder; ++i)
             {
                 bild.render(vis, kDelta, groesse);
-                CHECK_FALSE(vis.movementTabelleImBau());
+                CHECK_FALSE(vis.movementTableBuilding());
                 soll.push_back(bild.image());
             }
             vis.cleanup();
         }
-        CHECK(MultiEffectVisualizer::movementTabellenImSpeicher() == 0);  // sofort teilt nichts
+        CHECK(MultiEffectVisualizer::movementTablesInCache() == 0);  // sofort teilt nichts
         CHECK(verschieden(soll[0], soll[kBilder - 1]) > 0);               // die Balken wandern
 
         // --- in Scheiben: erst Gitter, nach dem Bau dieselben Bilder ---------
-        MultiEffectVisualizer::setMovementScheibeMs(1.0e-9);  // eine Zeile je Bild
+        MultiEffectVisualizer::setMovementSliceMs(1.0e-9);  // eine Zeile je Bild
         int fertigAb = -1;
         {
             MultiEffectVisualizer vis;
@@ -325,7 +325,7 @@ TEST_SUITE("MovementScheiben")
             for (int i = 0; i < kBilder; ++i)
             {
                 bild.render(vis, kDelta, groesse);
-                if (vis.movementTabelleImBau())
+                if (vis.movementTableBuilding())
                 {
                     CHECK(fertigAb < 0);  // einmal fertig, immer fertig
                 }
@@ -341,7 +341,7 @@ TEST_SUITE("MovementScheiben")
         // kleinstes Budget: eine Zeile beim Besuch des Knotens, eine im Frame-Takt
         CHECK(fertigAb > 1);
         CHECK(fertigAb <= groesse.height());
-        CHECK(MultiEffectVisualizer::movementTabellenImSpeicher() == 1);
+        CHECK(MultiEffectVisualizer::movementTablesInCache() == 1);
 
         // --- zweiter Renderer: die Tabelle kommt aus dem Speicher ------------
         {
@@ -353,17 +353,17 @@ TEST_SUITE("MovementScheiben")
             for (int i = 0; i < 3; ++i)
             {
                 bild.render(vis, kDelta, groesse);
-                CHECK_FALSE(vis.movementTabelleImBau());
+                CHECK_FALSE(vis.movementTableBuilding());
                 CHECK(verschieden(bild.image(), soll[static_cast<size_t>(i)]) == 0);
             }
             // andere Groesse = andere Tabelle: wieder ein Bau
             const QSize gross(128, 80);
             vis.resize(gross);
             bild.render(vis, kDelta, gross);
-            CHECK(vis.movementTabelleImBau());
+            CHECK(vis.movementTableBuilding());
             vis.cleanup();
         }
-        CHECK(MultiEffectVisualizer::movementTabellenImSpeicher() == 1);  // der halbe Bau zaehlt nicht
+        CHECK(MultiEffectVisualizer::movementTablesInCache() == 1);  // der halbe Bau zaehlt nicht
 
         // --- liest den gemeinsamen Zustand (Entscheid Patrik S94: a): baut
         //     auch in Scheiben, wird aber nicht geteilt. reg00 ist hier nie
@@ -371,7 +371,7 @@ TEST_SUITE("MovementScheiben")
         const std::string unrein = "x = x + reg00 * 0.01 + 0.05;";
         QImage unreinSoll;
         {
-            MultiEffectVisualizer::setMovementScheibeMs(0.0);
+            MultiEffectVisualizer::setMovementSliceMs(0.0);
             MultiEffectVisualizer vis;
             vis.setChain(movementKette(unrein, true));
             vis.initialize();
@@ -380,7 +380,7 @@ TEST_SUITE("MovementScheiben")
             for (int i = 0; i < kBilder; ++i) bild.render(vis, kDelta, groesse);
             unreinSoll = bild.image();
             vis.cleanup();
-            MultiEffectVisualizer::setMovementScheibeMs(1.0e-9);
+            MultiEffectVisualizer::setMovementSliceMs(1.0e-9);
         }
         for (int lauf = 0; lauf < 2; ++lauf)
         {
@@ -391,13 +391,13 @@ TEST_SUITE("MovementScheiben")
             vis.resize(groesse);
             lumi::composer::Canvas bild;
             bild.render(vis, kDelta, groesse);
-            CHECK(vis.movementTabelleImBau());  // auch der zweite Lauf baut selbst
+            CHECK(vis.movementTableBuilding());  // auch der zweite Lauf baut selbst
             for (int i = 1; i < kBilder; ++i) bild.render(vis, kDelta, groesse);
-            CHECK_FALSE(vis.movementTabelleImBau());
+            CHECK_FALSE(vis.movementTableBuilding());
             CHECK(verschieden(bild.image(), unreinSoll) == 0);
             vis.cleanup();
         }
-        CHECK(MultiEffectVisualizer::movementTabellenImSpeicher() == 1);  // nichts dazugekommen
+        CHECK(MultiEffectVisualizer::movementTablesInCache() == 1);  // nichts dazugekommen
     }
 
     TEST_CASE("Renderer: der Bau laeuft je Bild weiter, auch wenn der Knoten nur beim Beat drankommt")
@@ -428,8 +428,8 @@ TEST_SUITE("MovementScheiben")
             return;
         }
         ScheibenWaechter waechter;
-        MultiEffectVisualizer::leereMovementSpeicher();
-        MultiEffectVisualizer::setMovementScheibeMs(1.0e-9);  // eine Zeile je Scheibe
+        MultiEffectVisualizer::clearMovementCache();
+        MultiEffectVisualizer::setMovementSliceMs(1.0e-9);  // eine Zeile je Scheibe
 
         // Wurzel → Liste „nur beim Beat, ein Bild lang" → Movement
         ChainNode root;
@@ -462,15 +462,15 @@ TEST_SUITE("MovementScheiben")
         for (int i = 0; i < 100; ++i)
         {
             bild.render(vis, 0.02f, groesse);
-            if (vis.movementTabelleImBau()) ++bauBilder;
+            if (vis.movementTableBuilding()) ++bauBilder;
         }
         // Vier Besuche des Knotens haetten allein vier Zeilen ergeben; mit dem
         // Bau je Bild steht die Tabelle nach gut 64 Bildern und ist beim Beat
         // auf Bild 90 uebernommen (und liegt im Speicher).
         CHECK(bauBilder > 30);
         CHECK(bauBilder < 70);
-        CHECK_FALSE(vis.movementTabelleImBau());
-        CHECK(MultiEffectVisualizer::movementTabellenImSpeicher() == 1);
+        CHECK_FALSE(vis.movementTableBuilding());
+        CHECK(MultiEffectVisualizer::movementTablesInCache() == 1);
         vis.cleanup();
     }
 }

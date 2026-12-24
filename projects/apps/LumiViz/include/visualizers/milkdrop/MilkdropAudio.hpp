@@ -45,152 +45,152 @@ public:
     static constexpr int kWaveSamples = 480;  ///< NUM_WAVEFORM_SAMPLES (defines.h:188)
 
     /// Ein Frame: rohe Wellenform je Kanal (−1…1, 576 Werte).
-    void frame(const float* rohL, const float* rohR)
+    void frame(const float* rawL, const float* rawR)
     {
-        const float* roh[2] = {rohL, rohR};
+        const float* raw[2] = {rawL, rawR};
         for (int ch = 0; ch < 2; ++ch)
         {
-            MilkdropFft::quantisiere(roh[ch], m_welle[static_cast<std::size_t>(ch)]);
+            MilkdropFft::quantize(raw[ch], m_waveform[static_cast<std::size_t>(ch)]);
             // 1. Spektrum der Custom-Waves: gedaempft, unverschoben
-            m_fft.spektrum(m_welle[static_cast<std::size_t>(ch)],
-                           m_spektrum[static_cast<std::size_t>(ch)]);
+            m_fft.spectrum(m_waveform[static_cast<std::size_t>(ch)],
+                           m_spectrum[static_cast<std::size_t>(ch)]);
         }
         // 2. Ausrichtung (veraendert m_welle)
-        ausrichten();
+        align();
         // 3. zweites FFT: ausgerichtete LINKE Welle, ohne Daempfung
-        std::array<float, MilkdropFft::kBaender> links{};
-        m_fft.spektrumOhneDaempfung(m_welle[0], links);
+        std::array<float, MilkdropFft::kBands> left{};
+        m_fft.spectrumWithoutDamping(m_waveform[0], left);
         for (int i = 0; i < 3; ++i)
         {
-            const int start = MilkdropFft::kBaender * i / 6;
-            const int ende = MilkdropFft::kBaender * (i + 1) / 6;
-            float summe = 0.0f;
-            for (int j = start; j < ende; ++j) summe += links[static_cast<std::size_t>(j)];
-            m_imm[static_cast<std::size_t>(i)] = summe;
+            const int start = MilkdropFft::kBands * i / 6;
+            const int end = MilkdropFft::kBands * (i + 1) / 6;
+            float sum = 0.0f;
+            for (int j = start; j < end; ++j) sum += left[static_cast<std::size_t>(j)];
+            m_imm[static_cast<std::size_t>(i)] = sum;
         }
     }
 
     /// Kaltstart (pluginshell.cpp:1001): Vorframe leer, Versatz 0
-    void zuruecksetzen()
+    void reset()
     {
-        for (auto& w : m_alt) w.fill(0.0f);
-        m_altVersatz = {0, 0};
+        for (auto& w : m_old) w.fill(0.0f);
+        m_oldOffset = {0, 0};
     }
 
     /// fWaveform nach der Ausrichtung (−128…127) — Quelle der Wellenform-Waves
-    [[nodiscard]] const std::array<float, kSamples>& welle(int ch) const
+    [[nodiscard]] const std::array<float, kSamples>& waveform(int ch) const
     {
-        return m_welle[ch == 0 ? 0 : 1];
+        return m_waveform[ch == 0 ? 0 : 1];
     }
     /// fSpectrum — Quelle der Spektrum-Waves
-    [[nodiscard]] const std::array<float, MilkdropFft::kBaender>& spektrum(int ch) const
+    [[nodiscard]] const std::array<float, MilkdropFft::kBands>& spectrum(int ch) const
     {
-        return m_spektrum[ch == 0 ? 0 : 1];
+        return m_spectrum[ch == 0 ? 0 : 1];
     }
     /// Bandenergien bass/mid/treb (roh) fuer MilkLoudness
     [[nodiscard]] const std::array<float, 3>& imm() const { return m_imm; }
 
 private:
     /// AlignWaves (pluginshell.cpp:2342), Zeile fuer Zeile
-    void ausrichten()
+    void align()
     {
-        constexpr int kMaxOktaven = 10;
+        constexpr int kMaxOctaves = 10;
         const int n = kWaveSamples;
-        int oktaven = static_cast<int>(std::floor(std::log(static_cast<float>(kSamples - n)) /
+        int octaves = static_cast<int>(std::floor(std::log(static_cast<float>(kSamples - n)) /
                                                   std::log(2.0f)));
-        std::array<int, 2> versatz = {0, 0};
-        if (oktaven >= 4)
+        std::array<int, 2> offset = {0, 0};
+        if (octaves >= 4)
         {
-            if (oktaven > kMaxOktaven) oktaven = kMaxOktaven;
+            if (octaves > kMaxOctaves) octaves = kMaxOctaves;
             for (int ch = 0; ch < 2; ++ch)
             {
-                auto& neu = m_pyrNeu;  // Member statt static: mehrere Visualizer
-                auto& alt = m_pyrAlt;  // rendern parallel
-                int spls[kMaxOktaven];
-                int platz[kMaxOktaven];
-                std::memcpy(neu[0], m_welle[static_cast<std::size_t>(ch)].data(),
+                auto& fresh = m_pyrNew;  // Member statt static: mehrere Visualizer
+                auto& old = m_pyrOld;  // rendern parallel
+                int spls[kMaxOctaves];
+                int slot[kMaxOctaves];
+                std::memcpy(fresh[0], m_waveform[static_cast<std::size_t>(ch)].data(),
                             sizeof(float) * kSamples);
-                std::memcpy(alt[0],
-                            &m_alt[static_cast<std::size_t>(ch)]
-                                  [static_cast<std::size_t>(m_altVersatz[static_cast<std::size_t>(ch)])],
+                std::memcpy(old[0],
+                            &m_old[static_cast<std::size_t>(ch)]
+                                  [static_cast<std::size_t>(m_oldOffset[static_cast<std::size_t>(ch)])],
                             sizeof(float) * n);
                 spls[0] = kSamples;
-                platz[0] = kSamples - n;
-                for (int o = 1; o < oktaven; ++o)
+                slot[0] = kSamples - n;
+                for (int o = 1; o < octaves; ++o)
                 {
                     spls[o] = spls[o - 1] / 2;
-                    platz[o] = platz[o - 1] / 2;
+                    slot[o] = slot[o - 1] / 2;
                     for (int k = 0; k < spls[o]; ++k)
                     {
-                        neu[o][k] = 0.5f * (neu[o - 1][k * 2] + neu[o - 1][k * 2 + 1]);
-                        alt[o][k] = 0.5f * (alt[o - 1][k * 2] + alt[o - 1][k * 2 + 1]);
+                        fresh[o][k] = 0.5f * (fresh[o - 1][k * 2] + fresh[o - 1][k * 2 + 1]);
+                        old[o][k] = 0.5f * (old[o - 1][k * 2] + old[o - 1][k * 2 + 1]);
                     }
                 }
-                if (!m_gewichteBereit)
+                if (!m_weightsReady)
                 {
-                    m_gewichteBereit = true;
-                    for (int o = 0; o < oktaven; ++o)
+                    m_weightsReady = true;
+                    for (int o = 0; o < octaves; ++o)
                     {
-                        const int vergleich = spls[o] - platz[o];
-                        for (int k = 0; k < vergleich; ++k)
+                        const int comparison = spls[o] - slot[o];
+                        for (int k = 0; k < comparison; ++k)
                         {
-                            float g = k < vergleich / 2
-                                          ? static_cast<float>(k * 2) / static_cast<float>(vergleich)
-                                          : static_cast<float>((vergleich - 1 - k) * 2) /
-                                                static_cast<float>(vergleich);
+                            float g = k < comparison / 2
+                                          ? static_cast<float>(k * 2) / static_cast<float>(comparison)
+                                          : static_cast<float>((comparison - 1 - k) * 2) /
+                                                static_cast<float>(comparison);
                             g = (g - 0.8f) * 5.0f + 0.8f;
                             if (g > 1) g = 1;
                             if (g < 0) g = 0;
-                            m_gewicht[o][k] = g;
+                            m_weight[o][k] = g;
                         }
                         int k = 0;
-                        while (m_gewicht[o][k] == 0 && k < vergleich) ++k;
-                        m_ersteNichtNull[o] = k;
-                        k = vergleich - 1;
-                        while (m_gewicht[o][k] == 0 && k >= 0) --k;
-                        m_letzteNichtNull[o] = k;
+                        while (m_weight[o][k] == 0 && k < comparison) ++k;
+                        m_firstNonZero[o] = k;
+                        k = comparison - 1;
+                        while (m_weight[o][k] == 0 && k >= 0) --k;
+                        m_lastNonZero[o] = k;
                     }
                 }
                 int n1 = 0;
-                int n2 = platz[oktaven - 1];
-                for (int o = oktaven - 1; o >= 0; --o)
+                int n2 = slot[octaves - 1];
+                for (int o = octaves - 1; o >= 0; --o)
                 {
-                    int besterVersatz = -1;
-                    float kleinsterFehler = 0;
+                    int bestOffset = -1;
+                    float smallestError = 0;
                     for (int v = n1; v < n2; ++v)
                     {
-                        float fehler = 0;
-                        for (int i = m_ersteNichtNull[o]; i <= m_letzteNichtNull[o]; ++i)
+                        float errorText = 0;
+                        for (int i = m_firstNonZero[o]; i <= m_lastNonZero[o]; ++i)
                         {
-                            const float x = (neu[o][i + v] - alt[o][i]) * m_gewicht[o][i];
-                            fehler += x > 0 ? x : -x;
+                            const float x = (fresh[o][i + v] - old[o][i]) * m_weight[o][i];
+                            errorText += x > 0 ? x : -x;
                         }
-                        if (besterVersatz == -1 || fehler < kleinsterFehler)
+                        if (bestOffset == -1 || errorText < smallestError)
                         {
-                            besterVersatz = v;
-                            kleinsterFehler = fehler;
+                            bestOffset = v;
+                            smallestError = errorText;
                         }
                     }
                     if (o > 0)
                     {
-                        n1 = besterVersatz * 2 - 1;
-                        n2 = besterVersatz * 2 + 2 + 1;
+                        n1 = bestOffset * 2 - 1;
+                        n2 = bestOffset * 2 + 2 + 1;
                         if (n1 < 0) n1 = 0;
-                        if (n2 > platz[o - 1]) n2 = platz[o - 1];
+                        if (n2 > slot[o - 1]) n2 = slot[o - 1];
                     }
                     else
-                        versatz[static_cast<std::size_t>(ch)] = besterVersatz;
+                        offset[static_cast<std::size_t>(ch)] = bestOffset;
                 }
             }
         }
         // alte Welle = UNverschobene aktuelle (vor dem Anwenden, wie im Original)
-        m_alt = m_welle;
-        m_altVersatz = versatz;
+        m_old = m_waveform;
+        m_oldOffset = offset;
         for (int ch = 0; ch < 2; ++ch)
         {
-            const int v = versatz[static_cast<std::size_t>(ch)];
+            const int v = offset[static_cast<std::size_t>(ch)];
             if (v <= 0) continue;
-            auto& w = m_welle[static_cast<std::size_t>(ch)];
+            auto& w = m_waveform[static_cast<std::size_t>(ch)];
             for (int i = 0; i < n; ++i)
                 w[static_cast<std::size_t>(i)] = w[static_cast<std::size_t>(i + v)];
             for (int i = n; i < kSamples; ++i) w[static_cast<std::size_t>(i)] = 0.0f;
@@ -198,17 +198,17 @@ private:
     }
 
     MilkdropFft m_fft;
-    std::array<std::array<float, kSamples>, 2> m_welle{};
-    std::array<std::array<float, MilkdropFft::kBaender>, 2> m_spektrum{};
+    std::array<std::array<float, kSamples>, 2> m_waveform{};
+    std::array<std::array<float, MilkdropFft::kBands>, 2> m_spectrum{};
     std::array<float, 3> m_imm{};
-    std::array<std::array<float, kSamples>, 2> m_alt{};
-    std::array<int, 2> m_altVersatz{};
-    float m_pyrNeu[10][kSamples]{};
-    float m_pyrAlt[10][kSamples]{};
-    bool m_gewichteBereit = false;
-    float m_gewicht[10][kSamples]{};
-    int m_ersteNichtNull[10]{};
-    int m_letzteNichtNull[10]{};
+    std::array<std::array<float, kSamples>, 2> m_old{};
+    std::array<int, 2> m_oldOffset{};
+    float m_pyrNew[10][kSamples]{};
+    float m_pyrOld[10][kSamples]{};
+    bool m_weightsReady = false;
+    float m_weight[10][kSamples]{};
+    int m_firstNonZero[10]{};
+    int m_lastNonZero[10]{};
 };
 
 }  // namespace lumi::milkdrop

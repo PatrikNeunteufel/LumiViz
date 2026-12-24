@@ -112,7 +112,7 @@ public:
     static constexpr int kStepMs = 100;
 
     /// Take the text of the track into the list (discards the working copy).
-    void load(const TrackInfo& track, const lumi::multieffect::lyrics::Songtext& text);
+    void load(const TrackInfo& track, const lumi::multieffect::lyrics::Lyrics& text);
 
     /// Give the marked line the position `posMs` and move on to the next
     /// text line. false = no line marked.
@@ -129,7 +129,7 @@ public:
     /// "Voice 1 / 2 / Both" and the keys 1 / 2 / 3 in the list. The voice
     /// determines the color of the line; it is saved as a marker at the
     /// start of the line (`v1:`, `v2:`, `v1+v2:`).
-    void setVoice(lumi::multieffect::lyrics::Stimme voice);
+    void setVoice(lumi::multieffect::lyrics::Voice voice);
 
     /// S90 (LB5-2, decisions L6-1 a / L6-2 a): tap word times. With the
     /// "Words" switch a strip below the list shows the words of the
@@ -148,7 +148,7 @@ public:
     void deleteWordTimes();
 
     /// Working copy as lyrics: only lines with a time, ordered by time.
-    [[nodiscard]] lumi::multieffect::lyrics::Songtext asLyrics() const;
+    [[nodiscard]] lumi::multieffect::lyrics::Lyrics asLyrics() const;
 
     /// Text lines without a time (empty lines do not count).
     [[nodiscard]] int openLines() const;
@@ -207,19 +207,19 @@ private:
     void showWords();  ///< fill the word strip from the marked line
     /// Words of the line for the strip: its word entries, otherwise split at
     /// whitespace and without a time (-1).
-    [[nodiscard]] static std::vector<lumi::multieffect::lyrics::Wort> wordsOf(
-        const lumi::multieffect::lyrics::Zeile& z);
+    [[nodiscard]] static std::vector<lumi::multieffect::lyrics::Word> wordsOf(
+        const lumi::multieffect::lyrics::Row& z);
     class QListWidget* m_wordList = nullptr;
     QCheckBox* m_wordsOn = nullptr;
     QPushButton* m_wordClear = nullptr;
     int m_word = 0;  ///< index of the word that the next tap hits
     /// Offset the node computes with: `[offset:]` of the file + that of the track.
-    [[nodiscard]] std::int64_t offset() const { return m_text.versatzMs + m_titleOffsetMs; }
+    [[nodiscard]] std::int64_t offset() const { return m_text.offsetMs + m_titleOffsetMs; }
 
     /// A state of the working copy for undo (S88).
     struct Revision
     {
-        std::vector<lumi::multieffect::lyrics::Zeile> rows;
+        std::vector<lumi::multieffect::lyrics::Row> rows;
         bool changed = false;
         int firstRow = -1;  ///< first marked row — marked again after undoing
     };
@@ -229,7 +229,7 @@ private:
     void setStatus(const Revision& s);
     std::vector<Revision> m_undoStack;
     std::vector<Revision> m_before;
-    lumi::multieffect::lyrics::Songtext m_loaded;  ///< the text as it was loaded
+    lumi::multieffect::lyrics::Lyrics m_loaded;  ///< the text as it was loaded
     QPushButton* m_undo = nullptr;
     QPushButton* m_redo = nullptr;
 
@@ -242,7 +242,7 @@ private:
     class QSlider* m_bar = nullptr;       ///< jump bar over the whole track (S92)
     void applyTempo();  ///< visible: value of the slider to the player; hidden: 100 %
     TrackInfo m_track;
-    lumi::multieffect::lyrics::Songtext m_text;  ///< working copy, order of the file
+    lumi::multieffect::lyrics::Lyrics m_text;  ///< working copy, order of the file
     bool m_changed = false;
     bool m_filling = false;  ///< list is being filled right now (ignore itemChanged)
     int m_running = -1;     ///< row at the playback position

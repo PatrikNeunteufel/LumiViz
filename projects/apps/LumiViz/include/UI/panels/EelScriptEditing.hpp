@@ -808,7 +808,7 @@ struct ShaderContract
 [[nodiscard]] inline QHBoxLayout* templateRow(QWidget* parent, QPlainTextEdit* editor,
                                                 const QString& key)
 {
-    namespace sv = lumi::multieffect::shadervorlagen;
+    namespace sv = lumi::multieffect::shadertemplates;
     constexpr int kTextRole = Qt::UserRole;
     constexpr int kNameRole = Qt::UserRole + 1;
 
@@ -835,7 +835,7 @@ struct ShaderContract
         const QSignalBlocker blocker(templates);
         templates->clear();
         templates->addItem(QString());  // State: "(none)" / "(unsaved) – Name"
-        for (const sv::Eintrag& e : sv::liste(key))
+        for (const sv::Entry& e : sv::list(key))
         {
             templates->addItem(e.builtin ? e.name : e.name + QStringLiteral(" *"), e.text);
             templates->setItemData(templates->count() - 1, e.name, kNameRole);
@@ -887,7 +887,7 @@ struct ShaderContract
             // The same file name that save() writes (sanitized).
             const QString target = sv::userDir(key) + QLatin1Char('/') +
                                  lumi::multieffect::nodepresets::sanitize(name) +
-                                 QLatin1Char('.') + sv::endung(key);
+                                 QLatin1Char('.') + sv::extension(key);
             if (QFileInfo::exists(target) &&
                 QMessageBox::question(parent, QObject::tr("Save as template"),
                                       QObject::tr("Your template '%1' already exists. "
@@ -895,7 +895,7 @@ struct ShaderContract
                                           .arg(name)) != QMessageBox::Yes)
                 return;
             QString filePath;
-            if (!sv::speichere(key, name, editor->toPlainText(), &filePath))
+            if (!sv::save(key, name, editor->toPlainText(), &filePath))
             {
                 QMessageBox::warning(parent, QObject::tr("Save as template"),
                                      QObject::tr("Template '%1' could not be saved.")
@@ -904,7 +904,7 @@ struct ShaderContract
             }
             // Marker = the WRITTEN (sanitized) name, not the typed one.
             const QString file = QFileInfo(filePath).fileName();
-            *marker = file.left(file.size() - sv::endung(key).size() - 1);
+            *marker = file.left(file.size() - sv::extension(key).size() - 1);
             if (editor->toPlainText() == initialText) *initialMarker = *marker;
             fill();
             syncTemplates();

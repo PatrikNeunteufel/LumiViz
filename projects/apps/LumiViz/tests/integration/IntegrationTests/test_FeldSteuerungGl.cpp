@@ -49,7 +49,7 @@
 #include <variant>
 
 using namespace lumi::multieffect;
-namespace ft = lumi::multieffect::feldtabelle;
+namespace ft = lumi::multieffect::fieldtable;
 
 namespace
 {
@@ -66,24 +66,24 @@ EffectParams alternative(std::size_t i)
 }
 
 /// Zulaessiger Wert ungleich der Vorgabe (wie test_FieldBindings); NaN = keiner.
-double gegenwert(const ft::Feld& f, double vorgabe)
+double gegenwert(const ft::Field& f, double vorgabe)
 {
     switch (f.art)
     {
-    case ft::Art::Schalter:
+    case ft::Art::Switch:
         return vorgabe >= 0.5 ? 0.0 : 1.0;
-    case ft::Art::Aufzaehlung:
+    case ft::Art::Enumeration:
         if (f.hi <= f.lo) return std::nan("");
         return vorgabe == f.lo ? f.hi : f.lo;
-    case ft::Art::Ganzzahl:
-    case ft::Art::Kommazahl:
+    case ft::Art::Integer:
+    case ft::Art::Decimal:
     {
         double v = std::isnan(f.lo) ? vorgabe + 1.0 : f.lo + (f.hi - f.lo) * 0.37;
-        if (f.art == ft::Art::Ganzzahl) v = std::round(v);
+        if (f.art == ft::Art::Integer) v = std::round(v);
         if (v == vorgabe) v = std::isnan(f.hi) ? vorgabe + 2.0 : (v == f.hi ? f.lo : f.hi);
         return v;
     }
-    case ft::Art::Farbe:
+    case ft::Art::Color:
         return static_cast<double>(0x336699);  // r=0.2, g=0.4, b=0.6
     }
     return std::nan("");
@@ -119,7 +119,7 @@ std::optional<EffectParams> laufe(const EffectParams& blatt, std::size_t index)
     root.children.push_back(std::move(leaf));
 
     std::optional<EffectParams> gesehen;
-    MultiEffectVisualizer::setzeParamBeobachter(
+    MultiEffectVisualizer::setParamObserver(
         [&](const ChainNode&, const EffectParams& kopie) {
             if (kopie.index() == index) gesehen = kopie;
         });
@@ -130,7 +130,7 @@ std::optional<EffectParams> laufe(const EffectParams& blatt, std::size_t index)
     QOpenGLContext::currentContext()->functions()->glViewport(0, 0, kSize, kSize);
     vis.render(1.0f / 60.0f);
     vis.render(1.0f / 60.0f);
-    MultiEffectVisualizer::setzeParamBeobachter({});
+    MultiEffectVisualizer::setParamObserver({});
     return gesehen;
 }
 
@@ -170,27 +170,27 @@ namespace
 {
 /// Jedes Live-Feld der Typen, die `nimmt` annimmt, per Frame-Skript setzen und
 /// in der Frame-Kopie wiederfinden. Liefert (Typen, Felder).
-std::pair<int, int> pruefeLiveFelder(const std::function<bool(const ft::Typ&)>& nimmt)
+std::pair<int, int> pruefeLiveFelder(const std::function<bool(const ft::Type&)>& nimmt)
 {
     int typen = 0;
     int felder = 0;
     for (std::size_t i = 0; i < std::variant_size_v<EffectParams>; ++i)
     {
-        const ft::Typ* typ = ft::typ(i);
+        const ft::Type* typ = ft::type(i);
         if (typ == nullptr || !nimmt(*typ)) continue;
         EffectParams p = alternative(i);
         std::string code;
-        std::vector<std::pair<const ft::Feld*, double>> soll;
-        for (const ft::Feld& f : typ->felder)
+        std::vector<std::pair<const ft::Field*, double>> soll;
+        for (const ft::Field& f : typ->fields)
         {
-            if (f.klasse != ft::Klasse::Live) continue;
+            if (f.fieldClass != ft::FieldClass::Live) continue;
             // F2b: Renderer-eigene Namen (Punkt-Ausgabe, feste Eingabe) sind
             // bewusst nicht per Frame-Skript steuerbar
-            if (ft::rendererEigen(typ->typKey, f.name)) continue;
-            const double v = gegenwert(f, f.lesen(p));
+            if (ft::rendererOwned(typ->typeKey, f.name)) continue;
+            const double v = gegenwert(f, f.read(p));
             if (std::isnan(v)) continue;
             const std::string n(f.name);
-            if (f.art == ft::Art::Farbe)
+            if (f.art == ft::Art::Color)
                 code += n + "_r=0.2; " + n + "_g=0.4; " + n + "_b=0.6; ";
             else
                 code += n + "=" + zahl(v) + "; ";
@@ -199,15 +199,15 @@ std::pair<int, int> pruefeLiveFelder(const std::function<bool(const ft::Typ&)>& 
         if (soll.empty() || !setzeSkript(p, code)) continue;
         // Effect List (S86): ihr Code laeuft nur mit „Use list code"
         if (auto* lp = std::get_if<ListParams>(&p)) lp->useCode = true;
-        CAPTURE(std::string(typ->typKey));
+        CAPTURE(std::string(typ->typeKey));
         const auto kopie = laufe(p, i);
         REQUIRE_MESSAGE(kopie.has_value(), "keine gesteuerte Frame-Kopie gesehen");
         for (const auto& [f, v] : soll)
         {
-            CHECK_MESSAGE(f->lesen(*kopie) == doctest::Approx(v),
-                          std::string(typ->typKey) << "." << std::string(f->feld)
+            CHECK_MESSAGE(f->read(*kopie) == doctest::Approx(v),
+                          std::string(typ->typeKey) << "." << std::string(f->field)
                                                    << " soll " << v << " ist "
-                                                   << f->lesen(*kopie));
+                                                   << f->read(*kopie));
             ++felder;
         }
         ++typen;
@@ -225,7 +225,7 @@ TEST_CASE("Feldsteuerung F2: jedes Live-Feld wirkt per Frame-Skript in der Frame
         return;
     }
     const auto [typen, felder] = pruefeLiveFelder(
-        [](const ft::Typ& t) { return t.traeger == ft::Traeger::ParamSkript; });
+        [](const ft::Type& t) { return t.carrier == ft::Carrier::ParamScript; });
     CHECK(typen > 45);   // Schutz gegen einen Test, der still nichts prueft
     CHECK(felder > 200);
 }
@@ -239,7 +239,7 @@ TEST_CASE("Feldsteuerung F2b: auch Module mit eigenem Skript-Host setzen jedes L
         return;
     }
     const auto [typen, felder] = pruefeLiveFelder(
-        [](const ft::Typ& t) { return t.traeger == ft::Traeger::EigenerHost; });
+        [](const ft::Type& t) { return t.carrier == ft::Carrier::OwnHost; });
     // alle Module mit eigenem Skript-Host (S86: + SuperScope, Effect List,
     // Dynamic Movement, Host Switcher; S121: + Shape, XY Scope)
     CHECK(typen == 25);
@@ -257,7 +257,7 @@ std::optional<EffectParams> laufeKnoten(ChainNode leaf)
     root.params = ListParams{};
     root.children.push_back(std::move(leaf));
     std::optional<EffectParams> gesehen;
-    MultiEffectVisualizer::setzeParamBeobachter(
+    MultiEffectVisualizer::setParamObserver(
         [&](const ChainNode&, const EffectParams& kopie) {
             if (kopie.index() == index) gesehen = kopie;
         });
@@ -268,16 +268,16 @@ std::optional<EffectParams> laufeKnoten(ChainNode leaf)
     QOpenGLContext::currentContext()->functions()->glViewport(0, 0, kSize, kSize);
     vis.render(1.0f / 60.0f);
     vis.render(1.0f / 60.0f);
-    MultiEffectVisualizer::setzeParamBeobachter({});
+    MultiEffectVisualizer::setParamObserver({});
     return gesehen;
 }
 
-FeldModulation mod(const char* feld, ModQuelle q, double tiefe, double rate = 0.0)
+FieldModulation mod(const char* feld, ModSource q, double tiefe, double rate = 0.0)
 {
-    FeldModulation m;
-    m.feld = feld;
-    m.quelle = q;
-    m.tiefe = tiefe;
+    FieldModulation m;
+    m.field = feld;
+    m.source = q;
+    m.depth = tiefe;
     m.rateHz = rate;
     return m;
 }
@@ -294,11 +294,11 @@ TEST_CASE("Modulation F4: Tiefe, Spanne, Klemmen, Ganzzahl, nicht modulierbare F
     // Rechteck-LFO mit Rate 0 steht fest auf +1: Wert = Regler + Tiefe * Spanne
     ChainNode leaf;
     leaf.params = BloomParams{};  // intensity 1 (0..8), radius 8 (1..32), threshold 0 (0..1)
-    leaf.mods = {mod("intensity", ModQuelle::LfoRechteck, 0.1),
-                 mod("radius", ModQuelle::LfoRechteck, -0.1),
-                 mod("threshold", ModQuelle::LfoRechteck, 2.0),
-                 mod("vignetteStrength", ModQuelle::LfoRechteck, 0.0),
-                 mod("post", ModQuelle::LfoRechteck, 1.0)};
+    leaf.mods = {mod("intensity", ModSource::LfoSquare, 0.1),
+                 mod("radius", ModSource::LfoSquare, -0.1),
+                 mod("threshold", ModSource::LfoSquare, 2.0),
+                 mod("vignetteStrength", ModSource::LfoSquare, 0.0),
+                 mod("post", ModSource::LfoSquare, 1.0)};
     const BloomParams vorgabe{};
     const auto k = laufeKnoten(leaf);
     REQUIRE(k.has_value());
@@ -319,7 +319,7 @@ TEST_CASE("Modulation F4: Tiefe, Spanne, Klemmen, Ganzzahl, nicht modulierbare F
     CHECK(std::get<BloomParams>(*kAus).intensity == doctest::Approx(vorgabe.intensity));
     ChainNode haken = leaf;
     std::get<BloomParams>(haken.params).frameCode = "zz = 0;";
-    for (FeldModulation& m : haken.mods) m.aktiv = false;
+    for (FieldModulation& m : haken.mods) m.active = false;
     const auto kHaken = laufeKnoten(haken);
     REQUIRE(kHaken.has_value());
     CHECK(std::get<BloomParams>(*kHaken).radius == vorgabe.radius);
@@ -337,8 +337,8 @@ TEST_CASE("Modulation F4: Reihenfolge E5 — das Skript sieht den Wert und darf 
     BloomParams b;
     b.frameCode = "intensity = 0.5; vignettestrength = threshold;";
     leaf.params = b;
-    leaf.mods = {mod("intensity", ModQuelle::LfoRechteck, 0.1),
-                 mod("threshold", ModQuelle::LfoRechteck, 0.25)};
+    leaf.mods = {mod("intensity", ModSource::LfoSquare, 0.1),
+                 mod("threshold", ModSource::LfoSquare, 0.25)};
     const auto k = laufeKnoten(leaf);
     REQUIRE(k.has_value());
     const auto& e = std::get<BloomParams>(*k);
@@ -359,9 +359,9 @@ TEST_CASE("Modulation F4: LFOs laufen auf der Sim-Uhr, Zufall ist je Preset glei
     // Sinus 15 Hz: Phase 0.5 -> sin(pi) = 0 ebenso; Dreieck: 3 - 4*0.5 = 1.
     ChainNode leaf;
     leaf.params = BloomParams{};
-    leaf.mods = {mod("intensity", ModQuelle::LfoSaege, 0.1, 15.0),
-                 mod("threshold", ModQuelle::LfoDreieck, 0.5, 15.0),
-                 mod("vignetteStrength", ModQuelle::LfoZufall, 0.4, 1.0)};
+    leaf.mods = {mod("intensity", ModSource::LfoSawtooth, 0.1, 15.0),
+                 mod("threshold", ModSource::LfoTriangle, 0.5, 15.0),
+                 mod("vignetteStrength", ModSource::LfoRandom, 0.4, 1.0)};
     const auto a = laufeKnoten(leaf);
     const auto b = laufeKnoten(leaf);
     REQUIRE(a.has_value());
@@ -386,11 +386,11 @@ TEST_CASE("Modulation F4c: SuperScope und Effect List ohne Skripttraeger, uebrig
     ChainNode scope;
     scope.params = SuperScopeParams{};  // pointCount 256 (1..4096), lineWidth 2 (1..20),
                                         // dotSize 4 (1..50), colorCycleFrames 60 (1..600)
-    scope.mods = {mod("pointCount", ModQuelle::LfoRechteck, 0.1),
-                  mod("lineWidth", ModQuelle::LfoRechteck, 0.5),
-                  mod("dotSize", ModQuelle::LfoRechteck, -1.0),
-                  mod("colorCycleFrames", ModQuelle::LfoRechteck, 0.0),
-                  mod("renderMode", ModQuelle::LfoRechteck, 1.0)};
+    scope.mods = {mod("pointCount", ModSource::LfoSquare, 0.1),
+                  mod("lineWidth", ModSource::LfoSquare, 0.5),
+                  mod("dotSize", ModSource::LfoSquare, -1.0),
+                  mod("colorCycleFrames", ModSource::LfoSquare, 0.0),
+                  mod("renderMode", ModSource::LfoSquare, 1.0)};
     const SuperScopeParams sv{};
     const auto ks = laufeKnoten(scope);
     REQUIRE(ks.has_value());
@@ -404,10 +404,10 @@ TEST_CASE("Modulation F4c: SuperScope und Effect List ohne Skripttraeger, uebrig
     // Effect List als Kind der Wurzel: die Wurzel selbst traegt keine Modulation
     ChainNode liste;
     liste.params = ListParams{};  // in/outAdjustAlpha 128 (0..255), onBeatFrames 1 (1..200)
-    liste.mods = {mod("inAdjustAlpha", ModQuelle::LfoRechteck, 0.25),
-                  mod("outAdjustAlpha", ModQuelle::LfoRechteck, -1.0),
-                  mod("bufferOut", ModQuelle::LfoRechteck, 0.5),
-                  mod("onBeatFrames", ModQuelle::LfoRechteck, 0.0)};
+    liste.mods = {mod("inAdjustAlpha", ModSource::LfoSquare, 0.25),
+                  mod("outAdjustAlpha", ModSource::LfoSquare, -1.0),
+                  mod("bufferOut", ModSource::LfoSquare, 0.5),
+                  mod("onBeatFrames", ModSource::LfoSquare, 0.0)};
     const auto kl = laufeKnoten(liste);
     REQUIRE(kl.has_value());
     const auto& l = std::get<ListParams>(*kl);
@@ -425,8 +425,8 @@ TEST_CASE("Modulation F4c: SuperScope und Effect List ohne Skripttraeger, uebrig
     // Teil 2: Text, AVI, Dynamic Movement, Debug Bars
     ChainNode text;
     text.params = TextParams{};
-    text.mods = {mod("normSpeed", ModQuelle::LfoRechteck, 0.1),      // 1..600
-                 mod("fontHeight", ModQuelle::LfoRechteck, 0.5)};    // Struktur: zu
+    text.mods = {mod("normSpeed", ModSource::LfoSquare, 0.1),      // 1..600
+                 mod("fontHeight", ModSource::LfoSquare, 0.5)};    // Struktur: zu
     const TextParams tv{};
     const auto kt = laufeKnoten(text);
     REQUIRE(kt.has_value());
@@ -436,8 +436,8 @@ TEST_CASE("Modulation F4c: SuperScope und Effect List ohne Skripttraeger, uebrig
 
     ChainNode dm;
     dm.params = DynamicMovementParams{};
-    dm.mods = {mod("buffern", ModQuelle::LfoRechteck, 0.5),          // 0..8
-               mod("xres", ModQuelle::LfoRechteck, 0.5)};            // Struktur: zu
+    dm.mods = {mod("buffern", ModSource::LfoSquare, 0.5),          // 0..8
+               mod("xres", ModSource::LfoSquare, 0.5)};            // Struktur: zu
     const DynamicMovementParams dv{};
     const auto kd = laufeKnoten(dm);
     REQUIRE(kd.has_value());
@@ -447,7 +447,7 @@ TEST_CASE("Modulation F4c: SuperScope und Effect List ohne Skripttraeger, uebrig
 
     ChainNode bars;
     bars.params = DebugBarsParams{};
-    bars.mods = {mod("orbitSpeed", ModQuelle::LfoRechteck, 0.1)};    // -10..10
+    bars.mods = {mod("orbitSpeed", ModSource::LfoSquare, 0.1)};    // -10..10
     const auto kb = laufeKnoten(bars);
     REQUIRE(kb.has_value());
     CHECK(std::get<DebugBarsParams>(*kb).orbitSpeed ==
@@ -455,8 +455,8 @@ TEST_CASE("Modulation F4c: SuperScope und Effect List ohne Skripttraeger, uebrig
 
     ChainNode gruppe;
     gruppe.params = HostGroupParams{};  // outAdjustAlpha 128 (0..255)
-    gruppe.mods = {mod("outAdjustAlpha", ModQuelle::LfoRechteck, 0.25),
-                   mod("crossfadeSeconds", ModQuelle::LfoRechteck, 0.5)};  // 0..60
+    gruppe.mods = {mod("outAdjustAlpha", ModSource::LfoSquare, 0.25),
+                   mod("crossfadeSeconds", ModSource::LfoSquare, 0.5)};  // 0..60
     const auto kg = laufeKnoten(gruppe);
     REQUIRE(kg.has_value());
     CHECK(std::get<HostGroupParams>(*kg).outAdjustAlpha == 191);
@@ -465,7 +465,7 @@ TEST_CASE("Modulation F4c: SuperScope und Effect List ohne Skripttraeger, uebrig
 
     ChainNode avi;
     avi.params = AviParams{};
-    avi.mods = {mod("persist", ModQuelle::LfoRechteck, 0.5)};  // 0..32
+    avi.mods = {mod("persist", ModSource::LfoSquare, 0.5)};  // 0..32
     const auto ka = laufeKnoten(avi);
     REQUIRE(ka.has_value());
     CHECK(std::get<AviParams>(*ka).persist ==
@@ -474,18 +474,18 @@ TEST_CASE("Modulation F4c: SuperScope und Effect List ohne Skripttraeger, uebrig
     // Offen sind genau diese Typen ohne Traeger; Host Switcher und Render
     // Scale laufen vor dem Frame und bleiben zu, Movement hat kein Zahlfeld
     std::set<std::string_view> offen;
-    for (const ft::Typ* t : ft::alle())
+    for (const ft::Type* t : ft::all())
     {
-        if (t->traeger != ft::Traeger::Keiner) continue;
-        for (const ft::Feld& f : t->felder)
-            if (ft::modulierbar(*t, f)) offen.insert(t->typKey);
+        if (t->carrier != ft::Carrier::None) continue;
+        for (const ft::Field& f : t->fields)
+            if (ft::canModulate(*t, f)) offen.insert(t->typeKey);
     }
     CHECK(offen == std::set<std::string_view>{"debugBars"});
 
     // Host Switcher: laeuft vorab in runHostSwitchers mit eigener Kopie
     ChainNode sw;
     sw.params = HostSwitcherParams{};  // intervalSeconds 0..3600
-    sw.mods = {mod("intervalSeconds", ModQuelle::LfoRechteck, 0.01)};
+    sw.mods = {mod("intervalSeconds", ModSource::LfoSquare, 0.01)};
     HostSwitcherParams hv;
     std::get<HostSwitcherParams>(sw.params).frameCode = "zz = 1;";  // Beobachter laeuft mit Skript
     const auto kw = laufeKnoten(sw);
@@ -640,10 +640,10 @@ TEST_CASE("Lyrics S86: laufende Zeile an der Abspielposition, Vorschau, unsynchr
     lp.colorNext = 0x202020;  // Vorschau dunkel: zaehlt nicht als hell
 
     MultiEffectVisualizer::notifyPlayState(false);  // Position steht (keine Wanduhr im Test)
-    MultiEffectVisualizer::setSongtext(ly::Songtext{});
+    MultiEffectVisualizer::setLyrics(ly::Lyrics{});
     CHECK(hell(lp) == 0);  // kein Songtext: nichts
 
-    MultiEffectVisualizer::setSongtext(ly::leseLrc("[00:10.00]I\n[00:20.00]MMMMMMMM\n"));
+    MultiEffectVisualizer::setLyrics(ly::readLrc("[00:10.00]I\n[00:20.00]MMMMMMMM\n"));
     MultiEffectVisualizer::notifyPlayPosition(5000);
     CHECK(hell(lp) == 0);  // vor der ersten Zeile
     MultiEffectVisualizer::notifyPlayPosition(12000);
@@ -661,12 +661,12 @@ TEST_CASE("Lyrics S86: laufende Zeile an der Abspielposition, Vorschau, unsynchr
     // S88: derselbe Versatz nur fuer den laufenden Titel — gleicher Sinn, und
     // er zaehlt zum Feld des Knotens dazu
     CHECK(hell(lp) == schmal);  // Gegenprobe: ohne Versatz die erste Zeile
-    MultiEffectVisualizer::setSongtextTitelVersatz(9000);
+    MultiEffectVisualizer::setLyricsTitleOffset(9000);
     CHECK(hell(lp) == breit);
     lp.offsetMs = -9000;  // Knoten und Titel heben sich auf
     CHECK(hell(lp) == schmal);
     lp.offsetMs = 0;
-    MultiEffectVisualizer::setSongtextTitelVersatz(0);
+    MultiEffectVisualizer::setLyricsTitleOffset(0);
 
     // Vorschau: die naechste Zeile steht (dunkel) dabei — hell bleibt nur die laufende
     lp.previewLines = 1;
@@ -677,8 +677,8 @@ TEST_CASE("Lyrics S86: laufende Zeile an der Abspielposition, Vorschau, unsynchr
     lp.colorNext = 0x202020;
 
     // Wort fuer Wort: nur die gesungenen Worte tragen die Farbe der Zeile
-    MultiEffectVisualizer::setSongtext(
-        ly::leseLrc("[00:10.00]MMMM <00:14.00>MMMM\n"));
+    MultiEffectVisualizer::setLyrics(
+        ly::readLrc("[00:10.00]MMMM <00:14.00>MMMM\n"));
     MultiEffectVisualizer::notifyPlayPosition(12000);
     const int halb = hell(lp);
     MultiEffectVisualizer::notifyPlayPosition(15000);
@@ -689,8 +689,8 @@ TEST_CASE("Lyrics S86: laufende Zeile an der Abspielposition, Vorschau, unsynchr
     // S87 (Befund Patrik): dieselbe Zeile zweimal hintereinander — gegen Ende
     // des ersten Durchgangs blendet sie zur Vorschau-Farbe, mit der zweiten
     // Zeitmarke ist sie wieder voll da. Eine ANDERE Folgezeile blendet nicht.
-    MultiEffectVisualizer::setSongtext(
-        ly::leseLrc("[00:10.00]MMMM\n[00:13.00]MMMM\n[00:16.00]IIII\n"));
+    MultiEffectVisualizer::setLyrics(
+        ly::readLrc("[00:10.00]MMMM\n[00:13.00]MMMM\n[00:16.00]IIII\n"));
     MultiEffectVisualizer::notifyPlayPosition(11000);
     const int voll = hell(lp);
     CHECK(voll > 0);
@@ -704,7 +704,7 @@ TEST_CASE("Lyrics S86: laufende Zeile an der Abspielposition, Vorschau, unsynchr
     CHECK(hell(lp) == voll);
 
     // Unsynchron: der Block steht — die Position spielt keine Rolle
-    MultiEffectVisualizer::setSongtext(ly::leseLrc("I\nMMMMMMMM\n"));
+    MultiEffectVisualizer::setLyrics(ly::readLrc("I\nMMMMMMMM\n"));
     lp.showSyncMark = false;
     MultiEffectVisualizer::notifyPlayPosition(0);
     const int block = hell(lp);
@@ -712,7 +712,7 @@ TEST_CASE("Lyrics S86: laufende Zeile an der Abspielposition, Vorschau, unsynchr
     CHECK(hell(lp) == block);
     CHECK(block == doctest::Approx(schmal).epsilon(0.05));  // erste Zeile
 
-    MultiEffectVisualizer::setSongtext(ly::Songtext{});  // Zustand zuruecksetzen
+    MultiEffectVisualizer::setLyrics(ly::Lyrics{});  // Zustand zuruecksetzen
     MultiEffectVisualizer::notifyPlayPosition(0);
 }
 
@@ -770,7 +770,7 @@ TEST_CASE("Lyrics Trail S87: die eben beendete Zeile, fuer die Haltezeit, an der
         return b;
     };
 
-    MultiEffectVisualizer::setSongtext(ly::leseLrc("[00:10.00]MMMM\n[00:13.00]IIII\n"));
+    MultiEffectVisualizer::setLyrics(ly::readLrc("[00:10.00]MMMM\n[00:13.00]IIII\n"));
     LyricsTrailParams tp;  // Vorgaben: 300 ms, 8 % nach oben
 
     // die erste Zeile laeuft noch: nichts ist zu Ende
@@ -810,10 +810,10 @@ TEST_CASE("Lyrics Trail S87: die eben beendete Zeile, fuer die Haltezeit, an der
     CHECK(zeichne(dunkel, false, true).hell == 0);
 
     // unsynchroner Text hat keine Zeiten: der Trail zeichnet nichts
-    MultiEffectVisualizer::setSongtext(ly::leseLrc("MMMM\nIIII\n"));
+    MultiEffectVisualizer::setLyrics(ly::readLrc("MMMM\nIIII\n"));
     CHECK(zeichne(tp, false, true).hell == 0);
 
-    MultiEffectVisualizer::setSongtext(ly::Songtext{});
+    MultiEffectVisualizer::setLyrics(ly::Lyrics{});
     MultiEffectVisualizer::notifyPlayPosition(0);
 }
 
@@ -829,7 +829,7 @@ TEST_CASE("Lyrics Trail S90: Pause-Zeile — wie oft die alte Zeile gezeichnet w
     MultiEffectVisualizer::notifyPlayState(false);
 
     const auto abschnitte = [](const char* lrc) {
-        MultiEffectVisualizer::setSongtext(ly::leseLrc(lrc));
+        MultiEffectVisualizer::setLyrics(ly::readLrc(lrc));
         ChainNode root;
         root.params = ListParams{};
         ChainNode clear;
@@ -874,7 +874,7 @@ TEST_CASE("Lyrics Trail S90: Pause-Zeile — wie oft die alte Zeile gezeichnet w
     MESSAGE("Trail-Abschnitte mit Pause-Zeile: " << mitPause);
     CHECK(mitPause == 1);
 
-    MultiEffectVisualizer::setSongtext(ly::Songtext{});
+    MultiEffectVisualizer::setLyrics(ly::Lyrics{});
     MultiEffectVisualizer::notifyPlayPosition(0);
 }
 
@@ -886,11 +886,11 @@ TEST_CASE("Lyrics Trail S91: Feld Line laeuft einmal je gegangener Zeile, kennt 
     if (!gl.ok) return;
     namespace ly = lumi::multieffect::lyrics;
     MultiEffectVisualizer::notifyPlayState(false);
-    MultiEffectVisualizer::setKaraokeEbene(false);
-    MultiEffectVisualizer::setSongtextTitelVersatz(0);
+    MultiEffectVisualizer::setKaraokeLayer(false);
+    MultiEffectVisualizer::setLyricsTitleOffset(0);
 
     LyricsTrailParams gesehen;
-    MultiEffectVisualizer::setzeParamBeobachter([&](const ChainNode&, const EffectParams& p) {
+    MultiEffectVisualizer::setParamObserver([&](const ChainNode&, const EffectParams& p) {
         if (const auto* tp = std::get_if<LyricsTrailParams>(&p)) gesehen = *tp;
     });
     const auto kette = [](const LyricsParams& lp, const LyricsTrailParams& tp) {
@@ -918,8 +918,8 @@ TEST_CASE("Lyrics Trail S91: Feld Line laeuft einmal je gegangener Zeile, kennt 
 
     {
         // synchron: vier Zeilen, die dritte ist eine Pause (Zeit ohne Text)
-        MultiEffectVisualizer::setSongtext(
-            ly::leseLrc("[00:10.00]AAAA\n[00:13.00]BBBB\n[00:16.00]\n[00:19.00]CCCC\n"));
+        MultiEffectVisualizer::setLyrics(
+            ly::readLrc("[00:10.00]AAAA\n[00:13.00]BBBB\n[00:16.00]\n[00:19.00]CCCC\n"));
         LyricsTrailParams tp;
         tp.initCode = "n = 0;";
         tp.lineCode = "n = n + 1; xshift = line; yshift = -n;";
@@ -991,7 +991,7 @@ TEST_CASE("Lyrics Trail S91: Feld Line laeuft einmal je gegangener Zeile, kennt 
     {
         // unsynchron: der Lyrics-Knoten rueckt per linetrigger; der Trail sieht,
         // welche Zeile er verlassen hat
-        MultiEffectVisualizer::setSongtext(ly::leseLrc("AAAA\nBBBB\nCCCC\n"));
+        MultiEffectVisualizer::setLyrics(ly::readLrc("AAAA\nBBBB\nCCCC\n"));
         LyricsParams rueckt = lp;
         rueckt.frameCode = "linetrigger = b;";  // Beats auf Frame 0, 10, 20, …
         LyricsTrailParams tp;
@@ -1004,8 +1004,8 @@ TEST_CASE("Lyrics Trail S91: Feld Line laeuft einmal je gegangener Zeile, kennt 
         CHECK(gesehen.xShift == 2);  // zweiter Beat: Zeile 2 ging
     }
 
-    MultiEffectVisualizer::setzeParamBeobachter({});
-    MultiEffectVisualizer::setSongtext(ly::Songtext{});
+    MultiEffectVisualizer::setParamObserver({});
+    MultiEffectVisualizer::setLyrics(ly::Lyrics{});
     MultiEffectVisualizer::notifyPlayPosition(0);
 }
 
@@ -1019,7 +1019,7 @@ TEST_CASE("Lyrics Trail S90 LB1: der Trail uebernimmt das Zeilenbild mit Wort-St
     if (!gl.ok) return;
     namespace ly = lumi::multieffect::lyrics;
     MultiEffectVisualizer::notifyPlayState(false);
-    MultiEffectVisualizer::setKaraokeEbene(false);
+    MultiEffectVisualizer::setKaraokeLayer(false);
 
     struct Bild
     {
@@ -1043,8 +1043,8 @@ TEST_CASE("Lyrics Trail S90 LB1: der Trail uebernimmt das Zeilenbild mit Wort-St
     // der Lyrics-Knoten zeichnet die erste Zeile also wirklich, bevor sie endet.
     const auto lauf = [](const char* lrc, const LyricsTrailParams& tp, bool ebene, int vonMs,
                          int bisMs, bool trailZuerst = false) {
-        MultiEffectVisualizer::setSongtext(ly::leseLrc(lrc));
-        MultiEffectVisualizer::setKaraokeEbene(ebene);
+        MultiEffectVisualizer::setLyrics(ly::readLrc(lrc));
+        MultiEffectVisualizer::setKaraokeLayer(ebene);
         ChainNode root;
         root.params = ListParams{};
         ChainNode clear;
@@ -1076,8 +1076,8 @@ TEST_CASE("Lyrics Trail S90 LB1: der Trail uebernimmt das Zeilenbild mit Wort-St
             MultiEffectVisualizer::notifyPlayPosition(ms);
             vis.render(1.0f / 60.0f);
         }
-        const QImage img = ebene ? vis.debugGrabMitKaraoke() : vis.debugGrabRootSurface();
-        MultiEffectVisualizer::setKaraokeEbene(false);
+        const QImage img = ebene ? vis.debugGrabWithKaraoke() : vis.debugGrabRootSurface();
+        MultiEffectVisualizer::setKaraokeLayer(false);
         return img;
     };
     // das zweite Wort beginnt erst NACH dem Zeilenende: es bleibt ungesungen
@@ -1136,7 +1136,7 @@ TEST_CASE("Lyrics Trail S90 LB1: der Trail uebernimmt das Zeilenbild mit Wort-St
     CHECK(hH > 0);
     CHECK(hH < hV * 0.9);
 
-    MultiEffectVisualizer::setSongtext(ly::Songtext{});
+    MultiEffectVisualizer::setLyrics(ly::Lyrics{});
     MultiEffectVisualizer::notifyPlayPosition(0);
 }
 
@@ -1150,9 +1150,9 @@ TEST_CASE("Lyrics S90: Skript am Lyrics-Knoten — Kette und Karaoke-Ebene laufe
     if (!gl.ok) return;
     namespace ly = lumi::multieffect::lyrics;
     MultiEffectVisualizer::notifyPlayState(false);
-    MultiEffectVisualizer::setKaraokeAblage(QString());
-    MultiEffectVisualizer::setSongtext(
-        ly::leseLrc("[00:10.00]MMMM\n[00:10.50]HHHH\n[00:11.00]MMMM HH\n[00:20.00]ende\n"));
+    MultiEffectVisualizer::setKaraokeStore(QString());
+    MultiEffectVisualizer::setLyrics(
+        ly::readLrc("[00:10.00]MMMM\n[00:10.50]HHHH\n[00:11.00]MMMM HH\n[00:20.00]ende\n"));
 
     // Hoehe des hellen Bereichs je Frame (0 = nichts): die Schriftgroesse
     // Vorgabe: das Skript aus Patriks Karaoke2.lvkar
@@ -1179,12 +1179,12 @@ TEST_CASE("Lyrics S90: Skript am Lyrics-Knoten — Kette und Karaoke-Ebene laufe
             lyr.params = lp;
             root.children.push_back(lyr);
         }
-        MultiEffectVisualizer::setKaraokeEbene(ebene);
+        MultiEffectVisualizer::setKaraokeLayer(ebene);
         MultiEffectVisualizer vis;
         if (ebene)
         {
-            vis.karaokeKette().children[0].params = lp;
-            vis.karaokeKette().children[1].enabled = false;  // ohne Trail: nur die Zeile
+            vis.karaokeChain().children[0].params = lp;
+            vis.karaokeChain().children[1].enabled = false;  // ohne Trail: nur die Zeile
             (void)vis.recompileKaraoke();
         }
         vis.setChain(std::move(root));
@@ -1197,7 +1197,7 @@ TEST_CASE("Lyrics S90: Skript am Lyrics-Knoten — Kette und Karaoke-Ebene laufe
         {
             MultiEffectVisualizer::notifyPlayPosition(10000 + frame * 1000 / 60);
             vis.render(1.0f / 60.0f);
-            const QImage img = ebene ? vis.debugGrabMitKaraoke() : vis.debugGrabRootSurface();
+            const QImage img = ebene ? vis.debugGrabWithKaraoke() : vis.debugGrabRootSurface();
             int oben = -1, unten = -1;
             for (int y = 0; y < img.height(); ++y)
                 for (int x = 0; x < img.width(); ++x)
@@ -1209,7 +1209,7 @@ TEST_CASE("Lyrics S90: Skript am Lyrics-Knoten — Kette und Karaoke-Ebene laufe
                     }
             hoehen.push_back(oben < 0 ? 0 : unten - oben + 1);
         }
-        MultiEffectVisualizer::setKaraokeEbene(false);
+        MultiEffectVisualizer::setKaraokeLayer(false);
         return hoehen;
     };
     const auto text = [](const std::vector<int>& v) {
@@ -1320,7 +1320,7 @@ TEST_CASE("Lyrics S90: Skript am Lyrics-Knoten — Kette und Karaoke-Ebene laufe
         CHECK(mitFrame[i] < nurLine[3]);
     }
 
-    MultiEffectVisualizer::setSongtext(ly::Songtext{});
+    MultiEffectVisualizer::setLyrics(ly::Lyrics{});
     MultiEffectVisualizer::notifyPlayPosition(0);
 }
 
@@ -1333,8 +1333,8 @@ TEST_CASE("Lyrics S90 LB1b: Vorschau-Zeilen — Groesse, Gewicht, Lage, Zeilenab
     if (!gl.ok) return;
     namespace ly = lumi::multieffect::lyrics;
     MultiEffectVisualizer::notifyPlayState(false);
-    MultiEffectVisualizer::setKaraokeEbene(false);
-    MultiEffectVisualizer::setSongtext(ly::leseLrc("[00:10.00]MMMM\n[00:13.00]HHHH\n"));
+    MultiEffectVisualizer::setKaraokeLayer(false);
+    MultiEffectVisualizer::setLyrics(ly::readLrc("[00:10.00]MMMM\n[00:13.00]HHHH\n"));
     MultiEffectVisualizer::notifyPlayPosition(12000);
 
     struct Bild
@@ -1445,7 +1445,7 @@ TEST_CASE("Lyrics S90 LB1b: Vorschau-Zeilen — Groesse, Gewicht, Lage, Zeilenab
     CHECK(s.hell == doctest::Approx(f.hell).epsilon(0.3));
     CHECK(s.y == doctest::Approx(f.y).epsilon(0.01));
 
-    MultiEffectVisualizer::setSongtext(ly::Songtext{});
+    MultiEffectVisualizer::setLyrics(ly::Lyrics{});
     MultiEffectVisualizer::notifyPlayPosition(0);
 }
 
@@ -1459,7 +1459,7 @@ TEST_CASE("Lyrics S90 LB2: das laufende Wort — Farbe, Groesse, Reflow/Overlay,
     if (!gl.ok) return;
     namespace ly = lumi::multieffect::lyrics;
     MultiEffectVisualizer::notifyPlayState(false);
-    MultiEffectVisualizer::setKaraokeEbene(false);
+    MultiEffectVisualizer::setKaraokeLayer(false);
     const char* mitWorten = "[00:10.00]MMMM <00:11.00>HHHH <00:12.00>MMMM\n[00:14.00]ende\n";
 
     struct Teil
@@ -1531,7 +1531,7 @@ TEST_CASE("Lyrics S90 LB2: das laufende Wort — Farbe, Groesse, Reflow/Overlay,
         return img;
     };
 
-    MultiEffectVisualizer::setSongtext(ly::leseLrc(mitWorten));
+    MultiEffectVisualizer::setLyrics(ly::readLrc(mitWorten));
 
     // --- Vorgaben: zwei Zustaende wie bisher, kein „gerade jetzt"
     const Bild aus = werte(lauf(LyricsParams{}, 11400, 11500));
@@ -1596,14 +1596,14 @@ TEST_CASE("Lyrics S90 LB2: das laufende Wort — Farbe, Groesse, Reflow/Overlay,
     CHECK(werte(lauf(fliesst, 10900, 11040)).rot.hoehe() > f.rot.hoehe());
 
     // --- ohne Wort-Zeiten kein laufendes Wort (Entscheid L3 a)
-    MultiEffectVisualizer::setSongtext(ly::leseLrc("[00:10.00]MMMM HHHH MMMM\n[00:14.00]ende\n"));
+    MultiEffectVisualizer::setLyrics(ly::readLrc("[00:10.00]MMMM HHHH MMMM\n[00:14.00]ende\n"));
     const Bild ohne = werte(lauf(gross, 11400, 11500));
     CHECK(ohne.gruen.n == 0);
     CHECK(ohne.rot.n > 0);
 
     // --- Rasterzeit (Messung, kein Urteil): 1920x1080, die Zeile rastert in
     // jedem Frame neu (Fliessen ueber 2 s) gegen eine ruhende Zeile
-    MultiEffectVisualizer::setSongtext(ly::leseLrc(mitWorten));
+    MultiEffectVisualizer::setLyrics(ly::readLrc(mitWorten));
     const auto zeit = [&](const LyricsParams& lp, bool kontur = true) {
         LyricsParams gr = lp;
         MultiEffectVisualizer vis;
@@ -1637,7 +1637,7 @@ TEST_CASE("Lyrics S90 LB2: das laufende Wort — Farbe, Groesse, Reflow/Overlay,
             << zeit(gleitet, false) << " ms/Frame");
     CHECK(msGleitet > 0.0);
 
-    MultiEffectVisualizer::setSongtext(ly::Songtext{});
+    MultiEffectVisualizer::setLyrics(ly::Lyrics{});
     MultiEffectVisualizer::notifyPlayPosition(0);
 }
 
@@ -1650,15 +1650,15 @@ TEST_CASE("Lyrics S90 LB3: Slot Word laeuft einmal je Wortwechsel, kennt word/wo
     if (!gl.ok) return;
     namespace ly = lumi::multieffect::lyrics;
     MultiEffectVisualizer::notifyPlayState(false);
-    MultiEffectVisualizer::setKaraokeEbene(false);
-    MultiEffectVisualizer::setSongtextTitelVersatz(0);
+    MultiEffectVisualizer::setKaraokeLayer(false);
+    MultiEffectVisualizer::setLyricsTitleOffset(0);
     // Zeile 1: drei Worte mit Zeiten; Zeile 2: ohne Wort-Zeiten; Zeile 3: zwei Worte
-    MultiEffectVisualizer::setSongtext(ly::leseLrc(
+    MultiEffectVisualizer::setLyrics(ly::readLrc(
         "[00:10.00]MMMM <00:11.00>HHHH <00:12.00>MMMM\n[00:13.00]eins zwei drei vier\n"
         "[00:16.00]AAAA <00:17.00>BBBB\n"));
 
     std::map<std::string, LyricsParams> gesehen;
-    MultiEffectVisualizer::setzeParamBeobachter([&](const ChainNode& n, const EffectParams& p) {
+    MultiEffectVisualizer::setParamObserver([&](const ChainNode& n, const EffectParams& p) {
         if (const auto* lp = std::get_if<LyricsParams>(&p))
             gesehen[n.displayName.empty() ? std::string("Lyrics") : n.displayName] = *lp;
     });
@@ -1781,11 +1781,11 @@ TEST_CASE("Lyrics S90 LB3: Slot Word laeuft einmal je Wortwechsel, kennt word/wo
         CHECK(std::get<LyricsParams>(zurueck.children[1].params).wordCode == "xshift=word;");
     }
     // Worte zaehlen (Modell)
-    CHECK(ly::wortAnzahl(ly::Zeile{0, "eins  zwei\tdrei ", ly::Stimme::Keine, {}}) == 3);
-    CHECK(ly::wortAnzahl(ly::Zeile{0, "", ly::Stimme::Keine, {}}) == 0);
+    CHECK(ly::wordCount(ly::Row{0, "eins  zwei\tdrei ", ly::Voice::None, {}}) == 3);
+    CHECK(ly::wordCount(ly::Row{0, "", ly::Voice::None, {}}) == 0);
 
-    MultiEffectVisualizer::setzeParamBeobachter({});
-    MultiEffectVisualizer::setSongtext(ly::Songtext{});
+    MultiEffectVisualizer::setParamObserver({});
+    MultiEffectVisualizer::setLyrics(ly::Lyrics{});
     MultiEffectVisualizer::notifyPlayPosition(0);
 }
 
@@ -1815,8 +1815,8 @@ TEST_CASE("AVI S90: das Bild haengt nicht an der Staerke eines Text- oder Lyrics
     REQUIRE_FALSE(video.empty());
 
     MultiEffectVisualizer::notifyPlayState(false);
-    MultiEffectVisualizer::setKaraokeEbene(false);
-    MultiEffectVisualizer::setSongtext(ly::leseLrc("[00:10.00]MMMM\n[00:20.00]ende\n"));
+    MultiEffectVisualizer::setKaraokeLayer(false);
+    MultiEffectVisualizer::setLyrics(ly::readLrc("[00:10.00]MMMM\n[00:20.00]ende\n"));
     MultiEffectVisualizer::notifyPlayPosition(11000);
 
     // mittlere Helligkeit des Bilds; `lyricsStaerke` < 0 = kein Lyrics-Knoten davor
@@ -1866,7 +1866,7 @@ TEST_CASE("AVI S90: das Bild haengt nicht an der Staerke eines Text- oder Lyrics
     CHECK(allein == doctest::Approx(nachVoll).epsilon(0.001));
     CHECK(nachNull == doctest::Approx(nachVoll).epsilon(0.001));
 
-    MultiEffectVisualizer::setSongtext(ly::Songtext{});
+    MultiEffectVisualizer::setLyrics(ly::Lyrics{});
     MultiEffectVisualizer::notifyPlayPosition(0);
 }
 
@@ -1880,12 +1880,12 @@ TEST_CASE("Lyrics S90 LB4: linetrigger / wordtrigger ruecken den unsynchronen Te
     if (!gl.ok) return;
     namespace ly = lumi::multieffect::lyrics;
     MultiEffectVisualizer::notifyPlayState(false);
-    MultiEffectVisualizer::setKaraokeEbene(false);
-    MultiEffectVisualizer::setSongtextTitelVersatz(0);
+    MultiEffectVisualizer::setKaraokeLayer(false);
+    MultiEffectVisualizer::setLyricsTitleOffset(0);
     const char* block = "MMMM HHHH MMMM\nAAAA BBBB\nCCCC\n";
 
     std::map<std::string, LyricsParams> gesehen;
-    MultiEffectVisualizer::setzeParamBeobachter([&](const ChainNode& n, const EffectParams& p) {
+    MultiEffectVisualizer::setParamObserver([&](const ChainNode& n, const EffectParams& p) {
         if (const auto* lp = std::get_if<LyricsParams>(&p))
             gesehen[n.displayName.empty() ? std::string("Lyrics") : n.displayName] = *lp;
     });
@@ -1929,7 +1929,7 @@ TEST_CASE("Lyrics S90 LB4: linetrigger / wordtrigger ruecken den unsynchronen Te
         return n;
     };
 
-    MultiEffectVisualizer::setSongtext(ly::leseLrc(block));
+    MultiEffectVisualizer::setLyrics(ly::readLrc(block));
     {
         // linetrigger auf jeden Beat: je Beat genau eine Zeile (Line traegt die Nummer nach xshift)
         LyricsParams lp;
@@ -2067,7 +2067,7 @@ TEST_CASE("Lyrics S90 LB4: linetrigger / wordtrigger ruecken den unsynchronen Te
     }
     {
         // synchroner Text: die Abspielposition bestimmt — die Ausloeser wirken nicht
-        MultiEffectVisualizer::setSongtext(ly::leseLrc("[00:10.00]MMMM\n[00:13.00]HHHH\n"));
+        MultiEffectVisualizer::setLyrics(ly::readLrc("[00:10.00]MMMM\n[00:13.00]HHHH\n"));
         MultiEffectVisualizer::notifyPlayPosition(11000);
         LyricsParams lp;
         lp.lineCode = "xshift = line;";
@@ -2077,16 +2077,16 @@ TEST_CASE("Lyrics S90 LB4: linetrigger / wordtrigger ruecken den unsynchronen Te
     }
     // Worte in Stuecken (Modell): aneinandergereiht wieder der Text
     {
-        const auto st = ly::wortStuecke(ly::Zeile{0, " eins  zwei drei ", ly::Stimme::Keine, {}});
+        const auto st = ly::wordPieces(ly::Row{0, " eins  zwei drei ", ly::Voice::None, {}});
         REQUIRE(st.size() == 3);
         CHECK(st[0] == " eins  ");
         CHECK(st[1] == "zwei ");
         CHECK(st[2] == "drei ");
-        CHECK(ly::wortStuecke(ly::Zeile{0, "", ly::Stimme::Keine, {}}).empty());
+        CHECK(ly::wordPieces(ly::Row{0, "", ly::Voice::None, {}}).empty());
     }
 
-    MultiEffectVisualizer::setzeParamBeobachter({});
-    MultiEffectVisualizer::setSongtext(ly::Songtext{});
+    MultiEffectVisualizer::setParamObserver({});
+    MultiEffectVisualizer::setLyrics(ly::Lyrics{});
     MultiEffectVisualizer::notifyPlayPosition(0);
 }
 
@@ -2100,9 +2100,9 @@ TEST_CASE("Lyrics S90: eine Schriftgroesse je Song — lange Zeilen bestimmen Sc
     if (!gl.ok) return;
     namespace ly = lumi::multieffect::lyrics;
     MultiEffectVisualizer::notifyPlayState(false);
-    MultiEffectVisualizer::setKaraokeEbene(false);
-    MultiEffectVisualizer::setSongtext(
-        ly::leseLrc("[00:10.00]MMMM MMMM MMMM\n[00:13.00]HH\n"));
+    MultiEffectVisualizer::setKaraokeLayer(false);
+    MultiEffectVisualizer::setLyrics(
+        ly::readLrc("[00:10.00]MMMM MMMM MMMM\n[00:13.00]HH\n"));
     MultiEffectVisualizer::notifyPlayPosition(11000);
 
     struct Mass
@@ -2169,7 +2169,7 @@ TEST_CASE("Lyrics S90: eine Schriftgroesse je Song — lange Zeilen bestimmen Sc
     CHECK(z200.hoehe > 0);
     CHECK(z200.hoehe <= z40.hoehe + 1);
 
-    MultiEffectVisualizer::setSongtext(ly::Songtext{});
+    MultiEffectVisualizer::setLyrics(ly::Lyrics{});
     MultiEffectVisualizer::notifyPlayPosition(0);
 }
 
@@ -2183,8 +2183,8 @@ TEST_CASE("Lyrics S92: Wortabstand — breiter und enger auf allen Zeichenwegen,
     if (!gl.ok) return;
     namespace ly = lumi::multieffect::lyrics;
     MultiEffectVisualizer::notifyPlayState(false);
-    MultiEffectVisualizer::setKaraokeEbene(false);
-    MultiEffectVisualizer::setSongtextTitelVersatz(0);
+    MultiEffectVisualizer::setKaraokeLayer(false);
+    MultiEffectVisualizer::setLyricsTitleOffset(0);
     MultiEffectVisualizer::notifyPlayPosition(12500);
 
     const auto breite = [&](LyricsParams lp) {
@@ -2232,7 +2232,7 @@ TEST_CASE("Lyrics S92: Wortabstand — breiter und enger auf allen Zeichenwegen,
     };
 
     // --- CPU-Weg: Zeile ohne Wort-Zeiten, Knoten ohne Skript ---
-    MultiEffectVisualizer::setSongtext(ly::leseLrc("[00:10.00]MM MM MM\n[00:20.00]Ende\n"));
+    MultiEffectVisualizer::setLyrics(ly::readLrc("[00:10.00]MM MM MM\n[00:20.00]Ende\n"));
     const int cpu100 = breite(mit(100));
     const int cpu200 = breite(mit(200));
     const int cpu50 = breite(mit(50));
@@ -2249,11 +2249,11 @@ TEST_CASE("Lyrics S92: Wortabstand — breiter und enger auf allen Zeichenwegen,
     CHECK(breite(mit(9999)) == cpu400);
     CHECK(breite(mit(0)) == cpu50);
     // ein Wort allein hat keine Luecke: der Abstand aendert nichts
-    MultiEffectVisualizer::setSongtext(ly::leseLrc("[00:10.00]MMMMMM\n[00:20.00]Ende\n"));
+    MultiEffectVisualizer::setLyrics(ly::readLrc("[00:10.00]MMMMMM\n[00:20.00]Ende\n"));
     CHECK(breite(mit(100)) == breite(mit(300)));
 
     // --- Masken-Weg: derselbe Text, der Knoten traegt ein Skript ---
-    MultiEffectVisualizer::setSongtext(ly::leseLrc("[00:10.00]MM MM MM\n[00:20.00]Ende\n"));
+    MultiEffectVisualizer::setLyrics(ly::readLrc("[00:10.00]MM MM MM\n[00:20.00]Ende\n"));
     const char* neutral = "xshift = xshift;";
     const int gpu100 = breite(mit(100, neutral));
     const int gpu200 = breite(mit(200, neutral));
@@ -2270,8 +2270,8 @@ TEST_CASE("Lyrics S92: Wortabstand — breiter und enger auf allen Zeichenwegen,
     }
 
     // --- Wort fuer Wort: Text mit Wort-Zeiten, das laufende Wort eingefaerbt ---
-    MultiEffectVisualizer::setSongtext(
-        ly::leseLrc("[00:10.00]MM <00:11.00>MM <00:12.00>MM\n[00:20.00]Ende\n"));
+    MultiEffectVisualizer::setLyrics(
+        ly::readLrc("[00:10.00]MM <00:11.00>MM <00:12.00>MM\n[00:20.00]Ende\n"));
     const auto worte = [&](int abstand, int layout) {
         LyricsParams lp;
         lp.wordSpacing = abstand;
@@ -2286,7 +2286,7 @@ TEST_CASE("Lyrics S92: Wortabstand — breiter und enger auf allen Zeichenwegen,
     CHECK(std::abs(wort200 - cpu200) <= 2);
     CHECK(std::abs(worte(200, 1) - wort200) <= 1);  // Overlay ohne Vergroesserung: gleich breit
 
-    MultiEffectVisualizer::setSongtext(ly::Songtext{});
+    MultiEffectVisualizer::setLyrics(ly::Lyrics{});
     MultiEffectVisualizer::notifyPlayPosition(0);
 }
 
@@ -2300,7 +2300,7 @@ TEST_CASE("Lyrics S90 LB1: Szenen des Lyrics-Knotens (Schnappschuesse fuer den V
     if (!gl.ok) return;
     namespace ly = lumi::multieffect::lyrics;
     MultiEffectVisualizer::notifyPlayState(false);
-    MultiEffectVisualizer::setKaraokeEbene(false);
+    MultiEffectVisualizer::setKaraokeLayer(false);
     const QString schnapp = qEnvironmentVariable("LUMIVIZ_LB1_SNAP");
     const char* synchron = "[00:10.00]MMMM <00:11.50>gggg\n[00:13.00]IIII jjjj\n"
                            "[00:16.00]Third line\n[00:19.00]Fourth\n";
@@ -2324,7 +2324,7 @@ TEST_CASE("Lyrics S90 LB1: Szenen des Lyrics-Knotens (Schnappschuesse fuer den V
             trail.params = LyricsTrailParams{};
             root.children.push_back(trail);
         }
-        MultiEffectVisualizer::setKaraokeEbene(ebene);
+        MultiEffectVisualizer::setKaraokeLayer(ebene);
         MultiEffectVisualizer::notifyPlayPosition(posMs);
         MultiEffectVisualizer vis;
         vis.setChain(std::move(root));
@@ -2334,8 +2334,8 @@ TEST_CASE("Lyrics S90 LB1: Szenen des Lyrics-Knotens (Schnappschuesse fuer den V
         QOpenGLContext::currentContext()->functions()->glViewport(0, 0, 480, 270);
         vis.render(1.0f / 60.0f);
         vis.render(1.0f / 60.0f);
-        const QImage img = ebene ? vis.debugGrabMitKaraoke() : vis.debugGrabRootSurface();
-        MultiEffectVisualizer::setKaraokeEbene(false);
+        const QImage img = ebene ? vis.debugGrabWithKaraoke() : vis.debugGrabRootSurface();
+        MultiEffectVisualizer::setKaraokeLayer(false);
         if (!schnapp.isEmpty()) img.save(schnapp + '/' + QLatin1String(name) + ".png");
         return img;
     };
@@ -2344,7 +2344,7 @@ TEST_CASE("Lyrics S90 LB1: Szenen des Lyrics-Knotens (Schnappschuesse fuer den V
         static QImage leer;
         if (leer.isNull())
         {
-            MultiEffectVisualizer::setSongtext(ly::Songtext{});
+            MultiEffectVisualizer::setLyrics(ly::Lyrics{});
             leer = bild("leer", LyricsParams{}, false, false, 0);
         }
         for (int y = 0; y < img.height(); ++y)
@@ -2354,7 +2354,7 @@ TEST_CASE("Lyrics S90 LB1: Szenen des Lyrics-Knotens (Schnappschuesse fuer den V
     };
     (void)zeichnet(QImage(1, 1, QImage::Format_RGB32));  // Hintergrund einmal holen
 
-    MultiEffectVisualizer::setSongtext(ly::leseLrc(synchron));
+    MultiEffectVisualizer::setLyrics(ly::readLrc(synchron));
     LyricsParams lp;
     lp.fontHeight = -28;
     lp.previewLines = 2;
@@ -2400,10 +2400,10 @@ TEST_CASE("Lyrics S90 LB1: Szenen des Lyrics-Knotens (Schnappschuesse fuer den V
     a.blend = 4;
     CHECK(zeichnet(bild("15_masken_invert", a, false, false, 12000)));
 
-    MultiEffectVisualizer::setSongtext(ly::leseLrc("MMMM gggg\nIIII jjjj\nThird line\n"));
+    MultiEffectVisualizer::setLyrics(ly::readLrc("MMMM gggg\nIIII jjjj\nThird line\n"));
     CHECK(zeichnet(bild("12_unsynchron_marke", lp, false, false, 0)));
 
-    MultiEffectVisualizer::setSongtext(ly::Songtext{});
+    MultiEffectVisualizer::setLyrics(ly::Lyrics{});
     MultiEffectVisualizer::notifyPlayPosition(0);
 }
 
@@ -2417,9 +2417,9 @@ TEST_CASE("Karaoke-Ebene S88: Text ueber dem Bild, Root-Surface unberuehrt, die 
     if (!gl.ok) return;
     namespace ly = lumi::multieffect::lyrics;
     MultiEffectVisualizer::notifyPlayState(false);
-    MultiEffectVisualizer::setKaraokeEbene(false);
-    MultiEffectVisualizer::setSongtextTitelVersatz(0);
-    MultiEffectVisualizer::setSongtext(ly::leseLrc("[00:10.00]MMMM MMMM\n[00:13.00]IIII\n"));
+    MultiEffectVisualizer::setKaraokeLayer(false);
+    MultiEffectVisualizer::setLyricsTitleOffset(0);
+    MultiEffectVisualizer::setLyrics(ly::readLrc("[00:10.00]MMMM MMMM\n[00:13.00]IIII\n"));
 
     // Eine Kette MIT Rueckkopplung und ohne Clear: alles, was in die
     // Root-Surface geriete, bliebe dort und wuerde weitergetragen.
@@ -2455,7 +2455,7 @@ TEST_CASE("Karaoke-Ebene S88: Text ueber dem Bild, Root-Surface unberuehrt, die 
         bool gezeichnet;  ///< die Ebene war im letzten Frame dran
     };
     const auto lauf = [&](ChainNode root, bool ebene, int posMs, int frames = 20) {
-        MultiEffectVisualizer::setKaraokeEbene(ebene);
+        MultiEffectVisualizer::setKaraokeLayer(ebene);
         MultiEffectVisualizer::notifyPlayPosition(posMs);
         MultiEffectVisualizer vis;
         vis.setChain(std::move(root));
@@ -2464,8 +2464,8 @@ TEST_CASE("Karaoke-Ebene S88: Text ueber dem Bild, Root-Surface unberuehrt, die 
         vis.resize(QSize(320, 240));
         QOpenGLContext::currentContext()->functions()->glViewport(0, 0, 320, 240);
         for (int i = 0; i < frames; ++i) vis.render(1.0f / 60.0f);
-        Lauf l{vis.debugGrabRootSurface(), vis.debugGrabMitKaraoke(), vis.debugKaraokeGezeichnet()};
-        MultiEffectVisualizer::setKaraokeEbene(false);
+        Lauf l{vis.debugGrabRootSurface(), vis.debugGrabWithKaraoke(), vis.debugKaraokeDrawn()};
+        MultiEffectVisualizer::setKaraokeLayer(false);
         return l;
     };
     const auto unterschied = [](const QImage& a, const QImage& b, int yVon, int yBis) {
@@ -2506,11 +2506,11 @@ TEST_CASE("Karaoke-Ebene S88: Text ueber dem Bild, Root-Surface unberuehrt, die 
     }
 
     // --- ohne Songtext zeichnet die Ebene nichts
-    MultiEffectVisualizer::setSongtext(ly::Songtext{});
+    MultiEffectVisualizer::setLyrics(ly::Lyrics{});
     const Lauf ohneText = lauf(kette(false, false), true, 11000);
     CHECK_FALSE(ohneText.gezeichnet);
     CHECK(unterschied(ohneText.fenster, ohneText.root, 0, h) == 0);
-    MultiEffectVisualizer::setSongtext(ly::leseLrc("[00:10.00]MMMM MMMM\n[00:13.00]IIII\n"));
+    MultiEffectVisualizer::setLyrics(ly::readLrc("[00:10.00]MMMM MMMM\n[00:13.00]IIII\n"));
 
     // --- die Kette gewinnt: ein eingeschalteter Lyrics-Knoten (oben), und die
     //     Ebene tritt zurueck — das Fenster ist die Root-Surface, der Text steht
@@ -2524,8 +2524,8 @@ TEST_CASE("Karaoke-Ebene S88: Text ueber dem Bild, Root-Surface unberuehrt, die 
     CHECK(knotenAus.gezeichnet);
     CHECK(unterschied(knotenAus.fenster, knotenAus.root, h / 2, h) > 200);
 
-    MultiEffectVisualizer::setKaraokeEbene(false);
-    MultiEffectVisualizer::setSongtext(ly::Songtext{});
+    MultiEffectVisualizer::setKaraokeLayer(false);
+    MultiEffectVisualizer::setLyrics(ly::Lyrics{});
     MultiEffectVisualizer::notifyPlayPosition(0);
 }
 
@@ -2539,9 +2539,9 @@ TEST_CASE("Karaoke-Ebene S91: der Trail haelt ueber den Wechsel der Kette")
     if (!gl.ok) return;
     namespace ly = lumi::multieffect::lyrics;
     MultiEffectVisualizer::notifyPlayState(false);
-    MultiEffectVisualizer::setSongtextTitelVersatz(0);
-    MultiEffectVisualizer::setSongtext(ly::leseLrc("[00:10.00]MMMM MMMM\n[00:13.00]IIII\n"));
-    MultiEffectVisualizer::setKaraokeEbene(true);
+    MultiEffectVisualizer::setLyricsTitleOffset(0);
+    MultiEffectVisualizer::setLyrics(ly::readLrc("[00:10.00]MMMM MMMM\n[00:13.00]IIII\n"));
+    MultiEffectVisualizer::setKaraokeLayer(true);
 
     const auto kette = [](uint32_t farbe) {
         ChainNode root;
@@ -2555,7 +2555,7 @@ TEST_CASE("Karaoke-Ebene S91: der Trail haelt ueber den Wechsel der Kette")
     };
     const auto ebenePixel = [](MultiEffectVisualizer& vis) {
         const QImage root = vis.debugGrabRootSurface();
-        const QImage fenster = vis.debugGrabMitKaraoke();
+        const QImage fenster = vis.debugGrabWithKaraoke();
         int n = 0;
         for (int y = 0; y < root.height(); ++y)
             for (int x = 0; x < root.width(); ++x)
@@ -2579,7 +2579,7 @@ TEST_CASE("Karaoke-Ebene S91: der Trail haelt ueber den Wechsel der Kette")
             vis.render(1.0f / 60.0f);
             pixel.push_back(ebenePixel(vis));
             if (!snap.isEmpty() && (frame == 36 || frame == 37 || frame == 45))
-                vis.debugGrabMitKaraoke().save(
+                vis.debugGrabWithKaraoke().save(
                     QStringLiteral("%1/wechsel_%2_f%3.png").arg(snap, QLatin1String(name)).arg(frame));
         }
         return pixel;
@@ -2598,8 +2598,8 @@ TEST_CASE("Karaoke-Ebene S91: der Trail haelt ueber den Wechsel der Kette")
         CHECK(mit[f] == ohne[f]);
     }
 
-    MultiEffectVisualizer::setKaraokeEbene(false);
-    MultiEffectVisualizer::setSongtext(ly::Songtext{});
+    MultiEffectVisualizer::setKaraokeLayer(false);
+    MultiEffectVisualizer::setLyrics(ly::Lyrics{});
     MultiEffectVisualizer::notifyPlayPosition(0);
 }
 
@@ -2616,9 +2616,9 @@ TEST_CASE("Trail-Presets S92: jedes mitgelieferte laedt, zeichnet einen Trail, s
     namespace ly = lumi::multieffect::lyrics;
     namespace tp = lumi::multieffect::trailpresets;
     MultiEffectVisualizer::notifyPlayState(false);
-    MultiEffectVisualizer::setSongtextTitelVersatz(0);
-    MultiEffectVisualizer::setSongtext(ly::leseLrc("[00:10.00]MMMM MMMM\n[00:13.00]IIII\n"));
-    MultiEffectVisualizer::setKaraokeEbene(true);
+    MultiEffectVisualizer::setLyricsTitleOffset(0);
+    MultiEffectVisualizer::setLyrics(ly::readLrc("[00:10.00]MMMM MMMM\n[00:13.00]IIII\n"));
+    MultiEffectVisualizer::setKaraokeLayer(true);
     const QString snap = qEnvironmentVariable("LUMIVIZ_TRAIL_PRESET_SNAP");
     const bool rewrite = qEnvironmentVariableIsSet("LUMIVIZ_TRAIL_PRESET_REWRITE");
 
@@ -2632,7 +2632,7 @@ TEST_CASE("Trail-Presets S92: jedes mitgelieferte laedt, zeichnet einen Trail, s
 
     const auto ebenePixel = [](MultiEffectVisualizer& vis) {
         const QImage root = vis.debugGrabRootSurface();
-        const QImage fenster = vis.debugGrabMitKaraoke();
+        const QImage fenster = vis.debugGrabWithKaraoke();
         int n = 0;
         for (int y = 0; y < root.height(); ++y)
             for (int x = 0; x < root.width(); ++x)
@@ -2678,17 +2678,17 @@ TEST_CASE("Trail-Presets S92: jedes mitgelieferte laedt, zeichnet einen Trail, s
         vis.setBeatPeriodOverride(100000);
         if (durchgang >= 0)
         {
-            REQUIRE(vis.setzeKaraokeTrailListe(liste));
+            REQUIRE(vis.setKaraokeTrailList(liste));
             // die Liste der Ebene ist danach dieses Preset
-            CHECK(tp::gleich(vis.karaokeKette().children[1], liste));
+            CHECK(tp::same(vis.karaokeChain().children[1], liste));
         }
         else
         {
             // das mitgelieferte Aussehen der Ebene IST das Preset „Drift Up"
             ChainNode drift;
-            REQUIRE(tp::load(tp::finde(QStringLiteral("Drift Up")).path, drift, nullptr));
-            CHECK(tp::gleich(vis.karaokeKette().children[1], drift));
-            vis.karaokeKette().children[1].enabled = false;
+            REQUIRE(tp::load(tp::find(QStringLiteral("Drift Up")).path, drift, nullptr));
+            CHECK(tp::same(vis.karaokeChain().children[1], drift));
+            vis.karaokeChain().children[1].enabled = false;
             (void)vis.recompileKaraoke();
         }
         vis.initialize();
@@ -2703,7 +2703,7 @@ TEST_CASE("Trail-Presets S92: jedes mitgelieferte laedt, zeichnet einen Trail, s
             pixel.push_back(ebenePixel(vis));
             if (!snap.isEmpty() && durchgang >= 0 &&
                 (frame == 32 || frame == 38 || frame == 48 || frame == 65 || frame == 95))
-                vis.debugGrabMitKaraoke().save(QStringLiteral("%1/%2_f%3.png")
+                vis.debugGrabWithKaraoke().save(QStringLiteral("%1/%2_f%3.png")
                                                    .arg(snap, QString::fromStdString(name))
                                                    .arg(frame, 3, 10, QLatin1Char('0')));
         }
@@ -2719,8 +2719,8 @@ TEST_CASE("Trail-Presets S92: jedes mitgelieferte laedt, zeichnet einen Trail, s
         CHECK(pixel[36] > ohneTrail * 1.3);
     }
 
-    MultiEffectVisualizer::setKaraokeEbene(false);
-    MultiEffectVisualizer::setSongtext(ly::Songtext{});
+    MultiEffectVisualizer::setKaraokeLayer(false);
+    MultiEffectVisualizer::setLyrics(ly::Lyrics{});
     MultiEffectVisualizer::notifyPlayPosition(0);
 }
 
@@ -2733,17 +2733,17 @@ TEST_CASE("Karaoke-Ebene S88: Mischarten der Zeile rechnen wie angegeben, die Ko
     GlUmgebung gl;
     if (!gl.ok) return;
     namespace ly = lumi::multieffect::lyrics;
-    using Teil = MultiEffectVisualizer::KaraokeTeil;
+    using Teil = MultiEffectVisualizer::KaraokePart;
     MultiEffectVisualizer::notifyPlayState(false);
-    MultiEffectVisualizer::setSongtextTitelVersatz(0);
-    MultiEffectVisualizer::setSongtext(ly::leseLrc("[00:10.00]MMMM MMMM\n[00:13.00]IIII\n"));
+    MultiEffectVisualizer::setLyricsTitleOffset(0);
+    MultiEffectVisualizer::setLyrics(ly::readLrc("[00:10.00]MMMM MMMM\n[00:13.00]IIII\n"));
     const QRgb grund = qRgb(64, 128, 192);
     const QString snap = qEnvironmentVariable("LUMIVIZ_KARAOKE_SNAP");
 
     const auto fenster = [&](int zeile, int zeileStaerke, int trail, int posMs, const char* name) {
-        MultiEffectVisualizer::setKaraokeEbene(true);
-        MultiEffectVisualizer::setKaraokeMischung(Teil::Zeile, zeile, zeileStaerke);
-        MultiEffectVisualizer::setKaraokeMischung(Teil::Trail, trail, 100);
+        MultiEffectVisualizer::setKaraokeLayer(true);
+        MultiEffectVisualizer::setKaraokeMix(Teil::Line, zeile, zeileStaerke);
+        MultiEffectVisualizer::setKaraokeMix(Teil::Trail, trail, 100);
         MultiEffectVisualizer::notifyPlayPosition(posMs);
         ChainNode root;
         root.params = ListParams{};
@@ -2762,11 +2762,11 @@ TEST_CASE("Karaoke-Ebene S88: Mischarten der Zeile rechnen wie angegeben, die Ko
         const QImage root0 = vis.debugGrabRootSurface();
         REQUIRE(root0.pixel(5, 5) == grund);  // der Grund steht, die Ebene fasst ihn nicht an
         REQUIRE(root0.pixel(160, 150) == grund);
-        const QImage bild = vis.debugGrabMitKaraoke();
+        const QImage bild = vis.debugGrabWithKaraoke();
         if (!snap.isEmpty()) bild.save(snap + QStringLiteral("/misch_%1.png").arg(QLatin1String(name)));
-        MultiEffectVisualizer::setKaraokeEbene(false);
-        MultiEffectVisualizer::setKaraokeMischung(Teil::Zeile, 0, 100);
-        MultiEffectVisualizer::setKaraokeMischung(Teil::Trail, 1, 100);
+        MultiEffectVisualizer::setKaraokeLayer(false);
+        MultiEffectVisualizer::setKaraokeMix(Teil::Line, 0, 100);
+        MultiEffectVisualizer::setKaraokeMix(Teil::Trail, 1, 100);
         return bild;
     };
 
@@ -2846,7 +2846,7 @@ TEST_CASE("Karaoke-Ebene S88: Mischarten der Zeile rechnen wie angegeben, die Ko
     CHECK(dunkler > 100);
     CHECK(trailAus != trailAdd);  // Gegenprobe: ohne Wechsel kein Trail
 
-    MultiEffectVisualizer::setSongtext(ly::Songtext{});
+    MultiEffectVisualizer::setLyrics(ly::Lyrics{});
     MultiEffectVisualizer::notifyPlayPosition(0);
 }
 
@@ -2860,8 +2860,8 @@ TEST_CASE("Karaoke-Ebene S89: Zeile in Fensteraufloesung — scharf mit Render S
     if (!gl.ok) return;
     namespace ly = lumi::multieffect::lyrics;
     MultiEffectVisualizer::notifyPlayState(false);
-    MultiEffectVisualizer::setSongtextTitelVersatz(0);
-    MultiEffectVisualizer::setSongtext(ly::leseLrc("[00:10.00]MMMM MMMM\n[00:13.00]IIII\n"));
+    MultiEffectVisualizer::setLyricsTitleOffset(0);
+    MultiEffectVisualizer::setLyrics(ly::readLrc("[00:10.00]MMMM MMMM\n[00:13.00]IIII\n"));
     MultiEffectVisualizer::notifyPlayPosition(11000);
     const QRgb grund = qRgb(64, 128, 192);
 
@@ -2871,7 +2871,7 @@ TEST_CASE("Karaoke-Ebene S89: Zeile in Fensteraufloesung — scharf mit Render S
         QImage fenster;
     };
     const auto lauf = [&](bool ebene, int divisor, QSize groesse) {
-        MultiEffectVisualizer::setKaraokeEbene(ebene);
+        MultiEffectVisualizer::setKaraokeLayer(ebene);
         ChainNode root;
         root.params = ListParams{};
         ChainNode clear;
@@ -2893,8 +2893,8 @@ TEST_CASE("Karaoke-Ebene S89: Zeile in Fensteraufloesung — scharf mit Render S
         QOpenGLContext::currentContext()->functions()->glViewport(0, 0, groesse.width(),
                                                                   groesse.height());
         for (int i = 0; i < 12; ++i) vis.render(1.0f / 60.0f);
-        Lauf l{vis.debugGrabRootSurface(), vis.debugGrabMitKaraoke()};
-        MultiEffectVisualizer::setKaraokeEbene(false);
+        Lauf l{vis.debugGrabRootSurface(), vis.debugGrabWithKaraoke()};
+        MultiEffectVisualizer::setKaraokeLayer(false);
         return l;
     };
     const auto rahmen = [&](const QImage& bild) {
@@ -2942,7 +2942,7 @@ TEST_CASE("Karaoke-Ebene S89: Zeile in Fensteraufloesung — scharf mit Render S
         gross.fenster.save(snap + QStringLiteral("/k4b_gross.png"));
     }
 
-    MultiEffectVisualizer::setSongtext(ly::Songtext{});
+    MultiEffectVisualizer::setLyrics(ly::Lyrics{});
     MultiEffectVisualizer::notifyPlayPosition(0);
 }
 
@@ -2959,32 +2959,32 @@ TEST_CASE("Karaoke-Ebene S89: Baum speichern, laden, Ablage beim Start — Fremd
     const QString datei = tmp.filePath(QStringLiteral("karaoke/current.lvkar"));
     constexpr std::uint64_t kBasis = 0xF000'0000'0000'0000ull;
 
-    MultiEffectVisualizer::setKaraokeAblage(QString());
+    MultiEffectVisualizer::setKaraokeStore(QString());
     MultiEffectVisualizer a;
     // Vorgabe: Lyrics + Liste mit drei Kindern, Ids im eigenen Bereich
-    REQUIRE(a.karaokeKette().children.size() == 2);
-    REQUIRE(std::holds_alternative<LyricsParams>(a.karaokeKette().children[0].params));
-    REQUIRE(a.karaokeKette().children[1].children.size() == 3);
-    CHECK(a.karaokeKette().children[0].nodeId > kBasis);
-    CHECK(a.karaokeKette().children[1].children[2].nodeId > kBasis);
-    CHECK(std::get<LyricsParams>(a.karaokeKette().children[0].params).vAlign == 2);
+    REQUIRE(a.karaokeChain().children.size() == 2);
+    REQUIRE(std::holds_alternative<LyricsParams>(a.karaokeChain().children[0].params));
+    REQUIRE(a.karaokeChain().children[1].children.size() == 3);
+    CHECK(a.karaokeChain().children[0].nodeId > kBasis);
+    CHECK(a.karaokeChain().children[1].children[2].nodeId > kBasis);
+    CHECK(std::get<LyricsParams>(a.karaokeChain().children[0].params).vAlign == 2);
 
     // aendern (Zeile nach oben, Trail-Haltezeit) und speichern — der Ordner entsteht
-    std::get<LyricsParams>(a.karaokeKette().children[0].params).vAlign = 0;
-    std::get<LyricsTrailParams>(a.karaokeKette().children[1].children[2].params).holdMs = 250;
+    std::get<LyricsParams>(a.karaokeChain().children[0].params).vAlign = 0;
+    std::get<LyricsTrailParams>(a.karaokeChain().children[1].children[2].params).holdMs = 250;
     (void)a.recompileKaraoke();
-    REQUIRE(a.speichereKaraokeDatei(datei));
+    REQUIRE(a.saveKaraokeFile(datei));
     REQUIRE(QFileInfo::exists(datei));
 
     // eine zweite Instanz laedt die Datei
     MultiEffectVisualizer b;
-    const std::uint64_t idVorher = b.karaokeKette().children[0].nodeId;
-    REQUIRE(b.ladeKaraokeDatei(datei));
-    CHECK(std::get<LyricsParams>(b.karaokeKette().children[0].params).vAlign == 0);
-    CHECK(std::get<LyricsTrailParams>(b.karaokeKette().children[1].children[2].params).holdMs == 250);
-    CHECK(b.karaokeKette().children[0].nodeId > idVorher);  // frische Ids, nie wiederverwendet
-    b.setzeKaraokeVorgabe();
-    CHECK(std::get<LyricsParams>(b.karaokeKette().children[0].params).vAlign == 2);
+    const std::uint64_t idVorher = b.karaokeChain().children[0].nodeId;
+    REQUIRE(b.loadKaraokeFile(datei));
+    CHECK(std::get<LyricsParams>(b.karaokeChain().children[0].params).vAlign == 0);
+    CHECK(std::get<LyricsTrailParams>(b.karaokeChain().children[1].children[2].params).holdMs == 250);
+    CHECK(b.karaokeChain().children[0].nodeId > idVorher);  // frische Ids, nie wiederverwendet
+    b.setKaraokeDefaults();
+    CHECK(std::get<LyricsParams>(b.karaokeChain().children[0].params).vAlign == 2);
 
     // eine gewoehnliche Kette ist kein Karaoke-Preset: abgewiesen, Ebene unveraendert
     const QString fremd = tmp.filePath(QStringLiteral("fremd.lvfx"));
@@ -2997,22 +2997,22 @@ TEST_CASE("Karaoke-Ebene S89: Baum speichern, laden, Ablage beim Start — Fremd
         REQUIRE(saveChainToFile(root, fremd));
     }
     QStringList meldung;
-    CHECK_FALSE(b.ladeKaraokeDatei(fremd, &meldung));
+    CHECK_FALSE(b.loadKaraokeFile(fremd, &meldung));
     CHECK_FALSE(meldung.isEmpty());
-    CHECK(b.karaokeKette().children.size() == 2);
-    CHECK_FALSE(b.ladeKaraokeDatei(tmp.filePath(QStringLiteral("gibtsnicht.lvkar"))));
+    CHECK(b.karaokeChain().children.size() == 2);
+    CHECK_FALSE(b.loadKaraokeFile(tmp.filePath(QStringLiteral("gibtsnicht.lvkar"))));
 
     // Ablage gesetzt: eine neue Instanz traegt die gespeicherte Ebene — und
     // zeichnet die Zeile oben statt unten
-    MultiEffectVisualizer::setKaraokeAblage(datei);
+    MultiEffectVisualizer::setKaraokeStore(datei);
     MultiEffectVisualizer::notifyPlayState(false);
-    MultiEffectVisualizer::setSongtextTitelVersatz(0);
-    MultiEffectVisualizer::setSongtext(ly::leseLrc("[00:10.00]MMMM MMMM\n[00:13.00]IIII\n"));
+    MultiEffectVisualizer::setLyricsTitleOffset(0);
+    MultiEffectVisualizer::setLyrics(ly::readLrc("[00:10.00]MMMM MMMM\n[00:13.00]IIII\n"));
     MultiEffectVisualizer::notifyPlayPosition(11000);
-    MultiEffectVisualizer::setKaraokeEbene(true);
+    MultiEffectVisualizer::setKaraokeLayer(true);
     {
         MultiEffectVisualizer c;
-        CHECK(std::get<LyricsParams>(c.karaokeKette().children[0].params).vAlign == 0);
+        CHECK(std::get<LyricsParams>(c.karaokeChain().children[0].params).vAlign == 0);
         ChainNode root;
         root.params = ListParams{};
         ChainNode clear;
@@ -3026,7 +3026,7 @@ TEST_CASE("Karaoke-Ebene S89: Baum speichern, laden, Ablage beim Start — Fremd
         c.resize(QSize(320, 240));
         QOpenGLContext::currentContext()->functions()->glViewport(0, 0, 320, 240);
         for (int i = 0; i < 12; ++i) c.render(1.0f / 60.0f);
-        const QImage bild = c.debugGrabMitKaraoke();
+        const QImage bild = c.debugGrabWithKaraoke();
         const QRgb grund = qRgb(64, 128, 192);
         int oben = 0;
         int unten = 0;
@@ -3036,9 +3036,9 @@ TEST_CASE("Karaoke-Ebene S89: Baum speichern, laden, Ablage beim Start — Fremd
         CHECK(oben > 200);
         CHECK(unten == 0);
     }
-    MultiEffectVisualizer::setKaraokeEbene(false);
-    MultiEffectVisualizer::setKaraokeAblage(QString());
-    MultiEffectVisualizer::setSongtext(ly::Songtext{});
+    MultiEffectVisualizer::setKaraokeLayer(false);
+    MultiEffectVisualizer::setKaraokeStore(QString());
+    MultiEffectVisualizer::setLyrics(ly::Lyrics{});
     MultiEffectVisualizer::notifyPlayPosition(0);
 }
 
@@ -3051,15 +3051,15 @@ TEST_CASE("Karaoke-Ebene S89: Mischart und Staerke aus den Knoten, Staerke-Feld 
     if (!gl.ok) return;
     namespace ly = lumi::multieffect::lyrics;
     MultiEffectVisualizer::notifyPlayState(false);
-    MultiEffectVisualizer::setSongtextTitelVersatz(0);
-    MultiEffectVisualizer::setSongtext(ly::leseLrc("[00:10.00]MMMM MMMM\n[00:13.00]IIII\n"));
+    MultiEffectVisualizer::setLyricsTitleOffset(0);
+    MultiEffectVisualizer::setLyrics(ly::readLrc("[00:10.00]MMMM MMMM\n[00:13.00]IIII\n"));
     MultiEffectVisualizer::notifyPlayPosition(11000);
     const QRgb grund = qRgb(64, 128, 192);
 
     // `ebene`: Mischart/Staerke in den Lyrics-Knoten der Ebene; sonst ein
     // Lyrics-Knoten in der Kette mit denselben Werten (Ebene aus)
     const auto bild = [&](bool ebene, int blend, int staerke) {
-        MultiEffectVisualizer::setKaraokeEbene(ebene);
+        MultiEffectVisualizer::setKaraokeLayer(ebene);
         ChainNode root;
         root.params = ListParams{};
         ChainNode clear;
@@ -3079,7 +3079,7 @@ TEST_CASE("Karaoke-Ebene S89: Mischart und Staerke aus den Knoten, Staerke-Feld 
         MultiEffectVisualizer vis;
         if (ebene)
         {
-            auto& lp = std::get<LyricsParams>(vis.karaokeKette().children[0].params);
+            auto& lp = std::get<LyricsParams>(vis.karaokeChain().children[0].params);
             lp.blend = blend;
             lp.blendStrength = staerke;
             (void)vis.recompileKaraoke();
@@ -3090,8 +3090,8 @@ TEST_CASE("Karaoke-Ebene S89: Mischart und Staerke aus den Knoten, Staerke-Feld 
         vis.resize(QSize(320, 240));
         QOpenGLContext::currentContext()->functions()->glViewport(0, 0, 320, 240);
         for (int i = 0; i < 12; ++i) vis.render(1.0f / 60.0f);
-        QImage b = ebene ? vis.debugGrabMitKaraoke() : vis.debugGrabRootSurface();
-        MultiEffectVisualizer::setKaraokeEbene(false);
+        QImage b = ebene ? vis.debugGrabWithKaraoke() : vis.debugGrabRootSurface();
+        MultiEffectVisualizer::setKaraokeLayer(false);
         return b;
     };
     const auto innenVon = [](const QImage& normal) {
@@ -3141,7 +3141,7 @@ TEST_CASE("Karaoke-Ebene S89: Mischart und Staerke aus den Knoten, Staerke-Feld 
     CHECK(falsch(bild(false, 4, 50), innenK, 128, 128, 128) == 0);
     CHECK(falsch(bild(false, 1, 0), innenK, 64, 128, 192) == 0);
 
-    MultiEffectVisualizer::setSongtext(ly::Songtext{});
+    MultiEffectVisualizer::setLyrics(ly::Lyrics{});
     MultiEffectVisualizer::notifyPlayPosition(0);
 }
 
@@ -3154,14 +3154,14 @@ TEST_CASE("Lyrics S89: Slot Line laeuft einmal je Zeilenwechsel, kennt line/line
     if (!gl.ok) return;
     namespace ly = lumi::multieffect::lyrics;
     MultiEffectVisualizer::notifyPlayState(false);
-    MultiEffectVisualizer::setKaraokeEbene(false);
-    MultiEffectVisualizer::setSongtextTitelVersatz(0);
-    MultiEffectVisualizer::setSongtext(
-        ly::leseLrc("[00:10.00]MMMM\n[00:13.00]IIII\n[00:16.00]WWWW\n"));
+    MultiEffectVisualizer::setKaraokeLayer(false);
+    MultiEffectVisualizer::setLyricsTitleOffset(0);
+    MultiEffectVisualizer::setLyrics(
+        ly::readLrc("[00:10.00]MMMM\n[00:13.00]IIII\n[00:16.00]WWWW\n"));
 
     // was der Renderer nach den Skripten wirklich benutzt, je Knotenname
     std::map<std::string, LyricsParams> gesehen;
-    MultiEffectVisualizer::setzeParamBeobachter([&](const ChainNode& n, const EffectParams& p) {
+    MultiEffectVisualizer::setParamObserver([&](const ChainNode& n, const EffectParams& p) {
         if (const auto* lp = std::get_if<LyricsParams>(&p))
             gesehen[n.displayName.empty() ? std::string("Lyrics") : n.displayName] = *lp;
     });
@@ -3236,12 +3236,12 @@ TEST_CASE("Lyrics S89: Slot Line laeuft einmal je Zeilenwechsel, kennt line/line
         // Karaoke-Ebene: ihr Lyrics-Knoten traegt dasselbe Feld
         gesehen.clear();
         MultiEffectVisualizer vis;
-        std::get<LyricsParams>(vis.karaokeKette().children[0].params).lineCode = "yshift=-line*10;";
+        std::get<LyricsParams>(vis.karaokeChain().children[0].params).lineCode = "yshift=-line*10;";
         (void)vis.recompileKaraoke();
         starte(vis, kette(""));
-        MultiEffectVisualizer::setKaraokeEbene(true);
+        MultiEffectVisualizer::setKaraokeLayer(true);
         frames(vis, 13100);
-        MultiEffectVisualizer::setKaraokeEbene(false);
+        MultiEffectVisualizer::setKaraokeLayer(false);
         REQUIRE(gesehen.count("Karaoke Lyrics") == 1);
         CHECK(gesehen["Karaoke Lyrics"].yShift == -20);
     }
@@ -3291,8 +3291,8 @@ TEST_CASE("Lyrics S89: Slot Line laeuft einmal je Zeilenwechsel, kennt line/line
         CHECK(std::get<LyricsParams>(zurueck.children[1].params).lineCode == "xshift=line;");
     }
 
-    MultiEffectVisualizer::setzeParamBeobachter({});
-    MultiEffectVisualizer::setSongtext(ly::Songtext{});
+    MultiEffectVisualizer::setParamObserver({});
+    MultiEffectVisualizer::setLyrics(ly::Lyrics{});
     MultiEffectVisualizer::notifyPlayPosition(0);
 }
 
@@ -3305,9 +3305,9 @@ TEST_CASE("Lyrics S88: Mischarten am Knoten rechnen wie in der Karaoke-Ebene")
     if (!gl.ok) return;
     namespace ly = lumi::multieffect::lyrics;
     MultiEffectVisualizer::notifyPlayState(false);
-    MultiEffectVisualizer::setKaraokeEbene(false);
-    MultiEffectVisualizer::setSongtextTitelVersatz(0);
-    MultiEffectVisualizer::setSongtext(ly::leseLrc("[00:10.00]MMMM MMMM\n[00:13.00]IIII\n"));
+    MultiEffectVisualizer::setKaraokeLayer(false);
+    MultiEffectVisualizer::setLyricsTitleOffset(0);
+    MultiEffectVisualizer::setLyrics(ly::readLrc("[00:10.00]MMMM MMMM\n[00:13.00]IIII\n"));
     MultiEffectVisualizer::notifyPlayPosition(11000);
     const QRgb grund = qRgb(64, 128, 192);
     const QString snap = qEnvironmentVariable("LUMIVIZ_KARAOKE_SNAP");
@@ -3387,7 +3387,7 @@ TEST_CASE("Lyrics S88: Mischarten am Knoten rechnen wie in der Karaoke-Ebene")
     // ein Wert jenseits der Liste wird auf die letzte Art geklemmt, nicht zu Unsinn
     CHECK(bild(99, "99_geklemmt") == bild(8, "8_minimum"));
 
-    MultiEffectVisualizer::setSongtext(ly::Songtext{});
+    MultiEffectVisualizer::setLyrics(ly::Lyrics{});
     MultiEffectVisualizer::notifyPlayPosition(0);
 }
 
@@ -3401,7 +3401,7 @@ TEST_CASE("Laufzeiten S88: ein entfernter Knoten nimmt seine Laufzeit mit, die u
     if (!gl.ok) return;
     namespace ly = lumi::multieffect::lyrics;
     MultiEffectVisualizer::notifyPlayState(false);
-    MultiEffectVisualizer::setSongtext(ly::leseLrc("[00:01.00]MMMM\n"));
+    MultiEffectVisualizer::setLyrics(ly::readLrc("[00:01.00]MMMM\n"));
     MultiEffectVisualizer::notifyPlayPosition(2000);
 
     ChainNode root;
@@ -3429,24 +3429,24 @@ TEST_CASE("Laufzeiten S88: ein entfernter Knoten nimmt seine Laufzeit mit, die u
     REQUIRE(idA != 0);
     REQUIRE(idB != 0);
     REQUIRE(idA != idB);
-    REQUIRE(vis.debugHatLaufzeit(idA));
-    REQUIRE(vis.debugHatLaufzeit(idB));
-    const std::size_t vorher = vis.debugLaufzeitAnzahl();
+    REQUIRE(vis.debugHasRuntime(idA));
+    REQUIRE(vis.debugHasRuntime(idB));
+    const std::size_t vorher = vis.debugRuntimeCount();
 
     // Gegenprobe: ein Edit, der nichts entfernt, laesst alle Laufzeiten stehen
     vis.recompileChain();
     vis.render(1.0f / 60.0f);
-    CHECK(vis.debugLaufzeitAnzahl() == vorher);
-    CHECK(vis.debugHatLaufzeit(idA));
+    CHECK(vis.debugRuntimeCount() == vorher);
+    CHECK(vis.debugHasRuntime(idA));
 
     // Knoten A entfernen (wie das Panel: Baum aendern, neu uebersetzen)
     vis.chain().children.erase(vis.chain().children.begin() + 1);
     vis.recompileChain();
-    CHECK(vis.debugHatLaufzeit(idA));  // erst der Render-Thread raeumt ab
+    CHECK(vis.debugHasRuntime(idA));  // erst der Render-Thread raeumt ab
     vis.render(1.0f / 60.0f);
-    CHECK_FALSE(vis.debugHatLaufzeit(idA));
-    CHECK(vis.debugHatLaufzeit(idB));  // der in der Liste bleibt
-    CHECK(vis.debugLaufzeitAnzahl() == vorher - 1);
+    CHECK_FALSE(vis.debugHasRuntime(idA));
+    CHECK(vis.debugHasRuntime(idB));  // der in der Liste bleibt
+    CHECK(vis.debugRuntimeCount() == vorher - 1);
 
     // ein neuer Knoten an derselben Stelle: neue Id, eigene, frische Laufzeit
     ChainNode neu;
@@ -3456,17 +3456,17 @@ TEST_CASE("Laufzeiten S88: ein entfernter Knoten nimmt seine Laufzeit mit, die u
     vis.render(1.0f / 60.0f);
     const uint64_t idNeu = vis.chain().children[1].nodeId;
     CHECK(idNeu != idA);
-    CHECK(vis.debugHatLaufzeit(idNeu));
-    CHECK_FALSE(vis.debugHatLaufzeit(idA));
+    CHECK(vis.debugHasRuntime(idNeu));
+    CHECK_FALSE(vis.debugHasRuntime(idA));
 
     // die ganze Liste entfernen: auch die Laufzeit des Knotens darin geht
     vis.chain().children.pop_back();
     vis.recompileChain();
     vis.render(1.0f / 60.0f);
-    CHECK_FALSE(vis.debugHatLaufzeit(idB));
-    CHECK(vis.debugHatLaufzeit(idNeu));
+    CHECK_FALSE(vis.debugHasRuntime(idB));
+    CHECK(vis.debugHasRuntime(idNeu));
 
-    MultiEffectVisualizer::setSongtext(ly::Songtext{});
+    MultiEffectVisualizer::setLyrics(ly::Lyrics{});
     MultiEffectVisualizer::notifyPlayPosition(0);
 }
 
@@ -3530,7 +3530,7 @@ TEST_CASE("Lyrics Trail S88: folgt den Skriptwerten des Lyrics-Knotens und kennt
     };
 
     // --- (1) Skriptwerte: 100 ms nach dem Zeilenwechsel
-    MultiEffectVisualizer::setSongtext(ly::leseLrc("[00:10.00]MMMM\n[00:13.00]IIII\n"));
+    MultiEffectVisualizer::setLyrics(ly::readLrc("[00:10.00]MMMM\n[00:13.00]IIII\n"));
     MultiEffectVisualizer::notifyPlayPosition(13100);
     LyricsParams schlicht;
     const Bild unten = zeichne(schlicht, true, 2, 100000);
@@ -3544,7 +3544,7 @@ TEST_CASE("Lyrics Trail S88: folgt den Skriptwerten des Lyrics-Knotens und kennt
     CHECK(oben.hell == doctest::Approx(unten.hell).epsilon(0.05));  // dieselbe Zeile
 
     // --- (2) unsynchron: Beat auf Frame 0 rueckt von „MMMM" zu „IIII"
-    MultiEffectVisualizer::setSongtext(ly::leseLrc("MMMM\nIIII\nIIII\n"));
+    MultiEffectVisualizer::setLyrics(ly::readLrc("MMMM\nIIII\nIIII\n"));
     LyricsParams block;
     block.showSyncMark = false;
     block.beatsPerLine = 1;
@@ -3567,7 +3567,7 @@ TEST_CASE("Lyrics Trail S88: folgt den Skriptwerten des Lyrics-Knotens und kennt
     ohneMarke.showSyncMark = false;
     CHECK(zeichne(marke, true, 2, 100000).y > zeichne(ohneMarke, true, 2, 100000).y + 5.0);
 
-    MultiEffectVisualizer::setSongtext(ly::Songtext{});
+    MultiEffectVisualizer::setLyrics(ly::Lyrics{});
     MultiEffectVisualizer::notifyPlayPosition(0);
 }
 
@@ -3587,8 +3587,8 @@ TEST_CASE("Lyrics Trail S87: in einer Liste mit Rueckkopplung verweht die Zeile 
     if (!gl.ok) return;
     namespace ly = lumi::multieffect::lyrics;
     MultiEffectVisualizer::notifyPlayState(false);
-    MultiEffectVisualizer::setSongtext(
-        ly::leseLrc("[00:10.00]MMMM MMMM MMMM\n[00:13.00]IIII\n[00:30.00]ende\n"));
+    MultiEffectVisualizer::setLyrics(
+        ly::readLrc("[00:10.00]MMMM MMMM MMMM\n[00:13.00]IIII\n[00:30.00]ende\n"));
 
     const QJsonObject liste = QJsonDocument::fromJson(R"({
         "type": "list", "name": "Lyrics Trail", "enabled": true,
@@ -3672,7 +3672,7 @@ TEST_CASE("Lyrics Trail S87: in einer Liste mit Rueckkopplung verweht die Zeile 
     CHECK(spaeter.y < frisch.y - 3.0);         // und zur Bildmitte hin gewandert (nach hinten)
     CHECK(ende.summe < frisch.summe * 0.05);   // nach 2 s ist sie weg
 
-    MultiEffectVisualizer::setSongtext(ly::Songtext{});
+    MultiEffectVisualizer::setLyrics(ly::Lyrics{});
     MultiEffectVisualizer::notifyPlayPosition(0);
 }
 
@@ -3684,7 +3684,7 @@ TEST_CASE("Lyrics S87: jede mitgelieferte Voreinstellung zeichnet; die Skripte t
     namespace np = lumi::multieffect::nodepresets;
 
     MultiEffectVisualizer::notifyPlayState(false);
-    MultiEffectVisualizer::setSongtext(ly::leseLrc("[00:10.00]MMMM MMMM\n[00:20.00]MMMM\n"));
+    MultiEffectVisualizer::setLyrics(ly::readLrc("[00:10.00]MMMM MMMM\n[00:20.00]MMMM\n"));
     MultiEffectVisualizer::notifyPlayPosition(12000);
 
     const auto eintraege = np::list(QStringLiteral("lyrics"));
@@ -3716,7 +3716,7 @@ TEST_CASE("Lyrics S87: jede mitgelieferte Voreinstellung zeichnet; die Skripte t
 
         std::set<std::uint32_t> farben;
         std::set<int> xs, ys, lagen;
-        MultiEffectVisualizer::setzeParamBeobachter(
+        MultiEffectVisualizer::setParamObserver(
             [&](const ChainNode&, const EffectParams& kopie) {
                 if (const auto* lp = std::get_if<LyricsParams>(&kopie))
                 {
@@ -3733,7 +3733,7 @@ TEST_CASE("Lyrics S87: jede mitgelieferte Voreinstellung zeichnet; die Skripte t
         QOpenGLContext::currentContext()->functions()->glViewport(0, 0, 320, 240);
         vis.setBeatPeriodOverride(2);  // jeder zweite Frame ein Beat
         for (int i = 0; i < 80; ++i) vis.render(1.0f / 60.0f);
-        MultiEffectVisualizer::setzeParamBeobachter({});
+        MultiEffectVisualizer::setParamObserver({});
 
         // (1) es steht Text im Bild
         const QImage img = vis.debugGrabRootSurface();
@@ -3767,7 +3767,7 @@ TEST_CASE("Lyrics S87: jede mitgelieferte Voreinstellung zeichnet; die Skripte t
             CHECK(lagen == std::set<int>{0, 2});  // unten und oben, nie Mitte
         }
     }
-    MultiEffectVisualizer::setSongtext(ly::Songtext{});
+    MultiEffectVisualizer::setLyrics(ly::Lyrics{});
     MultiEffectVisualizer::notifyPlayPosition(0);
 }
 
@@ -3781,17 +3781,17 @@ TEST_CASE("Modulation F4d: LFO-Rate in Beats — im Takt, phasengleich, folgt de
     }
     // Bloom.intensity (Regler 1, Bereich 0..8), Tiefe 0.1 -> Ausschlag +-0.8.
     // Fester Beat alle `periode` Frames bei 60 fps; gelesen wird nach `frames`.
-    const auto wert = [](ModQuelle q, double beats, int periode, int frames) {
+    const auto wert = [](ModSource q, double beats, int periode, int frames) {
         ChainNode leaf;
         leaf.params = BloomParams{};
-        FeldModulation m = mod("intensity", q, 0.1, 7.0);  // rateHz ruht im Takt
+        FieldModulation m = mod("intensity", q, 0.1, 7.0);  // rateHz ruht im Takt
         m.rateBeats = beats;
         leaf.mods = {m};
         ChainNode root;
         root.params = ListParams{};
         root.children.push_back(std::move(leaf));
         std::optional<EffectParams> gesehen;
-        MultiEffectVisualizer::setzeParamBeobachter(
+        MultiEffectVisualizer::setParamObserver(
             [&](const ChainNode&, const EffectParams& kopie) {
                 if (std::holds_alternative<BloomParams>(kopie)) gesehen = kopie;
             });
@@ -3802,33 +3802,33 @@ TEST_CASE("Modulation F4d: LFO-Rate in Beats — im Takt, phasengleich, folgt de
         vis.resize(QSize(kSize, kSize));
         QOpenGLContext::currentContext()->functions()->glViewport(0, 0, kSize, kSize);
         for (int i = 0; i < frames; ++i) vis.render(1.0f / 60.0f);
-        MultiEffectVisualizer::setzeParamBeobachter({});
+        MultiEffectVisualizer::setParamObserver({});
         return gesehen ? static_cast<double>(std::get<BloomParams>(*gesehen).intensity)
                        : -1.0;
     };
     // Beat alle 30 Frames (120 BPM = der Startwert der Beat-Uhr). Nach 16
     // Frames steht die Uhr bei einem halben Beat.
-    CHECK(wert(ModQuelle::LfoSaege, 1.0, 30, 16) == doctest::Approx(1.0).epsilon(1e-4));
-    CHECK(wert(ModQuelle::LfoDreieck, 1.0, 30, 16) == doctest::Approx(1.8).epsilon(1e-4));
-    CHECK(wert(ModQuelle::LfoSaege, 2.0, 30, 16) == doctest::Approx(0.6).epsilon(1e-4));
+    CHECK(wert(ModSource::LfoSawtooth, 1.0, 30, 16) == doctest::Approx(1.0).epsilon(1e-4));
+    CHECK(wert(ModSource::LfoTriangle, 1.0, 30, 16) == doctest::Approx(1.8).epsilon(1e-4));
+    CHECK(wert(ModSource::LfoSawtooth, 2.0, 30, 16) == doctest::Approx(0.6).epsilon(1e-4));
     // auf dem Beat beginnt die Schwingung: Saege ganz unten
-    CHECK(wert(ModQuelle::LfoSaege, 1.0, 30, 31) == doctest::Approx(0.2).epsilon(1e-4));
+    CHECK(wert(ModSource::LfoSawtooth, 1.0, 30, 31) == doctest::Approx(0.2).epsilon(1e-4));
     // Rechteck ueber zwei Beats: erster Beat oben, zweiter unten
-    CHECK(wert(ModQuelle::LfoRechteck, 2.0, 30, 16) == doctest::Approx(1.8).epsilon(1e-4));
-    CHECK(wert(ModQuelle::LfoRechteck, 2.0, 30, 46) == doctest::Approx(0.2).epsilon(1e-4));
+    CHECK(wert(ModSource::LfoSquare, 2.0, 30, 16) == doctest::Approx(1.8).epsilon(1e-4));
+    CHECK(wert(ModSource::LfoSquare, 2.0, 30, 46) == doctest::Approx(0.2).epsilon(1e-4));
     // anderes Tempo (Beat alle 20 Frames): nach einigen Beats hat die Uhr den
     // Abstand gelernt — ein halber Beat nach dem siebten Beat ist wieder Mitte
-    CHECK(wert(ModQuelle::LfoSaege, 1.0, 20, 20 * 7 + 11) ==
+    CHECK(wert(ModSource::LfoSawtooth, 1.0, 20, 20 * 7 + 11) ==
           doctest::Approx(1.0).epsilon(0.03));
     // Gegenprobe: ohne Takt (rateBeats 0) laeuft derselbe LFO frei mit 7 Hz
-    CHECK(wert(ModQuelle::LfoSaege, 0.0, 30, 16) != doctest::Approx(1.0).epsilon(1e-3));
+    CHECK(wert(ModSource::LfoSawtooth, 0.0, 30, 16) != doctest::Approx(1.0).epsilon(1e-3));
 
     // Datei: rateBeats laeuft mit und fehlt, wenn der LFO frei laeuft
     ChainNode n;
     n.params = BloomParams{};
-    FeldModulation m = mod("intensity", ModQuelle::LfoSinus, 0.1, 2.0);
+    FieldModulation m = mod("intensity", ModSource::LfoSinus, 0.1, 2.0);
     m.rateBeats = 4.0;
-    n.mods = {m, mod("radius", ModQuelle::LfoSinus, 0.1, 2.0)};
+    n.mods = {m, mod("radius", ModSource::LfoSinus, 0.1, 2.0)};
     ChainNode root;
     root.params = ListParams{};
     root.children = {n};
@@ -3849,13 +3849,13 @@ TEST_CASE("Modulation F4b: Farbfelder — Helligkeit, Farbton, Kanal")
         return;
     }
     // Rechteck-LFO mit Rate 0 steht fest auf +1: Aenderung = Tiefe
-    const auto farbe = [](std::uint32_t start, ModZiel ziel, double tiefe) {
+    const auto farbe = [](std::uint32_t start, ModTarget ziel, double tiefe) {
         ClearParams c;
         c.color = start;
         ChainNode n;
         n.params = c;
-        FeldModulation m = mod("color", ModQuelle::LfoRechteck, tiefe);
-        m.ziel = ziel;
+        FieldModulation m = mod("color", ModSource::LfoSquare, tiefe);
+        m.target = ziel;
         n.mods = {m};
         const auto k = laufeKnoten(n);
         REQUIRE(k.has_value());
@@ -3865,31 +3865,31 @@ TEST_CASE("Modulation F4b: Farbfelder — Helligkeit, Farbton, Kanal")
         return static_cast<int>((c >> (16 - 8 * k)) & 0xFF);
     };
     // Kanal: nur dieser bewegt sich, geklemmt
-    CHECK(farbe(0x804020, ModZiel::Rot, 0.25) == 0xC04020);
-    CHECK(farbe(0x804020, ModZiel::Blau, 2.0) == 0x8040FF);
-    CHECK(farbe(0x804020, ModZiel::Gruen, -1.0) == 0x800020);
+    CHECK(farbe(0x804020, ModTarget::Red, 0.25) == 0xC04020);
+    CHECK(farbe(0x804020, ModTarget::Blue, 2.0) == 0x8040FF);
+    CHECK(farbe(0x804020, ModTarget::Green, -1.0) == 0x800020);
     // Farbton: ein Drittel Umlauf macht aus Rot Gruen, ein ganzer nichts
-    const std::uint32_t gruen = farbe(0xFF0000, ModZiel::Farbton, 1.0 / 3.0);
+    const std::uint32_t gruen = farbe(0xFF0000, ModTarget::Hue, 1.0 / 3.0);
     CHECK(kanal(gruen, 1) == 255);
     CHECK(kanal(gruen, 0) <= 1);
     CHECK(kanal(gruen, 2) <= 1);
     // Helligkeit: bis zum Anschlag hell, Verhaeltnis der Kanaele bleibt
-    const std::uint32_t hell = farbe(0x804020, ModZiel::Helligkeit, 1.0);
+    const std::uint32_t hell = farbe(0x804020, ModTarget::Brightness, 1.0);
     CHECK(kanal(hell, 0) == 255);
     CHECK(kanal(hell, 1) == doctest::Approx(128).epsilon(0.02));
     CHECK(kanal(hell, 2) == doctest::Approx(64).epsilon(0.04));
-    CHECK(farbe(0x804020, ModZiel::Helligkeit, -1.0) == 0x000000);
+    CHECK(farbe(0x804020, ModTarget::Brightness, -1.0) == 0x000000);
     // `Wert` an einem Farbfeld gilt als Helligkeit
-    CHECK(farbe(0x804020, ModZiel::Wert, -1.0) == 0x000000);
+    CHECK(farbe(0x804020, ModTarget::Value, -1.0) == 0x000000);
     // Gegenprobe: Tiefe 0 laesst die Farbe bitgenau stehen
-    CHECK(farbe(0x804021, ModZiel::Helligkeit, 0.0) == 0x804021);
-    CHECK(farbe(0x804021, ModZiel::Farbton, 0.0) == 0x804021);
+    CHECK(farbe(0x804021, ModTarget::Brightness, 0.0) == 0x804021);
+    CHECK(farbe(0x804021, ModTarget::Hue, 0.0) == 0x804021);
 
     // Datei: das Ziel laeuft mit, an Zahlfeldern steht es nicht
     ChainNode n;
     n.params = ClearParams{};
-    FeldModulation m = mod("color", ModQuelle::Bass, 0.5);
-    m.ziel = ModZiel::Farbton;
+    FieldModulation m = mod("color", ModSource::Bass, 0.5);
+    m.target = ModTarget::Hue;
     n.mods = {m};
     ChainNode root;
     root.params = ListParams{};
@@ -3899,7 +3899,7 @@ TEST_CASE("Modulation F4b: Farbfelder — Helligkeit, Farbton, Kanal")
     const ChainNode gelesen = chainFromJson(json, &bericht);
     REQUIRE(gelesen.children.size() == 1);
     REQUIRE(gelesen.children[0].mods.size() == 1);
-    CHECK(gelesen.children[0].mods[0].ziel == ModZiel::Farbton);
+    CHECK(gelesen.children[0].mods[0].target == ModTarget::Hue);
 }
 
 TEST_CASE("Feldsteuerung S86: Text und AVI tragen ein Parameter-Skript")
@@ -3990,7 +3990,7 @@ TEST_CASE("Feldsteuerung S86: SuperScope — pointcount reicht an n weiter, n bl
         root.children.push_back(scope);
         root.children.push_back(sonde);
         std::optional<EffectParams> gesehen;
-        MultiEffectVisualizer::setzeParamBeobachter(
+        MultiEffectVisualizer::setParamObserver(
             [&](const ChainNode&, const EffectParams& kopie) {
                 if (std::holds_alternative<BloomParams>(kopie)) gesehen = kopie;
             });
@@ -4000,7 +4000,7 @@ TEST_CASE("Feldsteuerung S86: SuperScope — pointcount reicht an n weiter, n bl
         vis.resize(QSize(kSize, kSize));
         QOpenGLContext::currentContext()->functions()->glViewport(0, 0, kSize, kSize);
         for (int i = 0; i < 3; ++i) vis.render(1.0f / 60.0f);
-        MultiEffectVisualizer::setzeParamBeobachter({});
+        MultiEffectVisualizer::setParamObserver({});
         return gesehen ? std::get<BloomParams>(*gesehen).radius : -1;
     };
     CHECK(punkte("", "") == 8);                    // Regler
@@ -4089,7 +4089,7 @@ TEST_CASE("Effect List S86: alphain/alphaout kommen je Frame aus dem Regler (r_l
     root.children.push_back(sonde);
 
     std::optional<EffectParams> gesehen;
-    MultiEffectVisualizer::setzeParamBeobachter(
+    MultiEffectVisualizer::setParamObserver(
         [&](const ChainNode&, const EffectParams& kopie) {
             if (std::holds_alternative<BloomParams>(kopie)) gesehen = kopie;
         });
@@ -4103,10 +4103,10 @@ TEST_CASE("Effect List S86: alphain/alphaout kommen je Frame aus dem Regler (r_l
     CHECK(std::get<BloomParams>(*gesehen).threshold == doctest::Approx(128.0 / 255.0));
 
     // Mit Modulation sieht das Skript den modulierten Wert (E5)
-    vis.chain().children[0].mods = {mod("outAdjustAlpha", ModQuelle::LfoRechteck, 0.25)};
+    vis.chain().children[0].mods = {mod("outAdjustAlpha", ModSource::LfoSquare, 0.25)};
     vis.recompileChain();
     for (int i = 0; i < 2; ++i) vis.render(1.0f / 60.0f);
-    MultiEffectVisualizer::setzeParamBeobachter({});
+    MultiEffectVisualizer::setParamObserver({});
     CHECK(std::get<BloomParams>(*gesehen).threshold == doctest::Approx(191.0 / 255.0));
 }
 
@@ -4131,7 +4131,7 @@ TEST_CASE("Feldsteuerung F2b: ein Regler kompiliert nicht neu — der Skriptzust
     root.children.push_back(std::move(leaf));
 
     std::optional<EffectParams> gesehen;
-    MultiEffectVisualizer::setzeParamBeobachter(
+    MultiEffectVisualizer::setParamObserver(
         [&](const ChainNode&, const EffectParams& kopie) { gesehen = kopie; });
     MultiEffectVisualizer vis;
     vis.setChain(std::move(root));
@@ -4147,7 +4147,7 @@ TEST_CASE("Feldsteuerung F2b: ein Regler kompiliert nicht neu — der Skriptzust
     std::get<Fractal2DParams>(vis.chain().children[0].params).colorScale = 7.5f;
     vis.recompileChain();
     vis.render(1.0f / 60.0f);
-    MultiEffectVisualizer::setzeParamBeobachter({});
+    MultiEffectVisualizer::setParamObserver({});
     const auto& k = std::get<Fractal2DParams>(*gesehen);
     CHECK(k.power == doctest::Approx(4.0));         // Zaehler lief weiter (kein Init)
     CHECK(k.colorScale == doctest::Approx(7.5));    // der bewegte Regler gilt

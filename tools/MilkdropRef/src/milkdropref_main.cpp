@@ -310,7 +310,7 @@ static bool injectSeed(unsigned int seed, int& outW, int& outH)
         if (tex->GetLevelDesc(0, &desc) != D3D_OK) { ok = false; continue; }
         outW = static_cast<int>(desc.Width);
         outH = static_cast<int>(desc.Height);
-        if (seed == lumi::seed::kSeedAus) continue;  // only measured
+        if (seed == lumi::seed::kSeedOff) continue;  // only measured
 
         IDirect3DSurface9* src = nullptr;
         if (dev->CreateOffscreenPlainSurface(desc.Width, desc.Height, desc.Format,
@@ -388,14 +388,14 @@ static int writeRandomTextures()
 {
     static const wchar_t* kNames[6] = {L"noise_lq", L"noise_lq_lite", L"noise_mq",
                                        L"noise_hq", L"noisevol_lq", L"noisevol_hq"};
-    const auto images = lumi::randomness::rauschbilder();
+    const auto images = lumi::randomness::noiseImages();
     int replaced = 0;
     for (TexInfo& t : g_plugin.m_textures)
     {
         for (int i = 0; i < 6; ++i)
         {
             if (wcscmp(t.texname, kNames[i]) != 0 || t.texptr == nullptr) continue;
-            const lumi::randomness::Rauschbild& b = images[static_cast<size_t>(i)];
+            const lumi::randomness::NoiseImage& b = images[static_cast<size_t>(i)];
             const int n = b.size;
             // RGBA (LumiViz, byte 0 = R) -> A8R8G8B8 in memory: B, G, R, A
             const auto copy = [&](unsigned char* dst, const unsigned char* src,
@@ -446,7 +446,7 @@ static void setRandomState(unsigned int loadSeed)
     if (s == nullptr) return;
     const auto rp = lumi::randomness::randPreset(loadSeed);
     s->m_rand_preset = D3DXVECTOR4(rp[0], rp[1], rp[2], rp[3]);
-    const auto rot = lumi::randomness::rotWerte(loadSeed);
+    const auto rot = lumi::randomness::rotationValues(loadSeed);
     for (int k = 0; k < 20; ++k)
     {
         s->m_xlate[k] = D3DXVECTOR3(rot[k].xlate[0], rot[k].xlate[1], rot[k].xlate[2]);
@@ -465,7 +465,7 @@ int main(int argc, char** argv)
     int width = 640, height = 480;
     bool silence = false;
     bool show = false;
-    unsigned int seed = lumi::seed::kSeedAus;  // Default: without a seed as before
+    unsigned int seed = lumi::seed::kSeedOff;  // Default: without a seed as before
     bool randomLumiviz = false;  // S80: random data like LumiViz (see above)
     int meshX = 0;               // S80: 0 = core default (64x64)
     int meshY = 0;
@@ -716,7 +716,7 @@ int main(int argc, char** argv)
         // ClearErrors in LoadPreset depends on the counter (> 4, plugin.cpp:7206) — no
         // influence on the image.
         const bool seedOk = injectSeed(seed, seedW, seedH);
-        if (seed != lumi::seed::kSeedAus)
+        if (seed != lumi::seed::kSeedOff)
         {
             if (!seedOk)
             {
@@ -727,7 +727,7 @@ int main(int argc, char** argv)
         }
         std::printf("[MilkdropRef] Feedback-Puffer: %dx%d (Fenster %dx%d), "
                     "Saat 0x%X%s\n", seedW, seedH, width, height, seed,
-                    seed != lumi::seed::kSeedAus ? " eingespeist" : "");
+                    seed != lumi::seed::kSeedOff ? " eingespeist" : "");
         std::fflush(stdout);
 
         int uiToggles = 0;

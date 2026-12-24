@@ -396,8 +396,8 @@ TEST_SUITE("ComposerBelege")
             MESSAGE("MESSUNG " << anzahl << " Clips, " << laufende << " laufen: setChain "
                     << msSetzen << " ms, erstes Bild " << msErstes << " ms, danach "
                     << (static_cast<double>(msDreissig) / 30.0) << " ms je Bild, Laufzeiten "
-                    << vis.debugLaufzeitAnzahl());
-            return vis.debugLaufzeitAnzahl();
+                    << vis.debugRuntimeCount());
+            return vis.debugRuntimeCount();
         };
         const std::size_t einer = messe(1, 1);
         CHECK(einer > 0);
@@ -425,11 +425,11 @@ TEST_SUITE("ComposerBelege")
             {
                 for (int k = 0; k < anzahl; ++k) vis.chain().children[static_cast<size_t>(k)].enabled = k == i;
                 for (int f = 0; f < 3; ++f) vis.render(1.0f / 60.0f);
-                if (i == 0) nachErstem = vis.debugLaufzeitAnzahl();
+                if (i == 0) nachErstem = vis.debugRuntimeCount();
             }
             MESSAGE("MESSUNG " << anzahl << " Clips nacheinander: Laufzeiten nach dem ersten "
-                    << nachErstem << ", nach allen " << vis.debugLaufzeitAnzahl());
-            CHECK(vis.debugLaufzeitAnzahl() > nachErstem);
+                    << nachErstem << ", nach allen " << vis.debugRuntimeCount());
+            CHECK(vis.debugRuntimeCount() > nachErstem);
         }
     }
 }
@@ -655,9 +655,9 @@ TEST_SUITE("ComposerBelegeB")
         }
         namespace ly = lumi::multieffect::lyrics;
         MultiEffectVisualizer::notifyPlayState(false);
-        MultiEffectVisualizer::setSongtextTitelVersatz(0);
-        MultiEffectVisualizer::setSongtext(ly::leseLrc("[00:10.00]MMMM MMMM\n[00:13.00]IIII\n"));
-        MultiEffectVisualizer::setKaraokeEbene(true);
+        MultiEffectVisualizer::setLyricsTitleOffset(0);
+        MultiEffectVisualizer::setLyrics(ly::readLrc("[00:10.00]MMMM MMMM\n[00:13.00]IIII\n"));
+        MultiEffectVisualizer::setKaraokeLayer(true);
         MultiEffectVisualizer::notifyPlayPosition(11000);
 
         MultiEffectVisualizer va, vb;
@@ -670,22 +670,22 @@ TEST_SUITE("ComposerBelegeB")
             va.render(1.0f / 60.0f);
             vb.render(1.0f / 60.0f);
         }
-        const int pa = verschieden(va.debugGrabRootSurface(), va.debugGrabMitKaraoke());
-        const int pb = verschieden(vb.debugGrabRootSurface(), vb.debugGrabMitKaraoke());
-        MESSAGE("Karaoke-Ebene: Renderer A zeichnet " << va.debugKaraokeGezeichnet() << " ("
-                << pa << " Pixel), Renderer B " << vb.debugKaraokeGezeichnet() << " (" << pb
+        const int pa = verschieden(va.debugGrabRootSurface(), va.debugGrabWithKaraoke());
+        const int pb = verschieden(vb.debugGrabRootSurface(), vb.debugGrabWithKaraoke());
+        MESSAGE("Karaoke-Ebene: Renderer A zeichnet " << va.debugKaraokeDrawn() << " ("
+                << pa << " Pixel), Renderer B " << vb.debugKaraokeDrawn() << " (" << pb
                 << " Pixel)");
         // BEFUND: der Schalter ist geteilt, also legt JEDER Renderer den
         // Songtext ueber sein Bild. Ein Mischer ueber mehreren Renderern
         // bekaeme ihn mehrfach — die Ebene muss dort der Mischer zeichnen,
         // und die Renderer der Kanaele muessen sie auslassen koennen.
-        CHECK(va.debugKaraokeGezeichnet());
-        CHECK(vb.debugKaraokeGezeichnet());
+        CHECK(va.debugKaraokeDrawn());
+        CHECK(vb.debugKaraokeDrawn());
         CHECK(pa > 0);
         CHECK(pb > 0);
 
-        MultiEffectVisualizer::setKaraokeEbene(false);
-        MultiEffectVisualizer::setSongtext(ly::Songtext{});
+        MultiEffectVisualizer::setKaraokeLayer(false);
+        MultiEffectVisualizer::setLyrics(ly::Lyrics{});
         MultiEffectVisualizer::notifyPlayPosition(0);
     }
 

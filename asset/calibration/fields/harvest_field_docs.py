@@ -318,43 +318,43 @@ def schreibe_fielddocs(typen_out: list[dict]) -> int:
 # sonst verwaiste die Liste still, wenn ein Feld umbenannt wird.
 KLASSEN = {
     # Puffer, Mesh, FBO, Tabellen neu anlegen
-    "movement.rectCoords": "Struktur", "movement.wrap": "Struktur",
-    "movement.subpixel": "Struktur",
-    "dynamicMovement.xres": "Struktur", "dynamicMovement.yres": "Struktur",
-    "terrain3d.resolution": "Struktur",
-    "meshWarp.gridX": "Struktur", "meshWarp.gridY": "Struktur",
-    "isfFilter.geometrie": "Struktur", "isfFilter.gridX": "Struktur",
-    "isfFilter.gridY": "Struktur",
-    "gpuParticles.count": "Struktur",
-    "bloom.downsample": "Struktur",
-    "videoDelay.delay": "Struktur", "videoDelay.useBeats": "Struktur",
-    "starfield.maxStars": "Struktur",
-    "videoSource.source": "Struktur", "videoSource.streaming": "Struktur",
+    "movement.rectCoords": "Structure", "movement.wrap": "Structure",
+    "movement.subpixel": "Structure",
+    "dynamicMovement.xres": "Structure", "dynamicMovement.yres": "Structure",
+    "terrain3d.resolution": "Structure",
+    "meshWarp.gridX": "Structure", "meshWarp.gridY": "Structure",
+    "isfFilter.geometrie": "Structure", "isfFilter.gridX": "Structure",
+    "isfFilter.gridY": "Structure",
+    "gpuParticles.count": "Structure",
+    "bloom.downsample": "Structure",
+    "videoDelay.delay": "Structure", "videoDelay.useBeats": "Structure",
+    "starfield.maxStars": "Structure",
+    "videoSource.source": "Structure", "videoSource.streaming": "Structure",
     # wird vor dem Frame aus der Kette gelesen und baut die Puffer um (S86)
-    "renderScale.divisor": "Struktur",
+    "renderScale.divisor": "Structure",
     # Text wird bei jeder dieser Aenderungen neu gerastert
-    "text.color": "Struktur", "text.fontHeight": "Struktur",
-    "text.fontWeight": "Struktur", "text.italic": "Struktur",
-    "text.underline": "Struktur", "text.hAlign": "Struktur",
-    "text.vAlign": "Struktur", "text.xShift": "Struktur", "text.yShift": "Struktur",
-    "text.outline": "Struktur", "text.outlineColor": "Struktur",
-    "text.outlineSize": "Struktur", "text.shadow": "Struktur",
-    "text.randomPos": "Struktur",
+    "text.color": "Structure", "text.fontHeight": "Structure",
+    "text.fontWeight": "Structure", "text.italic": "Structure",
+    "text.underline": "Structure", "text.hAlign": "Structure",
+    "text.vAlign": "Structure", "text.xShift": "Structure", "text.yShift": "Structure",
+    "text.outline": "Structure", "text.outlineColor": "Structure",
+    "text.outlineSize": "Structure", "text.shadow": "Structure",
+    "text.randomPos": "Structure",
     # Lyrics: seit S90 (B2 a, Wort-Masken auf der Grafikkarte) kosten Groesse,
     # Lage und Farben kein Rastern mehr und folgen dem Skript aus jedem Feld.
     # Neu gerastert wird nur noch, was die Masken selbst aendert:
-    "lyrics.fontWeight": "Struktur", "lyrics.italic": "Struktur",
-    "lyrics.outlineSize": "Struktur", "lyrics.previewWeight": "Struktur",
+    "lyrics.fontWeight": "Structure", "lyrics.italic": "Structure",
+    "lyrics.outlineSize": "Structure", "lyrics.previewWeight": "Structure",
     # S92: der Wortabstand steckt in der Schrift, mit der die Masken gerastert werden
-    "lyrics.wordSpacing": "Struktur",
+    "lyrics.wordSpacing": "Structure",
     # Lyrics Trail (S87): dieselbe Regel
-    "lyricsTrail.color": "Struktur", "lyricsTrail.useOwnColor": "Struktur",
-    "lyricsTrail.xShift": "Struktur", "lyricsTrail.yShift": "Struktur",
+    "lyricsTrail.color": "Structure", "lyricsTrail.useOwnColor": "Structure",
+    "lyricsTrail.xShift": "Structure", "lyricsTrail.yShift": "Structure",
     # Startwert: billig, setzt aber Laufzeitzustand neu
-    "interferences.rotation": "Zustand",
-    "dotPlane.startRotation": "Zustand", "dotFountain.startRotation": "Zustand",
-    "channelShift.mode": "Zustand", "movement.sourceMapped": "Zustand",
-    "hostSwitcher.startIndex": "Zustand",  # nur beim Start gelesen (S86)
+    "interferences.rotation": "State",
+    "dotPlane.startRotation": "State", "dotFountain.startRotation": "State",
+    "channelShift.mode": "State", "movement.sourceMapped": "State",
+    "hostSwitcher.startIndex": "State",  # nur beim Start gelesen (S86)
 }
 
 # Bisherige Skriptnamen, die NICHT dem Schema "JSON-Name klein" folgen und in
@@ -383,14 +383,14 @@ ALIASSE = {
 # Skalare Felder, die im Editor in einer Sonderzeile stehen (keine eigene
 # Panel-Art) — trotzdem skriptbar: (Art, lo, hi).
 ZUSATZ_FELDER = {
-    "mirror.mode": ("Ganzzahl", 0, 15),  # Richtungs-Bits (4 Haekchen im Editor)
+    "mirror.mode": ("Integer", 0, 15),  # Richtungs-Bits (4 Haekchen im Editor)
     # S121: die Kennung einer Kontur (Liste aus der Datei, kein addEnum); 0 = alle
-    "shape.contour": ("Ganzzahl", 0, 4096),
+    "shape.contour": ("Integer", 0, 4096),
 }
 
 # Panel-Art -> Art der Tabelle (nur skalare Felder).
-PANEL_ART = {"int": "Ganzzahl", "double": "Kommazahl", "bool": "Schalter",
-             "enum": "Aufzaehlung", "farbe": "Farbe"}
+PANEL_ART = {"int": "Integer", "double": "Decimal", "bool": "Switch",
+             "enum": "Enumeration", "farbe": "Color"}
 FIELDBINDINGS_CPP = ROOT / "projects/apps/LumiViz/src/visualizers/FieldBindings.cpp"
 
 
@@ -435,19 +435,19 @@ def harvest_traeger() -> dict[str, str]:
             continue
         body = geschweift(src, m.end() - 1)
         if "runParamScript(" in body:
-            art = "ParamSkript"
+            art = "ParamScript"
         elif ("setNumber(" in body or "ScriptSlotHost" in body or "paramHost" in body
-              or "feldHostVor(" in body):
-            art = "EigenerHost"
+              or "fieldHostBefore(" in body):
+            art = "OwnHost"
         else:
-            art = "Keiner"
+            art = "None"
         # Mehrere run*-Funktionen je Struct: die staerkste Aussage gewinnt.
-        rang = {"ParamSkript": 2, "EigenerHost": 1, "Keiner": 0}
-        if rang[art] >= rang.get(out.get(sm.group(1), "Keiner"), 0):
+        rang = {"ParamScript": 2, "OwnHost": 1, "None": 0}
+        if rang[art] >= rang.get(out.get(sm.group(1), "None"), 0):
             out[sm.group(1)] = art
     # Der Host Switcher laeuft vorab in runHostSwitchers() (ohne Params-Argument)
     # und bindet seine Felder dort an den eigenen Host (S86).
-    out["HostSwitcherParams"] = "EigenerHost"
+    out["HostSwitcherParams"] = "OwnHost"
     return out
 
 
@@ -482,18 +482,18 @@ def schreibe_fieldbindings(typen_out: list[dict]) -> tuple[int, int, list[str]]:
                 continue
             if zusatz:
                 lo, hi = zusatz[1], zusatz[2]
-            elif art == "Aufzaehlung":
+            elif art == "Enumeration":
                 lo = f.get("enumVersatz", 0)
                 hi = lo + max(1, f.get("enumWerte", 1)) - 1
-            elif art == "Schalter":
+            elif art == "Switch":
                 lo, hi = 0, 1
-            elif art == "Farbe":
+            elif art == "Color":
                 lo = hi = None
             else:
                 lo, hi = f.get("lo"), f.get("hi")
             alias, skala = ALIASSE.get(voll, ("", 1.0))
             zeilen.append(
-                f"        LV_FELD({struct}, {f.get('feld', f['name'])}, "
+                f"        LV_FIELD({struct}, {f.get('feld', f['name'])}, "
                 f"{cpp_literal(f['name'])}, {cpp_literal(f['name'].lower())}, "
                 f"{cpp_literal(alias)}, {skala!r}, {art}, "
                 f"{KLASSEN.get(voll, 'Live')}, {zahl_cpp(lo)}, {zahl_cpp(hi)}),\n")
@@ -501,13 +501,13 @@ def schreibe_fieldbindings(typen_out: list[dict]) -> tuple[int, int, list[str]]:
             continue
         n_felder += len(zeilen)
         bloecke.append(
-            f"    out.push_back({{ix<{struct}>(), Typ{{{cpp_literal(t['typkey'])}, "
-            f"Traeger::{traeger.get(struct, 'Keiner')}, {{\n" + "".join(zeilen) + "    }}});\n")
+            f"    out.push_back({{ix<{struct}>(), Type{{{cpp_literal(t['typkey'])}, "
+            f"Carrier::{traeger.get(struct, 'None')}, {{\n" + "".join(zeilen) + "    }}});\n")
 
     FIELDBINDINGS_CPP.write_text(
         "// GENERATED by asset/calibration/fields/harvest_field_docs.py — do not\n"
-        "// von Hand aendern. Quelle: Inventar (Felder), Panel (Art, Bereich),\n"
-        "// KLASSEN/ALIASSE im Ernter. Block F, Stufe F1\n"
+        "// change by hand. Source: inventory (fields), panel (kind, range),\n"
+        "// CLASSES/ALIASES in the harvester. Block F, stage F1\n"
         "// (docs/visuals/Feldsteuerung_Konzept.md).\n"
         "\n"
         '#include "visualizers/multieffect/FieldBindings.hpp"\n'
@@ -516,17 +516,17 @@ def schreibe_fieldbindings(typen_out: list[dict]) -> tuple[int, int, list[str]]:
         "#include <utility>\n"
         "#include <variant>\n"
         "\n"
-        "namespace lumi::multieffect::feldtabelle\n"
+        "namespace lumi::multieffect::fieldtable\n"
         "{\n"
         "namespace\n"
         "{\n"
         "constexpr double kNaN = std::numeric_limits<double>::quiet_NaN();\n"
         "\n"
-        "// Zugriff ueber std::get<T>(p).member: ein umbenanntes Feld bricht den Build.\n"
-        "#define LV_FELD(T, member, json, name, alias, skala, art, klasse, lo, hi)      \\\n"
-        "    Feld{json, name, alias, skala, Art::art, Klasse::klasse, lo, hi,           \\\n"
-        "         [](const EffectParams& p) { return lese(std::get<T>(p).member); },   \\\n"
-        "         [](EffectParams& p, double v) { setze(std::get<T>(p).member, v); }}\n"
+        "// Access via std::get<T>(p).member: a renamed field breaks the build.\n"
+        "#define LV_FIELD(T, member, json, name, alias, scale, art, fieldClass, lo, hi)      \\\n"
+        "    Field{json, name, alias, scale, Art::art, FieldClass::fieldClass, lo, hi,           \\\n"
+        "         [](const EffectParams& p) { return read(std::get<T>(p).member); },   \\\n"
+        "         [](EffectParams& p, double v) { set(std::get<T>(p).member, v); }}\n"
         "\n"
         "template <typename T>\n"
         "std::size_t ix()\n"
@@ -534,31 +534,31 @@ def schreibe_fieldbindings(typen_out: list[dict]) -> tuple[int, int, list[str]]:
         "    return EffectParams(std::in_place_type<T>).index();\n"
         "}\n"
         "\n"
-        "std::vector<std::pair<std::size_t, Typ>> baue()\n"
+        "std::vector<std::pair<std::size_t, Type>> build()\n"
         "{\n"
-        "    std::vector<std::pair<std::size_t, Typ>> out;\n"
+        "    std::vector<std::pair<std::size_t, Type>> out;\n"
         + "".join(bloecke) +
         "    return out;\n"
         "}\n"
-        "#undef LV_FELD\n"
+        "#undef LV_FIELD\n"
         "\n"
-        "struct Tabelle\n"
+        "struct Table\n"
         "{\n"
-        "    std::vector<std::pair<std::size_t, Typ>> daten;\n"
-        "    std::vector<const Typ*> nachIndex;\n"
-        "    std::vector<const Typ*> alle;\n"
+        "    std::vector<std::pair<std::size_t, Type>> data;\n"
+        "    std::vector<const Type*> byIndex;\n"
+        "    std::vector<const Type*> all;\n"
         "};\n"
         "\n"
-        "const Tabelle& tabelle()\n"
+        "const Table& table()\n"
         "{\n"
-        "    static const Tabelle t = [] {\n"
-        "        Tabelle x;\n"
-        "        x.daten = baue();\n"
-        "        x.nachIndex.assign(std::variant_size_v<EffectParams>, nullptr);\n"
-        "        for (const auto& [index, typ] : x.daten)\n"
+        "    static const Table t = [] {\n"
+        "        Table x;\n"
+        "        x.data = build();\n"
+        "        x.byIndex.assign(std::variant_size_v<EffectParams>, nullptr);\n"
+        "        for (const auto& [index, type] : x.data)\n"
         "        {\n"
-        "            x.nachIndex[index] = &typ;\n"
-        "            x.alle.push_back(&typ);\n"
+        "            x.byIndex[index] = &type;\n"
+        "            x.all.push_back(&type);\n"
         "        }\n"
         "        return x;\n"
         "    }();\n"
@@ -566,18 +566,18 @@ def schreibe_fieldbindings(typen_out: list[dict]) -> tuple[int, int, list[str]]:
         "}\n"
         "}  // namespace\n"
         "\n"
-        "const Typ* typ(std::size_t index)\n"
+        "const Type* type(std::size_t index)\n"
         "{\n"
-        "    const auto& t = tabelle().nachIndex;\n"
+        "    const auto& t = table().byIndex;\n"
         "    return index < t.size() ? t[index] : nullptr;\n"
         "}\n"
         "\n"
-        "const std::vector<const Typ*>& alle()\n"
+        "const std::vector<const Type*>& all()\n"
         "{\n"
-        "    return tabelle().alle;\n"
+        "    return table().all;\n"
         "}\n"
         "\n"
-        "}  // namespace lumi::multieffect::feldtabelle\n",
+        "}  // namespace lumi::multieffect::fieldtable\n",
         encoding="utf-8", newline="")
     return len(bloecke), n_felder, fehler
 

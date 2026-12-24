@@ -72,15 +72,15 @@ bool FeedbackBuffer::ensure(int width, int height)
     // unten ueberschreibt previous danach mit dem bewahrten Bild.
     {
         auto* f = QOpenGLContext::currentContext()->functions();
-        GLint vorher = 0;
-        f->glGetIntegerv(GL_FRAMEBUFFER_BINDING, &vorher);
+        GLint previous = 0;
+        f->glGetIntegerv(GL_FRAMEBUFFER_BINDING, &previous);
         for (QOpenGLFramebufferObject* fbo : {m_current.get(), m_previous.get()})
         {
             fbo->bind();
             f->glClearColor(0.0f, 0.0f, 0.0f, 1.0f);
             f->glClear(GL_COLOR_BUFFER_BIT);
         }
-        f->glBindFramebuffer(GL_FRAMEBUFFER, static_cast<GLuint>(vorher));
+        f->glBindFramebuffer(GL_FRAMEBUFFER, static_cast<GLuint>(previous));
     }
 
     if (keep != nullptr && QOpenGLFramebufferObject::hasOpenGLFramebufferBlit())

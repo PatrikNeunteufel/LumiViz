@@ -667,43 +667,43 @@ const std::unordered_map<std::size_t, ScriptVarTable>& tables()
 
 namespace
 {
-namespace ft = lumi::multieffect::feldtabelle;
+namespace ft = lumi::multieffect::fieldtable;
 
 /// Namen einer Zeile ("a / b / c") als Menge.
-void namenVon(const ScriptVar& v, std::set<std::string>& out)
+void namesOf(const ScriptVar& v, std::set<std::string>& out)
 {
     for (const std::string& n : splitScriptVarNames(v.names)) out.insert(n);
 }
 
-std::string bereichText(const ft::Feld& f)
+std::string rangeText(const ft::Field& f)
 {
-    const auto zahl = [](double x) {
+    const auto number = [](double x) {
         std::ostringstream s;
         s << x;
         return s.str();
     };
     switch (f.art)
     {
-        case ft::Art::Schalter: return "0/1";
-        case ft::Art::Farbe: return "0..1 each";
+        case ft::Art::Switch: return "0/1";
+        case ft::Art::Color: return "0..1 each";
         default: break;
     }
     if (std::isnan(f.lo) || std::isnan(f.hi)) return "any";
-    return zahl(f.lo) + ".." + zahl(f.hi);
+    return number(f.lo) + ".." + number(f.hi);
 }
 
-std::string bedeutungText(const ft::Feld& f)
+std::string meaningText(const ft::Field& f)
 {
-    std::string t = "field `" + std::string(f.feld) + "`";
+    std::string t = "field `" + std::string(f.field) + "`";
     switch (f.art)
     {
-        case ft::Art::Aufzaehlung: t += " (index)"; break;
-        case ft::Art::Ganzzahl: t += " (rounded)"; break;
+        case ft::Art::Enumeration: t += " (index)"; break;
+        case ft::Art::Integer: t += " (rounded)"; break;
         default: break;
     }
-    if (f.klasse == ft::Klasse::Struktur)
+    if (f.fieldClass == ft::FieldClass::Structure)
         t += " — takes effect from init/song/beat only (rebuilds)";
-    else if (f.klasse == ft::Klasse::Zustand)
+    else if (f.fieldClass == ft::FieldClass::State)
         t += " — resets its running state when changed";
     if (!f.alias.empty()) t += "; old name `" + std::string(f.alias) + "` still works";
     return t;
@@ -712,44 +712,44 @@ std::string bedeutungText(const ft::Feld& f)
 /// Block F (F5, S84): Handtabelle + alle Felder der Feldtabelle, die der Knoten
 /// ueber das Parameter-Skript bindet (Traeger ParamSkript). Handzeilen gewinnen
 /// bei gleichem Namen — ihre Texte sind oft genauer. Einmal je Typ gebaut.
-const ScriptVarTable* gemischt(std::size_t index)
+const ScriptVarTable* mixed(std::size_t index)
 {
     static std::unordered_map<std::size_t, ScriptVarTable> cache;
-    static std::deque<std::string> texte;  // haelt die const char* der Zeilen
+    static std::deque<std::string> texts;  // haelt die const char* der Zeilen
     const auto it = cache.find(index);
     if (it != cache.end()) return &it->second;
 
     const auto& hand = tables();
     const auto h = hand.find(index);
-    const ft::Typ* typ = ft::typ(index);
+    const ft::Type* type = ft::type(index);
     // F2b (S85): auch Module mit eigenem Skript-Host binden jedes Tabellenfeld
-    const bool generisch = typ != nullptr && (typ->traeger == ft::Traeger::ParamSkript ||
-                                              typ->traeger == ft::Traeger::EigenerHost);
-    if (h == hand.end() && !generisch) return nullptr;
+    const bool generic = type != nullptr && (type->carrier == ft::Carrier::ParamScript ||
+                                              type->carrier == ft::Carrier::OwnHost);
+    if (h == hand.end() && !generic) return nullptr;
 
     ScriptVarTable t = h != hand.end() ? h->second : ScriptVarTable{ScriptVarBase::ParamScript, {}};
-    if (generisch)
+    if (generic)
     {
-        std::set<std::string> vorhanden;
-        for (const ScriptVar& v : t.vars) namenVon(v, vorhanden);
-        const auto merke = [&](std::string s) { return texte.emplace_back(std::move(s)).c_str(); };
-        for (const ft::Feld& f : typ->felder)
+        std::set<std::string> present;
+        for (const ScriptVar& v : t.vars) namesOf(v, present);
+        const auto remember = [&](std::string s) { return texts.emplace_back(std::move(s)).c_str(); };
+        for (const ft::Field& f : type->fields)
         {
-            if (ft::rendererEigen(typ->typKey, f.name)) continue;  // F2b: kein Feld im Skript
+            if (ft::rendererOwned(type->typeKey, f.name)) continue;  // F2b: kein Feld im Skript
             const std::string n(f.name);
-            std::vector<std::string> namen;
-            if (f.art == ft::Art::Farbe)
-                namen = {n + "_r", n + "_g", n + "_b"};
+            std::vector<std::string> names;
+            if (f.art == ft::Art::Color)
+                names = {n + "_r", n + "_g", n + "_b"};
             else
-                namen = {n};
-            if (!f.alias.empty()) namen.emplace_back(f.alias);
-            bool neu = false;
-            for (const std::string& x : namen) neu = neu || vorhanden.count(x) == 0;
-            if (!neu) continue;
-            std::string liste;
-            for (const std::string& x : namen) liste += (liste.empty() ? "" : " / ") + x;
-            ScriptVar v{merke(liste), "in/out", merke(bereichText(f)), merke(bedeutungText(f))};
-            v.feld = merke(std::string(f.feld));
+                names = {n};
+            if (!f.alias.empty()) names.emplace_back(f.alias);
+            bool fresh = false;
+            for (const std::string& x : names) fresh = fresh || present.count(x) == 0;
+            if (!fresh) continue;
+            std::string list;
+            for (const std::string& x : names) list += (list.empty() ? "" : " / ") + x;
+            ScriptVar v{remember(list), "in/out", remember(rangeText(f)), remember(meaningText(f))};
+            v.field = remember(std::string(f.field));
             t.vars.push_back(v);
         }
     }
@@ -759,7 +759,7 @@ const ScriptVarTable* gemischt(std::size_t index)
 
 const ScriptVarTable* scriptVariables(const EffectParams& params)
 {
-    return gemischt(params.index());
+    return mixed(params.index());
 }
 
 const std::vector<ScriptVar>& scriptVarBaseRows(ScriptVarBase base)
@@ -788,12 +788,12 @@ const std::vector<ScriptVar>& scriptVarBaseRows(ScriptVarBase base)
     return kNoRows;
 }
 
-bool hatSongSlot(const EffectParams& params)
+bool hasSongSlot(const EffectParams& params)
 {
     return std::visit([](const auto& p) { return requires { p.frameCode; }; }, params);
 }
 
-bool hatSkriptSchalter(const EffectParams& params)
+bool hasScriptSwitch(const EffectParams& params)
 {
     if (std::holds_alternative<ListParams>(params)) return false;  // eigenes useCode
     if (std::holds_alternative<MovementParams>(params)) return true;  // `code` = EEL
@@ -807,7 +807,7 @@ bool hatSkriptSchalter(const EffectParams& params)
         params);
 }
 
-void leereSkriptSlots(EffectParams& params)
+void clearScriptSlots(EffectParams& params)
 {
     if (auto* m = std::get_if<MovementParams>(&params)) m->code.clear();
     std::visit(

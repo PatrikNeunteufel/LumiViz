@@ -187,14 +187,14 @@ bool load(const QString& path, const QString& expectKey, EffectParams& inOut,
     return true;
 }
 
-const QStringList& knotenRahmen()
+const QStringList& nodeFrameKeys()
 {
-    static const QStringList kRahmen = {
+    static const QStringList kFrameKeys = {
         QStringLiteral("type"),    QStringLiteral("name"),     QStringLiteral("description"),
         QStringLiteral("enabled"), QStringLiteral("children"), QStringLiteral("scriptsActive"),
         QStringLiteral("mods"),    QStringLiteral("modulationActive"),  // F4 (S85)
     };
-    return kRahmen;
+    return kFrameKeys;
 }
 
 QStringList fieldNames(const EffectParams& params)
@@ -202,7 +202,7 @@ QStringList fieldNames(const EffectParams& params)
     ChainNode tmp;
     tmp.params = params;
     QJsonObject node = nodeToJson(tmp);
-    for (const QString& frame : knotenRahmen()) node.remove(frame);
+    for (const QString& frame : nodeFrameKeys()) node.remove(frame);
     QStringList out = node.keys();
     out.sort(Qt::CaseInsensitive);
     return out;
@@ -216,12 +216,12 @@ bool save(const QString& name, const EffectParams& params, const QStringList& fi
     ChainNode tmp;
     tmp.params = params;
     QJsonObject node = nodeToJson(tmp);
-    for (const QString& frame : knotenRahmen()) node.remove(frame);
+    for (const QString& frame : nodeFrameKeys()) node.remove(frame);
     return saveJson(name, effectTypeKey(params), node, fields, outPath);
 }
 
-bool saveJson(const QString& name, const QString& typeKey, const QJsonObject& felder,
-              const QStringList& auswahl, QString* outPath)
+bool saveJson(const QString& name, const QString& typeKey, const QJsonObject& fields,
+              const QStringList& selection, QString* outPath)
 {
     const QString clean = sanitize(name);
     if (clean.isEmpty() || typeKey.isEmpty()) return false;
@@ -233,10 +233,10 @@ bool saveJson(const QString& name, const QString& typeKey, const QJsonObject& fe
 
     // Abgewaehlte Felder fallen raus — `type` kommt IMMER dazu (der Typwaechter
     // beim Laden haengt daran). Leere Auswahl = alles.
-    QJsonObject node = felder;
-    if (!auswahl.isEmpty())
+    QJsonObject node = fields;
+    if (!selection.isEmpty())
         for (const QString& key : node.keys())
-            if (!auswahl.contains(key)) node.remove(key);
+            if (!selection.contains(key)) node.remove(key);
     node[QStringLiteral("type")] = typeKey;
 
     QJsonObject root;

@@ -55,7 +55,7 @@
 namespace lumi::paramtree {
 
 /// Called on EVERY change with the complete new tree.
-using ChangeHook = std::function<void(const lumi::multieffect::ParamGruppe&)>;
+using ChangeHook = std::function<void(const lumi::multieffect::ParamGroup&)>;
 
 namespace detail {
 
@@ -69,17 +69,17 @@ struct Path
     int value = -1;
 };
 
-[[nodiscard]] inline lumi::multieffect::ParamWert* find(
-    lumi::multieffect::ParamGruppe& root, const Path& p)
+[[nodiscard]] inline lumi::multieffect::ParamValue* find(
+    lumi::multieffect::ParamGroup& root, const Path& p)
 {
-    lumi::multieffect::ParamGruppe* g = &root;
+    lumi::multieffect::ParamGroup* g = &root;
     for (int i : p.groups)
     {
-        if (i < 0 || i >= static_cast<int>(g->gruppen.size())) return nullptr;
-        g = &g->gruppen[static_cast<std::size_t>(i)];
+        if (i < 0 || i >= static_cast<int>(g->groups.size())) return nullptr;
+        g = &g->groups[static_cast<std::size_t>(i)];
     }
-    if (p.value < 0 || p.value >= static_cast<int>(g->werte.size())) return nullptr;
-    return &g->werte[static_cast<std::size_t>(p.value)];
+    if (p.value < 0 || p.value >= static_cast<int>(g->values.size())) return nullptr;
+    return &g->values[static_cast<std::size_t>(p.value)];
 }
 
 /// 0..1 channels as QColor (the store works in 0..1, Qt in 0..255).
@@ -102,7 +102,7 @@ struct Path
  * @return the finished widget (ownership with the caller/Qt parenting)
  */
 [[nodiscard]] inline QTreeWidget* buildParameterTree(
-    QWidget* parent, const lumi::multieffect::ParamGruppe& root,
+    QWidget* parent, const lumi::multieffect::ParamGroup& root,
     ChangeHook at)
 {
     using namespace lumi::multieffect;
@@ -120,18 +120,18 @@ struct Path
     // The state lives in a shared_ptr: every editor callback holds it,
     // and all of them write to the SAME version — otherwise the second change
     // would overwrite the first (each would have its own copy).
-    auto status = std::make_shared<ParamGruppe>(root);
+    auto status = std::make_shared<ParamGroup>(root);
     auto notify = [status, at]() {
         if (at) at(*status);
     };
 
     // Recursive, because the tree is. `std::function` instead of lambda recursion:
     // a lambda cannot name itself.
-    std::function<void(QTreeWidgetItem*, const ParamGruppe&, detail::Path)> add =
-        [&](QTreeWidgetItem* parent, const ParamGruppe& g, detail::Path filePath) {
-            for (std::size_t i = 0; i < g.werte.size(); ++i)
+    std::function<void(QTreeWidgetItem*, const ParamGroup&, detail::Path)> add =
+        [&](QTreeWidgetItem* parent, const ParamGroup& g, detail::Path filePath) {
+            for (std::size_t i = 0; i < g.values.size(); ++i)
             {
-                const ParamWert& w = g.werte[i];
+                const ParamValue& w = g.values[i];
                 detail::Path p = filePath;
                 p.value = static_cast<int>(i);
 
@@ -140,9 +140,9 @@ struct Path
                                       w.label.empty() ? w.key : w.label));
                 row->setToolTip(0, QString::fromStdString(w.key));
 
-                switch (w.typ)
+                switch (w.type)
                 {
-                    case ParamTyp::Bool:
+                    case ParamType::Bool:
                     {
                         auto* box = new QCheckBox(tree);
                         box->setChecked(w.ja);
@@ -155,52 +155,52 @@ struct Path
                         tree->setItemWidget(row, 1, box);
                         break;
                     }
-                    case ParamTyp::Auswahl:
+                    case ParamType::Selection:
                     {
                         // Plain-text dropdown: ISF supplies LABELS + VALUES, the
                         // user sees "Fine" instead of "2".
                         auto* combo = new QComboBox(tree);
-                        for (std::size_t k = 0; k < w.auswahlLabels.size(); ++k)
+                        for (std::size_t k = 0; k < w.selectionLabels.size(); ++k)
                         {
                             const int value =
-                                k < w.auswahlWerte.size()
-                                    ? w.auswahlWerte[k]
+                                k < w.selectionValues.size()
+                                    ? w.selectionValues[k]
                                     : static_cast<int>(k);
                             combo->addItem(
-                                QString::fromStdString(w.auswahlLabels[k]), value);
+                                QString::fromStdString(w.selectionLabels[k]), value);
                         }
-                        const int idx = combo->findData(static_cast<int>(w.zahl));
+                        const int idx = combo->findData(static_cast<int>(w.number));
                         combo->setCurrentIndex(idx >= 0 ? idx : 0);
                         QObject::connect(
                             combo, &QComboBox::currentIndexChanged, tree,
                             [status, p, notify, combo](int) {
                                 if (auto* z = detail::find(*status, p))
-                                    z->zahl = combo->currentData().toDouble();
+                                    z->number = combo->currentData().toDouble();
                                 notify();
                             });
                         tree->setItemWidget(row, 1, combo);
                         break;
                     }
-                    case ParamTyp::Ganzzahl:
+                    case ParamType::Integer:
                     {
                         auto* spin = new QSpinBox(tree);
                         // Without a declared range Qt's default would be 0..99 —
                         // which silently CLAMPS every larger value.
-                        spin->setRange(w.hatBereich ? static_cast<int>(w.min)
+                        spin->setRange(w.hasRange ? static_cast<int>(w.min)
                                                     : -1000000,
-                                       w.hatBereich ? static_cast<int>(w.max)
+                                       w.hasRange ? static_cast<int>(w.max)
                                                     : 1000000);
-                        spin->setValue(static_cast<int>(w.zahl));
+                        spin->setValue(static_cast<int>(w.number));
                         QObject::connect(spin, &QSpinBox::valueChanged, tree,
                                          [status, p, notify](int v) {
                                              if (auto* z = detail::find(*status, p))
-                                                 z->zahl = v;
+                                                 z->number = v;
                                              notify();
                                          });
                         tree->setItemWidget(row, 1, spin);
                         break;
                     }
-                    case ParamTyp::Text:
+                    case ParamType::Text:
                     {
                         auto* edit = new QLineEdit(
                             QString::fromStdString(w.text), tree);
@@ -213,7 +213,7 @@ struct Path
                         tree->setItemWidget(row, 1, edit);
                         break;
                     }
-                    case ParamTyp::Farbe:
+                    case ParamType::Color:
                     {
                         auto* button = new QPushButton(tree);
                         const auto male = [button](const QColor& c) {
@@ -225,18 +225,18 @@ struct Path
                                              ? QStringLiteral("#000")
                                              : QStringLiteral("#fff")));
                         };
-                        male(detail::alsQColor(w.vektor));
+                        male(detail::alsQColor(w.vector));
                         QObject::connect(
                             button, &QPushButton::clicked, tree,
                             [status, p, notify, male, tree]() {
                                 auto* z = detail::find(*status, p);
                                 if (z == nullptr) return;
-                                const QColor old = detail::alsQColor(z->vektor);
+                                const QColor old = detail::alsQColor(z->vector);
                                 const QColor fresh = QColorDialog::getColor(
                                     old, tree, QObject::tr("Choose Colour"),
                                     QColorDialog::ShowAlphaChannel);
                                 if (!fresh.isValid()) return;
-                                z->vektor = {{fresh.redF(), fresh.greenF(),
+                                z->vector = {{fresh.redF(), fresh.greenF(),
                                               fresh.blueF(), fresh.alphaF()}};
                                 male(fresh);
                                 notify();
@@ -244,7 +244,7 @@ struct Path
                         tree->setItemWidget(row, 1, button);
                         break;
                     }
-                    case ParamTyp::Punkt2D:
+                    case ParamType::Point2D:
                     {
                         auto* wrap = new QWidget(tree);
                         auto* hl = new QHBoxLayout(wrap);
@@ -254,16 +254,16 @@ struct Path
                             auto* spin = new QDoubleSpinBox(wrap);
                             spin->setDecimals(4);
                             spin->setSingleStep(0.01);
-                            spin->setRange(w.hatBereich ? w.min : -1e6,
-                                           w.hatBereich ? w.max : 1e6);
-                            spin->setValue(w.vektor[static_cast<std::size_t>(axis)]);
+                            spin->setRange(w.hasRange ? w.min : -1e6,
+                                           w.hasRange ? w.max : 1e6);
+                            spin->setValue(w.vector[static_cast<std::size_t>(axis)]);
                             spin->setPrefix(axis == 0 ? QStringLiteral("x ")
                                                        : QStringLiteral("y "));
                             QObject::connect(
                                 spin, &QDoubleSpinBox::valueChanged, tree,
                                 [status, p, notify, axis](double v) {
                                     if (auto* z = detail::find(*status, p))
-                                        z->vektor[static_cast<std::size_t>(axis)] = v;
+                                        z->vector[static_cast<std::size_t>(axis)] = v;
                                     notify();
                                 });
                             hl->addWidget(spin);
@@ -275,19 +275,19 @@ struct Path
                     {
                         auto* spin = new QDoubleSpinBox(tree);
                         spin->setDecimals(4);
-                        spin->setRange(w.hatBereich ? w.min : -1e6,
-                                       w.hatBereich ? w.max : 1e6);
+                        spin->setRange(w.hasRange ? w.min : -1e6,
+                                       w.hasRange ? w.max : 1e6);
                         // Step size from the range, not 1.0 across the board —
                         // with 0..1 one click would otherwise be the whole way.
-                        spin->setSingleStep(w.hatBereich
+                        spin->setSingleStep(w.hasRange
                                                 ? std::max((w.max - w.min) / 100.0,
                                                            1e-4)
                                                 : 0.01);
-                        spin->setValue(w.zahl);
+                        spin->setValue(w.number);
                         QObject::connect(spin, &QDoubleSpinBox::valueChanged, tree,
                                          [status, p, notify](double v) {
                                              if (auto* z = detail::find(*status, p))
-                                                 z->zahl = v;
+                                                 z->number = v;
                                              notify();
                                          });
                         tree->setItemWidget(row, 1, spin);
@@ -296,9 +296,9 @@ struct Path
                 }
             }
 
-            for (std::size_t i = 0; i < g.gruppen.size(); ++i)
+            for (std::size_t i = 0; i < g.groups.size(); ++i)
             {
-                const ParamGruppe& u = g.gruppen[i];
+                const ParamGroup& u = g.groups[i];
                 auto* header = new QTreeWidgetItem(parent);
                 header->setText(0, QString::fromStdString(
                                      u.label.empty() ? u.key : u.label));

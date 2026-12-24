@@ -928,12 +928,12 @@ TEST_SUITE("ComposerPanel")
             // hier gibt es keinen Ereignis-Bus.
             auto* karaoke = panel.findChild<QCheckBox*>(QStringLiteral("composerKaraoke"));
             REQUIRE(karaoke != nullptr);
-            const bool warAn = MultiEffectVisualizer::karaokeEbene();
+            const bool warAn = MultiEffectVisualizer::karaokeLayer();
             CHECK(karaoke->isChecked() == warAn);
             karaoke->click();
-            CHECK(MultiEffectVisualizer::karaokeEbene() == !warAn);
+            CHECK(MultiEffectVisualizer::karaokeLayer() == !warAn);
             karaoke->click();
-            CHECK(MultiEffectVisualizer::karaokeEbene() == warAn);
+            CHECK(MultiEffectVisualizer::karaokeLayer() == warAn);
             QSettings().remove(QStringLiteral("karaoke/enabled"));
             if (CurveWindow* offen = panel.curveWindow()) offen->close();
         }

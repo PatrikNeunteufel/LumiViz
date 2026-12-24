@@ -214,7 +214,7 @@ public:
     /// Song-Slot (S82, Lua-Modus): laeuft beim naechsten execute() nach songWechsel()
     void setSongCode(const std::string& code);
     /// Songwechsel melden — Song-Slot im naechsten execute() VOR dem Frame-Slot
-    void songWechsel() { m_songPending = true; }
+    void songChange() { m_songPending = true; }
 
     /// Block F (S86, Lua-Modus): Einhaenge-Punkte des Hosts fuer die
     /// Feldtabelle. `vor` laeuft unmittelbar VOR dem Init-Slot (`fresh` = true)
@@ -222,11 +222,11 @@ public:
     /// Beat-Slot, bevor `n` gelesen und die Punkte gerechnet werden (`fresh` =
     /// true im ersten Frame nach dem Kompilieren). Der Host setzt sie vor
     /// jedem execute() und raeumt sie danach wieder ab.
-    using FeldHook = std::function<void(scripting::LuaScriptEngine&, bool fresh)>;
-    void setFeldHooks(FeldHook vor, FeldHook nach)
+    using FieldHook = std::function<void(scripting::LuaScriptEngine&, bool fresh)>;
+    void setFieldHooks(FieldHook before, FieldHook to)
     {
-        m_feldVor = std::move(vor);
-        m_feldNach = std::move(nach);
+        m_fieldBefore = std::move(before);
+        m_fieldAfter = std::move(to);
     }
 
     // =========================================================================
@@ -485,9 +485,9 @@ private:
     std::string m_pointCode;
     std::string m_songCode;
     bool m_songPending = false;
-    FeldHook m_feldVor;         ///< Block F (S86), s. setFeldHooks
-    FeldHook m_feldNach;
-    bool m_feldFresh = false;   ///< Init lief seit dem letzten `nach` neu
+    FieldHook m_fieldBefore;         ///< Block F (S86), s. setFeldHooks
+    FieldHook m_fieldAfter;
+    bool m_fieldFresh = false;   ///< Init lief seit dem letzten `nach` neu
 
     // =========================================================================
     // Preset

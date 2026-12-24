@@ -186,15 +186,15 @@ TEST_SUITE("ComposerMischer")
 
         // --- Composer aus: Vorgabe 0, der Present landet im Fenster
         MultiEffectVisualizer vis;
-        CHECK(vis.presentZiel() == 0);
-        CHECK_FALSE(vis.karaokeAuslassen());
+        CHECK(vis.presentTarget() == 0);
+        CHECK_FALSE(vis.skipKaraoke());
         vis.setChain(balkenKette(0x40C0FF, true));
         bereite(vis, groesse);
         f->glViewport(0, 0, groesse.width(), groesse.height());
         for (int i = 0; i < 5; ++i) vis.render(1.0f / 60.0f);
         const QImage root = vis.debugGrabRootSurface().convertToFormat(QImage::Format_ARGB32);
         REQUIRE(!root.isNull());
-        CHECK(vis.presentZiel() == 0);  // nach dem Rendern unveraendert
+        CHECK(vis.presentTarget() == 0);  // nach dem Rendern unveraendert
 
         // --- derselbe Renderer in eine Leinwand: gleiches Bild wie der
         //     Present
@@ -203,7 +203,7 @@ TEST_SUITE("ComposerMischer")
         bereite(zweiter, groesse);
         Canvas leinwand;
         for (int i = 0; i < 5; ++i) leinwand.render(zweiter, 1.0f / 60.0f, groesse);
-        CHECK(zweiter.presentZiel() == 0);  // danach wieder das Fenster
+        CHECK(zweiter.presentTarget() == 0);  // danach wieder das Fenster
         CHECK(leinwand.size() == groesse);
         CHECK(verschieden(leinwand.image().convertToFormat(QImage::Format_ARGB32), root) == 0);
 
@@ -355,9 +355,9 @@ TEST_SUITE("ComposerMischer")
         namespace ly = lumi::multieffect::lyrics;
         const QSize groesse(320, 240);
         MultiEffectVisualizer::notifyPlayState(false);
-        MultiEffectVisualizer::setSongtextTitelVersatz(0);
-        MultiEffectVisualizer::setSongtext(ly::leseLrc("[00:10.00]MMMM MMMM\n[00:13.00]IIII\n"));
-        MultiEffectVisualizer::setKaraokeEbene(true);
+        MultiEffectVisualizer::setLyricsTitleOffset(0);
+        MultiEffectVisualizer::setLyrics(ly::readLrc("[00:10.00]MMMM MMMM\n[00:13.00]IIII\n"));
+        MultiEffectVisualizer::setKaraokeLayer(true);
         MultiEffectVisualizer::notifyPlayPosition(11000);
 
         // --- Vorgabe: ein Renderer allein zeichnet die Ebene in seinen Present
@@ -366,7 +366,7 @@ TEST_SUITE("ComposerMischer")
         bereite(allein, groesse);
         Canvas lAllein;
         for (int i = 0; i < 5; ++i) lAllein.render(allein, 1.0f / 60.0f, groesse);
-        REQUIRE(allein.debugKaraokeGezeichnet());
+        REQUIRE(allein.debugKaraokeDrawn());
         const int textAllein = verschieden(lAllein.image().convertToFormat(QImage::Format_ARGB32),
                                            allein.debugGrabRootSurface().convertToFormat(QImage::Format_ARGB32));
         REQUIRE(textAllein > 0);
@@ -376,8 +376,8 @@ TEST_SUITE("ComposerMischer")
         va.setChain(farbKette(0x203040));
         vb.setChain(farbKette(0x000000));
         traeger.setChain(farbKette(0x000000));  // rechnet nur die Ebene
-        va.setKaraokeAuslassen(true);
-        vb.setKaraokeAuslassen(true);
+        va.setSkipKaraoke(true);
+        vb.setSkipKaraoke(true);
         bereite(va, groesse);
         bereite(vb, groesse);
         bereite(traeger, groesse);
@@ -392,8 +392,8 @@ TEST_SUITE("ComposerMischer")
             mischer.blend(la, 1.0, MixMode::Normal);
             mischer.blend(lb, 0.0, MixMode::Normal);
         }
-        CHECK_FALSE(va.debugKaraokeGezeichnet());
-        CHECK_FALSE(vb.debugKaraokeGezeichnet());
+        CHECK_FALSE(va.debugKaraokeDrawn());
+        CHECK_FALSE(vb.debugKaraokeDrawn());
         CHECK(verschieden(la.image().convertToFormat(QImage::Format_ARGB32),
                           va.debugGrabRootSurface().convertToFormat(QImage::Format_ARGB32)) == 0);
 
@@ -401,15 +401,15 @@ TEST_SUITE("ComposerMischer")
         //     dasselbe Bild wie der Renderer allein
         const QImage ohneText = mischer.image().convertToFormat(QImage::Format_ARGB32);
         mischer.bind();
-        traeger.legeKaraokeEbeneAuf();
+        traeger.overlayKaraokeLayer();
         const QImage mitText = mischer.image().convertToFormat(QImage::Format_ARGB32);
         const int textGemischt = verschieden(mitText, ohneText);
         MESSAGE("Karaoke: allein " << textAllein << " Pixel, ueber dem Gemischten " << textGemischt);
         CHECK(textGemischt == textAllein);
         CHECK(verschieden(mitText, lAllein.image().convertToFormat(QImage::Format_ARGB32)) == 0);
 
-        MultiEffectVisualizer::setKaraokeEbene(false);
-        MultiEffectVisualizer::setSongtext(ly::Songtext{});
+        MultiEffectVisualizer::setKaraokeLayer(false);
+        MultiEffectVisualizer::setLyrics(ly::Lyrics{});
         MultiEffectVisualizer::notifyPlayPosition(0);
     }
 

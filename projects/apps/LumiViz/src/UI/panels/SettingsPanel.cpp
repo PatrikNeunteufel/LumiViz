@@ -677,7 +677,7 @@ QWidget* SettingsPanel::createPanelsTab()
         table->addItem(tr("Spread over frames (no freeze)"));
         table->addItem(tr("At once (like original AVS)"));
         table->setCurrentIndex(
-            QSettings().value(QLatin1String(MultiEffectVisualizer::kMovementEinstellung), false).toBool()
+            QSettings().value(QLatin1String(MultiEffectVisualizer::kMovementSetting), false).toBool()
                 ? 1
                 : 0);
         table->setToolTip(
@@ -690,10 +690,10 @@ QWidget* SettingsPanel::createPanelsTab()
                "At once: the picture stands still while the table is built, exactly like "
                "original AVS. Choose this to compare a preset with the original."));
         connect(table, QOverload<int>::of(&QComboBox::currentIndexChanged), this, [](int index) {
-            QSettings().setValue(QLatin1String(MultiEffectVisualizer::kMovementEinstellung),
+            QSettings().setValue(QLatin1String(MultiEffectVisualizer::kMovementSetting),
                                  index == 1);
-            MultiEffectVisualizer::setMovementScheibeMs(
-                index == 1 ? 0.0 : MultiEffectVisualizer::kMovementScheibeAppMs);
+            MultiEffectVisualizer::setMovementSliceMs(
+                index == 1 ? 0.0 : MultiEffectVisualizer::kMovementSliceAppMs);
         });
         layout->addRow(tr("Movement Table:"), table);
     }

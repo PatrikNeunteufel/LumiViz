@@ -125,9 +125,9 @@ void Canvas::render(MultiEffectVisualizer& renderer, float deltaSeconds, QSize s
     // The renderer reads the window size from the viewport and places its finished
     // image into the present target (Composer seam R1).
     f->glViewport(0, 0, size.width(), size.height());
-    renderer.setPresentZiel(m_fbo->handle());
+    renderer.setPresentTarget(m_fbo->handle());
     renderer.render(deltaSeconds);
-    renderer.setPresentZiel(0);
+    renderer.setPresentTarget(0);
 }
 
 unsigned int Canvas::texture() const

@@ -51,7 +51,7 @@ EffectParams makeMilkdrop()
     p.preset.decay = 1.0;
     p.preset.basicWaveEnabled = false;
     p.preset.mvA = 0.0;              // 12x9 grid of white MV dashes
-    p.preset.kaltstartSaat = false;  // black start instead of noise
+    p.preset.coldStartSeed = false;  // black start instead of noise
     return EffectParams{p};
 }
 
@@ -94,7 +94,7 @@ EffectParams makeIsfFilter()
 {
     IsfFilterParams p;
     p.fragCode = lumi::isffilter::starterFragment();
-    p.quellen = {{"inputImage", lumi::multieffect::isffilter::kQuelleKette}};
+    p.sources = {{"inputImage", lumi::multieffect::isffilter::kSourceChain}};
     return EffectParams{p};
 }
 

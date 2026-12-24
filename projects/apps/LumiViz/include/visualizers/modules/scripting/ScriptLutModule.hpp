@@ -61,7 +61,7 @@ public:
     void setSongCode(const std::string& code);
     /// Songwechsel melden — der Song-Slot laeuft im naechsten execute() VOR
     /// dem Frame-Slot, danach wird die LUT neu gebaut
-    void songWechsel() { m_songPending = true; }
+    void songChange() { m_songPending = true; }
 
     // =========================================================================
     // Configuration

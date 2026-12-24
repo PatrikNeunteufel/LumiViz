@@ -23,7 +23,7 @@ namespace lumi::audio
 
 namespace
 {
-using lumi::multieffect::lyrics::Songtext;
+using lumi::multieffect::lyrics::Lyrics;
 
 /// Read a text file: UTF-8, otherwise Latin-1 (old .lrc collections).
 QString readText(const QString& filePath)
@@ -36,19 +36,19 @@ QString readText(const QString& filePath)
     return utf8.hasError() ? QString::fromLatin1(raw) : text;
 }
 
-Songtext read(const QString& text, const QString& source)
+Lyrics read(const QString& text, const QString& source)
 {
     if (text.trimmed().isEmpty()) return {};
-    Songtext s = lumi::multieffect::lyrics::leseLrc(text.toStdString());
-    if (!s.leer()) s.quelle = source.toStdString();
+    Lyrics s = lumi::multieffect::lyrics::readLrc(text.toStdString());
+    if (!s.empty()) s.source = source.toStdString();
     return s;
 }
 
 /// Read a file and record its path in the result ("Open folder").
-Songtext readFile(const QString& filePath, const QString& source)
+Lyrics readFile(const QString& filePath, const QString& source)
 {
-    Songtext s = read(readText(filePath), source);
-    if (!s.leer()) s.datei = QFileInfo(filePath).absoluteFilePath().toStdString();
+    Lyrics s = read(readText(filePath), source);
+    if (!s.empty()) s.file = QFileInfo(filePath).absoluteFilePath().toStdString();
     return s;
 }
 }  // namespace
@@ -74,10 +74,10 @@ QString lyricsName(const TrackInfo& track)
     return name;
 }
 
-bool lyricsFit(const Songtext& text, const TrackInfo& track)
+bool lyricsFit(const Lyrics& text, const TrackInfo& track)
 {
-    if (text.laengeMs <= 0 || track.durationMs <= 0) return true;
-    const std::int64_t diff = text.laengeMs - static_cast<std::int64_t>(track.durationMs);
+    if (text.lengthMs <= 0 || track.durationMs <= 0) return true;
+    const std::int64_t diff = text.lengthMs - static_cast<std::int64_t>(track.durationMs);
     return diff >= -2500 && diff <= 2500;
 }
 
@@ -100,14 +100,14 @@ QString lyricsUserBase(const TrackInfo& track, const QString& userFolder)
     // file does not match): this one gets its own name.
     for (const char* extension : {".lrc", ".txt"})
     {
-        const Songtext s = read(readText(basis + QLatin1String(extension)), QString());
-        if (!s.leer() && !lyricsFit(s, track))
+        const Lyrics s = read(readText(basis + QLatin1String(extension)), QString());
+        if (!s.empty() && !lyricsFit(s, track))
             return userFolder + QLatin1Char('/') + versionName(name, track);
     }
     return basis;
 }
 
-Songtext findLyrics(const TrackInfo& track, const QString& userFolder)
+Lyrics findLyrics(const TrackInfo& track, const QString& userFolder)
 {
     if (track.filePath.isEmpty()) return {};
     const QFileInfo song(track.filePath);
@@ -118,76 +118,76 @@ Songtext findLyrics(const TrackInfo& track, const QString& userFolder)
 
     // Every source is read at most once; an unsynced find waits
     // until it is certain that no synced source follows.
-    Songtext unsynchron;
-    const auto check = [&](Songtext s) -> bool {
-        if (s.leer()) return false;
-        if (s.synchron)
+    Lyrics unsynchron;
+    const auto check = [&](Lyrics s) -> bool {
+        if (s.empty()) return false;
+        if (s.synced)
         {
             unsynchron = std::move(s);  // return as the result
             return true;
         }
-        if (unsynchron.leer()) unsynchron = std::move(s);
+        if (unsynchron.empty()) unsynchron = std::move(s);
         return false;
     };
 
     // 1 — embedded synced (SYLT; or embedded text with time marks)
     if (check(read(track.lyricsSynced, QStringLiteral("embedded (synced)"))))
         return unsynchron;
-    Songtext embedded = read(track.lyricsPlain, QStringLiteral("embedded"));
-    if (embedded.synchron)
+    Lyrics embedded = read(track.lyricsPlain, QStringLiteral("embedded"));
+    if (embedded.synced)
     {
-        embedded.quelle = "embedded (synced)";
+        embedded.source = "embedded (synced)";
         return embedded;
     }
     // 2 — .lrc next to the song
-    Songtext lrcBeside =
+    Lyrics lrcBeside =
         readFile(beside + QStringLiteral(".lrc"), song.completeBaseName() + QStringLiteral(".lrc"));
-    if (lrcBeside.synchron) return lrcBeside;
+    if (lrcBeside.synced) return lrcBeside;
     // User folder (S87): the shared name `<Interpret> - <Titel>` applies
     // only if its duration matches this title (or is missing); otherwise
     // the file of this version `… [m-ss]`. Two versions of a song would
     // otherwise overwrite each other (finding by Patrik: "Gettin' Over"
     // on two albums, titles differing only in feat./Feat.).
-    const auto fromUserFolder = [&](const QString& extension) -> Songtext {
+    const auto fromUserFolder = [&](const QString& extension) -> Lyrics {
         for (const QString& naturalNote : {name, versionName(name, track)})
         {
-            Songtext s = readFile(userFolder + QLatin1Char('/') + naturalNote + extension,
+            Lyrics s = readFile(userFolder + QLatin1Char('/') + naturalNote + extension,
                                    QStringLiteral("user folder: ") + naturalNote + extension);
-            if (!s.leer() && lyricsFit(s, track)) return s;
+            if (!s.empty() && lyricsFit(s, track)) return s;
         }
         return {};
     };
     // 3 — .lrc in the user folder
-    Songtext lrcRemote;
+    Lyrics lrcRemote;
     if (!remote.isEmpty())
     {
         lrcRemote = fromUserFolder(QStringLiteral(".lrc"));
-        if (lrcRemote.synchron) return lrcRemote;
+        if (lrcRemote.synced) return lrcRemote;
     }
     // 4 — embedded unsynced
-    if (!embedded.leer()) return embedded;
+    if (!embedded.empty()) return embedded;
     // 5 — .txt next to the song, otherwise the .lrc there without time marks
-    Songtext txt =
+    Lyrics txt =
         readFile(beside + QStringLiteral(".txt"), song.completeBaseName() + QStringLiteral(".txt"));
-    if (!txt.leer()) return txt;
-    if (!lrcBeside.leer()) return lrcBeside;
+    if (!txt.empty()) return txt;
+    if (!lrcBeside.empty()) return lrcBeside;
     // 6 — .txt in the user folder, otherwise the .lrc there without time marks
     if (!remote.isEmpty())
     {
         txt = fromUserFolder(QStringLiteral(".txt"));
-        if (!txt.leer()) return txt;
-        if (!lrcRemote.leer()) return lrcRemote;
+        if (!txt.empty()) return txt;
+        if (!lrcRemote.empty()) return lrcRemote;
     }
     return {};
 }
 
-bool saveLyrics(const Songtext& text, const QString& filePath)
+bool saveLyrics(const Lyrics& text, const QString& filePath)
 {
-    if (filePath.isEmpty() || text.leer()) return false;
+    if (filePath.isEmpty() || text.empty()) return false;
     if (!QDir().mkpath(QFileInfo(filePath).absolutePath())) return false;
     QSaveFile f(filePath);
     if (!f.open(QIODevice::WriteOnly)) return false;
-    const std::string lrc = lumi::multieffect::lyrics::schreibeLrc(text);
+    const std::string lrc = lumi::multieffect::lyrics::writeLrc(text);
     f.write(lrc.data(), static_cast<qint64>(lrc.size()));
     return f.commit();
 }
@@ -196,11 +196,11 @@ LyricsAssignment assignLyrics(const TrackInfo& track, const QString& sourcePath,
                                   const QString& userFolder)
 {
     LyricsAssignment z;
-    const Songtext loaded = read(readText(sourcePath), QString());
-    if (loaded.leer()) return z;  // nothing readable: touch nothing
+    const Lyrics loaded = read(readText(sourcePath), QString());
+    if (loaded.empty()) return z;  // nothing readable: touch nothing
     const QString basis = lyricsUserBase(track, userFolder);
     if (basis.isEmpty() || track.filePath.isEmpty()) return z;
-    const QString extension = loaded.synchron ? QStringLiteral(".lrc") : QStringLiteral(".txt");
+    const QString extension = loaded.synced ? QStringLiteral(".lrc") : QStringLiteral(".txt");
     const QString target = basis + extension;
 
     // copy unchanged (header lines and encoding stay as they are);
@@ -213,15 +213,15 @@ LyricsAssignment assignLyrics(const TrackInfo& track, const QString& sourcePath,
     }
     // the earlier version with the other extension: remove it if LumiViz fetched
     // it (origin note) — the user's own file stays
-    const QString other = basis + (loaded.synchron ? QStringLiteral(".txt")
+    const QString other = basis + (loaded.synced ? QStringLiteral(".txt")
                                                      : QStringLiteral(".lrc"));
-    if (QFile::exists(other) && !read(readText(other), QString()).herkunft.empty())
+    if (QFile::exists(other) && !read(readText(other), QString()).origin.empty())
         QFile::remove(other);
 
     z.ok = true;
     z.target = QFileInfo(target).absoluteFilePath();
     z.valid = findLyrics(track, userFolder);
-    z.covered = QString::fromStdString(z.valid.datei) != z.target;
+    z.covered = QString::fromStdString(z.valid.file) != z.target;
     return z;
 }
 

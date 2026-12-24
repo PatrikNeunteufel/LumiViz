@@ -55,69 +55,69 @@ namespace lumi::multieffect::lyrics
 {
 
 /// Wer eine Zeile singt (Duette).
-enum class Stimme : std::uint8_t
+enum class Voice : std::uint8_t
 {
-    Keine,  ///< keine Marke im Text
-    Eins,
-    Zwei,
-    Beide
+    None,  ///< keine Marke im Text
+    One,
+    Two,
+    Both
 };
 
 /// Ein Wort mit eigener Zeit (erweitertes LRC, SYLT). `text` traegt seine
 /// Leerzeichen — die Worte einer Zeile aneinandergereiht ergeben `Zeile::text`.
-struct Wort
+struct Word
 {
-    std::int64_t zeitMs = 0;
+    std::int64_t timeMs = 0;
     std::string text;
 
-    [[nodiscard]] bool operator==(const Wort&) const = default;
+    [[nodiscard]] bool operator==(const Word&) const = default;
 };
 
-struct Zeile
+struct Row
 {
-    std::int64_t zeitMs = -1;  ///< Beginn in ms; -1 = ohne Zeit (unsynchron)
+    std::int64_t timeMs = -1;  ///< Beginn in ms; -1 = ohne Zeit (unsynchron)
     std::string text;          ///< leer = Pause/Leerzeile
-    Stimme stimme = Stimme::Keine;
-    std::vector<Wort> worte;   ///< leer = keine Wort-Zeiten
+    Voice voice = Voice::None;
+    std::vector<Word> words;   ///< leer = keine Wort-Zeiten
 
-    [[nodiscard]] bool operator==(const Zeile&) const = default;
+    [[nodiscard]] bool operator==(const Row&) const = default;
 };
 
-struct Songtext
+struct Lyrics
 {
-    std::vector<Zeile> zeilen;
-    bool synchron = false;       ///< mindestens eine Zeile traegt eine Zeit
-    std::int64_t versatzMs = 0;  ///< `[offset:]` — positiv = Text frueher
-    std::string quelle;          ///< Herkunft fuer die Anzeige ("file.lrc", "embedded" …)
+    std::vector<Row> rows;
+    bool synced = false;       ///< mindestens eine Zeile traegt eine Zeit
+    std::int64_t offsetMs = 0;  ///< `[offset:]` — positiv = Text frueher
+    std::string source;          ///< Herkunft fuer die Anzeige ("file.lrc", "embedded" …)
     /// Herkunft eines aus dem Netz geholten Texts, wie sie in der Datei steht
     /// (Kopfzeile `[source:…]`, Entscheid Patrik S86): Dienst, Kennung des
     /// Eintrags, Datum — z. B. "LRCLIB id 3396226, fetched 2026-10-01". Leer =
     /// kein Vermerk (selbst angelegt, eingebettet).
-    std::string herkunft;
+    std::string origin;
     /// Dauer des Titels, fuer den der Text gilt (LRC-Kopfzeile `[length:mm:ss]`),
     /// 0 = nicht angegeben. S87: zwei Fassungen eines Songs tragen im
     /// Benutzerordner denselben Namen `<Interpret> - <Titel>` — die Dauer
     /// haelt sie auseinander (`audio/SongtextQuelle`).
-    std::int64_t laengeMs = 0;
+    std::int64_t lengthMs = 0;
     /// Absoluter Pfad der Datei, aus der der Text stammt; leer = eingebettet
     /// oder ohne Datei. Fuer „Ordner oeffnen" im Editor des Lyrics-Knotens.
-    std::string datei;
+    std::string file;
 
-    [[nodiscard]] bool leer() const { return zeilen.empty(); }
-    [[nodiscard]] bool operator==(const Songtext&) const = default;
+    [[nodiscard]] bool empty() const { return rows.empty(); }
+    [[nodiscard]] bool operator==(const Lyrics&) const = default;
 };
 
 /// Stand eines Online-Abrufs fuer den laufenden Titel (S87). Steht beim
 /// Modell, weil ihn der Abruf (`audio/SongtextOnline`) setzt und die
 /// Oberflaeche ihn zeigt — beide kennen sonst nur dieses Modell.
-enum class Abruf : std::uint8_t
+enum class Fetch : std::uint8_t
 {
-    Ruhe,           ///< es wird nicht gefragt (lokal gefunden, abgeschaltet, Angaben fehlen)
-    Laedt,          ///< Anfrage unterwegs
-    Wartet,         ///< der Dienst bat um Geduld — die Wiederholung ist angesetzt
-    Gefunden,       ///< Text da
-    NichtGefunden,  ///< der Dienst kennt den Titel nicht oder fuehrt ihn ohne Text
-    Fehlgeschlagen  ///< kein Netz, Fehler, oder nach allen Wiederholungen aufgegeben
+    Idle,           ///< es wird nicht gefragt (lokal gefunden, abgeschaltet, Angaben fehlen)
+    Loading,          ///< Anfrage unterwegs
+    Waiting,         ///< der Dienst bat um Geduld — die Wiederholung ist angesetzt
+    Found,       ///< Text da
+    NotFound,  ///< der Dienst kennt den Titel nicht oder fuehrt ihn ohne Text
+    Failed  ///< kein Netz, Fehler, oder nach allen Wiederholungen aufgegeben
 };
 
 namespace detail
@@ -132,39 +132,39 @@ inline std::string_view trim(std::string_view s)
 }
 
 /// "mm:ss", "mm:ss.xx", "mm:ss.xxx", "mm:ss:xx" -> ms; -1 = keine Zeit.
-inline std::int64_t zeit(std::string_view s)
+inline std::int64_t time(std::string_view s)
 {
     std::size_t i = 0;
-    const auto zahl = [&](std::int64_t& out, int& stellen) {
+    const auto number = [&](std::int64_t& out, int& positions) {
         out = 0;
-        stellen = 0;
+        positions = 0;
         while (i < s.size() && std::isdigit(static_cast<unsigned char>(s[i])))
         {
             out = out * 10 + (s[i] - '0');
             ++i;
-            ++stellen;
+            ++positions;
         }
-        return stellen > 0;
+        return positions > 0;
     };
-    std::int64_t min = 0, sek = 0, bruch = 0;
+    std::int64_t min = 0, seconds = 0, fraction = 0;
     int n = 0;
-    if (!zahl(min, n)) return -1;
+    if (!number(min, n)) return -1;
     if (i >= s.size() || s[i] != ':') return -1;
     ++i;
-    if (!zahl(sek, n) || sek > 59) return -1;
-    std::int64_t ms = (min * 60 + sek) * 1000;
+    if (!number(seconds, n) || seconds > 59) return -1;
+    std::int64_t ms = (min * 60 + seconds) * 1000;
     if (i < s.size() && (s[i] == '.' || s[i] == ':'))
     {
         ++i;
-        if (!zahl(bruch, n)) return -1;
-        for (; n < 3; ++n) bruch *= 10;  // "5" = 500 ms, "05" = 50 ms
-        for (; n > 3; --n) bruch /= 10;
-        ms += bruch;
+        if (!number(fraction, n)) return -1;
+        for (; n < 3; ++n) fraction *= 10;  // "5" = 500 ms, "05" = 50 ms
+        for (; n > 3; --n) fraction /= 10;
+        ms += fraction;
     }
     return i == s.size() ? ms : -1;
 }
 
-inline std::string zeitText(std::int64_t ms)
+inline std::string timeText(std::int64_t ms)
 {
     if (ms < 0) ms = 0;
     char buf[32];
@@ -175,69 +175,69 @@ inline std::string zeitText(std::int64_t ms)
 }
 
 /// Stimm-Marke am Anfang von `s` abtrennen; false = keine.
-inline bool stimmMarke(std::string_view& s, Stimme& out)
+inline bool voiceMarker(std::string_view& s, Voice& out)
 {
-    struct Marke
+    struct Marker
     {
         std::string_view text;
-        Stimme stimme;
+        Voice voice;
     };
-    static constexpr Marke kMarken[] = {
-        {"v1+v2:", Stimme::Beide}, {"v1:", Stimme::Eins}, {"v2:", Stimme::Zwei},
-        {"M:", Stimme::Eins},      {"F:", Stimme::Zwei},  {"D:", Stimme::Beide}};
-    for (const Marke& m : kMarken)
+    static constexpr Marker kMarkers[] = {
+        {"v1+v2:", Voice::Both}, {"v1:", Voice::One}, {"v2:", Voice::Two},
+        {"M:", Voice::One},      {"F:", Voice::Two},  {"D:", Voice::Both}};
+    for (const Marker& m : kMarkers)
     {
         if (s.size() < m.text.size()) continue;
-        bool gleich = true;
-        for (std::size_t k = 0; k < m.text.size() && gleich; ++k)
-            gleich = std::tolower(static_cast<unsigned char>(s[k])) ==
+        bool same = true;
+        for (std::size_t k = 0; k < m.text.size() && same; ++k)
+            same = std::tolower(static_cast<unsigned char>(s[k])) ==
                      std::tolower(static_cast<unsigned char>(m.text[k]));
-        if (!gleich) continue;
+        if (!same) continue;
         s.remove_prefix(m.text.size());
         s = trim(s);
-        out = m.stimme;
+        out = m.voice;
         return true;
     }
     return false;
 }
 
 /// Text mit Wort-Zeitmarken `<mm:ss.xx>` in Klartext + Worte zerlegen.
-inline void worte(std::string_view roh, std::int64_t zeilenZeit, Zeile& z)
+inline void words(std::string_view raw, std::int64_t lineTime, Row& z)
 {
-    std::string klar;
-    std::vector<Wort> liste;
-    std::int64_t laufend = zeilenZeit;
-    std::string stueck;
-    bool marken = false;
-    const auto ablegen = [&] {
-        if (stueck.empty()) return;
-        liste.push_back({laufend, stueck});
-        klar += stueck;
-        stueck.clear();
+    std::string plain;
+    std::vector<Word> list;
+    std::int64_t running = lineTime;
+    std::string piece;
+    bool markers = false;
+    const auto storeLine = [&] {
+        if (piece.empty()) return;
+        list.push_back({running, piece});
+        plain += piece;
+        piece.clear();
     };
-    for (std::size_t i = 0; i < roh.size();)
+    for (std::size_t i = 0; i < raw.size();)
     {
-        if (roh[i] == '<')
+        if (raw[i] == '<')
         {
-            const std::size_t zu = roh.find('>', i + 1);
+            const std::size_t zu = raw.find('>', i + 1);
             if (zu != std::string_view::npos)
             {
-                const std::int64_t t = zeit(roh.substr(i + 1, zu - i - 1));
+                const std::int64_t t = time(raw.substr(i + 1, zu - i - 1));
                 if (t >= 0)
                 {
-                    ablegen();
-                    laufend = t;
-                    marken = true;
+                    storeLine();
+                    running = t;
+                    markers = true;
                     i = zu + 1;
                     continue;
                 }
             }
         }
-        stueck += roh[i++];
+        piece += raw[i++];
     }
-    ablegen();
-    z.text = std::string(trim(klar));
-    if (marken) z.worte = std::move(liste);
+    storeLine();
+    z.text = std::string(trim(plain));
+    if (markers) z.words = std::move(list);
 }
 }  // namespace detail
 
@@ -246,133 +246,133 @@ inline void worte(std::string_view roh, std::int64_t zeilenZeit, Zeile& z)
  * Ergebnis unsynchron: jede Textzeile wird eine `Zeile` ohne Zeit (Leerzeilen
  * bleiben als Strophentrenner erhalten, am Anfang und Ende entfallen sie).
  */
-[[nodiscard]] inline Songtext leseLrc(std::string_view text)
+[[nodiscard]] inline Lyrics readLrc(std::string_view text)
 {
-    Songtext out;
-    std::vector<Zeile> ohneZeit;
-    Stimme stimme = Stimme::Keine;
+    Lyrics out;
+    std::vector<Row> withoutTime;
+    Voice voice = Voice::None;
     if (text.substr(0, 3) == "\xEF\xBB\xBF") text.remove_prefix(3);  // UTF-8-BOM
 
     std::size_t pos = 0;
     while (pos <= text.size())
     {
-        std::size_t ende = text.find('\n', pos);
-        if (ende == std::string_view::npos) ende = text.size();
-        std::string_view zeile = detail::trim(text.substr(pos, ende - pos));
-        pos = ende + 1;
+        std::size_t end = text.find('\n', pos);
+        if (end == std::string_view::npos) end = text.size();
+        std::string_view row = detail::trim(text.substr(pos, end - pos));
+        pos = end + 1;
 
         // fuehrende [..]-Marken: Zeiten sammeln, Kopfzeilen auswerten
-        std::vector<std::int64_t> zeiten;
-        bool kopf = false;
-        while (!zeile.empty() && zeile.front() == '[')
+        std::vector<std::int64_t> times;
+        bool header = false;
+        while (!row.empty() && row.front() == '[')
         {
-            const std::size_t zu = zeile.find(']');
+            const std::size_t zu = row.find(']');
             if (zu == std::string_view::npos) break;
-            const std::string_view innen = zeile.substr(1, zu - 1);
-            const std::int64_t t = detail::zeit(innen);
+            const std::string_view inner = row.substr(1, zu - 1);
+            const std::int64_t t = detail::time(inner);
             if (t >= 0)
             {
-                zeiten.push_back(t);
+                times.push_back(t);
             }
             else
             {
-                const std::size_t dp = innen.find(':');
+                const std::size_t dp = inner.find(':');
                 if (dp == std::string_view::npos) break;  // "[Refrain]" ist Text
-                std::string name(innen.substr(0, dp));
+                std::string name(inner.substr(0, dp));
                 for (char& c : name)
                     c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
-                bool nurBuchstaben = !name.empty();
+                bool lettersOnly = !name.empty();
                 for (const char c : name)
-                    nurBuchstaben =
-                        nurBuchstaben && std::isalpha(static_cast<unsigned char>(c)) != 0;
-                if (!nurBuchstaben) break;
-                kopf = true;
+                    lettersOnly =
+                        lettersOnly && std::isalpha(static_cast<unsigned char>(c)) != 0;
+                if (!lettersOnly) break;
+                header = true;
                 if (name == "offset")
                 {
-                    const std::string wert(detail::trim(innen.substr(dp + 1)));
-                    out.versatzMs = std::atoll(wert.c_str());
+                    const std::string value(detail::trim(inner.substr(dp + 1)));
+                    out.offsetMs = std::atoll(value.c_str());
                 }
                 else if (name == "source")
                 {
-                    out.herkunft = std::string(detail::trim(innen.substr(dp + 1)));
+                    out.origin = std::string(detail::trim(inner.substr(dp + 1)));
                 }
                 else if (name == "length")
                 {
-                    out.laengeMs = std::max<std::int64_t>(
-                        0, detail::zeit(detail::trim(innen.substr(dp + 1))));
+                    out.lengthMs = std::max<std::int64_t>(
+                        0, detail::time(detail::trim(inner.substr(dp + 1))));
                 }
             }
-            zeile = detail::trim(zeile.substr(zu + 1));
+            row = detail::trim(row.substr(zu + 1));
         }
-        if (kopf && zeiten.empty() && zeile.empty()) continue;  // reine Kopfzeile
+        if (header && times.empty() && row.empty()) continue;  // reine Kopfzeile
 
-        Stimme hier = stimme;
-        if (detail::stimmMarke(zeile, hier)) stimme = hier;
+        Voice here = voice;
+        if (detail::voiceMarker(row, here)) voice = here;
 
-        if (zeiten.empty())
+        if (times.empty())
         {
-            Zeile z;
-            z.stimme = stimme;
-            detail::worte(zeile, -1, z);
-            z.worte.clear();  // Wort-Zeiten ohne Zeilen-Zeit sind wertlos
-            ohneZeit.push_back(std::move(z));
+            Row z;
+            z.voice = voice;
+            detail::words(row, -1, z);
+            z.words.clear();  // Wort-Zeiten ohne Zeilen-Zeit sind wertlos
+            withoutTime.push_back(std::move(z));
             continue;
         }
-        for (const std::int64_t t : zeiten)
+        for (const std::int64_t t : times)
         {
-            Zeile z;
-            z.zeitMs = t;
-            z.stimme = stimme;
-            detail::worte(zeile, t, z);
-            out.zeilen.push_back(std::move(z));
+            Row z;
+            z.timeMs = t;
+            z.voice = voice;
+            detail::words(row, t, z);
+            out.rows.push_back(std::move(z));
         }
     }
 
-    if (!out.zeilen.empty())
+    if (!out.rows.empty())
     {
-        out.synchron = true;
-        std::stable_sort(out.zeilen.begin(), out.zeilen.end(),
-                         [](const Zeile& a, const Zeile& b) { return a.zeitMs < b.zeitMs; });
+        out.synced = true;
+        std::stable_sort(out.rows.begin(), out.rows.end(),
+                         [](const Row& a, const Row& b) { return a.timeMs < b.timeMs; });
         return out;
     }
     // unsynchron: Leerzeilen am Rand weg, innen als Strophentrenner behalten
-    while (!ohneZeit.empty() && ohneZeit.front().text.empty()) ohneZeit.erase(ohneZeit.begin());
-    while (!ohneZeit.empty() && ohneZeit.back().text.empty()) ohneZeit.pop_back();
-    out.zeilen = std::move(ohneZeit);
+    while (!withoutTime.empty() && withoutTime.front().text.empty()) withoutTime.erase(withoutTime.begin());
+    while (!withoutTime.empty() && withoutTime.back().text.empty()) withoutTime.pop_back();
+    out.rows = std::move(withoutTime);
     return out;
 }
 
 /// Als LRC schreiben (UTF-8). Zeilen ohne Zeit gehen als blosser Text hinaus.
-[[nodiscard]] inline std::string schreibeLrc(const Songtext& s)
+[[nodiscard]] inline std::string writeLrc(const Lyrics& s)
 {
     std::string out;
     // Herkunftsvermerk zuerst — Kopfzeilen, die kein Leser als Text zeigt
-    if (!s.herkunft.empty()) out += "[re:LumiViz]\n[source:" + s.herkunft + "]\n";
-    if (s.laengeMs > 0) out += "[length:" + detail::zeitText(s.laengeMs) + "]\n";
-    if (s.versatzMs != 0) out += "[offset:" + std::to_string(s.versatzMs) + "]\n";
-    Stimme zuletzt = Stimme::Keine;
-    for (const Zeile& z : s.zeilen)
+    if (!s.origin.empty()) out += "[re:LumiViz]\n[source:" + s.origin + "]\n";
+    if (s.lengthMs > 0) out += "[length:" + detail::timeText(s.lengthMs) + "]\n";
+    if (s.offsetMs != 0) out += "[offset:" + std::to_string(s.offsetMs) + "]\n";
+    Voice mostRecent = Voice::None;
+    for (const Row& z : s.rows)
     {
-        if (z.zeitMs >= 0) out += "[" + detail::zeitText(z.zeitMs) + "]";
-        if (z.stimme != zuletzt && z.stimme != Stimme::Keine)
+        if (z.timeMs >= 0) out += "[" + detail::timeText(z.timeMs) + "]";
+        if (z.voice != mostRecent && z.voice != Voice::None)
         {
-            out += z.stimme == Stimme::Eins   ? "v1: "
-                   : z.stimme == Stimme::Zwei ? "v2: "
+            out += z.voice == Voice::One   ? "v1: "
+                   : z.voice == Voice::Two ? "v2: "
                                               : "v1+v2: ";
-            zuletzt = z.stimme;
+            mostRecent = z.voice;
         }
-        if (z.worte.empty() || z.zeitMs < 0)
+        if (z.words.empty() || z.timeMs < 0)
         {
             out += z.text;
         }
         else
         {
-            for (std::size_t i = 0; i < z.worte.size(); ++i)
+            for (std::size_t i = 0; i < z.words.size(); ++i)
             {
                 // das erste Wort traegt die Zeilen-Zeit — keine doppelte Marke
-                if (i > 0 || z.worte[i].zeitMs != z.zeitMs)
-                    out += "<" + detail::zeitText(z.worte[i].zeitMs) + ">";
-                out += z.worte[i].text;
+                if (i > 0 || z.words[i].timeMs != z.timeMs)
+                    out += "<" + detail::timeText(z.words[i].timeMs) + ">";
+                out += z.words[i].text;
             }
         }
         out += "\n";
@@ -382,53 +382,53 @@ inline void worte(std::string_view roh, std::int64_t zeilenZeit, Zeile& z)
 
 /// Index der laufenden Zeile bei Abspielposition `posMs`; -1 = vor der ersten
 /// oder Text unsynchron. Der LRC-Versatz ist eingerechnet.
-[[nodiscard]] inline int zeileBei(const Songtext& s, std::int64_t posMs)
+[[nodiscard]] inline int lineAt(const Lyrics& s, std::int64_t posMs)
 {
-    if (!s.synchron) return -1;
-    const std::int64_t t = posMs + s.versatzMs;
+    if (!s.synced) return -1;
+    const std::int64_t t = posMs + s.offsetMs;
     int idx = -1;
     int lo = 0;
-    int hi = static_cast<int>(s.zeilen.size()) - 1;
+    int hi = static_cast<int>(s.rows.size()) - 1;
     while (lo <= hi)
     {
-        const int mitte = (lo + hi) / 2;
-        if (s.zeilen[static_cast<std::size_t>(mitte)].zeitMs <= t)
+        const int center = (lo + hi) / 2;
+        if (s.rows[static_cast<std::size_t>(center)].timeMs <= t)
         {
-            idx = mitte;
-            lo = mitte + 1;
+            idx = center;
+            lo = center + 1;
         }
         else
         {
-            hi = mitte - 1;
+            hi = center - 1;
         }
     }
     return idx;
 }
 
 /// Wie viele Worte der Zeile bei `posMs` schon gesungen sind (0..worte.size()).
-[[nodiscard]] inline int worteBei(const Songtext& s, const Zeile& z, std::int64_t posMs)
+[[nodiscard]] inline int wordsAt(const Lyrics& s, const Row& z, std::int64_t posMs)
 {
-    const std::int64_t t = posMs + s.versatzMs;
+    const std::int64_t t = posMs + s.offsetMs;
     int n = 0;
-    for (const Wort& w : z.worte)
+    for (const Word& w : z.words)
     {
-        if (w.zeitMs <= t) ++n;
+        if (w.timeMs <= t) ++n;
     }
     return n;
 }
 
 /// Zahl der Worte einer Zeile (S90): mit Wort-Zeiten die Zahl der Wort-
 /// Eintraege, sonst die durch Leerraum getrennten Stuecke des Texts.
-[[nodiscard]] inline int wortAnzahl(const Zeile& z)
+[[nodiscard]] inline int wordCount(const Row& z)
 {
-    if (!z.worte.empty()) return static_cast<int>(z.worte.size());
+    if (!z.words.empty()) return static_cast<int>(z.words.size());
     int n = 0;
-    bool imWort = false;
+    bool inWord = false;
     for (const char c : z.text)
     {
-        const bool leer = c == ' ' || c == '\t';
-        if (!leer && !imWort) ++n;
-        imWort = !leer;
+        const bool empty = c == ' ' || c == '\t';
+        if (!empty && !inWord) ++n;
+        inWord = !empty;
     }
     return n;
 }
@@ -437,31 +437,31 @@ inline void worte(std::string_view roh, std::int64_t zeilenZeit, Zeile& z)
 /// ergeben (S90): mit Wort-Zeiten die Wort-Eintraege, sonst am Leerraum
 /// getrennt — jedes Wort traegt den Leerraum, der ihm folgt (das erste auch
 /// den davor).
-[[nodiscard]] inline std::vector<std::string> wortStuecke(const Zeile& z)
+[[nodiscard]] inline std::vector<std::string> wordPieces(const Row& z)
 {
     std::vector<std::string> out;
-    if (!z.worte.empty())
+    if (!z.words.empty())
     {
-        for (const Wort& w : z.worte) out.push_back(w.text);
+        for (const Word& w : z.words) out.push_back(w.text);
         return out;
     }
-    std::string stueck;
-    bool imWort = false;
-    bool leerNachWort = false;
+    std::string piece;
+    bool inWord = false;
+    bool blankAfterWord = false;
     for (const char c : z.text)
     {
-        const bool leer = c == ' ' || c == '\t';
-        if (!leer && leerNachWort)  // ein neues Wort beginnt: das vorige ablegen
+        const bool empty = c == ' ' || c == '\t';
+        if (!empty && blankAfterWord)  // ein neues Wort beginnt: das vorige ablegen
         {
-            out.push_back(stueck);
-            stueck.clear();
-            leerNachWort = false;
+            out.push_back(piece);
+            piece.clear();
+            blankAfterWord = false;
         }
-        stueck += c;
-        if (!leer) imWort = true;
-        else if (imWort) leerNachWort = true;
+        piece += c;
+        if (!empty) inWord = true;
+        else if (inWord) blankAfterWord = true;
     }
-    if (imWort) out.push_back(stueck);
+    if (inWord) out.push_back(piece);
     return out;
 }
 

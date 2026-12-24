@@ -94,23 +94,23 @@ const char* frameModeToString(FrameMode mode)
  * Werte bleiben liegen (kein Loeschen): faellt jemand auf eine aeltere
  * Fassung zurueck, findet er sie unveraendert vor.
  */
-void migriereAlteEinstellungen()
+void migrateOldSettings()
 {
-    QSettings neu;
-    if (!neu.allKeys().isEmpty()) return;  // schon eingerichtet — nichts tun
+    QSettings fresh;
+    if (!fresh.allKeys().isEmpty()) return;  // schon eingerichtet — nichts tun
 
-    QSettings alt(QStringLiteral("MyViz Project"), QStringLiteral("MyViz"));
-    const QStringList schluessel = alt.allKeys();
-    if (schluessel.isEmpty()) return;  // Neuinstallation — nichts zu holen
+    QSettings old(QStringLiteral("MyViz Project"), QStringLiteral("MyViz"));
+    const QStringList key = old.allKeys();
+    if (key.isEmpty()) return;  // Neuinstallation — nichts zu holen
 
-    for (const QString& k : schluessel)
+    for (const QString& k : key)
     {
-        neu.setValue(k, alt.value(k));
+        fresh.setValue(k, old.value(k));
     }
-    neu.sync();
+    fresh.sync();
 
     BasicLogger::logInfo("Einstellungen aus der MyViz-Zeit uebernommen: " +
-                         std::to_string(schluessel.size()) + " Schluessel");
+                         std::to_string(key.size()) + " Schluessel");
 }
 
 } // anonymous namespace
@@ -138,7 +138,7 @@ struct Application::Impl
     std::unique_ptr<MainWindow> pMainWindow;
     QTimer* pFrameTimer{nullptr};  // Owned by QApplication (parent-child)
     /// S101: Sperre und Kanal der einen laufenden App; leer mit `--new-instance`
-    std::unique_ptr<lumi::core::SingleInstance> pInstanz;
+    std::unique_ptr<lumi::core::SingleInstance> pInstance;
     bool handedOver{false};  ///< S101: dieser Start hat an die laufende App abgegeben
 
     // -------------------------------------------------------------------------
@@ -355,8 +355,8 @@ bool Application::init(int argc, char* argv[])
     // endet hier. VOR allem, was Einstellungen, Ton oder das Fenster anfasst.
     // `--new-instance` startet bewusst eine weitere App.
     {
-        const QStringList argumente = QCoreApplication::arguments();
-        if (lumi::core::SingleInstance::newInstanceRequested(argumente))
+        const QStringList arguments = QCoreApplication::arguments();
+        if (lumi::core::SingleInstance::newInstanceRequested(arguments))
         {
             BasicLogger::logInfo("Single instance: --new-instance given, starting a further app");
         }
@@ -368,7 +368,7 @@ bool Application::init(int argc, char* argv[])
             // Patrik LV-5: a): mit `--testing` gibt dieser Start nichts an eine
             // laufende App ab — sie haette die Sichttest-Steuerung nicht
             // geladen. Er sagt es und endet mit Rueckgabe 1.
-            if (lumi::sichttest::requested(argumente))
+            if (lumi::sichttest::requested(arguments))
             {
                 QLockFile probe(lumi::core::SingleInstance::lockFile(name));
                 probe.setStaleLockTime(0);  // verwaist = der Prozess lebt nicht mehr
@@ -383,15 +383,15 @@ bool Application::init(int argc, char* argv[])
                 }
                 probe.unlock();
             }
-            m_impl->pInstanz = std::make_unique<lumi::core::SingleInstance>();
-            const QString datei = lumi::ui::startupfile::fromArguments(argumente);
-            switch (m_impl->pInstanz->start(name, datei))
+            m_impl->pInstance = std::make_unique<lumi::core::SingleInstance>();
+            const QString file = lumi::ui::startupfile::fromArguments(arguments);
+            switch (m_impl->pInstance->start(name, file))
             {
                 case lumi::core::SingleInstance::Role::HandedOver:
                     BasicLogger::logInfo("Single instance: LumiViz is already running — handed over" +
-                                         (datei.isEmpty() ? std::string(" (no file)")
-                                                          : ": " + datei.toStdString()));
-                    m_impl->pInstanz.reset();
+                                         (file.isEmpty() ? std::string(" (no file)")
+                                                          : ": " + file.toStdString()));
+                    m_impl->pInstance.reset();
                     m_impl->handedOver = true;
                     return false;
                 case lumi::core::SingleInstance::Role::Alone:
@@ -411,7 +411,7 @@ bool Application::init(int argc, char* argv[])
     // Schritt stuende jeder bestehende Nutzer vor einer nackten App:
     // Fensteranordnung, Hotkeys, GPU-Wahl, zuletzt geladenes Preset — alles
     // scheinbar weg, obwohl es nur nebenan liegt.
-    migriereAlteEinstellungen();
+    migrateOldSettings();
 
     // -------------------------------------------------------------------------
     // Initialize User Presets Directory
@@ -434,10 +434,10 @@ bool Application::init(int argc, char* argv[])
 
     // Karaoke-Ebene (KE2): die laufende Ebene des Benutzers; benannte
     // Karaoke-Presets (.lvkar) liegen im selben Ordner
-    MultiEffectVisualizer::setKaraokeAblage(appData + QStringLiteral("/karaoke/current.lvkar"));
+    MultiEffectVisualizer::setKaraokeStore(appData + QStringLiteral("/karaoke/current.lvkar"));
     // Mischart/Staerke der Ebene aus den Einstellungen bis S88 einmal in die
     // Ablage uebernehmen — VOR dem Fenster, dessen Visualizer sie laedt
-    if (MultiEffectVisualizer::uebernehmeAlteKaraokeMischung())
+    if (MultiEffectVisualizer::applyOldKaraokeMix())
         BasicLogger::logInfo("Karaoke: blend settings moved into the karaoke layer file");
 
     // -------------------------------------------------------------------------
@@ -450,8 +450,8 @@ bool Application::init(int argc, char* argv[])
     m_impl->pMainWindow->show();
 
     // S101: gibt ein weiterer Start seine Datei ab, oeffnet sie das Hauptfenster
-    if (m_impl->pInstanz != nullptr)
-        QObject::connect(m_impl->pInstanz.get(), &lumi::core::SingleInstance::fileHandedOver,
+    if (m_impl->pInstance != nullptr)
+        QObject::connect(m_impl->pInstance.get(), &lumi::core::SingleInstance::fileHandedOver,
                          m_impl->pMainWindow.get(), &MainWindow::openHandedOverFile);
 
     // -------------------------------------------------------------------------
@@ -593,7 +593,7 @@ void Application::shutdown()
     // verhinderte das Prozessende — der LiveVideoFeed arbeitet jetzt per
     // Vorgabe auf dem Main-Thread (s. dort, sowie Lebenszyklus-Vertrag 6.6).
 
-    m_impl->pInstanz.reset();  // S101: Sperre frei, Kanal zu — vor der QApplication
+    m_impl->pInstance.reset();  // S101: Sperre frei, Kanal zu — vor der QApplication
 
     BasicLogger::logDebug("Destroying QApplication...");
     m_impl->pQtApp.reset();

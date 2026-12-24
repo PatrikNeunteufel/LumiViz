@@ -209,17 +209,17 @@ TEST_CASE("XY Scope Knoten: die Datei — Vorgaben, Hin und Zurueck, Grenzen, di
     }
 
     // --- die Feldtabelle: eigener Skript-Host, jeder Regler mit Zahl ist Skriptvariable
-    const feldtabelle::Typ* typ = feldtabelle::typ(EffectParams{XyScopeParams{}});
+    const fieldtable::Type* typ = fieldtable::type(EffectParams{XyScopeParams{}});
     REQUIRE(typ != nullptr);
-    CHECK(typ->traeger == feldtabelle::Traeger::EigenerHost);
+    CHECK(typ->carrier == fieldtable::Carrier::OwnHost);
     for (const char* name : {"gain", "drawmode", "linewidth", "rotate45", "xshift", "yshift", "size", "colorsource", "lineblend"})
     {
         CAPTURE(name);
-        const bool da = std::any_of(typ->felder.begin(), typ->felder.end(),
-                                    [name](const feldtabelle::Feld& f) { return f.name == name; });
+        const bool da = std::any_of(typ->fields.begin(), typ->fields.end(),
+                                    [name](const fieldtable::Field& f) { return f.name == name; });
         CHECK(da);
     }
-    for (const feldtabelle::Feld& f : typ->felder) CHECK(f.klasse == feldtabelle::Klasse::Live);
+    for (const fieldtable::Field& f : typ->fields) CHECK(f.fieldClass == fieldtable::FieldClass::Live);
 }
 
 TEST_CASE("XY Scope Knoten im Bild: links gegen rechts — Gain, Rotate 45, Draw, Farbe, Lage, die Skriptfelder")

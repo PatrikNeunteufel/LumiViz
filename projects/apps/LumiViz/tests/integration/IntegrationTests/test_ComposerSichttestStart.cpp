@@ -665,13 +665,13 @@ TEST_SUITE("ComposerSichttestStart")
         CHECK(aktion::showPanel(mit("name", lauf.panel.panelTitle())).text.contains(QStringLiteral("not docked")));
 
         // --- Karaoke on: der Schalter der App
-        const bool vorher = MultiEffectVisualizer::karaokeEbene();
+        const bool vorher = MultiEffectVisualizer::karaokeLayer();
         CHECK(aktion::karaoke(lauf.widget, wert("an")).status == Result::Status::Ok);
-        CHECK(MultiEffectVisualizer::karaokeEbene());
+        CHECK(MultiEffectVisualizer::karaokeLayer());
         CHECK(aktion::karaoke(lauf.widget, wert("aus")).status == Result::Status::Ok);
-        CHECK_FALSE(MultiEffectVisualizer::karaokeEbene());
+        CHECK_FALSE(MultiEffectVisualizer::karaokeLayer());
         CHECK(aktion::karaoke(lauf.widget, QJsonObject{}).status == Result::Status::Invalid);
-        MultiEffectVisualizer::setKaraokeEbene(vorher);
+        MultiEffectVisualizer::setKaraokeLayer(vorher);
 
         // --- karaoke_laden: die Datei fehlt; und das Fenster dieses Tests zeigt nicht „Multi Effect"
         CHECK(aktion::loadKaraoke(lauf.widget, root(), QJsonObject{}).status == Result::Status::Invalid);
@@ -840,19 +840,19 @@ TEST_SUITE("ComposerSichttestStart")
         // Die Ablage der laufenden Ebene in einen eigenen Ordner — nie die der App
         QTemporaryDir dir;
         REQUIRE(dir.isValid());
-        const QString ablageVorher = MultiEffectVisualizer::karaokeAblage();
-        const bool ebeneVorher = MultiEffectVisualizer::karaokeEbene();
+        const QString ablageVorher = MultiEffectVisualizer::karaokeStore();
+        const bool ebeneVorher = MultiEffectVisualizer::karaokeLayer();
         const QString ablage = dir.filePath(QStringLiteral("laufend.lvkar"));
-        MultiEffectVisualizer::setKaraokeAblage(ablage);
-        MultiEffectVisualizer::setKaraokeEbene(false);
+        MultiEffectVisualizer::setKaraokeStore(ablage);
+        MultiEffectVisualizer::setKaraokeLayer(false);
         struct Zurueck
         {
             QString ablage;
             bool ebene;
             ~Zurueck()
             {
-                MultiEffectVisualizer::setKaraokeAblage(ablage);
-                MultiEffectVisualizer::setKaraokeEbene(ebene);
+                MultiEffectVisualizer::setKaraokeStore(ablage);
+                MultiEffectVisualizer::setKaraokeLayer(ebene);
             }
         } zurueck{ablageVorher, ebeneVorher};
 
@@ -867,7 +867,7 @@ TEST_SUITE("ComposerSichttestStart")
         REQUIRE(host != nullptr);
         const auto knoten = [&] {
             QMutexLocker halt(&lauf.widget.renderMutex());
-            return host->karaokeKette().children.size();
+            return host->karaokeChain().children.size();
         };
         const std::size_t leer = knoten();
 
@@ -877,11 +877,11 @@ TEST_SUITE("ComposerSichttestStart")
         CHECK_MESSAGE(geladen.status == Result::Status::Ok, geladen.text.toStdString());
         CAPTURE(leer);
         CHECK(knoten() > 0);                              // die Ebene traegt jetzt das Preset
-        CHECK(MultiEffectVisualizer::karaokeEbene());     // und ist eingeschaltet
+        CHECK(MultiEffectVisualizer::karaokeLayer());     // und ist eingeschaltet
         CHECK(QFileInfo::exists(ablage));                 // die Ablage ist die des Tests
         // wiederholbar: ein zweites Mal ist auch erledigt, die Ebene bleibt an
         CHECK(aktion::loadKaraoke(lauf.widget, root(), preset).status == Result::Status::Ok);
-        CHECK(MultiEffectVisualizer::karaokeEbene());
+        CHECK(MultiEffectVisualizer::karaokeLayer());
         // eine Datei, die kein Karaoke-Preset ist: gescheitert, mit dem Namen in der Antwort
         const Result falsch = aktion::loadKaraoke(
             lauf.widget, root(), QJsonObject{{QStringLiteral("datei"), QStringLiteral("Solution.json")}});

@@ -35,7 +35,7 @@
 namespace lumi::audio
 {
 
-using lumi::multieffect::lyrics::Songtext;
+using lumi::multieffect::lyrics::Lyrics;
 
 bool lyricsOnlineAllowed()
 {
@@ -75,7 +75,7 @@ QUrl lrclibUrl(const TrackInfo& track)
     return url;
 }
 
-Songtext lyricsFromLrclib(const QByteArray& json)
+Lyrics lyricsFromLrclib(const QByteArray& json)
 {
     const QJsonObject o = QJsonDocument::fromJson(json).object();
     if (o.isEmpty() || o.value(QStringLiteral("instrumental")).toBool()) return {};
@@ -84,13 +84,13 @@ Songtext lyricsFromLrclib(const QByteArray& json)
     {
         const QString text = o.value(QLatin1String(field)).toString();
         if (text.trimmed().isEmpty()) continue;
-        Songtext s = lumi::multieffect::lyrics::leseLrc(text.toStdString());
-        if (s.leer()) continue;
-        s.quelle = "LRCLIB";
+        Lyrics s = lumi::multieffect::lyrics::readLrc(text.toStdString());
+        if (s.empty()) continue;
+        s.source = "LRCLIB";
         // Origin for the file: service and id of the entry; the date
         // is appended by the fetch (done)
         const qint64 id = static_cast<qint64>(o.value(QStringLiteral("id")).toDouble());
-        s.herkunft = id > 0 ? "LRCLIB id " + std::to_string(id) : std::string("LRCLIB");
+        s.origin = id > 0 ? "LRCLIB id " + std::to_string(id) : std::string("LRCLIB");
         return s;
     }
     return {};
@@ -161,10 +161,10 @@ int selectCandidate(const std::vector<LyricsCandidate>& candidates, const TrackI
     for (int i = 0; i < static_cast<int>(candidates.size()); ++i)
     {
         const LyricsCandidate& k = candidates[static_cast<std::size_t>(i)];
-        if (k.text.leer() || std::abs(k.durationSec - expected) > 2) continue;
+        if (k.text.empty() || std::abs(k.durationSec - expected) > 2) continue;
         if (lyricsBlocked(k.id, userFolder)) continue;
         if (best < 0 ||
-            (k.text.synchron && !candidates[static_cast<std::size_t>(best)].text.synchron))
+            (k.text.synced && !candidates[static_cast<std::size_t>(best)].text.synced))
             best = i;
     }
     return best;
@@ -206,7 +206,7 @@ bool fetchedByLumiViz(const QString& filePath)
 {
     QFile f(filePath);
     if (!f.open(QIODevice::ReadOnly)) return false;
-    return !lumi::multieffect::lyrics::leseLrc(f.readAll().toStdString()).herkunft.empty();
+    return !lumi::multieffect::lyrics::readLrc(f.readAll().toStdString()).origin.empty();
 }
 
 QString blockListFile(const QString& userFolder)
@@ -227,14 +227,14 @@ void writeBlockList(const std::vector<LyricsBlock>& list, const QString& userFol
 }
 }  // namespace
 
-Songtext applyLyrics(const TrackInfo& track, Songtext text, const QString& userFolder)
+Lyrics applyLyrics(const TrackInfo& track, Lyrics text, const QString& userFolder)
 {
-    text.herkunft += ", fetched " + QDate::currentDate().toString(Qt::ISODate).toStdString();
+    text.origin += ", fetched " + QDate::currentDate().toString(Qt::ISODate).toStdString();
     // for WHICH version the text applies: the duration of this title (`[length:]`)
-    if (track.durationMs > 0) text.laengeMs = track.durationMs;
+    if (track.durationMs > 0) text.lengthMs = track.durationMs;
     bool usedFallback = false;
     const LyricsStore store = lyricsStore();
-    const QString target = lyricsTarget(track, text.synchron, store, userFolder, &usedFallback);
+    const QString target = lyricsTarget(track, text.synced, store, userFolder, &usedFallback);
     QString saved;
     if (!target.isEmpty() && saveLyrics(text, target)) saved = target;
     if (usedFallback)
@@ -243,14 +243,14 @@ Songtext applyLyrics(const TrackInfo& track, Songtext text, const QString& userF
     // the earlier version with the other extension: remove it if LumiViz fetched it
     if (!saved.isEmpty())
     {
-        const QString other = lyricsTarget(track, !text.synchron, store, userFolder);
+        const QString other = lyricsTarget(track, !text.synced, store, userFolder);
         if (!other.isEmpty() && other != saved && fetchedByLumiViz(other))
             QFile::remove(other);
     }
-    text.quelle = saved.isEmpty()
+    text.source = saved.isEmpty()
                       ? "LRCLIB (not saved)"
                       : "LRCLIB, saved: " + QFileInfo(saved).fileName().toStdString();
-    text.datei = saved.toStdString();
+    text.file = saved.toStdString();
     return text;
 }
 
@@ -456,7 +456,7 @@ void LyricsOnline::search(const TrackInfo& track)
     m_track = track;
     m_attempt = 0;
     m_step = 0;
-    Q_EMIT state(track.filePath, LyricsFetch::Ruhe);
+    Q_EMIT state(track.filePath, LyricsFetch::Idle);
 
     if (track.filePath.isEmpty() || !lyricsOnlineAllowed()) return;
     if (lrclibUrl(track).isEmpty()) return;  // title or artist is missing
@@ -467,7 +467,7 @@ void LyricsOnline::search(const TrackInfo& track)
     {
         BasicLogger::logInfo("Lyrics: not asked again, nothing was found online recently — " +
                              track.title.toStdString());
-        Q_EMIT state(track.filePath, LyricsFetch::NichtGefunden);
+        Q_EMIT state(track.filePath, LyricsFetch::NotFound);
         return;
     }
 
@@ -477,14 +477,14 @@ void LyricsOnline::search(const TrackInfo& track)
                               : 0;
     if (restMs > kBreathingPauseMs)
     {
-        Q_EMIT state(track.filePath, LyricsFetch::Wartet);
+        Q_EMIT state(track.filePath, LyricsFetch::Waiting);
         m_timer.start(static_cast<int>(restMs));
         return;
     }
     // Short pause before the request (lrclib.net/docs, "Request Throttling":
     // 200–500 ms between requests): so jumping through the list does
     // not trigger a request per title — the next change stops the timer.
-    Q_EMIT state(track.filePath, LyricsFetch::Laedt);
+    Q_EMIT state(track.filePath, LyricsFetch::Loading);
     m_timer.start(kBreathingPauseMs);
 }
 
@@ -506,7 +506,7 @@ void LyricsOnline::send()
     req.setTransferTimeout(15000);
     QNetworkReply* reply = m_net->get(req);
     m_running = reply;
-    Q_EMIT state(m_track.filePath, LyricsFetch::Laedt);
+    Q_EMIT state(m_track.filePath, LyricsFetch::Loading);
     connect(reply, &QNetworkReply::finished, this, [this, reply]() { done(reply); });
 }
 
@@ -538,13 +538,13 @@ void LyricsOnline::response(const TrackInfo& track, int status, int retryAfterSe
         {
             BasicLogger::logInfo("Lyrics: LRCLIB stays busy (HTTP " + std::to_string(status) +
                                  "), giving up — " + name);
-            Q_EMIT state(track.filePath, LyricsFetch::Fehlgeschlagen);
+            Q_EMIT state(track.filePath, LyricsFetch::Failed);
             return;
         }
         BasicLogger::logInfo("Lyrics: LRCLIB busy (HTTP " + std::to_string(status) +
                              "), retry " + std::to_string(m_attempt) + " in " +
                              std::to_string(waitMs / 1000) + " s — " + name);
-        Q_EMIT state(track.filePath, LyricsFetch::Wartet);
+        Q_EMIT state(track.filePath, LyricsFetch::Waiting);
         m_timer.start(waitMs);
         return;
     }
@@ -561,7 +561,7 @@ void LyricsOnline::response(const TrackInfo& track, int status, int retryAfterSe
         m_step = 1;
         m_attempt = 0;
         BasicLogger::logInfo("Lyrics: searching without additions — " + name);
-        Q_EMIT state(track.filePath, LyricsFetch::Laedt);
+        Q_EMIT state(track.filePath, LyricsFetch::Loading);
         m_timer.start(kBreathingPauseMs);
         return true;
     };
@@ -570,18 +570,18 @@ void LyricsOnline::response(const TrackInfo& track, int status, int retryAfterSe
         if (secondStep(false)) return;
         rememberLyricsMiss(track, false, folder);
         BasicLogger::logInfo("Lyrics: not found online — " + name);
-        Q_EMIT state(track.filePath, LyricsFetch::NichtGefunden);
+        Q_EMIT state(track.filePath, LyricsFetch::NotFound);
         return;
     }
     if (status != 200)  // no network, timeout, other error
     {
         BasicLogger::logInfo("Lyrics: online search failed (HTTP " + std::to_string(status) +
                              ") — " + name);
-        Q_EMIT state(track.filePath, LyricsFetch::Fehlgeschlagen);
+        Q_EMIT state(track.filePath, LyricsFetch::Failed);
         return;
     }
 
-    Songtext text;
+    Lyrics text;
     if (m_step == 1)
     {
         // Search: only an entry whose duration matches the title — otherwise
@@ -594,7 +594,7 @@ void LyricsOnline::response(const TrackInfo& track, int status, int retryAfterSe
             BasicLogger::logInfo("Lyrics: no entry with a matching duration (" +
                                  std::to_string(candidates.size()) +
                                  " found — see Alternatives) — " + name);
-            Q_EMIT state(track.filePath, LyricsFetch::NichtGefunden);
+            Q_EMIT state(track.filePath, LyricsFetch::NotFound);
             return;
         }
         text = candidates[static_cast<std::size_t>(choice)].text;
@@ -602,7 +602,7 @@ void LyricsOnline::response(const TrackInfo& track, int status, int retryAfterSe
     else
     {
         text = lyricsFromLrclib(body);
-        if (text.leer())  // entered as instrumental or without text
+        if (text.empty())  // entered as instrumental or without text
         {
             if (secondStep(false)) return;
             rememberLyricsMiss(
@@ -610,23 +610,23 @@ void LyricsOnline::response(const TrackInfo& track, int status, int retryAfterSe
                 QJsonDocument::fromJson(body).object().value(QStringLiteral("instrumental")).toBool(),
                 folder);
             BasicLogger::logInfo("Lyrics: entry without text (instrumental?) — " + name);
-            Q_EMIT state(track.filePath, LyricsFetch::NichtGefunden);
+            Q_EMIT state(track.filePath, LyricsFetch::NotFound);
             return;
         }
         // S87: discarded as wrong ("Wrong lyrics") — do not fetch again;
         // the search may know another version with a matching duration
-        if (lyricsBlocked(lrclibId(text.herkunft), folder))
+        if (lyricsBlocked(lrclibId(text.origin), folder))
         {
             if (secondStep(true)) return;
             BasicLogger::logInfo("Lyrics: the entry found online is blocked — " + name);
-            Q_EMIT state(track.filePath, LyricsFetch::NichtGefunden);
+            Q_EMIT state(track.filePath, LyricsFetch::NotFound);
             return;
         }
     }
     text = applyLyrics(track, std::move(text), folder);
     BasicLogger::logInfo("Lyrics: fetched from LRCLIB — " + name);
-    Q_EMIT found(track.filePath, text, QString::fromStdString(text.datei));
-    Q_EMIT state(track.filePath, LyricsFetch::Gefunden);
+    Q_EMIT found(track.filePath, text, QString::fromStdString(text.file));
+    Q_EMIT state(track.filePath, LyricsFetch::Found);
 }
 
 }  // namespace lumi::audio

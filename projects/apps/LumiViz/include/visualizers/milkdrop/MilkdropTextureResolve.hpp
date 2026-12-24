@@ -104,13 +104,13 @@ namespace lumi::milkdrop {
         QDir walk(presetDir);
         for (int up = 0; up <= 4; ++up)
         {
-            if (const QString treffer = in(walk.absolutePath()); !treffer.isEmpty()) return treffer;
+            if (const QString matches = in(walk.absolutePath()); !matches.isEmpty()) return matches;
             if (!walk.cdUp()) break;
         }
     }
     // danach die Suchordner aus den Einstellungen (S116)
     for (const QString& base : lumi::core::searchfolders::list())
-        if (const QString treffer = in(base); !treffer.isEmpty()) return treffer;
+        if (const QString matches = in(base); !matches.isEmpty()) return matches;
     return {};
 }
 

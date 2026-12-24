@@ -82,7 +82,7 @@ struct Entry
  * `children`, seit S83 `scriptsActive`, seit S85 `mods`/`modulationActive`).
  * SSOT fuer Store und Panel.
  */
-[[nodiscard]] const QStringList& knotenRahmen();
+[[nodiscard]] const QStringList& nodeFrameKeys();
 
 /**
  * Die Parameter-Feldnamen eines Knotentyps, so wie sie in einer Datei stehen —
@@ -137,7 +137,7 @@ inline constexpr const char* kMilkParams = "milkParams";
  * `auswahl` die zu speichernden Schluessel (leer = alle). `type` setzt der Store.
  */
 [[nodiscard]] bool saveJson(const QString& name, const QString& typeKey,
-                            const QJsonObject& felder, const QStringList& auswahl,
+                            const QJsonObject& fields, const QStringList& selection,
                             QString* outPath);
 
 /** Loescht eine Benutzer-Voreinstellung. Asset-Dateien werden NICHT geloescht. */

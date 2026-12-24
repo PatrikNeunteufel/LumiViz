@@ -49,21 +49,21 @@ QString qstr(const std::string& s)
 // --- Regelwerk-Enums als Strings (Strang R, S65) ------------------------------
 // Fehlende/unbekannte Werte fallen auf Legacy bzw. Auto zurück — damit laden
 // ALLE Bestands-Dokumente unverändert (Migrations-Vertrag, Plan R2).
-QString regelwerkKey(Regelwerk r)
+QString rulesetKey(Ruleset r)
 {
     switch (r)
     {
-    case Regelwerk::Modern: return QStringLiteral("modern");
-    case Regelwerk::Benutzerdefiniert: return QStringLiteral("benutzerdefiniert");
-    case Regelwerk::Legacy: break;
+    case Ruleset::Modern: return QStringLiteral("modern");
+    case Ruleset::Custom: return QStringLiteral("benutzerdefiniert");
+    case Ruleset::Legacy: break;
     }
     return QStringLiteral("legacy");
 }
-Regelwerk regelwerkFromKey(const QString& key)
+Ruleset rulesetFromKey(const QString& key)
 {
-    if (key == QLatin1String("modern")) return Regelwerk::Modern;
-    if (key == QLatin1String("benutzerdefiniert")) return Regelwerk::Benutzerdefiniert;
-    return Regelwerk::Legacy;
+    if (key == QLatin1String("modern")) return Ruleset::Modern;
+    if (key == QLatin1String("benutzerdefiniert")) return Ruleset::Custom;
+    return Ruleset::Legacy;
 }
 QString psOverrideKey(PsOverride p)
 {
@@ -71,7 +71,7 @@ QString psOverrideKey(PsOverride p)
     {
     case PsOverride::PS2: return QStringLiteral("ps2");
     case PsOverride::PS3: return QStringLiteral("ps3");
-    case PsOverride::MD1erzwingen: return QStringLiteral("md1");
+    case PsOverride::ForceMD1: return QStringLiteral("md1");
     case PsOverride::Auto: break;
     }
     return QStringLiteral("auto");
@@ -80,7 +80,7 @@ PsOverride psOverrideFromKey(const QString& key)
 {
     if (key == QLatin1String("ps2")) return PsOverride::PS2;
     if (key == QLatin1String("ps3")) return PsOverride::PS3;
-    if (key == QLatin1String("md1")) return PsOverride::MD1erzwingen;
+    if (key == QLatin1String("md1")) return PsOverride::ForceMD1;
     return PsOverride::Auto;
 }
 
@@ -350,30 +350,30 @@ QJsonObject presetToJson(const PresetState& state)
 
     // Regelwerk (Strang R, S65) — die Rohfelder reisen mit, damit ein
     // Benutzerdefiniert-Preset seine Schalterstellung behält
-    p["regelwerk"] = regelwerkKey(state.regelwerk);
-    p["divVertragD3d9"] = state.divVertragD3d9;
-    p["unormTrunkierung"] = state.unormTrunkierung;
+    p["regelwerk"] = rulesetKey(state.ruleset);
+    p["divVertragD3d9"] = state.divContractD3d9;
+    p["unormTrunkierung"] = state.unormTruncation;
     p["qGarbageEpsilon"] = state.qGarbageEpsilon;
     p["uvSanitize"] = state.uvSanitize;
     p["psWarp"] = psOverrideKey(state.psWarp);
     p["psComp"] = psOverrideKey(state.psComp);
-    p["kaltstartSaat"] = state.kaltstartSaat;
+    p["kaltstartSaat"] = state.coldStartSeed;
     p["eelRandOriginal"] = state.eelRandOriginal;  // S80: Skript-Zufall
     p["audioOriginal"] = state.audioOriginal;      // S80: Audio der Custom-Waves
-    p["aspektOriginal"] = state.aspektOriginal;    // S81: Seitenverhaeltnis Custom-Waves
+    p["aspektOriginal"] = state.aspectOriginal;    // S81: Seitenverhaeltnis Custom-Waves
     p["warpYOriginal"] = state.warpYOriginal;      // S130: Y-Richtung im Warp-Shader
     p["compYOriginal"] = state.compYOriginal;      // S130: Y-Richtung im Comp-Shader
     // Gestaltung (S80): Drift/Weichzeichnen je Frame, kein Original-Verhalten
-    p["gestaltLinAn"] = state.gestaltLinAn;
-    p["gestaltLinStaerke"] = state.gestaltLinStaerke;
-    p["gestaltLinRichtung"] = state.gestaltLinRichtung;
-    p["gestaltRadAn"] = state.gestaltRadAn;
-    p["gestaltRadStaerke"] = state.gestaltRadStaerke;
-    p["gestaltRadWinkel"] = state.gestaltRadWinkel;
-    p["gestaltRadCx"] = state.gestaltRadCx;
-    p["gestaltRadCy"] = state.gestaltRadCy;
-    p["gestaltWeichAn"] = state.gestaltWeichAn;
-    p["gestaltWeich"] = state.gestaltWeich;
+    p["gestaltLinAn"] = state.layoutLinOn;
+    p["gestaltLinStaerke"] = state.layoutLinStrength;
+    p["gestaltLinRichtung"] = state.layoutLinDirection;
+    p["gestaltRadAn"] = state.layoutRadOn;
+    p["gestaltRadStaerke"] = state.layoutRadStrength;
+    p["gestaltRadWinkel"] = state.layoutRadAngle;
+    p["gestaltRadCx"] = state.layoutRadCx;
+    p["gestaltRadCy"] = state.layoutRadCy;
+    p["gestaltWeichAn"] = state.layoutSmoothOn;
+    p["gestaltWeich"] = state.layoutSmooth;
 
     // meta
     p["generation"] = state.generation;
@@ -501,30 +501,30 @@ PresetState presetFromJson(const QJsonObject& doc, QStringList* report)
     }
 
     // Regelwerk (Strang R, S65): fehlende Felder ⇒ Legacy + Auto (Migration)
-    s.regelwerk = regelwerkFromKey(p.value("regelwerk").toString());
-    s.divVertragD3d9 = getBool(p, "divVertragD3d9", s.divVertragD3d9);
-    s.unormTrunkierung = getBool(p, "unormTrunkierung", s.unormTrunkierung);
+    s.ruleset = rulesetFromKey(p.value("regelwerk").toString());
+    s.divContractD3d9 = getBool(p, "divVertragD3d9", s.divContractD3d9);
+    s.unormTruncation = getBool(p, "unormTrunkierung", s.unormTruncation);
     s.qGarbageEpsilon = getBool(p, "qGarbageEpsilon", s.qGarbageEpsilon);
     s.uvSanitize = getBool(p, "uvSanitize", s.uvSanitize);
-    s.kaltstartSaat = getBool(p, "kaltstartSaat", s.kaltstartSaat);
+    s.coldStartSeed = getBool(p, "kaltstartSaat", s.coldStartSeed);
     s.eelRandOriginal = getBool(p, "eelRandOriginal", s.eelRandOriginal);  // fehlt = Original
     s.audioOriginal = getBool(p, "audioOriginal", s.audioOriginal);        // fehlt = Standard
-    s.aspektOriginal = getBool(p, "aspektOriginal", s.aspektOriginal);     // fehlt = Original
+    s.aspectOriginal = getBool(p, "aspektOriginal", s.aspectOriginal);     // fehlt = Original
     s.warpYOriginal = getBool(p, "warpYOriginal", s.warpYOriginal);        // fehlt = Original (S130)
     s.compYOriginal = getBool(p, "compYOriginal", s.compYOriginal);        // fehlt = Original (S130)
     // Gestaltung (S80): fehlende Felder ⇒ aus (original-treu); Werte geklemmt
-    s.gestaltLinAn = getBool(p, "gestaltLinAn", s.gestaltLinAn);
-    s.gestaltLinStaerke =
-        std::clamp(getDouble(p, "gestaltLinStaerke", s.gestaltLinStaerke), 0.0, 4.0);
-    s.gestaltLinRichtung = getDouble(p, "gestaltLinRichtung", s.gestaltLinRichtung);
-    s.gestaltRadAn = getBool(p, "gestaltRadAn", s.gestaltRadAn);
-    s.gestaltRadStaerke =
-        std::clamp(getDouble(p, "gestaltRadStaerke", s.gestaltRadStaerke), 0.0, 4.0);
-    s.gestaltRadWinkel = getDouble(p, "gestaltRadWinkel", s.gestaltRadWinkel);
-    s.gestaltRadCx = getDouble(p, "gestaltRadCx", s.gestaltRadCx);
-    s.gestaltRadCy = getDouble(p, "gestaltRadCy", s.gestaltRadCy);
-    s.gestaltWeichAn = getBool(p, "gestaltWeichAn", s.gestaltWeichAn);
-    s.gestaltWeich = std::clamp(getDouble(p, "gestaltWeich", s.gestaltWeich), 0.0, 1.0);
+    s.layoutLinOn = getBool(p, "gestaltLinAn", s.layoutLinOn);
+    s.layoutLinStrength =
+        std::clamp(getDouble(p, "gestaltLinStaerke", s.layoutLinStrength), 0.0, 4.0);
+    s.layoutLinDirection = getDouble(p, "gestaltLinRichtung", s.layoutLinDirection);
+    s.layoutRadOn = getBool(p, "gestaltRadAn", s.layoutRadOn);
+    s.layoutRadStrength =
+        std::clamp(getDouble(p, "gestaltRadStaerke", s.layoutRadStrength), 0.0, 4.0);
+    s.layoutRadAngle = getDouble(p, "gestaltRadWinkel", s.layoutRadAngle);
+    s.layoutRadCx = getDouble(p, "gestaltRadCx", s.layoutRadCx);
+    s.layoutRadCy = getDouble(p, "gestaltRadCy", s.layoutRadCy);
+    s.layoutSmoothOn = getBool(p, "gestaltWeichAn", s.layoutSmoothOn);
+    s.layoutSmooth = std::clamp(getDouble(p, "gestaltWeich", s.layoutSmooth), 0.0, 1.0);
     s.psWarp = psOverrideFromKey(p.value("psWarp").toString());
     s.psComp = psOverrideFromKey(p.value("psComp").toString());
 

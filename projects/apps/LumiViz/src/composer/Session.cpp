@@ -366,10 +366,10 @@ void Session::syncKaraoke(ImageSource& q)
         m_karaokeSource = nullptr;
         return;
     }
-    if (app == m_karaokeSource && app->karaokeFassung() == m_karaokeVersion) return;
+    if (app == m_karaokeSource && app->karaokeVersion() == m_karaokeVersion) return;
     m_karaokeSource = app;
-    m_karaokeVersion = app->karaokeFassung();
-    q.setKaraokeLayer(app->karaokeKette());
+    m_karaokeVersion = app->karaokeVersion();
+    q.setKaraokeLayer(app->karaokeChain());
 }
 
 void Session::detachChain()
@@ -511,7 +511,7 @@ bool Session::saveClipChain(const QString& filePath, const std::vector<std::pair
     {
         QMutexLocker support(&m_widget.renderMutex());
         if (!m_bound->saveChainFile(fresh)) return false;
-        m_bound->merkeKettenStand();  // from now on the chain counts as saved
+        m_bound->rememberChainRevision();  // from now on the chain counts as saved
         q->renamePinnedClip(fresh);   // its renderer now belongs to the new file
     }
     Composition version = m_composition;

@@ -349,9 +349,9 @@ void ImportBrowserPanel::refresh()
     // S92 (decision Patrik 2a): the store of the running karaoke layer
     // (`current.lvkar`) is not a preset — it would only load into itself
     // and is blocked as a save target. Recognized by the path, not by the name.
-    const QString store = MultiEffectVisualizer::karaokeAblage().isEmpty()
+    const QString store = MultiEffectVisualizer::karaokeStore().isEmpty()
                                ? QString()
-                               : lumi::ui::PresetLists::normal(MultiEffectVisualizer::karaokeAblage());
+                               : lumi::ui::PresetLists::normal(MultiEffectVisualizer::karaokeStore());
     for (const QFileInfo& fi : files)
     {
         if (!store.isEmpty() &&

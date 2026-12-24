@@ -21,10 +21,10 @@
 
 #include <cmath>
 
-using lumi::milkdrop::GestaltungsLauf;
-using lumi::milkdrop::naechsterVersatz;
+using lumi::milkdrop::LayoutRun;
+using lumi::milkdrop::nextOffset;
 using lumi::milkdrop::polar;
-using lumi::milkdrop::radialVersatz;
+using lumi::milkdrop::radialOffset;
 
 namespace
 {
@@ -33,10 +33,10 @@ constexpr double kPi = 3.14159265358979323846;
 
 TEST_CASE("Gestaltung: aus = kein Versatz, in keinem Frame")
 {
-    GestaltungsLauf lauf;
+    LayoutRun lauf;
     for (int i = 0; i < 20; ++i)
     {
-        const auto v = naechsterVersatz(lauf, 0.0, 0.0, 0.0);
+        const auto v = nextOffset(lauf, 0.0, 0.0, 0.0);
         CHECK(v.u == 0.0);
         CHECK(v.v == 0.0);
     }
@@ -50,10 +50,10 @@ TEST_CASE("Gestaltung: Weicher Sog (0,7071 px bei 135° + Weich 1) = je Frame +0
     const auto lin = polar(0.7071, 135.0 * kPi / 180.0);
     CHECK(lin.u == -0.5);
     CHECK(lin.v == 0.5);
-    GestaltungsLauf lauf;
+    LayoutRun lauf;
     for (int i = 0; i < 50; ++i)
     {
-        const auto v = naechsterVersatz(lauf, lin.u, lin.v, 1.0);
+        const auto v = nextOffset(lauf, lin.u, lin.v, 1.0);
         CHECK(v.u == doctest::Approx(0.5));
         CHECK(v.v == doctest::Approx(0.5));
     }
@@ -61,12 +61,12 @@ TEST_CASE("Gestaltung: Weicher Sog (0,7071 px bei 135° + Weich 1) = je Frame +0
 
 TEST_CASE("Gestaltung: Linear-Drift allein ist scharf — nur ganze Pixel, Summe stimmt")
 {
-    GestaltungsLauf lauf;
+    LayoutRun lauf;
     double summeU = 0.0;
     double summeV = 0.0;
     for (int i = 0; i < 40; ++i)
     {
-        const auto v = naechsterVersatz(lauf, 0.3, -1.25, 0.0);
+        const auto v = nextOffset(lauf, 0.3, -1.25, 0.0);
         CHECK(v.u == std::floor(v.u));  // ganzzahlig: kein GL_LINEAR-Mischen
         CHECK(v.v == std::floor(v.v));
         summeU += v.u;
@@ -89,11 +89,11 @@ TEST_CASE("Gestaltung: Richtung — 0° rechts, 90° oben")
 
 TEST_CASE("Gestaltung: Weichzeichnen allein verschiebt im Mittel nichts")
 {
-    GestaltungsLauf lauf;
+    LayoutRun lauf;
     double summe = 0.0;
     for (int i = 0; i < 10; ++i)
     {
-        const auto v = naechsterVersatz(lauf, 0.0, 0.0, 0.6);
+        const auto v = nextOffset(lauf, 0.0, 0.0, 0.6);
         CHECK(std::abs(v.u) == doctest::Approx(0.3));
         summe += v.u;
     }
@@ -103,18 +103,18 @@ TEST_CASE("Gestaltung: Weichzeichnen allein verschiebt im Mittel nichts")
 TEST_CASE("Gestaltung: Radial-Drift — aussen, Wirbel, innen; Zentrum ruht")
 {
     // Punkt rechts vom Zentrum (x rechts, y oben). Abgriff: Bild nach rechts = u −.
-    const auto aussen = radialVersatz(110.0, 50.0, 50.0, 50.0, 2.0, 0.0);
+    const auto aussen = radialOffset(110.0, 50.0, 50.0, 50.0, 2.0, 0.0);
     CHECK(aussen.u == doctest::Approx(-2.0));  // Bild wandert nach rechts (weg)
     CHECK(aussen.v == doctest::Approx(0.0));
-    const auto wirbel = radialVersatz(110.0, 50.0, 50.0, 50.0, 2.0, kPi / 2.0);
+    const auto wirbel = radialOffset(110.0, 50.0, 50.0, 50.0, 2.0, kPi / 2.0);
     CHECK(wirbel.u == doctest::Approx(0.0));
     CHECK(wirbel.v == doctest::Approx(2.0));   // ↺: rechts vom Zentrum geht es nach oben
-    const auto innen = radialVersatz(110.0, 50.0, 50.0, 50.0, 2.0, kPi);
+    const auto innen = radialOffset(110.0, 50.0, 50.0, 50.0, 2.0, kPi);
     CHECK(innen.u == doctest::Approx(2.0));    // Sog: zurueck zum Zentrum
     // Gleiche Geschwindigkeit unabhaengig vom Abstand (anders als zoom)
-    const auto nah = radialVersatz(52.0, 50.0, 50.0, 50.0, 2.0, 0.0);
+    const auto nah = radialOffset(52.0, 50.0, 50.0, 50.0, 2.0, 0.0);
     CHECK(nah.u == doctest::Approx(-2.0));
-    const auto mitte = radialVersatz(50.0, 50.0, 50.0, 50.0, 2.0, 0.0);
+    const auto mitte = radialOffset(50.0, 50.0, 50.0, 50.0, 2.0, 0.0);
     CHECK(mitte.u == 0.0);
     CHECK(mitte.v == 0.0);
 }
@@ -122,37 +122,37 @@ TEST_CASE("Gestaltung: Radial-Drift — aussen, Wirbel, innen; Zentrum ruht")
 TEST_CASE("Gestaltung: Speichern/Laden, fehlende Felder = aus, Staerken geklemmt")
 {
     lumi::milkdrop::PresetState a;
-    a.gestaltLinAn = true;
-    a.gestaltLinStaerke = 0.7071;
-    a.gestaltLinRichtung = 135.0;
-    a.gestaltRadAn = true;
-    a.gestaltRadStaerke = 1.5;
-    a.gestaltRadWinkel = 90.0;
-    a.gestaltRadCx = 0.25;
-    a.gestaltRadCy = 0.75;
-    a.gestaltWeichAn = true;
-    a.gestaltWeich = 0.75;
+    a.layoutLinOn = true;
+    a.layoutLinStrength = 0.7071;
+    a.layoutLinDirection = 135.0;
+    a.layoutRadOn = true;
+    a.layoutRadStrength = 1.5;
+    a.layoutRadAngle = 90.0;
+    a.layoutRadCx = 0.25;
+    a.layoutRadCy = 0.75;
+    a.layoutSmoothOn = true;
+    a.layoutSmooth = 0.75;
     const auto b = lumi::milkdrop::presetFromJson(lumi::milkdrop::presetToJson(a), nullptr);
-    CHECK(b.gestaltLinAn);
-    CHECK(b.gestaltLinStaerke == doctest::Approx(0.7071));
-    CHECK(b.gestaltLinRichtung == doctest::Approx(135.0));
-    CHECK(b.gestaltRadAn);
-    CHECK(b.gestaltRadStaerke == doctest::Approx(1.5));
-    CHECK(b.gestaltRadWinkel == doctest::Approx(90.0));
-    CHECK(b.gestaltRadCx == doctest::Approx(0.25));
-    CHECK(b.gestaltRadCy == doctest::Approx(0.75));
-    CHECK(b.gestaltWeichAn);
-    CHECK(b.gestaltWeich == doctest::Approx(0.75));
+    CHECK(b.layoutLinOn);
+    CHECK(b.layoutLinStrength == doctest::Approx(0.7071));
+    CHECK(b.layoutLinDirection == doctest::Approx(135.0));
+    CHECK(b.layoutRadOn);
+    CHECK(b.layoutRadStrength == doctest::Approx(1.5));
+    CHECK(b.layoutRadAngle == doctest::Approx(90.0));
+    CHECK(b.layoutRadCx == doctest::Approx(0.25));
+    CHECK(b.layoutRadCy == doctest::Approx(0.75));
+    CHECK(b.layoutSmoothOn);
+    CHECK(b.layoutSmooth == doctest::Approx(0.75));
 
     // Altbestand ohne die Felder: original-treu (alles aus)
     const auto alt =
         lumi::milkdrop::presetFromJson(lumi::milkdrop::presetToJson({}), nullptr);
-    CHECK_FALSE(alt.gestaltLinAn);
-    CHECK_FALSE(alt.gestaltRadAn);
-    CHECK_FALSE(alt.gestaltWeichAn);
+    CHECK_FALSE(alt.layoutLinOn);
+    CHECK_FALSE(alt.layoutRadOn);
+    CHECK_FALSE(alt.layoutSmoothOn);
 
     lumi::milkdrop::PresetState zuviel;
-    zuviel.gestaltLinStaerke = 9.0;
+    zuviel.layoutLinStrength = 9.0;
     CHECK(lumi::milkdrop::presetFromJson(lumi::milkdrop::presetToJson(zuviel), nullptr)
-              .gestaltLinStaerke == doctest::Approx(4.0));
+              .layoutLinStrength == doctest::Approx(4.0));
 }

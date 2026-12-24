@@ -66,12 +66,12 @@ QString markerText(std::int64_t ms)
 
 /// The text as it would be in the file — one line per text line, when synced
 /// with a time marker in front (block number = line index).
-QString lrcText(const ly::Songtext& s)
+QString lrcText(const ly::Lyrics& s)
 {
     QString out;
-    for (const ly::Zeile& z : s.zeilen)
+    for (const ly::Row& z : s.rows)
     {
-        if (z.zeitMs >= 0) out += markerText(z.zeitMs) + QLatin1Char(' ');
+        if (z.timeMs >= 0) out += markerText(z.timeMs) + QLatin1Char(' ');
         out += QString::fromStdString(z.text) + QLatin1Char('\n');
     }
     return out;
@@ -294,7 +294,7 @@ void LyricsAlternativesDialog::takeRunningTitle()
     if (running.filePath.isEmpty() || running.filePath == m_track.filePath) return;
     m_track = running;
     m_currentId =
-        lumi::audio::lrclibId(MultiEffectVisualizer::songtextAngaben().herkunft);
+        lumi::audio::lrclibId(MultiEffectVisualizer::lyricsSpec().origin);
     setWindowTitle(tr("Lyrics Alternatives — %1").arg(m_track.title));
     m_title->setText(m_track.title);
     m_interpret->setText(m_track.artist);
@@ -390,8 +390,8 @@ bool LyricsAlternativesDialog::isCurrent(const LyricsCandidate& k) const
 {
     if (m_currentId > 0) return k.id == m_currentId;
     // without an id (older file without a remark): recognize it by the wording
-    const ly::Songtext now = MultiEffectVisualizer::songtext();
-    return !now.leer() && now.zeilen == k.text.zeilen;
+    const ly::Lyrics now = MultiEffectVisualizer::lyrics();
+    return !now.empty() && now.rows == k.text.rows;
 }
 
 void LyricsAlternativesDialog::showCandidates(std::vector<LyricsCandidate> candidates)
@@ -414,16 +414,16 @@ void LyricsAlternativesDialog::showCandidates(std::vector<LyricsCandidate> candi
         QString duration = durationText(k.durationSec);
         if (target > 0 && diff != 0)
             duration += QStringLiteral(" (%1%2 s)").arg(diff > 0 ? QStringLiteral("+") : QString()).arg(diff);
-        const QString bar = k.text.leer() ? (k.instrumental ? tr("instrumental") : tr("no text"))
-                             : k.text.synchron ? tr("synced")
+        const QString bar = k.text.empty() ? (k.instrumental ? tr("instrumental") : tr("no text"))
+                             : k.text.synced ? tr("synced")
                                                : tr("not synced");
         const QStringList cells = {k.title,
                                     k.interpret,
                                     k.album,
                                     duration,
                                     bar,
-                                    k.text.leer() ? QString()
-                                                  : QString::number(k.text.zeilen.size()),
+                                    k.text.empty() ? QString()
+                                                  : QString::number(k.text.rows.size()),
                                     QString()};
         for (int s = 0; s < cells.size(); ++s)
         {
@@ -494,9 +494,9 @@ void LyricsAlternativesDialog::selectionChanged()
         const LyricsCandidate& k = m_candidates[static_cast<std::size_t>(sp.candidate)];
         sp.header->setText(QStringLiteral("%1 · %2 · %3")
                              .arg(k.album.isEmpty() ? k.title : k.album, durationText(k.durationSec),
-                                  tr("%1 lines").arg(k.text.zeilen.size())));
+                                  tr("%1 lines").arg(k.text.rows.size())));
         sp.text->setPlainText(lrcText(k.text));
-        sp.useButton->setEnabled(!k.text.leer());
+        sp.useButton->setEnabled(!k.text.empty());
     }
 }
 
@@ -506,7 +506,7 @@ void LyricsAlternativesDialog::showPosition(std::int64_t posMs)
     {
         int row = -1;
         if (posMs >= 0 && sp.candidate >= 0)
-            row = ly::zeileBei(m_candidates[static_cast<std::size_t>(sp.candidate)].text, posMs);
+            row = ly::lineAt(m_candidates[static_cast<std::size_t>(sp.candidate)].text, posMs);
         if (row == sp.row) continue;
         sp.row = row;
         QList<QTextEdit::ExtraSelection> markers;
@@ -536,7 +536,7 @@ void LyricsAlternativesDialog::applySelected(int column)
     const int index = m_columns[static_cast<std::size_t>(column)].candidate;
     if (index < 0 || index >= static_cast<int>(m_candidates.size())) return;
     const LyricsCandidate& k = m_candidates[static_cast<std::size_t>(index)];
-    if (k.text.leer()) return;
+    if (k.text.empty()) return;
 
     const QString filePath = folder();
     // whoever explicitly selects a blocked entry wants it back
@@ -547,13 +547,13 @@ void LyricsAlternativesDialog::applySelected(int column)
     // only display it if the track is still running; the text is saved either way
     if (lumi::audio::runningTitle().filePath == m_track.filePath)
     {
-        MultiEffectVisualizer::setSongtext(text);
-        MultiEffectVisualizer::setSongtextAbruf(lumi::audio::LyricsFetch::Gefunden);
+        MultiEffectVisualizer::setLyrics(text);
+        MultiEffectVisualizer::setLyricsFetch(lumi::audio::LyricsFetch::Found);
     }
     // stay open: keep comparing while the track is running
     m_currentId = k.id;
     addRemarks();
-    m_status->setText(tr("Saved: %1").arg(QFileInfo(QString::fromStdString(text.datei)).fileName()));
+    m_status->setText(tr("Saved: %1").arg(QFileInfo(QString::fromStdString(text.file)).fileName()));
 }
 
 void showLyricsBlockList(QWidget* parent, const QString& userFolder)

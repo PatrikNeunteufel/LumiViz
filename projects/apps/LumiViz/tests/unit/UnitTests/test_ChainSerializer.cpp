@@ -2100,10 +2100,10 @@ TEST_SUITE("MilkdropNode")
         root.params = ListParams{};
         MilkdropNodeParams mp;
         mp.preset.name = "wechsel";
-        mp.pufferWechsel = PufferWechsel::Fading;
+        mp.pufferWechsel = BufferSwap::Fading;
         mp.pufferFading = 0.25;
-        mp.wechselZaehler = 7;   // transient — darf NICHT mitreisen
-        mp.wechselErbe = 0.25;
+        mp.changeCounter = 7;   // transient — darf NICHT mitreisen
+        mp.changeInherited = 0.25;
         ChainNode n;
         n.params = std::move(mp);
         root.children.push_back(std::move(n));
@@ -2113,19 +2113,19 @@ TEST_SUITE("MilkdropNode")
         REQUIRE(back.children.size() == 1);
         const auto* rp = std::get_if<MilkdropNodeParams>(&back.children[0].params);
         REQUIRE(rp != nullptr);
-        CHECK(rp->pufferWechsel == PufferWechsel::Fading);
+        CHECK(rp->pufferWechsel == BufferSwap::Fading);
         CHECK(rp->pufferFading == doctest::Approx(0.25));
         CHECK(rp->pufferAusblendSek == doctest::Approx(2.0));
-        CHECK(rp->wechselZaehler == 0);
-        CHECK(rp->wechselErbe == doctest::Approx(1.0));
-        CHECK(rp->wechselAusblendSek == doctest::Approx(0.0));
+        CHECK(rp->changeCounter == 0);
+        CHECK(rp->changeInherited == doctest::Approx(1.0));
+        CHECK(rp->changeFadeOutSec == doctest::Approx(0.0));
 
         // Ausblenden-Roundtrip (S66): Modus + Dauer reisen mit
         {
             ChainNode root2;
             root2.params = ListParams{};
             MilkdropNodeParams mp2;
-            mp2.pufferWechsel = PufferWechsel::Ausblenden;
+            mp2.pufferWechsel = BufferSwap::FadeOut;
             mp2.pufferAusblendSek = 5.5;
             ChainNode n2;
             n2.params = std::move(mp2);
@@ -2135,7 +2135,7 @@ TEST_SUITE("MilkdropNode")
             const auto* rp2 =
                 std::get_if<MilkdropNodeParams>(&back2.children[0].params);
             REQUIRE(rp2 != nullptr);
-            CHECK(rp2->pufferWechsel == PufferWechsel::Ausblenden);
+            CHECK(rp2->pufferWechsel == BufferSwap::FadeOut);
             CHECK(rp2->pufferAusblendSek == doctest::Approx(5.5));
         }
 
@@ -2152,7 +2152,7 @@ TEST_SUITE("MilkdropNode")
         const ChainNode legacy = chainFromJson(o, nullptr);
         const auto* lp = std::get_if<MilkdropNodeParams>(&legacy.children[0].params);
         REQUIRE(lp != nullptr);
-        CHECK(lp->pufferWechsel == PufferWechsel::AppEinstellung);
+        CHECK(lp->pufferWechsel == BufferSwap::AppSetting);
         CHECK(lp->pufferFading == doctest::Approx(0.5));
     }
 
@@ -2169,7 +2169,7 @@ TEST_SUITE("MilkdropNode")
             const auto* mp =
                 std::get_if<MilkdropNodeParams>(&host.chain().children[0].params);
             REQUIRE(mp != nullptr);
-            CHECK(mp->wechselZaehler == 0);
+            CHECK(mp->changeCounter == 0);
         }
 
         // Zweites Laden = In-Place-Tausch. App-Default Behalten ⇒ Erbe 1.0
@@ -2178,20 +2178,20 @@ TEST_SUITE("MilkdropNode")
             const auto* mp =
                 std::get_if<MilkdropNodeParams>(&host.chain().children[0].params);
             REQUIRE(mp != nullptr);
-            CHECK(mp->wechselZaehler == 1);
-            CHECK(mp->wechselErbe == doctest::Approx(1.0));
+            CHECK(mp->changeCounter == 1);
+            CHECK(mp->changeInherited == doctest::Approx(1.0));
             CHECK(mp->revision == 2);
         }
 
         // App-Default Loeschen greift bei Node-Einstellung AppEinstellung
-        host.setMilkdropPufferWechselDefault(PufferWechsel::Loeschen, 0.5);
+        host.setMilkdropBufferChangeDefault(BufferSwap::Delete, 0.5);
         REQUIRE(host.loadMilkFile(path, nullptr));
         {
             const auto* mp =
                 std::get_if<MilkdropNodeParams>(&host.chain().children[0].params);
             REQUIRE(mp != nullptr);
-            CHECK(mp->wechselZaehler == 2);
-            CHECK(mp->wechselErbe == doctest::Approx(0.0));
+            CHECK(mp->changeCounter == 2);
+            CHECK(mp->changeInherited == doctest::Approx(0.0));
         }
 
         // Node-Einstellung Fading uebersteuert den App-Default
@@ -2199,7 +2199,7 @@ TEST_SUITE("MilkdropNode")
             auto* mp =
                 std::get_if<MilkdropNodeParams>(&host.chain().children[0].params);
             REQUIRE(mp != nullptr);
-            mp->pufferWechsel = PufferWechsel::Fading;
+            mp->pufferWechsel = BufferSwap::Fading;
             mp->pufferFading = 0.3;
         }
         REQUIRE(host.loadMilkFile(path, nullptr));
@@ -2207,10 +2207,10 @@ TEST_SUITE("MilkdropNode")
             const auto* mp =
                 std::get_if<MilkdropNodeParams>(&host.chain().children[0].params);
             REQUIRE(mp != nullptr);
-            CHECK(mp->wechselZaehler == 3);
-            CHECK(mp->wechselErbe == doctest::Approx(0.3));
+            CHECK(mp->changeCounter == 3);
+            CHECK(mp->changeInherited == doctest::Approx(0.3));
             // die Node-Einstellung selbst ueberlebt den Preset-Tausch
-            CHECK(mp->pufferWechsel == PufferWechsel::Fading);
+            CHECK(mp->pufferWechsel == BufferSwap::Fading);
             CHECK(mp->pufferFading == doctest::Approx(0.3));
         }
 
@@ -2219,7 +2219,7 @@ TEST_SUITE("MilkdropNode")
             auto* mp =
                 std::get_if<MilkdropNodeParams>(&host.chain().children[0].params);
             REQUIRE(mp != nullptr);
-            mp->pufferWechsel = PufferWechsel::Ausblenden;
+            mp->pufferWechsel = BufferSwap::FadeOut;
             mp->pufferAusblendSek = 3.5;
         }
         REQUIRE(host.loadMilkFile(path, nullptr));
@@ -2227,9 +2227,9 @@ TEST_SUITE("MilkdropNode")
             const auto* mp =
                 std::get_if<MilkdropNodeParams>(&host.chain().children[0].params);
             REQUIRE(mp != nullptr);
-            CHECK(mp->wechselZaehler == 4);
-            CHECK(mp->wechselErbe == doctest::Approx(1.0));
-            CHECK(mp->wechselAusblendSek == doctest::Approx(3.5));
+            CHECK(mp->changeCounter == 4);
+            CHECK(mp->changeInherited == doctest::Approx(1.0));
+            CHECK(mp->changeFadeOutSec == doctest::Approx(3.5));
         }
 
         // ... und ein Folgewechsel mit Fading raeumt die Ausblend-Dauer wieder ab
@@ -2237,15 +2237,15 @@ TEST_SUITE("MilkdropNode")
             auto* mp =
                 std::get_if<MilkdropNodeParams>(&host.chain().children[0].params);
             REQUIRE(mp != nullptr);
-            mp->pufferWechsel = PufferWechsel::Fading;
+            mp->pufferWechsel = BufferSwap::Fading;
         }
         REQUIRE(host.loadMilkFile(path, nullptr));
         {
             const auto* mp =
                 std::get_if<MilkdropNodeParams>(&host.chain().children[0].params);
             REQUIRE(mp != nullptr);
-            CHECK(mp->wechselZaehler == 5);
-            CHECK(mp->wechselAusblendSek == doctest::Approx(0.0));
+            CHECK(mp->changeCounter == 5);
+            CHECK(mp->changeFadeOutSec == doctest::Approx(0.0));
         }
     }
 }
@@ -2355,17 +2355,17 @@ TEST_SUITE("Modulation F4")
     {
         ChainNode n;
         n.params = BloomParams{};
-        FeldModulation lfo;
-        lfo.feld = "intensity";
-        lfo.quelle = ModQuelle::LfoDreieck;
-        lfo.tiefe = -0.3;
+        FieldModulation lfo;
+        lfo.field = "intensity";
+        lfo.source = ModSource::LfoTriangle;
+        lfo.depth = -0.3;
         lfo.rateHz = 2.5;
-        FeldModulation beat;
-        beat.feld = "threshold";
-        beat.quelle = ModQuelle::BeatHuelle;
-        beat.tiefe = 0.5;
-        beat.glaettung = 0.4;
-        beat.aktiv = false;
+        FieldModulation beat;
+        beat.field = "threshold";
+        beat.source = ModSource::BeatEnvelope;
+        beat.depth = 0.5;
+        beat.smoothing = 0.4;
+        beat.active = false;
         n.mods = {lfo, beat};
         n.modsActive = false;
 
@@ -2379,14 +2379,14 @@ TEST_SUITE("Modulation F4")
         const ChainNode r = nodeFromJson(j, nullptr);
         REQUIRE(r.mods.size() == 2);
         CHECK_FALSE(r.modsActive);
-        CHECK(r.mods[0].feld == "intensity");
-        CHECK(r.mods[0].quelle == ModQuelle::LfoDreieck);
-        CHECK(r.mods[0].tiefe == doctest::Approx(-0.3));
+        CHECK(r.mods[0].field == "intensity");
+        CHECK(r.mods[0].source == ModSource::LfoTriangle);
+        CHECK(r.mods[0].depth == doctest::Approx(-0.3));
         CHECK(r.mods[0].rateHz == doctest::Approx(2.5));
-        CHECK(r.mods[0].aktiv);
-        CHECK(r.mods[1].quelle == ModQuelle::BeatHuelle);
-        CHECK(r.mods[1].glaettung == doctest::Approx(0.4));
-        CHECK_FALSE(r.mods[1].aktiv);
+        CHECK(r.mods[0].active);
+        CHECK(r.mods[1].source == ModSource::BeatEnvelope);
+        CHECK(r.mods[1].smoothing == doctest::Approx(0.4));
+        CHECK_FALSE(r.mods[1].active);
     }
 
     TEST_CASE("Ohne Modulation bleibt die Datei wie bisher; unbekannte Quelle wird gemeldet")
@@ -2405,21 +2405,21 @@ TEST_SUITE("Modulation F4")
         QStringList report;
         const ChainNode r = nodeFromJson(kaputt, &report);
         REQUIRE(r.mods.size() == 1);
-        CHECK(r.mods[0].quelle == ModQuelle::LfoSinus);  // Vorgabe bleibt
+        CHECK(r.mods[0].source == ModSource::LfoSinus);  // Vorgabe bleibt
         CHECK(report.join(QStringLiteral(" | ")).contains(QStringLiteral("unknown source")));
     }
 
     TEST_CASE("Jede Quelle hat einen eindeutigen Schluessel und kommt zurueck")
     {
         std::set<std::string> keys;
-        for (std::size_t i = 0; i < kModQuelleKeys.size(); ++i)
+        for (std::size_t i = 0; i < kModSourceKeys.size(); ++i)
         {
-            ModQuelle q{};
-            REQUIRE(modQuelleAusKey(modQuelleKey(static_cast<ModQuelle>(i)), q));
+            ModSource q{};
+            REQUIRE(modSourceFromKey(modSourceKey(static_cast<ModSource>(i)), q));
             CHECK(static_cast<std::size_t>(q) == i);
-            keys.insert(kModQuelleKeys[i]);
+            keys.insert(kModSourceKeys[i]);
         }
-        CHECK(keys.size() == kModQuelleKeys.size());
+        CHECK(keys.size() == kModSourceKeys.size());
     }
 }
 
@@ -2607,7 +2607,7 @@ TEST_SUITE("Ungespeicherte Aenderungen")
     TEST_CASE("Kette: frisch gesetzt ungeaendert, Edit geaendert, hin und zurueck ungeaendert")
     {
         MultiEffectVisualizer vis;
-        CHECK_FALSE(vis.ketteGeaendert());  // die eingebaute Startkette
+        CHECK_FALSE(vis.chainChanged());  // die eingebaute Startkette
 
         ChainNode root;
         root.params = ListParams{};
@@ -2617,46 +2617,46 @@ TEST_SUITE("Ungespeicherte Aenderungen")
         clear.params = cp;
         root.children = {clear};
         vis.setChain(root);
-        CHECK_FALSE(vis.ketteGeaendert());
-        CHECK_FALSE(vis.ketteVermutlichGeaendert());
+        CHECK_FALSE(vis.chainChanged());
+        CHECK_FALSE(vis.chainProbablyChanged());
 
         // Edit wie aus dem Panel: Feld aendern, neu uebersetzen
         std::get<ClearParams>(vis.chain().children[0].params).color = 0x445566;
         (void)vis.recompileChain();
-        CHECK(vis.ketteVermutlichGeaendert());
-        CHECK(vis.ketteGeaendert());
+        CHECK(vis.chainProbablyChanged());
+        CHECK(vis.chainChanged());
 
         // hin und zurueck ist keine Aenderung
         std::get<ClearParams>(vis.chain().children[0].params).color = 0x112233;
         (void)vis.recompileChain();
-        CHECK_FALSE(vis.ketteGeaendert());
+        CHECK_FALSE(vis.chainChanged());
 
         // Struktur: ein Knoten mehr, das Auge, der Name
         vis.chain().children.push_back(clear);
         (void)vis.recompileChain();
-        CHECK(vis.ketteGeaendert());
+        CHECK(vis.chainChanged());
         vis.chain().children.pop_back();
         vis.chain().children[0].enabled = false;
         (void)vis.recompileChain();
-        CHECK(vis.ketteGeaendert());
+        CHECK(vis.chainChanged());
         vis.chain().children[0].enabled = true;
         vis.chain().children[0].displayName = "Grund";
         (void)vis.recompileChain();
-        CHECK(vis.ketteGeaendert());
+        CHECK(vis.chainChanged());
 
         // „gespeichert": der Aufrufer merkt den Stand
-        vis.merkeKettenStand();
-        CHECK_FALSE(vis.ketteGeaendert());
-        CHECK_FALSE(vis.ketteVermutlichGeaendert());
+        vis.rememberChainRevision();
+        CHECK_FALSE(vis.chainChanged());
+        CHECK_FALSE(vis.chainProbablyChanged());
 
         // nur neu uebersetzen (ohne Aenderung) macht nichts geaendert —
         // auch nicht in der billigen Fassung
         (void)vis.recompileChain();
-        CHECK_FALSE(vis.ketteVermutlichGeaendert());
+        CHECK_FALSE(vis.chainProbablyChanged());
 
         // die genaue Fassung sieht auch eine Aenderung OHNE recompileChain
         vis.chain().children[0].displayName = "Anders";
-        CHECK(vis.ketteGeaendert());
+        CHECK(vis.chainChanged());
     }
 
     TEST_CASE("Kette: speichern, laden — die geladene Kette gilt als ungeaendert")
@@ -2667,16 +2667,16 @@ TEST_SUITE("Ungespeicherte Aenderungen")
         MultiEffectVisualizer a;
         a.chain().children.clear();
         (void)a.recompileChain();
-        CHECK(a.ketteGeaendert());
+        CHECK(a.chainChanged());
         REQUIRE(a.saveChainFile(datei));
-        CHECK(a.ketteGeaendert());  // saveChainFile ist const — der Aufrufer merkt
-        a.merkeKettenStand();
-        CHECK_FALSE(a.ketteGeaendert());
+        CHECK(a.chainChanged());  // saveChainFile ist const — der Aufrufer merkt
+        a.rememberChainRevision();
+        CHECK_FALSE(a.chainChanged());
 
         MultiEffectVisualizer b;
         REQUIRE(b.loadChainFile(datei));
         (void)b.recompileChain();
-        CHECK_FALSE(b.ketteGeaendert());
+        CHECK_FALSE(b.chainChanged());
     }
 
     // Entscheid Patrik S89 (3a): Save ueberschreibt still nur eine EIGENE
@@ -2730,27 +2730,27 @@ TEST_SUITE("Ungespeicherte Aenderungen")
 
     TEST_CASE("Karaoke-Ebene: Vorgabe und geladenes Preset ungeaendert, Edit geaendert")
     {
-        MultiEffectVisualizer::setKaraokeAblage(QString());
+        MultiEffectVisualizer::setKaraokeStore(QString());
         QTemporaryDir tmp;
         REQUIRE(tmp.isValid());
         const QString datei = tmp.filePath(QStringLiteral("abend.lvkar"));
         MultiEffectVisualizer vis;
-        CHECK_FALSE(vis.karaokeGeaendert());
-        std::get<LyricsParams>(vis.karaokeKette().children[0].params).yShift = -40;
+        CHECK_FALSE(vis.karaokeChanged());
+        std::get<LyricsParams>(vis.karaokeChain().children[0].params).yShift = -40;
         (void)vis.recompileKaraoke();
-        CHECK(vis.karaokeGeaendert());
+        CHECK(vis.karaokeChanged());
         // das selbsttaetige Schreiben der Ablage ist KEIN Speichern
-        REQUIRE(vis.speichereKaraokeDatei(datei));
-        CHECK(vis.karaokeGeaendert());
-        vis.merkeKaraokeStand();  // unter einem Namen gespeichert
-        CHECK_FALSE(vis.karaokeGeaendert());
+        REQUIRE(vis.saveKaraokeFile(datei));
+        CHECK(vis.karaokeChanged());
+        vis.rememberKaraokeRevision();  // unter einem Namen gespeichert
+        CHECK_FALSE(vis.karaokeChanged());
 
-        vis.setzeKaraokeVorgabe();
-        CHECK_FALSE(vis.karaokeGeaendert());
-        REQUIRE(vis.ladeKaraokeDatei(datei));
-        CHECK_FALSE(vis.karaokeGeaendert());
-        CHECK(std::get<LyricsParams>(vis.karaokeKette().children[0].params).yShift == -40);
+        vis.setKaraokeDefaults();
+        CHECK_FALSE(vis.karaokeChanged());
+        REQUIRE(vis.loadKaraokeFile(datei));
+        CHECK_FALSE(vis.karaokeChanged());
+        CHECK(std::get<LyricsParams>(vis.karaokeChain().children[0].params).yShift == -40);
         // die Kette bleibt von alledem unberuehrt
-        CHECK_FALSE(vis.ketteGeaendert());
+        CHECK_FALSE(vis.chainChanged());
     }
 }

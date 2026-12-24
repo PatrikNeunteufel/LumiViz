@@ -1484,7 +1484,7 @@ TEST_SUITE("ComposerWiedergabe")
         k.channels.push_back(visualKanal(QStringLiteral("CH2"), {clip(b, 0, 4000, MixMode::Additive)}));
 
         // ohne Ebene: das Bild der beiden Clips
-        MultiEffectVisualizer::setKaraokeEbene(false);
+        MultiEffectVisualizer::setKaraokeLayer(false);
         Playback ohne;
         ohne.setComposition(k);
         for (int i = 0; i < 5; ++i) REQUIRE(ohne.render(1000, 1.0f / 60.0f, groesse));
@@ -1492,9 +1492,9 @@ TEST_SUITE("ComposerWiedergabe")
         const QImage bildOhne = ohne.mixer().image();
 
         MultiEffectVisualizer::notifyPlayState(false);
-        MultiEffectVisualizer::setSongtextTitelVersatz(0);
-        MultiEffectVisualizer::setSongtext(ly::leseLrc("[00:10.00]MMMM MMMM\n[00:13.00]IIII\n"));
-        MultiEffectVisualizer::setKaraokeEbene(true);
+        MultiEffectVisualizer::setLyricsTitleOffset(0);
+        MultiEffectVisualizer::setLyrics(ly::readLrc("[00:10.00]MMMM MMMM\n[00:13.00]IIII\n"));
+        MultiEffectVisualizer::setKaraokeLayer(true);
         MultiEffectVisualizer::notifyPlayPosition(11000);
 
         // ein Renderer allein mit demselben Songtext ueber einem der beiden
@@ -1506,7 +1506,7 @@ TEST_SUITE("ComposerWiedergabe")
         allein.resize(groesse);
         Canvas lAllein;
         for (int i = 0; i < 5; ++i) lAllein.render(allein, 1.0f / 60.0f, groesse);
-        REQUIRE(allein.debugKaraokeGezeichnet());
+        REQUIRE(allein.debugKaraokeDrawn());
         const int textAllein = verschieden(lAllein.image().convertToFormat(QImage::Format_ARGB32),
                                            allein.debugGrabRootSurface().convertToFormat(QImage::Format_ARGB32));
         REQUIRE(textAllein > 0);
@@ -1565,11 +1565,11 @@ TEST_SUITE("ComposerWiedergabe")
         CHECK(mit.karaokeOverlaid());
 
         // Ebene aus: sofort weg
-        MultiEffectVisualizer::setKaraokeEbene(false);
+        MultiEffectVisualizer::setKaraokeLayer(false);
         REQUIRE(mit.render(1000, 1.0f / 60.0f, groesse));
         CHECK_FALSE(mit.karaokeOverlaid());
 
-        MultiEffectVisualizer::setSongtext(ly::Songtext{});
+        MultiEffectVisualizer::setLyrics(ly::Lyrics{});
         MultiEffectVisualizer::notifyPlayPosition(0);
     }
 

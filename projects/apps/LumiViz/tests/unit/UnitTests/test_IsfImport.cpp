@@ -37,7 +37,7 @@
 #include <filesystem>
 #include <variant>
 
-using lumi::isf::IsfTyp;
+using lumi::isf::IsfType;
 using lumi::multieffect::ChainNode;
 using lumi::multieffect::IsfFilterParams;
 
@@ -71,13 +71,13 @@ TEST_CASE("IsfImport: Filter — ein Bild-Eingang, Code unveraendert")
     const QString quelle = fixture(QStringLiteral("posterize.fs"));
     REQUIRE_MESSAGE(!quelle.isEmpty(), "Fixture asset/testdata/isf/posterize.fs fehlt");
 
-    const auto r = lumi::isf::importiereIsf(quelle, QStringLiteral("posterize"));
+    const auto r = lumi::isf::importIsf(quelle, QStringLiteral("posterize"));
     REQUIRE_MESSAGE(r.ok, r.error.toStdString());
 
     // EIN Bild-Eingang => Filter.
-    REQUIRE(r.bildInputs.size() == 1);
-    CHECK(r.bildInputs.first() == QStringLiteral("inputImage"));
-    CHECK(lumi::isf::sortenName(1).contains(QStringLiteral("Filter")));
+    REQUIRE(r.imageInputs.size() == 1);
+    CHECK(r.imageInputs.first() == QStringLiteral("inputImage"));
+    CHECK(lumi::isf::kindName(1).contains(QStringLiteral("Filter")));
 
     // Der Code wird DURCHGEREICHT, nicht uebersetzt: das ISF-Vokabular bleibt
     // stehen (der Wrapper stellt es bereit), der JSON-Kopf ist ab.
@@ -93,17 +93,17 @@ TEST_CASE("IsfImport: Filter — ein Bild-Eingang, Code unveraendert")
     // Titelfeld) — Lizenz-Pflicht S72.
     REQUIRE(r.parameter.size() == 1);
     CHECK(r.parameter.first().name == QStringLiteral("levels"));
-    CHECK(r.parameter.first().typ == IsfTyp::Float);
-    CHECK(r.parameter.first().hatBereich);
+    CHECK(r.parameter.first().type == IsfType::Float);
+    CHECK(r.parameter.first().hasRange);
     CHECK(r.parameter.first().min == doctest::Approx(2.0));
     CHECK(r.parameter.first().max == doctest::Approx(30.0));
-    CHECK(r.herkunft.name == "posterize");
+    CHECK(r.origin.name == "posterize");
     // Ein fuehrendes "by " aus CREDIT faellt weg — das Panel setzt selbst
     // ein "von" davor, sonst laese sich "von by zoidberg" (Sichttest S72).
-    CHECK(r.herkunft.author == "zoidberg");
+    CHECK(r.origin.author == "zoidberg");
     // Keine Lizenz im Kopf — das Panel zeigt dafuer „Lizenz: unbekannt";
     // eine zusaetzliche Dialog-Meldung gibt es bewusst NICHT.
-    CHECK(r.herkunft.license.empty());
+    CHECK(r.origin.license.empty());
     CHECK(r.report.isEmpty());
 }
 
@@ -113,20 +113,20 @@ TEST_CASE("IsfImport: Generator und Uebergang werden ANGENOMMEN, nicht abgelehnt
     // zurueckweisen MUSSTE. Mit eigenem Knoten sind sie normale Sorten.
     const QString gen = fixture(QStringLiteral("generator.fs"));
     REQUIRE(!gen.isEmpty());
-    const auto rg = lumi::isf::importiereIsf(gen, QStringLiteral("generator"));
+    const auto rg = lumi::isf::importIsf(gen, QStringLiteral("generator"));
     REQUIRE_MESSAGE(rg.ok, rg.error.toStdString());
-    CHECK(rg.bildInputs.isEmpty());  // null Quellen = Generator
-    CHECK(lumi::isf::sortenName(0).contains(QStringLiteral("Generator")));
+    CHECK(rg.imageInputs.isEmpty());  // null Quellen = Generator
+    CHECK(lumi::isf::kindName(0).contains(QStringLiteral("Generator")));
     CHECK_FALSE(rg.fragCode.isEmpty());
 
     const QString ueb = fixture(QStringLiteral("uebergang.fs"));
     REQUIRE(!ueb.isEmpty());
-    const auto ru = lumi::isf::importiereIsf(ueb, QStringLiteral("uebergang"));
+    const auto ru = lumi::isf::importIsf(ueb, QStringLiteral("uebergang"));
     REQUIRE_MESSAGE(ru.ok, ru.error.toStdString());
-    REQUIRE(ru.bildInputs.size() == 2);  // zwei Quellen = Uebergang
-    CHECK(ru.bildInputs.at(0) == QStringLiteral("startImage"));
-    CHECK(ru.bildInputs.at(1) == QStringLiteral("endImage"));
-    CHECK(lumi::isf::sortenName(2).contains(QStringLiteral("Transition")));
+    REQUIRE(ru.imageInputs.size() == 2);  // zwei Quellen = Uebergang
+    CHECK(ru.imageInputs.at(0) == QStringLiteral("startImage"));
+    CHECK(ru.imageInputs.at(1) == QStringLiteral("endImage"));
+    CHECK(lumi::isf::kindName(2).contains(QStringLiteral("Transition")));
     // `progress` ist ein gewoehnlicher Regler, kein Sonderfall.
     const bool hatProgress =
         std::any_of(ru.parameter.begin(), ru.parameter.end(),
@@ -145,13 +145,13 @@ TEST_CASE("IsfImport: Generator und Uebergang werden ANGENOMMEN, nicht abgelehnt
 TEST_CASE("IsfImport: nur was gar kein ISF ist, wird zurueckgewiesen")
 {
     // Kein Kopf.
-    const auto rk = lumi::isf::importiereIsf(
+    const auto rk = lumi::isf::importIsf(
         QStringLiteral("void main() { gl_FragColor = vec4(1.0); }"));
     CHECK_FALSE(rk.ok);
     CHECK(rk.error.contains(QStringLiteral("JSON header")));
 
     // Kopf da, aber kaputtes JSON.
-    const auto rj = lumi::isf::importiereIsf(
+    const auto rj = lumi::isf::importIsf(
         QStringLiteral("/*{ \"INPUTS\": [ }*/\nvoid main(){}"));
     CHECK_FALSE(rj.ok);
     CHECK(rj.error.contains(QStringLiteral("JSON")));
@@ -161,13 +161,13 @@ TEST_CASE("IsfImport: alle INPUT-Typen kommen typrichtig an")
 {
     const QString quelle = fixture(QStringLiteral("alle_typen.fs"));
     REQUIRE(!quelle.isEmpty());
-    const auto r = lumi::isf::importiereIsf(quelle, QStringLiteral("alle_typen"));
+    const auto r = lumi::isf::importIsf(quelle, QStringLiteral("alle_typen"));
     REQUIRE_MESSAGE(r.ok, r.error.toStdString());
 
     // Zwei Bild-Eingaenge => zwei Quell-Zeilen im Panel, KEIN Sonderfall.
-    REQUIRE(r.bildInputs.size() == 2);
-    CHECK(r.bildInputs.at(0) == QStringLiteral("inputImage"));
-    CHECK(r.bildInputs.at(1) == QStringLiteral("zweitesBild"));
+    REQUIRE(r.imageInputs.size() == 2);
+    CHECK(r.imageInputs.at(0) == QStringLiteral("inputImage"));
+    CHECK(r.imageInputs.at(1) == QStringLiteral("zweitesBild"));
 
     const auto suche = [&r](const char* name) {
         return std::find_if(r.parameter.begin(), r.parameter.end(),
@@ -176,24 +176,24 @@ TEST_CASE("IsfImport: alle INPUT-Typen kommen typrichtig an")
                             });
     };
     REQUIRE(suche("zahl") != r.parameter.end());
-    CHECK(suche("zahl")->typ == IsfTyp::Float);
+    CHECK(suche("zahl")->type == IsfType::Float);
     REQUIRE(suche("schalter") != r.parameter.end());
-    CHECK(suche("schalter")->typ == IsfTyp::Bool);
-    CHECK(suche("schalter")->zahl == doctest::Approx(1.0));
+    CHECK(suche("schalter")->type == IsfType::Bool);
+    CHECK(suche("schalter")->number == doctest::Approx(1.0));
     REQUIRE(suche("punkt") != r.parameter.end());
-    CHECK(suche("punkt")->vektor[0] == doctest::Approx(0.25));
+    CHECK(suche("punkt")->vector[0] == doctest::Approx(0.25));
     REQUIRE(suche("tonung") != r.parameter.end());
-    CHECK(suche("tonung")->vektor[3] == doctest::Approx(1.0));
+    CHECK(suche("tonung")->vector[3] == doctest::Approx(1.0));
     REQUIRE(suche("ausloeser") != r.parameter.end());
-    CHECK(suche("ausloeser")->typ == IsfTyp::Event);
+    CHECK(suche("ausloeser")->type == IsfType::Event);
 
     // `long` mit LABELS/VALUES wird ein Klartext-Dropdown (Parameter-Baum).
     const auto modus = suche("modus");
     REQUIRE(modus != r.parameter.end());
-    CHECK(modus->typ == IsfTyp::Long);
-    CHECK(modus->auswahlLabels.size() == 3);
-    CHECK(modus->auswahlLabels.at(1) == QStringLiteral("Mittel"));
-    CHECK(modus->auswahlWerte.size() == 3);
+    CHECK(modus->type == IsfType::Long);
+    CHECK(modus->selectionLabels.size() == 3);
+    CHECK(modus->selectionLabels.at(1) == QStringLiteral("Mittel"));
+    CHECK(modus->selectionValues.size() == 3);
 
     // Audio-Inputs sind in ISF gewoehnliche SAMPLER, keine Regler — sie
     // landen in der Quellen-Liste (Befund S72 aus dem GL-Smoke: ohne ihre
@@ -203,16 +203,16 @@ TEST_CASE("IsfImport: alle INPUT-Typen kommen typrichtig an")
     CHECK(r.audioFftInputs.isEmpty());
     CHECK_FALSE(std::any_of(r.parameter.begin(), r.parameter.end(),
                             [](const lumi::isf::IsfParam& p) {
-                                return p.typ == IsfTyp::Audio ||
-                                       p.typ == IsfTyp::AudioFft;
+                                return p.type == IsfType::Audio ||
+                                       p.type == IsfType::AudioFft;
                             }));
     // Sie zaehlen NICHT zur Sorte: ein Filter mit Audio-Eingang bleibt ein
     // Filter (zwei BILD-Eingaenge hat diese Fixture, s. oben).
-    const auto quellen = lumi::isf::alsBildQuellen(r.bildInputs, r.audioWaveInputs,
+    const auto quellen = lumi::isf::asImageSources(r.imageInputs, r.audioWaveInputs,
                                                    r.audioFftInputs);
     REQUIRE(quellen.size() == 3);
     CHECK(quellen[2].name == "tonspur");
-    CHECK(quellen[2].bindung == lumi::multieffect::isffilter::kQuelleAudioWave);
+    CHECK(quellen[2].binding == lumi::multieffect::isffilter::kSourceAudioWave);
 }
 
 TEST_CASE("IsfImport: der .vs bleibt ein EIGENER Shader")
@@ -225,7 +225,7 @@ TEST_CASE("IsfImport: der .vs bleibt ein EIGENER Shader")
     REQUIRE(!fs.isEmpty());
     REQUIRE(!vs.isEmpty());
 
-    const auto r = lumi::isf::importiereIsf(fs, QStringLiteral("kanten"), vs);
+    const auto r = lumi::isf::importIsf(fs, QStringLiteral("kanten"), vs);
     REQUIRE_MESSAGE(r.ok, r.error.toStdString());
     CHECK(r.vertexCode.contains(QStringLiteral("isf_vertShaderInit")));
     CHECK(r.vertexCode.contains(QStringLiteral("left_coord = ")));
@@ -236,7 +236,7 @@ TEST_CASE("IsfImport: der .vs bleibt ein EIGENER Shader")
 
     // OHNE .vs kommt der Fragment-Teil trotzdem an (der Nutzer kann den
     // Vertex-Teil auch von Hand schreiben) — kein Abbruch mehr.
-    const auto ohne = lumi::isf::importiereIsf(fs, QStringLiteral("kanten"));
+    const auto ohne = lumi::isf::importIsf(fs, QStringLiteral("kanten"));
     CHECK(ohne.ok);
     CHECK(ohne.vertexCode.isEmpty());
 }
@@ -262,120 +262,120 @@ TEST_CASE("IsfImport: PASSES werden gelesen, Groessen-Ausdruecke gerechnet")
 }*/
 void main() { gl_FragColor = IMG_THIS_PIXEL(reduziert); }
 )ISF");
-    const auto r = lumi::isf::importiereIsf(quelle, QStringLiteral("mehrpass"));
+    const auto r = lumi::isf::importIsf(quelle, QStringLiteral("mehrpass"));
     REQUIRE_MESSAGE(r.ok, r.error.toStdString());
     REQUIRE(r.passes.size() == 3);
     CHECK(r.passes[0].target == "reduziert");
-    CHECK(r.passes[0].gleitkomma);
-    CHECK(r.passes[0].bestaendig);
+    CHECK(r.passes[0].floatingPoint);
+    CHECK(r.passes[0].persistent);
     CHECK(r.passes[1].target == "zwischen");
-    CHECK_FALSE(r.passes[1].gleitkomma);
+    CHECK_FALSE(r.passes[1].floatingPoint);
     // Der LETZTE Durchgang hat kein Ziel — er schreibt aufs Kettenbild.
     CHECK(r.passes[2].target.empty());
 
     // Die Groessen-AUSDRUECKE sind der Kern: daran haengen die
     // Reduktionsstufen eines Histogramms.
-    CHECK(lumi::isf::passGroesse(r.passes[0].breite, 1920, 1920, 1080) == 120);
-    CHECK(lumi::isf::passGroesse(r.passes[0].hoehe, 1080, 1920, 1080) == 135);
+    CHECK(lumi::isf::passSize(r.passes[0].width, 1920, 1920, 1080) == 120);
+    CHECK(lumi::isf::passSize(r.passes[0].height, 1080, 1920, 1080) == 135);
     // Ohne Ausdruck: volle Bildgroesse.
-    CHECK(lumi::isf::passGroesse("", 1920, 1920, 1080) == 1920);
+    CHECK(lumi::isf::passSize("", 1920, 1920, 1080) == 1920);
     // Was NICHT aufgeht, faellt auf Vollbild zurueck — ein zu grosser Puffer
     // rechnet langsamer, aber richtig; ein geratener lieferte stumm falsche
     // Bilder.
-    CHECK(lumi::isf::passGroesse("$WIDTH/0", 1920, 1920, 1080) == 1920);
-    CHECK(lumi::isf::passGroesse("kaputt(", 1920, 1920, 1080) == 1920);
-    CHECK(lumi::isf::passGroesse("$UNBEKANNT", 1920, 1920, 1080) == 1920);
+    CHECK(lumi::isf::passSize("$WIDTH/0", 1920, 1920, 1080) == 1920);
+    CHECK(lumi::isf::passSize("kaputt(", 1920, 1920, 1080) == 1920);
+    CHECK(lumi::isf::passSize("$UNBEKANNT", 1920, 1920, 1080) == 1920);
     // Nach oben geklemmt, damit ein Ausdruck nicht den Grafikspeicher sprengt.
-    CHECK(lumi::isf::passGroesse("$WIDTH*100", 1920, 1920, 1080) == 8192);
+    CHECK(lumi::isf::passSize("$WIDTH*100", 1920, 1920, 1080) == 8192);
     // min/max und Klammern gehen ebenfalls.
-    CHECK(lumi::isf::passGroesse("max(2, min($WIDTH, 64))", 1920, 1920, 1080) == 64);
+    CHECK(lumi::isf::passSize("max(2, min($WIDTH, 64))", 1920, 1920, 1080) == 64);
 }
 
 TEST_CASE("IsfImport: istIsf erkennt das Format streng")
 {
-    CHECK(lumi::isf::istIsf(QStringLiteral("/*{ \"INPUTS\": [] }*/\nvoid main(){}")));
-    CHECK(lumi::isf::istIsf(QStringLiteral("\n\n  /*{}*/\nvoid main(){}")));
+    CHECK(lumi::isf::isIsf(QStringLiteral("/*{ \"INPUTS\": [] }*/\nvoid main(){}")));
+    CHECK(lumi::isf::isIsf(QStringLiteral("\n\n  /*{}*/\nvoid main(){}")));
     // Ein gewoehnlicher Kommentar ist kein ISF-Kopf …
-    CHECK_FALSE(lumi::isf::istIsf(
+    CHECK_FALSE(lumi::isf::isIsf(
         QStringLiteral("/* nur ein Kommentar */\nvoid main(){}")));
     // … und kaputtes JSON auch nicht.
-    CHECK_FALSE(lumi::isf::istIsf(QStringLiteral("/*{ \"A\": }*/\nvoid main(){}")));
-    CHECK_FALSE(lumi::isf::istIsf(QStringLiteral("void main(){}")));
+    CHECK_FALSE(lumi::isf::isIsf(QStringLiteral("/*{ \"A\": }*/\nvoid main(){}")));
+    CHECK_FALSE(lumi::isf::isIsf(QStringLiteral("void main(){}")));
 }
 
 TEST_CASE("IsfImport: Quellen-Zeilen bekommen die AVS-Vorgabe")
 {
     // AVS-Konvention (Entscheid Patrik S72): nichts ausgewaehlt = normale
     // Pipeline, also das Ketten-Bild.
-    const auto q = lumi::isf::alsBildQuellen(
+    const auto q = lumi::isf::asImageSources(
         {QStringLiteral("startImage"), QStringLiteral("endImage")});
     REQUIRE(q.size() == 2);
     CHECK(q[0].name == "startImage");
-    CHECK(q[0].bindung == lumi::multieffect::isffilter::kQuelleKette);
-    CHECK(q[1].bindung == lumi::multieffect::isffilter::kQuelleKette);
-    CHECK(lumi::isf::alsBildQuellen({}).empty());  // Generator
+    CHECK(q[0].binding == lumi::multieffect::isffilter::kSourceChain);
+    CHECK(q[1].binding == lumi::multieffect::isffilter::kSourceChain);
+    CHECK(lumi::isf::asImageSources({}).empty());  // Generator
 }
 
 TEST_CASE("ParamGruppe: Roundtrip mit Verschachtelung und allen Typen")
 {
     using namespace lumi::multieffect;
 
-    ParamGruppe wurzel;
+    ParamGroup wurzel;
     wurzel.label = "Wurzel";
     {
-        ParamWert w;
+        ParamValue w;
         w.key = "zahl";
         w.label = "Zahl";
-        w.typ = ParamTyp::Zahl;
-        w.zahl = 0.5;
+        w.type = ParamType::Number;
+        w.number = 0.5;
         w.min = 0.0;
         w.max = 1.0;
-        w.hatBereich = true;
-        wurzel.werte.push_back(w);
+        w.hasRange = true;
+        wurzel.values.push_back(w);
     }
     {
-        ParamWert w;
+        ParamValue w;
         w.key = "ja";
-        w.typ = ParamTyp::Bool;
+        w.type = ParamType::Bool;
         w.ja = true;
-        wurzel.werte.push_back(w);
+        wurzel.values.push_back(w);
     }
     {
-        ParamWert w;
+        ParamValue w;
         w.key = "modus";
-        w.typ = ParamTyp::Auswahl;
-        w.zahl = 2;
-        w.auswahlLabels = {"Grob", "Mittel", "Fein"};
-        w.auswahlWerte = {0, 1, 2};
-        wurzel.werte.push_back(w);
+        w.type = ParamType::Selection;
+        w.number = 2;
+        w.selectionLabels = {"Grob", "Mittel", "Fein"};
+        w.selectionValues = {0, 1, 2};
+        wurzel.values.push_back(w);
     }
     {
-        ParamWert w;
+        ParamValue w;
         w.key = "wort";
-        w.typ = ParamTyp::Text;
+        w.type = ParamType::Text;
         w.text = "hallo";
-        wurzel.werte.push_back(w);
+        wurzel.values.push_back(w);
     }
     // Verschachtelung ist von Anfang an dabei (Entwurf Patrik) — genau
     // deshalb wird sie hier auch geprueft und nicht erst spaeter.
-    ParamGruppe unter;
+    ParamGroup unter;
     unter.key = "farben";
     unter.label = "Farben";
     {
-        ParamWert w;
+        ParamValue w;
         w.key = "tonung";
-        w.typ = ParamTyp::Farbe;
-        w.vektor = {{1.0, 0.5, 0.25, 1.0}};
-        unter.werte.push_back(w);
+        w.type = ParamType::Color;
+        w.vector = {{1.0, 0.5, 0.25, 1.0}};
+        unter.values.push_back(w);
     }
     {
-        ParamWert w;
+        ParamValue w;
         w.key = "mitte";
-        w.typ = ParamTyp::Punkt2D;
-        w.vektor = {{0.25, 0.75, 0.0, 0.0}};
-        unter.werte.push_back(w);
+        w.type = ParamType::Point2D;
+        w.vector = {{0.25, 0.75, 0.0, 0.0}};
+        unter.values.push_back(w);
     }
-    wurzel.gruppen.push_back(unter);
+    wurzel.groups.push_back(unter);
 
     IsfFilterParams p;
     p.fragCode = "void main() { gl_FragColor = vec4(1.0); }";
@@ -389,22 +389,22 @@ TEST_CASE("ParamGruppe: Roundtrip mit Verschachtelung und allen Typen")
     const auto* q = std::get_if<IsfFilterParams>(&back.params);
     REQUIRE(q != nullptr);
 
-    REQUIRE(q->parameter.werte.size() == 4);
-    CHECK(q->parameter.werte[0].key == "zahl");
-    CHECK(q->parameter.werte[0].zahl == doctest::Approx(0.5));
-    CHECK(q->parameter.werte[0].hatBereich);
-    CHECK(q->parameter.werte[1].typ == ParamTyp::Bool);
-    CHECK(q->parameter.werte[1].ja);
-    CHECK(q->parameter.werte[2].typ == ParamTyp::Auswahl);
-    CHECK(q->parameter.werte[2].auswahlLabels.size() == 3);
-    CHECK(q->parameter.werte[2].auswahlLabels[1] == "Mittel");
-    CHECK(q->parameter.werte[3].text == "hallo");
+    REQUIRE(q->parameter.values.size() == 4);
+    CHECK(q->parameter.values[0].key == "zahl");
+    CHECK(q->parameter.values[0].number == doctest::Approx(0.5));
+    CHECK(q->parameter.values[0].hasRange);
+    CHECK(q->parameter.values[1].type == ParamType::Bool);
+    CHECK(q->parameter.values[1].ja);
+    CHECK(q->parameter.values[2].type == ParamType::Selection);
+    CHECK(q->parameter.values[2].selectionLabels.size() == 3);
+    CHECK(q->parameter.values[2].selectionLabels[1] == "Mittel");
+    CHECK(q->parameter.values[3].text == "hallo");
 
-    REQUIRE(q->parameter.gruppen.size() == 1);
-    CHECK(q->parameter.gruppen[0].label == "Farben");
-    REQUIRE(q->parameter.gruppen[0].werte.size() == 2);
-    CHECK(q->parameter.gruppen[0].werte[0].vektor[1] == doctest::Approx(0.5));
-    CHECK(q->parameter.gruppen[0].werte[1].vektor[0] == doctest::Approx(0.25));
+    REQUIRE(q->parameter.groups.size() == 1);
+    CHECK(q->parameter.groups[0].label == "Farben");
+    REQUIRE(q->parameter.groups[0].values.size() == 2);
+    CHECK(q->parameter.groups[0].values[0].vector[1] == doctest::Approx(0.5));
+    CHECK(q->parameter.groups[0].values[1].vector[0] == doctest::Approx(0.25));
 
     // Leere Ablage schreibt KEINEN Schluessel — deshalb taucht sie im
     // Feld-Inventar nicht auf, das einen Vorgabe-Knoten serialisiert.
@@ -434,14 +434,14 @@ TEST_CASE("ParamGruppe: der Leser klemmt kaputte Werte")
     const ChainNode n = lumi::multieffect::nodeFromJson(o, &report);
     const auto* q = std::get_if<IsfFilterParams>(&n.params);
     REQUIRE(q != nullptr);
-    REQUIRE(q->parameter.werte.size() == 1);
-    const ParamWert& w = q->parameter.werte[0];
+    REQUIRE(q->parameter.values.size() == 1);
+    const ParamValue& w = q->parameter.values[0];
     // Typ auf die Aufzaehlung geklemmt (sonst waehlt das Panel einen Editor,
     // den es nicht gibt), Grenzen entdreht, Wert hineingeklemmt.
-    CHECK(static_cast<int>(w.typ) <= static_cast<int>(ParamTyp::Auswahl));
+    CHECK(static_cast<int>(w.type) <= static_cast<int>(ParamType::Selection));
     CHECK(w.min == doctest::Approx(1.0));
     CHECK(w.max == doctest::Approx(10.0));
-    CHECK(w.zahl == doctest::Approx(10.0));
+    CHECK(w.number == doctest::Approx(10.0));
 }
 
 TEST_CASE("isfFilter: Knoten roundtrippt inkl. Quellen und Geometrie")
@@ -450,14 +450,14 @@ TEST_CASE("isfFilter: Knoten roundtrippt inkl. Quellen und Geometrie")
     IsfFilterParams p;
     p.fragCode = "void main() { gl_FragColor = IMG_THIS_PIXEL(inputImage); }";
     p.vertexCode = "void main() { isf_vertShaderInit(); }";
-    p.quellen = {{"startImage", isffilter::kQuelleKette},
-                 {"endImage", isffilter::kQuelleBufferBasis + 2}};
+    p.sources = {{"startImage", isffilter::kSourceChain},
+                 {"endImage", isffilter::kSourceBufferBase + 2}};
     p.geometrie = 2;
     p.gridX = 128;
     p.gridY = 96;
     p.blend = 1;
     p.mixAmount = 0.5;
-    p.herkunft.author = "Vidvox";
+    p.origin.author = "Vidvox";
 
     ChainNode node;
     node.params = p;
@@ -468,16 +468,16 @@ TEST_CASE("isfFilter: Knoten roundtrippt inkl. Quellen und Geometrie")
     REQUIRE(q != nullptr);
     CHECK(q->fragCode == p.fragCode);
     CHECK(q->vertexCode == p.vertexCode);
-    REQUIRE(q->quellen.size() == 2);
-    CHECK(q->quellen[0].name == "startImage");
-    CHECK(q->quellen[0].bindung == isffilter::kQuelleKette);
-    CHECK(q->quellen[1].name == "endImage");
-    CHECK(q->quellen[1].bindung == isffilter::kQuelleBufferBasis + 2);
+    REQUIRE(q->sources.size() == 2);
+    CHECK(q->sources[0].name == "startImage");
+    CHECK(q->sources[0].binding == isffilter::kSourceChain);
+    CHECK(q->sources[1].name == "endImage");
+    CHECK(q->sources[1].binding == isffilter::kSourceBufferBase + 2);
     CHECK(q->geometrie == 2);
     CHECK(q->gridX == 128);
     CHECK(q->blend == 1);
     CHECK(q->mixAmount == doctest::Approx(0.5));
-    CHECK(q->herkunft.author == "Vidvox");
+    CHECK(q->origin.author == "Vidvox");
 
     // Klemmen: Geometrie, Gitter und Bindung duerfen nie ausserhalb landen —
     // der Renderer waehlt sonst eine Bauart oder einen Slot, den es nicht gibt.
@@ -495,11 +495,11 @@ TEST_CASE("isfFilter: Knoten roundtrippt inkl. Quellen und Geometrie")
     const ChainNode k = lumi::multieffect::nodeFromJson(o, &report);
     const auto* qk = std::get_if<IsfFilterParams>(&k.params);
     REQUIRE(qk != nullptr);
-    CHECK(qk->geometrie == isffilter::kGeometrieMax);
+    CHECK(qk->geometrie == isffilter::kGeometryMax);
     CHECK(qk->gridX == isffilter::kGridMax);
     CHECK(qk->gridY == isffilter::kGridMin);
-    REQUIRE(qk->quellen.size() == 1);
-    CHECK(qk->quellen[0].bindung == isffilter::kQuelleMax);
+    REQUIRE(qk->sources.size() == 1);
+    CHECK(qk->sources[0].binding == isffilter::kSourceMax);
 }
 
 TEST_CASE("IsfImport: Referenz-Korpus (Vidvox ISF-Files)")
@@ -536,7 +536,7 @@ TEST_CASE("IsfImport: Referenz-Korpus (Vidvox ISF-Files)")
             QFileInfo::exists(vsPfad) ? liesDatei(vsPfad) : QString();
         if (!vs.isEmpty()) ++mitVs;
 
-        const auto r = lumi::isf::importiereIsf(inhalt, fi.completeBaseName(), vs);
+        const auto r = lumi::isf::importIsf(inhalt, fi.completeBaseName(), vs);
         // KERNZUSAGE: jede Datei der Bibliothek wird ANGENOMMEN. Ein Fehler
         // hier heisst, dass der Kopf-Leser eine echte ISF-Datei nicht versteht.
         if (!r.ok)
@@ -545,7 +545,7 @@ TEST_CASE("IsfImport: Referenz-Korpus (Vidvox ISF-Files)")
                 fehler << (fi.fileName() + QStringLiteral(": ") + r.error);
             continue;
         }
-        switch (r.bildInputs.size())
+        switch (r.imageInputs.size())
         {
             case 0: ++generator; break;
             case 1: ++filter; break;

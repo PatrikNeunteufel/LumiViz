@@ -34,7 +34,7 @@
 #include <optional>
 #include <string>
 
-namespace sv = lumi::multieffect::shadervorlagen;
+namespace sv = lumi::multieffect::shadertemplates;
 using namespace lumi::multieffect;
 
 namespace {
@@ -102,20 +102,20 @@ std::optional<EffectParams> knotenMit(const QString& key, const std::string& cod
 TEST_CASE("ShaderVorlagen: Empty steht vorn und nennt den Einstieg jedes Schluessels")
 {
     TestWurzel wurzel;
-    for (const QString& key : sv::schluessel())
+    for (const QString& key : sv::keys())
     {
         INFO(key.toStdString());
-        const auto eintraege = sv::liste(key);
+        const auto eintraege = sv::list(key);
         REQUIRE_FALSE(eintraege.empty());
         CHECK(eintraege.front().name == QStringLiteral("Empty"));
-        CHECK(eintraege.front().text == sv::leererRumpf(key));
+        CHECK(eintraege.front().text == sv::emptyBody(key));
         const auto* vertrag =
             lumi::scriptedit::shaderContract(key.section(QLatin1Char('/'), 0, 0));
         REQUIRE(vertrag != nullptr);
         CHECK(lumi::scriptedit::namesFunction(eintraege.front().text, vertrag->function));
     }
-    CHECK(sv::liste(QStringLiteral("gibtsnicht")).empty());
-    CHECK(sv::leererRumpf(QStringLiteral("gibtsnicht")).isEmpty());
+    CHECK(sv::list(QStringLiteral("gibtsnicht")).empty());
+    CHECK(sv::emptyBody(QStringLiteral("gibtsnicht")).isEmpty());
 }
 
 TEST_CASE("ShaderVorlagen: eigene Vorlage verdraengt die gleichnamige mitgelieferte")
@@ -127,11 +127,11 @@ TEST_CASE("ShaderVorlagen: eigene Vorlage verdraengt die gleichnamige mitgeliefe
     schreibe(asset + QStringLiteral("/falsch.hlsl"), QStringLiteral("// andere Endung"));
 
     QString pfad;
-    REQUIRE(sv::speichere(QStringLiteral("pixelfilter"), QStringLiteral("Grayscale"),
+    REQUIRE(sv::save(QStringLiteral("pixelfilter"), QStringLiteral("Grayscale"),
                           QStringLiteral("// eigen"), &pfad));
     CHECK(pfad.endsWith(QStringLiteral("user/pixelfilter/Grayscale.glsl")));
 
-    const auto e = sv::liste(QStringLiteral("pixelfilter"));
+    const auto e = sv::list(QStringLiteral("pixelfilter"));
     REQUIRE(e.size() == 3);  // Empty + Grayscale (eigen) + Posterize
     CHECK(e[1].name == QStringLiteral("Grayscale"));
     CHECK_FALSE(e[1].builtin);
@@ -140,23 +140,23 @@ TEST_CASE("ShaderVorlagen: eigene Vorlage verdraengt die gleichnamige mitgeliefe
     CHECK(e[2].builtin);
 
     // Stufen-Schluessel sind eigene Unterordner mit eigener Endung.
-    REQUIRE(sv::speichere(QStringLiteral("milkdrop/comp"), QStringLiteral("a/b:c"),
+    REQUIRE(sv::save(QStringLiteral("milkdrop/comp"), QStringLiteral("a/b:c"),
                           QStringLiteral("shader_body { ret = 0; }"), &pfad));
     CHECK(pfad.endsWith(QStringLiteral("user/milkdrop/comp/a_b_c.hlsl")));
-    CHECK_FALSE(sv::speichere(QStringLiteral("gibtsnicht"), QStringLiteral("x"),
+    CHECK_FALSE(sv::save(QStringLiteral("gibtsnicht"), QStringLiteral("x"),
                               QStringLiteral("x")));
 }
 
 TEST_CASE("ShaderVorlagen: jede mitgelieferte Vorlage nennt ihren Einstieg, HLSL uebersetzt")
 {
     int geprueft = 0;
-    for (const QString& key : sv::schluessel())
+    for (const QString& key : sv::keys())
     {
         REQUIRE_MESSAGE(!sv::assetDir(key).isEmpty(), "asset/shadertemplates nicht gefunden");
         const auto* vertrag =
             lumi::scriptedit::shaderContract(key.section(QLatin1Char('/'), 0, 0));
         REQUIRE(vertrag != nullptr);
-        for (const sv::Eintrag& e : sv::liste(key))
+        for (const sv::Entry& e : sv::list(key))
         {
             INFO(key.toStdString() << " / " << e.name.toStdString());
             CHECK(lumi::scriptedit::namesFunction(e.text, vertrag->function));
@@ -170,7 +170,7 @@ TEST_CASE("ShaderVorlagen: jede mitgelieferte Vorlage nennt ihren Einstieg, HLSL
                                                          : lumi::hlsl::ShaderKind::Comp);
                 CHECK_MESSAGE(r.ok, r.error);
             }
-            if (e.pfad.isEmpty()) continue;
+            if (e.filePath.isEmpty()) continue;
             ++geprueft;
         }
     }
@@ -203,9 +203,9 @@ TEST_CASE("ShaderVorlagen: jede GLSL-Vorlage kompiliert im echten Knoten")
 
     constexpr int kSize = 64;
     int geprueft = 0;
-    for (const QString& key : sv::schluessel())
+    for (const QString& key : sv::keys())
     {
-        for (const sv::Eintrag& e : sv::liste(key))
+        for (const sv::Entry& e : sv::list(key))
         {
             const auto params = knotenMit(key, e.text.toStdString());
             if (!params) continue;  // HLSL: oben ueber den Transpiler

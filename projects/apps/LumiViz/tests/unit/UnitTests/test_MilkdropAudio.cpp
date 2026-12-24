@@ -52,7 +52,7 @@ TEST_CASE("MilkdropAudio: ausgerichtete Wellenform wie der Original-Kern (AlignW
     {
         int abweichend = 0;
         for (int i = 0; i < 576; ++i)
-            if (audio.welle(ch)[static_cast<std::size_t>(i)] != kSollAusgerichtet[ch][i])
+            if (audio.waveform(ch)[static_cast<std::size_t>(i)] != kSollAusgerichtet[ch][i])
                 ++abweichend;
         INFO("Kanal " << ch);
         CHECK(abweichend == 0);

@@ -143,7 +143,7 @@ enum class BlendMode : int
  * taucht sie auch im Feld-Inventar nicht auf, das einen Vorgabe-Knoten
  * serialisiert.
  */
-struct Herkunft
+struct ImportOrigin
 {
     std::string name;     ///< Titel des Originals (Shadertoy-Name, ISF-Dateiname)
     std::string author;   ///< Urheber laut Quelle (Shadertoy-Username, ISF-CREDIT)
@@ -151,7 +151,7 @@ struct Herkunft
     std::string license;  ///< Lizenztext, so wie die Quelle ihn nennt
 
     /// Nichts bekannt — dann schreibt der Serializer keinen einzigen Schlüssel.
-    [[nodiscard]] bool leer() const
+    [[nodiscard]] bool empty() const
     {
         return name.empty() && author.empty() && url.empty() && license.empty();
     }
@@ -163,15 +163,15 @@ struct Herkunft
 
 /// Was für ein Wert in einem `ParamWert` steckt — bestimmt den Editor im
 /// Parameter-Baum (Plan §6: typsichere Editoren je Zeile).
-enum class ParamTyp : int
+enum class ParamType : int
 {
     Bool = 0,      ///< Kästchen
-    Ganzzahl = 1,  ///< Zähler ohne Nachkommastellen
-    Zahl = 2,      ///< Zähler mit Nachkommastellen
-    Farbe = 3,     ///< Farbwähler (RGBA in `vektor`)
-    Punkt2D = 4,   ///< zwei Felder (XY in `vektor`)
+    Integer = 1,  ///< Zähler ohne Nachkommastellen
+    Number = 2,      ///< Zähler mit Nachkommastellen
+    Color = 3,     ///< Farbwähler (RGBA in `vektor`)
+    Point2D = 4,   ///< zwei Felder (XY in `vektor`)
     Text = 5,      ///< Zeile
-    Auswahl = 6,   ///< Klartext-Dropdown (`auswahlLabels`/`auswahlWerte`)
+    Selection = 6,   ///< Klartext-Dropdown (`auswahlLabels`/`auswahlWerte`)
 };
 
 /**
@@ -182,25 +182,25 @@ enum class ParamTyp : int
  * Ablage trägt später die Parameter JEDES Moduls — sie ist die Infrastruktur,
  * die auch der Backlog-Punkt „dynamische Modulparameter" braucht.
  */
-struct ParamWert
+struct ParamValue
 {
     std::string key;    ///< Bezeichner, unter dem der Shader/das Skript ihn liest
     std::string label;  ///< Klartext für die Anzeige (leer = `key`)
-    ParamTyp typ = ParamTyp::Zahl;
+    ParamType type = ParamType::Number;
 
     /// Zahl/Ganzzahl/Auswahl — bei Auswahl steht hier der WERT, nicht der Index.
-    double zahl = 0.0;
+    double number = 0.0;
     bool ja = false;        ///< Bool
     std::string text;       ///< Text
     /// Farbe (r,g,b,a) bzw. Punkt2D (x,y) — die restlichen Stellen sind 0.
-    std::array<double, 4> vektor{{0.0, 0.0, 0.0, 0.0}};
+    std::array<double, 4> vector{{0.0, 0.0, 0.0, 0.0}};
 
     double min = 0.0;        ///< untere Grenze, nur gültig bei `hatBereich`
     double max = 1.0;        ///< obere Grenze, nur gültig bei `hatBereich`
-    bool hatBereich = false;  ///< false = der Editor gibt sich einen weiten Bereich
+    bool hasRange = false;  ///< false = der Editor gibt sich einen weiten Bereich
 
-    std::vector<std::string> auswahlLabels;  ///< Klartext je Eintrag (Auswahl)
-    std::vector<int> auswahlWerte;           ///< der Wert je Eintrag (Auswahl)
+    std::vector<std::string> selectionLabels;  ///< Klartext je Eintrag (Auswahl)
+    std::vector<int> selectionValues;           ///< der Wert je Eintrag (Auswahl)
 };
 
 /**
@@ -211,20 +211,20 @@ struct ParamWert
  * braucht sie ohnehin. Nachträglich einzuziehen wäre teurer als sie jetzt
  * mitzuführen.
  */
-struct ParamGruppe
+struct ParamGroup
 {
     std::string key;    ///< Bezeichner der Gruppe (leer = Wurzel)
     std::string label;  ///< Klartext der aufklappbaren Zeile
-    std::vector<ParamWert> werte;
-    std::vector<ParamGruppe> gruppen;
+    std::vector<ParamValue> values;
+    std::vector<ParamGroup> groups;
 
     /// Kein einziger Wert, auch nicht in einer Untergruppe.
-    [[nodiscard]] bool leer() const
+    [[nodiscard]] bool empty() const
     {
-        if (!werte.empty()) return false;
-        for (const ParamGruppe& g : gruppen)
+        if (!values.empty()) return false;
+        for (const ParamGroup& g : groups)
         {
-            if (!g.leer()) return false;
+            if (!g.empty()) return false;
         }
         return true;
     }
@@ -2479,7 +2479,7 @@ struct ShadertoyParams
     std::vector<ShadertoyPass> buffers;
     /// Where the shader comes from (S3 import; shown by the panel). Since S72 the
     /// shared `Herkunft` instead of four separate fields — see there.
-    Herkunft herkunft;
+    ImportOrigin origin;
     /// Parameter script (Strang D, Block E S79): `blend` and every uniform
     /// that the code itself declares (`uniform float wobble;` → `wobble`,
     /// vecN → `_x/_y/_z/_w`; from Image and Buffer code) + `b`/`w`/`h` +
@@ -2639,8 +2639,8 @@ struct PixelFilterParams
 /// AVS-Konvention (Entscheid Patrik S72): **nichts gewählt = normale
 /// Pipeline**, also das Ketten-Bild. Sonst ein AVS-Global-Buffer.
 namespace isffilter {
-constexpr int kQuelleKette = -1;    ///< Vorgabe: das Bild, das der Knoten vorfindet
-constexpr int kQuelleSchwarz = -2;  ///< bewusst nichts (z. B. Generator-Eingang)
+constexpr int kSourceChain = -1;    ///< Vorgabe: das Bild, das der Knoten vorfindet
+constexpr int kSourceBlack = -2;  ///< bewusst nichts (z. B. Generator-Eingang)
 /// ISF-Audio-Eingaenge sind gewoehnliche SAMPLER — und zwar ZWEI mit
 /// verschiedener Bedeutung: `audio` traegt die **Waveform** (Zeitsignal),
 /// `audioFFT` das **Spektrum**; Breite = Samples/Bins, Hoehe = Kanaele.
@@ -2650,21 +2650,21 @@ constexpr int kQuelleSchwarz = -2;  ///< bewusst nichts (z. B. Generator-Eingang
 /// bei `y = 0.5` abtastet, landete mit `GL_LINEAR` genau ZWISCHEN den Zeilen
 /// und las eine Mischung aus beidem — es kompilierte und zappelte zur Musik,
 /// war aber inhaltlich falsch. Deshalb zwei getrennte Bindungen.
-constexpr int kQuelleAudioWave = -3;  ///< Waveform-Textur (ISF `audio`)
-constexpr int kQuelleAudioFft = -4;   ///< Spektrum-Textur (ISF `audioFFT`)
-constexpr int kQuelleBufferBasis = 0;  ///< 0..7 = AVS-Global-Buffer 1..8
-constexpr int kQuelleBufferAnzahl = 8;
-constexpr int kQuelleMax = kQuelleBufferBasis + kQuelleBufferAnzahl - 1;
-constexpr int kGeometrieMax = 2;  ///< 0 Quad · 1 Einzeldreieck · 2 Gitter
+constexpr int kSourceAudioWave = -3;  ///< Waveform-Textur (ISF `audio`)
+constexpr int kSourceAudioFft = -4;   ///< Spektrum-Textur (ISF `audioFFT`)
+constexpr int kSourceBufferBase = 0;  ///< 0..7 = AVS-Global-Buffer 1..8
+constexpr int kSourceBufferCount = 8;
+constexpr int kSourceMax = kSourceBufferBase + kSourceBufferCount - 1;
+constexpr int kGeometryMax = 2;  ///< 0 Quad · 1 Einzeldreieck · 2 Gitter
 constexpr int kGridMin = 2;
 constexpr int kGridMax = 256;
 }  // namespace isffilter
 
 /// Ein Bild-Eingang des ISF-Shaders und woher er gespeist wird.
-struct IsfBildQuelle
+struct IsfImageSource
 {
     std::string name;  ///< Bezeichner im Shader (`inputImage`, `startImage`, …)
-    int bindung = isffilter::kQuelleKette;  ///< s. `isffilter::kQuelle*`
+    int binding = isffilter::kSourceChain;  ///< s. `isffilter::kQuelle*`
 };
 
 /**
@@ -2681,20 +2681,20 @@ struct IsfBildQuelle
  * (trennen → weichzeichnen → addieren), Auto-Levels/Histogramm (Reduktion
  * über das ganze Bild).
  */
-struct IsfPassZiel
+struct IsfPassTarget
 {
     /// Puffername = Sampler-Name im Shader. Leer = zeichnet aufs Kettenbild.
     std::string target;
     /// Größen-AUSDRÜCKE der ISF-Spec (`$WIDTH/16`, `floor($HEIGHT*0.5)` …).
     /// Leer = volle Bildgröße. Reduktionsstufen hängen genau daran.
-    std::string breite;
-    std::string hoehe;
+    std::string width;
+    std::string height;
     /// `FLOAT`: 32-Bit-Gleitkomma statt 8 Bit — nötig, sobald ein Durchgang
     /// Werte außerhalb 0..1 oder feine Zwischenstände sammelt (Histogramme).
-    bool gleitkomma = false;
+    bool floatingPoint = false;
     /// `PERSISTENT`: der Inhalt überlebt das Frame. DAS ist der Feedback-Fall
     /// — ein Durchgang liest sein eigenes Ziel vom Vorframe.
-    bool bestaendig = false;
+    bool persistent = false;
 };
 
 /**
@@ -2723,15 +2723,15 @@ struct IsfFilterParams
     /// geometry is passed through unchanged.
     std::string vertexCode;
     /// Image inputs of the shader in declaration order, each with its source.
-    std::vector<IsfBildQuelle> quellen;
+    std::vector<IsfImageSource> sources;
     /// Passes of a multipass shader (`PASSES`). Empty = one pass.
-    std::vector<IsfPassZiel> passes;
+    std::vector<IsfPassTarget> passes;
     /// The shader's own sliders (ISF `INPUTS`) — see `ParamGruppe`. Each
     /// slider is a uniform whose name is the `key`; the value is set every
     /// frame (no recompiling while turning a slider).
-    ParamGruppe parameter;
+    ParamGroup parameter;
     /// Origin/license of the import — see `Herkunft`. Shown in the panel.
-    Herkunft herkunft;
+    ImportOrigin origin;
     /// Type of the drawn geometry: 0 = quad (ISF-faithful, default) ·
     /// 1 = one oversized triangle (no diagonal ⇒ no kinked
     /// varying interpolation) · 2 = grid (real deformation).
@@ -2821,13 +2821,13 @@ struct VideoSourceParams
  * was das neue Preset frisch zeichnet, bleibt); AppEinstellung folgt dem
  * Default aus dem Settings-Panel.
  */
-enum class PufferWechsel
+enum class BufferSwap
 {
-    AppEinstellung,
-    Behalten,
-    Loeschen,
+    AppSetting,
+    Keep,
+    Delete,
     Fading,
-    Ausblenden,
+    FadeOut,
 };
 
 /**
@@ -2871,7 +2871,7 @@ struct MilkdropNodeParams
 
     /// Buffer behavior on a .milk→.milk switch — node setting, survives
     /// the in-place preset swap (like meshX/meshY). Persisted in the chain doc.
-    PufferWechsel pufferWechsel = PufferWechsel::AppEinstellung;
+    BufferSwap pufferWechsel = BufferSwap::AppSetting;
     /// Fading: share of the CARRYOVER 0..1 (0 = like "Clear", 1 = like "Keep");
     /// only effective in "Fading" mode.
     double pufferFading = 0.5;
@@ -2885,9 +2885,9 @@ struct MilkdropNodeParams
      * (app setting already factored in; 1 = do nothing);
      * `wechselAusblendSek` > 0 additionally starts the timed fade-out.
      */
-    uint64_t wechselZaehler = 0;
-    double wechselErbe = 1.0;
-    double wechselAusblendSek = 0.0;
+    uint64_t changeCounter = 0;
+    double changeInherited = 1.0;
+    double changeFadeOutSec = 0.0;
 };
 
 /** Conserved effect the host cannot render yet — passes the buffer through. */
@@ -3172,10 +3172,10 @@ using EffectParams =
  * und spätere Importeure fragen hier, statt je Knotentyp einen eigenen Zweig zu
  * schreiben; ein neuer importfähiger Typ wird an EINER Stelle nachgetragen.
  */
-[[nodiscard]] inline const Herkunft* herkunftVon(const EffectParams& params)
+[[nodiscard]] inline const ImportOrigin* originOf(const EffectParams& params)
 {
-    if (const auto* p = std::get_if<ShadertoyParams>(&params)) return &p->herkunft;
-    if (const auto* p = std::get_if<IsfFilterParams>(&params)) return &p->herkunft;
+    if (const auto* p = std::get_if<ShadertoyParams>(&params)) return &p->origin;
+    if (const auto* p = std::get_if<IsfFilterParams>(&params)) return &p->origin;
     return nullptr;
 }
 
@@ -3184,75 +3184,75 @@ using EffectParams =
 // =============================================================================
 
 /// Quelle einer Modulation. Audio/Beat einseitig 0..1, LFOs beidseitig -1..1.
-enum class ModQuelle : std::uint8_t
+enum class ModSource : std::uint8_t
 {
     Bass,
     Mid,
     Treble,
-    Pegel,       ///< Gesamtpegel (`vol`)
-    BeatHuelle,  ///< springt beim Beat auf 1, klingt mit `glaettung` ab
+    Level,       ///< Gesamtpegel (`vol`)
+    BeatEnvelope,  ///< springt beim Beat auf 1, klingt mit `glaettung` ab
     LfoSinus,
-    LfoDreieck,
-    LfoSaege,
-    LfoRechteck,
-    LfoZufall,   ///< je Periode ein neuer Zufallswert (Sample & Hold)
+    LfoTriangle,
+    LfoSawtooth,
+    LfoSquare,
+    LfoRandom,   ///< je Periode ein neuer Zufallswert (Sample & Hold)
 };
 
 /// JSON-Schluessel der Quellen (Datei-Vertrag, englisch wie alle Schluessel).
-inline constexpr std::array<const char*, 10> kModQuelleKeys = {
+inline constexpr std::array<const char*, 10> kModSourceKeys = {
     "bass", "mid", "treble", "level", "beatEnvelope",
     "lfoSine", "lfoTriangle", "lfoSaw", "lfoSquare", "lfoRandom"};
 
-[[nodiscard]] inline const char* modQuelleKey(ModQuelle q)
+[[nodiscard]] inline const char* modSourceKey(ModSource q)
 {
-    return kModQuelleKeys[static_cast<std::size_t>(q)];
+    return kModSourceKeys[static_cast<std::size_t>(q)];
 }
 
 /// Schluessel -> Quelle; unbekannt = false (Aufrufer behaelt die Vorgabe).
-[[nodiscard]] inline bool modQuelleAusKey(std::string_view key, ModQuelle& out)
+[[nodiscard]] inline bool modSourceFromKey(std::string_view key, ModSource& out)
 {
-    for (std::size_t i = 0; i < kModQuelleKeys.size(); ++i)
+    for (std::size_t i = 0; i < kModSourceKeys.size(); ++i)
     {
-        if (key == kModQuelleKeys[i])
+        if (key == kModSourceKeys[i])
         {
-            out = static_cast<ModQuelle>(i);
+            out = static_cast<ModSource>(i);
             return true;
         }
     }
     return false;
 }
 
-[[nodiscard]] inline bool istLfo(ModQuelle q) { return q >= ModQuelle::LfoSinus; }
+[[nodiscard]] inline bool isLfo(ModSource q) { return q >= ModSource::LfoSinus; }
 
 /// Block F, F4b (S86, Entscheid 1b a): was eine Modulation an einem FARBFELD
 /// bewegt. Zahlfelder kennen nur `Wert`.
-enum class ModZiel : std::uint8_t
+enum class ModTarget : std::uint8_t
 {
-    Wert,        ///< Zahlfeld: der Wert selbst
-    Helligkeit,  ///< HSV-Helligkeit += tiefe * Quelle (0..1)
-    Farbton,     ///< HSV-Farbton += tiefe * Quelle (1 = ein voller Umlauf)
-    Rot,         ///< Kanal += tiefe * Quelle (0..1)
-    Gruen,
-    Blau
+    Value,        ///< Zahlfeld: der Wert selbst
+    Brightness,  ///< HSV-Helligkeit += tiefe * Quelle (0..1)
+    Hue,     ///< HSV-Farbton += tiefe * Quelle (1 = ein voller Umlauf)
+    Red,         ///< Kanal += tiefe * Quelle (0..1)
+    Green,
+    Blue
 };
 
 /// Datei-Schluessel der Ziele (Reihenfolge = ModZiel).
-inline constexpr std::array<const char*, 6> kModZielKeys = {
+inline constexpr std::array<const char*, 6> kModTargetKeys = {
     "value", "brightness", "hue", "red", "green", "blue"};
 
-[[nodiscard]] inline const char* modZielKey(ModZiel z)
+[[nodiscard]] inline const char* modTargetKey(ModTarget z)
 {
-    return kModZielKeys[static_cast<std::size_t>(z)];
+    return kModTargetKeys[static_cast<std::size_t>(z)];
 }
 
 /// Schluessel -> Ziel; unbekannt = false (Aufrufer behaelt die Vorgabe).
-[[nodiscard]] inline bool modZielAusKey(std::string_view key, ModZiel& out)
+[[nodiscard]] inline bool modTargetFromKey(std::string_view key, ModTarget& out)
 {
-    for (std::size_t i = 0; i < kModZielKeys.size(); ++i)
+    for (std::size_t i = 0; i < kModTargetKeys.size(); ++i)
     {
-        if (key == kModZielKeys[i])
+        if (key == kModTargetKeys[i])
         {
-            out = static_cast<ModZiel>(i);
+            out = static_cast<ModTarget>(i);
             return true;
         }
     }
@@ -3266,21 +3266,21 @@ inline constexpr std::array<const char*, 6> kModZielKeys = {
  * Wert = Regler + tiefe * Quelle * Spanne; Spanne = Bereich des Felds
  * (hi - lo), ohne bekannten Bereich der Betrag des Reglerwerts (Entscheid 2a).
  */
-struct FeldModulation
+struct FieldModulation
 {
-    std::string feld;               ///< JSON-Feldname (wie in der Datei), z. B. "zoom"
-    ModQuelle quelle = ModQuelle::LfoSinus;
-    double tiefe = 0.25;            ///< Anteil der Spanne, +-
+    std::string field;               ///< JSON-Feldname (wie in der Datei), z. B. "zoom"
+    ModSource source = ModSource::LfoSinus;
+    double depth = 0.25;            ///< Anteil der Spanne, +-
     double rateHz = 0.5;            ///< LFO-Frequenz (Hz)
     /// F4d (S86): > 0 = LFO im Takt — eine Schwingung dauert so viele Beats
     /// (4 = ein Takt, 0.5 = zwei je Beat) und beginnt auf dem Beat; `rateHz`
     /// ruht dann. 0 = freie Rate in Hz.
     double rateBeats = 0.0;
-    double glaettung = 0.0;         ///< s — Glaettung der Audio-Quellen, Abklingzeit der Beat-Huelle
-    bool aktiv = true;              ///< eigenes Haekchen je Modulation
+    double smoothing = 0.0;         ///< s — Glaettung der Audio-Quellen, Abklingzeit der Beat-Huelle
+    bool active = true;              ///< eigenes Haekchen je Modulation
     /// F4b (S86): Ziel an einem Farbfeld; an Zahlfeldern ohne Bedeutung. Steht
     /// an einem Farbfeld `Wert`, gilt Helligkeit.
-    ModZiel ziel = ModZiel::Wert;
+    ModTarget target = ModTarget::Value;
 };
 
 // =============================================================================
@@ -3308,7 +3308,7 @@ struct ChainNode
     /// Block F, F4 (S85): Modulationen der Felder dieses Knotens (Datei:
     /// `mods`, nur wenn belegt) und ihr Knotenschalter „Modulation active"
     /// (Datei: `modulationActive`, nur wenn aus) — Entscheid E5.
-    std::vector<FeldModulation> mods;
+    std::vector<FieldModulation> mods;
     bool modsActive = true;
     bool enabled = true;             ///< disabled nodes are skipped entirely
     EffectParams params;             ///< effect type + its parameters
@@ -3700,8 +3700,8 @@ inline void compileNode(ChainNode& node, const std::string& path,
 
     if (auto* sw = std::get_if<HostSwitcherParams>(&node.params))
     {
-        const int anzahl = static_cast<int>(sw->groups.size());
-        sw->startIndex = std::clamp(sw->startIndex, 1, std::max(anzahl, 1));
+        const int count = static_cast<int>(sw->groups.size());
+        sw->startIndex = std::clamp(sw->startIndex, 1, std::max(count, 1));
         sw->intervalSeconds = std::clamp(sw->intervalSeconds, 0.0, 3600.0);
         sw->order = std::clamp(sw->order, 0, 1);
     }
@@ -3719,30 +3719,30 @@ inline void compileNode(ChainNode& node, const std::string& path,
 
 /// Alle Host-Gruppen in Baumreihenfolge (nach compileNode: nur noch oberste Ebene).
 template <class Node, class Fn>
-void jedeHostGruppe(Node& node, Fn&& fn)
+void forEachHostGroup(Node& node, Fn&& fn)
 {
     if (node.isHostGroup()) fn(node);
-    for (auto& child : node.children) jedeHostGruppe(child, fn);
+    for (auto& child : node.children) forEachHostGroup(child, fn);
 }
 
 /// „Host Group 3" → „Host Group" (Zaehler am Ende weg).
-inline std::string nameOhneZaehler(const std::string& name)
+inline std::string nameWithoutCounter(const std::string& name)
 {
-    size_t ende = name.size();
-    while (ende > 0 && name[ende - 1] >= '0' && name[ende - 1] <= '9') --ende;
-    if (ende < name.size() && ende > 0 && name[ende - 1] == ' ') return name.substr(0, ende - 1);
+    size_t end = name.size();
+    while (end > 0 && name[end - 1] >= '0' && name[end - 1] <= '9') --end;
+    if (end < name.size() && end > 0 && name[end - 1] == ' ') return name.substr(0, end - 1);
     return name;
 }
 
 /// Kleinster freier Name „<basis> N" (N >= 2), der in `belegt` fehlt.
-inline std::string freierName(const std::string& wunsch, const std::set<std::string>& belegt)
+inline std::string freeName(const std::string& request, const std::set<std::string>& occupied)
 {
-    if (belegt.count(wunsch) == 0) return wunsch;
-    const std::string basis = nameOhneZaehler(wunsch);
+    if (occupied.count(request) == 0) return request;
+    const std::string basis = nameWithoutCounter(request);
     for (int n = 2;; ++n)
     {
-        std::string kandidat = basis + " " + std::to_string(n);
-        if (belegt.count(kandidat) == 0) return kandidat;
+        std::string candidate = basis + " " + std::to_string(n);
+        if (occupied.count(candidate) == 0) return candidate;
     }
 }
 
@@ -3750,22 +3750,22 @@ inline std::string freierName(const std::string& wunsch, const std::set<std::str
 /// Gruppen ueber den Namen an. Die ERSTE Gruppe eines Namens behaelt ihn,
 /// spaetere bekommen den naechsten freien Zaehler („Host Group 2") — so
 /// entstehen beim Einfuegen, Klonen und Laden alter Dateien eindeutige Namen.
-inline void hostGruppenNamenEindeutig(ChainNode& root, CompileResult& result)
+inline void makeHostGroupNamesUnique(ChainNode& root, CompileResult& result)
 {
-    std::set<std::string> alle;
-    jedeHostGruppe(root, [&](ChainNode& g) { alle.insert(g.displayName); });
-    std::set<std::string> gesehen;
-    jedeHostGruppe(root, [&](ChainNode& g) {
-        if (gesehen.insert(g.displayName).second) return;
-        std::set<std::string> belegt = alle;
-        belegt.insert(gesehen.begin(), gesehen.end());
-        const std::string neu = freierName(g.displayName, belegt);
+    std::set<std::string> all;
+    forEachHostGroup(root, [&](ChainNode& g) { all.insert(g.displayName); });
+    std::set<std::string> seen;
+    forEachHostGroup(root, [&](ChainNode& g) {
+        if (seen.insert(g.displayName).second) return;
+        std::set<std::string> occupied = all;
+        occupied.insert(seen.begin(), seen.end());
+        const std::string fresh = freeName(g.displayName, occupied);
         result.warnings.push_back({"root", "host group name \"" + g.displayName +
                                                "\" was not unique - renamed to \"" +
-                                               neu + "\""});
-        g.displayName = neu;
-        alle.insert(neu);
-        gesehen.insert(neu);
+                                               fresh + "\""});
+        g.displayName = fresh;
+        all.insert(fresh);
+        seen.insert(fresh);
     });
 }
 
@@ -3786,7 +3786,7 @@ inline void hostGruppenNamenEindeutig(ChainNode& root, CompileResult& result)
  *        eben entfernten (S87: die Laufzeiten haengen an der Id; ein neuer
  *        Presetverweis zeigte sonst das Preset des entfernten).
  */
-inline CompileResult compileChain(ChainNode& root, uint64_t* idHochwasser = nullptr)
+inline CompileResult compileChain(ChainNode& root, uint64_t* idHighWater = nullptr)
 {
     CompileResult result;
     if (!root.isList())
@@ -3796,10 +3796,10 @@ inline CompileResult compileChain(ChainNode& root, uint64_t* idHochwasser = null
         return result;
     }
     uint64_t nextId = detail::maxNodeId(root) + 1;
-    if (idHochwasser != nullptr) nextId = std::max(nextId, *idHochwasser);
+    if (idHighWater != nullptr) nextId = std::max(nextId, *idHighWater);
     detail::compileNode(root, "root", result, nextId);
-    if (idHochwasser != nullptr) *idHochwasser = nextId;
-    detail::hostGruppenNamenEindeutig(root, result);
+    if (idHighWater != nullptr) *idHighWater = nextId;
+    detail::makeHostGroupNamesUnique(root, result);
     return result;
 }
 
@@ -3808,39 +3808,39 @@ inline CompileResult compileChain(ChainNode& root, uint64_t* idHochwasser = null
  * Gruppe ihn traegt, sonst „<wunsch ohne Zaehler> N". `selbst` = die Gruppe,
  * die umbenannt wird (ihr eigener Name gilt nicht als belegt).
  */
-[[nodiscard]] inline std::string freierHostGruppenName(const ChainNode& root,
-                                                     const std::string& wunsch,
-                                                     const ChainNode* selbst = nullptr)
+[[nodiscard]] inline std::string freeHostGroupName(const ChainNode& root,
+                                                     const std::string& request,
+                                                     const ChainNode* self = nullptr)
 {
-    std::set<std::string> belegt;
-    detail::jedeHostGruppe(root, [&](const ChainNode& g) {
-        if (&g != selbst) belegt.insert(g.displayName);
+    std::set<std::string> occupied;
+    detail::forEachHostGroup(root, [&](const ChainNode& g) {
+        if (&g != self) occupied.insert(g.displayName);
     });
-    return detail::freierName(wunsch, belegt);
+    return detail::freeName(request, occupied);
 }
 
 /**
  * Umbenennen wie ein IDE-Refactoring (S82): jeder Host Switcher, der `alt`
  * listet, fuehrt danach `neu`. Rueckgabe = Anzahl ersetzter Eintraege.
  */
-inline int hostGruppeUmbenennenInSwitchern(ChainNode& node, const std::string& alt,
-                                           const std::string& neu)
+inline int renameHostGroupInSwitchers(ChainNode& node, const std::string& old,
+                                           const std::string& fresh)
 {
-    int ersetzt = 0;
+    int replaced = 0;
     if (auto* sw = std::get_if<HostSwitcherParams>(&node.params))
     {
         for (std::string& name : sw->groups)
         {
-            if (name == alt)
+            if (name == old)
             {
-                name = neu;
-                ++ersetzt;
+                name = fresh;
+                ++replaced;
             }
         }
     }
     for (ChainNode& child : node.children)
-        ersetzt += hostGruppeUmbenennenInSwitchern(child, alt, neu);
-    return ersetzt;
+        replaced += renameHostGroupInSwitchers(child, old, fresh);
+    return replaced;
 }
 
 /** true, wenn irgendwo im Baum eine Host-Gruppe sitzt (Persistenz: .lvfx2). */

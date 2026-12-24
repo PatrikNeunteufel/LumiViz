@@ -85,91 +85,91 @@ namespace {
 
 /// Prozessweiter Songwechsel-Zaehler (S82, notifySongChanged) — jeder Leser
 /// merkt sich den zuletzt gesehenen Stand, ein Wechsel wirkt so genau einmal.
-std::atomic<uint64_t> g_songWechsel{0};
+std::atomic<uint64_t> g_songChange{0};
 
 /// Tags des laufenden Titels (S86) — gesetzt vom Hauptthread beim
 /// Songwechsel, gelesen vom Render-Thread, sobald der Stand sich aendert.
 std::mutex g_songTagsMutex;
 lumi::multieffect::texttags::SongTags g_songTags;
-lumi::multieffect::lyrics::Songtext g_songtext;  ///< S86, unter g_songTagsMutex
-std::atomic<int> g_songtextAbruf{0};             ///< S87, lyrics::Abruf des laufenden Titels
-std::atomic<std::int64_t> g_songtextTitelVersatzMs{0};  ///< S88, Versatz nur dieses Titels
+lumi::multieffect::lyrics::Lyrics g_lyrics;  ///< S86, unter g_songTagsMutex
+std::atomic<int> g_lyricsFetch{0};             ///< S87, lyrics::Abruf des laufenden Titels
+std::atomic<std::int64_t> g_lyricsTitleOffsetMs{0};  ///< S88, Versatz nur dieses Titels
 
 /// Abspielposition des Players (S86): zuletzt gemeldeter Wert, die Wanduhr
 /// dazu und ob er laeuft — dazwischen zaehlt playPositionMs() weiter.
 std::atomic<std::int64_t> g_posMs{0};
-std::atomic<std::int64_t> g_posStempelMs{0};
-std::atomic<bool> g_posLaeuft{false};
+std::atomic<std::int64_t> g_posStampMs{0};
+std::atomic<bool> g_posRunning{false};
 std::atomic<double> g_posTempo{1.0};               ///< S91, Abspieltempo des Players
-std::atomic<std::int64_t> g_wanduhrTestMs{-1};     ///< S91, Test-Naht: >= 0 ersetzt die Wanduhr
-std::atomic<uint64_t> g_songTagsStand{0};
+std::atomic<std::int64_t> g_wallClockTestMs{-1};     ///< S91, Test-Naht: >= 0 ersetzt die Wanduhr
+std::atomic<uint64_t> g_songTagsRevision{0};
 
 // ---- Movement-Tabelle in Scheiben (S94) -------------------------------------
 /// Zeitscheibe je Bild und Knoten in ms; 0 = sofort, in einem Stueck (Vorgabe)
-std::atomic<double> g_movementScheibeMs{0.0};
+std::atomic<double> g_movementSliceMs{0.0};
 
 /// Fertige Tabellen, prozessweit: Schluessel = Flags + Skript + Bildgroesse.
 /// Nur im Scheiben-Betrieb benutzt; der aelteste Eintrag faellt, wenn die
 /// Grenze erreicht ist.
-struct MovementSpeicher
+struct MovementCache
 {
-    using Tabelle = std::shared_ptr<const std::vector<int>>;
-    std::mutex schloss;
-    std::vector<std::pair<std::string, Tabelle>> eintraege;  ///< juengster hinten
+    using Table = std::shared_ptr<const std::vector<int>>;
+    std::mutex lockIcon;
+    std::vector<std::pair<std::string, Table>> entries;  ///< juengster hinten
     std::size_t bytes = 0;
-    static constexpr std::size_t kGrenzeBytes = std::size_t{256} << 20;
+    static constexpr std::size_t kLimitBytes = std::size_t{256} << 20;
 
-    Tabelle hole(const std::string& schluessel)
+    Table hole(const std::string& maskKey)
     {
-        std::lock_guard<std::mutex> halt(schloss);
-        for (auto it = eintraege.begin(); it != eintraege.end(); ++it)
-            if (it->first == schluessel)
+        std::lock_guard<std::mutex> holdTime(lockIcon);
+        for (auto it = entries.begin(); it != entries.end(); ++it)
+            if (it->first == maskKey)
             {
-                auto eintrag = *it;  // als juengsten nach hinten
-                eintraege.erase(it);
-                eintraege.push_back(eintrag);
-                return eintrag.second;
+                auto entry = *it;  // als juengsten nach hinten
+                entries.erase(it);
+                entries.push_back(entry);
+                return entry.second;
             }
         return nullptr;
     }
-    void lege(const std::string& schluessel, Tabelle tabelle)
+    void place(const std::string& maskKey, Table table)
     {
-        std::lock_guard<std::mutex> halt(schloss);
-        for (const auto& e : eintraege)
-            if (e.first == schluessel) return;
-        bytes += tabelle->size() * sizeof(int);
-        eintraege.emplace_back(schluessel, std::move(tabelle));
-        while (bytes > kGrenzeBytes && eintraege.size() > 1)
+        std::lock_guard<std::mutex> holdTime(lockIcon);
+        for (const auto& e : entries)
+            if (e.first == maskKey) return;
+        bytes += table->size() * sizeof(int);
+        entries.emplace_back(maskKey, std::move(table));
+        while (bytes > kLimitBytes && entries.size() > 1)
         {
-            bytes -= eintraege.front().second->size() * sizeof(int);
-            eintraege.erase(eintraege.begin());
+            bytes -= entries.front().second->size() * sizeof(int);
+            entries.erase(entries.begin());
         }
     }
-    void leere()
+    void clear()
     {
-        std::lock_guard<std::mutex> halt(schloss);
-        eintraege.clear();
+        std::lock_guard<std::mutex> holdTime(lockIcon);
+        entries.clear();
         bytes = 0;
     }
-    std::size_t anzahl()
+    std::size_t count()
     {
-        std::lock_guard<std::mutex> halt(schloss);
-        return eintraege.size();
+        std::lock_guard<std::mutex> holdTime(lockIcon);
+        return entries.size();
     }
 };
-MovementSpeicher g_movementSpeicher;
+MovementCache g_movementCache;
 
 /// Darf die Tabelle dieses Skripts zwischen Renderern GETEILT werden? Nur wenn
 /// sie allein von x, y, d, r, w, h abhaengt. Skripte, die den gemeinsamen
 /// Zustand der Kette (reg, megabuf), den Zufallsstrom oder Audio und Uhr lesen
 /// (get…), bauen zwar auch in Scheiben, behalten ihre Tabelle aber fuer sich.
-bool movementSkriptIstRein(const std::string& code)
+bool movementScriptIsPure(const std::string& code)
 {
-    std::string klein(code.size(), '\0');
-    std::transform(code.begin(), code.end(), klein.begin(),
+    std::string tiny(code.size(), '\0');
+    std::transform(code.begin(), code.end(), tiny.begin(),
                    [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
-    for (const char* wort : {"reg", "megabuf", "rand", "get"})
-        if (klein.find(wort) != std::string::npos) return false;
+    for (const char* word : {"reg", "megabuf", "rand", "get"})
+        if (tiny.find(word) != std::string::npos) return false;
     return true;
 }
 
@@ -339,7 +339,7 @@ void main()
 // Flaeche der Zeile zeichnen. Die Maske traegt in R die Deckung der Fuellung
 // und in G die des Kontur-Strichs; Farbe, Groesse und Lage kommen als
 // Uniforms — gerastert wird dafuer nichts. Ausgabe vormultipliziert.
-const char* kMaskenVertexShader = R"(
+const char* kMaskVertexShader = R"(
 #version 330 core
 layout(location = 0) in vec2 aPos;
 uniform vec4 uRect;  // Platz in NDC: x, y, b, h
@@ -350,7 +350,7 @@ void main()
     gl_Position = vec4(uRect.xy + vTex * uRect.zw, 0.0, 1.0);
 }
 )";
-const char* kMaskenFragmentShader = R"(
+const char* kMaskFragmentShader = R"(
 #version 330 core
 in vec2 vTex;
 uniform sampler2D uMaske;
@@ -2853,9 +2853,9 @@ QVector3D colorToVec(uint32_t color)
 /// Werte werden erst beim Verwenden geklemmt — die Fortschreibung behaelt sie,
 /// damit z. B. `color_r = color_r + 0.01` ueber 1 hinaus zaehlen und mit
 /// `fmod` zurueckgeholt werden kann.
-struct FarbKopie
+struct ColorCopy
 {
-    explicit FarbKopie(uint32_t c)
+    explicit ColorCopy(uint32_t c)
         : r(static_cast<double>((c >> 16) & 0xFF) / 255.0),
           g(static_cast<double>((c >> 8) & 0xFF) / 255.0),
           b(static_cast<double>(c & 0xFF) / 255.0)
@@ -2871,23 +2871,23 @@ struct FarbKopie
     }
     [[nodiscard]] uint32_t packed() const
     {
-        auto kanal = [](double v) {
+        auto channel = [](double v) {
             return static_cast<uint32_t>(std::lround(std::clamp(v, 0.0, 1.0) * 255.0));
         };
-        return (kanal(r) << 16) | (kanal(g) << 8) | kanal(b);
+        return (channel(r) << 16) | (channel(g) << 8) | channel(b);
     }
 };
 
 /// Skriptname eines Shader-Werts (Block E, S79): der Name selbst — ausser er
 /// kollidiert mit einem Namen des Skript-Hosts (`b`, `w`, `h`, Audio-Satz)
 /// oder einem Regler des Knotens (`belegt`); dann `in_<name>`.
-std::string skriptNameOhneKollision(const std::string& key,
-                                    const std::set<std::string>& belegt)
+std::string scriptNameWithoutCollision(const std::string& key,
+                                    const std::set<std::string>& occupied)
 {
     static const std::set<std::string> kHost = {"b",    "w",   "h",   "bass",
                                                 "mid",  "treb", "treble", "vol",
                                                 "beat", "time"};
-    return (kHost.count(key) != 0 || belegt.count(key) != 0) ? "in_" + key : key;
+    return (kHost.count(key) != 0 || occupied.count(key) != 0) ? "in_" + key : key;
 }
 
 /// Block F (S85): die Skriptnamen ALLER Tabellenfelder eines Typs — Name,
@@ -2895,18 +2895,18 @@ std::string skriptNameOhneKollision(const std::string& key,
 /// gleichen Namens weicht auf `in_<name>` aus; sonst baenden Feld und Uniform
 /// dieselbe Skriptvariable (bis S85 zaehlte nur die alte Hand-Liste).
 template <class T>
-const std::set<std::string>& feldSkriptNamen()
+const std::set<std::string>& fieldScriptNames()
 {
-    static const std::set<std::string> namen = [] {
-        namespace ftab = lumi::multieffect::feldtabelle;
+    static const std::set<std::string> names = [] {
+        namespace ftab = lumi::multieffect::fieldtable;
         std::set<std::string> out;
-        const ftab::Typ* typ =
-            ftab::typ(lumi::multieffect::EffectParams(std::in_place_type<T>).index());
-        if (typ == nullptr) return out;
-        for (const ftab::Feld& f : typ->felder)
+        const ftab::Type* type =
+            ftab::type(lumi::multieffect::EffectParams(std::in_place_type<T>).index());
+        if (type == nullptr) return out;
+        for (const ftab::Field& f : type->fields)
         {
             const std::string name(f.name);
-            if (f.art == ftab::Art::Farbe)
+            if (f.art == ftab::Art::Color)
             {
                 for (const char* k : {"_r", "_g", "_b"}) out.insert(name + k);
             }
@@ -2918,44 +2918,44 @@ const std::set<std::string>& feldSkriptNamen()
         }
         return out;
     }();
-    return namen;
+    return names;
 }
 
 /// Skriptname eines ISF-Reglers (Block E, S79; Kollision mit Feldern S85).
-std::string isfSkriptName(const std::string& key)
+std::string isfScriptName(const std::string& key)
 {
-    return skriptNameOhneKollision(key, feldSkriptNamen<IsfFilterParams>());
+    return scriptNameWithoutCollision(key, fieldScriptNames<IsfFilterParams>());
 }
 
 /// Block E (S79, Entscheid 1a): die Uniforms, die der Code eines GLSL-Knotens
 /// selbst deklariert (`uniform float wobble;`), als Frame-Kopien fuer sein
 /// Parameter-Skript. Startwert 0 (GLSL-Vorgabe); die Fortschreibung des
 /// Parameter-Skripts haelt den Wert von Frame zu Frame.
-class EigeneUniformKopien
+class OwnUniformCopies
 {
 public:
     /// Uniforms eines Codes aufnehmen (mehrere Codes: je Name einmal).
-    void sammle(const std::string& code, const std::set<std::string>& belegt)
+    void collect(const std::string& code, const std::set<std::string>& occupied)
     {
-        for (const auto& u : lumi::multieffect::eigeneUniforms(code))
+        for (const auto& u : lumi::multieffect::ownUniforms(code))
         {
-            bool schon = false;
-            for (const auto& e : m_uniforms) schon = schon || e.name == u.name;
-            if (schon) continue;
+            bool already = false;
+            for (const auto& e : m_uniforms) already = already || e.name == u.name;
+            if (already) continue;
             m_uniforms.push_back(u);
-            const std::string basis = skriptNameOhneKollision(u.name, belegt);
-            if (u.typ == lumi::multieffect::EigenesUniform::Typ::Vec)
+            const std::string basis = scriptNameWithoutCollision(u.name, occupied);
+            if (u.type == lumi::multieffect::OwnUniform::Type::Vec)
             {
-                for (int c = 0; c < u.komponenten; ++c)
+                for (int c = 0; c < u.components; ++c)
                 {
-                    m_namen.push_back(basis + "_" + "xyzw"[c]);
-                    m_werte.push_back(0.0);
+                    m_names.push_back(basis + "_" + "xyzw"[c]);
+                    m_values.push_back(0.0);
                 }
             }
             else
             {
-                m_namen.push_back(basis);
-                m_werte.push_back(0.0);
+                m_names.push_back(basis);
+                m_values.push_back(0.0);
             }
         }
     }
@@ -2963,61 +2963,61 @@ public:
     /// Bindungen an die Liste des Parameter-Skripts haengen. Erst nach dem
     /// letzten `sammle` rufen — die Zeiger zeigen in `m_werte`.
     template <class ParamVarT>
-    void haengeAn(std::vector<ParamVarT>& vars)
+    void appendButton(std::vector<ParamVarT>& vars)
     {
-        for (std::size_t i = 0; i < m_namen.size(); ++i)
-            vars.push_back({m_namen[i].c_str(), &m_werte[i]});
+        for (std::size_t i = 0; i < m_names.size(); ++i)
+            vars.push_back({m_names[i].c_str(), &m_values[i]});
     }
 
     /// Die (vom Skript gerechneten) Werte auf ein gebundenes Programm setzen.
     /// Ein Programm ohne dieses Uniform ignoriert den Aufruf.
-    void setze(QOpenGLShaderProgram& p) const
+    void set(QOpenGLShaderProgram& p) const
     {
-        using Typ = lumi::multieffect::EigenesUniform::Typ;
+        using Type = lumi::multieffect::OwnUniform::Type;
         std::size_t k = 0;
         for (const auto& u : m_uniforms)
         {
             const char* n = u.name.c_str();
-            switch (u.typ)
+            switch (u.type)
             {
-                case Typ::Int:
-                case Typ::Bool:
-                    p.setUniformValue(n, static_cast<GLint>(std::lround(m_werte[k++])));
+                case Type::Int:
+                case Type::Bool:
+                    p.setUniformValue(n, static_cast<GLint>(std::lround(m_values[k++])));
                     break;
-                case Typ::Vec:
+                case Type::Vec:
                 {
                     float v[4] = {0, 0, 0, 0};
-                    for (int c = 0; c < u.komponenten; ++c)
-                        v[c] = static_cast<float>(m_werte[k++]);
-                    if (u.komponenten == 2) p.setUniformValue(n, QVector2D(v[0], v[1]));
-                    else if (u.komponenten == 3) p.setUniformValue(n, QVector3D(v[0], v[1], v[2]));
+                    for (int c = 0; c < u.components; ++c)
+                        v[c] = static_cast<float>(m_values[k++]);
+                    if (u.components == 2) p.setUniformValue(n, QVector2D(v[0], v[1]));
+                    else if (u.components == 3) p.setUniformValue(n, QVector3D(v[0], v[1], v[2]));
                     else p.setUniformValue(n, QVector4D(v[0], v[1], v[2], v[3]));
                     break;
                 }
-                case Typ::Float:
-                    p.setUniformValue(n, static_cast<float>(m_werte[k++]));
+                case Type::Float:
+                    p.setUniformValue(n, static_cast<float>(m_values[k++]));
                     break;
             }
         }
     }
 
 private:
-    std::vector<lumi::multieffect::EigenesUniform> m_uniforms;
-    std::vector<std::string> m_namen;  ///< Skriptname je Komponente
-    std::vector<double> m_werte;
+    std::vector<lumi::multieffect::OwnUniform> m_uniforms;
+    std::vector<std::string> m_names;  ///< Skriptname je Komponente
+    std::vector<double> m_values;
 };
 
 /// Fuer Module mit eigenem Skript-Host (Fraktale, 3D): `<name>_r/_g/_b` setzen
 /// bzw. nach dem Lauf zuruecklesen.
-void setzeFarbe(lumi::scripting::LuaScriptEngine& e, const std::string& name,
-                const FarbKopie& f)
+void setColor(lumi::scripting::LuaScriptEngine& e, const std::string& name,
+                const ColorCopy& f)
 {
     e.setNumber((name + "_r").c_str(), f.r);
     e.setNumber((name + "_g").c_str(), f.g);
     e.setNumber((name + "_b").c_str(), f.b);
 }
-void leseFarbe(const lumi::scripting::LuaScriptEngine& e, const std::string& name,
-               FarbKopie& f)
+void readColor(const lumi::scripting::LuaScriptEngine& e, const std::string& name,
+               ColorCopy& f)
 {
     f.r = e.number((name + "_r").c_str());
     f.g = e.number((name + "_g").c_str());
@@ -3031,11 +3031,11 @@ MultiEffectVisualizer::MultiEffectVisualizer()
                      "AVS-style effect chain host (import target)"),
       m_scriptContext(std::make_shared<lumi::scripting::ScriptContext>())
 {
-    baueKaraokeEbene();  // S88 (KE1): eigene Knoten ausserhalb der Kette
+    buildKaraokeLayer();  // S88 (KE1): eigene Knoten ausserhalb der Kette
     // KE2: die gespeicherte Ebene des Benutzers, falls das Fenster eine Ablage
     // gesetzt hat und die Datei taugt — sonst bleibt die Vorgabe
-    if (const QString ablage = karaokeAblage(); !ablage.isEmpty() && QFileInfo::exists(ablage))
-        (void)ladeKaraokeDatei(ablage);
+    if (const QString store = karaokeStore(); !store.isEmpty() && QFileInfo::exists(store))
+        (void)loadKaraokeFile(store);
 
     // Hand-built default chain: root trails + a nested additive list with its
     // own faster orbit — visible proof of nesting + blend (5.2 sight test).
@@ -3096,9 +3096,9 @@ CompileResult MultiEffectVisualizer::setChain(ChainNode root)
     // fuer JEDEN Ketten-Tausch. Panel-Edits laufen ueber recompileChain()
     // und behalten ihre Runtimes.
     m_pendingRuntimeReset = true;
-    const CompileResult ergebnis = recompileChain();
-    merkeKettenStand();  // eine frisch gesetzte Kette gilt als ungeaendert (S89)
-    return ergebnis;
+    const CompileResult result = recompileChain();
+    rememberChainRevision();  // eine frisch gesetzte Kette gilt als ungeaendert (S89)
+    return result;
 }
 
 CompileResult MultiEffectVisualizer::recompileChain()
@@ -3112,8 +3112,8 @@ CompileResult MultiEffectVisualizer::recompileChain()
     // (Texturen, Skript-Hosts — und ein laufender Video-/Kamera-Feed lief
     // weiter). Der Render-Thread raeumt sie beim naechsten Frame ab.
     m_pendingRuntimePrune = true;
-    m_kettenBeruehrt = true;  // die Anzeige „geaendert" vergleicht beim naechsten Blick neu
-    return compileChain(m_root, &m_idHochwasser);
+    m_chainTouched = true;  // die Anzeige „geaendert" vergleicht beim naechsten Blick neu
+    return compileChain(m_root, &m_idHighWater);
 }
 
 namespace {
@@ -3155,10 +3155,10 @@ void embedOneImage(std::string& filename, std::string& imageData, const char* la
     // bleibt also immer das massgebliche.
     if (imageData.empty())
     {
-        const QString gefunden = lumi::core::searchfolders::findFile(fname);
-        if (!gefunden.isEmpty())
+        const QString found = lumi::core::searchfolders::findFile(fname);
+        if (!found.isEmpty())
         {
-            QFile file(gefunden);
+            QFile file(found);
             if (file.open(QIODevice::ReadOnly)) imageData = file.readAll().toBase64().toStdString();
         }
     }
@@ -3222,14 +3222,14 @@ void resolveVideoSourcePaths(ChainNode& node, const QString& baseDir)
 {
     if (auto* p = std::get_if<VideoSourceParams>(&node.params))
     {
-        const QString roh = QString::fromStdString(p->filePath);
-        if (!roh.isEmpty() && !QFileInfo::exists(roh) &&
-            QFileInfo(roh).isRelative())
+        const QString raw = QString::fromStdString(p->filePath);
+        if (!raw.isEmpty() && !QFileInfo::exists(raw) &&
+            QFileInfo(raw).isRelative())
         {
             QDir dir(baseDir);
             for (int level = 0; level <= 4; ++level)
             {
-                const QString candidate = dir.filePath(roh);
+                const QString candidate = dir.filePath(raw);
                 if (QFileInfo::exists(candidate))
                 {
                     p->filePath = candidate.toStdString();
@@ -3246,7 +3246,7 @@ void resolveVideoSourcePaths(ChainNode& node, const QString& baseDir)
 /// .avs → Baum (S82 aus loadAvsFile geloest, gemeinsam mit buildPresetTree):
 /// Uebersetzung, eingebettete Bilder, AVI-Pfade, Import-Notes-Knoten — alles
 /// ausser dem Render-Scale-Knoten und dem Einsetzen. Rueckgabe = parsed.ok.
-bool baueAvsBaum(const QString& path, ChainNode& outRoot, QStringList& problems)
+bool buildAvsTree(const QString& path, ChainNode& outRoot, QStringList& problems)
 {
     const lumi::avs::ParseResult parsed =
         lumi::avs::parseFile(std::filesystem::path(path.toStdWString()));
@@ -3306,61 +3306,61 @@ bool baueAvsBaum(const QString& path, ChainNode& outRoot, QStringList& problems)
 }
 
 /// Dateien, deren Verweise gerade aufgeloest werden (Zyklus-Schutz, S82).
-thread_local std::vector<QString> t_verweisStapel;
+thread_local std::vector<QString> t_linkStack;
 
 /// Presetverweise (S82) aufloesen: jede Verweis-Gruppe bekommt ihren Inhalt
 /// frisch aus `sourceFile` (relativ = gegen `baseDir`, den Ordner der
 /// ladenden Datei). Verweise IN der geladenen Datei loesen sich ueber
 /// buildPresetTree → baueLvfxBaum rekursiv auf; ein Zyklus bricht ab.
-void verweiseAufloesen(ChainNode& node, const QString& baseDir, QStringList* report)
+void resolveLinks(ChainNode& node, const QString& baseDir, QStringList* report)
 {
     if (auto* hg = std::get_if<HostGroupParams>(&node.params); hg != nullptr && hg->verweis)
     {
         node.children.clear();
-        QString pfad = QString::fromStdString(hg->sourceFile);
-        if (pfad.isEmpty()) return;
-        if (QFileInfo(pfad).isRelative() && !baseDir.isEmpty())
-            pfad = QDir(baseDir).filePath(pfad);
-        const QString kanon = QFileInfo(pfad).absoluteFilePath();
-        if (std::find(t_verweisStapel.begin(), t_verweisStapel.end(), kanon) !=
-            t_verweisStapel.end())
+        QString filePath = QString::fromStdString(hg->sourceFile);
+        if (filePath.isEmpty()) return;
+        if (QFileInfo(filePath).isRelative() && !baseDir.isEmpty())
+            filePath = QDir(baseDir).filePath(filePath);
+        const QString canonicalPath = QFileInfo(filePath).absoluteFilePath();
+        if (std::find(t_linkStack.begin(), t_linkStack.end(), canonicalPath) !=
+            t_linkStack.end())
         {
             if (report != nullptr)
                 report->append(QStringLiteral("Presetverweis-Zyklus: %1 verweist (ueber "
-                                              "Umwege) auf sich selbst").arg(kanon));
+                                              "Umwege) auf sich selbst").arg(canonicalPath));
             return;
         }
-        t_verweisStapel.push_back(kanon);
-        ChainNode baum;
+        t_linkStack.push_back(canonicalPath);
+        ChainNode tree;
         QStringList r;
-        const bool ok = MultiEffectVisualizer::buildPresetTree(kanon, baum, &r);
-        t_verweisStapel.pop_back();
+        const bool ok = MultiEffectVisualizer::buildPresetTree(canonicalPath, tree, &r);
+        t_linkStack.pop_back();
         if (!ok)
         {
             if (report != nullptr)
-                report->append(QStringLiteral("Presetverweis nicht ladbar: %1").arg(pfad));
+                report->append(QStringLiteral("Presetverweis nicht ladbar: %1").arg(filePath));
             return;
         }
         if (report != nullptr)
         {
-            for (const QString& zeile : r)
+            for (const QString& row : r)
             {
-                if (!zeile.startsWith(QStringLiteral("ℹ")))
-                    report->append(QFileInfo(kanon).fileName() + QStringLiteral(": ") + zeile);
+                if (!row.startsWith(QStringLiteral("ℹ")))
+                    report->append(QFileInfo(canonicalPath).fileName() + QStringLiteral(": ") + row);
             }
         }
-        node.children = MultiEffectVisualizer::presetGroupChildren(std::move(baum));
+        node.children = MultiEffectVisualizer::presetGroupChildren(std::move(tree));
         return;
     }
-    for (ChainNode& child : node.children) verweiseAufloesen(child, baseDir, report);
+    for (ChainNode& child : node.children) resolveLinks(child, baseDir, report);
 }
 
 /// .lvfx → Baum mit aufgeloesten Video-/AVI-Pfaden (S82 aus loadChainFile).
-bool baueLvfxBaum(const QString& path, ChainNode& outRoot, QStringList* outReport)
+bool buildLvfxTree(const QString& path, ChainNode& outRoot, QStringList* outReport)
 {
     ChainNode loaded;
     if (!loadChainFromFile(path, loaded, outReport)) return false;
-    verweiseAufloesen(loaded, QFileInfo(path).absolutePath(), outReport);
+    resolveLinks(loaded, QFileInfo(path).absolutePath(), outReport);
     // S85: loadChainFromFile hat die IDs VOR dem Aufloesen vergeben — der
     // Inhalt der Verweise kommt mit nodeId 0 (presetGroupChildren) und
     // braucht eigene, sonst teilen sich alle seine Knoten eine Laufzeit
@@ -3384,7 +3384,7 @@ bool MultiEffectVisualizer::loadAvsFile(const QString& path, QStringList* outRep
 {
     ChainNode root;
     QStringList problems;
-    const bool ok = baueAvsBaum(path, root, problems);
+    const bool ok = buildAvsTree(path, root, problems);
     if (outReport != nullptr) *outReport = problems;
 
     // Entscheid S47 (Variante 2): jeder AVS-Import bekommt einen Render-Scale-
@@ -3429,30 +3429,30 @@ bool MultiEffectVisualizer::replaceMilkdropPresetInPlace(
     // der Render-Thread wendet ihn bei neuem Zaehlerstand auf den Feedback-
     // Buffer an. Behalten = 1 (Original-Semantik, No-op im Kern).
     {
-        const bool app = params->pufferWechsel == PufferWechsel::AppEinstellung;
-        const PufferWechsel modus =
-            app ? m_milkPufferWechselDefault : params->pufferWechsel;
+        const bool app = params->pufferWechsel == BufferSwap::AppSetting;
+        const BufferSwap mode =
+            app ? m_milkBufferChangeDefault : params->pufferWechsel;
         const double fading =
-            app ? m_milkPufferFadingDefault : params->pufferFading;
-        const double ausblendSek =
-            app ? m_milkPufferAusblendSekDefault : params->pufferAusblendSek;
-        params->wechselAusblendSek = 0.0;
-        switch (modus)
+            app ? m_milkBufferFadingDefault : params->pufferFading;
+        const double fadeOutSec =
+            app ? m_milkBufferFadeOutSecDefault : params->pufferAusblendSek;
+        params->changeFadeOutSec = 0.0;
+        switch (mode)
         {
-        case PufferWechsel::Loeschen: params->wechselErbe = 0.0; break;
-        case PufferWechsel::Fading:
-            params->wechselErbe = fading < 0.0 ? 0.0 : (fading > 1.0 ? 1.0 : fading);
+        case BufferSwap::Delete: params->changeInherited = 0.0; break;
+        case BufferSwap::Fading:
+            params->changeInherited = fading < 0.0 ? 0.0 : (fading > 1.0 ? 1.0 : fading);
             break;
-        case PufferWechsel::Ausblenden:
+        case BufferSwap::FadeOut:
             // Erbe bleibt zunaechst (1.0), stirbt dann ueber die Dauer weg
-            params->wechselErbe = 1.0;
-            params->wechselAusblendSek =
-                ausblendSek < 0.1 ? 0.1 : (ausblendSek > 60.0 ? 60.0 : ausblendSek);
+            params->changeInherited = 1.0;
+            params->changeFadeOutSec =
+                fadeOutSec < 0.1 ? 0.1 : (fadeOutSec > 60.0 ? 60.0 : fadeOutSec);
             break;
-        case PufferWechsel::AppEinstellung:
-        case PufferWechsel::Behalten: params->wechselErbe = 1.0; break;
+        case BufferSwap::AppSetting:
+        case BufferSwap::Keep: params->changeInherited = 1.0; break;
         }
-        params->wechselZaehler += 1;
+        params->changeCounter += 1;
     }
     return true;
 }
@@ -3477,7 +3477,7 @@ ChainNode makeMilkdropRoot(lumi::milkdrop::PresetState state, const QString& pre
 }
 
 /// .milk → PresetState samt Import-Meldungen (S82 aus loadMilkFile geloest).
-bool baueMilkState(const QString& path, lumi::milkdrop::PresetState& outState,
+bool buildMilkState(const QString& path, lumi::milkdrop::PresetState& outState,
                    QStringList* outReport)
 {
     if (outReport != nullptr) outReport->clear();
@@ -3520,7 +3520,7 @@ bool baueMilkState(const QString& path, lumi::milkdrop::PresetState& outState,
 }
 
 /// Milkdrop-Schwester-.lvfx (M6.1) → PresetState (S82 aus loadMilkDocument).
-bool baueMilkDokument(const QString& path, lumi::milkdrop::PresetState& outState,
+bool buildMilkDocument(const QString& path, lumi::milkdrop::PresetState& outState,
                       QStringList* outReport)
 {
     if (outReport != nullptr) outReport->clear();
@@ -3541,7 +3541,7 @@ bool baueMilkDokument(const QString& path, lumi::milkdrop::PresetState& outState
 bool MultiEffectVisualizer::loadMilkFile(const QString& path, QStringList* outReport)
 {
     lumi::milkdrop::PresetState state;
-    if (!baueMilkState(path, state, outReport)) return false;
+    if (!buildMilkState(path, state, outReport)) return false;
     const QString dir = QFileInfo(path).absolutePath();
     if (replaceMilkdropPresetInPlace(state, dir, {})) return true;
     m_pendingRuntimeReset = true;  // neue Node-Ids — alte GL-Runtimes freigeben
@@ -3552,7 +3552,7 @@ bool MultiEffectVisualizer::loadMilkFile(const QString& path, QStringList* outRe
 bool MultiEffectVisualizer::loadMilkDocument(const QString& path, QStringList* outReport)
 {
     lumi::milkdrop::PresetState state;
-    if (!baueMilkDokument(path, state, outReport)) return false;
+    if (!buildMilkDocument(path, state, outReport)) return false;
     const QString dir = QFileInfo(path).absolutePath();
     if (replaceMilkdropPresetInPlace(state, dir, {})) return true;
     m_pendingRuntimeReset = true;
@@ -3576,11 +3576,11 @@ QImage MultiEffectVisualizer::debugGrabRootSurface() const
 
 namespace
 {
-std::atomic<bool> g_karaokeEbene{false};
+std::atomic<bool> g_karaokeLayer{false};
 /// Mischart und Staerke (0..100) je Teil der Ebene: [0] Zeile, [1] Trail.
 /// Vorgabe wie KE1: Zeile Normal, Trail Additive, beide volle Staerke.
-std::atomic<int> g_karaokeMischart[2] = {0, 1};
-std::atomic<int> g_karaokeStaerke[2] = {100, 100};
+std::atomic<int> g_karaokeMixMode[2] = {0, 1};
+std::atomic<int> g_karaokeStrength[2] = {100, 100};
 
 // Die Ebene liegt per GL-Blending auf dem fertigen Bild — das Bild dahinter
 // wird nie gelesen. Der Shader liefert dazu je Mischart die passende Quelle:
@@ -3623,35 +3623,35 @@ void main()
 )";
 }  // namespace
 
-void MultiEffectVisualizer::setKaraokeEbene(bool an)
+void MultiEffectVisualizer::setKaraokeLayer(bool an)
 {
-    g_karaokeEbene.store(an, std::memory_order_relaxed);
+    g_karaokeLayer.store(an, std::memory_order_relaxed);
 }
 
-void MultiEffectVisualizer::setKaraokeMischung(KaraokeTeil teil, int mischart, int staerkeProzent)
+void MultiEffectVisualizer::setKaraokeMix(KaraokePart part, int mixMode, int strengthPercent)
 {
-    const auto i = static_cast<std::size_t>(teil);
-    g_karaokeMischart[i].store(std::clamp(mischart, 0, kKaraokeMischarten - 1),
+    const auto i = static_cast<std::size_t>(part);
+    g_karaokeMixMode[i].store(std::clamp(mixMode, 0, kKaraokeBlendKinds - 1),
                                std::memory_order_relaxed);
-    g_karaokeStaerke[i].store(std::clamp(staerkeProzent, 0, 100), std::memory_order_relaxed);
+    g_karaokeStrength[i].store(std::clamp(strengthPercent, 0, 100), std::memory_order_relaxed);
 }
 
-int MultiEffectVisualizer::karaokeMischart(KaraokeTeil teil)
+int MultiEffectVisualizer::karaokeMixMode(KaraokePart part)
 {
-    return g_karaokeMischart[static_cast<std::size_t>(teil)].load(std::memory_order_relaxed);
+    return g_karaokeMixMode[static_cast<std::size_t>(part)].load(std::memory_order_relaxed);
 }
 
-int MultiEffectVisualizer::karaokeStaerke(KaraokeTeil teil)
+int MultiEffectVisualizer::karaokeStrength(KaraokePart part)
 {
-    return g_karaokeStaerke[static_cast<std::size_t>(teil)].load(std::memory_order_relaxed);
+    return g_karaokeStrength[static_cast<std::size_t>(part)].load(std::memory_order_relaxed);
 }
 
-bool MultiEffectVisualizer::karaokeEbene()
+bool MultiEffectVisualizer::karaokeLayer()
 {
-    return g_karaokeEbene.load(std::memory_order_relaxed);
+    return g_karaokeLayer.load(std::memory_order_relaxed);
 }
 
-void MultiEffectVisualizer::baueKaraokeEbene()
+void MultiEffectVisualizer::buildKaraokeLayer()
 {
     // KE1: festes Aussehen. Die Zeile = die Vorgaben des Lyrics-Knotens
     // (unten mittig, Kontur, eine Vorschau-Zeile); der Trail = die Liste aus
@@ -3667,18 +3667,18 @@ void MultiEffectVisualizer::baueKaraokeEbene()
     // Einstellungen setzen sie.
     ChainNode lyrics;
     LyricsParams lp;
-    lp.blend = karaokeMischart(KaraokeTeil::Zeile);
-    lp.blendStrength = karaokeStaerke(KaraokeTeil::Zeile);
+    lp.blend = karaokeMixMode(KaraokePart::Line);
+    lp.blendStrength = karaokeStrength(KaraokePart::Line);
     lyrics.params = lp;
     lyrics.displayName = "Karaoke Lyrics";
 
-    ListParams liste;
-    liste.clearEveryFrame = false;
-    liste.blendIn = BlendMode::Ignore;
-    liste.blendOut = BlendMode::Ignore;
-    ChainNode trailListe;
-    trailListe.params = liste;
-    trailListe.displayName = "Karaoke Trail";
+    ListParams list;
+    list.clearEveryFrame = false;
+    list.blendIn = BlendMode::Ignore;
+    list.blendOut = BlendMode::Ignore;
+    ChainNode trailList;
+    trailList.params = list;
+    trailList.displayName = "Karaoke Trail";
 
     ChainNode drift;
     BlitterFeedbackParams bf;
@@ -3691,32 +3691,32 @@ void MultiEffectVisualizer::baueKaraokeEbene()
     LyricsTrailParams tp;
     tp.holdMs = 120;
     tp.yShift = -7;
-    tp.blend = karaokeMischart(KaraokeTeil::Trail);
-    tp.blendStrength = karaokeStaerke(KaraokeTeil::Trail);
+    tp.blend = karaokeMixMode(KaraokePart::Trail);
+    tp.blendStrength = karaokeStrength(KaraokePart::Trail);
     trail.params = tp;
-    trailListe.children = {drift, fade, trail};
+    trailList.children = {drift, fade, trail};
 
-    m_karaokeWurzel = ChainNode{};
-    m_karaokeWurzel.params = ListParams{};
-    m_karaokeWurzel.displayName = "Karaoke";
-    m_karaokeWurzel.children = {lyrics, trailListe};
+    m_karaokeRoot = ChainNode{};
+    m_karaokeRoot.params = ListParams{};
+    m_karaokeRoot.displayName = "Karaoke";
+    m_karaokeRoot.children = {lyrics, trailList};
     (void)recompileKaraoke();
-    merkeKaraokeStand();
+    rememberKaraokeRevision();
 }
 
 namespace
 {
 /// Ein Baum taugt als Karaoke-Ebene, wenn Kind 0 ein Lyrics-Knoten und Kind 1
 /// eine Effect List ist (die Trail-Liste) — alles andere wird nicht geladen.
-bool istKaraokeBaum(const ChainNode& wurzel)
+bool isKaraokeTree(const ChainNode& root)
 {
-    return wurzel.isList() && wurzel.children.size() >= 2 &&
-           std::holds_alternative<LyricsParams>(wurzel.children[0].params) &&
-           std::holds_alternative<ListParams>(wurzel.children[1].params);
+    return root.isList() && root.children.size() >= 2 &&
+           std::holds_alternative<LyricsParams>(root.children[0].params) &&
+           std::holds_alternative<ListParams>(root.children[1].params);
 }
 
-QMutex g_karaokeAblageMutex;
-QString g_karaokeAblage;
+QMutex g_karaokeStoreMutex;
+QString g_karaokeStore;
 }  // namespace
 
 CompileResult MultiEffectVisualizer::recompileKaraoke()
@@ -3725,20 +3725,20 @@ CompileResult MultiEffectVisualizer::recompileKaraoke()
     // Laufzeiten der Ebene beissen sich nie mit denen der Kette, und ein
     // neuer Knoten traegt nie die Id eines entfernten (wie recompileChain).
     m_pendingRuntimePrune = true;
-    ++m_karaokeFassung;  // Composer-Naht R2: der Composer zieht seinen Traeger nach
-    return compileChain(m_karaokeWurzel, &m_karaokeIdHochwasser);
+    ++m_karaokeVersion;  // Composer-Naht R2: der Composer zieht seinen Traeger nach
+    return compileChain(m_karaokeRoot, &m_karaokeIdHighWater);
 }
 
-void MultiEffectVisualizer::setzeKaraokeVorgabe()
+void MultiEffectVisualizer::setKaraokeDefaults()
 {
-    baueKaraokeEbene();
+    buildKaraokeLayer();
 }
 
-bool MultiEffectVisualizer::ladeKaraokeDatei(const QString& pfad, QStringList* report)
+bool MultiEffectVisualizer::loadKaraokeFile(const QString& filePath, QStringList* report)
 {
-    ChainNode geladen;
-    if (!loadChainFromFile(pfad, geladen, report)) return false;
-    if (!istKaraokeBaum(geladen))
+    ChainNode loaded;
+    if (!loadChainFromFile(filePath, loaded, report)) return false;
+    if (!isKaraokeTree(loaded))
     {
         if (report != nullptr)
             report->append(QStringLiteral("not a karaoke preset (expected Lyrics + Effect List)"));
@@ -3746,54 +3746,54 @@ bool MultiEffectVisualizer::ladeKaraokeDatei(const QString& pfad, QStringList* r
     }
     // Ids aus der Datei gelten nicht: alles bekommt frische aus dem Zaehler
     // der Ebene (die alten Laufzeiten raeumt der Render-Thread ab).
-    const std::function<void(ChainNode&)> ohneId = [&](ChainNode& n) {
+    const std::function<void(ChainNode&)> withoutId = [&](ChainNode& n) {
         n.nodeId = 0;
-        for (ChainNode& kind : n.children) ohneId(kind);
+        for (ChainNode& kind : n.children) withoutId(kind);
     };
-    ohneId(geladen);
-    m_karaokeWurzel = std::move(geladen);
+    withoutId(loaded);
+    m_karaokeRoot = std::move(loaded);
     (void)recompileKaraoke();
-    merkeKaraokeStand();
+    rememberKaraokeRevision();
     return true;
 }
 
-bool MultiEffectVisualizer::setzeKaraokeTrailListe(ChainNode liste)
+bool MultiEffectVisualizer::setKaraokeTrailList(ChainNode list)
 {
-    if (!std::holds_alternative<ListParams>(liste.params)) return false;
-    if (m_karaokeWurzel.children.size() < 2) return false;
+    if (!std::holds_alternative<ListParams>(list.params)) return false;
+    if (m_karaokeRoot.children.size() < 2) return false;
     // „Trail on" ist das Auge der Liste: ein Preset schaltet den Trail nicht
-    liste.enabled = m_karaokeWurzel.children[1].enabled;
+    list.enabled = m_karaokeRoot.children[1].enabled;
     // frische Ids aus dem Zaehler der Ebene (die alten Laufzeiten — auch das
     // Bild der alten Liste — raeumt der Render-Thread ab)
-    const std::function<void(ChainNode&)> ohneId = [&](ChainNode& n) {
+    const std::function<void(ChainNode&)> withoutId = [&](ChainNode& n) {
         n.nodeId = 0;
-        for (ChainNode& kind : n.children) ohneId(kind);
+        for (ChainNode& kind : n.children) withoutId(kind);
     };
-    ohneId(liste);
-    m_karaokeWurzel.children[1] = std::move(liste);
+    withoutId(list);
+    m_karaokeRoot.children[1] = std::move(list);
     (void)recompileKaraoke();
     return true;
 }
 
-bool MultiEffectVisualizer::speichereKaraokeDatei(const QString& pfad) const
+bool MultiEffectVisualizer::saveKaraokeFile(const QString& filePath) const
 {
-    QDir().mkpath(QFileInfo(pfad).absolutePath());
-    return saveChainToFile(m_karaokeWurzel, pfad);
+    QDir().mkpath(QFileInfo(filePath).absolutePath());
+    return saveChainToFile(m_karaokeRoot, filePath);
 }
 
-void MultiEffectVisualizer::setKaraokeAblage(const QString& datei)
+void MultiEffectVisualizer::setKaraokeStore(const QString& file)
 {
-    QMutexLocker lock(&g_karaokeAblageMutex);
-    g_karaokeAblage = datei;
+    QMutexLocker lock(&g_karaokeStoreMutex);
+    g_karaokeStore = file;
 }
 
-QString MultiEffectVisualizer::karaokeAblage()
+QString MultiEffectVisualizer::karaokeStore()
 {
-    QMutexLocker lock(&g_karaokeAblageMutex);
-    return g_karaokeAblage;
+    QMutexLocker lock(&g_karaokeStoreMutex);
+    return g_karaokeStore;
 }
 
-bool MultiEffectVisualizer::uebernehmeAlteKaraokeMischung()
+bool MultiEffectVisualizer::applyOldKaraokeMix()
 {
     // Bis S88 standen Mischart und Staerke der Ebene in den QSettings
     // (Settings → Audio). Seit S89 stehen sie in den Knoten der Ebene: die
@@ -3801,104 +3801,104 @@ bool MultiEffectVisualizer::uebernehmeAlteKaraokeMischung()
     // Schluessel. Gibt es die Ablage schon, hat der Benutzer die Ebene bereits
     // im Panel eingestellt — dann gilt sie.
     QSettings s;
-    const QString schluessel[4] = {
+    const QString maskKey[4] = {
         QStringLiteral("karaoke/LineBlend"), QStringLiteral("karaoke/LineStrength"),
         QStringLiteral("karaoke/TrailBlend"), QStringLiteral("karaoke/TrailStrength")};
-    bool vorhanden = false;
-    for (const QString& k : schluessel) vorhanden = vorhanden || s.contains(k);
-    if (!vorhanden) return false;
-    bool geschrieben = false;
-    const QString ablage = karaokeAblage();
-    if (!ablage.isEmpty() && !QFileInfo::exists(ablage))
+    bool present = false;
+    for (const QString& k : maskKey) present = present || s.contains(k);
+    if (!present) return false;
+    bool written = false;
+    const QString store = karaokeStore();
+    if (!store.isEmpty() && !QFileInfo::exists(store))
     {
-        setKaraokeMischung(KaraokeTeil::Zeile, s.value(schluessel[0], 0).toInt(),
-                           s.value(schluessel[1], 100).toInt());
-        setKaraokeMischung(KaraokeTeil::Trail, s.value(schluessel[2], 1).toInt(),
-                           s.value(schluessel[3], 100).toInt());
+        setKaraokeMix(KaraokePart::Line, s.value(maskKey[0], 0).toInt(),
+                           s.value(maskKey[1], 100).toInt());
+        setKaraokeMix(KaraokePart::Trail, s.value(maskKey[2], 1).toInt(),
+                           s.value(maskKey[3], 100).toInt());
         {
-            MultiEffectVisualizer ebene;  // baut die Vorgabe mit den alten Werten
-            geschrieben = ebene.speichereKaraokeDatei(ablage);
+            MultiEffectVisualizer layer;  // baut die Vorgabe mit den alten Werten
+            written = layer.saveKaraokeFile(store);
         }
-        setKaraokeMischung(KaraokeTeil::Zeile, 0, 100);
-        setKaraokeMischung(KaraokeTeil::Trail, 1, 100);
+        setKaraokeMix(KaraokePart::Line, 0, 100);
+        setKaraokeMix(KaraokePart::Trail, 1, 100);
     }
-    for (const QString& k : schluessel) s.remove(k);
-    return geschrieben;
+    for (const QString& k : maskKey) s.remove(k);
+    return written;
 }
 
-const ChainNode* MultiEffectVisualizer::karaokeLyricsKnoten() const
+const ChainNode* MultiEffectVisualizer::karaokeLyricsNode() const
 {
-    return istKaraokeBaum(m_karaokeWurzel) ? &m_karaokeWurzel.children[0] : nullptr;
+    return isKaraokeTree(m_karaokeRoot) ? &m_karaokeRoot.children[0] : nullptr;
 }
 
-const ChainNode* MultiEffectVisualizer::karaokeTrailKnoten() const
+const ChainNode* MultiEffectVisualizer::karaokeTrailNode() const
 {
-    return istKaraokeBaum(m_karaokeWurzel) ? &m_karaokeWurzel.children[1] : nullptr;
+    return isKaraokeTree(m_karaokeRoot) ? &m_karaokeRoot.children[1] : nullptr;
 }
 
-bool MultiEffectVisualizer::ketteZeigtLyrics() const
+bool MultiEffectVisualizer::chainShowsLyrics() const
 {
     // „Die Effektkette gewinnt" (Entscheid Patrik 2a/K5): ein EINGESCHALTETER
     // Lyrics-Knoten — er selbst und alle Container ueber ihm an, Host-Gruppen
     // nach der Wahl des Switchers — und die Ebene zeichnet nichts.
-    const std::function<bool(const ChainNode&)> hat = [&](const ChainNode& n) {
+    const std::function<bool(const ChainNode&)> has = [&](const ChainNode& n) {
         if (!effectiveEnabled(n)) return false;
         if (std::holds_alternative<LyricsParams>(n.params)) return true;
-        return std::any_of(n.children.begin(), n.children.end(), hat);
+        return std::any_of(n.children.begin(), n.children.end(), has);
     };
-    return std::any_of(m_root.children.begin(), m_root.children.end(), hat);
+    return std::any_of(m_root.children.begin(), m_root.children.end(), has);
 }
 
-void MultiEffectVisualizer::rechneKaraokeEbene()
+void MultiEffectVisualizer::computeKaraokeLayer()
 {
-    m_karaokeLagen.clear();
+    m_karaokePlacements.clear();
     m_karaokeTrailTex = 0;
-    m_karaokeGezeichnet = false;
-    if (m_karaokeAuslassen) return;  // Composer-Naht R2 (Vorgabe: false)
-    if (!karaokeEbene() || m_songtext.leer() || ketteZeigtLyrics()) return;
-    const ChainNode* lyrics = karaokeLyricsKnoten();
-    const ChainNode* trail = karaokeTrailKnoten();
+    m_karaokeDrawn = false;
+    if (m_skipKaraoke) return;  // Composer-Naht R2 (Vorgabe: false)
+    if (!karaokeLayer() || m_lyrics.empty() || chainShowsLyrics()) return;
+    const ChainNode* lyrics = karaokeLyricsNode();
+    const ChainNode* trail = karaokeTrailNode();
     if (lyrics == nullptr || trail == nullptr) return;
     // Mischart/Staerke des Trails: der Lyrics-Trail-Knoten setzt sie im Walk
     // (nach seinem Skript); bis dahin die gespeicherten Felder
     for (const ChainNode& kind : trail->children)
         if (const auto* tp = std::get_if<LyricsTrailParams>(&kind.params))
         {
-            m_karaokeTrailArt = std::clamp(static_cast<int>(tp->blend), 0, kKaraokeMischarten - 1);
-            m_karaokeTrailStaerke = std::clamp(static_cast<int>(tp->blendStrength), 0, 100);
+            m_karaokeTrailArt = std::clamp(static_cast<int>(tp->blend), 0, kKaraokeBlendKinds - 1);
+            m_karaokeTrailStrength = std::clamp(static_cast<int>(tp->blendStrength), 0, 100);
         }
 
     // Beides laeuft NACH dem Ketten-Walk und fasst die Root-Surface nicht an:
     // die Zeile wird nur gerastert (kein Compose), die Liste mischt nicht aus.
-    m_karaokeLaeuft = true;
-    m_glyphNurRastern = true;
+    m_karaokeRunning = true;
+    m_glyphRasterOnly = true;
     renderNode(*lyrics);
-    m_glyphNurRastern = false;
+    m_glyphRasterOnly = false;
     renderNode(*trail);
-    m_karaokeLaeuft = false;
+    m_karaokeRunning = false;
 
     // „Trail on/off" (KE3) = das Auge der Trail-Liste: aus heisst kein Trail-Bild
     if (const auto it = m_listRuntimes.find(trail->nodeId);
         trail->enabled && it != m_listRuntimes.end() && it->second.surface.ready())
         m_karaokeTrailTex = it->second.surface.current()->texture();
-    m_karaokeGezeichnet = true;
+    m_karaokeDrawn = true;
     bindActive();
 }
 
-void MultiEffectVisualizer::legeKaraokeAuf(float pegel)
+void MultiEffectVisualizer::overlayKaraoke(float level)
 {
-    if (!m_karaokeGezeichnet || m_overlayShader == nullptr) return;
+    if (!m_karaokeDrawn || m_overlayShader == nullptr) return;
     // Composer-Naht R2 (S101): der Pegel der Zeile KARAOKE — 1 = wie bisher
-    pegel = std::clamp(pegel, 0.0f, 1.0f);
-    if (pegel <= 0.0f) return;
-    if (m_karaokeTrailTex == 0 && m_karaokeLagen.empty()) return;
+    level = std::clamp(level, 0.0f, 1.0f);
+    if (level <= 0.0f) return;
+    if (m_karaokeTrailTex == 0 && m_karaokePlacements.empty()) return;
     auto* f = QOpenGLContext::currentContext()->functions();
     GLint srcRgb = GL_ONE, dstRgb = GL_ZERO, srcA = GL_ONE, dstA = GL_ZERO;
     f->glGetIntegerv(GL_BLEND_SRC_RGB, &srcRgb);
     f->glGetIntegerv(GL_BLEND_DST_RGB, &dstRgb);
     f->glGetIntegerv(GL_BLEND_SRC_ALPHA, &srcA);
     f->glGetIntegerv(GL_BLEND_DST_ALPHA, &dstA);
-    const GLboolean blendWar = f->glIsEnabled(GL_BLEND);
+    const GLboolean blendWas = f->glIsEnabled(GL_BLEND);
 
     m_overlayShader->bind();
     m_overlayShader->setUniformValue("uTex", 0);
@@ -3908,61 +3908,61 @@ void MultiEffectVisualizer::legeKaraokeAuf(float pegel)
 
     // Eine Textur mit einer Mischart auflegen. Jede Mischart ist eine
     // Blend-Gleichung auf dem Zielbild — siehe Tabelle K6 im Konzept.
-    const auto lege = [&](unsigned int tex, bool flip, bool schluessel, int modus,
-                          int staerkeProzent, bool vormult = false) {
-        if (tex == 0 || staerkeProzent <= 0) return;
+    const auto place = [&](unsigned int tex, bool flip, bool maskKey, int mode,
+                          int strengthPercent, bool premult = false) {
+        if (tex == 0 || strengthPercent <= 0) return;
         f->glBindTexture(GL_TEXTURE_2D, tex);
-        m_overlayShader->setUniformValue("uVormult", vormult);
+        m_overlayShader->setUniformValue("uVormult", premult);
         m_overlayShader->setUniformValue("uFlip", flip);
-        m_overlayShader->setUniformValue("uSchluessel", schluessel);
-        m_overlayShader->setUniformValue("uModus", modus);
-        m_overlayShader->setUniformValue("uStaerke", static_cast<float>(staerkeProzent) / 100.0f * pegel);
+        m_overlayShader->setUniformValue("uSchluessel", maskKey);
+        m_overlayShader->setUniformValue("uModus", mode);
+        m_overlayShader->setUniformValue("uStaerke", static_cast<float>(strengthPercent) / 100.0f * level);
         // XOR: Logik-Operation statt Blending. `glLogicOp` gehoert nicht zum
         // ES-Satz von QOpenGLFunctions und opengl32 ist nicht gelinkt — die
         // Funktion kommt deshalb vom Kontext. Fehlt sie, faellt XOR auf
         // Invert zurueck (fuer weissen Text dasselbe Ergebnis).
-        using LogikFn = void (QOPENGLF_APIENTRYP)(GLenum);
-        static const auto logikOp = reinterpret_cast<LogikFn>(
+        using LogicFn = void (QOPENGLF_APIENTRYP)(GLenum);
+        static const auto logicOp = reinterpret_cast<LogicFn>(
             QOpenGLContext::currentContext()->getProcAddress("glLogicOp"));
-        if (modus == 5 && logikOp == nullptr) modus = 4;
-        const bool logik = modus == 5;
-        if (logik)
+        if (mode == 5 && logicOp == nullptr) mode = 4;
+        const bool logic = mode == 5;
+        if (logic)
         {
             f->glDisable(GL_BLEND);
             f->glEnable(GL_COLOR_LOGIC_OP);
-            logikOp(GL_XOR);
+            logicOp(GL_XOR);
         }
         else
         {
             f->glEnable(GL_BLEND);
-            GLenum gleichung = GL_FUNC_ADD;
-            GLenum quelle = GL_ONE;
-            GLenum ziel = GL_ONE;
-            switch (modus)
+            GLenum equation = GL_FUNC_ADD;
+            GLenum source = GL_ONE;
+            GLenum target = GL_ONE;
+            switch (mode)
             {
                 case 1: break;                                                // Additive
-                case 3: gleichung = GL_FUNC_REVERSE_SUBTRACT; break;          // Subtract: Ziel − Quelle
-                case 4: quelle = GL_ONE_MINUS_DST_COLOR;                      // Invert:
-                        ziel = GL_ONE_MINUS_SRC_COLOR; break;                 //   p(1−Z) + Z(1−p)
-                case 6: quelle = GL_DST_COLOR; ziel = GL_ZERO; break;         // Multiply
-                case 7: gleichung = GL_MAX; break;                            // Maximum
-                case 8: gleichung = GL_MIN; break;                            // Minimum
-                default: ziel = GL_ONE_MINUS_SRC_ALPHA; break;                // Normal, 50/50
+                case 3: equation = GL_FUNC_REVERSE_SUBTRACT; break;          // Subtract: Ziel − Quelle
+                case 4: source = GL_ONE_MINUS_DST_COLOR;                      // Invert:
+                        target = GL_ONE_MINUS_SRC_COLOR; break;                 //   p(1−Z) + Z(1−p)
+                case 6: source = GL_DST_COLOR; target = GL_ZERO; break;         // Multiply
+                case 7: equation = GL_MAX; break;                            // Maximum
+                case 8: equation = GL_MIN; break;                            // Minimum
+                default: target = GL_ONE_MINUS_SRC_ALPHA; break;                // Normal, 50/50
             }
-            f->glBlendEquation(gleichung);
-            f->glBlendFunc(quelle, ziel);
+            f->glBlendEquation(equation);
+            f->glBlendFunc(source, target);
         }
         f->glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
-        if (logik) f->glDisable(GL_COLOR_LOGIC_OP);
+        if (logic) f->glDisable(GL_COLOR_LOGIC_OP);
     };
     // Reihenfolge: Trail, dann die Kontur (immer normal), dann die Fuellung
     // Mischart und Staerke kommen aus den Knoten der Ebene (S89, KE2)
-    lege(m_karaokeTrailTex, false, true, m_karaokeTrailArt, m_karaokeTrailStaerke);
+    place(m_karaokeTrailTex, false, true, m_karaokeTrailArt, m_karaokeTrailStrength);
     // S90, LB1: die Glyphen-Bilder tragen ihren Platz (die laufende Zeile ist
     // ein Streifen) — der Viewport stellt das Rechteck, der Shader bleibt.
     GLint vp[4] = {0, 0, 0, 0};
     f->glGetIntegerv(GL_VIEWPORT, vp);
-    for (const KaraokeLage& l : m_karaokeLagen)
+    for (const KaraokePlacement& l : m_karaokePlacements)
     {
         const int x0 = static_cast<int>(std::lround(l.x * vp[2]));
         const int y0 = static_cast<int>(std::lround(l.y * vp[3]));
@@ -3970,8 +3970,8 @@ void MultiEffectVisualizer::legeKaraokeAuf(float pegel)
         const int h = static_cast<int>(std::lround(l.h * vp[3]));
         if (b <= 0 || h <= 0) continue;
         f->glViewport(vp[0] + x0, vp[1] + vp[3] - y0 - h, b, h);
-        if (l.kontur) lege(l.tex, true, false, 0, 100, l.vormult);
-        else lege(l.tex, true, false, m_karaokeZeileArt, m_karaokeZeileStaerke, l.vormult);
+        if (l.contour) place(l.tex, true, false, 0, 100, l.premult);
+        else place(l.tex, true, false, m_karaokeLineKind, m_karaokeLineStrength, l.premult);
     }
     f->glViewport(vp[0], vp[1], vp[2], vp[3]);
 
@@ -3982,20 +3982,20 @@ void MultiEffectVisualizer::legeKaraokeAuf(float pegel)
     f->glBlendEquation(GL_FUNC_ADD);
     f->glBlendFuncSeparate(static_cast<GLenum>(srcRgb), static_cast<GLenum>(dstRgb),
                            static_cast<GLenum>(srcA), static_cast<GLenum>(dstA));
-    if (blendWar == GL_TRUE)
+    if (blendWas == GL_TRUE)
         f->glEnable(GL_BLEND);
     else
         f->glDisable(GL_BLEND);
 }
 
-QImage MultiEffectVisualizer::debugGrabMitKaraoke()
+QImage MultiEffectVisualizer::debugGrabWithKaraoke()
 {
     if (!m_rootSurface.ready() || m_presentShader == nullptr) return QImage();
     auto* f = QOpenGLContext::currentContext()->functions();
     // K4 b: in Fenstergroesse — dort ist die Zeile der Ebene gerastert
-    QOpenGLFramebufferObject ziel(m_fensterBreite, m_fensterHoehe);
-    ziel.bind();
-    f->glViewport(0, 0, m_fensterBreite, m_fensterHoehe);
+    QOpenGLFramebufferObject target(m_windowWidth, m_windowHeight);
+    target.bind();
+    f->glViewport(0, 0, m_windowWidth, m_windowHeight);
     f->glDisable(GL_BLEND);
     f->glActiveTexture(GL_TEXTURE0);
     f->glBindTexture(GL_TEXTURE_2D, m_rootSurface.current()->texture());
@@ -4005,20 +4005,20 @@ QImage MultiEffectVisualizer::debugGrabMitKaraoke()
     f->glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
     m_quadVao->release();
     m_presentShader->release();
-    legeKaraokeAuf();
-    const QImage bild = ziel.toImage();
-    ziel.release();
-    return bild;
+    overlayKaraoke();
+    const QImage image = target.toImage();
+    target.release();
+    return image;
 }
 
 bool MultiEffectVisualizer::loadChainFile(const QString& path, QStringList* outReport)
 {
     ChainNode loaded;
-    if (!baueLvfxBaum(path, loaded, outReport)) return false;
+    if (!buildLvfxTree(path, loaded, outReport)) return false;
     m_pendingRuntimeReset = true;  // new node ids — free old GL runtimes (render thread)
     m_beatPeriodFrame = 0;  // --beat-period zaehlt je Preset ab 0 (wie AvsRef)
     m_root = std::move(loaded);
-    merkeKettenStand();
+    rememberChainRevision();
     return true;
 }
 
@@ -4030,97 +4030,97 @@ namespace
 {
 /// Der Stand eines Baums so, wie er gespeichert wuerde — ohne Kopf, ohne
 /// Knoten-Ids und ohne alles, was nur zur Laufzeit lebt.
-QByteArray standVon(const ChainNode& wurzel)
+QByteArray revisionOf(const ChainNode& root)
 {
-    return QJsonDocument(nodeToJson(wurzel)).toJson(QJsonDocument::Compact);
+    return QJsonDocument(nodeToJson(root)).toJson(QJsonDocument::Compact);
 }
 }  // namespace
 
-void MultiEffectVisualizer::merkeKettenStand()
+void MultiEffectVisualizer::rememberChainRevision()
 {
-    m_kettenStand = standVon(m_root);
-    m_kettenBeruehrt = false;
-    m_kettenGeaendertZuletzt = false;
+    m_chainRevision = revisionOf(m_root);
+    m_chainTouched = false;
+    m_chainChangedLast = false;
 }
 
-bool MultiEffectVisualizer::ketteGeaendert() const
+bool MultiEffectVisualizer::chainChanged() const
 {
-    m_kettenGeaendertZuletzt = standVon(m_root) != m_kettenStand;
-    m_kettenBeruehrt = false;
-    return m_kettenGeaendertZuletzt;
+    m_chainChangedLast = revisionOf(m_root) != m_chainRevision;
+    m_chainTouched = false;
+    return m_chainChangedLast;
 }
 
-bool MultiEffectVisualizer::ketteVermutlichGeaendert() const
+bool MultiEffectVisualizer::chainProbablyChanged() const
 {
     // Billig fuer die Anzeige: neu verglichen wird nur nach einem Panel-Edit
     // (recompileChain), sonst gilt das letzte Ergebnis.
-    return m_kettenBeruehrt ? ketteGeaendert() : m_kettenGeaendertZuletzt;
+    return m_chainTouched ? chainChanged() : m_chainChangedLast;
 }
 
-void MultiEffectVisualizer::merkeKaraokeStand()
+void MultiEffectVisualizer::rememberKaraokeRevision()
 {
-    m_karaokeStand = standVon(m_karaokeWurzel);
+    m_karaokeRevision = revisionOf(m_karaokeRoot);
 }
 
-bool MultiEffectVisualizer::karaokeGeaendert() const
+bool MultiEffectVisualizer::karaokeChanged() const
 {
-    return standVon(m_karaokeWurzel) != m_karaokeStand;
+    return revisionOf(m_karaokeRoot) != m_karaokeRevision;
 }
 
 bool MultiEffectVisualizer::buildPresetTree(const QString& path, ChainNode& outRoot,
                                             QStringList* outReport)
 {
-    const QString endung = QFileInfo(path).suffix().toLower();
-    ChainNode baum;
+    const QString extension = QFileInfo(path).suffix().toLower();
+    ChainNode tree;
     bool ok = false;
-    if (endung == QLatin1String("avs"))
+    if (extension == QLatin1String("avs"))
     {
-        QStringList probleme;
-        ok = baueAvsBaum(path, baum, probleme);
-        if (outReport != nullptr) *outReport = probleme;
+        QStringList problems;
+        ok = buildAvsTree(path, tree, problems);
+        if (outReport != nullptr) *outReport = problems;
     }
-    else if (endung == QLatin1String("milk"))
+    else if (extension == QLatin1String("milk"))
     {
         lumi::milkdrop::PresetState state;
-        ok = baueMilkState(path, state, outReport);
-        if (ok) baum = makeMilkdropRoot(std::move(state), QFileInfo(path).absolutePath());
+        ok = buildMilkState(path, state, outReport);
+        if (ok) tree = makeMilkdropRoot(std::move(state), QFileInfo(path).absolutePath());
     }
-    else if (endung == QLatin1String("lvfx") || endung == QLatin1String("lvfx2"))
+    else if (extension == QLatin1String("lvfx") || extension == QLatin1String("lvfx2"))
     {
         if (lumi::milkdrop::isMilkdropFile(path))
         {
             lumi::milkdrop::PresetState state;
-            ok = baueMilkDokument(path, state, outReport);
-            if (ok) baum = makeMilkdropRoot(std::move(state), QFileInfo(path).absolutePath());
+            ok = buildMilkDocument(path, state, outReport);
+            if (ok) tree = makeMilkdropRoot(std::move(state), QFileInfo(path).absolutePath());
         }
         else
         {
-            ok = baueLvfxBaum(path, baum, outReport);
+            ok = buildLvfxTree(path, tree, outReport);
         }
     }
     // Die Wurzel ist vertraglich eine Liste (Muster aller Loader)
-    if (!ok || !std::holds_alternative<ListParams>(baum.params)) return false;
-    outRoot = std::move(baum);
+    if (!ok || !std::holds_alternative<ListParams>(tree.params)) return false;
+    outRoot = std::move(tree);
     return true;
 }
 
 void MultiEffectVisualizer::resolvePresetReferences(ChainNode& node, const QString& baseDir,
                                                     QStringList* report)
 {
-    verweiseAufloesen(node, baseDir, report);
+    resolveLinks(node, baseDir, report);
 }
 
 std::vector<ChainNode> MultiEffectVisualizer::presetGroupChildren(ChainNode root)
 {
-    std::function<void(ChainNode&)> idsLoeschen = [&](ChainNode& n) {
+    std::function<void(ChainNode&)> clearIds = [&](ChainNode& n) {
         n.nodeId = 0;
-        for (ChainNode& c : n.children) idsLoeschen(c);
+        for (ChainNode& c : n.children) clearIds(c);
     };
-    idsLoeschen(root);
+    clearIds(root);
 
     const auto* lp = std::get_if<ListParams>(&root.params);
     const ListParams neutral{};
-    const bool wurzelNeutral =
+    const bool rootNeutral =
         lp == nullptr ||
         (lp->clearEveryFrame == neutral.clearEveryFrame && lp->blendIn == neutral.blendIn &&
          lp->blendOut == neutral.blendOut && lp->inAdjustAlpha == neutral.inAdjustAlpha &&
@@ -4129,12 +4129,12 @@ std::vector<ChainNode> MultiEffectVisualizer::presetGroupChildren(ChainNode root
          lp->bufferOutInvert == neutral.bufferOutInvert &&
          lp->onBeatRender == neutral.onBeatRender && lp->useCode == neutral.useCode &&
          lp->initCode.empty() && lp->frameCode.empty());
-    if (wurzelNeutral) return std::move(root.children);
+    if (rootNeutral) return std::move(root.children);
 
     if (root.displayName.empty()) root.displayName = "Preset Root";
-    std::vector<ChainNode> inhalt;
-    inhalt.push_back(std::move(root));
-    return inhalt;
+    std::vector<ChainNode> content;
+    content.push_back(std::move(root));
+    return content;
 }
 
 // =============================================================================
@@ -4190,7 +4190,7 @@ void MultiEffectVisualizer::onCleanup()
     m_bumpShader.reset();
     m_presentShader.reset();
     m_overlayShader.reset();
-    m_maskenShader.reset();
+    m_maskShader.reset();
     m_bloomDownShader.reset();
     m_bloomGaussShader.reset();
     m_bloomCompShader.reset();
@@ -4296,7 +4296,7 @@ bool MultiEffectVisualizer::ensurePipelines()
     m_bumpShader = makeProgram(kQuadVertexShader, kBumpFragmentShader);
     m_presentShader = makeProgram(kQuadVertexShader, kPresentFragmentShader);
     m_overlayShader = makeProgram(kQuadVertexShader, kOverlayFragmentShader);  // Karaoke-Ebene
-    m_maskenShader = makeProgram(kMaskenVertexShader, kMaskenFragmentShader);  // Lyrics, B2 a
+    m_maskShader = makeProgram(kMaskVertexShader, kMaskFragmentShader);  // Lyrics, B2 a
     m_bloomDownShader = makeProgram(kQuadVertexShader, kBloomDownFragmentShader);
     m_bloomGaussShader = makeProgram(kQuadVertexShader, kBloomGaussFragmentShader);
     m_bloomCompShader = makeProgram(kQuadVertexShader, kBloomCompFragmentShader);
@@ -4374,7 +4374,7 @@ bool MultiEffectVisualizer::ensurePipelines()
         m_bumpShader.reset();
         m_presentShader.reset();
         m_overlayShader.reset();
-        m_maskenShader.reset();
+        m_maskShader.reset();
         m_bloomDownShader.reset();
         m_bloomGaussShader.reset();
         m_bloomCompShader.reset();
@@ -4566,9 +4566,9 @@ bool MultiEffectVisualizer::ensureSurfacePair(SurfacePair& pair, int width,
     // Vorher brach bei jedem Zug am Fensterrand jeder Nachzug ab (Blur, Trails)
     // und baute sich neu auf: sichtbares Flackern. Ohne altes Bild oder ohne
     // Blit bleibt es beim Verwerfen (`outResized` = true -> der Aufrufer loescht).
-    std::unique_ptr<QOpenGLFramebufferObject> alt;
+    std::unique_ptr<QOpenGLFramebufferObject> old;
     if (pair.ready() && QOpenGLFramebufferObject::hasOpenGLFramebufferBlit())
-        alt = std::move(pair.fbo[pair.currentIndex]);
+        old = std::move(pair.fbo[pair.currentIndex]);
 
     QOpenGLFramebufferObjectFormat format;
     format.setAttachment(QOpenGLFramebufferObject::NoAttachment);
@@ -4582,26 +4582,26 @@ bool MultiEffectVisualizer::ensureSurfacePair(SurfacePair& pair, int width,
         }
     }
     pair.currentIndex = 0;
-    bool uebernommen = false;
-    if (alt != nullptr && alt->isValid())
+    bool applied = false;
+    if (old != nullptr && old->isValid())
     {
         auto* f = QOpenGLContext::currentContext()->functions();
-        GLint vorher = 0;
-        f->glGetIntegerv(GL_FRAMEBUFFER_BINDING, &vorher);
+        GLint previous = 0;
+        f->glGetIntegerv(GL_FRAMEBUFFER_BINDING, &previous);
         // beide Puffer fuellen: der Partner wird je nach Effekt nur teilweise
         // ueberschrieben und traegt sonst frisches, ungeloeschtes VRAM
         for (auto& fbo : pair.fbo)
             QOpenGLFramebufferObject::blitFramebuffer(
-                fbo.get(), QRect(0, 0, width, height), alt.get(),
-                QRect(0, 0, alt->width(), alt->height()), GL_COLOR_BUFFER_BIT, GL_LINEAR);
-        f->glBindFramebuffer(GL_FRAMEBUFFER, static_cast<GLuint>(vorher));
-        uebernommen = true;
+                fbo.get(), QRect(0, 0, width, height), old.get(),
+                QRect(0, 0, old->width(), old->height()), GL_COLOR_BUFFER_BIT, GL_LINEAR);
+        f->glBindFramebuffer(GL_FRAMEBUFFER, static_cast<GLuint>(previous));
+        applied = true;
     }
-    if (outResized != nullptr) *outResized = !uebernommen;
+    if (outResized != nullptr) *outResized = !applied;
     return true;
 }
 
-void MultiEffectVisualizer::gibLeafLaufzeitFrei(uint64_t id, LeafRuntime& rt)
+void MultiEffectVisualizer::releaseLeafRuntime(uint64_t id, LeafRuntime& rt)
 {
     if (auto* ctx = QOpenGLContext::currentContext())
     {
@@ -4612,15 +4612,15 @@ void MultiEffectVisualizer::gibLeafLaufzeitFrei(uint64_t id, LeafRuntime& rt)
         if (rt.fracLut != 0) f->glDeleteTextures(1, &rt.fracLut);
         if (rt.textTexture != 0) f->glDeleteTextures(1, &rt.textTexture);
         if (rt.textTexture2 != 0) f->glDeleteTextures(1, &rt.textTexture2);
-        for (GlyphBild* bilder : {rt.lyricsBild, rt.lyricsBildAlt, rt.lyricsRest})
+        for (GlyphImage* images : {rt.lyricsImage, rt.lyricsOldImage, rt.lyricsRest})
             for (int i = 0; i < 2; ++i)
             {
-                if (bilder[i].tex != 0) f->glDeleteTextures(1, &bilder[i].tex);
-                bilder[i].fbo.reset();  // braucht den Kontext — deshalb hier
+                if (images[i].tex != 0) f->glDeleteTextures(1, &images[i].tex);
+                images[i].fbo.reset();  // braucht den Kontext — deshalb hier
             }
-        for (auto& [schluessel, maske] : rt.lyricsMasken)
-            if (maske.tex != 0) f->glDeleteTextures(1, &maske.tex);
-        rt.lyricsMasken.clear();
+        for (auto& [maskKey, mask] : rt.lyricsMasks)
+            if (mask.tex != 0) f->glDeleteTextures(1, &mask.tex);
+        rt.lyricsMasks.clear();
         if (rt.aviTexture != 0) f->glDeleteTextures(1, &rt.aviTexture);
         if (rt.vsTexture != 0) f->glDeleteTextures(1, &rt.vsTexture);
         if (rt.moveTabTex != 0) f->glDeleteTextures(1, &rt.moveTabTex);
@@ -4637,39 +4637,39 @@ void MultiEffectVisualizer::gibLeafLaufzeitFrei(uint64_t id, LeafRuntime& rt)
     if (rt.vsLive) lumi::services::LiveVideoFeed::instance().stop(id);
 }
 
-void MultiEffectVisualizer::raeumeVerwaisteLaufzeiten()
+void MultiEffectVisualizer::cleanUpOrphanedRuntimes()
 {
     // welche Ids gibt es noch? (auch in Listen, Gruppen, aufgeloesten Verweisen)
-    std::unordered_set<uint64_t> lebend;
-    const std::function<void(const ChainNode&)> sammle = [&](const ChainNode& n) {
-        lebend.insert(n.nodeId);
-        for (const ChainNode& kind : n.children) sammle(kind);
+    std::unordered_set<uint64_t> alive;
+    const std::function<void(const ChainNode&)> collect = [&](const ChainNode& n) {
+        alive.insert(n.nodeId);
+        for (const ChainNode& kind : n.children) collect(kind);
     };
-    sammle(m_root);
-    sammle(m_karaokeWurzel);  // die Knoten der Karaoke-Ebene leben ausserhalb der Kette
+    collect(m_root);
+    collect(m_karaokeRoot);  // die Knoten der Karaoke-Ebene leben ausserhalb der Kette
 
     for (auto it = m_leafRuntimes.begin(); it != m_leafRuntimes.end();)
     {
-        if (lebend.count(it->first) != 0)
+        if (alive.count(it->first) != 0)
         {
             ++it;
             continue;
         }
-        gibLeafLaufzeitFrei(it->first, it->second);
+        releaseLeafRuntime(it->first, it->second);
         it = m_leafRuntimes.erase(it);
     }
     // Modulations-Zustand je Knoten: die Eintraege raeumen sich selbst ab.
     // (Listen-, Gruppen- und Switcher-Laufzeiten faellt schon das Frame-Ende
     // ueber `seenThisFrame`; nur die Blatt-Laufzeiten blieben bisher liegen.)
-    const auto ohneVerwaiste = [&lebend](auto& tabelle) {
-        for (auto it = tabelle.begin(); it != tabelle.end();)
-            it = lebend.count(it->first) != 0 ? std::next(it) : tabelle.erase(it);
+    const auto withoutOrphans = [&alive](auto& table) {
+        for (auto it = table.begin(); it != table.end();)
+            it = alive.count(it->first) != 0 ? std::next(it) : table.erase(it);
     };
-    ohneVerwaiste(m_modZustand);
-    ohneVerwaiste(m_modWerte);
+    withoutOrphans(m_modState);
+    withoutOrphans(m_modValues);
 }
 
-void MultiEffectVisualizer::resetRuntimes(bool auchEbene)
+void MultiEffectVisualizer::resetRuntimes(bool alsoLayer)
 {
     // S91: die Laufzeiten der Karaoke-Ebene gehoeren nicht zur Kette und
     // ueberleben ihren Wechsel (Konzept KE1) — sonst baute der Lyrics-Knoten
@@ -4677,27 +4677,27 @@ void MultiEffectVisualizer::resetRuntimes(bool auchEbene)
     // von ihrer Stelle wegwehen: der Trail spraenge zurueck. Die Ids der Ebene
     // liegen in einem eigenen Bereich (`istKaraokeId`). Beim Abbau des
     // Visualizers (`auchEbene`) geht alles.
-    const auto bleibt = [auchEbene](uint64_t id) { return !auchEbene && istKaraokeId(id); };
-    const auto ohneKette = [&bleibt](auto& tabelle) {
-        for (auto it = tabelle.begin(); it != tabelle.end();)
-            it = bleibt(it->first) ? std::next(it) : tabelle.erase(it);
+    const auto stays = [alsoLayer](uint64_t id) { return !alsoLayer && isKaraokeId(id); };
+    const auto withoutChain = [&stays](auto& table) {
+        for (auto it = table.begin(); it != table.end();)
+            it = stays(it->first) ? std::next(it) : table.erase(it);
     };
     for (auto& [id, rt] : m_leafRuntimes)
-        if (!bleibt(id)) gibLeafLaufzeitFrei(id, rt);
+        if (!stays(id)) releaseLeafRuntime(id, rt);
     // Preset-Wechsel: der rand()-Strom faengt wieder bei Seed 1 an — AvsRef
     // startet je Preset einen frischen Prozess und ruft nie srand() (S49).
     if (m_scriptContext != nullptr) m_scriptContext->resetRandom();
-    ohneKette(m_listRuntimes);  // slot hosts / FBOs die with their GL-frame owner
-    ohneKette(m_leafRuntimes);
-    ohneKette(m_groupRuntimes);  // HG1: Gruppen-Surfaces/-Pools sterben mit
-    ohneKette(m_switcherRuntimes);  // S82: neue Kette startet bei der Startgruppe
-    ohneKette(m_groupOverride);
-    ohneKette(m_modZustand);  // F4: LFO-Phasen und Huellen beginnen neu
-    ohneKette(m_modWerte);
-    m_modBeatLage = 0.0;   // F4d: Beat-Uhr beginnt neu
-    m_modBeatSeit = 0.0;
-    m_modBeatPeriode = 0.5;
-    m_modBeatErster = true;
+    withoutChain(m_listRuntimes);  // slot hosts / FBOs die with their GL-frame owner
+    withoutChain(m_leafRuntimes);
+    withoutChain(m_groupRuntimes);  // HG1: Gruppen-Surfaces/-Pools sterben mit
+    withoutChain(m_switcherRuntimes);  // S82: neue Kette startet bei der Startgruppe
+    withoutChain(m_groupOverride);
+    withoutChain(m_modState);  // F4: LFO-Phasen und Huellen beginnen neu
+    withoutChain(m_modValues);
+    m_modBeatPhase = 0.0;   // F4d: Beat-Uhr beginnt neu
+    m_modBeatSince = 0.0;
+    m_modBeatPeriod = 0.5;
+    m_modBeatFirst = true;
     m_bufferPool.clear();
     for (auto& ring : m_mdRing) ring.clear();  // Multi Delay shared rings
     for (int& head : m_mdHead) head = 0;
@@ -4750,8 +4750,8 @@ void MultiEffectVisualizer::onRender(float deltaTime)
     m_scriptClockAccum += static_cast<double>(deltaTime);
     m_time += deltaTime;
     m_deltaTime = deltaTime;
-    m_modBaenderGueltig = false;  // F4: Audio-Baender neu je Frame
-    m_movementImBau = 0;          // S94: zaehlt je Frame neu
+    m_modBandsValid = false;  // F4: Audio-Baender neu je Frame
+    m_movementBuilding = 0;          // S94: zaehlt je Frame neu
 
     // A freshly installed chain (loadAvsFile) reuses node ids — free the old
     // per-node GL runtimes here on the render thread before walking the new tree.
@@ -4766,7 +4766,7 @@ void MultiEffectVisualizer::onRender(float deltaTime)
     if (m_pendingRuntimePrune)
     {
         m_pendingRuntimePrune = false;
-        raeumeVerwaisteLaufzeiten();
+        cleanUpOrphanedRuntimes();
     }
 
     // S94: Movement-Tabellen, die in Scheiben entstehen, je Frame ein Stueck
@@ -4774,16 +4774,16 @@ void MultiEffectVisualizer::onRender(float deltaTime)
     // (Liste „on beat", ruhende Host-Gruppe). Sonst kaeme eine Scheibe je
     // Beat, und das Gitter-Bild bliebe viele Sekunden stehen (Befund Patrik
     // S94, Sichttest F7: „pixeliger").
-    ++m_movementBauFrame;
-    if (const double scheibeMs = g_movementScheibeMs.load(); scheibeMs > 0.0)
+    ++m_movementBuildFrame;
+    if (const double sliceMs = g_movementSliceMs.load(); sliceMs > 0.0)
     {
         for (auto& [id, rt] : m_leafRuntimes)
         {
-            if (rt.grid == nullptr || rt.moveBauKey.empty() || !rt.grid->transTableImBau()) continue;
-            rt.moveBauFrame = m_movementBauFrame;
-            if (rt.grid->continueTransTable(scheibeMs) ==
-                lumi::modules::ScriptGridModule::TransBau::Laeuft)
-                ++m_movementImBau;
+            if (rt.grid == nullptr || rt.moveBuildKey.empty() || !rt.grid->transTableBuilding()) continue;
+            rt.moveBuildFrame = m_movementBuildFrame;
+            if (rt.grid->continueTransTable(sliceMs) ==
+                lumi::modules::ScriptGridModule::TransBuild::Running)
+                ++m_movementBuilding;
         }
     }
 
@@ -4801,7 +4801,7 @@ void MultiEffectVisualizer::onRender(float deltaTime)
     // Neues Frame: die Audio-Texturen sind wieder faellig. Jeder Knoten, der
     // sie will, fordert sie an — hochgeladen werden sie trotzdem nur einmal
     // (S72; vorher lud jeder Shadertoy-Knoten dieselben Daten erneut hoch).
-    m_audioTexAktuell = false;
+    m_audioTexCurrent = false;
 
     // Chain-scoped beat, AVS-faithful (ref main.cpp:290-329): onset from the
     // per-channel mean |waveform| (max of L/R), then refined/predicted by the
@@ -4819,7 +4819,7 @@ void MultiEffectVisualizer::onRender(float deltaTime)
         // Beat-SPUR des musik-abgeleiteten Pruefsignals (S74): die Schlaege
         // liegen da, wo die Vorlage sie hat. Zyklisch, damit lange Laeufe
         // weiterlaufen — dieselbe Rechnung wie auf der Referenz-Seite.
-        m_frameBeat = m_beatTrack[m_beatPeriodFrame % m_beatTrackLaenge] != 0;
+        m_frameBeat = m_beatTrack[m_beatPeriodFrame % m_beatTrackLength] != 0;
         ++m_beatPeriodFrame;
     }
     else if (m_beatPeriodOverride > 0)
@@ -4844,16 +4844,16 @@ void MultiEffectVisualizer::onRender(float deltaTime)
     // Beats) und rastet bei jedem echten Beat auf die naechste ganze Zahl.
     {
         const double dt = static_cast<double>(m_deltaTime);
-        m_modBeatSeit += dt;
-        m_modBeatLage += dt / m_modBeatPeriode;
+        m_modBeatSince += dt;
+        m_modBeatPhase += dt / m_modBeatPeriod;
         if (m_frameBeat)
         {
             // Abstand nur aus plausiblen Beats (30..300 BPM), halb geglaettet
-            if (!m_modBeatErster && m_modBeatSeit >= 0.2 && m_modBeatSeit <= 2.0)
-                m_modBeatPeriode += (m_modBeatSeit - m_modBeatPeriode) * 0.5;
-            m_modBeatLage = m_modBeatErster ? 0.0 : std::round(m_modBeatLage);
-            m_modBeatErster = false;
-            m_modBeatSeit = 0.0;
+            if (!m_modBeatFirst && m_modBeatSince >= 0.2 && m_modBeatSince <= 2.0)
+                m_modBeatPeriod += (m_modBeatSince - m_modBeatPeriod) * 0.5;
+            m_modBeatPhase = m_modBeatFirst ? 0.0 : std::round(m_modBeatPhase);
+            m_modBeatFirst = false;
+            m_modBeatSince = 0.0;
         }
     }
 
@@ -4892,8 +4892,8 @@ void MultiEffectVisualizer::onRender(float deltaTime)
     }
     m_surfaceWidth = internalW;
     m_surfaceHeight = internalH;
-    m_fensterBreite = std::max(internalW, static_cast<int>(viewport[2]));
-    m_fensterHoehe = std::max(internalH, static_cast<int>(viewport[3]));
+    m_windowWidth = std::max(internalW, static_cast<int>(viewport[2]));
+    m_windowHeight = std::max(internalH, static_cast<int>(viewport[3]));
     if (resized) m_firstFrame = true;
 
     const GLboolean blendWasEnabled = f->glIsEnabled(GL_BLEND);
@@ -4911,17 +4911,17 @@ void MultiEffectVisualizer::onRender(float deltaTime)
     // Song-Slot (S82): Songwechsel seit dem letzten Frame? Gilt fuer den
     // ganzen Frame — jeder Skript-Knoten fuehrt seinen Song-Slot genau einmal aus.
     {
-        const uint64_t song = g_songWechsel.load(std::memory_order_relaxed);
-        m_frameSong = m_songGesehen != ~uint64_t{0} && song != m_songGesehen;
-        m_songGesehen = song;
+        const uint64_t song = g_songChange.load(std::memory_order_relaxed);
+        m_frameSong = m_songSeen != ~uint64_t{0} && song != m_songSeen;
+        m_songSeen = song;
         // S86: Tags des Titels nachziehen (nur wenn sich der Stand geaendert hat)
-        if (const uint64_t stand = g_songTagsStand.load(std::memory_order_acquire);
-            stand != m_songTagsStand)
+        if (const uint64_t status = g_songTagsRevision.load(std::memory_order_acquire);
+            status != m_songTagsRevision)
         {
             const std::lock_guard<std::mutex> lock(g_songTagsMutex);
             m_songTags = g_songTags;
-            m_songtext = g_songtext;
-            m_songTagsStand = stand;
+            m_lyrics = g_lyrics;
+            m_songTagsRevision = status;
         }
     }
     runHostSwitchers();
@@ -4969,7 +4969,7 @@ void MultiEffectVisualizer::onRender(float deltaTime)
 
     // Karaoke-Ebene (S88, KE1): rechnet in eigene Texturen, die Root-Surface
     // bleibt unberuehrt — aufgelegt wird unten beim Present.
-    rechneKaraokeEbene();
+    computeKaraokeLayer();
 
     // Post-Bloom (S48, Lights-Etappe 1): der erste aktivierte Bloom-Knoten
     // mit post=true wirkt beim Present — der Glow wird JETZT aus der fertigen
@@ -5017,7 +5017,7 @@ void MultiEffectVisualizer::onRender(float deltaTime)
     m_rootSurface.current()->release();
     // Composer-Naht R1: Vorgabe 0 = das Fenster (wie immer); der Composer
     // laesst hierhin sein eigenes Framebuffer-Objekt setzen.
-    f->glBindFramebuffer(GL_FRAMEBUFFER, m_presentZiel);
+    f->glBindFramebuffer(GL_FRAMEBUFFER, m_presentTarget);
     f->glViewport(viewport[0], viewport[1], viewport[2], viewport[3]);
     if (m_presentShader != nullptr)
     {
@@ -5067,7 +5067,7 @@ void MultiEffectVisualizer::onRender(float deltaTime)
         f->glBindTexture(GL_TEXTURE_2D, 0);
 
         // Karaoke-Ebene ueber das fertige Bild (auch ueber den Post-Bloom)
-        legeKaraokeAuf();
+        overlayKaraoke();
     }
 
     // Drop runtimes of nodes no longer in the chain (edited away).
@@ -5091,9 +5091,9 @@ void MultiEffectVisualizer::onRender(float deltaTime)
 namespace
 {
 /// Test-Beobachter der gesteuerten Frame-Kopien (Block F, F2); leer = aus.
-MultiEffectVisualizer::ParamBeobachter& paramBeobachterFuerTest()
+MultiEffectVisualizer::ParamObserver& paramObserverForTest()
 {
-    static MultiEffectVisualizer::ParamBeobachter b;
+    static MultiEffectVisualizer::ParamObserver b;
     return b;
 }
 }  // namespace
@@ -5131,10 +5131,10 @@ void MultiEffectVisualizer::renderNode(const ChainNode& node)
                 // und die ihrer verschachtelten Listen. Haelt ein Host
                 // Switcher ihren Zustand („Keep group state"), bleibt alles
                 // liegen — gezeichnet wird trotzdem nichts.
-                if (it != m_groupRuntimes.end() && m_gruppenPuffer.count(node.nodeId) != 0)
+                if (it != m_groupRuntimes.end() && m_groupBuffers.count(node.nodeId) != 0)
                 {
                     it->second.seenThisFrame = true;
-                    haltePufferAmLeben(node);
+                    keepBuffersAlive(node);
                 }
                 return;
             }
@@ -5251,29 +5251,29 @@ void MultiEffectVisualizer::renderNode(const ChainNode& node)
     };
     // Song-Slot (S82): der Song-Code gehoert zum Knoten, nicht zu den Params —
     // die Skriptstellen holen ihn ueber m_nodeSong (Scope wie activeContext)
-    const std::string* vorherSong = m_nodeSong;
+    const std::string* previousSong = m_nodeSong;
     // Schalter „Script active" (S83): aus = der Knoten laeuft mit geleerten
     // EEL-Slots und ohne Song-Slot. Eine Kopie der params — die Kompilier-
     // Vergleiche der Skriptstellen sehen neuen Text und bauen ohne Skript neu,
     // beim Wiedereinschalten ebenso. Kosten nur, solange der Schalter aus ist.
-    static const std::string kKeinSong;
+    static const std::string kNoSong;
     // Block F (F2): die Frame-Kopie gilt nur fuer DIESEN Knoten — Kinder einer
     // Liste setzen ihre eigene (oder keine) und stellen danach zurueck.
-    lumi::multieffect::EffectParams* vorherKopie = m_gesteuerteKopie;
-    m_gesteuerteKopie = nullptr;
+    lumi::multieffect::EffectParams* previousCopy = m_controlledCopy;
+    m_controlledCopy = nullptr;
     // Block F, F4 (S85): Modulation wirkt auch bei abgeschalteten Skripten —
     // sie ist kein Skript (eigener Schalter „Modulation active", E5)
-    const bool mitModulation = moduliert(node);
-    if (!mitModulation && !m_modWerte.empty()) m_modWerte.erase(node.nodeId);  // Anzeige leeren
-    if (!node.scriptsActive && hatSkriptSchalter(node.params))
+    const bool withModulation = isModulated(node);
+    if (!withModulation && !m_modValues.empty()) m_modValues.erase(node.nodeId);  // Anzeige leeren
+    if (!node.scriptsActive && hasScriptSwitch(node.params))
     {
-        EffectParams ohneSkript = node.params;
-        leereSkriptSlots(ohneSkript);
-        if (mitModulation) wendeModulationAn(node, ohneSkript);
-        m_nodeSong = &kKeinSong;
-        std::visit(Visitor{*this, node}, ohneSkript);
-        if (mitModulation)
-            if (const auto& beobachter = paramBeobachterFuerTest()) beobachter(node, ohneSkript);
+        EffectParams withoutScript = node.params;
+        clearScriptSlots(withoutScript);
+        if (withModulation) applyModulation(node, withoutScript);
+        m_nodeSong = &kNoSong;
+        std::visit(Visitor{*this, node}, withoutScript);
+        if (withModulation)
+            if (const auto& observer = paramObserverForTest()) observer(node, withoutScript);
     }
     else
     {
@@ -5282,7 +5282,7 @@ void MultiEffectVisualizer::renderNode(const ChainNode& node)
         // Renderer auf einer Frame-Kopie — `runParamScript` bindet alle Felder
         // der Feldtabelle und schreibt die Ergebnisse dort hinein. Ohne Code
         // keine Kopie (opt-in, null Kosten).
-        const auto hatCode = [&node] {
+        const auto hasCode = [&node] {
             if (!node.songCode.empty()) return true;
             return std::visit(
                 [](const auto& p) {
@@ -5301,34 +5301,34 @@ void MultiEffectVisualizer::renderNode(const ChainNode& node)
         };
         // F2b (S85): auch Module mit eigenem Skript-Host (Fraktale, 3D …)
         // rechnen auf der Kopie — feldHostVor/-Nach schreiben hinein.
-        const auto* typ = lumi::multieffect::feldtabelle::typ(node.params);
-        using lumi::multieffect::feldtabelle::Traeger;
+        const auto* type = lumi::multieffect::fieldtable::type(node.params);
+        using lumi::multieffect::fieldtable::Carrier;
         // F4c (S86): Typen ohne Skripttraeger (SuperScope, Effect List)
         // bekommen die Kopie NUR bei Modulation — ihr Code laeuft im eigenen
         // Modul bzw. Listen-Host und braucht sie nicht.
-        const bool traegt = typ != nullptr && (typ->traeger == Traeger::ParamSkript ||
-                                               typ->traeger == Traeger::EigenerHost);
-        const bool ohneTraeger =
-            typ != nullptr && mitModulation &&
-            lumi::multieffect::feldtabelle::modulationOhneTraeger(typ->typKey);
-        if ((traegt && (hatCode() || mitModulation)) || ohneTraeger)
+        const bool carries = type != nullptr && (type->carrier == Carrier::ParamScript ||
+                                               type->carrier == Carrier::OwnHost);
+        const bool withoutCarrier =
+            type != nullptr && withModulation &&
+            lumi::multieffect::fieldtable::modulationWithoutCarrier(type->typeKey);
+        if ((carries && (hasCode() || withModulation)) || withoutCarrier)
         {
-            EffectParams kopie = node.params;
+            EffectParams copy = node.params;
             // F4: Basis -> Modulation -> Skript (E5) — die Skripte sehen den
             // modulierten Wert als Reglerwert und duerfen ihn ueberschreiben
-            if (mitModulation) wendeModulationAn(node, kopie);
-            m_gesteuerteKopie = &kopie;
-            std::visit(Visitor{*this, node}, kopie);
-            m_gesteuerteKopie = nullptr;
-            if (const auto& beobachter = paramBeobachterFuerTest()) beobachter(node, kopie);
+            if (withModulation) applyModulation(node, copy);
+            m_controlledCopy = &copy;
+            std::visit(Visitor{*this, node}, copy);
+            m_controlledCopy = nullptr;
+            if (const auto& observer = paramObserverForTest()) observer(node, copy);
         }
         else
         {
             std::visit(Visitor{*this, node}, node.params);
         }
     }
-    m_gesteuerteKopie = vorherKopie;
-    m_nodeSong = vorherSong;
+    m_controlledCopy = previousCopy;
+    m_nodeSong = previousSong;
 }
 
 // =============================================================================
@@ -5354,12 +5354,12 @@ void MultiEffectVisualizer::renderList(const ChainNode& node,
     // dahinter zogen dadurch nur bei jedem vierten Beat ihre acht `rand(4)`,
     // die Referenz bei jedem — der geteilte Zufallsstrom lief auseinander
     // (Befund S58).
-    struct BeatBereich
+    struct BeatScope
     {
-        bool* ziel;
-        bool alt;
-        ~BeatBereich() { *ziel = alt; }
-    } beatBereich{&m_frameBeat, m_frameBeat};
+        bool* target;
+        bool old;
+        ~BeatScope() { *target = old; }
+    } beatScope{&m_frameBeat, m_frameBeat};
 
     // --- EEL list slots (lazy compile; errors disable silently — no render-
     //     thread logging, the host's lastError surfaces via the editor later)
@@ -5370,38 +5370,38 @@ void MultiEffectVisualizer::renderList(const ChainNode& node,
     if (params.useCode)
     {
         // Block F (S86): Speicher der Feldbindung (Regler gesehen, Strukturregel)
-        LeafRuntime& feldRt = m_leafRuntimes[node.nodeId];
+        LeafRuntime& fieldRt = m_leafRuntimes[node.nodeId];
         static const std::set<std::string> kAlphaHand{"alphain", "alphaout"};
-        bool frisch = false;  // in diesem Frame kompiliert: Init hat die Alphas schon gesehen
+        bool fresh = false;  // in diesem Frame kompiliert: Init hat die Alphas schon gesehen
         if (runtime.slotHost == nullptr || runtime.compiledInit != params.initCode ||
             runtime.compiledFrame != params.frameCode ||
-            runtime.compiledSong != songSchluessel())
+            runtime.compiledSong != songKey())
         {
             runtime.slotHost = std::make_unique<ScriptSlotHost>(
                 "effectlist", activeContext(), ScriptSlotHost::Dialect::Avs);
             runtime.slotHost->setSource(Slot::Init, params.initCode);
             runtime.slotHost->setSource(Slot::Frame, params.frameCode);
             // Song-Slot (S82) — wie Init/Frame nur mit „Listen-Code" an
-            setzeSong(*runtime.slotHost);
+            setSong(*runtime.slotHost);
             runtime.slotHost->compileAll();
             runtime.compiledInit = params.initCode;
             runtime.compiledFrame = params.frameCode;
-            runtime.compiledSong = songSchluessel();
+            runtime.compiledSong = songKey();
             auto& engine = runtime.slotHost->engine();
             engine.setNumber("enabled", 1.0);
             engine.setNumber("clear", 0.0);
             // EEL contract uses 0.0..1.0 (r_list.cpp:404 use_inblendval/255.0)
             engine.setNumber("alphain", static_cast<double>(alphaIn) / 255.0);
             engine.setNumber("alphaout", static_cast<double>(alphaOut) / 255.0);
-            feldHostVor(feldRt, engine, true, kAlphaHand);  // Block F (S86)
+            fieldHostBefore(fieldRt, engine, true, kAlphaHand);  // Block F (S86)
             runtime.slotHost->run(Slot::Init);
-            frisch = true;
+            fresh = true;
         }
-        laufeSong(*runtime.slotHost);
+        runSong(*runtime.slotHost);
         auto& engine = runtime.slotHost->engine();
-        feldHostVor(feldRt, engine, false, kAlphaHand);  // Regler bewegt?
-        const bool hatFrame = runtime.slotHost->has(Slot::Frame);
-        if (hatFrame)
+        fieldHostBefore(fieldRt, engine, false, kAlphaHand);  // Regler bewegt?
+        const bool hasFrame = runtime.slotHost->has(Slot::Frame);
+        if (hasFrame)
         {
             feedAudio(engine);
             engine.setNumber("beat", m_frameBeat ? 1.0 : 0.0);
@@ -5417,7 +5417,7 @@ void MultiEffectVisualizer::renderList(const ChainNode& node,
             // sie nicht fort, der Regler wirkt ohne Neukompilieren, und die
             // Modulation (F4c) erreicht das Skript (E5). Im Kompilier-Frame
             // stehen sie schon, dort hat Init sie gesehen und ggf. gesetzt.
-            if (!frisch)
+            if (!fresh)
             {
                 engine.setNumber("alphain", static_cast<double>(alphaIn) / 255.0);
                 engine.setNumber("alphaout", static_cast<double>(alphaOut) / 255.0);
@@ -5433,27 +5433,27 @@ void MultiEffectVisualizer::renderList(const ChainNode& node,
         // `alphain`/`alphaout` (0..1, je Frame vorbelegt) wie r_list.cpp:413,
         // bitgenau wie bisher; nur wenn das Skript sie NICHT anfasst, gilt ein
         // geschriebenes `inadjustalpha`/`outadjustalpha` (0..255).
-        feldHostNach(feldRt, engine, frisch, kAlphaHand);
-        const auto alpha = [&](const char* name, int regler, int feld) {
-            int neu = regler;
-            bool geschrieben = false;
-            if (hatFrame)
+        fieldHostAfter(fieldRt, engine, fresh, kAlphaHand);
+        const auto alpha = [&](const char* name, int control, int field) {
+            int created = control;
+            bool written = false;
+            if (hasFrame)
             {
                 const double v = engine.number(name);
-                geschrieben = v != static_cast<double>(regler) / 255.0;
+                written = v != static_cast<double>(control) / 255.0;
                 // Back from the EEL 0..1 scale (r_list.cpp:413 alphain*255)
-                neu = std::clamp(static_cast<int>(v * 255.0), 0, 255);
+                created = std::clamp(static_cast<int>(v * 255.0), 0, 255);
             }
-            if (!geschrieben && feld != regler) neu = std::clamp(feld, 0, 255);
-            return neu;
+            if (!written && field != control) created = std::clamp(field, 0, 255);
+            return created;
         };
-        const int neuIn = alpha("alphain", alphaIn, params.inAdjustAlpha);
-        const int neuOut = alpha("alphaout", alphaOut, params.outAdjustAlpha);
-        alphaIn = neuIn;
-        alphaOut = neuOut;
-        if (m_gesteuerteKopie != nullptr)
+        const int newIn = alpha("alphain", alphaIn, params.inAdjustAlpha);
+        const int newOut = alpha("alphaout", alphaOut, params.outAdjustAlpha);
+        alphaIn = newIn;
+        alphaOut = newOut;
+        if (m_controlledCopy != nullptr)
         {
-            if (auto* lp = std::get_if<ListParams>(m_gesteuerteKopie))
+            if (auto* lp = std::get_if<ListParams>(m_controlledCopy))
             {
                 lp->inAdjustAlpha = alphaIn;
                 lp->outAdjustAlpha = alphaOut;
@@ -5557,16 +5557,16 @@ void MultiEffectVisualizer::renderHostGroup(const ChainNode& node,
     GroupRuntime& runtime = m_groupRuntimes[node.nodeId];
     runtime.seenThisFrame = true;
     // S82: laeuft die Gruppe? Auge ODER Wahl des Host Switchers
-    const bool laeuft = effectiveEnabled(node);
+    const bool running = effectiveEnabled(node);
 
     // --- HG2: Blend-Gewicht Richtung Soll bewegen (enabled=1, disabled=0).
     // Ein Wechsel A→B ist "A deaktivieren + B aktivieren": beide leben
     // waehrend des Blends (echtes Doppel-Rendering, Entscheid E5); ein
     // erneuter Toggle mitten im Blend kehrt einfach die Richtung um.
     {
-        const double target = laeuft ? 1.0 : 0.0;
-        const double dur = m_gesteuerteKopie != nullptr && runtime.crossfadeSkript >= 0.0
-                               ? runtime.crossfadeSkript
+        const double target = running ? 1.0 : 0.0;
+        const double dur = m_controlledCopy != nullptr && runtime.crossfadeScript >= 0.0
+                               ? runtime.crossfadeScript
                                : params.crossfadeSeconds;
         if (dur <= 1e-6)
         {
@@ -5580,15 +5580,15 @@ void MultiEffectVisualizer::renderHostGroup(const ChainNode& node,
             else
                 runtime.blendWeight = std::max(target, runtime.blendWeight - step);
         }
-        if (!laeuft && runtime.blendWeight <= 0.0)
+        if (!running && runtime.blendWeight <= 0.0)
         {
             // S89 (Idee Patrik): haelt ein Host Switcher den Zustand dieser
             // Gruppe („Keep group state"), bleibt alles liegen — Bild,
             // Laufzeit und die verschachtelten Listen; beim Wiederbetreten
             // laeuft sie dort weiter.
-            if (m_gruppenPuffer.count(node.nodeId) != 0)
+            if (m_groupBuffers.count(node.nodeId) != 0)
             {
-                haltePufferAmLeben(node);
+                keepBuffersAlive(node);
                 return;
             }
             // Fertig ausgeblendet: Buffer fuers naechste Einblenden frisch
@@ -5597,7 +5597,7 @@ void MultiEffectVisualizer::renderHostGroup(const ChainNode& node,
             runtime.activeSeconds = 0.0;  // HG3: progress startet neu
             return;
         }
-        if (laeuft)
+        if (running)
         {
             runtime.activeSeconds += static_cast<double>(m_deltaTime);
         }
@@ -5646,7 +5646,7 @@ void MultiEffectVisualizer::renderHostGroup(const ChainNode& node,
     // statt beide Visuals voll zu rechnen. Schwelle ~30 fps.
     constexpr double kFreezeDeltaSeconds = 1.0 / 30.0;
     const bool freezeFrame =
-        !laeuft && static_cast<double>(m_deltaTime) > kFreezeDeltaSeconds;
+        !running && static_cast<double>(m_deltaTime) > kFreezeDeltaSeconds;
 
     if (!freezeFrame)
     {
@@ -5677,7 +5677,7 @@ void MultiEffectVisualizer::renderHostGroup(const ChainNode& node,
     // Block F (S86): mit Frame-Kopie stehen jetzt alle Tabellenfelder als
     // Skriptwerte in `params` — blendOut/curveIn/curveOut wirken unten sofort,
     // crossfadeSeconds ab dem naechsten Frame (s. GroupRuntime).
-    runtime.crossfadeSkript = m_gesteuerteKopie != nullptr ? params.crossfadeSeconds : -1.0;
+    runtime.crossfadeScript = m_controlledCopy != nullptr ? params.crossfadeSeconds : -1.0;
 
     m_activeContext = prevCtx;
     m_groupActiveSeconds = prevGroupSeconds;
@@ -5690,7 +5690,7 @@ void MultiEffectVisualizer::renderHostGroup(const ChainNode& node,
     if (params.blendOut != BlendMode::Ignore)
     {
         const double curved = applyBlendCurve(
-            laeuft ? params.curveIn : params.curveOut, runtime.blendWeight);
+            running ? params.curveIn : params.curveOut, runtime.blendWeight);
         if (curved >= 0.999)
         {
             blendPass(active(), runtime.surface.current()->texture(),
@@ -5727,16 +5727,16 @@ void MultiEffectVisualizer::runClear(const ChainNode& node,
     // Strang D auf einer Frame-Kopie (s. runParamScript). Block F: skalare
     // Felder kommen ueber die Feldtabelle in `params`; die Farbe bleibt als
     // Hand-Bindung, weil der Shader sie stufenlos bekommt (Tabelle: 8 Bit).
-    FarbKopie farbe(params.color);
+    ColorCopy colorCopy(params.color);
     runParamScript(rt, "clear", params.initCode, params.frameCode,
                    params.beatCode,
-                   {{"color_r", &farbe.r},
-                    {"color_g", &farbe.g},
-                    {"color_b", &farbe.b}});
+                   {{"color_r", &colorCopy.r},
+                    {"color_g", &colorCopy.g},
+                    {"color_b", &colorCopy.b}});
 
     if (params.onlyFirst && !m_firstFrame) return;
     auto* f = QOpenGLContext::currentContext()->functions();
-    const QVector3D color = farbe.vec();  // Strang D
+    const QVector3D color = colorCopy.vec();  // Strang D
 
     // ACHTUNG: `ClearParams::blend` ist eine EIGENE Aufzaehlung (0 replace,
     // 1 additiv, 2 50/50, 3 Line-Blend) und NICHT die BLEND_LINE-Tabelle.
@@ -5778,18 +5778,18 @@ void MultiEffectVisualizer::runFadeout(const ChainNode& node,
 
     // Strang D auf einer Frame-Kopie (s. runParamScript; Block F wie runClear).
     double vFadeLen = params.fadeLen;
-    FarbKopie farbe(params.color);
+    ColorCopy colorCopy(params.color);
     // Block F: Hand-Bindung bleibt fuer fadelen — der Renderer
     // liest stufenlos, das Feld ist ganzzahlig (Migration S85).
     runParamScript(rt, "fadeout", params.initCode, params.frameCode,
                    params.beatCode,
                    {{"fadelen", &vFadeLen},
-                    {"color_r", &farbe.r},
-                    {"color_g", &farbe.g},
-                    {"color_b", &farbe.b}});
+                    {"color_r", &colorCopy.r},
+                    {"color_g", &colorCopy.g},
+                    {"color_b", &colorCopy.b}});
 
     m_fadeShader->bind();
-    m_fadeShader->setUniformValue("uTarget", farbe.vec());  // Strang D
+    m_fadeShader->setUniformValue("uTarget", colorCopy.vec());  // Strang D
     m_fadeShader->setUniformValue("uStep",
                                   static_cast<float>(vFadeLen) / 255.0f);
     m_fadeShader->release();
@@ -5807,12 +5807,12 @@ void MultiEffectVisualizer::runBrightness(const ChainNode& node,
     LeafRuntime& rt = m_leafRuntimes[node.nodeId];
 
     // Strang D auf einer Frame-Kopie (s. runParamScript; Block F wie runClear).
-    FarbKopie farbe(params.color);  // Ausschlussfarbe
+    ColorCopy colorCopy(params.color);  // Ausschlussfarbe
     runParamScript(rt, "brightness", params.initCode, params.frameCode,
                    params.beatCode,
-                   {{"color_r", &farbe.r},
-                    {"color_g", &farbe.g},
-                    {"color_b", &farbe.b}});
+                   {{"color_r", &colorCopy.r},
+                    {"color_g", &colorCopy.g},
+                    {"color_b", &colorCopy.b}});
 
     // Slider -> multiplier (r_bright.cpp:188): negative darkens to 0, positive
     // brightens up to 17x.
@@ -5826,7 +5826,7 @@ void MultiEffectVisualizer::runBrightness(const ChainNode& node,
                              factor(params.green),    // Frame-Kopie
                              factor(params.blue)));
     m_brightShader->setUniformValue("uExclude", params.exclude);
-    m_brightShader->setUniformValue("uExColor", farbe.vec());  // Strang D
+    m_brightShader->setUniformValue("uExColor", colorCopy.vec());  // Strang D
     m_brightShader->setUniformValue("uDistance",
                                     static_cast<float>(params.distance) / 255.0f);  // Strang D
     m_brightShader->release();
@@ -5975,12 +5975,12 @@ void MultiEffectVisualizer::runOnBeatClear(const ChainNode& node,
     LeafRuntime& rt = m_leafRuntimes[node.nodeId];
 
     // Strang D auf einer Frame-Kopie (s. runParamScript).
-    FarbKopie farbe(params.color);
+    ColorCopy colorCopy(params.color);
     runParamScript(rt, "onbeatclear", params.initCode, params.frameCode,
                    params.beatCode,
-                   {{"color_r", &farbe.r},
-                    {"color_g", &farbe.g},
-                    {"color_b", &farbe.b}});
+                   {{"color_r", &colorCopy.r},
+                    {"color_g", &colorCopy.g},
+                    {"color_b", &colorCopy.b}});
 
     // Beat counter -> clear every Nth beat (r_nfclr.cpp:97).
     if (!m_frameBeat) return;
@@ -5988,7 +5988,7 @@ void MultiEffectVisualizer::runOnBeatClear(const ChainNode& node,
     rt.beatCounter = 0;
 
     auto* f = QOpenGLContext::currentContext()->functions();
-    const QVector3D color = farbe.vec();  // Strang D
+    const QVector3D color = colorCopy.vec();  // Strang D
     if (params.blend)
     {
         // 50/50 towards color: full-screen quad with constant-alpha 0.5 blend
@@ -6030,13 +6030,13 @@ void MultiEffectVisualizer::runColorfade(const ChainNode& node,
     // die Fader im Beat zufaellig, Bit 2 laesst sie langsam nachziehen. Bis S57
     // fehlten beide Bits (der Import verwarf sie) und der Zustand ebenso — wir
     // setzten die Fader je Frame direkt.
-    const int ziel[3] = {static_cast<int>(params.faderR), static_cast<int>(params.faderG),
+    const int target[3] = {static_cast<int>(params.faderR), static_cast<int>(params.faderG),
                          static_cast<int>(params.faderB)};
     if (!rt.fadeSeeded)
     {
-        rt.fadePos[0] = ziel[0];
-        rt.fadePos[1] = ziel[1];
-        rt.fadePos[2] = ziel[2];
+        rt.fadePos[0] = target[0];
+        rt.fadePos[1] = target[1];
+        rt.fadePos[2] = target[2];
         rt.fadeSeeded = true;
     }
 
@@ -6045,11 +6045,11 @@ void MultiEffectVisualizer::runColorfade(const ChainNode& node,
     // folgt `faders[1]`; r_colorfade.cpp:139-147). Beim direkten Setzen unten
     // gilt die Vertauschung NICHT — eine Eigenart des Originals, keine
     // Verwechslung.
-    const int nachziehZiel[3] = {ziel[0], ziel[2], ziel[1]};
+    const int trailingTarget[3] = {target[0], target[2], target[1]};
     for (int k = 0; k < 3; ++k)
     {
-        if (rt.fadePos[k] < nachziehZiel[k]) ++rt.fadePos[k];
-        if (rt.fadePos[k] > nachziehZiel[k]) --rt.fadePos[k];
+        if (rt.fadePos[k] < trailingTarget[k]) ++rt.fadePos[k];
+        if (rt.fadePos[k] > trailingTarget[k]) --rt.fadePos[k];
     }
 
     // Die drei Zweige in der Reihenfolge des Originals (r_colorfade.cpp:149-168).
@@ -6059,14 +6059,14 @@ void MultiEffectVisualizer::runColorfade(const ChainNode& node,
     // `onBeatFrames` ist die LumiViz-Erweiterung darauf (s. Struct): das Fenster
     // wird ABGEFRAGT, bevor es herunterzaehlt — andernfalls waere es immer einen
     // Frame kuerzer als eingestellt (Fehler in der ersten Fassung, S57).
-    const bool imBeatFenster = rt.beatFramesLeft > 0;
+    const bool inBeatWindow = rt.beatFramesLeft > 0;
     if (rt.beatFramesLeft > 0) --rt.beatFramesLeft;
 
     if (!params.slowFade)
     {
-        rt.fadePos[0] = ziel[0];
-        rt.fadePos[1] = ziel[1];
-        rt.fadePos[2] = ziel[2];
+        rt.fadePos[0] = target[0];
+        rt.fadePos[1] = target[1];
+        rt.fadePos[2] = target[2];
     }
     else if (m_frameBeat && params.onBeatRandom)
     {
@@ -6081,7 +6081,7 @@ void MultiEffectVisualizer::runColorfade(const ChainNode& node,
         rt.fadePos[2] = static_cast<int>(rnd.nextRand() % 32) - 6;
         rt.beatFramesLeft = std::max(0, static_cast<int>(params.onBeatFrames) - 1);
     }
-    else if (m_frameBeat || imBeatFenster)
+    else if (m_frameBeat || inBeatWindow)
     {
         rt.fadePos[0] = static_cast<int>(params.beatFaderR);
         rt.fadePos[1] = static_cast<int>(params.beatFaderG);
@@ -6112,7 +6112,7 @@ void MultiEffectVisualizer::runColorModifier(const ChainNode& node,
     // (Re)build the LUT module when its sources change (render-thread compile).
     const std::string combined = params.initCode + '\n' + params.frameCode + '\n' +
                                  params.beatCode + '\n' + params.levelCode +
-                                 songSchluessel();
+                                 songKey();
     if (rt.lut == nullptr || rt.lutCompiled != combined)
     {
         rt.lut = std::make_unique<lumi::modules::ScriptLutModule>(activeContext());
@@ -6123,7 +6123,7 @@ void MultiEffectVisualizer::runColorModifier(const ChainNode& node,
         rt.lut->setSongCode(m_nodeSong != nullptr ? *m_nodeSong : std::string());
         rt.lutCompiled = combined;
     }
-    if (m_frameSong) rt.lut->songWechsel();  // Song-Slot (S82)
+    if (m_frameSong) rt.lut->songChange();  // Song-Slot (S82)
     rt.lut->setRecompute(params.recompute);
     rt.lut->setVisData(m_visdata.data(), m_scriptClock);  // getspec/getosc for the level code
     {
@@ -6237,46 +6237,46 @@ void MultiEffectVisualizer::runMovement(const ChainNode& node,
         return;
     }
     if (applyMovementTable(rt, params)) return;
-    if (rt.grid->transTableImBau())
+    if (rt.grid->transTableBuilding())
     {
         // Die Tabelle entsteht noch (Scheiben, S94): so lange ueber das Gitter
         // zeichnen — mit einem EIGENEN Modul, damit die Skript-Maschine, die
         // die Tabelle baut, zwischen den Scheiben unberuehrt bleibt.
-        if (rt.gridErsatz == nullptr || rt.gridErsatzCompiled != combined)
+        if (rt.gridFallback == nullptr || rt.gridFallbackCompiled != combined)
         {
-            rt.gridErsatz = std::make_unique<lumi::modules::ScriptGridModule>(activeContext());
-            rt.gridErsatz->setPointCode(params.code);
-            rt.gridErsatz->setGridSize(kXres, kYres);
-            rt.gridErsatzCompiled = combined;
+            rt.gridFallback = std::make_unique<lumi::modules::ScriptGridModule>(activeContext());
+            rt.gridFallback->setPointCode(params.code);
+            rt.gridFallback->setGridSize(kXres, kYres);
+            rt.gridFallbackCompiled = combined;
             rt.gridFieldW = 0;  // das Feld des Ersatz-Moduls ist noch nicht gerechnet
         }
-        rt.gridErsatz->setRectCoords(params.rectCoords);
-        std::swap(rt.grid, rt.gridErsatz);
+        rt.gridFallback->setRectCoords(params.rectCoords);
+        std::swap(rt.grid, rt.gridFallback);
         applyGridWarp(rt, kXres, kYres, opt);
-        std::swap(rt.grid, rt.gridErsatz);
+        std::swap(rt.grid, rt.gridFallback);
         return;
     }
     applyGridWarp(rt, kXres, kYres, opt);
 }
 
-void MultiEffectVisualizer::setMovementScheibeMs(double ms)
+void MultiEffectVisualizer::setMovementSliceMs(double ms)
 {
-    g_movementScheibeMs = ms > 0.0 ? ms : 0.0;
+    g_movementSliceMs = ms > 0.0 ? ms : 0.0;
 }
 
-double MultiEffectVisualizer::movementScheibeMs()
+double MultiEffectVisualizer::movementSliceMs()
 {
-    return g_movementScheibeMs.load();
+    return g_movementSliceMs.load();
 }
 
-void MultiEffectVisualizer::leereMovementSpeicher()
+void MultiEffectVisualizer::clearMovementCache()
 {
-    g_movementSpeicher.leere();
+    g_movementCache.clear();
 }
 
-std::size_t MultiEffectVisualizer::movementTabellenImSpeicher()
+std::size_t MultiEffectVisualizer::movementTablesInCache()
 {
-    return g_movementSpeicher.anzahl();
+    return g_movementCache.count();
 }
 
 bool MultiEffectVisualizer::applyMovementTable(LeafRuntime& rt,
@@ -6296,9 +6296,9 @@ bool MultiEffectVisualizer::applyMovementTable(LeafRuntime& rt,
         rt.moveTabKey != key)
     {
         std::vector<int> tab;
-        MovementSpeicher::Tabelle geteilt;
-        const double scheibeMs = g_movementScheibeMs.load();
-        if (scheibeMs <= 0.0)
+        MovementCache::Table shared;
+        const double sliceMs = g_movementSliceMs.load();
+        if (sliceMs <= 0.0)
         {
             // sofort, in einem Stueck — wie immer
             if (!rt.grid->buildTransTable(w, h, params.wrap, subpixel, tab)) return false;
@@ -6315,35 +6315,35 @@ bool MultiEffectVisualizer::applyMovementTable(LeafRuntime& rt,
             // einem Augenblick (auch das Original liest zum zufaelligen
             // Zeitpunkt des Baus). Geteilt werden ihre Tabellen nicht: sie
             // haengen an mehr als Skript und Groesse.
-            const bool teilbar = movementSkriptIstRein(params.code);
-            const std::string schluessel =
+            const bool divisible = movementScriptIsPure(params.code);
+            const std::string maskKey =
                 key + '\n' + std::to_string(w) + 'x' + std::to_string(h);
-            if (teilbar) geteilt = g_movementSpeicher.hole(schluessel);
-            if (geteilt == nullptr)
+            if (divisible) shared = g_movementCache.hole(maskKey);
+            if (shared == nullptr)
             {
-                if (!rt.grid->transTableImBau() || rt.moveBauKey != schluessel)
+                if (!rt.grid->transTableBuilding() || rt.moveBuildKey != maskKey)
                 {
-                    rt.moveBauKey.clear();
+                    rt.moveBuildKey.clear();
                     if (!rt.grid->beginTransTable(w, h, params.wrap, subpixel)) return false;
-                    rt.moveBauKey = schluessel;
+                    rt.moveBuildKey = maskKey;
                 }
-                using Bau = lumi::modules::ScriptGridModule::TransBau;
+                using Build = lumi::modules::ScriptGridModule::TransBuild;
                 // Hat dieser Frame schon eine Scheibe gerechnet (onRender),
                 // wird hier nur noch nachgesehen, ob die Tabelle fertig ist.
-                const Bau stand = rt.grid->continueTransTable(
-                    rt.moveBauFrame == m_movementBauFrame ? 1.0e-9 : scheibeMs);
-                if (stand == Bau::Laeuft)
+                const Build status = rt.grid->continueTransTable(
+                    rt.moveBuildFrame == m_movementBuildFrame ? 1.0e-9 : sliceMs);
+                if (status == Build::Running)
                 {
-                    ++m_movementImBau;
+                    ++m_movementBuilding;
                     return false;
                 }
-                rt.moveBauKey.clear();
-                if (stand == Bau::Fehler) return false;
-                geteilt = std::make_shared<const std::vector<int>>(rt.grid->takeTransTable());
-                if (teilbar) g_movementSpeicher.lege(schluessel, geteilt);
+                rt.moveBuildKey.clear();
+                if (status == Build::Error) return false;
+                shared = std::make_shared<const std::vector<int>>(rt.grid->takeTransTable());
+                if (divisible) g_movementCache.place(maskKey, shared);
             }
         }
-        const int* daten = geteilt != nullptr ? geteilt->data() : tab.data();
+        const int* data = shared != nullptr ? shared->data() : tab.data();
 
         auto* f = QOpenGLContext::currentContext()->functions();
         f->glActiveTexture(GL_TEXTURE1);
@@ -6361,7 +6361,7 @@ bool MultiEffectVisualizer::applyMovementTable(LeafRuntime& rt,
             f->glBindTexture(GL_TEXTURE_2D, rt.moveTabTex);
         }
         f->glTexImage2D(GL_TEXTURE_2D, 0, GL_R32I, w, h, 0, GL_RED_INTEGER, GL_INT,
-                        daten);
+                        data);
         f->glActiveTexture(GL_TEXTURE0);
         rt.moveTabW = w;
         rt.moveTabH = h;
@@ -6494,7 +6494,7 @@ void MultiEffectVisualizer::runDynamicMovement(const ChainNode& node,
     const std::string combined = "D:" + std::to_string(params.xres) + "x" +
                                  std::to_string(params.yres) + "\n" + params.initCode +
                                  '\n' + params.frameCode + '\n' + params.beatCode +
-                                 '\n' + params.pointCode + songSchluessel();
+                                 '\n' + params.pointCode + songKey();
     if (rt.grid == nullptr || rt.gridCompiled != combined)
     {
         rt.grid = std::make_unique<lumi::modules::ScriptGridModule>(activeContext());
@@ -6507,7 +6507,7 @@ void MultiEffectVisualizer::runDynamicMovement(const ChainNode& node,
         rt.grid->setAvsGridPositions(true);  // r_dmove-Stuetzstellen (trunkiert)
         rt.gridCompiled = combined;
     }
-    if (m_frameSong) rt.grid->songWechsel();  // Song-Slot (S82)
+    if (m_frameSong) rt.grid->songChange();  // Song-Slot (S82)
     rt.grid->setRectCoords(params.rectCoords);
 
     GridWarpOptions opt;
@@ -6530,14 +6530,14 @@ void MultiEffectVisualizer::runDynamicMovement(const ChainNode& node,
     // Slots auf die Skriptwerte der Frame-Kopie. Nicht skriptbar
     // (ft::rendererEigen): `xres`/`yres` (das Gitter steht vor dem Skript) und
     // `blend` (18 Presets der Sammlung fuehren `blend` als eigene Variable).
-    if (m_gesteuerteKopie != nullptr)
+    if (m_controlledCopy != nullptr)
     {
-        rt.grid->setFeldHooks(
+        rt.grid->setFieldHooks(
             [this, &rt](lumi::scripting::LuaScriptEngine& engine, bool fresh) {
-                feldHostVor(rt, engine, fresh);
+                fieldHostBefore(rt, engine, fresh);
             },
             [this, &rt, &params, &opt](lumi::scripting::LuaScriptEngine& engine, bool fresh) {
-                feldHostNach(rt, engine, fresh);
+                fieldHostAfter(rt, engine, fresh);
                 rt.grid->setRectCoords(params.rectCoords);
                 opt.wrap = params.wrap;
                 opt.nomove = params.nomove;
@@ -6555,9 +6555,9 @@ void MultiEffectVisualizer::runDynamicMovement(const ChainNode& node,
                 }
             });
     }
-    const bool fertig = applyGridWarpFx(rt, params.xres, params.yres, opt);
-    if (!fertig) applyGridWarp(rt, params.xres, params.yres, opt);
-    rt.grid->setFeldHooks({}, {});  // die Hooks zeigen auf diesen Frame
+    const bool done = applyGridWarpFx(rt, params.xres, params.yres, opt);
+    if (!done) applyGridWarp(rt, params.xres, params.yres, opt);
+    rt.grid->setFieldHooks({}, {});  // die Hooks zeigen auf diesen Frame
 }
 
 bool MultiEffectVisualizer::applyGridWarpFx(LeafRuntime& rt, int xres, int yres,
@@ -7206,11 +7206,11 @@ void MultiEffectVisualizer::runSuperScope(const ChainNode& node,
 
     const std::string combined = params.initCode + '\n' + params.frameCode + '\n' +
                                  params.beatCode + '\n' + params.pointCode +
-                                 songSchluessel();
+                                 songKey();
     if (rt.scope == nullptr || rt.scopeCompiled != combined)
     {
-        rt.scopeCycleNach = 0;
-        rt.scopePcWeiter = std::numeric_limits<double>::quiet_NaN();
+        rt.scopeCycleAfter = 0;
+        rt.scopePcNext = std::numeric_limits<double>::quiet_NaN();
         // Geteilter Kontext wie bei Grid/Texer/Liste: AVS haelt reg00..reg99
         // GLOBAL, und dieses Pack koppelt Kamera und Scopes ausschliesslich
         // darueber (Befund S50).
@@ -7229,7 +7229,7 @@ void MultiEffectVisualizer::runSuperScope(const ChainNode& node,
         rt.scopeCompiled = combined;
         rt.scopeGradientLoaded.clear();  // fresh module defaults to Neon -> reload
     }
-    if (m_frameSong) rt.scope->songWechsel();  // Song-Slot (S82)
+    if (m_frameSong) rt.scope->songChange();  // Song-Slot (S82)
     rt.scope->setPointCount(params.pointCount);
     rt.scope->setRenderMode(
         static_cast<lumi::modules::SuperscopeRenderMode>(params.renderMode));
@@ -7253,8 +7253,8 @@ void MultiEffectVisualizer::runSuperScope(const ChainNode& node,
     rt.scope->setColorBlend(params.colorBlend);
     // Das Modul schaltet die Farbtafel VOR den Slots weiter (r_sscope:250-266)
     // — ein Skriptwert fuer colorcycleframes gilt deshalb ab dem naechsten Frame.
-    rt.scope->setColorCycleFrames(m_gesteuerteKopie != nullptr && rt.scopeCycleNach > 0
-                                      ? rt.scopeCycleNach
+    rt.scope->setColorCycleFrames(m_controlledCopy != nullptr && rt.scopeCycleAfter > 0
+                                      ? rt.scopeCycleAfter
                                       : params.colorCycleFrames);
 
     // Block F (S86): jedes Tabellenfeld ist Skriptvariable des Quartetts. Die
@@ -7263,21 +7263,21 @@ void MultiEffectVisualizer::runSuperScope(const ChainNode& node,
     // der Punktzahl (r_sscope); ein Schreiben auf `pointcount` wird an `n`
     // weitergereicht. `linesize`/`drawmode` gewinnen wie bisher gegen
     // linewidth/rendermode.
-    if (m_gesteuerteKopie != nullptr)
+    if (m_controlledCopy != nullptr)
     {
-        rt.scope->setFeldHooks(
+        rt.scope->setFieldHooks(
             [this, &rt](lumi::scripting::LuaScriptEngine& engine, bool fresh) {
-                feldHostVor(rt, engine, fresh);
+                fieldHostBefore(rt, engine, fresh);
             },
             [this, &rt, &params](lumi::scripting::LuaScriptEngine& engine, bool fresh) {
-                feldHostNach(rt, engine, fresh);
+                fieldHostAfter(rt, engine, fresh);
                 const double pc = engine.number("pointcount");
-                const auto seen = rt.feldHostSeen.find("pointcount");
-                const bool geschrieben = seen == rt.feldHostSeen.end() || seen->second != pc;
-                if (geschrieben && pc != rt.scopePcWeiter)
+                const auto seen = rt.fieldHostSeen.find("pointcount");
+                const bool written = seen == rt.fieldHostSeen.end() || seen->second != pc;
+                if (written && pc != rt.scopePcNext)
                 {
                     engine.setNumber("n", std::trunc(pc));
-                    rt.scopePcWeiter = pc;
+                    rt.scopePcNext = pc;
                 }
                 rt.scope->setAudioChannel(
                     static_cast<lumi::modules::SuperscopeAudioChannel>(params.audioChannel));
@@ -7313,10 +7313,10 @@ void MultiEffectVisualizer::runSuperScope(const ChainNode& node,
     const std::vector<lumi::modules::SuperscopePoint> points = rt.scope->execute(
         w, w, s, s, sampleCount, m_surfaceWidth, m_surfaceHeight, m_frameBeat,
         m_deltaTime);
-    rt.scope->setFeldHooks({}, {});  // die Hooks zeigen auf diesen Frame
-    if (m_gesteuerteKopie != nullptr)
+    rt.scope->setFieldHooks({}, {});  // die Hooks zeigen auf diesen Frame
+    if (m_controlledCopy != nullptr)
     {
-        rt.scopeCycleNach = params.colorCycleFrames;
+        rt.scopeCycleAfter = params.colorCycleFrames;
         effLineBlend = m_renderMode.set ? m_renderMode.lineBlend : params.lineBlend;
         effLineWidth = (m_renderMode.set && m_renderMode.lineWidth > 0)
                            ? static_cast<float>(m_renderMode.lineWidth)
@@ -7444,21 +7444,21 @@ void MultiEffectVisualizer::runMilkdropNode(const ChainNode& node,
         rt.milkRevision = 0;
         // frische Runtime = frischer Puffer: ein vor dem Aufbau passierter
         // Preset-Tausch hinterlaesst kein Erbe — Zaehler still uebernehmen
-        rt.milkWechselZaehler = params.wechselZaehler;
+        rt.milkChangeCounter = params.changeCounter;
     }
     // Sicht-Blende (S67): App-Einstellung je Frame durchreichen (billige
     // Zuweisung) — VOR dem ersten render(), damit schon die Kaltstart-Saat
     // der frischen Runtime unter der Blende liegt.
-    rt.milk->setSichtBlende(m_milkSichtBlende);
+    rt.milk->setViewFade(m_milkViewFade);
     // Puffer-Wechsel (S66): der beim In-Place-Tausch aufgeloeste Erbe-Anteil
     // (1 = Behalten → No-op im Kern). VOR dem Revision-Block, damit das Erbe
     // im selben Frame wie das neue Preset greift.
-    if (rt.milkWechselZaehler != params.wechselZaehler)
+    if (rt.milkChangeCounter != params.changeCounter)
     {
-        rt.milkWechselZaehler = params.wechselZaehler;
-        rt.milk->requestFeedbackErbe(params.wechselErbe);
-        if (params.wechselAusblendSek > 0.0)
-            rt.milk->requestFeedbackAusblenden(params.wechselAusblendSek);
+        rt.milkChangeCounter = params.changeCounter;
+        rt.milk->requestInheritedFeedback(params.changeInherited);
+        if (params.changeFadeOutSec > 0.0)
+            rt.milk->requestFeedbackFadeOut(params.changeFadeOutSec);
     }
     if (rt.milkRevision != params.revision)
     {
@@ -7727,10 +7727,10 @@ void MultiEffectVisualizer::runInterferences(const ChainNode& node,
     // (`_distance = distance + (int)((float)(distance2-distance) * s)`,
     // r_interf.cpp:194-196). Wir rechneten float und lagen dadurch je Frame bis
     // zu einen Schritt daneben.
-    const int rotIncBasis = static_cast<int>(params.rotationInc);
-    const int rotInc = rotIncBasis +
+    const int rotIncBase = static_cast<int>(params.rotationInc);
+    const int rotInc = rotIncBase +
                        static_cast<int>(static_cast<float>(static_cast<int>(dynRotationInc2) -
-                                                           rotIncBasis) * s);
+                                                           rotIncBase) * s);
     const int alphaBasis = static_cast<int>(params.alpha);
     const int alpha = alphaBasis +
                       static_cast<int>(static_cast<float>(static_cast<int>(dynAlpha2) -
@@ -7850,14 +7850,14 @@ void MultiEffectVisualizer::runBump(const ChainNode& node, const BumpParams& par
     // Schnappschuss ist nur noch der Code (vorher auch depth/depth2 — ein
     // Regler kompilierte neu und liess Init erneut laufen).
     const std::string combined = params.initCode + '\n' + params.frameCode + '\n' +
-                                 params.beatCode + songSchluessel();
+                                 params.beatCode + songKey();
     const bool fresh = rt.bumpHost == nullptr || rt.bumpCompiled != combined;
     if (fresh)
     {
         rt.bumpHost = std::make_unique<ScriptSlotHost>("bump", activeContext(),
                                                        ScriptSlotHost::Dialect::Avs);
         rt.bumpHost->setSource(Slot::Init, params.initCode);
-        setzeSong(*rt.bumpHost);
+        setSong(*rt.bumpHost);
         rt.bumpHost->setSource(Slot::Frame, params.frameCode);
         rt.bumpHost->setSource(Slot::Beat, params.beatCode);
         rt.bumpHost->compileAll();
@@ -7867,7 +7867,7 @@ void MultiEffectVisualizer::runBump(const ChainNode& node, const BumpParams& par
         engine.setNumber("y", 0.5);
         engine.setNumber("bi", 1.0);
     }
-    feldHostVor(rt, rt.bumpHost->engine(), fresh);
+    fieldHostBefore(rt, rt.bumpHost->engine(), fresh);
     if (fresh) rt.bumpHost->run(Slot::Init);
     double scriptBi = 1.0;
     {
@@ -7876,10 +7876,10 @@ void MultiEffectVisualizer::runBump(const ChainNode& node, const BumpParams& par
         engine.setNumber("isbeat", m_frameBeat ? -1.0 : 1.0);
         engine.setNumber("islbeat", rt.bumpFramesLeft > 0 ? -1.0 : 1.0);
         feedAudio(rt.bumpHost->engine());
-        laufeSong(*rt.bumpHost);
+        runSong(*rt.bumpHost);
         if (rt.bumpHost->has(Slot::Frame)) rt.bumpHost->run(Slot::Frame);
         if (m_frameBeat && rt.bumpHost->has(Slot::Beat)) rt.bumpHost->run(Slot::Beat);
-        feldHostNach(rt, engine, fresh);
+        fieldHostAfter(rt, engine, fresh);
         double lx = engine.number("x");
         double ly = engine.number("y");
         if (params.oldStyle) { lx /= 100.0; ly /= 100.0; }
@@ -7908,8 +7908,8 @@ void MultiEffectVisualizer::runBump(const ChainNode& node, const BumpParams& par
     {
         const int a = std::abs(static_cast<int>(params.depth) - static_cast<int>(params.depth2)) /
                       std::max(1, params.durationFrames);
-        const bool steigt = static_cast<int>(params.depth2) > static_cast<int>(params.depth);
-        rt.bumpDepth += static_cast<float>(a) * (steigt ? -1.0f : 1.0f);
+        const bool rises = static_cast<int>(params.depth2) > static_cast<int>(params.depth);
+        rt.bumpDepth += static_cast<float>(a) * (rises ? -1.0f : 1.0f);
     }
 
     // r_bump.cpp:249: depth source is the framebuffer, or global buffer N-1
@@ -7951,17 +7951,17 @@ void MultiEffectVisualizer::runDynamicShift(const ChainNode& node,
     // Global-offset script (init/frame/beat -> x, y in pixels). Errors disable a slot.
     const std::string combined = params.initCode + '\n' + params.frameCode + '\n' +
                                  params.beatCode;
-    const bool fresh = rt.shiftHost == nullptr || rt.shiftCompiled != combined + songSchluessel();
+    const bool fresh = rt.shiftHost == nullptr || rt.shiftCompiled != combined + songKey();
     if (fresh)
     {
         rt.shiftHost = std::make_unique<ScriptSlotHost>("dshift", activeContext(),
                                                         ScriptSlotHost::Dialect::Avs);
         rt.shiftHost->setSource(Slot::Init, params.initCode);
-        setzeSong(*rt.shiftHost);
+        setSong(*rt.shiftHost);
         rt.shiftHost->setSource(Slot::Frame, params.frameCode);
         rt.shiftHost->setSource(Slot::Beat, params.beatCode);
         rt.shiftHost->compileAll();
-        rt.shiftCompiled = combined + songSchluessel();
+        rt.shiftCompiled = combined + songKey();
         auto& engine = rt.shiftHost->engine();
         engine.setNumber("x", 0.0);
         engine.setNumber("y", 0.0);
@@ -7969,7 +7969,7 @@ void MultiEffectVisualizer::runDynamicShift(const ChainNode& node,
         engine.setNumber("h", static_cast<double>(m_surfaceHeight));
         engine.setNumber("alpha", 0.5);
     }
-    feldHostVor(rt, rt.shiftHost->engine(), fresh);  // Block F (F2b, S85)
+    fieldHostBefore(rt, rt.shiftHost->engine(), fresh);  // Block F (F2b, S85)
     if (fresh) rt.shiftHost->run(Slot::Init);
 
     double ox = 0.0;
@@ -7981,10 +7981,10 @@ void MultiEffectVisualizer::runDynamicShift(const ChainNode& node,
         engine.setNumber("h", static_cast<double>(m_surfaceHeight));
         engine.setNumber("b", m_frameBeat ? 1.0 : 0.0);
         feedAudio(rt.shiftHost->engine());
-        laufeSong(*rt.shiftHost);
+        runSong(*rt.shiftHost);
         if (rt.shiftHost->has(Slot::Frame)) rt.shiftHost->run(Slot::Frame);
         if (m_frameBeat && rt.shiftHost->has(Slot::Beat)) rt.shiftHost->run(Slot::Beat);
-        feldHostNach(rt, rt.shiftHost->engine(), fresh);
+        fieldHostAfter(rt, rt.shiftHost->engine(), fresh);
         ox = engine.number("x");
         oy = engine.number("y");
         alpha = engine.number("alpha");
@@ -8009,7 +8009,7 @@ void MultiEffectVisualizer::runDynamicShift(const ChainNode& node,
     // Ganzzahliger Anteil + 8-Bit-Bruchteil (r_shift.cpp:229-244). Der Zweig
     // `else { ++a; part = 255 - part; }` ist der Grund, warum eine Verschiebung
     // von 0 die erste und letzte Reihe kostet.
-    auto teile = [](double v, int& a, int& part) {
+    auto parts = [](double v, int& a, int& part) {
         a = static_cast<int>(v);
         part = static_cast<int>((v - static_cast<int>(v)) * 255.0);
         if (part < 0)
@@ -8027,8 +8027,8 @@ void MultiEffectVisualizer::runDynamicShift(const ChainNode& node,
     int xa = 0, ya = 0, xpart = 0, ypart = 0, endX = 0, endY = 0;
     if (params.subpixel)
     {
-        teile(ox, xa, xpart);
-        teile(oy, ya, ypart);
+        parts(ox, xa, xpart);
+        parts(oy, ya, ypart);
         ya = std::clamp(ya, 1 - h, h - 1);
         xa = std::clamp(xa, 1 - w, w - 1);
         endX = std::clamp(w - 1 + xa, 0, w - 1);
@@ -8542,14 +8542,14 @@ void MultiEffectVisualizer::runBassSpin(const ChainNode& node,
     if (w < 2 || h < 2) return;
 
     // Strang D auf einer Frame-Kopie. KLASSE A — s. Hinweis bei Moving Particle.
-    FarbKopie farbeL(params.colorLeft), farbeR(params.colorRight);
+    ColorCopy colorL(params.colorLeft), colorR(params.colorRight);
     runParamScript(rt, "bassspin", params.initCode, params.frameCode, params.beatCode,
-                   {{"colorleft_r", &farbeL.r},
-                    {"colorleft_g", &farbeL.g},
-                    {"colorleft_b", &farbeL.b},
-                    {"colorright_r", &farbeR.r},
-                    {"colorright_g", &farbeR.g},
-                    {"colorright_b", &farbeR.b}});
+                   {{"colorleft_r", &colorL.r},
+                    {"colorleft_g", &colorL.g},
+                    {"colorleft_b", &colorL.b},
+                    {"colorright_r", &colorR.r},
+                    {"colorright_g", &colorR.g},
+                    {"colorright_b", &colorR.b}});
     // Block F: die Kommazahl-Felder kommen ueber die Feldtabelle in `params`.
     const double vSmooth = params.smoothing;
     const double vStep = params.spinStep;
@@ -8583,7 +8583,7 @@ void MultiEffectVisualizer::runBassSpin(const ChainNode& node,
         const double s = static_cast<double>(ss) * a / 256.0;
         const int xp = static_cast<int>(std::cos(rt.bsRv[chn]) * s);
         const int yp = static_cast<int>(std::sin(rt.bsRv[chn]) * s);
-        const QVector3D col = (chn == 0 ? farbeL : farbeR).vec();  // Strang D
+        const QVector3D col = (chn == 0 ? colorL : colorR).vec();  // Strang D
 
         if (static_cast<int>(params.mode) == 0)  // Linien: Speichen + Trail zur Spitze
         {
@@ -8833,9 +8833,9 @@ void MultiEffectVisualizer::runText(const ChainNode& node, const TextParams& par
     // laufenden Titels gefuellt — vor dem Zerlegen in Woerter, damit jedes
     // Wort seine eigene Vorlage tragen kann. Ohne Platzhalter keine Kosten.
     namespace tt = lumi::multieffect::texttags;
-    const std::string gefuellt =
-        tt::hatPlatzhalter(params.text) ? tt::ersetze(params.text, m_songTags) : std::string();
-    const std::string& text = tt::hatPlatzhalter(params.text) ? gefuellt : params.text;
+    const std::string filled =
+        tt::hasPlaceholder(params.text) ? tt::replaceTags(params.text, m_songTags) : std::string();
+    const std::string& text = tt::hasPlaceholder(params.text) ? filled : params.text;
     const int words = textSeparators(text) + 1;
 
     // --- word cycling (r_text render:544-600)
@@ -8997,8 +8997,8 @@ void MultiEffectVisualizer::runText(const ChainNode& node, const TextParams& par
 }
 
 void MultiEffectVisualizer::composeGlyphLayer(unsigned int texture, int blend,
-                                              int staerkeProzent, float x, float y, float b,
-                                              float h, bool vormult)
+                                              int strengthPercent, float x, float y, float b,
+                                              float h, bool premult)
 {
     if (m_textShader == nullptr || texture == 0) return;
     auto* f = QOpenGLContext::currentContext()->functions();
@@ -9015,11 +9015,11 @@ void MultiEffectVisualizer::composeGlyphLayer(unsigned int texture, int blend,
     m_textShader->setUniformValue("uImg", 1);
     f->glActiveTexture(GL_TEXTURE0);
     // 0–2 wie r_text; 3–8 die Mischarten der Karaoke-Ebene (S88, K6)
-    m_textShader->setUniformValue("uBlend", std::clamp(blend, 0, kKaraokeMischarten - 1));
+    m_textShader->setUniformValue("uBlend", std::clamp(blend, 0, kKaraokeBlendKinds - 1));
     m_textShader->setUniformValue(
-        "uStrength", static_cast<float>(std::clamp(staerkeProzent, 0, 100)) / 100.0f);
+        "uStrength", static_cast<float>(std::clamp(strengthPercent, 0, 100)) / 100.0f);
     m_textShader->setUniformValue("uImgRect", QVector4D(x, y, b, h));
-    m_textShader->setUniformValue("uVormult", vormult);
+    m_textShader->setUniformValue("uVormult", premult);
     f->glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
     m_quadVao->release();
     m_textShader->release();
@@ -9041,53 +9041,53 @@ void MultiEffectVisualizer::runLyrics(const ChainNode& node, const LyricsParams&
     // Unsynchron zaehlt die Zeile, auf der der Block steht.
     {
         namespace lyr = lumi::multieffect::lyrics;
-        const lyr::Songtext& st = m_songtext;
-        const bool neuerTitel = rt.lyricsStand != m_songTagsStand;
-        int nummer = 0;  // 0 = kein Text / vor der ersten Zeile
-        if (!st.leer())
+        const lyr::Lyrics& st = m_lyrics;
+        const bool newTitle = rt.lyricsRevision != m_songTagsRevision;
+        int number = 0;  // 0 = kein Text / vor der ersten Zeile
+        if (!st.empty())
         {
-            if (st.synchron)
-                nummer = lyr::zeileBei(st, playPositionMs() +
+            if (st.synced)
+                number = lyr::lineAt(st, playPositionMs() +
                                                static_cast<std::int64_t>(params.offsetMs) +
-                                               songtextTitelVersatzMs()) + 1;
+                                               lyricsTitleOffsetMs()) + 1;
             else
-                nummer = neuerTitel ? 1 : rt.lyricsZeile + 1;  // neuer Titel: der Block beginnt vorn
+                number = newTitle ? 1 : rt.lyricsLine + 1;  // neuer Titel: der Block beginnt vorn
         }
         // auch ein neuer Titel ist ein Zeilenwechsel — selbst wenn die Nummer zufaellig gleich ist
-        m_frameLine = nummer != rt.lyricsSkriptZeile || (neuerTitel && rt.lyricsSkriptZeile >= 0);
-        rt.lyricsSkriptZeile = nummer;
-        m_lineNummer = nummer;
-        m_lineAnzahl = static_cast<int>(st.zeilen.size());
+        m_frameLine = number != rt.lyricsScriptLine || (newTitle && rt.lyricsScriptLine >= 0);
+        rt.lyricsScriptLine = number;
+        m_lineNumber = number;
+        m_lineCount = static_cast<int>(st.rows.size());
         m_nodeLine = &params.lineCode;
         // S90, LB3: das laufende Wort der laufenden Zeile und der Slot „Word"
         // (einmal je Wortwechsel). Ein laufendes Wort gibt es nur mit echten
         // Wort-Zeiten (Entscheid L3 a) — sonst ist `word` 0 und Word ruht;
         // `wordcount` zaehlt dann die durch Leerraum getrennten Worte.
-        int wort = 0;
-        int worte = 0;
-        if (nummer >= 1 && nummer <= m_lineAnzahl)
+        int word = 0;
+        int words = 0;
+        if (number >= 1 && number <= m_lineCount)
         {
-            const lyr::Zeile& zl = st.zeilen[static_cast<std::size_t>(nummer - 1)];
-            worte = lyr::wortAnzahl(zl);
-            if (st.synchron && !zl.worte.empty())
-                wort = lyr::worteBei(st, zl, playPositionMs() +
+            const lyr::Row& zl = st.rows[static_cast<std::size_t>(number - 1)];
+            words = lyr::wordCount(zl);
+            if (st.synced && !zl.words.empty())
+                word = lyr::wordsAt(st, zl, playPositionMs() +
                                                  static_cast<std::int64_t>(params.offsetMs) +
-                                                 songtextTitelVersatzMs());
+                                                 lyricsTitleOffsetMs());
             // LB4: der unsynchrone Block traegt seinen eigenen Wort-Stand,
             // sobald das Skript ihn mit `wordtrigger` fuehrt
-            else if (!st.synchron && !neuerTitel && rt.lyricsWortModus)
-                wort = std::clamp(rt.lyricsWort, 0, worte);
+            else if (!st.synced && !newTitle && rt.lyricsWordMode)
+                word = std::clamp(rt.lyricsWord, 0, words);
         }
-        const std::int64_t stelle = static_cast<std::int64_t>(nummer) * 100000 + wort;
-        m_frameWord = wort > 0 && (stelle != rt.lyricsSkriptWort || m_frameLine);
-        rt.lyricsSkriptWort = stelle;
-        m_wordNummer = wort;
-        m_wordAnzahl = worte;
+        const std::int64_t position = static_cast<std::int64_t>(number) * 100000 + word;
+        m_frameWord = word > 0 && (position != rt.lyricsScriptWord || m_frameLine);
+        rt.lyricsScriptWord = position;
+        m_wordNumber = word;
+        m_wordCount = words;
         m_nodeWord = &params.wordCode;
     }
     // Parameter-Skript auf der Frame-Kopie; Felder, die neu rastern, folgen
     // dem Skript nur aus Init, Song, Beat, Line und Word (E3).
-    const bool zeileGewechselt = m_frameLine;
+    const bool lineChanged = m_frameLine;
     m_lineTrigger = 0.0;  // LB4: gelten nur fuer diesen Frame (runParamScript liest sie aus)
     m_wordTrigger = 0.0;
     runParamScript(rt, "lyrics", params.initCode, params.frameCode, params.beatCode, {});
@@ -9101,57 +9101,57 @@ void MultiEffectVisualizer::runLyrics(const ChainNode& node, const LyricsParams&
     // von eben aufheben. Ohne Line-Code bleibt es beim Verhalten aus S88.
     if (!params.lineCode.empty())
     {
-        if (zeileGewechselt && rt.lyricsEffektivDa)
+        if (lineChanged && rt.lyricsEffectivePresent)
         {
-            rt.lyricsEffektivAlt = rt.lyricsEffektiv;
-            rt.lyricsEffektivAltDa = true;
+            rt.lyricsOldEffective = rt.lyricsEffective;
+            rt.lyricsOldEffectivePresent = true;
         }
     }
     else
     {
-        rt.lyricsEffektivAltDa = false;
+        rt.lyricsOldEffectivePresent = false;
     }
     // S88: der Lyrics Trail zeichnet mit den Werten NACH dem Skript — sonst
     // stuende die alte Zeile an der Grundposition, waehrend die laufende huepft
-    rt.lyricsEffektiv = params;
-    rt.lyricsEffektivDa = true;
+    rt.lyricsEffective = params;
+    rt.lyricsEffectivePresent = true;
 
     namespace ly = lumi::multieffect::lyrics;
-    const ly::Songtext& s = m_songtext;
-    if (rt.lyricsStand != m_songTagsStand)  // neuer Titel: der Block beginnt von vorn
+    const ly::Lyrics& s = m_lyrics;
+    if (rt.lyricsRevision != m_songTagsRevision)  // neuer Titel: der Block beginnt von vorn
     {
-        rt.lyricsStand = m_songTagsStand;
-        rt.lyricsZeile = 0;
+        rt.lyricsRevision = m_songTagsRevision;
+        rt.lyricsLine = 0;
         rt.lyricsBeats = 0;
-        rt.lyricsVorZeile = -1;
-        rt.lyricsWortZeile = -1;
-        rt.lyricsWort = 0;  // S90, LB4: der Wort-Stand des unsynchronen Blocks
-        rt.lyricsWortModus = false;
-        rt.lyricsBildZeile = -1;  // S90: die Zeilenbilder gehoeren zum alten Titel
-        rt.lyricsAltZeile = -1;
+        rt.lyricsPreviousLine = -1;
+        rt.lyricsWordLine = -1;
+        rt.lyricsWord = 0;  // S90, LB4: der Wort-Stand des unsynchronen Blocks
+        rt.lyricsWordMode = false;
+        rt.lyricsImageLine = -1;  // S90: die Zeilenbilder gehoeren zum alten Titel
+        rt.lyricsOldLine = -1;
     }
-    if (s.leer()) return;
-    int laufZeile = -1;  // S90, LB1: Index der laufenden Zeile (-1 = vor der ersten)
+    if (s.empty()) return;
+    int runningLine = -1;  // S90, LB1: Index der laufenden Zeile (-1 = vor der ersten)
 
     // Eine Bildzeile: `vorn` in der Stimmfarbe (laufende Zeile bzw. schon
     // gesungene Worte), `hinten` in der Vorschau-Farbe.
-    using Anzeige = LyricsAnzeige;
-    std::vector<Anzeige> zeilen;
-    const auto stimmFarbe = [&params](ly::Stimme st) {
-        return st == ly::Stimme::Zwei    ? params.color2
-               : st == ly::Stimme::Beide ? params.colorBoth
+    using Display = LyricsDisplay;
+    std::vector<Display> rows;
+    const auto voiceColor = [&params](ly::Voice st) {
+        return st == ly::Voice::Two    ? params.color2
+               : st == ly::Voice::Both ? params.colorBoth
                                          : params.color;
     };
     // Die laufende Zeile Wort fuer Wort: `gesungen` Worte sind begonnen, das
     // letzte davon laeuft gerade. Ohne Wort-Ebene (Vorgaben) zwei Stuecke wie
     // seit S86 — gesungen in der Stimmfarbe, der Rest in der Vorschau-Farbe.
-    const auto setzeWorte = [&](Anzeige& a, const std::vector<std::string>& worte, int gesungen,
-                                int zeilenIdx) {
-        const int wortSkala = std::clamp(static_cast<int>(params.wordScale), 50, 400);
-        if (wortSkala == 100 && !params.useWordColor)
+    const auto setWords = [&](Display& a, const std::vector<std::string>& words, int sung,
+                                int lineIdx) {
+        const int wordScale = std::clamp(static_cast<int>(params.wordScale), 50, 400);
+        if (wordScale == 100 && !params.useWordColor)
         {
-            for (int i = 0; i < static_cast<int>(worte.size()); ++i)
-                (i < gesungen ? a.vorn : a.hinten) += worte[static_cast<std::size_t>(i)];
+            for (int i = 0; i < static_cast<int>(words.size()); ++i)
+                (i < sung ? a.front : a.back) += words[static_cast<std::size_t>(i)];
             return;
         }
         // S90, LB2: drei Zustaende je Wort — gesungen, gerade jetzt (das
@@ -9159,93 +9159,93 @@ void MultiEffectVisualizer::runLyrics(const ChainNode& node, const LyricsParams&
         // ihrem Ziel nach (Entscheid L2: „moving average"): das neue Wort
         // waechst, waehrend das vorige schrumpft — die Zeile gleitet statt zu
         // springen.
-        const std::size_t n = worte.size();
-        const int laufWort = gesungen - 1;
-        if (rt.lyricsWortZeile != zeilenIdx || rt.lyricsWortSkala.size() != n)
+        const std::size_t n = words.size();
+        const int runningWord = sung - 1;
+        if (rt.lyricsWordLine != lineIdx || rt.lyricsWordScale.size() != n)
         {
-            rt.lyricsWortSkala.assign(n, 1.0f);
-            rt.lyricsWortZeile = zeilenIdx;
-            rt.lyricsWortZeit = m_time;
+            rt.lyricsWordScale.assign(n, 1.0f);
+            rt.lyricsWordLine = lineIdx;
+            rt.lyricsWordTime = m_time;
         }
-        const float dt = std::max(0.0f, m_time - rt.lyricsWortZeit);
-        rt.lyricsWortZeit = m_time;
+        const float dt = std::max(0.0f, m_time - rt.lyricsWordTime);
+        rt.lyricsWordTime = m_time;
         const float tau =
             static_cast<float>(std::clamp(static_cast<int>(params.wordFlowMs), 0, 2000)) / 1000.0f;
-        const float zug = tau > 0.0f ? 1.0f - std::exp(-dt / tau) : 1.0f;
+        const float tension = tau > 0.0f ? 1.0f - std::exp(-dt / tau) : 1.0f;
         for (std::size_t i = 0; i < n; ++i)
         {
             const int wi = static_cast<int>(i);
-            const float ziel = wi == laufWort ? static_cast<float>(wortSkala) / 100.0f : 1.0f;
-            float& sk = rt.lyricsWortSkala[i];
-            sk += (ziel - sk) * zug;
-            if (std::abs(ziel - sk) < 0.004f) sk = ziel;  // angekommen
-            const std::uint32_t farbe =
-                wi < laufWort    ? a.farbe
-                : wi == laufWort ? (params.useWordColor ? params.colorWord : a.farbe)
+            const float target = wi == runningWord ? static_cast<float>(wordScale) / 100.0f : 1.0f;
+            float& sk = rt.lyricsWordScale[i];
+            sk += (target - sk) * tension;
+            if (std::abs(target - sk) < 0.004f) sk = target;  // angekommen
+            const std::uint32_t colorCopy =
+                wi < runningWord    ? a.color
+                : wi == runningWord ? (params.useWordColor ? params.colorWord : a.color)
                                  : params.colorNext;
-            a.stuecke.push_back({worte[i], farbe, sk});
+            a.pieces.push_back({words[i], colorCopy, sk});
         }
     };
-    const int vorschau = std::clamp(static_cast<int>(params.previewLines), 0, 4);
-    const int anzahl = static_cast<int>(s.zeilen.size());
-    if (s.synchron)
+    const int preview = std::clamp(static_cast<int>(params.previewLines), 0, 4);
+    const int count = static_cast<int>(s.rows.size());
+    if (s.synced)
     {
         // Entscheid 5a: die Zeit kommt vom Player, nicht von Frames oder Beats
         // S88: dazu der Versatz, der nur fuer DIESEN Titel gilt
         const std::int64_t pos = playPositionMs() + static_cast<std::int64_t>(params.offsetMs) +
-                                 songtextTitelVersatzMs();
-        const int idx = ly::zeileBei(s, pos);
-        laufZeile = idx;
+                                 lyricsTitleOffsetMs();
+        const int idx = ly::lineAt(s, pos);
+        runningLine = idx;
         if (idx >= 0)
         {
-            const ly::Zeile& zl = s.zeilen[static_cast<std::size_t>(idx)];
-            Anzeige a;
-            a.laufend = true;
-            a.farbe = stimmFarbe(zl.stimme);
+            const ly::Row& zl = s.rows[static_cast<std::size_t>(idx)];
+            Display a;
+            a.running = true;
+            a.color = voiceColor(zl.voice);
             // S87 (Befund Patrik): dieselbe Zeile mehrmals hintereinander —
             // sie blieb durchgehend aktiv, der Einsatz der Wiederholung war
             // nicht zu sehen. Gegen Ende des Durchgangs blendet die Farbe zur
             // Vorschau-Farbe; mit der naechsten Zeitmarke ist sie wieder da.
-            if (idx + 1 < anzahl && !zl.text.empty() &&
-                s.zeilen[static_cast<std::size_t>(idx + 1)].text == zl.text)
+            if (idx + 1 < count && !zl.text.empty() &&
+                s.rows[static_cast<std::size_t>(idx + 1)].text == zl.text)
             {
-                const std::int64_t jetzt = pos + s.versatzMs;
-                const std::int64_t ende = s.zeilen[static_cast<std::size_t>(idx + 1)].zeitMs;
-                const std::int64_t blende =
-                    std::min<std::int64_t>(600, (ende - zl.zeitMs) / 3);
-                if (blende > 0 && ende - jetzt < blende)
+                const std::int64_t now = pos + s.offsetMs;
+                const std::int64_t end = s.rows[static_cast<std::size_t>(idx + 1)].timeMs;
+                const std::int64_t fade =
+                    std::min<std::int64_t>(600, (end - zl.timeMs) / 3);
+                if (fade > 0 && end - now < fade)
                 {
                     // in acht Stufen: die Glyphen werden nur je Stufe neu gezeichnet
-                    const int stufe = static_cast<int>(8 * (blende - (ende - jetzt)) / blende) + 1;
-                    const auto kanal = [&](int schub) {
-                        const int von = static_cast<int>((a.farbe >> schub) & 0xFF);
-                        const int nach = static_cast<int>((params.colorNext >> schub) & 0xFF);
-                        return static_cast<std::uint32_t>(von + (nach - von) * stufe / 8) << schub;
+                    const int velocityLevel = static_cast<int>(8 * (fade - (end - now)) / fade) + 1;
+                    const auto channel = [&](int bitShift) {
+                        const int from = static_cast<int>((a.color >> bitShift) & 0xFF);
+                        const int to = static_cast<int>((params.colorNext >> bitShift) & 0xFF);
+                        return static_cast<std::uint32_t>(from + (to - from) * velocityLevel / 8) << bitShift;
                     };
-                    a.farbe = kanal(16) | kanal(8) | kanal(0);
+                    a.color = channel(16) | channel(8) | channel(0);
                 }
             }
-            if (zl.worte.empty())
+            if (zl.words.empty())
             {
-                a.vorn = zl.text;
+                a.front = zl.text;
             }
             else  // Entscheid 6a, Stufe 2: Wort fuer Wort, nur mit echten Wort-Zeiten
             {
-                setzeWorte(a, ly::wortStuecke(zl), ly::worteBei(s, zl, pos), idx);
+                setWords(a, ly::wordPieces(zl), ly::wordsAt(s, zl, pos), idx);
             }
-            zeilen.push_back(std::move(a));
+            rows.push_back(std::move(a));
         }
         else
         {
-            Anzeige platz;  // vor der ersten Zeile: Platz halten, Vorschau zeigen
-            platz.laufend = true;
-            zeilen.push_back(std::move(platz));
+            Display slot;  // vor der ersten Zeile: Platz halten, Vorschau zeigen
+            slot.running = true;
+            rows.push_back(std::move(slot));
         }
-        for (int i = idx + 1, k = 0; i < anzahl && k < vorschau; ++i)
+        for (int i = idx + 1, k = 0; i < count && k < preview; ++i)
         {
-            const ly::Zeile& zl = s.zeilen[static_cast<std::size_t>(i)];
+            const ly::Row& zl = s.rows[static_cast<std::size_t>(i)];
             if (zl.text.empty()) continue;
-            zeilen.push_back({std::string(), zl.text, params.colorNext, false});
+            rows.push_back({std::string(), zl.text, params.colorNext, false});
             ++k;
         }
     }
@@ -9256,78 +9256,78 @@ void MultiEffectVisualizer::runLyrics(const ChainNode& node, const LyricsParams&
         // S90, LB4: dazu rueckt ihn das Skript — `linetrigger` eine Zeile,
         // `wordtrigger` ein Wort (positiv vor, negativ zurueck). Beide gelten
         // nur fuer den Frame, in dem sie gesetzt werden.
-        int schritt = 0;      // Zeilen vor (+) oder zurueck (−)
-        int wortDanach = 0;   // laufendes Wort nach einem Zeilenwechsel (0 = vor dem ersten)
+        int step = 0;      // Zeilen vor (+) oder zurueck (−)
+        int wordAfter = 0;   // laufendes Wort nach einem Zeilenwechsel (0 = vor dem ersten)
         if (params.beatsPerLine > 0 && m_frameBeat && ++rt.lyricsBeats >= params.beatsPerLine)
         {
             rt.lyricsBeats = 0;
-            ++schritt;
+            ++step;
         }
-        if (m_lineTrigger > 0.0) ++schritt;
-        else if (m_lineTrigger < 0.0) --schritt;
-        const int hier = std::clamp(rt.lyricsZeile, 0, anzahl - 1);
+        if (m_lineTrigger > 0.0) ++step;
+        else if (m_lineTrigger < 0.0) --step;
+        const int here = std::clamp(rt.lyricsLine, 0, count - 1);
         if (m_wordTrigger != 0.0)
         {
             // der erste wordtrigger eines Titels schaltet den Wort-Stand ein
-            rt.lyricsWortModus = true;
-            const int n = ly::wortAnzahl(s.zeilen[static_cast<std::size_t>(hier)]);
+            rt.lyricsWordMode = true;
+            const int n = ly::wordCount(s.rows[static_cast<std::size_t>(here)]);
             if (m_wordTrigger > 0.0)
             {
-                if (rt.lyricsWort < n) ++rt.lyricsWort;
-                else if (hier + 1 < anzahl)
+                if (rt.lyricsWord < n) ++rt.lyricsWord;
+                else if (here + 1 < count)
                 {
                     // Entscheid L5 a: am Zeilenende beginnt die naechste Zeile,
                     // ihr erstes Wort laeuft — wordtrigger allein fuehrt durch den Text
-                    ++schritt;
-                    wortDanach = 1;
+                    ++step;
+                    wordAfter = 1;
                 }
             }
             else
             {
-                if (rt.lyricsWort > 1) --rt.lyricsWort;
-                else if (hier > 0)
+                if (rt.lyricsWord > 1) --rt.lyricsWord;
+                else if (here > 0)
                 {
-                    --schritt;
-                    wortDanach = -1;  // das letzte Wort der Zeile davor
+                    --step;
+                    wordAfter = -1;  // das letzte Wort der Zeile davor
                 }
             }
         }
-        const int ziel = std::clamp(hier + schritt, 0, anzahl - 1);
-        if (ziel != hier)
+        const int target = std::clamp(here + step, 0, count - 1);
+        if (target != here)
         {
-            if (ziel > hier)
+            if (target > here)
             {
                 // S88: fuer den Lyrics Trail festhalten, welche Zeile eben ging und wann
-                rt.lyricsVorZeile = hier;
-                rt.lyricsWechselZeit = m_time;
+                rt.lyricsPreviousLine = here;
+                rt.lyricsChangeTime = m_time;
             }
-            rt.lyricsZeile = ziel;
-            rt.lyricsWort = wortDanach < 0 ? ly::wortAnzahl(s.zeilen[static_cast<std::size_t>(ziel)])
-                                           : wortDanach;
+            rt.lyricsLine = target;
+            rt.lyricsWord = wordAfter < 0 ? ly::wordCount(s.rows[static_cast<std::size_t>(target)])
+                                           : wordAfter;
         }
         if (params.showSyncMark)
-            zeilen.push_back({std::string(), "(not synced)", params.colorNext, true});
-        laufZeile = std::clamp(rt.lyricsZeile, 0, anzahl - 1);
-        for (int i = laufZeile, k = 0; i < anzahl && k < 1 + vorschau; ++i, ++k)
+            rows.push_back({std::string(), "(not synced)", params.colorNext, true});
+        runningLine = std::clamp(rt.lyricsLine, 0, count - 1);
+        for (int i = runningLine, k = 0; i < count && k < 1 + preview; ++i, ++k)
         {
-            const ly::Zeile& zl = s.zeilen[static_cast<std::size_t>(i)];
+            const ly::Row& zl = s.rows[static_cast<std::size_t>(i)];
             if (k > 0)
             {
-                zeilen.push_back({std::string(), zl.text, params.colorNext, false});
+                rows.push_back({std::string(), zl.text, params.colorNext, false});
             }
-            else if (!rt.lyricsWortModus)
+            else if (!rt.lyricsWordMode)
             {
                 // ohne wordtrigger wie bisher: die ganze Zeile in der Stimmfarbe
-                zeilen.push_back({zl.text, std::string(), stimmFarbe(zl.stimme), false, true});
+                rows.push_back({zl.text, std::string(), voiceColor(zl.voice), false, true});
             }
             else
             {
                 // Wort-Stand des Blocks: gesungen / gerade jetzt / noch nicht
-                Anzeige a;
-                a.laufend = true;
-                a.farbe = stimmFarbe(zl.stimme);
-                setzeWorte(a, ly::wortStuecke(zl), rt.lyricsWort, i);
-                zeilen.push_back(std::move(a));
+                Display a;
+                a.running = true;
+                a.color = voiceColor(zl.voice);
+                setWords(a, ly::wordPieces(zl), rt.lyricsWord, i);
+                rows.push_back(std::move(a));
             }
         }
     }
@@ -9336,31 +9336,31 @@ void MultiEffectVisualizer::runLyrics(const ChainNode& node, const LyricsParams&
     // alten ein Bild, wandert es zum Lyrics Trail — die Texturen tauschen den
     // Platz, gerastert wird dafuer nichts. Zurueckspulen und Zeilen ohne Text
     // uebergeben nichts (der Trail zeichnet dann wie bis S89 neu).
-    if (laufZeile != rt.lyricsBildZeile)
+    if (runningLine != rt.lyricsImageLine)
     {
-        if (rt.lyricsBild[0].da && rt.lyricsBildZeile >= 0 && laufZeile > rt.lyricsBildZeile)
+        if (rt.lyricsImage[0].da && rt.lyricsImageLine >= 0 && runningLine > rt.lyricsImageLine)
         {
-            std::swap(rt.lyricsBild, rt.lyricsBildAlt);
-            rt.lyricsAltZeile = rt.lyricsBildZeile;
+            std::swap(rt.lyricsImage, rt.lyricsOldImage);
+            rt.lyricsOldLine = rt.lyricsImageLine;
         }
-        rt.lyricsBildZeile = laufZeile;
+        rt.lyricsImageLine = runningLine;
     }
-    rt.lyricsBild[0].da = false;
-    rt.lyricsBild[1].da = false;
+    rt.lyricsImage[0].da = false;
+    rt.lyricsImage[1].da = false;
     // S90, B2 a: koennen sich die Felder je Frame aendern (der Knoten laeuft
     // auf einer gesteuerten Kopie: Skript oder Modulation) oder wird das
     // laufende Wort hervorgehoben, setzt die Grafikkarte die Zeilen aus
     // einmal gerasterten Wort-Masken zusammen — Groesse, Lage und Farbe kosten
     // dann kein Rastern. Sonst der CPU-Weg, bitgleich wie bisher.
-    bool wortEbene = false;
-    for (const Anzeige& a : zeilen) wortEbene = wortEbene || !a.stuecke.empty();
-    if ((m_gesteuerteKopie != nullptr || wortEbene) && m_maskenShader != nullptr)
+    bool wordLevel = false;
+    for (const Display& a : rows) wordLevel = wordLevel || !a.pieces.empty();
+    if ((m_controlledCopy != nullptr || wordLevel) && m_maskShader != nullptr)
     {
-        zeichneLyricsMasken(rt, std::get<LyricsParams>(node.params), params, zeilen);
+        drawLyricsMasks(rt, std::get<LyricsParams>(node.params), params, rows);
         return;
     }
-    zeichneLyricsZeilen(rt, params, zeilen, LyricsReihen::Rest);
-    zeichneLyricsZeilen(rt, params, zeilen, LyricsReihen::Laufende);
+    drawLyricsLines(rt, params, rows, LyricsRows::Rest);
+    drawLyricsLines(rt, params, rows, LyricsRows::Running);
 }
 
 namespace
@@ -9370,67 +9370,67 @@ namespace
 /// so messen und zeichnen alle Wege der Lyrics gleich. 100 laesst die Schrift
 /// unberuehrt (bitgleich wie vorher). Nach JEDEM Wechsel von Groesse oder
 /// Gewicht neu rufen: der Abstand ist ein Pixelmass.
-void setzeWortabstand(QFont& font, int prozent)
+void setWordSpacing(QFont& font, int percent)
 {
-    prozent = std::clamp(prozent, 50, 400);
-    if (prozent == 100) return;
+    percent = std::clamp(percent, 50, 400);
+    if (percent == 100) return;
     font.setWordSpacing(0.0);  // das Leerzeichen der Schrift messen, nicht das gedehnte
     font.setWordSpacing(QFontMetricsF(font).horizontalAdvance(QLatin1Char(' ')) *
-                        (prozent - 100) / 100.0);
+                        (percent - 100) / 100.0);
 }
 }  // namespace
 
-double MultiEffectVisualizer::lyricsSongFaktor(LeafRuntime& rt, const LyricsParams& params,
+double MultiEffectVisualizer::lyricsSongFactor(LeafRuntime& rt, const LyricsParams& params,
                                                double px)
 {
     // Die Breite der laengsten Zeile haengt nur an Songtext und Schrift — sie
     // wird einmal bei 100 px gemessen und geht dann mit der Schriftgroesse.
-    const std::string schluessel = std::to_string(m_songTagsStand) + '\x1f' + params.fontFace +
+    const std::string maskKey = std::to_string(m_songTagsRevision) + '\x1f' + params.fontFace +
                                    '\x1f' + std::to_string(params.fontWeight >= 600) +
                                    std::to_string(params.italic) + ':' +
                                    std::to_string(params.wordSpacing);
-    if (rt.lyricsSongSchluessel != schluessel)
+    if (rt.lyricsSongKey != maskKey)
     {
-        rt.lyricsSongSchluessel = schluessel;
+        rt.lyricsSongKey = maskKey;
         QFont font;
         if (!params.fontFace.empty()) font.setFamily(QString::fromStdString(params.fontFace));
         font.setPixelSize(100);
         font.setWeight(params.fontWeight >= 600 ? QFont::Bold : QFont::Normal);
         font.setItalic(params.italic);
-        setzeWortabstand(font, params.wordSpacing);
+        setWordSpacing(font, params.wordSpacing);
         const QFontMetricsF fm(font);
-        double weit = 0.0;
-        for (const auto& zl : m_songtext.zeilen)
+        double distance = 0.0;
+        for (const auto& zl : m_lyrics.rows)
             if (!zl.text.empty())
-                weit = std::max(weit, fm.horizontalAdvance(QString::fromStdString(zl.text)));
-        rt.lyricsSongBreite100 = weit;
+                distance = std::max(distance, fm.horizontalAdvance(QString::fromStdString(zl.text)));
+        rt.lyricsSongWidth100 = distance;
     }
-    const double weit = rt.lyricsSongBreite100 * px / 100.0;
-    const double platz = m_surfaceWidth * 0.94;
-    if (weit <= platz || weit <= 0.0) return 1.0;
-    return std::max(0.5, platz / weit);
+    const double distance = rt.lyricsSongWidth100 * px / 100.0;
+    const double slot = m_surfaceWidth * 0.94;
+    if (distance <= slot || distance <= 0.0) return 1.0;
+    return std::max(0.5, slot / distance);
 }
 
-void MultiEffectVisualizer::zeichneLyricsMasken(LeafRuntime& rt, const LyricsParams& basis,
+void MultiEffectVisualizer::drawLyricsMasks(LeafRuntime& rt, const LyricsParams& basis,
                                                 const LyricsParams& params,
-                                                const std::vector<LyricsAnzeige>& zeilen)
+                                                const std::vector<LyricsDisplay>& rows)
 {
-    using Anzeige = LyricsAnzeige;
+    using Display = LyricsDisplay;
     auto* f = QOpenGLContext::currentContext()->functions();
-    const int rasterB = m_glyphNurRastern ? m_fensterBreite : m_surfaceWidth;
-    const int rasterH = m_glyphNurRastern ? m_fensterHoehe : m_surfaceHeight;
-    if (rasterB <= 0 || rasterH <= 0 || m_surfaceWidth <= 0 || m_surfaceHeight <= 0) return;
-    const double sx = static_cast<double>(rasterB) / m_surfaceWidth;   // Kettenmass -> Rasterpixel
+    const int rasterW = m_glyphRasterOnly ? m_windowWidth : m_surfaceWidth;
+    const int rasterH = m_glyphRasterOnly ? m_windowHeight : m_surfaceHeight;
+    if (rasterW <= 0 || rasterH <= 0 || m_surfaceWidth <= 0 || m_surfaceHeight <= 0) return;
+    const double sx = static_cast<double>(rasterW) / m_surfaceWidth;   // Kettenmass -> Rasterpixel
     const double sy = static_cast<double>(rasterH) / m_surfaceHeight;
 
-    const int vorschauSkala = std::clamp(static_cast<int>(params.previewScale), 10, 400);
-    const double abstand = std::clamp(static_cast<int>(params.lineSpacing), 50, 400) / 100.0;
-    const double wortMax =
+    const int previewScale = std::clamp(static_cast<int>(params.previewScale), 10, 400);
+    const double distance = std::clamp(static_cast<int>(params.lineSpacing), 50, 400) / 100.0;
+    const double wordMax =
         std::max(1.0, std::clamp(static_cast<int>(params.wordScale), 50, 400) / 100.0);
-    const bool ueberlagert = params.wordLayout == 1;
-    const double pxFeld = std::max(4, std::abs(static_cast<int>(params.fontHeight)));
+    const bool overlaid = params.wordLayout == 1;
+    const double pxField = std::max(4, std::abs(static_cast<int>(params.fontHeight)));
     // B3 a1: eine Schriftgroesse je Song — die laengste Zeile bestimmt sie
-    const double px = std::max(4.0, pxFeld * lyricsSongFaktor(rt, params, pxFeld));
+    const double px = std::max(4.0, pxField * lyricsSongFactor(rt, params, pxField));
     const double pxBasis = std::max(4, std::abs(static_cast<int>(basis.fontHeight)));
 
     // --- Masken-Vorrat: gilt fuer eine Schrift, eine Bezugsgroesse und eine
@@ -9440,91 +9440,91 @@ void MultiEffectVisualizer::zeichneLyricsMasken(LeafRuntime& rt, const LyricsPar
     // schrumpft erst, wenn sie viermal zu gross ist. Die Strichbreite steht
     // im Verhaeltnis zur GESPEICHERTEN Schrift: vergroessert ein Skript die
     // Schrift, waechst die Kontur mit.
-    const double bedarf =
-        std::max(px, px * vorschauSkala / 100.0) * wortMax * sy;
-    float ref = rt.lyricsMaskenRef;
-    if (ref < bedarf || ref > bedarf * 4.0)
-        ref = static_cast<float>(std::min(1024.0, std::ceil(bedarf * (ref < bedarf && ref > 0.0f ? 1.25 : 1.0))));
+    const double needed =
+        std::max(px, px * previewScale / 100.0) * wordMax * sy;
+    float ref = rt.lyricsMaskRef;
+    if (ref < needed || ref > needed * 4.0)
+        ref = static_cast<float>(std::min(1024.0, std::ceil(needed * (ref < needed && ref > 0.0f ? 1.25 : 1.0))));
     ref = std::max(ref, 8.0f);
-    const int strich =
+    const int tick =
         params.outline ? std::max(1, static_cast<int>(params.outlineSize)) : 0;
-    const double strichRef = 2.0 * strich * sy * ref / (pxBasis * sy);  // bei Bezugsgroesse
-    const std::string vorrat =
+    const double strokeRef = 2.0 * tick * sy * ref / (pxBasis * sy);  // bei Bezugsgroesse
+    const std::string cacheKey =
         params.fontFace + '\x1f' + std::to_string(params.fontWeight >= 600) +
         std::to_string(params.italic) + ':' + std::to_string(static_cast<int>(ref)) + ':' +
-        std::to_string(std::lround(strichRef * 16.0)) + ':' + std::to_string(params.wordSpacing);
-    QFont schrift;
-    if (!params.fontFace.empty()) schrift.setFamily(QString::fromStdString(params.fontFace));
-    schrift.setPixelSize(static_cast<int>(ref));
-    schrift.setWeight(params.fontWeight >= 600 ? QFont::Bold : QFont::Normal);
-    schrift.setItalic(params.italic);
-    setzeWortabstand(schrift, params.wordSpacing);
-    if (rt.lyricsMaskenSchluessel != vorrat || rt.lyricsMasken.size() > 512)
+        std::to_string(std::lround(strokeRef * 16.0)) + ':' + std::to_string(params.wordSpacing);
+    QFont textFont;
+    if (!params.fontFace.empty()) textFont.setFamily(QString::fromStdString(params.fontFace));
+    textFont.setPixelSize(static_cast<int>(ref));
+    textFont.setWeight(params.fontWeight >= 600 ? QFont::Bold : QFont::Normal);
+    textFont.setItalic(params.italic);
+    setWordSpacing(textFont, params.wordSpacing);
+    if (rt.lyricsMaskKey != cacheKey || rt.lyricsMasks.size() > 512)
     {
-        for (auto& [schluessel, maske] : rt.lyricsMasken)
-            if (maske.tex != 0) f->glDeleteTextures(1, &maske.tex);
-        rt.lyricsMasken.clear();
-        rt.lyricsMaskenSchluessel = vorrat;
-        rt.lyricsMaskenRef = ref;
-        const QFontMetricsF fm(schrift);
-        rt.lyricsMaskenHoehe = static_cast<float>(fm.height());
-        rt.lyricsMaskenAufstieg = static_cast<float>(fm.ascent());
+        for (auto& [maskKey, mask] : rt.lyricsMasks)
+            if (mask.tex != 0) f->glDeleteTextures(1, &mask.tex);
+        rt.lyricsMasks.clear();
+        rt.lyricsMaskKey = cacheKey;
+        rt.lyricsMaskRef = ref;
+        const QFontMetricsF fm(textFont);
+        rt.lyricsMaskHeight = static_cast<float>(fm.height());
+        rt.lyricsMaskAscent = static_cast<float>(fm.ascent());
     }
     // Ein Stueck Text als Maske holen (einmal rastern, dann aus dem Vorrat)
-    const auto maskeFuer = [&](const std::string& text, bool fett) -> const WortMaske& {
-        const std::string schluessel = (fett ? 'b' : 'n') + text;
-        if (const auto it = rt.lyricsMasken.find(schluessel); it != rt.lyricsMasken.end())
+    const auto maskFor = [&](const std::string& text, bool bold) -> const WordMask& {
+        const std::string maskKey = (bold ? 'b' : 'n') + text;
+        if (const auto it = rt.lyricsMasks.find(maskKey); it != rt.lyricsMasks.end())
             return it->second;
-        WortMaske m;
-        QFont font = schrift;
-        font.setWeight(fett ? QFont::Bold : QFont::Normal);
-        setzeWortabstand(font, params.wordSpacing);
+        WordMask m;
+        QFont font = textFont;
+        font.setWeight(bold ? QFont::Bold : QFont::Normal);
+        setWordSpacing(font, params.wordSpacing);
         const QString t = QString::fromStdString(text);
         const QFontMetricsF fm(font);
-        m.vor = static_cast<float>(fm.horizontalAdvance(t));
-        int von = 0;
-        int bis = static_cast<int>(t.size());
-        while (von < bis && t.at(von).isSpace()) ++von;
-        while (bis > von && t.at(bis - 1).isSpace()) --bis;
-        m.mitte = static_cast<float>(fm.horizontalAdvance(t.left(von)) +
-                                     fm.horizontalAdvance(t.mid(von, bis - von)) / 2.0);
-        QPainterPath pfad;
-        pfad.addText(QPointF(0.0, 0.0), font, t);
-        const double rand = strichRef / 2.0 + 2.0;
-        const QRect rahmen = pfad.boundingRect().adjusted(-rand, -rand, rand, rand).toAlignedRect();
-        if (!pfad.isEmpty() && rahmen.width() > 0 && rahmen.height() > 0 &&
-            rahmen.width() <= 8192 && rahmen.height() <= 4096)
+        m.before = static_cast<float>(fm.horizontalAdvance(t));
+        int from = 0;
+        int to = static_cast<int>(t.size());
+        while (from < to && t.at(from).isSpace()) ++from;
+        while (to > from && t.at(to - 1).isSpace()) --to;
+        m.center = static_cast<float>(fm.horizontalAdvance(t.left(from)) +
+                                     fm.horizontalAdvance(t.mid(from, to - from)) / 2.0);
+        QPainterPath filePath;
+        filePath.addText(QPointF(0.0, 0.0), font, t);
+        const double rim = strokeRef / 2.0 + 2.0;
+        const QRect frame = filePath.boundingRect().adjusted(-rim, -rim, rim, rim).toAlignedRect();
+        if (!filePath.isEmpty() && frame.width() > 0 && frame.height() > 0 &&
+            frame.width() <= 8192 && frame.height() <= 4096)
         {
-            QImage fuell(rahmen.size(), QImage::Format_Grayscale8);
-            QImage kontur(rahmen.size(), QImage::Format_Grayscale8);
-            fuell.fill(0);
-            kontur.fill(0);
+            QImage fillImage(frame.size(), QImage::Format_Grayscale8);
+            QImage contour(frame.size(), QImage::Format_Grayscale8);
+            fillImage.fill(0);
+            contour.fill(0);
             {
-                QPainter p(&fuell);
+                QPainter p(&fillImage);
                 p.setRenderHint(QPainter::Antialiasing, true);
-                p.translate(-rahmen.topLeft());
-                p.fillPath(pfad, Qt::white);
+                p.translate(-frame.topLeft());
+                p.fillPath(filePath, Qt::white);
             }
-            if (strichRef > 0.0)
+            if (strokeRef > 0.0)
             {
-                QPainter p(&kontur);
+                QPainter p(&contour);
                 p.setRenderHint(QPainter::Antialiasing, true);
-                p.translate(-rahmen.topLeft());
-                p.setPen(QPen(Qt::white, strichRef));
+                p.translate(-frame.topLeft());
+                p.setPen(QPen(Qt::white, strokeRef));
                 p.setBrush(Qt::NoBrush);
-                p.drawPath(pfad);
+                p.drawPath(filePath);
             }
-            std::vector<unsigned char> rg(static_cast<std::size_t>(rahmen.width()) *
-                                          static_cast<std::size_t>(rahmen.height()) * 2u);
-            for (int y = 0; y < rahmen.height(); ++y)
+            std::vector<unsigned char> rg(static_cast<std::size_t>(frame.width()) *
+                                          static_cast<std::size_t>(frame.height()) * 2u);
+            for (int y = 0; y < frame.height(); ++y)
             {
-                const uchar* a = fuell.constScanLine(y);
-                const uchar* b = kontur.constScanLine(y);
-                unsigned char* ziel = rg.data() + static_cast<std::size_t>(y) * rahmen.width() * 2u;
-                for (int x = 0; x < rahmen.width(); ++x)
+                const uchar* a = fillImage.constScanLine(y);
+                const uchar* b = contour.constScanLine(y);
+                unsigned char* target = rg.data() + static_cast<std::size_t>(y) * frame.width() * 2u;
+                for (int x = 0; x < frame.width(); ++x)
                 {
-                    ziel[2 * x] = a[x];
-                    ziel[2 * x + 1] = b[x];
+                    target[2 * x] = a[x];
+                    target[2 * x + 1] = b[x];
                 }
             }
             f->glGenTextures(1, &m.tex);
@@ -9534,150 +9534,150 @@ void MultiEffectVisualizer::zeichneLyricsMasken(LeafRuntime& rt, const LyricsPar
             f->glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
             f->glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
             f->glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
-            f->glTexImage2D(GL_TEXTURE_2D, 0, GL_RG8, rahmen.width(), rahmen.height(), 0, GL_RG,
+            f->glTexImage2D(GL_TEXTURE_2D, 0, GL_RG8, frame.width(), frame.height(), 0, GL_RG,
                             GL_UNSIGNED_BYTE, rg.data());
             f->glGenerateMipmap(GL_TEXTURE_2D);
-            m.bx = static_cast<float>(rahmen.x());
-            m.by = static_cast<float>(rahmen.y());
-            m.bb = static_cast<float>(rahmen.width());
-            m.bh = static_cast<float>(rahmen.height());
+            m.bx = static_cast<float>(frame.x());
+            m.by = static_cast<float>(frame.y());
+            m.bb = static_cast<float>(frame.width());
+            m.bh = static_cast<float>(frame.height());
         }
-        return rt.lyricsMasken.emplace(schluessel, m).first->second;
+        return rt.lyricsMasks.emplace(maskKey, m).first->second;
     };
 
     // --- Satz: dieselbe Rechnung wie der CPU-Weg, im Kettenmass. Die Masse
     // der Schrift kommen von der Bezugsgroesse und gehen mit der Groesse.
-    struct Teil  // ein Rechteck im Rasterbild (y von oben) mit Maske und Farbe
+    struct Part  // ein Rechteck im Rasterbild (y von oben) mit Maske und Farbe
     {
-        const WortMaske* maske;
+        const WordMask* mask;
         double x, y, b, h;
-        std::uint32_t farbe;
-        bool oben;  // liegt ueber den Nachbarn (das groesste Wort in Overlay)
+        std::uint32_t colorCopy;
+        bool top;  // liegt ueber den Nachbarn (das groesste Wort in Overlay)
     };
-    std::vector<Teil> laufendeTeile;
-    std::vector<Teil> restTeile;
-    const double fmHoehe = rt.lyricsMaskenHoehe / ref;      // je Pixel Schrift
-    const double fmAufstieg = rt.lyricsMaskenAufstieg / ref;
-    const double zeilenHoehe = fmHoehe * px * abstand;
-    const auto reihenHoehe = [&](const Anzeige& a) {
-        return a.klein ? zeilenHoehe * 0.55 : a.laufend ? zeilenHoehe : zeilenHoehe * (vorschauSkala / 100.0);
+    std::vector<Part> runningParts;
+    std::vector<Part> restParts;
+    const double fmHeight = rt.lyricsMaskHeight / ref;      // je Pixel Schrift
+    const double fmAscent = rt.lyricsMaskAscent / ref;
+    const double rowHeight = fmHeight * px * distance;
+    const auto listRowHeight = [&](const Display& a) {
+        return a.tiny ? rowHeight * 0.55 : a.running ? rowHeight : rowHeight * (previewScale / 100.0);
     };
-    double gesamt = 0.0;
-    bool etwas = false;
-    for (const Anzeige& a : zeilen)
+    double total = 0.0;
+    bool anything = false;
+    for (const Display& a : rows)
     {
-        gesamt += reihenHoehe(a);
-        etwas = etwas || (!a.klein && (!a.vorn.empty() || !a.hinten.empty() || !a.stuecke.empty()));
+        total += listRowHeight(a);
+        anything = anything || (!a.tiny && (!a.front.empty() || !a.back.empty() || !a.pieces.empty()));
     }
-    if (!etwas) return;  // nur Pause/Marke: nichts zeichnen
+    if (!anything) return;  // nur Pause/Marke: nichts zeichnen
     double y = 0.0;
-    if (params.vAlign == 1) y = (m_surfaceHeight - gesamt) / 2.0;
-    else if (params.vAlign == 2) y = m_surfaceHeight - gesamt;
+    if (params.vAlign == 1) y = (m_surfaceHeight - total) / 2.0;
+    else if (params.vAlign == 2) y = m_surfaceHeight - total;
     y += params.yShift * m_surfaceHeight / 100.0;
-    const double breite = m_surfaceWidth * 0.94;
-    const bool fettZeile = params.fontWeight >= 600;
-    for (const Anzeige& a : zeilen)
+    const double imageWidth = m_surfaceWidth * 0.94;
+    const bool boldLine = params.fontWeight >= 600;
+    for (const Display& a : rows)
     {
-        const double hoehe = reihenHoehe(a);
-        const bool vorschauZeile = !a.klein && !a.laufend;
+        const double imageHeight = listRowHeight(a);
+        const bool previewLine = !a.tiny && !a.running;
         // die Stuecke der Reihe: Wort fuer Wort, oder `vorn` / `hinten`
-        struct Stueck
+        struct Piece
         {
-            const WortMaske* maske;
-            std::uint32_t farbe;
-            double skala;
+            const WordMask* mask;
+            std::uint32_t colorCopy;
+            double scale;
         };
-        std::vector<Stueck> stuecke;
-        const bool fett =
-            vorschauZeile && params.previewWeight > 0 ? params.previewWeight >= 600 : fettZeile;
-        if (!a.stuecke.empty())
+        std::vector<Piece> pieces;
+        const bool bold =
+            previewLine && params.previewWeight > 0 ? params.previewWeight >= 600 : boldLine;
+        if (!a.pieces.empty())
         {
-            for (const LyricsStueck& st : a.stuecke)
-                stuecke.push_back({&maskeFuer(st.text, fett), st.farbe, st.skala});
+            for (const LyricsSegment& st : a.pieces)
+                pieces.push_back({&maskFor(st.text, bold), st.color, st.scale});
         }
         else
         {
-            if (!a.vorn.empty()) stuecke.push_back({&maskeFuer(a.vorn, fett), a.farbe, 1.0});
-            if (!a.hinten.empty())
-                stuecke.push_back({&maskeFuer(a.hinten, fett), params.colorNext, 1.0});
+            if (!a.front.empty()) pieces.push_back({&maskFor(a.front, bold), a.color, 1.0});
+            if (!a.back.empty())
+                pieces.push_back({&maskFor(a.back, bold), params.colorNext, 1.0});
         }
-        if (!stuecke.empty())
+        if (!pieces.empty())
         {
-            double pxReihe = a.klein          ? std::max(4.0, px / 2.0)
-                             : vorschauZeile ? std::max(4.0, px * vorschauSkala / 100.0)
+            double pxRow = a.tiny          ? std::max(4.0, px / 2.0)
+                             : previewLine ? std::max(4.0, px * previewScale / 100.0)
                                              : px;
-            const bool worte = !a.stuecke.empty();
-            const auto weite = [&](double groesse) {
-                double summe = 0.0, groesste = 0.0;
-                for (const Stueck& s : stuecke)
+            const bool words = !a.pieces.empty();
+            const auto extent = [&](double size) {
+                double sum = 0.0, largest = 0.0;
+                for (const Piece& s : pieces)
                 {
-                    const double w = s.maske->vor / ref * groesse;
-                    summe += w;
-                    groesste = std::max(groesste, w);
+                    const double w = s.mask->before / ref * size;
+                    sum += w;
+                    largest = std::max(largest, w);
                 }
-                return summe + (worte && !ueberlagert ? groesste * (wortMax - 1.0) : 0.0);
+                return sum + (words && !overlaid ? largest * (wordMax - 1.0) : 0.0);
             };
             // zu lange Zeile: verkleinern, bis sie passt
-            if (const double w = weite(pxReihe); w > breite && w > 0.0)
-                pxReihe = std::max(8.0, pxReihe * breite / w);
-            const double k = pxReihe / ref;  // Bezugsgroesse -> Kettenmass
+            if (const double w = extent(pxRow); w > imageWidth && w > 0.0)
+                pxRow = std::max(8.0, pxRow * imageWidth / w);
+            const double k = pxRow / ref;  // Bezugsgroesse -> Kettenmass
             double tw = 0.0;
-            for (const Stueck& s : stuecke) tw += s.maske->vor * k * (ueberlagert ? 1.0 : s.skala);
+            for (const Piece& s : pieces) tw += s.mask->before * k * (overlaid ? 1.0 : s.scale);
             double x = 0.0;
             if (params.hAlign == 1) x = (m_surfaceWidth - tw) / 2.0;
             else if (params.hAlign == 2) x = m_surfaceWidth - tw;
             x += params.xShift * m_surfaceWidth / 100.0;
-            double yReihe = y;
-            if (vorschauZeile)
+            double yRow = y;
+            if (previewLine)
             {
                 x += params.previewXShift * m_surfaceWidth / 100.0;
-                yReihe += params.previewYShift * m_surfaceHeight / 100.0;
+                yRow += params.previewYShift * m_surfaceHeight / 100.0;
             }
-            const double grundY =
-                yReihe + (hoehe - fmHoehe * pxReihe) / 2.0 + fmAufstieg * pxReihe;
-            std::vector<Teil>& ziel = a.laufend ? laufendeTeile : restTeile;
-            const std::size_t erster = ziel.size();
-            std::size_t groesstes = erster;
-            double groessteSkala = 0.0;
-            for (const Stueck& s : stuecke)
+            const double baseY =
+                yRow + (imageHeight - fmHeight * pxRow) / 2.0 + fmAscent * pxRow;
+            std::vector<Part>& target = a.running ? runningParts : restParts;
+            const std::size_t first = target.size();
+            std::size_t largest = first;
+            double largestScale = 0.0;
+            for (const Piece& s : pieces)
             {
-                const double ks = k * s.skala;
-                const double ursprung = ueberlagert ? x + s.maske->mitte * k * (1.0 - s.skala) : x;
-                if (s.maske->tex != 0)
+                const double ks = k * s.scale;
+                const double originPoint = overlaid ? x + s.mask->center * k * (1.0 - s.scale) : x;
+                if (s.mask->tex != 0)
                 {
-                    if (s.skala > groessteSkala)
+                    if (s.scale > largestScale)
                     {
-                        groessteSkala = s.skala;
-                        groesstes = ziel.size();
+                        largestScale = s.scale;
+                        largest = target.size();
                     }
-                    ziel.push_back({s.maske, (ursprung + s.maske->bx * ks) * sx,
-                                    (grundY + s.maske->by * ks) * sy, s.maske->bb * ks * sx,
-                                    s.maske->bh * ks * sy, s.farbe, false});
+                    target.push_back({s.mask, (originPoint + s.mask->bx * ks) * sx,
+                                    (baseY + s.mask->by * ks) * sy, s.mask->bb * ks * sx,
+                                    s.mask->bh * ks * sy, s.colorCopy, false});
                 }
-                x += s.maske->vor * k * (ueberlagert ? 1.0 : s.skala);
+                x += s.mask->before * k * (overlaid ? 1.0 : s.scale);
             }
             // Overlay: das groesste Wort zuletzt zeichnen — es liegt zuoberst
-            if (worte && ueberlagert && groesstes < ziel.size() && groesstes >= erster)
+            if (words && overlaid && largest < target.size() && largest >= first)
             {
-                ziel[groesstes].oben = true;
-                std::rotate(ziel.begin() + static_cast<std::ptrdiff_t>(groesstes),
-                            ziel.begin() + static_cast<std::ptrdiff_t>(groesstes) + 1, ziel.end());
+                target[largest].top = true;
+                std::rotate(target.begin() + static_cast<std::ptrdiff_t>(largest),
+                            target.begin() + static_cast<std::ptrdiff_t>(largest) + 1, target.end());
             }
         }
-        y += hoehe;
+        y += imageHeight;
     }
 
     // --- Zeichnen: je Teilbild (alles, oder Ring und Fuellung getrennt) eine
     // Flaeche so breit wie das Bild und so hoch wie noetig.
-    const bool getrennt =
-        ((m_glyphNurRastern ? params.blend != 0 : params.blend >= 3) || params.blendStrength < 100) &&
+    const bool separate =
+        ((m_glyphRasterOnly ? params.blend != 0 : params.blend >= 3) || params.blendStrength < 100) &&
         params.outline;
-    if (m_glyphNurRastern)
+    if (m_glyphRasterOnly)
     {
-        m_karaokeZeileArt = std::clamp(static_cast<int>(params.blend), 0, kKaraokeMischarten - 1);
-        m_karaokeZeileStaerke = std::clamp(static_cast<int>(params.blendStrength), 0, 100);
+        m_karaokeLineKind = std::clamp(static_cast<int>(params.blend), 0, kKaraokeBlendKinds - 1);
+        m_karaokeLineStrength = std::clamp(static_cast<int>(params.blendStrength), 0, 100);
     }
-    const auto farbe = [](std::uint32_t c) {
+    const auto colorCopy = [](std::uint32_t c) {
         return QVector3D(static_cast<float>((c >> 16) & 0xFF) / 255.0f,
                          static_cast<float>((c >> 8) & 0xFF) / 255.0f,
                          static_cast<float>(c & 0xFF) / 255.0f);
@@ -9687,130 +9687,130 @@ void MultiEffectVisualizer::zeichneLyricsMasken(LeafRuntime& rt, const LyricsPar
     f->glGetIntegerv(GL_BLEND_DST_RGB, &blendDstRgb);
     f->glGetIntegerv(GL_BLEND_SRC_ALPHA, &blendSrcA);
     f->glGetIntegerv(GL_BLEND_DST_ALPHA, &blendDstA);
-    const GLboolean blendWar = f->glIsEnabled(GL_BLEND);
+    const GLboolean blendWas = f->glIsEnabled(GL_BLEND);
 
     // modus: 0 Kontur + Fuellung, 1 nur Fuellung, 2 nur der Ring
-    const auto baue = [&](GlyphBild& bild, const std::vector<Teil>& teile, int modus) {
-        bild.da = false;
-        if (teile.empty()) return;
-        double oben = teile.front().y, unten = teile.front().y + teile.front().h;
-        for (const Teil& t : teile)
+    const auto build = [&](GlyphImage& image, const std::vector<Part>& parts, int mode) {
+        image.da = false;
+        if (parts.empty()) return;
+        double top = parts.front().y, bottom = parts.front().y + parts.front().h;
+        for (const Part& t : parts)
         {
-            oben = std::min(oben, t.y);
-            unten = std::max(unten, t.y + t.h);
+            top = std::min(top, t.y);
+            bottom = std::max(bottom, t.y + t.h);
         }
-        const int y0 = static_cast<int>(std::floor(oben));
-        const int hoehe = ((static_cast<int>(std::ceil(unten)) - y0 + 63) / 64) * 64;
-        if (hoehe <= 0 || y0 >= rasterH || y0 + hoehe <= 0) return;  // ganz ausserhalb
-        if (bild.fbo == nullptr || bild.fbo->width() != rasterB || bild.fbo->height() != hoehe)
+        const int y0 = static_cast<int>(std::floor(top));
+        const int imageHeight = ((static_cast<int>(std::ceil(bottom)) - y0 + 63) / 64) * 64;
+        if (imageHeight <= 0 || y0 >= rasterH || y0 + imageHeight <= 0) return;  // ganz ausserhalb
+        if (image.fbo == nullptr || image.fbo->width() != rasterW || image.fbo->height() != imageHeight)
         {
-            bild.fbo = std::make_unique<QOpenGLFramebufferObject>(rasterB, hoehe);
-            f->glBindTexture(GL_TEXTURE_2D, bild.fbo->texture());
+            image.fbo = std::make_unique<QOpenGLFramebufferObject>(rasterW, imageHeight);
+            f->glBindTexture(GL_TEXTURE_2D, image.fbo->texture());
             f->glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
             f->glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
             f->glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
             f->glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
         }
-        bild.fbo->bind();
-        f->glViewport(0, 0, rasterB, hoehe);
+        image.fbo->bind();
+        f->glViewport(0, 0, rasterW, imageHeight);
         f->glDisable(GL_BLEND);
         f->glClearColor(0.0f, 0.0f, 0.0f, 0.0f);
         f->glClear(GL_COLOR_BUFFER_BIT);
         f->glEnable(GL_BLEND);
         f->glBlendEquation(GL_FUNC_ADD);
-        m_maskenShader->bind();
+        m_maskShader->bind();
         m_quadVao->bind();
         f->glActiveTexture(GL_TEXTURE0);
-        m_maskenShader->setUniformValue("uMaske", 0);
-        m_maskenShader->setUniformValue("uKontur", farbe(params.outlineColor));
-        m_maskenShader->setUniformValue("uMitKontur", params.outline);
-        for (const Teil& t : teile)
+        m_maskShader->setUniformValue("uMaske", 0);
+        m_maskShader->setUniformValue("uKontur", colorCopy(params.outlineColor));
+        m_maskShader->setUniformValue("uMitKontur", params.outline);
+        for (const Part& t : parts)
         {
             // Die Flaeche liegt wie die CPU-Texturen von oben nach unten vor:
             // Bildzeile 0 (oben) ist die unterste Zeile der Flaeche.
-            m_maskenShader->setUniformValue(
-                "uRect", QVector4D(static_cast<float>(2.0 * t.x / rasterB - 1.0),
-                                   static_cast<float>(2.0 * (t.y - y0) / hoehe - 1.0),
-                                   static_cast<float>(2.0 * t.b / rasterB),
-                                   static_cast<float>(2.0 * t.h / hoehe)));
-            f->glBindTexture(GL_TEXTURE_2D, t.maske->tex);
-            if (modus == 1 && t.oben && params.outline)
+            m_maskShader->setUniformValue(
+                "uRect", QVector4D(static_cast<float>(2.0 * t.x / rasterW - 1.0),
+                                   static_cast<float>(2.0 * (t.y - y0) / imageHeight - 1.0),
+                                   static_cast<float>(2.0 * t.b / rasterW),
+                                   static_cast<float>(2.0 * t.h / imageHeight)));
+            f->glBindTexture(GL_TEXTURE_2D, t.mask->tex);
+            if (mode == 1 && t.top && params.outline)
             {
                 // getrennte Fuellung: unter der Kontur des obersten Worts darf
                 // keine Fuellung der Nachbarn durchscheinen
                 f->glBlendFunc(GL_ZERO, GL_ONE_MINUS_SRC_ALPHA);
-                m_maskenShader->setUniformValue("uModus", 3);
+                m_maskShader->setUniformValue("uModus", 3);
                 f->glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
             }
             f->glBlendFunc(GL_ONE, GL_ONE_MINUS_SRC_ALPHA);  // vormultipliziert uebereinander
-            m_maskenShader->setUniformValue("uFuell", farbe(t.farbe));
-            m_maskenShader->setUniformValue("uModus", modus);
+            m_maskShader->setUniformValue("uFuell", colorCopy(t.colorCopy));
+            m_maskShader->setUniformValue("uModus", mode);
             f->glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
         }
         m_quadVao->release();
-        m_maskenShader->release();
-        bild.fbo->release();
-        bild.zeig = bild.fbo->texture();
-        bild.vormult = true;
-        bild.x = 0.0f;
-        bild.b = 1.0f;
-        bild.y = static_cast<float>(y0) / static_cast<float>(rasterH);
-        bild.h = static_cast<float>(hoehe) / static_cast<float>(rasterH);
-        bild.da = true;
+        m_maskShader->release();
+        image.fbo->release();
+        image.displayTex = image.fbo->texture();
+        image.premult = true;
+        image.x = 0.0f;
+        image.b = 1.0f;
+        image.y = static_cast<float>(y0) / static_cast<float>(rasterH);
+        image.h = static_cast<float>(imageHeight) / static_cast<float>(rasterH);
+        image.da = true;
     };
-    for (GlyphBild* bilder : {rt.lyricsRest, rt.lyricsBild})
+    for (GlyphImage* images : {rt.lyricsRest, rt.lyricsImage})
     {
-        const std::vector<Teil>& teile = bilder == rt.lyricsRest ? restTeile : laufendeTeile;
-        if (getrennt)
+        const std::vector<Part>& parts = images == rt.lyricsRest ? restParts : runningParts;
+        if (separate)
         {
-            baue(bilder[1], teile, 2);
-            baue(bilder[0], teile, 1);
+            build(images[1], parts, 2);
+            build(images[0], parts, 1);
         }
         else
         {
-            bilder[1].da = false;
-            baue(bilder[0], teile, 0);
+            images[1].da = false;
+            build(images[0], parts, 0);
         }
     }
     f->glBindTexture(GL_TEXTURE_2D, 0);
     f->glBlendFuncSeparate(static_cast<GLenum>(blendSrcRgb), static_cast<GLenum>(blendDstRgb),
                            static_cast<GLenum>(blendSrcA), static_cast<GLenum>(blendDstA));
-    if (blendWar == GL_TRUE) f->glEnable(GL_BLEND);
+    if (blendWas == GL_TRUE) f->glEnable(GL_BLEND);
     else f->glDisable(GL_BLEND);
     bindActive();
 
     // --- Auflegen: erst die uebrigen Reihen, dann die laufende Zeile; der
     // Ring liegt immer normal, die Fuellung mit der Mischart.
-    for (GlyphBild* bilder : {rt.lyricsRest, rt.lyricsBild})
+    for (GlyphImage* images : {rt.lyricsRest, rt.lyricsImage})
         for (const int i : {1, 0})
         {
-            const GlyphBild& bild = bilder[i];
-            if (!bild.da) continue;
+            const GlyphImage& image = images[i];
+            if (!image.da) continue;
             const bool ring = i == 1;
-            if (m_glyphNurRastern)  // Karaoke-Ebene: aufgelegt wird erst beim Present
+            if (m_glyphRasterOnly)  // Karaoke-Ebene: aufgelegt wird erst beim Present
             {
-                m_karaokeLagen.push_back({bild.zeig, ring, bild.x, bild.y, bild.b, bild.h, true});
+                m_karaokePlacements.push_back({image.displayTex, ring, image.x, image.y, image.b, image.h, true});
                 continue;
             }
-            composeGlyphLayer(bild.zeig, ring ? 0 : params.blend, ring ? 100 : params.blendStrength,
-                              bild.x, bild.y, bild.b, bild.h, true);
+            composeGlyphLayer(image.displayTex, ring ? 0 : params.blend, ring ? 100 : params.blendStrength,
+                              image.x, image.y, image.b, image.h, true);
         }
 }
 
-const ChainNode* MultiEffectVisualizer::findeLyricsKnoten(const std::string& name) const
+const ChainNode* MultiEffectVisualizer::findLyricsNode(const std::string& name) const
 {
     // der benannte Lyrics-Knoten, sonst (leerer Name) der erste der Kette —
     // in Baumreihenfolge, auch in Listen und Gruppen
-    const std::function<const ChainNode*(const ChainNode&)> suche =
+    const std::function<const ChainNode*(const ChainNode&)> search =
         [&](const ChainNode& n) -> const ChainNode* {
         if (std::holds_alternative<LyricsParams>(n.params) &&
             (name.empty() || n.displayName == name))
             return &n;
         for (const ChainNode& kind : n.children)
-            if (const ChainNode* fund = suche(kind)) return fund;
+            if (const ChainNode* foundItem = search(kind)) return foundItem;
         return nullptr;
     };
-    return suche(m_root);
+    return search(m_root);
 }
 
 void MultiEffectVisualizer::runLyricsTrail(const ChainNode& node,
@@ -9824,41 +9824,41 @@ void MultiEffectVisualizer::runLyricsTrail(const ChainNode& node,
     // Lyrics-Knoten zuletzt verlassen hat.
     {
         namespace lyr = lumi::multieffect::lyrics;
-        const lyr::Songtext& st = m_songtext;
+        const lyr::Lyrics& st = m_lyrics;
         const ChainNode* q =
-            m_karaokeLaeuft ? karaokeLyricsKnoten() : findeLyricsKnoten(params.source);
+            m_karaokeRunning ? karaokeLyricsNode() : findLyricsNode(params.source);
         const auto qRt = q != nullptr ? m_leafRuntimes.find(q->nodeId) : m_leafRuntimes.end();
-        const bool lief = qRt != m_leafRuntimes.end() && qRt->second.lyricsEffektivDa;
-        const int anzahl = static_cast<int>(st.zeilen.size());
-        int nummer = 0;  // 0 = noch keine Zeile gegangen
-        bool erneut = false;
-        if (q != nullptr && !st.leer())
+        const bool wasRunning = qRt != m_leafRuntimes.end() && qRt->second.lyricsEffectivePresent;
+        const int count = static_cast<int>(st.rows.size());
+        int number = 0;  // 0 = noch keine Zeile gegangen
+        bool again = false;
+        if (q != nullptr && !st.empty())
         {
-            if (st.synchron)
+            if (st.synced)
             {
-                const auto versatz = static_cast<std::int64_t>(
-                    lief ? qRt->second.lyricsEffektiv.offsetMs
+                const auto offset = static_cast<std::int64_t>(
+                    wasRunning ? qRt->second.lyricsEffective.offsetMs
                          : std::get<LyricsParams>(q->params).offsetMs);
                 const int idx =
-                    lyr::zeileBei(st, playPositionMs() + versatz + songtextTitelVersatzMs());
+                    lyr::lineAt(st, playPositionMs() + offset + lyricsTitleOffsetMs());
                 if (idx >= 1)
-                    nummer = st.zeilen[static_cast<std::size_t>(idx - 1)].text.empty()
-                                 ? rt.trailSkriptZeile  // Pause: es bleibt bei der Zeile davor
+                    number = st.rows[static_cast<std::size_t>(idx - 1)].text.empty()
+                                 ? rt.trailScriptLine  // Pause: es bleibt bei der Zeile davor
                                  : idx;                 // Nummer (ab 1) der Zeile vor der laufenden
             }
-            else if (lief && qRt->second.lyricsStand == m_songTagsStand &&
-                     qRt->second.lyricsVorZeile >= 0 && qRt->second.lyricsVorZeile < anzahl)
+            else if (wasRunning && qRt->second.lyricsRevision == m_songTagsRevision &&
+                     qRt->second.lyricsPreviousLine >= 0 && qRt->second.lyricsPreviousLine < count)
             {
-                nummer = qRt->second.lyricsVorZeile + 1;
+                number = qRt->second.lyricsPreviousLine + 1;
                 // dieselbe Zeile kann zweimal gehen (zurueck und wieder vor)
-                erneut = qRt->second.lyricsWechselZeit != rt.trailSkriptWechsel;
-                rt.trailSkriptWechsel = qRt->second.lyricsWechselZeit;
+                again = qRt->second.lyricsChangeTime != rt.trailScriptChange;
+                rt.trailScriptChange = qRt->second.lyricsChangeTime;
             }
         }
-        m_frameLine = nummer > 0 && (nummer != rt.trailSkriptZeile || erneut);
-        rt.trailSkriptZeile = nummer;
-        m_lineNummer = nummer;
-        m_lineAnzahl = anzahl;
+        m_frameLine = number > 0 && (number != rt.trailScriptLine || again);
+        rt.trailScriptLine = number;
+        m_lineNumber = number;
+        m_lineCount = count;
         m_nodeLine = &params.lineCode;
     }
     runParamScript(rt, "lyricstrail", params.initCode, params.frameCode, params.beatCode, {});
@@ -9867,29 +9867,29 @@ void MultiEffectVisualizer::runLyricsTrail(const ChainNode& node,
     // S89: in der Karaoke-Ebene gelten Mischart und Staerke dieses Knotens fuer
     // das AUFLEGEN des Trail-Bilds beim Present; in die Liste der Ebene
     // zeichnet er deckend. In einer Kette mischt er wie bisher selbst.
-    const bool inEbene = m_karaokeLaeuft;
-    if (inEbene)
+    const bool inLayer = m_karaokeRunning;
+    if (inLayer)
     {
-        m_karaokeTrailArt = std::clamp(static_cast<int>(params.blend), 0, kKaraokeMischarten - 1);
-        m_karaokeTrailStaerke = std::clamp(static_cast<int>(params.blendStrength), 0, 100);
+        m_karaokeTrailArt = std::clamp(static_cast<int>(params.blend), 0, kKaraokeBlendKinds - 1);
+        m_karaokeTrailStrength = std::clamp(static_cast<int>(params.blendStrength), 0, 100);
     }
 
     namespace ly = lumi::multieffect::lyrics;
     // in der Karaoke-Ebene (S88) folgt der Trail deren eigenem Lyrics-Knoten
-    const ChainNode* quelle =
-        m_karaokeLaeuft ? karaokeLyricsKnoten() : findeLyricsKnoten(params.source);
-    const ly::Songtext& s = m_songtext;
-    if (quelle == nullptr || s.leer()) return;
+    const ChainNode* source =
+        m_karaokeRunning ? karaokeLyricsNode() : findLyricsNode(params.source);
+    const ly::Lyrics& s = m_lyrics;
+    if (source == nullptr || s.empty()) return;
     // S88: Schrift und Lage so, wie der Lyrics-Knoten sie zuletzt gezeichnet
     // hat (nach seinem Skript); hat er noch nie gezeichnet (Auge aus), die
     // gespeicherten Felder.
-    const auto quellRt = m_leafRuntimes.find(quelle->nodeId);
-    const bool gelaufen = quellRt != m_leafRuntimes.end() && quellRt->second.lyricsEffektivDa;
+    const auto quellRt = m_leafRuntimes.find(source->nodeId);
+    const bool hasRun = quellRt != m_leafRuntimes.end() && quellRt->second.lyricsEffectivePresent;
     const LyricsParams& lp =
-        !gelaufen                             ? std::get<LyricsParams>(quelle->params)
-        : quellRt->second.lyricsEffektivAltDa ? quellRt->second.lyricsEffektivAlt  // S89: Slot Line
-                                              : quellRt->second.lyricsEffektiv;
-    const int halteMs = std::clamp(static_cast<int>(params.holdMs), 0, 5000);
+        !hasRun                             ? std::get<LyricsParams>(source->params)
+        : quellRt->second.lyricsOldEffectivePresent ? quellRt->second.lyricsOldEffective  // S89: Slot Line
+                                              : quellRt->second.lyricsEffective;
+    const int holdMs = std::clamp(static_cast<int>(params.holdMs), 0, 5000);
 
     // S90, LB1 (Zeilen-Puffer): steht vom Lyrics-Knoten das Bild der Zeile
     // `zeile`, legt der Trail genau dieses auf — Wort-Stand, verkleinerte lange
@@ -9898,123 +9898,123 @@ void MultiEffectVisualizer::runLyricsTrail(const ChainNode& node,
     // „alt"; steht der Trail in der Kette VOR dem Lyrics-Knoten, ist es im
     // Frame des Wechsels noch das laufende. false = kein Bild, der Aufrufer
     // zeichnet wie bis S89 neu. Mit eigener Farbe immer neu (Entscheid L1 a).
-    const auto legeZeilenbild = [&](int zeile) {
-        if (!gelaufen || params.useOwnColor || zeile < 0) return false;
+    const auto placeLineImage = [&](int row) {
+        if (!hasRun || params.useOwnColor || row < 0) return false;
         const LeafRuntime& q = quellRt->second;
-        if (q.lyricsStand != m_songTagsStand) return false;
-        const GlyphBild* bild = nullptr;
-        if (q.lyricsAltZeile == zeile && q.lyricsBildAlt[0].da) bild = q.lyricsBildAlt;
-        else if (q.lyricsBildZeile == zeile && q.lyricsBild[0].da) bild = q.lyricsBild;
-        if (bild == nullptr) return false;
-        const int art = inEbene ? 0 : std::clamp(static_cast<int>(params.blend), 0,
-                                                 kKaraokeMischarten - 1);
-        const int staerke = inEbene ? 100 : std::clamp(static_cast<int>(params.blendStrength), 0, 100);
+        if (q.lyricsRevision != m_songTagsRevision) return false;
+        const GlyphImage* image = nullptr;
+        if (q.lyricsOldLine == row && q.lyricsOldImage[0].da) image = q.lyricsOldImage;
+        else if (q.lyricsImageLine == row && q.lyricsImage[0].da) image = q.lyricsImage;
+        if (image == nullptr) return false;
+        const int art = inLayer ? 0 : std::clamp(static_cast<int>(params.blend), 0,
+                                                 kKaraokeBlendKinds - 1);
+        const int strength = inLayer ? 100 : std::clamp(static_cast<int>(params.blendStrength), 0, 100);
         // der Trail will die Kontur normal und nur die Fuellung gemischt, das
         // Bild traegt aber beides in einem: dann lieber neu zeichnen
-        const bool getrennt = art >= 3 || staerke < 100;
-        const bool hatRing = bild[1].da;
-        if (getrennt && !hatRing && lp.outline) return false;
+        const bool separate = art >= 3 || strength < 100;
+        const bool hasRing = image[1].da;
+        if (separate && !hasRing && lp.outline) return false;
         const float dx = static_cast<float>(params.xShift) / 100.0f;
         const float dy = static_cast<float>(params.yShift) / 100.0f;
-        if (hatRing)
-            composeGlyphLayer(bild[1].zeig, getrennt ? 0 : art, getrennt ? 100 : staerke,
-                              bild[1].x + dx, bild[1].y + dy, bild[1].b, bild[1].h,
-                              bild[1].vormult);
-        composeGlyphLayer(bild[0].zeig, art, staerke, bild[0].x + dx, bild[0].y + dy, bild[0].b,
-                          bild[0].h, bild[0].vormult);
+        if (hasRing)
+            composeGlyphLayer(image[1].displayTex, separate ? 0 : art, separate ? 100 : strength,
+                              image[1].x + dx, image[1].y + dy, image[1].b, image[1].h,
+                              image[1].premult);
+        composeGlyphLayer(image[0].displayTex, art, strength, image[0].x + dx, image[0].y + dy, image[0].b,
+                          image[0].h, image[0].premult);
         return true;
     };
 
-    if (!s.synchron)
+    if (!s.synced)
     {
         // S88 — unsynchroner Text: Zeiten gibt es keine, aber der Lyrics-Knoten
         // rueckt alle N Beats eine Zeile weiter. Den Wechsel kennt nur er — der
         // Trail braucht hier den LAUFENDEN Lyrics-Knoten (Auge an).
-        if (!gelaufen) return;
+        if (!hasRun) return;
         const LeafRuntime& q = quellRt->second;
-        const int anzahl = static_cast<int>(s.zeilen.size());
-        if (q.lyricsStand != m_songTagsStand || q.lyricsVorZeile < 0 ||
-            q.lyricsVorZeile >= anzahl)
+        const int count = static_cast<int>(s.rows.size());
+        if (q.lyricsRevision != m_songTagsRevision || q.lyricsPreviousLine < 0 ||
+            q.lyricsPreviousLine >= count)
             return;
-        const float seitMs = (m_time - q.lyricsWechselZeit) * 1000.0f;
-        if (seitMs < 0.0f || seitMs > static_cast<float>(halteMs)) return;
-        const ly::Zeile& alt = s.zeilen[static_cast<std::size_t>(q.lyricsVorZeile)];
-        if (alt.text.empty()) return;
-        if (legeZeilenbild(q.lyricsVorZeile)) return;
+        const float sinceMs = (m_time - q.lyricsChangeTime) * 1000.0f;
+        if (sinceMs < 0.0f || sinceMs > static_cast<float>(holdMs)) return;
+        const ly::Row& old = s.rows[static_cast<std::size_t>(q.lyricsPreviousLine)];
+        if (old.text.empty()) return;
+        if (placeLineImage(q.lyricsPreviousLine)) return;
         // die Reihen, wie sie standen, als die alte Zeile noch lief: Marke
         // (klein), die Zeile, ihre Vorschau — nur die Zeile traegt Text
-        std::vector<LyricsAnzeige> zeilen;
-        const std::uint32_t farbe = params.useOwnColor                  ? params.color
-                                    : alt.stimme == ly::Stimme::Zwei    ? lp.color2
-                                    : alt.stimme == ly::Stimme::Beide   ? lp.colorBoth
+        std::vector<LyricsDisplay> rows;
+        const std::uint32_t colorCopy = params.useOwnColor                  ? params.color
+                                    : old.voice == ly::Voice::Two    ? lp.color2
+                                    : old.voice == ly::Voice::Both   ? lp.colorBoth
                                                                         : lp.color;
-        if (lp.showSyncMark) zeilen.push_back({std::string(), std::string(), farbe, true});
+        if (lp.showSyncMark) rows.push_back({std::string(), std::string(), colorCopy, true});
         // `laufend`: die alte Zeile steht am Platz der laufenden, nicht als Vorschau
-        zeilen.push_back({alt.text, std::string(), farbe, false, true});
-        const int vorschau = std::clamp(static_cast<int>(lp.previewLines), 0, 4);
-        for (int k = 0; k < vorschau && q.lyricsVorZeile + 1 + k < anzahl; ++k)
-            zeilen.push_back({});
-        LyricsParams lage = lp;
-        lage.xShift = lp.xShift + params.xShift;
-        lage.yShift = lp.yShift + params.yShift;
-        lage.blend = inEbene ? 0 : params.blend;
-        lage.blendStrength = inEbene ? 100 : params.blendStrength;
-        zeichneLyricsZeilen(rt, lage, zeilen);
+        rows.push_back({old.text, std::string(), colorCopy, false, true});
+        const int preview = std::clamp(static_cast<int>(lp.previewLines), 0, 4);
+        for (int k = 0; k < preview && q.lyricsPreviousLine + 1 + k < count; ++k)
+            rows.push_back({});
+        LyricsParams placement = lp;
+        placement.xShift = lp.xShift + params.xShift;
+        placement.yShift = lp.yShift + params.yShift;
+        placement.blend = inLayer ? 0 : params.blend;
+        placement.blendStrength = inLayer ? 100 : params.blendStrength;
+        drawLyricsLines(rt, placement, rows);
         return;
     }
 
     const std::int64_t pos = playPositionMs() + static_cast<std::int64_t>(lp.offsetMs) +
-                             songtextTitelVersatzMs();
-    const int idx = ly::zeileBei(s, pos);
+                             lyricsTitleOffsetMs();
+    const int idx = ly::lineAt(s, pos);
     if (idx < 1) return;
     // seit wann die laufende Zeile laeuft = seit wann die vorige zu Ende ist
-    const std::int64_t seit = pos + s.versatzMs - s.zeilen[static_cast<std::size_t>(idx)].zeitMs;
-    if (seit < 0 || seit > halteMs) return;
+    const std::int64_t since = pos + s.offsetMs - s.rows[static_cast<std::size_t>(idx)].timeMs;
+    if (since < 0 || since > holdMs) return;
     // die Zeile, die eben zu Ende ging: die unmittelbar vor der laufenden.
     // S90: ist das eine Pause-Zeile (Zeit ohne Text), ging nichts zu Ende — die
     // Textzeile davor hat der Trail schon beim Beginn der Pause gezeichnet (bis
     // S89 suchte er hier zurueck und zeichnete sie ein zweites Mal).
-    const int vor = idx - 1;
-    if (s.zeilen[static_cast<std::size_t>(vor)].text.empty()) return;
-    const ly::Zeile& alt = s.zeilen[static_cast<std::size_t>(vor)];
-    if (legeZeilenbild(vor)) return;
+    const int before = idx - 1;
+    if (s.rows[static_cast<std::size_t>(before)].text.empty()) return;
+    const ly::Row& old = s.rows[static_cast<std::size_t>(before)];
+    if (placeLineImage(before)) return;
 
     // Dieselbe Geometrie wie der Lyrics-Knoten in diesem Augenblick: so viele
     // Reihen wie er zeigt (laufende Zeile + Vorschau), nur traegt die erste
     // die alte Zeile und die uebrigen bleiben leer — damit steht sie genau
     // dort, wo sie eben noch stand, verschoben um den eigenen Versatz.
-    const int anzahl = static_cast<int>(s.zeilen.size());
-    const int vorschau = std::clamp(static_cast<int>(lp.previewLines), 0, 4);
-    std::vector<LyricsAnzeige> zeilen;
-    const std::uint32_t farbe = params.useOwnColor                  ? params.color
-                                : alt.stimme == ly::Stimme::Zwei    ? lp.color2
-                                : alt.stimme == ly::Stimme::Beide   ? lp.colorBoth
+    const int count = static_cast<int>(s.rows.size());
+    const int preview = std::clamp(static_cast<int>(lp.previewLines), 0, 4);
+    std::vector<LyricsDisplay> rows;
+    const std::uint32_t colorCopy = params.useOwnColor                  ? params.color
+                                : old.voice == ly::Voice::Two    ? lp.color2
+                                : old.voice == ly::Voice::Both   ? lp.colorBoth
                                                                     : lp.color;
-    zeilen.push_back({alt.text, std::string(), farbe, false, true});  // am Platz der laufenden
-    for (int i = idx + 1, k = 0; i < anzahl && k < vorschau; ++i)
+    rows.push_back({old.text, std::string(), colorCopy, false, true});  // am Platz der laufenden
+    for (int i = idx + 1, k = 0; i < count && k < preview; ++i)
     {
-        if (s.zeilen[static_cast<std::size_t>(i)].text.empty()) continue;
-        zeilen.push_back({});
+        if (s.rows[static_cast<std::size_t>(i)].text.empty()) continue;
+        rows.push_back({});
         ++k;
     }
-    LyricsParams lage = lp;
-    lage.xShift = lp.xShift + params.xShift;
-    lage.yShift = lp.yShift + params.yShift;
-    lage.blend = inEbene ? 0 : params.blend;
-    lage.blendStrength = inEbene ? 100 : params.blendStrength;
-    zeichneLyricsZeilen(rt, lage, zeilen);
+    LyricsParams placement = lp;
+    placement.xShift = lp.xShift + params.xShift;
+    placement.yShift = lp.yShift + params.yShift;
+    placement.blend = inLayer ? 0 : params.blend;
+    placement.blendStrength = inLayer ? 100 : params.blendStrength;
+    drawLyricsLines(rt, placement, rows);
 }
 
-void MultiEffectVisualizer::zeichneLyricsZeilen(LeafRuntime& rt, const LyricsParams& params,
-                                                const std::vector<LyricsAnzeige>& zeilen,
-                                                LyricsReihen reihen)
+void MultiEffectVisualizer::drawLyricsLines(LeafRuntime& rt, const LyricsParams& params,
+                                                const std::vector<LyricsDisplay>& rows,
+                                                LyricsRows series)
 {
-    using Anzeige = LyricsAnzeige;
+    using Display = LyricsDisplay;
     // S90, LB1: welche Reihen dieser Aufruf malt. Die Lage rechnet weiter ueber
     // alle — eine Reihe steht, wo sie mit `Alle` stuende.
-    const bool nurLaufende = reihen == LyricsReihen::Laufende;
-    const auto gewaehlt = [reihen, nurLaufende](const Anzeige& a) {
-        return reihen == LyricsReihen::Alle || a.laufend == nurLaufende;
+    const bool onlyRunning = series == LyricsRows::Running;
+    const auto selected = [series, onlyRunning](const Display& a) {
+        return series == LyricsRows::All || a.running == onlyRunning;
     };
     // Mischart jenseits der drei alten (K6): Fuellung und Kontur getrennt
     // rastern — die Fuellung mischt sich mit dem Bild, die Kontur bleibt normal
@@ -10026,25 +10026,25 @@ void MultiEffectVisualizer::zeichneLyricsZeilen(LeafRuntime& rt, const LyricsPar
     // S89: dasselbe bei einer Staerke unter 100 % — sie nimmt nur die Fuellung
     // zurueck, die Kontur bleibt stehen. Die Ebene liest Mischart und Staerke
     // aus ihrem eigenen Lyrics-Knoten (nach dessen Skript).
-    const bool getrennt =
-        (m_glyphNurRastern ? params.blend != 0 : params.blend >= 3) || params.blendStrength < 100;
-    if (m_glyphNurRastern)
+    const bool separate =
+        (m_glyphRasterOnly ? params.blend != 0 : params.blend >= 3) || params.blendStrength < 100;
+    if (m_glyphRasterOnly)
     {
-        m_karaokeZeileArt = std::clamp(static_cast<int>(params.blend), 0, kKaraokeMischarten - 1);
-        m_karaokeZeileStaerke = std::clamp(static_cast<int>(params.blendStrength), 0, 100);
+        m_karaokeLineKind = std::clamp(static_cast<int>(params.blend), 0, kKaraokeBlendKinds - 1);
+        m_karaokeLineStrength = std::clamp(static_cast<int>(params.blendStrength), 0, 100);
     }
-    if (getrennt && m_glyphTeil == GlyphTeil::Alles && params.outline)
+    if (separate && m_glyphPart == GlyphPart::All && params.outline)
     {
-        m_glyphTeil = GlyphTeil::NurKontur;  // erst der Ring (normal) …
-        zeichneLyricsZeilen(rt, params, zeilen, reihen);
-        m_glyphTeil = GlyphTeil::NurFuellung;  // … dann die Fuellung mit der Mischart
-        zeichneLyricsZeilen(rt, params, zeilen, reihen);
-        m_glyphTeil = GlyphTeil::Alles;
+        m_glyphPart = GlyphPart::ContourOnly;  // erst der Ring (normal) …
+        drawLyricsLines(rt, params, rows, series);
+        m_glyphPart = GlyphPart::FillOnly;  // … dann die Fuellung mit der Mischart
+        drawLyricsLines(rt, params, rows, series);
+        m_glyphPart = GlyphPart::All;
         return;
     }
     // --- Glyphen-Ebene: nur neu zeichnen, wenn sich der Zustand aendert
-    std::string snapshot = std::to_string(static_cast<int>(reihen)) +
-                           std::to_string(static_cast<int>(m_glyphTeil)) + '\x1f' +
+    std::string snapshot = std::to_string(static_cast<int>(series)) +
+                           std::to_string(static_cast<int>(m_glyphPart)) + '\x1f' +
                            params.fontFace + '\x1f' + std::to_string(params.fontHeight) + ':' +
                            std::to_string(params.fontWeight) + std::to_string(params.italic) +
                            ':' + std::to_string(params.colorNext) + ':' +
@@ -10056,244 +10056,244 @@ void MultiEffectVisualizer::zeichneLyricsZeilen(LeafRuntime& rt, const LyricsPar
                            std::to_string(m_surfaceWidth) + 'x' + std::to_string(m_surfaceHeight);
     // B3 a1 (S90): eine Schriftgroesse je Song — die laengste Zeile des
     // Songtexts bestimmt sie, Schrift und Zeilenabstand gehen zusammen
-    const int pxFeld = std::max(4, std::abs(static_cast<int>(params.fontHeight)));
-    const double songFaktor = lyricsSongFaktor(rt, params, pxFeld);
-    snapshot += '*' + std::to_string(std::lround(songFaktor * 1000.0));
+    const int pxField = std::max(4, std::abs(static_cast<int>(params.fontHeight)));
+    const double songFactor = lyricsSongFactor(rt, params, pxField);
+    snapshot += '*' + std::to_string(std::lround(songFactor * 1000.0));
     // S90, LB1b: die Vorschau-Zeilen eigens gestaltet, relativ zur laufenden
-    const int vorschauSkala = std::clamp(static_cast<int>(params.previewScale), 10, 400);
-    const int abstandProzent = std::clamp(static_cast<int>(params.lineSpacing), 50, 400);
-    snapshot += '|' + std::to_string(vorschauSkala) + ',' + std::to_string(params.previewWeight) +
+    const int previewScale = std::clamp(static_cast<int>(params.previewScale), 10, 400);
+    const int distancePercent = std::clamp(static_cast<int>(params.lineSpacing), 50, 400);
+    snapshot += '|' + std::to_string(previewScale) + ',' + std::to_string(params.previewWeight) +
                 ',' + std::to_string(params.previewXShift) + ',' +
-                std::to_string(params.previewYShift) + ',' + std::to_string(abstandProzent);
+                std::to_string(params.previewYShift) + ',' + std::to_string(distancePercent);
     // S90, LB2: groesste Wortgroesse (Rand des Streifens, Verkleinern langer
     // Zeilen) und die Art, wie das groessere Wort in der Zeile sitzt
-    const double wortMax =
+    const double wordMax =
         std::max(1.0, std::clamp(static_cast<int>(params.wordScale), 50, 400) / 100.0);
-    const bool wortUeberlagert = params.wordLayout == 1;
-    snapshot += (wortUeberlagert ? 'o' : 'r') + std::to_string(params.wordScale);
+    const bool wordOverlaid = params.wordLayout == 1;
+    snapshot += (wordOverlaid ? 'o' : 'r') + std::to_string(params.wordScale);
     snapshot += 'w' + std::to_string(params.wordSpacing);  // S92: Wortabstand
     // K4 b: die Zeile der Karaoke-Ebene rastert in Fenstergroesse (scharf auch
     // mit Render Scale). Gesetzt wird weiter im Kettenmass — der Painter
     // skaliert, so deckt sich die Lage mit der des Knotens. In der Kette und
     // ohne Render Scale ist der Faktor 1 und nichts aendert sich.
-    const int rasterB = m_glyphNurRastern ? m_fensterBreite : m_surfaceWidth;
-    const int rasterH = m_glyphNurRastern ? m_fensterHoehe : m_surfaceHeight;
-    const bool skaliert = rasterB != m_surfaceWidth || rasterH != m_surfaceHeight;
-    if (skaliert) snapshot += '@' + std::to_string(rasterB) + 'x' + std::to_string(rasterH);
-    bool etwas = false;
-    for (const Anzeige& a : zeilen)
+    const int rasterW = m_glyphRasterOnly ? m_windowWidth : m_surfaceWidth;
+    const int rasterH = m_glyphRasterOnly ? m_windowHeight : m_surfaceHeight;
+    const bool scaled = rasterW != m_surfaceWidth || rasterH != m_surfaceHeight;
+    if (scaled) snapshot += '@' + std::to_string(rasterW) + 'x' + std::to_string(rasterH);
+    bool anything = false;
+    for (const Display& a : rows)
     {
         // die Reihenfolge und Hoehe aller Reihen bestimmt die Lage; der Inhalt
         // zaehlt nur fuer die Reihen, die dieser Aufruf malt
-        snapshot += a.klein ? '\x1d' : a.laufend ? '\x1c' : '\x1f';
-        if (!gewaehlt(a)) continue;
-        snapshot += a.vorn + '\x1e' + a.hinten + '\x1e' + std::to_string(a.farbe);
-        for (const LyricsStueck& st : a.stuecke)  // LB2: Wort fuer Wort mit Farbe und Groesse
-            snapshot += '\x1b' + st.text + ':' + std::to_string(st.farbe) + ':' +
-                        std::to_string(std::lround(st.skala * 1000.0f));
-        etwas = etwas ||
-                (!a.klein && (!a.vorn.empty() || !a.hinten.empty() || !a.stuecke.empty()));
+        snapshot += a.tiny ? '\x1d' : a.running ? '\x1c' : '\x1f';
+        if (!selected(a)) continue;
+        snapshot += a.front + '\x1e' + a.back + '\x1e' + std::to_string(a.color);
+        for (const LyricsSegment& st : a.pieces)  // LB2: Wort fuer Wort mit Farbe und Groesse
+            snapshot += '\x1b' + st.text + ':' + std::to_string(st.color) + ':' +
+                        std::to_string(std::lround(st.scale * 1000.0f));
+        anything = anything ||
+                (!a.tiny && (!a.front.empty() || !a.back.empty() || !a.pieces.empty()));
     }
-    if (!etwas) return;  // nur Pause/Marke: nichts zeichnen
+    if (!anything) return;  // nur Pause/Marke: nichts zeichnen
 
     auto* f = QOpenGLContext::currentContext()->functions();
     // der Kontur-Ring hat seine eigene Textur neben der der Fuellung; die
     // laufende Zeile ihr eigenes Zeilenbild (ein Streifen mit Platz im Bild)
-    const bool ring = m_glyphTeil == GlyphTeil::NurKontur;
-    GlyphBild* const zeilenbild = nurLaufende ? &rt.lyricsBild[ring ? 1 : 0] : nullptr;
-    unsigned int& tex = zeilenbild != nullptr ? zeilenbild->tex
+    const bool ring = m_glyphPart == GlyphPart::ContourOnly;
+    GlyphImage* const lineImage = onlyRunning ? &rt.lyricsImage[ring ? 1 : 0] : nullptr;
+    unsigned int& tex = lineImage != nullptr ? lineImage->tex
                                               : ring ? rt.textTexture2 : rt.textTexture;
-    std::string& stand = zeilenbild != nullptr ? zeilenbild->stand
+    std::string& status = lineImage != nullptr ? lineImage->status
                                                : ring ? rt.textSnapshot2 : rt.textSnapshot;
-    if (tex == 0 || stand != snapshot)
+    if (tex == 0 || status != snapshot)
     {
-        stand = snapshot;
+        status = snapshot;
         QFont basis;
         if (!params.fontFace.empty()) basis.setFamily(QString::fromStdString(params.fontFace));
-        const int px = std::max(4, static_cast<int>(std::lround(pxFeld * songFaktor)));
+        const int px = std::max(4, static_cast<int>(std::lround(pxField * songFactor)));
         basis.setPixelSize(px);
         basis.setWeight(params.fontWeight >= 600 ? QFont::Bold : QFont::Normal);
         basis.setItalic(params.italic);
-        setzeWortabstand(basis, params.wordSpacing);
+        setWordSpacing(basis, params.wordSpacing);
         // Hoehe des Blocks: kleine Zeile (Marke) zaehlt halb, eine Vorschau-
         // Zeile nach ihrer Groesse (LB1b); der Zeilenabstand ist ein Feld
-        const double zeilenHoehe = QFontMetrics(basis).height() * (abstandProzent / 100.0);
-        const auto reihenHoehe = [zeilenHoehe, vorschauSkala](const Anzeige& a) {
-            return a.klein      ? zeilenHoehe * 0.55
-                   : a.laufend  ? zeilenHoehe
-                                : zeilenHoehe * (vorschauSkala / 100.0);
+        const double rowHeight = QFontMetrics(basis).height() * (distancePercent / 100.0);
+        const auto listRowHeight = [rowHeight, previewScale](const Display& a) {
+            return a.tiny      ? rowHeight * 0.55
+                   : a.running  ? rowHeight
+                                : rowHeight * (previewScale / 100.0);
         };
-        double gesamt = 0.0;
-        for (const Anzeige& a : zeilen) gesamt += reihenHoehe(a);
+        double total = 0.0;
+        for (const Display& a : rows) total += listRowHeight(a);
         double yStart = 0.0;
-        if (params.vAlign == 1) yStart = (m_surfaceHeight - gesamt) / 2.0;
-        else if (params.vAlign == 2) yStart = m_surfaceHeight - gesamt;
+        if (params.vAlign == 1) yStart = (m_surfaceHeight - total) / 2.0;
+        else if (params.vAlign == 2) yStart = m_surfaceHeight - total;
         yStart += params.yShift * m_surfaceHeight / 100.0;
 
         // Die gewaehlten Reihen malen; `x0`/`y0` = Ecke des Zielbilds im
         // Rasterbild (das Zeilenbild ist nur ein Ausschnitt).
-        const auto maleReihen = [&](QPainter& painter, int x0, int y0) {
+        const auto paintRows = [&](QPainter& painter, int x0, int y0) {
             painter.setRenderHint(QPainter::Antialiasing, true);
             painter.setRenderHint(QPainter::TextAntialiasing, true);
             if (x0 != 0 || y0 != 0)
                 painter.translate(-static_cast<double>(x0), -static_cast<double>(y0));
-            if (skaliert)
-                painter.scale(static_cast<double>(rasterB) / m_surfaceWidth,
+            if (scaled)
+                painter.scale(static_cast<double>(rasterW) / m_surfaceWidth,
                               static_cast<double>(rasterH) / m_surfaceHeight);
             const auto toColor = [](std::uint32_t c) {
                 return QColor(static_cast<int>((c >> 16) & 0xFF), static_cast<int>((c >> 8) & 0xFF),
                               static_cast<int>(c & 0xFF));
             };
             double y = yStart;
-            const double breite = m_surfaceWidth * 0.94;  // Rand lassen
-            for (const Anzeige& a : zeilen)
+            const double imageWidth = m_surfaceWidth * 0.94;  // Rand lassen
+            for (const Display& a : rows)
             {
-                const double hoehe = reihenHoehe(a);
-                const QString vorn = QString::fromStdString(a.vorn);
-                const QString hinten = QString::fromStdString(a.hinten);
-                if (gewaehlt(a) && !a.stuecke.empty())
+                const double imageHeight = listRowHeight(a);
+                const QString front = QString::fromStdString(a.front);
+                const QString back = QString::fromStdString(a.back);
+                if (selected(a) && !a.pieces.empty())
                 {
                     // --- LB2: die Zeile Wort fuer Wort. Jedes Wort wird in der
                     // Schrift der Zeile gesetzt und als Pfad um seine Groesse
                     // skaliert — stufenlos, damit die Groesse gleiten kann.
                     QFont font = basis;
-                    std::vector<QString> texte;
-                    std::vector<double> breiten;
-                    const auto messe = [&] {
+                    std::vector<QString> texts;
+                    std::vector<double> widths;
+                    const auto measure = [&] {
                         const QFontMetrics m(font);
-                        breiten.clear();
-                        double summe = 0.0, groesste = 0.0;
-                        for (const QString& t : texte)
+                        widths.clear();
+                        double sum = 0.0, largest = 0.0;
+                        for (const QString& t : texts)
                         {
-                            breiten.push_back(m.horizontalAdvance(t));
-                            summe += breiten.back();
-                            groesste = std::max(groesste, breiten.back());
+                            widths.push_back(m.horizontalAdvance(t));
+                            sum += widths.back();
+                            largest = std::max(largest, widths.back());
                         }
                         // so breit wird die Zeile hoechstens: ein Wort ganz gross
-                        return summe + (wortUeberlagert ? 0.0 : groesste * (wortMax - 1.0));
+                        return sum + (wordOverlaid ? 0.0 : largest * (wordMax - 1.0));
                     };
-                    for (const LyricsStueck& st : a.stuecke) texte.push_back(QString::fromStdString(st.text));
+                    for (const LyricsSegment& st : a.pieces) texts.push_back(QString::fromStdString(st.text));
                     // zu lange Zeile: verkleinern — nach der GROESSTEN Breite,
                     // damit die Schrift waehrend der Zeile nicht wechselt
-                    if (const double weit = messe(); weit > breite && weit > 0.0)
+                    if (const double distance = measure(); distance > imageWidth && distance > 0.0)
                     {
                         font.setPixelSize(
-                            std::max(8, static_cast<int>(font.pixelSize() * breite / weit)));
-                        setzeWortabstand(font, params.wordSpacing);
-                        (void)messe();
+                            std::max(8, static_cast<int>(font.pixelSize() * imageWidth / distance)));
+                        setWordSpacing(font, params.wordSpacing);
+                        (void)measure();
                     }
                     const QFontMetrics fm(font);
                     double tw = 0.0;
-                    for (std::size_t i = 0; i < breiten.size(); ++i)
-                        tw += breiten[i] * (wortUeberlagert ? 1.0 : a.stuecke[i].skala);
+                    for (std::size_t i = 0; i < widths.size(); ++i)
+                        tw += widths[i] * (wordOverlaid ? 1.0 : a.pieces[i].scale);
                     double x = 0.0;
                     if (params.hAlign == 1) x = (m_surfaceWidth - tw) / 2.0;
                     else if (params.hAlign == 2) x = m_surfaceWidth - tw;
                     x += params.xShift * m_surfaceWidth / 100.0;
-                    const double grundY = y + (hoehe - fm.height()) / 2.0 + fm.ascent();
-                    std::vector<QPainterPath> pfade;
-                    std::size_t oben = 0;  // das groesste Wort liegt zuoberst
-                    for (std::size_t i = 0; i < texte.size(); ++i)
+                    const double baseY = y + (imageHeight - fm.height()) / 2.0 + fm.ascent();
+                    std::vector<QPainterPath> paths;
+                    std::size_t top = 0;  // das groesste Wort liegt zuoberst
+                    for (std::size_t i = 0; i < texts.size(); ++i)
                     {
-                        const double sk = a.stuecke[i].skala;
+                        const double sk = a.pieces[i].scale;
                         QPainterPath p;
-                        p.addText(QPointF(0.0, 0.0), font, texte[i]);
+                        p.addText(QPointF(0.0, 0.0), font, texts[i]);
                         QTransform t;
                         // Reflow: das Wort beginnt, wo das vorige endet. Overlay:
                         // es bleibt an seinem Platz und waechst um die Mitte
                         // seiner BUCHSTABEN (das Wort traegt sein Leerzeichen).
-                        double mitte = breiten[i] / 2.0;
-                        if (wortUeberlagert)
+                        double center = widths[i] / 2.0;
+                        if (wordOverlaid)
                         {
-                            int von = 0;
-                            int bis = static_cast<int>(texte[i].size());
-                            while (von < bis && texte[i].at(von).isSpace()) ++von;
-                            while (bis > von && texte[i].at(bis - 1).isSpace()) --bis;
-                            mitte = fm.horizontalAdvance(texte[i].left(von)) +
-                                    fm.horizontalAdvance(texte[i].mid(von, bis - von)) / 2.0;
+                            int from = 0;
+                            int to = static_cast<int>(texts[i].size());
+                            while (from < to && texts[i].at(from).isSpace()) ++from;
+                            while (to > from && texts[i].at(to - 1).isSpace()) --to;
+                            center = fm.horizontalAdvance(texts[i].left(from)) +
+                                    fm.horizontalAdvance(texts[i].mid(from, to - from)) / 2.0;
                         }
-                        t.translate(wortUeberlagert ? x + mitte * (1.0 - sk) : x, grundY);
+                        t.translate(wordOverlaid ? x + center * (1.0 - sk) : x, baseY);
                         t.scale(sk, sk);
-                        pfade.push_back(t.map(p));
-                        x += breiten[i] * (wortUeberlagert ? 1.0 : sk);
-                        if (sk > a.stuecke[oben].skala) oben = i;
+                        paths.push_back(t.map(p));
+                        x += widths[i] * (wordOverlaid ? 1.0 : sk);
+                        if (sk > a.pieces[top].scale) top = i;
                     }
-                    const QPen stift(toColor(params.outlineColor),
+                    const QPen pen(toColor(params.outlineColor),
                                      std::max(1, static_cast<int>(params.outlineSize)) * 2.0);
                     const auto male = [&](std::size_t i) {
-                        if (params.outline && m_glyphTeil != GlyphTeil::NurFuellung)
+                        if (params.outline && m_glyphPart != GlyphPart::FillOnly)
                         {
-                            painter.setPen(stift);
+                            painter.setPen(pen);
                             painter.setBrush(Qt::NoBrush);
-                            painter.drawPath(pfade[i]);
+                            painter.drawPath(paths[i]);
                         }
-                        if (m_glyphTeil == GlyphTeil::NurKontur)
+                        if (m_glyphPart == GlyphPart::ContourOnly)
                         {
                             painter.setCompositionMode(QPainter::CompositionMode_Clear);
-                            painter.fillPath(pfade[i], Qt::black);
+                            painter.fillPath(paths[i], Qt::black);
                             painter.setCompositionMode(QPainter::CompositionMode_SourceOver);
                         }
                         else
                         {
-                            painter.fillPath(pfade[i], toColor(a.stuecke[i].farbe));
+                            painter.fillPath(paths[i], toColor(a.pieces[i].color));
                         }
                     };
-                    for (std::size_t i = 0; i < pfade.size(); ++i)
-                        if (i != oben) male(i);
-                    if (!pfade.empty())
+                    for (std::size_t i = 0; i < paths.size(); ++i)
+                        if (i != top) male(i);
+                    if (!paths.empty())
                     {
                         // getrennte Fuellung: wo die Kontur des obersten Worts
                         // liegt, darf keine Fuellung der Nachbarn durchscheinen
-                        if (m_glyphTeil == GlyphTeil::NurFuellung && params.outline && wortUeberlagert)
+                        if (m_glyphPart == GlyphPart::FillOnly && params.outline && wordOverlaid)
                         {
                             painter.setCompositionMode(QPainter::CompositionMode_Clear);
-                            painter.setPen(stift);
+                            painter.setPen(pen);
                             painter.setBrush(Qt::NoBrush);
-                            painter.drawPath(pfade[oben]);
+                            painter.drawPath(paths[top]);
                             painter.setCompositionMode(QPainter::CompositionMode_SourceOver);
                         }
-                        male(oben);
+                        male(top);
                     }
                 }
-                else if (gewaehlt(a) && (!vorn.isEmpty() || !hinten.isEmpty()))
+                else if (selected(a) && (!front.isEmpty() || !back.isEmpty()))
                 {
-                    const bool vorschauZeile = !a.klein && !a.laufend;
+                    const bool previewLine = !a.tiny && !a.running;
                     QFont font = basis;
-                    if (a.klein) font.setPixelSize(std::max(4, px / 2));
-                    if (vorschauZeile)
+                    if (a.tiny) font.setPixelSize(std::max(4, px / 2));
+                    if (previewLine)
                     {
-                        if (vorschauSkala != 100)
-                            font.setPixelSize(std::max(4, px * vorschauSkala / 100));
+                        if (previewScale != 100)
+                            font.setPixelSize(std::max(4, px * previewScale / 100));
                         if (params.previewWeight > 0)
                             font.setWeight(params.previewWeight >= 600 ? QFont::Bold : QFont::Normal);
                     }
-                    setzeWortabstand(font, params.wordSpacing);
+                    setWordSpacing(font, params.wordSpacing);
                     // zu lange Zeile: Schrift verkleinern, bis sie passt
-                    int tw = QFontMetrics(font).horizontalAdvance(vorn + hinten);
-                    if (tw > breite && tw > 0)
+                    int tw = QFontMetrics(font).horizontalAdvance(front + back);
+                    if (tw > imageWidth && tw > 0)
                     {
                         font.setPixelSize(std::max(
-                            8, static_cast<int>(font.pixelSize() * breite / tw)));
-                        setzeWortabstand(font, params.wordSpacing);
-                        tw = QFontMetrics(font).horizontalAdvance(vorn + hinten);
+                            8, static_cast<int>(font.pixelSize() * imageWidth / tw)));
+                        setWordSpacing(font, params.wordSpacing);
+                        tw = QFontMetrics(font).horizontalAdvance(front + back);
                     }
                     const QFontMetrics fm(font);
                     double x = 0.0;
                     if (params.hAlign == 1) x = (m_surfaceWidth - tw) / 2.0;
                     else if (params.hAlign == 2) x = m_surfaceWidth - tw;
                     x += params.xShift * m_surfaceWidth / 100.0;
-                    double yReihe = y;
-                    if (vorschauZeile)
+                    double yRow = y;
+                    if (previewLine)
                     {
                         x += params.previewXShift * m_surfaceWidth / 100.0;
-                        yReihe += params.previewYShift * m_surfaceHeight / 100.0;
+                        yRow += params.previewYShift * m_surfaceHeight / 100.0;
                     }
-                    const QPointF grund(x, yReihe + (hoehe - fm.height()) / 2.0 + fm.ascent());
+                    const QPointF reason(x, yRow + (imageHeight - fm.height()) / 2.0 + fm.ascent());
                     QPainterPath p1;
                     QPainterPath p2;
-                    p1.addText(grund, font, vorn);
-                    p2.addText(grund + QPointF(fm.horizontalAdvance(vorn), 0.0), font, hinten);
-                    if (params.outline && m_glyphTeil != GlyphTeil::NurFuellung)
+                    p1.addText(reason, font, front);
+                    p2.addText(reason + QPointF(fm.horizontalAdvance(front), 0.0), font, back);
+                    if (params.outline && m_glyphPart != GlyphPart::FillOnly)
                     {
                         painter.setPen(QPen(toColor(params.outlineColor),
                                             std::max(1, static_cast<int>(params.outlineSize)) * 2.0));
@@ -10301,7 +10301,7 @@ void MultiEffectVisualizer::zeichneLyricsZeilen(LeafRuntime& rt, const LyricsPar
                         painter.drawPath(p1);
                         painter.drawPath(p2);
                     }
-                    if (m_glyphTeil == GlyphTeil::NurKontur)
+                    if (m_glyphPart == GlyphPart::ContourOnly)
                     {
                         // nur der Ring: das Innere der Buchstaben wieder leeren
                         painter.setCompositionMode(QPainter::CompositionMode_Clear);
@@ -10311,11 +10311,11 @@ void MultiEffectVisualizer::zeichneLyricsZeilen(LeafRuntime& rt, const LyricsPar
                     }
                     else
                     {
-                        painter.fillPath(p1, toColor(a.farbe));
+                        painter.fillPath(p1, toColor(a.color));
                         painter.fillPath(p2, toColor(params.colorNext));
                     }
                 }
-                y += hoehe;
+                y += imageHeight;
             }
         };
 
@@ -10323,30 +10323,30 @@ void MultiEffectVisualizer::zeichneLyricsZeilen(LeafRuntime& rt, const LyricsPar
         // gemalt wird (S90, LB1/LB2): ein Probelauf ohne Rastern liefert den
         // Rahmen — Flaeche kostet beim Rastern und beim Hochladen, und mit
         // fliessender Wortgroesse wird die Zeile in jedem Frame neu gerastert.
-        QRect rahmen(0, 0, rasterB, rasterH);
-        if (zeilenbild != nullptr)
+        QRect frame(0, 0, rasterW, rasterH);
+        if (lineImage != nullptr)
         {
             QPicture probe;
             {
                 QPainter painter(&probe);
-                maleReihen(painter, 0, 0);
+                paintRows(painter, 0, 0);
             }
-            rahmen &= probe.boundingRect().adjusted(-2, -2, 2, 2);
-            if (rahmen.isEmpty())
+            frame &= probe.boundingRect().adjusted(-2, -2, 2, 2);
+            if (frame.isEmpty())
             {
-                stand.clear();  // ganz ausserhalb des Bilds: nichts gerastert
+                status.clear();  // ganz ausserhalb des Bilds: nichts gerastert
                 return;
             }
-            zeilenbild->x = static_cast<float>(rahmen.x()) / static_cast<float>(rasterB);
-            zeilenbild->y = static_cast<float>(rahmen.y()) / static_cast<float>(rasterH);
-            zeilenbild->b = static_cast<float>(rahmen.width()) / static_cast<float>(rasterB);
-            zeilenbild->h = static_cast<float>(rahmen.height()) / static_cast<float>(rasterH);
+            lineImage->x = static_cast<float>(frame.x()) / static_cast<float>(rasterW);
+            lineImage->y = static_cast<float>(frame.y()) / static_cast<float>(rasterH);
+            lineImage->b = static_cast<float>(frame.width()) / static_cast<float>(rasterW);
+            lineImage->h = static_cast<float>(frame.height()) / static_cast<float>(rasterH);
         }
-        QImage img(rahmen.size(), QImage::Format_RGBA8888);
+        QImage img(frame.size(), QImage::Format_RGBA8888);
         img.fill(Qt::transparent);
         {
             QPainter painter(&img);
-            maleReihen(painter, rahmen.x(), rahmen.y());
+            paintRows(painter, frame.x(), frame.y());
         }
         if (tex == 0)
         {
@@ -10363,19 +10363,19 @@ void MultiEffectVisualizer::zeichneLyricsZeilen(LeafRuntime& rt, const LyricsPar
                         GL_UNSIGNED_BYTE, img.constBits());
     }
     float bx = 0.0f, by = 0.0f, bb = 1.0f, bh = 1.0f;
-    if (zeilenbild != nullptr)
+    if (lineImage != nullptr)
     {
-        zeilenbild->da = true;
-        zeilenbild->zeig = tex;  // CPU-Weg: die eigene Textur, Farbe unvormultipliziert
-        zeilenbild->vormult = false;
-        bx = zeilenbild->x;
-        by = zeilenbild->y;
-        bb = zeilenbild->b;
-        bh = zeilenbild->h;
+        lineImage->da = true;
+        lineImage->displayTex = tex;  // CPU-Weg: die eigene Textur, Farbe unvormultipliziert
+        lineImage->premult = false;
+        bx = lineImage->x;
+        by = lineImage->y;
+        bb = lineImage->b;
+        bh = lineImage->h;
     }
-    if (m_glyphNurRastern)  // Karaoke-Ebene: aufgelegt wird erst beim Present
+    if (m_glyphRasterOnly)  // Karaoke-Ebene: aufgelegt wird erst beim Present
     {
-        m_karaokeLagen.push_back({tex, ring, bx, by, bb, bh});
+        m_karaokePlacements.push_back({tex, ring, bx, by, bb, bh});
         return;
     }
     // in der Kette: der Ring liegt immer normal, die Fuellung mit der Mischart
@@ -10656,22 +10656,22 @@ void MultiEffectVisualizer::runVideoSource(const ChainNode& node,
 
     // Quelle aufloesen. Testaufnahmen liegen benutzerlokal (AppData) — der
     // Knoten traegt nur den Dateinamen, der Ordner ist Geraete-Sache.
-    QString pfad;
+    QString filePath;
     if (params.source == 0)
-        pfad = QString::fromStdString(params.filePath);
+        filePath = QString::fromStdString(params.filePath);
     else if (params.source == 2 && !params.recordingName.empty())
-        pfad = LiveVideoFeed::testRecordingsFolder() + QStringLiteral("/") +
+        filePath = LiveVideoFeed::testRecordingsFolder() + QStringLiteral("/") +
                QString::fromStdString(params.recordingName);
     const bool live =
         params.source == 1 || (params.source == 0 && params.streaming);
-    const std::string quelle =
+    const std::string source =
         params.source == 1 ? "kamera:" + params.cameraId
-                           : (live ? "strom:" : "cache:") + pfad.toStdString();
+                           : (live ? "strom:" : "cache:") + filePath.toStdString();
 
     auto* f = QOpenGLContext::currentContext()->functions();
 
     // Ein Quellen-Wechsel im Panel muss ankommen (S55-Regel des avi-Knotens).
-    if (rt.vsQuelle != quelle)
+    if (rt.vsSource != source)
     {
         if (rt.vsLive)
         {
@@ -10686,12 +10686,12 @@ void MultiEffectVisualizer::runVideoSource(const ChainNode& node,
         rt.vsClip.reset();
         rt.vsLastIndex = -1;
         rt.vsPhase = 0.0;
-        rt.vsLiveNummer = 0;
-        rt.vsQuelle = quelle;
+        rt.vsLiveNumber = 0;
+        rt.vsSource = source;
     }
 
-    bool neuesBild = false;
-    QImage bild;
+    bool newFrame = false;
+    QImage image;
     if (live)
     {
         auto& feed = LiveVideoFeed::instance();
@@ -10704,22 +10704,22 @@ void MultiEffectVisualizer::runVideoSource(const ChainNode& node,
         }
         else
         {
-            if (pfad.isEmpty()) return;
-            feed.startFile(node.nodeId, pfad, params.loop, vSpeed);
+            if (filePath.isEmpty()) return;
+            feed.startFile(node.nodeId, filePath, params.loop, vSpeed);
         }
         rt.vsLive = true;
         // Erst der billige Nummer-Check; die RGBX-Wandlung (letztesBild)
         // laeuft nur bei einem NEUEN Frame und HIER auf dem Render-Thread —
         // nie auf dem GUI-Thread (Lag-Befund S70).
-        const std::uint64_t nummer = feed.frameNumber(node.nodeId);
-        if (nummer != 0 && nummer != rt.vsLiveNummer)
+        const std::uint64_t number = feed.frameNumber(node.nodeId);
+        if (number != 0 && number != rt.vsLiveNumber)
         {
-            QImage frisch = feed.lastFrame(node.nodeId, nullptr);
-            if (!frisch.isNull())
+            QImage fresh = feed.lastFrame(node.nodeId, nullptr);
+            if (!fresh.isNull())
             {
-                rt.vsLiveNummer = nummer;
-                bild = std::move(frisch);
-                neuesBild = true;
+                rt.vsLiveNumber = number;
+                image = std::move(fresh);
+                newFrame = true;
             }
         }
     }
@@ -10728,9 +10728,9 @@ void MultiEffectVisualizer::runVideoSource(const ChainNode& node,
         // Frame-Schritt: deterministisch ueber die Sim-Uhr (dt x fps x Tempo
         // akkumuliert — nicht die Wanduhr; Feld-Sonden-Grundlage wie beim
         // avi-Knoten). Der Cache dekodiert die Datei einmal komplett.
-        if (pfad.isEmpty()) return;
+        if (filePath.isEmpty()) return;
         if (rt.vsClip == nullptr)
-            rt.vsClip = VideoFrameCache::instance().hole(pfad);
+            rt.vsClip = VideoFrameCache::instance().hole(filePath);
         if (rt.vsClip->status.load(std::memory_order_acquire) !=
             VideoFrameCache::DONE)
             return;
@@ -10752,15 +10752,15 @@ void MultiEffectVisualizer::runVideoSource(const ChainNode& node,
         if (index != rt.vsLastIndex)
         {
             rt.vsLastIndex = index;
-            bild = frames[static_cast<std::size_t>(index)];
-            neuesBild = true;
+            image = frames[static_cast<std::size_t>(index)];
+            newFrame = true;
         }
     }
 
-    if (neuesBild && !bild.isNull())
+    if (newFrame && !image.isNull())
     {
-        if (bild.format() != QImage::Format_RGBX8888)
-            bild = bild.convertToFormat(QImage::Format_RGBX8888);
+        if (image.format() != QImage::Format_RGBX8888)
+            image = image.convertToFormat(QImage::Format_RGBX8888);
         if (rt.vsTexture == 0)
         {
             f->glGenTextures(1, &rt.vsTexture);
@@ -10775,20 +10775,20 @@ void MultiEffectVisualizer::runVideoSource(const ChainNode& node,
         // Nur bei Groessenwechsel neu ALLOZIEREN; sonst glTexSubImage2D —
         // eine Neu-Allokation je Kamera-Frame (30/s) churnt den Treiber
         // (Lag-/Teardown-Befund S70).
-        if (rt.vsTexW != bild.width() || rt.vsTexH != bild.height())
+        if (rt.vsTexW != image.width() || rt.vsTexH != image.height())
         {
-            f->glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, bild.width(),
-                            bild.height(), 0, GL_RGBA, GL_UNSIGNED_BYTE,
-                            bild.constBits());
+            f->glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, image.width(),
+                            image.height(), 0, GL_RGBA, GL_UNSIGNED_BYTE,
+                            image.constBits());
         }
         else
         {
-            f->glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, bild.width(),
-                               bild.height(), GL_RGBA, GL_UNSIGNED_BYTE,
-                               bild.constBits());
+            f->glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, image.width(),
+                               image.height(), GL_RGBA, GL_UNSIGNED_BYTE,
+                               image.constBits());
         }
-        rt.vsTexW = bild.width();
-        rt.vsTexH = bild.height();
+        rt.vsTexW = image.width();
+        rt.vsTexH = image.height();
     }
     if (rt.vsTexture == 0 || m_videoShader == nullptr) return;
 
@@ -10911,18 +10911,18 @@ void MultiEffectVisualizer::runTexerII(const ChainNode& node, const TexerIIParam
 
     const std::string combined = params.initCode + '\n' + params.frameCode + '\n' +
                                  params.beatCode + '\n' + params.pointCode;
-    const bool fresh = rt.texerHost == nullptr || rt.texerCompiled != combined + songSchluessel();
+    const bool fresh = rt.texerHost == nullptr || rt.texerCompiled != combined + songKey();
     if (fresh)
     {
         rt.texerHost = std::make_unique<ScriptSlotHost>("texer2", activeContext(),
                                                         ScriptSlotHost::Dialect::Avs);
         rt.texerHost->setSource(Slot::Init, params.initCode);
-        setzeSong(*rt.texerHost);
+        setSong(*rt.texerHost);
         rt.texerHost->setSource(Slot::Frame, params.frameCode);
         rt.texerHost->setSource(Slot::Beat, params.beatCode);
         rt.texerHost->setSource(Slot::Point, params.pointCode);
         rt.texerHost->compileAll();
-        rt.texerCompiled = combined + songSchluessel();
+        rt.texerCompiled = combined + songKey();
         // Vorbelegung 0, NICHT 100: setzt das Skript kein `n`, zeichnet Texer II
         // gar nichts. Gemessen (S50): ein Knoten mit leerem Init liefert in
         // AvsRef 0 Pixel, unsere 100er-Vorbelegung 4124 — mit explizitem n=100
@@ -10934,7 +10934,7 @@ void MultiEffectVisualizer::runTexerII(const ChainNode& node, const TexerIIParam
         rt.texerHost->engine().setNumber("w", static_cast<double>(m_surfaceWidth));
         rt.texerHost->engine().setNumber("h", static_cast<double>(m_surfaceHeight));
     }
-    feldHostVor(rt, rt.texerHost->engine(), fresh);  // Block F (F2b, S85)
+    fieldHostBefore(rt, rt.texerHost->engine(), fresh);  // Block F (F2b, S85)
     if (fresh) rt.texerHost->run(Slot::Init);
     auto& engine = rt.texerHost->engine();
     engine.setNumber("b", m_frameBeat ? 1.0 : 0.0);
@@ -10966,10 +10966,10 @@ void MultiEffectVisualizer::runTexerII(const ChainNode& node, const TexerIIParam
     engine.setNumber("green", 1.0);
     engine.setNumber("blue", 1.0);
     feedAudio(rt.texerHost->engine());
-    laufeSong(*rt.texerHost);
+    runSong(*rt.texerHost);
     if (rt.texerHost->has(Slot::Frame)) rt.texerHost->run(Slot::Frame);
     if (m_frameBeat && rt.texerHost->has(Slot::Beat)) rt.texerHost->run(Slot::Beat);
-    feldHostNach(rt, rt.texerHost->engine(), fresh);
+    fieldHostAfter(rt, rt.texerHost->engine(), fresh);
     // n=0 heisst NULL Sprites, nicht eines: die Sprite-Schleife laeuft
     // "for (i=0; i<n; i++)" und faellt dann sofort durch. Unsere alte
     // Untergrenze 1 zeichnete ein zusaetzliches Sprite in der Bildmitte —
@@ -10996,10 +10996,10 @@ void MultiEffectVisualizer::runTexerII(const ChainNode& node, const TexerIIParam
     // nichts): CLAMP_TO_BORDER mit schwarzem, durchsichtigem Rand — nur fuer
     // die Texer-II-Zeichnung; Erzeugung/Texer I bleiben auf CLAMP_TO_EDGE.
     {
-        const float kRand0[4] = {0.0f, 0.0f, 0.0f, 0.0f};
+        const float kBorder0[4] = {0.0f, 0.0f, 0.0f, 0.0f};
         f->glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_BORDER);
         f->glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_BORDER);
-        f->glTexParameterfv(GL_TEXTURE_2D, GL_TEXTURE_BORDER_COLOR, kRand0);
+        f->glTexParameterfv(GL_TEXTURE_2D, GL_TEXTURE_BORDER_COLOR, kBorder0);
     }
 
     // Punkt-Vertrag wie r_sscope (SuperscopeModule::executePointLua): je Punkt
@@ -11059,20 +11059,20 @@ void MultiEffectVisualizer::runTexerII(const ChainNode& node, const TexerIIParam
         //   gemalt  = r2.left..(r2.right|1)        [qword-Ende: IMMER ungerade]
         // Die 8-Bit-Gewichtskaskade der Referenz uebernimmt hier der
         // GL-Bilinearfilter — gleiche Stuetzstellen, gleiche Subpixel-Phase.
-        struct Achse
+        struct Axis
         {
             int p0 = 0, p1 = 0;   // gemalte Pixel inklusive
             double t0 = 0.0, t1 = 0.0;  // Texcoords an den Quad-KANTEN
             bool ok = false;
         };
-        const auto achse = [](double pos, double groesse, int dim, int texDim) {
-            Achse a;
+        const auto axis = [](double pos, double size, int dim, int texDim) {
+            Axis a;
             const int iw = texDim - 1;
             const int w = dim - 1;
             if (iw <= 1 || w <= 0) return a;
             const double c = (pos * 0.5 + 0.5) * w;
-            const double rl = c - iw * groesse * 0.5 + 0.5;
-            const double rr = c + iw * groesse * 0.5 - 0.5;
+            const double rl = c - iw * size * 0.5 + 0.5;
+            const double rr = c + iw * size * 0.5 - 0.5;
             const auto fistp = [](double v) {
                 return static_cast<int>(std::nearbyint(v));  // half-even
             };
@@ -11119,29 +11119,29 @@ void MultiEffectVisualizer::runTexerII(const ChainNode& node, const TexerIIParam
         };
         // Resize AUS = 1:1-Blit: linke Kante rint(c) − iw/2, IW Spalten,
         // Texcoords 0..1 (Texelmitten treffen Pixelmitten — kein Filtern).
-        const auto achseBlit = [](double pos, int dim, int texDim) {
-            Achse a;
+        const auto axisBlit = [](double pos, int dim, int texDim) {
+            Axis a;
             const int iw = texDim - 1;
             const int w = dim - 1;
             if (texDim <= 0 || w <= 0) return a;
             const double c = (pos * 0.5 + 0.5) * w;
-            const int links = static_cast<int>(std::nearbyint(c)) - iw / 2;
-            const int rechts = links + iw;
-            if (rechts < 0 || links > w) return a;
-            a.p0 = std::max(links, 0);
-            a.p1 = std::min(rechts, w);
-            a.t0 = static_cast<double>(a.p0 - links) / texDim;
-            a.t1 = static_cast<double>(a.p1 - links + 1) / texDim;
+            const int left = static_cast<int>(std::nearbyint(c)) - iw / 2;
+            const int right = left + iw;
+            if (right < 0 || left > w) return a;
+            a.p0 = std::max(left, 0);
+            a.p1 = std::min(right, w);
+            a.t0 = static_cast<double>(a.p0 - left) / texDim;
+            a.t1 = static_cast<double>(a.p1 - left + 1) / texDim;
             a.ok = a.p1 >= a.p0;
             return a;
         };
         const int W = m_surfaceWidth;
         const int H = m_surfaceHeight;
-        const auto zeichne = [&](double px, double py) {
-            const Achse ax = params.resizing ? achse(px, sx, W, rt.picW)
-                                             : achseBlit(px, W, rt.picW);
-            const Achse ay = params.resizing ? achse(py, sy, H, rt.picH)
-                                             : achseBlit(py, H, rt.picH);
+        const auto drawAt = [&](double px, double py) {
+            const Axis ax = params.resizing ? axis(px, sx, W, rt.picW)
+                                             : axisBlit(px, W, rt.picW);
+            const Axis ay = params.resizing ? axis(py, sy, H, rt.picH)
+                                             : axisBlit(py, H, rt.picH);
             if (!ax.ok || !ay.ok) return;
             // Pixelrechteck -> NDC-Kanten (y: AVS zaehlt von oben, GL von
             // unten; Zeile r beginnt bei NDC 1 − r·2/H)
@@ -11162,7 +11162,7 @@ void MultiEffectVisualizer::runTexerII(const ChainNode& node, const TexerIIParam
                                   static_cast<float>(ay.t0)));
             f->glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
         };
-        zeichne(x, y);
+        drawAt(x, y);
         // `wrapAround`: das Bild ist ein Torus — was rechts hinausragt, kommt
         // links wieder herein. Der EEL-Raum ist 2 breit, die Gegenseite liegt
         // also 2,0 entfernt. Bis S57 war dieses Feld im Panel verstellbar und
@@ -11180,7 +11180,7 @@ void MultiEffectVisualizer::runTexerII(const ChainNode& node, const TexerIIParam
                     const double my = y + oy * 2.0;
                     if (std::abs(mx) - hxN > 1.0 || std::abs(my) - hyN > 1.0)
                         continue;
-                    zeichne(mx, my);
+                    drawAt(mx, my);
                 }
             }
         }
@@ -11195,23 +11195,23 @@ void MultiEffectVisualizer::runTriangle(const ChainNode& node, const TrianglePar
     LeafRuntime& rt = m_leafRuntimes[node.nodeId];
     const std::string combined = params.initCode + '\n' + params.frameCode + '\n' +
                                  params.beatCode + '\n' + params.pointCode;
-    const bool fresh = rt.triHost == nullptr || rt.triCompiled != combined + songSchluessel();
+    const bool fresh = rt.triHost == nullptr || rt.triCompiled != combined + songKey();
     if (fresh)
     {
         rt.triHost = std::make_unique<ScriptSlotHost>("triangle", activeContext(),
                                                       ScriptSlotHost::Dialect::Avs);
         rt.triHost->setSource(Slot::Init, params.initCode);
-        setzeSong(*rt.triHost);
+        setSong(*rt.triHost);
         rt.triHost->setSource(Slot::Frame, params.frameCode);
         rt.triHost->setSource(Slot::Beat, params.beatCode);
         rt.triHost->setSource(Slot::Point, params.pointCode);
         rt.triHost->compileAll();
-        rt.triCompiled = combined + songSchluessel();
+        rt.triCompiled = combined + songKey();
         rt.triHost->engine().setNumber("n", 1.0);
         rt.triHost->engine().setNumber("w", static_cast<double>(m_surfaceWidth));
         rt.triHost->engine().setNumber("h", static_cast<double>(m_surfaceHeight));
     }
-    feldHostVor(rt, rt.triHost->engine(), fresh);  // Block F (F2b, S85)
+    fieldHostBefore(rt, rt.triHost->engine(), fresh);  // Block F (F2b, S85)
     if (fresh) rt.triHost->run(Slot::Init);
     auto& engine = rt.triHost->engine();
     engine.setNumber("b", m_frameBeat ? 1.0 : 0.0);
@@ -11220,10 +11220,10 @@ void MultiEffectVisualizer::runTriangle(const ChainNode& node, const TrianglePar
     engine.setNumber("w", static_cast<double>(m_surfaceWidth));
     engine.setNumber("h", static_cast<double>(m_surfaceHeight));
     feedAudio(rt.triHost->engine());
-    laufeSong(*rt.triHost);
+    runSong(*rt.triHost);
     if (rt.triHost->has(Slot::Frame)) rt.triHost->run(Slot::Frame);
     if (m_frameBeat && rt.triHost->has(Slot::Beat)) rt.triHost->run(Slot::Beat);
-    feldHostNach(rt, rt.triHost->engine(), fresh);
+    fieldHostAfter(rt, rt.triHost->engine(), fresh);
     const int n = std::clamp(static_cast<int>(engine.number("n")), 0, 4096);
 
     // Triangle zeichnet GEFUELLTE Dreiecke, nicht Umrisse: die Sonde
@@ -11529,7 +11529,7 @@ void MultiEffectVisualizer::runOscRing(const ChainNode& node, const OscRingParam
 
 void MultiEffectVisualizer::notifySongChanged()
 {
-    g_songWechsel.fetch_add(1, std::memory_order_relaxed);
+    g_songChange.fetch_add(1, std::memory_order_relaxed);
 }
 
 void MultiEffectVisualizer::notifySongChanged(const lumi::multieffect::texttags::SongTags& tags)
@@ -11538,69 +11538,69 @@ void MultiEffectVisualizer::notifySongChanged(const lumi::multieffect::texttags:
         const std::lock_guard<std::mutex> lock(g_songTagsMutex);
         g_songTags = tags;
     }
-    g_songTagsStand.fetch_add(1, std::memory_order_release);
+    g_songTagsRevision.fetch_add(1, std::memory_order_release);
     notifySongChanged();
 }
 
-void MultiEffectVisualizer::setSongtext(const lumi::multieffect::lyrics::Songtext& text)
+void MultiEffectVisualizer::setLyrics(const lumi::multieffect::lyrics::Lyrics& text)
 {
     {
         const std::lock_guard<std::mutex> lock(g_songTagsMutex);
-        g_songtext = text;
+        g_lyrics = text;
     }
-    g_songTagsStand.fetch_add(1, std::memory_order_release);
+    g_songTagsRevision.fetch_add(1, std::memory_order_release);
 }
 
-MultiEffectVisualizer::SongtextAngaben MultiEffectVisualizer::songtextAngaben()
+MultiEffectVisualizer::LyricsSpec MultiEffectVisualizer::lyricsSpec()
 {
-    SongtextAngaben a;
-    a.abruf = static_cast<lumi::multieffect::lyrics::Abruf>(
-        g_songtextAbruf.load(std::memory_order_relaxed));
+    LyricsSpec a;
+    a.fetch = static_cast<lumi::multieffect::lyrics::Fetch>(
+        g_lyricsFetch.load(std::memory_order_relaxed));
     const std::lock_guard<std::mutex> lock(g_songTagsMutex);
-    a.vorhanden = !g_songtext.leer();
-    if (!a.vorhanden) return a;
-    a.synchron = g_songtext.synchron;
-    a.zeilen = static_cast<int>(g_songtext.zeilen.size());
-    a.quelle = g_songtext.quelle;
+    a.present = !g_lyrics.empty();
+    if (!a.present) return a;
+    a.synced = g_lyrics.synced;
+    a.rows = static_cast<int>(g_lyrics.rows.size());
+    a.source = g_lyrics.source;
     // Herkunftsvermerk aus der Datei (aus dem Netz geholt) — auch nach einem
     // Neustart, wenn nur noch der Dateiname die Quelle ist
-    a.herkunft = g_songtext.herkunft;
-    a.datei = g_songtext.datei;
+    a.origin = g_lyrics.origin;
+    a.file = g_lyrics.file;
     return a;
 }
 
-lumi::multieffect::lyrics::Songtext MultiEffectVisualizer::songtext()
+lumi::multieffect::lyrics::Lyrics MultiEffectVisualizer::lyrics()
 {
     const std::lock_guard<std::mutex> lock(g_songTagsMutex);
-    return g_songtext;
+    return g_lyrics;
 }
 
-void MultiEffectVisualizer::setSongtextAbruf(lumi::multieffect::lyrics::Abruf stand)
+void MultiEffectVisualizer::setLyricsFetch(lumi::multieffect::lyrics::Fetch status)
 {
-    g_songtextAbruf.store(static_cast<int>(stand), std::memory_order_relaxed);
+    g_lyricsFetch.store(static_cast<int>(status), std::memory_order_relaxed);
 }
 
-void MultiEffectVisualizer::setSongtextTitelVersatz(std::int64_t ms)
+void MultiEffectVisualizer::setLyricsTitleOffset(std::int64_t ms)
 {
-    g_songtextTitelVersatzMs.store(ms, std::memory_order_relaxed);
+    g_lyricsTitleOffsetMs.store(ms, std::memory_order_relaxed);
 }
 
-std::int64_t MultiEffectVisualizer::songtextTitelVersatzMs()
+std::int64_t MultiEffectVisualizer::lyricsTitleOffsetMs()
 {
-    return g_songtextTitelVersatzMs.load(std::memory_order_relaxed);
+    return g_lyricsTitleOffsetMs.load(std::memory_order_relaxed);
 }
 
-std::string MultiEffectVisualizer::songtextDatei()
+std::string MultiEffectVisualizer::lyricsFile()
 {
     const std::lock_guard<std::mutex> lock(g_songTagsMutex);
-    return g_songtext.datei;
+    return g_lyrics.file;
 }
 
 namespace
 {
-std::int64_t wanduhrMs()
+std::int64_t wallClockMs()
 {
-    const std::int64_t test = g_wanduhrTestMs.load(std::memory_order_relaxed);
+    const std::int64_t test = g_wallClockTestMs.load(std::memory_order_relaxed);
     if (test >= 0) return test;
     return std::chrono::duration_cast<std::chrono::milliseconds>(
                std::chrono::steady_clock::now().time_since_epoch())
@@ -11611,12 +11611,12 @@ std::int64_t wanduhrMs()
 std::int64_t MultiEffectVisualizer::playPositionMs()
 {
     std::int64_t pos = g_posMs.load(std::memory_order_relaxed);
-    if (g_posLaeuft.load(std::memory_order_relaxed))
+    if (g_posRunning.load(std::memory_order_relaxed))
     {
         // S91: die Wanduhr zaehlt mit dem Tempo des Players — bei 50 % ruecken
         // 100 ms Wanduhr den Titel nur 50 ms weiter
-        const std::int64_t wand = wanduhrMs() - g_posStempelMs.load(std::memory_order_relaxed);
-        pos += std::llround(static_cast<double>(wand) *
+        const std::int64_t wallMs = wallClockMs() - g_posStampMs.load(std::memory_order_relaxed);
+        pos += std::llround(static_cast<double>(wallMs) *
                             g_posTempo.load(std::memory_order_relaxed));
     }
     return pos;
@@ -11630,23 +11630,23 @@ void MultiEffectVisualizer::notifyPlayTempo(double tempo)
     g_posTempo.store(tempo > 0.0 ? tempo : 1.0, std::memory_order_relaxed);
 }
 
-void MultiEffectVisualizer::debugSetzeWanduhrMs(std::int64_t ms)
+void MultiEffectVisualizer::debugSetWallClockMs(std::int64_t ms)
 {
-    g_wanduhrTestMs.store(ms, std::memory_order_relaxed);
+    g_wallClockTestMs.store(ms, std::memory_order_relaxed);
 }
 
 void MultiEffectVisualizer::notifyPlayPosition(std::int64_t positionMs)
 {
     g_posMs.store(positionMs, std::memory_order_relaxed);
-    g_posStempelMs.store(wanduhrMs(), std::memory_order_relaxed);
+    g_posStampMs.store(wallClockMs(), std::memory_order_relaxed);
 }
 
-void MultiEffectVisualizer::notifyPlayState(bool laeuft)
+void MultiEffectVisualizer::notifyPlayState(bool running)
 {
     // erst die laufende Position festhalten, dann umschalten — sonst spraenge
     // sie beim Pausieren auf die zuletzt gemeldete zurueck
     notifyPlayPosition(playPositionMs());
-    g_posLaeuft.store(laeuft, std::memory_order_relaxed);
+    g_posRunning.store(running, std::memory_order_relaxed);
 }
 
 bool MultiEffectVisualizer::effectiveEnabled(const ChainNode& node) const
@@ -11659,18 +11659,18 @@ bool MultiEffectVisualizer::effectiveEnabled(const ChainNode& node) const
     return node.enabled;
 }
 
-std::string MultiEffectVisualizer::songSchluessel() const
+std::string MultiEffectVisualizer::songKey() const
 {
     if (m_nodeSong == nullptr || m_nodeSong->empty()) return {};
     return "\n#song\n" + *m_nodeSong;
 }
 
-void MultiEffectVisualizer::setzeSong(ScriptSlotHost& host) const
+void MultiEffectVisualizer::setSong(ScriptSlotHost& host) const
 {
     host.setSource(Slot::Song, m_nodeSong != nullptr ? *m_nodeSong : std::string());
 }
 
-void MultiEffectVisualizer::laufeSong(ScriptSlotHost& host) const
+void MultiEffectVisualizer::runSong(ScriptSlotHost& host) const
 {
     if (m_frameSong && host.has(Slot::Song)) host.run(Slot::Song);
 }
@@ -11690,8 +11690,8 @@ std::string MultiEffectVisualizer::debugSwitcherError(uint64_t nodeId) const
 void MultiEffectVisualizer::runHostSwitchers()
 {
     m_groupOverride.clear();
-    m_gruppenPuffer.clear();
-    std::vector<std::vector<std::string>> zuLeeren;  // S89: Gruppenlisten mit Leer-Wunsch
+    m_groupBuffers.clear();
+    std::vector<std::vector<std::string>> toClear;  // S89: Gruppenlisten mit Leer-Wunsch
     for (auto& [id, rt] : m_switcherRuntimes) rt.seenThisFrame = false;
 
     for (const ChainNode& node : m_root.children)
@@ -11700,21 +11700,21 @@ void MultiEffectVisualizer::runHostSwitchers()
         if (sw == nullptr || !node.enabled) continue;
         SwitcherRuntime& rt = m_switcherRuntimes[node.nodeId];
         rt.seenThisFrame = true;
-        const int anzahl = static_cast<int>(sw->groups.size());
+        const int count = static_cast<int>(sw->groups.size());
 
-        if (rt.index < 0 && anzahl > 0)  // frisch: Startgruppe
+        if (rt.index < 0 && count > 0)  // frisch: Startgruppe
         {
-            rt.index = std::clamp(sw->startIndex - 1, 0, anzahl - 1);
+            rt.index = std::clamp(sw->startIndex - 1, 0, count - 1);
         }
-        rt.index = std::min(rt.index, anzahl - 1);  // Liste kann geschrumpft sein (-1 = leer)
-        const bool songNeu = m_frameSong;
-        rt.sekunden += static_cast<double>(m_deltaTime);
+        rt.index = std::min(rt.index, count - 1);  // Liste kann geschrumpft sein (-1 = leer)
+        const bool newSong = m_frameSong;
+        rt.seconds += static_cast<double>(m_deltaTime);
         if (m_frameBeat) ++rt.beats;
 
-        int ziel = -1;       // 0-basiert, vom Skript gewaehlt
-        bool weiter = false; // naechste Gruppe nach `order`
+        int target = -1;       // 0-basiert, vom Skript gewaehlt
+        bool advance = false; // naechste Gruppe nach `order`
         // S89: Puffer leeren — Knopf im Panel oder `clearbuffers` im Skript
-        bool pufferLeeren = m_pufferLeeren.erase(node.nodeId) > 0;
+        bool clearBuffer = m_buffersToClear.erase(node.nodeId) > 0;
 
         // --- Skript: Init / Frame / Beat / Song (Song-Slot = ChainNode::
         // songCode, wie bei allen Knoten). Ausgaben `switch`/`nextgroup` gelten
@@ -11722,25 +11722,25 @@ void MultiEffectVisualizer::runHostSwitchers()
         // fortschreibt (ein einmal gesetztes nextgroup schaltete sonst ewig).
         // „Script active" aus (S83): Zeit/Songwechsel schalten weiter, nur die
         // Skripte ruhen — der Switcher laeuft ausserhalb von renderNode.
-        const bool hatSkript = node.scriptsActive &&
+        const bool hasScript = node.scriptsActive &&
                                (!sw->initCode.empty() || !sw->frameCode.empty() ||
                                 !sw->beatCode.empty() || !node.songCode.empty());
         // Block F (S86): der Switcher laeuft ausserhalb von renderNode und
         // fuehrt deshalb seine eigene Frame-Kopie — Modulation zuerst, dann
         // die Skripte (E5); alles Folgende liest die Kopie.
-        const bool mitModulation = moduliert(node);
-        std::optional<EffectParams> kopie;
-        if (hatSkript || mitModulation)
+        const bool withModulation = isModulated(node);
+        std::optional<EffectParams> copy;
+        if (hasScript || withModulation)
         {
-            kopie = node.params;
-            if (mitModulation) wendeModulationAn(node, *kopie);
-            sw = &std::get<HostSwitcherParams>(*kopie);
+            copy = node.params;
+            if (withModulation) applyModulation(node, *copy);
+            sw = &std::get<HostSwitcherParams>(*copy);
         }
-        else if (!m_modWerte.empty())
+        else if (!m_modValues.empty())
         {
-            m_modWerte.erase(node.nodeId);  // Anzeige leeren
+            m_modValues.erase(node.nodeId);  // Anzeige leeren
         }
-        if (hatSkript)
+        if (hasScript)
         {
             const std::string combined = sw->initCode + '\n' + sw->frameCode + '\n' +
                                          sw->beatCode + '\n' + node.songCode;
@@ -11766,8 +11766,8 @@ void MultiEffectVisualizer::runHostSwitchers()
             }
             auto& engine = rt.host->engine();
             engine.setNumber("index", rt.index + 1.0);
-            engine.setNumber("count", static_cast<double>(anzahl));
-            engine.setNumber("seconds", rt.sekunden);
+            engine.setNumber("count", static_cast<double>(count));
+            engine.setNumber("seconds", rt.seconds);
             engine.setNumber("beatcount", static_cast<double>(rt.beats));
             engine.setNumber("switch", 0.0);
             engine.setNumber("nextgroup", 0.0);
@@ -11779,19 +11779,19 @@ void MultiEffectVisualizer::runHostSwitchers()
 
             // Block F (S86): Tabellenfelder (intervalseconds, order,
             // nextonsongchange, startindex) als Skriptvariablen
-            LeafRuntime& feldRt = m_leafRuntimes[node.nodeId];
-            EffectParams* vorherKopie = m_gesteuerteKopie;
-            m_gesteuerteKopie = &*kopie;
-            feldHostVor(feldRt, engine, fresh);
+            LeafRuntime& fieldRt = m_leafRuntimes[node.nodeId];
+            EffectParams* previousCopy = m_controlledCopy;
+            m_controlledCopy = &*copy;
+            fieldHostBefore(fieldRt, engine, fresh);
 
             if (fresh && rt.host->has(Slot::Init)) rt.host->run(Slot::Init);
-            if (songNeu && rt.host->has(Slot::Song)) rt.host->run(Slot::Song);
+            if (newSong && rt.host->has(Slot::Song)) rt.host->run(Slot::Song);
             if (rt.host->has(Slot::Frame)) rt.host->run(Slot::Frame);
             if (m_frameBeat && rt.host->has(Slot::Beat)) rt.host->run(Slot::Beat);
 
-            feldHostNach(feldRt, engine, fresh);
-            m_gesteuerteKopie = vorherKopie;
-            if (const auto& beobachter = paramBeobachterFuerTest()) beobachter(node, *kopie);
+            fieldHostAfter(fieldRt, engine, fresh);
+            m_controlledCopy = previousCopy;
+            if (const auto& observer = paramObserverForTest()) observer(node, *copy);
 
             if (const std::string& err = rt.host->lastError(); !err.empty() && err != rt.error)
             {
@@ -11799,40 +11799,40 @@ void MultiEffectVisualizer::runHostSwitchers()
                 BasicLogger::logWarning("MultiEffect: Host Switcher: " + err);
             }
             const double s = engine.number("switch");
-            if (s >= 1.0 && s <= anzahl) ziel = static_cast<int>(s) - 1;
-            if (engine.number("nextgroup") > 0.0) weiter = true;
-            if (engine.number("clearbuffers") > 0.0) pufferLeeren = true;
+            if (s >= 1.0 && s <= count) target = static_cast<int>(s) - 1;
+            if (engine.number("nextgroup") > 0.0) advance = true;
+            if (engine.number("clearbuffers") > 0.0) clearBuffer = true;
         }
 
-        if (anzahl == 0) continue;  // leere Liste: Skript lief, geschaltet wird nichts
-        if (sw->intervalSeconds > 0.0 && rt.sekunden >= sw->intervalSeconds) weiter = true;
-        if (songNeu && sw->nextOnSongChange) weiter = true;
+        if (count == 0) continue;  // leere Liste: Skript lief, geschaltet wird nichts
+        if (sw->intervalSeconds > 0.0 && rt.seconds >= sw->intervalSeconds) advance = true;
+        if (newSong && sw->nextOnSongChange) advance = true;
 
-        if (ziel < 0 && weiter)
+        if (target < 0 && advance)
         {
-            if (sw->order == 1 && anzahl > 1)  // zufaellig, aber nie dieselbe
+            if (sw->order == 1 && count > 1)  // zufaellig, aber nie dieselbe
             {
-                rt.zufall ^= rt.zufall << 13;
-                rt.zufall ^= rt.zufall >> 17;
-                rt.zufall ^= rt.zufall << 5;
-                ziel = (rt.index + 1 + static_cast<int>(rt.zufall % (anzahl - 1))) % anzahl;
+                rt.random ^= rt.random << 13;
+                rt.random ^= rt.random >> 17;
+                rt.random ^= rt.random << 5;
+                target = (rt.index + 1 + static_cast<int>(rt.random % (count - 1))) % count;
             }
             else
             {
-                ziel = (rt.index + 1) % anzahl;
+                target = (rt.index + 1) % count;
             }
         }
-        if (ziel >= 0)
+        if (target >= 0)
         {
             // Auch ein „Wechsel" auf dieselbe Gruppe (count = 1) setzt Zeit und
             // Beats zurueck — sonst feuerte das Intervall ab da jeden Frame
-            rt.index = ziel;
-            rt.sekunden = 0.0;
+            rt.index = target;
+            rt.seconds = 0.0;
             rt.beats = 0;
         }
 
         // Gruppen dieser Liste: genau die laufende ist an, die anderen aus
-        for (int i = 0; i < anzahl; ++i)
+        for (int i = 0; i < count; ++i)
         {
             for (const ChainNode& g : m_root.children)
             {
@@ -11841,28 +11841,28 @@ void MultiEffectVisualizer::runHostSwitchers()
                     m_groupOverride[g.nodeId] = (i == rt.index);
                     // S89: „Keep group state" — die ruhenden Gruppen dieser
                     // Liste behalten ihren Stand (nach dem Skript: skriptbar)
-                    if (sw->keepState) m_gruppenPuffer.insert(g.nodeId);
+                    if (sw->keepState) m_groupBuffers.insert(g.nodeId);
                 }
             }
         }
-        if (pufferLeeren) zuLeeren.push_back(sw->groups);
+        if (clearBuffer) toClear.push_back(sw->groups);
     }
     // Erst jetzt steht fuer alle Gruppen fest, welche laeuft — nur die
     // ruhenden werden geleert
-    for (const auto& gruppen : zuLeeren) leerePufferVon(gruppen);
-    m_pufferLeeren.clear();  // Wuensche fuer Switcher, die es nicht mehr gibt
+    for (const auto& groups : toClear) clearBuffersOf(groups);
+    m_buffersToClear.clear();  // Wuensche fuer Switcher, die es nicht mehr gibt
 }
 
-void MultiEffectVisualizer::leerePufferVon(const std::vector<std::string>& gruppen)
+void MultiEffectVisualizer::clearBuffersOf(const std::vector<std::string>& groups)
 {
     for (const ChainNode& g : m_root.children)
     {
         if (!g.isHostGroup() ||
-            std::find(gruppen.begin(), gruppen.end(), g.displayName) == gruppen.end())
+            std::find(groups.begin(), groups.end(), g.displayName) == groups.end())
             continue;
         const auto git = m_groupRuntimes.find(g.nodeId);
-        const bool blendet = git != m_groupRuntimes.end() && git->second.blendWeight > 0.0;
-        if (effectiveEnabled(g) || blendet) continue;  // laeuft (oder blendet noch aus): bleibt
+        const bool isFading = git != m_groupRuntimes.end() && git->second.blendWeight > 0.0;
+        if (effectiveEnabled(g) || isFading) continue;  // laeuft (oder blendet noch aus): bleibt
         if (git != m_groupRuntimes.end())
         {
             git->second.needsClear = true;
@@ -11872,34 +11872,34 @@ void MultiEffectVisualizer::leerePufferVon(const std::vector<std::string>& grupp
         }
         // die Laufzeiten aller Knoten darin: Skripte, Partikel, Texturen —
         // beim naechsten Betreten laufen die Init-Skripte wieder
-        const std::function<void(const ChainNode&)> frei = [&](const ChainNode& n) {
+        const std::function<void(const ChainNode&)> free = [&](const ChainNode& n) {
             if (const auto it = m_leafRuntimes.find(n.nodeId); it != m_leafRuntimes.end())
             {
-                gibLeafLaufzeitFrei(it->first, it->second);
+                releaseLeafRuntime(it->first, it->second);
                 m_leafRuntimes.erase(it);
             }
             m_listRuntimes.erase(n.nodeId);
-            for (const ChainNode& kind : n.children) frei(kind);
+            for (const ChainNode& kind : n.children) free(kind);
         };
-        frei(g);
+        free(g);
     }
 }
 
-void MultiEffectVisualizer::haltePufferAmLeben(const ChainNode& node)
+void MultiEffectVisualizer::keepBuffersAlive(const ChainNode& node)
 {
     for (const ChainNode& kind : node.children)
     {
         if (const auto it = m_listRuntimes.find(kind.nodeId); it != m_listRuntimes.end())
             it->second.seenThisFrame = true;
-        haltePufferAmLeben(kind);
+        keepBuffersAlive(kind);
     }
 }
 
 /// Block F (F2): eine Variable eines Tabellenfelds im laufenden Skript.
-struct MultiEffectVisualizer::FeldBindung
+struct MultiEffectVisualizer::FieldBinding
 {
-    const lumi::multieffect::feldtabelle::Feld* feld;
-    int komponente;   ///< -1 = der Wert selbst, 0/1/2 = r/g/b einer Farbe
+    const lumi::multieffect::fieldtable::Field* field;
+    int component;   ///< -1 = der Wert selbst, 0/1/2 = r/g/b einer Farbe
     bool alias;       ///< bisheriger Name (Skala feld->aliasSkala)
     std::size_t var;  ///< Index in der Variablenliste des Laufs
     double start;     ///< Wert vor dem Lauf (Aenderungserkennung beim Alias)
@@ -11912,9 +11912,9 @@ void MultiEffectVisualizer::runParamScript(LeafRuntime& rt, const char* prefix,
                                            const std::vector<ParamVar>& handVars)
 {
     // Opt-in: ein Knoten ohne Skript darf keinen Cent Rechenzeit kosten.
-    const bool hatLine = m_nodeLine != nullptr && !m_nodeLine->empty();  // S89, nur Lyrics
-    const bool hatWord = m_nodeWord != nullptr && !m_nodeWord->empty();  // S90, nur Lyrics
-    if (init.empty() && frame.empty() && beat.empty() && !hatSongCode() && !hatLine && !hatWord)
+    const bool hasLine = m_nodeLine != nullptr && !m_nodeLine->empty();  // S89, nur Lyrics
+    const bool hasWord = m_nodeWord != nullptr && !m_nodeWord->empty();  // S90, nur Lyrics
+    if (init.empty() && frame.empty() && beat.empty() && !hasSongCode() && !hasLine && !hasWord)
         return;
 
     // Block F (F2): zu den Hand-Bindungen des Renderers kommen ALLE Felder der
@@ -11922,13 +11922,13 @@ void MultiEffectVisualizer::runParamScript(LeafRuntime& rt, const char* prefix,
     // Renderer als `params` gibt. Hand-Bindungen bleiben fuer Nicht-Felder
     // (ISF-Schluessel, eigene Uniforms); gleichnamige werden verknuepft.
     std::vector<ParamVar> vars(handVars);
-    std::vector<FeldBindung> feldPlan;
-    std::vector<double> feldWerte;
-    feldBindungVor(rt, vars, feldPlan, feldWerte);
+    std::vector<FieldBinding> fieldPlan;
+    std::vector<double> fieldValues;
+    fieldBindingBefore(rt, vars, fieldPlan, fieldValues);
 
-    const std::string combined = init + '\n' + frame + '\n' + beat + songSchluessel() +
-                                 (hatLine ? '\x1f' + *m_nodeLine : std::string()) +
-                                 (hatWord ? '\x1e' + *m_nodeWord : std::string());
+    const std::string combined = init + '\n' + frame + '\n' + beat + songKey() +
+                                 (hasLine ? '\x1f' + *m_nodeLine : std::string()) +
+                                 (hasWord ? '\x1e' + *m_nodeWord : std::string());
     const bool fresh = (rt.paramHost == nullptr || rt.paramCompiled != combined);
     if (fresh)
     {
@@ -11937,9 +11937,9 @@ void MultiEffectVisualizer::runParamScript(LeafRuntime& rt, const char* prefix,
         rt.paramHost->setSource(Slot::Init, init);
         rt.paramHost->setSource(Slot::Frame, frame);
         rt.paramHost->setSource(Slot::Beat, beat);
-        setzeSong(*rt.paramHost);
-        if (hatLine) rt.paramHost->setSource(Slot::Line, *m_nodeLine);
-        if (hatWord) rt.paramHost->setSource(Slot::Word, *m_nodeWord);
+        setSong(*rt.paramHost);
+        if (hasLine) rt.paramHost->setSource(Slot::Line, *m_nodeLine);
+        if (hasWord) rt.paramHost->setSource(Slot::Word, *m_nodeWord);
         // Ein Uebersetzungsfehler darf NICHT still bleiben: bis S54 fragte
         // niemand `lastError()` ab, ein Skript mit Tippfehler verhielt sich
         // damit exakt wie ein leeres — die Probe mit absichtlichem Unsinn kam
@@ -11986,13 +11986,13 @@ void MultiEffectVisualizer::runParamScript(LeafRuntime& rt, const char* prefix,
     // (`m_nodeWord` bleibt leer), also auch keine Wort-Variablen und Ausloeser
     if (m_nodeLine != nullptr)
     {
-        engine.setNumber("line", static_cast<double>(m_lineNummer));
-        engine.setNumber("linecount", static_cast<double>(m_lineAnzahl));
+        engine.setNumber("line", static_cast<double>(m_lineNumber));
+        engine.setNumber("linecount", static_cast<double>(m_lineCount));
     }
     if (m_nodeWord != nullptr)
     {
-        engine.setNumber("word", static_cast<double>(m_wordNummer));  // S90
-        engine.setNumber("wordcount", static_cast<double>(m_wordAnzahl));
+        engine.setNumber("word", static_cast<double>(m_wordNumber));  // S90
+        engine.setNumber("wordcount", static_cast<double>(m_wordCount));
         // LB4: Ausgaben wie `nextgroup` am Host Switcher — vor jedem Lauf auf
         // 0, sonst rueckte ein einmal gesetzter Wert in jedem Frame weiter
         engine.setNumber("linetrigger", 0.0);
@@ -12000,30 +12000,30 @@ void MultiEffectVisualizer::runParamScript(LeafRuntime& rt, const char* prefix,
     }
 
     if (fresh && rt.paramHost->has(Slot::Init)) rt.paramHost->run(Slot::Init);
-    laufeSong(*rt.paramHost);
+    runSong(*rt.paramHost);
     // S89 (Auftrag Patrik): einmal je Zeilenwechsel, nach Song und vor Frame
     // S90 (Befund Patrik, Entscheid B1 a): beim Zeilenwechsel folgen die neu
     // rasternden Felder NUR dem, was das Feld Line selbst gesetzt hat — nicht
     // dem Frame-Feld, das danach laeuft. Dafuer festhalten, welche Variablen
     // Line veraendert hat und auf welchen Wert (feldBindungNach liest es).
-    m_lineWert.clear();
-    m_lineGeschrieben.clear();
+    m_lineValue.clear();
+    m_lineWritten.clear();
     // S90, LB3: dasselbe gilt fuer das Feld Word (einmal je Wortwechsel, nach
     // Line) — beide zusammen sind das Fenster, dessen Werte zaehlen.
-    const bool laeuftLine = m_frameLine && rt.paramHost->has(Slot::Line);
-    const bool laeuftWord = m_frameWord && rt.paramHost->has(Slot::Word);
-    if (laeuftLine || laeuftWord)
+    const bool runsLine = m_frameLine && rt.paramHost->has(Slot::Line);
+    const bool runsWord = m_frameWord && rt.paramHost->has(Slot::Word);
+    if (runsLine || runsWord)
     {
-        std::vector<double> vorher(vars.size());
-        for (std::size_t i = 0; i < vars.size(); ++i) vorher[i] = engine.number(vars[i].name);
-        if (laeuftLine) rt.paramHost->run(Slot::Line);
-        if (laeuftWord) rt.paramHost->run(Slot::Word);
-        m_lineWert.resize(vars.size());
-        m_lineGeschrieben.resize(vars.size());
+        std::vector<double> previous(vars.size());
+        for (std::size_t i = 0; i < vars.size(); ++i) previous[i] = engine.number(vars[i].name);
+        if (runsLine) rt.paramHost->run(Slot::Line);
+        if (runsWord) rt.paramHost->run(Slot::Word);
+        m_lineValue.resize(vars.size());
+        m_lineWritten.resize(vars.size());
         for (std::size_t i = 0; i < vars.size(); ++i)
         {
-            m_lineWert[i] = engine.number(vars[i].name);
-            m_lineGeschrieben[i] = m_lineWert[i] != vorher[i] ? 1 : 0;
+            m_lineValue[i] = engine.number(vars[i].name);
+            m_lineWritten[i] = m_lineValue[i] != previous[i] ? 1 : 0;
         }
     }
     if (rt.paramHost->has(Slot::Frame)) rt.paramHost->run(Slot::Frame);
@@ -12051,7 +12051,7 @@ void MultiEffectVisualizer::runParamScript(LeafRuntime& rt, const char* prefix,
         *v.value = engine.number(v.name);
         rt.paramState[v.name] = *v.value;
     }
-    feldBindungNach(rt, fresh, vars, feldPlan);
+    fieldBindingAfter(rt, fresh, vars, fieldPlan);
 }
 
 // =============================================================================
@@ -12060,29 +12060,29 @@ void MultiEffectVisualizer::runParamScript(LeafRuntime& rt, const char* prefix,
 
 namespace
 {
-namespace ft = lumi::multieffect::feldtabelle;
+namespace ft = lumi::multieffect::fieldtable;
 
 /// Eine Skriptvariable eines Tabellenfelds (ein Feld hat 1–3 davon plus Alias).
-struct FeldVorlage
+struct FieldTemplate
 {
-    const ft::Feld* feld;
-    int komponente;  ///< -1 = der Wert selbst, 0/1/2 = r/g/b einer Farbe
+    const ft::Field* field;
+    int component;  ///< -1 = der Wert selbst, 0/1/2 = r/g/b einer Farbe
     bool alias;      ///< Name ist der bisherige Alias (Skala feld->aliasSkala)
     std::string name;
 };
 
 /// Variablen je Knotentyp, einmal gebaut. Die Namen leben hier — ParamVar
 /// haelt nur `const char*`.
-const std::vector<FeldVorlage>& feldVorlagen(const ft::Typ& typ)
+const std::vector<FieldTemplate>& fieldTemplates(const ft::Type& type)
 {
-    static std::unordered_map<const ft::Typ*, std::vector<FeldVorlage>> cache;
-    auto it = cache.find(&typ);
+    static std::unordered_map<const ft::Type*, std::vector<FieldTemplate>> cache;
+    auto it = cache.find(&type);
     if (it != cache.end()) return it->second;
-    std::vector<FeldVorlage> out;
-    for (const ft::Feld& f : typ.felder)
+    std::vector<FieldTemplate> out;
+    for (const ft::Field& f : type.fields)
     {
         const std::string name(f.name);
-        if (f.art == ft::Art::Farbe)
+        if (f.art == ft::Art::Color)
         {
             out.push_back({&f, 0, false, name + "_r"});
             out.push_back({&f, 1, false, name + "_g"});
@@ -12094,37 +12094,37 @@ const std::vector<FeldVorlage>& feldVorlagen(const ft::Typ& typ)
             if (!f.alias.empty()) out.push_back({&f, -1, true, std::string(f.alias)});
         }
     }
-    return cache.emplace(&typ, std::move(out)).first->second;
+    return cache.emplace(&type, std::move(out)).first->second;
 }
 
-double farbKanal(double packed, int k)
+double colorChannel(double packed, int k)
 {
     const auto c = static_cast<uint32_t>(packed);
     return static_cast<double>((c >> (16 - 8 * k)) & 0xFF) / 255.0;
 }
 }  // namespace
 
-void MultiEffectVisualizer::setzeParamBeobachter(ParamBeobachter beobachter)
+void MultiEffectVisualizer::setParamObserver(ParamObserver observer)
 {
-    paramBeobachterFuerTest() = std::move(beobachter);
+    paramObserverForTest() = std::move(observer);
 }
 
-void MultiEffectVisualizer::feldBindungVor(LeafRuntime& /*rt*/, std::vector<ParamVar>& vars,
-                                           std::vector<FeldBindung>& plan,
-                                           std::vector<double>& werte) const
+void MultiEffectVisualizer::fieldBindingBefore(LeafRuntime& /*rt*/, std::vector<ParamVar>& vars,
+                                           std::vector<FieldBinding>& plan,
+                                           std::vector<double>& values) const
 {
-    if (m_gesteuerteKopie == nullptr) return;
-    const ft::Typ* typ = ft::typ(*m_gesteuerteKopie);
-    if (typ == nullptr) return;
-    const std::vector<FeldVorlage>& vorlagen = feldVorlagen(*typ);
+    if (m_controlledCopy == nullptr) return;
+    const ft::Type* type = ft::type(*m_controlledCopy);
+    if (type == nullptr) return;
+    const std::vector<FieldTemplate>& templates = fieldTemplates(*type);
     // VOR dem ersten push_back reservieren: ParamVar zeigt in diesen Vektor.
-    werte.reserve(vorlagen.size());
-    plan.reserve(vorlagen.size());
-    for (const FeldVorlage& v : vorlagen)
+    values.reserve(templates.size());
+    plan.reserve(templates.size());
+    for (const FieldTemplate& v : templates)
     {
-        const double basis = v.feld->lesen(*m_gesteuerteKopie);
-        const double start = v.komponente >= 0 ? farbKanal(basis, v.komponente)
-                             : v.alias           ? basis * v.feld->aliasSkala
+        const double basis = v.field->read(*m_controlledCopy);
+        const double start = v.component >= 0 ? colorChannel(basis, v.component)
+                             : v.alias           ? basis * v.field->aliasScale
                                                  : basis;
         std::size_t index = vars.size();
         for (std::size_t i = 0; i < vars.size(); ++i)
@@ -12137,19 +12137,19 @@ void MultiEffectVisualizer::feldBindungVor(LeafRuntime& /*rt*/, std::vector<Para
         }
         if (index == vars.size())
         {
-            werte.push_back(start);
-            vars.push_back({v.name.c_str(), &werte.back()});
+            values.push_back(start);
+            vars.push_back({v.name.c_str(), &values.back()});
         }
-        plan.push_back({v.feld, v.komponente, v.alias, index, start});
+        plan.push_back({v.field, v.component, v.alias, index, start});
     }
 }
 
-void MultiEffectVisualizer::feldBindungNach(LeafRuntime& rt, bool fresh,
+void MultiEffectVisualizer::fieldBindingAfter(LeafRuntime& rt, bool fresh,
                                             const std::vector<ParamVar>& vars,
-                                            const std::vector<FeldBindung>& plan)
+                                            const std::vector<FieldBinding>& plan)
 {
-    if (m_gesteuerteKopie == nullptr || plan.empty()) return;
-    EffectParams& kopie = *m_gesteuerteKopie;
+    if (m_controlledCopy == nullptr || plan.empty()) return;
+    EffectParams& copy = *m_controlledCopy;
     // Strukturfelder (E3, S84): Aenderungen wirken aus Init, Song und Beat —
     // nie aus dem Frame-Slot allein (sonst Neuaufbau je Frame). S89: dazu der
     // Zeilenwechsel des Lyrics-Knotens (Slot Line).
@@ -12158,59 +12158,59 @@ void MultiEffectVisualizer::feldBindungNach(LeafRuntime& rt, bool fresh,
     // Wert, den Line hinterliess, nicht der des Frame-Felds danach. Bis S89
     // war der ganze Frame frei: ein Frame-Feld, das sonst wirkungslos ist,
     // schlug einmal je Zeilenwechsel durch (sichtbar als kurzer Sprung).
-    const bool strukturFrei = fresh || m_frameBeat || m_frameSong;
-    const bool lineFrame = !strukturFrei && (m_frameLine || m_frameWord) && !m_lineWert.empty() &&
-                           m_lineWert.size() == vars.size();
-    std::vector<double> gesichert;
+    const bool structureFree = fresh || m_frameBeat || m_frameSong;
+    const bool lineFrame = !structureFree && (m_frameLine || m_frameWord) && !m_lineValue.empty() &&
+                           m_lineValue.size() == vars.size();
+    std::vector<double> savedValues;
 
     for (std::size_t i = 0; i < plan.size();)
     {
         // Die Eintraege eines Feldes stehen hintereinander (feldVorlagen).
-        std::size_t ende = i;
-        while (ende < plan.size() && plan[ende].feld == plan[i].feld) ++ende;
-        const ft::Feld& f = *plan[i].feld;
-        const double basis = f.lesen(kopie);
+        std::size_t end = i;
+        while (end < plan.size() && plan[end].field == plan[i].field) ++end;
+        const ft::Field& f = *plan[i].field;
+        const double basis = f.read(copy);
 
         // Strukturfeld im Frame eines Zeilenwechsels: mit den Werten rechnen,
         // die Line hinterliess (die Variablen danach wieder zuruecksetzen)
-        bool vonLine = false;
-        if (lineFrame && f.klasse == ft::Klasse::Struktur)
+        bool fromLine = false;
+        if (lineFrame && f.fieldClass == ft::FieldClass::Structure)
         {
-            for (std::size_t k = i; k < ende; ++k)
-                vonLine = vonLine || m_lineGeschrieben[plan[k].var] != 0;
-            if (vonLine)
+            for (std::size_t k = i; k < end; ++k)
+                fromLine = fromLine || m_lineWritten[plan[k].var] != 0;
+            if (fromLine)
             {
-                gesichert.clear();
-                for (std::size_t k = i; k < ende; ++k)
+                savedValues.clear();
+                for (std::size_t k = i; k < end; ++k)
                 {
-                    gesichert.push_back(*vars[plan[k].var].value);
-                    *vars[plan[k].var].value = m_lineWert[plan[k].var];
+                    savedValues.push_back(*vars[plan[k].var].value);
+                    *vars[plan[k].var].value = m_lineValue[plan[k].var];
                 }
             }
         }
 
-        double neu = basis;
-        if (f.art == ft::Art::Farbe)
+        double created = basis;
+        if (f.art == ft::Art::Color)
         {
             uint32_t packed = 0;
-            for (std::size_t k = i; k < ende; ++k)
+            for (std::size_t k = i; k < end; ++k)
             {
                 const double v = std::clamp(*vars[plan[k].var].value, 0.0, 1.0);
                 packed |= static_cast<uint32_t>(std::lround(v * 255.0))
-                          << (16 - 8 * plan[k].komponente);
+                          << (16 - 8 * plan[k].component);
             }
-            neu = static_cast<double>(packed);
+            created = static_cast<double>(packed);
         }
         else
         {
-            for (std::size_t k = i; k < ende; ++k)
+            for (std::size_t k = i; k < end; ++k)
             {
                 const double v = *vars[plan[k].var].value;
                 if (!plan[k].alias)
-                    neu = v;
+                    created = v;
                 else if (v != plan[k].start)  // bisheriger Name wurde beschrieben
                 {
-                    neu = v / f.aliasSkala;
+                    created = v / f.aliasScale;
                     break;
                 }
             }
@@ -12220,64 +12220,64 @@ void MultiEffectVisualizer::feldBindungNach(LeafRuntime& rt, bool fresh,
             // Liste das Panel zur Laufzeit baut, steht 0..0 in der Tabelle
             // (list.blendOut, hostgroup.curveIn …) — geklemmt wuerde daraus
             // immer 0, bei der Liste also „Ignore" = kein Bild (S86).
-            if ((f.art == ft::Art::Aufzaehlung || f.art == ft::Art::Schalter) &&
-                !std::isnan(f.lo) && !std::isnan(f.hi) && f.hi > f.lo && std::isfinite(neu))
-                neu = std::clamp(f.art == ft::Art::Schalter ? std::round(neu) : std::trunc(neu),
+            if ((f.art == ft::Art::Enumeration || f.art == ft::Art::Switch) &&
+                !std::isnan(f.lo) && !std::isnan(f.hi) && f.hi > f.lo && std::isfinite(created))
+                created = std::clamp(f.art == ft::Art::Switch ? std::round(created) : std::trunc(created),
                                  f.lo, f.hi);
         }
 
-        if (f.klasse == ft::Klasse::Struktur)
+        if (f.fieldClass == ft::FieldClass::Structure)
         {
-            const std::string schluessel(f.feld);
-            auto gemerkt = rt.strukturWert.find(schluessel);
-            if (gemerkt != rt.strukturWert.end() && gemerkt->second.basis != basis)
+            const std::string maskKey(f.field);
+            auto remembered = rt.structureValue.find(maskKey);
+            if (remembered != rt.structureValue.end() && remembered->second.basis != basis)
             {
-                rt.strukturWert.erase(gemerkt);  // Regler bewegt: der Regler gilt
-                gemerkt = rt.strukturWert.end();
+                rt.structureValue.erase(remembered);  // Regler bewegt: der Regler gilt
+                remembered = rt.structureValue.end();
             }
-            const double geltend =
-                gemerkt != rt.strukturWert.end() ? gemerkt->second.wert : basis;
-            if (neu != geltend)
+            const double effectiveValue =
+                remembered != rt.structureValue.end() ? remembered->second.value : basis;
+            if (created != effectiveValue)
             {
-                if (strukturFrei || vonLine)
+                if (structureFree || fromLine)
                 {
-                    rt.strukturWert[schluessel] = {neu, basis};
+                    rt.structureValue[maskKey] = {created, basis};
                 }
                 else
                 {
-                    if (rt.strukturGemeldet.insert(schluessel).second)
+                    if (rt.structureReported.insert(maskKey).second)
                     {
                         BasicLogger::logInfo(
-                            "MultiEffect: Feld '" + schluessel +
+                            "MultiEffect: Feld '" + maskKey +
                             "' baut bei Aenderung neu auf — es folgt dem Skript nur "
                             "aus Init, Song und Beat, nicht aus dem Frame-Slot (Block F, E3)");
                     }
-                    neu = geltend;
+                    created = effectiveValue;
                 }
             }
             // Hand-Bindung des Renderers auf den geltenden Wert ziehen — sonst
             // wirkte die Regel erst, wenn die Hand-Liste entfernt ist.
-            if (f.art != ft::Art::Farbe)
-                for (std::size_t k = i; k < ende; ++k)
-                    *vars[plan[k].var].value = plan[k].alias ? neu * f.aliasSkala : neu;
-            else if (vonLine)  // Farbkanaele: die Variablen des Frames zuruecklegen
-                for (std::size_t k = i; k < ende; ++k)
-                    *vars[plan[k].var].value = gesichert[k - i];
+            if (f.art != ft::Art::Color)
+                for (std::size_t k = i; k < end; ++k)
+                    *vars[plan[k].var].value = plan[k].alias ? created * f.aliasScale : created;
+            else if (fromLine)  // Farbkanaele: die Variablen des Frames zuruecklegen
+                for (std::size_t k = i; k < end; ++k)
+                    *vars[plan[k].var].value = savedValues[k - i];
         }
 
-        if (neu != basis) f.schreiben(kopie, neu);
-        i = ende;
+        if (created != basis) f.write(copy, created);
+        i = end;
     }
 }
 
 namespace
 {
 /// Startwert einer Tabellenvariable aus der Frame-Kopie (Farbkanal, Alias-Skala).
-double feldStart(const FeldVorlage& v, const lumi::multieffect::EffectParams& kopie)
+double fieldStart(const FieldTemplate& v, const lumi::multieffect::EffectParams& copy)
 {
-    const double basis = v.feld->lesen(kopie);
-    return v.komponente >= 0 ? farbKanal(basis, v.komponente)
-           : v.alias         ? basis * v.feld->aliasSkala
+    const double basis = v.field->read(copy);
+    return v.component >= 0 ? colorChannel(basis, v.component)
+           : v.alias         ? basis * v.field->aliasScale
                              : basis;
 }
 }  // namespace
@@ -12285,62 +12285,62 @@ double feldStart(const FeldVorlage& v, const lumi::multieffect::EffectParams& ko
 /// F2b (S85): hat sich der Reglerwert einer HAND-Bindung (Farbe eines eigenen
 /// Hosts) seit dem letzten Frame bewegt? Beim Start immer ja. Ersetzt den
 /// frueheren Neustart ueber den Kompilier-Schnappschuss.
-static bool reglerNeu(std::unordered_map<std::string, double>& seen, const std::string& key,
-                      double wert, bool fresh)
+static bool controlChanged(std::unordered_map<std::string, double>& seen, const std::string& key,
+                      double value, bool fresh)
 {
     const auto it = seen.find(key);
-    if (!fresh && it != seen.end() && it->second == wert) return false;
-    seen[key] = wert;
+    if (!fresh && it != seen.end() && it->second == value) return false;
+    seen[key] = value;
     return true;
 }
 
-void MultiEffectVisualizer::feldHostVor(LeafRuntime& rt,
+void MultiEffectVisualizer::fieldHostBefore(LeafRuntime& rt,
                                         lumi::scripting::LuaScriptEngine& engine, bool fresh,
                                         const std::set<std::string>& hand)
 {
-    if (m_gesteuerteKopie == nullptr) return;
-    const ft::Typ* typ = ft::typ(*m_gesteuerteKopie);
-    if (typ == nullptr) return;
-    for (const FeldVorlage& v : feldVorlagen(*typ))
+    if (m_controlledCopy == nullptr) return;
+    const ft::Type* type = ft::type(*m_controlledCopy);
+    if (type == nullptr) return;
+    for (const FieldTemplate& v : fieldTemplates(*type))
     {
-        if (hand.count(v.name) != 0 || ft::rendererEigen(typ->typKey, v.name)) continue;
-        const double start = feldStart(v, *m_gesteuerteKopie);
-        const auto seen = rt.feldHostSeen.find(v.name);
-        if (fresh || seen == rt.feldHostSeen.end() || seen->second != start)
+        if (hand.count(v.name) != 0 || ft::rendererOwned(type->typeKey, v.name)) continue;
+        const double start = fieldStart(v, *m_controlledCopy);
+        const auto seen = rt.fieldHostSeen.find(v.name);
+        if (fresh || seen == rt.fieldHostSeen.end() || seen->second != start)
         {
             engine.setNumber(v.name.c_str(), start);  // Start oder Regler bewegt
-            rt.feldHostSeen[v.name] = start;
+            rt.fieldHostSeen[v.name] = start;
         }
     }
 }
 
-void MultiEffectVisualizer::feldHostNach(LeafRuntime& rt,
+void MultiEffectVisualizer::fieldHostAfter(LeafRuntime& rt,
                                          lumi::scripting::LuaScriptEngine& engine, bool fresh,
-                                         const std::set<std::string>& ohne)
+                                         const std::set<std::string>& without)
 {
     // Auch die Hand-Farben kommen in die Kopie (wie bei F2 die verknuepften
     // Hand-Bindungen) — der Renderer nimmt sie weiter stufenlos aus FarbKopie.
     // Renderer-eigene Namen (ft::rendererEigen) bleiben aussen vor.
-    if (m_gesteuerteKopie == nullptr) return;
-    const ft::Typ* typ = ft::typ(*m_gesteuerteKopie);
-    if (typ == nullptr) return;
-    const std::vector<FeldVorlage>& vorlagen = feldVorlagen(*typ);
-    std::vector<double> werte;
+    if (m_controlledCopy == nullptr) return;
+    const ft::Type* type = ft::type(*m_controlledCopy);
+    if (type == nullptr) return;
+    const std::vector<FieldTemplate>& templates = fieldTemplates(*type);
+    std::vector<double> values;
     std::vector<ParamVar> vars;
-    std::vector<FeldBindung> plan;
+    std::vector<FieldBinding> plan;
     // VOR dem ersten push_back reservieren: ParamVar zeigt in `werte`.
-    werte.reserve(vorlagen.size());
-    vars.reserve(vorlagen.size());
-    plan.reserve(vorlagen.size());
-    for (const FeldVorlage& v : vorlagen)
+    values.reserve(templates.size());
+    vars.reserve(templates.size());
+    plan.reserve(templates.size());
+    for (const FieldTemplate& v : templates)
     {
-        if (ft::rendererEigen(typ->typKey, v.name) || ohne.count(v.name) != 0) continue;
-        werte.push_back(engine.number(v.name.c_str()));
-        vars.push_back({v.name.c_str(), &werte.back()});
-        plan.push_back({v.feld, v.komponente, v.alias, vars.size() - 1,
-                        feldStart(v, *m_gesteuerteKopie)});
+        if (ft::rendererOwned(type->typeKey, v.name) || without.count(v.name) != 0) continue;
+        values.push_back(engine.number(v.name.c_str()));
+        vars.push_back({v.name.c_str(), &values.back()});
+        plan.push_back({v.field, v.component, v.alias, vars.size() - 1,
+                        fieldStart(v, *m_controlledCopy)});
     }
-    feldBindungNach(rt, fresh, vars, plan);
+    fieldBindingAfter(rt, fresh, vars, plan);
     // Die Strukturregel kann einen Wert auf den geltenden zurueckziehen — der
     // Host rechnet dann von DIESEM Wert fort, nicht vom verworfenen.
     for (const ParamVar& v : vars) engine.setNumber(v.name, *v.value);
@@ -12350,136 +12350,136 @@ void MultiEffectVisualizer::feldHostNach(LeafRuntime& rt,
 // Block F, Stufe F4: Modulation ohne Formel (S85)
 // =============================================================================
 
-bool MultiEffectVisualizer::moduliert(const ChainNode& node)
+bool MultiEffectVisualizer::isModulated(const ChainNode& node)
 {
     if (!node.modsActive) return false;
-    for (const lumi::multieffect::FeldModulation& m : node.mods)
-        if (m.aktiv) return true;
+    for (const lumi::multieffect::FieldModulation& m : node.mods)
+        if (m.active) return true;
     return false;
 }
 
-double MultiEffectVisualizer::modQuellwert(const lumi::multieffect::FeldModulation& m,
-                                           ModZustand& z, uint64_t nodeId)
+double MultiEffectVisualizer::modSourceValue(const lumi::multieffect::FieldModulation& m,
+                                           ModState& z, uint64_t nodeId)
 {
-    using lumi::multieffect::ModQuelle;
+    using lumi::multieffect::ModSource;
     const double dt = static_cast<double>(m_deltaTime);
     // Glaettung als Zeitkonstante: 0 = sofort
-    const auto glaette = [&](double x) {
-        if (m.glaettung <= 0.0) return z.glatt = x;
-        z.glatt += (x - z.glatt) * (1.0 - std::exp(-dt / m.glaettung));
-        return z.glatt;
+    const auto smoothed = [&](double x) {
+        if (m.smoothing <= 0.0) return z.smooth = x;
+        z.smooth += (x - z.smooth) * (1.0 - std::exp(-dt / m.smoothing));
+        return z.smooth;
     };
-    const auto baender = [this] {
-        if (m_modBaenderGueltig) return;
+    const auto bands = [this] {
+        if (m_modBandsValid) return;
         computeAudioBands(getSpectrum(), m_modBass, m_modMid, m_modTreble);
-        m_modBaenderGueltig = true;
+        m_modBandsValid = true;
     };
-    switch (m.quelle)
+    switch (m.source)
     {
-    case ModQuelle::Bass:
-        baender();
-        return glaette(std::clamp(static_cast<double>(m_modBass), 0.0, 1.0));
-    case ModQuelle::Mid:
-        baender();
-        return glaette(std::clamp(static_cast<double>(m_modMid), 0.0, 1.0));
-    case ModQuelle::Treble:
-        baender();
-        return glaette(std::clamp(static_cast<double>(m_modTreble), 0.0, 1.0));
-    case ModQuelle::Pegel:
-        return glaette(std::clamp(static_cast<double>(m_audioLevel), 0.0, 1.0));
-    case ModQuelle::BeatHuelle:
+    case ModSource::Bass:
+        bands();
+        return smoothed(std::clamp(static_cast<double>(m_modBass), 0.0, 1.0));
+    case ModSource::Mid:
+        bands();
+        return smoothed(std::clamp(static_cast<double>(m_modMid), 0.0, 1.0));
+    case ModSource::Treble:
+        bands();
+        return smoothed(std::clamp(static_cast<double>(m_modTreble), 0.0, 1.0));
+    case ModSource::Level:
+        return smoothed(std::clamp(static_cast<double>(m_audioLevel), 0.0, 1.0));
+    case ModSource::BeatEnvelope:
         if (m_frameBeat)
-            z.huelle = 1.0;
+            z.envelope = 1.0;
         else
-            z.huelle = m.glaettung > 0.0 ? z.huelle * std::exp(-dt / m.glaettung) : 0.0;
-        return z.huelle;
+            z.envelope = m.smoothing > 0.0 ? z.envelope * std::exp(-dt / m.smoothing) : 0.0;
+        return z.envelope;
     default:
         break;
     }
     // LFOs: Phase 0..1 auf der Sim-Uhr (deterministisch), Wert -1..1
-    if (z.zufall == 0)
+    if (z.random == 0)
     {
         // Saat je Knoten und Feld: gleiches Preset -> gleiche Folge
         uint32_t h = 2166136261u ^ static_cast<uint32_t>(nodeId);
-        for (const char c : m.feld) h = (h ^ static_cast<unsigned char>(c)) * 16777619u;
-        z.zufall = h != 0 ? h : 1u;
-        z.halt = 0.0;
+        for (const char c : m.field) h = (h ^ static_cast<unsigned char>(c)) * 16777619u;
+        z.random = h != 0 ? h : 1u;
+        z.holdTime = 0.0;
     }
-    double vorher = z.phase;
-    bool neuePeriode = false;
+    double previous = z.phase;
+    bool newPeriod = false;
     if (m.rateBeats > 0.0)
     {
         // F4d (S86): eine Schwingung je `rateBeats` Beats, an die Beat-Uhr
         // gebunden — alle Beat-LFOs laufen phasengleich und beginnen auf dem Beat
-        const double lage = m_modBeatLage / m.rateBeats;
-        const double zyklus = std::floor(lage);
-        neuePeriode = zyklus != z.zyklus;
-        vorher = z.zyklus < 0.0 ? 0.0 : 1.0;  // erster Aufruf zieht einen Zufallswert
-        z.zyklus = zyklus;
-        z.phase = lage - zyklus;
+        const double placement = m_modBeatPhase / m.rateBeats;
+        const double cycle = std::floor(placement);
+        newPeriod = cycle != z.cycle;
+        previous = z.cycle < 0.0 ? 0.0 : 1.0;  // erster Aufruf zieht einen Zufallswert
+        z.cycle = cycle;
+        z.phase = placement - cycle;
     }
     else
     {
         z.phase += std::max(0.0, m.rateHz) * dt;
-        neuePeriode = z.phase >= 1.0;
+        newPeriod = z.phase >= 1.0;
         z.phase -= std::floor(z.phase);
     }
     const double p = z.phase;
-    switch (m.quelle)
+    switch (m.source)
     {
-    case ModQuelle::LfoSinus:
+    case ModSource::LfoSinus:
         return std::sin(2.0 * 3.14159265358979323846 * p);
-    case ModQuelle::LfoDreieck:
+    case ModSource::LfoTriangle:
         return p < 0.5 ? 4.0 * p - 1.0 : 3.0 - 4.0 * p;
-    case ModQuelle::LfoSaege:
+    case ModSource::LfoSawtooth:
         return 2.0 * p - 1.0;
-    case ModQuelle::LfoRechteck:
+    case ModSource::LfoSquare:
         return p < 0.5 ? 1.0 : -1.0;
-    case ModQuelle::LfoZufall:
-        if (neuePeriode || vorher == 0.0)
+    case ModSource::LfoRandom:
+        if (newPeriod || previous == 0.0)
         {
-            z.zufall ^= z.zufall << 13;
-            z.zufall ^= z.zufall >> 17;
-            z.zufall ^= z.zufall << 5;
-            z.halt = static_cast<double>(z.zufall) / 4294967295.0 * 2.0 - 1.0;
+            z.random ^= z.random << 13;
+            z.random ^= z.random >> 17;
+            z.random ^= z.random << 5;
+            z.holdTime = static_cast<double>(z.random) / 4294967295.0 * 2.0 - 1.0;
         }
-        return z.halt;
+        return z.holdTime;
     default:
         return 0.0;
     }
 }
 
-void MultiEffectVisualizer::wendeModulationAn(const ChainNode& node, EffectParams& kopie)
+void MultiEffectVisualizer::applyModulation(const ChainNode& node, EffectParams& copy)
 {
-    const ft::Typ* typ = ft::typ(kopie);
-    if (typ == nullptr) return;
-    auto& zustaende = m_modZustand[node.nodeId];
-    auto& werte = m_modWerte[node.nodeId];
-    werte.clear();
-    for (const lumi::multieffect::FeldModulation& m : node.mods)
+    const ft::Type* type = ft::type(copy);
+    if (type == nullptr) return;
+    auto& states = m_modState[node.nodeId];
+    auto& values = m_modValues[node.nodeId];
+    values.clear();
+    for (const lumi::multieffect::FieldModulation& m : node.mods)
     {
-        if (!m.aktiv) continue;
-        const ft::Feld* f = ft::feldNachJson(*typ, m.feld);
-        if (f == nullptr || !ft::modulierbar(*typ, *f)) continue;
-        const double quelle = modQuellwert(m, zustaende[m.feld], node.nodeId);
-        const double basis = f->lesen(kopie);
-        if (f->art == ft::Art::Farbe)
+        if (!m.active) continue;
+        const ft::Field* f = ft::fieldByJson(*type, m.field);
+        if (f == nullptr || !ft::canModulate(*type, *f)) continue;
+        const double source = modSourceValue(m, states[m.field], node.nodeId);
+        const double basis = f->read(copy);
+        if (f->art == ft::Art::Color)
         {
             // F4b (S86): Helligkeit/Farbton ueber HSV, Kanaele direkt; die
             // Kopie haelt 8 Bit je Kanal (wie der Regler)
             const auto packed = static_cast<uint32_t>(basis);
             QColor c(static_cast<int>((packed >> 16) & 0xFF),
                      static_cast<int>((packed >> 8) & 0xFF), static_cast<int>(packed & 0xFF));
-            const double d = m.tiefe * quelle;
+            const double d = m.depth * source;
             if (d == 0.0)  // der HSV-Rundweg darf den Reglerwert nicht anfassen
             {
-                werte[m.feld] = basis;
+                values[m.field] = basis;
                 continue;
             }
-            using lumi::multieffect::ModZiel;
-            switch (m.ziel)
+            using lumi::multieffect::ModTarget;
+            switch (m.target)
             {
-            case ModZiel::Farbton:
+            case ModTarget::Hue:
             {
                 float h = 0.0f, s = 0.0f, v = 0.0f;
                 c.getHsvF(&h, &s, &v);
@@ -12488,13 +12488,13 @@ void MultiEffectVisualizer::wendeModulationAn(const ChainNode& node, EffectParam
                 c = QColor::fromHsvF(static_cast<float>(hn), s, v);
                 break;
             }
-            case ModZiel::Rot:
+            case ModTarget::Red:
                 c.setRedF(static_cast<float>(std::clamp(c.redF() + d, 0.0, 1.0)));
                 break;
-            case ModZiel::Gruen:
+            case ModTarget::Green:
                 c.setGreenF(static_cast<float>(std::clamp(c.greenF() + d, 0.0, 1.0)));
                 break;
-            case ModZiel::Blau:
+            case ModTarget::Blue:
                 c.setBlueF(static_cast<float>(std::clamp(c.blueF() + d, 0.0, 1.0)));
                 break;
             default:  // Helligkeit (auch fuer `Wert` an einem Farbfeld)
@@ -12506,30 +12506,30 @@ void MultiEffectVisualizer::wendeModulationAn(const ChainNode& node, EffectParam
                 break;
             }
             }
-            const double neu = static_cast<double>((static_cast<uint32_t>(c.red()) << 16) |
+            const double created = static_cast<double>((static_cast<uint32_t>(c.red()) << 16) |
                                                    (static_cast<uint32_t>(c.green()) << 8) |
                                                    static_cast<uint32_t>(c.blue()));
-            f->schreiben(kopie, neu);
-            werte[m.feld] = neu;
+            f->write(copy, created);
+            values[m.field] = created;
             continue;
         }
         // Spanne (Entscheid 2a): Bereich des Felds; ohne Bereich der Betrag
         // des Reglerwerts (0 -> 1, sonst bewegte sich ein Feld auf 0 nie)
-        const bool bereich = !std::isnan(f->lo) && !std::isnan(f->hi) && f->hi > f->lo;
-        const double spanne = bereich ? f->hi - f->lo : (basis != 0.0 ? std::abs(basis) : 1.0);
-        double wert = basis + m.tiefe * quelle * spanne;
-        if (bereich) wert = std::clamp(wert, f->lo, f->hi);
-        f->schreiben(kopie, wert);  // Typpflege (Ganzzahl abgeschnitten, E6)
-        werte[m.feld] = f->lesen(kopie);
+        const bool range = !std::isnan(f->lo) && !std::isnan(f->hi) && f->hi > f->lo;
+        const double span = range ? f->hi - f->lo : (basis != 0.0 ? std::abs(basis) : 1.0);
+        double value = basis + m.depth * source * span;
+        if (range) value = std::clamp(value, f->lo, f->hi);
+        f->write(copy, value);  // Typpflege (Ganzzahl abgeschnitten, E6)
+        values[m.field] = f->read(copy);
     }
 }
 
-std::optional<double> MultiEffectVisualizer::modulierterWert(uint64_t nodeId,
-                                                              const std::string& feld) const
+std::optional<double> MultiEffectVisualizer::modulatedValue(uint64_t nodeId,
+                                                              const std::string& field) const
 {
-    const auto k = m_modWerte.find(nodeId);
-    if (k == m_modWerte.end()) return std::nullopt;
-    const auto w = k->second.find(feld);
+    const auto k = m_modValues.find(nodeId);
+    if (k == m_modValues.end()) return std::nullopt;
+    const auto w = k->second.find(field);
     if (w == k->second.end()) return std::nullopt;
     return w->second;
 }
@@ -12677,21 +12677,21 @@ void MultiEffectVisualizer::runColorClip(const ChainNode& node,
 
     // Strang D auf einer Frame-Kopie (s. runParamScript).
     double vDistance = params.distance;
-    FarbKopie clipFarbe(params.clipColor), outFarbe(params.outColor);
+    ColorCopy clipColor(params.clipColor), outColor(params.outColor);
     // Block F: Hand-Bindung bleibt fuer distance — der Renderer
     // liest stufenlos, das Feld ist ganzzahlig (Migration S85).
     runParamScript(rt, "colorclip", params.initCode, params.frameCode,
                    params.beatCode,
                    {{"distance", &vDistance},
-                    {"clipcolor_r", &clipFarbe.r},
-                    {"clipcolor_g", &clipFarbe.g},
-                    {"clipcolor_b", &clipFarbe.b},
-                    {"outcolor_r", &outFarbe.r},
-                    {"outcolor_g", &outFarbe.g},
-                    {"outcolor_b", &outFarbe.b}});
+                    {"clipcolor_r", &clipColor.r},
+                    {"clipcolor_g", &clipColor.g},
+                    {"clipcolor_b", &clipColor.b},
+                    {"outcolor_r", &outColor.r},
+                    {"outcolor_g", &outColor.g},
+                    {"outcolor_b", &outColor.b}});
 
-    const QVector3D clip = clipFarbe.vec();  // Strang D
-    const QVector3D outc = outFarbe.vec();
+    const QVector3D clip = clipColor.vec();  // Strang D
+    const QVector3D outc = outColor.vec();
     m_colorClipShader->bind();
     m_colorClipShader->setUniformValue("uMode", std::clamp(params.mode, 1, 3));
     m_colorClipShader->setUniformValue("uClip", clip);
@@ -12708,15 +12708,15 @@ void MultiEffectVisualizer::runUniqueTone(const ChainNode& node,
     LeafRuntime& rt = m_leafRuntimes[node.nodeId];
 
     // Strang D auf einer Frame-Kopie (s. runParamScript).
-    FarbKopie farbe(params.color);
+    ColorCopy colorCopy(params.color);
     runParamScript(rt, "uniquetone", params.initCode, params.frameCode,
                    params.beatCode,
-                   {{"color_r", &farbe.r},
-                    {"color_g", &farbe.g},
-                    {"color_b", &farbe.b}});
+                   {{"color_r", &colorCopy.r},
+                    {"color_g", &colorCopy.g},
+                    {"color_b", &colorCopy.b}});
 
     m_uniqueToneShader->bind();
-    m_uniqueToneShader->setUniformValue("uColor", farbe.vec());  // Strang D
+    m_uniqueToneShader->setUniformValue("uColor", colorCopy.vec());  // Strang D
     m_uniqueToneShader->setUniformValue("uInvert", params.invert ? 1 : 0);
     m_uniqueToneShader->setUniformValue(
         "uBlend", std::clamp(static_cast<int>(params.blend), 0, 2));  // Strang D
@@ -12731,7 +12731,7 @@ void MultiEffectVisualizer::runInterleave(const ChainNode& node,
 
     // Strang D auf einer Frame-Kopie (s. runParamScript).
     double vX = params.x, vY = params.y, vX2 = params.x2, vY2 = params.y2;
-    FarbKopie farbe(params.color);
+    ColorCopy colorCopy(params.color);
     // Block F: Hand-Bindung bleibt fuer x, y, x2, y2 — der Renderer
     // liest stufenlos, das Feld ist ganzzahlig (Migration S85).
     runParamScript(rt, "interleave", params.initCode, params.frameCode,
@@ -12740,9 +12740,9 @@ void MultiEffectVisualizer::runInterleave(const ChainNode& node,
                     {"y", &vY},
                     {"x2", &vX2},
                     {"y2", &vY2},
-                    {"color_r", &farbe.r},
-                    {"color_g", &farbe.g},
-                    {"color_b", &farbe.b}});
+                    {"color_r", &colorCopy.r},
+                    {"color_g", &colorCopy.g},
+                    {"color_b", &colorCopy.b}});
 
     if (!rt.interSeeded)
     {
@@ -12768,7 +12768,7 @@ void MultiEffectVisualizer::runInterleave(const ChainNode& node,
     m_interleaveShader->setUniformValue(
         "uSpacing", QPoint(std::max(0, static_cast<int>(rt.interCurX)),
                            std::max(0, static_cast<int>(rt.interCurY))));
-    m_interleaveShader->setUniformValue("uColor", farbe.vec());  // Strang D
+    m_interleaveShader->setUniformValue("uColor", colorCopy.vec());  // Strang D
     m_interleaveShader->setUniformValue("uBlend", std::clamp(params.blend, 0, 2));
     m_interleaveShader->release();
     transformPass(*m_interleaveShader);
@@ -12831,16 +12831,16 @@ void MultiEffectVisualizer::runConvolution(const ChainNode& node,
     // rechnet genau diese Pixel mit uProc = Pass-1-Ergebnis nach; alle
     // betroffenen Taps zeigen in die UNBETROFFENE Innenflaeche, deshalb
     // reichen exakt zwei Paesse.
-    int ersterEintrag = -1;
+    int firstEntry = -1;
     for (int i = 0; i < 49; ++i)
     {
         if (params.kernel[static_cast<std::size_t>(i)] != 0)
         {
-            ersterEintrag = i;
+            firstEntry = i;
             break;
         }
     }
-    const bool inPlace = ersterEintrag < 0 || ersterEintrag >= 24;
+    const bool inPlace = firstEntry < 0 || firstEntry >= 24;
     if (inPlace)
     {
         auto* f = QOpenGLContext::currentContext()->functions();
@@ -12943,18 +12943,18 @@ void MultiEffectVisualizer::runAddBorders(const ChainNode& node,
     LeafRuntime& rt = m_leafRuntimes[node.nodeId];
 
     // Strang D auf einer Frame-Kopie (s. runParamScript).
-    FarbKopie farbe(params.color);
+    ColorCopy colorCopy(params.color);
     runParamScript(rt, "addborders", params.initCode, params.frameCode,
                    params.beatCode,
-                   {{"color_r", &farbe.r},
-                    {"color_g", &farbe.g},
-                    {"color_b", &farbe.b}});
+                   {{"color_r", &colorCopy.r},
+                    {"color_g", &colorCopy.g},
+                    {"color_b", &colorCopy.b}});
 
     m_addBordersShader->bind();
     m_addBordersShader->setUniformValue("uRes",
                                         QVector2D(static_cast<float>(m_surfaceWidth),
                                                   static_cast<float>(m_surfaceHeight)));
-    m_addBordersShader->setUniformValue("uColor", farbe.vec());  // Strang D
+    m_addBordersShader->setUniformValue("uColor", colorCopy.vec());  // Strang D
     m_addBordersShader->setUniformValue("uSize",
                                         std::max(0, static_cast<int>(params.size)));
     m_addBordersShader->release();
@@ -12968,20 +12968,20 @@ void MultiEffectVisualizer::runJherikoGlobal(const ChainNode& node,
     const std::string combined = params.initCode + '\n' + params.frameCode + '\n' +
                                  params.beatCode;
     const bool fresh =
-        rt.jherikoHost == nullptr || rt.jherikoCompiled != combined + songSchluessel();
+        rt.jherikoHost == nullptr || rt.jherikoCompiled != combined + songKey();
     if (fresh)
     {
         rt.jherikoHost = std::make_unique<ScriptSlotHost>("jheriko", activeContext(),
                                                           ScriptSlotHost::Dialect::Avs);
         rt.jherikoHost->setSource(Slot::Init, params.initCode);
-        setzeSong(*rt.jherikoHost);
+        setSong(*rt.jherikoHost);
         rt.jherikoHost->setSource(Slot::Frame, params.frameCode);
         rt.jherikoHost->setSource(Slot::Beat, params.beatCode);
         rt.jherikoHost->compileAll();
-        rt.jherikoCompiled = combined + songSchluessel();
+        rt.jherikoCompiled = combined + songKey();
         rt.jherikoInited = false;
     }
-    feldHostVor(rt, rt.jherikoHost->engine(), fresh);  // Block F (F2b, S85)
+    fieldHostBefore(rt, rt.jherikoHost->engine(), fresh);  // Block F (F2b, S85)
     // load 0 none / 1 once / 2 code / 3 every-frame (file reload not imported —
     // here it only governs when Init re-runs).
     if ((!rt.jherikoInited || params.loadMode == 3) && rt.jherikoHost->has(Slot::Init))
@@ -12990,10 +12990,10 @@ void MultiEffectVisualizer::runJherikoGlobal(const ChainNode& node,
     }
     rt.jherikoInited = true;
     feedAudio(rt.jherikoHost->engine());
-    laufeSong(*rt.jherikoHost);
+    runSong(*rt.jherikoHost);
     if (rt.jherikoHost->has(Slot::Frame)) rt.jherikoHost->run(Slot::Frame);
     if (m_frameBeat && rt.jherikoHost->has(Slot::Beat)) rt.jherikoHost->run(Slot::Beat);
-    feldHostNach(rt, rt.jherikoHost->engine(), fresh);
+    fieldHostAfter(rt, rt.jherikoHost->engine(), fresh);
     // No visual output — globals are shared through the ScriptContext.
 }
 
@@ -13004,31 +13004,31 @@ void MultiEffectVisualizer::runDynamicDistanceModifier(
 
     const std::string combined = params.initCode + '\n' + params.frameCode + '\n' +
                                  params.beatCode + '\n' + params.pixelCode;
-    const bool fresh = rt.ddmHost == nullptr || rt.ddmCompiled != combined + songSchluessel();
+    const bool fresh = rt.ddmHost == nullptr || rt.ddmCompiled != combined + songKey();
     if (fresh)
     {
         rt.ddmHost = std::make_unique<ScriptSlotHost>("ddm", activeContext(),
                                                       ScriptSlotHost::Dialect::Avs);
         rt.ddmHost->setSource(Slot::Init, params.initCode);
-        setzeSong(*rt.ddmHost);
+        setSong(*rt.ddmHost);
         rt.ddmHost->setSource(Slot::Frame, params.frameCode);
         rt.ddmHost->setSource(Slot::Beat, params.beatCode);
         rt.ddmHost->setSource(Slot::Point, params.pixelCode);
         rt.ddmHost->compileAll();
-        rt.ddmCompiled = combined + songSchluessel();
+        rt.ddmCompiled = combined + songKey();
         rt.ddmHost->engine().setNumber("d", 0.0);
         rt.ddmHost->engine().setNumber("b", 0.0);
     }
-    feldHostVor(rt, rt.ddmHost->engine(), fresh);  // Block F (F2b, S85)
+    fieldHostBefore(rt, rt.ddmHost->engine(), fresh);  // Block F (F2b, S85)
     if (fresh) rt.ddmHost->run(Slot::Init);
 
     auto& engine = rt.ddmHost->engine();
     engine.setNumber("b", m_frameBeat ? 1.0 : 0.0);
     feedAudio(rt.ddmHost->engine());
-    laufeSong(*rt.ddmHost);
+    runSong(*rt.ddmHost);
     if (rt.ddmHost->has(Slot::Frame)) rt.ddmHost->run(Slot::Frame);
     if (m_frameBeat && rt.ddmHost->has(Slot::Beat)) rt.ddmHost->run(Slot::Beat);
-    feldHostNach(rt, rt.ddmHost->engine(), fresh);
+    fieldHostAfter(rt, rt.ddmHost->engine(), fresh);
 
     // 1-D distance LUT: input ring distance (0..1) -> output distance (0..1).
     std::array<float, 256> lut{};
@@ -13085,7 +13085,7 @@ void MultiEffectVisualizer::runMovingParticle(const ChainNode& node,
     // feste Werte pruefen, nicht was das Skript je Frame rechnet).
     double vSize = params.size, vSize2 = params.size2;
     double vMaxDist = params.maxDistance;
-    FarbKopie farbe(params.color);
+    ColorCopy colorCopy(params.color);
     // Block F: Hand-Bindung bleibt fuer size, size2, maxdistance — der Renderer
     // liest stufenlos, das Feld ist ganzzahlig (Migration S85).
     runParamScript(rt, "movingparticle", params.initCode, params.frameCode,
@@ -13093,9 +13093,9 @@ void MultiEffectVisualizer::runMovingParticle(const ChainNode& node,
                    {{"size", &vSize},
                     {"size2", &vSize2},
                     {"maxdistance", &vMaxDist},
-                    {"color_r", &farbe.r},
-                    {"color_g", &farbe.g},
-                    {"color_b", &farbe.b}});
+                    {"color_r", &colorCopy.r},
+                    {"color_g", &colorCopy.g},
+                    {"color_b", &colorCopy.b}});
     // Block F: die Kommazahl-Felder kommen ueber die Feldtabelle in `params`.
     const double vSpring = params.spring;
     const double vDamping = params.damping;
@@ -13147,7 +13147,7 @@ void MultiEffectVisualizer::runMovingParticle(const ChainNode& node,
     lumi::modules::SuperscopePoint pt;
     pt.x = std::clamp(rt.mpPx * scale / halfW, -1.0f, 1.0f);
     pt.y = std::clamp(-rt.mpPy * scale / halfH, -1.0f, 1.0f);  // AVS y is top-down
-    const QVector3D c = farbe.vec();  // Strang D
+    const QVector3D c = colorCopy.vec();  // Strang D
     pt.r = c.x();
     pt.g = c.y();
     pt.b = c.z();
@@ -13243,7 +13243,7 @@ void MultiEffectVisualizer::runWaterBump(const ChainNode& node,
         cb -= (dropY + radius - m_surfaceHeight + 1);
     const float dropLen = (1024.0f / static_cast<float>(radius)) *
                           (1024.0f / static_cast<float>(radius));
-    const auto setzeBlob = [&](QOpenGLShaderProgram& sh) {
+    const auto setBlob = [&](QOpenGLShaderProgram& sh) {
         sh.setUniformValue("uDrop", drop);
         // ivec2/ivec4 IMMER ueber glUniform*i setzen: QPoint laedt Qt als
         // FLOAT-vec2 (glUniform2fv) hoch — auf einem ivec2 ist das ein stiller
@@ -13275,7 +13275,7 @@ void MultiEffectVisualizer::runWaterBump(const ChainNode& node,
     f->glBindTexture(GL_TEXTURE_2D, rt.wbHeight[src]->texture());
     m_wbDispShader->setUniformValue("uH", 1);
     f->glActiveTexture(GL_TEXTURE0);
-    setzeBlob(*m_wbDispShader);
+    setBlob(*m_wbDispShader);
     m_wbDispShader->setUniformValue("uScale", static_cast<float>(vDisp));
     f->glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
     m_quadVao->release();
@@ -13291,7 +13291,7 @@ void MultiEffectVisualizer::runWaterBump(const ChainNode& node,
     f->glActiveTexture(GL_TEXTURE0);
     f->glBindTexture(GL_TEXTURE_2D, rt.wbHeight[src]->texture());
     m_wbPropShader->setUniformValue("uH", 0);
-    setzeBlob(*m_wbPropShader);
+    setBlob(*m_wbPropShader);
     m_wbPropShader->setUniformValue(
         "uDensity", std::clamp(static_cast<int>(params.density), 1, 30));
     f->glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
@@ -13505,32 +13505,32 @@ void MultiEffectVisualizer::runCamera3D(const ChainNode& node,
     // (erster Fall der dynamischen Modulparameter, Entwurf Modul 2). Block F
     // (F2b, S85): der Schnappschuss ist nur noch der Code — die Regler speist
     // feldHostVor ein, die Ergebnisse stehen danach in `params` (Frame-Kopie).
-    FarbKopie nebel(params.fogColor);
+    ColorCopy fog(params.fogColor);
 
     const bool scripted = !params.initCode.empty() || !params.frameCode.empty() ||
-                          !params.beatCode.empty() || hatSongCode();
+                          !params.beatCode.empty() || hasSongCode();
     if (scripted)
     {
         LeafRuntime& rt = m_leafRuntimes[node.nodeId];
         static const std::set<std::string> kHand = {"fogcolor_r", "fogcolor_g", "fogcolor_b"};
         const std::string snap = params.initCode + '\n' + params.frameCode + '\n' +
-                                 params.beatCode + songSchluessel();
+                                 params.beatCode + songKey();
         const bool fresh = rt.cam3dHost == nullptr || rt.cam3dCompiled != snap;
         if (fresh)
         {
             rt.cam3dHost = std::make_unique<ScriptSlotHost>("camera3d", activeContext(),
                                                             ScriptSlotHost::Dialect::Avs);
             rt.cam3dHost->setSource(Slot::Init, params.initCode);
-            setzeSong(*rt.cam3dHost);
+            setSong(*rt.cam3dHost);
             rt.cam3dHost->setSource(Slot::Frame, params.frameCode);
             rt.cam3dHost->setSource(Slot::Beat, params.beatCode);
             rt.cam3dHost->compileAll();
             rt.cam3dCompiled = snap;
         }
         auto& engine = rt.cam3dHost->engine();
-        feldHostVor(rt, engine, fresh, kHand);
-        if (reglerNeu(rt.feldHostSeen, "#fogcolor", params.fogColor, fresh))
-            setzeFarbe(engine, "fogcolor", nebel);  // stufenlos: Hand-Bindung
+        fieldHostBefore(rt, engine, fresh, kHand);
+        if (controlChanged(rt.fieldHostSeen, "#fogcolor", params.fogColor, fresh))
+            setColor(engine, "fogcolor", fog);  // stufenlos: Hand-Bindung
         if (fresh)
         {
             feedAudio(engine);  // S47-Regel: visdata muss den Erst-Lauf erreichen
@@ -13539,11 +13539,11 @@ void MultiEffectVisualizer::runCamera3D(const ChainNode& node,
         engine.setNumber("b", m_frameBeat ? 1.0 : 0.0);
         feedAudio(engine);
         // Slot-Ordnung Frame VOR Beat (S47-Konvention, r_sscope:272)
-        laufeSong(*rt.cam3dHost);
+        runSong(*rt.cam3dHost);
         if (rt.cam3dHost->has(Slot::Frame)) rt.cam3dHost->run(Slot::Frame);
         if (m_frameBeat && rt.cam3dHost->has(Slot::Beat)) rt.cam3dHost->run(Slot::Beat);
-        feldHostNach(rt, engine, fresh);
-        leseFarbe(engine, "fogcolor", nebel);
+        fieldHostAfter(rt, engine, fresh);
+        readColor(engine, "fogcolor", fog);
     }
     const double px = params.px, py = params.py, pz = params.pz;
     const double tx = params.tx, ty = params.ty, tz = params.tz;
@@ -13558,7 +13558,7 @@ void MultiEffectVisualizer::runCamera3D(const ChainNode& node,
     m_camera3d.rollDeg = static_cast<float>(roll);
     m_camera3d.fogStart = static_cast<float>(fogStart);
     m_camera3d.fogEnd = static_cast<float>(fogEnd);
-    m_camera3d.fogColor = nebel.vec();  // Skript-Kopie
+    m_camera3d.fogColor = fog.vec();  // Skript-Kopie
 }
 
 void MultiEffectVisualizer::runShape(const ChainNode& node, const ShapeParams& params)
@@ -13569,21 +13569,21 @@ void MultiEffectVisualizer::runShape(const ChainNode& node, const ShapeParams& p
     // EEL-Quartett (Entscheid V1 a, S121): ohne Code kein Host. Mit Code laeuft
     // der Knoten auf der Frame-Kopie — feldHostVor speist die Regler ein,
     // feldHostNach schreibt die Skriptwerte zurueck, sie stehen danach in `params`.
-    const bool hatCode = !params.initCode.empty() || !params.frameCode.empty() ||
-                         !params.beatCode.empty() || !params.pointCode.empty() || hatSongCode();
+    const bool hasCode = !params.initCode.empty() || !params.frameCode.empty() ||
+                         !params.beatCode.empty() || !params.pointCode.empty() || hasSongCode();
     lumi::scripting::LuaScriptEngine* engine = nullptr;
-    bool mitPunkt = false;
-    if (hatCode)
+    bool withPoint = false;
+    if (hasCode)
     {
         const std::string snap = params.initCode + '\n' + params.frameCode + '\n' +
-                                 params.beatCode + '\n' + params.pointCode + songSchluessel();
+                                 params.beatCode + '\n' + params.pointCode + songKey();
         const bool fresh = rt.shapeHost == nullptr || rt.shapeCompiled != snap;
         if (fresh)
         {
             rt.shapeHost = std::make_unique<ScriptSlotHost>("shape", activeContext(),
                                                             ScriptSlotHost::Dialect::Avs);
             rt.shapeHost->setSource(Slot::Init, params.initCode);
-            setzeSong(*rt.shapeHost);
+            setSong(*rt.shapeHost);
             rt.shapeHost->setSource(Slot::Frame, params.frameCode);
             rt.shapeHost->setSource(Slot::Beat, params.beatCode);
             rt.shapeHost->setSource(Slot::Point, params.pointCode);
@@ -13592,17 +13592,17 @@ void MultiEffectVisualizer::runShape(const ChainNode& node, const ShapeParams& p
             rt.shapeCompiled = snap;
         }
         engine = &rt.shapeHost->engine();
-        feldHostVor(rt, *engine, fresh);
+        fieldHostBefore(rt, *engine, fresh);
         engine->setNumber("b", m_frameBeat ? 1.0 : 0.0);
         engine->setNumber("w", m_surfaceWidth);
         engine->setNumber("h", m_surfaceHeight);
         feedAudio(*engine);
         if (fresh && rt.shapeHost->has(Slot::Init)) rt.shapeHost->run(Slot::Init);
-        laufeSong(*rt.shapeHost);
+        runSong(*rt.shapeHost);
         if (rt.shapeHost->has(Slot::Frame)) rt.shapeHost->run(Slot::Frame);
         if (m_frameBeat && rt.shapeHost->has(Slot::Beat)) rt.shapeHost->run(Slot::Beat);
-        feldHostNach(rt, *engine, fresh);
-        mitPunkt = rt.shapeHost->has(Slot::Point);
+        fieldHostAfter(rt, *engine, fresh);
+        withPoint = rt.shapeHost->has(Slot::Point);
     }
     else if (rt.shapeHost != nullptr)
     {
@@ -13613,159 +13613,159 @@ void MultiEffectVisualizer::runShape(const ChainNode& node, const ShapeParams& p
     // Die Zeichnung: einmal je Nennung gelesen und aufbereitet (auch ein
     // vergeblicher Versuch wird gemerkt — sonst laese jedes Bild die Platte).
     // Ist seither eine Form geschrieben worden (Edit shape), wird neu gelesen.
-    if (!rt.shapeGelesen || rt.shapeNennung != params.shape || rt.shapeFassung != lumi::shape::drawingVersion())
+    if (!rt.shapeRead || rt.shapeRef != params.shape || rt.shapeVersion != lumi::shape::drawingVersion())
     {
-        rt.shapeNennung = params.shape;
-        rt.shapeGelesen = true;
-        rt.shapeFassung = lumi::shape::drawingVersion();
-        lumi::shape::Drawing zeichnung;
-        rt.shapeForm = lumi::shape::getDrawing(QString::fromStdString(params.shape), zeichnung)
-                           ? lumi::shape::drawShape(zeichnung)
+        rt.shapeRef = params.shape;
+        rt.shapeRead = true;
+        rt.shapeVersion = lumi::shape::drawingVersion();
+        lumi::shape::Drawing drawing;
+        rt.shapeForm = lumi::shape::getDrawing(QString::fromStdString(params.shape), drawing)
+                           ? lumi::shape::drawShape(drawing)
                            : lumi::shape::DrawShape{};
     }
     if (rt.shapeForm.empty() || m_surfaceWidth <= 0 || m_surfaceHeight <= 0) return;
 
     // Die Regler — nach den Slots, also mit den Skriptwerten. Ein Skript kann
     // etwas hinterlassen, das keine Zahl ist: dann gilt der Wert daneben.
-    const auto zahl = [](float wert, double ersatz) {
-        return std::isfinite(wert) ? static_cast<double>(wert) : ersatz;
+    const auto number = [](float value, double fallback) {
+        return std::isfinite(value) ? static_cast<double>(value) : fallback;
     };
-    const double harmonische =
-        std::clamp(zahl(params.harmonics, 1.0), 1.0, static_cast<double>(lumi::shape::kHarmonicsMax));
-    const int punkte = std::clamp(params.points, 16, 4096);
+    const double harmonics =
+        std::clamp(number(params.harmonics, 1.0), 1.0, static_cast<double>(lumi::shape::kHarmonicsMax));
+    const int points = std::clamp(params.points, 16, 4096);
     // 100 % = die Zeichnung fuellt die kuerzere Seite; je Achse, damit ein Kreis rund bleibt
-    const double kurz = static_cast<double>(std::min(m_surfaceWidth, m_surfaceHeight));
-    const double mass = std::clamp(zahl(params.size, 0.0), 0.0, 400.0) / 100.0;
-    const double massX = mass * kurz / m_surfaceWidth;
-    const double massY = mass * kurz / m_surfaceHeight;
-    const double winkel = zahl(params.rotation, 0.0) * 3.14159265358979323846 / 180.0;
-    const double cosW = std::cos(winkel);
-    const double sinW = std::sin(winkel);
-    const double versatzX = zahl(params.xShift, 0.0) / 100.0 * 2.0;
-    const double versatzY = -zahl(params.yShift, 0.0) / 100.0 * 2.0;  // negativ = nach oben
-    const QVector3D eigen = FarbKopie(params.color).vec();
+    const double brief = static_cast<double>(std::min(m_surfaceWidth, m_surfaceHeight));
+    const double mass = std::clamp(number(params.size, 0.0), 0.0, 400.0) / 100.0;
+    const double massX = mass * brief / m_surfaceWidth;
+    const double massY = mass * brief / m_surfaceHeight;
+    const double angle = number(params.rotation, 0.0) * 3.14159265358979323846 / 180.0;
+    const double cosW = std::cos(angle);
+    const double sinW = std::sin(angle);
+    const double offsetX = number(params.xShift, 0.0) / 100.0 * 2.0;
+    const double offsetY = -number(params.yShift, 0.0) / 100.0 * 2.0;  // negativ = nach oben
+    const QVector3D own = ColorCopy(params.color).vec();
 
     using lumi::modules::SuperscopePoint;
     // Ein Punkt der Form (y nach oben) an seinen Platz im Bild: drehen, Groesse, Lage.
-    const auto imBild = [&](double fx, double fy, float r, float g, float b) {
+    const auto inImage = [&](double fx, double fy, float r, float g, float b) {
         SuperscopePoint p;
-        p.x = (fx * cosW - fy * sinW) * massX + versatzX;
-        p.y = (fx * sinW + fy * cosW) * massY + versatzY;
+        p.x = (fx * cosW - fy * sinW) * massX + offsetX;
+        p.y = (fx * sinW + fy * cosW) * massY + offsetY;
         p.r = r;
         p.g = g;
         p.b = b;
         return p;
     };
-    const auto trenner = [] {
+    const auto separator = [] {
         SuperscopePoint p;
         p.breakStrip = true;
         return p;
     };
     // `v` je Punkt: die Wellenform an der Stelle `i`, in voller Genauigkeit
-    const std::vector<float> wave = mitPunkt ? getWaveform() : std::vector<float>();
-    const auto welle = [&wave](double i01) {
+    const std::vector<float> wave = withPoint ? getWaveform() : std::vector<float>();
+    const auto waveform = [&wave](double i01) {
         if (wave.empty()) return 0.0;
-        const double lage = std::clamp(i01, 0.0, 1.0) * static_cast<double>(wave.size() - 1);
-        const auto i0 = static_cast<std::size_t>(lage);
+        const double placement = std::clamp(i01, 0.0, 1.0) * static_cast<double>(wave.size() - 1);
+        const auto i0 = static_cast<std::size_t>(placement);
         const std::size_t i1 = std::min(i0 + 1, wave.size() - 1);
-        const double teil = lage - static_cast<double>(i0);
-        return wave[i0] * (1.0 - teil) + wave[i1] * teil;
+        const double part = placement - static_cast<double>(i0);
+        return wave[i0] * (1.0 - part) + wave[i1] * part;
     };
 
-    const std::vector<std::size_t> plaetze = lumi::shape::addressedContours(rt.shapeForm, params.contour);
+    const std::vector<std::size_t> slotList = lumi::shape::addressedContours(rt.shapeForm, params.contour);
     // Im Feld Point heisst `contour` die Kontur, die gerade gezeichnet wird;
     // danach bekommt die Variable wieder, was Frame und Beat hinterlassen haben.
-    const double auswahl = mitPunkt ? engine->number("contour") : 0.0;
-    std::vector<SuperscopePoint> linie;
-    for (const std::size_t platz : plaetze)
+    const double selection = withPoint ? engine->number("contour") : 0.0;
+    std::vector<SuperscopePoint> line;
+    for (const std::size_t slot : slotList)
     {
-        lumi::shape::DrawContour& kontur = rt.shapeForm.contours[platz];
-        const std::vector<lumi::shape::Point>& umriss = lumi::shape::outlineOf(kontur, harmonische, punkte);
-        const float r0 = params.useOwnColor ? eigen.x() : kontur.red;
-        const float g0 = params.useOwnColor ? eigen.y() : kontur.green;
-        const float b0 = params.useOwnColor ? eigen.z() : kontur.blue;
-        if (!linie.empty()) linie.push_back(trenner());
-        const std::size_t anfang = linie.size();
-        for (int n = 0; n < punkte; ++n)
+        lumi::shape::DrawContour& contour = rt.shapeForm.contours[slot];
+        const std::vector<lumi::shape::Point>& outline = lumi::shape::outlineOf(contour, harmonics, points);
+        const float r0 = params.useOwnColor ? own.x() : contour.red;
+        const float g0 = params.useOwnColor ? own.y() : contour.green;
+        const float b0 = params.useOwnColor ? own.z() : contour.blue;
+        if (!line.empty()) line.push_back(separator());
+        const std::size_t start = line.size();
+        for (int n = 0; n < points; ++n)
         {
-            const lumi::shape::Point& f = umriss[static_cast<std::size_t>(n)];
-            if (!mitPunkt)
+            const lumi::shape::Point& f = outline[static_cast<std::size_t>(n)];
+            if (!withPoint)
             {
-                linie.push_back(imBild(f.real(), f.imag(), r0, g0, b0));
+                line.push_back(inImage(f.real(), f.imag(), r0, g0, b0));
                 continue;
             }
             // Im Skript zeigt y nach unten, wie bei SuperScope
-            const double i01 = static_cast<double>(n) / punkte;
+            const double i01 = static_cast<double>(n) / points;
             engine->setNumber("i", i01);
             engine->setNumber("x", f.real());
             engine->setNumber("y", -f.imag());
-            engine->setNumber("contour", kontur.id);
-            engine->setNumber("v", welle(i01));
+            engine->setNumber("contour", contour.id);
+            engine->setNumber("v", waveform(i01));
             engine->setNumber("red", r0);
             engine->setNumber("green", g0);
             engine->setNumber("blue", b0);
             engine->setNumber("skip", 0.0);
             rt.shapeHost->run(Slot::Point);
-            SuperscopePoint p = imBild(engine->number("x"), -engine->number("y"),
+            SuperscopePoint p = inImage(engine->number("x"), -engine->number("y"),
                                        static_cast<float>(engine->number("red")),
                                        static_cast<float>(engine->number("green")),
                                        static_cast<float>(engine->number("blue")));
             p.skip = engine->number("skip") > 0.5;
-            linie.push_back(p);
+            line.push_back(p);
         }
-        linie.push_back(linie[anfang]);  // der Zug ist geschlossen
+        line.push_back(line[start]);  // der Zug ist geschlossen
     }
-    if (mitPunkt) engine->setNumber("contour", auswahl);
+    if (withPoint) engine->setNumber("contour", selection);
 
     // Show circles: die Kreise und Arme, die die Form zeichnen — die gerechnete
     // Form, nicht die vom Feld Point verformte. Kreise gedaempft, Arme heller.
-    std::vector<SuperscopePoint> kreise;
+    std::vector<SuperscopePoint> circles;
     if (params.showCircles)
     {
-        rt.shapeUmlauf += zahl(params.speed, 0.0) * static_cast<double>(m_deltaTime);
-        rt.shapeUmlauf -= std::floor(rt.shapeUmlauf);
-        for (const std::size_t platz : plaetze)
+        rt.shapeRoundTrip += number(params.speed, 0.0) * static_cast<double>(m_deltaTime);
+        rt.shapeRoundTrip -= std::floor(rt.shapeRoundTrip);
+        for (const std::size_t slot : slotList)
         {
-            lumi::shape::DrawContour& kontur = rt.shapeForm.contours[platz];
-            const float r0 = params.useOwnColor ? eigen.x() : kontur.red;
-            const float g0 = params.useOwnColor ? eigen.y() : kontur.green;
-            const float b0 = params.useOwnColor ? eigen.z() : kontur.blue;
-            const lumi::shape::PhasorImage bild = lumi::shape::phasorImage(kontur, rt.shapeUmlauf, harmonische);
-            for (const lumi::shape::Circle& kreis : bild.circles)
+            lumi::shape::DrawContour& contour = rt.shapeForm.contours[slot];
+            const float r0 = params.useOwnColor ? own.x() : contour.red;
+            const float g0 = params.useOwnColor ? own.y() : contour.green;
+            const float b0 = params.useOwnColor ? own.z() : contour.blue;
+            const lumi::shape::PhasorImage image = lumi::shape::phasorImage(contour, rt.shapeRoundTrip, harmonics);
+            for (const lumi::shape::Circle& circle : image.circles)
             {
                 // ein Kreis unter einem halben Pixel ist nicht zu sehen
-                if (kreis.radius * mass * kurz < 1.0) continue;
-                const int stuecke = std::clamp(static_cast<int>(12.0 + 60.0 * kreis.radius), 12, 72);
-                if (!kreise.empty()) kreise.push_back(trenner());
-                for (int s = 0; s <= stuecke; ++s)
+                if (circle.radius * mass * brief < 1.0) continue;
+                const int pieces = std::clamp(static_cast<int>(12.0 + 60.0 * circle.radius), 12, 72);
+                if (!circles.empty()) circles.push_back(separator());
+                for (int s = 0; s <= pieces; ++s)
                 {
-                    const double a = 2.0 * 3.14159265358979323846 * s / stuecke;
-                    kreise.push_back(imBild(kreis.center.real() + kreis.radius * std::cos(a),
-                                            kreis.center.imag() + kreis.radius * std::sin(a),
+                    const double a = 2.0 * 3.14159265358979323846 * s / pieces;
+                    circles.push_back(inImage(circle.center.real() + circle.radius * std::cos(a),
+                                            circle.center.imag() + circle.radius * std::sin(a),
                                             r0 * 0.35f, g0 * 0.35f, b0 * 0.35f));
                 }
             }
-            if (!kreise.empty()) kreise.push_back(trenner());
-            for (const lumi::shape::Point& ort : bild.arms)
-                kreise.push_back(imBild(ort.real(), ort.imag(), r0 * 0.7f, g0 * 0.7f, b0 * 0.7f));
+            if (!circles.empty()) circles.push_back(separator());
+            for (const lumi::shape::Point& place : image.arms)
+                circles.push_back(inImage(place.real(), place.imag(), r0 * 0.7f, g0 * 0.7f, b0 * 0.7f));
         }
     }
 
     // Zeichnen wie SuperScope: ein Set Render Mode davor gewinnt bei Mischart und Breite.
-    const int mischart = m_renderMode.set ? m_renderMode.lineBlend : std::clamp(params.lineBlend, 0, 9);
-    applyLineBlend(mischart, m_renderMode.alpha);
+    const int mixMode = m_renderMode.set ? m_renderMode.lineBlend : std::clamp(params.lineBlend, 0, 9);
+    applyLineBlend(mixMode, m_renderMode.alpha);
     lumi::render::ScopeRenderer::Params rp;
     rp.mode = lumi::modules::SuperscopeRenderMode::Lines;
     rp.glowEnabled = false;
-    if (!kreise.empty())
+    if (!circles.empty())
     {
         rp.lineWidth = 1.0f;
-        m_scopeRenderer.draw(kreise, rp);
+        m_scopeRenderer.draw(circles, rp);
     }
     rp.lineWidth = (m_renderMode.set && m_renderMode.lineWidth > 0)
                        ? static_cast<float>(m_renderMode.lineWidth)
                        : std::clamp(params.lineWidth, 1.0f, 20.0f);
-    m_scopeRenderer.draw(linie, rp);
+    m_scopeRenderer.draw(line, rp);
     resetLineBlend();
 }
 
@@ -13775,21 +13775,21 @@ void MultiEffectVisualizer::runXyScope(const ChainNode& node, const XyScopeParam
     LeafRuntime& rt = m_leafRuntimes[node.nodeId];
 
     // EEL-Quartett (Entscheid V4 a, S121) — gebaut wie am Knoten Shape: ohne Code kein Host.
-    const bool hatCode = !params.initCode.empty() || !params.frameCode.empty() ||
-                         !params.beatCode.empty() || !params.pointCode.empty() || hatSongCode();
+    const bool hasCode = !params.initCode.empty() || !params.frameCode.empty() ||
+                         !params.beatCode.empty() || !params.pointCode.empty() || hasSongCode();
     lumi::scripting::LuaScriptEngine* engine = nullptr;
-    bool mitPunkt = false;
-    if (hatCode)
+    bool withPoint = false;
+    if (hasCode)
     {
         const std::string snap = params.initCode + '\n' + params.frameCode + '\n' +
-                                 params.beatCode + '\n' + params.pointCode + songSchluessel();
+                                 params.beatCode + '\n' + params.pointCode + songKey();
         const bool fresh = rt.xyHost == nullptr || rt.xyCompiled != snap;
         if (fresh)
         {
             rt.xyHost = std::make_unique<ScriptSlotHost>("xyscope", activeContext(),
                                                          ScriptSlotHost::Dialect::Avs);
             rt.xyHost->setSource(Slot::Init, params.initCode);
-            setzeSong(*rt.xyHost);
+            setSong(*rt.xyHost);
             rt.xyHost->setSource(Slot::Frame, params.frameCode);
             rt.xyHost->setSource(Slot::Beat, params.beatCode);
             rt.xyHost->setSource(Slot::Point, params.pointCode);
@@ -13798,17 +13798,17 @@ void MultiEffectVisualizer::runXyScope(const ChainNode& node, const XyScopeParam
             rt.xyCompiled = snap;
         }
         engine = &rt.xyHost->engine();
-        feldHostVor(rt, *engine, fresh);
+        fieldHostBefore(rt, *engine, fresh);
         engine->setNumber("b", m_frameBeat ? 1.0 : 0.0);
         engine->setNumber("w", m_surfaceWidth);
         engine->setNumber("h", m_surfaceHeight);
         feedAudio(*engine);
         if (fresh && rt.xyHost->has(Slot::Init)) rt.xyHost->run(Slot::Init);
-        laufeSong(*rt.xyHost);
+        runSong(*rt.xyHost);
         if (rt.xyHost->has(Slot::Frame)) rt.xyHost->run(Slot::Frame);
         if (m_frameBeat && rt.xyHost->has(Slot::Beat)) rt.xyHost->run(Slot::Beat);
-        feldHostNach(rt, *engine, fresh);
-        mitPunkt = rt.xyHost->has(Slot::Point);
+        fieldHostAfter(rt, *engine, fresh);
+        withPoint = rt.xyHost->has(Slot::Point);
     }
     else if (rt.xyHost != nullptr)
     {
@@ -13818,101 +13818,101 @@ void MultiEffectVisualizer::runXyScope(const ChainNode& node, const XyScopeParam
 
     // Die Farbe: eine aus der Tafel fuer die ganze Linie (wandert von Bild zu Bild durch die
     // Tafel, wie bei Simple Scope) — oder der Verlauf entlang der Linie.
-    const QVector3D tafelFarbe = colorToVec(cycleScopeColor(params.colors, rt.scopeColorPos));
-    const bool verlauf = params.colorSource == 1;
-    if (verlauf && (rt.xyVerlauf.empty() || rt.xyVerlaufName != params.gradientPreset))
+    const QVector3D tableColor = colorToVec(cycleScopeColor(params.colors, rt.scopeColorPos));
+    const bool contour = params.colorSource == 1;
+    if (contour && (rt.xyGradient.empty() || rt.xyGradientName != params.gradientPreset))
     {
-        lumi::modules::ColorGradientModule quelle;
-        quelle.loadPreset(params.gradientPreset);
-        rt.xyVerlauf.resize(256);
-        for (std::size_t n = 0; n < rt.xyVerlauf.size(); ++n)
+        lumi::modules::ColorGradientModule source;
+        source.loadPreset(params.gradientPreset);
+        rt.xyGradient.resize(256);
+        for (std::size_t n = 0; n < rt.xyGradient.size(); ++n)
         {
-            const auto farbe = quelle.sample(static_cast<float>(n) / 255.0f);
-            rt.xyVerlauf[n] = QVector3D(farbe[0], farbe[1], farbe[2]);
+            const auto colorCopy = source.sample(static_cast<float>(n) / 255.0f);
+            rt.xyGradient[n] = QVector3D(colorCopy[0], colorCopy[1], colorCopy[2]);
         }
-        rt.xyVerlaufName = params.gradientPreset;
+        rt.xyGradientName = params.gradientPreset;
     }
 
     // Links gegen rechts, in voller Genauigkeit (nicht die auf 8 Bit gerundeten Werte der Skripte)
     // Ohne Ton: Stille — der Knoten laeuft trotzdem (ein Punkt in der Mitte, das Skript rechnet).
-    static const std::vector<float> kStille(512, 0.0f);
-    std::vector<float> links = getWaveformChannel(0);
-    std::vector<float> rechts = getWaveformChannel(1);
-    if (std::min(links.size(), rechts.size()) < 2)
+    static const std::vector<float> kSilence(512, 0.0f);
+    std::vector<float> left = getWaveformChannel(0);
+    std::vector<float> right = getWaveformChannel(1);
+    if (std::min(left.size(), right.size()) < 2)
     {
-        links = kStille;
-        rechts = kStille;
+        left = kSilence;
+        right = kSilence;
     }
-    const std::size_t werte = std::min(links.size(), rechts.size());
+    const std::size_t values = std::min(left.size(), right.size());
 
-    const auto zahl = [](float wert, double ersatz) {
-        return std::isfinite(wert) ? static_cast<double>(wert) : ersatz;
+    const auto number = [](float value, double fallback) {
+        return std::isfinite(value) ? static_cast<double>(value) : fallback;
     };
-    const double gain = std::clamp(zahl(params.gain, 1.0), 0.0, 16.0);
+    const double gain = std::clamp(number(params.gain, 1.0), 0.0, 16.0);
     // 100 % = Vollausschlag fuellt die kuerzere Seite; je Achse, damit ein Kreis rund bleibt
-    const double kurz = static_cast<double>(std::min(m_surfaceWidth, m_surfaceHeight));
-    const double mass = std::clamp(zahl(params.size, 0.0), 0.0, 400.0) / 100.0;
-    const double massX = mass * kurz / m_surfaceWidth;
-    const double massY = mass * kurz / m_surfaceHeight;
-    const double versatzX = zahl(params.xShift, 0.0) / 100.0 * 2.0;
-    const double versatzY = -zahl(params.yShift, 0.0) / 100.0 * 2.0;  // negativ = nach oben
+    const double brief = static_cast<double>(std::min(m_surfaceWidth, m_surfaceHeight));
+    const double mass = std::clamp(number(params.size, 0.0), 0.0, 400.0) / 100.0;
+    const double massX = mass * brief / m_surfaceWidth;
+    const double massY = mass * brief / m_surfaceHeight;
+    const double offsetX = number(params.xShift, 0.0) / 100.0 * 2.0;
+    const double offsetY = -number(params.yShift, 0.0) / 100.0 * 2.0;  // negativ = nach oben
     // Rotate 45°: ein Mono-Ton (links = rechts) steht senkrecht, wie bei einem Goniometer
-    const double kWurzelHalb = 0.70710678118654752;
+    const double kSqrtHalf = 0.70710678118654752;
 
-    std::vector<lumi::modules::SuperscopePoint> punkte;
-    punkte.reserve(werte);
-    for (std::size_t n = 0; n < werte; ++n)
+    std::vector<lumi::modules::SuperscopePoint> points;
+    points.reserve(values);
+    for (std::size_t n = 0; n < values; ++n)
     {
-        const double i01 = static_cast<double>(n) / static_cast<double>(werte - 1);
-        double x = static_cast<double>(links[n]) * gain;
-        double y = static_cast<double>(rechts[n]) * gain;  // rechts zeigt nach oben
-        QVector3D farbe = tafelFarbe;
-        if (verlauf) farbe = rt.xyVerlauf[std::min<std::size_t>(255, static_cast<std::size_t>(i01 * 255.0 + 0.5))];
+        const double i01 = static_cast<double>(n) / static_cast<double>(values - 1);
+        double x = static_cast<double>(left[n]) * gain;
+        double y = static_cast<double>(right[n]) * gain;  // rechts zeigt nach oben
+        QVector3D colorCopy = tableColor;
+        if (contour) colorCopy = rt.xyGradient[std::min<std::size_t>(255, static_cast<std::size_t>(i01 * 255.0 + 0.5))];
         bool skip = false;
-        if (mitPunkt)
+        if (withPoint)
         {
             engine->setNumber("i", i01);
             engine->setNumber("x", x);
             engine->setNumber("y", y);
-            engine->setNumber("red", farbe.x());
-            engine->setNumber("green", farbe.y());
-            engine->setNumber("blue", farbe.z());
+            engine->setNumber("red", colorCopy.x());
+            engine->setNumber("green", colorCopy.y());
+            engine->setNumber("blue", colorCopy.z());
             engine->setNumber("skip", 0.0);
             rt.xyHost->run(Slot::Point);
             x = engine->number("x");
             y = engine->number("y");
-            farbe = QVector3D(static_cast<float>(engine->number("red")), static_cast<float>(engine->number("green")),
+            colorCopy = QVector3D(static_cast<float>(engine->number("red")), static_cast<float>(engine->number("green")),
                               static_cast<float>(engine->number("blue")));
             skip = engine->number("skip") > 0.5;
         }
         if (params.rotate45)
         {
-            const double gedrehtX = (x - y) * kWurzelHalb;
-            y = (x + y) * kWurzelHalb;
-            x = gedrehtX;
+            const double rotatedX = (x - y) * kSqrtHalf;
+            y = (x + y) * kSqrtHalf;
+            x = rotatedX;
         }
         lumi::modules::SuperscopePoint p;
-        p.x = x * massX + versatzX;
-        p.y = y * massY + versatzY;
-        p.r = farbe.x();
-        p.g = farbe.y();
-        p.b = farbe.z();
+        p.x = x * massX + offsetX;
+        p.y = y * massY + offsetY;
+        p.r = colorCopy.x();
+        p.g = colorCopy.y();
+        p.b = colorCopy.z();
         p.skip = skip;
-        punkte.push_back(p);
+        points.push_back(p);
     }
 
     // Zeichnen wie SuperScope: ein Set Render Mode davor gewinnt bei Mischart und Breite.
-    const int mischart = m_renderMode.set ? m_renderMode.lineBlend : std::clamp(params.lineBlend, 0, 9);
-    applyLineBlend(mischart, m_renderMode.alpha);
+    const int mixMode = m_renderMode.set ? m_renderMode.lineBlend : std::clamp(params.lineBlend, 0, 9);
+    applyLineBlend(mixMode, m_renderMode.alpha);
     lumi::render::ScopeRenderer::Params rp;
-    const float breite = (m_renderMode.set && m_renderMode.lineWidth > 0) ? static_cast<float>(m_renderMode.lineWidth)
+    const float imageWidth = (m_renderMode.set && m_renderMode.lineWidth > 0) ? static_cast<float>(m_renderMode.lineWidth)
                                                                           : std::clamp(params.lineWidth, 1.0f, 20.0f);
     rp.mode = params.drawMode == 1 ? lumi::modules::SuperscopeRenderMode::Dots
                                    : lumi::modules::SuperscopeRenderMode::Lines;
-    rp.lineWidth = breite;
-    rp.dotSize = breite;
+    rp.lineWidth = imageWidth;
+    rp.dotSize = imageWidth;
     rp.glowEnabled = false;
-    m_scopeRenderer.draw(punkte, rp);
+    m_scopeRenderer.draw(points, rp);
     resetLineBlend();
 }
 
@@ -13926,14 +13926,14 @@ void MultiEffectVisualizer::runSuperScope3D(const ChainNode& node,
     // Code; die Regler speist feldHostVor ein (alle Tabellenfelder, `n` als
     // Alias von pointCount), die Ergebnisse stehen danach in `params`.
     const std::string snap = params.initCode + '\n' + params.frameCode + '\n' +
-                             params.beatCode + '\n' + params.pointCode + songSchluessel();
+                             params.beatCode + '\n' + params.pointCode + songKey();
     const bool fresh = rt.scope3dHost == nullptr || rt.scope3dCompiled != snap;
     if (fresh)
     {
         rt.scope3dHost = std::make_unique<ScriptSlotHost>(
             "superscope3d", activeContext(), ScriptSlotHost::Dialect::Avs);
         rt.scope3dHost->setSource(Slot::Init, params.initCode);
-        setzeSong(*rt.scope3dHost);
+        setSong(*rt.scope3dHost);
         rt.scope3dHost->setSource(Slot::Frame, params.frameCode);
         rt.scope3dHost->setSource(Slot::Beat, params.beatCode);
         rt.scope3dHost->setSource(Slot::Point, params.pointCode);
@@ -13941,7 +13941,7 @@ void MultiEffectVisualizer::runSuperScope3D(const ChainNode& node,
         rt.scope3dCompiled = snap;
     }
     auto& engine = rt.scope3dHost->engine();
-    feldHostVor(rt, engine, fresh);  // `size` je Punkt: ft::rendererEigen
+    fieldHostBefore(rt, engine, fresh);  // `size` je Punkt: ft::rendererEigen
     if (fresh)
     {
         feedAudio(engine);  // S47-Regel: visdata muss den Erst-Lauf erreichen
@@ -13952,10 +13952,10 @@ void MultiEffectVisualizer::runSuperScope3D(const ChainNode& node,
     engine.setNumber("h", m_surfaceHeight);
     feedAudio(engine);
     // Slot-Ordnung Frame VOR Beat (S47-Konvention)
-    laufeSong(*rt.scope3dHost);
+    runSong(*rt.scope3dHost);
     if (rt.scope3dHost->has(Slot::Frame)) rt.scope3dHost->run(Slot::Frame);
     if (m_frameBeat && rt.scope3dHost->has(Slot::Beat)) rt.scope3dHost->run(Slot::Beat);
-    feldHostNach(rt, engine, fresh);
+    fieldHostAfter(rt, engine, fresh);
     const double dynFalloff = params.falloff;
     // Mit Code steht das Skript-`n` in der Frame-Kopie, ohne Code gilt der Regler
     const int n = std::clamp(params.pointCount, 1, 4096);
@@ -14148,11 +14148,11 @@ void MultiEffectVisualizer::runTerrain3D(const ChainNode& node,
     float ringsF = params.ringAmp;
     float relaxF = params.relax;
     float flattenF = params.flatten;
-    FarbKopie netzFarbe(params.meshColor), tiefFarbe(params.colorLow),
-        hochFarbe(params.colorHigh);
+    ColorCopy meshColor(params.meshColor), lowColor(params.colorLow),
+        highColor(params.colorHigh);
     const bool scripted = !params.initCode.empty() || !params.frameCode.empty() ||
                           !params.beatCode.empty() || !params.pointCode.empty() ||
-                          hatSongCode();
+                          hasSongCode();
     bool pointColors = false;
     if (scripted)
     {
@@ -14165,14 +14165,14 @@ void MultiEffectVisualizer::runTerrain3D(const ChainNode& node,
             "colorlow_b",  "colorhigh_r", "colorhigh_g", "colorhigh_b"};
         const std::string snap = params.initCode + '\n' + params.frameCode + '\n' +
                                  params.beatCode + '\n' + params.pointCode + "\n#" +
-                                 std::to_string(res) + songSchluessel();
+                                 std::to_string(res) + songKey();
         const bool fresh = rt.terrainHost == nullptr || rt.terrainCompiled != snap;
         if (fresh)
         {
             rt.terrainHost = std::make_unique<ScriptSlotHost>(
                 "terrain3d", activeContext(), ScriptSlotHost::Dialect::Avs);
             rt.terrainHost->setSource(Slot::Init, params.initCode);
-            setzeSong(*rt.terrainHost);
+            setSong(*rt.terrainHost);
             rt.terrainHost->setSource(Slot::Frame, params.frameCode);
             rt.terrainHost->setSource(Slot::Beat, params.beatCode);
             rt.terrainHost->setSource(Slot::Point, params.pointCode);
@@ -14183,13 +14183,13 @@ void MultiEffectVisualizer::runTerrain3D(const ChainNode& node,
             engine.setNumber("n", cells);
         }
         auto& engine = rt.terrainHost->engine();
-        feldHostVor(rt, engine, fresh, kHand);  // res/resolution: ft::rendererEigen
-        if (reglerNeu(rt.feldHostSeen, "#meshcolor", params.meshColor, fresh))
-            setzeFarbe(engine, "meshcolor", netzFarbe);  // stufenlos: Hand-Bindung
-        if (reglerNeu(rt.feldHostSeen, "#colorlow", params.colorLow, fresh))
-            setzeFarbe(engine, "colorlow", tiefFarbe);
-        if (reglerNeu(rt.feldHostSeen, "#colorhigh", params.colorHigh, fresh))
-            setzeFarbe(engine, "colorhigh", hochFarbe);
+        fieldHostBefore(rt, engine, fresh, kHand);  // res/resolution: ft::rendererEigen
+        if (controlChanged(rt.fieldHostSeen, "#meshcolor", params.meshColor, fresh))
+            setColor(engine, "meshcolor", meshColor);  // stufenlos: Hand-Bindung
+        if (controlChanged(rt.fieldHostSeen, "#colorlow", params.colorLow, fresh))
+            setColor(engine, "colorlow", lowColor);
+        if (controlChanged(rt.fieldHostSeen, "#colorhigh", params.colorHigh, fresh))
+            setColor(engine, "colorhigh", highColor);
         if (fresh)
         {
             feedAudio(engine);  // S47-Regel: visdata vor dem Erst-Lauf
@@ -14208,11 +14208,11 @@ void MultiEffectVisualizer::runTerrain3D(const ChainNode& node,
                 engine.setMegabufValue(i, rt.terrainH[static_cast<std::size_t>(i)]);
         }
         // Slot-Ordnung Frame VOR Beat (S47-Konvention)
-        laufeSong(*rt.terrainHost);
+        runSong(*rt.terrainHost);
         if (rt.terrainHost->has(Slot::Frame)) rt.terrainHost->run(Slot::Frame);
         if (m_frameBeat && rt.terrainHost->has(Slot::Beat))
             rt.terrainHost->run(Slot::Beat);
-        feldHostNach(rt, engine, fresh);
+        fieldHostAfter(rt, engine, fresh);
         if (wantsBuf)
         {
             for (int i = 0; i < cells; ++i)
@@ -14222,9 +14222,9 @@ void MultiEffectVisualizer::runTerrain3D(const ChainNode& node,
         ringsF = std::clamp(params.ringAmp, 0.0f, 10.0f);
         relaxF = std::clamp(params.relax, 0.0f, 1.0f);
         flattenF = std::clamp(params.flatten, 0.0f, 1.0f);
-        leseFarbe(engine, "meshcolor", netzFarbe);
-        leseFarbe(engine, "colorlow", tiefFarbe);
-        leseFarbe(engine, "colorhigh", hochFarbe);
+        readColor(engine, "meshcolor", meshColor);
+        readColor(engine, "colorlow", lowColor);
+        readColor(engine, "colorhigh", highColor);
         pointColors = rt.terrainHost->has(Slot::Point);
     }
     // Block F (F2b): die Kommazahl-Felder aus der Frame-Kopie
@@ -14339,7 +14339,7 @@ void MultiEffectVisualizer::runTerrain3D(const ChainNode& node,
         m_terrain3dShader->bind();
         m_terrain3dShader->setUniformValue("uVp", vp);
         m_terrain3dShader->setUniformValue("uCamPos", cam.pos);
-        m_terrain3dShader->setUniformValue("uColor", netzFarbe.vec());  // Skript-Kopie
+        m_terrain3dShader->setUniformValue("uColor", meshColor.vec());  // Skript-Kopie
         m_terrain3dShader->setUniformValue("uFogStart", cam.fogStart);
         m_terrain3dShader->setUniformValue("uFogEnd", cam.fogEnd);
         m_terrain3dShader->setUniformValue("uFogColor", cam.fogColor);
@@ -14362,8 +14362,8 @@ void MultiEffectVisualizer::runTerrain3D(const ChainNode& node,
         f->glDepthMask(GL_FALSE);
         const float projX = proj(0, 0);
         const float projY = proj(1, 1);
-        const QVector3D cLow = tiefFarbe.vec();  // Skript-Kopie
-        const QVector3D cHigh = hochFarbe.vec();
+        const QVector3D cLow = lowColor.vec();  // Skript-Kopie
+        const QVector3D cHigh = highColor.vec();
         const float hRange = std::max(0.05f, static_cast<float>(dynBaseAmp) * 2.0f);
         lumi::scripting::LuaScriptEngine* pointEngine =
             pointColors ? &rt.terrainHost->engine() : nullptr;
@@ -14459,14 +14459,14 @@ void MultiEffectVisualizer::runGlowOrbs(const ChainNode& node,
     // speist feldHostVor ein (alle Tabellenfelder, `n` als Alias von
     // orbCount), die Ergebnisse stehen danach in `params`.
     const std::string snap = params.initCode + '\n' + params.frameCode + '\n' +
-                             params.beatCode + '\n' + params.pointCode + songSchluessel();
+                             params.beatCode + '\n' + params.pointCode + songKey();
     const bool fresh = rt.orbsHost == nullptr || rt.orbsCompiled != snap;
     if (fresh)
     {
         rt.orbsHost = std::make_unique<ScriptSlotHost>("glowOrbs", activeContext(),
                                                        ScriptSlotHost::Dialect::Avs);
         rt.orbsHost->setSource(Slot::Init, params.initCode);
-        setzeSong(*rt.orbsHost);
+        setSong(*rt.orbsHost);
         rt.orbsHost->setSource(Slot::Frame, params.frameCode);
         rt.orbsHost->setSource(Slot::Beat, params.beatCode);
         rt.orbsHost->setSource(Slot::Point, params.pointCode);
@@ -14474,7 +14474,7 @@ void MultiEffectVisualizer::runGlowOrbs(const ChainNode& node,
         rt.orbsCompiled = snap;
     }
     auto& engine = rt.orbsHost->engine();
-    feldHostVor(rt, engine, fresh);
+    fieldHostBefore(rt, engine, fresh);
     if (fresh)
     {
         feedAudio(engine);  // S47-Regel: visdata vor dem Erst-Lauf
@@ -14483,10 +14483,10 @@ void MultiEffectVisualizer::runGlowOrbs(const ChainNode& node,
     engine.setNumber("b", m_frameBeat ? 1.0 : 0.0);
     feedAudio(engine);
     // Slot-Ordnung Frame VOR Beat (S47-Konvention)
-    laufeSong(*rt.orbsHost);
+    runSong(*rt.orbsHost);
     if (rt.orbsHost->has(Slot::Frame)) rt.orbsHost->run(Slot::Frame);
     if (m_frameBeat && rt.orbsHost->has(Slot::Beat)) rt.orbsHost->run(Slot::Beat);
-    feldHostNach(rt, engine, fresh);
+    fieldHostAfter(rt, engine, fresh);
     const double dynHaloScale = params.haloScale;
     const double dynHaloIntensity = params.haloIntensity;
     const double dynFalloff = params.falloff;
@@ -14651,19 +14651,19 @@ void MultiEffectVisualizer::runStarfield(const ChainNode& node,
 
     // Strang D auf einer Frame-Kopie (s. runParamScript).
     double vStars = params.maxStars;
-    FarbKopie farbe(params.color);
+    ColorCopy colorCopy(params.color);
     // Block F: Hand-Bindung bleibt fuer maxstars — der Renderer
     // liest stufenlos, das Feld ist ganzzahlig (Migration S85).
     runParamScript(rt, "starfield", params.initCode, params.frameCode,
                    params.beatCode,
                    {{"maxstars", &vStars},
-                    {"color_r", &farbe.r},
-                    {"color_g", &farbe.g},
-                    {"color_b", &farbe.b}});
+                    {"color_r", &colorCopy.r},
+                    {"color_g", &colorCopy.g},
+                    {"color_b", &colorCopy.b}});
     // Block F: die Kommazahl-Felder kommen ueber die Feldtabelle in `params`.
     const double vWarp = params.warpSpeed;
     const double vBeatSpeed = params.beatSpeed;
-    const uint32_t sternFarbe = farbe.packed();  // Strang D
+    const uint32_t starColor = colorCopy.packed();  // Strang D
 
     if (params.onBeat && m_frameBeat)
     {
@@ -14700,10 +14700,10 @@ void MultiEffectVisualizer::runStarfield(const ChainNode& node,
         st.y = rnd.nextRand() % std::max(1, h) - yOff;
         st.z = 255.0f;  // Zoff
     };
-    const int colR = static_cast<int>((sternFarbe >> 16) & 0xFF);
-    const int colG = static_cast<int>((sternFarbe >> 8) & 0xFF);
-    const int colB = static_cast<int>(sternFarbe & 0xFF);
-    const bool tinted = (sternFarbe & 0xFFFFFF) != 0xFFFFFF;
+    const int colR = static_cast<int>((starColor >> 16) & 0xFF);
+    const int colG = static_cast<int>((starColor >> 8) & 0xFF);
+    const int colB = static_cast<int>(starColor & 0xFF);
+    const bool tinted = (starColor & 0xFFFFFF) != 0xFFFFFF;
 
     std::vector<lumi::modules::SuperscopePoint> points;
     points.reserve(rt.stars.size());
@@ -15032,12 +15032,12 @@ void MultiEffectVisualizer::runTimescope(const ChainNode& node,
     if (m_surfaceWidth <= 0) return;
 
     // Strang D auf einer Frame-Kopie (s. runParamScript).
-    FarbKopie farbe(params.color);
+    ColorCopy colorCopy(params.color);
     runParamScript(rt, "timescope", params.initCode, params.frameCode,
                    params.beatCode,
-                   {{"color_r", &farbe.r},
-                    {"color_g", &farbe.g},
-                    {"color_b", &farbe.b}});
+                   {{"color_r", &colorCopy.r},
+                    {"color_g", &colorCopy.g},
+                    {"color_b", &colorCopy.b}});
     const int blend = static_cast<int>(params.blend);  // Strang D
 
     rt.timescopeX = (rt.timescopeX + 1) % m_surfaceWidth;
@@ -15111,7 +15111,7 @@ void MultiEffectVisualizer::runTimescope(const ChainNode& node,
     f->glActiveTexture(GL_TEXTURE0);
     f->glBindTexture(GL_TEXTURE_2D, m_specTex);
     m_timescopeShader->setUniformValue("uSpec", 0);
-    m_timescopeShader->setUniformValue("uColor", farbe.vec());  // Strang D
+    m_timescopeShader->setUniformValue("uColor", colorCopy.vec());  // Strang D
     m_timescopeShader->setUniformValue("uBands",
                                        static_cast<float>(std::clamp(
                                            static_cast<int>(params.bands), 1, 576)));
@@ -15193,12 +15193,12 @@ void MultiEffectVisualizer::runDotGrid(const ChainNode& node, const DotGridParam
     const uint32_t c1 = params.colors[static_cast<size_t>(p0)];
     const uint32_t c2 = params.colors[
         static_cast<size_t>(p0 + 1 < nc ? p0 + 1 : 0)];
-    auto misch = [&](int shift) {
+    auto mix = [&](int shift) {
         const int a = static_cast<int>((c1 >> shift) & 0xFF);
         const int b = static_cast<int>((c2 >> shift) & 0xFF);
         return static_cast<float>((a * (63 - cr) + b * cr) / 64) / 255.0f;
     };
-    const QVector3D col(misch(16), misch(8), misch(0));
+    const QVector3D col(mix(16), mix(8), mix(0));
 
     // Position: `xp`/`yp` sind 8.8-FESTKOMMA-Ganzzahlen, und der Rasterversatz
     // ist `(xp>>8) % spacing` — also ein GANZER Pixel (r_dotgrid.cpp:88-94).
@@ -15470,8 +15470,8 @@ void MultiEffectVisualizer::runDotFountain(const ChainNode& node,
     uint32_t colorTab[64];
     avsInitColorTab(params.colors, colorTab);
 
-    auto at = [&rt](int stufe, int p) -> FountainP& {
-        return rt.fountain[static_cast<std::size_t>(stufe) * kDiv + p];
+    auto at = [&rt](int velocityLevel, int p) -> FountainP& {
+        return rt.fountain[static_cast<std::size_t>(velocityLevel) * kDiv + p];
     };
 
     // Die Stufe 0 VOR dem Schieben — die Referenz sichert sie in `pb` und liest
@@ -15804,13 +15804,13 @@ void MultiEffectVisualizer::runFractal2D(const ChainNode& node,
     // --- Gradient palette LUT (256x1), rebuilt only when the preset changes.
     if (rt.fracLut == 0 || rt.fracLutSnapshot != params.gradientPreset)
     {
-        lumi::modules::ColorGradientModule grad;
-        grad.loadPreset(params.gradientPreset);
+        lumi::modules::ColorGradientModule degree;
+        degree.loadPreset(params.gradientPreset);
         std::array<unsigned char, 768> px{};
         for (int i = 0; i < 256; ++i)
         {
             const lumi::modules::Color4f col =
-                grad.sample(static_cast<float>(i) / 255.0f);
+                degree.sample(static_cast<float>(i) / 255.0f);
             px[static_cast<size_t>(i) * 3 + 0] =
                 static_cast<unsigned char>(std::clamp(col[0], 0.0f, 1.0f) * 255.0f);
             px[static_cast<size_t>(i) * 3 + 1] =
@@ -15846,12 +15846,12 @@ void MultiEffectVisualizer::runFractal2D(const ChainNode& node,
 
     // Farbpalette als Skriptvariablen (Block C, S79)
     float palScale = params.colorScale, palCycle = params.colorCycle;
-    FarbKopie innen(params.insideColor);
+    ColorCopy inner(params.insideColor);
     // Block D (S79): weitere Felder als Skriptvariablen (Frame-Kopien)
     double dynMaxIter = params.maxIter;
     double dynEscapeR = params.escapeR;
     const bool scripted = !params.initCode.empty() || !params.frameCode.empty() ||
-                          !params.beatCode.empty() || hatSongCode();
+                          !params.beatCode.empty() || hasSongCode();
     if (scripted)
     {
         // Block F (F2b, S85): der Schnappschuss ist nur noch der Code. Die
@@ -15863,22 +15863,22 @@ void MultiEffectVisualizer::runFractal2D(const ChainNode& node,
         static const std::set<std::string> kHand = {"insidecolor_r", "insidecolor_g",
                                                     "insidecolor_b"};
         const std::string snap = params.initCode + '\n' + params.frameCode + '\n' +
-                                 params.beatCode + songSchluessel();
+                                 params.beatCode + songKey();
         const bool fresh = rt.fracHost == nullptr || rt.fracCompiled != snap;
         if (fresh)
         {
             rt.fracHost = std::make_unique<ScriptSlotHost>("fractal2d", activeContext(),
                                                            ScriptSlotHost::Dialect::Avs);
             rt.fracHost->setSource(Slot::Init, params.initCode);
-            setzeSong(*rt.fracHost);
+            setSong(*rt.fracHost);
             rt.fracHost->setSource(Slot::Frame, params.frameCode);
             rt.fracHost->setSource(Slot::Beat, params.beatCode);
             rt.fracHost->compileAll();
         }
         auto& e = rt.fracHost->engine();
-        feldHostVor(rt, e, fresh, kHand);
-        if (reglerNeu(rt.feldHostSeen, "#insidecolor", params.insideColor, fresh))
-            setzeFarbe(e, "insidecolor", innen);  // Farbe stufenlos: Hand-Bindung
+        fieldHostBefore(rt, e, fresh, kHand);
+        if (controlChanged(rt.fieldHostSeen, "#insidecolor", params.insideColor, fresh))
+            setColor(e, "insidecolor", inner);  // Farbe stufenlos: Hand-Bindung
         if (fresh)
         {
             rt.fracHost->run(Slot::Init);
@@ -15888,10 +15888,10 @@ void MultiEffectVisualizer::runFractal2D(const ChainNode& node,
         feedAudio(e);
         // Die Phase ist Laufzeitzustand: je Frame hinein und wieder heraus.
         e.setNumber("colorphase", rt.fracColorPhase);
-        laufeSong(*rt.fracHost);
+        runSong(*rt.fracHost);
         if (rt.fracHost->has(Slot::Frame)) rt.fracHost->run(Slot::Frame);
         if (m_frameBeat && rt.fracHost->has(Slot::Beat)) rt.fracHost->run(Slot::Beat);
-        feldHostNach(rt, e, fresh);
+        fieldHostAfter(rt, e, fresh);
 
         // Die Felder stehen jetzt in der Frame-Kopie (`params`).
         cx = params.centerX;
@@ -15906,7 +15906,7 @@ void MultiEffectVisualizer::runFractal2D(const ChainNode& node,
         dynMaxIter = params.maxIter;
         dynEscapeR = params.escapeR;
         rt.fracColorPhase = static_cast<float>(e.number("colorphase"));
-        leseFarbe(e, "insidecolor", innen);
+        readColor(e, "insidecolor", inner);
     }
     else
     {
@@ -15936,7 +15936,7 @@ void MultiEffectVisualizer::runFractal2D(const ChainNode& node,
     m_fractal2DShader->setUniformValue("uSmooth", params.smooth);
     m_fractal2DShader->setUniformValue("uColorScale", palScale);
     m_fractal2DShader->setUniformValue("uColorPhase", rt.fracColorPhase);
-    m_fractal2DShader->setUniformValue("uInside", innen.vec());
+    m_fractal2DShader->setUniformValue("uInside", inner.vec());
     m_fractal2DShader->setUniformValue("uBlend", std::clamp(params.blend, 0, 2));
     // Bei diesem Knoten ist `blend = 2` die BENANNTE Betriebsart „50/50" — das
     // Gewicht ist hier also fest, anders als beim Fractal Zoomer.
@@ -15959,13 +15959,13 @@ void MultiEffectVisualizer::runDomainWarp(const ChainNode& node,
     // --- Gradient palette LUT (256x1), rebuilt only when the preset changes.
     if (rt.fracLut == 0 || rt.fracLutSnapshot != params.gradientPreset)
     {
-        lumi::modules::ColorGradientModule grad;
-        grad.loadPreset(params.gradientPreset);
+        lumi::modules::ColorGradientModule degree;
+        degree.loadPreset(params.gradientPreset);
         std::array<unsigned char, 768> px{};
         for (int i = 0; i < 256; ++i)
         {
             const lumi::modules::Color4f col =
-                grad.sample(static_cast<float>(i) / 255.0f);
+                degree.sample(static_cast<float>(i) / 255.0f);
             px[static_cast<size_t>(i) * 3 + 0] =
                 static_cast<unsigned char>(std::clamp(col[0], 0.0f, 1.0f) * 255.0f);
             px[static_cast<size_t>(i) * 3 + 1] =
@@ -16005,27 +16005,27 @@ void MultiEffectVisualizer::runDomainWarp(const ChainNode& node,
     double dynGain = params.gain;
     double dynOctaves = params.octaves;
     const bool scripted = !params.initCode.empty() || !params.frameCode.empty() ||
-                          !params.beatCode.empty() || hatSongCode();
+                          !params.beatCode.empty() || hasSongCode();
     if (scripted)
     {
         // Block F (F2b, S85): Schnappschuss nur noch der Code; die Regler
         // speist feldHostVor ein, alle Tabellenfelder sind Skriptvariablen.
         static const std::set<std::string> kHand;
         const std::string snap = params.initCode + '\n' + params.frameCode + '\n' +
-                                 params.beatCode + songSchluessel();
+                                 params.beatCode + songKey();
         const bool fresh = rt.fracHost == nullptr || rt.fracCompiled != snap;
         if (fresh)
         {
             rt.fracHost = std::make_unique<ScriptSlotHost>("domainwarp", activeContext(),
                                                            ScriptSlotHost::Dialect::Avs);
             rt.fracHost->setSource(Slot::Init, params.initCode);
-            setzeSong(*rt.fracHost);
+            setSong(*rt.fracHost);
             rt.fracHost->setSource(Slot::Frame, params.frameCode);
             rt.fracHost->setSource(Slot::Beat, params.beatCode);
             rt.fracHost->compileAll();
         }
         auto& e = rt.fracHost->engine();
-        feldHostVor(rt, e, fresh, kHand);
+        fieldHostBefore(rt, e, fresh, kHand);
         if (fresh)
         {
             rt.fracHost->run(Slot::Init);
@@ -16035,10 +16035,10 @@ void MultiEffectVisualizer::runDomainWarp(const ChainNode& node,
         feedAudio(rt.fracHost->engine());
         // Die Phase ist Laufzeitzustand: je Frame hinein und wieder heraus.
         e.setNumber("colorphase", rt.fracColorPhase);
-        laufeSong(*rt.fracHost);
+        runSong(*rt.fracHost);
         if (rt.fracHost->has(Slot::Frame)) rt.fracHost->run(Slot::Frame);
         if (m_frameBeat && rt.fracHost->has(Slot::Beat)) rt.fracHost->run(Slot::Beat);
-        feldHostNach(rt, e, fresh);
+        fieldHostAfter(rt, e, fresh);
         dynWarpScale = params.warpScale;
         dynLacunarity = params.lacunarity;
         dynGain = params.gain;
@@ -16111,11 +16111,11 @@ void computeAudioBands(const std::vector<float>& spec, float& bass, float& mid,
 /// Bake a gradient preset into a 256-entry CPU colour table (point-cloud colouring).
 void buildCpuGradientLut(const std::string& preset, std::array<QVector3D, 256>& out)
 {
-    lumi::modules::ColorGradientModule grad;
-    grad.loadPreset(preset);
+    lumi::modules::ColorGradientModule degree;
+    degree.loadPreset(preset);
     for (int i = 0; i < 256; ++i)
     {
-        const lumi::modules::Color4f c = grad.sample(static_cast<float>(i) / 255.0f);
+        const lumi::modules::Color4f c = degree.sample(static_cast<float>(i) / 255.0f);
         out[static_cast<size_t>(i)] = QVector3D(c[0], c[1], c[2]);
     }
 }
@@ -16125,12 +16125,12 @@ void MultiEffectVisualizer::ensureFractalLut(LeafRuntime& rt, const std::string&
 {
     if (rt.fracLut != 0 && rt.fracLutSnapshot == preset) return;
     auto* f = QOpenGLContext::currentContext()->functions();
-    lumi::modules::ColorGradientModule grad;
-    grad.loadPreset(preset);
+    lumi::modules::ColorGradientModule degree;
+    degree.loadPreset(preset);
     std::array<unsigned char, 768> px{};
     for (int i = 0; i < 256; ++i)
     {
-        const lumi::modules::Color4f col = grad.sample(static_cast<float>(i) / 255.0f);
+        const lumi::modules::Color4f col = degree.sample(static_cast<float>(i) / 255.0f);
         px[static_cast<size_t>(i) * 3 + 0] =
             static_cast<unsigned char>(std::clamp(col[0], 0.0f, 1.0f) * 255.0f);
         px[static_cast<size_t>(i) * 3 + 1] =
@@ -16230,7 +16230,7 @@ void MultiEffectVisualizer::runFractal3D(const ChainNode& node,
     float power = params.power, scale = params.scale, fold = params.fold;
     // Farbpalette als Skriptvariablen (Block C, S79)
     float palScale = params.colorScale, palCycle = params.colorCycle;
-    FarbKopie hinter(params.background);
+    ColorCopy behind(params.background);
     // Block D (S79): weitere Felder als Skriptvariablen (Frame-Kopien)
     double dynFov = params.fov;
     double dynJuliaX = params.juliaX;
@@ -16241,29 +16241,29 @@ void MultiEffectVisualizer::runFractal3D(const ChainNode& node,
     double dynLightPitch = params.lightPitch;
     double dynAmbient = params.ambient;
     const bool scripted = !params.initCode.empty() || !params.frameCode.empty() ||
-                          !params.beatCode.empty() || hatSongCode();
+                          !params.beatCode.empty() || hasSongCode();
     if (scripted)
     {
         // Block F (F2b, S85): Schnappschuss nur noch der Code; die Regler
         // speist feldHostVor ein, alle Tabellenfelder sind Skriptvariablen.
         static const std::set<std::string> kHand = {"background_r", "background_g", "background_b"};
         const std::string snap = params.initCode + '\n' + params.frameCode + '\n' +
-                                 params.beatCode + songSchluessel();
+                                 params.beatCode + songKey();
         const bool fresh = rt.fracHost == nullptr || rt.fracCompiled != snap;
         if (fresh)
         {
             rt.fracHost = std::make_unique<ScriptSlotHost>("fractal3d", activeContext(),
                                                            ScriptSlotHost::Dialect::Avs);
             rt.fracHost->setSource(Slot::Init, params.initCode);
-            setzeSong(*rt.fracHost);
+            setSong(*rt.fracHost);
             rt.fracHost->setSource(Slot::Frame, params.frameCode);
             rt.fracHost->setSource(Slot::Beat, params.beatCode);
             rt.fracHost->compileAll();
         }
         auto& e = rt.fracHost->engine();
-        feldHostVor(rt, e, fresh, kHand);
-        if (reglerNeu(rt.feldHostSeen, "#background", params.background, fresh))
-            setzeFarbe(e, "background", hinter);  // stufenlos: Hand-Bindung
+        fieldHostBefore(rt, e, fresh, kHand);
+        if (controlChanged(rt.fieldHostSeen, "#background", params.background, fresh))
+            setColor(e, "background", behind);  // stufenlos: Hand-Bindung
         if (fresh)
         {
             rt.fracHost->run(Slot::Init);
@@ -16272,10 +16272,10 @@ void MultiEffectVisualizer::runFractal3D(const ChainNode& node,
         feedAudio(rt.fracHost->engine());
         // Die Phase ist Laufzeitzustand: je Frame hinein und wieder heraus.
         e.setNumber("colorphase", rt.fracColorPhase);
-        laufeSong(*rt.fracHost);
+        runSong(*rt.fracHost);
         if (rt.fracHost->has(Slot::Frame)) rt.fracHost->run(Slot::Frame);
         if (m_frameBeat && rt.fracHost->has(Slot::Beat)) rt.fracHost->run(Slot::Beat);
-        feldHostNach(rt, e, fresh);
+        fieldHostAfter(rt, e, fresh);
         dynFov = params.fov;
         dynJuliaX = params.juliaX;
         dynJuliaY = params.juliaY;
@@ -16294,7 +16294,7 @@ void MultiEffectVisualizer::runFractal3D(const ChainNode& node,
         palCycle = params.colorCycle;
         rt.fracColorPhase =
             static_cast<float>(rt.fracHost->engine().number("colorphase"));
-        leseFarbe(rt.fracHost->engine(), "background", hinter);
+        readColor(rt.fracHost->engine(), "background", behind);
     }
     else
     {
@@ -16335,7 +16335,7 @@ void MultiEffectVisualizer::runFractal3D(const ChainNode& node,
     m_fractal3DShader->setUniformValue("uAO", params.ao);
     m_fractal3DShader->setUniformValue("uColorScale", palScale);
     m_fractal3DShader->setUniformValue("uColorPhase", rt.fracColorPhase);
-    m_fractal3DShader->setUniformValue("uBg", hinter.vec());
+    m_fractal3DShader->setUniformValue("uBg", behind.vec());
     m_fractal3DShader->setUniformValue("uBlend", std::clamp(params.blend, 0, 2));
     m_fractal3DShader->setUniformValue("uLut", 1);
     m_fractal3DShader->release();
@@ -16356,31 +16356,31 @@ void MultiEffectVisualizer::runLyapunov(const ChainNode& node,
     float aMin = params.aMin, aMax = params.aMax, bMin = params.bMin, bMax = params.bMax;
     // Farbpalette als Skriptvariablen (Block C, S79)
     float palScale = params.colorScale, palCycle = params.colorCycle;
-    FarbKopie negativ(params.negColor);
+    ColorCopy negative(params.negColor);
     const bool scripted = !params.initCode.empty() || !params.frameCode.empty() ||
-                          !params.beatCode.empty() || hatSongCode();
+                          !params.beatCode.empty() || hasSongCode();
     if (scripted)
     {
         // Block F (F2b, S85): Schnappschuss nur noch der Code; die Regler
         // speist feldHostVor ein, alle Tabellenfelder sind Skriptvariablen.
         static const std::set<std::string> kHand = {"negcolor_r", "negcolor_g", "negcolor_b"};
         const std::string snap = params.initCode + '\n' + params.frameCode + '\n' +
-                                 params.beatCode + songSchluessel();
+                                 params.beatCode + songKey();
         const bool fresh = rt.fracHost == nullptr || rt.fracCompiled != snap;
         if (fresh)
         {
             rt.fracHost = std::make_unique<ScriptSlotHost>("lyapunov", activeContext(),
                                                            ScriptSlotHost::Dialect::Avs);
             rt.fracHost->setSource(Slot::Init, params.initCode);
-            setzeSong(*rt.fracHost);
+            setSong(*rt.fracHost);
             rt.fracHost->setSource(Slot::Frame, params.frameCode);
             rt.fracHost->setSource(Slot::Beat, params.beatCode);
             rt.fracHost->compileAll();
         }
         auto& e = rt.fracHost->engine();
-        feldHostVor(rt, e, fresh, kHand);
-        if (reglerNeu(rt.feldHostSeen, "#negcolor", params.negColor, fresh))
-            setzeFarbe(e, "negcolor", negativ);  // stufenlos: Hand-Bindung
+        fieldHostBefore(rt, e, fresh, kHand);
+        if (controlChanged(rt.fieldHostSeen, "#negcolor", params.negColor, fresh))
+            setColor(e, "negcolor", negative);  // stufenlos: Hand-Bindung
         if (fresh)
         {
             rt.fracHost->run(Slot::Init);
@@ -16389,10 +16389,10 @@ void MultiEffectVisualizer::runLyapunov(const ChainNode& node,
         feedAudio(rt.fracHost->engine());
         // Die Phase ist Laufzeitzustand: je Frame hinein und wieder heraus.
         e.setNumber("colorphase", rt.fracColorPhase);
-        laufeSong(*rt.fracHost);
+        runSong(*rt.fracHost);
         if (rt.fracHost->has(Slot::Frame)) rt.fracHost->run(Slot::Frame);
         if (m_frameBeat && rt.fracHost->has(Slot::Beat)) rt.fracHost->run(Slot::Beat);
-        feldHostNach(rt, e, fresh);
+        fieldHostAfter(rt, e, fresh);
         aMin = params.aMin;
         aMax = params.aMax;
         bMin = params.bMin;
@@ -16401,7 +16401,7 @@ void MultiEffectVisualizer::runLyapunov(const ChainNode& node,
         palCycle = params.colorCycle;
         rt.fracColorPhase =
             static_cast<float>(rt.fracHost->engine().number("colorphase"));
-        leseFarbe(rt.fracHost->engine(), "negcolor", negativ);
+        readColor(rt.fracHost->engine(), "negcolor", negative);
     }
     else
     {
@@ -16427,7 +16427,7 @@ void MultiEffectVisualizer::runLyapunov(const ChainNode& node,
     m_lyapunovShader->setUniformValue("uSeqLen", len);
     m_lyapunovShader->setUniformValue("uWarmup", std::clamp(params.warmup, 0, 2000));
     m_lyapunovShader->setUniformValue("uIter", std::clamp(params.iterations, 1, 4000));
-    m_lyapunovShader->setUniformValue("uNeg", negativ.vec());
+    m_lyapunovShader->setUniformValue("uNeg", negative.vec());
     m_lyapunovShader->setUniformValue("uColorScale", palScale);
     m_lyapunovShader->setUniformValue("uColorPhase", rt.fracColorPhase);
     m_lyapunovShader->setUniformValue("uBlend", std::clamp(params.blend, 0, 2));
@@ -16453,27 +16453,27 @@ void MultiEffectVisualizer::runKleinian(const ChainNode& node,
     // Farbpalette als Skriptvariablen (Block C, S79)
     float palScale = params.colorScale, palCycle = params.colorCycle;
     const bool scripted = !params.initCode.empty() || !params.frameCode.empty() ||
-                          !params.beatCode.empty() || hatSongCode();
+                          !params.beatCode.empty() || hasSongCode();
     if (scripted)
     {
         // Block F (F2b, S85): Schnappschuss nur noch der Code; die Regler
         // speist feldHostVor ein, alle Tabellenfelder sind Skriptvariablen.
         static const std::set<std::string> kHand;
         const std::string snap = params.initCode + '\n' + params.frameCode + '\n' +
-                                 params.beatCode + songSchluessel();
+                                 params.beatCode + songKey();
         const bool fresh = rt.fracHost == nullptr || rt.fracCompiled != snap;
         if (fresh)
         {
             rt.fracHost = std::make_unique<ScriptSlotHost>("kleinian", activeContext(),
                                                            ScriptSlotHost::Dialect::Avs);
             rt.fracHost->setSource(Slot::Init, params.initCode);
-            setzeSong(*rt.fracHost);
+            setSong(*rt.fracHost);
             rt.fracHost->setSource(Slot::Frame, params.frameCode);
             rt.fracHost->setSource(Slot::Beat, params.beatCode);
             rt.fracHost->compileAll();
         }
         auto& e = rt.fracHost->engine();
-        feldHostVor(rt, e, fresh, kHand);
+        fieldHostBefore(rt, e, fresh, kHand);
         if (fresh)
         {
             rt.fracHost->run(Slot::Init);
@@ -16482,10 +16482,10 @@ void MultiEffectVisualizer::runKleinian(const ChainNode& node,
         feedAudio(rt.fracHost->engine());
         // Die Phase ist Laufzeitzustand: je Frame hinein und wieder heraus.
         e.setNumber("colorphase", rt.fracColorPhase);
-        laufeSong(*rt.fracHost);
+        runSong(*rt.fracHost);
         if (rt.fracHost->has(Slot::Frame)) rt.fracHost->run(Slot::Frame);
         if (m_frameBeat && rt.fracHost->has(Slot::Beat)) rt.fracHost->run(Slot::Beat);
-        feldHostNach(rt, e, fresh);
+        fieldHostAfter(rt, e, fresh);
         morph = params.morph;
         zoom = params.zoom;
         rot = params.rotation;
@@ -16539,35 +16539,35 @@ void MultiEffectVisualizer::runFractalZoomer(const ChainNode& node,
     float zoomSpeed = params.zoomSpeed, rotSpeed = params.rotationSpeed;
     // Farbpalette als Skriptvariablen (Block C, S79)
     float palScale = params.colorScale, palCycle = params.colorCycle;
-    FarbKopie innen(params.insideColor);
+    ColorCopy inner(params.insideColor);
     // Block D (S79): weitere Felder als Skriptvariablen (Frame-Kopien)
     double dynFeedback = params.feedback;
     double dynJuliaX = params.juliaX;
     double dynJuliaY = params.juliaY;
     const bool scripted = !params.initCode.empty() || !params.frameCode.empty() ||
-                          !params.beatCode.empty() || hatSongCode();
+                          !params.beatCode.empty() || hasSongCode();
     if (scripted)
     {
         // Block F (F2b, S85): Schnappschuss nur noch der Code; die Regler
         // speist feldHostVor ein, alle Tabellenfelder sind Skriptvariablen.
         static const std::set<std::string> kHand = {"insidecolor_r", "insidecolor_g", "insidecolor_b"};
         const std::string snap = params.initCode + '\n' + params.frameCode + '\n' +
-                                 params.beatCode + songSchluessel();
+                                 params.beatCode + songKey();
         const bool fresh = rt.fracHost == nullptr || rt.fracCompiled != snap;
         if (fresh)
         {
             rt.fracHost = std::make_unique<ScriptSlotHost>("fractalzoom", activeContext(),
                                                            ScriptSlotHost::Dialect::Avs);
             rt.fracHost->setSource(Slot::Init, params.initCode);
-            setzeSong(*rt.fracHost);
+            setSong(*rt.fracHost);
             rt.fracHost->setSource(Slot::Frame, params.frameCode);
             rt.fracHost->setSource(Slot::Beat, params.beatCode);
             rt.fracHost->compileAll();
         }
         auto& e = rt.fracHost->engine();
-        feldHostVor(rt, e, fresh, kHand);
-        if (reglerNeu(rt.feldHostSeen, "#insidecolor", params.insideColor, fresh))
-            setzeFarbe(e, "insidecolor", innen);  // stufenlos: Hand-Bindung
+        fieldHostBefore(rt, e, fresh, kHand);
+        if (controlChanged(rt.fieldHostSeen, "#insidecolor", params.insideColor, fresh))
+            setColor(e, "insidecolor", inner);  // stufenlos: Hand-Bindung
         if (fresh)
         {
             rt.fracHost->run(Slot::Init);
@@ -16576,10 +16576,10 @@ void MultiEffectVisualizer::runFractalZoomer(const ChainNode& node,
         feedAudio(rt.fracHost->engine());
         // Die Phase ist Laufzeitzustand: je Frame hinein und wieder heraus.
         e.setNumber("colorphase", rt.fracColorPhase);
-        laufeSong(*rt.fracHost);
+        runSong(*rt.fracHost);
         if (rt.fracHost->has(Slot::Frame)) rt.fracHost->run(Slot::Frame);
         if (m_frameBeat && rt.fracHost->has(Slot::Beat)) rt.fracHost->run(Slot::Beat);
-        feldHostNach(rt, e, fresh);
+        fieldHostAfter(rt, e, fresh);
         dynFeedback = params.feedback;
         dynJuliaX = params.juliaX;
         dynJuliaY = params.juliaY;
@@ -16591,7 +16591,7 @@ void MultiEffectVisualizer::runFractalZoomer(const ChainNode& node,
         palCycle = params.colorCycle;
         rt.fracColorPhase =
             static_cast<float>(rt.fracHost->engine().number("colorphase"));
-        leseFarbe(rt.fracHost->engine(), "insidecolor", innen);
+        readColor(rt.fracHost->engine(), "insidecolor", inner);
     }
     else
     {
@@ -16626,7 +16626,7 @@ void MultiEffectVisualizer::runFractalZoomer(const ChainNode& node,
     m_fractal2DShader->setUniformValue("uSmooth", true);
     m_fractal2DShader->setUniformValue("uColorScale", palScale);
     m_fractal2DShader->setUniformValue("uColorPhase", rt.fracColorPhase);
-    m_fractal2DShader->setUniformValue("uInside", innen.vec());
+    m_fractal2DShader->setUniformValue("uInside", inner.vec());
     // `feedback` ist eine STAERKE, kein Schalter: sie gewichtet, wie viel vom
     // vorigen Bild stehen bleibt (0 = keine Schleife, 1 = Standbild). Bis S57
     // wurde hier nur auf die 50/50-Betriebsart geschaltet, weshalb 0,3 und 1,0
@@ -16650,52 +16650,52 @@ void MultiEffectVisualizer::runStrangeAttractor(const ChainNode& node,
     if (!m_scopeRenderer.ready()) return;
 
     float a = params.a, b = params.b, c = params.c, d = params.d, rotation = params.rotation;
-    FarbKopie farbe(params.color);
+    ColorCopy colorCopy(params.color);
     // Block D (S79): weitere Felder als Skriptvariablen (Frame-Kopien)
     double dynScale = params.scale;
     double dynRotationSpeed = params.rotationSpeed;
     double dynDotSize = params.dotSize;
     const bool scripted = !params.initCode.empty() || !params.frameCode.empty() ||
-                          !params.beatCode.empty() || hatSongCode();
+                          !params.beatCode.empty() || hasSongCode();
     if (scripted)
     {
         // Block F (F2b, S85): Schnappschuss nur noch der Code; die Regler
         // speist feldHostVor ein, alle Tabellenfelder sind Skriptvariablen.
         static const std::set<std::string> kHand = {"color_r", "color_g", "color_b"};
         const std::string snap = params.initCode + '\n' + params.frameCode + '\n' +
-                                 params.beatCode + songSchluessel();
+                                 params.beatCode + songKey();
         const bool fresh = rt.fracHost == nullptr || rt.fracCompiled != snap;
         if (fresh)
         {
             rt.fracHost = std::make_unique<ScriptSlotHost>("attractor", activeContext(),
                                                            ScriptSlotHost::Dialect::Avs);
             rt.fracHost->setSource(Slot::Init, params.initCode);
-            setzeSong(*rt.fracHost);
+            setSong(*rt.fracHost);
             rt.fracHost->setSource(Slot::Frame, params.frameCode);
             rt.fracHost->setSource(Slot::Beat, params.beatCode);
             rt.fracHost->compileAll();
         }
         auto& e = rt.fracHost->engine();
-        feldHostVor(rt, e, fresh, kHand);
-        if (reglerNeu(rt.feldHostSeen, "#color", params.color, fresh))
-            setzeFarbe(e, "color", farbe);  // stufenlos: Hand-Bindung
+        fieldHostBefore(rt, e, fresh, kHand);
+        if (controlChanged(rt.fieldHostSeen, "#color", params.color, fresh))
+            setColor(e, "color", colorCopy);  // stufenlos: Hand-Bindung
         if (fresh)
         {
             rt.fracHost->run(Slot::Init);
             rt.fracCompiled = snap;
         }
         feedAudio(rt.fracHost->engine());
-        laufeSong(*rt.fracHost);
+        runSong(*rt.fracHost);
         if (rt.fracHost->has(Slot::Frame)) rt.fracHost->run(Slot::Frame);
         if (m_frameBeat && rt.fracHost->has(Slot::Beat)) rt.fracHost->run(Slot::Beat);
-        feldHostNach(rt, e, fresh);
+        fieldHostAfter(rt, e, fresh);
         dynScale = params.scale;
         dynRotationSpeed = params.rotationSpeed;
         dynDotSize = params.dotSize;
         a = params.a; b = params.b;
         c = params.c; d = params.d;
         rotation = params.rotation;
-        leseFarbe(e, "color", farbe);
+        readColor(e, "color", colorCopy);
     }
     else
     {
@@ -16712,14 +16712,14 @@ void MultiEffectVisualizer::runStrangeAttractor(const ChainNode& node,
     rt.saRot += static_cast<float>(dynRotationSpeed) * m_deltaTime;
     const float rc = std::cos(rt.saRot + rotation), rs = std::sin(rt.saRot + rotation);
 
-    if (params.useGradient && (!rt.cpuLutGueltig || rt.cpuLutSnapshot != params.gradientPreset))
+    if (params.useGradient && (!rt.cpuLutValid || rt.cpuLutSnapshot != params.gradientPreset))
     {
         buildCpuGradientLut(params.gradientPreset, rt.cpuLut);  // nur bei Wechsel (S84)
         rt.cpuLutSnapshot = params.gradientPreset;
-        rt.cpuLutGueltig = true;
+        rt.cpuLutValid = true;
     }
     const std::array<QVector3D, 256>& cpuLut = rt.cpuLut;
-    const QVector3D fixedCol = farbe.vec();  // Skript-Kopie
+    const QVector3D fixedCol = colorCopy.vec();  // Skript-Kopie
 
     const int n = std::clamp(params.points, 1, 100000);
     std::vector<lumi::modules::SuperscopePoint> pts;
@@ -16802,37 +16802,37 @@ void MultiEffectVisualizer::runFlame(const ChainNode& node, const FlameParams& p
     double dynRotationSpeed = params.rotationSpeed;
     double dynDotSize = params.dotSize;
     const bool scripted = !params.initCode.empty() || !params.frameCode.empty() ||
-                          !params.beatCode.empty() || hatSongCode();
+                          !params.beatCode.empty() || hasSongCode();
     if (scripted)
     {
         // Block F (F2b, S85): Schnappschuss nur noch der Code; die Regler
         // speist feldHostVor ein, alle Tabellenfelder sind Skriptvariablen.
         static const std::set<std::string> kHand;
         const std::string snap = params.initCode + '\n' + params.frameCode + '\n' +
-                                 params.beatCode + songSchluessel();
+                                 params.beatCode + songKey();
         const bool fresh = rt.fracHost == nullptr || rt.fracCompiled != snap;
         if (fresh)
         {
             rt.fracHost = std::make_unique<ScriptSlotHost>("flame", activeContext(),
                                                            ScriptSlotHost::Dialect::Avs);
             rt.fracHost->setSource(Slot::Init, params.initCode);
-            setzeSong(*rt.fracHost);
+            setSong(*rt.fracHost);
             rt.fracHost->setSource(Slot::Frame, params.frameCode);
             rt.fracHost->setSource(Slot::Beat, params.beatCode);
             rt.fracHost->compileAll();
         }
         auto& e = rt.fracHost->engine();
-        feldHostVor(rt, e, fresh, kHand);
+        fieldHostBefore(rt, e, fresh, kHand);
         if (fresh)
         {
             rt.fracHost->run(Slot::Init);
             rt.fracCompiled = snap;
         }
         feedAudio(rt.fracHost->engine());
-        laufeSong(*rt.fracHost);
+        runSong(*rt.fracHost);
         if (rt.fracHost->has(Slot::Frame)) rt.fracHost->run(Slot::Frame);
         if (m_frameBeat && rt.fracHost->has(Slot::Beat)) rt.fracHost->run(Slot::Beat);
-        feldHostNach(rt, e, fresh);
+        fieldHostAfter(rt, e, fresh);
         dynRotationSpeed = params.rotationSpeed;
         dynDotSize = params.dotSize;
         rotation = params.rotation;
@@ -16875,11 +16875,11 @@ void MultiEffectVisualizer::runFlame(const ChainNode& node, const FlameParams& p
         }
     };
 
-    if (!rt.cpuLutGueltig || rt.cpuLutSnapshot != params.gradientPreset)
+    if (!rt.cpuLutValid || rt.cpuLutSnapshot != params.gradientPreset)
     {
         buildCpuGradientLut(params.gradientPreset, rt.cpuLut);  // nur bei Wechsel (S84)
         rt.cpuLutSnapshot = params.gradientPreset;
-        rt.cpuLutGueltig = true;
+        rt.cpuLutValid = true;
     }
     const std::array<QVector3D, 256>& cpuLut = rt.cpuLut;
 
@@ -16939,27 +16939,27 @@ void MultiEffectVisualizer::runReactionDiffusion(const ChainNode& node,
     double dynDiffB = params.diffB;
     double dynStepsPerFrame = params.stepsPerFrame;
     const bool scripted = !params.initCode.empty() || !params.frameCode.empty() ||
-                          !params.beatCode.empty() || hatSongCode();
+                          !params.beatCode.empty() || hasSongCode();
     if (scripted)
     {
         // Block F (F2b, S85): Schnappschuss nur noch der Code; die Regler
         // speist feldHostVor ein, alle Tabellenfelder sind Skriptvariablen.
         static const std::set<std::string> kHand;
         const std::string snap = params.initCode + '\n' + params.frameCode + '\n' +
-                                 params.beatCode + songSchluessel();
+                                 params.beatCode + songKey();
         const bool fresh = rt.fracHost == nullptr || rt.fracCompiled != snap;
         if (fresh)
         {
             rt.fracHost = std::make_unique<ScriptSlotHost>("reactdiff", activeContext(),
                                                            ScriptSlotHost::Dialect::Avs);
             rt.fracHost->setSource(Slot::Init, params.initCode);
-            setzeSong(*rt.fracHost);
+            setSong(*rt.fracHost);
             rt.fracHost->setSource(Slot::Frame, params.frameCode);
             rt.fracHost->setSource(Slot::Beat, params.beatCode);
             rt.fracHost->compileAll();
         }
         auto& e = rt.fracHost->engine();
-        feldHostVor(rt, e, fresh, kHand);
+        fieldHostBefore(rt, e, fresh, kHand);
         if (fresh)
         {
             rt.fracHost->run(Slot::Init);
@@ -16968,10 +16968,10 @@ void MultiEffectVisualizer::runReactionDiffusion(const ChainNode& node,
         feedAudio(rt.fracHost->engine());
         // Die Phase ist Laufzeitzustand: je Frame hinein und wieder heraus.
         e.setNumber("colorphase", rt.fracColorPhase);
-        laufeSong(*rt.fracHost);
+        runSong(*rt.fracHost);
         if (rt.fracHost->has(Slot::Frame)) rt.fracHost->run(Slot::Frame);
         if (m_frameBeat && rt.fracHost->has(Slot::Beat)) rt.fracHost->run(Slot::Beat);
-        feldHostNach(rt, e, fresh);
+        fieldHostAfter(rt, e, fresh);
         dynDiffA = params.diffA;
         dynDiffB = params.diffB;
         dynStepsPerFrame = params.stepsPerFrame;
@@ -17085,14 +17085,14 @@ void MultiEffectVisualizer::runReactionDiffusion(const ChainNode& node,
 // Shadertoy-Node (Strang S, S65) — ein Fragment-Pass in Chain-Auflösung
 // =============================================================================
 
-void MultiEffectVisualizer::aktualisiereAudioTexturen()
+void MultiEffectVisualizer::updateAudioTextures()
 {
     // Alle Audio-Texturen kommen aus EINER Rechnung (S72): Shadertoy und ISF
     // packen dieselben Daten nur anders. Liefen die Skalen auseinander, saehe
     // dasselbe Stueck Musik je nach Knotentyp anders aus — und niemand
     // wuesste, warum.
-    if (m_audioTexAktuell) return;  // je Frame nur ein Upload, s. Header
-    m_audioTexAktuell = true;
+    if (m_audioTexCurrent) return;  // je Frame nur ein Upload, s. Header
+    m_audioTexCurrent = true;
     updateShadertoyAudioTexture();
 
     auto* f = QOpenGLContext::currentContext()->functions();
@@ -17126,7 +17126,7 @@ void MultiEffectVisualizer::aktualisiereAudioTexturen()
             static_cast<unsigned char>(v * 255.0f + 0.5f);
     }
 
-    const auto lade = [f](unsigned int& tex, const unsigned char* daten) {
+    const auto load = [f](unsigned int& tex, const unsigned char* data) {
         if (tex == 0)
         {
             f->glGenTextures(1, &tex);
@@ -17142,10 +17142,10 @@ void MultiEffectVisualizer::aktualisiereAudioTexturen()
         }
         f->glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
         f->glTexImage2D(GL_TEXTURE_2D, 0, GL_R8, 512, 1, 0, GL_RED,
-                        GL_UNSIGNED_BYTE, daten);
+                        GL_UNSIGNED_BYTE, data);
     };
-    lade(m_isfWaveTex, wave.data());
-    lade(m_isfFftTex, fft.data());
+    load(m_isfWaveTex, wave.data());
+    load(m_isfFftTex, fft.data());
     f->glBindTexture(GL_TEXTURE_2D, 0);
 }
 
@@ -17217,13 +17217,13 @@ void MultiEffectVisualizer::runShadertoy(const ChainNode& node,
     // Uniforms aller Paesse (Image + Buffer A..D) — Entscheid 1a. Block F:
     // `blend` kommt ueber die Feldtabelle in `params`; von Hand gebunden
     // bleiben nur die eigenen Uniforms (keine Felder).
-    EigeneUniformKopien eigene;
-    eigene.sammle(params.code, feldSkriptNamen<ShadertoyParams>());
+    OwnUniformCopies own;
+    own.collect(params.code, fieldScriptNames<ShadertoyParams>());
     for (int i = 0; i < nBuffers; ++i)
-        eigene.sammle(params.buffers[static_cast<std::size_t>(i)].code, feldSkriptNamen<ShadertoyParams>());
+        own.collect(params.buffers[static_cast<std::size_t>(i)].code, fieldScriptNames<ShadertoyParams>());
     {
         std::vector<ParamVar> vars;
-        eigene.haengeAn(vars);
+        own.appendButton(vars);
         runParamScript(rt, "shadertoy", params.initCode, params.frameCode,
                        params.beatCode, vars);
     }
@@ -17334,7 +17334,7 @@ void MultiEffectVisualizer::runShadertoy(const ChainNode& node,
         p.setUniformValue(
             "iDate", QVector4D(2026.0f, 1.0f, 1.0f, static_cast<float>(m_scriptClock)));
         p.setUniformValue("iSampleRate", 44100.0f);
-        eigene.setze(p);  // Block E: eigene Uniforms, in jedem Pass
+        own.set(p);  // Block E: eigene Uniforms, in jedem Pass
         for (int c = 0; c < 4; ++c)
         {
             const int bind = input[static_cast<std::size_t>(c)];
@@ -17450,10 +17450,10 @@ void MultiEffectVisualizer::runMeshWarp(const ChainNode& node,
     double gridY = params.gridY;
     // Block E (S79, Entscheid 1a): selbst deklarierte Uniforms des Codes
     // sind Skriptvariablen gleichen Namens.
-    EigeneUniformKopien eigene;
-    eigene.sammle(params.code, feldSkriptNamen<MeshWarpParams>());
+    OwnUniformCopies own;
+    own.collect(params.code, fieldScriptNames<MeshWarpParams>());
     std::vector<ParamVar> vars = {{"gridx", &gridX}, {"gridy", &gridY}};
-    eigene.haengeAn(vars);
+    own.appendButton(vars);
     runParamScript(rt, "meshwarp", params.initCode, params.frameCode,
                    params.beatCode, vars);
     const double mixAmount = params.mixAmount;
@@ -17535,7 +17535,7 @@ void MultiEffectVisualizer::runMeshWarp(const ChainNode& node,
     p.setUniformValue("uMixAmount",
                       static_cast<float>(std::clamp(mixAmount, 0.0, 1.0)));
     p.setUniformValue("uWrap", params.wrapUv ? 1 : 0);
-    eigene.setze(p);  // Block E
+    own.set(p);  // Block E
     p.setUniformValue("bass", bass);
     p.setUniformValue("mid", mid);
     p.setUniformValue("treb", treb);
@@ -17579,10 +17579,10 @@ void MultiEffectVisualizer::runPixelFilter(const ChainNode& node,
     // gebunden bleiben nur die eigenen Uniforms (keine Felder).
     // Block E (S79, Entscheid 1a): selbst deklarierte Uniforms des Codes
     // sind Skriptvariablen gleichen Namens.
-    EigeneUniformKopien eigene;
-    eigene.sammle(params.code, feldSkriptNamen<PixelFilterParams>());
+    OwnUniformCopies own;
+    own.collect(params.code, fieldScriptNames<PixelFilterParams>());
     std::vector<ParamVar> vars;
-    eigene.haengeAn(vars);
+    own.appendButton(vars);
     runParamScript(rt, "pixelfilter", params.initCode, params.frameCode,
                    params.beatCode, vars);
     const double mixAmount = params.mixAmount;
@@ -17632,7 +17632,7 @@ void MultiEffectVisualizer::runPixelFilter(const ChainNode& node,
     p.setUniformValue("uFrame", rt.pfFrame);
     p.setUniformValue("uMixAmount",
                       static_cast<float>(std::clamp(mixAmount, 0.0, 1.0)));
-    eigene.setze(p);  // Block E
+    own.set(p);  // Block E
     p.setUniformValue("bass", bass);
     p.setUniformValue("mid", mid);
     p.setUniformValue("treb", treb);
@@ -17652,45 +17652,45 @@ void MultiEffectVisualizer::runPixelFilter(const ChainNode& node,
     ++rt.pfFrame;
 }
 
-void MultiEffectVisualizer::sorgeFuerIsfGeometrie(LeafRuntime& rt,
+void MultiEffectVisualizer::ensureIsfGeometry(LeafRuntime& rt,
                                                   const IsfFilterParams& params)
 {
     namespace ic = lumi::multieffect::isffilter;
-    const int bauart = std::clamp(params.geometrie, 0, ic::kGeometrieMax);
+    const int geometryKind = std::clamp(params.geometrie, 0, ic::kGeometryMax);
     const int gx = std::clamp(params.gridX, ic::kGridMin, ic::kGridMax);
     const int gy = std::clamp(params.gridY, ic::kGridMin, ic::kGridMax);
 
-    if (bauart == 0)
+    if (geometryKind == 0)
     {
         // Quad = der geteilte m_quadVao (gleiche Attribut-Belegung, -1..1).
         rt.isfVao.reset();
         rt.isfVbo.reset();
-        rt.isfGeoBauart = 0;
+        rt.isfGeometryKind = 0;
         return;
     }
     // Nur neu bauen, wenn sich wirklich etwas geaendert hat — ein VBO je
     // Frame neu hochzuladen kostet bei 256x256 spuerbar.
-    if (rt.isfVao != nullptr && rt.isfGeoBauart == bauart &&
-        (bauart != 2 || (rt.isfGeoX == gx && rt.isfGeoY == gy)))
+    if (rt.isfVao != nullptr && rt.isfGeometryKind == geometryKind &&
+        (geometryKind != 2 || (rt.isfGeoX == gx && rt.isfGeoY == gy)))
         return;
 
-    std::vector<float> ecken;
-    if (bauart == 1)
+    std::vector<float> corners;
+    if (geometryKind == 1)
     {
         // EIN uebergrosses Dreieck ueber den ganzen Schirm: keine Diagonale,
         // also auch keine geknickte Varying-Interpolation und kein doppeltes
         // Rastern an der Naht.
-        ecken = {-1.0f, -1.0f, 3.0f, -1.0f, -1.0f, 3.0f};
+        corners = {-1.0f, -1.0f, 3.0f, -1.0f, -1.0f, 3.0f};
     }
     else
     {
         // Gitter: zwei Dreiecke je Zelle. Ohne Indexpuffer — die Zahl der
         // Eckpunkte bleibt auch bei 256x256 im Rahmen, und der Vertex-Shader
         // ist hier ohnehin der teure Teil.
-        ecken.reserve(static_cast<std::size_t>(gx) * static_cast<std::size_t>(gy) * 12);
-        const auto setze = [&ecken](float u, float v) {
-            ecken.push_back(u * 2.0f - 1.0f);
-            ecken.push_back(v * 2.0f - 1.0f);
+        corners.reserve(static_cast<std::size_t>(gx) * static_cast<std::size_t>(gy) * 12);
+        const auto set = [&corners](float u, float v) {
+            corners.push_back(u * 2.0f - 1.0f);
+            corners.push_back(v * 2.0f - 1.0f);
         };
         for (int y = 0; y < gy; ++y)
         {
@@ -17700,8 +17700,8 @@ void MultiEffectVisualizer::sorgeFuerIsfGeometrie(LeafRuntime& rt,
                 const float u1 = static_cast<float>(x + 1) / static_cast<float>(gx);
                 const float v0 = static_cast<float>(y) / static_cast<float>(gy);
                 const float v1 = static_cast<float>(y + 1) / static_cast<float>(gy);
-                setze(u0, v0); setze(u1, v0); setze(u1, v1);
-                setze(u0, v0); setze(u1, v1); setze(u0, v1);
+                set(u0, v0); set(u1, v0); set(u1, v1);
+                set(u0, v0); set(u1, v1); set(u0, v1);
             }
         }
     }
@@ -17718,21 +17718,21 @@ void MultiEffectVisualizer::sorgeFuerIsfGeometrie(LeafRuntime& rt,
     }
     rt.isfVao->bind();
     rt.isfVbo->bind();
-    rt.isfVbo->allocate(ecken.data(),
-                        static_cast<int>(ecken.size() * sizeof(float)));
+    rt.isfVbo->allocate(corners.data(),
+                        static_cast<int>(corners.size() * sizeof(float)));
     auto* f = QOpenGLContext::currentContext()->functions();
     f->glEnableVertexAttribArray(0);
     f->glVertexAttribPointer(0, 2, GL_FLOAT, GL_FALSE, 2 * sizeof(float), nullptr);
     rt.isfVbo->release();
     rt.isfVao->release();
 
-    rt.isfVertexAnzahl = static_cast<int>(ecken.size() / 2);
-    rt.isfGeoBauart = bauart;
+    rt.isfVertexCount = static_cast<int>(corners.size() / 2);
+    rt.isfGeometryKind = geometryKind;
     rt.isfGeoX = gx;
     rt.isfGeoY = gy;
 }
 
-void MultiEffectVisualizer::sorgeFuerIsfZiele(LeafRuntime& rt,
+void MultiEffectVisualizer::ensureIsfTargets(LeafRuntime& rt,
                                               const IsfFilterParams& params)
 {
     // Signatur = alles, was die Puffer bestimmt. Die BILDGROESSE gehoert
@@ -17742,32 +17742,32 @@ void MultiEffectVisualizer::sorgeFuerIsfZiele(LeafRuntime& rt,
                       std::to_string(m_surfaceHeight) + "|";
     for (const auto& z : params.passes)
     {
-        sig += z.target + "," + z.breite + "," + z.hoehe + "," +
-               (z.gleitkomma ? "f" : "-") + (z.bestaendig ? "p" : "-") + ";";
+        sig += z.target + "," + z.width + "," + z.height + "," +
+               (z.floatingPoint ? "f" : "-") + (z.persistent ? "p" : "-") + ";";
     }
-    if (rt.isfPassSignatur == sig && rt.isfZiele.size() == params.passes.size())
+    if (rt.isfPassSignature == sig && rt.isfTargets.size() == params.passes.size())
         return;
-    rt.isfPassSignatur = sig;
-    rt.isfZiele.clear();
-    rt.isfZiele.resize(params.passes.size());
+    rt.isfPassSignature = sig;
+    rt.isfTargets.clear();
+    rt.isfTargets.resize(params.passes.size());
 
     for (std::size_t i = 0; i < params.passes.size(); ++i)
     {
         const auto& z = params.passes[i];
-        auto& ziel = rt.isfZiele[i];
+        auto& target = rt.isfTargets[i];
         if (z.target.empty()) continue;  // letzter Durchgang: aufs Kettenbild
-        ziel.breite = lumi::isf::passGroesse(z.breite, m_surfaceWidth,
+        target.imageWidth = lumi::isf::passSize(z.width, m_surfaceWidth,
                                              m_surfaceWidth, m_surfaceHeight);
-        ziel.hoehe = lumi::isf::passGroesse(z.hoehe, m_surfaceHeight,
+        target.imageHeight = lumi::isf::passSize(z.height, m_surfaceHeight,
                                             m_surfaceWidth, m_surfaceHeight);
-        ziel.gleitkomma = z.gleitkomma;
+        target.floatingPoint = z.floatingPoint;
         QOpenGLFramebufferObjectFormat fmt;
         // FLOAT-Ziele sammeln Werte ausserhalb 0..1 (Histogramme, Summen) —
         // in 8 Bit waeren sie abgeschnitten.
-        if (z.gleitkomma) fmt.setInternalTextureFormat(GL_RGBA32F);
-        for (auto& f : ziel.fbo)
+        if (z.floatingPoint) fmt.setInternalTextureFormat(GL_RGBA32F);
+        for (auto& f : target.fbo)
         {
-            f = std::make_unique<QOpenGLFramebufferObject>(ziel.breite, ziel.hoehe,
+            f = std::make_unique<QOpenGLFramebufferObject>(target.imageWidth, target.imageHeight,
                                                           fmt);
             // Frisch angelegte Puffer SCHWARZ: ein persistenter Puffer wird im
             // ersten Frame gelesen, bevor ihn je jemand beschrieben hat.
@@ -17793,29 +17793,29 @@ void MultiEffectVisualizer::runIsfFilter(const ChainNode& node,
     // uniform-Zeilen im Praeludium) — aendert sich einer der beiden, muss neu
     // uebersetzt werden, sonst zeigt ein frisch importierter Shader auf
     // Sampler, die es im Programm gar nicht gibt.
-    std::string quellenSig;
-    for (const auto& q : params.quellen) quellenSig += q.name + ";";
+    std::string sourceSig;
+    for (const auto& q : params.sources) sourceSig += q.name + ";";
     std::string paramSig;
-    for (const auto& w : params.parameter.werte)
-        paramSig += w.key + ":" + std::to_string(static_cast<int>(w.typ)) + ";";
+    for (const auto& w : params.parameter.values)
+        paramSig += w.key + ":" + std::to_string(static_cast<int>(w.type)) + ";";
     // Die TARGET-Namen der Durchgaenge sind ebenfalls uniform-Zeilen.
-    for (const auto& z : params.passes) quellenSig += "@" + z.target + ";";
+    for (const auto& z : params.passes) sourceSig += "@" + z.target + ";";
 
     if (rt.isfProgram == nullptr || rt.isfFragCompiled != params.fragCode ||
         rt.isfVertCompiled != params.vertexCode ||
-        rt.isfQuellenSignatur != quellenSig || rt.isfParamSignatur != paramSig)
+        rt.isfSourceSignature != sourceSig || rt.isfParamSignature != paramSig)
     {
         rt.isfFragCompiled = params.fragCode;
         rt.isfVertCompiled = params.vertexCode;
-        rt.isfQuellenSignatur = quellenSig;
-        rt.isfParamSignatur = paramSig;
+        rt.isfSourceSignature = sourceSig;
+        rt.isfParamSignature = paramSig;
         rt.stError.clear();
         rt.isfFrame = 0;
         auto program = std::make_unique<QOpenGLShaderProgram>();
         const std::string vert =
             lumi::isffilter::wrapVertex(params.vertexCode, params.parameter);
         const std::string frag = lumi::isffilter::wrapFragment(
-            params.fragCode, params.quellen, params.parameter, params.passes);
+            params.fragCode, params.sources, params.parameter, params.passes);
         if (!program->addShaderFromSourceCode(QOpenGLShader::Vertex, vert.c_str()) ||
             !program->addShaderFromSourceCode(QOpenGLShader::Fragment, frag.c_str()) ||
             !program->link())
@@ -17829,51 +17829,51 @@ void MultiEffectVisualizer::runIsfFilter(const ChainNode& node,
     }
     if (rt.isfProgram == nullptr) return;  // Kompilierfehler ⇒ Passthrough
 
-    sorgeFuerIsfGeometrie(rt, params);
+    ensureIsfGeometry(rt, params);
     // VOR jedem Binden von Textureinheiten (BEFUND S72): die Aktualisierung
     // laedt ihre Texturen auf die GERADE AKTIVE Einheit. Stand sie nach dem
     // Binden des Kettenbilds, ueberschrieb sie dessen Einheit 0 — `_lumiPrev`
     // zeigte danach auf die Audio-Textur, und JEDER Filter tastete Audio
     // statt Bild ab (sichtbar als "kein Filter tut etwas").
-    aktualisiereAudioTexturen();
+    updateAudioTextures();
 
     float bass = 0.0f, mid = 0.0f, treb = 0.0f;
     computeAudioBands(getSpectrum(), bass, mid, treb);
 
-    sorgeFuerIsfZiele(rt, params);
+    ensureIsfTargets(rt, params);
 
     // Block E (S79): Regler, blend und mixamount als Frame-Kopien fuer das
     // Parameter-Skript. Vektoren zerfallen in Komponenten; die Reihenfolge ist
     // die der Regler — die Uniform-Schleife unten liest in derselben Folge.
-    std::vector<std::string> isfNamen;
-    std::vector<double> isfWerte;
-    for (const auto& w : params.parameter.werte)
+    std::vector<std::string> isfNames;
+    std::vector<double> isfValues;
+    for (const auto& w : params.parameter.values)
     {
         if (w.key.empty()) continue;
-        const std::string n = isfSkriptName(w.key);
-        switch (w.typ)
+        const std::string n = isfScriptName(w.key);
+        switch (w.type)
         {
-            case lumi::multieffect::ParamTyp::Text: break;
-            case lumi::multieffect::ParamTyp::Bool:
-                isfNamen.push_back(n);
-                isfWerte.push_back(w.ja ? 1.0 : 0.0);
+            case lumi::multieffect::ParamType::Text: break;
+            case lumi::multieffect::ParamType::Bool:
+                isfNames.push_back(n);
+                isfValues.push_back(w.ja ? 1.0 : 0.0);
                 break;
-            case lumi::multieffect::ParamTyp::Punkt2D:
-                isfNamen.push_back(n + "_x");
-                isfWerte.push_back(w.vektor[0]);
-                isfNamen.push_back(n + "_y");
-                isfWerte.push_back(w.vektor[1]);
+            case lumi::multieffect::ParamType::Point2D:
+                isfNames.push_back(n + "_x");
+                isfValues.push_back(w.vector[0]);
+                isfNames.push_back(n + "_y");
+                isfValues.push_back(w.vector[1]);
                 break;
-            case lumi::multieffect::ParamTyp::Farbe:
+            case lumi::multieffect::ParamType::Color:
                 for (int c = 0; c < 4; ++c)
                 {
-                    isfNamen.push_back(n + "_" + "rgba"[c]);
-                    isfWerte.push_back(w.vektor[static_cast<std::size_t>(c)]);
+                    isfNames.push_back(n + "_" + "rgba"[c]);
+                    isfValues.push_back(w.vector[static_cast<std::size_t>(c)]);
                 }
                 break;
             default:
-                isfNamen.push_back(n);
-                isfWerte.push_back(w.zahl);
+                isfNames.push_back(n);
+                isfValues.push_back(w.number);
                 break;
         }
     }
@@ -17881,9 +17881,9 @@ void MultiEffectVisualizer::runIsfFilter(const ChainNode& node,
     // von Hand gebunden bleiben nur die ISF-Eingaenge (keine Felder).
     {
         std::vector<ParamVar> vars;
-        vars.reserve(isfNamen.size());
-        for (std::size_t i = 0; i < isfNamen.size(); ++i)
-            vars.push_back({isfNamen[i].c_str(), &isfWerte[i]});
+        vars.reserve(isfNames.size());
+        for (std::size_t i = 0; i < isfNames.size(); ++i)
+            vars.push_back({isfNames[i].c_str(), &isfValues[i]});
         runParamScript(rt, "isffilter", params.initCode, params.frameCode,
                        params.beatCode, vars);
     }
@@ -17920,121 +17920,121 @@ void MultiEffectVisualizer::runIsfFilter(const ChainNode& node,
     // nicht liest, wegoptimiert der Treiber — setUniformValue schadet nicht.
     // Die Werte kommen aus den Frame-Kopien (isfWerte, gleiche Reihenfolge).
     std::size_t k = 0;
-    const auto kopie = [&isfWerte, &k] { return isfWerte[k++]; };
-    for (const auto& w : params.parameter.werte)
+    const auto copy = [&isfValues, &k] { return isfValues[k++]; };
+    for (const auto& w : params.parameter.values)
     {
         if (w.key.empty()) continue;
         // Bei einer Namenskollision heisst das Uniform anders (Import-
         // Kollisionsregel, s. IsfFilterWrapper::echterName) — gesetzt wird
         // der ECHTE Name, sonst liefe der Wert ins Leere.
-        const std::string echt = lumi::isffilter::echterName(w.key);
-        const char* name = echt.c_str();
-        switch (w.typ)
+        const std::string real = lumi::isffilter::realName(w.key);
+        const char* name = real.c_str();
+        switch (w.type)
         {
-            case lumi::multieffect::ParamTyp::Bool:
-                p.setUniformValue(name, kopie() > 0.5);
+            case lumi::multieffect::ParamType::Bool:
+                p.setUniformValue(name, copy() > 0.5);
                 break;
-            case lumi::multieffect::ParamTyp::Ganzzahl:
-            case lumi::multieffect::ParamTyp::Auswahl:
-                p.setUniformValue(name, static_cast<int>(kopie()));
+            case lumi::multieffect::ParamType::Integer:
+            case lumi::multieffect::ParamType::Selection:
+                p.setUniformValue(name, static_cast<int>(copy()));
                 break;
-            case lumi::multieffect::ParamTyp::Punkt2D:
+            case lumi::multieffect::ParamType::Point2D:
             {
-                const auto x = static_cast<float>(kopie());
-                const auto y = static_cast<float>(kopie());
+                const auto x = static_cast<float>(copy());
+                const auto y = static_cast<float>(copy());
                 p.setUniformValue(name, QVector2D(x, y));
                 break;
             }
-            case lumi::multieffect::ParamTyp::Farbe:
+            case lumi::multieffect::ParamType::Color:
             {
-                const auto r = static_cast<float>(kopie());
-                const auto g = static_cast<float>(kopie());
-                const auto bl = static_cast<float>(kopie());
-                const auto a = static_cast<float>(kopie());
+                const auto r = static_cast<float>(copy());
+                const auto g = static_cast<float>(copy());
+                const auto bl = static_cast<float>(copy());
+                const auto a = static_cast<float>(copy());
                 p.setUniformValue(name, QVector4D(r, g, bl, a));
                 break;
             }
-            case lumi::multieffect::ParamTyp::Text:
+            case lumi::multieffect::ParamType::Text:
                 break;  // hat in GLSL keine Entsprechung
             default:
-                p.setUniformValue(name, static_cast<float>(kopie()));
+                p.setUniformValue(name, static_cast<float>(copy()));
                 break;
         }
     }
 
     // Das Bild, das der Knoten vorfindet: Blend-Grundlage UND Vorgabe jeder
     // Quelle (AVS-Konvention "nichts gewaehlt = normale Pipeline").
-    const unsigned int kettenTex = pair.current()->texture();
+    const unsigned int chainTex = pair.current()->texture();
 
     // Alle Sampler binden. Laeuft je DURCHGANG neu, weil ein spaeterer
     // Durchgang die Ziele der frueheren liest — die Bindungen aendern sich
     // also zwischen den Durchgaengen.
-    const auto bindeAlleQuellen = [&]() {
-        int einheit = 0;
-        const auto binde = [&](const std::string& name, unsigned int tex) {
+    const auto bindAllSources = [&]() {
+        int unit = 0;
+        const auto bind = [&](const std::string& name, unsigned int tex) {
             // GL garantiert nur 16 Einheiten; darueber hinaus bleibt es
             // schwarz, statt eine ungueltige Einheit zu setzen.
-            if (einheit >= 16) return;
-            p.setUniformValue(lumi::isffilter::echterName(name).c_str(), einheit);
-            f->glActiveTexture(GL_TEXTURE0 + static_cast<GLenum>(einheit));
+            if (unit >= 16) return;
+            p.setUniformValue(lumi::isffilter::realName(name).c_str(), unit);
+            f->glActiveTexture(GL_TEXTURE0 + static_cast<GLenum>(unit));
             f->glBindTexture(GL_TEXTURE_2D, tex);
-            ++einheit;
+            ++unit;
         };
-        binde("_lumiPrev", kettenTex);
+        bind("_lumiPrev", chainTex);
         // getosc()/getspec() sollen IMMER gehen — anders als die ISF-Audio-
         // Eingaenge, die ein Shader erst deklarieren muesste (Wunsch Patrik).
-        binde("_lumiAudioWave", m_isfWaveTex);
-        binde("_lumiAudioFft", m_isfFftTex);
+        bind("_lumiAudioWave", m_isfWaveTex);
+        bind("_lumiAudioFft", m_isfFftTex);
 
-        for (const auto& q : params.quellen)
+        for (const auto& q : params.sources)
         {
             if (q.name.empty()) continue;
             unsigned int tex = 0;
-            if (q.bindung == ic::kQuelleKette)
+            if (q.binding == ic::kSourceChain)
             {
-                tex = kettenTex;
+                tex = chainTex;
             }
-            else if (q.bindung == ic::kQuelleAudioWave ||
-                     q.bindung == ic::kQuelleAudioFft)
+            else if (q.binding == ic::kSourceAudioWave ||
+                     q.binding == ic::kSourceAudioFft)
             {
                 // ISF-Zuschnitt: ZWEI getrennte Texturen. Die kombinierte
                 // Shadertoy-Textur waere hier falsch (Befund S72) — ein
                 // Shader, der bei y = 0.5 abtastet, laese eine Mischung aus
                 // Spektrum und Waveform.
-                tex = q.bindung == ic::kQuelleAudioWave ? m_isfWaveTex
+                tex = q.binding == ic::kSourceAudioWave ? m_isfWaveTex
                                                         : m_isfFftTex;
             }
-            else if (q.bindung >= ic::kQuelleBufferBasis &&
-                     q.bindung <= ic::kQuelleMax)
+            else if (q.binding >= ic::kSourceBufferBase &&
+                     q.binding <= ic::kSourceMax)
             {
                 // allocate=false: ein nie beschriebener Slot bleibt schwarz,
                 // statt hier Speicher anzulegen.
                 if (QOpenGLFramebufferObject* fbo = activePool().get(
-                        q.bindung - ic::kQuelleBufferBasis, m_surfaceWidth,
+                        q.binding - ic::kSourceBufferBase, m_surfaceWidth,
                         m_surfaceHeight, false))
                     tex = fbo->texture();
             }
             // kQuelleSchwarz (und ein leerer Slot) lassen tex auf 0 = schwarz.
-            binde(q.name, tex);
+            bind(q.name, tex);
         }
 
         // Die Ziele der Durchgaenge — unter ihrem TARGET-Namen. Gelesen wird
         // IMMER das `cur`-Bild: fuer einen frueheren Durchgang ist das sein
         // frisches Ergebnis dieses Frames, fuer den eigenen oder einen
         // spaeteren das VORFRAME (Feedback — die PERSISTENT-Semantik).
-        for (std::size_t i = 0; i < rt.isfZiele.size(); ++i)
+        for (std::size_t i = 0; i < rt.isfTargets.size(); ++i)
         {
             const auto& z = params.passes[i];
             if (z.target.empty()) continue;
-            const auto& ziel = rt.isfZiele[i];
-            const auto& fbo = ziel.fbo[static_cast<std::size_t>(ziel.cur)];
-            binde(z.target, fbo != nullptr ? fbo->texture() : 0);
+            const auto& target = rt.isfTargets[i];
+            const auto& fbo = target.fbo[static_cast<std::size_t>(target.cur)];
+            bind(z.target, fbo != nullptr ? fbo->texture() : 0);
         }
         f->glActiveTexture(GL_TEXTURE0);
     };
 
-    const auto zeichne = [&]() {
-        if (rt.isfGeoBauart == 0 || rt.isfVao == nullptr)
+    const auto drawAt = [&]() {
+        if (rt.isfGeometryKind == 0 || rt.isfVao == nullptr)
         {
             m_quadVao->bind();
             f->glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
@@ -18043,7 +18043,7 @@ void MultiEffectVisualizer::runIsfFilter(const ChainNode& node,
         else
         {
             rt.isfVao->bind();
-            f->glDrawArrays(GL_TRIANGLES, 0, rt.isfVertexAnzahl);
+            f->glDrawArrays(GL_TRIANGLES, 0, rt.isfVertexCount);
             rt.isfVao->release();
         }
     };
@@ -18052,24 +18052,24 @@ void MultiEffectVisualizer::runIsfFilter(const ChainNode& node,
     // Derselbe Shader, nur mit anderem PASSINDEX und anderem Ziel. Genau das
     // macht die Effekte moeglich, die in EINEM Durchgang nicht gehen:
     // separabler Weichzeichner, Bloom, Auto-Levels/Histogramm.
-    for (std::size_t i = 0; i < rt.isfZiele.size(); ++i)
+    for (std::size_t i = 0; i < rt.isfTargets.size(); ++i)
     {
         const auto& z = params.passes[i];
         if (z.target.empty()) continue;  // der schreibt aufs Kettenbild
-        auto& ziel = rt.isfZiele[i];
-        auto& schreib = ziel.fbo[static_cast<std::size_t>(1 - ziel.cur)];
-        if (schreib == nullptr) continue;
-        schreib->bind();
-        f->glViewport(0, 0, ziel.breite, ziel.hoehe);
+        auto& target = rt.isfTargets[i];
+        auto& writeTarget = target.fbo[static_cast<std::size_t>(1 - target.cur)];
+        if (writeTarget == nullptr) continue;
+        writeTarget->bind();
+        f->glViewport(0, 0, target.imageWidth, target.imageHeight);
         p.setUniformValue("PASSINDEX", static_cast<int>(i));
         // Ein Zwischen-Durchgang darf NICHT gegen das Kettenbild geblendet
         // werden — er ist eine Rechenstufe, kein Bild.
         p.setUniformValue("_lumiBlend", 0);
         p.setUniformValue("_lumiMixAmount", 1.0f);
-        bindeAlleQuellen();
-        zeichne();
-        schreib->release();
-        ziel.cur = 1 - ziel.cur;  // ab jetzt traegt dieser das frische Bild
+        bindAllSources();
+        drawAt();
+        writeTarget->release();
+        target.cur = 1 - target.cur;  // ab jetzt traegt dieser das frische Bild
     }
 
     // --- Letzter Durchgang: aufs Kettenbild ------------------------------
@@ -18081,8 +18081,8 @@ void MultiEffectVisualizer::runIsfFilter(const ChainNode& node,
                           : static_cast<int>(params.passes.size() - 1));
     p.setUniformValue("_lumiBlend", std::clamp(static_cast<int>(params.blend), 0, 2));  // Strang D
     p.setUniformValue("_lumiMixAmount", static_cast<float>(std::clamp(vMix, 0.0, 1.0)));
-    bindeAlleQuellen();
-    zeichne();
+    bindAllSources();
+    drawAt();
 
     p.release();
     pair.partner()->release();
@@ -18103,18 +18103,18 @@ void MultiEffectVisualizer::runGpuParticles(const ChainNode& node,
     // Block F: die Kommazahl-Felder kommen ueber die Feldtabelle in `params`
     // (auch unter den bisherigen Namen `spread`, `dir`, `gravx` …, Aliasse);
     // von Hand gebunden bleiben die Farben (stufenlos) und eigene Uniforms.
-    FarbKopie farbeStart(params.colorStart), farbeEnde(params.colorEnd);
+    ColorCopy colorStart(params.colorStart), colorEnd(params.colorEnd);
     // Block E (S79, Entscheid 1a): selbst deklarierte Uniforms des Codes
     // sind Skriptvariablen gleichen Namens.
-    EigeneUniformKopien eigene;
-    eigene.sammle(params.forceCode, feldSkriptNamen<GpuParticlesParams>());
-    std::vector<ParamVar> vars = {{"colorstart_r", &farbeStart.r},
-                    {"colorstart_g", &farbeStart.g},
-                    {"colorstart_b", &farbeStart.b},
-                    {"colorend_r", &farbeEnde.r},
-                    {"colorend_g", &farbeEnde.g},
-                    {"colorend_b", &farbeEnde.b}};
-    eigene.haengeAn(vars);
+    OwnUniformCopies own;
+    own.collect(params.forceCode, fieldScriptNames<GpuParticlesParams>());
+    std::vector<ParamVar> vars = {{"colorstart_r", &colorStart.r},
+                    {"colorstart_g", &colorStart.g},
+                    {"colorstart_b", &colorStart.b},
+                    {"colorend_r", &colorEnd.r},
+                    {"colorend_g", &colorEnd.g},
+                    {"colorend_b", &colorEnd.b}};
+    own.appendButton(vars);
     runParamScript(rt, "gpuparticles", params.initCode, params.frameCode,
                    params.beatCode, vars);
     const double spawnX = params.spawnX, spawnY = params.spawnY;
@@ -18199,7 +18199,7 @@ void MultiEffectVisualizer::runGpuParticles(const ChainNode& node,
         p.setUniformValue("treb", treb);
         p.setUniformValue("vol", m_audioLevel);
         p.setUniformValue("beat", m_frameBeat ? 1.0f : 0.0f);
-        eigene.setze(p);  // Block E: eigene Uniforms des Kraftfelds
+        own.set(p);  // Block E: eigene Uniforms des Kraftfelds
     };
 
     // --- Update-Pass: Partner-Zustand beschreiben, aktuellen lesen ----------
@@ -18240,8 +18240,8 @@ void MultiEffectVisualizer::runGpuParticles(const ChainNode& node,
     rp.setUniformValue("uSize", static_cast<float>(std::max(0.5, size)));
     rp.setUniformValue("uSizeEnd",
                        static_cast<float>(std::max(0.0, dynSizeEndFactor)));
-    rp.setUniformValue("uColorStart", farbeStart.vec());  // Strang D
-    rp.setUniformValue("uColorEnd", farbeEnde.vec());
+    rp.setUniformValue("uColorStart", colorStart.vec());  // Strang D
+    rp.setUniformValue("uColorEnd", colorEnd.vec());
     f->glActiveTexture(GL_TEXTURE0);
     f->glBindTexture(GL_TEXTURE_2D, rt.gpStateFbo[rt.gpCur]->texture());
     f->glEnable(GL_BLEND);

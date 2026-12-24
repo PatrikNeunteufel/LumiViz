@@ -87,18 +87,18 @@ public:
     /// Song-Slot (S82): laeuft beim naechsten execute() nach songWechsel()
     void setSongCode(const std::string& code);
     /// Songwechsel melden — Song-Slot im naechsten execute() VOR dem Frame-Slot
-    void songWechsel() { m_songPending = true; }
+    void songChange() { m_songPending = true; }
 
     /// Block F (S86): Einhaenge-Punkte des Hosts fuer die Feldtabelle, wie
     /// `SuperscopeModule::setFeldHooks`. `vor` laeuft unmittelbar VOR dem
     /// Init-Slot (`fresh` = true) und in jedem execute() vor Song/Frame/Beat;
     /// `nach` unmittelbar NACH dem Beat-Slot, vor dem Punkt-Lauf. Der Host
     /// setzt sie vor execute() und raeumt sie danach wieder ab.
-    using FeldHook = std::function<void(scripting::LuaScriptEngine&, bool fresh)>;
-    void setFeldHooks(FeldHook vor, FeldHook nach)
+    using FieldHook = std::function<void(scripting::LuaScriptEngine&, bool fresh)>;
+    void setFieldHooks(FieldHook before, FieldHook to)
     {
-        m_feldVor = std::move(vor);
-        m_feldNach = std::move(nach);
+        m_fieldBefore = std::move(before);
+        m_fieldAfter = std::move(to);
     }
 
     // =========================================================================
@@ -160,11 +160,11 @@ public:
                          std::vector<int>& out);
 
     /// Stand eines Baus in Scheiben
-    enum class TransBau
+    enum class TransBuild
     {
-        Fertig,  ///< die Tabelle ist vollstaendig — `takeTransTable()`
-        Laeuft,  ///< Budget verbraucht, beim naechsten Aufruf geht es weiter
-        Fehler   ///< kein Bau begonnen oder das Skript ist gescheitert
+        Done,  ///< die Tabelle ist vollstaendig — `takeTransTable()`
+        Running,  ///< Budget verbraucht, beim naechsten Aufruf geht es weiter
+        Error   ///< kein Bau begonnen oder das Skript ist gescheitert
     };
 
     /**
@@ -180,12 +180,12 @@ public:
      * @return beginTransTable: false, wenn kein Punkt-Slot lebt
      */
     bool beginTransTable(int width, int height, bool wrap, bool subpixel);
-    TransBau continueTransTable(double budgetMs);
-    [[nodiscard]] bool transTableImBau() const { return m_trans.aktiv; }
+    TransBuild continueTransTable(double budgetMs);
+    [[nodiscard]] bool transTableBuilding() const { return m_trans.active; }
     /// Anteil 0…1 der schon gerechneten Zeilen
-    [[nodiscard]] double transTableFortschritt() const
+    [[nodiscard]] double transTableProgress() const
     {
-        return m_trans.aktiv && m_trans.h > 0 ? static_cast<double>(m_trans.y) / m_trans.h : 0.0;
+        return m_trans.active && m_trans.h > 0 ? static_cast<double>(m_trans.y) / m_trans.h : 0.0;
     }
     /// Die fertige Tabelle herausnehmen; der Bau ist danach beendet.
     [[nodiscard]] std::vector<int> takeTransTable();
@@ -221,9 +221,9 @@ private:
     std::string m_pointCode;
     std::string m_songCode;
     bool m_songPending = false;
-    FeldHook m_feldVor;        ///< Block F (S86), s. setFeldHooks
-    FeldHook m_feldNach;
-    bool m_feldFresh = false;  ///< Init lief seit dem letzten `nach` neu
+    FieldHook m_fieldBefore;        ///< Block F (S86), s. setFeldHooks
+    FieldHook m_fieldAfter;
+    bool m_fieldFresh = false;  ///< Init lief seit dem letzten `nach` neu
 
     int m_xres = kDefaultResX;
     int m_yres = kDefaultResY;
@@ -245,9 +245,9 @@ private:
     std::vector<GridNodeFx> m_fieldFx;
 
     /// Bau der r_trans-Tabelle in Scheiben (beginTransTable / continueTransTable)
-    struct TransZustand
+    struct TransState
     {
-        bool aktiv = false;
+        bool active = false;
         int w = 0;
         int h = 0;
         bool wrap = false;
@@ -255,7 +255,7 @@ private:
         int y = 0;  ///< naechste zu rechnende Zeile
         std::vector<int> tab;
     };
-    TransZustand m_trans;
+    TransState m_trans;
 };
 
 } // namespace lumi::modules

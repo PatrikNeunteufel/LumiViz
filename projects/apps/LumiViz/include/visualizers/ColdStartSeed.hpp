@@ -33,22 +33,22 @@
  ****************************************************************************************
  */
 
-#ifndef LUMI_KALTSTART_SAAT_HPP
-#define LUMI_KALTSTART_SAAT_HPP
+#ifndef LUMI_COLD_START_SEED_HPP
+#define LUMI_COLD_START_SEED_HPP
 
 #include <cstddef>
 #include <vector>
 
 namespace lumi
 {
-namespace saat
+namespace seed
 {
 
 /// Startwert der App seit S63 — Vorgabe, damit sich das App-Bild nicht aendert.
 const unsigned int kSeed = 0x5EED63u;
 
 /// Kein Rauschen: schwarzer Puffer wie der genullte VRAM der Referenz.
-const unsigned int kSeedAus = 0u;
+const unsigned int kSeedOff = 0u;
 
 /**
  * @brief Eine Auswahl von Startwerten fuer Messreihen (Vorgabe Patrik, S75).
@@ -63,9 +63,9 @@ const unsigned int kSeedAus = 0u;
  *
  * `kSeedAus` gehoert in jede Reihe: er ist der Zustand der Referenz.
  */
-inline std::vector<unsigned int> reihe()
+inline std::vector<unsigned int> series()
 {
-    return {kSeedAus, kSeed, 0x13579BDFu, 0xA5A5A5A5u};
+    return {kSeedOff, kSeed, 0x13579BDFu, 0xA5A5A5A5u};
 }
 
 /**
@@ -82,7 +82,7 @@ inline std::vector<unsigned int> reihe()
 inline std::vector<unsigned char> basis(int w, int h, unsigned int seed)
 {
     std::vector<unsigned char> noise(static_cast<std::size_t>(w) * h * 4);
-    if (seed == kSeedAus) return noise;
+    if (seed == kSeedOff) return noise;
     unsigned int s = seed;
     for (std::size_t i = 0; i < noise.size(); i += 4)
     {

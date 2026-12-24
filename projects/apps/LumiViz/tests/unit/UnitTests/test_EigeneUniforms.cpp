@@ -12,12 +12,12 @@
 
 #include "visualizers/multieffect/OwnUniforms.hpp"
 
-using lumi::multieffect::EigenesUniform;
-using lumi::multieffect::eigeneUniforms;
+using lumi::multieffect::OwnUniform;
+using lumi::multieffect::ownUniforms;
 
 TEST_CASE("EigeneUniforms: Zahltypen werden erkannt, andere nicht")
 {
-    const auto u = eigeneUniforms(
+    const auto u = ownUniforms(
         "uniform float wobble;\n"
         "uniform int steps;\n"
         "uniform bool flip;\n"
@@ -27,17 +27,17 @@ TEST_CASE("EigeneUniforms: Zahltypen werden erkannt, andere nicht")
         "uniform float arr[4];\n");
     REQUIRE(u.size() == 4);
     CHECK(u[0].name == "wobble");
-    CHECK(u[0].typ == EigenesUniform::Typ::Float);
-    CHECK(u[1].typ == EigenesUniform::Typ::Int);
-    CHECK(u[2].typ == EigenesUniform::Typ::Bool);
+    CHECK(u[0].type == OwnUniform::Type::Float);
+    CHECK(u[1].type == OwnUniform::Type::Int);
+    CHECK(u[2].type == OwnUniform::Type::Bool);
     CHECK(u[3].name == "tint");
-    CHECK(u[3].typ == EigenesUniform::Typ::Vec);
-    CHECK(u[3].komponenten == 3);
+    CHECK(u[3].type == OwnUniform::Type::Vec);
+    CHECK(u[3].components == 3);
 }
 
 TEST_CASE("EigeneUniforms: Listen, Praezision, Initialisierer, Doppelte")
 {
-    const auto u = eigeneUniforms(
+    const auto u = ownUniforms(
         "uniform highp float a, b;\n"
         "uniform float c = 1.0;\n"
         "uniform float a;\n");
@@ -49,7 +49,7 @@ TEST_CASE("EigeneUniforms: Listen, Praezision, Initialisierer, Doppelte")
 
 TEST_CASE("EigeneUniforms: Kommentare belegen keinen Namen")
 {
-    const auto u = eigeneUniforms(
+    const auto u = ownUniforms(
         "// uniform float alt;\n"
         "/* uniform float auch;\n uniform float nicht; */\n"
         "uniform float echt; // uniform float dahinter;\n"

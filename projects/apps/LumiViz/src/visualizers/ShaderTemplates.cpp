@@ -18,7 +18,7 @@
 
 #include <algorithm>
 
-namespace lumi::multieffect::shadervorlagen {
+namespace lumi::multieffect::shadertemplates {
 namespace {
 
 QString& testRoot()
@@ -47,24 +47,24 @@ QString userRoot()
     return QDir(base).filePath(QStringLiteral("shadertemplates"));
 }
 
-bool bekannt(const QString& key) { return schluessel().contains(key); }
+bool known(const QString& key) { return keys().contains(key); }
 
 /// Dateien eines Ordners mit der Endung des Schluessels einsammeln.
-void sammle(const QString& dirPath, const QString& key, bool builtin,
-            std::vector<Eintrag>& out)
+void collect(const QString& dirPath, const QString& key, bool builtin,
+            std::vector<Entry>& out)
 {
     if (dirPath.isEmpty()) return;
     const QDir dir(dirPath);
-    const QStringList files = dir.entryList({QStringLiteral("*.") + endung(key)},
+    const QStringList files = dir.entryList({QStringLiteral("*.") + extension(key)},
                                             QDir::Files, QDir::Name);
     for (const QString& f : files)
     {
         QFile file(dir.filePath(f));
         if (!file.open(QIODevice::ReadOnly | QIODevice::Text)) continue;
-        Eintrag e;
+        Entry e;
         e.name = QFileInfo(f).completeBaseName();
         e.text = QString::fromUtf8(file.readAll());
-        e.pfad = file.fileName();
+        e.filePath = file.fileName();
         e.builtin = builtin;
         out.push_back(std::move(e));
     }
@@ -72,7 +72,7 @@ void sammle(const QString& dirPath, const QString& key, bool builtin,
 
 }  // namespace
 
-const QStringList& schluessel()
+const QStringList& keys()
 {
     static const QStringList kKeys = {
         QStringLiteral("shadertoy"),     QStringLiteral("meshwarp"),
@@ -83,7 +83,7 @@ const QStringList& schluessel()
     return kKeys;
 }
 
-QString leererRumpf(const QString& key)
+QString emptyBody(const QString& key)
 {
     if (key == QLatin1String("shadertoy"))
         return QStringLiteral(
@@ -135,7 +135,7 @@ QString leererRumpf(const QString& key)
     return {};
 }
 
-QString endung(const QString& key)
+QString extension(const QString& key)
 {
     if (key.startsWith(QLatin1String("milkdrop"))) return QStringLiteral("hlsl");
     if (key == QLatin1String("isffilter")) return QStringLiteral("fs");
@@ -146,52 +146,52 @@ QString endung(const QString& key)
 QString assetDir(const QString& key)
 {
     const QString root = assetRoot();
-    if (root.isEmpty() || !bekannt(key)) return QString();
+    if (root.isEmpty() || !known(key)) return QString();
     return QDir(root).filePath(key);
 }
 
 QString userDir(const QString& key)
 {
     const QString root = userRoot();
-    if (root.isEmpty() || !bekannt(key)) return QString();
+    if (root.isEmpty() || !known(key)) return QString();
     return QDir(root).filePath(key);
 }
 
-std::vector<Eintrag> liste(const QString& key)
+std::vector<Entry> list(const QString& key)
 {
-    std::vector<Eintrag> out;
-    if (!bekannt(key)) return out;
+    std::vector<Entry> out;
+    if (!known(key)) return out;
 
-    Eintrag leer;
-    leer.name = QStringLiteral("Empty");  // Namen englisch (Vorgabe Patrik S83)
-    leer.text = leererRumpf(key);
-    out.push_back(std::move(leer));
+    Entry empty;
+    empty.name = QStringLiteral("Empty");  // Namen englisch (Vorgabe Patrik S83)
+    empty.text = emptyBody(key);
+    out.push_back(std::move(empty));
 
-    std::vector<Eintrag> dateien;
-    sammle(assetDir(key), key, true, dateien);
-    std::vector<Eintrag> eigene;
-    sammle(userDir(key), key, false, eigene);
+    std::vector<Entry> files;
+    collect(assetDir(key), key, true, files);
+    std::vector<Entry> own;
+    collect(userDir(key), key, false, own);
     // Eigene verdraengen gleichnamige mitgelieferte.
-    for (const Eintrag& e : eigene)
-        std::erase_if(dateien, [&](const Eintrag& d) { return d.name == e.name; });
-    dateien.insert(dateien.end(), eigene.begin(), eigene.end());
-    std::sort(dateien.begin(), dateien.end(), [](const Eintrag& a, const Eintrag& b) {
+    for (const Entry& e : own)
+        std::erase_if(files, [&](const Entry& d) { return d.name == e.name; });
+    files.insert(files.end(), own.begin(), own.end());
+    std::sort(files.begin(), files.end(), [](const Entry& a, const Entry& b) {
         return QString::localeAwareCompare(a.name, b.name) < 0;
     });
-    out.insert(out.end(), dateien.begin(), dateien.end());
+    out.insert(out.end(), files.begin(), files.end());
     return out;
 }
 
-bool speichere(const QString& key, const QString& name, const QString& text, QString* outPfad)
+bool save(const QString& key, const QString& name, const QString& text, QString* outPath)
 {
     const QString dirPath = userDir(key);
-    const QString sauber = nodepresets::sanitize(name);
-    if (dirPath.isEmpty() || sauber.isEmpty()) return false;
+    const QString clean = nodepresets::sanitize(name);
+    if (dirPath.isEmpty() || clean.isEmpty()) return false;
     if (!QDir().mkpath(dirPath)) return false;
-    QFile f(QDir(dirPath).filePath(sauber + QLatin1Char('.') + endung(key)));
+    QFile f(QDir(dirPath).filePath(clean + QLatin1Char('.') + extension(key)));
     if (!f.open(QIODevice::WriteOnly | QIODevice::Truncate | QIODevice::Text)) return false;
     f.write(text.toUtf8());
-    if (outPfad != nullptr) *outPfad = f.fileName();
+    if (outPath != nullptr) *outPath = f.fileName();
     return true;
 }
 

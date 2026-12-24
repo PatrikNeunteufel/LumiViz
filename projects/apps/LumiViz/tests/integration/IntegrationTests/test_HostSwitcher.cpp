@@ -90,9 +90,9 @@ TEST_SUITE("HostSwitcher")
         root.children.push_back(gruppe("Intro"));
         root.children.push_back(gruppe("Refrain"));
         compileChain(root);
-        CHECK(freierHostGruppenName(root, "Intro", &root.children[0]) == "Intro");
-        CHECK(freierHostGruppenName(root, "Intro", &root.children[1]) == "Intro 2");
-        CHECK(freierHostGruppenName(root, "Bridge") == "Bridge");
+        CHECK(freeHostGroupName(root, "Intro", &root.children[0]) == "Intro");
+        CHECK(freeHostGroupName(root, "Intro", &root.children[1]) == "Intro 2");
+        CHECK(freeHostGroupName(root, "Bridge") == "Bridge");
     }
 
     TEST_CASE("Umbenennen zieht jede Switcher-Liste mit (Refactoring)")
@@ -108,7 +108,7 @@ TEST_SUITE("HostSwitcher")
             sw.params = sp;
             root.children.push_back(std::move(sw));
         }
-        CHECK(hostGruppeUmbenennenInSwitchern(root, "A", "Intro") == 4);
+        CHECK(renameHostGroupInSwitchers(root, "A", "Intro") == 4);
         const auto& g = std::get<HostSwitcherParams>(root.children[2].params).groups;
         CHECK(g == std::vector<std::string>{"Intro", "B", "Intro"});
     }
@@ -420,7 +420,7 @@ TEST_SUITE("HostSwitcher")
             for (int i = 0; i < frames; ++i)
             {
                 if (i == knopfNachFrame)
-                    vis.leereSwitcherPuffer(vis.chain().children[0].nodeId);  // Knopf im Panel
+                    vis.clearSwitcherBuffer(vis.chain().children[0].nodeId);  // Knopf im Panel
                 vis.render(1.0f / 60.0f);
             }
             const QImage img = vis.debugGrabRootSurface();
@@ -428,7 +428,7 @@ TEST_SUITE("HostSwitcher")
             const QColor c = img.pixelColor(kGroesse / 2, kGroesse / 2);
             const ChainNode& g = vis.chain().children[1];
             const uint64_t fadeId = inListe ? g.children[0].children[0].nodeId : g.children[0].nodeId;
-            return Lauf{(c.redF() + c.greenF() + c.blueF()) / 3.0, vis.debugHatLaufzeit(fadeId)};
+            return Lauf{(c.redF() + c.greenF() + c.blueF()) / 3.0, vis.debugHasRuntime(fadeId)};
         };
 
         // --- ohne Puffer (wie bisher): nach der Rueckkehr beginnt das Bild leer

@@ -31,7 +31,7 @@ TEST_CASE("MilkdropFft: dieselbe Wellenform ergibt das Spektrum des Original-Ker
     for (int i = 0; i < 576; ++i) welle[static_cast<std::size_t>(i)] = kSollWelle[i];
     std::array<float, 512> spek{};
     MilkdropFft fft;
-    fft.spektrum(welle, spek);
+    fft.spectrum(welle, spek);
 
     float maxAbs = 0.0f;
     float maxSoll = 0.0f;
@@ -54,7 +54,7 @@ TEST_CASE("MilkdropFft: Quantisierung wie Winamp — lround(x*127), Zweierkomple
     roh[2] = 1.5f;   // uebersteuert -> geklemmt
     roh[3] = -1.5f;
     std::array<float, 576> w8{};
-    MilkdropFft::quantisiere(roh, w8);
+    MilkdropFft::quantize(roh, w8);
     CHECK(w8[0] == 64.0f);
     CHECK(w8[1] == -64.0f);
     CHECK(w8[2] == 127.0f);
@@ -79,15 +79,15 @@ TEST_CASE("MilkdropFft: Schalter Audio — Standard Original, Speichern/Laden")
 TEST_CASE("Milkdrop: Schalter Seitenverhaeltnis (Waves) — Standard Original, Speichern/Laden")
 {
     lumi::milkdrop::PresetState a;
-    CHECK(a.aspektOriginal);  // Entscheid Patrik a (S81)
+    CHECK(a.aspectOriginal);  // Entscheid Patrik a (S81)
     QJsonObject alt = lumi::milkdrop::presetToJson({});
     QJsonObject inner = alt.value("preset").toObject();
     inner.remove("aspektOriginal");
     alt.insert("preset", inner);
-    CHECK(lumi::milkdrop::presetFromJson(alt, nullptr).aspektOriginal);  // Altbestand
-    a.aspektOriginal = false;
+    CHECK(lumi::milkdrop::presetFromJson(alt, nullptr).aspectOriginal);  // Altbestand
+    a.aspectOriginal = false;
     CHECK_FALSE(lumi::milkdrop::presetFromJson(lumi::milkdrop::presetToJson(a), nullptr)
-                    .aspektOriginal);
+                    .aspectOriginal);
 }
 
 TEST_CASE("Milkdrop: Schalter Y-Richtung der Shader (S130) — je Pass, Standard Original, Speichern/Laden")

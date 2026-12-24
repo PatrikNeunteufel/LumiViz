@@ -123,8 +123,8 @@ void ScriptGridModule::initializeScripts()
 
     // Block F (S86): die Feldtabelle des Hosts speist ihre Reglerwerte ein,
     // bevor Init sie sieht.
-    m_feldFresh = true;
-    if (m_feldVor) m_feldVor(engine, true);
+    m_fieldFresh = true;
+    if (m_fieldBefore) m_fieldBefore(engine, true);
 
     if (m_script->has(Slot::Init) && !m_script->run(Slot::Init) &&
         m_lastScriptError.empty())
@@ -152,7 +152,7 @@ void ScriptGridModule::execute(float width, float height, bool isBeat, float del
     engine.setNumber("time", static_cast<double>(m_totalTime));
     engine.setNumber("dt", static_cast<double>(deltaTime));
     engine.setNumber("b", isBeat ? 1.0 : 0.0);
-    if (m_feldVor) m_feldVor(engine, false);  // Block F (S86): Regler bewegt?
+    if (m_fieldBefore) m_fieldBefore(engine, false);  // Block F (S86): Regler bewegt?
 
     // r_dmove.cpp:297-298 / r_trans.cpp: FRAME zuerst, dann Beat — der
     // Frame-Code rechnet mit den Beat-Werten des VORHERIGEN Frames (S47).
@@ -171,8 +171,8 @@ void ScriptGridModule::execute(float width, float height, bool isBeat, float del
         m_lastScriptError = m_script->lastError();
     }
     // Block F (S86): Feldtabelle zuruecklesen — vor dem Punkt-Lauf
-    if (m_feldNach) m_feldNach(engine, m_feldFresh);
-    m_feldFresh = false;
+    if (m_fieldAfter) m_fieldAfter(engine, m_fieldFresh);
+    m_fieldFresh = false;
 
     const int w = std::max(1, static_cast<int>(width));
     const int h = std::max(1, static_cast<int>(height));
@@ -306,14 +306,14 @@ bool ScriptGridModule::buildTransTable(int width, int height, bool wrap,
                                        bool subpixel, std::vector<int>& out)
 {
     if (!beginTransTable(width, height, wrap, subpixel)) return false;
-    if (continueTransTable(0.0) != TransBau::Fertig) return false;
+    if (continueTransTable(0.0) != TransBuild::Done) return false;
     out = takeTransTable();
     return true;
 }
 
 bool ScriptGridModule::beginTransTable(int width, int height, bool wrap, bool subpixel)
 {
-    m_trans = TransZustand{};
+    m_trans = TransState{};
     if (!m_compiled) initializeScripts();
     if (!m_script->has(Slot::Point)) return false;
 
@@ -329,25 +329,25 @@ bool ScriptGridModule::beginTransTable(int width, int height, bool wrap, bool su
     engine.setNumber("h", static_cast<double>(m_trans.h));
     engine.setNumber("sw", static_cast<double>(m_trans.w));
     engine.setNumber("sh", static_cast<double>(m_trans.h));
-    m_trans.aktiv = true;
+    m_trans.active = true;
     return true;
 }
 
 std::vector<int> ScriptGridModule::takeTransTable()
 {
     std::vector<int> tab = std::move(m_trans.tab);
-    m_trans = TransZustand{};
+    m_trans = TransState{};
     return tab;
 }
 
-ScriptGridModule::TransBau ScriptGridModule::continueTransTable(double budgetMs)
+ScriptGridModule::TransBuild ScriptGridModule::continueTransTable(double budgetMs)
 {
-    if (!m_trans.aktiv) return TransBau::Fehler;
-    if (m_trans.y >= m_trans.h) return TransBau::Fertig;
+    if (!m_trans.active) return TransBuild::Error;
+    if (m_trans.y >= m_trans.h) return TransBuild::Done;
 
     // Dieselbe Rechnung wie immer, Zeile fuer Zeile in derselben Reihenfolge —
     // nur darf sie nach einer vollen Zeile unterbrochen werden (Budget).
-    const auto beginn = std::chrono::steady_clock::now();
+    const auto start = std::chrono::steady_clock::now();
     const int w = m_trans.w;
     const int h = m_trans.h;
     const bool wrap = m_trans.wrap;
@@ -370,12 +370,12 @@ ScriptGridModule::TransBau ScriptGridModule::continueTransTable(double budgetMs)
     {
         if (budgetMs > 0.0 && y > m_trans.y)
         {
-            const std::chrono::duration<double, std::milli> vergangen =
-                std::chrono::steady_clock::now() - beginn;
-            if (vergangen.count() >= budgetMs)
+            const std::chrono::duration<double, std::milli> elapsed =
+                std::chrono::steady_clock::now() - start;
+            if (elapsed.count() >= budgetMs)
             {
                 m_trans.y = y;
-                return TransBau::Laeuft;
+                return TransBuild::Running;
             }
         }
         for (int x = 0; x < w; ++x, ++idx)
@@ -389,8 +389,8 @@ ScriptGridModule::TransBau ScriptGridModule::continueTransTable(double budgetMs)
             if (!m_script->run(Slot::Point))
             {
                 m_lastScriptError = m_script->lastError();
-                m_trans = TransZustand{};
-                return TransBau::Fehler;  // Slot tot: Aufrufer laesst das Bild unberuehrt
+                m_trans = TransState{};
+                return TransBuild::Error;  // Slot tot: Aufrufer laesst das Bild unberuehrt
             }
 
             double tmp1;  // Zielzeile
@@ -461,7 +461,7 @@ ScriptGridModule::TransBau ScriptGridModule::continueTransTable(double budgetMs)
         }
     }
     m_trans.y = h;
-    return TransBau::Fertig;
+    return TransBuild::Done;
 }
 
 void ScriptGridModule::fillIdentityFx(int width, int height)

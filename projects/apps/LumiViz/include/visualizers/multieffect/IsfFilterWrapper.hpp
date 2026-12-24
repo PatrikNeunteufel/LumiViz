@@ -73,7 +73,7 @@ namespace lumi::isffilter {
 /// Alle `IMG_*`-Makros und ISF-Groessen. Steht in BEIDEN Stufen, weil
 /// ISF-Vertex-Shader dieselben Groessen benutzen (`RENDERSIZE`,
 /// `isf_FragNormCoord`).
-[[nodiscard]] inline std::string isfGemeinsam()
+[[nodiscard]] inline std::string isfCommon()
 {
     return R"(uniform vec2 RENDERSIZE;
 uniform int PASSINDEX;
@@ -157,12 +157,12 @@ float getspec(float band, float width, float channel)
  * Im Vidvox-Korpus kommt eine Kollision (Stand S72) **kein einziges Mal** vor
  * — die Regel greift erst bei der ersten Datei, die es tut.
  */
-[[nodiscard]] inline bool istPraeludenName(const std::string& name)
+[[nodiscard]] inline bool isPreludeName(const std::string& name)
 {
-    static const char* kUnsere[] = {"bass",   "mid",     "treb",
+    static const char* kOurs[] = {"bass",   "mid",     "treb",
                                     "vol",    "beat",    "getosc",
                                     "getspec"};
-    for (const char* n : kUnsere)
+    for (const char* n : kOurs)
     {
         if (name == n) return true;
     }
@@ -173,59 +173,59 @@ float getspec(float band, float width, float channel)
 /// Name, unter dem ein Regler/Sampler wirklich deklariert wird. Bei einer
 /// Kollision bekommt er ein Praefix — der Nutzer-Code sieht ihn trotzdem
 /// unter seinem eigenen Namen (ein `#define` biegt ihn um, s. `umbenennung`).
-[[nodiscard]] inline std::string echterName(const std::string& key)
+[[nodiscard]] inline std::string realName(const std::string& key)
 {
-    return istPraeludenName(key) ? "_lumiIn_" + key : key;
+    return isPreludeName(key) ? "_lumiIn_" + key : key;
 }
 
 /// Die `#define`-Zeile, die den Nutzer-Namen auf den echten umbiegt (leer,
 /// wenn es keine Kollision gibt). So bleibt der ISF-Code UNVERAENDERT: er
 /// schreibt weiter `bass`, gemeint ist dann sein eigener Regler — genau die
 /// Semantik, die der Autor der Datei im Sinn hatte.
-[[nodiscard]] inline std::string umbenennung(const std::string& key)
+[[nodiscard]] inline std::string renaming(const std::string& key)
 {
-    if (!istPraeludenName(key)) return {};
+    if (!isPreludeName(key)) return {};
     return "#define " + key + " _lumiIn_" + key + "\n";
 }
 
 /// Uniform-Deklarationen der Regler — der `key` ist der Name im Shader.
 /// Nur die Wurzel-Werte: GLSL hat fuer Untergruppen keinen Namensraum.
-[[nodiscard]] inline std::string uniformDeklarationen(
-    const lumi::multieffect::ParamGruppe& g)
+[[nodiscard]] inline std::string uniformDeclarations(
+    const lumi::multieffect::ParamGroup& g)
 {
-    using lumi::multieffect::ParamTyp;
+    using lumi::multieffect::ParamType;
     std::string s;
-    for (const auto& w : g.werte)
+    for (const auto& w : g.values)
     {
         if (w.key.empty()) continue;
-        const std::string n = echterName(w.key);
-        switch (w.typ)
+        const std::string n = realName(w.key);
+        switch (w.type)
         {
-            case ParamTyp::Bool: s += "uniform bool " + n + ";\n"; break;
-            case ParamTyp::Ganzzahl:
-            case ParamTyp::Auswahl: s += "uniform int " + n + ";\n"; break;
-            case ParamTyp::Punkt2D: s += "uniform vec2 " + n + ";\n"; break;
-            case ParamTyp::Farbe: s += "uniform vec4 " + n + ";\n"; break;
-            case ParamTyp::Text: continue;  // GLSL kennt keine Zeichenketten
+            case ParamType::Bool: s += "uniform bool " + n + ";\n"; break;
+            case ParamType::Integer:
+            case ParamType::Selection: s += "uniform int " + n + ";\n"; break;
+            case ParamType::Point2D: s += "uniform vec2 " + n + ";\n"; break;
+            case ParamType::Color: s += "uniform vec4 " + n + ";\n"; break;
+            case ParamType::Text: continue;  // GLSL kennt keine Zeichenketten
             default: s += "uniform float " + n + ";\n"; break;
         }
-        s += umbenennung(w.key);
+        s += renaming(w.key);
     }
     return s;
 }
 
 /// Sampler-Deklarationen der Bildquellen — der Name ist der aus dem Shader
 /// (`inputImage`, `startImage`, …). Eine Quelle ohne Namen wird ausgelassen.
-[[nodiscard]] inline std::string samplerDeklarationen(
-    const std::vector<lumi::multieffect::IsfBildQuelle>& quellen)
+[[nodiscard]] inline std::string samplerDeclarations(
+    const std::vector<lumi::multieffect::IsfImageSource>& sources)
 {
     std::string s;
-    for (const auto& q : quellen)
+    for (const auto& q : sources)
     {
         if (q.name.empty()) continue;
-        const std::string n = echterName(q.name);
+        const std::string n = realName(q.name);
         s += "uniform sampler2D " + n + ";\n";
-        s += umbenennung(q.name);
+        s += renaming(q.name);
         // Begleit-Groessen des ISF-Host-Vertrags (Befund S72 aus dem
         // GL-Smoke: `_inputImage_imgRect` war „undeclared identifier"). In
         // VDMX kann eine Textur ein AUSSCHNITT eines groesseren Atlas sein —
@@ -249,29 +249,29 @@ float getspec(float band, float width, float channel)
  */
 [[nodiscard]] inline std::string wrapFragment(
     const std::string& userCode,
-    const std::vector<lumi::multieffect::IsfBildQuelle>& quellen,
-    const lumi::multieffect::ParamGruppe& parameter,
-    const std::vector<lumi::multieffect::IsfPassZiel>& passes = {})
+    const std::vector<lumi::multieffect::IsfImageSource>& sources,
+    const lumi::multieffect::ParamGroup& parameter,
+    const std::vector<lumi::multieffect::IsfPassTarget>& passes = {})
 {
     std::string s = R"(#version 330 core
 in vec2 isf_FragNormCoord;
 out vec4 _lumiFrag;
 )";
-    s += isfGemeinsam();
-    s += samplerDeklarationen(quellen);
+    s += isfCommon();
+    s += samplerDeclarations(sources);
     // Die TARGET-Namen der Durchgaenge sind im Shader gewoehnliche Sampler —
     // genau daran scheiterten vor dem Multipass-Ausbau 76 der 327
     // Vidvox-Dateien ("undefined variable bufferPassA").
     {
-        std::vector<lumi::multieffect::IsfBildQuelle> ziele;
+        std::vector<lumi::multieffect::IsfImageSource> targets;
         for (const auto& z : passes)
         {
             if (z.target.empty()) continue;
-            ziele.push_back({z.target, 0});
+            targets.push_back({z.target, 0});
         }
-        s += samplerDeklarationen(ziele);
+        s += samplerDeclarations(targets);
     }
-    s += uniformDeklarationen(parameter);
+    s += uniformDeclarations(parameter);
     s += R"(uniform sampler2D _lumiPrev;
 uniform int _lumiBlend;
 uniform float _lumiMixAmount;
@@ -323,14 +323,14 @@ void main()
  */
 [[nodiscard]] inline std::string wrapVertex(
     const std::string& userCode,
-    const lumi::multieffect::ParamGruppe& parameter)
+    const lumi::multieffect::ParamGroup& parameter)
 {
     std::string s = R"(#version 330 core
 layout(location = 0) in vec2 _lumiPos;
 out vec2 isf_FragNormCoord;
 )";
-    s += isfGemeinsam();
-    s += uniformDeklarationen(parameter);
+    s += isfCommon();
+    s += uniformDeclarations(parameter);
     s += R"(#define isf_vertShaderInit() { isf_FragNormCoord = _lumiPos * 0.5 + 0.5; gl_Position = vec4(_lumiPos, 0.0, 1.0); }
 #define vv_vertShaderInit isf_vertShaderInit
 #define main isf_main

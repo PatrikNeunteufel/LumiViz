@@ -65,7 +65,7 @@
 namespace lumi::isf {
 
 /// Die INPUT-Typen der ISF-Spec. `Unbekannt` = etwas Neues, wird gemeldet.
-enum class IsfTyp
+enum class IsfType
 {
     Event,
     Bool,
@@ -76,7 +76,7 @@ enum class IsfTyp
     Image,
     Audio,
     AudioFft,
-    Unbekannt,
+    Unknown,
 };
 
 /// Ein deklarierter Regler des Shaders (`INPUTS[i]`).
@@ -84,21 +84,21 @@ struct IsfParam
 {
     QString name;   ///< GLSL-Bezeichner (`NAME`) — so heisst das Uniform
     QString label;  ///< Klartext (`LABEL`), sonst `NAME`
-    IsfTyp typ = IsfTyp::Unbekannt;
+    IsfType type = IsfType::Unknown;
 
-    double zahl = 0.0;   ///< DEFAULT fuer float/long/event/bool (bool: 0/1)
+    double number = 0.0;   ///< DEFAULT fuer float/long/event/bool (bool: 0/1)
     double min = 0.0;    ///< MIN — nur gueltig bei `hatBereich`
     double max = 1.0;    ///< MAX — nur gueltig bei `hatBereich`
-    bool hatBereich = false;
+    bool hasRange = false;
 
-    std::array<double, 4> vektor{{0.0, 0.0, 0.0, 0.0}};  ///< point2D (xy) / color (rgba)
+    std::array<double, 4> vector{{0.0, 0.0, 0.0, 0.0}};  ///< point2D (xy) / color (rgba)
 
-    QStringList auswahlLabels;  ///< `LABELS` eines `long` — Klartext im Dropdown
-    QList<int> auswahlWerte;    ///< `VALUES` eines `long` — die echten Zahlen
+    QStringList selectionLabels;  ///< `LABELS` eines `long` — Klartext im Dropdown
+    QList<int> selectionValues;    ///< `VALUES` eines `long` — die echten Zahlen
 };
 
 /// Was der Import gefunden hat.
-struct ImportErgebnis
+struct ImportResult
 {
     bool ok = false;
     QString error;  ///< harter Fehler (kein ISF-Kopf, kaputtes JSON)
@@ -108,7 +108,7 @@ struct ImportErgebnis
 
     /// Bild-Eingaenge in DEKLARATIONS-Reihenfolge. Die Anzahl bestimmt die
     /// Sorte (s. `sortenName`), die Namen sind die Sampler im Shader.
-    QStringList bildInputs;
+    QStringList imageInputs;
     /// `audio`-Eingaenge: die **Waveform** (Zeitsignal). In ISF sind das
     /// GEWOEHNLICHE SAMPLER, die per `IMG_NORM_PIXEL` abgetastet werden — sie
     /// gehoeren deshalb in die Quellen-Liste, nicht in die Regler (Befund S72
@@ -123,10 +123,10 @@ struct ImportErgebnis
 
     /// Durchgaenge aus `PASSES` (leer = ein Durchgang). Ihre `TARGET`-Namen
     /// sind im Shader gewoehnliche Sampler.
-    std::vector<lumi::multieffect::IsfPassZiel> passes;
+    std::vector<lumi::multieffect::IsfPassTarget> passes;
 
     QList<IsfParam> parameter;
-    lumi::multieffect::Herkunft herkunft;
+    lumi::multieffect::ImportOrigin origin;
     QStringList report;  ///< Grenzen/Hinweise, "ℹ "-Praefix (Import-Report-Stil)
 };
 
@@ -134,29 +134,29 @@ struct ImportErgebnis
 /// Leitet sich AUS DER ANZAHL der Bildquellen ab — nicht aus ihrer Bindung:
 /// eine Quelle auf „schwarz" ist ein Filter, der Schwarz filtert; KEINE
 /// Quelle ist ein Generator.
-[[nodiscard]] inline QString sortenName(int quellen)
+[[nodiscard]] inline QString kindName(int sources)
 {
-    if (quellen <= 0) return QStringLiteral("Generator (creates an image)");
-    if (quellen == 1) return QStringLiteral("Filter (one source image)");
-    if (quellen == 2) return QStringLiteral("Transition (two source images)");
-    return QStringLiteral("Multi-source (%1 images)").arg(quellen);
+    if (sources <= 0) return QStringLiteral("Generator (creates an image)");
+    if (sources == 1) return QStringLiteral("Filter (one source image)");
+    if (sources == 2) return QStringLiteral("Transition (two source images)");
+    return QStringLiteral("Multi-source (%1 images)").arg(sources);
 }
 
 namespace detail {
 
-[[nodiscard]] inline IsfTyp typVonText(const QString& t)
+[[nodiscard]] inline IsfType typeFromText(const QString& t)
 {
     const QString k = t.trimmed().toLower();
-    if (k == QLatin1String("event")) return IsfTyp::Event;
-    if (k == QLatin1String("bool")) return IsfTyp::Bool;
-    if (k == QLatin1String("long")) return IsfTyp::Long;
-    if (k == QLatin1String("float")) return IsfTyp::Float;
-    if (k == QLatin1String("point2d")) return IsfTyp::Point2D;
-    if (k == QLatin1String("color")) return IsfTyp::Color;
-    if (k == QLatin1String("image")) return IsfTyp::Image;
-    if (k == QLatin1String("audio")) return IsfTyp::Audio;
-    if (k == QLatin1String("audiofft")) return IsfTyp::AudioFft;
-    return IsfTyp::Unbekannt;
+    if (k == QLatin1String("event")) return IsfType::Event;
+    if (k == QLatin1String("bool")) return IsfType::Bool;
+    if (k == QLatin1String("long")) return IsfType::Long;
+    if (k == QLatin1String("float")) return IsfType::Float;
+    if (k == QLatin1String("point2d")) return IsfType::Point2D;
+    if (k == QLatin1String("color")) return IsfType::Color;
+    if (k == QLatin1String("image")) return IsfType::Image;
+    if (k == QLatin1String("audio")) return IsfType::Audio;
+    if (k == QLatin1String("audiofft")) return IsfType::AudioFft;
+    return IsfType::Unknown;
 }
 
 /// GLSL-Zahlliteral, das IMMER ein float ist (`1` waere ein int und brichte
@@ -184,33 +184,33 @@ namespace detail {
  * langsamer, aber richtig, waehrend ein geratener falscher stumm falsche
  * Bilder liefert.
  */
-class MaszRechner
+class DimensionCalculator
 {
 public:
-    MaszRechner(const QString& text, double breite, double hoehe,
+    DimensionCalculator(const QString& text, double width, double height,
                 const QList<IsfParam>& params)
-        : m_t(text), m_w(breite), m_h(hoehe), m_p(params)
+        : m_t(text), m_w(width), m_h(height), m_p(params)
     {
     }
 
     /// Wert des Ausdrucks; `ok` bleibt false, wenn etwas nicht aufging.
-    [[nodiscard]] double rechne(bool& ok)
+    [[nodiscard]] double compute(bool& ok)
     {
         m_i = 0;
-        const double v = ausdruck();
-        ueberspringe();
+        const double v = expression();
+        skipSpace();
         ok = m_ok && m_i >= m_t.size();
         return v;
     }
 
 private:
-    void ueberspringe()
+    void skipSpace()
     {
         while (m_i < m_t.size() && m_t.at(m_i).isSpace()) ++m_i;
     }
-    [[nodiscard]] bool schluck(QChar c)
+    [[nodiscard]] bool consume(QChar c)
     {
-        ueberspringe();
+        skipSpace();
         if (m_i < m_t.size() && m_t.at(m_i) == c)
         {
             ++m_i;
@@ -218,25 +218,25 @@ private:
         }
         return false;
     }
-    double ausdruck()
+    double expression()
     {
         double v = term();
         for (;;)
         {
-            if (schluck(QLatin1Char('+'))) v += term();
-            else if (schluck(QLatin1Char('-'))) v -= term();
+            if (consume(QLatin1Char('+'))) v += term();
+            else if (consume(QLatin1Char('-'))) v -= term();
             else return v;
         }
     }
     double term()
     {
-        double v = faktor();
+        double v = factor();
         for (;;)
         {
-            if (schluck(QLatin1Char('*'))) v *= faktor();
-            else if (schluck(QLatin1Char('/')))
+            if (consume(QLatin1Char('*'))) v *= factor();
+            else if (consume(QLatin1Char('/')))
             {
-                const double d = faktor();
+                const double d = factor();
                 // Teilen durch 0 waere ein Puffer der Groesse unendlich —
                 // lieber als Fehler melden und auf Vollbild zurueckfallen.
                 if (d == 0.0) { m_ok = false; return v; }
@@ -245,20 +245,20 @@ private:
             else return v;
         }
     }
-    double faktor()
+    double factor()
     {
-        ueberspringe();
-        if (schluck(QLatin1Char('(')))
+        skipSpace();
+        if (consume(QLatin1Char('(')))
         {
-            const double v = ausdruck();
-            if (!schluck(QLatin1Char(')'))) m_ok = false;
+            const double v = expression();
+            if (!consume(QLatin1Char(')'))) m_ok = false;
             return v;
         }
-        if (schluck(QLatin1Char('-'))) return -faktor();
+        if (consume(QLatin1Char('-'))) return -factor();
         if (m_i < m_t.size() && m_t.at(m_i) == QLatin1Char('$'))
         {
             ++m_i;
-            return groesse(bezeichner());
+            return size(identifier());
         }
         if (m_i < m_t.size() && (m_t.at(m_i).isDigit() || m_t.at(m_i) == QLatin1Char('.')))
         {
@@ -266,21 +266,21 @@ private:
             while (m_i < m_t.size() &&
                    (m_t.at(m_i).isDigit() || m_t.at(m_i) == QLatin1Char('.')))
                 ++m_i;
-            bool zahlOk = false;
-            const double v = m_t.mid(a, m_i - a).toDouble(&zahlOk);
-            if (!zahlOk) m_ok = false;
+            bool numberOk = false;
+            const double v = m_t.mid(a, m_i - a).toDouble(&numberOk);
+            if (!numberOk) m_ok = false;
             return v;
         }
-        const QString name = bezeichner();
+        const QString name = identifier();
         if (name.isEmpty()) { m_ok = false; return 0.0; }
         // Funktionsaufruf?
-        if (schluck(QLatin1Char('(')))
+        if (consume(QLatin1Char('(')))
         {
-            const double a = ausdruck();
+            const double a = expression();
             double b = 0.0;
-            const bool zwei = schluck(QLatin1Char(','));
-            if (zwei) b = ausdruck();
-            if (!schluck(QLatin1Char(')'))) m_ok = false;
+            const bool two = consume(QLatin1Char(','));
+            if (two) b = expression();
+            if (!consume(QLatin1Char(')'))) m_ok = false;
             if (name == QLatin1String("floor")) return std::floor(a);
             if (name == QLatin1String("ceil")) return std::ceil(a);
             if (name == QLatin1String("min")) return std::min(a, b);
@@ -288,11 +288,11 @@ private:
             m_ok = false;
             return a;
         }
-        return groesse(name);
+        return size(name);
     }
-    [[nodiscard]] QString bezeichner()
+    [[nodiscard]] QString identifier()
     {
-        ueberspringe();
+        skipSpace();
         const int a = m_i;
         while (m_i < m_t.size() &&
                (m_t.at(m_i).isLetterOrNumber() || m_t.at(m_i) == QLatin1Char('_')))
@@ -301,7 +301,7 @@ private:
     }
     /// `$WIDTH`/`$HEIGHT` sowie die Vorgabewerte der INPUTS — mehr kann ein
     /// Groessen-Ausdruck sinnvoll brauchen.
-    [[nodiscard]] double groesse(const QString& name)
+    [[nodiscard]] double size(const QString& name)
     {
         if (name.compare(QLatin1String("WIDTH"), Qt::CaseInsensitive) == 0)
             return m_w;
@@ -309,7 +309,7 @@ private:
             return m_h;
         for (const IsfParam& p : m_p)
         {
-            if (p.name == name) return p.zahl;
+            if (p.name == name) return p.number;
         }
         m_ok = false;
         return 0.0;
@@ -334,24 +334,24 @@ private:
  * Der Kopf MUSS das Erste in der Datei sein (Spec) — davor sind nur
  * Leerzeichen/Zeilenumbrueche erlaubt.
  */
-[[nodiscard]] inline QString trenneKopf(const QString& inhalt, QString& rumpf)
+[[nodiscard]] inline QString splitHeader(const QString& content, QString& codeBody)
 {
     int i = 0;
-    while (i < inhalt.size() && inhalt.at(i).isSpace()) ++i;
-    if (i + 1 >= inhalt.size() || inhalt.at(i) != QLatin1Char('/') ||
-        inhalt.at(i + 1) != QLatin1Char('*'))
+    while (i < content.size() && content.at(i).isSpace()) ++i;
+    if (i + 1 >= content.size() || content.at(i) != QLatin1Char('/') ||
+        content.at(i + 1) != QLatin1Char('*'))
     {
-        rumpf = inhalt;
+        codeBody = content;
         return {};
     }
-    const int zu = inhalt.indexOf(QStringLiteral("*/"), i + 2);
+    const int zu = content.indexOf(QStringLiteral("*/"), i + 2);
     if (zu < 0)
     {
-        rumpf = inhalt;
+        codeBody = content;
         return {};
     }
-    rumpf = inhalt.mid(zu + 2);
-    return inhalt.mid(i + 2, zu - (i + 2)).trimmed();
+    codeBody = content.mid(zu + 2);
+    return content.mid(i + 2, zu - (i + 2)).trimmed();
 }
 
 /**
@@ -361,13 +361,13 @@ private:
  * Import-Dialog benutzt dieselbe Antwort wie der Importeur — sonst warnt der
  * eine vor einer Datei, die der andere gar nicht annimmt.
  */
-[[nodiscard]] inline bool istIsf(const QString& inhalt)
+[[nodiscard]] inline bool isIsf(const QString& content)
 {
-    QString rumpf;
-    const QString kopf = trenneKopf(inhalt, rumpf);
-    if (kopf.isEmpty() || !kopf.startsWith(QLatin1Char('{'))) return false;
+    QString codeBody;
+    const QString header = splitHeader(content, codeBody);
+    if (header.isEmpty() || !header.startsWith(QLatin1Char('{'))) return false;
     QJsonParseError err{};
-    const QJsonDocument doc = QJsonDocument::fromJson(kopf.toUtf8(), &err);
+    const QJsonDocument doc = QJsonDocument::fromJson(header.toUtf8(), &err);
     return err.error == QJsonParseError::NoError && doc.isObject();
 }
 
@@ -384,15 +384,15 @@ private:
  * Abgelehnt wird nur, was gar keine ISF-Datei ist. Sorte, Geometrie und Zahl
  * der Bildquellen sind Eigenschaften, keine Ausschlussgruende.
  */
-[[nodiscard]] inline ImportErgebnis importiereIsf(const QString& inhalt,
-                                                  const QString& dateiName = {},
-                                                  const QString& vertexInhalt = {})
+[[nodiscard]] inline ImportResult importIsf(const QString& content,
+                                                  const QString& fileName = {},
+                                                  const QString& vertexContent = {})
 {
-    ImportErgebnis r;
+    ImportResult r;
 
-    QString rumpf;
-    const QString kopfText = trenneKopf(inhalt, rumpf);
-    if (kopfText.isEmpty() || !kopfText.startsWith(QLatin1Char('{')))
+    QString codeBody;
+    const QString headerText = splitHeader(content, codeBody);
+    if (headerText.isEmpty() || !headerText.startsWith(QLatin1Char('{')))
     {
         r.error = QStringLiteral(
             "Not an ISF shader: the JSON header `/*{ … }*/` at the start "
@@ -400,33 +400,33 @@ private:
         return r;
     }
     QJsonParseError perr{};
-    const QJsonDocument doc = QJsonDocument::fromJson(kopfText.toUtf8(), &perr);
+    const QJsonDocument doc = QJsonDocument::fromJson(headerText.toUtf8(), &perr);
     if (perr.error != QJsonParseError::NoError || !doc.isObject())
     {
         r.error = QStringLiteral("ISF header is not valid JSON: %1")
                       .arg(perr.errorString());
         return r;
     }
-    const QJsonObject kopf = doc.object();
+    const QJsonObject header = doc.object();
 
     // --- INPUTS einlesen -----------------------------------------------------
-    for (const QJsonValue& v : kopf.value(QStringLiteral("INPUTS")).toArray())
+    for (const QJsonValue& v : header.value(QStringLiteral("INPUTS")).toArray())
     {
         if (!v.isObject()) continue;
         const QJsonObject in = v.toObject();
         IsfParam p;
         p.name = in.value(QStringLiteral("NAME")).toString();
         if (p.name.isEmpty()) continue;
-        p.typ = detail::typVonText(in.value(QStringLiteral("TYPE")).toString());
+        p.type = detail::typeFromText(in.value(QStringLiteral("TYPE")).toString());
         p.label = in.value(QStringLiteral("LABEL")).toString();
         if (p.label.isEmpty()) p.label = p.name;
 
-        if (p.typ == IsfTyp::Image)
+        if (p.type == IsfType::Image)
         {
             // Bild-Eingaenge sind keine Regler, sondern Quellen. Reihenfolge
             // bleibt erhalten — sie ist die einzige Zuordnung, die der
             // Nutzer im Panel wiedererkennt.
-            r.bildInputs << p.name;
+            r.imageInputs << p.name;
             continue;
         }
 
@@ -437,38 +437,38 @@ private:
         {
             p.min = mn.toDouble();
             p.max = mx.toDouble();
-            p.hatBereich = true;
+            p.hasRange = true;
         }
         if (def.isArray())
         {
             const QJsonArray a = def.toArray();
             for (int i = 0; i < 4 && i < a.size(); ++i)
-                p.vektor[static_cast<std::size_t>(i)] = a.at(i).toDouble();
+                p.vector[static_cast<std::size_t>(i)] = a.at(i).toDouble();
         }
         else if (def.isBool())
         {
-            p.zahl = def.toBool() ? 1.0 : 0.0;
+            p.number = def.toBool() ? 1.0 : 0.0;
         }
         else
         {
-            p.zahl = def.toDouble();
+            p.number = def.toDouble();
         }
         for (const QJsonValue& l : in.value(QStringLiteral("LABELS")).toArray())
-            p.auswahlLabels << l.toString();
+            p.selectionLabels << l.toString();
         for (const QJsonValue& w : in.value(QStringLiteral("VALUES")).toArray())
-            p.auswahlWerte << w.toInt();
+            p.selectionValues << w.toInt();
 
-        if (p.typ == IsfTyp::Audio)
+        if (p.type == IsfType::Audio)
         {
             r.audioWaveInputs << p.name;  // Sampler, kein Regler
             continue;
         }
-        if (p.typ == IsfTyp::AudioFft)
+        if (p.type == IsfType::AudioFft)
         {
             r.audioFftInputs << p.name;
             continue;
         }
-        if (p.typ == IsfTyp::Unbekannt)
+        if (p.type == IsfType::Unknown)
         {
             r.report << QStringLiteral("ℹ Unknown INPUT type for '%1' — "
                                        "skipped.")
@@ -479,45 +479,45 @@ private:
     }
 
     // --- Herkunft (Lizenz-Pflicht S72) ---------------------------------------
-    r.herkunft.name = dateiName.trimmed().toStdString();
+    r.origin.name = fileName.trimmed().toStdString();
     // CREDIT steht in der Bibliothek meist als „by <Name>". Das Panel setzt
     // selbst ein „von" davor — ohne diesen Schnitt laese sich „von by Carter
     // Rosenberg" (Sichttest Patrik S72).
-    QString credit = kopf.value(QStringLiteral("CREDIT")).toString().trimmed();
+    QString credit = header.value(QStringLiteral("CREDIT")).toString().trimmed();
     if (credit.startsWith(QStringLiteral("by "), Qt::CaseInsensitive))
         credit = credit.mid(3).trimmed();
-    r.herkunft.author = credit.toStdString();
-    r.herkunft.license =
-        kopf.value(QStringLiteral("LICENSE")).toString().trimmed().toStdString();
+    r.origin.author = credit.toStdString();
+    r.origin.license =
+        header.value(QStringLiteral("LICENSE")).toString().trimmed().toStdString();
     // KEINE Report-Zeile fuer eine fehlende Lizenz (Entscheid Patrik S72:
     // "message wegen Lizenz kann in einem Lizenz-Feld angezeigt werden") —
     // das Herkunfts-Feld im Panel zeigt sie ohnehin als „Lizenz: unbekannt".
     // Eine zweite Meldung im Dialog waere nur Laerm.
 
     // --- PASSES: die Durchgaenge eines Multipass-Shaders ---------------------
-    for (const QJsonValue& v : kopf.value(QStringLiteral("PASSES")).toArray())
+    for (const QJsonValue& v : header.value(QStringLiteral("PASSES")).toArray())
     {
         if (!v.isObject()) continue;
         const QJsonObject pj = v.toObject();
-        lumi::multieffect::IsfPassZiel pz;
+        lumi::multieffect::IsfPassTarget pz;
         pz.target = pj.value(QStringLiteral("TARGET")).toString().toStdString();
         // WIDTH/HEIGHT sind AUSDRUECKE, keine Zahlen — die Reduktionsstufen
         // eines Histogramms haengen genau daran (`$WIDTH/16`). Zahl wie Text
         // annehmen, damit `"WIDTH": 16` nicht durchfaellt.
-        const auto masz = [&pj](const char* schluessel) {
-            const QJsonValue w = pj.value(QLatin1String(schluessel));
+        const auto dimension = [&pj](const char* key) {
+            const QJsonValue w = pj.value(QLatin1String(key));
             if (w.isString()) return w.toString().trimmed().toStdString();
             if (w.isDouble())
                 return QString::number(w.toDouble(), 'g', 9).toStdString();
             return std::string();
         };
-        pz.breite = masz("WIDTH");
-        pz.hoehe = masz("HEIGHT");
-        pz.gleitkomma = pj.value(QStringLiteral("FLOAT")).toBool();
-        pz.bestaendig = pj.value(QStringLiteral("PERSISTENT")).toBool();
+        pz.width = dimension("WIDTH");
+        pz.height = dimension("HEIGHT");
+        pz.floatingPoint = pj.value(QStringLiteral("FLOAT")).toBool();
+        pz.persistent = pj.value(QStringLiteral("PERSISTENT")).toBool();
         r.passes.push_back(std::move(pz));
     }
-    if (kopf.contains(QStringLiteral("IMPORTED")))
+    if (header.contains(QStringLiteral("IMPORTED")))
     {
         r.report << QStringLiteral(
             "ℹ IMPORTED textures are not loaded — the affected "
@@ -531,13 +531,13 @@ private:
 
     // --- Code: unveraendert durchreichen -------------------------------------
     // Kein Umschreiben, kein Falten: die ISF-Sprache liefert der Wrapper.
-    r.fragCode = rumpf.trimmed();
+    r.fragCode = codeBody.trimmed();
     // Auch der `.vs` kann einen Kopf tragen (selten, aber die Spec erlaubt es).
-    if (!vertexInhalt.isEmpty())
+    if (!vertexContent.isEmpty())
     {
-        QString vsRumpf;
-        trenneKopf(vertexInhalt, vsRumpf);
-        r.vertexCode = vsRumpf.trimmed();
+        QString vsBody;
+        splitHeader(vertexContent, vsBody);
+        r.vertexCode = vsBody.trimmed();
     }
     r.ok = true;
     return r;
@@ -550,51 +550,51 @@ private:
  * des Parameter-Baums. Bewusst zwei Typen: die Ablage ist NICHT ISF-spezifisch
  * (Vorgabe Patrik S71) und trägt später die Parameter jedes Moduls.
  */
-[[nodiscard]] inline lumi::multieffect::ParamGruppe alsParamGruppe(
+[[nodiscard]] inline lumi::multieffect::ParamGroup asParamGroup(
     const QList<IsfParam>& params)
 {
-    using lumi::multieffect::ParamTyp;
-    lumi::multieffect::ParamGruppe g;
+    using lumi::multieffect::ParamType;
+    lumi::multieffect::ParamGroup g;
     for (const IsfParam& p : params)
     {
-        lumi::multieffect::ParamWert w;
+        lumi::multieffect::ParamValue w;
         w.key = p.name.toStdString();
         w.label = p.label.toStdString();
         w.min = p.min;
         w.max = p.max;
-        w.hatBereich = p.hatBereich;
-        switch (p.typ)
+        w.hasRange = p.hasRange;
+        switch (p.type)
         {
-            case IsfTyp::Bool:
-            case IsfTyp::Event:
-                w.typ = ParamTyp::Bool;
-                w.ja = p.zahl != 0.0;
-                w.hatBereich = false;
+            case IsfType::Bool:
+            case IsfType::Event:
+                w.type = ParamType::Bool;
+                w.ja = p.number != 0.0;
+                w.hasRange = false;
                 break;
-            case IsfTyp::Long:
+            case IsfType::Long:
                 // Mit LABELS/VALUES wird daraus ein KLARTEXT-Dropdown, sonst
                 // ein gewoehnlicher Ganzzahl-Zaehler.
-                w.typ = p.auswahlLabels.isEmpty() ? ParamTyp::Ganzzahl
-                                                  : ParamTyp::Auswahl;
-                w.zahl = p.zahl;
-                for (const QString& l : p.auswahlLabels)
-                    w.auswahlLabels.push_back(l.toStdString());
-                for (int v : p.auswahlWerte) w.auswahlWerte.push_back(v);
+                w.type = p.selectionLabels.isEmpty() ? ParamType::Integer
+                                                  : ParamType::Selection;
+                w.number = p.number;
+                for (const QString& l : p.selectionLabels)
+                    w.selectionLabels.push_back(l.toStdString());
+                for (int v : p.selectionValues) w.selectionValues.push_back(v);
                 break;
-            case IsfTyp::Point2D:
-                w.typ = ParamTyp::Punkt2D;
-                w.vektor = p.vektor;
+            case IsfType::Point2D:
+                w.type = ParamType::Point2D;
+                w.vector = p.vector;
                 break;
-            case IsfTyp::Color:
-                w.typ = ParamTyp::Farbe;
-                w.vektor = p.vektor;
+            case IsfType::Color:
+                w.type = ParamType::Color;
+                w.vector = p.vector;
                 break;
             default:
-                w.typ = ParamTyp::Zahl;
-                w.zahl = p.zahl;
+                w.type = ParamType::Number;
+                w.number = p.number;
                 break;
         }
-        g.werte.push_back(std::move(w));
+        g.values.push_back(std::move(w));
     }
     return g;
 }
@@ -605,26 +605,26 @@ private:
  * Vorgabe je Zeile ist das **Ketten-Bild** — AVS-Konvention: nichts
  * ausgewählt heißt normale Pipeline (Entscheid Patrik S72).
  */
-[[nodiscard]] inline std::vector<lumi::multieffect::IsfBildQuelle> alsBildQuellen(
-    const QStringList& bild, const QStringList& audioWave = {},
+[[nodiscard]] inline std::vector<lumi::multieffect::IsfImageSource> asImageSources(
+    const QStringList& image, const QStringList& audioWave = {},
     const QStringList& audioFft = {})
 {
     namespace ic = lumi::multieffect::isffilter;
-    std::vector<lumi::multieffect::IsfBildQuelle> out;
-    const auto anhaengen = [&out](const QStringList& namen, int bindung) {
-        for (const QString& n : namen)
+    std::vector<lumi::multieffect::IsfImageSource> out;
+    const auto appendInputs = [&out](const QStringList& names, int binding) {
+        for (const QString& n : names)
         {
-            lumi::multieffect::IsfBildQuelle q;
+            lumi::multieffect::IsfImageSource q;
             q.name = n.toStdString();
-            q.bindung = bindung;
+            q.binding = binding;
             out.push_back(std::move(q));
         }
     };
-    anhaengen(bild, ic::kQuelleKette);
+    appendInputs(image, ic::kSourceChain);
     // Audio-Eingaenge sind ebenfalls Sampler — dieselbe Liste, aber je nach
     // ISF-Typ die Waveform- oder die Spektrum-Textur.
-    anhaengen(audioWave, ic::kQuelleAudioWave);
-    anhaengen(audioFft, ic::kQuelleAudioFft);
+    appendInputs(audioWave, ic::kSourceAudioWave);
+    appendInputs(audioFft, ic::kSourceAudioFft);
     return out;
 }
 
@@ -637,16 +637,16 @@ private:
  * großer Puffer rechnet langsamer, aber richtig — ein geratener falscher
  * lieferte stumm falsche Bilder.
  */
-[[nodiscard]] inline int passGroesse(const std::string& ausdruck, int vollbild,
-                                     int breite, int hoehe,
+[[nodiscard]] inline int passSize(const std::string& expression, int fullSize,
+                                     int width, int height,
                                      const QList<IsfParam>& params = {})
 {
-    if (ausdruck.empty()) return vollbild;
-    detail::MaszRechner rechner(QString::fromStdString(ausdruck), breite, hoehe,
+    if (expression.empty()) return fullSize;
+    detail::DimensionCalculator calculator(QString::fromStdString(expression), width, height,
                                 params);
     bool ok = false;
-    const double v = rechner.rechne(ok);
-    if (!ok || !(v >= 1.0)) return vollbild;
+    const double v = calculator.compute(ok);
+    if (!ok || !(v >= 1.0)) return fullSize;
     // Nach oben klemmen: ein Ausdruck wie `$WIDTH*100` wuerde sonst den
     // Grafikspeicher sprengen.
     return static_cast<int>(std::min(v, 8192.0));

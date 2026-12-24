@@ -97,19 +97,19 @@ namespace
 /// Nodes with a switch of their own ("Behalten"/"Löschen"/"Fading") ignore it.
 void applyMilkdropBufferSwapDefault(MultiEffectVisualizer& host)
 {
-    using lumi::multieffect::PufferWechsel;
+    using lumi::multieffect::BufferSwap;
     QSettings settings;
     const QString key =
         settings.value(QStringLiteral("milkdrop/pufferWechsel"),
                        QStringLiteral("behalten"))
             .toString();
-    const PufferWechsel mode = key == QLatin1String("loeschen")
-                                    ? PufferWechsel::Loeschen
+    const BufferSwap mode = key == QLatin1String("loeschen")
+                                    ? BufferSwap::Delete
                                 : key == QLatin1String("fading")
-                                    ? PufferWechsel::Fading
+                                    ? BufferSwap::Fading
                                 : key == QLatin1String("ausblenden")
-                                    ? PufferWechsel::Ausblenden
-                                    : PufferWechsel::Behalten;
+                                    ? BufferSwap::FadeOut
+                                    : BufferSwap::Keep;
     const double fading =
         settings.value(QStringLiteral("milkdrop/pufferFadingProzent"), 50)
             .toInt() /
@@ -117,10 +117,10 @@ void applyMilkdropBufferSwapDefault(MultiEffectVisualizer& host)
     const double fadeOutSec =
         settings.value(QStringLiteral("milkdrop/pufferAusblendSek"), 2.0)
             .toDouble();
-    host.setMilkdropPufferWechselDefault(mode, fading, fadeOutSec);
+    host.setMilkdropBufferChangeDefault(mode, fading, fadeOutSec);
     // View fade (S67): ~0.5 s fade-in from black over the noise seed
     // (cold start/clear wipe) — ON by default, can be switched off in the settings panel
-    host.setMilkdropSichtBlende(
+    host.setMilkdropViewFade(
         settings.value(QStringLiteral("milkdrop/sichtBlende"), true).toBool());
 }
 
@@ -147,9 +147,9 @@ MainWindow::MainWindow(QWidget* parent)
         const double request =
             qEnvironmentVariable("LUMIVIZ_MOVEMENT_SCHEIBE_MS").toDouble(&isSet);
         const bool inOnePiece =
-            QSettings().value(QLatin1String(MultiEffectVisualizer::kMovementEinstellung), false).toBool();
-        MultiEffectVisualizer::setMovementScheibeMs(
-            isSet ? request : (inOnePiece ? 0.0 : MultiEffectVisualizer::kMovementScheibeAppMs));
+            QSettings().value(QLatin1String(MultiEffectVisualizer::kMovementSetting), false).toBool();
+        MultiEffectVisualizer::setMovementSliceMs(
+            isSet ? request : (inOnePiece ? 0.0 : MultiEffectVisualizer::kMovementSliceAppMs));
     }
 
     // Create ServiceContainer
@@ -509,7 +509,7 @@ void MainWindow::setupUi()
     // while being built. Until S110 this was in setupEventHandlers, i.e. afterwards —
     // the Karaoke checkbox in the Composer stayed empty although the layer was on, until
     // someone toggled it (Karaoke panel and menu read the setting themselves).
-    MultiEffectVisualizer::setKaraokeEbene(
+    MultiEffectVisualizer::setKaraokeLayer(
         QSettings().value(QStringLiteral("karaoke/enabled"), false).toBool());
 
     // -------------------------------------------------------------------------
@@ -817,7 +817,7 @@ void MainWindow::setupEventHandlers()
                         .value(QStringLiteral("import/avsRenderScaleDivisor"), 1)
                         .toInt());
                 ok = host->loadAvsFile(path, &report);
-                if (ok) host->merkeKettenStand();  // freshly loaded = unchanged (S89)
+                if (ok) host->rememberChainRevision();  // freshly loaded = unchanged (S89)
             }
             if (!ok)
             {
@@ -880,7 +880,7 @@ void MainWindow::setupEventHandlers()
                 // to nodes set to "App-Einstellung" (pattern: render scale S47).
                 applyMilkdropBufferSwapDefault(*host);
                 ok = host->loadMilkFile(path, &report);
-                if (ok) host->merkeKettenStand();  // freshly loaded = unchanged (S89)
+                if (ok) host->rememberChainRevision();  // freshly loaded = unchanged (S89)
             }
             if (!ok)
             {
@@ -917,13 +917,13 @@ void MainWindow::setupEventHandlers()
     auto runningSong = std::make_shared<QString>();
     connect(lyricsOnline, &lumi::audio::LyricsOnline::found, this,
             [runningSong](const QString& songPath,
-                            const lumi::multieffect::lyrics::Songtext& text, const QString&) {
-                if (songPath == *runningSong) MultiEffectVisualizer::setSongtext(text);
+                            const lumi::multieffect::lyrics::Lyrics& text, const QString&) {
+                if (songPath == *runningSong) MultiEffectVisualizer::setLyrics(text);
             });
     // S87: status of the fetch for the lyrics table in the editor ("…downloading…")
     connect(lyricsOnline, &lumi::audio::LyricsOnline::state, this,
             [runningSong](const QString& songPath, lumi::audio::LyricsFetch status) {
-                if (songPath == *runningSong) MultiEffectVisualizer::setSongtextAbruf(status);
+                if (songPath == *runningSong) MultiEffectVisualizer::setLyricsFetch(status);
             });
     pEventBus->subscribe<TrackChangedEvent>(
         [lyricsOnline, runningSong](const TrackChangedEvent& e) {
@@ -941,18 +941,18 @@ void MainWindow::setupEventHandlers()
             // S86: look for lyrics (local sources in a fixed order) and
             // set the playback position to the start — the lyrics node runs on it
             const auto local = lumi::audio::findLyrics(e.track);
-            MultiEffectVisualizer::setSongtext(local);
+            MultiEffectVisualizer::setLyrics(local);
             // S88: the offset that applies to this track only (offsets.json)
-            MultiEffectVisualizer::setSongtextTitelVersatz(
+            MultiEffectVisualizer::setLyricsTitleOffset(
                 lumi::audio::lyricsTitleOffsetMs(e.track));
             MultiEffectVisualizer::notifyPlayPosition(0);
             *runningSong = e.track.filePath;
             lumi::audio::setRunningTitle(e.track);  // S87: for "Alternatives…"
             // new track: the status of the previous fetch no longer applies
-            MultiEffectVisualizer::setSongtextAbruf(lumi::audio::LyricsFetch::Ruhe);
+            MultiEffectVisualizer::setLyricsFetch(lumi::audio::LyricsFetch::Idle);
             // nothing local: ask online — the search checks the setting
             // itself and cancels a request that is still running
-            if (local.leer())
+            if (local.empty())
                 lyricsOnline->search(e.track);
             else
                 lyricsOnline->search(TrackInfo{});  // only cancel
@@ -1008,7 +1008,7 @@ void MainWindow::setupEventHandlers()
     // as the checkbox in the karaoke panel; the menu check mark follows every
     // change, no matter who toggled it.
     pEventBus->subscribe<KaraokeToggleEvent>([pEventBus](const KaraokeToggleEvent&) {
-        KaraokePanel::setKaraokeOn(pEventBus, !MultiEffectVisualizer::karaokeEbene());
+        KaraokePanel::setKaraokeOn(pEventBus, !MultiEffectVisualizer::karaokeLayer());
     });
     pEventBus->subscribe<KaraokeEnabledChangedEvent>(
         [this](const KaraokeEnabledChangedEvent& e) {
@@ -1096,7 +1096,7 @@ void MainWindow::setupEventHandlers()
                     // Buffer change default (S66) — as in the .milk import
                     applyMilkdropBufferSwapDefault(*host);
                     ok = host->loadMilkDocument(path, &report);
-                    if (ok) host->merkeKettenStand();  // freshly loaded = unchanged (S89)
+                    if (ok) host->rememberChainRevision();  // freshly loaded = unchanged (S89)
                 }
                 if (!ok)
                 {
@@ -1142,7 +1142,7 @@ void MainWindow::setupEventHandlers()
                 // frame of the fresh runtime)
                 applyMilkdropBufferSwapDefault(*host);
                 ok = host->loadChainFile(path, &report);
-                if (ok) host->merkeKettenStand();  // freshly loaded = unchanged (S89)
+                if (ok) host->rememberChainRevision();  // freshly loaded = unchanged (S89)
             }
             if (!ok)
             {
@@ -1270,7 +1270,7 @@ bool MainWindow::saveChain(bool saveAs)
     {
         QMutexLocker lock(&widget->renderMutex());
         ok = host->saveChainFile(path);
-        if (ok) host->merkeKettenStand();  // from now on the chain counts as saved
+        if (ok) host->rememberChainRevision();  // from now on the chain counts as saved
     }
     if (!ok)
     {
@@ -1292,7 +1292,7 @@ bool MainWindow::mayReplaceChain(const QString& title)
     bool changed = false;
     {
         QMutexLocker lock(&widget->renderMutex());
-        changed = host->ketteGeaendert();
+        changed = host->chainChanged();
     }
     if (!changed) return true;
 

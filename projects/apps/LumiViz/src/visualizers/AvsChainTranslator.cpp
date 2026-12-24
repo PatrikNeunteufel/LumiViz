@@ -203,7 +203,7 @@ void reportKeyCollisions(const EffectNode& n, const std::string& path, Context& 
  * Fuer MilkDrop gilt die Regel NICHT (ns-eel2 kennt `_set` als Operator) —
  * diese Pruefung sitzt deshalb im AVS-Uebersetzer.
  */
-void reportEelGrammatik(const EffectNode& n, const std::string& path, Context& ctx)
+void reportEelGrammar(const EffectNode& n, const std::string& path, Context& ctx)
 {
     for (const char* slot : {"init", "frame", "beat", "point", "level"})
     {
@@ -1264,7 +1264,7 @@ ChainNode translateNode(const EffectNode& src, const std::string& path, Context&
     }
 
     reportKeyCollisions(src, path, ctx);
-    reportEelGrammatik(src, path, ctx);
+    reportEelGrammar(src, path, ctx);
 
     // Set Render Mode: a live state-setter node (like Custom BPM). It carries the
     // line width (bits 16-23), line blend (bits 0-7), Adjustable alpha (bits 8-15)

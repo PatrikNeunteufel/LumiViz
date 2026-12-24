@@ -38,9 +38,9 @@ namespace lumi::milkdrop {
 class MilkdropFft
 {
 public:
-    static constexpr int kEingang = 576;  ///< Samples je Kanal (Winamp)
-    static constexpr int kBaender = 512;  ///< NUM_FREQUENCIES
-    static constexpr int kN = kBaender * 2;  ///< FFT-Laenge (NFREQ)
+    static constexpr int kInput = 576;  ///< Samples je Kanal (Winamp)
+    static constexpr int kBands = 512;  ///< NUM_FREQUENCIES
+    static constexpr int kN = kBands * 2;  ///< FFT-Laenge (NFREQ)
 
     MilkdropFft()
     {
@@ -70,59 +70,59 @@ public:
             m_cossin.push_back({std::cos(theta), std::sin(theta)});
         }
         // Huellkurve, Potenz 1 (InitEnvelopeTable)
-        const float mult = 1.0f / static_cast<float>(kEingang) * 6.2831853f;
-        for (int i = 0; i < kEingang; ++i)
-            m_huelle[i] = 0.5f + 0.5f * std::sin(static_cast<float>(i) * mult - 1.5707963268f);
+        const float mult = 1.0f / static_cast<float>(kInput) * 6.2831853f;
+        for (int i = 0; i < kInput; ++i)
+            m_envelope[i] = 0.5f + 0.5f * std::sin(static_cast<float>(i) * mult - 1.5707963268f);
         // Entzerrung (InitEqualizeTable)
         const float inv = 1.0f / static_cast<float>(kN / 2);
         for (int i = 0; i < kN / 2; ++i)
-            m_entzerr[i] = -0.02f * std::log(static_cast<float>(kN / 2 - i) * inv);
+            m_equalize[i] = -0.02f * std::log(static_cast<float>(kN / 2 - i) * inv);
     }
 
     /// 8-bit-Wellenform (−128…127) aus einer Float-Wellenform (−1…1), wie der
     /// MilkdropRef-Host sie baut (`lround(x·127)`) und Winamp sie liefert.
-    static void quantisiere(const float* wave, std::array<float, kEingang>& aus)
+    static void quantize(const float* wave, std::array<float, kInput>& out)
     {
-        for (int i = 0; i < kEingang; ++i)
+        for (int i = 0; i < kInput; ++i)
         {
             float x = wave[i];
             if (x > 1.0f) x = 1.0f;
             if (x < -1.0f) x = -1.0f;
-            aus[static_cast<std::size_t>(i)] = static_cast<float>(std::lround(x * 127.0));
+            out[static_cast<std::size_t>(i)] = static_cast<float>(std::lround(x * 127.0));
         }
     }
 
     /// Spektrum wie `m_sound.fSpectrum` aus einer 8-bit-Wellenform (−128…127),
     /// inklusive der Daempfung davor (pluginshell.cpp:1676).
-    void spektrum(const std::array<float, kEingang>& welle, std::array<float, kBaender>& aus)
+    void spectrum(const std::array<float, kInput>& waveform, std::array<float, kBands>& out)
     {
-        std::array<float, kEingang> gedaempft{};
-        int alt = 0;
-        for (int i = 0; i < kEingang; ++i)
+        std::array<float, kInput> damped{};
+        int old = 0;
+        for (int i = 0; i < kInput; ++i)
         {
-            gedaempft[static_cast<std::size_t>(i)] =
-                0.5f * (welle[static_cast<std::size_t>(i)] + welle[static_cast<std::size_t>(alt)]);
-            alt = i;
+            damped[static_cast<std::size_t>(i)] =
+                0.5f * (waveform[static_cast<std::size_t>(i)] + waveform[static_cast<std::size_t>(old)]);
+            old = i;
         }
-        zeitZuFrequenz(gedaempft.data(), aus.data());
+        timeToFrequency(damped.data(), out.data());
     }
 
     /// Spektrum OHNE die Daempfung davor — `DoCustomSoundAnalysis`
     /// (plugin.cpp:8720) gibt die Welle direkt ins FFT (Quelle von bass/mid/treb)
-    void spektrumOhneDaempfung(const std::array<float, kEingang>& welle,
-                               std::array<float, kBaender>& aus)
+    void spectrumWithoutDamping(const std::array<float, kInput>& waveform,
+                               std::array<float, kBands>& out)
     {
-        zeitZuFrequenz(welle.data(), aus.data());
+        timeToFrequency(waveform.data(), out.data());
     }
 
 private:
     /// time_to_frequency_domain (fft.cpp), Huellkurve + Entzerrung aktiv
-    void zeitZuFrequenz(const float* ein, float* aus)
+    void timeToFrequency(const float* in, float* out)
     {
         for (int i = 0; i < kN; ++i)
         {
             const int idx = m_bitrev[i];
-            m_re[i] = idx < kEingang ? ein[idx] * m_huelle[idx] : 0.0f;
+            m_re[i] = idx < kInput ? in[idx] * m_envelope[idx] : 0.0f;
             m_im[i] = 0.0f;
         }
         int t = 0;
@@ -151,13 +151,13 @@ private:
             }
         }
         for (int i = 0; i < kN / 2; ++i)
-            aus[i] = m_entzerr[i] * std::sqrt(m_re[i] * m_re[i] + m_im[i] * m_im[i]);
+            out[i] = m_equalize[i] * std::sqrt(m_re[i] * m_re[i] + m_im[i] * m_im[i]);
     }
 
     std::array<int, kN> m_bitrev{};
     std::vector<std::array<float, 2>> m_cossin;
-    std::array<float, kEingang> m_huelle{};
-    std::array<float, kN / 2> m_entzerr{};
+    std::array<float, kInput> m_envelope{};
+    std::array<float, kN / 2> m_equalize{};
     std::array<float, kN> m_re{};
     std::array<float, kN> m_im{};
 };

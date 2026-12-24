@@ -19,10 +19,10 @@
 
 #include <string>
 
-using lumi::multieffect::IsfBildQuelle;
-using lumi::multieffect::ParamGruppe;
-using lumi::multieffect::ParamTyp;
-using lumi::multieffect::ParamWert;
+using lumi::multieffect::IsfImageSource;
+using lumi::multieffect::ParamGroup;
+using lumi::multieffect::ParamType;
+using lumi::multieffect::ParamValue;
 
 namespace {
 
@@ -31,11 +31,11 @@ namespace {
     return hay.find(needle) != std::string::npos;
 }
 
-[[nodiscard]] ParamWert wert(const char* key, ParamTyp typ)
+[[nodiscard]] ParamValue wert(const char* key, ParamType typ)
 {
-    ParamWert w;
+    ParamValue w;
     w.key = key;
-    w.typ = typ;
+    w.type = typ;
     return w;
 }
 
@@ -147,14 +147,14 @@ TEST_CASE("IsfFilterWrapper: jeder Regler-Typ wird ein Uniform seines Typs")
 {
     // Die Regler sind ECHTE Uniforms, kein const-Block: ein Zug am Schieber
     // setzt einen Wert und kostet keine Neuuebersetzung.
-    ParamGruppe g;
-    g.werte.push_back(wert("zahl", ParamTyp::Zahl));
-    g.werte.push_back(wert("ganz", ParamTyp::Ganzzahl));
-    g.werte.push_back(wert("wahl", ParamTyp::Auswahl));
-    g.werte.push_back(wert("ja", ParamTyp::Bool));
-    g.werte.push_back(wert("punkt", ParamTyp::Punkt2D));
-    g.werte.push_back(wert("farbe", ParamTyp::Farbe));
-    g.werte.push_back(wert("wort", ParamTyp::Text));
+    ParamGroup g;
+    g.values.push_back(wert("zahl", ParamType::Number));
+    g.values.push_back(wert("ganz", ParamType::Integer));
+    g.values.push_back(wert("wahl", ParamType::Selection));
+    g.values.push_back(wert("ja", ParamType::Bool));
+    g.values.push_back(wert("punkt", ParamType::Point2D));
+    g.values.push_back(wert("farbe", ParamType::Color));
+    g.values.push_back(wert("wort", ParamType::Text));
 
     const std::string frag = lumi::isffilter::wrapFragment("void main(){}", {}, g);
     CHECK(hat(frag, "uniform float zahl;"));
@@ -181,9 +181,9 @@ TEST_CASE("IsfFilterWrapper: Namenskollision nach der Import-Regel des Projekts"
     // Bedeutung — ein gleichnamiger INPUT ist ein gewoehnlicher Nutzer-Name
     // und wird umbenannt. Ohne das stuende die Deklaration zweimal da und der
     // ganze Shader braeche.
-    ParamGruppe g;
-    g.werte.push_back(wert("bass", ParamTyp::Zahl));
-    g.werte.push_back(wert("hell", ParamTyp::Zahl));
+    ParamGroup g;
+    g.values.push_back(wert("bass", ParamType::Number));
+    g.values.push_back(wert("hell", ParamType::Number));
     const std::string frag = lumi::isffilter::wrapFragment("void main(){}", {}, g);
 
     // Unser `bass` bleibt genau EINMAL deklariert …
@@ -200,12 +200,12 @@ TEST_CASE("IsfFilterWrapper: Namenskollision nach der Import-Regel des Projekts"
     CHECK_FALSE(hat(frag, "_lumiIn_hell"));
 
     // ISF-BUILTINS werden nie umbenannt — `TIME` heisst in ISF `TIME`.
-    CHECK_FALSE(lumi::isffilter::istPraeludenName("TIME"));
-    CHECK_FALSE(lumi::isffilter::istPraeludenName("RENDERSIZE"));
-    CHECK(lumi::isffilter::istPraeludenName("bass"));
-    CHECK(lumi::isffilter::istPraeludenName("getspec"));
+    CHECK_FALSE(lumi::isffilter::isPreludeName("TIME"));
+    CHECK_FALSE(lumi::isffilter::isPreludeName("RENDERSIZE"));
+    CHECK(lumi::isffilter::isPreludeName("bass"));
+    CHECK(lumi::isffilter::isPreludeName("getspec"));
     // Unser eigener Reserviert-Raum ebenso.
-    CHECK(lumi::isffilter::istPraeludenName("_lumiPrev"));
+    CHECK(lumi::isffilter::isPreludeName("_lumiPrev"));
 
     // Auch Sampler-Namen: ein Bild-Input namens `beat` darf die Prälude
     // nicht zerschiessen.
@@ -218,7 +218,7 @@ TEST_CASE("IsfFilterWrapper: Namenskollision nach der Import-Regel des Projekts"
 TEST_CASE("IsfFilterWrapper: mehrere Bildquellen werden zu mehreren Samplern")
 {
     // Ein Uebergang hat zwei — und keinen Sonderfall im Wrapper.
-    const std::vector<IsfBildQuelle> q = {{"startImage", -1}, {"endImage", 2}};
+    const std::vector<IsfImageSource> q = {{"startImage", -1}, {"endImage", 2}};
     const std::string frag = lumi::isffilter::wrapFragment("void main(){}", q, {});
     CHECK(hat(frag, "uniform sampler2D startImage;"));
     CHECK(hat(frag, "uniform sampler2D endImage;"));

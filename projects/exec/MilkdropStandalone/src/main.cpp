@@ -237,7 +237,7 @@ protected:
                         context()->functions()->glGetString(GL_RENDERER)));
         m_viz = std::make_unique<MilkdropVisualizer>();
         m_viz->initialize();
-        m_viz->setSichtBlende(m_fade);
+        m_viz->setViewFade(m_fade);
         m_viz->resize(size());
         startSoundOutput();
         loadPreset(0);
@@ -502,7 +502,7 @@ private:
                 // (with keep=0 also resets the rand_preset seed), THEN
                 // applyPresetState via loadMilkFile; the buffer wipe follows in
                 // the next render() — exactly the app's clear path
-                if (m_abClearBuffers) m_viz->requestFeedbackErbe(0.0);
+                if (m_abClearBuffers) m_viz->requestInheritedFeedback(0.0);
                 if (m_abAudioRestart)
                 {
                     m_time = 0.0;

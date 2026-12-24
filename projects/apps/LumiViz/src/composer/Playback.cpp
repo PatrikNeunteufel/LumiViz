@@ -198,7 +198,7 @@ Playback::Run& Playback::ensureRun(const Key& s, const VisualClip& clip, QSize s
     const double loadMs = static_cast<double>(clock.nsecsElapsed()) / 1.0e6;
     clock.restart();
     // The mixer places the layer once on top of everything (Composer seam R2)
-    renderer->setKaraokeAuslassen(true);
+    renderer->setSkipKaraoke(true);
     renderer->initialize();
     renderer->resize(size);
     run.renderer = std::move(renderer);
@@ -396,7 +396,7 @@ bool Playback::render(std::int64_t positionMs, float deltaSeconds, QSize size,
         // If the renderer is still building a Movement table (slice mode), it keeps
         // computing frames until the table is ready — otherwise the rest of the build
         // would only come when the clip is already visible.
-        if (run.renderer != nullptr && (fresh || run.renderer->movementTabelleImBau()))
+        if (run.renderer != nullptr && (fresh || run.renderer->movementTableBuilding()))
             compute(run, 0.0f, size);
     }
 
@@ -418,7 +418,7 @@ bool Playback::render(std::int64_t positionMs, float deltaSeconds, QSize size,
     }
 
     // --- 4. Karaoke layer once on top of the mixed image
-    if (MultiEffectVisualizer::karaokeEbene())
+    if (MultiEffectVisualizer::karaokeLayer())
     {
         if (m_karaokeHolder == nullptr)
         {
@@ -431,7 +431,7 @@ bool Playback::render(std::int64_t positionMs, float deltaSeconds, QSize size,
         // panel applies here too.
         if (m_karaokeLayerNew && m_karaokeLayer.has_value())
         {
-            m_karaokeHolder->karaokeKette() = *m_karaokeLayer;
+            m_karaokeHolder->karaokeChain() = *m_karaokeLayer;
             (void)m_karaokeHolder->recompileKaraoke();
             m_karaokeLayerNew = false;
         }
@@ -440,10 +440,10 @@ bool Playback::render(std::int64_t positionMs, float deltaSeconds, QSize size,
         // The KARAOKE row (S101, decision Patrik KS1: a): the level of its curve at
         // the running position; at zero nothing is applied.
         const auto level = static_cast<float>(m_composition.karaokeLevelAt(positionMs));
-        if (m_karaokeHolder->debugKaraokeGezeichnet() && level > 0.0f)
+        if (m_karaokeHolder->debugKaraokeDrawn() && level > 0.0f)
         {
             m_mixer.bind();
-            m_karaokeHolder->legeKaraokeEbeneAuf(level);
+            m_karaokeHolder->overlayKaraokeLayer(level);
             m_karaokeOverlaid = true;
         }
     }

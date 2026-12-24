@@ -94,13 +94,13 @@ TEST_CASE("C2a Messlauf: eine Komposition im Render-Thread (nur mit LUMIVIZ_COMP
     {
         ~Scheibe()
         {
-            MultiEffectVisualizer::setMovementScheibeMs(0.0);
-            MultiEffectVisualizer::leereMovementSpeicher();
+            MultiEffectVisualizer::setMovementSliceMs(0.0);
+            MultiEffectVisualizer::clearMovementCache();
         }
     } scheibeZurueck;
     const double scheibeMs = qEnvironmentVariable("LUMIVIZ_MOVEMENT_SCHEIBE_MS").toDouble();
-    MultiEffectVisualizer::leereMovementSpeicher();
-    MultiEffectVisualizer::setMovementScheibeMs(scheibeMs);
+    MultiEffectVisualizer::clearMovementCache();
+    MultiEffectVisualizer::setMovementSliceMs(scheibeMs);
 
     Composition komposition;
     QStringList bericht;
@@ -196,7 +196,7 @@ TEST_CASE("C2a Messlauf: eine Komposition im Render-Thread (nur mit LUMIVIZ_COMP
     zeilen << QStringLiteral("  movement table: %1, %2 table(s) shared")
                   .arg(scheibeMs > 0.0 ? QStringLiteral("slices of %1 ms").arg(scheibeMs)
                                        : QStringLiteral("at once"))
-                  .arg(MultiEffectVisualizer::movementTabellenImSpeicher());
+                  .arg(MultiEffectVisualizer::movementTablesInCache());
     zeilen.prepend(QStringLiteral("Composer measurement: %1").arg(datei));
     for (const QString& zeile : zeilen) MESSAGE(zeile.toStdString());
 

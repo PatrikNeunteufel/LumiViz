@@ -69,9 +69,9 @@ uint32_t getColor(const QJsonObject& o, const char* key, uint32_t def)
 //
 // Leere Herkunft schreibt gar nichts (schlankes JSON) — deshalb taucht sie auch
 // im Feld-Inventar nicht auf, das einen Vorgabe-Knoten serialisiert.
-void schreibeHerkunft(QJsonObject& o, const Herkunft& h)
+void writeOrigin(QJsonObject& o, const ImportOrigin& h)
 {
-    if (h.leer()) return;
+    if (h.empty()) return;
     QJsonObject j;
     if (!h.name.empty()) j["name"] = QString::fromStdString(h.name);
     if (!h.author.empty()) j["author"] = QString::fromStdString(h.author);
@@ -79,7 +79,7 @@ void schreibeHerkunft(QJsonObject& o, const Herkunft& h)
     if (!h.license.empty()) j["license"] = QString::fromStdString(h.license);
     o["herkunft"] = j;
 }
-void leseHerkunft(const QJsonObject& o, Herkunft& h)
+void readOrigin(const QJsonObject& o, ImportOrigin& h)
 {
     if (o.value("herkunft").isObject())
     {
@@ -107,72 +107,72 @@ void leseHerkunft(const QJsonObject& o, Herkunft& h)
 // Rekursiv, weil `ParamGruppe` es ist. Geschrieben wird schlank: was auf der
 // Vorgabe steht, steht nicht im JSON. Eine leere Ablage erzeugt gar keinen
 // Schluessel — deshalb taucht sie im Feld-Inventar nicht auf.
-QJsonObject wertZuJson(const ParamWert& w)
+QJsonObject valueToJson(const ParamValue& w)
 {
     QJsonObject o;
     o["key"] = QString::fromStdString(w.key);
     if (!w.label.empty() && w.label != w.key)
         o["label"] = QString::fromStdString(w.label);
-    o["typ"] = static_cast<int>(w.typ);
-    switch (w.typ)
+    o["typ"] = static_cast<int>(w.type);
+    switch (w.type)
     {
-        case ParamTyp::Bool:
+        case ParamType::Bool:
             o["ja"] = w.ja;
             break;
-        case ParamTyp::Text:
+        case ParamType::Text:
             o["text"] = QString::fromStdString(w.text);
             break;
-        case ParamTyp::Farbe:
-        case ParamTyp::Punkt2D:
+        case ParamType::Color:
+        case ParamType::Point2D:
         {
             QJsonArray v;
-            const int n = w.typ == ParamTyp::Farbe ? 4 : 2;
-            for (int i = 0; i < n; ++i) v.append(w.vektor[static_cast<std::size_t>(i)]);
+            const int n = w.type == ParamType::Color ? 4 : 2;
+            for (int i = 0; i < n; ++i) v.append(w.vector[static_cast<std::size_t>(i)]);
             o["vektor"] = v;
             break;
         }
         default:
-            o["zahl"] = w.zahl;
+            o["zahl"] = w.number;
             break;
     }
-    if (w.hatBereich)
+    if (w.hasRange)
     {
         o["min"] = w.min;
         o["max"] = w.max;
     }
-    if (!w.auswahlLabels.empty())
+    if (!w.selectionLabels.empty())
     {
         QJsonArray l;
-        for (const std::string& s : w.auswahlLabels) l.append(QString::fromStdString(s));
+        for (const std::string& s : w.selectionLabels) l.append(QString::fromStdString(s));
         o["auswahlLabels"] = l;
     }
-    if (!w.auswahlWerte.empty())
+    if (!w.selectionValues.empty())
     {
         QJsonArray a;
-        for (int v : w.auswahlWerte) a.append(v);
+        for (int v : w.selectionValues) a.append(v);
         o["auswahlWerte"] = a;
     }
     return o;
 }
 
-ParamWert wertAusJson(const QJsonObject& o)
+ParamValue valueFromJson(const QJsonObject& o)
 {
-    ParamWert w;
+    ParamValue w;
     w.key = getStr(o, "key", w.key);
     w.label = getStr(o, "label", w.key);
     // Klemmen: ein Typ ausserhalb der Aufzaehlung wuerde im Panel einen
     // Editor waehlen, den es nicht gibt.
-    const int t = std::clamp(getInt(o, "typ", static_cast<int>(ParamTyp::Zahl)),
-                             static_cast<int>(ParamTyp::Bool),
-                             static_cast<int>(ParamTyp::Auswahl));
-    w.typ = static_cast<ParamTyp>(t);
+    const int t = std::clamp(getInt(o, "typ", static_cast<int>(ParamType::Number)),
+                             static_cast<int>(ParamType::Bool),
+                             static_cast<int>(ParamType::Selection));
+    w.type = static_cast<ParamType>(t);
     w.ja = getBool(o, "ja", w.ja);
     w.text = getStr(o, "text", w.text);
-    w.zahl = getDouble(o, "zahl", w.zahl);
+    w.number = getDouble(o, "zahl", w.number);
     {
         const QJsonArray v = o.value("vektor").toArray();
         for (int i = 0; i < 4 && i < v.size(); ++i)
-            w.vektor[static_cast<std::size_t>(i)] = v.at(i).toDouble();
+            w.vector[static_cast<std::size_t>(i)] = v.at(i).toDouble();
     }
     if (o.contains("min") && o.contains("max"))
     {
@@ -180,67 +180,67 @@ ParamWert wertAusJson(const QJsonObject& o)
         w.max = getDouble(o, "max", w.max);
         // Verdrehte Grenzen kaeme sonst als toter Regler im Panel an.
         if (w.min > w.max) std::swap(w.min, w.max);
-        w.hatBereich = true;
-        w.zahl = std::clamp(w.zahl, w.min, w.max);
+        w.hasRange = true;
+        w.number = std::clamp(w.number, w.min, w.max);
     }
     for (const QJsonValue& l : o.value("auswahlLabels").toArray())
-        w.auswahlLabels.push_back(l.toString().toStdString());
+        w.selectionLabels.push_back(l.toString().toStdString());
     for (const QJsonValue& a : o.value("auswahlWerte").toArray())
-        w.auswahlWerte.push_back(a.toInt());
+        w.selectionValues.push_back(a.toInt());
     return w;
 }
 
 /// Tiefe der Verschachtelung klemmen: eine zyklisch/absurd tiefe Datei wuerde
 /// den Leser sonst bis in den Stapelueberlauf treiben.
-constexpr int kParamTiefeMax = 8;
+constexpr int kParamDepthMax = 8;
 
-QJsonObject gruppeZuJson(const ParamGruppe& g)
+QJsonObject groupToJson(const ParamGroup& g)
 {
     QJsonObject o;
     if (!g.key.empty()) o["key"] = QString::fromStdString(g.key);
     if (!g.label.empty()) o["label"] = QString::fromStdString(g.label);
-    if (!g.werte.empty())
+    if (!g.values.empty())
     {
         QJsonArray w;
-        for (const ParamWert& x : g.werte) w.append(wertZuJson(x));
+        for (const ParamValue& x : g.values) w.append(valueToJson(x));
         o["werte"] = w;
     }
-    if (!g.gruppen.empty())
+    if (!g.groups.empty())
     {
         QJsonArray gr;
-        for (const ParamGruppe& x : g.gruppen) gr.append(gruppeZuJson(x));
+        for (const ParamGroup& x : g.groups) gr.append(groupToJson(x));
         o["gruppen"] = gr;
     }
     return o;
 }
 
-ParamGruppe gruppeAusJson(const QJsonObject& o, int tiefe = 0)
+ParamGroup groupFromJson(const QJsonObject& o, int depth = 0)
 {
-    ParamGruppe g;
+    ParamGroup g;
     g.key = getStr(o, "key", g.key);
     g.label = getStr(o, "label", g.label);
     for (const QJsonValue& v : o.value("werte").toArray())
     {
-        if (v.isObject()) g.werte.push_back(wertAusJson(v.toObject()));
+        if (v.isObject()) g.values.push_back(valueFromJson(v.toObject()));
     }
-    if (tiefe < kParamTiefeMax)
+    if (depth < kParamDepthMax)
     {
         for (const QJsonValue& v : o.value("gruppen").toArray())
         {
-            if (v.isObject()) g.gruppen.push_back(gruppeAusJson(v.toObject(), tiefe + 1));
+            if (v.isObject()) g.groups.push_back(groupFromJson(v.toObject(), depth + 1));
         }
     }
     return g;
 }
 
-void schreibeParameter(QJsonObject& o, const ParamGruppe& g)
+void writeParameters(QJsonObject& o, const ParamGroup& g)
 {
-    if (g.leer()) return;
-    o["parameter"] = gruppeZuJson(g);
+    if (g.empty()) return;
+    o["parameter"] = groupToJson(g);
 }
-void leseParameter(const QJsonObject& o, ParamGruppe& g)
+void readParameters(const QJsonObject& o, ParamGroup& g)
 {
-    if (o.value("parameter").isObject()) g = gruppeAusJson(o.value("parameter").toObject());
+    if (o.value("parameter").isObject()) g = groupFromJson(o.value("parameter").toObject());
 }
 
 // --- param -> JSON (writes fields into `o`, type key set by caller) ----------
@@ -281,9 +281,9 @@ struct WriteVisitor
     }
     void operator()(const HostSwitcherParams& p) const  // S82
     {
-        QJsonArray gruppen;
-        for (const std::string& name : p.groups) gruppen.append(QString::fromStdString(name));
-        o["groups"] = gruppen;
+        QJsonArray groups;
+        for (const std::string& name : p.groups) groups.append(QString::fromStdString(name));
+        o["groups"] = groups;
         o["startIndex"] = p.startIndex;
         o["intervalSeconds"] = p.intervalSeconds;
         o["nextOnSongChange"] = p.nextOnSongChange;
@@ -1378,11 +1378,11 @@ struct WriteVisitor
         o["pufferWechsel"] = [&p] {
             switch (p.pufferWechsel)
             {
-            case PufferWechsel::Behalten: return QStringLiteral("behalten");
-            case PufferWechsel::Loeschen: return QStringLiteral("loeschen");
-            case PufferWechsel::Fading: return QStringLiteral("fading");
-            case PufferWechsel::Ausblenden: return QStringLiteral("ausblenden");
-            case PufferWechsel::AppEinstellung: break;
+            case BufferSwap::Keep: return QStringLiteral("behalten");
+            case BufferSwap::Delete: return QStringLiteral("loeschen");
+            case BufferSwap::Fading: return QStringLiteral("fading");
+            case BufferSwap::FadeOut: return QStringLiteral("ausblenden");
+            case BufferSwap::AppSetting: break;
             }
             return QStringLiteral("app");
         }();
@@ -1476,7 +1476,7 @@ struct WriteVisitor
             o["buffers"] = buffers;
         }
         // Herkunft (S3-Import) — flach am Knoten, leere Felder weglassen
-        schreibeHerkunft(o, p.herkunft);
+        writeOrigin(o, p.origin);
         o["initCode"] = QString::fromStdString(p.initCode);
         o["frameCode"] = QString::fromStdString(p.frameCode);
         o["beatCode"] = QString::fromStdString(p.beatCode);
@@ -1554,14 +1554,14 @@ struct WriteVisitor
         o["beatCode"] = QString::fromStdString(p.beatCode);
         // Bildquellen: Name + Bindung. Der NAME muss mit, weil er aus dem
         // Shader stammt und die Reihenfolge allein ihn nicht wiederherstellt.
-        if (!p.quellen.empty())
+        if (!p.sources.empty())
         {
             QJsonArray q;
-            for (const IsfBildQuelle& s : p.quellen)
+            for (const IsfImageSource& s : p.sources)
             {
                 QJsonObject e;
                 e["name"] = QString::fromStdString(s.name);
-                e["bindung"] = s.bindung;
+                e["bindung"] = s.binding;
                 q.append(e);
             }
             o["quellen"] = q;
@@ -1571,20 +1571,20 @@ struct WriteVisitor
         if (!p.passes.empty())
         {
             QJsonArray pa;
-            for (const IsfPassZiel& z : p.passes)
+            for (const IsfPassTarget& z : p.passes)
             {
                 QJsonObject e;
                 if (!z.target.empty()) e["target"] = QString::fromStdString(z.target);
-                if (!z.breite.empty()) e["breite"] = QString::fromStdString(z.breite);
-                if (!z.hoehe.empty()) e["hoehe"] = QString::fromStdString(z.hoehe);
-                if (z.gleitkomma) e["gleitkomma"] = true;
-                if (z.bestaendig) e["bestaendig"] = true;
+                if (!z.width.empty()) e["breite"] = QString::fromStdString(z.width);
+                if (!z.height.empty()) e["hoehe"] = QString::fromStdString(z.height);
+                if (z.floatingPoint) e["gleitkomma"] = true;
+                if (z.persistent) e["bestaendig"] = true;
                 pa.append(e);
             }
             o["passes"] = pa;
         }
-        schreibeParameter(o, p.parameter);
-        schreibeHerkunft(o, p.herkunft);
+        writeParameters(o, p.parameter);
+        writeOrigin(o, p.origin);
     }
     void operator()(const PassthroughParams& p) const
     {
@@ -2972,14 +2972,14 @@ EffectParams readParams(const QString& type, const QJsonObject& o)
         {
             const QString pw = o.value("pufferWechsel").toString();
             p.pufferWechsel = pw == QLatin1String("behalten")
-                                  ? PufferWechsel::Behalten
+                                  ? BufferSwap::Keep
                               : pw == QLatin1String("loeschen")
-                                  ? PufferWechsel::Loeschen
+                                  ? BufferSwap::Delete
                               : pw == QLatin1String("fading")
-                                  ? PufferWechsel::Fading
+                                  ? BufferSwap::Fading
                               : pw == QLatin1String("ausblenden")
-                                  ? PufferWechsel::Ausblenden
-                                  : PufferWechsel::AppEinstellung;
+                                  ? BufferSwap::FadeOut
+                                  : BufferSwap::AppSetting;
             const double f = getDouble(o, "pufferFading", p.pufferFading);
             p.pufferFading = f < 0.0 ? 0.0 : (f > 1.0 ? 1.0 : f);
             const double ab = getDouble(o, "pufferAusblendSek", p.pufferAusblendSek);
@@ -3031,7 +3031,7 @@ EffectParams readParams(const QString& type, const QJsonObject& o)
         }
         // Alt-Format-Lesen kommt gratis: die Schluessel sind dieselben wie vor
         // S72, als die vier Felder noch direkt an ShadertoyParams hingen.
-        leseHerkunft(o, p.herkunft);
+        readOrigin(o, p.origin);
         p.initCode = getStr(o, "initCode", p.initCode);
         p.frameCode = getStr(o, "frameCode", p.frameCode);
         p.beatCode = getStr(o, "beatCode", p.beatCode);
@@ -3116,7 +3116,7 @@ EffectParams readParams(const QString& type, const QJsonObject& o)
         p.fragCode = getStr(o, "fragCode", p.fragCode);
         p.vertexCode = getStr(o, "vertexCode", p.vertexCode);
         p.geometrie = std::clamp(getInt(o, "geometrie", p.geometrie), 0,
-                                 lumi::multieffect::isffilter::kGeometrieMax);
+                                 lumi::multieffect::isffilter::kGeometryMax);
         p.gridX = std::clamp(getInt(o, "gridX", p.gridX),
                              lumi::multieffect::isffilter::kGridMin,
                              lumi::multieffect::isffilter::kGridMax);
@@ -3132,30 +3132,30 @@ EffectParams readParams(const QString& type, const QJsonObject& o)
         {
             if (!v.isObject()) continue;
             const QJsonObject e = v.toObject();
-            IsfBildQuelle s;
+            IsfImageSource s;
             s.name = getStr(e, "name", s.name);
             if (s.name.empty()) continue;  // ohne Namen nicht zuzuordnen
-            s.bindung = std::clamp(getInt(e, "bindung", s.bindung),
-                                   lumi::multieffect::isffilter::kQuelleAudioFft,
-                                   lumi::multieffect::isffilter::kQuelleMax);
-            p.quellen.push_back(std::move(s));
+            s.binding = std::clamp(getInt(e, "bindung", s.binding),
+                                   lumi::multieffect::isffilter::kSourceAudioFft,
+                                   lumi::multieffect::isffilter::kSourceMax);
+            p.sources.push_back(std::move(s));
         }
         for (const QJsonValue& v : o.value("passes").toArray())
         {
             if (!v.isObject()) continue;
             const QJsonObject e = v.toObject();
-            IsfPassZiel z;
+            IsfPassTarget z;
             z.target = getStr(e, "target", z.target);
-            z.breite = getStr(e, "breite", z.breite);
-            z.hoehe = getStr(e, "hoehe", z.hoehe);
-            z.gleitkomma = getBool(e, "gleitkomma", z.gleitkomma);
-            z.bestaendig = getBool(e, "bestaendig", z.bestaendig);
+            z.width = getStr(e, "breite", z.width);
+            z.height = getStr(e, "hoehe", z.height);
+            z.floatingPoint = getBool(e, "gleitkomma", z.floatingPoint);
+            z.persistent = getBool(e, "bestaendig", z.persistent);
             // Mehr als 8 Durchgaenge hat kein Shader der Bibliothek; die
             // Grenze schuetzt vor einer Datei, die den Speicher sprengt.
             if (p.passes.size() < 8) p.passes.push_back(std::move(z));
         }
-        leseParameter(o, p.parameter);
-        leseHerkunft(o, p.herkunft);
+        readParameters(o, p.parameter);
+        readOrigin(o, p.origin);
         return p;
     }
     // "passthrough" and any unknown key
@@ -3284,20 +3284,20 @@ QJsonObject nodeToJson(const ChainNode& node)
     if (!node.mods.empty())
     {
         QJsonArray mods;
-        for (const FeldModulation& m : node.mods)
+        for (const FieldModulation& m : node.mods)
         {
             QJsonObject j;
-            j["field"] = QString::fromStdString(m.feld);
-            j["source"] = QString::fromLatin1(modQuelleKey(m.quelle));
-            j["depth"] = m.tiefe;
-            if (istLfo(m.quelle)) j["rateHz"] = m.rateHz;
+            j["field"] = QString::fromStdString(m.field);
+            j["source"] = QString::fromLatin1(modSourceKey(m.source));
+            j["depth"] = m.depth;
+            if (isLfo(m.source)) j["rateHz"] = m.rateHz;
             // F4d (S86): nur wenn der LFO im Takt laeuft
-            if (istLfo(m.quelle) && m.rateBeats > 0.0) j["rateBeats"] = m.rateBeats;
-            if (m.glaettung != 0.0) j["smoothing"] = m.glaettung;
-            if (!m.aktiv) j["active"] = false;
+            if (isLfo(m.source) && m.rateBeats > 0.0) j["rateBeats"] = m.rateBeats;
+            if (m.smoothing != 0.0) j["smoothing"] = m.smoothing;
+            if (!m.active) j["active"] = false;
             // F4b (S86): Ziel nur an Farbfeldern — Dateien mit Zahlfeld-
             // Modulationen bleiben gleich
-            if (m.ziel != ModZiel::Wert) j["target"] = QString::fromLatin1(modZielKey(m.ziel));
+            if (m.target != ModTarget::Value) j["target"] = QString::fromLatin1(modTargetKey(m.target));
             mods.append(j);
         }
         o["mods"] = mods;
@@ -3334,27 +3334,27 @@ ChainNode nodeFromJson(const QJsonObject& obj, QStringList* report)
     for (const QJsonValue& v : obj.value("mods").toArray())
     {
         const QJsonObject j = v.toObject();
-        FeldModulation m;
-        m.feld = j.value("field").toString().toStdString();
-        if (m.feld.empty()) continue;
-        const QString quelle = j.value("source").toString();
-        if (!modQuelleAusKey(quelle.toStdString(), m.quelle) && report != nullptr)
+        FieldModulation m;
+        m.field = j.value("field").toString().toStdString();
+        if (m.field.empty()) continue;
+        const QString source = j.value("source").toString();
+        if (!modSourceFromKey(source.toStdString(), m.source) && report != nullptr)
             report->append(QStringLiteral("modulation of '%1': unknown source '%2' - using %3")
-                               .arg(QString::fromStdString(m.feld), quelle,
-                                    QString::fromLatin1(modQuelleKey(m.quelle))));
-        m.tiefe = std::clamp(j.value("depth").toDouble(m.tiefe), -4.0, 4.0);
+                               .arg(QString::fromStdString(m.field), source,
+                                    QString::fromLatin1(modSourceKey(m.source))));
+        m.depth = std::clamp(j.value("depth").toDouble(m.depth), -4.0, 4.0);
         m.rateHz = std::clamp(j.value("rateHz").toDouble(m.rateHz), 0.0, 100.0);
         m.rateBeats = std::clamp(j.value("rateBeats").toDouble(0.0), 0.0, 256.0);
-        m.glaettung = std::clamp(j.value("smoothing").toDouble(0.0), 0.0, 60.0);
-        m.aktiv = j.value("active").toBool(true);
+        m.smoothing = std::clamp(j.value("smoothing").toDouble(0.0), 0.0, 60.0);
+        m.active = j.value("active").toBool(true);
         if (j.contains("target"))
         {
-            const QString ziel = j.value("target").toString();
-            if (!modZielAusKey(ziel.toStdString(), m.ziel) && report != nullptr)
+            const QString target = j.value("target").toString();
+            if (!modTargetFromKey(target.toStdString(), m.target) && report != nullptr)
                 report->append(
                     QStringLiteral("modulation of '%1': unknown target '%2' - using %3")
-                        .arg(QString::fromStdString(m.feld), ziel,
-                             QString::fromLatin1(modZielKey(m.ziel))));
+                        .arg(QString::fromStdString(m.field), target,
+                             QString::fromLatin1(modTargetKey(m.target))));
         }
         node.mods.push_back(std::move(m));
     }

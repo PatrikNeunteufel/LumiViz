@@ -96,10 +96,10 @@ TEST_CASE("ChainSerializer: Shadertoy-Node roundtrippt (inkl. Metadaten)")
     p.code = "void mainImage(out vec4 c, in vec2 f) { c = vec4(f.x); }";
     p.imageInput = {-1, -1, lumi::multieffect::kShadertoyInputAudio, -1};
     p.blend = 1;
-    p.herkunft.name = "Testbild";
-    p.herkunft.author = "LumiViz";
-    p.herkunft.url = "https://example.invalid/xyz";
-    p.herkunft.license = "CC BY-NC-SA 3.0";
+    p.origin.name = "Testbild";
+    p.origin.author = "LumiViz";
+    p.origin.url = "https://example.invalid/xyz";
+    p.origin.license = "CC BY-NC-SA 3.0";
 
     ChainNode node;
     node.params = p;
@@ -114,10 +114,10 @@ TEST_CASE("ChainSerializer: Shadertoy-Node roundtrippt (inkl. Metadaten)")
     CHECK(lumi::multieffect::shadertoyAudioChannel(q->imageInput) == 2);
     CHECK(q->imageInput[2] == lumi::multieffect::kShadertoyInputAudio);
     CHECK(q->blend == 1);
-    CHECK(q->herkunft.name == p.herkunft.name);
-    CHECK(q->herkunft.author == p.herkunft.author);
-    CHECK(q->herkunft.url == p.herkunft.url);
-    CHECK(q->herkunft.license == p.herkunft.license);
+    CHECK(q->origin.name == p.origin.name);
+    CHECK(q->origin.author == p.origin.author);
+    CHECK(q->origin.url == p.origin.url);
+    CHECK(q->origin.license == p.origin.license);
     // Die Herkunft steht in einem EIGENEN Unterobjekt (S72) …
     REQUIRE(o.value("herkunft").isObject());
     CHECK(o.value("herkunft").toObject().value("name").toString() == "Testbild");
@@ -134,7 +134,7 @@ TEST_CASE("ChainSerializer: Shadertoy-Node roundtrippt (inkl. Metadaten)")
     REQUIRE(qd != nullptr);
     CHECK(lumi::multieffect::shadertoyAudioChannel(qd->imageInput) == 0);
     CHECK(qd->blend == 0);
-    CHECK(qd->herkunft.leer());
+    CHECK(qd->origin.empty());
     // Leere Herkunft schreibt KEINEN Schluessel (schlankes JSON — und der
     // Grund, warum sie nicht im Feld-Inventar auftaucht).
     CHECK_FALSE(lumi::multieffect::nodeToJson(d).contains("herkunft"));
@@ -194,8 +194,8 @@ TEST_CASE("ChainSerializer: Herkunft kollidiert nicht mehr mit dem Knotennamen")
     // umbenannter Knoten hiess nach dem Speichern wieder wie sein Shader.
     ShadertoyParams p;
     p.code = "void mainImage(out vec4 c, in vec2 f) { c = vec4(1.0); }";
-    p.herkunft.name = "Seascape";
-    p.herkunft.author = "TDM";
+    p.origin.name = "Seascape";
+    p.origin.author = "TDM";
 
     ChainNode node;
     node.params = p;
@@ -207,7 +207,7 @@ TEST_CASE("ChainSerializer: Herkunft kollidiert nicht mehr mit dem Knotennamen")
     CHECK(back.displayName == "Mein Wasser");
     const auto* q = std::get_if<ShadertoyParams>(&back.params);
     REQUIRE(q != nullptr);
-    CHECK(q->herkunft.name == "Seascape");
+    CHECK(q->origin.name == "Seascape");
 }
 
 TEST_CASE("ChainSerializer: Alt-Format der Shadertoy-Metadaten liest weiter")
@@ -226,10 +226,10 @@ TEST_CASE("ChainSerializer: Alt-Format der Shadertoy-Metadaten liest weiter")
     const ChainNode n = lumi::multieffect::nodeFromJson(alt, &report);
     const auto* q = std::get_if<ShadertoyParams>(&n.params);
     REQUIRE(q != nullptr);
-    CHECK(q->herkunft.name == "Altes Testbild");
-    CHECK(q->herkunft.author == "autorin");
-    CHECK(q->herkunft.url == "https://www.shadertoy.com/view/Xds3zN");
-    CHECK(q->herkunft.license == "CC BY-NC-SA 3.0");
+    CHECK(q->origin.name == "Altes Testbild");
+    CHECK(q->origin.author == "autorin");
+    CHECK(q->origin.url == "https://www.shadertoy.com/view/Xds3zN");
+    CHECK(q->origin.license == "CC BY-NC-SA 3.0");
 
     // Gegenprobe: ein Knoten OHNE Herkunftsfelder darf seinen Anzeigenamen
     // nicht als Herkunft missverstehen — sonst bekaeme jeder alte Knoten eine
@@ -241,7 +241,7 @@ TEST_CASE("ChainSerializer: Alt-Format der Shadertoy-Metadaten liest weiter")
     const auto* sf = std::get_if<IsfFilterParams>(&s.params);
     REQUIRE(sf != nullptr);
     CHECK(s.displayName == "Mein Filter");
-    CHECK(sf->herkunft.leer());
+    CHECK(sf->origin.empty());
 
     CHECK(std::string(lumi::multieffect::effectTypeName(EffectParams{ShadertoyParams{}})) ==
           "Shadertoy");
@@ -286,10 +286,10 @@ TEST_CASE("ShadertoyImport: parseApiReply uebernimmt image+common, mappt Audio")
     })";
     const auto r = lumi::shadertoy::parseApiReply(reply, "Xds3zN");
     REQUIRE_MESSAGE(r.ok, r.error.toStdString());
-    CHECK(r.params.herkunft.name == "Testshader");
-    CHECK(r.params.herkunft.author == "autorin");
-    CHECK(r.params.herkunft.url == "https://www.shadertoy.com/view/Xds3zN");
-    CHECK(r.params.herkunft.license.find("CC BY-NC-SA") != std::string::npos);
+    CHECK(r.params.origin.name == "Testshader");
+    CHECK(r.params.origin.author == "autorin");
+    CHECK(r.params.origin.url == "https://www.shadertoy.com/view/Xds3zN");
+    CHECK(r.params.origin.license.find("CC BY-NC-SA") != std::string::npos);
     // common wird vorangestellt, image folgt
     CHECK(r.params.code.find("float helper()") != std::string::npos);
     CHECK(r.params.code.find("void mainImage") != std::string::npos);

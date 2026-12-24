@@ -83,18 +83,18 @@ void TagViewPanel::setupUI()
 
 void TagViewPanel::showLyrics()
 {
-    const auto s = MultiEffectVisualizer::songtext();
+    const auto s = MultiEffectVisualizer::lyrics();
     QString source = QStringLiteral("—");
     QString text;
-    if (!s.leer())
+    if (!s.empty())
     {
         source = QStringLiteral("%1 · %2 · %3")
-                     .arg(QString::fromStdString(s.quelle),
-                          s.synchron ? tr("synced") : tr("not synced"),
-                          tr("%n line(s)", nullptr, static_cast<int>(s.zeilen.size())));
+                     .arg(QString::fromStdString(s.source),
+                          s.synced ? tr("synced") : tr("not synced"),
+                          tr("%n line(s)", nullptr, static_cast<int>(s.rows.size())));
         QStringList rows;
-        rows.reserve(static_cast<qsizetype>(s.zeilen.size()));
-        for (const auto& z : s.zeilen) rows << QString::fromStdString(z.text);
+        rows.reserve(static_cast<qsizetype>(s.rows.size()));
+        for (const auto& z : s.rows) rows << QString::fromStdString(z.text);
         text = rows.join(QLatin1Char('\n'));
     }
     // set only on change — otherwise the scroll position jumps twice per second

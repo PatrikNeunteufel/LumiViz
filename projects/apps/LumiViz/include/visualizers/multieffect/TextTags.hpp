@@ -50,35 +50,35 @@ struct SongTags
 };
 
 /// Die Namen der Platzhalter (Reihenfolge wie im Editor-Menue).
-inline constexpr std::array<std::string_view, 7> kNamen = {
+inline constexpr std::array<std::string_view, 7> kNames = {
     "title", "artist", "album", "year", "genre", "track", "file"};
 
 /// Wert eines Platzhalters; nullptr = Name unbekannt.
-[[nodiscard]] inline const std::string* wert(const SongTags& t, std::string_view name)
+[[nodiscard]] inline const std::string* value(const SongTags& t, std::string_view name)
 {
-    std::string klein(name);
-    for (char& c : klein) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
-    if (klein == "title") return &t.title;
-    if (klein == "artist") return &t.artist;
-    if (klein == "album") return &t.album;
-    if (klein == "year") return &t.year;
-    if (klein == "genre") return &t.genre;
-    if (klein == "track") return &t.track;
-    if (klein == "file") return &t.file;
+    std::string tiny(name);
+    for (char& c : tiny) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+    if (tiny == "title") return &t.title;
+    if (tiny == "artist") return &t.artist;
+    if (tiny == "album") return &t.album;
+    if (tiny == "year") return &t.year;
+    if (tiny == "genre") return &t.genre;
+    if (tiny == "track") return &t.track;
+    if (tiny == "file") return &t.file;
     return nullptr;
 }
 
 /// Traegt die Vorlage ueberhaupt einen Platzhalter? (Schnelltest je Frame)
-[[nodiscard]] inline bool hatPlatzhalter(std::string_view vorlage)
+[[nodiscard]] inline bool hasPlaceholder(std::string_view templateValue)
 {
-    return vorlage.find('{') != std::string_view::npos;
+    return templateValue.find('{') != std::string_view::npos;
 }
 
 namespace detail
 {
 /// Setzt die Platzhalter in `s` ein; `leer` meldet, ob einer leer war,
 /// `gefunden`, ob es ueberhaupt einen bekannten gab.
-inline std::string einsetzen(std::string_view s, const SongTags& t, bool& leer, bool& gefunden)
+inline std::string substitute(std::string_view s, const SongTags& t, bool& empty, bool& found)
 {
     std::string out;
     for (std::size_t i = 0; i < s.size();)
@@ -88,10 +88,10 @@ inline std::string einsetzen(std::string_view s, const SongTags& t, bool& leer, 
             const std::size_t zu = s.find('}', i + 1);
             if (zu != std::string_view::npos)
             {
-                if (const std::string* w = wert(t, s.substr(i + 1, zu - i - 1)))
+                if (const std::string* w = value(t, s.substr(i + 1, zu - i - 1)))
                 {
-                    gefunden = true;
-                    if (w->empty()) leer = true;
+                    found = true;
+                    if (w->empty()) empty = true;
                     for (const char c : *w) out += c == ';' ? ',' : c;
                     i = zu + 1;
                     continue;
@@ -105,35 +105,35 @@ inline std::string einsetzen(std::string_view s, const SongTags& t, bool& leer, 
 }  // namespace detail
 
 /// Vorlage mit den Tags fuellen (siehe Dateikopf).
-[[nodiscard]] inline std::string ersetze(std::string_view vorlage, const SongTags& t)
+[[nodiscard]] inline std::string replaceTags(std::string_view templateValue, const SongTags& t)
 {
     std::string out;
-    for (std::size_t i = 0; i < vorlage.size();)
+    for (std::size_t i = 0; i < templateValue.size();)
     {
-        if (vorlage[i] == '[')
+        if (templateValue[i] == '[')
         {
-            const std::size_t zu = vorlage.find(']', i + 1);
+            const std::size_t zu = templateValue.find(']', i + 1);
             if (zu != std::string_view::npos)
             {
-                bool leer = false;
-                bool gefunden = false;
-                const std::string innen =
-                    detail::einsetzen(vorlage.substr(i + 1, zu - i - 1), t, leer, gefunden);
-                if (!gefunden)
-                    out += vorlage.substr(i, zu - i + 1);  // kein Platzhalter: woertlich
-                else if (!leer)
-                    out += innen;
+                bool empty = false;
+                bool found = false;
+                const std::string inner =
+                    detail::substitute(templateValue.substr(i + 1, zu - i - 1), t, empty, found);
+                if (!found)
+                    out += templateValue.substr(i, zu - i + 1);  // kein Platzhalter: woertlich
+                else if (!empty)
+                    out += inner;
                 i = zu + 1;
                 continue;
             }
         }
         // bis zum naechsten '[' (oder Ende) am Stueck einsetzen
-        const std::size_t naechste = vorlage.find('[', i + 1);
-        const std::size_t ende = naechste == std::string_view::npos ? vorlage.size() : naechste;
-        bool leer = false;
-        bool gefunden = false;
-        out += detail::einsetzen(vorlage.substr(i, ende - i), t, leer, gefunden);
-        i = ende;
+        const std::size_t next = templateValue.find('[', i + 1);
+        const std::size_t end = next == std::string_view::npos ? templateValue.size() : next;
+        bool empty = false;
+        bool found = false;
+        out += detail::substitute(templateValue.substr(i, end - i), t, empty, found);
+        i = end;
     }
     return out;
 }

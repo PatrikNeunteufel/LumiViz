@@ -379,7 +379,7 @@ void ImageSource::render(float deltaTime)
     // If the clock is stopped, the clips are stopped — but the karaoke layer continues
     // (finding by Patrik, S94): as long as it is on (and one frame afterwards, so that it
     // also disappears again), mixing is redone without computing the clips.
-    const bool karaoke = MultiEffectVisualizer::karaokeEbene();
+    const bool karaoke = MultiEffectVisualizer::karaokeLayer();
     const bool clipsStopped = !running && !fresh && m_frameValid && position == m_lastPosition &&
                              m_size == m_lastSize;
     if (!clipsStopped || karaoke || m_lastKaraoke)

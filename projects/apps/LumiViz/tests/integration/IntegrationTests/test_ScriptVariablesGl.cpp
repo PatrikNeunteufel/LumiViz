@@ -204,7 +204,7 @@ TEST_CASE("Song-Slot (S82): laeuft bei JEDEM Knoten mit Frame-Slot genau einmal 
     for (EffectParams params :
          allAlternatives(std::make_index_sequence<std::variant_size_v<EffectParams>>{}))
     {
-        if (!hatSongSlot(params)) continue;
+        if (!hasSongSlot(params)) continue;
         fillCodeSlots(params);
 
         ChainNode root;
@@ -260,14 +260,14 @@ TEST_CASE("ScriptVariables: ISF-Regler lassen sich unter ihrem key per Skript se
 
     IsfFilterParams isf;
     isf.fragCode = "void main() { gl_FragColor = vec4(gain, pos.x, pos.y, 1.0); }";
-    ParamWert gain;
+    ParamValue gain;
     gain.key = "gain";
-    gain.typ = ParamTyp::Zahl;
-    gain.zahl = 0.0;
-    ParamWert pos;
+    gain.type = ParamType::Number;
+    gain.number = 0.0;
+    ParamValue pos;
     pos.key = "pos";
-    pos.typ = ParamTyp::Punkt2D;
-    isf.parameter.werte = {gain, pos};
+    pos.type = ParamType::Point2D;
+    isf.parameter.values = {gain, pos};
 
     auto renderCenter = [](IsfFilterParams p) {
         ChainNode root;
@@ -303,11 +303,11 @@ TEST_CASE("ScriptVariables: ISF-Regler lassen sich unter ihrem key per Skript se
     // unter einem Namen (bis S85 zaehlten nur `blend`/`mixamount`).
     IsfFilterParams kollision;
     kollision.fragCode = "void main() { gl_FragColor = vec4(gridx, 0.0, 0.0, 1.0); }";
-    ParamWert gridx;
+    ParamValue gridx;
     gridx.key = "gridx";
-    gridx.typ = ParamTyp::Zahl;
-    gridx.zahl = 0.0;
-    kollision.parameter.werte = {gridx};
+    gridx.type = ParamType::Number;
+    gridx.number = 0.0;
+    kollision.parameter.values = {gridx};
     kollision.frameCode = "in_gridx = 1;";
     CHECK(renderCenter(kollision).redF() > 0.95);
 
@@ -417,7 +417,7 @@ TEST_CASE("Script active (S83): aus = kein Slot laeuft, auch der Song-Slot nicht
     for (EffectParams params :
          allAlternatives(std::make_index_sequence<std::variant_size_v<EffectParams>>{}))
     {
-        if (!hatSkriptSchalter(params)) continue;
+        if (!hasScriptSwitch(params)) continue;
         fillCodeSlots(params);
         if (auto* m = std::get_if<MovementParams>(&params)) m->code = kProbeCode;
 
@@ -447,11 +447,11 @@ TEST_CASE("Script active (S83): nur 'aus' steht in der Datei, nie in einer Vorei
     REQUIRE(o.contains(QStringLiteral("scriptsActive")));
     CHECK_FALSE(nodeFromJson(o, nullptr).scriptsActive);
     CHECK(nodeFromJson(nodeToJson(ChainNode{}), nullptr).scriptsActive);  // Vorgabe an
-    CHECK(lumi::multieffect::nodepresets::knotenRahmen().contains(QStringLiteral("scriptsActive")));
+    CHECK(lumi::multieffect::nodepresets::nodeFrameKeys().contains(QStringLiteral("scriptsActive")));
     CHECK_FALSE(lumi::multieffect::nodepresets::fieldNames(n.params).contains(
         QStringLiteral("scriptsActive")));
     // Effect List und Milkdrop tragen den Schalter nicht (eigene Mechanik).
-    CHECK_FALSE(hatSkriptSchalter(ListParams{}));
-    CHECK_FALSE(hatSkriptSchalter(MilkdropNodeParams{}));
-    CHECK(hatSkriptSchalter(MovementParams{}));
+    CHECK_FALSE(hasScriptSwitch(ListParams{}));
+    CHECK_FALSE(hasScriptSwitch(MilkdropNodeParams{}));
+    CHECK(hasScriptSwitch(MovementParams{}));
 }

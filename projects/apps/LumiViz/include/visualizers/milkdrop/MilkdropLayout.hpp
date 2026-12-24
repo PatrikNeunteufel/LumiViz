@@ -43,22 +43,22 @@ namespace lumi::milkdrop {
 
 /// Zustand zwischen den Frames (Aufspar-Konto + Pendel-Phase). Beide gehoeren
 /// zusammen — wer eins zuruecksetzt, setzt beide zurueck.
-struct GestaltungsLauf
+struct LayoutRun
 {
-    double kontoU = 0.0;  ///< aufgesparte Linear-Drift im Abgriff, Pixel
-    double kontoV = 0.0;
+    double accumulatedU = 0.0;  ///< aufgesparte Linear-Drift im Abgriff, Pixel
+    double accumulatedV = 0.0;
     long frame = 0;       ///< gerade = Pendel +, ungerade = Pendel −
 };
 
 /// Abgriff-Versatz in Pixeln (u nach rechts, v nach unten).
-struct GestaltungsVersatz
+struct LayoutOffset
 {
     double u = 0.0;
     double v = 0.0;
 };
 
 /// Schirm-Verschiebung (x rechts, y oben, Pixel) -> Abgriff-Versatz.
-[[nodiscard]] inline GestaltungsVersatz abgriffFuer(double dx, double dy)
+[[nodiscard]] inline LayoutOffset tapFor(double dx, double dy)
 {
     // Bild nach rechts = Abgriff greift links (u −); Bild nach oben = Abgriff
     // greift weiter unten im Bild (v +, weil v nach unten waechst).
@@ -69,10 +69,10 @@ struct GestaltungsVersatz
 /// Staerke mit vier Nachkommastellen (0,7071 fuer 0,5·√2), und 0,7071·cos(135°)
 /// muss exakt −0,5 ergeben — sonst kippt das Aufspar-Konto an ganzen Pixeln um
 /// einen Frame und „Weicher Sog ↖" waere nicht mehr bitgleich.
-[[nodiscard]] inline GestaltungsVersatz polar(double staerke, double richtungRad)
+[[nodiscard]] inline LayoutOffset polar(double strength, double directionRad)
 {
-    const auto runde = [](double x) { return std::round(x * 1e4) / 1e4; };
-    return {runde(staerke * std::cos(richtungRad)), runde(staerke * std::sin(richtungRad))};
+    const auto round = [](double x) { return std::round(x * 1e4) / 1e4; };
+    return {round(strength * std::cos(directionRad)), round(strength * std::sin(directionRad))};
 }
 
 /**
@@ -81,25 +81,25 @@ struct GestaltungsVersatz
  * @param dx, dy Linear-Drift auf dem Schirm, Pixel je Frame (x rechts, y oben)
  * @param weich  0 = scharf, 1 = volles Halbpixel-Pendel
  */
-[[nodiscard]] inline GestaltungsVersatz naechsterVersatz(GestaltungsLauf& lauf, double dx,
-                                                         double dy, double weich)
+[[nodiscard]] inline LayoutOffset nextOffset(LayoutRun& run, double dx,
+                                                         double dy, double soft)
 {
-    const GestaltungsVersatz d = abgriffFuer(dx, dy);
-    const double altU = lauf.kontoU;
-    const double altV = lauf.kontoV;
-    lauf.kontoU += d.u;
-    lauf.kontoV += d.v;
-    GestaltungsVersatz out;
-    out.u = std::floor(lauf.kontoU) - std::floor(altU);
-    out.v = std::floor(lauf.kontoV) - std::floor(altV);
-    const double pendel = ((lauf.frame % 2) == 0 ? 0.5 : -0.5) * weich;
-    out.u += pendel;
-    out.v += pendel;
-    ++lauf.frame;
+    const LayoutOffset d = tapFor(dx, dy);
+    const double oldU = run.accumulatedU;
+    const double oldV = run.accumulatedV;
+    run.accumulatedU += d.u;
+    run.accumulatedV += d.v;
+    LayoutOffset out;
+    out.u = std::floor(run.accumulatedU) - std::floor(oldU);
+    out.v = std::floor(run.accumulatedV) - std::floor(oldV);
+    const double swing = ((run.frame % 2) == 0 ? 0.5 : -0.5) * soft;
+    out.u += swing;
+    out.v += swing;
+    ++run.frame;
     // Konto klein halten (Genauigkeit ueber lange Laeufe) — ganze Pixel
     // abziehen aendert die floor-Differenzen nicht.
-    lauf.kontoU -= std::floor(lauf.kontoU);
-    lauf.kontoV -= std::floor(lauf.kontoV);
+    run.accumulatedU -= std::floor(run.accumulatedU);
+    run.accumulatedV -= std::floor(run.accumulatedV);
     return out;
 }
 
@@ -111,20 +111,20 @@ struct GestaltungsVersatz
  * @param winkelRad   0 = aussen, π/2 = Wirbel ↺, π = innen, 3π/2 = Wirbel ↻
  * Im Zentrum selbst (Abstand < 0,5 px) ist die Richtung unbestimmt: kein Versatz.
  */
-[[nodiscard]] inline GestaltungsVersatz radialVersatz(double px, double py, double zx,
-                                                      double zy, double staerke,
-                                                      double winkelRad)
+[[nodiscard]] inline LayoutOffset radialOffset(double px, double py, double zx,
+                                                      double zy, double strength,
+                                                      double angleRad)
 {
     const double rx = px - zx;
     const double ry = py - zy;
     const double len = std::sqrt(rx * rx + ry * ry);
-    if (len < 0.5 || staerke == 0.0) return {};
-    const double c = std::cos(winkelRad);
-    const double s = std::sin(winkelRad);
+    if (len < 0.5 || strength == 0.0) return {};
+    const double c = std::cos(angleRad);
+    const double s = std::sin(angleRad);
     // radiale Einheitsrichtung um den Winkel gegen den Uhrzeigersinn drehen
     const double ux = (rx * c - ry * s) / len;
     const double uy = (rx * s + ry * c) / len;
-    return abgriffFuer(staerke * ux, staerke * uy);
+    return tapFor(strength * ux, strength * uy);
 }
 
 }  // namespace lumi::milkdrop

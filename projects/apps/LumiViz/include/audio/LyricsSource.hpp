@@ -46,7 +46,7 @@ namespace lumi::audio
 /// Does `text` apply to this title? If the file carries a duration (`[length:]`),
 /// it must match within ±2.5 s; without it (self-created, older file)
 /// the text always applies.
-[[nodiscard]] bool lyricsFit(const lumi::multieffect::lyrics::Songtext& text,
+[[nodiscard]] bool lyricsFit(const lumi::multieffect::lyrics::Lyrics& text,
                                  const TrackInfo& track);
 
 /// Path WITHOUT extension under which a text for `track` is or will be stored in the
@@ -58,7 +58,7 @@ namespace lumi::audio
 
 /// Lyrics according to the order above; empty (`empty()`) if nothing was found.
 /// `Lyrics::source` names the origin (English, for display).
-[[nodiscard]] lumi::multieffect::lyrics::Songtext findLyrics(
+[[nodiscard]] lumi::multieffect::lyrics::Lyrics findLyrics(
     const TrackInfo& track, const QString& userFolder = lyricsFolder());
 
 /// Result of `assignLyrics`.
@@ -67,7 +67,7 @@ struct LyricsAssignment
     bool ok = false;  ///< false = nothing readable in the file, no name, write error
     QString target;     ///< the copy in the user folder (absolute path)
     /// What the search for the title delivers afterwards — that is what the node shows.
-    lumi::multieffect::lyrics::Songtext valid;
+    lumi::multieffect::lyrics::Lyrics valid;
     /// The copy is there, but a source with priority wins (embedded
     /// text, file next to the song, an own `.lrc` in the user folder).
     bool covered = false;
@@ -105,6 +105,6 @@ bool setLyricsTitleOffset(const TrackInfo& track, int ms,
                                const QString& userFolder = lyricsFolder());
 
 /// Write lyrics as UTF-8 LRC to `filePath` (the folder is created).
-bool saveLyrics(const lumi::multieffect::lyrics::Songtext& text, const QString& filePath);
+bool saveLyrics(const lumi::multieffect::lyrics::Lyrics& text, const QString& filePath);
 
 }  // namespace lumi::audio

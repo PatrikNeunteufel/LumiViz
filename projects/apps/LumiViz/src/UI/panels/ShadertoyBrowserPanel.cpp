@@ -268,9 +268,9 @@ void ShadertoyBrowserPanel::importShader(const QString& id)
         root.params = lumi::multieffect::ListParams{};
         lumi::multieffect::ChainNode node;
         node.params = result.params;
-        node.displayName = result.params.herkunft.name.empty()
+        node.displayName = result.params.origin.name.empty()
                                ? id.toStdString()
-                               : result.params.herkunft.name;
+                               : result.params.origin.name;
         root.children.push_back(std::move(node));
 
         const QString dir =
@@ -294,9 +294,9 @@ void ShadertoyBrowserPanel::importShader(const QString& id)
         }
         QString note =
             tr("%1 by %2 loaded (%3).")
-                .arg(QString::fromStdString(result.params.herkunft.name),
-                     QString::fromStdString(result.params.herkunft.author),
-                     QString::fromStdString(result.params.herkunft.license));
+                .arg(QString::fromStdString(result.params.origin.name),
+                     QString::fromStdString(result.params.origin.author),
+                     QString::fromStdString(result.params.origin.license));
         if (!result.report.isEmpty())
             note += QLatin1Char('\n') + result.report.join(QLatin1Char('\n'));
         setStatus(note);

@@ -34,8 +34,8 @@ namespace lumi::shadertoy {
 /// Blend-Epilog-Werte des Wrappers (Uniform _lumiBlend)
 enum class Blend
 {
-    Ersetzen = 0,
-    Additiv = 1,
+    Replace = 0,
+    Additive = 1,
     Mix5050 = 2,
 };
 

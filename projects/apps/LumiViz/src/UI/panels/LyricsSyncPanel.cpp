@@ -60,14 +60,14 @@ namespace ly = lumi::multieffect::lyrics;
 enum Column { kTime, kJump, kText, kVoice };
 
 /// Short text of the voice in the Voice column (empty = no marker).
-QString voiceText(ly::Stimme s)
+QString voiceText(ly::Voice s)
 {
     switch (s)
     {
-        case ly::Stimme::Eins: return QStringLiteral("1");
-        case ly::Stimme::Zwei: return QStringLiteral("2");
-        case ly::Stimme::Beide: return QStringLiteral("1+2");
-        case ly::Stimme::Keine: break;
+        case ly::Voice::One: return QStringLiteral("1");
+        case ly::Voice::Two: return QStringLiteral("2");
+        case ly::Voice::Both: return QStringLiteral("1+2");
+        case ly::Voice::None: break;
     }
     return QString();
 }
@@ -77,7 +77,7 @@ constexpr int kWindowMs = 4000;    ///< how much the waveform shows before and a
 
 QString timeText(std::int64_t ms)
 {
-    return ms < 0 ? QString() : QString::fromStdString(ly::detail::zeitText(ms));
+    return ms < 0 ? QString() : QString::fromStdString(ly::detail::timeText(ms));
 }
 }  // namespace
 
@@ -225,7 +225,7 @@ LyricsSyncPanel::LyricsSyncPanel(ServiceContainer& services, QWidget* parent)
     : PanelBase(services, QStringLiteral("lyrics_sync"), tr("Lyrics Sync"), parent)
 {
     setupUI();
-    load(TrackInfo{}, ly::Songtext{});
+    load(TrackInfo{}, ly::Lyrics{});
 }
 
 LyricsSyncPanel::~LyricsSyncPanel()
@@ -280,8 +280,8 @@ void LyricsSyncPanel::loadWaveform(const QString& filePath)
 
 bool LyricsSyncPanel::jumpToRow(int firstRow, int preRollMs)
 {
-    if (firstRow < 0 || firstRow >= static_cast<int>(m_text.zeilen.size())) return false;
-    const std::int64_t time = m_text.zeilen[static_cast<std::size_t>(firstRow)].zeitMs;
+    if (firstRow < 0 || firstRow >= static_cast<int>(m_text.rows.size())) return false;
+    const std::int64_t time = m_text.rows[static_cast<std::size_t>(firstRow)].timeMs;
     if (time < 0) return false;
     // Times are as in the file: playback position = time − offset
     const std::int64_t target = std::max<std::int64_t>(0, time - offset() - preRollMs);
@@ -292,10 +292,10 @@ bool LyricsSyncPanel::jumpToRow(int firstRow, int preRollMs)
 bool LyricsSyncPanel::jumpToWord(int word, int preRollMs)
 {
     const QList<int> series = markedRows();
-    if (series.isEmpty() || series.first() >= static_cast<int>(m_text.zeilen.size())) return false;
-    const ly::Zeile& z = m_text.zeilen[static_cast<std::size_t>(series.first())];
-    if (word < 0 || word >= static_cast<int>(z.worte.size())) return false;
-    const std::int64_t time = z.worte[static_cast<std::size_t>(word)].zeitMs;
+    if (series.isEmpty() || series.first() >= static_cast<int>(m_text.rows.size())) return false;
+    const ly::Row& z = m_text.rows[static_cast<std::size_t>(series.first())];
+    if (word < 0 || word >= static_cast<int>(z.words.size())) return false;
+    const std::int64_t time = z.words[static_cast<std::size_t>(word)].timeMs;
     if (time < 0) return false;
     const std::int64_t target = std::max<std::int64_t>(0, time - offset() - preRollMs);
     if (auto* player = services().tryResolve<IAudioPlayer>()) player->seek(static_cast<int>(target));
@@ -331,21 +331,21 @@ QString secondsText(int ms)
 
 void LyricsSyncPanel::fillLineMenu(QMenu& menu, int firstRow)
 {
-    const int count = static_cast<int>(m_text.zeilen.size());
+    const int count = static_cast<int>(m_text.rows.size());
     const bool foreign = !m_track.filePath.isEmpty() &&
                        lumi::audio::runningTitle().filePath != m_track.filePath;
     if (firstRow >= 0 && firstRow < count)
     {
-        const ly::Zeile& z = m_text.zeilen[static_cast<std::size_t>(firstRow)];
+        const ly::Row& z = m_text.rows[static_cast<std::size_t>(firstRow)];
         const QList<int> series = markedRows();
         const auto anyLayer = [this, &series](auto&& probe) {
             return std::any_of(series.begin(), series.end(), [this, &probe](int r) {
-                return probe(m_text.zeilen[static_cast<std::size_t>(r)]);
+                return probe(m_text.rows[static_cast<std::size_t>(r)]);
             });
         };
 
         // jump: to the line, or — without a time — to the last line with a time before it
-        if (z.zeitMs >= 0 && !foreign)
+        if (z.timeMs >= 0 && !foreign)
         {
             entry(menu, this, tr("Jump to line"), "lyricsSyncMenuJump",
                     [this, firstRow]() { jumpToRow(firstRow, 0); });
@@ -358,7 +358,7 @@ void LyricsSyncPanel::fillLineMenu(QMenu& menu, int firstRow)
         else if (!foreign)
         {
             int before = firstRow - 1;
-            while (before >= 0 && m_text.zeilen[static_cast<std::size_t>(before)].zeitMs < 0) --before;
+            while (before >= 0 && m_text.rows[static_cast<std::size_t>(before)].timeMs < 0) --before;
             if (before >= 0)
                 entry(menu, this, tr("Jump to the last timed line before"),
                         "lyricsSyncMenuJumpPrev",
@@ -369,7 +369,7 @@ void LyricsSyncPanel::fillLineMenu(QMenu& menu, int firstRow)
             QString text = tr("Tap line");
             if (wordMode())
             {
-                const std::vector<ly::Wort> words = wordsOf(z);
+                const std::vector<ly::Word> words = wordsOf(z);
                 const int idx = std::clamp(m_word, 0, std::max(0, static_cast<int>(words.size()) - 1));
                 if (!words.empty())
                     text = tr("Tap word: %1")
@@ -381,7 +381,7 @@ void LyricsSyncPanel::fillLineMenu(QMenu& menu, int firstRow)
         }
 
         // adjust: only where there is a time
-        const bool hasTime = anyLayer([](const ly::Zeile& x) { return x.zeitMs >= 0; });
+        const bool hasTime = anyLayer([](const ly::Row& x) { return x.timeMs >= 0; });
         if (hasTime)
         {
             menu.addSeparator();
@@ -396,27 +396,27 @@ void LyricsSyncPanel::fillLineMenu(QMenu& menu, int firstRow)
                     [this]() { shiftLines(kStepMs, true); });
             entry(menu, this, tr("Clear time"), "lyricsSyncMenuClear", [this]() { deleteTime(); });
         }
-        if (anyLayer([](const ly::Zeile& x) { return !x.worte.empty(); }))
+        if (anyLayer([](const ly::Row& x) { return !x.words.empty(); }))
             entry(menu, this, tr("Clear word times"), "lyricsSyncMenuClearWords",
                     [this]() { deleteWordTimes(); });
 
         // voice: only text lines; the check mark is set if all marked ones carry it
-        if (anyLayer([](const ly::Zeile& x) { return !x.text.empty(); }))
+        if (anyLayer([](const ly::Row& x) { return !x.text.empty(); }))
         {
             menu.addSeparator();
             QMenu* voices = menu.addMenu(tr("Voice"));
             voices->setObjectName(QStringLiteral("lyricsSyncMenuVoice"));
-            const auto voice = [&](const QString& text, const char* name, ly::Stimme s) {
+            const auto voice = [&](const QString& text, const char* name, ly::Voice s) {
                 QAction* a = entry(*voices, this, text, name, [this, s]() { setVoice(s); });
                 a->setCheckable(true);
                 a->setChecked(std::all_of(series.begin(), series.end(), [this, s](int r) {
-                    const ly::Zeile& x = m_text.zeilen[static_cast<std::size_t>(r)];
-                    return x.text.empty() || x.stimme == s;
+                    const ly::Row& x = m_text.rows[static_cast<std::size_t>(r)];
+                    return x.text.empty() || x.voice == s;
                 }));
             };
-            voice(tr("Voice 1"), "lyricsSyncMenuVoice1", ly::Stimme::Eins);
-            voice(tr("Voice 2"), "lyricsSyncMenuVoice2", ly::Stimme::Zwei);
-            voice(tr("Both voices"), "lyricsSyncMenuVoiceBoth", ly::Stimme::Beide);
+            voice(tr("Voice 1"), "lyricsSyncMenuVoice1", ly::Voice::One);
+            voice(tr("Voice 2"), "lyricsSyncMenuVoice2", ly::Voice::Two);
+            voice(tr("Both voices"), "lyricsSyncMenuVoiceBoth", ly::Voice::Both);
         }
         menu.addSeparator();
     }
@@ -460,11 +460,11 @@ void LyricsSyncPanel::fillLineMenu(QMenu& menu, int firstRow)
 void LyricsSyncPanel::fillWordMenu(QMenu& menu, int word)
 {
     const QList<int> series = markedRows();
-    if (series.isEmpty() || series.first() >= static_cast<int>(m_text.zeilen.size())) return;
-    const ly::Zeile& z = m_text.zeilen[static_cast<std::size_t>(series.first())];
-    const std::vector<ly::Wort> words = wordsOf(z);
+    if (series.isEmpty() || series.first() >= static_cast<int>(m_text.rows.size())) return;
+    const ly::Row& z = m_text.rows[static_cast<std::size_t>(series.first())];
+    const std::vector<ly::Word> words = wordsOf(z);
     if (word < 0 || word >= static_cast<int>(words.size())) return;
-    const bool hasTime = words[static_cast<std::size_t>(word)].zeitMs >= 0;
+    const bool hasTime = words[static_cast<std::size_t>(word)].timeMs >= 0;
     const bool foreign = lumi::audio::runningTitle().filePath != m_track.filePath;
 
     if (hasTime && !foreign)
@@ -493,7 +493,7 @@ void LyricsSyncPanel::fillWordMenu(QMenu& menu, int word)
             shiftLines(kStepMs, false);
         });
     }
-    if (!z.worte.empty())
+    if (!z.words.empty())
     {
         menu.addSeparator();
         entry(menu, this, tr("Clear word times of the line"), "lyricsSyncMenuWordClear",
@@ -504,7 +504,7 @@ void LyricsSyncPanel::fillWordMenu(QMenu& menu, int word)
 LyricsSyncPanel::Revision LyricsSyncPanel::currentStatus() const
 {
     const QList<int> series = markedRows();
-    return {m_text.zeilen, m_changed, series.isEmpty() ? -1 : series.first()};
+    return {m_text.rows, m_changed, series.isEmpty() ? -1 : series.first()};
 }
 
 void LyricsSyncPanel::remember(Revision previous)
@@ -516,7 +516,7 @@ void LyricsSyncPanel::remember(Revision previous)
 
 void LyricsSyncPanel::setStatus(const Revision& s)
 {
-    m_text.zeilen = s.rows;
+    m_text.rows = s.rows;
     m_changed = s.changed;
     m_running = -1;
     fillList();
@@ -529,8 +529,8 @@ void LyricsSyncPanel::setStatus(const Revision& s)
     // in the image: the undone state — without any time the text again
     // as it was loaded (preview() would otherwise leave the last time in place)
     if (lumi::audio::runningTitle().filePath != m_track.filePath) return;
-    const ly::Songtext now = asLyrics();
-    MultiEffectVisualizer::setSongtext(now.leer() ? m_loaded : now);
+    const ly::Lyrics now = asLyrics();
+    MultiEffectVisualizer::setLyrics(now.empty() ? m_loaded : now);
 }
 
 bool LyricsSyncPanel::undo()
@@ -561,7 +561,7 @@ void LyricsSyncPanel::setTitleOffset(int ms)
         m_track, ms, m_folder.isEmpty() ? lumi::audio::lyricsFolder() : m_folder);
     // immediately in the image — but only if this track is also the running one
     if (lumi::audio::runningTitle().filePath == m_track.filePath)
-        MultiEffectVisualizer::setSongtextTitelVersatz(ms);
+        MultiEffectVisualizer::setLyricsTitleOffset(ms);
     showTitleOffset();
     showStatus();  // the ticks in the waveform move along
 }
@@ -766,17 +766,17 @@ void LyricsSyncPanel::setupUI()
     // S90 (LB5, decision L6-3 a): voices for duets — per line
     auto* voiceRow = new QHBoxLayout();
     voiceRow->addWidget(new QLabel(tr("Voice:"), this));
-    const auto voiceButton = [&](const QString& text, const char* name, ly::Stimme s,
+    const auto voiceButton = [&](const QString& text, const char* name, ly::Voice s,
                                 const QString& tip) {
         auto* k = button(text, name, tip);
         connect(k, &QPushButton::clicked, this, [this, s]() { setVoice(s); });
         voiceRow->addWidget(k);
     };
-    voiceButton(tr("1"), "lyricsSyncVoice1", ly::Stimme::Eins,
+    voiceButton(tr("1"), "lyricsSyncVoice1", ly::Voice::One,
                tr("Selected lines are sung by voice 1 (key 1 in the list)."));
-    voiceButton(tr("2"), "lyricsSyncVoice2", ly::Stimme::Zwei,
+    voiceButton(tr("2"), "lyricsSyncVoice2", ly::Voice::Two,
                tr("Selected lines are sung by voice 2 (key 2 in the list)."));
-    voiceButton(tr("Both"), "lyricsSyncVoiceBoth", ly::Stimme::Beide,
+    voiceButton(tr("Both"), "lyricsSyncVoiceBoth", ly::Voice::Both,
                tr("Selected lines are sung by both voices (key 3 in the list)."));
     voiceRow->addStretch(1);
     // S90 (LB5-2): tap word times
@@ -884,28 +884,28 @@ void LyricsSyncPanel::setupUI()
     connect(m_list, &QTableWidget::itemChanged, this, [this](QTableWidgetItem* item) {
         if (m_filling || item == nullptr || item->column() != kTime) return;
         const int firstRow = item->row();
-        if (firstRow < 0 || firstRow >= static_cast<int>(m_text.zeilen.size())) return;
+        if (firstRow < 0 || firstRow >= static_cast<int>(m_text.rows.size())) return;
         const QString input = item->text().trimmed();
         const std::int64_t time =
-            input.isEmpty() ? -1 : ly::detail::zeit(input.toStdString());
+            input.isEmpty() ? -1 : ly::detail::time(input.toStdString());
         if (!input.isEmpty() && time < 0)
         {
             showRow(firstRow);  // unreadable: back to the old value
             return;
         }
-        if (m_text.zeilen[static_cast<std::size_t>(firstRow)].zeitMs == time)
+        if (m_text.rows[static_cast<std::size_t>(firstRow)].timeMs == time)
         {
             showRow(firstRow);  // nothing changed: only fix the notation
             return;
         }
         remember(currentStatus());
-        ly::Zeile& z = m_text.zeilen[static_cast<std::size_t>(firstRow)];
+        ly::Row& z = m_text.rows[static_cast<std::size_t>(firstRow)];
         // the word times go with the line (without a line time they are worthless)
-        if (time < 0) z.worte.clear();
-        else if (z.zeitMs >= 0)
-            for (ly::Wort& w : z.worte)
-                if (w.zeitMs >= 0) w.zeitMs = std::max<std::int64_t>(0, w.zeitMs + time - z.zeitMs);
-        z.zeitMs = time;
+        if (time < 0) z.words.clear();
+        else if (z.timeMs >= 0)
+            for (ly::Word& w : z.words)
+                if (w.timeMs >= 0) w.timeMs = std::max<std::int64_t>(0, w.timeMs + time - z.timeMs);
+        z.timeMs = time;
         m_changed = true;
         showRow(firstRow);
         showStatus();
@@ -933,7 +933,7 @@ QList<int> LyricsSyncPanel::markedRows() const
     return series;
 }
 
-void LyricsSyncPanel::load(const TrackInfo& track, const ly::Songtext& text)
+void LyricsSyncPanel::load(const TrackInfo& track, const ly::Lyrics& text)
 {
     m_track = track;
     m_text = text;
@@ -957,7 +957,7 @@ void LyricsSyncPanel::load(const TrackInfo& track, const ly::Songtext& text)
 void LyricsSyncPanel::fillList()
 {
     m_filling = true;
-    m_list->setRowCount(static_cast<int>(m_text.zeilen.size()));
+    m_list->setRowCount(static_cast<int>(m_text.rows.size()));
     for (int r = 0; r < m_list->rowCount(); ++r)
     {
         m_list->removeCellWidget(r, kJump);  // buttons of the previous fill
@@ -983,13 +983,13 @@ void LyricsSyncPanel::fillList()
 
 void LyricsSyncPanel::showRow(int firstRow)
 {
-    if (firstRow < 0 || firstRow >= static_cast<int>(m_text.zeilen.size())) return;
-    const ly::Zeile& z = m_text.zeilen[static_cast<std::size_t>(firstRow)];
+    if (firstRow < 0 || firstRow >= static_cast<int>(m_text.rows.size())) return;
+    const ly::Row& z = m_text.rows[static_cast<std::size_t>(firstRow)];
     const bool wasFilling = m_filling;
     m_filling = true;
-    m_list->item(firstRow, kTime)->setText(timeText(z.zeitMs));
+    m_list->item(firstRow, kTime)->setText(timeText(z.timeMs));
     m_list->item(firstRow, kText)->setText(QString::fromStdString(z.text));
-    m_list->item(firstRow, kVoice)->setText(z.text.empty() ? QString() : voiceText(z.stimme));
+    m_list->item(firstRow, kVoice)->setText(z.text.empty() ? QString() : voiceText(z.voice));
     for (const int s : {static_cast<int>(kTime), static_cast<int>(kText)})
     {
         QFont f = m_list->item(firstRow, s)->font();
@@ -998,7 +998,7 @@ void LyricsSyncPanel::showRow(int firstRow)
     }
     // Jump button: only where there is a time to jump to
     const bool hasButton = m_list->cellWidget(firstRow, kJump) != nullptr;
-    if (z.zeitMs >= 0 && !hasButton)
+    if (z.timeMs >= 0 && !hasButton)
     {
         auto* button = new QToolButton(m_list);
         button->setObjectName(QStringLiteral("lyricsSyncJump"));
@@ -1009,7 +1009,7 @@ void LyricsSyncPanel::showRow(int firstRow)
         connect(button, &QToolButton::clicked, this, [this, firstRow]() { jumpToRow(firstRow, 0); });
         m_list->setCellWidget(firstRow, kJump, button);
     }
-    else if (z.zeitMs < 0 && hasButton)
+    else if (z.timeMs < 0 && hasButton)
     {
         m_list->removeCellWidget(firstRow, kJump);
     }
@@ -1037,9 +1037,9 @@ void LyricsSyncPanel::resizeEvent(QResizeEvent* event)
 
 int LyricsSyncPanel::openLines() const
 {
-    return static_cast<int>(std::count_if(m_text.zeilen.begin(), m_text.zeilen.end(),
-                                          [](const ly::Zeile& z) {
-                                              return z.zeitMs < 0 && !z.text.empty();
+    return static_cast<int>(std::count_if(m_text.rows.begin(), m_text.rows.end(),
+                                          [](const ly::Row& z) {
+                                              return z.timeMs < 0 && !z.text.empty();
                                           }));
 }
 
@@ -1054,7 +1054,7 @@ void LyricsSyncPanel::showStatus()
 
     const int open = openLines();
     QString status;
-    if (m_text.leer())
+    if (m_text.empty())
         status = title ? tr("No lyrics for this track.") : QString();
     else if (foreign)
         status = tr("Another track is playing now. Save these times, or Reload to take the "
@@ -1066,7 +1066,7 @@ void LyricsSyncPanel::showStatus()
     else
         status = tr("All lines have a time.");
     // S90 (LB5-2): lines with half-tapped words go out without word times
-    if (!m_text.leer() && !foreign)
+    if (!m_text.empty() && !foreign)
         if (const int openWords = openWordLines(); openWords > 0)
             status += QLatin1Char(' ') +
                      tr("Lines with words still to tap: %1 (saved without word times).")
@@ -1077,60 +1077,60 @@ void LyricsSyncPanel::showStatus()
 
     // Ticks in the waveform: times as playback positions (time − offset)
     std::vector<std::int64_t> markers;
-    for (const ly::Zeile& z : m_text.zeilen)
-        if (z.zeitMs >= 0) markers.push_back(z.zeitMs - offset());
+    for (const ly::Row& z : m_text.rows)
+        if (z.timeMs >= 0) markers.push_back(z.timeMs - offset());
     const QList<int> selected = markedRows();
     // with "Words" also the word times of the marked line
     if (wordMode() && !selected.isEmpty() &&
-        selected.first() < static_cast<int>(m_text.zeilen.size()))
-        for (const ly::Wort& w : m_text.zeilen[static_cast<std::size_t>(selected.first())].worte)
-            if (w.zeitMs >= 0) markers.push_back(w.zeitMs - offset());
+        selected.first() < static_cast<int>(m_text.rows.size()))
+        for (const ly::Word& w : m_text.rows[static_cast<std::size_t>(selected.first())].words)
+            if (w.timeMs >= 0) markers.push_back(w.timeMs - offset());
     std::int64_t selectedTime = -1;
-    if (!selected.isEmpty() && selected.first() < static_cast<int>(m_text.zeilen.size()) &&
-        m_text.zeilen[static_cast<std::size_t>(selected.first())].zeitMs >= 0)
+    if (!selected.isEmpty() && selected.first() < static_cast<int>(m_text.rows.size()) &&
+        m_text.rows[static_cast<std::size_t>(selected.first())].timeMs >= 0)
         selectedTime =
-            m_text.zeilen[static_cast<std::size_t>(selected.first())].zeitMs - offset();
+            m_text.rows[static_cast<std::size_t>(selected.first())].timeMs - offset();
     m_waveform->setMarkers(std::move(markers), selectedTime);
 
-    m_tap->setEnabled(!m_text.leer() && !foreign);
+    m_tap->setEnabled(!m_text.empty() && !foreign);
     m_undo->setEnabled(!m_undoStack.empty());
     m_redo->setEnabled(!m_before.empty());
-    m_save->setEnabled(m_changed && !m_text.leer() && open == 0 && !targetPath().isEmpty());
+    m_save->setEnabled(m_changed && !m_text.empty() && open == 0 && !targetPath().isEmpty());
 }
 
 bool LyricsSyncPanel::tap(std::int64_t posMs)
 {
     const QList<int> series = markedRows();
-    if (series.isEmpty() || m_text.leer()) return false;
+    if (series.isEmpty() || m_text.empty()) return false;
     const int firstRow = series.first();
     // as the node computes: effective time = position + offset (file + track)
     const std::int64_t time = std::max<std::int64_t>(0, posMs + offset());
     const auto toNextLine = [this, firstRow]() {
         // on to the next TEXT line (empty lines need no time)
         int next = firstRow + 1;
-        while (next < static_cast<int>(m_text.zeilen.size()) &&
-               m_text.zeilen[static_cast<std::size_t>(next)].text.empty())
+        while (next < static_cast<int>(m_text.rows.size()) &&
+               m_text.rows[static_cast<std::size_t>(next)].text.empty())
             ++next;
-        if (next < static_cast<int>(m_text.zeilen.size()))
+        if (next < static_cast<int>(m_text.rows.size()))
         {
             m_list->selectRow(next);
             m_list->scrollToItem(m_list->item(next, kText),
                                   QAbstractItemView::PositionAtCenter);
         }
     };
-    ly::Zeile& z = m_text.zeilen[static_cast<std::size_t>(firstRow)];
+    ly::Row& z = m_text.rows[static_cast<std::size_t>(firstRow)];
 
     if (wordMode())
     {
         // S90 (LB5-2): the tap applies to the selected WORD of the line
-        std::vector<ly::Wort> words = wordsOf(z);
+        std::vector<ly::Word> words = wordsOf(z);
         if (words.empty()) return false;  // empty line
         remember(currentStatus());
         const int n = static_cast<int>(words.size());
         const int idx = std::clamp(m_word, 0, n - 1);
-        words[static_cast<std::size_t>(idx)].zeitMs = time;
-        z.worte = std::move(words);
-        if (idx == 0) z.zeitMs = time;  // the first word carries the time of the line
+        words[static_cast<std::size_t>(idx)].timeMs = time;
+        z.words = std::move(words);
+        if (idx == 0) z.timeMs = time;  // the first word carries the time of the line
         m_changed = true;
         showRow(firstRow);
         if (idx + 1 < n)
@@ -1149,10 +1149,10 @@ bool LyricsSyncPanel::tap(std::int64_t posMs)
 
     remember(currentStatus());
     // if the line has word times, they go with the line
-    if (z.zeitMs >= 0)
-        for (ly::Wort& w : z.worte)
-            if (w.zeitMs >= 0) w.zeitMs = std::max<std::int64_t>(0, w.zeitMs + time - z.zeitMs);
-    z.zeitMs = time;
+    if (z.timeMs >= 0)
+        for (ly::Word& w : z.words)
+            if (w.timeMs >= 0) w.timeMs = std::max<std::int64_t>(0, w.timeMs + time - z.timeMs);
+    z.timeMs = time;
     m_changed = true;
     showRow(firstRow);
     toNextLine();
@@ -1161,11 +1161,11 @@ bool LyricsSyncPanel::tap(std::int64_t posMs)
     return true;
 }
 
-std::vector<ly::Wort> LyricsSyncPanel::wordsOf(const ly::Zeile& z)
+std::vector<ly::Word> LyricsSyncPanel::wordsOf(const ly::Row& z)
 {
-    if (!z.worte.empty()) return z.worte;
-    std::vector<ly::Wort> out;
-    for (const std::string& piece : ly::wortStuecke(z)) out.push_back({-1, piece});
+    if (!z.words.empty()) return z.words;
+    std::vector<ly::Word> out;
+    for (const std::string& piece : ly::wordPieces(z)) out.push_back({-1, piece});
     return out;
 }
 
@@ -1195,9 +1195,9 @@ void LyricsSyncPanel::selectWord(int index)
 int LyricsSyncPanel::openWordLines() const
 {
     return static_cast<int>(
-        std::count_if(m_text.zeilen.begin(), m_text.zeilen.end(), [](const ly::Zeile& z) {
-            return std::any_of(z.worte.begin(), z.worte.end(),
-                               [](const ly::Wort& w) { return w.zeitMs < 0; });
+        std::count_if(m_text.rows.begin(), m_text.rows.end(), [](const ly::Row& z) {
+            return std::any_of(z.words.begin(), z.words.end(),
+                               [](const ly::Word& w) { return w.timeMs < 0; });
         }));
 }
 
@@ -1207,9 +1207,9 @@ void LyricsSyncPanel::deleteWordTimes()
     bool anything = false;
     for (const int r : markedRows())
     {
-        ly::Zeile& z = m_text.zeilen[static_cast<std::size_t>(r)];
-        if (z.worte.empty()) continue;
-        z.worte.clear();
+        ly::Row& z = m_text.rows[static_cast<std::size_t>(r)];
+        if (z.words.empty()) continue;
+        z.words.clear();
         anything = true;
     }
     if (!anything) return;
@@ -1231,17 +1231,17 @@ void LyricsSyncPanel::showWords()
     m_filling = true;
     m_wordList->clear();
     const QList<int> series = markedRows();
-    std::vector<ly::Wort> words;
-    if (!series.isEmpty() && series.first() < static_cast<int>(m_text.zeilen.size()))
-        words = wordsOf(m_text.zeilen[static_cast<std::size_t>(series.first())]);
+    std::vector<ly::Word> words;
+    if (!series.isEmpty() && series.first() < static_cast<int>(m_text.rows.size()))
+        words = wordsOf(m_text.rows[static_cast<std::size_t>(series.first())]);
     int firstOpen = -1;
     for (std::size_t i = 0; i < words.size(); ++i)
     {
-        const ly::Wort& w = words[i];
-        if (w.zeitMs < 0 && firstOpen < 0) firstOpen = static_cast<int>(i);
+        const ly::Word& w = words[i];
+        if (w.timeMs < 0 && firstOpen < 0) firstOpen = static_cast<int>(i);
         auto* item = new QListWidgetItem(
             QString::fromStdString(w.text).trimmed() + QLatin1Char('\n') +
-            (w.zeitMs >= 0 ? timeText(w.zeitMs) : QString::fromUtf8("—")));
+            (w.timeMs >= 0 ? timeText(w.timeMs) : QString::fromUtf8("—")));
         item->setTextAlignment(Qt::AlignCenter);
         m_wordList->addItem(item);
     }
@@ -1259,13 +1259,13 @@ void LyricsSyncPanel::shiftLines(int deltaMs, bool fromHere)
     // S90 (LB5-2): with "Words", −/+ shift the SELECTED WORD of the line
     if (wordMode() && !fromHere)
     {
-        ly::Zeile& z = m_text.zeilen[static_cast<std::size_t>(series.first())];
-        if (m_word < 0 || m_word >= static_cast<int>(z.worte.size())) return;
-        ly::Wort& w = z.worte[static_cast<std::size_t>(m_word)];
-        if (w.zeitMs < 0) return;
+        ly::Row& z = m_text.rows[static_cast<std::size_t>(series.first())];
+        if (m_word < 0 || m_word >= static_cast<int>(z.words.size())) return;
+        ly::Word& w = z.words[static_cast<std::size_t>(m_word)];
+        if (w.timeMs < 0) return;
         remember(currentStatus());
-        w.zeitMs = std::max<std::int64_t>(0, w.zeitMs + deltaMs);
-        if (m_word == 0) z.zeitMs = w.zeitMs;  // the first word carries the time of the line
+        w.timeMs = std::max<std::int64_t>(0, w.timeMs + deltaMs);
+        if (m_word == 0) z.timeMs = w.timeMs;  // the first word carries the time of the line
         m_changed = true;
         showRow(series.first());
         showStatus();
@@ -1276,17 +1276,17 @@ void LyricsSyncPanel::shiftLines(int deltaMs, bool fromHere)
     {
         const int start = series.first();
         series.clear();
-        for (int r = start; r < static_cast<int>(m_text.zeilen.size()); ++r) series.append(r);
+        for (int r = start; r < static_cast<int>(m_text.rows.size()); ++r) series.append(r);
     }
     Revision previous = currentStatus();
     bool anything = false;
     for (const int r : series)
     {
-        ly::Zeile& z = m_text.zeilen[static_cast<std::size_t>(r)];
-        if (z.zeitMs < 0) continue;
-        z.zeitMs = std::max<std::int64_t>(0, z.zeitMs + deltaMs);
-        for (ly::Wort& w : z.worte)  // the word times go with the line
-            if (w.zeitMs >= 0) w.zeitMs = std::max<std::int64_t>(0, w.zeitMs + deltaMs);
+        ly::Row& z = m_text.rows[static_cast<std::size_t>(r)];
+        if (z.timeMs < 0) continue;
+        z.timeMs = std::max<std::int64_t>(0, z.timeMs + deltaMs);
+        for (ly::Word& w : z.words)  // the word times go with the line
+            if (w.timeMs >= 0) w.timeMs = std::max<std::int64_t>(0, w.timeMs + deltaMs);
         showRow(r);
         anything = true;
     }
@@ -1303,10 +1303,10 @@ void LyricsSyncPanel::deleteTime()
     bool anything = false;
     for (const int r : markedRows())
     {
-        ly::Zeile& z = m_text.zeilen[static_cast<std::size_t>(r)];
-        if (z.zeitMs < 0) continue;
-        z.zeitMs = -1;
-        z.worte.clear();  // word times without a line time are worthless
+        ly::Row& z = m_text.rows[static_cast<std::size_t>(r)];
+        if (z.timeMs < 0) continue;
+        z.timeMs = -1;
+        z.words.clear();  // word times without a line time are worthless
         showRow(r);
         anything = true;
     }
@@ -1317,15 +1317,15 @@ void LyricsSyncPanel::deleteTime()
     preview();
 }
 
-void LyricsSyncPanel::setVoice(ly::Stimme voice)
+void LyricsSyncPanel::setVoice(ly::Voice voice)
 {
     Revision previous = currentStatus();
     bool anything = false;
     for (const int r : markedRows())
     {
-        ly::Zeile& z = m_text.zeilen[static_cast<std::size_t>(r)];
-        if (z.text.empty() || z.stimme == voice) continue;  // nobody sings empty lines
-        z.stimme = voice;
+        ly::Row& z = m_text.rows[static_cast<std::size_t>(r)];
+        if (z.text.empty() || z.voice == voice) continue;  // nobody sings empty lines
+        z.voice = voice;
         showRow(r);
         anything = true;
     }
@@ -1336,32 +1336,32 @@ void LyricsSyncPanel::setVoice(ly::Stimme voice)
     preview();
 }
 
-ly::Songtext LyricsSyncPanel::asLyrics() const
+ly::Lyrics LyricsSyncPanel::asLyrics() const
 {
-    ly::Songtext out = m_text;
-    out.zeilen.clear();
-    for (const ly::Zeile& z : m_text.zeilen)
-        if (z.zeitMs >= 0) out.zeilen.push_back(z);
+    ly::Lyrics out = m_text;
+    out.rows.clear();
+    for (const ly::Row& z : m_text.rows)
+        if (z.timeMs >= 0) out.rows.push_back(z);
     // S90 (decision L6-2 a): word times only if ALL words of the line have
     // one — otherwise the line goes out as an ordinary line (no
     // invented times)
-    for (ly::Zeile& z : out.zeilen)
-        if (std::any_of(z.worte.begin(), z.worte.end(),
-                        [](const ly::Wort& w) { return w.zeitMs < 0; }))
-            z.worte.clear();
-    std::stable_sort(out.zeilen.begin(), out.zeilen.end(),
-                     [](const ly::Zeile& a, const ly::Zeile& b) { return a.zeitMs < b.zeitMs; });
-    out.synchron = !out.zeilen.empty();
+    for (ly::Row& z : out.rows)
+        if (std::any_of(z.words.begin(), z.words.end(),
+                        [](const ly::Word& w) { return w.timeMs < 0; }))
+            z.words.clear();
+    std::stable_sort(out.rows.begin(), out.rows.end(),
+                     [](const ly::Row& a, const ly::Row& b) { return a.timeMs < b.timeMs; });
+    out.synced = !out.rows.empty();
     // S90 (duet): in the file a voice marker applies until the next one — a
     // line WITHOUT a voice after one with a voice could not be written and
     // would come back as the preceding voice on reading. If any line carries
     // a voice, the others therefore count as voice 1 (the same color).
-    const bool duet = std::any_of(out.zeilen.begin(), out.zeilen.end(), [](const ly::Zeile& z) {
-        return z.stimme != ly::Stimme::Keine;
+    const bool duet = std::any_of(out.rows.begin(), out.rows.end(), [](const ly::Row& z) {
+        return z.voice != ly::Voice::None;
     });
     if (duet)
-        for (ly::Zeile& z : out.zeilen)
-            if (z.stimme == ly::Stimme::Keine) z.stimme = ly::Stimme::Eins;
+        for (ly::Row& z : out.rows)
+            if (z.voice == ly::Voice::None) z.voice = ly::Voice::One;
     return out;
 }
 
@@ -1369,18 +1369,18 @@ void LyricsSyncPanel::preview()
 {
     // immediately in the image: one sees what one taps — that does not save it
     if (lumi::audio::runningTitle().filePath != m_track.filePath) return;
-    const ly::Songtext s = asLyrics();
-    if (s.leer()) return;  // no time yet: the unsynced block stays in place
-    MultiEffectVisualizer::setSongtext(s);
+    const ly::Lyrics s = asLyrics();
+    if (s.empty()) return;  // no time yet: the unsynced block stays in place
+    MultiEffectVisualizer::setLyrics(s);
 }
 
 QString LyricsSyncPanel::targetPath() const
 {
-    if (m_track.filePath.isEmpty() || m_text.leer()) return QString();
+    if (m_track.filePath.isEmpty() || m_text.empty()) return QString();
     // beside the source file, same name: the search takes `.lrc` before `.txt`
-    if (!m_text.datei.empty())
+    if (!m_text.file.empty())
     {
-        const QFileInfo source(QString::fromStdString(m_text.datei));
+        const QFileInfo source(QString::fromStdString(m_text.file));
         return source.absolutePath() + QLatin1Char('/') + source.completeBaseName() +
                QStringLiteral(".lrc");
     }
@@ -1394,17 +1394,17 @@ bool LyricsSyncPanel::save()
 {
     if (openLines() > 0) return false;
     const QString target = targetPath();
-    ly::Songtext s = asLyrics();
-    if (target.isEmpty() || s.leer()) return false;
-    if (m_track.durationMs > 0) s.laengeMs = m_track.durationMs;  // for which version
+    ly::Lyrics s = asLyrics();
+    if (target.isEmpty() || s.empty()) return false;
+    if (m_track.durationMs > 0) s.lengthMs = m_track.durationMs;  // for which version
     if (!lumi::audio::saveLyrics(s, target))
     {
         m_status->setText(tr("Could not write %1").arg(QFileInfo(target).fileName()));
         return false;
     }
     BasicLogger::logInfo("Lyrics: synced lyrics saved — " + target.toStdString());
-    s.datei = target.toStdString();
-    s.quelle = "synced in LumiViz: " + QFileInfo(target).fileName().toStdString();
+    s.file = target.toStdString();
+    s.source = "synced in LumiViz: " + QFileInfo(target).fileName().toStdString();
     m_text = s;  // the empty lines without a time are thereby gone, as in the file
     m_loaded = s;
     m_undoStack.clear();  // the rows are different now: older states no longer match
@@ -1412,7 +1412,7 @@ bool LyricsSyncPanel::save()
     m_changed = false;
     fillList();
     if (lumi::audio::runningTitle().filePath == m_track.filePath)
-        MultiEffectVisualizer::setSongtext(s);
+        MultiEffectVisualizer::setLyrics(s);
     showStatus();
     m_status->setText(tr("Saved: %1").arg(QFileInfo(target).fileName()));
     return true;
@@ -1437,11 +1437,11 @@ void LyricsSyncPanel::showPosition()
         m_bar->setRange(0, std::max(0, running.durationMs));
         m_bar->setValue(static_cast<int>(std::clamp<std::int64_t>(pos, 0, m_bar->maximum())));
     }
-    if (m_text.leer() || running.filePath != m_track.filePath) return;
+    if (m_text.empty() || running.filePath != m_track.filePath) return;
 
     // the line at the playback position: the latest one whose time has been reached
     // S88: the lyrics editor may have adjusted the offset of this track
-    const std::int64_t titleOffset = MultiEffectVisualizer::songtextTitelVersatzMs();
+    const std::int64_t titleOffset = MultiEffectVisualizer::lyricsTitleOffsetMs();
     if (titleOffset != m_titleOffsetMs)
     {
         m_titleOffsetMs = titleOffset;
@@ -1451,9 +1451,9 @@ void LyricsSyncPanel::showPosition()
     const std::int64_t now = MultiEffectVisualizer::playPositionMs() + offset();
     int firstRow = -1;
     std::int64_t best = -1;
-    for (int r = 0; r < static_cast<int>(m_text.zeilen.size()); ++r)
+    for (int r = 0; r < static_cast<int>(m_text.rows.size()); ++r)
     {
-        const std::int64_t t = m_text.zeilen[static_cast<std::size_t>(r)].zeitMs;
+        const std::int64_t t = m_text.rows[static_cast<std::size_t>(r)].timeMs;
         if (t >= 0 && t <= now && t >= best)
         {
             best = t;
@@ -1472,7 +1472,7 @@ void LyricsSyncPanel::showPosition()
 void LyricsSyncPanel::adoptRunning(bool forced)
 {
     const TrackInfo title = lumi::audio::runningTitle();
-    const ly::Songtext text = MultiEffectVisualizer::songtext();
+    const ly::Lyrics text = MultiEffectVisualizer::lyrics();
     if (!forced)
     {
         if (m_changed)  // never discard work silently
@@ -1482,7 +1482,7 @@ void LyricsSyncPanel::adoptRunning(bool forced)
         }
         // nothing new: the same track and the same text (an online match
         // arrives after the track change — hence the text counts too)
-        if (title.filePath == m_track.filePath && text.zeilen == m_text.zeilen) return;
+        if (title.filePath == m_track.filePath && text.rows == m_text.rows) return;
     }
     load(title, text);
 }
@@ -1555,9 +1555,9 @@ bool LyricsSyncPanel::eventFilter(QObject* watched, QEvent* event)
         // S90 (duet): 1 / 2 / 3 set the voice of the marked lines
         if (keyEvent->modifiers() == Qt::NoModifier || keyEvent->modifiers() == Qt::KeypadModifier)
         {
-            if (keyEvent->key() == Qt::Key_1) { setVoice(ly::Stimme::Eins); return true; }
-            if (keyEvent->key() == Qt::Key_2) { setVoice(ly::Stimme::Zwei); return true; }
-            if (keyEvent->key() == Qt::Key_3) { setVoice(ly::Stimme::Beide); return true; }
+            if (keyEvent->key() == Qt::Key_1) { setVoice(ly::Voice::One); return true; }
+            if (keyEvent->key() == Qt::Key_2) { setVoice(ly::Voice::Two); return true; }
+            if (keyEvent->key() == Qt::Key_3) { setVoice(ly::Voice::Both); return true; }
         }
     }
     return PanelBase::eventFilter(watched, event);

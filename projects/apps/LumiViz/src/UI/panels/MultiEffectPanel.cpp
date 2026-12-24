@@ -120,7 +120,7 @@
 #include <utility>
 
 using namespace lumi::multieffect;
-namespace ft = lumi::multieffect::feldtabelle;  // F4: modulatable fields
+namespace ft = lumi::multieffect::fieldtable;  // F4: modulatable fields
 using lumi::ui::EffectType;
 using lumi::ui::MilkElement;
 using lumi::ui::Origin;
@@ -362,7 +362,7 @@ QHash<QString, lumi::scriptedit::SymCat> moduleCategories(const EffectParams& pa
 // "No dedicated variable reference" for about forty nodes).
 /// Block F, F4 (S85): dialog of a field modulation. `m` in and out;
 /// return value: 0 = cancelled, 1 = apply, 2 = remove.
-int editModulation(QWidget* parent, const QString& fieldLabel, FeldModulation& m,
+int editModulation(QWidget* parent, const QString& fieldLabel, FieldModulation& m,
                          bool color)
 {
     QDialog dlg(parent);
@@ -379,7 +379,7 @@ int editModulation(QWidget* parent, const QString& fieldLabel, FeldModulation& m
         targetCombo->addItems({QObject::tr("Brightness"), QObject::tr("Hue"), QObject::tr("Red"),
                         QObject::tr("Green"), QObject::tr("Blue")});
         // ModTarget::Value (0) counts as brightness at color fields
-        targetCombo->setCurrentIndex(std::max(0, static_cast<int>(m.ziel) - 1));
+        targetCombo->setCurrentIndex(std::max(0, static_cast<int>(m.target) - 1));
         targetCombo->setToolTip(QObject::tr("What moves: brightness or hue of the colour, or one "
                                      "channel. Hue has no effect on grey colours."));
         form->addRow(QObject::tr("Target"), targetCombo);
@@ -393,7 +393,7 @@ int editModulation(QWidget* parent, const QString& fieldLabel, FeldModulation& m
         QObject::tr("LFO triangle"),  QObject::tr("LFO saw"),      QObject::tr("LFO square"),
         QObject::tr("LFO random (sample & hold)")};
     source->addItems(names);
-    source->setCurrentIndex(static_cast<int>(m.quelle));
+    source->setCurrentIndex(static_cast<int>(m.source));
     source->setToolTip(QObject::tr("Audio sources and the beat envelope move 0..1 (one-sided); "
                                    "LFOs swing -1..1 around the slider value."));
     form->addRow(QObject::tr("Source"), source);
@@ -403,7 +403,7 @@ int editModulation(QWidget* parent, const QString& fieldLabel, FeldModulation& m
     depth->setRange(-4.0, 4.0);
     depth->setSingleStep(0.05);
     depth->setDecimals(3);
-    depth->setValue(m.tiefe);
+    depth->setValue(m.depth);
     depth->setToolTip(
         color ? QObject::tr("How far: 1 = the full brightness or channel range, or one full "
                             "turn of the hue circle. Negative = inverted.")
@@ -442,25 +442,25 @@ int editModulation(QWidget* parent, const QString& fieldLabel, FeldModulation& m
     smooth->setSingleStep(0.05);
     smooth->setDecimals(3);
     smooth->setSuffix(QStringLiteral(" s"));
-    smooth->setValue(m.glaettung);
+    smooth->setValue(m.smoothing);
     form->addRow(QObject::tr("Smoothing"), smooth);
 
     auto* active = new QCheckBox(&dlg);
     active->setObjectName(QStringLiteral("modActive"));
-    active->setChecked(m.aktiv);
+    active->setChecked(m.active);
     form->addRow(QObject::tr("Active"), active);
 
     // rate only for LFOs; for the beat, smoothing is called "Decay"
     const auto fitNow = [&, rate, beats, smooth, source, form]() {
-        const auto q = static_cast<ModQuelle>(source->currentIndex());
-        beats->setEnabled(istLfo(q));
-        rate->setEnabled(istLfo(q) && beats->value() <= 0.0);
-        smooth->setEnabled(!istLfo(q));
+        const auto q = static_cast<ModSource>(source->currentIndex());
+        beats->setEnabled(isLfo(q));
+        rate->setEnabled(isLfo(q) && beats->value() <= 0.0);
+        smooth->setEnabled(!isLfo(q));
         if (QWidget* l = form->labelForField(smooth))
             if (auto* lbl = qobject_cast<QLabel*>(l))
-                lbl->setText(q == ModQuelle::BeatHuelle ? QObject::tr("Decay")
+                lbl->setText(q == ModSource::BeatEnvelope ? QObject::tr("Decay")
                                                         : QObject::tr("Smoothing"));
-        smooth->setToolTip(q == ModQuelle::BeatHuelle
+        smooth->setToolTip(q == ModSource::BeatEnvelope
                               ? QObject::tr("Time for the envelope to fall to about a third "
                                             "after a beat (0 = one frame).")
                               : QObject::tr("Smooths the audio value (time constant, 0 = "
@@ -489,14 +489,14 @@ int editModulation(QWidget* parent, const QString& fieldLabel, FeldModulation& m
     dlg.exec();
     if (result == 1)
     {
-        m.quelle = static_cast<ModQuelle>(source->currentIndex());
-        m.tiefe = depth->value();
+        m.source = static_cast<ModSource>(source->currentIndex());
+        m.depth = depth->value();
         m.rateHz = rate->value();
         m.rateBeats = beats->value();
-        m.glaettung = smooth->value();
-        m.aktiv = active->isChecked();
-        m.ziel = targetCombo != nullptr ? static_cast<ModZiel>(targetCombo->currentIndex() + 1)
-                                 : ModZiel::Wert;
+        m.smoothing = smooth->value();
+        m.active = active->isChecked();
+        m.target = targetCombo != nullptr ? static_cast<ModTarget>(targetCombo->currentIndex() + 1)
+                                 : ModTarget::Value;
     }
     return result;
 }
@@ -510,7 +510,7 @@ QString scriptReferenceHtml(const EffectParams& params)
         QString rows;
         for (const auto& v : list)
         {
-            if (v.feld == nullptr)
+            if (v.field == nullptr)
             {
                 rows += refRow(v.names, v.dir, v.range, v.meaning);
                 continue;
@@ -520,7 +520,7 @@ QString scriptReferenceHtml(const EffectParams& params)
             static const QRegularExpression kBacktick(QStringLiteral("`([^`]*)`"));
             QString text = QString::fromUtf8(v.meaning).toHtmlEscaped();
             text.replace(kBacktick, QStringLiteral("<code>\\1</code>"));
-            QString tip = lumi::multieffect::fielddocs::tooltip(typeKey, QString::fromUtf8(v.feld));
+            QString tip = lumi::multieffect::fielddocs::tooltip(typeKey, QString::fromUtf8(v.field));
             const int end = tip.indexOf(QStringLiteral(". "));
             if (end > 0) tip = tip.left(end + 1);
             if (!tip.isEmpty())
@@ -1158,7 +1158,7 @@ bool MultiEffectPanel::chainShowsLyrics()
 {
     if (m_host == nullptr || m_mutex == nullptr) return false;
     QMutexLocker lock(m_mutex);
-    return m_host->ketteZeigtLyrics();
+    return m_host->chainShowsLyrics();
 }
 
 void MultiEffectPanel::rereadTree()
@@ -1214,7 +1214,7 @@ void MultiEffectPanel::showFixedNode()
 void MultiEffectPanel::saveKaraokeNow()
 {
     if (m_karaokeSaveTimer != nullptr) m_karaokeSaveTimer->stop();
-    const QString file = MultiEffectVisualizer::karaokeAblage();
+    const QString file = MultiEffectVisualizer::karaokeStore();
     if (!file.isEmpty()) (void)saveKaraoke(file);
 }
 
@@ -1224,7 +1224,7 @@ bool MultiEffectPanel::saveKaraoke(const QString& file)
     ChainNode copy;
     {
         QMutexLocker lock(m_mutex);
-        copy = m_host->karaokeKette();
+        copy = m_host->karaokeChain();
     }
     QDir().mkpath(QFileInfo(file).absolutePath());
     return saveChainToFile(copy, file);  // outside the render mutex
@@ -1235,7 +1235,7 @@ bool MultiEffectPanel::loadKaraoke(const QString& file, QStringList* report)
     if (m_host == nullptr || m_mutex == nullptr) return false;
     {
         QMutexLocker lock(m_mutex);
-        if (!m_host->ladeKaraokeDatei(file, report)) return false;
+        if (!m_host->loadKaraokeFile(file, report)) return false;
     }
     m_presetMarkers.clear();
     rebuildTree();
@@ -1250,7 +1250,7 @@ void MultiEffectPanel::karaokeDefaults()
     if (m_host == nullptr || m_mutex == nullptr) return;
     {
         QMutexLocker lock(m_mutex);
-        m_host->setzeKaraokeVorgabe();
+        m_host->setKaraokeDefaults();
     }
     m_presetMarkers.clear();
     rebuildTree();
@@ -1343,7 +1343,7 @@ void MultiEffectPanel::setupUI()
             bool changed = false;
             {
                 QMutexLocker lock(m_mutex);
-                changed = m_host->ketteVermutlichGeaendert();
+                changed = m_host->chainProbablyChanged();
             }
             m_presetRow->setChanged(changed);
         });
@@ -1690,7 +1690,7 @@ void MultiEffectPanel::addTreeItem(QTreeWidgetItem* parentItem, const ChainNode&
         item->setToolTip(2, originToolTip(origin));
         // S92 (idea Patrik): an Effect List with a Lyrics Trail in it is
         // a trail list — it carries the icon of the trail presets
-        if (lumi::multieffect::trailpresets::istTrailListe(node))
+        if (lumi::multieffect::trailpresets::isTrailList(node))
         {
             item->setIcon(2, lumi::ui::presetTypeIcon(lumi::ui::PresetIconKind::Trail));
             item->setToolTip(2, tr("Trail list: an Effect List with a Lyrics Trail in it. "
@@ -1916,7 +1916,7 @@ void MultiEffectPanel::addTreeItem(QTreeWidgetItem* parentItem, const ChainNode&
 ChainNode& MultiEffectPanel::rootNode()
 {
     if (m_treeKind == Tree::Chain) return m_host->chain();
-    ChainNode& layer = m_host->karaokeKette();
+    ChainNode& layer = m_host->karaokeChain();
     // Trail mode: the trail list (child 1) is the root of this panel
     if (m_treeKind == Tree::KaraokeTrail && layer.children.size() >= 2) return layer.children[1];
     return layer;
@@ -1956,12 +1956,12 @@ ChainNode* MultiEffectPanel::nodeAtPath(const QList<int>& path)
 
 QString MultiEffectPanel::originHeaderFor(const QList<int>& path)
 {
-    Herkunft h;
+    ImportOrigin h;
     {
         QMutexLocker lock(m_mutex);
         const ChainNode* n = nodeAtPath(path);
         if (n == nullptr) return {};
-        const Herkunft* q = herkunftVon(n->params);
+        const ImportOrigin* q = originOf(n->params);
         if (q == nullptr) return {};
         h = *q;  // Copy: the header is built outside the lock
     }
@@ -2060,10 +2060,10 @@ bool MultiEffectPanel::insertTrailPreset(const QString& name, const QList<int>& 
 {
     namespace tp = lumi::multieffect::trailpresets;
     if (m_host == nullptr || m_mutex == nullptr || m_treeKind != Tree::Chain) return false;
-    const tp::Entry e = tp::finde(name);
+    const tp::Entry e = tp::find(name);
     ChainNode list;
     if (e.path.isEmpty() || !tp::load(e.path, list, nullptr)) return false;
-    ChainNode fresh = tp::fuerKette(std::move(list), e.name);
+    ChainNode fresh = tp::forChain(std::move(list), e.name);
 
     // where to: as when inserting from the palette (onAddEffect) — a
     // Milkdrop section means its node
@@ -2287,7 +2287,7 @@ void MultiEffectPanel::fillChainMenu(QMenu& menu, const QList<int>& click)
                 this, tr("Save Trail Preset"), tr("Name:"), QLineEdit::Normal,
                 listName.isEmpty() ? tr("My Trail") : listName, &ok);
             if (!ok) return;
-            const auto present = lumi::multieffect::trailpresets::finde(
+            const auto present = lumi::multieffect::trailpresets::find(
                 lumi::multieffect::nodepresets::sanitize(name));
             if (!present.path.isEmpty() && !present.builtin &&
                 QMessageBox::question(this, tr("Save Trail Preset"),
@@ -3323,9 +3323,9 @@ void MultiEffectPanel::renameLocked(ChainNode& n, std::string fresh)
     // IDE refactoring
     if (fresh.empty()) fresh = effectTypeName(n.params);
     const std::string old = n.displayName;
-    const std::string free = freierHostGruppenName(rootNode(), fresh, &n);
+    const std::string free = freeHostGroupName(rootNode(), fresh, &n);
     n.displayName = free;
-    if (old != free) (void)hostGruppeUmbenennenInSwitchern(rootNode(), old, free);
+    if (old != free) (void)renameHostGroupInSwitchers(rootNode(), old, free);
 }
 
 void MultiEffectPanel::onItemChanged(QTreeWidgetItem* item, int column)
@@ -3786,7 +3786,7 @@ QJsonObject readView(const ChainNode& n, int section, int element)
     if (section < 0)
     {
         o = nodeToJson(n);
-        for (const QString& frame : lumi::multieffect::nodepresets::knotenRahmen())
+        for (const QString& frame : lumi::multieffect::nodepresets::nodeFrameKeys())
             o.remove(frame);
         return o;
     }
@@ -4079,7 +4079,7 @@ void MultiEffectPanel::buildPropertyEditor(const QList<int>& rawPath)
     std::string nodeDesc;
     std::string nodeSong;
     bool nodeScriptsActive = true;
-    std::vector<FeldModulation> nodeMods;  // F4 (S85)
+    std::vector<FieldModulation> nodeMods;  // F4 (S85)
     bool nodeModsActive = true;
     uint64_t nodeId = 0;
     {
@@ -4137,7 +4137,7 @@ void MultiEffectPanel::buildPropertyEditor(const QList<int>& rawPath)
     // Switch "Script active" (S83, Patrik's decision E1a): ONE field on the node
     // for all types with EEL slots. The Effect List keeps its "Use list
     // code" (AVS field), Milkdrop has its scripts in the preset.
-    if (milkSection < 0 && milkElem < 0 && hatSkriptSchalter(params))
+    if (milkSection < 0 && milkElem < 0 && hasScriptSwitch(params))
     {
         auto* box = new QCheckBox(m_propContainer);
         box->setObjectName(QStringLiteral("scriptsActive"));
@@ -4194,14 +4194,14 @@ void MultiEffectPanel::buildPropertyEditor(const QList<int>& rawPath)
         // Block F, F4 (S85): modulatable fields get a "~" button on the right
         // (highlighted when assigned) and the live display of the
         // modulated value. Only in the real node view.
-        const ft::Typ* modType = ft::typ(params);
-        const ft::Feld* modField =
-            modType != nullptr ? ft::feldNachJson(*modType, field) : nullptr;
+        const ft::Type* modType = ft::type(params);
+        const ft::Field* modField =
+            modType != nullptr ? ft::fieldByJson(*modType, field) : nullptr;
         if (milkSection < 0 && milkElem < 0 && modField != nullptr &&
-            ft::modulierbar(*modType, *modField))
+            ft::canModulate(*modType, *modField))
         {
             const std::string fieldName(field);
-            const bool isColor = modField->art == ft::Art::Farbe;  // F4b (S86)
+            const bool isColor = modField->art == ft::Art::Color;  // F4b (S86)
             auto* row = new QWidget(m_propPage);
             auto* hl = new QHBoxLayout(row);
             hl->setContentsMargins(0, 0, 0, 0);
@@ -4219,7 +4219,7 @@ void MultiEffectPanel::buildPropertyEditor(const QList<int>& rawPath)
             button->setText(QStringLiteral("~"));
             button->setCheckable(true);
             bool occupied = false;
-            for (const FeldModulation& m : nodeMods) occupied = occupied || m.feld == fieldName;
+            for (const FieldModulation& m : nodeMods) occupied = occupied || m.field == fieldName;
             button->setChecked(occupied);
             button->setToolTip(tr("Modulate this field without a formula (audio, beat or LFO)"));
             hl->addWidget(button);
@@ -4227,14 +4227,14 @@ void MultiEffectPanel::buildPropertyEditor(const QList<int>& rawPath)
             connect(button, &QToolButton::clicked, this,
                     [this, path, fieldName, label, isColor,
                      button = QPointer<QToolButton>(button)](bool) {
-                        FeldModulation m;
-                        m.feld = fieldName;
+                        FieldModulation m;
+                        m.field = fieldName;
                         bool present = false;
                         {
                             QMutexLocker lock(m_mutex);
                             if (const ChainNode* n = nodeAtPath(path))
-                                for (const FeldModulation& x : n->mods)
-                                    if (x.feld == fieldName)
+                                for (const FieldModulation& x : n->mods)
+                                    if (x.field == fieldName)
                                     {
                                         m = x;
                                         present = true;
@@ -4244,8 +4244,8 @@ void MultiEffectPanel::buildPropertyEditor(const QList<int>& rawPath)
                         if (e == 1)
                         {
                             mutate(path, [&](ChainNode& n) {
-                                for (FeldModulation& x : n.mods)
-                                    if (x.feld == fieldName)
+                                for (FieldModulation& x : n.mods)
+                                    if (x.field == fieldName)
                                     {
                                         x = m;
                                         return;
@@ -4256,8 +4256,8 @@ void MultiEffectPanel::buildPropertyEditor(const QList<int>& rawPath)
                         else if (e == 2 && present)
                         {
                             mutate(path, [&](ChainNode& n) {
-                                std::erase_if(n.mods, [&](const FeldModulation& x) {
-                                    return x.feld == fieldName;
+                                std::erase_if(n.mods, [&](const FieldModulation& x) {
+                                    return x.field == fieldName;
                                 });
                             }, /*changesPreset=*/false);
                         }
@@ -4271,7 +4271,7 @@ void MultiEffectPanel::buildPropertyEditor(const QList<int>& rawPath)
                 std::optional<double> w;
                 {
                     QMutexLocker lock(m_mutex);
-                    w = m_host->modulierterWert(nodeId, fieldName);
+                    w = m_host->modulatedValue(nodeId, fieldName);
                 }
                 if (!w)
                     live->setText(QString());
@@ -4498,8 +4498,8 @@ void MultiEffectPanel::buildPropertyEditor(const QList<int>& rawPath)
     // Shadertoy. Display only: the fields belong to the import, they are not changed by hand. Without a
     // visible license, foreign shaders slip unnoticed into `.lvfx` files that are passed on (Patrik's
     // requirement, S71).
-    auto addOrigin = [&](const Herkunft& h) {
-        if (h.leer()) return;
+    auto addOrigin = [&](const ImportOrigin& h) {
+        if (h.empty()) return;
         const QString name = h.name.empty() ? tr("(untitled)")
                                             : QString::fromStdString(h.name);
         const QString autor = h.author.empty() ? tr("unknown")
@@ -5975,7 +5975,7 @@ void MultiEffectPanel::buildPropertyEditor(const QList<int>& rawPath)
     {
         // Shadertoy node (strand S, S65): code in the mainImage convention, one
         // fragment pass. Origin (S3 import) is display only.
-        addOrigin(p->herkunft);
+        addOrigin(p->origin);
 
         // Compile errors of the render host: thanks to `#line 1` in the wrapper, the
         // driver logs carry the line numbers of the USER code. Updates when the
@@ -6006,8 +6006,8 @@ void MultiEffectPanel::buildPropertyEditor(const QList<int>& rawPath)
             auto* urlEdit = new QLineEdit(row);
             urlEdit->setPlaceholderText(
                 QStringLiteral("https://www.shadertoy.com/view/... or ID"));
-            if (!p->herkunft.url.empty())
-                urlEdit->setText(QString::fromStdString(p->herkunft.url));
+            if (!p->origin.url.empty())
+                urlEdit->setText(QString::fromStdString(p->origin.url));
             // Icon instead of "Import" (S78): like every field, the row must be able to
             // shrink to kFieldMinWidth; the text is in the tooltip.
             auto* importBtn = new QToolButton(row);
@@ -6025,7 +6025,7 @@ void MultiEffectPanel::buildPropertyEditor(const QList<int>& rawPath)
             hl->addWidget(openBtn);
             form->addRow(tr("Shadertoy URL / ID"), row);
 
-            const std::string nodeUrl = p->herkunft.url;
+            const std::string nodeUrl = p->origin.url;
             connect(openBtn, &QToolButton::clicked, this, [urlEdit, nodeUrl]() {
                 // Field content wins (freshly pasted URL), otherwise the
                 // node metadata, otherwise the home page
@@ -6115,12 +6115,12 @@ void MultiEffectPanel::buildPropertyEditor(const QList<int>& rawPath)
                                         sp->blend = blend;
                                         if (n.displayName.empty() ||
                                             n.displayName == "Shadertoy")
-                                            n.displayName = sp->herkunft.name;
+                                            n.displayName = sp->origin.name;
                                     });
                                     QString note =
                                         tr("Shader '%1' imported.")
                                             .arg(QString::fromStdString(
-                                                result.params.herkunft.name));
+                                                result.params.origin.name));
                                     if (!result.report.isEmpty())
                                         note += QStringLiteral("\n\n") +
                                                 result.report.join(QStringLiteral("\n"));
@@ -6136,8 +6136,8 @@ void MultiEffectPanel::buildPropertyEditor(const QList<int>& rawPath)
 
         // GLSL code editor with ⓘ reference + ⤢ large editor (AVS comfort).
         // Export name base (S69): shader metadata name before node name.
-        const QString stExportBase = !p->herkunft.name.empty()
-                                         ? QString::fromStdString(p->herkunft.name)
+        const QString stExportBase = !p->origin.name.empty()
+                                         ? QString::fromStdString(p->origin.name)
                                      : !nodeName.empty()
                                          ? QString::fromStdString(nodeName)
                                          : QStringLiteral("shadertoy");
@@ -6473,7 +6473,7 @@ void MultiEffectPanel::buildPropertyEditor(const QList<int>& rawPath)
                 if (vf.open(QIODevice::ReadOnly | QIODevice::Text))
                     vertex = QString::fromUtf8(vf.readAll());
 
-                const auto r = lumi::isf::importiereIsf(
+                const auto r = lumi::isf::importIsf(
                     content, fi.completeBaseName(), vertex);
                 if (!r.ok)
                 {
@@ -6485,9 +6485,9 @@ void MultiEffectPanel::buildPropertyEditor(const QList<int>& rawPath)
                     auto& ip = std::get<IsfFilterParams>(n.params);
                     ip.fragCode = r.fragCode.toStdString();
                     ip.vertexCode = r.vertexCode.toStdString();
-                    ip.quellen = lumi::isf::alsBildQuellen(
-                        r.bildInputs, r.audioWaveInputs, r.audioFftInputs);
-                    ip.parameter = lumi::isf::alsParamGruppe(r.parameter);
+                    ip.sources = lumi::isf::asImageSources(
+                        r.imageInputs, r.audioWaveInputs, r.audioFftInputs);
+                    ip.parameter = lumi::isf::asParamGroup(r.parameter);
                     ip.passes = r.passes;
                     // Rename as long as the name has NOT been set by hand.
                     // The old condition was only "empty or ISF Filter" — after
@@ -6497,9 +6497,9 @@ void MultiEffectPanel::buildPropertyEditor(const QList<int>& rawPath)
                     // "3d Rotate" showed "Auto Levels").
                     const bool nameFromImport =
                         n.displayName.empty() || n.displayName == "ISF Filter" ||
-                        n.displayName == ip.herkunft.name;
-                    ip.herkunft = r.herkunft;
-                    if (nameFromImport) n.displayName = r.herkunft.name;
+                        n.displayName == ip.origin.name;
+                    ip.origin = r.origin;
+                    if (nameFromImport) n.displayName = r.origin.name;
                 });
                 // Hints are shown IN THE PANEL, not in a dialog (Patrik's
                 // decision, S72) — one dialog per effect would be a click orgy.
@@ -6522,7 +6522,7 @@ void MultiEffectPanel::buildPropertyEditor(const QList<int>& rawPath)
         }
 
         // Origin/license as a FIELD, not as a dialog (Patrik's decision, S72).
-        addOrigin(p->herkunft);
+        addOrigin(p->origin);
 
         // Import hints likewise as a row instead of a dialog.
         {
@@ -6541,14 +6541,14 @@ void MultiEffectPanel::buildPropertyEditor(const QList<int>& rawPath)
         // filters black; NO source is a generator.
         {
             int images = 0;
-            for (const auto& q : p->quellen)
+            for (const auto& q : p->sources)
             {
-                if (q.bindung != ic::kQuelleAudioWave &&
-                    q.bindung != ic::kQuelleAudioFft)
+                if (q.binding != ic::kSourceAudioWave &&
+                    q.binding != ic::kSourceAudioFft)
                     ++images;
             }
             auto* info = new QLabel(
-                tr("Kind: %1").arg(lumi::isf::sortenName(images)),
+                tr("Kind: %1").arg(lumi::isf::kindName(images)),
                 m_propContainer);
             info->setToolTip(tr("Follows from the number of image inputs — "
                                 "adding or removing inputs changes it."));
@@ -6579,27 +6579,27 @@ void MultiEffectPanel::buildPropertyEditor(const QList<int>& rawPath)
         {
             QStringList bindings = {tr("Chain image"), tr("black"),
                                      tr("Audio (waveform)"), tr("Audio (spectrum)")};
-            for (int n = 1; n <= ic::kQuelleBufferAnzahl; ++n)
+            for (int n = 1; n <= ic::kSourceBufferCount; ++n)
                 bindings << tr("AVS buffer %1").arg(n);
             // Encoding -> combo index (the values are not without gaps).
             const auto zuIndex = [](int b) {
-                if (b == ic::kQuelleKette) return 0;
-                if (b == ic::kQuelleSchwarz) return 1;
-                if (b == ic::kQuelleAudioWave) return 2;
-                if (b == ic::kQuelleAudioFft) return 3;
-                return 4 + std::clamp(b - ic::kQuelleBufferBasis, 0,
-                                      ic::kQuelleBufferAnzahl - 1);
+                if (b == ic::kSourceChain) return 0;
+                if (b == ic::kSourceBlack) return 1;
+                if (b == ic::kSourceAudioWave) return 2;
+                if (b == ic::kSourceAudioFft) return 3;
+                return 4 + std::clamp(b - ic::kSourceBufferBase, 0,
+                                      ic::kSourceBufferCount - 1);
             };
             const auto toBinding = [](int i) {
-                if (i == 0) return ic::kQuelleKette;
-                if (i == 1) return ic::kQuelleSchwarz;
-                if (i == 2) return ic::kQuelleAudioWave;
-                if (i == 3) return ic::kQuelleAudioFft;
-                return ic::kQuelleBufferBasis + (i - 4);
+                if (i == 0) return ic::kSourceChain;
+                if (i == 1) return ic::kSourceBlack;
+                if (i == 2) return ic::kSourceAudioWave;
+                if (i == 3) return ic::kSourceAudioFft;
+                return ic::kSourceBufferBase + (i - 4);
             };
-            for (std::size_t qi = 0; qi < p->quellen.size(); ++qi)
+            for (std::size_t qi = 0; qi < p->sources.size(); ++qi)
             {
-                const auto& q = p->quellen[qi];
+                const auto& q = p->sources[qi];
                 auto* row = new QWidget(m_propContainer);
                 auto* hl = new QHBoxLayout(row);
                 hl->setContentsMargins(0, 0, 0, 0);
@@ -6609,7 +6609,7 @@ void MultiEffectPanel::buildPropertyEditor(const QList<int>& rawPath)
                        "(e.g. inputImage)."));
                 auto* combo = new QComboBox(row);
                 combo->addItems(bindings);
-                combo->setCurrentIndex(zuIndex(q.bindung));
+                combo->setCurrentIndex(zuIndex(q.binding));
                 auto* del = new QToolButton(row);
                 del->setText(QStringLiteral("✕"));
                 del->setToolTip(tr("Remove this input"));
@@ -6624,22 +6624,22 @@ void MultiEffectPanel::buildPropertyEditor(const QList<int>& rawPath)
                                 nameEdit->text().trimmed().toStdString();
                             mutate(path, [qi, &t](ChainNode& n) {
                                 auto& ip = std::get<IsfFilterParams>(n.params);
-                                if (qi < ip.quellen.size()) ip.quellen[qi].name = t;
+                                if (qi < ip.sources.size()) ip.sources[qi].name = t;
                             });
                         });
                 connect(combo, QOverload<int>::of(&QComboBox::currentIndexChanged),
                         this, [this, path, qi, toBinding](int idx) {
                             mutate(path, [qi, idx, toBinding](ChainNode& n) {
                                 auto& ip = std::get<IsfFilterParams>(n.params);
-                                if (qi < ip.quellen.size())
-                                    ip.quellen[qi].bindung = toBinding(idx);
+                                if (qi < ip.sources.size())
+                                    ip.sources[qi].binding = toBinding(idx);
                             });
                         });
                 connect(del, &QToolButton::clicked, this, [this, path, qi]() {
                     mutate(path, [qi](ChainNode& n) {
                         auto& ip = std::get<IsfFilterParams>(n.params);
-                        if (qi < ip.quellen.size())
-                            ip.quellen.erase(ip.quellen.begin() +
+                        if (qi < ip.sources.size())
+                            ip.sources.erase(ip.sources.begin() +
                                              static_cast<long>(qi));
                     });
                     QMetaObject::invokeMethod(
@@ -6653,9 +6653,9 @@ void MultiEffectPanel::buildPropertyEditor(const QList<int>& rawPath)
             connect(addBtn, &QPushButton::clicked, this, [this, path]() {
                 mutate(path, [](ChainNode& n) {
                     auto& ip = std::get<IsfFilterParams>(n.params);
-                    ip.quellen.push_back(
-                        {"inputImage" + std::to_string(ip.quellen.size() + 1),
-                         ic::kQuelleKette});
+                    ip.sources.push_back(
+                        {"inputImage" + std::to_string(ip.sources.size() + 1),
+                         ic::kSourceChain});
                 });
                 QMetaObject::invokeMethod(
                         this, [this, path]() { buildPropertyEditor(path); },
@@ -6666,11 +6666,11 @@ void MultiEffectPanel::buildPropertyEditor(const QList<int>& rawPath)
 
         // --- Parameter tree: the INPUTS of the shader. They are real
         //     uniforms — a change costs NO recompilation.
-        if (!p->parameter.leer())
+        if (!p->parameter.empty())
         {
             auto* tree = lumi::paramtree::buildParameterTree(
                 m_propContainer, p->parameter,
-                [this, path](const lumi::multieffect::ParamGruppe& fresh) {
+                [this, path](const lumi::multieffect::ParamGroup& fresh) {
                     mutate(path, [&fresh](ChainNode& n) {
                         std::get<IsfFilterParams>(n.params).parameter = fresh;
                     });
@@ -7260,7 +7260,7 @@ void MultiEffectPanel::buildPropertyEditor(const QList<int>& rawPath)
             connect(clearAction, &QPushButton::clicked, this, [this, switcherId] {
                 if (m_host == nullptr || m_mutex == nullptr) return;
                 QMutexLocker lock(m_mutex);
-                m_host->leereSwitcherPuffer(switcherId);
+                m_host->clearSwitcherBuffer(switcherId);
             });
             form->addRow(QString(), clearAction);
         }
@@ -7328,21 +7328,21 @@ void MultiEffectPanel::buildPropertyEditor(const QList<int>& rawPath)
             // scripts/shaders (the transpiler emission depends on the switch).
             {
                 using lumi::milkdrop::PsOverride;
-                using lumi::milkdrop::Regelwerk;
+                using lumi::milkdrop::Ruleset;
                 using PS = lumi::milkdrop::PresetState;
 
                 auto* rwCombo = new QComboBox(m_propContainer);
                 rwCombo->addItems({tr("Legacy (faithful to original)"), tr("Modern (IEEE)"),
                                    tr("Custom")});
-                rwCombo->setCurrentIndex(static_cast<int>(p->preset.regelwerk));
+                rwCombo->setCurrentIndex(static_cast<int>(p->preset.ruleset));
                 rwCombo->setToolTip(
                     tr("Legacy = all D3D9 emulations ON (import default, "
                        "faithful to the original). Modern = pure IEEE/GL, no legacy "
                        "crutches. Custom = the individual switches count."));
                 form->addRow(tr("Rule set"), rwCombo);
 
-                const auto effective = lumi::milkdrop::effektiveSchalter(p->preset);
-                const bool custom = p->preset.regelwerk == Regelwerk::Benutzerdefiniert;
+                const auto effective = lumi::milkdrop::effectiveSwitches(p->preset);
+                const bool custom = p->preset.ruleset == Ruleset::Custom;
                 const auto makeSwitch = [&](const QString& label, const QString& tip,
                                             bool PS::* member, bool shown) {
                     auto* cb = new QCheckBox(m_propContainer);
@@ -7362,13 +7362,13 @@ void MultiEffectPanel::buildPropertyEditor(const QList<int>& rawPath)
                     tr("D3D9 division contract"),
                     tr("D3D9 computes legacy float: 0/0 = 0, x/0 stays finite — "
                        "IEEE NaN would blacken sums (S64, Rainbow Attack NEON)."),
-                    &PS::divVertragD3d9, effective.divVertragD3d9);
+                    &PS::divContractD3d9, effective.divContractD3d9);
                 auto* cbUnorm = makeSwitch(
                     tr("UNORM8 truncation"),
                     tr("D3D9 truncates on 8-bit writes, GL rounds — without "
                        "truncation the decay stalls at v*(1-d) < 0.5/255 "
                        "(S64, R211 grey floor)."),
-                    &PS::unormTrunkierung, effective.unormTrunkierung);
+                    &PS::unormTruncation, effective.unormTruncation);
                 auto* cbQ = makeSwitch(
                     tr("q garbage epsilon"),
                     tr("Without per_frame_init the original reads uninitialised "
@@ -7386,27 +7386,27 @@ void MultiEffectPanel::buildPropertyEditor(const QList<int>& rawPath)
                         this,
                         [this, path, milkOf, cbDiv, cbUnorm, cbQ, cbUv](int idx) {
                             const auto rw =
-                                static_cast<Regelwerk>(std::clamp(idx, 0, 2));
+                                static_cast<Ruleset>(std::clamp(idx, 0, 2));
                             // WYSIWYG when changing to Custom: the values
                             // DISPLAYED become the raw fields — the start
                             // matches the behavior of the old operating mode.
                             mutate(path, [&](ChainNode& n) {
                                 auto& mp = milkOf(n);
-                                mp.preset.regelwerk = rw;
-                                if (rw == Regelwerk::Benutzerdefiniert)
+                                mp.preset.ruleset = rw;
+                                if (rw == Ruleset::Custom)
                                 {
-                                    mp.preset.divVertragD3d9 = cbDiv->isChecked();
-                                    mp.preset.unormTrunkierung = cbUnorm->isChecked();
+                                    mp.preset.divContractD3d9 = cbDiv->isChecked();
+                                    mp.preset.unormTruncation = cbUnorm->isChecked();
                                     mp.preset.qGarbageEpsilon = cbQ->isChecked();
                                     mp.preset.uvSanitize = cbUv->isChecked();
                                 }
                             });
-                            const bool cust = rw == Regelwerk::Benutzerdefiniert;
+                            const bool cust = rw == Ruleset::Custom;
                             for (QCheckBox* cb : {cbDiv, cbUnorm, cbQ, cbUv})
                                 cb->setEnabled(cust);
                             if (!cust)
                             {
-                                const bool on = rw == Regelwerk::Legacy;
+                                const bool on = rw == Ruleset::Legacy;
                                 for (QCheckBox* cb : {cbDiv, cbUnorm, cbQ, cbUv})
                                 {
                                     cb->blockSignals(true);
@@ -7483,7 +7483,7 @@ void MultiEffectPanel::buildPropertyEditor(const QList<int>& rawPath)
                 // Aspect ratio of the custom waves (S81, Patrik's decision a)
                 auto* aspectCombo = new QComboBox(m_propContainer);
                 aspectCombo->addItems({tr("LumiViz (previous)"), tr("Original (MilkDrop)")});
-                aspectCombo->setCurrentIndex(p->preset.aspektOriginal ? 1 : 0);
+                aspectCombo->setCurrentIndex(p->preset.aspectOriginal ? 1 : 0);
                 aspectCombo->setToolTip(
                     tr("How custom waves map their x/y values onto the image. Original "
                        "(default) = like MilkDrop: on a widescreen image the curve is "
@@ -7496,7 +7496,7 @@ void MultiEffectPanel::buildPropertyEditor(const QList<int>& rawPath)
                 connect(aspectCombo, QOverload<int>::of(&QComboBox::currentIndexChanged),
                         this, [this, path, milkOf](int idx) {
                             mutate(path, [&](ChainNode& n) {
-                                milkOf(n).preset.aspektOriginal = idx == 1;
+                                milkOf(n).preset.aspectOriginal = idx == 1;
                             });
                         });
                 form->addRow(tr("Aspect ratio (waves)"), aspectCombo);
@@ -7579,7 +7579,7 @@ void MultiEffectPanel::buildPropertyEditor(const QList<int>& rawPath)
                 fadeSlider->setValue(
                     static_cast<int>(p->pufferFading * 100.0 + 0.5));
                 fadeSlider->setEnabled(p->pufferWechsel ==
-                                       PufferWechsel::Fading);
+                                       BufferSwap::Fading);
                 fadeSlider->setToolTip(
                     tr("Share of the inherited image when fading: 0 % = like Clear, "
                        "100 % = like Keep."));
@@ -7591,7 +7591,7 @@ void MultiEffectPanel::buildPropertyEditor(const QList<int>& rawPath)
                 fadeOutSpin->setSuffix(tr(" s"));
                 fadeOutSpin->setValue(p->pufferAusblendSek);
                 fadeOutSpin->setEnabled(p->pufferWechsel ==
-                                         PufferWechsel::Ausblenden);
+                                         BufferSwap::FadeOut);
                 fadeOutSpin->setToolTip(
                     tr("Fade out: time until the inherited image has fully "
                        "disappeared (the echo is additionally damped every "
@@ -7603,15 +7603,15 @@ void MultiEffectPanel::buildPropertyEditor(const QList<int>& rawPath)
                         QOverload<int>::of(&QComboBox::currentIndexChanged),
                         this,
                         [this, path, fadeSlider, fadeOutSpin](int idx) {
-                            const auto pw = static_cast<PufferWechsel>(
+                            const auto pw = static_cast<BufferSwap>(
                                 std::clamp(idx, 0, 4));
                             mutate(path, [&](ChainNode& n) {
                                 std::get<MilkdropNodeParams>(n.params)
                                     .pufferWechsel = pw;
                             });
-                            fadeSlider->setEnabled(pw == PufferWechsel::Fading);
+                            fadeSlider->setEnabled(pw == BufferSwap::Fading);
                             fadeOutSpin->setEnabled(pw ==
-                                                     PufferWechsel::Ausblenden);
+                                                     BufferSwap::FadeOut);
                         });
                 connect(fadeSlider, &QSlider::valueChanged, this,
                         [this, path](int v) {
@@ -8146,7 +8146,7 @@ void MultiEffectPanel::buildPropertyEditor(const QList<int>& rawPath)
 
             group(tr("General / Composite"));
             addBool("kaltstartSaat", tr("Cold-start noise seed"),
-                    p->preset.kaltstartSaat, setB(&PS::kaltstartSaat),
+                    p->preset.coldStartSeed, setB(&PS::coldStartSeed),
                     tr("On = the feedback buffer starts with deterministic "
                        "noise (MilkDrop behaviour; amplifier presets "
                        "need it). Off = defined black start."));
@@ -8207,60 +8207,60 @@ void MultiEffectPanel::buildPropertyEditor(const QList<int>& rawPath)
                     tr(" Readable and writable in per_frame code as %1 (radians).");
 
                 auto* cbLin = makeCheck(
-                    "gestaltLinAn", tr("Linear drift"), p->preset.gestaltLinAn,
-                    &PS::gestaltLinAn,
+                    "gestaltLinAn", tr("Linear drift"), p->preset.layoutLinOn,
+                    &PS::layoutLinOn,
                     tr("The whole image moves SHARPLY in one direction every frame "
                        "(fractions are saved up: 0.5 px = one whole pixel every "
                        "second frame). The original does not have this."));
                 auto* spLinS = makeSpin(
                     "gestaltLinStaerke", tr("  Strength (px/frame)"),
-                    p->preset.gestaltLinStaerke, 0.0, 4.0, 0.05, 4, &PS::gestaltLinStaerke,
+                    p->preset.layoutLinStrength, 0.0, 4.0, 0.05, 4, &PS::layoutLinStrength,
                     tr("1 px/frame = 60 px/s at 60 fps.") +
                         scriptHint.arg(QStringLiteral("drift_lin")));
                 auto* spLinR = makeSpin(
                     "gestaltLinRichtung", tr("  Direction (°)"),
-                    p->preset.gestaltLinRichtung, 0.0, 360.0, 5.0, 1,
-                    &PS::gestaltLinRichtung,
+                    p->preset.layoutLinDirection, 0.0, 360.0, 5.0, 1,
+                    &PS::layoutLinDirection,
                     tr("0 = right, 90 = up, 180 = left, 270 = down.") +
                         scriptHint.arg(QStringLiteral("drift_dir")));
 
                 auto* cbRad = makeCheck(
-                    "gestaltRadAn", tr("Radial drift"), p->preset.gestaltRadAn,
-                    &PS::gestaltRadAn,
+                    "gestaltRadAn", tr("Radial drift"), p->preset.layoutRadOn,
+                    &PS::layoutRadOn,
                     tr("Every point moves equally fast, the direction depends on "
                        "its position relative to the centre: outwards, swirl or pull. "
                        "Unlike zoom/rot, equally fast everywhere. Always draws "
                        "somewhat soft. The original does not have this."));
                 makeSpin(
                     "gestaltRadStaerke", tr("  Strength (px/frame)"),
-                    p->preset.gestaltRadStaerke, 0.0, 4.0, 0.05, 4, &PS::gestaltRadStaerke,
+                    p->preset.layoutRadStrength, 0.0, 4.0, 0.05, 4, &PS::layoutRadStrength,
                     tr("1 px/frame = 60 px/s at 60 fps.") +
                         scriptHint.arg(QStringLiteral("drift_rad")));
                 makeSpin(
                     "gestaltRadWinkel", tr("  Angle (°)"),
-                    p->preset.gestaltRadWinkel, 0.0, 360.0, 5.0, 1, &PS::gestaltRadWinkel,
+                    p->preset.layoutRadAngle, 0.0, 360.0, 5.0, 1, &PS::layoutRadAngle,
                     tr("0 = outwards, 90 = counter-clockwise swirl, "
                        "180 = pull inwards, 270 = clockwise swirl; "
                        "spirals in between.") +
                         scriptHint.arg(QStringLiteral("drift_ang")));
-                makeSpin("gestaltRadCx", tr("  Centre X (0–1)"), p->preset.gestaltRadCx,
-                         0.0, 1.0, 0.05, 3, &PS::gestaltRadCx,
+                makeSpin("gestaltRadCx", tr("  Centre X (0–1)"), p->preset.layoutRadCx,
+                         0.0, 1.0, 0.05, 3, &PS::layoutRadCx,
                          tr("0 = left edge, 1 = right edge.") +
                              scriptHint.arg(QStringLiteral("drift_cx")));
-                makeSpin("gestaltRadCy", tr("  Centre Y (0–1)"), p->preset.gestaltRadCy,
-                         0.0, 1.0, 0.05, 3, &PS::gestaltRadCy,
+                makeSpin("gestaltRadCy", tr("  Centre Y (0–1)"), p->preset.layoutRadCy,
+                         0.0, 1.0, 0.05, 3, &PS::layoutRadCy,
                          tr("0 = bottom edge, 1 = top edge.") +
                              scriptHint.arg(QStringLiteral("drift_cy")));
 
                 auto* cbSmooth = makeCheck(
-                    "gestaltWeichAn", tr("Soften"), p->preset.gestaltWeichAn,
-                    &PS::gestaltWeichAn,
+                    "gestaltWeichAn", tr("Soften"), p->preset.layoutSmoothOn,
+                    &PS::layoutSmoothOn,
                     tr("Blends the image with the neighbouring pixel every frame (oscillates by "
                        "±½ pixel, so nothing is shifted). With decay=1 this acts "
                        "like a slow fade-out. The original does not have this."));
                 auto* spW = makeSpin(
-                    "gestaltWeich", tr("  Strength (0–1)"), p->preset.gestaltWeich, 0.0, 1.0,
-                    0.05, 2, &PS::gestaltWeich,
+                    "gestaltWeich", tr("  Strength (0–1)"), p->preset.layoutSmooth, 0.0, 1.0,
+                    0.05, 2, &PS::layoutSmooth,
                     tr("0 = sharp, 1 = full half-pixel oscillation.") +
                         scriptHint.arg(QStringLiteral("weich")));
 
@@ -8390,7 +8390,7 @@ void MultiEffectPanel::buildPropertyEditor(const QList<int>& rawPath)
                 QObject::connect(a, &QAction::triggered, edit,
                                  [edit, text]() { edit->insertPlainText(text); });
             };
-            for (const std::string_view name : lumi::multieffect::texttags::kNamen)
+            for (const std::string_view name : lumi::multieffect::texttags::kNames)
             {
                 const QString n = QString::fromUtf8(name.data(), static_cast<int>(name.size()));
                 entry(QStringLiteral("{%1}").arg(n), QStringLiteral("{%1}").arg(n));
@@ -8538,7 +8538,7 @@ void MultiEffectPanel::buildPropertyEditor(const QList<int>& rawPath)
             folder->setToolTip(tr("Opens the folder of the lyrics file that is being shown."));
             connect(folder, &QToolButton::clicked, table, []() {
                 const QString filePath =
-                    QString::fromStdString(MultiEffectVisualizer::songtextDatei());
+                    QString::fromStdString(MultiEffectVisualizer::lyricsFile());
                 if (!filePath.isEmpty())
                     QDesktopServices::openUrl(
                         QUrl::fromLocalFile(QFileInfo(filePath).absolutePath()));
@@ -8588,8 +8588,8 @@ void MultiEffectPanel::buildPropertyEditor(const QList<int>& rawPath)
                 // the same title is still running: show what the search returns now
                 if (lumi::audio::runningTitle().filePath == title.filePath)
                 {
-                    MultiEffectVisualizer::setSongtext(z.valid);
-                    MultiEffectVisualizer::setSongtextAbruf(lumi::audio::LyricsFetch::Ruhe);
+                    MultiEffectVisualizer::setLyrics(z.valid);
+                    MultiEffectVisualizer::setLyricsFetch(lumi::audio::LyricsFetch::Idle);
                 }
                 if (z.covered)
                     QMessageBox::information(
@@ -8597,7 +8597,7 @@ void MultiEffectPanel::buildPropertyEditor(const QList<int>& rawPath)
                         tr("The file was copied to %1, but another source has priority and is "
                            "shown: %2.")
                             .arg(QDir::toNativeSeparators(z.target),
-                                 QString::fromStdString(z.valid.quelle)));
+                                 QString::fromStdString(z.valid.source)));
             });
             // buttons of equal width per column: the two rows are flush
             for (QToolButton* k : {other, wrongButton, assignButton, folder})
@@ -8625,74 +8625,74 @@ void MultiEffectPanel::buildPropertyEditor(const QList<int>& rawPath)
                     [](int ms) {
                         const TrackInfo title = lumi::audio::runningTitle();
                         if (title.filePath.isEmpty()) return;
-                        MultiEffectVisualizer::setSongtextTitelVersatz(ms);
+                        MultiEffectVisualizer::setLyricsTitleOffset(ms);
                         lumi::audio::setLyricsTitleOffset(title, ms);
                     });
             const auto openAlternatives = [this]() {
                 const TrackInfo title = lumi::audio::runningTitle();
                 if (title.filePath.isEmpty()) return;
-                const auto a = MultiEffectVisualizer::songtextAngaben();
+                const auto a = MultiEffectVisualizer::lyricsSpec();
                 // not modal: the player stays operable, the bar in the
                 // dialog runs along with the title
                 auto* dlg = new LyricsAlternativesDialog(
-                    title, lumi::audio::lrclibId(a.herkunft), this);
+                    title, lumi::audio::lrclibId(a.origin), this);
                 dlg->setAttribute(Qt::WA_DeleteOnClose);
                 dlg->show();
             };
             connect(other, &QToolButton::clicked, table, openAlternatives);
             connect(wrongButton, &QToolButton::clicked, table, [this, openAlternatives]() {
                 const TrackInfo title = lumi::audio::runningTitle();
-                const auto a = MultiEffectVisualizer::songtextAngaben();
-                if (title.filePath.isEmpty() || a.herkunft.empty()) return;
+                const auto a = MultiEffectVisualizer::lyricsSpec();
+                if (title.filePath.isEmpty() || a.origin.empty()) return;
                 if (QMessageBox::question(
                         this, tr("Wrong lyrics"),
                         tr("Discard these lyrics and block this entry?\n\nThe fetched file is "
                            "deleted. You can lift the block in Settings → Audio.")) !=
                     QMessageBox::Yes)
                     return;
-                if (!lumi::audio::discardLyrics(title, a.herkunft, a.datei)) return;
-                MultiEffectVisualizer::setSongtext({});
-                MultiEffectVisualizer::setSongtextAbruf(lumi::audio::LyricsFetch::Ruhe);
+                if (!lumi::audio::discardLyrics(title, a.origin, a.file)) return;
+                MultiEffectVisualizer::setLyrics({});
+                MultiEffectVisualizer::setLyricsFetch(lumi::audio::LyricsFetch::Idle);
                 openAlternatives();
             });
             const auto showState = [status, source, bar, rows, origin, file, folder, other,
                                 wrongButton, titleOffset, assignButton]() {
-                const auto a = MultiEffectVisualizer::songtextAngaben();
+                const auto a = MultiEffectVisualizer::lyricsSpec();
                 other->setEnabled(!lumi::audio::runningTitle().filePath.isEmpty());
                 assignButton->setEnabled(!lumi::audio::runningTitle().filePath.isEmpty());
                 // the value belongs to the title: update it on a song change (and when
                 // Lyrics Sync adjusts it) — not while someone is typing
                 titleOffset->setEnabled(!lumi::audio::runningTitle().filePath.isEmpty());
-                const int offset = static_cast<int>(MultiEffectVisualizer::songtextTitelVersatzMs());
+                const int offset = static_cast<int>(MultiEffectVisualizer::lyricsTitleOffsetMs());
                 if (!titleOffset->hasFocus() && titleOffset->value() != offset)
                 {
                     const QSignalBlocker rest(titleOffset);
                     titleOffset->setValue(offset);
                 }
-                wrongButton->setEnabled(a.vorhanden && lumi::audio::lrclibId(a.herkunft) > 0);
+                wrongButton->setEnabled(a.present && lumi::audio::lrclibId(a.origin) > 0);
                 const QString tick = QStringLiteral("—");
                 const auto apply = [](QLabel* l, const QString& t) {
                     if (l->text() != t) l->setText(t);
                 };
                 QString st;
-                if (a.vorhanden)
+                if (a.present)
                     st = tr("Lyrics loaded");
-                else if (a.abruf == ly::Abruf::Laedt)
+                else if (a.fetch == ly::Fetch::Loading)
                     st = tr("…downloading…");
-                else if (a.abruf == ly::Abruf::Wartet)
+                else if (a.fetch == ly::Fetch::Waiting)
                     st = tr("…downloading… (service busy, trying again)");
-                else if (a.abruf == ly::Abruf::NichtGefunden)
+                else if (a.fetch == ly::Fetch::NotFound)
                     st = tr("No lyrics found — not online either.");
-                else if (a.abruf == ly::Abruf::Fehlgeschlagen)
+                else if (a.fetch == ly::Fetch::Failed)
                     st = tr("No lyrics found — the online search failed.");
                 else
                     st = tr("No lyrics found for the playing track.");
                 apply(status, st);
-                apply(source, a.vorhanden ? QString::fromStdString(a.quelle) : tick);
-                apply(bar, !a.vorhanden ? tick : a.synchron ? tr("synced") : tr("not synced"));
-                apply(rows, a.vorhanden ? QString::number(a.zeilen) : tick);
-                apply(origin, a.herkunft.empty() ? tick : QString::fromStdString(a.herkunft));
-                const QString filePath = QString::fromStdString(a.datei);
+                apply(source, a.present ? QString::fromStdString(a.source) : tick);
+                apply(bar, !a.present ? tick : a.synced ? tr("synced") : tr("not synced"));
+                apply(rows, a.present ? QString::number(a.rows) : tick);
+                apply(origin, a.origin.empty() ? tick : QString::fromStdString(a.origin));
+                const QString filePath = QString::fromStdString(a.file);
                 apply(file, filePath.isEmpty() ? tick : QFileInfo(filePath).fileName());
                 if (file->toolTip() != filePath) file->setToolTip(filePath);
                 folder->setEnabled(!filePath.isEmpty());
@@ -9198,7 +9198,7 @@ void MultiEffectPanel::buildPropertyEditor(const QList<int>& rawPath)
     // Song slot (S82) — for EVERY node with a frame slot, at the end of the editor:
     // runs once per song change before the frame slot, in the same engine
     // (sees and sets the same variables). One field on the node, not per type.
-    if (milkSection < 0 && milkElem < 0 && hatSongSlot(params))
+    if (milkSection < 0 && milkElem < 0 && hasSongSlot(params))
     {
         addScript("songCode", tr("Song"), nodeSong,
                   [](ChainNode& n, std::string v) { n.songCode = std::move(v); });

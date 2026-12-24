@@ -41,64 +41,64 @@
 #include <type_traits>
 #include <vector>
 
-namespace lumi::multieffect::feldtabelle
+namespace lumi::multieffect::fieldtable
 {
 
 /// Art des Feldes — bestimmt die Typpflege beim Zurueckschreiben (F2).
 enum class Art : std::uint8_t
 {
-    Ganzzahl,     ///< gerundet
-    Kommazahl,
-    Schalter,     ///< >= 0.5 = an
-    Aufzaehlung,  ///< gerundet, geklemmt auf lo..hi
-    Farbe         ///< 0x00RRGGBB; im Skript als <name>_r/_g/_b
+    Integer,     ///< gerundet
+    Decimal,
+    Switch,     ///< >= 0.5 = an
+    Enumeration,  ///< gerundet, geklemmt auf lo..hi
+    Color         ///< 0x00RRGGBB; im Skript als <name>_r/_g/_b
 };
 
 /// Wie teuer eine Aenderung ist (Entscheid E3a, S84 um den Beat-Slot erweitert).
-enum class Klasse : std::uint8_t
+enum class FieldClass : std::uint8_t
 {
     Live,      ///< jeden Frame lesbar, keine Folgekosten
-    Struktur,  ///< Aenderung baut neu auf (Puffer, Mesh, Raster) — nicht aus dem Frame-Slot
-    Zustand    ///< Aenderung setzt Laufzeitzustand neu (Startwert) — billig, aber sichtbar
+    Structure,  ///< Aenderung baut neu auf (Puffer, Mesh, Raster) — nicht aus dem Frame-Slot
+    State    ///< Aenderung setzt Laufzeitzustand neu (Startwert) — billig, aber sichtbar
 };
 
 /// Wer das Parameter-Skript des Knotens heute faehrt.
-enum class Traeger : std::uint8_t
+enum class Carrier : std::uint8_t
 {
-    ParamSkript,  ///< `runParamScript` im Renderer (Strang D) — F2 uebernimmt
-    EigenerHost,  ///< eigener Skript-Host (Fraktale, 3D …) — Stufe F2b
-    Keiner        ///< kein Parameter-Skript
+    ParamScript,  ///< `runParamScript` im Renderer (Strang D) — F2 uebernimmt
+    OwnHost,  ///< eigener Skript-Host (Fraktale, 3D …) — Stufe F2b
+    None        ///< kein Parameter-Skript
 };
 
-struct Feld
+struct Field
 {
-    std::string_view feld;   ///< JSON-Feldname (wie im Inventar/Preset)
+    std::string_view field;   ///< JSON-Feldname (wie im Inventar/Preset)
     std::string_view name;   ///< Skriptname (klein)
     std::string_view alias;  ///< bisheriger abweichender Skriptname, "" = keiner
-    double aliasSkala;       ///< Skriptwert unter `alias` = Feldwert * aliasSkala
+    double aliasScale;       ///< Skriptwert unter `alias` = Feldwert * aliasSkala
     Art art;
-    Klasse klasse;
+    FieldClass fieldClass;
     double lo;               ///< Bereich aus dem Panel; NaN = keiner bekannt
     double hi;
-    double (*lesen)(const EffectParams&);
-    void (*schreiben)(EffectParams&, double);
+    double (*read)(const EffectParams&);
+    void (*write)(EffectParams&, double);
 };
 
-struct Typ
+struct Type
 {
-    std::string_view typKey;  ///< wie `effectTypeKey()`
-    Traeger traeger;
-    std::vector<Feld> felder;
+    std::string_view typeKey;  ///< wie `effectTypeKey()`
+    Carrier carrier;
+    std::vector<Field> fields;
 };
 
 /// Tabelle des Knotentyps mit Varianten-Index `index`; nullptr = kein Eintrag.
-[[nodiscard]] const Typ* typ(std::size_t index);
+[[nodiscard]] const Type* type(std::size_t index);
 
 /// Tabelle des Typs, den `p` gerade traegt; nullptr = kein Eintrag.
-[[nodiscard]] inline const Typ* typ(const EffectParams& p) { return typ(p.index()); }
+[[nodiscard]] inline const Type* type(const EffectParams& p) { return type(p.index()); }
 
 /// Alle Typen mit Eintraegen (fuer Tests, Referenz).
-[[nodiscard]] const std::vector<const Typ*>& alle();
+[[nodiscard]] const std::vector<const Type*>& all();
 
 /// Block F (F2b, S85): Skriptnamen eines Tabellenfelds, die in einem EIGENEN
 /// Skript-Host dem Renderer gehoeren — Punkt-Ausgaben, die wie ein Feld
@@ -106,13 +106,13 @@ struct Typ
 /// vor dem Skript festlegt (Terrain 3D `res`/`resolution`: Raster und
 /// megabuf-Spiegel entstehen vor dem Lauf). Die Tabelle speist sie nicht ein,
 /// liest sie nicht zurueck, und die Referenz fuehrt sie nicht als Feld.
-[[nodiscard]] inline bool rendererEigen(std::string_view typKey, std::string_view name)
+[[nodiscard]] inline bool rendererOwned(std::string_view typeKey, std::string_view name)
 {
     // dynamicMovement (S86): das Gitter steht vor dem Skript (`xres`/`yres`),
     // und `blend` fuehren 18 Presets der Sammlung als eigene Variable.
-    return (typKey == "superScope3d" && name == "size") ||
-           (typKey == "terrain3d" && (name == "res" || name == "resolution")) ||
-           (typKey == "dynamicMovement" &&
+    return (typeKey == "superScope3d" && name == "size") ||
+           (typeKey == "terrain3d" && (name == "res" || name == "resolution")) ||
+           (typeKey == "dynamicMovement" &&
             (name == "xres" || name == "yres" || name == "blend"));
 }
 
@@ -122,12 +122,12 @@ struct Typ
 /// (laeuft vor dem Frame in `runHostSwitchers`, nicht ueber `renderNode`) und
 /// renderScale (`divisor` wird vor dem Frame aus der Kette gelesen und baut
 /// die Puffer um); movement hat kein Live-Zahlfeld.
-[[nodiscard]] inline bool modulationOhneTraeger(std::string_view typKey)
+[[nodiscard]] inline bool modulationWithoutCarrier(std::string_view typeKey)
 {
     // SuperScope, Effect List, Dynamic Movement, Host-Gruppe, Host Switcher,
     // Text und AVI tragen seit S86 einen Skripttraeger und brauchen diese
     // Ausnahme nicht mehr.
-    return typKey == "debugBars";
+    return typeKey == "debugBars";
 }
 
 /// Block F, F4 (S85, Entscheid 1a/1b): modulierbar sind die Live-Zahlfelder
@@ -136,26 +136,26 @@ struct Typ
 /// seit F4b (S86) auch die Live-Farbfelder (Helligkeit, Farbton oder ein
 /// Kanal, `ModZiel`) — keine Schalter, Aufzaehlungen, Strukturfelder, keine
 /// Renderer-eigenen Namen. SSOT fuer Laufzeit, „~"-Knopf und Tests.
-[[nodiscard]] inline bool modulierbar(const Typ& t, const Feld& f)
+[[nodiscard]] inline bool canModulate(const Type& t, const Field& f)
 {
-    return (t.traeger != Traeger::Keiner || modulationOhneTraeger(t.typKey)) &&
-           f.klasse == Klasse::Live &&
-           (f.art == Art::Kommazahl || f.art == Art::Ganzzahl || f.art == Art::Farbe) &&
-           !rendererEigen(t.typKey, f.name);
+    return (t.carrier != Carrier::None || modulationWithoutCarrier(t.typeKey)) &&
+           f.fieldClass == FieldClass::Live &&
+           (f.art == Art::Decimal || f.art == Art::Integer || f.art == Art::Color) &&
+           !rendererOwned(t.typeKey, f.name);
 }
 
 /// Feld eines Typs nach seinem JSON-Namen (wie in der Datei); nullptr = keins.
-[[nodiscard]] inline const Feld* feldNachJson(const Typ& t, std::string_view json)
+[[nodiscard]] inline const Field* fieldByJson(const Type& t, std::string_view json)
 {
-    for (const Feld& f : t.felder)
-        if (f.feld == json) return &f;
+    for (const Field& f : t.fields)
+        if (f.field == json) return &f;
     return nullptr;
 }
 
 // --- Typpflege: Feldwert <-> double ------------------------------------------
 
 template <typename F>
-[[nodiscard]] double lese(const F& x)
+[[nodiscard]] double read(const F& x)
 {
     if constexpr (std::is_enum_v<F>)
         return static_cast<double>(static_cast<std::underlying_type_t<F>>(x));
@@ -167,7 +167,7 @@ template <typename F>
 /// EEL/AVS und wie die Renderer vor der F2-Migration (Entscheid Patrik S85).
 /// Nicht-endliche Werte lassen das Feld stehen; zu grosse werden begrenzt.
 template <typename I>
-[[nodiscard]] bool ganzzahl(double v, I& out)
+[[nodiscard]] bool integer(double v, I& out)
 {
     if (!std::isfinite(v)) return false;
     const double lo = static_cast<double>(std::numeric_limits<I>::lowest());
@@ -177,7 +177,7 @@ template <typename I>
 }
 
 template <typename F>
-void setze(F& x, double v)
+void set(F& x, double v)
 {
     if constexpr (std::is_same_v<F, bool>)
     {
@@ -186,12 +186,12 @@ void setze(F& x, double v)
     else if constexpr (std::is_enum_v<F>)
     {
         std::underlying_type_t<F> u{};
-        if (ganzzahl(v, u)) x = static_cast<F>(u);
+        if (integer(v, u)) x = static_cast<F>(u);
     }
     else if constexpr (std::is_integral_v<F>)
     {
         F u{};
-        if (ganzzahl(v, u)) x = u;
+        if (integer(v, u)) x = u;
     }
     else
     {

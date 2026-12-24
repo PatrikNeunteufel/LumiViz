@@ -203,8 +203,8 @@ void SuperscopeModule::initializeLuaScripts()
 
     // Block F (S86): die Feldtabelle des Hosts speist ihre Reglerwerte ein,
     // bevor Init sie sieht.
-    m_feldFresh = true;
-    if (m_feldVor) m_feldVor(engine, true);
+    m_fieldFresh = true;
+    if (m_fieldBefore) m_fieldBefore(engine, true);
 
     if (m_script->has(Slot::Init) && !m_script->run(Slot::Init) &&
         m_lastScriptError.empty())
@@ -589,7 +589,7 @@ std::vector<SuperscopePoint> SuperscopeModule::execute(
             engine.setNumber("blue", static_cast<double>(base0[2]));
         }
 
-        if (m_feldVor) m_feldVor(engine, false);  // Block F (S86): Regler bewegt?
+        if (m_fieldBefore) m_fieldBefore(engine, false);  // Block F (S86): Regler bewegt?
 
         // r_sscope.cpp:272-273: FRAME zuerst, dann Beat — der Frame-Code
         // rechnet mit den Beat-Werten des VORHERIGEN Frames (S47).
@@ -610,8 +610,8 @@ std::vector<SuperscopePoint> SuperscopeModule::execute(
 
         // Block F (S86): Feldtabelle zuruecklesen — VOR `n` und dem Punkt-Lauf,
         // damit Kanal, Quelle und Punktzahl dieses Frames schon gelten.
-        if (m_feldNach) m_feldNach(engine, m_feldFresh);
-        m_feldFresh = false;
+        if (m_fieldAfter) m_fieldAfter(engine, m_fieldFresh);
+        m_fieldFresh = false;
 
         effectiveCount =
             std::clamp(static_cast<int>(engine.number("n")), 1, kMaxPointCount);
@@ -759,10 +759,10 @@ SuperscopePoint SuperscopeModule::executePointLua(float i, float v)
     // Verlauf je Punkt nach — die Hauserweiterung widerspricht so keinem Skript.
     if (!m_scriptSetsColorOutsidePoint)
     {
-        const Color4f grad = m_colorGradient.sample(i);
+        const Color4f degree = m_colorGradient.sample(i);
         const auto base = blendBase(m_colorBlend,
                                     {m_frameTableR, m_frameTableG, m_frameTableB},
-                                    grad[0], grad[1], grad[2]);
+                                    degree[0], degree[1], degree[2]);
         engine.setNumber("red", static_cast<double>(base[0]));
         engine.setNumber("green", static_cast<double>(base[1]));
         engine.setNumber("blue", static_cast<double>(base[2]));

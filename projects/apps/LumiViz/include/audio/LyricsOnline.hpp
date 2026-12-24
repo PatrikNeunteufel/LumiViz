@@ -79,7 +79,7 @@ enum class LyricsStore
 
 /// Read the reply of `/api/get`: synced before unsynced. Empty for
 /// instrumental, missing fields or broken JSON.
-[[nodiscard]] lumi::multieffect::lyrics::Songtext lyricsFromLrclib(const QByteArray& json);
+[[nodiscard]] lumi::multieffect::lyrics::Lyrics lyricsFromLrclib(const QByteArray& json);
 
 /**
  * Target path of a find (without writing it): synced `.lrc`, unsynced
@@ -127,7 +127,7 @@ struct LyricsCandidate
     QString album;
     int durationSec = 0;
     bool instrumental = false;
-    lumi::multieffect::lyrics::Songtext text;  ///< empty for instrumental / without text
+    lumi::multieffect::lyrics::Lyrics text;  ///< empty for instrumental / without text
 };
 
 /// Read the reply of `/api/search` (a JSON array); broken JSON = empty.
@@ -143,8 +143,8 @@ struct LyricsCandidate
  * an old `.lrc` would win against a newly selected `.txt`. Files without
  * an origin note (self-created) stay untouched.
  */
-[[nodiscard]] lumi::multieffect::lyrics::Songtext applyLyrics(
-    const TrackInfo& track, lumi::multieffect::lyrics::Songtext text,
+[[nodiscard]] lumi::multieffect::lyrics::Lyrics applyLyrics(
+    const TrackInfo& track, lumi::multieffect::lyrics::Lyrics text,
     const QString& userFolder = lyricsFolder());
 
 /// A blocked entry: the fetch no longer takes it.
@@ -219,7 +219,7 @@ void setRunningTitle(const TrackInfo& track);
 
 /// Status of the online fetch for the running title (the model carries it,
 /// the user interface shows it). `Found` comes immediately after `found`.
-using LyricsFetch = lumi::multieffect::lyrics::Abruf;
+using LyricsFetch = lumi::multieffect::lyrics::Fetch;
 
 /**
  * Fetches the lyrics of a title. One request at a time; a new search
@@ -255,7 +255,7 @@ Q_SIGNALS:
     /// A text was found and saved (`filePath` empty = saving
     /// failed, the text still applies for this session).
     void found(const QString& songPath,
-                  const lumi::multieffect::lyrics::Songtext& text, const QString& filePath);
+                  const lumi::multieffect::lyrics::Lyrics& text, const QString& filePath);
 
     /// The status of the fetch for `songPath` has changed.
     void state(const QString& songPath, lumi::audio::LyricsFetch status);

@@ -289,10 +289,10 @@ TEST_CASE("MilkdropSerializer: basicWaveEnabled/kaltstartSaat roundtrippen, fehl
 {
     PresetState a;
     a.basicWaveEnabled = false;
-    a.kaltstartSaat = false;
+    a.coldStartSeed = false;
     const PresetState b = presetFromJson(presetToJson(a), nullptr);
     CHECK_FALSE(b.basicWaveEnabled);
-    CHECK_FALSE(b.kaltstartSaat);
+    CHECK_FALSE(b.coldStartSeed);
 
     QJsonObject doc = presetToJson(PresetState{});
     QJsonObject p = doc.value("preset").toObject();
@@ -301,7 +301,7 @@ TEST_CASE("MilkdropSerializer: basicWaveEnabled/kaltstartSaat roundtrippen, fehl
     doc["preset"] = p;
     const PresetState alt = presetFromJson(doc, nullptr);
     CHECK(alt.basicWaveEnabled);
-    CHECK(alt.kaltstartSaat);
+    CHECK(alt.coldStartSeed);
 }
 
 // Strang R (S65), Waechter R2: Regelwerk-Felder roundtrippen; fehlende Felder
@@ -309,40 +309,40 @@ TEST_CASE("MilkdropSerializer: basicWaveEnabled/kaltstartSaat roundtrippen, fehl
 TEST_CASE("MilkdropSerializer: Regelwerk-Roundtrip (gesetzte Felder)")
 {
     using lumi::milkdrop::PsOverride;
-    using lumi::milkdrop::Regelwerk;
+    using lumi::milkdrop::Ruleset;
 
     PresetState a;
-    a.regelwerk = Regelwerk::Benutzerdefiniert;
-    a.divVertragD3d9 = false;
-    a.unormTrunkierung = true;
+    a.ruleset = Ruleset::Custom;
+    a.divContractD3d9 = false;
+    a.unormTruncation = true;
     a.qGarbageEpsilon = false;
     a.uvSanitize = true;
     a.psWarp = PsOverride::PS3;
-    a.psComp = PsOverride::MD1erzwingen;
+    a.psComp = PsOverride::ForceMD1;
 
     const PresetState b = presetFromJson(presetToJson(a), nullptr);
-    CHECK(b.regelwerk == Regelwerk::Benutzerdefiniert);
-    CHECK_FALSE(b.divVertragD3d9);
-    CHECK(b.unormTrunkierung);
+    CHECK(b.ruleset == Ruleset::Custom);
+    CHECK_FALSE(b.divContractD3d9);
+    CHECK(b.unormTruncation);
     CHECK_FALSE(b.qGarbageEpsilon);
     CHECK(b.uvSanitize);
     CHECK(b.psWarp == PsOverride::PS3);
-    CHECK(b.psComp == PsOverride::MD1erzwingen);
+    CHECK(b.psComp == PsOverride::ForceMD1);
 
     // Modern roundtrippt ebenso (Schalter-Rohfelder bleiben erhalten)
     PresetState m;
-    m.regelwerk = Regelwerk::Modern;
+    m.ruleset = Ruleset::Modern;
     const PresetState m2 = presetFromJson(presetToJson(m), nullptr);
-    CHECK(m2.regelwerk == Regelwerk::Modern);
-    const auto e = lumi::milkdrop::effektiveSchalter(m2);
-    CHECK_FALSE(e.divVertragD3d9);
-    CHECK_FALSE(e.unormTrunkierung);
+    CHECK(m2.ruleset == Ruleset::Modern);
+    const auto e = lumi::milkdrop::effectiveSwitches(m2);
+    CHECK_FALSE(e.divContractD3d9);
+    CHECK_FALSE(e.unormTruncation);
 }
 
 TEST_CASE("MilkdropSerializer: Regelwerk-Migration (fehlende/unbekannte Felder)")
 {
     using lumi::milkdrop::PsOverride;
-    using lumi::milkdrop::Regelwerk;
+    using lumi::milkdrop::Ruleset;
 
     QJsonObject header;
     header["type"] = "milkdrop";
@@ -356,12 +356,12 @@ TEST_CASE("MilkdropSerializer: Regelwerk-Migration (fehlende/unbekannte Felder)"
         doc["preset"] = preset;
 
         const PresetState s = presetFromJson(doc, nullptr);
-        CHECK(s.regelwerk == Regelwerk::Legacy);
+        CHECK(s.ruleset == Ruleset::Legacy);
         CHECK(s.psWarp == PsOverride::Auto);
         CHECK(s.psComp == PsOverride::Auto);
-        const auto e = lumi::milkdrop::effektiveSchalter(s);
-        CHECK(e.divVertragD3d9);
-        CHECK(e.unormTrunkierung);
+        const auto e = lumi::milkdrop::effectiveSwitches(s);
+        CHECK(e.divContractD3d9);
+        CHECK(e.unormTruncation);
         CHECK(e.qGarbageEpsilon);
         CHECK(e.uvSanitize);
     }
@@ -375,7 +375,7 @@ TEST_CASE("MilkdropSerializer: Regelwerk-Migration (fehlende/unbekannte Felder)"
         doc["preset"] = preset;
 
         const PresetState s = presetFromJson(doc, nullptr);
-        CHECK(s.regelwerk == Regelwerk::Legacy);
+        CHECK(s.ruleset == Ruleset::Legacy);
         CHECK(s.psWarp == PsOverride::Auto);
     }
 }

@@ -135,7 +135,7 @@ public:
      *        vor dem Frame an). keep 1 = Behalten (No-op), 0 = wie Kaltstart
      *        (frische Rausch-Saat), dazwischen = Mix Erbe/Saat.
      */
-    void requestFeedbackErbe(double keep);
+    void requestInheritedFeedback(double keep);
 
     /**
      * @brief Puffer-Wechsel "Ausblenden" (S66): das geerbte Bild stirbt ueber
@@ -143,7 +143,7 @@ public:
      *        (nach dem Warp, VOR den frischen Zeichnungen des neuen Presets).
      *        Nach Ablauf ist nur noch der Eigenanteil des Presets im Puffer.
      */
-    void requestFeedbackAusblenden(double sekunden);
+    void requestFeedbackFadeOut(double seconds);
 
     /**
      * @brief Sicht-Blende (S67): an ⇒ nach jeder frischen Rausch-Saat
@@ -153,7 +153,7 @@ public:
      *        Default AUS (Pruefstaende/Triage unveraendert); die App schaltet
      *        sie per QSettings `milkdrop/sichtBlende` zu.
      */
-    void setSichtBlende(bool an);
+    void setViewFade(bool an);
 
     /// @brief Currently loaded preset state (for tests/panel)
     [[nodiscard]] const lumi::milkdrop::PresetState& presetState() const { return m_state; }
@@ -161,7 +161,7 @@ public:
     /// @brief Test/Debug (C1): assembled GLSL fragment for a preset shader text;
     ///        `referenzRaum` = die Felder warpYOriginal/compYOriginal (S130, Standard true)
     [[nodiscard]] static std::string debugAssembleFragment(const std::string& hlslText,
-                                                           bool isWarp, bool referenzRaum = true);
+                                                           bool isWarp, bool referenceSpace = true);
     /// @brief Test/Debug (C1): the custom passes' vertex shader source
     [[nodiscard]] static const char* debugCustomVertexShader();
 
@@ -215,9 +215,9 @@ private:
         // Gestaltung (S80, kein Original-Verhalten): Preset-Werte, per_frame
         // darf sie ueberschreiben (drift_lin/dir/rad/ang/cx/cy, weich). Winkel
         // hier in Bogenmass; ob sie wirken, entscheiden die Schalter im Preset.
-        double linStaerke = 0.0, linRichtung = 0.0;
-        double radStaerke = 0.0, radWinkel = 0.0, radCx = 0.5, radCy = 0.5;
-        double weich = 0.0;
+        double linStrength = 0.0, linDirection = 0.0;
+        double radStrength = 0.0, radAngle = 0.0, radCx = 0.5, radCy = 0.5;
+        double soft = 0.0;
     };
 
     /// One custom wave/shape at runtime: definition + its own script host
@@ -271,18 +271,18 @@ private:
     /// Kaltstart-Basis (S66): das deterministische Saat-Rauschen als RGBA8-
     /// Puffer (bzw. Nullen unter LUMIVIZ_MILKDROP_NOSEED) — gemeinsame Quelle
     /// von seedFeedbackNoise und applyFeedbackErbe
-    [[nodiscard]] static std::vector<unsigned char> kaltstartBasis(int w, int h,
-                                                                   bool saatAn);
+    [[nodiscard]] static std::vector<unsigned char> coldStartBase(int w, int h,
+                                                                   bool seedOn);
     /// Puffer-Wechsel (S66): beide Feedback-Texturen = Erbe*keep + Saat*(1-keep)
     /// (keep<=0: reine Saat ohne Readback). Render-Thread, Kontext current.
-    void applyFeedbackErbe(int w, int h, double keep);
+    void applyInheritedFeedback(int w, int h, double keep);
     /// @brief H+V blur chain over the previous frame (call BEFORE beginFrame)
     void runBlurPasses(const FrameVars& fv);
     void computeWarpMesh(const FrameVars& fv);
     void drawWarpPass(const FrameVars& fv);
     /// erzwungen = Debug-Overlay (S76): zeichnet auch bei mv_a=0, Alpha 1 —
     /// als Post-Composite-Overlay aufgerufen, nicht im Feedback-Loop
-    void drawMotionVectors(const FrameVars& fv, bool erzwungen = false);
+    void drawMotionVectors(const FrameVars& fv, bool forced = false);
     void drawCustomShapes();
     void drawCustomWaves();
     void drawBasicWave(const FrameVars& fv);
@@ -313,7 +313,7 @@ private:
     /// `sampler_main` then wraps like the reference (S131, S1 a), else bTexWrap;
     /// the 2D noise samplers get the GL-up copy `m_noiseTexGl` (S3 a).
     void feedCustomUniforms(QOpenGLShaderProgram& program, const FrameVars& fv,
-                            unsigned int mainTexture, bool referenzRaum);
+                            unsigned int mainTexture, bool referenceSpace);
 
     // --- Preset-Sprites (MilkDrop2077; Port von DrawUserSprites) --------------------------
     void rebuildSprites(QStringList* report);   ///< applyState-Schwanz (GUI, kein GL)
@@ -359,16 +359,16 @@ private:
     /// Puffer-Wechsel (S66): angemeldeter Erbe-Anteil fuer den naechsten Frame
     /// (-1 = nichts pending; GUI-Thread schreibt unter renderMutex, Render-
     /// Thread konsumiert vor dem Frame)
-    double m_pendingFeedbackErbe = -1.0;
+    double m_pendingInheritedFeedback = -1.0;
     /// Kaltstart-Saat steht aus — sie wird erst NACH dem ersten Bild gelegt,
     /// weil der Original-Kern den Puffer im ersten Frame nullt (S75).
-    bool m_saatOffen = false;
+    bool m_seedPending = false;
     /// Gestaltung (S80): Aufspar-Konto + Pendel-Phase fuer Drift/Weichzeichnen
     /// (MilkdropGestaltung.hpp). Laeuft ueber Edits weiter, damit ein Regler-
     /// Zug das Bild nicht springen laesst.
-    lumi::milkdrop::GestaltungsLauf m_gestaltLauf;
+    lumi::milkdrop::LayoutRun m_layoutRun;
     /// Stromabgleich-Log (S80): Zugstand am Ende des vorigen Frames
-    std::uint64_t m_randLogStand = 0;
+    std::uint64_t m_randLogState = 0;
     /// Audio wie MilkDrop 2 (S80, PresetState::audioOriginal): Wellenform,
     /// Spektrum, Ausrichtung und Bandenergien des Kerns (MilkdropAudio.hpp) —
     /// Quelle der Custom-Waves und von bass/mid/treb
@@ -378,13 +378,13 @@ private:
     /// Zeit-Ausblendung (S66): Restzeit/Dauer in Sekunden (<=0 = inaktiv).
     /// Waehrend der Restzeit daempft ein Dim-Pass das Echo nach dem Warp so,
     /// dass das Erbe nach der Dauer unter die 8-bit-Sichtbarkeit faellt.
-    double m_erbeAusblendRest = 0.0;
-    double m_erbeAusblendDauer = 0.0;
+    double m_inheritedFadeOutRemaining = 0.0;
+    double m_inheritedFadeOutDuration = 0.0;
     /// Sicht-Blende (S67): Composite blendet nach frischer Saat von Schwarz
     /// ein (kosmetisch, s. setSichtBlende). Rest in Sekunden, <=0 = inaktiv.
-    static constexpr double kSichtBlendeSek = 0.5;
-    bool m_sichtBlendeAn = false;
-    double m_sichtBlendeRest = 0.0;
+    static constexpr double kViewFadeSec = 0.5;
+    bool m_viewFadeOn = false;
+    double m_viewFadeRemaining = 0.0;
     lumi::render::ScopeRenderer m_scope;
     std::unique_ptr<QOpenGLShaderProgram> m_warpProgram;    ///< pos+uv, prev texture × decay
     std::unique_ptr<QOpenGLShaderProgram> m_textureProgram; ///< pos+uv quad × uniform color

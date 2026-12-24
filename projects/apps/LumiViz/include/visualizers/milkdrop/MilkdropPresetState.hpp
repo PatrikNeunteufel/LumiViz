@@ -50,11 +50,11 @@ namespace lumi::milkdrop {
  * Import-Verhalten, Baseline s64f). Modern = IEEE/GL pur (alle AUS, für
  * Neubauten). Benutzerdefiniert = die Einzelschalter des PresetState zählen.
  */
-enum class Regelwerk
+enum class Ruleset
 {
     Legacy,
     Modern,
-    Benutzerdefiniert,
+    Custom,
 };
 
 /**
@@ -69,17 +69,17 @@ enum class PsOverride
     Auto,
     PS2,
     PS3,
-    MD1erzwingen,
+    ForceMD1,
 };
 
 /**
  * @brief Die vier D3D9-Emulationen als WIRKSAME Werte (aus der Betriebsart
  *        abgeleitet — Renderer/Transpiler lesen ausschliesslich diese Struktur)
  */
-struct RegelwerkSchalter
+struct RulesetSwitches
 {
-    bool divVertragD3d9 = true;   ///< Transpiler emittiert _div statt rohem /
-    bool unormTrunkierung = true; ///< Feedback-Pfad trunkiert wie D3D9 statt zu runden
+    bool divContractD3d9 = true;   ///< Transpiler emittiert _div statt rohem /
+    bool unormTruncation = true; ///< Feedback-Pfad trunkiert wie D3D9 statt zu runden
     bool qGarbageEpsilon = true;  ///< Init-lose Presets starten mit q≈1e-6 statt exakt 0
     bool uvSanitize = true;       ///< NaN→0 + Double-Wrap für Riesen-UVs
 };
@@ -257,9 +257,9 @@ struct PresetState
     // Default Legacy = heutiges Import-Verhalten (Baseline s64f bleibt gültig).
     // Die vier Schalter sind NUR bei Benutzerdefiniert wirksam — Zugriff immer
     // über effektiveSchalter(), nie direkt.
-    Regelwerk regelwerk = Regelwerk::Legacy;
-    bool divVertragD3d9 = true;
-    bool unormTrunkierung = true;
+    Ruleset ruleset = Ruleset::Legacy;
+    bool divContractD3d9 = true;
+    bool unormTruncation = true;
     bool qGarbageEpsilon = true;
     bool uvSanitize = true;
     PsOverride psWarp = PsOverride::Auto;
@@ -285,7 +285,7 @@ struct PresetState
     /// Standard Original, auch fuer gespeicherte Ketten ohne das Feld
     /// (Entscheid Patrik a, S81 — Spektrum-Wave-Sonde 640x480: Hoehe 0,021
     /// Original gegen 0,100 bisher, 0,023 mit Streckung; quadratisch 0,003).
-    bool aspektOriginal = true;
+    bool aspectOriginal = true;
     /// Y-Richtung im Warp-Shader (S130): true = wie das Original — `uv`,
     /// `uv_orig`, damit `ang`, und jedes Lesen einer Textur mit y nach unten;
     /// false = LumiViz bisher (y nach oben: Werte aus uv.y und jeder Versatz
@@ -310,7 +310,7 @@ struct PresetState
     bool compYOriginal = true;
 
     // --- Kaltstart (S76; Grundstein der S75-Idee "Preset-Seed") ---------------------------
-    bool kaltstartSaat = true;      ///< Rausch-Saat beim Kaltstart (heutiges
+    bool coldStartSeed = true;      ///< Rausch-Saat beim Kaltstart (heutiges
                                     ///< Verhalten, startabhaengige Presets
                                     ///< brauchen sie); aus = definiert
                                     ///< schwarzer Start (blanke Pipeline)
@@ -321,16 +321,16 @@ struct PresetState
     // Ausschalten stehen. Default aus = original-treu. Winkel hier in GRAD (Panel);
     // im per_frame-Skript heissen sie drift_dir/drift_ang und sind Bogenmass.
     // „Weicher Sog ↖" = Linear 0,7071 px bei 135° + Weich 1 = Stand vor S80.
-    bool gestaltLinAn = false;          ///< Linear-Drift wirkt
-    double gestaltLinStaerke = 0.0;     ///< Pixel je Frame (0..4)
-    double gestaltLinRichtung = 0.0;    ///< Grad, 0 = rechts, 90 = oben
-    bool gestaltRadAn = false;          ///< Radial-Drift wirkt
-    double gestaltRadStaerke = 0.0;     ///< Pixel je Frame (0..4)
-    double gestaltRadWinkel = 0.0;      ///< Grad, 0 = aussen, 90 = Wirbel ↺, 180 = innen
-    double gestaltRadCx = 0.5;          ///< Zentrum 0..1, 0 = links
-    double gestaltRadCy = 0.5;          ///< Zentrum 0..1, 0 = unten
-    bool gestaltWeichAn = false;        ///< Weichzeichnen wirkt
-    double gestaltWeich = 0.0;          ///< 0..1, 1 = volles Halbpixel-Pendel
+    bool layoutLinOn = false;          ///< Linear-Drift wirkt
+    double layoutLinStrength = 0.0;     ///< Pixel je Frame (0..4)
+    double layoutLinDirection = 0.0;    ///< Grad, 0 = rechts, 90 = oben
+    bool layoutRadOn = false;          ///< Radial-Drift wirkt
+    double layoutRadStrength = 0.0;     ///< Pixel je Frame (0..4)
+    double layoutRadAngle = 0.0;      ///< Grad, 0 = aussen, 90 = Wirbel ↺, 180 = innen
+    double layoutRadCx = 0.5;          ///< Zentrum 0..1, 0 = links
+    double layoutRadCy = 0.5;          ///< Zentrum 0..1, 0 = unten
+    bool layoutSmoothOn = false;        ///< Weichzeichnen wirkt
+    double layoutSmooth = 0.0;          ///< 0..1, 1 = volles Halbpixel-Pendel
 
     // --- meta ------------------------------------------------------------------------------
     int generation = 1;             ///< 1/2/3 (MilkParser)
@@ -342,15 +342,15 @@ struct PresetState
  * @brief Ableitung Betriebsart → wirksame Schalter (Legacy = alle AN,
  *        Modern = alle AUS, Benutzerdefiniert = die Rohfelder des Presets)
  */
-[[nodiscard]] inline RegelwerkSchalter effektiveSchalter(const PresetState& s)
+[[nodiscard]] inline RulesetSwitches effectiveSwitches(const PresetState& s)
 {
-    switch (s.regelwerk)
+    switch (s.ruleset)
     {
-    case Regelwerk::Modern:
+    case Ruleset::Modern:
         return {false, false, false, false};
-    case Regelwerk::Benutzerdefiniert:
-        return {s.divVertragD3d9, s.unormTrunkierung, s.qGarbageEpsilon, s.uvSanitize};
-    case Regelwerk::Legacy:
+    case Ruleset::Custom:
+        return {s.divContractD3d9, s.unormTruncation, s.qGarbageEpsilon, s.uvSanitize};
+    case Ruleset::Legacy:
         break;
     }
     return {true, true, true, true};

@@ -284,14 +284,14 @@ namespace
 /// Referenzbild: unsere Diagonale lag durchgehend eine Spalte links von der
 /// Referenz (Zeile 120: 159..161 statt 160..162). Wir setzen die Stuetzstelle
 /// deshalb auf die Mitte des Pixels, den AVS berechnet (Befund S58).
-float aufPixelmitteX(double v, int breite)
+float toPixelCenterX(double v, int width)
 {
-    if (breite <= 0) return static_cast<float>(v);
+    if (width <= 0) return static_cast<float>(v);
     // `(int)` schneidet Richtung NULL ab, nicht nach unten — bei knapp
     // negativen Werten (getosc liefert sie) ist das eine ganze Zeile
     // Unterschied: die Referenz zeichnet noch, wir hatten weggeschnitten.
-    const double pixel = std::trunc((v + 1.0) * static_cast<double>(breite) * 0.5);
-    return static_cast<float>((pixel + 0.5) * 2.0 / static_cast<double>(breite) - 1.0);
+    const double pixel = std::trunc((v + 1.0) * static_cast<double>(width) * 0.5);
+    return static_cast<float>((pixel + 0.5) * 2.0 / static_cast<double>(width) - 1.0);
 }
 
 /// y ebenso, aber ueber die AVS-ZEILE gerechnet. Der Punkt liegt im GL-Raum
@@ -300,12 +300,12 @@ float aufPixelmitteX(double v, int breite)
 /// einer Pixelgrenze (var_y = -1, 0, +1 …), landet `floor(h - R)` eine Zeile
 /// daneben. Aufgefallen an einer Sonde mit `y = getspec(...)*2-1`, wo der Wert
 /// null ist: die Referenz zeichnet in Zeile 0, wir in Zeile 239 (Befund S58).
-float aufPixelmitteY(double v, int hoehe)
+float toPixelCenterY(double v, int height)
 {
-    if (hoehe <= 0) return static_cast<float>(v);
-    const double zeile = std::trunc((-v + 1.0) * static_cast<double>(hoehe) * 0.5);
-    const double glZeile = static_cast<double>(hoehe) - 1.0 - zeile;
-    return static_cast<float>((glZeile + 0.5) * 2.0 / static_cast<double>(hoehe) - 1.0);
+    if (height <= 0) return static_cast<float>(v);
+    const double row = std::trunc((-v + 1.0) * static_cast<double>(height) * 0.5);
+    const double glRow = static_cast<double>(height) - 1.0 - row;
+    return static_cast<float>((glRow + 0.5) * 2.0 / static_cast<double>(height) - 1.0);
 }
 }  // namespace
 
@@ -348,8 +348,8 @@ void ScopeRenderer::renderThinLines(const std::vector<SuperscopePoint>& points)
         }
         // x/y sind DOUBLE (AVS-Genauigkeit, s. SuperscopePoint); der
         // Vertex-Puffer ist float — hier wird bewusst verengt.
-        vertices.insert(vertices.end(), {aufPixelmitteX(pt.x, viewport[2]),
-                                        aufPixelmitteY(pt.y, viewport[3]),
+        vertices.insert(vertices.end(), {toPixelCenterX(pt.x, viewport[2]),
+                                        toPixelCenterY(pt.y, viewport[3]),
                                         pt.r, pt.g, pt.b, pt.a});
         ++currentCount;
     }
@@ -375,15 +375,15 @@ namespace
 /// AVS-Pixel eines Punkts: `(int)((var+1)*dim*0.5)` — trunc Richtung Null,
 /// auch ausserhalb des Bildes (linedraw clippt selbst). Grob begrenzt, damit
 /// wilde Skriptwerte keinen int-Ueberlauf produzieren.
-int avsSpalte(double v, int breite)
+int avsColumn(double v, int width)
 {
-    const double p = std::trunc((v + 1.0) * static_cast<double>(breite) * 0.5);
+    const double p = std::trunc((v + 1.0) * static_cast<double>(width) * 0.5);
     return static_cast<int>(std::clamp(p, -100000.0, 100000.0));
 }
-int avsZeile(double v, int hoehe)
+int avsRow(double v, int height)
 {
     // Punkte liegen im GL-Raum (y+ oben), AVS zaehlt Zeilen von oben.
-    const double p = std::trunc((-v + 1.0) * static_cast<double>(hoehe) * 0.5);
+    const double p = std::trunc((-v + 1.0) * static_cast<double>(height) * 0.5);
     return static_cast<int>(std::clamp(p, -100000.0, 100000.0));
 }
 }  // namespace
@@ -420,7 +420,7 @@ void ScopeRenderer::renderThickLines(const std::vector<SuperscopePoint>& points,
     const int lw2 = lw / 2;
     // Rand INNERHALB des Pixels (<0.5), damit die Rasterung gegen Pixelmitten
     // die gewollten Pixel sicher trifft und die Nachbarn sicher nicht.
-    constexpr double kRand = 0.3;
+    constexpr double kBorder = 0.3;
 
     // Spalten-/Zeilenspannen [a..b] (inklusive, AVS-Pixel) -> GL-Clipraum.
     const auto glX = [&](double p) { return static_cast<float>(p * 2.0 / w - 1.0); };
@@ -429,7 +429,7 @@ void ScopeRenderer::renderThickLines(const std::vector<SuperscopePoint>& points,
     std::vector<float> vertices;
     vertices.reserve(points.size() * 6 * 6);
     const auto quad = [&](double c0, double c1, double rT0, double rB0,
-                          double rT1, double rB1, const SuperscopePoint& farbe)
+                          double rT1, double rB1, const SuperscopePoint& color)
     {
         // c0/c1: linke/rechte Spaltengrenze (Pixelmitten +- Rand), rT/rB die
         // Zeilengrenzen an der linken (0) bzw. rechten (1) Kante.
@@ -440,7 +440,7 @@ void ScopeRenderer::renderThickLines(const std::vector<SuperscopePoint>& points,
         for (const auto& p : v)
         {
             vertices.insert(vertices.end(),
-                            {p[0], p[1], farbe.r, farbe.g, farbe.b, farbe.a});
+                            {p[0], p[1], color.r, color.g, color.b, color.a});
         }
     };
 
@@ -454,10 +454,10 @@ void ScopeRenderer::renderThickLines(const std::vector<SuperscopePoint>& points,
         if (p0.breakStrip || p1.breakStrip) continue;
         if (p1.skip) continue;
 
-        const int ax0 = avsSpalte(p0.x, w);
-        const int ay0 = avsZeile(p0.y, h);
-        const int ax1 = avsSpalte(p1.x, w);
-        const int ay1 = avsZeile(p1.y, h);
+        const int ax0 = avsColumn(p0.x, w);
+        const int ay0 = avsRow(p0.y, h);
+        const int ax1 = avsColumn(p1.x, w);
+        const int ay1 = avsRow(p1.y, h);
         const int dx = std::abs(ax1 - ax0);
         const int dy = std::abs(ay1 - ay0);
 
@@ -469,9 +469,9 @@ void ScopeRenderer::renderThickLines(const std::vector<SuperscopePoint>& points,
             const int ye = std::min(std::max(ay0, ay1), h - 1);
             if (d >= ye) continue;
             const int xs = ax0 - lw2;
-            quad(xs + 0.5 - kRand, xs + lw - 1 + 0.5 + kRand,
-                 d + 0.5 - kRand, ye - 1 + 0.5 + kRand,
-                 d + 0.5 - kRand, ye - 1 + 0.5 + kRand, p1);
+            quad(xs + 0.5 - kBorder, xs + lw - 1 + 0.5 + kBorder,
+                 d + 0.5 - kBorder, ye - 1 + 0.5 + kBorder,
+                 d + 0.5 - kBorder, ye - 1 + 0.5 + kBorder, p1);
         }
         else if (dy == 0)
         {
@@ -480,9 +480,9 @@ void ScopeRenderer::renderThickLines(const std::vector<SuperscopePoint>& points,
             const int xe = std::min(std::max(ax0, ax1), w - 1);
             if (d >= xe) continue;
             const int ys = ay0 - lw2;
-            quad(d + 0.5 - kRand, xe - 1 + 0.5 + kRand,
-                 ys + 0.5 - kRand, ys + lw - 1 + 0.5 + kRand,
-                 ys + 0.5 - kRand, ys + lw - 1 + 0.5 + kRand, p1);
+            quad(d + 0.5 - kBorder, xe - 1 + 0.5 + kBorder,
+                 ys + 0.5 - kBorder, ys + lw - 1 + 0.5 + kBorder,
+                 ys + 0.5 - kBorder, ys + lw - 1 + 0.5 + kBorder, p1);
         }
         else if (dy <= dx)
         {
@@ -531,9 +531,9 @@ void ScopeRenderer::renderThickLines(const std::vector<SuperscopePoint>& points,
                     const int rB = std::min(y1 + lw, h) - 1;
                     if (rB >= rT)
                     {
-                        quad(runStart + 0.5 - kRand, x1 - 1 + 0.5 + kRand,
-                             rT + 0.5 - kRand, rB + 0.5 + kRand,
-                             rT + 0.5 - kRand, rB + 0.5 + kRand, p1);
+                        quad(runStart + 0.5 - kBorder, x1 - 1 + 0.5 + kBorder,
+                             rT + 0.5 - kBorder, rB + 0.5 + kBorder,
+                             rT + 0.5 - kBorder, rB + 0.5 + kBorder, p1);
                     }
                     runStart = x1;
                     if (step) y1 += yincr;
@@ -579,9 +579,9 @@ void ScopeRenderer::renderThickLines(const std::vector<SuperscopePoint>& points,
                     const int cR = std::min(x1 + lw, w) - 1;
                     if (cR >= cL)
                     {
-                        quad(cL + 0.5 - kRand, cR + 0.5 + kRand,
-                             runStart + 0.5 - kRand, y1 - 1 + 0.5 + kRand,
-                             runStart + 0.5 - kRand, y1 - 1 + 0.5 + kRand, p1);
+                        quad(cL + 0.5 - kBorder, cR + 0.5 + kBorder,
+                             runStart + 0.5 - kBorder, y1 - 1 + 0.5 + kBorder,
+                             runStart + 0.5 - kBorder, y1 - 1 + 0.5 + kBorder, p1);
                     }
                     runStart = y1;
                     if (step) x1 += xincr;

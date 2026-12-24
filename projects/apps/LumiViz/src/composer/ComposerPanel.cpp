@@ -2228,7 +2228,7 @@ void ComposerPanel::setupUI()
            "panel, View → Karaoke and Ctrl+K.\n\n"
            "On: the lyrics lie over the composition, as strongly as the KARAOKE row says.\n"
            "Off: no lyrics; the KARAOKE row has no effect."));
-    m_karaoke->setChecked(MultiEffectVisualizer::karaokeEbene());
+    m_karaoke->setChecked(MultiEffectVisualizer::karaokeLayer());
     connect(m_karaoke, &QCheckBox::clicked, this,
             [this](bool an) { KaraokePanel::setKaraokeOn(eventBus(), an); });
     if (IEventBus* bus = eventBus())

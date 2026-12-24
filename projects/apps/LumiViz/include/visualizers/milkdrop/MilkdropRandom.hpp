@@ -38,8 +38,8 @@
  ****************************************************************************************
  */
 
-#ifndef LUMI_MILKDROP_ZUFALL_HPP
-#define LUMI_MILKDROP_ZUFALL_HPP
+#ifndef LUMI_MILKDROP_RANDOM_HPP
+#define LUMI_MILKDROP_RANDOM_HPP
 
 #include <algorithm>
 #include <array>
@@ -48,7 +48,7 @@
 #include <vector>
 
 namespace lumi {
-namespace zufall {
+namespace randomness {
 
 /// Startwert des rand_preset-/rot-Generators (vor der ersten Ladung).
 constexpr unsigned int kRandSeedInit = 0x9e3779b9u;
@@ -71,7 +71,7 @@ inline float rand01(unsigned int& s)
 /// (`QVector4D(rand01(s), rand01(s), …)`), und MSVC wie clang (MSVC-ABI)
 /// werten Argumente von RECHTS nach links aus — die erste Zahl landete in w.
 /// Festgeschrieben, damit bestehende Looks bitgleich bleiben.
-inline std::array<float, 4> vierRueckwaerts(unsigned int& s)
+inline std::array<float, 4> fourBackward(unsigned int& s)
 {
     const float d = rand01(s);
     const float c = rand01(s);
@@ -84,11 +84,11 @@ inline std::array<float, 4> vierRueckwaerts(unsigned int& s)
 inline std::array<float, 4> randPreset(unsigned int seed)
 {
     unsigned int rs = seed;
-    return vierRueckwaerts(rs);
+    return fourBackward(rs);
 }
 
 /// Parameter einer rot_*-Matrix (state.cpp:RandomizePresetVars).
-struct RotWerte
+struct RotValues
 {
     float base[3];   ///< Startwinkel x/y/z
     float speed[3];  ///< Winkel je Sekunde x/y/z
@@ -97,9 +97,9 @@ struct RotWerte
 
 /// Die 20 rot_*-Parametersaetze aus dem Ladungs-Seed. Die Drehgeschwindigkeit
 /// waechst mit dem Index — 0.9*(k/8)^3.2 macht rot_s1 praktisch statisch.
-inline std::array<RotWerte, 20> rotWerte(unsigned int seed)
+inline std::array<RotValues, 20> rotationValues(unsigned int seed)
 {
-    std::array<RotWerte, 20> out{};
+    std::array<RotValues, 20> out{};
     unsigned int s = seed;
     const auto frand = [&s]() {
         s = lcg(s);
@@ -108,7 +108,7 @@ inline std::array<RotWerte, 20> rotWerte(unsigned int seed)
     for (std::size_t k = 0; k < out.size(); ++k)
     {
         const float rotMult = 0.9f * std::pow(static_cast<float>(k) / 8.0f, 3.2f);
-        RotWerte& p = out[k];
+        RotValues& p = out[k];
         for (int a = 0; a < 3; ++a)
         {
             p.xlate[a] = frand() * 2.0f - 1.0f;
@@ -120,9 +120,9 @@ inline std::array<RotWerte, 20> rotWerte(unsigned int seed)
 }
 
 /// Eine erzeugte Rausch-Textur: RGBA-Bytes, Zeilen (bzw. Slices) hintereinander.
-struct Rauschbild
+struct NoiseImage
 {
-    int groesse = 0;               ///< Kantenlaenge (2D: n×n, 3D: n×n×n)
+    int size = 0;               ///< Kantenlaenge (2D: n×n, 3D: n×n×n)
     std::vector<unsigned char> rgba;
 };
 
@@ -134,9 +134,9 @@ struct Rauschbild
 /// Bereich [RANGE/2, RANGE*1.5) mod 256 (RANGE 216 bei zoom>1, sonst 256), dann
 /// fuer zoom>1 kubische Interpolation — X auf den Hauptzeilen, dann Y (und Z)
 /// (Catmull-Rom mit Klemme; PORT: dwCubicInterpolate-Naeherung).
-inline std::array<Rauschbild, 6> rauschbilder()
+inline std::array<NoiseImage, 6> noiseImages()
 {
-    std::array<Rauschbild, 6> out;
+    std::array<NoiseImage, 6> out;
     unsigned int seed = 0x1234567u;
     const auto nextRand = [&seed]() {
         seed = seed * 1664525u + 1013904223u;
@@ -164,7 +164,7 @@ inline std::array<Rauschbild, 6> rauschbilder()
         const int zoom = specs[i].zoom;
         const unsigned int range = (zoom > 1) ? 216u : 256u;
         std::vector<unsigned char>& pixels = out[i].rgba;
-        out[i].groesse = n;
+        out[i].size = n;
         pixels.resize(static_cast<std::size_t>(n) * n * 4);
         for (unsigned char& p : pixels)
         {
@@ -223,7 +223,7 @@ inline std::array<Rauschbild, 6> rauschbilder()
         const int zoom = volSpecs[i].zoom;
         const unsigned int range = (zoom > 1) ? 216u : 256u;
         std::vector<unsigned char>& voxels = out[4 + i].rgba;
-        out[4 + i].groesse = n;
+        out[4 + i].size = n;
         voxels.resize(static_cast<std::size_t>(n) * n * n * 4);
         for (unsigned char& p : voxels)
         {

@@ -476,15 +476,15 @@ TEST_SUITE("ComposerSitzung")
         SUBCASE("S101 Karaoke-Panel bei laufendem Composer (Befund Patrik): es bleibt an der Ebene der App — und der Composer zieht nach")
         {
             using lumi::multieffect::LyricsParams;
-            MultiEffectVisualizer::setKaraokeAblage(dir.filePath(QStringLiteral("karaoke/current.lvkar")));
-            MultiEffectVisualizer::setKaraokeEbene(false);
+            MultiEffectVisualizer::setKaraokeStore(dir.filePath(QStringLiteral("karaoke/current.lvkar")));
+            MultiEffectVisualizer::setKaraokeLayer(false);
             struct Aufraeumen
             {
                 ~Aufraeumen()
                 {
                     Session::setBus(nullptr);
-                    MultiEffectVisualizer::setKaraokeEbene(false);
-                    MultiEffectVisualizer::setKaraokeAblage(QString());
+                    MultiEffectVisualizer::setKaraokeLayer(false);
+                    MultiEffectVisualizer::setKaraokeStore(QString());
                 }
             } aufraeumen;
 
@@ -495,15 +495,15 @@ TEST_SUITE("ComposerSitzung")
             REQUIRE(kette != nullptr);
             const auto yShiftVon = [&](const MultiEffectVisualizer* r) {
                 QMutexLocker halt(&widget.renderMutex());
-                return std::get<LyricsParams>(r->karaokeKette().children[0].params).yShift;
+                return std::get<LyricsParams>(r->karaokeChain().children[0].params).yShift;
             };
             const int vorgabe = yShiftVon(kette);
             // zwei Karaoke-Presets, am Feld „Y shift" zu unterscheiden
             const auto presetMit = [&](const QString& name, int yShift) {
                 MultiEffectVisualizer v;
-                std::get<LyricsParams>(v.karaokeKette().children[0].params).yShift = yShift;
+                std::get<LyricsParams>(v.karaokeChain().children[0].params).yShift = yShift;
                 const QString pfad = dir.filePath(name);
-                REQUIRE(v.speichereKaraokeDatei(pfad));
+                REQUIRE(v.saveKaraokeFile(pfad));
                 return pfad;
             };
             const QString eins = presetMit(QStringLiteral("Eins.lvkar"), vorgabe - 20);
@@ -532,12 +532,12 @@ TEST_SUITE("ComposerSitzung")
             CHECK(sitzung.slur() == Session::Slur::Idle);
             // die Ebene an: der Composer rechnet sie in einem eigenen Renderer
             // (dem Traeger) — er zeigt die Ebene der App
-            MultiEffectVisualizer::setKaraokeEbene(true);
+            MultiEffectVisualizer::setKaraokeLayer(true);
             const auto yShiftTraeger = [&]() {
                 QMutexLocker halt(&widget.renderMutex());
                 const auto* q = dynamic_cast<const ImageSource*>(widget.imageSource());
                 const MultiEffectVisualizer* t = q != nullptr ? q->karaokeHolderViewOnly() : nullptr;
-                return t != nullptr ? std::get<LyricsParams>(t->karaokeKette().children[0].params).yShift
+                return t != nullptr ? std::get<LyricsParams>(t->karaokeChain().children[0].params).yShift
                                     : INT_MIN;
             };
             REQUIRE(warte([&] { return yShiftTraeger() == vorgabe - 20; }));
@@ -549,9 +549,9 @@ TEST_SUITE("ComposerSitzung")
             // eine Einstellung, wie sie der Editor des Panels macht — ohne Datei
             {
                 QMutexLocker halt(&widget.renderMutex());
-                std::get<LyricsParams>(kette->karaokeKette().children[0].params).yShift = vorgabe - 60;
+                std::get<LyricsParams>(kette->karaokeChain().children[0].params).yShift = vorgabe - 60;
                 (void)kette->recompileKaraoke();
-                kette->merkeKaraokeStand();  // sonst fragt das naechste Laden nach dem Ungespeicherten
+                kette->rememberKaraokeRevision();  // sonst fragt das naechste Laden nach dem Ungespeicherten
             }
             CHECK(warte([&] { return yShiftTraeger() == vorgabe - 60; }));
 
@@ -568,12 +568,12 @@ TEST_SUITE("ComposerSitzung")
             // der App, nicht mit dem Stand der Ablage
             {
                 QMutexLocker halt(&widget.renderMutex());
-                std::get<LyricsParams>(kette->karaokeKette().children[0].params).yShift = vorgabe - 80;
+                std::get<LyricsParams>(kette->karaokeChain().children[0].params).yShift = vorgabe - 80;
                 (void)kette->recompileKaraoke();
             }
-            MultiEffectVisualizer::setKaraokeEbene(false);
+            MultiEffectVisualizer::setKaraokeLayer(false);
             REQUIRE(warte([&] { return yShiftTraeger() == INT_MIN; }));
-            MultiEffectVisualizer::setKaraokeEbene(true);
+            MultiEffectVisualizer::setKaraokeLayer(true);
             CHECK(warte([&] { return yShiftTraeger() == vorgabe - 80; }));
 
             sitzung.setSync(false);
@@ -661,7 +661,7 @@ TEST_SUITE("ComposerSitzung")
             CHECK(sitzung.unsaved());  // die Komposition verweist jetzt anders
             {
                 QMutexLocker halt(&widget.renderMutex());
-                CHECK_FALSE(renderer->ketteGeaendert());  // die Kette gilt als gespeichert
+                CHECK_FALSE(renderer->chainChanged());  // die Kette gilt als gespeichert
             }
             // die neue Datei traegt die geaenderte Kette, das Original die alte
             ChainNode gelesen;

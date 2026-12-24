@@ -48,7 +48,7 @@ struct ScriptVar
     /// Block F (F5, S84): Zeile aus der Feldtabelle erzeugt — JSON-Name des
     /// Feldes, damit die Referenz den Feld-Tooltip dazustellen kann. nullptr =
     /// von Hand gepflegte Zeile.
-    const char* feld = nullptr;
+    const char* field = nullptr;
 };
 
 /// Welche gemeinsamen Zeilen die Referenz unter die knotenspezifischen haengt.
@@ -77,7 +77,7 @@ struct ScriptVarTable
  * Songwechsel VOR dem Frame-Slot. Nicht dabei: Movement (nur Pixel-Skript),
  * Milkdrop (eigene Skript-Pipeline). Effect List: nur mit „Listen-Code".
  */
-[[nodiscard]] bool hatSongSlot(const EffectParams& params);
+[[nodiscard]] bool hasSongSlot(const EffectParams& params);
 
 /**
  * Traegt der Knotentyp den Schalter „Script active" (S83)? Genau dann, wenn er
@@ -86,10 +86,10 @@ struct ScriptVarTable
  * `useCode`) und Milkdrop (Skripte im Preset). GLSL/HLSL-Felder sind Shader,
  * keine Skripte — sie bleiben vom Schalter unberuehrt.
  */
-[[nodiscard]] bool hatSkriptSchalter(const EffectParams& params);
+[[nodiscard]] bool hasScriptSwitch(const EffectParams& params);
 
 /// Leert alle EEL-Slots, die der Schalter „Script active" abschaltet (S83).
-void leereSkriptSlots(EffectParams& params);
+void clearScriptSlots(EffectParams& params);
 
 /// Zerlegt `ScriptVar::names` in einzelne Bezeichner ("a / b" -> {"a","b"}).
 [[nodiscard]] std::vector<std::string> splitScriptVarNames(const char* names);

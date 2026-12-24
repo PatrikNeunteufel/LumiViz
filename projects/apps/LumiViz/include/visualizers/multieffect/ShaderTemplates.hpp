@@ -30,37 +30,37 @@
 
 #include <vector>
 
-namespace lumi::multieffect::shadervorlagen {
+namespace lumi::multieffect::shadertemplates {
 
-struct Eintrag
+struct Entry
 {
     QString name;        ///< Anzeigename (= Dateiname ohne Endung; „Empty" fuer den Rumpf)
     QString text;        ///< Shader-Text
-    QString pfad;        ///< Datei (leer beim Rumpf aus dem Code)
+    QString filePath;        ///< Datei (leer beim Rumpf aus dem Code)
     bool builtin{true};  ///< false = eigene Vorlage im Benutzerordner
 };
 
 /// Alle bekannten Schluessel (SSOT fuer Tests und Panel).
-[[nodiscard]] const QStringList& schluessel();
+[[nodiscard]] const QStringList& keys();
 
 /// Nur der Funktionsrumpf des Vertrags — leer bei unbekanntem Schluessel.
-[[nodiscard]] QString leererRumpf(const QString& key);
+[[nodiscard]] QString emptyBody(const QString& key);
 
 /// Dateiendung der Vorlagen eines Schluessels (`glsl`, `hlsl`, `fs`, `vs`).
-[[nodiscard]] QString endung(const QString& key);
+[[nodiscard]] QString extension(const QString& key);
 
 /**
  * Vorlagen eines Schluessels: zuerst „Empty" (aus dem Code), dann die Dateien
  * nach Namen sortiert. Unbekannter Schluessel → leere Liste.
  */
-[[nodiscard]] std::vector<Eintrag> liste(const QString& key);
+[[nodiscard]] std::vector<Entry> list(const QString& key);
 
 /**
  * Speichert `text` als eigene Vorlage (Name wird bereinigt). Ueberschreibt eine
  * gleichnamige eigene Datei. false = Schreibfehler oder unbekannter Schluessel.
  */
-[[nodiscard]] bool speichere(const QString& key, const QString& name, const QString& text,
-                             QString* outPfad = nullptr);
+[[nodiscard]] bool save(const QString& key, const QString& name, const QString& text,
+                             QString* outPath = nullptr);
 
 /// Verzeichnis der mitgelieferten Vorlagen eines Schluessels (leer = nicht gefunden).
 [[nodiscard]] QString assetDir(const QString& key);

@@ -197,7 +197,7 @@ const std::map<QString, RoundTrip>& roundTrips()
          [](const QString& from, const QString& to, QStringList& report)
          {
              MultiEffectVisualizer visualizer;
-             return visualizer.ladeKaraokeDatei(from, &report) && visualizer.speichereKaraokeDatei(to);
+             return visualizer.loadKaraokeFile(from, &report) && visualizer.saveKaraokeFile(to);
          }},
         {QStringLiteral("lvfx"), chain},
         {QStringLiteral("lvfx2"), chain},

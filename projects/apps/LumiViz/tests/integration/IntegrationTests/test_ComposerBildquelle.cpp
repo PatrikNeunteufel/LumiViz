@@ -396,8 +396,8 @@ TEST_SUITE("ComposerBildquelle")
         {
             ~KaraokeZurueck()
             {
-                MultiEffectVisualizer::setKaraokeEbene(false);
-                MultiEffectVisualizer::setSongtext(lumi::multieffect::lyrics::Songtext{});
+                MultiEffectVisualizer::setKaraokeLayer(false);
+                MultiEffectVisualizer::setLyrics(lumi::multieffect::lyrics::Lyrics{});
                 MultiEffectVisualizer::notifyPlayPosition(0);
             }
         } zurueck;
@@ -418,7 +418,7 @@ TEST_SUITE("ComposerBildquelle")
         quelle.resize(groesse);
 
         // die Uhr laeuft bis 500 ms und haelt dort
-        MultiEffectVisualizer::setKaraokeEbene(false);
+        MultiEffectVisualizer::setKaraokeLayer(false);
         quelle.clock().start();
         for (int i = 0; i < 5; ++i)
         {
@@ -436,10 +436,10 @@ TEST_SUITE("ComposerBildquelle")
         // Ebene an, Uhr steht weiter: jedes Bild wird neu gemischt, der Text
         // liegt darueber — und wechselt mit der Abspielstelle des Lieds
         MultiEffectVisualizer::notifyPlayState(false);
-        MultiEffectVisualizer::setSongtextTitelVersatz(0);
-        MultiEffectVisualizer::setSongtext(
-            lumi::multieffect::lyrics::leseLrc("[00:10.00]MMMM MMMM\n[00:13.00]IIII\n"));
-        MultiEffectVisualizer::setKaraokeEbene(true);
+        MultiEffectVisualizer::setLyricsTitleOffset(0);
+        MultiEffectVisualizer::setLyrics(
+            lumi::multieffect::lyrics::readLrc("[00:10.00]MMMM MMMM\n[00:13.00]IIII\n"));
+        MultiEffectVisualizer::setKaraokeLayer(true);
         MultiEffectVisualizer::notifyPlayPosition(11000);
         for (int i = 0; i < 5; ++i) quelle.render(1.0f / 60.0f);
         CHECK(quelle.computedFrames() == gerechnet + 5);
@@ -454,7 +454,7 @@ TEST_SUITE("ComposerBildquelle")
 
         // Ebene aus: der Text ist weg, und der Clip steht noch genau so da wie
         // beim Halt — er wurde in der Zwischenzeit nicht weitergerechnet
-        MultiEffectVisualizer::setKaraokeEbene(false);
+        MultiEffectVisualizer::setKaraokeLayer(false);
         quelle.render(1.0f / 60.0f);
         CHECK_FALSE(quelle.karaokeOverlaid());
         CHECK(verschieden(ziel.toImage(), clipSteht) == 0);
@@ -463,7 +463,7 @@ TEST_SUITE("ComposerBildquelle")
         CHECK(quelle.computedFrames() == nachAus);  // wieder Ruhe
 
         // Ende der Komposition: schwarz, die Uhr haelt — der Text laeuft trotzdem
-        MultiEffectVisualizer::setKaraokeEbene(true);
+        MultiEffectVisualizer::setKaraokeLayer(true);
         quelle.clock().start();
         zeit += 10000;
         quelle.render(0.1f);

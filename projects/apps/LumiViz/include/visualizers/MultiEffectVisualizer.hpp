@@ -101,17 +101,17 @@ public:
      * `merkeKettenStand()` (saveChainFile ist const). Alles unter dem
      * Render-Mutex.
      */
-    void merkeKettenStand();
-    [[nodiscard]] bool ketteGeaendert() const;
+    void rememberChainRevision();
+    [[nodiscard]] bool chainChanged() const;
     /// Billige Fassung fuer eine Anzeige, die oft fragt: vergleicht nur nach
     /// einem Panel-Edit neu, sonst gilt das letzte Ergebnis.
-    [[nodiscard]] bool ketteVermutlichGeaendert() const;
+    [[nodiscard]] bool chainProbablyChanged() const;
     /// Dasselbe fuer die Karaoke-Ebene. Gemerkt wird nach dem Laden eines
     /// Karaoke-Presets, nach `setzeKaraokeVorgabe` und im Konstruktor; nach
     /// dem Speichern unter einem Namen ruft der Aufrufer `merkeKaraokeStand()`.
     /// Das selbsttaetige Schreiben der Ablage zaehlt NICHT als Speichern.
-    void merkeKaraokeStand();
-    [[nodiscard]] bool karaokeGeaendert() const;
+    void rememberKaraokeRevision();
+    [[nodiscard]] bool karaokeChanged() const;
 
     /**
      * Letzter GL-Kompilierfehler eines Shadertoy- ODER Mesh-Warp-Nodes
@@ -222,16 +222,16 @@ public:
      *               und faellt auf Behalten zurueck)
      * @param fading Erbe-Anteil 0..1 fuer den Modus Fading
      */
-    void setMilkdropPufferWechselDefault(lumi::multieffect::PufferWechsel modus,
-                                         double fading, double ausblendSek = 2.0)
+    void setMilkdropBufferChangeDefault(lumi::multieffect::BufferSwap mode,
+                                         double fading, double fadeOutSec = 2.0)
     {
-        using lumi::multieffect::PufferWechsel;
-        m_milkPufferWechselDefault =
-            modus == PufferWechsel::AppEinstellung ? PufferWechsel::Behalten : modus;
-        m_milkPufferFadingDefault =
+        using lumi::multieffect::BufferSwap;
+        m_milkBufferChangeDefault =
+            mode == BufferSwap::AppSetting ? BufferSwap::Keep : mode;
+        m_milkBufferFadingDefault =
             fading < 0.0 ? 0.0 : (fading > 1.0 ? 1.0 : fading);
-        m_milkPufferAusblendSekDefault =
-            ausblendSek < 0.1 ? 0.1 : (ausblendSek > 60.0 ? 60.0 : ausblendSek);
+        m_milkBufferFadeOutSecDefault =
+            fadeOutSec < 0.1 ? 0.1 : (fadeOutSec > 60.0 ? 60.0 : fadeOutSec);
     }
 
     /**
@@ -240,7 +240,7 @@ public:
      *        Resize/Loeschen-Wipe) ~0,5 s von Schwarz ein (rein kosmetisch).
      *        Wie die anderen Milkdrop-Defaults unter renderMutex() setzen.
      */
-    void setMilkdropSichtBlende(bool an) { m_milkSichtBlende = an; }
+    void setMilkdropViewFade(bool an) { m_milkViewFade = an; }
 
     /**
      * @brief Erzwingt deterministisch alle N Frames einen Beat statt des
@@ -267,10 +267,10 @@ public:
      *
      * Schlaegt die Periode; @p flags = nullptr schaltet zurueck.
      */
-    void setBeatTrackOverride(const unsigned char* flags, int laenge)
+    void setBeatTrackOverride(const unsigned char* flags, int length)
     {
-        m_beatTrack = (flags != nullptr && laenge > 0) ? flags : nullptr;
-        m_beatTrackLaenge = (m_beatTrack != nullptr) ? laenge : 0;
+        m_beatTrack = (flags != nullptr && length > 0) ? flags : nullptr;
+        m_beatTrackLength = (m_beatTrack != nullptr) ? length : 0;
         m_beatPeriodFrame = 0;
     }
 
@@ -282,11 +282,11 @@ public:
      */
     [[nodiscard]] QImage debugGrabRootSurface() const;
     /// Test-Naht (S88): gibt es fuer den Knoten eine Laufzeit? / wie viele gibt es?
-    [[nodiscard]] bool debugHatLaufzeit(uint64_t nodeId) const
+    [[nodiscard]] bool debugHasRuntime(uint64_t nodeId) const
     {
         return m_leafRuntimes.count(nodeId) != 0;
     }
-    [[nodiscard]] std::size_t debugLaufzeitAnzahl() const { return m_leafRuntimes.size(); }
+    [[nodiscard]] std::size_t debugRuntimeCount() const { return m_leafRuntimes.size(); }
 
     // ---- Composer-Naht (docs/ui/Composer_Konzept.md §12.2) -----------------
     // Der Composer laesst mehrere Renderer nebeneinander laufen und mischt
@@ -298,13 +298,13 @@ public:
     /// Fenster, wie immer. Sonst die Nummer eines Framebuffer-Objekts des
     /// Aufrufers: der Renderer legt sein fertiges Bild dort ab — samt Render
     /// Scale und Post-Bloom, in der Groesse des gesetzten Viewports.
-    void setPresentZiel(unsigned int framebuffer) { m_presentZiel = framebuffer; }
-    [[nodiscard]] unsigned int presentZiel() const { return m_presentZiel; }
+    void setPresentTarget(unsigned int framebuffer) { m_presentTarget = framebuffer; }
+    [[nodiscard]] unsigned int presentTarget() const { return m_presentTarget; }
     /// Composer-Naht R2: diese Instanz laesst die Karaoke-Ebene aus (Vorgabe:
     /// nein). Der Schalter der Ebene ist fuer alle Renderer gemeinsam; laufen
     /// mehrere, zeichnete sonst jeder den Songtext ueber sein Bild (C0b).
-    void setKaraokeAuslassen(bool auslassen) { m_karaokeAuslassen = auslassen; }
-    [[nodiscard]] bool karaokeAuslassen() const { return m_karaokeAuslassen; }
+    void setSkipKaraoke(bool skip) { m_skipKaraoke = skip; }
+    [[nodiscard]] bool skipKaraoke() const { return m_skipKaraoke; }
     /// Composer-Naht R2: die in diesem Frame gerechnete Karaoke-Ebene auf den
     /// GEBUNDENEN Framebuffer legen — damit ein Mischer sie einmal ueber das
     /// gemischte Bild zeichnen kann. Tut nichts, wenn die Ebene in diesem
@@ -312,12 +312,12 @@ public:
     /// Presents.
     /// `pegel` (S101, Zeile KARAOKE des Composers): ein Faktor 0…1 auf die
     /// Staerke jedes Teils; 1 (Vorgabe) = wie bisher.
-    void legeKaraokeEbeneAuf(float pegel = 1.0f) { legeKaraokeAuf(pegel); }
+    void overlayKaraokeLayer(float level = 1.0f) { overlayKaraoke(level); }
     /// Composer-Naht R2 (waechst mit N16, S101): zaehlt jede Aenderung der
     /// Karaoke-Ebene — jedes `recompileKaraoke()`. Der Composer liest daran
     /// ab, ob er die Ebene seinem Karaoke-Traeger neu einsetzen muss. Unter
     /// dem Render-Mutex lesen.
-    [[nodiscard]] std::uint64_t karaokeFassung() const { return m_karaokeFassung; }
+    [[nodiscard]] std::uint64_t karaokeVersion() const { return m_karaokeVersion; }
 
     // ---- Movement-Tabelle in Scheiben (S94) --------------------------------
     // Der Knoten Movement wertet sein Skript je PIXEL aus und legt eine
@@ -333,20 +333,20 @@ public:
     /// Zeitscheibe je Bild und Knoten in Millisekunden. **0 (Vorgabe) =
     /// sofort, in einem Stueck, wie immer** — so laufen die Standalones, der
     /// Vergleichslauf und die Unit-Tests.
-    static void setMovementScheibeMs(double ms);
-    [[nodiscard]] static double movementScheibeMs();
+    static void setMovementSliceMs(double ms);
+    [[nodiscard]] static double movementSliceMs();
     /// Die Scheibe der App, wenn in den Einstellungen „verteilt" gewaehlt ist.
-    static constexpr double kMovementScheibeAppMs = 4.0;
+    static constexpr double kMovementSliceAppMs = 4.0;
     /// QSettings-Schluessel der Einstellung Performance → Movement Table:
     /// false (Vorgabe der App) = ueber mehrere Bilder verteilt, true = in
     /// einem Stueck wie das AVS-Original.
-    static constexpr const char* kMovementEinstellung = "performance/movementTableAtOnce";
+    static constexpr const char* kMovementSetting = "performance/movementTableAtOnce";
     /// Entsteht in dieser Instanz noch eine Movement-Tabelle? (Stand des
     /// letzten Bilds — der Composer waermt einen Clip so lange weiter vor.)
-    [[nodiscard]] bool movementTabelleImBau() const { return m_movementImBau > 0; }
+    [[nodiscard]] bool movementTableBuilding() const { return m_movementBuilding > 0; }
     /// Der gemeinsame Speicher fertiger Tabellen (Test, Aufraeumen).
-    static void leereMovementSpeicher();
-    [[nodiscard]] static std::size_t movementTabellenImSpeicher();
+    static void clearMovementCache();
+    [[nodiscard]] static std::size_t movementTablesInCache();
 
     /**
      * @brief Songwechsel melden (S82) — Host Switcher (Song-Slot, „bei
@@ -365,28 +365,28 @@ public:
     /// S86 (Lyrics-Knoten): der Songtext des laufenden Titels. Gesetzt beim
     /// Songwechsel (nach der Suche, `audio/SongtextQuelle`), spaeter auch
     /// von Werkzeugen (Online-Abruf, Nachsynchronisieren). Thread-sicher.
-    static void setSongtext(const lumi::multieffect::lyrics::Songtext& text);
+    static void setLyrics(const lumi::multieffect::lyrics::Lyrics& text);
     /// Angaben zum gesetzten Songtext fuer die Oberflaeche (S87: als Tabelle
     /// statt einer langen Zeile — Wunsch Patrik S86).
-    struct SongtextAngaben
+    struct LyricsSpec
     {
-        bool vorhanden = false;  ///< es gibt einen Text
-        bool synchron = false;
-        int zeilen = 0;
-        std::string quelle;    ///< "embedded", "user folder: x.lrc", "LRCLIB, saved: x.lrc" …
-        std::string herkunft;  ///< Vermerk aus der Datei ("LRCLIB id 7, fetched …"), leer = keiner
-        std::string datei;     ///< absoluter Pfad, leer = eingebettet / nicht gespeichert
-        lumi::multieffect::lyrics::Abruf abruf = lumi::multieffect::lyrics::Abruf::Ruhe;
+        bool present = false;  ///< es gibt einen Text
+        bool synced = false;
+        int rows = 0;
+        std::string source;    ///< "embedded", "user folder: x.lrc", "LRCLIB, saved: x.lrc" …
+        std::string origin;  ///< Vermerk aus der Datei ("LRCLIB id 7, fetched …"), leer = keiner
+        std::string file;     ///< absoluter Pfad, leer = eingebettet / nicht gespeichert
+        lumi::multieffect::lyrics::Fetch fetch = lumi::multieffect::lyrics::Fetch::Idle;
     };
-    [[nodiscard]] static SongtextAngaben songtextAngaben();
+    [[nodiscard]] static LyricsSpec lyricsSpec();
     /// S88 (Entscheid Patrik a): Versatz in ms, der nur fuer den LAUFENDEN
     /// Titel gilt — zusaetzlich zum Feld `offsetMs` des Knotens und zu
     /// `[offset:]` der Datei, gleicher Sinn (positiv = Text frueher). Die
     /// Ablage ist `audio::songtextTitelVersatzMs` (`offsets.json`); das
     /// Fenster setzt den Wert beim Songwechsel, die Oberflaeche beim
     /// Verstellen. Thread-sicher.
-    static void setSongtextTitelVersatz(std::int64_t ms);
-    [[nodiscard]] static std::int64_t songtextTitelVersatzMs();
+    static void setLyricsTitleOffset(std::int64_t ms);
+    [[nodiscard]] static std::int64_t lyricsTitleOffsetMs();
     /**
      * Karaoke-Ebene (S88, KE1 — docs/visuals/Karaoke_Ebene_Konzept.md): der
      * Songtext des laufenden Titels ueber JEDEM Preset, ohne Lyrics-Knoten in
@@ -396,20 +396,20 @@ public:
      * eingeschalteten Lyrics-Knoten, tritt die Ebene zurueck („die Kette
      * gewinnt"). Prozessweiter Schalter, thread-sicher; Vorgabe aus.
      */
-    static void setKaraokeEbene(bool an);
-    [[nodiscard]] static bool karaokeEbene();
+    static void setKaraokeLayer(bool an);
+    [[nodiscard]] static bool karaokeLayer();
     /// Host Switcher (S89): die Puffer der ruhenden Gruppen dieses Switchers
     /// leeren — sie beginnen beim naechsten Betreten ganz frisch. Unter dem
     /// Render-Mutex aufrufen; gewirkt wird im naechsten Frame. Im Skript des
     /// Switchers tut `clearbuffers = 1` dasselbe.
-    void leereSwitcherPuffer(uint64_t switcherNodeId) { m_pufferLeeren.insert(switcherNodeId); }
+    void clearSwitcherBuffer(uint64_t switcherNodeId) { m_buffersToClear.insert(switcherNodeId); }
 
     /// „Die Kette gewinnt": enthaelt die laufende Kette einen eingeschalteten
     /// Lyrics-Knoten (er selbst und alle Container ueber ihm an, Host-Gruppen
     /// nach der Wahl des Switchers)? Dann zeichnet die Ebene nichts. Unter dem
     /// Render-Mutex aufrufen (liest die Kette) — das Karaoke-Panel zeigt damit
     /// „Preset shows its own lyrics" (KE4).
-    [[nodiscard]] bool ketteZeigtLyrics() const;
+    [[nodiscard]] bool chainShowsLyrics() const;
     /**
      * KE2: der Baum der Ebene — eine Wurzel mit Kind 0 = Lyrics-Knoten und
      * Kind 1 = Trail-Liste. Bearbeitet wie die Kette: unter dem Render-Mutex
@@ -417,22 +417,22 @@ public:
      * (Endung `.lvkar`, Entscheid Patrik S89); geladen wird nur, was die Form
      * Lyrics + Liste hat — sonst bleibt die Ebene, wie sie ist.
      */
-    [[nodiscard]] lumi::multieffect::ChainNode& karaokeKette() { return m_karaokeWurzel; }
-    [[nodiscard]] const lumi::multieffect::ChainNode& karaokeKette() const { return m_karaokeWurzel; }
+    [[nodiscard]] lumi::multieffect::ChainNode& karaokeChain() { return m_karaokeRoot; }
+    [[nodiscard]] const lumi::multieffect::ChainNode& karaokeChain() const { return m_karaokeRoot; }
     lumi::multieffect::CompileResult recompileKaraoke();
-    void setzeKaraokeVorgabe();  ///< zurueck auf das mitgelieferte Aussehen (wie KE1)
-    [[nodiscard]] bool ladeKaraokeDatei(const QString& pfad, QStringList* report = nullptr);
-    [[nodiscard]] bool speichereKaraokeDatei(const QString& pfad) const;
+    void setKaraokeDefaults();  ///< zurueck auf das mitgelieferte Aussehen (wie KE1)
+    [[nodiscard]] bool loadKaraokeFile(const QString& filePath, QStringList* report = nullptr);
+    [[nodiscard]] bool saveKaraokeFile(const QString& filePath) const;
     /// S92 (Trail-Presets): nur die Trail-Liste der Ebene ersetzen — der
     /// Lyrics-Knoten bleibt, ebenso ob der Trail an ist. `liste` wie aus
     /// `trailpresets::load`. Unter dem Render-Mutex. false = keine Effect List.
-    bool setzeKaraokeTrailListe(lumi::multieffect::ChainNode liste);
+    bool setKaraokeTrailList(lumi::multieffect::ChainNode list);
     /// Ablage der laufenden Ebene (`<Benutzerdaten>/karaoke/current.lvkar`):
     /// das Fenster setzt sie beim Start; jede danach angelegte Instanz laedt
     /// die Datei im Konstruktor, wenn es sie gibt. Leer (Vorgabe, Tests) =
     /// nichts laden. Thread-sicher.
-    static void setKaraokeAblage(const QString& datei);
-    [[nodiscard]] static QString karaokeAblage();
+    static void setKaraokeStore(const QString& file);
+    [[nodiscard]] static QString karaokeStore();
     /**
      * Mischart der Karaoke-Ebene (K6, Entscheid Patrik a): je Teil — laufende
      * Zeile und Trail — wie sich die Ebene mit dem Bild dahinter mischt, und
@@ -449,36 +449,36 @@ public:
      * noch die Werte, mit denen die mitgelieferte Ebene AUFGEBAUT wird
      * (Konstruktor, `setzeKaraokeVorgabe`) — fuer Tests und die Uebernahme.
      */
-    enum class KaraokeTeil { Zeile = 0, Trail = 1 };
-    static constexpr int kKaraokeMischarten = 9;
-    static void setKaraokeMischung(KaraokeTeil teil, int mischart, int staerkeProzent);
-    [[nodiscard]] static int karaokeMischart(KaraokeTeil teil);
-    [[nodiscard]] static int karaokeStaerke(KaraokeTeil teil);
+    enum class KaraokePart { Line = 0, Trail = 1 };
+    static constexpr int kKaraokeBlendKinds = 9;
+    static void setKaraokeMix(KaraokePart part, int mixMode, int strengthPercent);
+    [[nodiscard]] static int karaokeMixMode(KaraokePart part);
+    [[nodiscard]] static int karaokeStrength(KaraokePart part);
     /// Einmalige Uebernahme der Einstellungen bis S88 (QSettings
     /// `karaoke/LineBlend|LineStrength|TrailBlend|TrailStrength`): gibt es
     /// noch keine Ablage, wird sie mit diesen Werten geschrieben; die
     /// Schluessel verschwinden in jedem Fall. true = Ablage geschrieben.
-    static bool uebernehmeAlteKaraokeMischung();
+    static bool applyOldKaraokeMix();
     /// Test-Naht: das Bild, wie es am Fenster steht (Root-Surface + Karaoke-
     /// Ebene), in der Fenstergroesse des letzten Frames (K4 b: die Zeile der
     /// Ebene ist dort gerastert; ohne Render Scale gleich der Kettenaufloesung).
     /// `debugGrabRootSurface` sieht die Ebene nie.
-    [[nodiscard]] QImage debugGrabMitKaraoke();
+    [[nodiscard]] QImage debugGrabWithKaraoke();
     /// Test-Naht: hat die Ebene im letzten Frame gezeichnet (nicht zurueckgetreten)?
-    [[nodiscard]] bool debugKaraokeGezeichnet() const { return m_karaokeGezeichnet; }
+    [[nodiscard]] bool debugKaraokeDrawn() const { return m_karaokeDrawn; }
     /// Kopie des gesetzten Songtexts (S87: Vergleich im Alternativen-Dialog).
-    [[nodiscard]] static lumi::multieffect::lyrics::Songtext songtext();
+    [[nodiscard]] static lumi::multieffect::lyrics::Lyrics lyrics();
     /// Stand des Online-Abrufs fuer den laufenden Titel (S87) — das Fenster
     /// reicht ihn von `audio/SongtextOnline` durch. Thread-sicher.
-    static void setSongtextAbruf(lumi::multieffect::lyrics::Abruf stand);
+    static void setLyricsFetch(lumi::multieffect::lyrics::Fetch status);
     /// Absoluter Pfad der Datei des gesetzten Songtexts; leer = eingebettet,
     /// nicht gespeichert oder kein Text.
-    [[nodiscard]] static std::string songtextDatei();
+    [[nodiscard]] static std::string lyricsFile();
     /// Abspielposition des Players in ms (S86): der Player meldet sie
     /// 10–30-mal je Sekunde, dazwischen wird auf der Wanduhr weitergezaehlt,
     /// solange er laeuft (`notifyPlayState`). Thread-sicher.
     static void notifyPlayPosition(std::int64_t positionMs);
-    static void notifyPlayState(bool laeuft);
+    static void notifyPlayState(bool running);
     /// Abspieltempo (S91, Lyrics Sync): 1.0 = wie aufgenommen, 0.5 = halb so
     /// schnell. Die Hochrechnung zwischen zwei Meldungen zaehlt die Wanduhr
     /// mit diesem Faktor — sonst liefe sie dem Player davon.
@@ -486,7 +486,7 @@ public:
     [[nodiscard]] static std::int64_t playPositionMs();
     /// Test-Naht (S91): die Wanduhr der Hochrechnung festsetzen (ms);
     /// negativ = wieder die echte Uhr.
-    static void debugSetzeWanduhrMs(std::int64_t ms);
+    static void debugSetWallClockMs(std::int64_t ms);
 
     /**
      * @brief Test-Hook (S82): laufende Gruppe eines Host Switchers (Index
@@ -578,10 +578,10 @@ private:
     /// S90, LB1: ein gerastertes Glyphen-Bild mit seinem Platz im Bild. Das
     /// Rechteck steht in Anteilen der Bildgroesse, y von oben — ein Streifen
     /// statt des ganzen Bilds, damit haeufiges Neu-Rastern billig bleibt.
-    struct GlyphBild
+    struct GlyphImage
     {
         unsigned int tex = 0;  ///< GL RGBA (in gibLeafLaufzeitFrei geloescht)
-        std::string stand;     ///< Zustandsschluessel hinter der Textur
+        std::string status;     ///< Zustandsschluessel hinter der Textur
         float x = 0.0f;
         float y = 0.0f;
         float b = 1.0f;
@@ -590,20 +590,20 @@ private:
         /// S90, B2 a: auf dem Masken-Weg wird das Bild auf der Grafikkarte
         /// zusammengesetzt — dann lebt es in dieser Flaeche, vormultipliziert.
         std::unique_ptr<QOpenGLFramebufferObject> fbo;
-        unsigned int zeig = 0;  ///< die Textur, die aufzulegen ist (`tex` oder die der Flaeche)
-        bool vormult = false;   ///< Farbe ist mit der Deckung vormultipliziert (Flaeche)
+        unsigned int displayTex = 0;  ///< die Textur, die aufzulegen ist (`tex` oder die der Flaeche)
+        bool premult = false;   ///< Farbe ist mit der Deckung vormultipliziert (Flaeche)
     };
     /// S90, B2 a: ein Wort (oder ein Zeilenstueck) als Maske — einmal gerastert,
     /// danach sind Groesse, Lage und Farbe Parameter der Grafikkarte. R traegt
     /// die Deckung der Fuellung, G die des Kontur-Strichs. Die Masse stehen in
     /// Pixeln der Bezugsgroesse (`lyricsMaskenRef`), relativ zum Ursprung auf
     /// der Grundlinie.
-    struct WortMaske
+    struct WordMask
     {
         unsigned int tex = 0;  ///< 0 = nichts zu zeichnen (nur Leerraum)
         float bx = 0.0f, by = 0.0f, bb = 0.0f, bh = 0.0f;  ///< Rahmen der Maske
-        float vor = 0.0f;    ///< Vorschub des ganzen Stuecks
-        float mitte = 0.0f;  ///< Mitte der Buchstaben (ohne Leerraum am Rand)
+        float before = 0.0f;    ///< Vorschub des ganzen Stuecks
+        float center = 0.0f;  ///< Mitte der Buchstaben (ohne Leerraum am Rand)
     };
 
     /** Per-leaf render-thread state (beat counters, scripts), keyed by nodeId. */
@@ -652,64 +652,64 @@ private:
         unsigned int textTexture2 = 0;
         /// Lyrics (S86): Zeile und Beat-Zaehler des unsynchronen Blocks und
         /// der Songtext-Stand, zu dem sie gehoeren (neuer Titel = von vorn).
-        int lyricsZeile = 0;
+        int lyricsLine = 0;
         int lyricsBeats = 0;
         /// S90, LB4: laufendes Wort des unsynchronen Blocks (0 = vor dem
         /// ersten) — gefuehrt, sobald ein `wordtrigger` gefallen ist.
-        int lyricsWort = 0;
-        bool lyricsWortModus = false;
-        uint64_t lyricsStand = 0;
+        int lyricsWord = 0;
+        bool lyricsWordMode = false;
+        uint64_t lyricsRevision = 0;
         /// S88, fuer den Lyrics Trail: die Felder des Lyrics-Knotens, wie er
         /// sie zuletzt wirklich gezeichnet hat (NACH seinem Skript — „Karaoke
         /// Bounce" bewegt die Zeile), und beim unsynchronen Block die Zeile vor
         /// dem letzten Wechsel samt dessen Zeitpunkt auf der Sim-Uhr (`m_time`).
-        lumi::multieffect::LyricsParams lyricsEffektiv;
-        bool lyricsEffektivDa = false;
+        lumi::multieffect::LyricsParams lyricsEffective;
+        bool lyricsEffectivePresent = false;
         /// S89: die Werte, mit denen die ZULETZT BEENDETE Zeile gezeichnet
         /// wurde — nur gefuehrt, wenn der Knoten Line-Code traegt (dann stellt
         /// er die Zeilen womoeglich verschieden, und der Trail braucht die alte).
-        lumi::multieffect::LyricsParams lyricsEffektivAlt;
-        bool lyricsEffektivAltDa = false;
-        int lyricsVorZeile = -1;         ///< -1 = seit dem Titelwechsel kein Zeilenwechsel
+        lumi::multieffect::LyricsParams lyricsOldEffective;
+        bool lyricsOldEffectivePresent = false;
+        int lyricsPreviousLine = -1;         ///< -1 = seit dem Titelwechsel kein Zeilenwechsel
         /// S89: Zeilennummer, die das Skript zuletzt gesehen hat (Slot Line);
         /// -1 = noch keine — der erste Frame gilt als Zeilenwechsel
-        int lyricsSkriptZeile = -1;
+        int lyricsScriptLine = -1;
         /// S91, Lyrics Trail: die gegangene Zeile, die sein Skript zuletzt
         /// gesehen hat (Slot Line), und — unsynchron — wann sie ging
-        int trailSkriptZeile = 0;
-        float trailSkriptWechsel = -1.0f;
+        int trailScriptLine = 0;
+        float trailScriptChange = -1.0f;
         /// S90: Zeile und Wort (Zeile * 100000 + Wort), die das Skript zuletzt
         /// gesehen hat (Slot Word); -1 = noch nichts
-        std::int64_t lyricsSkriptWort = -1;
-        float lyricsWechselZeit = 0.0f;
+        std::int64_t lyricsScriptWord = -1;
+        float lyricsChangeTime = 0.0f;
         /// S90, LB1 (Zeilen-Puffer): das Bild der LAUFENDEN Zeile, getrennt
         /// von den uebrigen Reihen gerastert — [0] Fuellung bzw. alles,
         /// [1] der Kontur-Ring (nur bei getrennter Kontur). Wechselt die Zeile
         /// nach vorn, wandert es nach `lyricsBildAlt` (Tausch der Texturen,
         /// kein neues Rastern) — das legt der Lyrics Trail auf.
-        GlyphBild lyricsBild[2];
-        GlyphBild lyricsBildAlt[2];
+        GlyphImage lyricsImage[2];
+        GlyphImage lyricsOldImage[2];
         /// S90, B2 a (Masken-Weg): die uebrigen Reihen als Flaeche, der
         /// Masken-Vorrat (Schluessel = Gewicht + Text) und wofuer er gilt —
         /// Schrift, Bezugsgroesse in Rasterpixeln, Strichbreite. Aendert sich
         /// der Schluessel, wird der Vorrat geleert und neu gerastert.
         /// S90, B3 a1: Breite der laengsten Zeile des Songtexts bei 100 px
         /// Schrift und wofuer sie gilt (Songtext-Stand, Schrift)
-        std::string lyricsSongSchluessel;
-        double lyricsSongBreite100 = 0.0;
-        GlyphBild lyricsRest[2];
-        std::unordered_map<std::string, WortMaske> lyricsMasken;
-        std::string lyricsMaskenSchluessel;
-        float lyricsMaskenRef = 0.0f;
-        float lyricsMaskenHoehe = 0.0f;   ///< Zeilenhoehe der Schrift bei Bezugsgroesse
-        float lyricsMaskenAufstieg = 0.0f;  ///< Oberlaenge bei Bezugsgroesse
+        std::string lyricsSongKey;
+        double lyricsSongWidth100 = 0.0;
+        GlyphImage lyricsRest[2];
+        std::unordered_map<std::string, WordMask> lyricsMasks;
+        std::string lyricsMaskKey;
+        float lyricsMaskRef = 0.0f;
+        float lyricsMaskHeight = 0.0f;   ///< Zeilenhoehe der Schrift bei Bezugsgroesse
+        float lyricsMaskAscent = 0.0f;  ///< Oberlaenge bei Bezugsgroesse
         /// S90, LB2: laufende Groesse je Wort der laufenden Zeile — sie gleitet
         /// ihrem Ziel nach (Feld wordFlowMs) — und die Zeile, zu der sie gehoert.
-        std::vector<float> lyricsWortSkala;
-        int lyricsWortZeile = -1;
-        float lyricsWortZeit = 0.0f;  ///< Sim-Uhr (`m_time`) des letzten Schritts
-        int lyricsBildZeile = -1;  ///< Index der Zeile in `lyricsBild`; -1 = keine
-        int lyricsAltZeile = -1;   ///< Index der Zeile in `lyricsBildAlt`; -1 = keine
+        std::vector<float> lyricsWordScale;
+        int lyricsWordLine = -1;
+        float lyricsWordTime = 0.0f;  ///< Sim-Uhr (`m_time`) des letzten Schritts
+        int lyricsImageLine = -1;  ///< Index der Zeile in `lyricsBild`; -1 = keine
+        int lyricsOldLine = -1;   ///< Index der Zeile in `lyricsBildAlt`; -1 = keine
 
         // AVI (r_avi): VfW stream handles (opaque void* — vfw.h stays in the .cpp)
         void* aviFile = nullptr;       ///< PAVIFILE
@@ -757,32 +757,32 @@ private:
         std::string paramError;
         /// Block F (F2): Strukturfelder, deren Aenderung aus dem Frame-Slot
         /// schon einmal verworfen und gemeldet wurde (eine Meldung je Feld).
-        std::set<std::string> strukturGemeldet;
+        std::set<std::string> structureReported;
         /// Block F (F2, E3): zuletzt angenommener Skriptwert eines
         /// Strukturfelds (aus Init/Song/Beat) samt dem Reglerwert, zu dem er
         /// gehoert. Die Frame-Kopie entsteht jeden Frame neu aus den Params —
         /// ohne diesen Speicher fiele das Feld zwischen zwei Beats auf den
         /// Regler zurueck und loeste gerade dadurch Neuaufbauten aus. Dreht
         /// der Benutzer am Regler, gilt wieder der Regler (wie paramSeen).
-        struct StrukturWert
+        struct StructureValue
         {
-            double wert = 0.0;
+            double value = 0.0;
             double basis = 0.0;
         };
-        std::unordered_map<std::string, StrukturWert> strukturWert;
+        std::unordered_map<std::string, StructureValue> structureValue;
         /// Block F (F2b, S85): zuletzt eingespeister Reglerwert je
         /// Tabellenvariable eines EIGENEN Skript-Hosts (Fraktale, 3D …) —
         /// dieselbe Rolle wie `paramSeen`: bewegt der Benutzer den Regler,
         /// gewinnt der Regler; sonst rechnet das Skript den Wert fort.
-        std::unordered_map<std::string, double> feldHostSeen;
+        std::unordered_map<std::string, double> fieldHostSeen;
         /// SuperScope (S86): `colorCycleFrames` nach den Slots des letzten
         /// Frames (0 = keiner) — das Modul braucht den Wert VOR den Slots,
         /// ein Skriptwert wirkt deshalb einen Frame spaeter.
-        int scopeCycleNach = 0;
+        int scopeCycleAfter = 0;
         /// SuperScope (S86): zuletzt an `n` weitergereichter Skriptwert von
         /// `pointcount` — `n` bleibt der Herr, ein Schreiben auf `pointcount`
         /// wird einmal uebernommen.
-        double scopePcWeiter = std::numeric_limits<double>::quiet_NaN();
+        double scopePcNext = std::numeric_limits<double>::quiet_NaN();
 
         /**
          * Bloom: die vom Parameter-Skript gerechneten Werte, damit sie den
@@ -822,10 +822,10 @@ private:
         std::string moveTabKey;  ///< Skript + Flags, hinter denen die Tabelle steht
         /// Bau in Scheiben (S94): Schluessel der Tabelle, die gerade entsteht,
         /// und das Ersatz-Modul fuer das Gitter-Bild bis dahin
-        std::string moveBauKey;
-        std::uint64_t moveBauFrame = 0;  ///< Frame, in dem zuletzt eine Scheibe lief
-        std::unique_ptr<lumi::modules::ScriptGridModule> gridErsatz;
-        std::string gridErsatzCompiled;
+        std::string moveBuildKey;
+        std::uint64_t moveBuildFrame = 0;  ///< Frame, in dem zuletzt eine Scheibe lief
+        std::unique_ptr<lumi::modules::ScriptGridModule> gridFallback;
+        std::string gridFallbackCompiled;
 
         // SuperScope: scripted point generator (drawn via the shared renderer)
         std::unique_ptr<lumi::modules::SuperscopeModule> scope;
@@ -956,18 +956,18 @@ private:
         // aufbereitete Zeichnung und der Stand des Stifts fuer Show circles
         std::unique_ptr<lumi::scripting::ScriptSlotHost> shapeHost;
         std::string shapeCompiled;
-        std::string shapeNennung;        ///< wofuer `shapeForm` steht
-        bool shapeGelesen = false;       ///< `shapeNennung` ist versucht (auch vergeblich)
-        std::uint64_t shapeFassung = 0;  ///< `zeichnungFassung` beim Lesen (Stufe 20a)
+        std::string shapeRef;        ///< wofuer `shapeForm` steht
+        bool shapeRead = false;       ///< `shapeNennung` ist versucht (auch vergeblich)
+        std::uint64_t shapeVersion = 0;  ///< `zeichnungFassung` beim Lesen (Stufe 20a)
         lumi::shape::DrawShape shapeForm;
-        double shapeUmlauf = 0.0;        ///< 0 … 1
+        double shapeRoundTrip = 0.0;        ///< 0 … 1
 
         // XY Scope (S121): EEL-Quartett (Point je Abtastwert) und der Verlauf
         // als Tafel — neu gerechnet nur, wenn ein anderer gewaehlt ist
         std::unique_ptr<lumi::scripting::ScriptSlotHost> xyHost;
         std::string xyCompiled;
-        std::string xyVerlaufName;
-        std::vector<QVector3D> xyVerlauf;
+        std::string xyGradientName;
+        std::vector<QVector3D> xyGradient;
 
         // Water Bump: RGBA16F height ping-pong (.r current, .g previous height)
         std::unique_ptr<QOpenGLFramebufferObject> wbHeight[2];
@@ -1021,7 +1021,7 @@ private:
         /// Verlaufsdateien von der Platte (Befund S84: ~36 Ladungen je Sekunde).
         std::array<QVector3D, 256> cpuLut{};
         std::string cpuLutSnapshot;
-        bool cpuLutGueltig = false;
+        bool cpuLutValid = false;
         float fracColorPhase = 0.0f;   ///< accumulated palette drift (colorCycle)
         float fracTime = 0.0f;         ///< accumulated animation phase (Domain Warp / Zoomer log-zoom)
         float fracRot = 0.0f;          ///< Fractal Zoomer: akkumulierte Rotation (S48: eigenes Feld, war rotoAngle)
@@ -1051,7 +1051,7 @@ private:
         uint64_t milkRevision = 0;  ///< zuletzt uebernommene Params-Revision
         /// Puffer-Wechsel (S66): zuletzt gesehener wechselZaehler — bei neuem
         /// Stand meldet der Host wechselErbe beim Kern an
-        uint64_t milkWechselZaehler = 0;
+        uint64_t milkChangeCounter = 0;
 
         // Shadertoy-Node (Strang S, S65): pro Node kompiliertes Wrapper-Programm.
         // Programm stirbt mit m_leafRuntimes.clear() (Context ist dort current).
@@ -1099,13 +1099,13 @@ private:
         // Frame-Schritt laeuft ueber den VideoFrameCache (deterministisch),
         // Kamera/Streaming ueber den LiveVideoFeed (uhrzeitgetrieben).
         std::shared_ptr<lumi::services::VideoFrameCache::Clip> vsClip;
-        std::string vsQuelle;     ///< aufgeloeste Quelle (Wechsel-Erkennung, S55-Regel)
+        std::string vsSource;     ///< aufgeloeste Quelle (Wechsel-Erkennung, S55-Regel)
         unsigned int vsTexture = 0;  ///< GL-Textur des zuletzt hochgeladenen Bilds
         int vsTexW = 0;           ///< Bildmasse der Textur (fuer die Einpassung)
         int vsTexH = 0;
         int vsLastIndex = -1;     ///< zuletzt hochgeladener Cache-Frame-Index
         double vsPhase = 0.0;     ///< Frame-Schritt-Akkumulator (Sim-Uhr x fps x Tempo)
-        std::uint64_t vsLiveNummer = 0;  ///< zuletzt hochgeladene Live-Bild-Nummer
+        std::uint64_t vsLiveNumber = 0;  ///< zuletzt hochgeladene Live-Bild-Nummer
         bool vsLive = false;      ///< Live-Feed gestartet -> stopp() beim Cleanup
 
         // Pixel-Filter-Node (S70): Fragment-Programm des Nutzer-Filters.
@@ -1122,17 +1122,17 @@ private:
         std::string isfVertCompiled;  ///< Vertex-Snapshot hinter dem Programm
         /// Die Sampler-Namen sind Teil des Shader-TEXTES (uniform-Zeilen) —
         /// aendert sich die Quellen-Liste, muss neu uebersetzt werden.
-        std::string isfQuellenSignatur;
+        std::string isfSourceSignature;
         /// Ebenso die Regler: ihre Namen und Typen stehen als uniform-Zeilen
         /// im Praeludium.
-        std::string isfParamSignatur;
+        std::string isfParamSignature;
         int isfFrame = 0;         ///< FRAMEINDEX seit Kompilierung
         /// Geometrie fuer Einzeldreieck und Gitter. Der Quad braucht keine —
         /// dafuer dient der geteilte `m_quadVao` (gleiche Attribut-Belegung).
         std::unique_ptr<QOpenGLVertexArrayObject> isfVao;
         std::unique_ptr<QOpenGLBuffer> isfVbo;
-        int isfVertexAnzahl = 0;  ///< Eckpunkte im VBO
-        int isfGeoBauart = -1;    ///< Bauart, fuer die der Puffer gebaut wurde
+        int isfVertexCount = 0;  ///< Eckpunkte im VBO
+        int isfGeometryKind = -1;    ///< Bauart, fuer die der Puffer gebaut wurde
         int isfGeoX = 0;          ///< Gitterweite, fuer die er gebaut wurde
         int isfGeoY = 0;
         /// Multipass (ISF `PASSES`): je TARGET ein Puffer-PAAR. Das Paar ist
@@ -1140,16 +1140,16 @@ private:
         /// der Feedback-Fall (`PERSISTENT`): gelesen wird das Vorframe,
         /// geschrieben das neue Bild. Ohne Paar laese und schriebe derselbe
         /// Puffer gleichzeitig (undefiniert).
-        struct IsfZiel
+        struct IsfTarget
         {
             std::array<std::unique_ptr<QOpenGLFramebufferObject>, 2> fbo;
             int cur = 0;   ///< welcher der beiden das FRISCHE Bild traegt
-            int breite = 0;
-            int hoehe = 0;
-            bool gleitkomma = false;
+            int imageWidth = 0;
+            int imageHeight = 0;
+            bool floatingPoint = false;
         };
-        std::vector<IsfZiel> isfZiele;
-        std::string isfPassSignatur;  ///< Snapshot, fuer den die Ziele gebaut sind
+        std::vector<IsfTarget> isfTargets;
+        std::string isfPassSignature;  ///< Snapshot, fuer den die Ziele gebaut sind
     };
 
     /** Render-thread state of one list node, keyed by ChainNode::nodeId. */
@@ -1188,7 +1188,7 @@ private:
         /// letzten Frames (< 0 = keiner). Das Skript laeuft NACH den Kindern,
         /// das Blend-Gewicht wird davor bewegt — ein Skriptwert gilt deshalb
         /// ab dem naechsten Frame.
-        double crossfadeSkript = -1.0;
+        double crossfadeScript = -1.0;
         /// HG3: Laufzeit seit (Re-)Aktivierung der Gruppe — progress-Quelle
         /// fuer Milkdrop-Nodes in der Gruppe (Playlist liefert spaeter die
         /// echte Slot-Dauer); Reset beim Frischstart nach vollem Ausblenden.
@@ -1289,31 +1289,31 @@ private:
     /// gesungene Worte), `hinten` in der Vorschau-Farbe; `klein` = halbe Hoehe.
     /// Ein Stueck der laufenden Zeile mit eigener Farbe und Groesse (S90, LB2:
     /// ein Wort — gesungen, gerade jetzt, noch nicht).
-    struct LyricsStueck
+    struct LyricsSegment
     {
         std::string text;
-        std::uint32_t farbe = 0;
-        float skala = 1.0f;  ///< Groesse gegen die Schrift der Zeile
+        std::uint32_t color = 0;
+        float scale = 1.0f;  ///< Groesse gegen die Schrift der Zeile
     };
-    struct LyricsAnzeige
+    struct LyricsDisplay
     {
-        std::string vorn;
-        std::string hinten;
-        std::uint32_t farbe = 0;
-        bool klein = false;
-        bool laufend = false;  ///< die laufende Zeile (S90, LB1: eigenes Zeilenbild)
+        std::string front;
+        std::string back;
+        std::uint32_t color = 0;
+        bool tiny = false;
+        bool running = false;  ///< die laufende Zeile (S90, LB1: eigenes Zeilenbild)
         /// Nicht leer = die Zeile Stueck fuer Stueck (LB2) statt `vorn`/`hinten`.
-        std::vector<LyricsStueck> stuecke;
+        std::vector<LyricsSegment> pieces;
     };
     /// Welche Reihen ein Aufruf rastert und auflegt (S90, LB1). Die Lage
     /// rechnet immer ueber ALLE Reihen — jede steht, wo sie mit `Alle` stuende.
-    enum class LyricsReihen { Alle, Rest, Laufende };
+    enum class LyricsRows { All, Rest, Running };
     /// Reihen rastern (nur bei geaendertem Zustand) und ueber das Bild legen —
     /// gemeinsam fuer Lyrics und Lyrics Trail (S87). `Laufende` rastert einen
     /// Streifen nach `rt.lyricsBild`.
-    void zeichneLyricsZeilen(LeafRuntime& rt, const lumi::multieffect::LyricsParams& params,
-                             const std::vector<LyricsAnzeige>& zeilen,
-                             LyricsReihen reihen = LyricsReihen::Alle);
+    void drawLyricsLines(LeafRuntime& rt, const lumi::multieffect::LyricsParams& params,
+                             const std::vector<LyricsDisplay>& rows,
+                             LyricsRows series = LyricsRows::All);
     /// Lyrics Trail (S87): die eben beendete Zeile an dieser Stelle der Kette
     /// noch einmal zeichnen; Schrift und Lage vom Lyrics-Knoten `source`.
     void runLyricsTrail(const lumi::multieffect::ChainNode& node,
@@ -1327,21 +1327,21 @@ private:
     /// Genauigkeit; EEL-Quartett mit Point je Abtastwert.
     void runXyScope(const lumi::multieffect::ChainNode& node,
                     const lumi::multieffect::XyScopeParams& params);
-    [[nodiscard]] const lumi::multieffect::ChainNode* findeLyricsKnoten(
+    [[nodiscard]] const lumi::multieffect::ChainNode* findLyricsNode(
         const std::string& name) const;
     /// Glyphen-Textur `texture` ueber das laufende Bild legen (S86; derselbe
     /// Pass wie im Text-Knoten). blend: 0 ersetzen, 1 additiv, 2 50/50.
     /// `x/y/b/h` (S90): Platz der Textur im Bild in Anteilen, y von oben —
     /// die Vorgabe ist das ganze Bild.
-    void composeGlyphLayer(unsigned int texture, int blend, int staerkeProzent = 100,
+    void composeGlyphLayer(unsigned int texture, int blend, int strengthPercent = 100,
                            float x = 0.0f, float y = 0.0f, float b = 1.0f, float h = 1.0f,
-                           bool vormult = false);
+                           bool premult = false);
     /// S90, Entscheid B3 a1: eine Schriftgroesse je Song. Liefert den Faktor
     /// (0,5..1), um den die Schrift `px` (Kettenmass) fuer ALLE Zeilen kleiner
     /// gesetzt wird, damit die laengste Zeile des Songtexts in die Breite
     /// passt — Schrift und Zeilenabstand gehen zusammen, die Lage bleibt ueber
     /// den Song stabil. Was bei 50 % noch nicht passt, wird einzeln verkleinert.
-    [[nodiscard]] double lyricsSongFaktor(LeafRuntime& rt,
+    [[nodiscard]] double lyricsSongFactor(LeafRuntime& rt,
                                           const lumi::multieffect::LyricsParams& params,
                                           double px);
     /// S90, B2 a: die Reihen aus Wort-Masken auf der Grafikkarte zusammensetzen
@@ -1349,9 +1349,9 @@ private:
     /// Felder sich je Frame aendern koennen (Skript, Modulation) oder die das
     /// laufende Wort hervorheben. `basis` = die gespeicherten Felder des
     /// Knotens (Bezug fuer Maskengroesse und Strichbreite).
-    void zeichneLyricsMasken(LeafRuntime& rt, const lumi::multieffect::LyricsParams& basis,
+    void drawLyricsMasks(LeafRuntime& rt, const lumi::multieffect::LyricsParams& basis,
                              const lumi::multieffect::LyricsParams& params,
-                             const std::vector<LyricsAnzeige>& zeilen);
+                             const std::vector<LyricsDisplay>& rows);
     void runAvi(const lumi::multieffect::ChainNode& node,
                 const lumi::multieffect::AviParams& params);
     /// Release the VfW handles of an AVI node (safe on empty runtimes).
@@ -1368,12 +1368,12 @@ private:
     /// Geometrie-Puffer des ISF-Knotens fuer die gewaehlte Bauart bereitstellen
     /// (Einzeldreieck/Gitter; der Quad benutzt den geteilten `m_quadVao`).
     /// Baut nur neu, wenn Bauart oder Gitterweite sich geaendert haben.
-    void sorgeFuerIsfGeometrie(LeafRuntime& rt,
+    void ensureIsfGeometry(LeafRuntime& rt,
                                const lumi::multieffect::IsfFilterParams& params);
     /// Puffer der Multipass-Ziele bereitstellen (Groesse aus den
     /// WIDTH/HEIGHT-Ausdruecken). Baut nur neu, wenn sich Deklaration oder
     /// Bildgroesse geaendert haben.
-    void sorgeFuerIsfZiele(LeafRuntime& rt,
+    void ensureIsfTargets(LeafRuntime& rt,
                            const lumi::multieffect::IsfFilterParams& params);
     /// GL blend state for an AVS BLEND_LINE mode 0..9 (S9; 8 falls back to add).
     static void applyLineBlend(int mode, int adjustAlpha);
@@ -1648,10 +1648,10 @@ private:
     struct SwitcherRuntime
     {
         int index = -1;          ///< laufende Gruppe 0-basiert; -1 = frisch
-        double sekunden = 0.0;   ///< seit dem letzten Wechsel
+        double seconds = 0.0;   ///< seit dem letzten Wechsel
         int beats = 0;           ///< seit dem letzten Wechsel
         bool seenThisFrame = false;
-        uint32_t zufall = 0x5EED82u;  ///< xorshift-Zustand fuer „zufaellig"
+        uint32_t random = 0x5EED82u;  ///< xorshift-Zustand fuer „zufaellig"
         std::unique_ptr<lumi::scripting::ScriptSlotHost> host;
         std::string compiled;
         std::string error;
@@ -1664,7 +1664,7 @@ private:
     bool m_frameSong = false;
     /// ~0 = noch kein Frame: der erste Frame uebernimmt den Stand, ohne dass
     /// fruehere Songwechsel als neu gelten
-    uint64_t m_songGesehen = ~uint64_t{0};
+    uint64_t m_songSeen = ~uint64_t{0};
     /// Song-Code des Knotens, den renderNode gerade laeuft (Scope wie
     /// activeContext; Listen setzen ihn fuer ihre Kinder neu und zurueck).
     const std::string* m_nodeSong = nullptr;
@@ -1677,8 +1677,8 @@ private:
     /// „in diesem Frame hat das Wort gewechselt", `word` und `wordcount`.
     const std::string* m_nodeWord = nullptr;
     bool m_frameWord = false;
-    int m_wordNummer = 0;
-    int m_wordAnzahl = 0;
+    int m_wordNumber = 0;
+    int m_wordCount = 0;
     /// S90, LB4: was das Skript des Lyrics-Knotens in diesem Frame als
     /// `linetrigger` / `wordtrigger` hinterlassen hat (0 = nichts).
     double m_lineTrigger = 0.0;
@@ -1686,19 +1686,19 @@ private:
     /// S90 (Entscheid B1 a): Stand der Skriptvariablen gleich NACH dem Feld
     /// Line und welche davon Line veraendert hat — je Lauf von runParamScript
     /// neu, leer ausserhalb eines Zeilenwechsels mit Line-Code.
-    std::vector<double> m_lineWert;
-    std::vector<char> m_lineGeschrieben;
-    int m_lineNummer = 0;
-    int m_lineAnzahl = 0;
+    std::vector<double> m_lineValue;
+    std::vector<char> m_lineWritten;
+    int m_lineNumber = 0;
+    int m_lineCount = 0;
     /// Anhang an die Kompilier-Vergleiche der Skriptstellen: aendert sich nur
     /// der Song-Code, wird trotzdem neu kompiliert.
-    [[nodiscard]] std::string songSchluessel() const;
+    [[nodiscard]] std::string songKey() const;
     /// Song-Quelle in einen frisch angelegten Host setzen (neben Init/Frame/Beat).
-    void setzeSong(lumi::scripting::ScriptSlotHost& host) const;
+    void setSong(lumi::scripting::ScriptSlotHost& host) const;
     /// Traegt der laufende Knoten Song-Code? (Stellen mit „nur wenn Skript")
-    [[nodiscard]] bool hatSongCode() const { return m_nodeSong != nullptr && !m_nodeSong->empty(); }
+    [[nodiscard]] bool hasSongCode() const { return m_nodeSong != nullptr && !m_nodeSong->empty(); }
     /// Song-Slot ausfuehren, wenn in diesem Frame ein Songwechsel war — VOR Frame.
-    void laufeSong(lumi::scripting::ScriptSlotHost& host) const;
+    void runSong(lumi::scripting::ScriptSlotHost& host) const;
 
     // --- Block F, Stufe F2: generische Feldsteuerung (Feldsteuerung_Konzept.md) ---
     /// Frame-Kopie der Params des Knotens, den renderNode gerade laeuft — nur
@@ -1706,14 +1706,14 @@ private:
     /// traegt. `runParamScript` bindet dann ALLE Felder der Feldtabelle und
     /// schreibt die Ergebnisse hier hinein; der Renderer liest genau diese
     /// Kopie (er bekommt sie als `params`). Scope wie m_nodeSong.
-    lumi::multieffect::EffectParams* m_gesteuerteKopie = nullptr;
+    lumi::multieffect::EffectParams* m_controlledCopy = nullptr;
     /// Tabellenfelder in die Variablenliste eines Parameter-Skripts und nach
     /// dem Lauf zurueck in m_gesteuerteKopie (Typpflege, Strukturregel E3).
-    struct FeldBindung;
-    void feldBindungVor(LeafRuntime& rt, std::vector<ParamVar>& vars,
-                        std::vector<FeldBindung>& plan, std::vector<double>& werte) const;
-    void feldBindungNach(LeafRuntime& rt, bool fresh, const std::vector<ParamVar>& vars,
-                         const std::vector<FeldBindung>& plan);
+    struct FieldBinding;
+    void fieldBindingBefore(LeafRuntime& rt, std::vector<ParamVar>& vars,
+                        std::vector<FieldBinding>& plan, std::vector<double>& values) const;
+    void fieldBindingAfter(LeafRuntime& rt, bool fresh, const std::vector<ParamVar>& vars,
+                         const std::vector<FieldBinding>& plan);
     /// Block F (F2b, S85): dasselbe fuer Module mit EIGENEM Skript-Host.
     /// `feldHostVor` speist VOR den Slots die Reglerwerte ein — beim Start
     /// (`fresh`) und wenn der Regler bewegt wurde; sonst rechnet das Skript
@@ -1725,65 +1725,65 @@ private:
     /// werden weder eingespeist noch zurueckgelesen. `ohne` (S86) nimmt Namen
     /// auch vom Zuruecklesen aus — fuer Variablen, die der Renderer nach
     /// eigener Regel auswertet (Effect List `alphain`/`alphaout`).
-    void feldHostVor(LeafRuntime& rt, lumi::scripting::LuaScriptEngine& engine, bool fresh,
+    void fieldHostBefore(LeafRuntime& rt, lumi::scripting::LuaScriptEngine& engine, bool fresh,
                      const std::set<std::string>& hand = {});
-    void feldHostNach(LeafRuntime& rt, lumi::scripting::LuaScriptEngine& engine, bool fresh,
-                      const std::set<std::string>& ohne = {});
+    void fieldHostAfter(LeafRuntime& rt, lumi::scripting::LuaScriptEngine& engine, bool fresh,
+                      const std::set<std::string>& without = {});
 
     // --- Block F, Stufe F4: Modulation ohne Formel (S85) ---------------------
     /// Laufzeit einer Modulation (je Knoten und Feld): LFO-Phase, gehaltener
     /// Zufallswert, geglaettete Audio-Quelle, Beat-Huelle.
-    struct ModZustand
+    struct ModState
     {
         double phase = 0.0;
-        double halt = 0.0;
-        double glatt = 0.0;
-        double huelle = 0.0;
-        uint32_t zufall = 0;  ///< 0 = noch nicht gesaet
-        double zyklus = -1.0; ///< F4d: zuletzt gesehener Beat-Zyklus (Zufall-halten)
+        double holdTime = 0.0;
+        double smooth = 0.0;
+        double envelope = 0.0;
+        uint32_t random = 0;  ///< 0 = noch nicht gesaet
+        double cycle = -1.0; ///< F4d: zuletzt gesehener Beat-Zyklus (Zufall-halten)
     };
     /// F4d (S86): Beat-Uhr der Modulation — Lage in Beats (mit Bruchteil),
     /// Sekunden seit dem letzten Beat, gemessener Beat-Abstand.
     /// S86: Tags des laufenden Titels (Kopie fuer den Render-Thread) und der
     /// Stand, zu dem sie gehoeren.
     lumi::multieffect::texttags::SongTags m_songTags;
-    lumi::multieffect::lyrics::Songtext m_songtext;  ///< S86, gleicher Stand wie die Tags
-    uint64_t m_songTagsStand = 0;
-    double m_modBeatLage = 0.0;
-    double m_modBeatSeit = 0.0;
-    double m_modBeatPeriode = 0.5;
-    bool m_modBeatErster = true;
-    std::unordered_map<uint64_t, std::unordered_map<std::string, ModZustand>> m_modZustand;
+    lumi::multieffect::lyrics::Lyrics m_lyrics;  ///< S86, gleicher Stand wie die Tags
+    uint64_t m_songTagsRevision = 0;
+    double m_modBeatPhase = 0.0;
+    double m_modBeatSince = 0.0;
+    double m_modBeatPeriod = 0.5;
+    bool m_modBeatFirst = true;
+    std::unordered_map<uint64_t, std::unordered_map<std::string, ModState>> m_modState;
     /// Zuletzt angewendeter Wert je Knoten und Feld — fuer die Anzeige im Panel
-    std::unordered_map<uint64_t, std::unordered_map<std::string, double>> m_modWerte;
+    std::unordered_map<uint64_t, std::unordered_map<std::string, double>> m_modValues;
     /// Audio-Baender einmal je Frame (die Modulation fragt sie je Feld)
-    bool m_modBaenderGueltig = false;
+    bool m_modBandsValid = false;
     float m_modBass = 0.0f, m_modMid = 0.0f, m_modTreble = 0.0f;
     /// true, wenn der Knoten mindestens eine aktive Modulation traegt und sein
     /// Knotenschalter an ist
-    [[nodiscard]] static bool moduliert(const lumi::multieffect::ChainNode& node);
+    [[nodiscard]] static bool isModulated(const lumi::multieffect::ChainNode& node);
     /// Modulationen des Knotens auf die Frame-Kopie `kopie` anwenden (vor den Skripten, E5)
-    void wendeModulationAn(const lumi::multieffect::ChainNode& node,
-                           lumi::multieffect::EffectParams& kopie);
-    [[nodiscard]] double modQuellwert(const lumi::multieffect::FeldModulation& m, ModZustand& z,
+    void applyModulation(const lumi::multieffect::ChainNode& node,
+                           lumi::multieffect::EffectParams& copy);
+    [[nodiscard]] double modSourceValue(const lumi::multieffect::FieldModulation& m, ModState& z,
                                       uint64_t nodeId);
 
 public:
     /// F4: zuletzt angewendeter Modulationswert eines Felds (Panel-Anzeige);
     /// leer, wenn das Feld in diesem Frame nicht moduliert war. Aufrufer haelt
     /// den Render-Mutex.
-    [[nodiscard]] std::optional<double> modulierterWert(uint64_t nodeId,
-                                                        const std::string& feld) const;
+    [[nodiscard]] std::optional<double> modulatedValue(uint64_t nodeId,
+                                                        const std::string& field) const;
 
 private:
 
 public:
     /// Nur fuer Tests: sieht nach jedem gesteuerten Knoten die fertige
     /// Frame-Kopie (Wirkungstest Block F). Leer = aus.
-    using ParamBeobachter =
+    using ParamObserver =
         std::function<void(const lumi::multieffect::ChainNode&,
                            const lumi::multieffect::EffectParams&)>;
-    static void setzeParamBeobachter(ParamBeobachter beobachter);
+    static void setParamObserver(ParamObserver observer);
 
 private:
     /// Gruppen-nodeId -> laeuft (true) / ruht (false), je Frame von den
@@ -1792,17 +1792,17 @@ private:
     /// S89 (Idee Patrik): Gruppen, deren Zustand ein Switcher mit „Keep group
     /// state" haelt — je Frame von den Switchern neu gesetzt. Eine ruhende
     /// Gruppe darin behaelt Bild, Laufzeit und ihre verschachtelten Listen.
-    std::unordered_set<uint64_t> m_gruppenPuffer;
+    std::unordered_set<uint64_t> m_groupBuffers;
     /// Switcher, deren Puffer geleert werden sollen (Knopf im Panel) —
     /// abgearbeitet vom Render-Thread in runHostSwitchers.
-    std::unordered_set<uint64_t> m_pufferLeeren;
+    std::unordered_set<uint64_t> m_buffersToClear;
     /// Die RUHENDEN Gruppen der Liste wirklich frisch machen (Entscheid Patrik
     /// S89 a): Bild, Laufzeit, Pool, Skript-Kontext, verschachtelte Listen und
     /// die Laufzeiten aller Knoten darin. Laufende Gruppen bleiben unberuehrt.
-    void leerePufferVon(const std::vector<std::string>& gruppen);
+    void clearBuffersOf(const std::vector<std::string>& groups);
     /// Verschachtelte Listen einer ruhenden, gepufferten Gruppe am Leben
     /// halten (sonst fallen ihre Laufzeiten am Frame-Ende weg).
-    void haltePufferAmLeben(const lumi::multieffect::ChainNode& node);
+    void keepBuffersAlive(const lumi::multieffect::ChainNode& node);
     /// Alle Host Switcher der obersten Ebene einen Frame weiterrechnen und
     /// m_groupOverride setzen — VOR dem HG2-Gewichtsscan (onRender).
     void runHostSwitchers();
@@ -1819,79 +1819,79 @@ private:
     /// S88: nach `recompileChain()` (Panel-Edit) raeumt der Render-Thread die
     /// Laufzeiten von Knoten ab, die es in der Kette nicht mehr gibt.
     bool m_pendingRuntimePrune = false;
-    uint64_t m_idHochwasser = 1;         ///< naechste nie vergebene Knoten-Id (recompileChain)
+    uint64_t m_idHighWater = 1;         ///< naechste nie vergebene Knoten-Id (recompileChain)
     // --- ungespeicherte Aenderungen (S89)
-    QByteArray m_kettenStand;                       ///< die Kette, wie sie zuletzt geladen/gespeichert war
-    mutable bool m_kettenBeruehrt = false;          ///< seit dem letzten Vergleich gab es einen Panel-Edit
-    mutable bool m_kettenGeaendertZuletzt = false;  ///< Ergebnis des letzten Vergleichs
-    QByteArray m_karaokeStand;                      ///< die Ebene, wie sie zuletzt benannt geladen/gespeichert war
+    QByteArray m_chainRevision;                       ///< die Kette, wie sie zuletzt geladen/gespeichert war
+    mutable bool m_chainTouched = false;          ///< seit dem letzten Vergleich gab es einen Panel-Edit
+    mutable bool m_chainChangedLast = false;  ///< Ergebnis des letzten Vergleichs
+    QByteArray m_karaokeRevision;                      ///< die Ebene, wie sie zuletzt benannt geladen/gespeichert war
 
     /** Free all per-node GL runtimes (render thread, context current). */
     // --- Karaoke-Ebene (S88, KE1)
-    void baueKaraokeEbene();     ///< die festen Knoten der Ebene anlegen (Konstruktor)
-    void rechneKaraokeEbene();   ///< nach dem Ketten-Walk: Zeile rastern, Trail-Liste rechnen
+    void buildKaraokeLayer();     ///< die festen Knoten der Ebene anlegen (Konstruktor)
+    void computeKaraokeLayer();   ///< nach dem Ketten-Walk: Zeile rastern, Trail-Liste rechnen
     /// auf den gebundenen Framebuffer: Trail additiv, Zeile mit Alpha;
     /// `pegel` = Composer-Naht R2: Faktor auf die Staerke jedes Teils
-    void legeKaraokeAuf(float pegel = 1.0f);
+    void overlayKaraoke(float level = 1.0f);
     /// Baum der Ebene (nicht in m_root): Kind 0 = Lyrics-Knoten, Kind 1 = Liste
     /// (Drift, Fadeout, Lyrics Trail). Die Wurzel selbst wird nie gerendert.
-    lumi::multieffect::ChainNode m_karaokeWurzel;
+    lumi::multieffect::ChainNode m_karaokeRoot;
     /// Ids der Ebenen-Knoten: eigener Zaehler weit ueber allem, was die Kette
     /// vergibt — ihre Laufzeiten beissen sich nie mit denen der Kette.
     static constexpr uint64_t kKaraokeIdBasis = 0xF000'0000'0000'0000ull;
-    uint64_t m_karaokeIdHochwasser = kKaraokeIdBasis + 1;
+    uint64_t m_karaokeIdHighWater = kKaraokeIdBasis + 1;
     /// Gehoert die Id einem Knoten der Karaoke-Ebene? Deren Laufzeiten
     /// ueberleben den Wechsel der Kette (S91) — der Trail reisst nicht ab.
-    [[nodiscard]] static constexpr bool istKaraokeId(uint64_t id) { return id >= kKaraokeIdBasis; }
-    [[nodiscard]] const lumi::multieffect::ChainNode* karaokeLyricsKnoten() const;
-    [[nodiscard]] const lumi::multieffect::ChainNode* karaokeTrailKnoten() const;
-    bool m_karaokeLaeuft = false;      ///< der Walk der Ebene laeuft (Trail folgt deren Lyrics-Knoten)
-    bool m_glyphNurRastern = false;    ///< zeichneLyricsZeilen: rastern, nicht auflegen
-    bool m_karaokeGezeichnet = false;  ///< die Ebene war in diesem Frame dran
-    bool m_karaokeAuslassen = false;   ///< Composer-Naht R2: diese Instanz zeichnet die Ebene nie
-    std::uint64_t m_karaokeFassung = 0;  ///< Composer-Naht R2: zaehlt `recompileKaraoke()`
-    unsigned int m_presentZiel = 0;    ///< Composer-Naht R1: Framebuffer des Presents (0 = Fenster)
-    int m_movementImBau = 0;           ///< S94: Movement-Knoten, deren Tabelle in diesem Frame noch entsteht
-    std::uint64_t m_movementBauFrame = 1;  ///< S94: zaehlt die Frames fuer den Bau in Scheiben
+    [[nodiscard]] static constexpr bool isKaraokeId(uint64_t id) { return id >= kKaraokeIdBasis; }
+    [[nodiscard]] const lumi::multieffect::ChainNode* karaokeLyricsNode() const;
+    [[nodiscard]] const lumi::multieffect::ChainNode* karaokeTrailNode() const;
+    bool m_karaokeRunning = false;      ///< der Walk der Ebene laeuft (Trail folgt deren Lyrics-Knoten)
+    bool m_glyphRasterOnly = false;    ///< zeichneLyricsZeilen: rastern, nicht auflegen
+    bool m_karaokeDrawn = false;  ///< die Ebene war in diesem Frame dran
+    bool m_skipKaraoke = false;   ///< Composer-Naht R2: diese Instanz zeichnet die Ebene nie
+    std::uint64_t m_karaokeVersion = 0;  ///< Composer-Naht R2: zaehlt `recompileKaraoke()`
+    unsigned int m_presentTarget = 0;    ///< Composer-Naht R1: Framebuffer des Presents (0 = Fenster)
+    int m_movementBuilding = 0;           ///< S94: Movement-Knoten, deren Tabelle in diesem Frame noch entsteht
+    std::uint64_t m_movementBuildFrame = 1;  ///< S94: zaehlt die Frames fuer den Bau in Scheiben
     /// K4 b: Fenstergroesse (Viewport in onRender) — darin rastert die Zeile
     /// der Ebene; der Trail bleibt in Kettenaufloesung.
-    int m_fensterBreite = 0;
-    int m_fensterHoehe = 0;
+    int m_windowWidth = 0;
+    int m_windowHeight = 0;
     /// Was `zeichneLyricsZeilen` rastert: alles in eine Textur (Vorgabe) oder,
     /// fuer die Karaoke-Ebene mit Mischart, Fuellung und Kontur-Ring getrennt.
-    enum class GlyphTeil { Alles, NurFuellung, NurKontur };
-    GlyphTeil m_glyphTeil = GlyphTeil::Alles;
+    enum class GlyphPart { All, FillOnly, ContourOnly };
+    GlyphPart m_glyphPart = GlyphPart::All;
     /// Glyphen-Bilder der Ebene fuer diesen Frame, in Auflege-Reihenfolge
     /// (S90, LB1: uebrige Reihen und laufende Zeile getrennt, je mit Platz).
-    struct KaraokeLage
+    struct KaraokePlacement
     {
         unsigned int tex = 0;
-        bool kontur = false;  ///< Kontur-Ring: liegt immer normal und voll
+        bool contour = false;  ///< Kontur-Ring: liegt immer normal und voll
         float x = 0.0f, y = 0.0f, b = 1.0f, h = 1.0f;
-        bool vormult = false;  ///< Flaeche des Masken-Wegs (B2 a)
+        bool premult = false;  ///< Flaeche des Masken-Wegs (B2 a)
     };
-    std::unique_ptr<QOpenGLShaderProgram> m_maskenShader;  ///< Wort-Maske -> Farbe (B2 a)
-    std::vector<KaraokeLage> m_karaokeLagen;
+    std::unique_ptr<QOpenGLShaderProgram> m_maskShader;  ///< Wort-Maske -> Farbe (B2 a)
+    std::vector<KaraokePlacement> m_karaokePlacements;
     unsigned int m_karaokeTrailTex = 0;  ///< Bild der Trail-Liste (0 = keins)
     /// Mischart (0..8) und Staerke (0..100) fuers Auflegen — je Frame aus den
     /// Knoten der Ebene gelesen (Lyrics bzw. Lyrics Trail, nach deren Skript).
-    int m_karaokeZeileArt = 0;
-    int m_karaokeZeileStaerke = 100;
+    int m_karaokeLineKind = 0;
+    int m_karaokeLineStrength = 100;
     int m_karaokeTrailArt = 1;
-    int m_karaokeTrailStaerke = 100;
+    int m_karaokeTrailStrength = 100;
     std::unique_ptr<QOpenGLShaderProgram> m_overlayShader;  ///< Textur 1:1, wahlweise y-gespiegelt
 
     /// Laufzeiten der Kette verwerfen (Wechsel der Kette); die der
     /// Karaoke-Ebene bleiben, ausser beim Abbau (`auchEbene`).
-    void resetRuntimes(bool auchEbene = false);
+    void resetRuntimes(bool alsoLayer = false);
     /// GL-Objekte, VfW-Handles, Milkdrop-Kern und Live-Feed EINER Laufzeit
     /// freigeben (Render-Thread; ohne GL-Context nur der Feed).
-    void gibLeafLaufzeitFrei(uint64_t id, LeafRuntime& rt);
+    void releaseLeafRuntime(uint64_t id, LeafRuntime& rt);
     /// S88: Laufzeiten aller Knoten abraeumen, die es in `m_root` nicht mehr
     /// gibt (nach einem Panel-Edit). Ids werden nie wiederverwendet (S87) —
     /// ohne das bliebe der Zustand eines entfernten Knotens bis zum naechsten
     /// Laden liegen, und sein Video-/Kamera-Feed liefe weiter.
-    void raeumeVerwaisteLaufzeiten();
+    void cleanUpOrphanedRuntimes();
 
     std::unique_ptr<QOpenGLShaderProgram> m_fadeShader;
     std::unique_ptr<QOpenGLShaderProgram> m_invertShader;
@@ -1972,10 +1972,10 @@ private:
     /// fordert sie an — ohne diesen Riegel laedt eine Kette mit drei solchen
     /// Knoten dieselben Daten dreimal je Frame hoch.
     std::uint64_t m_audioTexFrame = 0;
-    bool m_audioTexAktuell = false;
+    bool m_audioTexCurrent = false;
     /// Baut alle drei Audio-Texturen aus EINER Rechnung — hoechstens einmal
     /// je Frame. `updateShadertoyAudioTexture` ruft sie ebenfalls.
-    void aktualisiereAudioTexturen();
+    void updateAudioTextures();
 
     // Multi Delay: 6 host-shared frame ring buffers (r_multidelay), cleared with
     // the runtimes. Input nodes fill them; output nodes read the delayed frame.
@@ -2036,16 +2036,16 @@ private:
     int m_beatPeriodOverride = 0;  ///< >0: Beat alle N Frames (AvsRef --beat-period)
     /// Beat-Spur des musik-abgeleiteten Pruefsignals (S74); schlaegt die Periode
     const unsigned char* m_beatTrack = nullptr;
-    int m_beatTrackLaenge = 0;
+    int m_beatTrackLength = 0;
     int m_beatPeriodFrame = 0;     ///< Frame-Zaehler des Overrides (Reset beim Laden)
     int m_importRenderScaleDivisor = 1;  ///< Auto-Render-Scale beim AVS-Import (S47)
     /// App-Default Puffer-Wechsel (S66; Node-Einstellung AppEinstellung
     /// delegiert hierher — Behalten = Original-Semantik)
-    lumi::multieffect::PufferWechsel m_milkPufferWechselDefault =
-        lumi::multieffect::PufferWechsel::Behalten;
-    double m_milkPufferFadingDefault = 0.5;  ///< Erbe-Anteil des App-Defaults
-    double m_milkPufferAusblendSekDefault = 2.0;  ///< Ausblend-Dauer (s)
-    bool m_milkSichtBlende = false;  ///< Sicht-Blende nach Saat (S67, QSettings)
+    lumi::multieffect::BufferSwap m_milkBufferChangeDefault =
+        lumi::multieffect::BufferSwap::Keep;
+    double m_milkBufferFadingDefault = 0.5;  ///< Erbe-Anteil des App-Defaults
+    double m_milkBufferFadeOutSecDefault = 2.0;  ///< Ausblend-Dauer (s)
+    bool m_milkViewFade = false;  ///< Sicht-Blende nach Saat (S67, QSettings)
 
     // Live render mode set by a Set Render Mode node for the following render
     // effects (AVS semantics). Reset at frame start; `set` means "override".

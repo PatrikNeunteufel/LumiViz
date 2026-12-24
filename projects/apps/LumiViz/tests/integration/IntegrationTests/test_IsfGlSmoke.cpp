@@ -57,11 +57,11 @@ std::filesystem::path repoRoot()
 [[nodiscard]] std::string linkeIsf(const QString& fsInhalt, const QString& name,
                                    const QString& vsInhalt)
 {
-    const auto r = lumi::isf::importiereIsf(fsInhalt, name, vsInhalt);
+    const auto r = lumi::isf::importIsf(fsInhalt, name, vsInhalt);
     if (!r.ok) return "Import: " + r.error.toStdString();
 
-    const auto quellen = lumi::isf::alsBildQuellen(r.bildInputs, r.audioWaveInputs, r.audioFftInputs);
-    const auto parameter = lumi::isf::alsParamGruppe(r.parameter);
+    const auto quellen = lumi::isf::asImageSources(r.imageInputs, r.audioWaveInputs, r.audioFftInputs);
+    const auto parameter = lumi::isf::asParamGroup(r.parameter);
     const std::string vert =
         lumi::isffilter::wrapVertex(r.vertexCode.toStdString(), parameter);
     const std::string frag = lumi::isffilter::wrapFragment(
@@ -116,8 +116,8 @@ TEST_CASE("IsfGlSmoke: die Praelude linkt im 3.3-Core-Kontext")
 
     // (2) Der Starter-Shader des Knotens.
     {
-        const std::vector<lumi::multieffect::IsfBildQuelle> q = {
-            {"inputImage", lumi::multieffect::isffilter::kQuelleKette}};
+        const std::vector<lumi::multieffect::IsfImageSource> q = {
+            {"inputImage", lumi::multieffect::isffilter::kSourceChain}};
         QOpenGLShaderProgram st;
         CHECK(st.addShaderFromSourceCode(
             QOpenGLShader::Vertex, lumi::isffilter::wrapVertex("", {}).c_str()));

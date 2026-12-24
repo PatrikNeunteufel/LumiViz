@@ -390,19 +390,19 @@ TEST_CASE("Shape Knoten: die Datei — Vorgaben, Hin und Zurueck, Grenzen, die F
     }
 
     // --- die Feldtabelle: eigener Skript-Host, jeder Regler ist Skriptvariable
-    const feldtabelle::Typ* typ = feldtabelle::typ(EffectParams{ShapeParams{}});
+    const fieldtable::Type* typ = fieldtable::type(EffectParams{ShapeParams{}});
     REQUIRE(typ != nullptr);
-    CHECK(typ->traeger == feldtabelle::Traeger::EigenerHost);
+    CHECK(typ->carrier == fieldtable::Carrier::OwnHost);
     for (const char* name : {"contour", "harmonics", "points", "linewidth", "xshift", "yshift", "size", "rotation",
                              "useowncolor", "color", "lineblend", "showcircles", "speed"})
     {
         CAPTURE(name);
-        const bool da = std::any_of(typ->felder.begin(), typ->felder.end(),
-                                    [name](const feldtabelle::Feld& f) { return f.name == name; });
+        const bool da = std::any_of(typ->fields.begin(), typ->fields.end(),
+                                    [name](const fieldtable::Field& f) { return f.name == name; });
         CHECK(da);
     }
     // aus dem Feld Frame steuerbar: kein Feld baut etwas Teures neu
-    for (const feldtabelle::Feld& f : typ->felder) CHECK(f.klasse == feldtabelle::Klasse::Live);
+    for (const fieldtable::Field& f : typ->fields) CHECK(f.fieldClass == fieldtable::FieldClass::Live);
 }
 
 TEST_CASE("Shape Knoten im Bild: Lage, Groesse, Drehung, Farbe, Contour, die Skriptfelder, Show circles")
