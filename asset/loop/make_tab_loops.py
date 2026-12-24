@@ -15,7 +15,7 @@ Schreibt zwei `asset/loop/*_demo.lvloop`:
 
 Die Bend-Kurven wie die Vorlagen des Editors (`bendVorlage`, Spielweise.cpp). Die Saiten der Lead-Linie
 sind gesetzt (S-M2 a), damit die Tabs zeigen, wo gespielt wird. **Reihenfolge:** nach
-`make_spielweisen_loops.py`, vor `make_saiten_instrumente.py` (es zaehlt die Genres auch aus diesen
+`make_articulation_loops.py`, vor `make_string_instruments.py` (es zaehlt die Genres auch aus diesen
 Beispielen und traegt das Strum der Instrumente ein). Zwei Laeufe ergeben dieselben Dateien. Alles nach
 Rechnung gesetzt, nicht nach Gehoer.
 """
@@ -25,7 +25,7 @@ import sys
 
 from make_examples import HIER, als_text
 from make_genres import Bau
-from make_spielweisen_loops import saiten_muster
+from make_articulation_loops import saiten_muster
 
 LEGATO, SLIDE = 16, 32
 E_, A_, D_, G_, H_, HE_ = range(6)  # die Saiten der Gitarre, von der tiefen E-Saite an

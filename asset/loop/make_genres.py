@@ -10,7 +10,7 @@ und Clave kommen seit S128 aus Samples, `make_sample_instruments.py`) und
 dieselben Dateien. Massgebend sind die Dateien im Repo, nicht ein neuer Lauf.
 **Seit S133 (Stufe 23g):** Clavinet, Slap Bass, Clean, Muted und Nylon Guitar und
 Upright Bass schreibt dieses Skript als Classic — danach
-`make_saiten_instrumente.py` laufen lassen, das sie auf die Saiten umstellt.
+`make_string_instruments.py` laufen lassen, das sie auf die Saiten umstellt.
 
 Alles ist nach Rechnung gesetzt, nicht nach Gehoer: Rhythmus, Tonart und
 Besetzung folgen dem, was das Genre ueblicherweise ausmacht — ob es so klingt,
@@ -591,7 +591,7 @@ def main():
     ordner.mkdir(exist_ok=True)
     for name, bau in LOOPS.items():
         (ordner / (name + ".lvloop")).write_text(als_text(bau()), encoding="utf-8", newline="\n")
-    from instrument_katalog import ergaenze, genres_aus_loops
+    from instrument_catalog import ergaenze, genres_aus_loops
     genres = genres_aus_loops()
     for name, daten in INSTRUMENTE.items():
         (HIER / "instruments" / (name + ".lvinst")).write_text(als_text(ergaenze(name, daten, genres)),

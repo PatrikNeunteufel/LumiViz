@@ -161,7 +161,7 @@ TEST_SUITE("LoopLevel")
     {
         const LevelApp app;
         // the same reference in the program and in the script
-        QFile script(looptest::repoRoot().filePath(QStringLiteral("asset/loop/instrument_pegel.py")));
+        QFile script(looptest::repoRoot().filePath(QStringLiteral("asset/loop/instrument_levels.py")));
         REQUIRE(script.open(QIODevice::ReadOnly));
         const QRegularExpressionMatch matches =
             QRegularExpression(QStringLiteral("\\nBEZUG_LUFS = (-?[0-9.]+)\\n")).match(QString::fromUtf8(script.readAll()));

@@ -61,7 +61,7 @@ ROOT = Path(__file__).parent
 REPO = (ROOT / "../../..").resolve()
 # Gemeinsame Bausteine (S81): Start ohne Konsolenfenster, Formate
 sys.path.insert(0, str(ROOT.parent))
-import messlauf  # noqa: E402
+import measurement_run  # noqa: E402
 LUMI_EXE = (REPO / "out/build/windows-ninja-release-clang/exec/"
             "MilkdropStandalone/bin/Release/MilkdropStandalone.exe").resolve()
 REF_EXE = (REPO / "tools/MilkdropRef/build/Release/MilkdropRef.exe").resolve()
@@ -130,11 +130,11 @@ def refwurzel_bauen(ziel: Path) -> Path:
 
 # --- Grafikkarte und Shader-Stufen (S81) -------------------------------------------------
 # Referenz und Pruefling laufen auf DERSELBEN Karte; jeder Start prueft das an
-# seiner Log-Zeile. Erwartet wird die Kennung aus messlauf.KARTEN — Vorgabe
+# seiner Log-Zeile. Erwartet wird die Kennung aus measurement_run.KARTEN — Vorgabe
 # 4090 (Eintrag dauerhaft gesetzt), `--karte 610m` stellt beide Exes fuer den
 # Lauf um. Die Sonden starten die Referenz ueber ref_starten() und sind damit
 # ebenfalls abgesichert.
-ERWARTETE_KARTE = messlauf.KARTEN["4090"][0]
+ERWARTETE_KARTE = measurement_run.KARTEN["4090"][0]
 MD2_PS = {0: "keine", 2: "ps_2_0", 3: "ps_2_x", 4: "ps_3_0", 5: "ps_4_0"}
 KARTEN_GESEHEN: dict[str, set] = {}   # Werkzeug -> gesehene Adapter (Bericht)
 LETZTE_REF_SHADER: dict | None = None  # Shader-Befund des letzten Referenzlaufs
@@ -164,12 +164,12 @@ def karte_pruefen(wer: str, adapter: str | None) -> None:
 def ref_starten(argumente: list, **kw) -> subprocess.CompletedProcess:
     """MilkdropRef starten (ohne Konsole) und die Karte pruefen. Einzige
     Startstelle der Referenz — der Harness und die Sonden nutzen sie."""
-    messlauf.pruefe_python()
+    measurement_run.pruefe_python()
     kw.setdefault("capture_output", True)
     kw.setdefault("text", True)
     kw.setdefault("encoding", "utf-8")
     kw.setdefault("errors", "replace")
-    proc = messlauf.run([str(REF_EXE)] + [str(a) for a in argumente], **kw)
+    proc = measurement_run.run([str(REF_EXE)] + [str(a) for a in argumente], **kw)
     m = re.search(r"\[MilkdropRef\] Adapter: (.*)", proc.stdout or "")
     karte_pruefen("MilkdropRef", m.group(1) if m else None)
     global LETZTER_REF_ADAPTER
@@ -296,7 +296,7 @@ def run_lumi(milk: Path, frames: int, size: str, out: Path, muster: str,
     # --fps-grenze 60 (S81): der Pruefling ist sonst an den 240-Hz-Schirm
     # gekoppelt — viermal mehr Last ohne Nutzen; das Bild haengt nur an der
     # Bildnummer. Die Referenz taktet ohnehin auf 60 (max_fps_w).
-    proc = messlauf.run(
+    proc = measurement_run.run(
         [str(LUMI_EXE), str(milk), "--auto", "--frames", str(frames),
          "--size", size, "--out", str(out), "--fps-grenze", "60"]
         + extra + saat_args,
@@ -499,13 +499,13 @@ def main() -> int:
                     help="S81: abgebrochenen Lauf mit derselben --out fortsetzen — "
                          "Marken, deren Bilder samt Begleitdatei (gleiche Karte) "
                          "schon da sind, werden uebernommen statt neu gerendert")
-    ap.add_argument("--karte", default="4090", choices=sorted(messlauf.KARTEN),
+    ap.add_argument("--karte", default="4090", choices=sorted(measurement_run.KARTEN),
                     help="S81: Grafikkarte fuer Referenz UND Pruefling (beide "
                          "gleich). 4090 = Vorgabe; 610m bei Bedarf — der Lauf "
                          "stellt beide Exes um und danach zurueck. Auf der 610M "
                          "zeichnet der Kern ps_3_0-Presets nicht (REF-SHADER "
                          "bzw. schwarz)")
-    ap.add_argument("--kerne", default="alle", choices=messlauf.KERNE_WAHL,
+    ap.add_argument("--kerne", default="alle", choices=measurement_run.KERNE_WAHL,
                     help="S82: Referenz UND Pruefling auf einen CCD beschraenken "
                          "(Affinitaet, von den Werkzeugen geerbt). ccd2 = den "
                          "kuehlen CCD nutzen — Windows legt die Last sonst auf "
@@ -540,17 +540,17 @@ def main() -> int:
     # Karte (S81): beide Exes fuer den Lauf auf dieselbe Karte stellen, danach
     # den vorherigen Eintrag wiederherstellen; jeder Start prueft seinen
     # Adapter. Falsche Karte = ganzer Lauf ungueltig → Abbruch statt Zahlen.
-    messlauf.pruefe_python()
+    measurement_run.pruefe_python()
     global ERWARTETE_KARTE
     try:
         out.mkdir(parents=True, exist_ok=True)
         # Je Start eine eigene Datei — nvidia-smi ueberschreibt sonst den Verlauf
         # eines abgebrochenen Laufs, sobald --fortsetzen startet
         protokoll_datei = out / f"gpu_protokoll_{time.strftime('%Y%m%d_%H%M%S')}.csv"
-        with messlauf.karte(args.karte, [REF_EXE, LUMI_EXE]) as kennung, \
-                messlauf.kerne(args.kerne) as kerne_text, \
-                messlauf.wach_halten(), \
-                messlauf.gpu_protokoll(protokoll_datei) as protokoll:
+        with measurement_run.karte(args.karte, [REF_EXE, LUMI_EXE]) as kennung, \
+                measurement_run.kerne(args.kerne) as kerne_text, \
+                measurement_run.wach_halten(), \
+                measurement_run.gpu_protokoll(protokoll_datei) as protokoll:
             ERWARTETE_KARTE = kennung
             print(f"Karte: {args.karte} (Referenz und Pruefling) — Kerne: {kerne_text}"
                   + (f" — GPU-Protokoll: {protokoll_datei.name}" if protokoll else ""),
@@ -568,9 +568,9 @@ def vergleichen(presets: list, marken: list, saaten: list, args, out: Path) -> i
         return 1 if fehler else 0
 
     # --formate (S81): derselbe Vergleich je Format, danach EIN Bericht, der
-    # die Formate nebeneinanderstellt (messlauf.py erklaert die Reihe)
+    # die Formate nebeneinanderstellt (measurement_run.py erklaert die Reihe)
     try:
-        formate = messlauf.formate_aufloesen(args.formate)
+        formate = measurement_run.formate_aufloesen(args.formate)
     except ValueError as e:
         print(f"FEHLER: {e}")
         return 2

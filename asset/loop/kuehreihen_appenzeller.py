@@ -52,7 +52,7 @@ Lesarten der Begleitung (Agenten, wie gelesen genommen):
   Ton wie gedruckt; Takt 124 Schlussakkord D4 G4 H4 (E4 knapp).
 - Takt 102: F♮ in Gitarre und rechter Hand (G7); Takte 103–106 Gitarre Cis5.
 
-Tempo: die Ausgabe nennt keine Zahl; `make_ganze_stuecke.py` (`KUEH_TEMPO`).
+Tempo: die Ausgabe nennt keine Zahl; `make_whole_pieces.py` (`KUEH_TEMPO`).
 """
 
 TAKTE = {1: {'quelle': 'S27-1-1',

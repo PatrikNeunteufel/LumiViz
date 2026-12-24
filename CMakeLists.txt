@@ -83,7 +83,7 @@ if(TARGET LumiViz AND EXISTS "${_lumi_asset_liste}")
         COMMAND ${CMAKE_COMMAND}
                 "-DLUMI_ASSET_QUELLE=${CMAKE_CURRENT_LIST_DIR}/asset"
                 "-DLUMI_ASSET_ZIEL=$<TARGET_FILE_DIR:LumiViz>"
-                -P "${CMAKE_CURRENT_LIST_DIR}/asset/AssetAbgleich.cmake"
+                -P "${CMAKE_CURRENT_LIST_DIR}/asset/AssetSync.cmake"
         COMMENT "[Asset] asset/Asset.cmake -> $<TARGET_FILE_DIR:LumiViz>"
         VERBATIM)
     add_dependencies(LumiViz LumiViz_Assets)
@@ -173,7 +173,7 @@ endif()
 # Scheitert das Anlegen, warnt das Skript und der Bau laeuft weiter.
 # ------------------------------------------------------------------------------
 
-set(_lumi_testing_lnk "${CMAKE_CURRENT_LIST_DIR}/tools/sichttest/TestingVerknuepfung.ps1")
+set(_lumi_testing_lnk "${CMAKE_CURRENT_LIST_DIR}/tools/sichttest/TestingShortcut.ps1")
 
 if(WIN32 AND TARGET LumiViz AND EXISTS "${_lumi_testing_lnk}")
     add_custom_command(TARGET LumiViz POST_BUILD

@@ -29,14 +29,14 @@ for _stream in (sys.stdout, sys.stderr):
 ROOT = Path(__file__).parent
 # Gemeinsame Bausteine (S81): Start ohne Konsolenfenster
 sys.path.insert(0, str(ROOT.parent))
-import messlauf  # noqa: E402
+import measurement_run  # noqa: E402
 EXE = (ROOT / "../../../out/build/windows-ninja-release-clang/exec/AvsStandalone/"
        "bin/Release/AvsStandalone.exe").resolve()
 
 
 def dump_chain(avs: Path) -> dict:
     """Ein Preset laden, [Chain]-JSON aus stdout extrahieren."""
-    proc = messlauf.run(
+    proc = measurement_run.run(
         [str(EXE), str(avs), "--dump", "--auto", "--frames", "2",
          "--size", "320x240"],
         capture_output=True, text=True, encoding="utf-8", errors="replace",

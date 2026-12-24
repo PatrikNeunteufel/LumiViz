@@ -2,8 +2,8 @@
 GS11 a). Quelle: Durand & Fils 1904, Plate D. & F. 6428 (spaeterer Abzug Durand & Cie), Scan archive.org
 `impromptupourlah01faur`, abgelegt unter `…\\cmake\\quellen\\ganze-stuecke\\` (SHA256SUMS). Gemeinfrei.
 
-Gelesen nach GS11 a: Notenerkennung mit Audiveris 5.11.0 (`musicxml_takte.py`), Takt fuer Takt am Scan berichtigt und
-mit der Rueckprojektion `pruefbild_takte.py` gegen das Notenbild geprueft (Abgleich Lage fuer Lage mit den erkannten
+Gelesen nach GS11 a: Notenerkennung mit Audiveris 5.11.0 (`musicxml_bars.py`), Takt fuer Takt am Scan berichtigt und
+mit der Rueckprojektion `check_image_bars.py` gegen das Notenbild geprueft (Abgleich Lage fuer Lage mit den erkannten
 Koepfen). **Stand: das ganze Stueck, Seiten 1–13 (Takte 1–207), gelesen und geprueft (Seiten 4–10 in S256, 11–13 in
 S257).** Ab Seite 5 zaehlt die Erkennung drei Stummel-Takte in den Kadenzlaeufen mit: echter Takt n = Takt n + 3 der
 Erkennung ab Takt 92 (die Rueckprojektion ueberspringt die Stummel selbst). Ab Takt 186 (Molto slargando) steht das

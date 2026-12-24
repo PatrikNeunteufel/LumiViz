@@ -41,7 +41,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
-from make_raster_avs import SIG, superscope_entry   # noqa: E402
+from make_grid_avs import SIG, superscope_entry   # noqa: E402
 
 # Je Eintrag: (Vorbereitung, Ergebnis-Ausdruck, Normierung auf 0..1, Bemerkung)
 # `i` laeuft 0..1 ueber die Punkte. `t` ist das Argument, `r` das Ergebnis.

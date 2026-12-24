@@ -50,7 +50,7 @@ ABSTAENDE = {t["name"]: t["steps"]
              for t in json.loads((ORDNER / "types.json").read_text(encoding="utf-8"))["types"]}
 # gerechnete Griffbilder: diese Arten (S-T4 a; von Claude gewaehlt — die gaengigen bis zu vier Toenen)
 GERECHNET_ARTEN = ["major", "minor", "7", "maj7", "m7", "sus2", "sus4", "dim", "aug", "m7b5", "6", "m6", "add9"]
-# Stimmungen ohne Quelle (die mitgelieferten Instrumente, `make_saiten_instrumente.py`)
+# Stimmungen ohne Quelle (die mitgelieferten Instrumente, `make_string_instruments.py`)
 GERECHNET_STIMMUNGEN = {
     "drop_d": [38, 45, 50, 55, 59, 64],
     "bass": [28, 33, 38, 43],

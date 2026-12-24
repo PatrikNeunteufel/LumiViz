@@ -4,7 +4,7 @@
 #
 # HIER wird eingetragen, was LumiViz mitliefert. Sonst nirgends: das
 # CMakeLists.txt im Projekt-Root bindet diese Liste nur ein, und
-# asset/AssetAbgleich.cmake fuehrt sie bei jedem Bau von LumiViz aus.
+# asset/AssetSync.cmake fuehrt sie bei jedem Bau von LumiViz aus.
 # Steuerdokument: projects/apps/LumiViz/docs/core-services/Datenablage_Konzept.md
 # (Entscheide Patrik S114: D2 a, D3 a, D4 a, D10 c).
 #
@@ -52,7 +52,7 @@ lumi_asset(composer         OHNE "README.md")
 # (instrument_bodies/*.lvinstbody — die App liest nur Koerper, nie Bauplaene; BM5 a, S148), die Beispiel-Loops.
 # Nicht: make_*.py, README.md und Arbeitsdateien im Ordner (test.lvloop,
 # DDdemo.lvloop, ...) — ein Beispiel heisst <name>_demo.lvloop oder liegt unter
-# genres/; unter vergleich/ die Vergleiche alt gegen neu (S133, make_saiten_loops.py); unter modelled_instruments/ die
+# genres/; unter vergleich/ die Vergleiche alt gegen neu (S133, make_string_loops.py); unter modelled_instruments/ die
 # Loops der Instrumente mit Kern (S182, IL1 a–IL3 a: je Instrument ein Loop der Nuancen, das Ensemble, die Beispiele je
 # Klasse), unter modelled_instruments/full/ ganze Stuecke (nocturne_demo). Die Samples unter samples/ sind die eine Ausnahme von „nur eigene
 # Werke": fremde Aufnahmen unter CC BY 3.0, CC BY 4.0 und CC0 (Entscheid 2 a, Patrik S123) — ihre

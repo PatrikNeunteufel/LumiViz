@@ -1,3 +1,39 @@
+asset/AssetAbgleich.cmake asset/AssetSync.cmake
+asset/calibration/avs/make_listenprobe_avs.py asset/calibration/avs/make_listprobe_avs.py
+asset/calibration/avs/make_raster_avs.py asset/calibration/avs/make_grid_avs.py
+asset/calibration/avs/sonden/make_div_sonde.py asset/calibration/avs/sonden/make_div_probe.py
+asset/calibration/fields/make_testvideo.py asset/calibration/fields/make_test_video.py
+asset/calibration/messlauf.py asset/calibration/measurement_run.py
+asset/calibration/milkdrop/comp_quellen.py asset/calibration/milkdrop/comp_sources.py
+asset/calibration/milkdrop/drift/drift_sonde.py asset/calibration/milkdrop/drift/drift_probe.py
+asset/calibration/milkdrop/gitter/gitter_sonde.py asset/calibration/milkdrop/gitter/lattice_probe.py
+asset/calibration/milkdrop/spektrum_wave.py asset/calibration/milkdrop/spectrum_wave.py
+asset/calibration/milkdrop/ysonde/ysonde_auswerten.py asset/calibration/milkdrop/ysonde/yprobe_evaluate.py
+asset/loop/ganzes_stueck.py asset/loop/whole_piece.py
+asset/loop/instrument_bodies/maesstro_ablesen.py asset/loop/instrument_bodies/maesstro_read_off.py
+asset/loop/instrument_bodies/make_cembalo.py asset/loop/instrument_bodies/make_harpsichord.py
+asset/loop/instrument_bodies/make_gitarre.py asset/loop/instrument_bodies/make_guitar.py
+asset/loop/instrument_bodies/make_harfe.py asset/loop/instrument_bodies/make_harp.py
+asset/loop/instrument_bodies/make_laute.py asset/loop/instrument_bodies/make_lute.py
+asset/loop/instrument_katalog.py asset/loop/instrument_catalog.py
+asset/loop/instrument_pegel.py asset/loop/instrument_levels.py
+asset/loop/loop_lautstaerke.py asset/loop/loop_volume.py
+asset/loop/make_blech_loops.py asset/loop/make_brass_loops.py
+asset/loop/make_fluegel_loops.py asset/loop/make_grand_piano_loops.py
+asset/loop/make_ganze_stuecke.py asset/loop/make_whole_pieces.py
+asset/loop/make_klasse1_loops.py asset/loop/make_family1_loops.py
+asset/loop/make_membran_loops.py asset/loop/make_membrane_loops.py
+asset/loop/make_saiten_instrumente.py asset/loop/make_string_instruments.py
+asset/loop/make_saiten_loops.py asset/loop/make_string_loops.py
+asset/loop/make_spielweisen_loops.py asset/loop/make_articulation_loops.py
+asset/loop/make_spuren_loops.py asset/loop/make_lane_loops.py
+asset/loop/make_stab_loops.py asset/loop/make_tonebar_loops.py
+asset/loop/make_zungen_loops.py asset/loop/make_reed_loops.py
+asset/loop/make_zupf_loops.py asset/loop/make_pluck_loops.py
+asset/loop/midi_takte.py asset/loop/midi_bars.py
+asset/loop/musicxml_takte.py asset/loop/musicxml_bars.py
+asset/loop/proben/make_gitarren_proben.py asset/loop/proben/make_guitar_probes.py
+asset/loop/pruefbild_takte.py asset/loop/check_image_bars.py
 projects/apps/LumiViz/include/UI/PresetListen.hpp projects/apps/LumiViz/include/UI/PresetLists.hpp
 projects/apps/LumiViz/include/UI/PresetSpeichern.hpp projects/apps/LumiViz/include/UI/PresetSaving.hpp
 projects/apps/LumiViz/include/UI/StartDatei.hpp projects/apps/LumiViz/include/UI/StartupFile.hpp
@@ -600,6 +636,13 @@ projects/libs/InstrumentModels/src/zupf/UmlaufTafel.cpp projects/libs/Instrument
 projects/libs/InstrumentModels/src/zupf/Vorgaben.cpp projects/libs/InstrumentModels/src/pluck/Defaults.cpp
 projects/libs/InstrumentModels/src/zupf/Zupf.cpp projects/libs/InstrumentModels/src/pluck/Pluck.cpp
 projects/libs/InstrumentModels/src/zupf/ZupfKern.cpp projects/libs/InstrumentModels/src/pluck/PluckCore.cpp
+tools/archiv_index.py tools/archive_index.py
+tools/bau_clang.bat tools/build_clang.bat
+tools/hoerproben_umzug_s182.py tools/listening_samples_move_s182.py
+tools/hoertest/ic_nachregeln.py tools/hoertest/ic_readjust.py
+tools/ic_doku_umzug_s182.py tools/ic_docs_move_s182.py
+tools/quellen_umzug_s182.py tools/sources_move_s182.py
+tools/sichttest/TestingVerknuepfung.ps1 tools/sichttest/TestingShortcut.ps1
 "CoverLader" "CoverLader"
 "abklingHoch" "abklingHoch"
 "abklingS" "abklingS"
@@ -8978,6 +9021,7 @@ ganze whole!
 ganzeBohrung wholeBore
 ganzeStueckeRechnen computeWholePieces
 ganzerTon wholeTone
+ganzes_stueck whole_piece
 ganzzahl integer
 garnT60S yarnT60S
 gaussAufStrecke gaussOnStretch
@@ -9839,6 +9883,8 @@ instrumentVon instrumentOf
 instrumentVorgabe instrumentDefault
 instrumentVorher instrumentBefore
 instrumentVorhoerenVerlangt instrumentPreviewRequested
+instrument_katalog instrument_catalog
+instrument_pegel instrument_levels
 instrumente instruments
 integralEinsDurchD integralOneOverD
 integrationsPunkte integrationPoints
@@ -12022,6 +12068,7 @@ loopStelleMs loopPositionMs
 loopStellenMs loopPositionsMs
 loopTitel loopTitle
 loopZiel loopTarget
+loop_lautstaerke loop_volume
 loopsDerWerte loopsOfValues
 loopsMitKit loopsWithKit
 losTakt releaseTick
@@ -13219,6 +13266,11 @@ m_zweite m_second
 m_zweiteMs m_secondMs
 m_zweiter m_second
 magnetisch magnetic
+make_fluegel_loops make_grand_piano_loops
+make_membran_loops make_membrane_loops
+make_raster_avs make_grid_avs
+make_saiten_instrumente make_string_instruments
+make_spielweisen_loops make_articulation_loops
 malText timesText
 maleBei paintAt
 maleReihen paintRows
@@ -18105,6 +18157,16 @@ zylinderRadiusM cylinderRadiusM
 zylinderSpitzeHz cylinderPeakHz
 zylinderZc cylinderZc
 zzAktiv zzActive
+[asset/calibration/avs/analyse_colormap.py]
+messlauf measurement_run
+[asset/calibration/avs/compare_avsref.py]
+messlauf measurement_run
+[asset/calibration/avs/freeze_lvfx_twins.py]
+messlauf measurement_run
+[asset/calibration/milkdrop/*]
+messlauf measurement_run
+[asset/calibration/sichttest/sichttest_auto.py]
+messlauf measurement_run
 [projects/*]
 Zufall Random!
 abdruck fingerprint

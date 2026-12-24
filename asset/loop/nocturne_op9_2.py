@@ -1,7 +1,7 @@
 """Nocturne Op. 9 Nr. 2 (Chopin) als Daten — von Hand uebertragen aus der Gesamtausgabe Breitkopf & Haertel 1880
 (Bargiel, *Friedrich Chopin's Werke* Band IV, Plate C. IV. 2; IMSLP #113996), Takt fuer Takt mit Zoom an jeder
 unsicheren Stelle, gegen die Erstausgabe Kistner 1833 (Plate 995; IMSLP #86550) geprueft (31d-9, 9.4, TR1 a,
-S157–S158). Beide Ausgaben gemeinfrei. `make_fluegel_loops.py` macht daraus `modelled_instruments/full/nocturne_demo.lvloop` (seit S182 unter full/).
+S157–S158). Beide Ausgaben gemeinfrei. `make_grand_piano_loops.py` macht daraus `modelled_instruments/full/nocturne_demo.lvloop` (seit S182 unter full/).
 
 Einheiten: Schritte zu je einer Zweiunddreissigstel; ein 12/8-Takt hat 48 Schritte (Achtel = 4).
 Je Takt: `rh`, `lh` = Liste (Anfang, Dauer, [Tonnamen klingend, mit Vorzeichen], optional ">" fuer einen Akzent);
@@ -545,7 +545,7 @@ TAKTE[34] = dict(
 
 # --- Agogik (SPT-6b, S267): Faktoren zum Grundtempo ♪ = 132 (AG3 a), gemessen nach AG6 a an Cortot 1930, Godowsky 1913,
 # Moiseiwitsch, Bericht 53 (docs/modellierung/hammer-saite/recherche/2026-12-12_S267_agogik_ganze_stuecke_werkbank.md); Mittel ueber die Strecke gegen dieselbe Strecke in Nachbartakten, Median, Rampe mit q = 3 gleicher
-# Dauer. (Anfang, Faktor) ein Sprung, (Anfang, Faktor, q) eine Rampe vom Punkt davor bis hier (`ganzes_stueck.py`).
+# Dauer. (Anfang, Faktor) ein Sprung, (Anfang, Faktor, q) eine Rampe vom Punkt davor bis hier (`whole_piece.py`).
 # Takt 10 poco ritard.: Mittel 0,929 -> Ende 0,854; Takt 12 2. Haelfte poco rallent.: 0,725 -> 0,342; Takt 20 2. Haelfte
 # poco rall.: 0,815 -> 0,597; jeweils Tempo I danach. Takt 26 poco rubato: nicht in der Spur (TP1-7 a).
 TAKTE[10]["agogik"] = [(0, 1.0)]

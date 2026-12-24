@@ -115,7 +115,7 @@ def solo_stages(data, root_mode, top, out, raster=b""):
     Liste bleiben in IHRER Liste (mit deren Praefix) — sonst misst man den
     Wechsel des Blend-Kontexts mit statt des Knotens.
 
-    `raster` (Rohbytes der Entries aus make_raster_avs.py) liefert die Quelle.
+    `raster` (Rohbytes der Entries aus make_grid_avs.py) liefert die Quelle.
     Ohne sie ist ein Transform-Knoten nicht messbar: auf der schwarzen
     Startflaeche liefern beide Renderer schwarz, und der Vergleich meldet
     0,000 — was nur „nichts zu sehen" heisst, nicht „geprueft". Beim

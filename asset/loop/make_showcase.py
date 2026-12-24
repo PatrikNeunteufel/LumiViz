@@ -4,7 +4,7 @@ mitgelieferten Samples (`lib:`), die neuen Drums (Wunsch Patrik S123).
     python asset/loop/make_showcase.py
 
 Schreibt nach `asset/loop/genres/*.lvloop` (zehn Loops; Brush Swing seit S124, Stufe 21d) — dort prueft der Test jede Datei
-von selbst mit. Danach `python asset/loop/instrument_katalog.py`: die Genres der Instrumente
+von selbst mit. Danach `python asset/loop/instrument_catalog.py`: die Genres der Instrumente
 werden aus den Loops gezaehlt. Kein Zufall: zwei Laeufe ergeben dieselben Dateien.
 
 Alles nach Rechnung gesetzt, nicht nach Gehoer — ob es so klingt, muss ein Mensch hoeren.
@@ -304,7 +304,7 @@ def main():
         takte = max(c["start"] + 4 * c["repeat"] for k in loop["channels"] for c in k["clips"])
         print(f"{name}.lvloop: {len(loop['patterns'])} Muster, {takte} Takte")
     # die Genres der Instrumente werden aus den Loops gezaehlt
-    from instrument_katalog import main as katalog
+    from instrument_catalog import main as katalog
     katalog()
 
 

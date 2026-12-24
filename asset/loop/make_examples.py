@@ -13,7 +13,7 @@ Skript.
 Die Einstellungen sind nach Rechnung gesetzt, nicht nach Gehoer.
 
 **Seit S133 (Stufe 23g):** die Overdrive Guitar schreibt dieses Skript als Classic —
-danach `make_saiten_instrumente.py` laufen lassen, das sie auf die Saiten umstellt.
+danach `make_string_instruments.py` laufen lassen, das sie auf die Saiten umstellt.
 """
 
 import json
@@ -339,7 +339,7 @@ def main():
     # erst die Loops: die Genres eines Instruments werden aus ihnen gezaehlt
     for name, bau in LOOPS.items():
         (HIER / (name + ".lvloop")).write_text(als_text(bau()), encoding="utf-8", newline="\n")
-    from instrument_katalog import ergaenze, genres_aus_loops
+    from instrument_catalog import ergaenze, genres_aus_loops
     genres = genres_aus_loops()
     for name, daten in INSTRUMENTE.items():
         (HIER / "instruments" / (name + ".lvinst")).write_text(als_text(ergaenze(name, daten, genres)),

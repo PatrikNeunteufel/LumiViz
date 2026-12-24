@@ -1,7 +1,7 @@
 """Chopin, Nocturne cis-Moll (Lento con gran espressione, op. posth., KK IVa/16, Brown 49) als Daten — uebertragen aus
 der Ausgabe Benicke, Leipzig 1875 (IMSLP #1005676, S. 9–11 der Ausgabe; gemeinfrei). Gelesen Takt fuer Takt am
 Seitenbild in der Hauptsitzung (BA2 a, S268), die Koepfe der Notenerkennung (Audiveris 5.11.0) als Lesehilfe, danach
-mit `pruefbild_takte.py` Lage fuer Lage gegen die Erkennung abgeglichen (Abweichungen nur an Vorschlaegen, an 8va
+mit `check_image_bars.py` Lage fuer Lage gegen die Erkennung abgeglichen (Abweichungen nur an Vorschlaegen, an 8va
 und an gebundenen Koepfen, die die Erkennung zaehlt). Eine zweite Ausgabe liegt nicht vor.
 
 Einheiten: Schritte zu je einem Sechzehntel; ein 4/4-Takt hat 16 Schritte, die Takte 33–43 stehen im 3/4 (12 Schritte,

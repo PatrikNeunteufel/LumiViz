@@ -54,7 +54,7 @@ import lvfx_lib as L
 TESTBILD_B64 = base64.b64encode((Path(__file__).parent / "testbild.png")
                                 .read_bytes()).decode("ascii")
 
-# Die Test-Videos (make_testvideo.py). Der AVI-Knoten laedt ueber Video for
+# Die Test-Videos (make_test_video.py). Der AVI-Knoten laedt ueber Video for
 # Windows von der Platte, nicht eingebettet.
 #
 # BLANKER NAME, kein absoluter Pfad (S73): `loadChainFile` ruft seit S73 auch

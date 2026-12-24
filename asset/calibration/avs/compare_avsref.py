@@ -24,7 +24,7 @@ Hinweise:
   Render-Scale-Divisor, deshalb bleibt AvsStandalone hier bei `--render-scale`
   1 (Vorgabe). Den Divisor der App (Werkzeug-Wegleitung, Falle 2.2) gibt es
   im Original nicht — mit ihm verglichen hiesse Aepfel mit Birnen.
-- Werkzeuge starten ohne Konsolenfenster (S81, `../messlauf.py`).
+- Werkzeuge starten ohne Konsolenfenster (S81, `../measurement_run.py`).
 """
 import argparse
 import hashlib
@@ -48,7 +48,7 @@ ROOT = Path(__file__).parent
 # Gemeinsame Bausteine (S81): Start ohne Konsolenfenster, Formate. Wer dieses
 # Modul als `ca` importiert, startet ueber `ca.messlauf.run` ebenso.
 sys.path.insert(0, str(ROOT.parent))
-import messlauf  # noqa: E402
+import measurement_run  # noqa: E402
 LUMI_EXE = (ROOT / "../../../out/build/windows-ninja-release-clang/exec/"
             "AvsStandalone/bin/Release/AvsStandalone.exe").resolve()
 REF_EXE = (ROOT / "../../../tools/AvsRef/build/Release/AvsRef.exe").resolve()
@@ -117,7 +117,7 @@ def run_ref(avs: Path, frames: int, size: str, out: Path, beat_period: int = 0,
         extra += ["--tick-hz", str(tick_hz)]
     if ape_dir and Path(ape_dir).is_dir():
         extra += ["--ape-dir", str(ape_dir)]
-    proc = messlauf.run(
+    proc = measurement_run.run(
         [str(REF_EXE), str(avs), "--frames", str(frames), "--size", size,
          "--out", str(out)] + extra,
         capture_output=True, text=True, encoding="utf-8", errors="replace",
@@ -145,7 +145,7 @@ def run_lumi_dir(ordner: Path, frames: int, size: str, out: Path,
     env["QT_ENABLE_HIGHDPI_SCALING"] = "0"
     extra = ["--beat-period", str(beat_period)] if beat_period > 0 else []
     out.mkdir(parents=True, exist_ok=True)
-    proc = messlauf.run(
+    proc = measurement_run.run(
         [str(LUMI_EXE), str(ordner), "--auto", "--frames", str(frames),
          "--size", size, "--out", str(out)] + extra,
         capture_output=True, text=True, encoding="utf-8", errors="replace",
@@ -182,7 +182,7 @@ def run_lumi(avs: Path, frames: int, size: str, out: Path, beat_period: int = 0,
     if muster != "klassisch":
         extra += ["--audio-muster", muster]
     extra += list(extra_args or [])
-    proc = messlauf.run(
+    proc = measurement_run.run(
         [str(LUMI_EXE), str(avs), "--auto", "--frames", str(frames),
          "--size", size, "--out", str(out)] + extra,
         capture_output=True, text=True, encoding="utf-8", errors="replace",
@@ -294,9 +294,9 @@ def main() -> int:
         return 1 if failures else 0
 
     # --formate (S81): derselbe Vergleich je Format, danach EIN Bericht, der
-    # die Formate nebeneinanderstellt (messlauf.py erklaert die Reihe)
+    # die Formate nebeneinanderstellt (measurement_run.py erklaert die Reihe)
     try:
-        formate = messlauf.formate_aufloesen(args.formate)
+        formate = measurement_run.formate_aufloesen(args.formate)
     except ValueError as e:
         print(f"FEHLER: {e}")
         return 2

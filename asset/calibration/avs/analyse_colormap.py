@@ -23,7 +23,7 @@ for _stream in (sys.stdout, sys.stderr):
 ROOT = Path(__file__).parent
 # Gemeinsame Bausteine (S81): Start ohne Konsolenfenster
 sys.path.insert(0, str(ROOT.parent))
-import messlauf  # noqa: E402
+import measurement_run  # noqa: E402
 PROBES = ROOT / "colormap_probe"
 OUT = (ROOT / "../../../out/colormap_probe").resolve()
 LUMI_EXE = (ROOT / "../../../out/build/windows-ninja-release-clang/exec/"
@@ -46,7 +46,7 @@ KEYS = {
 def render_ref(name: str) -> np.ndarray:
     out = OUT / "ref"
     out.mkdir(parents=True, exist_ok=True)
-    messlauf.run([str(REF_EXE), str(PROBES / f"{name}.avs"), "--frames", str(FRAMES),
+    measurement_run.run([str(REF_EXE), str(PROBES / f"{name}.avs"), "--frames", str(FRAMES),
                   "--size", SIZE, "--out", str(out), "--ape-dir", str(APE_DIR)],
                  capture_output=True, text=True, timeout=300, check=True)
     return np.asarray(Image.open(out / f"{name}_avs_f{FRAMES:04d}_ref.bmp")
@@ -56,7 +56,7 @@ def render_ref(name: str) -> np.ndarray:
 def render_lumi(name: str) -> np.ndarray:
     out = OUT / "lumi"
     out.mkdir(parents=True, exist_ok=True)
-    messlauf.run([str(LUMI_EXE), str(PROBES / f"{name}.avs"), "--auto",
+    measurement_run.run([str(LUMI_EXE), str(PROBES / f"{name}.avs"), "--auto",
                   "--frames", str(FRAMES), "--size", SIZE, "--out", str(out)],
                  capture_output=True, text=True, timeout=300, check=True)
     png = next(out.glob(f"{name}_avs*.png"))

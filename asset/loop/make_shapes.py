@@ -136,7 +136,7 @@ INSTRUMENTE = {
 }
 
 def main():
-    from instrument_katalog import ergaenze, genres_aus_loops
+    from instrument_catalog import ergaenze, genres_aus_loops
     genres = genres_aus_loops()
     for name, daten in INSTRUMENTE.items():
         (HIER / "instruments" / (name + ".lvinst")).write_text(als_text(ergaenze(name, daten, genres)),

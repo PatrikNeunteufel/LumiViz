@@ -1,8 +1,8 @@
 """Die Loops der Instrumente mit Kern (S182; Entscheide Patrik IL1 a, IL2 a, IL3 a).
 
     python asset/loop/make_modelled_loops.py [--wurzel <kopie von asset/loop>]
-    python asset/loop/instrument_pegel.py --loops [--wurzel <kopie>]
-    python asset/loop/instrument_katalog.py
+    python asset/loop/instrument_levels.py --loops [--wurzel <kopie>]
+    python asset/loop/instrument_catalog.py
 
 Schreibt unter `asset/loop/modelled_instruments/`:
 
@@ -33,10 +33,10 @@ Schreibt unter `asset/loop/modelled_instruments/`:
   Noten darauf (die Luecke der Posaune 35–40, am Alphorn die Naturtoene 2–18, BF2 a).
   Die Loops der Nuancen tragen kein Genre (sie zaehlen im Katalog nicht).
 - **das Ensemble** `modelled_ensemble.lvloop` (IL1 a): acht Takte, 100 bpm, Am – F – C – G zweimal; die Instrumente bis
-  34i zusammen (die Zungen aus 34j spielen in `free_reeds_demo`), die Trommeln ueber das Kit `modelled_drums` (Rollen wie `make_membran_loops.py`), Genre *Fusion*.
+  34i zusammen (die Zungen aus 34j spielen in `free_reeds_demo`), die Trommeln ueber das Kit `modelled_drums` (Rollen wie `make_membrane_loops.py`), Genre *Fusion*.
 
 Die Beispiele je Klasse (`grand_piano_demo`, `bars_demo`, `membrane_demo`, `keys_demo`, `free_reeds_demo`,
-`plucked_strings_demo` aus `make_zupf_loops.py`) und das ganze Stueck
+`plucked_strings_demo` aus `make_pluck_loops.py`) und das ganze Stueck
 `full/nocturne_demo` schreiben ihre eigenen Skripte in denselben Ordner. Der Umfang jedes Instruments kommt aus seiner
 Datei (`coreParams` `noteMin`/`noteMax`), nicht aus einer Liste hier. Die Lautstaerken der Muster sind fuer den Pegel
 der Instrumente auf dem Bezug gesetzt (`instrument_pegel.PEGEL`: alt = neu); die Lautstaerke jedes Loops kommt aus der
@@ -49,9 +49,9 @@ import argparse
 import json
 from pathlib import Path
 
-from loop_lautstaerke import laut
+from loop_volume import laut
 from make_examples import TAKT, als_text, loop
-from make_membran_loops import kit_rollen, spur, zeile
+from make_membrane_loops import kit_rollen, spur, zeile
 
 HIER = Path(__file__).resolve().parent
 

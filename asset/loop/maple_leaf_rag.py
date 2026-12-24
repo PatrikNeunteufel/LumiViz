@@ -1,7 +1,7 @@
 """Maple Leaf Rag (Scott Joplin, 1899) als Daten (Teilplan GS-3, S255; Spielweisen_Konzept §5, GS1 a, GS6 a).
 
 Tonhoehen und Dauern aus dem Mutopia-Satz (piece-info 23, „Public Domain“, Quelle „Reproduction of original edition
-(1899)“, Chris Sawer 2011), gelesen aus dessen MIDI mit `midi_takte.py <maple.mid> 4 0.5` (Wiederholungen ausgeschrieben:
+(1899)“, Chris Sawer 2011), gelesen aus dessen MIDI mit `midi_bars.py <maple.mid> 4 0.5` (Wiederholungen ausgeschrieben:
 A A B B A C C D D). Abgelegt unter `…\\cmake\\quellen\\ganze-stuecke\\` (SHA256SUMS). Takt fuer Takt gegen die
 Erstausgabe (John Stark & Son, Sedalia 1899, IMSLP #270188, ebenda) geprueft in S261: Tonhoehen und Dauern stimmen,
 abweichend nur die Schreibweise (Ces, Fes im Druck; Befund GS-3 im Konzept). Dynamik (`dyn`) aus der Erstausgabe:

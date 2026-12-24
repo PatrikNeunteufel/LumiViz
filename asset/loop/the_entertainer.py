@@ -1,7 +1,7 @@
 """The Entertainer (Scott Joplin, 1902) als Daten (Teilplan GS-3, S255; Spielweisen_Konzept §5, GS1 b, GS6 a).
 
 Tonhoehen und Dauern aus dem Mutopia-Satz (piece-info 263, „Public Domain“, Quelle „Reproduction of original edition
-(1902)“), gelesen aus dessen MIDI mit `midi_takte.py <entertainer.mid> 4` (Wiederholungen ausgeschrieben). Abgelegt
+(1902)“), gelesen aus dessen MIDI mit `midi_bars.py <entertainer.mid> 4` (Wiederholungen ausgeschrieben). Abgelegt
 unter `…\\cmake\\quellen\\ganze-stuecke\\` (SHA256SUMS). Der Erstdruck (John Stark & Son 1902, IMSLP #02607, ebenda)
 hat **keinen Auftakt**: das Intro beginnt mit einem vollen 2/4-Takt (S261, Befund GS-3; bis S260 war das MIDI mit
 einem Auftakt von einem Viertel gelesen, alle Taktstriche lagen ein Viertel daneben — dieselben 2621 Noten, neu
