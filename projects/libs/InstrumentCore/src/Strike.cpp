@@ -1,6 +1,6 @@
 /**
- * @file Anschlag.cpp
- * @brief InstrumentCore: die Anschlagstufe (bis S174 `src/loop/HammerSaite.cpp` der App, wortgleich)
+ * @file Strike.cpp
+ * @brief InstrumentCore: the velocity level (until S174 `src/loop/HammerString.cpp` of the app, verbatim)
  */
 #include "InstrumentCore/Strike.hpp"
 
@@ -28,4 +28,4 @@ double velocityRemainder(double loudness, int velocityLevel)
     return loudness / velocityFactor(velocityLevel);
 }
 
-}  // namespace lumi::kern
+}  // namespace lumi::core_models

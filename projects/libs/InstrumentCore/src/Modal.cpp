@@ -1,7 +1,7 @@
 /**
  * @file Modal.cpp
- * @brief InstrumentCore: der modale Kern und der Stoss (Rechnung wie in `HammerTon.cpp` der App; aus IC
- *        `rechnung/gemeinsam/Modal.cpp` `bb7e6d6`, nur der Namensraum geaendert)
+ * @brief InstrumentCore: the modal core and the impulse (calculation as in `HammerTone.cpp` of the app; from IC
+ *        `rechnung/gemeinsam/Modal.cpp` `bb7e6d6`, only the namespace changed)
  */
 #include "InstrumentCore/Modal.hpp"
 
@@ -113,7 +113,7 @@ std::vector<double> impulseResponse(const std::vector<Mode>& modes, double rate,
     for (const Mode& m : modes)
     {
         const Complex pol = std::exp(m.lambda / rate);
-        Complex z = pol * m.input;  // ein Stoss von 1 N·s im Takt 0, sichtbar ab Takt 1
+        Complex z = pol * m.input;  // an impulse of 1 N·s at sample 0, visible from sample 1 on
         for (std::int64_t i = 1; i < frames; ++i)
         {
             h[static_cast<std::size_t>(i)] += (m.out * z).imag();
@@ -231,4 +231,4 @@ ImpulseMeasurement applyImpulse(ModalBank& bank, const ImpulseExciter& a, double
     return measurement;
 }
 
-}  // namespace lumi::kern
+}  // namespace lumi::core_models

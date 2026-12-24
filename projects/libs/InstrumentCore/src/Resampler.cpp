@@ -1,6 +1,6 @@
 /**
- * @file Umsetzer.cpp
- * @brief InstrumentCore: die Umsetzung der Abtastrate (siehe Kopf)
+ * @file Resampler.cpp
+ * @brief InstrumentCore: the sample rate conversion (see header)
  */
 #include "InstrumentCore/Resampler.hpp"
 
@@ -22,15 +22,15 @@ namespace
 constexpr double kPi = std::numbers::pi;
 constexpr double kAttenuationDb = 130.0;
 
-/// Die Faktoren je Phase: `phasen` Zeilen zu `breite` Werten; die Zeile zu Phase p gehoert zur Stelle p / phasen nach einem
-/// Eingangswert i und reicht ueber die Eingangswerte i − halb + 1 … i + halb.
+/// The factors per phase: `phases` rows of `width` values; the row for phase p belongs to the position p / phases after an
+/// input value i and spans the input values i − half + 1 … i + half.
 struct Factors
 {
     std::size_t phases = 1, width = 0, half = 0;
     std::vector<double> h;
 };
 
-/// Die modifizierte Besselfunktion I₀ (Reihe).
+/// The modified Bessel function I₀ (series).
 double i0(double x)
 {
     double s = 1.0, g = 1.0;
@@ -54,7 +54,7 @@ std::shared_ptr<const Factors> factorsFor(int fromRate, int toRate)
     }
     const double f = 0.5 * std::min(fromRate, toRate);
     const double passband = std::min(20000.0, 0.907 * f);
-    const double limit = (passband + f) / fromRate;  // die Mitte in Halben der Eingangsrate: 2 f_c / vonRate
+    const double limit = (passband + f) / fromRate;  // the center in halves of the input rate: 2 f_c / fromRate
     const double widthRad = 2.0 * kPi * (f - passband) / fromRate;
     const double halfValues = 0.5 * (kAttenuationDb - 7.95) / (2.285 * widthRad);
     const double beta = 0.1102 * (kAttenuationDb - 8.7);
@@ -67,7 +67,7 @@ std::shared_ptr<const Factors> factorsFor(int fromRate, int toRate)
     for (std::size_t p = 0; p < k->phases; ++p)
         for (std::size_t j = 0; j < k->width; ++j)
         {
-            // Abstand der Stelle vom Eingangswert i − halb + 1 + j
+            // distance of the position from the input value i − half + 1 + j
             const double x = static_cast<double>(p) / static_cast<double>(k->phases) + static_cast<double>(k->half) - 1.0 - static_cast<double>(j);
             const double u = x / halfValues;
             if (std::abs(u) >= 1.0) continue;
@@ -102,7 +102,7 @@ std::vector<float> resample(std::span<const float> tone, int channels, int fromR
     {
         const std::size_t position = m * step, i = position / f->phases, p = position % f->phases;
         const double* h = f->h.data() + p * f->width;
-        // der erste Eingangswert der Zeile ist i − halb + 1
+        // the first input value of the row is i − half + 1
         const std::size_t ab = i + 1 >= f->half ? 0 : f->half - 1 - i;
         std::fill(sum.begin(), sum.end(), 0.0);
         for (std::size_t j = ab; j < f->width; ++j)
@@ -116,4 +116,4 @@ std::vector<float> resample(std::span<const float> tone, int channels, int fromR
     return o;
 }
 
-}  // namespace lumi::kern
+}  // namespace lumi::core_models

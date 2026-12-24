@@ -1,7 +1,7 @@
 /**
- * @file Ausgleich.cpp
- * @brief Die Rechnung zu `InstrumentCore/Ausgleich.hpp` — wortgleich aus `InstrumentMeasure` (`LevenbergMarquardt.cpp`:
- *        `loese`; `UmlaufEntwurf.cpp`: `Qr`, `kleinsteQuadrate`, `nnls`) umgezogen (34k-7d-4)
+ * @file LeastSquares.cpp
+ * @brief The calculation for `InstrumentCore/LeastSquares.hpp` — moved verbatim from `InstrumentMeasure`
+ *        (`LevenbergMarquardt.cpp`: `solve`; `RoundTripDesign.cpp`: `Qr`, `leastSquares`, `nnls`) (34k-7d-4)
  */
 #include "InstrumentCore/LeastSquares.hpp"
 
@@ -145,8 +145,8 @@ Vec nnls(const Matrix& A, const Vec& b, const Vec* ldpLength)
         }
         return w;
     };
-    // absolute Schranke wie scipy `nnls` (atol 10 · max(m, n) · ε): eine Schranke mit dem groessten Eintrag von A brach
-    // im LDP der Verlustfilter zu frueh ab (A enthaelt R⁻¹; S220 an der Laute |H| = 1,0028)
+    // absolute bound like scipy `nnls` (atol 10 · max(m, n) · ε): a bound with the largest entry of A stopped too early
+    // in the LDP of the loss filters (A contains R⁻¹; S220 on the lute |H| = 1.0028)
     const double tol = 10.0 * static_cast<double>(std::max(m, n)) * std::numeric_limits<double>::epsilon();
     auto solvePassive = [&]() {
         std::vector<std::size_t> p;
@@ -162,7 +162,7 @@ Vec nnls(const Matrix& A, const Vec& b, const Vec* ldpLength)
             zp = leastSquares(Ap, b);
         else
         {
-            // unterbestimmt: kleinste Norm ueber AAᵀ
+            // underdetermined: smallest norm via AAᵀ
             Matrix aat(m, m);
             for (std::size_t i = 0; i < m; ++i)
                 for (std::size_t k = 0; k < m; ++k)
@@ -235,4 +235,4 @@ Vec nnls(const Matrix& A, const Vec& b, const Vec* ldpLength)
     return x;
 }
 
-}  // namespace lumi::kern
+}  // namespace lumi::core_models

@@ -1,17 +1,17 @@
 /**
- * @file Eigenloeser.hpp
- * @brief Die Schnittstelle des Eigenloesers: K φ = λ M φ in einem Frequenzfenster
- *        (docs/audio/Spielweisen_Konzept.md §4.1; Entscheide Patrik S147/S148: BM5-1 a,
- *        EG1 a; Stufe 31c-4)
+ * @file EigenSolver.hpp
+ * @brief The interface of the eigensolver: K φ = λ M φ in a frequency window
+ *        (docs/audio/Spielweisen_Konzept.md §4.1; decisions Patrik S147/S148: BM5-1 a,
+ *        EG1 a; stage 31c-4)
  *
- * Hinein K und M als `DuenneMatrix` (symmetrisch, M positiv definit), ein Fenster in Hz;
- * heraus jede Mode im Fenster, aufsteigend, an einen Empfaenger (EG1 a) — der Loeser
- * teilt das Fenster selbst und weiss nicht, was mit einer Form geschieht. Jede Umsetzung
- * zaehlt die Eigenwerte im Fenster nach dem Traegheitssatz von Sylvester (`imFenster`),
- * damit die Vollstaendigkeit auch dort pruefbar ist, wo es keine geschlossene Loesung gibt.
+ * In go K and M as `SparseMatrix` (symmetric, M positive definite), a window in Hz;
+ * out comes every mode in the window, ascending, to a receiver (EG1 a) — the solver
+ * divides the window itself and does not know what happens to a shape. Every implementation
+ * counts the eigenvalues in the window by Sylvester's law of inertia (`inWindow`),
+ * so that completeness can also be checked where there is no closed-form solution.
  *
- * Kein Typ einer fremden Bibliothek geht ueber diese Schnittstelle (BM5-1 a); die
- * Umsetzungen stehen in eigenen Dateien (`EigenloeserSpectra.hpp`).
+ * No type of a third-party library passes through this interface (BM5-1 a); the
+ * implementations are in their own files (`EigenSolverSpectra.hpp`).
  */
 #pragma once
 
@@ -26,41 +26,41 @@
 namespace lumi::body
 {
 
-/// Eine Mode: die Frequenz und die Form, bezueglich M normiert (φᵀMφ = 1), nummeriert wie
-/// K und M (bei der Platte nach `PlattenSystem::frei`). Das Vorzeichen der Form ist frei.
+/// A mode: the frequency and the shape, normalized with respect to M (φᵀMφ = 1), numbered like
+/// K and M (for the plate by `PlateSystem::free`). The sign of the shape is arbitrary.
 struct Mode
 {
     double frequencyHz = 0.0;
     std::vector<double> form;
 };
 
-/// Was der Loeser rechnen soll.
+/// What the solver is to compute.
 struct EigenJob
 {
     const SparseMatrix* k = nullptr;
     const SparseMatrix* m = nullptr;
-    double fromHz = 0.0;   ///< das Fenster [vonHz, bisHz); 0 = von unten (dann K positiv definit)
+    double fromHz = 0.0;   ///< the window [fromHz, toHz); 0 = from the bottom (then K positive definite)
     double toHz = 0.0;
-    double tolerance = 1e-9;                      ///< relativ, auf den Eigenwert
-    std::function<void(const Mode&)> jeMode;      ///< aufsteigend; leer = nur Frequenzen
-    std::function<bool(double share)> keepGoing;    ///< Fortschritt 0 … 1; false = abbrechen; leer = weiter
+    double tolerance = 1e-9;                      ///< relative, on the eigenvalue
+    std::function<void(const Mode&)> jeMode;      ///< ascending; empty = frequencies only
+    std::function<bool(double share)> keepGoing;    ///< progress 0 … 1; false = cancel; empty = continue
 };
 
-/// Was herauskommt.
+/// What comes out.
 struct EigenResult
 {
-    std::vector<double> frequenciesHz;  ///< aufsteigend, alle im Fenster
-    int inWindow = -1;                ///< Zahl der Eigenwerte im Fenster, gezaehlt nach Sylvester
-    int factorizations = 0;          ///< fuer den Vergleich alt gegen neu
-    double largestResidual = 0.0;        ///< max ‖Kφ − λMφ‖ / ‖λMφ‖ ueber die gelieferten Moden
-    int refinedCount = 0;            ///< Moden, die erst nachgeschaerft die Grenze des Rests einhielten (RS1 a)
+    std::vector<double> frequenciesHz;  ///< ascending, all in the window
+    int inWindow = -1;                ///< number of eigenvalues in the window, counted by Sylvester
+    int factorizations = 0;          ///< for comparing old against new
+    double largestResidual = 0.0;        ///< max ‖Kφ − λMφ‖ / ‖λMφ‖ over the delivered modes
+    int refinedCount = 0;            ///< modes that met the residual limit only after refinement (RS1 a)
     double seconds = 0.0;
-    double decompositionSeconds = 0.0;    ///< davon in Zerlegungen (soweit die Umsetzung zerlegt)
-    std::string errorText;                ///< leer = in Ordnung
+    double decompositionSeconds = 0.0;    ///< of that, in factorizations (as far as the implementation factorizes)
+    std::string errorText;                ///< empty = in order
 };
 
-/// Die Schnittstelle (EG1 a). Eine Umsetzung ist zustandslos: zwei Aufrufe mit demselben
-/// Auftrag geben dieselben Frequenzen.
+/// The interface (EG1 a). An implementation is stateless: two calls with the same
+/// job give the same frequencies.
 class EigenSolver
 {
 public:
@@ -69,7 +69,7 @@ public:
     [[nodiscard]] virtual EigenResult solve(const EigenJob& job) const = 0;
 };
 
-/// λ = ω² zu einer Frequenz, und zurueck.
+/// λ = ω² for a frequency, and back.
 [[nodiscard]] inline double eigenvalueOf(double frequencyHz)
 {
     const double w = 2.0 * std::numbers::pi * frequencyHz;
@@ -81,7 +81,7 @@ public:
     return std::sqrt(eigenvalue > 0.0 ? eigenvalue : 0.0) / (2.0 * std::numbers::pi);
 }
 
-/// Was ein Auftrag mindestens braucht; leer = in Ordnung.
+/// What a job needs at least; empty = in order.
 [[nodiscard]] inline std::string checkJob(const EigenJob& a)
 {
     if (!a.k || !a.m) return "stiffness and mass matrix are needed";
@@ -91,4 +91,4 @@ public:
     return {};
 }
 
-}  // namespace lumi::koerper
+}  // namespace lumi::body

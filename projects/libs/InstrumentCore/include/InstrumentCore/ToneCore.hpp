@@ -1,20 +1,20 @@
 /**
- * @file Tonkern.hpp
- * @brief InstrumentCore: die eine Ton-Schnittstelle der Rechenkerne — `Tonkern`, die Auskunft je Kern und die Fabrik
- *        je Name (Instrumente_IC_Konzept.md IK2-0 a, IK2-3 a, IK2-4 a, IK2-10 a)
+ * @file ToneCore.hpp
+ * @brief InstrumentCore: the one tone interface of the cores — `ToneCore`, the info per core and the factory
+ *        by name (Instrumente_IC_Konzept.md IK2-0 a, IK2-3 a, IK2-4 a, IK2-10 a)
  *
- * Ein **Kern** ist ein Rechenverfahren (Flügel, Stab, Membran, Zunge …). Seine Art beschreibt ein `KernTyp`: die
- * Parametertafel, die Auskunft und `erzeuge`, das aus gerichteten Werten einen `Tonkern` baut — dabei rechnet der
- * Kern seine Vorbereitung einmal (`vorbereite(Spiel)` in IK2-3 a: `bereite`, und was beim Laden zu rechnen ist). Ein
- * `Tonkern` gehoert zu einem Instrument, ist danach unveraenderlich und darf von mehreren Threads zugleich rechnen; die
- * App haelt ihn als `std::shared_ptr<const Tonkern>` und merkt ihn unter dem Abdruck des Instruments.
+ * A **core** is a calculation method (grand piano, tone bar, membrane, reed …). Its kind is described by a `CoreType`: the
+ * parameter table, the info and `create`, which builds a `ToneCore` from sanitized values — in doing so the
+ * core computes its preparation once (`vorbereite(Spiel)` in IK2-3 a: `prepare`, and whatever has to be computed on
+ * loading). A `ToneCore` belongs to one instrument, is immutable afterwards and may compute from several threads at
+ * once; the app holds it as `std::shared_ptr<const ToneCore>` and remembers it under the fingerprint of the instrument.
  *
- * Die Kerne selbst stehen nicht hier, sondern in der Bibliothek `InstrumentModels` (BK1 a): je Klasse ein Adapter, der
- * ihr `Spiel` haelt und ihr `rechne<X>Ton` ruft (der Fluegel: `InstrumentModels/hammer/HammerKern.hpp`), dazu die Fabrik
- * der eingebauten Kerne (`InstrumentModels/Kerne.hpp`). Diese Bibliothek kennt keinen Kern; die Tests bauen auch eigene
- * Fabriken.
+ * The cores themselves are not here but in the library `InstrumentModels` (BK1 a): per class one adapter that
+ * holds its `Spiel` and calls its `compute<X>Audio` (the grand piano: `InstrumentModels/hammer/HammerCore.hpp`), plus
+ * the factory of the built-in cores (`InstrumentModels/Cores.hpp`). This library knows no core; the tests also build
+ * their own factories.
  *
- * Reines C++ ohne Qt.
+ * Pure C++ without Qt.
  */
 #pragma once
 
@@ -30,24 +30,25 @@
 namespace lumi::core_models
 {
 
-/// Ueber welche Spanne ein Kern rechnet (IC T2 a).
+/// Over which span a core computes (IC T2 a).
 enum class ComputePath : int
 {
-    Note = 0,   ///< ein Ton je Note
-    Chain = 1,  ///< ein Ton ueber mehrere gebundene Noten
-    Clip = 2,   ///< die Noten eines Clips in einem Stueck (Zustand ueber die Noten)
+    Note = 0,   ///< one tone per note
+    Chain = 1,  ///< one tone over several slurred notes
+    Clip = 2,   ///< the notes of a clip in one piece (state across the notes)
 };
 
-/// Was die Planung ueber einen Kern wissen muss, ohne ihn zu erzeugen (ersetzt in 34d `InstrumentAuskunft::hammer`).
-/// Seit 0.18.0 (34m-10e, AT3-1 a): eine Linie, die ein Kern liest — eine Spur beim Namen mit Werten zwischen `von` und `bis`,
-/// linear zwischen den Punkten; ohne Punkte gilt `vorgabe` (der Kern rechnet dann Bit fuer Bit wie ohne die Spur).
+/// What the planning has to know about a core without creating it (replaces `InstrumentInfo::hammer` in 34d).
+/// Since 0.18.0 (34m-10e, AT3-1 a): a line that a core reads — a lane by name with values between `from` and `to`,
+/// linear between the points; without points `defaultValue` applies (the core then computes bit for bit as without the
+/// lane).
 struct CoreLine
 {
-    std::string name;     ///< wie die Spur im Auftrag heisst, etwa `breath`
+    std::string name;     ///< what the lane is called in the job, e.g. `breath`
     double from = 0.0;
     double to = 1.0;
     double defaultValue = 0.0;
-    std::string unit;  ///< fuer die Anzeige, etwa `cent`; leer = ohne
+    std::string unit;  ///< for the display, e.g. `cent`; empty = none
 
     [[nodiscard]] bool operator==(const CoreLine&) const = default;
 };
@@ -55,80 +56,83 @@ struct CoreLine
 struct CoreInfo
 {
     ComputePath computePath = ComputePath::Note;
-    /// die Anschlagstufe gehoert zum Namen des Tons (`:a<stufe>`) — der Kern rechnet je Stufe anders
+    /// the velocity level belongs to the name of the tone (`:a<velocityLevel>`) — the core computes differently per level
     bool velocityLevelInName = true;
-    /// die Spuren, die der Kern liest (`spur::kExpression` …); der Editor zeigt genau diese (§6a)
+    /// the lanes the core reads (`lane::kExpression` …); the editor shows exactly these (§6a)
     std::vector<std::string> lanes;
-    /// die inneren Groessen, die der Kern auf Wunsch abgibt (Kontaktkraft, Moden …)
+    /// the inner quantities the core hands out on request (contact force, modes …)
     std::vector<std::string> innerQuantities;
-    /// die Vorbereitung (`erzeuge`) dauert spuerbar (Moden rechnen, stimmen) — die App rechnet sie im Hintergrund
+    /// the preparation (`create`) takes noticeable time (computing modes, tuning) — the app computes it in the background
     bool preparationExpensive = false;
-    /// der Koerper liegt ausserhalb des Kerns, an der Schicht (FU1 a: die App faltet ihn — der Fluegel; Klasse 2 mit
-    /// `korpusImpulsantwort`); sonst rechnet der Kern ihn selbst (Klassen 4 und 5, IK2-10 a) und der Creator zeigt
-    /// keinen Kasten *Body* (CK1 a, §6a 1; 34g)
+    /// the body lies outside the core, at the layer (FU1 a: the app convolves it — the grand piano; class 2 with
+    /// `bodyImpulseResponse`); otherwise the core computes it itself (classes 4 and 5, IK2-10 a) and the Creator shows
+    /// no *Body* box (CK1 a, §6a 1; 34g)
     bool bodyOnLayer = false;
-    /// der Kern regt dauernd an (Wind, Bogen, Atem — SK4 a, ZV3 a): die Expression ist die Staerke der Anregung, nicht ein
-    /// Pegel. Die App gibt ihm die Spuren von Muster und Clip ueber die Zeit in den Auftrag und legt die Expression nicht
-    /// als Pegel hinter den Ton (34j-7; `bar` mit Bogen nennt `expression` und bleibt beim Pegel)
+    /// the core excites continuously (wind, bow, breath — SK4 a, ZV3 a): the expression is the strength of the
+    /// excitation, not a level. The app gives it the lanes of pattern and clip over time in the job and does not apply
+    /// the expression as a level after the tone (34j-7; `bar` with a bow names `expression` and stays with the level)
     bool continuousExcitation = false;
-    /// Seit 0.7.0 (34k-7b, GZ5 a, GZ7 a): der Kern rechnet den Koerper am Steg in seiner Saitenschleife — er will den
-    /// `Steg` im Auftrag und gibt mit `rechneAmSteg` die Kraft je Stegpunkt aus; die App faltet jede mit der Antwort des
-    /// Koerpers an ihrem Stegpunkt und legt sie zusammen (die gezupfte Saite ab Rechenfassung 2)
+    /// Since 0.7.0 (34k-7b, GZ5 a, GZ7 a): the core computes the body at the bridge in its string loop — it wants the
+    /// `Bridge` in the job and outputs the force per bridge point with `computeAtBridge`; the app convolves each with
+    /// the response of the body at its bridge point and adds them up (the plucked string from algorithm version 2 on)
     bool bridgeInJob = false;
-    /// Seit 0.11.0 (34k-7e, RU1 a): der Kern rechnet nur bei dieser Rate (Hz); die App rechnet die Schicht samt Faltung bei ihr und
-    /// setzt den Ton um (`Umsetzer.hpp`). 0 = jede Rate
+    /// Since 0.11.0 (34k-7e, RU1 a): the core computes only at this rate (Hz); the app computes the layer including the
+    /// convolution at it and resamples the tone (`Resampler.hpp`). 0 = any rate
     double fixedRate = 0.0;
-    /// Seit 0.12.0 (34k-8b, GZ1-1 a, ZG2 a): der Kern kann einen Saitensatz spielen — eine Note ist dann eine gegriffene Saite mit
-    /// Bund, Richtung und Artikulation (`KettenNote`). Welchen Satz ein Instrument traegt, sagt `KernTyp::saitensatzAus` aus seinen
-    /// Werten (leer = keinen: die Harfe und das Cembalo des Kerns `pluckedString`)
+    /// Since 0.12.0 (34k-8b, GZ1-1 a, ZG2 a): the core can play a string set — a note is then a fretted string with
+    /// fret, direction and articulation (`ChainNote`). Which set an instrument carries is told by
+    /// `CoreType::stringSetFrom` from its values (empty = none: the harp and the harpsichord of the core `pluckedString`)
     bool stringSet = false;
-    /// Seit 0.15.0 (34m-8, BW1 a, BW2 a): der Kern liest die Spielweise einer geblasenen Note (`KettenNote::endgeste`,
-    /// `KettenNote::growl`) — die App bietet sie dann an der Note an und gibt sie in den Auftrag
+    /// Since 0.15.0 (34m-8, BW1 a, BW2 a): the core reads the articulation of a blown note (`ChainNote::endGesture`,
+    /// `ChainNote::growl`) — the app then offers it on the note and puts it into the job
     bool blownArticulation = false;
-    /// Seit 0.18.0 (34m-10e, AT3-1 a): die Linien unter `spuren` — Spuren, die der Kern linear zwischen ihren Punkten liest
-    /// (etwa *Atem* und *Lippe* am Blech); alle uebrigen Spuren ausser Expression, Pitch, Vibrato und Bend sind Schalter
+    /// Since 0.18.0 (34m-10e, AT3-1 a): the lines among `lanes` — lanes the core reads linearly between their points
+    /// (e.g. *Breath* and *Lip* on brass); all other lanes except Expression, Pitch, Vibrato and Bend are switches
     std::vector<CoreLine> lines;
-    /// Seit 0.20.0 (34m-10f-3): die Linie unter `linien`, die mit Stufe und Expression die Staerke bildet (am Blech `breath`,
-    /// AT3-2 a) — die Planung nimmt sie fuer den Faktor des Flussgesetzes (`KernTyp::flussAus`); leer = keine
+    /// Since 0.20.0 (34m-10f-3): the line among `lines` that forms the strength together with level and expression
+    /// (`breath` on brass, AT3-2 a) — the planning uses it for the factor of the flow law (`CoreType::flowLawFrom`);
+    /// empty = none
     std::string breathLine;
-    /// Seit 0.21.0 (34m-10f-5, ST1 a, ST1-1 a): die Linie unter `linien`, auf die die Planung den festen Versatz der Intonation
-    /// je Vorkommen legt (`KernTyp::streuungAus`; am Blech `lip`); leer = keine
+    /// Since 0.21.0 (34m-10f-5, ST1 a, ST1-1 a): the line among `lines` on which the planning puts the fixed intonation
+    /// offset per occurrence (`CoreType::spreadLawFrom`; `lip` on brass); empty = none
     std::string spreadLine;
-    /// Seit 0.26.0 (S306, HP7-3 a): die Spur, ueber die der Kern die Stellung seines Daempfers liest (0 … 1; der Fluegel
-    /// `damper`) — die Planung bildet sie aus der Spur *Sustain* (`KernTyp::daempferAus`); sie steht weder unter `spuren` noch
-    /// unter `linien`, damit der Editor sie nicht als eigene Spur zeigt. Leer = keine
+    /// Since 0.26.0 (S306, HP7-3 a): the lane through which the core reads the position of its damper (0 … 1; `damper`
+    /// on the grand piano) — the planning forms it from the *Sustain* lane (`CoreType::damperLawFrom`); it is neither
+    /// among `lanes` nor among `lines`, so that the editor does not show it as a separate lane. Empty = none
     std::string damperLane;
 
     [[nodiscard]] bool operator==(const CoreInfo&) const = default;
 };
 
-/// Seit 0.12.0 (34k-8b, ZG2 a): der Saitensatz eines Instruments, wie sein Kern ihn spielt. Die App nimmt ihn fuer die Planung (Tabs,
-/// Griffbilder, Saitenwahl, Strum) und fuehrt ihn nicht ein zweites Mal: die Stimmung haengt im Kern an Zug, gestimmten Tafeln und
-/// Stegpunkten.
+/// Since 0.12.0 (34k-8b, ZG2 a): the string set of an instrument as its core plays it. The app uses it for the planning
+/// (tabs, chord diagrams, string choice, strum) and does not keep a second copy: in the core the tuning is tied to
+/// tension, tuned tables and bridge points.
 struct CoreStringSet
 {
-    /// je Saite der Ton der leeren Saite (MIDI) in der Reihenfolge des Kerns — die Stelle ist `KettenNote::saite`; ein Chor ist eine
-    /// Saite. Leer = kein Saitensatz
+    /// per string the tone of the open string (MIDI) in the order of the core — the position is
+    /// `ChainNote::stringIndex`; a course is one string. Empty = no string set
     std::vector<int> openStrings;
-    double scaleLength = 0.0;  ///< die schwingende Laenge vom Sattel zum Steg in m
-    int frets = 0;       ///< so weit greift die Hand (Halbtoene ueber der leeren Saite; bei `bundlos` dieselbe Spanne ohne Buende)
-    bool fretless = false; ///< ohne Buende: ein Slide gleitet stetig
+    double scaleLength = 0.0;  ///< the vibrating length from the nut to the bridge in m
+    int frets = 0;       ///< this far the hand reaches (semitones above the open string; with `fretless` the same span
+                         ///< without frets)
+    bool fretless = false; ///< without frets: a slide glides continuously
 
     [[nodiscard]] bool isStringSet() const { return !openStrings.empty(); }
     [[nodiscard]] bool operator==(const CoreStringSet&) const = default;
 };
 
-/// Seit 0.16.0 (34m-9, NT1 a): eine Taste, die ein Instrument spielt, wie sein Kern sie nennt. Die App weist die uebrigen
-/// Tasten in Creator und Editor als stumm aus (Skizze S273, Konzept §6a).
+/// Since 0.16.0 (34m-9, NT1 a): a key that an instrument plays, as its core names it. The app marks the other
+/// keys as silent in Creator and editor (sketch S273, concept §6a).
 struct PlayableKey
 {
     int note = 0;
-    int naturalTone = 0;  ///< 0 = keiner genannt; n > 0: die Taste spielt den n-ten Naturton (das Alphorn, LR4 a)
+    int naturalTone = 0;  ///< 0 = none named; n > 0: the key plays the n-th natural tone (the alphorn, LR4 a)
 
     [[nodiscard]] bool operator==(const PlayableKey&) const = default;
 };
 
-/// Eine innere Groesse beim Rechnen (IK2-3 a: „auf Wunsch als Daten, alles Messen am Ausgang in Messung“).
+/// An inner quantity during the calculation (IK2-3 a: "on request as data, all measuring at the output in the
+/// measurement").
 struct InnerQuantity
 {
     std::string name;
@@ -136,77 +140,78 @@ struct InnerQuantity
     std::vector<double> values;
 };
 
-/// Die inneren Groessen, die ein Aufrufer haben will, und was der Kern dazu liefert.
+/// The inner quantities a caller wants, and what the core delivers for them.
 struct InnerQuantities
 {
     std::vector<std::string> requested;
     std::vector<InnerQuantity> result;
 };
 
-/// Was ein Kern an einem Stegpunkt ausgibt (34k-7b, GZ5 a).
+/// What a core outputs at a bridge point (34k-7b, GZ5 a).
 struct BridgeForce
 {
-    /// die Taste des Stegpunkts (`Steg::Punkt::taste`); −1 = kein Stegpunkt: `kraft` ist der fertige Ton (die Vorgabe von
-    /// `rechneAmSteg` fuer Kerne ohne `stegImAuftrag`)
+    /// the key of the bridge point (`Bridge::Point::key`); −1 = no bridge point: `force` is the finished tone (the
+    /// default of `computeAtBridge` for cores without `bridgeInJob`)
     int key = -1;
-    /// je Frame die Kraft senkrecht zur Decke (`Tonauftrag::frames` Werte), im Massstab des Kerns — die App bringt den Ton
-    /// nach der Faltung mit dem Bezug des Kerns auf seinen Pegel
+    /// per frame the force perpendicular to the top plate (`ToneJob::frames` values), in the scale of the core — after the
+    /// convolution the app brings the tone to its level with the reference of the core
     std::vector<float> force;
-    /// auf welchem Steg (`Steg::Punkt::steg`, S304): 0 der Hauptsteg, 1 der 4'-Steg des Cembalos
+    /// on which bridge (`Bridge::Point::bridge`, S304): 0 the main bridge, 1 the 4' bridge of the harpsichord
     int bridge = 0;
 };
 
-/// Eine laufende Rechnung am Steg (NK1 a, seit 0.11.0): jeder Aufruf gibt die naechsten Frames.
+/// A running calculation at the bridge (NK1 a, since 0.11.0): every call gives the next frames.
 class BridgeCalculation
 {
 public:
     virtual ~BridgeCalculation() = default;
-    /// Die naechsten `frames` Werte je Stegpunkt, in derselben Reihenfolge wie `Tonkern::rechneAmSteg`.
+    /// The next `frames` values per bridge point, in the same order as `ToneCore::computeAtBridge`.
     virtual void advance(Frames frames, std::vector<BridgeForce>& forces) = 0;
 };
 
-/// Ein Kern, vorbereitet fuer ein Instrument.
+/// A core, prepared for an instrument.
 class ToneCore
 {
 public:
     virtual ~ToneCore() = default;
 
-    /// So lange klingt der Ton nach dem Ende der letzten Note, in Frames, hoechstens `hoechstens`.
+    /// How long the tone sounds after the end of the last note, in frames, at most `maximum`.
     [[nodiscard]] virtual Frames tail(const ToneJob& job, Frames maximum) const = 0;
 
-    /// Den Ton rechnen: `ton` hat danach `auftrag.frames` Werte Mono (Spitze um 0,5 bei der Bezugsnote und Stufe 0,
-    /// `normiere`). Mit `innere` die gewuenschten inneren Groessen dazu, soweit der Kern sie kennt.
+    /// Compute the tone: afterwards `tone` has `job.frames` values in mono (peak around 0.5 at the reference note and
+    /// level 0, `normalize`). With `innerQuantities` also the requested inner quantities, as far as the core knows them.
     virtual void compute(const ToneJob& job, std::vector<float>& tone, InnerQuantities* innerQuantities = nullptr) const = 0;
 
-    /// Seit 0.7.0 (34k-7b): die Kraft je Stegpunkt, an dem der Ton den Koerper anregt — die gespielte Saite und die
-    /// mitschwingenden, je eine `Stegkraft`. Die Vorgabe ruft `rechne` und gibt den fertigen Ton als eine Kraft ohne
-    /// Stegpunkt (Taste −1) zurueck; ein Kern mit `stegImAuftrag` ueberschreibt sie.
+    /// Since 0.7.0 (34k-7b): the force per bridge point at which the tone excites the body — the played string and the
+    /// sympathetically vibrating ones, one `BridgeForce` each. The default calls `compute` and returns the finished
+    /// tone as one force without a bridge point (key −1); a core with `bridgeInJob` overrides it.
     virtual void computeAtBridge(const ToneJob& job, std::vector<BridgeForce>& forces, InnerQuantities* innerQuantities = nullptr) const;
 
-    /// Seit 0.11.0 (34k-7e, NK1 a): dieselbe Rechnung in Stuecken, zusammen Bit fuer Bit wie `rechneAmSteg` (`auftrag.frames` zaehlt
-    /// nicht). Die Vorgabe ist `nullptr`: der Kern rechnet nur am Stueck.
+    /// Since 0.11.0 (34k-7e, NK1 a): the same calculation in chunks, together bit for bit like `computeAtBridge`
+    /// (`job.frames` does not count). The default is `nullptr`: the core computes only in one go.
     [[nodiscard]] virtual std::unique_ptr<BridgeCalculation> beginAtBridge(const ToneJob& job) const;
 };
 
-/// Seit 0.19.0 (34m-10f-1): der Luftfluss eines geblasenen Tons in l/s — Taste, Anschlagstufe in dB (≤ 0, wie
-/// `Tonauftrag::stufe`) und der Faktor der Spuren zu dieser Zeit (Expression × Atem, 0 … 1). Eine Taste, die das Instrument
-/// nicht spielt, gibt 0. Die Planung fuehrt damit die Lunge (AZ1 a, LV1 a). Seit 0.20.0 (34m-10f-3, FS1 a, FS1-1 a) dazu der
-/// Massstab der Dynamik des Musters (> 0, 1 = die Stufen sind die gespielte Dynamik; 0,5 = sie sind auf die Haelfte
-/// gestaucht): das Gesetz liest den Pegel des Tons durch ihn geteilt gegen die gemessene Dynamik des Instruments.
+/// Since 0.19.0 (34m-10f-1): the air flow of a blown tone in l/s — key, velocity level in dB (≤ 0, like
+/// `ToneJob::velocityLevel`) and the factor of the lanes at this time (expression × breath, 0 … 1). A key the instrument
+/// does not play gives 0. The planning uses it to run the lungs (AZ1 a, LV1 a). Since 0.20.0 (34m-10f-3, FS1 a, FS1-1
+/// a) also the scale of the pattern's dynamics (> 0, 1 = the levels are the played dynamics; 0.5 = they are compressed
+/// to half): the law reads the level of the tone divided by it against the measured dynamics of the instrument.
 using FlowLaw = std::function<double(int note, double velocityLevelDb, double factor, double scaleFactor)>;
 
-/// Seit 0.21.0 (34m-10f-5, ST1 a, ST1-1 a): die Streuung der Intonation eines Instruments — je Taste die Standardabweichung
-/// in Cent des festen Versatzes, den die Planung je Vorkommen einer Note aus ihrer Saat zieht und auf die Linie
-/// `KernAuskunft::streuLinie` legt. Eine Taste, die das Instrument nicht spielt, gibt 0.
+/// Since 0.21.0 (34m-10f-5, ST1 a, ST1-1 a): the intonation spread of an instrument — per key the standard deviation
+/// in cents of the fixed offset that the planning draws per occurrence of a note from its seed and puts on the line
+/// `CoreInfo::spreadLine`. A key the instrument does not play gives 0.
 using SpreadLaw = std::function<double(int note)>;
 
-/// Seit 0.26.0 (S306, HP7-3 a): so viele Stufen zaehlt die Stellung eines Daempfers — 0 liegt ganz an, diese ist frei.
+/// Since 0.26.0 (S306, HP7-3 a): this many steps the position of a damper counts — 0 rests fully on the string, this
+/// one is free.
 inline constexpr int kDamperSteps = 16;
-/// … und wie lange (s bis −60 dB) eine Taste auf einer Stufe klingt; 0 = die Taste hat keinen Daempfer. Die Planung liest
-/// damit, wie weit ein Verlauf des Pedals noch zu hoeren ist.
+/// … and how long (s to −60 dB) a key sounds at a step; 0 = the key has no damper. With this the planning
+/// tells how far a contour of the pedal can still be heard.
 using DamperLaw = std::function<double(int note, int velocityLevel)>;
 
-/// Seit 0.27.0 (31i-8, LT2 a): was die Saiten einer Taste dem Koerper an Last geben — ihre Wellenimpedanz N·√(T·µ) in kg/s.
+/// Since 0.27.0 (31i-8, LT2 a): the load the strings of a key put on the body — their wave impedance N·√(T·µ) in kg/s.
 struct StringLoad
 {
     int key = 0;
@@ -215,71 +220,72 @@ struct StringLoad
     [[nodiscard]] bool operator==(const StringLoad&) const = default;
 };
 
-/// Die Art eines Kerns.
+/// The kind of a core.
 struct CoreType
 {
     ParameterTable table;
     CoreInfo info;
-    /// baut den Kern aus Werten, die schon nach der Tafel gerichtet sind (`richteWerte` ohne Fehler)
+    /// builds the core from values that are already sanitized against the table (`sanitizeValues` without errors)
     std::function<std::shared_ptr<const ToneCore>(const Values& values)> create;
-    /// Seit 0.12.0 (34k-8b, ZG2 a): der Saitensatz aus gerichteten Werten; Pflicht, wenn `auskunft.saitensatz`, sonst leer
+    /// Since 0.12.0 (34k-8b, ZG2 a): the string set from sanitized values; mandatory if `info.stringSet`, otherwise empty
     std::function<CoreStringSet(const Values& values)> stringSetFrom;
-    /// Seit 0.15.0 (34m-8, Skizze S271): die Namen der Stufen einer ganzzahligen Schalter-Spur aus den Werten eines Instruments
-    /// (Stufe 0, 1, … — etwa `mute`: `open`, dann die Art je Daempfer); leer = ohne Namen (die Zahl wird gezeigt). Freiwillig
+    /// Since 0.15.0 (34m-8, sketch S271): the names of the steps of an integer switch lane from the values of an instrument
+    /// (step 0, 1, … — e.g. `mute`: `open`, then the kind per mute); empty = without names (the number is shown). Optional
     std::function<std::vector<std::string>(const Values& values, std::string_view lane)> stepNames;
-    /// Seit 0.16.0 (34m-9, NT1 a): die Tasten, die das Instrument mit diesen Werten spielt, aufsteigend; leer (oder keine
-    /// Funktion) = jede Taste des Umfangs (`tastenumfang`). Freiwillig. Gelesen ueber `spielbareTasten`
+    /// Since 0.16.0 (34m-9, NT1 a): the keys the instrument plays with these values, ascending; empty (or no
+    /// function) = every key of the range (`keyRangeOf`). Optional. Read via `playableKeys`
     std::function<std::vector<PlayableKey>(const Values& values)> playableKeysFrom;
-    /// Seit 0.17.0 (34m-10d-1, SA1 a): rechnet das Instrument mit diesen Werten Zufall (Schwankung, Geraeusch), sodass jedes
-    /// Vorkommen einer Note anders klingt? Dann plant die App seine Toene je Vorkommen und gibt jedem eine Saat
-    /// (`Tonauftrag::saat`). Leer (keine Funktion) oder false = nein. Freiwillig
+    /// Since 0.17.0 (34m-10d-1, SA1 a): does the instrument compute randomness with these values (fluctuation, noise),
+    /// so that every occurrence of a note sounds different? Then the app plans its tones per occurrence and gives each
+    /// a seed (`ToneJob::seed`). Empty (no function) or false = no. Optional
     std::function<bool(const Values& values)> randomPerOccurrenceFrom;
-    /// Seit 0.19.0 (34m-10f-1): das Flussgesetz des Instruments mit diesen (gerichteten) Werten; ein leeres Gesetz (oder keine
-    /// Funktion) = das Instrument atmet nicht (keine Lunge). Freiwillig; billig — ohne `erzeuge`
+    /// Since 0.19.0 (34m-10f-1): the flow law of the instrument with these (sanitized) values; an empty law (or no
+    /// function) = the instrument does not breathe (no lungs). Optional; cheap — without `create`
     std::function<FlowLaw(const Values& values)> flowLawFrom;
-    /// Seit 0.21.0 (34m-10f-5, ST1 a): die Streuung der Intonation des Instruments mit diesen (gerichteten) Werten; ein leeres
-    /// Gesetz (oder keine Funktion) = keine Streuung. Wirkt nur mit `KernAuskunft::streuLinie`. Freiwillig; billig — ohne
-    /// `erzeuge`
+    /// Since 0.21.0 (34m-10f-5, ST1 a): the intonation spread of the instrument with these (sanitized) values; an empty
+    /// law (or no function) = no spread. Acts only with `CoreInfo::spreadLine`. Optional; cheap — without
+    /// `create`
     std::function<SpreadLaw(const Values& values)> spreadLawFrom;
-    /// Seit 0.26.0 (S306, HP7-3 a): der Daempfer des Instruments mit diesen (gerichteten) Werten; ein leeres Gesetz (oder keine
-    /// Funktion) = keiner. Wirkt nur mit `KernAuskunft::daempferSpur`. Freiwillig; billig — ohne `erzeuge`
+    /// Since 0.26.0 (S306, HP7-3 a): the damper of the instrument with these (sanitized) values; an empty law (or no
+    /// function) = none. Acts only with `CoreInfo::damperLane`. Optional; cheap — without `create`
     std::function<DamperLaw(const Values& values)> damperLawFrom;
-    /// Seit 0.24.0 (34m-10h-4, XB2 a): warum ein einstellbarer Wert an diesem Instrument nichts bewirkt (Englisch, kurz — etwa
-    /// `no valves`); leer (oder keine Funktion) = er wirkt. Freiwillig
+    /// Since 0.24.0 (34m-10h-4, XB2 a): why an adjustable value has no effect on this instrument (English, short — e.g.
+    /// `no valves`); empty (or no function) = it has an effect. Optional
     std::function<std::string(const Values& values, std::string_view value)> withoutEffect;
-    /// S304 (RG1 a): liest ein Instrument mit diesen Werten die Spur `spur` der Auskunft? (etwa die Register nur das Cembalo); keine
-    /// Funktion = jede. Freiwillig
+    /// S304 (RG1 a): does an instrument with these values read the lane `lane` of the info? (e.g. the registers only
+    /// the harpsichord); no function = every one. Optional
     std::function<bool(const Values& values, std::string_view lane)> readsLane;
-    /// Seit 0.27.0 (31i-8, LT2 a): die Last der Saiten je Taste mit diesen (gerichteten) Werten. Nennt ein Kern sie, faltet die App
-    /// seinen Ton mit dem bespannten Koerper (`koerper::bespanne`) und gibt ihm diesen als `Tonauftrag::steg`: der Kern rechnet
-    /// daraus, wie der Koerper die Saite bremst. Keine Funktion = der Koerper bleibt, wie er in der Datei steht. Freiwillig; billig
+    /// Since 0.27.0 (31i-8, LT2 a): the load of the strings per key with these (sanitized) values. If a core names it,
+    /// the app convolves its tone with the strung body (`body::stringUp`) and gives it that body as `ToneJob::bridge`:
+    /// from it the core computes how the body brakes the string. No function = the body stays as it is in the file.
+    /// Optional; cheap
     std::function<std::vector<StringLoad>(const Values& values)> stringLoadFrom;
 };
 
-/// Seit 0.16.0 (NT1 a): die spielbaren Tasten eines Instruments — die des Kerns (`spielbareTastenAus`), auf den Umfang
-/// (`tastenumfang`) begrenzt und aufsteigend, sonst jede Taste des Umfangs mit Naturton 0.
+/// Since 0.16.0 (NT1 a): the playable keys of an instrument — those of the core (`playableKeysFrom`), limited to the range
+/// (`keyRangeOf`) and ascending, otherwise every key of the range with natural tone 0.
 [[nodiscard]] std::vector<PlayableKey> playableKeys(const CoreType& type, const Values& values);
 
-/// Seit 0.16.0 (NT1 a): die spielbare Taste, die der Mitte des Umfangs am naechsten liegt (bei Gleichstand die tiefere);
-/// bei lueckenlosem Umfang die Mitte selbst (abgerundet) wie `bezugsProbe`. −1, wenn keine Taste spielbar ist.
+/// Since 0.16.0 (NT1 a): the playable key nearest to the middle of the range (the lower one in a tie);
+/// with a range without gaps the middle itself (rounded down) like `referenceProbe`. −1 if no key is playable.
 [[nodiscard]] int middlePlayableKey(const CoreType& type, const Values& values);
 
-/// Die Kerne je Name.
+/// The cores by name.
 class Factory
 {
 public:
-    /// Nimmt einen Typ auf; zurueck kommt, was nicht stimmt (Name leer oder doppelt, Tafel fehlerhaft, kein
-    /// `erzeuge`; seit 0.12.0 ein Saitensatz in der Auskunft ohne `saitensatzAus` oder umgekehrt) — dann wird er nicht
-    /// aufgenommen.
+    /// Registers a type; what comes back is what is wrong (name empty or duplicate, table faulty, no
+    /// `create`; since 0.12.0 a string set in the info without `stringSetFrom` or vice versa) — then it is not
+    /// registered.
     std::vector<std::string> registerType(CoreType type);
 
-    /// Der Typ mit diesem Namen, oder `nullptr`.
+    /// The type with this name, or `nullptr`.
     [[nodiscard]] const CoreType* type(std::string_view name) const;
-    /// Die Namen in der Reihenfolge der Aufnahme.
+    /// The names in the order of registration.
     [[nodiscard]] std::vector<std::string> names() const;
 
-    /// Richtet `werte` nach der Tafel und baut den Kern. `nullptr`, wenn der Name unbekannt ist oder die Werte
-    /// Fehler haben; dann steht in `fehler`, was.
+    /// Sanitizes `values` against the table and builds the core. `nullptr` if the name is unknown or the values
+    /// have errors; `errors` then says which.
     [[nodiscard]] std::shared_ptr<const ToneCore> create(std::string_view name, Values values,
                                                          std::vector<std::string>* errors = nullptr) const;
 
@@ -287,28 +293,28 @@ private:
     std::vector<CoreType> m_types;
 };
 
-/// Diese Spitze hat der Ton an der Bezugsnote bei Stufe 0 (IC `normiere`; der Pegel stimmt LumiViz nach LUFS).
+/// This is the peak of the tone at the reference note at level 0 (IC `normalize`; LumiViz adjusts the level by LUFS).
 inline constexpr double kNormPeak = 0.5;
 
-/// Der Bezug des Ausgangs (IK2-10 a, IC `normiere` je Klasse — hier einmal): setzt den Wert `bezugName` (Zahl) zuerst
-/// auf 1, rechnet `probe` und setzt ihn auf rohe Spitze / `kNormSpitze`; die rohe Spitze ist die Spitze des Tons mal dem
-/// Bezug, mit dem er gerechnet wurde. `runden` Mal (zwei, wenn Teile des Klangs am Bezug haengen, wie die Rauschanteile
-/// der Membran). Ein stummer Ton gibt 1. Bei Fehlern (Kern unbekannt, Werte falsch) 0 und `fehler`.
+/// The reference of the output (IK2-10 a, IC `normalize` per class — here once): first sets the value `referenceName`
+/// (number) to 1, computes `probe` and sets it to raw peak / `kNormPeak`; the raw peak is the peak of the tone times the
+/// reference it was computed with. `rounds` times (two if parts of the sound depend on the reference, like the noise shares
+/// of the membrane). A silent tone gives 1. On errors (core unknown, values wrong) 0 and `errors`.
 [[nodiscard]] double normalize(const Factory& factory, std::string_view core, Values values, std::string_view referenceName,
                               const ToneJob& probe, int rounds = 1, std::vector<std::string>* errors = nullptr);
 
-/// Die Probe des Bezugs (IC `normiere`: „Ton an der Mitte bei Stufe 0“, J10): die mittlere Note des Tastenumfangs
-/// (abgerundet), gleichstufig zu A4 = 440 Hz, Stufe 0, eine Sekunde gehalten und gerechnet bei 48 kHz.
+/// The probe of the reference (IC `normalize`: "tone at the middle at level 0", J10): the middle note of the key range
+/// (rounded down), equal-tempered to A4 = 440 Hz, level 0, held for one second and computed at 48 kHz.
 [[nodiscard]] ToneJob referenceProbe(const ParameterTable& table);
-/// Dasselbe an der Mitte des Umfangs des Instruments (`tastenumfang`, KS1 a; IC normiert an der Mitte des Instruments).
+/// The same at the middle of the instrument's range (`keyRangeOf`, KS1 a; IC normalizes at the middle of the instrument).
 [[nodiscard]] ToneJob referenceProbe(const ParameterTable& table, const Values& values);
 
-/// Seit 0.16.0 (NT1 a): dieselbe Probe an der mittleren spielbaren Taste (`mittlereSpielbareTaste`) — gleich wie
-/// `bezugsProbe(tafel, werte)`, solange der Kern keine Luecken nennt.
+/// Since 0.16.0 (NT1 a): the same probe at the middle playable key (`middlePlayableKey`) — the same as
+/// `referenceProbe(table, values)` as long as the core names no gaps.
 [[nodiscard]] ToneJob referenceProbe(const CoreType& type, const Values& values);
 
-/// Der Bezug nach der Tafel des Kerns (`bezugWert`, `bezugRunden`, `bezugsProbe` an der mittleren spielbaren Taste). 0 und
-/// `fehler`, wenn der Kern unbekannt ist oder keinen Bezug traegt.
+/// The reference by the core's table (`referenceValue`, `referenceRounds`, `referenceProbe` at the middle playable
+/// key). 0 and `errors` if the core is unknown or carries no reference.
 [[nodiscard]] double normalizeByTable(const Factory& factory, std::string_view core, const Values& values, std::vector<std::string>* errors = nullptr);
 
-}  // namespace lumi::kern
+}  // namespace lumi::core_models

@@ -1,30 +1,30 @@
 /**
- * @file Auswertung.hpp
- * @brief Was der Koerper je Mode traegt: der Wert der Form an jedem Stegpunkt, die
- *        Daempfung und je Hoerort das Abstrahlgewicht nach Rayleigh
- *        (docs/audio/Spielweisen_Konzept.md §4.1; Entscheide Patrik S146–S148: KB1 a, BM6 a,
- *        PL31c-5 a; Stufe 31c-5b)
+ * @file Evaluation.hpp
+ * @brief What the body carries per mode: the value of the shape at every bridge point, the
+ *        damping and, per listening point, the radiation weight after Rayleigh
+ *        (docs/audio/Spielweisen_Konzept.md §4.1; decisions Patrik S146–S148: KB1 a, BM6 a,
+ *        PL31c-5 a; stage 31c-5b)
  *
- * **Am Stegpunkt** der Wert φ(x) der Form (Auslenkung w, bezueglich M normiert, 1/√kg): die
- * modale Masse dort ist 1/φ², das Vorzeichen sagt, wie zwei Stegpunkte zueinander schwingen.
- * Gerechnet ueber die Ansatzfunktionen des Elements, in dem der Punkt liegt (`abtastung`).
+ * **At the bridge point** the value φ(x) of the shape (displacement w, normalized with respect to M, 1/√kg): the
+ * modal mass there is 1/φ², the sign tells how two bridge points move relative to each other.
+ * Computed via the shape functions of the element that contains the point (`sampling`).
  *
- * **Daempfung** je Werkstoff nach dem Anteil der Verformungsenergie (DM1 a, `Verformungsenergie.hpp`);
- * ein Werkstoff ohne eigenen Verlustfaktor — und jeder, wenn keine Anteile gerechnet sind — folgt
- * dem Gesetz des Koerpers, modal wie Chabassier, Joly & Chaigne 2013 Gl. 17 (Ẍ + α(f) Ẋ + (2πf)² X = F),
- * α(f) = a f² + b f + c in 1/s mit f in Hz, a, b, c nach RT-0425 Gl. 1. Gelesen als Polynom in f:
- * so trifft der Verlustfaktor η = α/(2πf) die gemessenen 1–3 % (in ω gelesen gaeben dieselben
- * Zahlen 8–70 %). Die Form αλ + β√λ + γ in λ = ω² steht bei Chabassier, Duruflé & Joly 2015
- * Teil 2, S. 6.
+ * **Damping** per material by its share of the strain energy (DM1 a, `StrainEnergy.hpp`);
+ * a material without its own loss factor — and every one if no shares are computed — follows
+ * the law of the body, modal as in Chabassier, Joly & Chaigne 2013 eq. 17 (Ẍ + α(f) Ẋ + (2πf)² X = F),
+ * α(f) = a f² + b f + c in 1/s with f in Hz, a, b, c from RT-0425 eq. 1. Read as a polynomial in f:
+ * this way the loss factor η = α/(2πf) hits the measured 1–3 % (read in ω the same numbers would
+ * give 8–70 %). The form αλ + β√λ + γ in λ = ω² is found in Chabassier, Duruflé & Joly 2015
+ * part 2, p. 6.
  *
- * **Abstrahlung** nach Rayleigh, die Platte in einer Schallwand (BM6 a): Druck am Hoerort
- * p(t) = ρa/(2π) ∫ ẅ(x, t − R/c)/R dS. Fuer die Mode n mit w = φ q ist p = q̈ · G, mit
- * G = ρa/(2π) ∫ φ e^{−iωR/c}/R dS bei ihrer Frequenz — ueber die schmale Bandbreite einer Mode
- * aendert sich das Integral kaum (PL31c-5 a). Einheit √kg/m² (Pa je modaler Beschleunigung).
- * Integriert ueber die Gauss-Punkte aller Elemente (k + 1 je Richtung); R von der Mittelflaeche
- * der Platte (z = 0) zum Hoerort. Luft nach RT-0425 §2.2.
+ * **Radiation** after Rayleigh, the plate in a baffle (BM6 a): pressure at the listening point
+ * p(t) = ρa/(2π) ∫ ẅ(x, t − R/c)/R dS. For mode n with w = φ q, p = q̈ · G, with
+ * G = ρa/(2π) ∫ φ e^{−iωR/c}/R dS at its frequency — over the narrow bandwidth of a mode
+ * the integral hardly changes (PL31c-5 a). Unit √kg/m² (Pa per modal acceleration).
+ * Integrated over the Gauss points of all elements (k + 1 per direction); R from the mid-surface
+ * of the plate (z = 0) to the listening point. Air from RT-0425 §2.2.
  *
- * Reines C++ ohne Qt und ohne fremde Bibliothek.
+ * Pure C++ without Qt and without any third-party library.
  */
 #pragma once
 
@@ -45,7 +45,7 @@
 namespace lumi::body
 {
 
-/// Die Luft (RT-0425 §2.2).
+/// The air (RT-0425 §2.2).
 struct Air
 {
     double density = 1.29;   ///< kg/m³
@@ -54,12 +54,12 @@ struct Air
     [[nodiscard]] bool operator==(const Air&) const = default;
 };
 
-// `Daempfung` (das Gesetz α(f) = a f² + b f + c) steht seit HU4-1 a (S160) im Bauplan: `Bauplan.hpp`.
+// `Damping` (the law α(f) = a f² + b f + c) has been in the build plan since HU4-1 a (S160): `BuildPlan.hpp`.
 
-/// Der Verlustfaktor einer Mode aus ihren Anteilen der Verformungsenergie je Werkstoff (DM1 a):
-/// ein Werkstoff mit eigenem Verlustfaktor (> 0) traegt ihn, einer ohne (0) das Gesetz des
-/// Koerpers. Gerechnet als η = η_Gesetz + Σ_{η_m > 0} a_m (η_m − η_Gesetz) — ohne eigene
-/// Verlustfaktoren genau das Gesetz, Bit fuer Bit. Ohne Anteile ebenso.
+/// The loss factor of a mode from its shares of the strain energy per material (DM1 a):
+/// a material with its own loss factor (> 0) carries that, one without (0) the law of the
+/// body. Computed as η = η_law + Σ_{η_m > 0} a_m (η_m − η_law) — without own
+/// loss factors exactly the law, bit for bit. Likewise without shares.
 [[nodiscard]] inline double lossFactorFromShares(const Damping& law, double frequencyHz, const std::vector<double>& shares,
                                                      const std::vector<double>& materialLoss)
 {
@@ -70,40 +70,43 @@ struct Air
     return out;
 }
 
-// `Abtastung`, `bezug`, `abtastung` und `wertBei` stehen seit KQ46 a (S210) in `Platte.hpp`: auch die Punktfedern
-// des Bauplans brauchen sie.
+// `Sampling`, `reference`, `sampling` and `valueAt` have been in `Plate.hpp` since KQ46 a (S210): the point springs
+// of the build plan need them too.
 
-/// Was der Koerper je Mode traegt (KB1 a).
+/// What the body carries per mode (KB1 a).
 struct ModeInBody
 {
     double frequencyHz = 0.0;
     double lossFactor = 0.0;                      ///< η
-    double airShare = 0.0;                         ///< Anteil der Bewegungsenergie in der Luft (F-K1 a); 0 = ohne Hohlraum
-    /// Davon der Anteil der Luft laengs im Rohr (KQ59 a, KQ63 a, S215); 0 = ein Druck. Der Rest von `luftAnteil` ist
-    /// die Luft in den Loechern und Oeffnungen. Seit Fassung 7 der Koerperdatei dort als `tubeShare`.
+    double airShare = 0.0;                         ///< share of the kinetic energy in the air (F-K1 a); 0 = without a
+                                                   ///< cavity
+    /// Of that, the share of the air along the tube (KQ59 a, KQ63 a, S215); 0 = a single pressure. The rest of
+    /// `airShare` is the air in the holes and openings. Since version 7 of the body file stored there as `tubeShare`.
     double tubeShare = 0.0;
-    /// Der Verlustfaktor, den die Luft der Mode gibt (KQ71 a, S218): η = (1 − luftAnteil) · η der Platte + luftVerlust.
-    /// Seit Fassung 8 der Koerperdatei dort als `airLoss`; 0 = ohne Hohlraum.
+    /// The loss factor the air gives the mode (KQ71 a, S218): η = (1 − airShare) · η of the plate + airLoss.
+    /// Since version 8 of the body file stored there as `airLoss`; 0 = without a cavity.
     double airLoss = 0.0;
-    std::vector<double> materialShare;            ///< U_m / U je Werkstoff (Reihenfolge des Bauplans), DM1 a; leer = nicht gerechnet
-    /// Anteil der Verformungsenergie in den Federn an Punkten (KQ49 a, S210), 0 … 1; 0 = keine Federn. Seit Fassung 6
-    /// der Koerperdatei dort als `springShare` (KQ53 a, S211). `werkstoffAnteil` bleibt auf die Werkstoffe normiert
-    /// (Summe 1).
+    std::vector<double> materialShare;            ///< U_m / U per material (order of the build plan), DM1 a; empty =
+                                                  ///< not computed
+    /// Share of the strain energy in the point springs (KQ49 a, S210), 0 … 1; 0 = no springs. Since version 6
+    /// of the body file stored there as `springShare` (KQ53 a, S211). `materialShare` stays normalized to the materials
+    /// (sum 1).
     double springShare = 0.0;
-    std::vector<double> atBridgePoint;                 ///< φ je Stegpunkt (Reihenfolge des Bauplans), 1/√kg
-    std::vector<std::complex<double>> radiation;  ///< G je Hoerort (Reihenfolge des Bauplans), √kg/m²
-    /// KQ35-2 a (S206): die Richtung, in der die Mode den Steg bewegt — Winkel gegen die Senkrechte der Decke in Grad,
-    /// in der Ebene quer zu den Saiten; 0 = senkrecht (jeder Koerper aus einem Bauplan), ±90 = nur parallel zur Decke.
-    /// `amStegpunkt` ist der Formwert laengs dieser Richtung: senkrecht φ·cos, parallel φ·sin.
+    std::vector<double> atBridgePoint;                 ///< φ per bridge point (order of the build plan), 1/√kg
+    std::vector<std::complex<double>> radiation;  ///< G per listening point (order of the build plan), √kg/m²
+    /// KQ35-2 a (S206): the direction in which the mode moves the bridge — angle against the normal of the top plate in
+    /// degrees, in the plane transverse to the strings; 0 = perpendicular (every body from a build plan), ±90 = only
+    /// parallel to the top plate. `atBridgePoint` is the shape value along this direction: perpendicular φ·cos,
+    /// parallel φ·sin.
     double bridgeAngleDegrees = 0.0;
 
-    /// Der Formwert senkrecht zur Decke am Stegpunkt `i` — was eine Kraft senkrecht zur Decke anregt. Bei Winkel 0
-    /// Bit fuer Bit `amStegpunkt[i]`.
+    /// The shape value perpendicular to the top plate at bridge point `i` — what a force perpendicular to the top plate
+    /// excites. At angle 0 bit for bit `atBridgePoint[i]`.
     [[nodiscard]] double verticalAt(std::size_t i) const
     {
         return bridgeAngleDegrees == 0.0 ? atBridgePoint[i] : atBridgePoint[i] * std::cos(bridgeAngleDegrees * std::numbers::pi / 180.0);
     }
-    /// Der Formwert parallel zur Decke (quer zu den Saiten) am Stegpunkt `i`.
+    /// The shape value parallel to the top plate (transverse to the strings) at bridge point `i`.
     [[nodiscard]] double parallelAm(std::size_t i) const
     {
         return bridgeAngleDegrees == 0.0 ? 0.0 : atBridgePoint[i] * std::sin(bridgeAngleDegrees * std::numbers::pi / 180.0);
@@ -112,16 +115,16 @@ struct ModeInBody
     [[nodiscard]] bool operator==(const ModeInBody&) const = default;
 };
 
-/// Bereitet die Auswertung einmal vor (Abtastung der Stegpunkte, Gauss-Punkte mit ihrem Abstand
-/// zu jedem Hoerort) und wertet dann jede Mode aus. Mit `energie` (DM1 a) bekommt jede Mode ihre
-/// Anteile der Verformungsenergie je Werkstoff und daraus ihren Verlustfaktor
-/// (`verlustfaktorAusAnteilen` mit `werkstoffVerlust` je Werkstoff, 0 = das Gesetz).
+/// Prepares the evaluation once (sampling of the bridge points, Gauss points with their distance
+/// to every listening point) and then evaluates every mode. With `energy` (DM1 a) every mode gets its
+/// shares of the strain energy per material and from them its loss factor
+/// (`lossFactorFromShares` with `materialLoss` per material, 0 = the law).
 class Evaluation
 {
 public:
-    /// Mit `rueckseite.an()` und einem Umriss (dem der Platte) traegt jeder Gauss-Punkt zusaetzlich die
-    /// Rueckseite: Weg zum naechsten Randpunkt, zweimal die Randtiefe, dann zum Hoerort; umgekehrtes
-    /// Vorzeichen, in `werte` oberhalb `schattenHz` abgeschattet (HU4 a). Ohne sie wie bisher, Bit fuer Bit.
+    /// With `backSide.an()` and an outline (that of the plate) every Gauss point additionally carries the
+    /// back side: path to the nearest rim point, twice the rim depth, then to the listening point; reversed
+    /// sign, shadowed in `values` above `shadowHz` (HU4 a). Without it as before, bit for bit.
     Evaluation(const PlateSystem& s, const PlateElement& element, const std::vector<BridgePoint>& bridgePoints,
                const std::vector<ListeningPoint>& listeningPoints, Air air = {}, Damping damping = {},
                const DeformationEnergy* energy = nullptr, std::vector<double> materialLoss = {},
@@ -131,7 +134,7 @@ public:
     {
         for (const BridgePoint& sp : bridgePoints) m_bridge.push_back(sampling(s, element, sp.place));
 
-        // Gauss-Punkte: je Punkt die w-Groessen der Knoten (−1 = gehalten) und ihre Ansatzwerte
+        // Gauss points: per point the w unknowns of the nodes (−1 = held) and their shape function values
         const auto points = trianglePoints(element.order() + 1);
         const std::size_t np = s.elements.size() * points.size();
         m_dofIndex.reserve(np * static_cast<std::size_t>(m_nk));
@@ -189,11 +192,11 @@ public:
         }
     }
 
-    /// Die Federn an Punkten des Bauplans (KQ49 a, S210): danach traegt jede Mode `federAnteil`, und ihr
-    /// Verlustfaktor ist η = (1 − Σ a_f) · η_Platte + Σ a_f η_f, mit a_f = U_f / (U_Platte + Σ U_f) und
-    /// U_f = ½ k w(p)². U_Platte kommt aus `energie`; ohne sie gilt ½ (2πf)² abzueglich der Federn — das stimmt
-    /// nur fuer eine bezueglich M normierte Form der Platte allein. Ohne Federn rechnet `werte` wie bisher,
-    /// Bit fuer Bit.
+    /// The point springs of the build plan (KQ49 a, S210): after this every mode carries `springShare`, and its
+    /// loss factor is η = (1 − Σ a_f) · η_plate + Σ a_f η_f, with a_f = U_f / (U_plate + Σ U_f) and
+    /// U_f = ½ k w(p)². U_plate comes from `energy`; without it ½ (2πf)² minus the springs applies — that is
+    /// correct only for a shape of the plate alone, normalized with respect to M. Without springs `values` computes as
+    /// before, bit for bit.
     void setPointSprings(const PlateSystem& s, const PlateElement& element, const std::vector<PointSpring>& springs)
     {
         m_springs.clear();
@@ -201,10 +204,10 @@ public:
             if (f.stiffness > 0.0) m_springs.push_back({sampling(s, element, f.place), f.stiffness, f.lossFactor});
     }
 
-    /// Die Abtastung jedes Stegpunkts (Reihenfolge des Bauplans) — zur Pruefung, ob er im Netz liegt.
+    /// The sampling of every bridge point (order of the build plan) — to check whether it lies in the mesh.
     [[nodiscard]] const std::vector<Sampling>& bridgePoints() const { return m_bridge; }
 
-    /// Das Volumen, das eine Form verdraengt: ∫ w dS ueber die Platte (fuer den Luftraum, `Luftraum.hpp`).
+    /// The volume a shape displaces: ∫ w dS over the plate (for the air cavity, `AirCavity.hpp`).
     [[nodiscard]] double volumeM3(const std::vector<double>& form) const
     {
         double sum = 0.0;
@@ -222,9 +225,9 @@ public:
         return sum;
     }
 
-    /// Das Volumen einer Form je Abschnitt laengs y (KQ59 a, fuer das Rohr in `Luftraum.hpp`): Abschnitt z reicht
-    /// von `von` + z · `schritt` bis eins weiter; ein Gauss-Punkt davor oder dahinter zaehlt zum ersten bzw. letzten.
-    /// Die Summe ist `volumen(form)` bis auf die Rundung.
+    /// The volume of a shape per section along y (KQ59 a, for the tube in `AirCavity.hpp`): section z reaches
+    /// from `from` + z · `step` to one step further; a Gauss point before or behind counts towards the first or last one.
+    /// The sum is `volumeM3(form)` except for rounding.
     [[nodiscard]] std::vector<double> volumeAlongTube(const std::vector<double>& form, double from, double step, int sections) const
     {
         std::vector<double> out(static_cast<std::size_t>(std::max(sections, 0)), 0.0);
@@ -252,7 +255,7 @@ public:
         out.lossFactor = lossFactorFromShares(m_damping, mode.frequencyHz, out.materialShare, m_materialLoss);
         if (!m_springs.empty())
         {
-            // KQ49 a: die Energie in den Federn traegt deren Verlustfaktor, der Rest den der Platte
+            // KQ49 a: the energy in the springs carries their loss factor, the rest that of the plate
             double uSprings = 0.0, loss = 0.0;
             for (const Spring& f : m_springs)
             {
@@ -278,7 +281,7 @@ public:
         for (const Sampling& a : m_bridge) out.atBridgePoint.push_back(valueAt(a, mode.form));
 
         const double k = 2.0 * std::numbers::pi * mode.frequencyHz / m_air.speedOfSound;
-        // die Rueckseite: umgekehrtes Vorzeichen, oberhalb schattenHz mit erster Ordnung abgeschattet
+        // the back side: reversed sign, shadowed first-order above shadowHz
         const std::complex<double> shadow =
             m_backSide.shadowHz > 0.0 ? 1.0 / std::complex<double>(1.0, mode.frequencyHz / m_backSide.shadowHz)
                                           : std::complex<double>(1.0, 0.0);
@@ -323,17 +326,17 @@ private:
         double stiffness = 0.0;
         double lossFactor = 0.0;
     };
-    std::vector<Spring> m_springs;                ///< die Federn an Punkten (KQ49 a); leer = keine
-    std::vector<int> m_dofIndex;                ///< je Gauss-Punkt nk Plaetze von w (−1 = gehalten)
-    std::vector<double> m_shapeValues;               ///< je Gauss-Punkt nk Ansatzwerte
-    std::vector<double> m_area;              ///< je Gauss-Punkt Gewicht · |det J| (seine Flaeche)
-    std::vector<double> m_y;                    ///< je Gauss-Punkt seine Lage y (KQ59 a: das Rohr laengs y)
-    std::vector<std::vector<double>> m_distance;  ///< je Hoerort je Gauss-Punkt R
-    std::vector<std::vector<double>> m_weight;  ///< je Hoerort je Gauss-Punkt Gewicht · |det J| / R
+    std::vector<Spring> m_springs;                ///< the point springs (KQ49 a); empty = none
+    std::vector<int> m_dofIndex;                ///< per Gauss point nk slots of w (−1 = held)
+    std::vector<double> m_shapeValues;               ///< per Gauss point nk shape function values
+    std::vector<double> m_area;              ///< per Gauss point weight · |det J| (its area)
+    std::vector<double> m_y;                    ///< per Gauss point its position y (KQ59 a: the tube along y)
+    std::vector<std::vector<double>> m_distance;  ///< per listening point per Gauss point R
+    std::vector<std::vector<double>> m_weight;  ///< per listening point per Gauss point weight · |det J| / R
     BackSide m_backSide;
-    bool m_hasBack = false;                             ///< Rueckseite an und ein Umriss da
-    std::vector<std::vector<double>> m_distanceBack;  ///< je Hoerort je Gauss-Punkt R' ueber den Rand
-    std::vector<std::vector<double>> m_weightBack;  ///< je Hoerort je Gauss-Punkt Gewicht · |det J| / R'
+    bool m_hasBack = false;                             ///< back side on and an outline present
+    std::vector<std::vector<double>> m_distanceBack;  ///< per listening point per Gauss point R' over the rim
+    std::vector<std::vector<double>> m_weightBack;  ///< per listening point per Gauss point weight · |det J| / R'
 };
 
-}  // namespace lumi::koerper
+}  // namespace lumi::body

@@ -1,17 +1,17 @@
 /**
- * @file NetzCdt.hpp
- * @brief Der Netzgeber mit CDT (artem-ogre/CDT 2.0.1, MPL-2.0): Delaunay mit
- *        Zwangskanten und Ruppert-Verfeinerung (Entscheid Patrik S147: BM4 a)
+ * @file MeshCdt.hpp
+ * @brief The mesh provider with CDT (artem-ogre/CDT 2.0.1, MPL-2.0): Delaunay with
+ *        constraint edges and Ruppert refinement (decision Patrik S147: BM4 a)
  *
- * **Die einzige Datei, die CDT einbindet.** Wer sie einbindet, braucht das
- * External `CDT` (nur Unit-Tests und `InstrumentBodyTool`, nicht die App).
+ * **The only file that includes CDT.** Whoever includes it needs the
+ * external `CDT` (only unit tests and `InstrumentBodyTool`, not the app).
  *
- * Ablauf: alle Punkte (Umriss und Zwangslinien, doppelte zusammengelegt) und
- * Kanten einfuegen, sich kreuzende Zwangskanten aufloesen lassen; die Dreiecke
- * ausserhalb des Umrisses und in den Loechern (KQ7 a) sammeln; nach groesster Flaeche, dann nach kleinstem
- * Winkel verfeinern (zweimal, bis nichts mehr kommt); die aeusseren entfernen.
- * Knoten in der Reihenfolge, wie sie kommen (`AsProvided`) — zwei Laeufe geben
- * dasselbe Netz. Fehler von CDT kommen als Text in `Netz::fehler` zurueck.
+ * Procedure: insert all points (outline and constraint lines, duplicates merged) and
+ * edges, let crossing constraint edges be resolved; collect the triangles
+ * outside the outline and in the holes (KQ7 a); refine by largest area, then by smallest
+ * angle (twice, until nothing more comes); remove the outer ones.
+ * Nodes in the order in which they come (`AsProvided`) — two runs give
+ * the same mesh. Errors from CDT come back as text in `Mesh::errorText`.
  */
 #pragma once
 
@@ -41,7 +41,7 @@ public:
         }
         try
         {
-            // Punkte: gleiche Lage = ein Knoten
+            // points: same position = one node
             std::vector<CDT::V2d<double>> points;
             std::map<std::pair<double, double>, CDT::VertInd> seen;
             const auto nodes = [&](Point2 p) {
@@ -75,9 +75,9 @@ public:
             cdt.insertVertices(points);
             cdt.insertEdges(edges);
             CDT::TriIndUSet outer = cdt.collectOuterTriangles();
-            // Loecher (KQ7 a): ihr Rand ist Zwangskante, ein Dreieck liegt also ganz drin oder ganz
-            // draussen — der Schwerpunkt entscheidet. Sie zaehlen wie die aeusseren: nicht verfeinert,
-            // am Ende entfernt.
+            // holes (KQ7 a): their rim is a constraint edge, so a triangle lies entirely inside or entirely
+            // outside — the centroid decides. They count like the outer ones: not refined,
+            // removed at the end.
             if (!job.holes.empty())
             {
                 for (CDT::TriInd t = 0; t < static_cast<CDT::TriInd>(cdt.triangles.size()); ++t)
@@ -125,4 +125,4 @@ private:
     static double areaOfOutline(const MeshJob& a) { return area(a.outline); }
 };
 
-}  // namespace lumi::koerper
+}  // namespace lumi::body

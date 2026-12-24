@@ -2,10 +2,10 @@
 # Source.cmake for projects/libs/AudioCore/src/
 # CMake Architecture V2 - LumiViz
 # ==============================================================================
-# AudioCore (Instrumente_IC_Konzept.md ME1 a, Stufe 34e-2): allgemeines Audio
-# ohne Qt — Lautheit nach EBU R128 / ITU-R BS.1770 und das WAV-Format. Die App
-# (Composer, Loop, Export, Freeze, Aufnahme) und InstrumentMeasure haengen daran.
-# STATIC, Schalter nach E1 a in Solution.json (compile_options, PRIVATE).
+# AudioCore (Instrumente_IC_Konzept.md ME1 a, stage 34e-2): general audio
+# without Qt — loudness per EBU R128 / ITU-R BS.1770 and the WAV format. The app
+# (Composer, Loop, export, freeze, recording) and InstrumentMeasure depend on it.
+# STATIC, switches per E1 a in Solution.json (compile_options, PRIVATE).
 # ==============================================================================
 
 dbg(DBG_OFTEN

@@ -1,13 +1,13 @@
 /**
- * @file DuenneMatrix.hpp
- * @brief Eine symmetrische, duenn besetzte Matrix (nur das obere Dreieck mit der
- *        Diagonale, zeilenweise) — das Format, in dem die Platte K und M uebergibt
- *        (Entscheid Patrik S147: BM5-1 a — kein Typ einer fremden Bibliothek geht
- *        ueber die Schnittstelle des Eigenloesers)
+ * @file SparseMatrix.hpp
+ * @brief A symmetric, sparse matrix (only the upper triangle with the
+ *        diagonal, row by row) — the format in which the plate hands over K and M
+ *        (decision Patrik S147: BM5-1 a — no type of a third-party library passes
+ *        through the interface of the eigensolver)
  *
- * Gebaut in zwei Schritten: erst das Muster (welche Eintraege es gibt), dann die
- * Werte hineinaddieren. So braucht der Bau keinen Zwischenspeicher fuer jeden
- * Elementbeitrag.
+ * Built in two steps: first the pattern (which entries exist), then the
+ * values are added in. This way the build needs no intermediate storage for every
+ * element contribution.
  */
 #pragma once
 
@@ -20,14 +20,14 @@ namespace lumi::body
 
 struct SparseMatrix
 {
-    int n = 0;                         ///< Zeilen und Spalten
-    std::vector<std::int64_t> start;   ///< n + 1 Eintraege: wo jede Zeile beginnt
-    std::vector<int> columns;          ///< je Eintrag die Spalte (≥ Zeile, aufsteigend)
+    int n = 0;                         ///< rows and columns
+    std::vector<std::int64_t> start;   ///< n + 1 entries: where each row starts
+    std::vector<int> columns;          ///< per entry the column (≥ row, ascending)
     std::vector<double> values;
 
     [[nodiscard]] std::int64_t entries() const { return static_cast<std::int64_t>(values.size()); }
 
-    /// Das Muster aus je Zeile den Spalten (≥ Zeile, beliebig, mit Doppelten); Werte 0.
+    /// The pattern from the columns per row (≥ row, any order, with duplicates); values 0.
     void setPattern(int size, std::vector<std::vector<int>>& rows)
     {
         n = size;
@@ -46,7 +46,7 @@ struct SparseMatrix
         values.assign(columns.size(), 0.0);
     }
 
-    /// Die Stelle von (i, j) im Muster, i ≤ j; −1 = gibt es nicht.
+    /// The position of (i, j) in the pattern, i ≤ j; −1 = does not exist.
     [[nodiscard]] std::int64_t position(int i, int j) const
     {
         const auto a = columns.begin() + start[static_cast<std::size_t>(i)];
@@ -55,7 +55,7 @@ struct SparseMatrix
         return (it != b && *it == j) ? static_cast<std::int64_t>(it - columns.begin()) : -1;
     }
 
-    /// Den Wert (i, j) dazuaddieren; die Seite unter der Diagonale wird auf die obere gelegt.
+    /// Add to the value (i, j); the side below the diagonal is mapped to the upper one.
     void add(int i, int j, double v)
     {
         if (i > j) std::swap(i, j);
@@ -63,7 +63,7 @@ struct SparseMatrix
         if (k >= 0) values[static_cast<std::size_t>(k)] += v;
     }
 
-    /// Der Wert (i, j), beide Seiten; 0 ausserhalb des Musters.
+    /// The value (i, j), both sides; 0 outside the pattern.
     [[nodiscard]] double value(int i, int j) const
     {
         if (i > j) std::swap(i, j);
@@ -71,7 +71,7 @@ struct SparseMatrix
         return k >= 0 ? values[static_cast<std::size_t>(k)] : 0.0;
     }
 
-    /// y = A x (die ganze symmetrische Matrix).
+    /// y = A x (the whole symmetric matrix).
     [[nodiscard]] std::vector<double> times(const std::vector<double>& x) const
     {
         std::vector<double> y(static_cast<std::size_t>(n), 0.0);
@@ -89,4 +89,4 @@ struct SparseMatrix
     }
 };
 
-}  // namespace lumi::koerper
+}  // namespace lumi::body

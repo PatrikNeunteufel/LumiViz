@@ -1,25 +1,25 @@
 /**
- * @file KoerperAmSteg.hpp
- * @brief Der Koerper am Steg fuer einen Kern: `kern::Steg` aus einem gerechneten Koerper (`.lvinstbody`)
- *        (Instrumente_IC_Konzept.md GZ5 a, GZ5-1 a, GZ7 a, SR1 a; Schnittfolge 34k-7d-4 (b))
+ * @file BodyAtBridge.hpp
+ * @brief The body at the bridge for a core: `core::Bridge` from a computed body (`.lvinstbody`)
+ *        (Instrumente_IC_Konzept.md GZ5 a, GZ5-1 a, GZ7 a, SR1 a; step sequence 34k-7d-4 (b))
  *
- * Ein Kern mit `stegImAuftrag` (die gezupfte Saite ab Rechenfassung 2) rechnet die Moden des Koerpers in seiner
- * Saitenschleife. Die App, der Stimmer und die Tests bauen den `Steg` dafuer aus derselben Funktion, `stegAus`:
+ * A core with `bridgeInJob` (the plucked string from algorithm version 2 on) computes the modes of the body in its
+ * string loop. The app, the tuner and the tests build the `Bridge` for it with the same function, `bridgeFrom`:
  *
- * - **Moden**: die gerechneten bzw. gefitteten Moden der Datei (Frequenz, η, Richtung) — der statistische Teil nicht;
- *   ueber 5 kHz rechnet der Kern den Daempfer aus der Dichte (GZ5-1 a). Wie der Bezug `proben/2026-11-26_S222_bezug_zupf.py`,
- *   der nur die Moden der Datei in die Schleife nimmt.
- * - **Stegpunkte**: alle Stegpunkte der Datei mit dem Formwert je Mode laengs ihrer Richtung und φ_rms des statistischen
- *   Teils senkrecht (`stegStreuung` · cos des Winkels im statistischen Teil).
- * - **Dichte**: n(f) des statistischen Teils (`vonHz`, `bisHz`, `dichte`, `anstieg`); ohne statistischen Teil keine.
- * - **Richtung** (SR1 a): traegt die Datei je Mode eine Richtung (eine Mode mit `bridgeAngle` ≠ 0, Fassung 5 — die Gitarre
- *   nach Elie), gilt sie. Sonst (jeder Koerper aus einem Bauplan) die Annahme nach Scherrer 2013 Abb. A.11 wie
- *   `richtung_tan` des Pruefstands S199: tan θ_n = 0,03 · (f_n / 200 Hz)^1,27 auf 0,03 … 0,4, das Vorzeichen je Mode in der
- *   Reihenfolge der Datei aus SplitMix64 mit Samen 7 (+ bei `gleich() < 0,5`). Der Formwert der Datei ist dann der
- *   senkrechte: der Steg traegt θ = atan(tan θ) und den Formwert φ · √(1 + tan² θ), damit senkrecht φ und parallel
- *   φ · tan θ herauskommen — wie der Bezug. Die Koerperdatei bleibt, wie sie gerechnet ist.
+ * - **Modes**: the computed or fitted modes of the file (frequency, η, direction) — not the statistical part;
+ *   above 5 kHz the core computes the damper from the density (GZ5-1 a). Like the reference
+ *   `proben/2026-11-26_S222_bezug_zupf.py`, which takes only the modes of the file into the loop.
+ * - **Bridge points**: all bridge points of the file with the shape value per mode along its direction and φ_rms of the
+ *   statistical part perpendicular (`bridgeSpread` · cos of the angle in the statistical part).
+ * - **Density**: n(f) of the statistical part (`fromHz`, `toHz`, `density`, `rise`); none without a statistical part.
+ * - **Direction** (SR1 a): if the file carries a direction per mode (one mode with `bridgeAngle` ≠ 0, version 5 — the
+ *   guitar after Elie), it applies. Otherwise (every body from a build plan) the assumption after Scherrer 2013 fig.
+ *   A.11 like `richtung_tan` of the test bench S199: tan θ_n = 0.03 · (f_n / 200 Hz)^1.27 limited to 0.03 … 0.4, the
+ *   sign per mode in the order of the file from SplitMix64 with seed 7 (+ if `same() < 0,5`). The shape value of the
+ *   file is then the perpendicular one: the bridge carries θ = atan(tan θ) and the shape value φ · √(1 + tan² θ), so
+ *   that perpendicular φ and parallel φ · tan θ come out — like the reference. The body file stays as it was computed.
  *
- * Reines C++ ohne Qt.
+ * Pure C++ without Qt.
  */
 #pragma once
 
@@ -36,10 +36,10 @@
 namespace lumi::body
 {
 
-/// Der Samen der Annahme nach Scherrer (SR1 a, wie der Pruefstand S199).
+/// The seed of the assumption after Scherrer (SR1 a, like the test bench S199).
 inline constexpr std::uint64_t kDirectionSeed = 7;
 
-/// SR1 a: tan θ je Mode nach Scherrer (siehe Kopf), in der Reihenfolge von `hz`.
+/// SR1 a: tan θ per mode after Scherrer (see header), in the order of `hz`.
 [[nodiscard]] inline std::vector<double> directionByScherrer(const std::vector<double>& hz, std::uint64_t seed = kDirectionSeed)
 {
     Random z(seed);
@@ -52,13 +52,13 @@ inline constexpr std::uint64_t kDirectionSeed = 7;
     return tan;
 }
 
-/// Ob der Koerper je Mode eine eigene Richtung am Steg traegt (eine Mode mit Winkel ≠ 0).
+/// Whether the body carries its own direction at the bridge per mode (one mode with angle ≠ 0).
 [[nodiscard]] inline bool carriesDirection(const Body& k)
 {
     return std::any_of(k.modes.begin(), k.modes.end(), [](const ModeInBody& m) { return m.bridgeAngleDegrees != 0.0; });
 }
 
-/// Der Koerper am Steg (siehe Kopf).
+/// The body at the bridge (see header).
 [[nodiscard]] inline core_models::Bridge bridgeFrom(const Body& k)
 {
     constexpr double kDegrees = 180.0 / std::numbers::pi;
@@ -92,4 +92,4 @@ inline constexpr std::uint64_t kDirectionSeed = 7;
     return s;
 }
 
-}  // namespace lumi::koerper
+}  // namespace lumi::body

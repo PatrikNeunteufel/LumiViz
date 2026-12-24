@@ -1,7 +1,7 @@
 /**
- * @file Pruefsumme.cpp
- * @brief InstrumentCore: SHA-256 nach FIPS 180-4 (aus IC `rechnung/gemeinsam/Werkzeug.cpp` `bb7e6d6`, wortgleich;
- *        dazu die Eingabe als Text)
+ * @file Checksum.cpp
+ * @brief InstrumentCore: SHA-256 per FIPS 180-4 (from IC `rechnung/gemeinsam/Werkzeug.cpp` `bb7e6d6`, verbatim;
+ *        plus the input as text)
  */
 #include "InstrumentCore/Checksum.hpp"
 
@@ -15,7 +15,7 @@ namespace lumi::core_models
 
 namespace
 {
-// --- SHA-256 nach FIPS 180-4 ---
+// --- SHA-256 per FIPS 180-4 ---
 constexpr std::array<std::uint32_t, 64> kK = {
     0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5, 0xd807aa98, 0x12835b01,
     0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174, 0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc,
@@ -157,4 +157,4 @@ std::string sha256(std::string_view text)
     return sha256(std::span<const std::uint8_t>(reinterpret_cast<const std::uint8_t*>(text.data()), text.size()));
 }
 
-}  // namespace lumi::kern
+}  // namespace lumi::core_models

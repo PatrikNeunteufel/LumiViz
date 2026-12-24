@@ -1,20 +1,20 @@
 /**
- * @file Lautheit.hpp
- * @brief Lautheit nach EBU R128 / ITU-R BS.1770 und Spitze eines
- *        Stereo-Signals (Composer_Konzept §9g, Entscheid Patrik S126, L2 a;
- *        seit S139 unter `audio/` fuer Composer und Loop, Loop_Konzept §4n,
- *        Stufe 27a; seit S177 in der Bibliothek `AudioCore`, Instrumente_IC_Konzept.md
+ * @file Loudness.hpp
+ * @brief Loudness per EBU R128 / ITU-R BS.1770 and peak of a
+ *        stereo signal (Composer_Konzept §9g, decision Patrik S126, L2 a;
+ *        since S139 under `audio/` for Composer and Loop, Loop_Konzept §4n,
+ *        stage 27a; since S177 in the library `AudioCore`, Instrumente_IC_Konzept.md
  *        ME1 a)
  *
- * Ohne Engine und ohne Qt: der Baustein bekommt Samples (Stereo,
- * verschraenkt, Fliesskomma) und rechnet. Welcher Ausschnitt gemessen wird,
- * entscheidet der Aufrufer.
+ * Without the engine and without Qt: the component receives samples (stereo,
+ * interleaved, floating point) and computes. Which excerpt is measured
+ * is up to the caller.
  *
- * Drei Masse nach EBU Tech 3341 (2023, S. 7): die integrierte Lautheit mit
- * beiden Gates, dazu das Maximum der **Momentary Loudness** (gleitendes
- * Rechteckfenster 0,4 s) und der **Short-term Loudness** (3 s), beide ohne
- * Gate. Das Fenster gleitet je Abtastwert, nicht in Stuecken — sonst traefe
- * es einen Ton von genau 0,4 s nicht ganz (Tech 3341 Fall 13).
+ * Three measures per EBU Tech 3341 (2023, p. 7): the integrated loudness with
+ * both gates, plus the maximum of the **momentary loudness** (sliding
+ * rectangular window of 0.4 s) and of the **short-term loudness** (3 s), both without
+ * a gate. The window slides per sample, not in chunks — otherwise it would
+ * not fully cover a tone of exactly 0.4 s (Tech 3341 case 13).
  */
 #pragma once
 
@@ -24,16 +24,16 @@
 namespace lumi::audio
 {
 
-/// Wert fuer „nichts zu messen" (Stille, kein Ton), in LUFS bzw. dBFS.
+/// Value for "nothing to measure" (silence, no tone), in LUFS or dBFS.
 inline constexpr double kLufsSilence = -200.0;
 
-/// Ergebnis einer Messung. `lufs` ist die integrierte Lautheit mit beiden
-/// Gates; liegt alles unter dem absoluten Gate (oder ist der Ton kuerzer als
-/// ein Block von 400 ms), ist `stille` wahr und `lufs` = `kLufsStille`.
-/// `spitzeDb` ist die hoechste Sample-Spitze in dBFS (kein True Peak).
-/// `momentanMaxLufs` und `kurzzeitMaxLufs` sind die Maxima der Momentary- und
-/// der Short-term-Lautheit; `kLufsStille`, solange der Ton kuerzer als das
-/// Fenster ist oder nur Stille traegt.
+/// Result of a measurement. `lufs` is the integrated loudness with both
+/// gates; if everything lies below the absolute gate (or the tone is shorter than
+/// one block of 400 ms), `silence` is true and `lufs` = `kLufsSilence`.
+/// `peakDb` is the highest sample peak in dBFS (not a true peak).
+/// `momentaryMaxLufs` and `shortTermMaxLufs` are the maxima of the momentary and
+/// the short-term loudness; `kLufsSilence` as long as the tone is shorter than the
+/// window or carries only silence.
 struct Loudness
 {
     double lufs = kLufsSilence;
@@ -43,19 +43,19 @@ struct Loudness
     double shortTermMaxLufs = kLufsSilence;
 };
 
-/// Misst Stereo-Samples laufend: `fuettere` beliebig oft, dann `ergebnis`.
-/// So laesst sich ein langer Song stueckweise dekodieren und messen.
+/// Measures stereo samples as they come: `feed` any number of times, then `result`.
+/// This way a long song can be decoded and measured piece by piece.
 class LoudnessMeasurement
 {
 public:
     explicit LoudnessMeasurement(int sampleRate);
 
-    /// `frames` Stereo-Frames (2 Werte je Frame, links zuerst).
+    /// `frames` stereo frames (2 values per frame, left first).
     void feed(const float* stereo, std::size_t frames);
     [[nodiscard]] Loudness result() const;
 
 private:
-    /// Ein Filter zweiter Ordnung (Direktform II transponiert).
+    /// A second-order filter (direct form II transposed).
     struct Biquad
     {
         double b0 = 1.0, b1 = 0.0, b2 = 0.0, a1 = 0.0, a2 = 0.0;
@@ -69,12 +69,12 @@ private:
         }
     };
 
-    /// Ein gleitendes Rechteckfenster ueber die gefilterten Quadrate (beide
-    /// Kanaele summiert): haelt das groesste Mittel, sobald es voll ist. Die
-    /// Summe wird nach jedem Umlauf neu gezaehlt, damit sie nicht wegdriftet.
+    /// A sliding rectangular window over the filtered squares (both
+    /// channels summed): keeps the largest mean once it is full. The
+    /// sum is recounted after every wrap so that it does not drift away.
     struct Window
     {
-        std::vector<double> values;  ///< Ring, `werte.size()` Frames
+        std::vector<double> values;  ///< ring, `values.size()` frames
         std::size_t position = 0;
         std::size_t filled = 0;
         double sum = 0.0;
@@ -82,18 +82,18 @@ private:
         void take(double square);
     };
 
-    Biquad m_shelf[2];     ///< K-Filter, Stufe 1 (Hochton-Anhebung), je Kanal
-    Biquad m_highPass[2];  ///< K-Filter, Stufe 2 (RLB-Hochpass), je Kanal
+    Biquad m_shelf[2];     ///< K-filter, stage 1 (treble boost), per channel
+    Biquad m_highPass[2];  ///< K-filter, stage 2 (RLB high-pass), per channel
     std::size_t m_pieceFrames;      ///< 100 ms
-    std::size_t m_inPiece = 0;      ///< Frames im laufenden Stueck
-    double m_sum = 0.0;            ///< Summe der Quadrate beider Kanaele im laufenden Stueck
-    std::vector<double> m_pieces;   ///< mittleres Quadrat je fertigem Stueck (Kanaele summiert)
+    std::size_t m_inPiece = 0;      ///< frames in the current chunk
+    double m_sum = 0.0;            ///< sum of the squares of both channels in the current chunk
+    std::vector<double> m_pieces;   ///< mean square per finished chunk (channels summed)
     float m_peak = 0.0f;
     Window m_momentary;  ///< 0,4 s
     Window m_shortTerm;  ///< 3 s
 };
 
-/// Bequem fuer einen ganzen Puffer.
+/// Convenience for a whole buffer.
 [[nodiscard]] Loudness measureLoudness(const std::vector<float>& stereo, int sampleRate);
 
 }  // namespace lumi::audio

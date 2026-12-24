@@ -1,12 +1,12 @@
 /**
- * @file Eigenzerlegung.cpp
- * @brief InstrumentCore: Eigenwerte und Eigenvektoren kleiner komplexer Matrizen (Stufe 31d-7, P6 a), dazu die
- *        Erkennung entarteter Eigenwerte (IC Lehre L11)
+ * @file EigenDecomposition.cpp
+ * @brief InstrumentCore: eigenvalues and eigenvectors of small complex matrices (stage 31d-7, P6 a), plus the
+ *        detection of degenerate eigenvalues (IC lesson L11)
  *
- * Uebernommen aus IC `rechnung/gemeinsam/Eigenzerlegung.cpp` (`bb7e6d6`), dort portiert aus LumiViz
- * `src/loop/Eigenzerlegung.cpp` (S153); nur Namensraum und Include geaendert (Instrumente_IC_Konzept.md IK2-2 a, KN2 a;
- * Uebernahme-Journal). Die Rechnung ist wortgleich zur LumiViz-Fassung; neu sind nur `kleinsterAbstand` und
- * `entartet` (gemeldet, nicht behandelt: der Aufrufer vermeidet Entartung durch Grenzen, L11).
+ * Adopted from IC `rechnung/gemeinsam/EigenDecomposition.cpp` (`bb7e6d6`), ported there from LumiViz
+ * `src/loop/EigenDecomposition.cpp` (S153); only namespace and include changed (Instrumente_IC_Konzept.md IK2-2 a, KN2 a;
+ * adoption journal). The calculation is identical to the LumiViz version; only `smallestDistance` and
+ * `degenerate` are new (reported, not handled: the caller avoids degeneracy through limits, L11).
  */
 #include "InstrumentCore/EigenDecomposition.hpp"
 
@@ -23,7 +23,7 @@ namespace
 using Complex = std::complex<double>;
 
 constexpr double kEps = std::numeric_limits<double>::epsilon();
-/// So viele QR-Schritte je Eigenwert, dann gilt die Iteration als nicht zusammengelaufen.
+/// After this many QR steps per eigenvalue the iteration counts as not converged.
 constexpr int kStepsPerValue = 40;
 
 double normF(const SmallMatrix& a)
@@ -48,7 +48,7 @@ bool isDiagonal(const SmallMatrix& a)
     return true;
 }
 
-/// Householder: `h` in Hessenberg-Form, `q` sammelt die Spiegelungen (A = Q·H·Qᴴ).
+/// Householder: `h` in Hessenberg form, `q` collects the reflections (A = Q·H·Qᴴ).
 void hessenberg(SmallMatrix& h, SmallMatrix& q)
 {
     const int n = h.n;
@@ -91,7 +91,7 @@ void hessenberg(SmallMatrix& h, SmallMatrix& q)
     }
 }
 
-/// Eine Drehung G = [[c, s], [−s̄, c]] mit G·[f, g]ᵀ = [r, 0]ᵀ.
+/// A rotation G = [[c, s], [−s̄, c]] with G·[f, g]ᵀ = [r, 0]ᵀ.
 struct Rotation
 {
     double c = 1.0;
@@ -108,7 +108,7 @@ Rotation rotation(Complex f, Complex g)
     return {magnitudeF / r, (f / magnitudeF) * std::conj(g) / r};
 }
 
-/// Der Wilkinson-Wert des unteren 2 × 2-Blocks: der Eigenwert naeher an d.
+/// The Wilkinson value of the lower 2 × 2 block: the eigenvalue closer to d.
 Complex wilkinson(Complex a, Complex b, Complex c, Complex d)
 {
     const Complex center = 0.5 * (a + d);
@@ -118,7 +118,7 @@ Complex wilkinson(Complex a, Complex b, Complex c, Complex d)
     return std::abs(one - d) < std::abs(two - d) ? one : two;
 }
 
-/// QR mit Verschiebung auf der Hessenberg-Form bis zur Schur-Form T (oberes Dreieck); `q` sammelt mit.
+/// QR with shift on the Hessenberg form down to the Schur form T (upper triangle); `q` collects along.
 bool schur(SmallMatrix& t, SmallMatrix& q)
 {
     const int n = t.n;
@@ -145,7 +145,7 @@ bool schur(SmallMatrix& t, SmallMatrix& q)
         if (bottom > 0) t(bottom, bottom - 1) = 0.0;
         if (++steps > kStepsPerValue) return false;
         Complex mu = wilkinson(t(top - 1, top - 1), t(top - 1, top), t(top, top - 1), t(top, top));
-        // hin und wieder ein anderer Wert, falls die Iteration kreist
+        // now and then a different value in case the iteration cycles
         if (steps % 10 == 0) mu = t(top, top) + std::abs(t(top, top - 1));
         for (int i = bottom; i <= top; ++i) t(i, i) -= mu;
         for (int k = bottom; k < top; ++k)
@@ -184,7 +184,7 @@ bool schur(SmallMatrix& t, SmallMatrix& q)
     return true;
 }
 
-/// Loest M·x = b mit Pivotsuche; ein Pivot unter `klein` wird zu `klein` (inverse Iteration).
+/// Solves M·x = b with pivoting; a pivot below `tiny` becomes `tiny` (inverse iteration).
 std::vector<Complex> solve(SmallMatrix m, std::vector<Complex> b, double tiny)
 {
     const int n = m.n;
@@ -225,7 +225,7 @@ void toUnitNorm(std::vector<Complex>& v)
         for (Complex& w : v) w /= length;
 }
 
-/// Die Inverse mit Pivotsuche; falsch, wenn `m` nicht umkehrbar ist.
+/// The inverse with pivoting; false if `m` is not invertible.
 bool invert(const SmallMatrix& m, SmallMatrix& inverse, double size)
 {
     const int n = m.n;
@@ -276,7 +276,7 @@ EigenDecomposition decomposeSmall(const SmallMatrix& a)
         for (int i = 0; i < n; ++i) z.values.push_back(a(i, i));
         z.right = identity(n);
         z.left = identity(n);
-        // L11: auch eine diagonale Matrix meldet zusammenfallende Werte (die Vektoren bleiben dann die Einheit)
+        // L11: a diagonal matrix reports coinciding values too (the vectors then stay the identity)
         const double sizeD = std::max(normF(a), std::numeric_limits<double>::min());
         z.smallestDistance = std::numeric_limits<double>::infinity();
         for (int i = 0; i < n; ++i)
@@ -292,7 +292,7 @@ EigenDecomposition decomposeSmall(const SmallMatrix& a)
     z.complete = schur(t, q);
     for (int i = 0; i < n; ++i) z.values.push_back(t(i, i));
 
-    // die Eigenvektoren des Dreiecks, rueckwaerts eingesetzt, dann zurueckgedreht
+    // the eigenvectors of the triangle, by back substitution, then rotated back
     const double tiny = kEps * size;
     z.right = SmallMatrix(n);
     z.smallestDistance = std::numeric_limits<double>::infinity();
@@ -312,7 +312,7 @@ EigenDecomposition decomposeSmall(const SmallMatrix& a)
         for (int r = 0; r < n; ++r)
             for (int j = 0; j <= m; ++j) v[static_cast<std::size_t>(r)] += q(r, j) * y[static_cast<std::size_t>(j)];
         toUnitNorm(v);
-        // ein isolierter Eigenwert: ein Schritt inverser Iteration schaerft den Vektor nach
+        // an isolated eigenvalue: one step of inverse iteration refines the vector
         double distance = std::numeric_limits<double>::infinity();
         for (int j = 0; j < n; ++j)
             if (j != m) distance = std::min(distance, std::abs(z.values[static_cast<std::size_t>(j)] - z.values[static_cast<std::size_t>(m)]));
@@ -418,4 +418,4 @@ SymmetricDecomposition decomposeSymmetric(int n, std::vector<double> a)
     return z;
 }
 
-}  // namespace lumi::kern
+}  // namespace lumi::core_models

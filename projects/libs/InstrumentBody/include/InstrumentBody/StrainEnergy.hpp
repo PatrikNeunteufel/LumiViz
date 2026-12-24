@@ -1,22 +1,22 @@
 /**
- * @file Verformungsenergie.hpp
- * @brief Die Verformungsenergie einer Mode je Werkstoff — woraus ihre Daempfung folgt
- *        (docs/audio/Spielweisen_Konzept.md §4.1; Entscheid Patrik S149: DM1 a; Stufe 31c-6)
+ * @file StrainEnergy.hpp
+ * @brief The strain energy of a mode per material — from which its damping follows
+ *        (docs/audio/Spielweisen_Konzept.md §4.1; decision Patrik S149: DM1 a; stage 31c-6)
  *
- * **Modale Verformungsenergie:** der Verlustfaktor einer Mode ist das Mittel der Verlustfaktoren
- * ihrer Werkstoffe, gewichtet mit dem Anteil der Verformungsenergie, den die Mode in jedem
- * Werkstoff hat (Johnson & Kienholz 1982 — aus Claudes Wissen, nicht nachgelesen):
+ * **Modal strain energy:** the loss factor of a mode is the mean of the loss factors
+ * of its materials, weighted with the share of the strain energy the mode has in each
+ * material (Johnson & Kienholz 1982 — from Claude's knowledge, not looked up):
  *
- *     η_Mode = Σ_m η_m · U_m / U,    U_m = ½ ∫_m κᵀ D κ + γᵀ S γ
+ *     η_mode = Σ_m η_m · U_m / U,    U_m = ½ ∫_m κᵀ D κ + γᵀ S γ
  *
- * U_m wird an denselben Integrationspunkten mit denselben Groessen gerechnet wie die
- * Steifigkeitsmatrix (`Plattenelement::matrizen`), der Werkstoff je Punkt aus `Steife::werkstoff`.
- * Damit ist 2 Σ_m U_m = φᵀ K φ — fuer eine bezueglich M normierte Mode ω² (der Test prueft das).
+ * U_m is computed at the same integration points with the same quantities as the
+ * stiffness matrix (`PlateElement::matrices`), the material per point from `Stiffness::material`.
+ * Hence 2 Σ_m U_m = φᵀ K φ — ω² for a mode normalized with respect to M (the test checks this).
  *
- * Einmal vorbereitet (je Element J⁻¹ und |det J|, je Integrationspunkt D, S und Werkstoff, die
- * Ansatzwerte im Bezugsdreieck), dann je Mode ausgewertet.
+ * Prepared once (per element J⁻¹ and |det J|, per integration point D, S and material, the
+ * shape function values in the reference triangle), then evaluated per mode.
  *
- * Reines C++ ohne Qt und ohne fremde Bibliothek.
+ * Pure C++ without Qt and without any third-party library.
  */
 #pragma once
 
@@ -33,7 +33,7 @@ namespace lumi::body
 class DeformationEnergy
 {
 public:
-    /// `werkstoffe` = Zahl der Werkstoffe (Plaetze 0 … werkstoffe − 1 aus `Steife::werkstoff`).
+    /// `materialCount` = number of materials (slots 0 … materialCount − 1 from `Stiffness::material`).
     DeformationEnergy(const PlateSystem& s, const PlateElement& element, const std::function<Stiffness(Point2)>& stiffness,
                        int materialCount)
         : m_materials(materialCount), m_nk(element.nodes())
@@ -78,8 +78,8 @@ public:
 
     [[nodiscard]] int materialCount() const { return m_materials; }
 
-    /// U_m je Werkstoff (J bei einer bezueglich M normierten Form: ½ ω² aufgeteilt); was keinem
-    /// Werkstoff gehoert (Platz −1), zaehlt nicht mit. `form` nummeriert wie K und M.
+    /// U_m per material (J for a shape normalized with respect to M: ½ ω² split up); what belongs to no
+    /// material (slot −1) does not count. `form` numbered like K and M.
     [[nodiscard]] std::vector<double> perMaterial(const std::vector<double>& form) const
     {
         std::vector<double> u(static_cast<std::size_t>(m_materials), 0.0);
@@ -106,7 +106,7 @@ public:
                 for (int a = 0; a < m_nk; ++a)
                 {
                     const std::size_t i = basis + static_cast<std::size_t>(a);
-                    // ∂N/∂x = ∂N/∂ξ·∂ξ/∂x + ∂N/∂η·∂η/∂x — wie in `matrizen`
+                    // ∂N/∂x = ∂N/∂ξ·∂ξ/∂x + ∂N/∂η·∂η/∂x — as in `matrices`
                     const double nx = m_dxi[i] * el.i[0] + m_deta[i] * el.i[2];
                     const double ny = m_dxi[i] * el.i[1] + m_deta[i] * el.i[3];
                     const std::size_t q = static_cast<std::size_t>(a);
@@ -126,7 +126,7 @@ public:
         return u;
     }
 
-    /// Die Anteile U_m / U je Werkstoff (Summe 1); leer, wenn die Form keine Energie traegt.
+    /// The shares U_m / U per material (sum 1); empty if the shape carries no energy.
     [[nodiscard]] std::vector<double> shares(const std::vector<double>& form) const
     {
         std::vector<double> u = perMaterial(form);
@@ -142,7 +142,7 @@ private:
     {
         std::array<double, 4> i{};  ///< J⁻¹: i11, i12, i21, i22
         double magnitude = 0.0;        ///< |det J|
-        std::vector<int> free;      ///< je Knoten (w, φx, φy) der Platz in K und M; −1 = gehalten
+        std::vector<int> free;      ///< per node (w, φx, φy) the slot in K and M; −1 = held
     };
     struct Point
     {
@@ -154,10 +154,10 @@ private:
     int m_materials = 0;
     int m_nk = 0;
     int m_np = 0;
-    std::vector<double> m_n, m_dxi, m_deta;  ///< je Integrationspunkt nk Werte im Bezugsdreieck
-    std::vector<double> m_weight;           ///< je Integrationspunkt
+    std::vector<double> m_n, m_dxi, m_deta;  ///< per integration point nk values in the reference triangle
+    std::vector<double> m_weight;           ///< per integration point
     std::vector<Element> m_elements;
-    std::vector<Point> m_points;             ///< je Element je Integrationspunkt
+    std::vector<Point> m_points;             ///< per element per integration point
 };
 
-}  // namespace lumi::koerper
+}  // namespace lumi::body

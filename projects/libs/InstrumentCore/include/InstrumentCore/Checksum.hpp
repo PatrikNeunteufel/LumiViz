@@ -1,13 +1,13 @@
 /**
- * @file Pruefsumme.hpp
- * @brief InstrumentCore: SHA-256 nach FIPS 180-4 ohne Qt — der Abdruck eines Tons als Bitgleich-Waechter und der
- *        Abdruck der Eingaben gestimmter Werte (Instrumente_IC_Konzept.md IK2-2 a, IK2-11 a, KN2 a)
+ * @file Checksum.hpp
+ * @brief InstrumentCore: SHA-256 per FIPS 180-4 without Qt — the fingerprint of a tone as a bit-identity guard and the
+ *        fingerprint of the inputs of tuned values (Instrumente_IC_Konzept.md IK2-2 a, IK2-11 a, KN2 a)
  *
- * Aus IC `rechnung/gemeinsam/Werkzeug.hpp`/`.cpp` (`bb7e6d6`), dort nach FIPS 180-4 geschrieben; nur Namensraum und
- * Ort geaendert. Die Qt-Schicht der App rechnet ihre Abdruecke weiter mit `QCryptographicHash` (Boden, Koerper,
- * Freeze); der Kern braucht einen ohne Qt.
+ * From IC `rechnung/gemeinsam/Werkzeug.hpp`/`.cpp` (`bb7e6d6`), written there per FIPS 180-4; only namespace and
+ * place changed. The Qt layer of the app still computes its fingerprints with `QCryptographicHash` (soundboard, body,
+ * freeze); the core needs one without Qt.
  *
- * Reines C++ ohne Qt.
+ * Pure C++ without Qt.
  */
 #pragma once
 
@@ -20,14 +20,14 @@
 namespace lumi::core_models
 {
 
-/// SHA-256 stueckweise (fuer grosse Eingaben).
+/// SHA-256 piece by piece (for large inputs).
 class Sha256
 {
 public:
     Sha256();
     void add(const std::uint8_t* data, std::size_t n);
     void add(std::string_view text);
-    /// Der Abdruck (64 Zeichen hex, klein); danach ist das Objekt verbraucht.
+    /// The fingerprint (64 hex characters, lower case); after that the object is used up.
     [[nodiscard]] std::string finish();
 
 private:
@@ -37,11 +37,11 @@ private:
     std::uint64_t m_length = 0;
 };
 
-/// SHA-256 (hex) ueber Bytes.
+/// SHA-256 (hex) over bytes.
 [[nodiscard]] std::string sha256(std::span<const std::uint8_t> bytes);
-/// SHA-256 (hex) ueber die Bytes eines Texts.
+/// SHA-256 (hex) over the bytes of a text.
 [[nodiscard]] std::string sha256(std::string_view text);
-/// SHA-256 (hex) ueber die float-Werte eines Tons (je Wert die vier Bytes in Little-Endian).
+/// SHA-256 (hex) over the float values of a tone (per value the four bytes in little-endian).
 [[nodiscard]] std::string fingerprint(std::span<const float> values);
 
-}  // namespace lumi::kern
+}  // namespace lumi::core_models

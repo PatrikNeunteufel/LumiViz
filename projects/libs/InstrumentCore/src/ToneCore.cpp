@@ -1,6 +1,6 @@
 /**
- * @file Tonkern.cpp
- * @brief InstrumentCore: Fabrik der Kerne und `normiere` (IK2-3 a, IK2-10 a)
+ * @file ToneCore.cpp
+ * @brief InstrumentCore: factory of the cores and `normalize` (IK2-3 a, IK2-10 a)
  */
 #include "InstrumentCore/ToneCore.hpp"
 
@@ -136,7 +136,7 @@ int middlePlayableKey(const CoreType& type, const Values& values)
     const int center = (noteMin + noteMax) / 2;
     int best = -1;
     for (const PlayableKey& t : playableKeys(type, values))
-        if (best < 0 || std::abs(t.note - center) < std::abs(best - center)) best = t.note;  // aufsteigend: bei Gleichstand die tiefere
+        if (best < 0 || std::abs(t.note - center) < std::abs(best - center)) best = t.note;  // ascending: the lower one in a tie
     return best;
 }
 
@@ -155,10 +155,10 @@ double normalizeByTable(const Factory& factory, std::string_view core, const Val
         if (errors != nullptr) errors->push_back(t == nullptr ? "unknown core: " + std::string(core) : "core has no reference: " + std::string(core));
         return 0.0;
     }
-    // NT1 a: an der mittleren spielbaren Taste — die Werte gerichtet, damit der Kern seine Tasten nennen kann
+    // NT1 a: at the middle playable key — the values sanitized so that the core can name its keys
     Values sanitized = values;
     if (!sanitizeValues(t->table, sanitized).empty()) sanitized = values;
     return normalize(factory, core, values, t->table.referenceValue, referenceProbe(*t, sanitized), t->table.referenceRounds, errors);
 }
 
-}  // namespace lumi::kern
+}  // namespace lumi::core_models

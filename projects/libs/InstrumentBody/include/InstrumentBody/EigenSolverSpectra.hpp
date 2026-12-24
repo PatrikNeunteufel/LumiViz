@@ -1,33 +1,33 @@
 /**
- * @file EigenloeserSpectra.hpp
- * @brief Die erste Umsetzung des Eigenloesers: Spectra 1.2.0 (Lanczos mit implizitem
- *        Neustart, generalisiert, Shift-Invert) und Eigen 3.4.1 (`SimplicialLDLT`)
- *        (docs/audio/Spielweisen_Konzept.md §4.1; Entscheide Patrik S147/S148: BM5-1 a,
- *        EG1 a, EG2 a; Stufe 31c-4)
+ * @file EigenSolverSpectra.hpp
+ * @brief The first implementation of the eigensolver: Spectra 1.2.0 (Lanczos with implicit
+ *        restart, generalized, shift-invert) and Eigen 3.4.1 (`SimplicialLDLT`)
+ *        (docs/audio/Spielweisen_Konzept.md §4.1; decisions Patrik S147/S148: BM5-1 a,
+ *        EG1 a, EG2 a; stage 31c-4)
  *
- * **Zerlegung (EG2 a):** ein eigener Operator fuer `SymGEigsShiftSolver` zerlegt K − σM
- * mit `SimplicialLDLT` (AMD-Ordnung, das Muster einmal analysiert — K und M haben dasselbe).
- * Aus D zaehlt er die negativen Eintraege: so viele Eigenwerte liegen unter σ (Sylvester).
+ * **Factorization (EG2 a):** a custom operator for `SymGEigsShiftSolver` factorizes K − σM
+ * with `SimplicialLDLT` (AMD ordering, the pattern analyzed once — K and M have the same one).
+ * From D it counts the negative entries: that many eigenvalues lie below σ (Sylvester).
  *
- * **Fenster in Teilfenstern (EG1 a):** von unten nach oben, je Schritt das Stueck [P, σ)
- * zwischen dem letzten Shift P und dem neuen σ. Die Zaehlungen an P und σ sagen genau, wie
- * viele Eigenwerte darin liegen. Spectra holt die naechsten um σ; fehlen noch welche, laeuft
- * es noch einmal, die schon gefundenen Formen gesperrt (Deflation: der Operator projiziert
- * sie bezueglich M heraus). So kommen auch beide Formen eines doppelten Eigenwerts — ein
- * Lanczos mit einem Startvektor saehe nur eine. Geliefert wird ein Stueck erst, wenn die
- * Zahl stimmt; was ueber σ schon gefunden ist, wartet auf das naechste Stueck.
+ * **Window in partial windows (EG1 a):** from bottom to top, per step the piece [P, σ)
+ * between the last shift P and the new σ. The counts at P and σ tell exactly how
+ * many eigenvalues lie in it. Spectra fetches the nearest ones around σ; if some are still missing, it
+ * runs once more with the shapes already found locked (deflation: the operator projects
+ * them out with respect to M). This way both shapes of a double eigenvalue are found too — a
+ * Lanczos with one start vector would see only one. A piece is delivered only when the
+ * number is right; what has already been found above σ waits for the next piece.
  *
- * **Rest je Mode (EG2 a):** ‖Kφ − λMφ‖ / ‖λMφ‖ ueber `restGrenze` ist ein Fehler, nicht
- * eine stille Mode (`SimplicialLDLT` sucht keinen Pivot).
+ * **Residual per mode (EG2 a):** ‖Kφ − λMφ‖ / ‖λMφ‖ above `residualLimit` is an error, not
+ * a silent mode (`SimplicialLDLT` does not search for a pivot).
  *
- * **Nachschaerfen (RS1 a, S151):** Die Toleranz von Spectra gilt fuer ν = 1/(λ − σ); eine Mode
- * weit unter σ traegt im eigentlichen Problem einen um rund σ/λ groesseren Rest (beim steifen
- * MAESSTRO-Fluegel MP1 liegen die Shifts weit auseinander). Liegt der Rest ueber der Grenze, wird
- * die Mode mit einem Shift knapp unter ihrem Eigenwert inverse iteriert, die uebrigen Formen des
- * Stuecks gesperrt; erst wenn auch das nicht reicht, ein Fehler. Eine Mode unter der Grenze bleibt,
- * wie sie ist — ein Koerper ohne solche Moden rechnet Bit fuer Bit wie vorher.
+ * **Refinement (RS1 a, S151):** the tolerance of Spectra applies to ν = 1/(λ − σ); a mode
+ * far below σ carries a residual about σ/λ larger in the actual problem (with the stiff
+ * MAESSTRO grand piano MP1 the shifts lie far apart). If the residual is above the limit,
+ * the mode is refined by inverse iteration with a shift just below its eigenvalue, the other shapes of the
+ * piece locked; only if that is not enough either, an error. A mode below the limit stays
+ * as it is — a body without such modes computes bit for bit as before.
  *
- * Kein Typ von Eigen oder Spectra geht ueber die Schnittstelle (BM5-1 a).
+ * No type of Eigen or Spectra passes through the interface (BM5-1 a).
  */
 #pragma once
 
@@ -56,17 +56,17 @@ namespace spectra_detail
 
 using Sparse = Eigen::SparseMatrix<double, Eigen::ColMajor, int>;
 
-/// Das obere Dreieck zeilenweise ist das untere spaltenweise.
+/// The upper triangle row by row is the lower one column by column.
 inline Sparse asLowerTriangle(const SparseMatrix& a)
 {
-    std::vector<int> start(a.start.size());  // passt: `loese` prueft vorher, dass die Eintraege in int passen
+    std::vector<int> start(a.start.size());  // fits: `solve` checks beforehand that the entries fit into int
     for (std::size_t i = 0; i < start.size(); ++i) start[i] = static_cast<int>(a.start[i]);
     const Eigen::Map<const Sparse> map(a.n, a.n, static_cast<Eigen::Index>(a.values.size()), start.data(), a.columns.data(),
                                         a.values.data());
     return Sparse(map);
 }
 
-/// (K − σM)⁻¹ x fuer Spectra, mit der Zaehlung der Eigenwerte unter σ und gesperrten Formen.
+/// (K − σM)⁻¹ x for Spectra, with the count of the eigenvalues below σ and locked shapes.
 class LdltShiftInvert
 {
 public:
@@ -82,8 +82,8 @@ public:
     [[nodiscard]] Eigen::Index rows() const { return m_a.rows(); }
     [[nodiscard]] Eigen::Index cols() const { return m_a.cols(); }
 
-    /// Zerlegt K − σM (derselbe Shift ein zweites Mal: nichts zu tun). Wirft, wenn ein Pivot
-    /// genau 0 ist — σ liegt dann auf einem Eigenwert.
+    /// Factorizes K − σM (the same shift a second time: nothing to do). Throws if a pivot
+    /// is exactly 0 — σ then lies on an eigenvalue.
     void set_shift(double sigma)
     {
         if (m_valid && sigma == m_sigma) return;
@@ -102,7 +102,7 @@ public:
         m_valid = true;
     }
 
-    /// y = P (K − σM)⁻¹ x mit P = I − Φ (MΦ)ᵀ: die gesperrten Formen (M-orthonormal) fallen heraus.
+    /// y = P (K − σM)⁻¹ x with P = I − Φ (MΦ)ᵀ: the locked shapes (M-orthonormal) drop out.
     void perform_op(const double* x, double* y) const
     {
         const Eigen::Map<const Eigen::VectorXd> in(x, rows());
@@ -111,17 +111,17 @@ public:
         if (m_phi.cols() > 0) out -= m_phi * (m_mphi.transpose() * out);
     }
 
-    /// Sperrt diese Formen (Spalten, M-orthonormal; `mphi` = M · `phi`); leer = keine.
+    /// Locks these shapes (columns, M-orthonormal; `mphi` = M · `phi`); empty = none.
     void lock(Eigen::MatrixXd phi, Eigen::MatrixXd mphi)
     {
         m_phi = std::move(phi);
         m_mphi = std::move(mphi);
     }
 
-    /// Eigenwerte unter dem letzten Shift.
+    /// Eigenvalues below the last shift.
     [[nodiscard]] int below() const { return m_below; }
     [[nodiscard]] int factorizations() const { return m_factorizations; }
-    /// Sekunden in Zerlegungen, die Analyse des Musters eingeschlossen.
+    /// Seconds in factorizations, including the analysis of the pattern.
     [[nodiscard]] double seconds() const { return m_seconds; }
 
 private:
@@ -137,7 +137,7 @@ private:
     int m_factorizations = 0;
 };
 
-/// Eine gefundene, noch nicht gelieferte Mode (Form M-normiert).
+/// A mode found but not yet delivered (shape M-normalized).
 struct Found
 {
     double lambda = 0.0;
@@ -149,10 +149,10 @@ struct Found
 class EigenSolverSpectra final : public EigenSolver
 {
 public:
-    int modesPerStep = 40;    ///< so viele neue Eigenwerte soll ein Shift unter sich haben (Ziel)
-    double residualLimit = 1e-6;   ///< groesster erlaubter Rest je Mode
-    double refineDistance = 1e-6;  ///< Nachschaerfen (RS1 a): der Shift bei λ · (1 − dies)
-    int refineSteps = 10;      ///< hoechstens so viele Schritte der inversen Iteration je Mode
+    int modesPerStep = 40;    ///< this many new eigenvalues a shift should have below it (target)
+    double residualLimit = 1e-6;   ///< largest allowed residual per mode
+    double refineDistance = 1e-6;  ///< refinement (RS1 a): the shift at λ · (1 − this)
+    int refineSteps = 10;      ///< at most this many steps of the inverse iteration per mode
 
     [[nodiscard]] std::string name() const override { return "Spectra 1.2.0 + Eigen SimplicialLDLT"; }
 
@@ -193,7 +193,7 @@ private:
         LdltShiftInvert op(k, m);
         BOp bop(m);
 
-        // zaehlt die Eigenwerte unter σ; liegt σ genau auf einem, wird es knapp verschoben
+        // counts the eigenvalues below σ; if σ lies exactly on one, it is shifted slightly
         const auto count = [&](double& sigma) {
             for (int attempt = 0;; ++attempt)
             {
@@ -213,7 +213,7 @@ private:
         };
 
         double la = eigenvalueOf(a.fromHz), lb = eigenvalueOf(a.toHz);
-        const int nuA = la > 0.0 ? count(la) : 0;  // K positiv definit: unter 0 liegt nichts
+        const int nuA = la > 0.0 ? count(la) : 0;  // K positive definite: nothing lies below 0
         const int nuB = count(lb);
         result.inWindow = nuB - nuA;
         if (result.inWindow < 0) throw std::runtime_error("the count below the window exceeds the count above it");
@@ -221,10 +221,10 @@ private:
         if (result.inWindow >= n - 1) throw std::runtime_error("the window holds (nearly) every mode — use a direct solver");
 
         const int target = std::max(4, modesPerStep);
-        double lP = la;   // der letzte Shift: alles unter ihm ist geliefert
+        double lP = la;   // the last shift: everything below it has been delivered
         int nuP = nuA;
-        std::vector<Found> open;  // ueber P gefunden, noch nicht geliefert, aufsteigend
-        double density = result.inWindow / (a.toHz - a.fromHz);  // Moden je Hz, bei der Platte etwa gleichmaessig
+        std::vector<Found> open;  // found above P, not yet delivered, ascending
+        double density = result.inWindow / (a.toHz - a.fromHz);  // modes per Hz, roughly uniform for the plate
         int delivered = 0;
         Eigen::VectorXd mphi(n), kphi(n);
 
@@ -234,7 +234,7 @@ private:
             const double fP = frequencyOf(lP);
             const int p = static_cast<int>(open.size());
 
-            // der Shift: rund `ziel` neue Eigenwerte zwischen den offenen und σ
+            // the shift: about `target` new eigenvalues between the open ones and σ
             double fS = std::min(a.toHz, fP + (p + target) / std::max(density, 1e-12));
             double sigma = fS >= a.toHz ? lb : eigenvalueOf(fS);
             int nu = 0, c = 0;
@@ -244,13 +244,13 @@ private:
                 c = nu - nuP;
                 if (c < 0) throw std::runtime_error("the count went down between two shifts");
                 if (c <= p + 2 * target || adjustment >= 20) break;
-                fS = fP + (fS - fP) * (p + target) / c;  // zu viele: naeher heran
+                fS = fP + (fS - fP) * (p + target) / c;  // too many: move closer
                 sigma = eigenvalueOf(fS);
             }
             if (c > p + 2 * target) throw std::runtime_error("could not place a shift");
             const bool last = sigma >= lb;
 
-            // die Moden in [P, σ): die offenen, dazu so lange Laeufe um σ mit gesperrten Formen, bis die Zahl stimmt
+            // the modes in [P, σ): the open ones, plus runs around σ with locked shapes until the number is right
             std::vector<Found> found = std::move(open);
             open.clear();
             const auto inPiece = [&] {
@@ -272,7 +272,7 @@ private:
                     phi.col(j) = found[static_cast<std::size_t>(j)].phi;
                     mphiG.col(j) = m.selfadjointView<Eigen::Lower>() * phi.col(j);
                 }
-                // der Startvektor fest (gleich auf jedem Compiler), ohne die gesperrten Formen
+                // the start vector fixed (the same on every compiler), without the locked shapes
                 Eigen::VectorXd startVector(n);
                 for (int i = 0; i < n; ++i)
                     startVector(i) = static_cast<double>((static_cast<std::uint64_t>(i) * 2654435761u + 12345u) % 1000003u) / 1000003.0 - 0.5;
@@ -286,12 +286,12 @@ private:
                 solver.init(startVector.data());
                 solver.compute(Spectra::SortRule::LargestMagn, 1000, a.tolerance, Spectra::SortRule::SmallestAlge);
                 result.factorizations = op.factorizations(), result.decompositionSeconds = op.seconds();
-                const Eigen::VectorXd values = solver.eigenvalues();  // nur die konvergierten
+                const Eigen::VectorXd values = solver.eigenvalues();  // only the converged ones
                 const Eigen::MatrixXd shapes = solver.eigenvectors();
                 int newInPiece = 0;
                 for (Eigen::Index i = 0; i < values.size(); ++i)
                 {
-                    // gesperrte Richtungen kaemen mit ν ≈ 0, also λ weit weg — nur [P, b) zaehlt
+                    // locked directions would come with ν ≈ 0, i.e. λ far away — only [P, b) counts
                     if (!(values(i) >= lP && values(i) < lb)) continue;
                     Found g;
                     g.lambda = values(i);
@@ -311,7 +311,7 @@ private:
                 kphi = k.selfadjointView<Eigen::Lower>() * g.phi;
                 return (kphi - g.lambda * mphi).norm() / (std::abs(g.lambda) * mphi.norm());
             };
-            // RS1 a: inverse Iteration mit dem Shift knapp unter λ, die uebrigen Formen des Stuecks gesperrt
+            // RS1 a: inverse iteration with the shift just below λ, the other shapes of the piece locked
             const auto refine = [&](std::size_t i) {
                 const int other = static_cast<int>(found.size()) - 1;
                 Eigen::MatrixXd phi(n, other), mphiG(n, other);
@@ -341,10 +341,10 @@ private:
                 result.factorizations = op.factorizations(), result.decompositionSeconds = op.seconds();
                 if (!(g.lambda >= lP && g.lambda < sigma))
                     throw std::runtime_error("a sharpened mode at " + std::to_string(frequencyOf(g.lambda)) + " Hz left its piece");
-                ++result.refinedCount;  // haelt sie die Grenze noch immer nicht, meldet das die Lieferung
+                ++result.refinedCount;  // if it still does not meet the limit, the delivery reports that
             };
 
-            // erst nachschaerfen, was im Stueck ueber der Grenze liegt (die Formen aller noch gesperrt), dann neu ordnen
+            // first refine what lies above the limit in the piece (the shapes of all still locked), then reorder
             bool refined = false;
             for (std::size_t i = 0; i < found.size(); ++i)
             {
@@ -355,7 +355,7 @@ private:
             if (refined)
                 std::sort(found.begin(), found.end(), [](const Found& x, const Found& y) { return x.lambda < y.lambda; });
 
-            // liefern: [P, σ), aufsteigend; der Rest wartet
+            // deliver: [P, σ), ascending; the rest waits
             for (auto& g : found)
             {
                 if (g.lambda >= sigma)
@@ -393,4 +393,4 @@ private:
     }
 };
 
-}  // namespace lumi::koerper
+}  // namespace lumi::body

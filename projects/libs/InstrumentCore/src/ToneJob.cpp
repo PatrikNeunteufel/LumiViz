@@ -1,6 +1,6 @@
 /**
- * @file Tonauftrag.cpp
- * @brief InstrumentCore: der Tonauftrag (IK2-3 a)
+ * @file ToneJob.cpp
+ * @brief InstrumentCore: the tone job (IK2-3 a)
  */
 #include "InstrumentCore/ToneJob.hpp"
 
@@ -91,4 +91,4 @@ std::vector<std::string> checkJob(const ToneJob& job)
     return errorText;
 }
 
-}  // namespace lumi::kern
+}  // namespace lumi::core_models

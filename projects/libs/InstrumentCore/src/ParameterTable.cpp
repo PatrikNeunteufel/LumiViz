@@ -1,6 +1,6 @@
 /**
- * @file Parametertafel.cpp
- * @brief InstrumentCore: Tafel und Werte eines Kerns (IK2-4 a, IK2-9, IK2-11 a)
+ * @file ParameterTable.cpp
+ * @brief InstrumentCore: table and values of a core (IK2-4 a, IK2-9, IK2-11 a)
  */
 #include "InstrumentCore/ParameterTable.hpp"
 
@@ -133,7 +133,7 @@ void checkSpecs(const std::vector<ParameterSpec>& specs, const std::vector<std::
             if (a.fields.empty()) errors.push_back(place + ": list without fields");
             if (a.entriesMin > a.entriesMax) errors.push_back(place + ": list bounds reversed");
             const List& l = std::get<List>(a.defaultValue);
-            // 0.8.0 (ZK1 a): eine gestimmte Liste darf leer vorgegeben sein, wie eine gestimmte Kurve
+            // 0.8.0 (ZK1 a): a tuned list may have an empty default, like a tuned curve
             if (!(a.tuned && l.entries.empty()) && (l.entries.size() < a.entriesMin || l.entries.size() > a.entriesMax))
                 errors.push_back(place + ": default list size outside bounds");
             checkSpecs(a.fields, nullptr, place + ".", noteMin, noteMax, errors);
@@ -146,7 +146,7 @@ void checkSpecs(const std::vector<ParameterSpec>& specs, const std::vector<std::
     }
 }
 
-/// `mitQuellen`: die Werte eines Instruments (QM1 a); an den Eintraegen einer Liste fallen Quellen weg.
+/// `withSources`: the values of an instrument (QM1 a); on the entries of a list, sources are dropped.
 std::vector<std::string> sanitizeSpecs(const std::vector<ParameterSpec>& specs, int noteMin, int noteMax, const std::string& wo,
                                        Values& values, bool withSources)
 {
@@ -162,7 +162,7 @@ std::vector<std::string> sanitizeSpecs(const std::vector<ParameterSpec>& specs, 
     {
         if (withSources && a.art != ValueKind::Curve)
         {
-            // QM1 a: die Quellen des Werts; fehlen sie, die der Angabe
+            // QM1 a: the sources of the value; if they are missing, those of the spec
             const std::vector<std::string>* q = values.sourcesOf(a.name);
             sanitized.sources.emplace_back(a.name, q != nullptr ? *q : a.sources);
         }
@@ -173,7 +173,7 @@ std::vector<std::string> sanitizeSpecs(const std::vector<ParameterSpec>& specs, 
             errors.push_back(place + ": missing");
             continue;
         }
-        // ein Wert mit Fehler bleibt, wie er ist (gemeldet, nicht verworfen)
+        // a value with an error stays as it is (reported, not discarded)
         if (kindOf(*w) != a.art)
         {
             errors.push_back(place + std::string(": is not a ") + artName(a.art));
@@ -207,7 +207,7 @@ std::vector<std::string> sanitizeSpecs(const std::vector<ParameterSpec>& specs, 
             Curve& k = std::get<Curve>(*w);
             if (a.tuned)
             {
-                // eine gestimmte Kurve bekommt keinen Ersatz (IK2-11 a)
+                // a tuned curve gets no fallback (IK2-11 a)
                 sanitizeCurve(k, a.from, a.to, Curve{}, noteMin, noteMax);
                 if (k.points.empty()) errors.push_back(place + ": tuned value empty");
             }
@@ -218,8 +218,8 @@ std::vector<std::string> sanitizeSpecs(const std::vector<ParameterSpec>& specs, 
         case ValueKind::List:
         {
             List& l = std::get<List>(*w);
-            if (a.tuned && l.entries.empty() && a.entriesMin > 0)  // S304: mit `eintraegeMin` 0 darf sie leer bleiben
-                errors.push_back(place + ": tuned value empty");  // IK2-11 a, wie die gestimmte Kurve (0.8.0, ZK1 a)
+            if (a.tuned && l.entries.empty() && a.entriesMin > 0)  // S304: with `entriesMin` 0 it may stay empty
+                errors.push_back(place + ": tuned value empty");  // IK2-11 a, like the tuned curve (0.8.0, ZK1 a)
             else if (l.entries.size() < a.entriesMin || l.entries.size() > a.entriesMax)
                 errors.push_back(place + ": " + std::to_string(l.entries.size()) + " entries, allowed " + std::to_string(a.entriesMin) +
                                  " ... " + std::to_string(a.entriesMax));
@@ -312,7 +312,7 @@ void Values::setSources(std::string name, std::vector<std::string> sourceKeys)
 
 bool Values::operator==(const Values& o) const
 {
-    return fields == o.fields && tunedFrom == o.tunedFrom;  // QM1 a: die Quellen zaehlen nicht
+    return fields == o.fields && tunedFrom == o.tunedFrom;  // QM1 a: the sources do not count
 }
 
 Rendering renderingFor(ValueKind art)
@@ -351,7 +351,7 @@ std::vector<std::string> checkTable(const ParameterTable& table)
         if (b == nullptr || b->art != ValueKind::Number || b->tuned) errors.push_back("reference is not a number of the table: " + table.referenceValue);
         if (table.referenceRounds < 1) errors.push_back("reference rounds below 1");
     }
-    // KS1 a: der Umfang je Instrument — beide Namen oder keiner, je eine Ganzzahl, Vorgaben im Umfang der Tafel
+    // KS1 a: the range per instrument — both names or none, each an integer, defaults within the range of the table
     if (table.keyRangeFrom.empty() != table.keyRangeTo.empty())
         errors.push_back("key range of the instrument needs both names");
     else if (!table.keyRangeFrom.empty())
@@ -377,7 +377,7 @@ std::vector<std::string> checkTable(const ParameterTable& table)
         }
         if (good && keyRange[0] > keyRange[1]) errors.push_back("key range of the instrument reversed");
     }
-    // KS2 a: eine Abhaengigkeit ist ein nicht gestimmter Wert oder ein gestimmter, der vor dem Wert steht
+    // KS2 a: a dependency is an untuned value or a tuned one that comes before the value
     for (std::size_t i = 0; i < table.values.size(); ++i)
     {
         const ParameterSpec& a = table.values[i];
@@ -420,7 +420,8 @@ Values defaults(const ParameterTable& table)
 
 std::vector<std::string> sanitizeValues(const ParameterTable& table, Values& values)
 {
-    // KS1 a: die Kurven richten sich nach dem Umfang des Instruments; ist er verkehrt, ein Fehler und der der Tafel
+    // KS1 a: the curves are sanitized against the range of the instrument; if it is reversed, an error and that of the
+    // table
     std::vector<std::string> errors;
     if (!table.keyRangeFrom.empty() && !table.keyRangeTo.empty())
     {
@@ -431,8 +432,8 @@ std::vector<std::string> sanitizeValues(const ParameterTable& table, Values& val
                 std::clamp<std::int64_t>(std::get<std::int64_t>(*to), table.noteMin, table.noteMax))
             errors.push_back(table.keyRangeFrom + ", " + table.keyRangeTo + ": key range reversed");
     }
-    // KL4-1 a (S181): die Kurven nur auf den Umfang der Tafel — der Umfang des Instruments verschiebt keine Stuetzpunkte
-    // (sonst aenderte ein kleinerer Umfang den Klang der Tasten darin), er begrenzt Spiel, Bezugsprobe und Ansicht
+    // KL4-1 a (S181): the curves only to the range of the table — the range of the instrument moves no nodes
+    // (otherwise a smaller range would change the sound of the keys within it); it limits playing, reference probe and view
     std::vector<std::string> f = sanitizeSpecs(table.values, table.noteMin, table.noteMax, "", values, true);
     errors.insert(errors.end(), f.begin(), f.end());
     return errors;
@@ -475,13 +476,14 @@ std::string inputsFingerprint(const ParameterTable& table, const Values& values,
     if (target == nullptr || !target->tuned) return {};
     Sha256 sha;
     sha.add("core " + table.core + "\nfassung " + std::to_string(table.algorithmVersion) + "\n");
-    bool beforeTarget = true;  // KS2 a: gestimmte Werte zaehlen, wenn sie vor dem Ziel stehen
+    bool beforeTarget = true;  // KS2 a: tuned values count if they come before the target
     for (const ParameterSpec& a : table.values)
     {
         if (&a == target) beforeTarget = false;
         if (a.tuned && !beforeTarget) continue;
-        if (!a.inFingerprint) continue;  // 34m-10d-1: Werte des Zufalls stimmen nicht mit
-        if (target->dependsOn.empty() && a.name == table.referenceValue) continue;  // 34f-3: der Bezug haengt am Gestimmten
+        if (!a.inFingerprint) continue;  // 34m-10d-1: random values take no part in tuning
+        if (target->dependsOn.empty() && a.name == table.referenceValue) continue;  // 34f-3: the reference depends on what is
+                                                                                    // tuned
         if (!target->dependsOn.empty() &&
             std::find(target->dependsOn.begin(), target->dependsOn.end(), a.name) == target->dependsOn.end())
             continue;
@@ -539,4 +541,4 @@ bool evidenceLevelFromName(std::string_view name, EvidenceLevel& evidenceLevel)
     return false;
 }
 
-}  // namespace lumi::kern
+}  // namespace lumi::core_models

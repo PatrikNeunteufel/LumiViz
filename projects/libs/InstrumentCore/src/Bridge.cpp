@@ -1,6 +1,6 @@
 /**
- * @file Steg.cpp
- * @brief InstrumentCore: der Koerper am Steg (GZ5 a, GZ7 a; 34k-7b)
+ * @file Bridge.cpp
+ * @brief InstrumentCore: the body at the bridge (GZ5 a, GZ7 a; 34k-7b)
  */
 #include "InstrumentCore/Bridge.hpp"
 
@@ -57,4 +57,4 @@ std::vector<std::string> checkBridge(const Bridge& bridge)
     return errorText;
 }
 
-}  // namespace lumi::kern
+}  // namespace lumi::core_models

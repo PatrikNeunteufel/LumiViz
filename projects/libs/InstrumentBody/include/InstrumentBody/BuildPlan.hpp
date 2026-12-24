@@ -1,29 +1,29 @@
 /**
- * @file Bauplan.hpp
- * @brief Der Bauplan eines Instrumentkoerpers: Materialien, Platte mit Umriss und
- *        Dicke, Rippen, Stege, die Punkte, an denen die Saiten den Steg treffen
- *        (docs/audio/Spielweisen_Konzept.md §4.1; Entscheide Patrik S147: BM1 a,
+ * @file BuildPlan.hpp
+ * @brief The build plan of an instrument body: materials, plate with outline and
+ *        thickness, ribs, bridges, the points where the strings meet the bridge
+ *        (docs/audio/Spielweisen_Konzept.md §4.1; decisions Patrik S147: BM1 a,
  *        BM2 a, BM3 a, GB1 a, BM5 a)
  *
- * Der Bauplan ist die **Quelle** eines Koerpers: von Hand oder von Claude
- * geschrieben, in der Datei `.lvinstbodyplan`. Das Werkzeug `InstrumentBodyTool`
- * rechnet daraus den **Koerper** (`.lvinstbody`, die Moden); die App liest nur
- * Koerper (BM5 a). Lesen und Schreiben der Datei liegt in der App
- * (`loop/KoerperBauplan`), hier steht nur, was ein Bauplan ist.
+ * The build plan is the **source** of a body: written by hand or by Claude,
+ * in the file `.lvinstbodyplan`. The tool `InstrumentBodyTool`
+ * computes the **body** from it (`.lvinstbody`, the modes); the app reads only
+ * bodies (BM5 a). Reading and writing the file is done in the app
+ * (`loop/KoerperBauplan`); here is only what a build plan is.
  *
- * **Einheiten SI:** Meter, Kilogramm je Kubikmeter, Pascal. **Lage:** x nach
- * rechts, y nach oben, der Ursprung wie im Bauplan festgelegt — beim Steinway D
- * nach RT-0425 die untere linke Ecke des Bodens (§2.3).
+ * **Units SI:** metres, kilograms per cubic metre, pascals. **Position:** x to
+ * the right, y up, the origin as defined in the build plan — for the Steinway D
+ * per RT-0425 the lower left corner of the soundboard (§2.3).
  *
- * **Jedes Teil traegt sein Material** (GB1 a): Holz mit Faserrichtung
- * (orthotrop) oder ein Werkstoff ohne (isotrop, etwa Glas). Die Faserrichtung
- * gilt fuer die Platte; die Rippen liegen quer dazu, die Stege laufen frei.
+ * **Every part carries its material** (GB1 a): wood with a grain direction
+ * (orthotropic) or a material without one (isotropic, e.g. glass). The grain direction
+ * applies to the plate; the ribs lie transverse to it, the bridges run freely.
  *
- * **Rippen und Stege** sind Leisten auf der Platte: eine Mittellinie, je Punkt
- * Hoehe (ueber der Platte, ohne sie) und Breite. Die Rechnung nimmt sie wie
- * MAESSTRO und Chabassier als dickere Stellen der Platte (BM1 a).
+ * **Ribs and bridges** are bars on the plate: a center line, and per point
+ * height (above the plate, without it) and width. Like MAESSTRO and Chabassier, the
+ * calculation takes them as thicker spots of the plate (BM1 a).
  *
- * Reines C++ ohne Qt und ohne fremde Bibliothek; keine Ein- und Ausgabe.
+ * Pure C++ without Qt and without any third-party library; no input or output.
  */
 #pragma once
 
@@ -37,31 +37,31 @@
 namespace lumi::body
 {
 
-/// Die Fassung des Bauplans, die dieses Programm schreibt; eine hoehere liest es nicht.
-/// 2 (S148, BM6 a): Hoerorte. Fassung 1 bleibt lesbar (ohne Hoerorte).
-/// 3 (S160, HU4 a): die Rueckseite (Kurzschluss ueber den Rand). Fassung 1 und 2 bleiben lesbar (ohne Rueckseite).
-/// 4 (S196, KQ7 a, F-K1 a): Loecher in der Platte, der Hohlraum dahinter. Fassung 1 bis 3 bleiben lesbar
-/// (ohne Loecher, ohne Hohlraum).
-/// 5 (S197, KQ17 a): Oeffnungen des Hohlraums ausserhalb der Platte (`cavity.openings`). Fassung 1 bis 4
-/// bleiben lesbar (ohne solche Oeffnungen).
-/// 6 (S198, KQ18 a): der Rand der Platte (`rim`) — eingespannt oder in w gehalten mit einer Drehfeder.
-/// Fassung 1 bis 5 bleiben lesbar (der Rand eingespannt).
-/// 7 (S198, KQ20 a): Abschnitte des Rands (`rim.sections`) — Stuecke des Umrisses mit eigener Weg- und
-/// Drehfeder. Fassung 6 bleibt lesbar (keine Abschnitte).
-/// 8 (S206, KQ31-1 a): wie Leisten uebereinander zaehlen (`barOverlap`). Fassung 1 bis 7 bleiben lesbar
-/// (nur die erste Leiste zaehlt, wie die Rechnung bis dahin).
-/// 9 (S210, KQ46 a, KQ49 a): Federn an Punkten der Platte (`pointSprings`). Fassung 1 bis 8 bleiben lesbar
-/// (keine Federn).
-/// 10 (S215, KQ59 a, KQ61 a, KQ63 a): die Luft im Hohlraum als Rohr laengs y (`cavity.kind`, `cavity.tube` mit
-/// Querschnitten und der Guete der Luft laengs). Fassung 1 bis 9 bleiben lesbar (ein Druck fuer den ganzen Hohlraum).
-/// 11 (S218, KQ71 a): die Oeffnungen aus ihrer Geometrie (`cavity.openingModel`, `cavity.surroundings`,
-/// `cavity.innerLoss`, je Oeffnung `length`) — Massenmatrix, Strahlungswiderstand als Matrix und ein gemessener
-/// innerer Verlust statt Muendungskorrektur und Gueten. Fassung 10 bleibt lesbar (Muendungskorrektur und Gueten).
-/// 12 (S304, GZ12 a, RG1 a): je Stegpunkt der Steg (`bridge`, 0 = der Hauptsteg, 1 = der 4'-Steg des Cembalos); eine Taste kann
-/// auf jedem Steg einen Punkt haben. Fassung 1 bis 11 bleiben lesbar (alle Punkte auf Steg 0).
+/// The version of the build plan this program writes; it does not read a higher one.
+/// 2 (S148, BM6 a): listening points. Version 1 stays readable (without listening points).
+/// 3 (S160, HU4 a): the back side (short circuit over the rim). Versions 1 and 2 stay readable (without a back side).
+/// 4 (S196, KQ7 a, F-K1 a): holes in the plate, the cavity behind it. Versions 1 to 3 stay readable
+/// (without holes, without a cavity).
+/// 5 (S197, KQ17 a): openings of the cavity outside the plate (`cavity.openings`). Versions 1 to 4
+/// stay readable (without such openings).
+/// 6 (S198, KQ18 a): the rim of the plate (`rim`) — clamped, or held in w with a torsion spring.
+/// Versions 1 to 5 stay readable (the rim clamped).
+/// 7 (S198, KQ20 a): sections of the rim (`rim.sections`) — pieces of the outline with their own translation and
+/// torsion spring. Version 6 stays readable (no sections).
+/// 8 (S206, KQ31-1 a): how bars on top of each other count (`barOverlap`). Versions 1 to 7 stay readable
+/// (only the first bar counts, like the calculation until then).
+/// 9 (S210, KQ46 a, KQ49 a): springs at points of the plate (`pointSprings`). Versions 1 to 8 stay readable
+/// (no springs).
+/// 10 (S215, KQ59 a, KQ61 a, KQ63 a): the air in the cavity as a tube along y (`cavity.kind`, `cavity.tube` with
+/// cross-sections and the Q factor of the air along it). Versions 1 to 9 stay readable (one pressure for the whole cavity).
+/// 11 (S218, KQ71 a): the openings from their geometry (`cavity.openingModel`, `cavity.surroundings`,
+/// `cavity.innerLoss`, `length` per opening) — mass matrix, radiation resistance as a matrix and a measured
+/// inner loss instead of end correction and Q factors. Version 10 stays readable (end correction and Q factors).
+/// 12 (S304, GZ12 a, RG1 a): the bridge per bridge point (`bridge`, 0 = the main bridge, 1 = the 4' bridge of the
+/// harpsichord); a key can have a point on every bridge. Versions 1 to 11 stay readable (all points on bridge 0).
 inline constexpr int kBuildPlanVersion = 12;
 
-/// Ein Punkt der Ebene in Metern.
+/// A point of the plane in metres.
 struct Point2
 {
     double x = 0.0;
@@ -72,32 +72,32 @@ struct Point2
 
 enum class MaterialArt : int
 {
-    Orthotropic = 0,  ///< Holz: Faser (x) und quer dazu (y) verschieden
-    Isotropic,        ///< in jeder Richtung gleich: Glas, Acryl, Metall
+    Orthotropic = 0,  ///< wood: along the grain (x) and across it (y) differ
+    Isotropic,        ///< the same in every direction: glass, acrylic, metal
 };
 
-/// Ein Werkstoff. Bei `Isotrop` gelten nur `dichte`, `ex` (E) und `nuxy` (ν);
-/// die uebrigen Groessen folgen daraus (`vervollstaendigt`).
+/// A material. With `Isotropic` only `density`, `ex` (E) and `nuxy` (ν) apply;
+/// the other quantities follow from them (`completed`).
 struct Material
 {
-    std::string name;  ///< wie die Teile es nennen; im Bauplan eindeutig
+    std::string name;  ///< as the parts name it; unique in the build plan
     MaterialArt art = MaterialArt::Orthotropic;
     double density = 0.0;  ///< kg/m³
-    double ex = 0.0;      ///< Pa, in Faserrichtung
-    double ey = 0.0;      ///< Pa, quer zur Faser in der Ebene
-    double gxy = 0.0;     ///< Pa, Schub in der Ebene
-    double gxz = 0.0;     ///< Pa, Querschub (Reissner-Mindlin)
-    double gyz = 0.0;     ///< Pa, Querschub
+    double ex = 0.0;      ///< Pa, along the grain
+    double ey = 0.0;      ///< Pa, across the grain in the plane
+    double gxy = 0.0;     ///< Pa, in-plane shear
+    double gxz = 0.0;     ///< Pa, transverse shear (Reissner-Mindlin)
+    double gyz = 0.0;     ///< Pa, transverse shear
     double nuxy = 0.0;    ///< Querzahl
-    /// Verlustfaktor η des Werkstoffs; 0 = keine Angabe (dann gilt, was die
-    /// Rechnung fuer den Koerper festlegt).
+    /// Loss factor η of the material; 0 = not specified (then whatever the
+    /// calculation defines for the body applies).
     double lossFactor = 0.0;
-    std::string source;  ///< woher die Werte stammen
+    std::string source;  ///< where the values come from
 
     [[nodiscard]] bool operator==(const Material&) const = default;
 };
 
-/// Ein isotroper Werkstoff mit allen Groessen: G = E / (2 (1 + ν)).
+/// An isotropic material with all quantities: G = E / (2 (1 + ν)).
 [[nodiscard]] inline Material completed(Material m)
 {
     if (m.art != MaterialArt::Isotropic) return m;
@@ -108,22 +108,22 @@ struct Material
     return m;
 }
 
-/// Werte auf einem gleichmaessigen Raster, zeilenweise (x innen, y aussen).
-/// NaN = an dieser Stelle kein Wert (ausserhalb des Umrisses).
+/// Values on a uniform grid, row by row (x inner, y outer).
+/// NaN = no value at this position (outside the outline).
 struct Grid
 {
-    Point2 originPoint;       ///< die Mitte der Zelle (0, 0)
+    Point2 originPoint;       ///< the center of cell (0, 0)
     double step = 0.0;  ///< m
     int nx = 0;
     int ny = 0;
-    std::vector<double> values;  ///< nx·ny Werte
+    std::vector<double> values;  ///< nx·ny values
 
     [[nodiscard]] bool isEmpty() const { return nx <= 0 || ny <= 0 || values.empty(); }
     [[nodiscard]] double an(int i, int j) const { return values[static_cast<std::size_t>(j) * nx + i]; }
 
-    /// Der Wert an `p`, bilinear zwischen den vier Nachbarn; fehlt einer (NaN),
-    /// zaehlen nur die vorhandenen. NaN = kein Nachbar hat einen Wert oder `p`
-    /// liegt mehr als eine Zelle ausserhalb.
+    /// The value at `p`, bilinear between the four neighbors; if one is missing (NaN),
+    /// only the present ones count. NaN = no neighbor has a value or `p`
+    /// lies more than one cell outside.
     [[nodiscard]] double valueAt(Point2 p) const
     {
         if (isEmpty() || step <= 0.0) return std::numeric_limits<double>::quiet_NaN();
@@ -154,7 +154,7 @@ struct Grid
 
     [[nodiscard]] bool operator==(const Grid& o) const
     {
-        // NaN ist nie gleich NaN — fuer den Vergleich der Datei zaehlt „beide leer"
+        // NaN never equals NaN — for comparing the file, "both empty" counts
         if (!(originPoint == o.originPoint) || step != o.step || nx != o.nx || ny != o.ny) return false;
         if (values.size() != o.values.size()) return false;
         for (std::size_t k = 0; k < values.size(); ++k)
@@ -166,24 +166,24 @@ struct Grid
     }
 };
 
-/// Die Platte: Umriss, Material, Faserrichtung, Dicke.
+/// The plate: outline, material, grain direction, thickness.
 struct Plate
 {
     std::string material;
-    /// Winkel der Faser gegen die x-Achse, Grad, gegen den Uhrzeiger.
+    /// Angle of the grain against the x axis, degrees, counterclockwise.
     double grainAngleDegrees = 0.0;
-    /// Geschlossener Umriss (der erste Punkt wird nicht wiederholt).
+    /// Closed outline (the first point is not repeated).
     std::vector<Point2> outline;
-    /// Dicke in m, wo das Raster keinen Wert hat (oder ohne Raster ueberall).
+    /// Thickness in m where the grid has no value (or everywhere without a grid).
     double thickness = 0.0;
-    Grid thicknessGrid;  ///< leer = ueberall `dicke`
-    /// Loecher (seit Fassung 4, KQ7 a): je Loch ein geschlossener Innenumriss (der erste Punkt wird
-    /// nicht wiederholt), ganz im Umriss, keines beruehrt ein anderes. Im Loch gibt es keine Platte:
-    /// das Netz spart es aus, sein Rand ist frei, es strahlt nicht und wiegt nichts. Leisten enden
-    /// am Lochrand.
+    Grid thicknessGrid;  ///< empty = `thickness` everywhere
+    /// Holes (since version 4, KQ7 a): one closed inner outline per hole (the first point is
+    /// not repeated), entirely within the outline, none touches another. There is no plate in the hole:
+    /// the mesh leaves it out, its rim is free, it does not radiate and weighs nothing. Bars end
+    /// at the rim of the hole.
     std::vector<std::vector<Point2>> holes;
 
-    /// Die Dicke an `p` in m.
+    /// The thickness at `p` in m.
     [[nodiscard]] double thicknessAt(Point2 p) const
     {
         const double v = thicknessGrid.valueAt(p);
@@ -193,94 +193,96 @@ struct Plate
     [[nodiscard]] bool operator==(const Plate&) const = default;
 };
 
-/// Eine Leiste auf der Platte: Rippe oder Steg.
+/// A bar on the plate: rib or bridge.
 struct Rib
 {
     std::string name;
     std::string material;
-    std::vector<Point2> line;   ///< die Mittellinie, mindestens zwei Punkte
-    std::vector<double> height;   ///< m, je Punkt der Linie, ueber der Platte
-    std::vector<double> width;  ///< m, je Punkt der Linie
+    std::vector<Point2> line;   ///< the center line, at least two points
+    std::vector<double> height;   ///< m, per point of the line, above the plate
+    std::vector<double> width;  ///< m, per point of the line
 
     [[nodiscard]] bool operator==(const Rib&) const = default;
 };
 
-/// Wo die Saiten einer Taste den Steg treffen.
+/// Where the strings of a key meet the bridge.
 struct BridgePoint
 {
-    int key = 0;  ///< MIDI-Nummer (A0 = 21 … C8 = 108)
+    int key = 0;  ///< MIDI number (A0 = 21 … C8 = 108)
     Point2 place;
-    std::string source;  ///< etwa „RT-0425 Anhang A" oder „verlaengert"
-    int bridge = 0;        ///< auf welchem Steg (Stelle in `Bauplan::stege`): 0 der Hauptsteg, 1 der 4'-Steg (GZ12 a)
+    std::string source;  ///< e.g. "RT-0425 appendix A" or "extended"
+    int bridge = 0;        ///< on which bridge (position in `BuildPlan::bridges`): 0 the main bridge, 1 the 4' bridge
+                           ///< (GZ12 a)
 
     [[nodiscard]] bool operator==(const BridgePoint&) const = default;
 };
 
-/// Ein Ort, an dem der Koerper gehoert wird (BM6 a): je Hoerort traegt der Koerper ein
-/// Abstrahlgewicht je Mode — die Ausgaenge nach KB1 a.
+/// A place where the body is heard (BM6 a): per listening point the body carries one
+/// radiation weight per mode — the outputs per KB1 a.
 struct ListeningPoint
 {
-    std::string name;  ///< im Bauplan eindeutig, etwa „left"
-    Point2 place;        ///< m, im Bezugssystem des Bodens
-    double height = 0.0;  ///< m, z ueber der Mittelflaeche der Platte (die Ebene, in der die Rechnung sie nimmt)
-    std::string source;  ///< wie die Lage zustande kam
+    std::string name;  ///< unique in the build plan, e.g. "left"
+    Point2 place;        ///< m, in the reference frame of the soundboard
+    double height = 0.0;  ///< m, z above the mid-surface of the plate (the plane in which the calculation takes it)
+    std::string source;  ///< how the position was determined
 
     [[nodiscard]] bool operator==(const ListeningPoint&) const = default;
 };
 
-/// Die Rueckseite der Platte im Rayleigh-Integral (HU4 a, S160): ohne Schallwand strahlt auch die
-/// Unterseite, mit umgekehrtem Vorzeichen, und erreicht den Hoerort ueber den naechsten Randpunkt —
-/// in der Platte bis zum Rand, die Randtiefe hinab und wieder hinauf, dann zum Hoerort. Bei tiefen
-/// Frequenzen loescht sie die fernen Anteile der Vorderseite aus (akustischer Kurzschluss); oberhalb
-/// `schattenHz` wird sie mit 1/(1 + j f/schattenHz) abgeschattet (Beugung ueber den Rand).
-/// `randtiefe` 0 = keine Rueckseite, wie die Platte in der Schallwand (BM6 a).
+/// The back side of the plate in the Rayleigh integral (HU4 a, S160): without a baffle the
+/// underside radiates too, with reversed sign, and reaches the listening point via the nearest rim point —
+/// in the plate to the rim, down the rim depth and up again, then to the listening point. At low
+/// frequencies it cancels the distant parts of the front side (acoustic short circuit); above
+/// `shadowHz` it is shadowed with 1/(1 + j f/shadowHz) (diffraction over the rim).
+/// `rimDepth` 0 = no back side, like the plate in the baffle (BM6 a).
 struct BackSide
 {
-    double rimDepth = 0.0;   ///< m, Tiefe des Rands (der Zarge) unter der Platte; 0 = aus
-    double shadowHz = 0.0;  ///< Hz, ab hier faellt die Rueckseite mit erster Ordnung; 0 = kein Schatten
-    std::string source;       ///< wie die Werte zustande kamen
+    double rimDepth = 0.0;   ///< m, depth of the rim (the side wall) below the plate; 0 = off
+    double shadowHz = 0.0;  ///< Hz, from here on the back side falls off first-order; 0 = no shadow
+    std::string source;       ///< how the values were determined
 
     [[nodiscard]] bool an() const { return rimDepth > 0.0; }
     [[nodiscard]] bool operator==(const BackSide&) const = default;
 };
 
-/// Eine Oeffnung des Hohlraums, die nicht in der Platte liegt (seit Fassung 5; KQ17 a, S197) — etwa die
-/// Oeffnungen in der Schale einer Harfe. Sie ist in der Platte nicht ausgespart; ihre Luft tritt wie die
-/// eines Lochs der Platte nach aussen.
+/// An opening of the cavity that does not lie in the plate (since version 5; KQ17 a, S197) — e.g. the
+/// openings in the shell of a harp. It is not cut out of the plate; its air passes to the outside like that
+/// of a hole in the plate.
 struct Opening
 {
-    Point2 place;             ///< Lage in der Ebene der Platte, m
-    double height = 0.0;     ///< m ueber der Platte (wie beim Hoerort); negativ = hinter der Platte
+    Point2 place;             ///< position in the plane of the plate, m
+    double height = 0.0;     ///< m above the plate (as for the listening point); negative = behind the plate
     double area = 0.0;   ///< m²
-    double lip = 0.0;     ///< m: Laenge der Oeffnung durch die Wand (ohne Muendungskorrektur)
+    double lip = 0.0;     ///< m: length of the opening through the wall (without end correction)
     std::string source;
-    /// m: Ausdehnung laengs y (seit Fassung 11, KQ71 a); die Oeffnung ist dann ein Rechteck `laenge` × `flaeche` /
-    /// `laenge` (quer). 0 = nicht angegeben (das Modell `Geometrie` braucht sie; im Rohr gilt der Druck dann an ihrem Ort).
+    /// m: extent along y (since version 11, KQ71 a); the opening is then a rectangle `length` × `area` /
+    /// `length` (transverse). 0 = not specified (the model `Geometry` needs it; in the tube the pressure at its place
+    /// then applies).
     double length = 0.0;
 
     [[nodiscard]] bool operator==(const Opening&) const = default;
 };
 
-/// Wie die Luft in den Oeffnungen gerechnet wird (seit Fassung 11; KQ71 a, S218).
+/// How the air in the openings is computed (since version 11; KQ71 a, S218).
 enum class OpeningModel : int
 {
-    /// je Loch und Oeffnung eine eigene Masse mit `Hohlraum::muendung`, Verlust nach Anteilen mit `Hohlraum::guete`
-    /// und `Rohr::guete` (KQ63 a) — wie bis Fassung 10
+    /// per hole and opening its own mass with `Cavity::mouthOpening`, loss by shares with `Cavity::qFactor`
+    /// and `Tube::qFactor` (KQ63 a) — as up to version 10
     MouthOpening = 0,
-    /// die Oeffnungen als Kolben aus ihrer Geometrie: die mitbewegte Luft aussen als Matrix (sie belasten sich
-    /// gegenseitig), der Strahlungswiderstand als Matrix, dazu `Hohlraum::innen` (Harfenbericht §24.2, §25.6; Probe
-    /// `proben/2026-11-23_S218_harfe_matrix_koerper.py`). Nur im Rohr und nur mit Oeffnungen ausserhalb der Platte.
+    /// the openings as pistons from their geometry: the co-moving air outside as a matrix (they load each
+    /// other), the radiation resistance as a matrix, plus `Cavity::inner` (harp report §24.2, §25.6; probe
+    /// `proben/2026-11-23_S218_harfe_matrix_koerper.py`). Only in the tube and only with openings outside the plate.
     Geometry,
 };
 
-/// Wohin die Oeffnungen strahlen, im Modell `Geometrie` (seit Fassung 11; KQ71 a).
+/// Where the openings radiate to, in the model `Geometry` (since version 11; KQ71 a).
 enum class OpeningEnvironment : int
 {
-    Wall = 0,  ///< Kolben in einer grossen Wand (der Kasten selbst; Bell 1988: Helmholtz frei 187, im Sand 190 Hz)
-    Free,      ///< Kolben im freien Raum (ohne Schallwand)
+    Wall = 0,  ///< pistons in a large wall (the box itself; Bell 1988: Helmholtz free 187, in sand 190 Hz)
+    Free,      ///< pistons in free space (without a baffle)
 };
 
-/// Eine gemessene Guete (seit Fassung 11).
+/// A measured Q factor (since version 11).
 struct QFactorPoint
 {
     double hz = 0.0;
@@ -289,50 +291,51 @@ struct QFactorPoint
     [[nodiscard]] bool operator==(const QFactorPoint&) const = default;
 };
 
-/// Der innere Verlust der Luft (Reibung, Waerme, nachgiebige Waende) im Modell `Geometrie` (seit Fassung 11; KQ71 a):
-/// gemessene Gueten der Luftmoden mit nur den Oeffnungen `offen` (Indizes in `Hohlraum::oeffnungen`) offen. Die
-/// Rechnung zieht davon die Abstrahlung dieser Oeffnungen im Modell ab; der Rest (1/Q, linear ueber f, an den Enden
-/// gehalten) traegt jede Mode mit ihrem Anteil der Luft.
+/// The inner loss of the air (friction, heat, compliant walls) in the model `Geometry` (since version 11; KQ71 a):
+/// measured Q factors of the air modes with only the openings `open` (indices into `Cavity::openings`) open. The
+/// calculation subtracts the radiation of these openings in the model from that; the rest (1/Q, linear over f, held
+/// at the ends) is carried by every mode with its share of the air.
 struct InnerLoss
 {
     std::vector<int> open;
-    std::vector<QFactorPoint> points;  ///< nach f aufsteigend
+    std::vector<QFactorPoint> points;  ///< ascending by f
     std::string source;
 
     [[nodiscard]] bool operator==(const InnerLoss&) const = default;
 };
 
-/// Wie die Luft im Hohlraum gerechnet wird (seit Fassung 10; KQ59 a, S215).
+/// How the air in the cavity is computed (since version 10; KQ59 a, S215).
 enum class CavityKind : int
 {
-    SinglePressure = 0,  ///< ein Druck fuer den ganzen Hohlraum (Helmholtz) — wie bis Fassung 9
-    Tube,          ///< der Druck laengs y wie in einem Rohr mit veraenderlichem Querschnitt, beide Enden zu
+    SinglePressure = 0,  ///< one pressure for the whole cavity (Helmholtz) — as up to version 9
+    Tube,          ///< the pressure along y as in a tube with varying cross-section, both ends closed
 };
 
-/// Ein Querschnitt des Rohrs an der Stelle y (seit Fassung 10; KQ61 a).
+/// A cross-section of the tube at position y (since version 10; KQ61 a).
 struct CrossSection
 {
-    double y = 0.0;        ///< m, im Bezugssystem der Platte
+    double y = 0.0;        ///< m, in the reference frame of the plate
     double area = 0.0;  ///< m²
 
     [[nodiscard]] bool operator==(const CrossSection&) const = default;
 };
 
-/// Die Luft des Hohlraums als Rohr laengs y (seit Fassung 10; KQ59 a, KQ61 a, KQ63 a, S215). Zwischen zwei
-/// Querschnitten linear; das Rohr reicht vom ersten bis zum letzten, beide Enden sind zu. Das Integral der Flaeche
-/// ueber y ist das Volumen des Hohlraums (auf 1 %). Ein Rohr kennt keine Quermoden: es gilt, solange die Wellenlaenge
-/// gross gegen die Breite ist.
+/// The air of the cavity as a tube along y (since version 10; KQ59 a, KQ61 a, KQ63 a, S215). Linear between two
+/// cross-sections; the tube reaches from the first to the last one, both ends are closed. The integral of the area
+/// over y is the volume of the cavity (to within 1 %). A tube knows no transverse modes: it is valid as long as the
+/// wavelength is large compared to the width.
 struct Tube
 {
-    std::vector<CrossSection> crossSections;  ///< nach y aufsteigend, mindestens zwei
-    /// Guete der Luft laengs im Rohr (Reibung und Waerme an den Waenden): ihr Anteil am Verlustfaktor einer Mode ist
-    /// Anteil der Bewegungsenergie der Luft laengs / Guete (KQ63 a); die Luft in den Oeffnungen traegt `Hohlraum::guete`.
+    std::vector<CrossSection> crossSections;  ///< ascending by y, at least two
+    /// Q factor of the air along the tube (friction and heat at the walls): its share of a mode's loss factor is
+    /// share of the kinetic energy of the air along the tube / Q factor (KQ63 a); the air in the openings carries
+    /// `Cavity::qFactor`.
     double qFactor = 30.0;
-    std::string source;  ///< wie die Werte zustande kamen
+    std::string source;  ///< how the values were determined
 
     [[nodiscard]] bool operator==(const Tube&) const = default;
 
-    /// Das Volumen aus den Querschnitten (Trapez).
+    /// The volume from the cross-sections (trapezoid).
     [[nodiscard]] double volumeM3() const
     {
         double v = 0.0;
@@ -341,7 +344,7 @@ struct Tube
         return v;
     }
 
-    /// Die Flaeche an der Stelle y (linear; vor dem ersten und nach dem letzten Querschnitt dessen Flaeche).
+    /// The area at position y (linear; before the first and after the last cross-section the area of that one).
     [[nodiscard]] double areaAt(double y) const
     {
         if (crossSections.empty()) return 0.0;
@@ -360,30 +363,30 @@ struct Tube
     }
 };
 
-/// Der Hohlraum hinter der Platte (seit Fassung 4; F-K1 a, KQ8 a, S196): die Luft im Kasten oder in
-/// der Schale, die ueber die Loecher der Platte und ueber die `oeffnungen` (seit Fassung 5) nach aussen
-/// tritt. `volumen` 0 = keiner — dann rechnet die Platte allein wie bis Fassung 3. Die Rechnung steht in
-/// `Luftraum.hpp`.
+/// The cavity behind the plate (since version 4; F-K1 a, KQ8 a, S196): the air in the box or in
+/// the shell that passes to the outside through the holes of the plate and through the `openings` (since version 5).
+/// `volumeM3` 0 = none — then the plate alone is computed as up to version 3. The calculation is in
+/// `AirCavity.hpp`.
 struct Cavity
 {
-    double volumeM3 = 0.0;   ///< m³; 0 = aus
-    /// Muendungskorrektur je Loch in Radien des flaechengleichen Kreises, innen und aussen zusammen
-    /// (ein Loch in einer duennen grossen Wand: 2 · 8/(3π) ≈ 1,7).
+    double volumeM3 = 0.0;   ///< m³; 0 = off
+    /// End correction per hole in radii of the circle of equal area, inside and outside together
+    /// (a hole in a thin large wall: 2 · 8/(3π) ≈ 1.7).
     double mouthOpening = 1.7;
-    /// Guete der Luft in den Loechern und Oeffnungen (Verlust durch Reibung und Abstrahlung): ihr Anteil am
-    /// Verlustfaktor einer Mode ist Anteil der Bewegungsenergie in dieser Luft / Guete.
+    /// Q factor of the air in the holes and openings (loss through friction and radiation): its share of a
+    /// mode's loss factor is share of the kinetic energy in this air / Q factor.
     double qFactor = 30.0;
-    std::string source;     ///< wie die Werte zustande kamen
-    /// Oeffnungen ausserhalb der Platte (seit Fassung 5, KQ17 a); dieselbe Muendungskorrektur wie die Loecher.
+    std::string source;     ///< how the values were determined
+    /// Openings outside the plate (since version 5, KQ17 a); the same end correction as the holes.
     std::vector<Opening> openings;
-    /// seit Fassung 10 (KQ59 a); Vorgabe ein Druck wie bis Fassung 9
+    /// since version 10 (KQ59 a); default one pressure as up to version 9
     CavityKind art = CavityKind::SinglePressure;
-    Tube tube;  ///< seit Fassung 10; gilt nur mit `art` Rohr
-    /// seit Fassung 11 (KQ71 a); Vorgabe die Muendungskorrektur wie bis Fassung 10. Mit `Geometrie` gelten
-    /// `muendung`, `guete` und `rohr.guete` nicht.
+    Tube tube;  ///< since version 10; applies only with `art` tube
+    /// since version 11 (KQ71 a); default the end correction as up to version 10. With `Geometry`,
+    /// `mouthOpening`, `qFactor` and `tube.qFactor` do not apply.
     OpeningModel model = OpeningModel::MouthOpening;
-    OpeningEnvironment environment = OpeningEnvironment::Wall;  ///< seit Fassung 11; gilt nur mit `Geometrie`
-    InnerLoss inner;                                  ///< seit Fassung 11; gilt nur mit `Geometrie`
+    OpeningEnvironment environment = OpeningEnvironment::Wall;  ///< since version 11; applies only with `Geometry`
+    InnerLoss inner;                                  ///< since version 11; applies only with `Geometry`
 
     [[nodiscard]] bool an() const { return volumeM3 > 0.0; }
     [[nodiscard]] bool asTube() const { return an() && art == CavityKind::Tube; }
@@ -391,20 +394,20 @@ struct Cavity
     [[nodiscard]] bool operator==(const Cavity&) const = default;
 };
 
-/// Die modale Daempfung α(f) = a f² + b f + c in 1/s, f in Hz (RT-0425 Gl. 1, gelesen als Polynom in f —
-/// Befund S148). Seit HU4-1 a (S160) eine Eingabe des Bauplans: der Steinway D traegt c = 4,5 1/s, damit die
-/// tiefsten Moden die an Resonanzboeden gemessenen 1–3 % erreichen (Ege, Boutillon & Rebillat 2013, Mittel
-/// 2,3 %) — RT-0425 mit c = 0 gibt dort 1,1 %. Fuer einen Werkstoff mit eigenem Verlustfaktor (> 0) gilt
-/// sein Wert statt des Gesetzes (DM1 a, `verlustfaktorAusAnteilen`).
+/// The modal damping α(f) = a f² + b f + c in 1/s, f in Hz (RT-0425 eq. 1, read as a polynomial in f —
+/// finding S148). Since HU4-1 a (S160) an input of the build plan: the Steinway D carries c = 4.5 1/s so that the
+/// lowest modes reach the 1–3 % measured on soundboards (Ege, Boutillon & Rebillat 2013, mean
+/// 2.3 %) — RT-0425 with c = 0 gives 1.1 % there. For a material with its own loss factor (> 0)
+/// its value applies instead of the law (DM1 a, `lossFactorFromShares`).
 struct Damping
 {
     double a = 2.0e-5;
     double b = 0.07;
     double c = 0.0;
-    std::string source;  ///< wie die Werte zustande kamen
+    std::string source;  ///< how the values were determined
 
     [[nodiscard]] double alpha(double frequencyHz) const { return a * frequencyHz * frequencyHz + b * frequencyHz + c; }
-    /// Verlustfaktor η = α / (2π f).
+    /// Loss factor η = α / (2π f).
     [[nodiscard]] double lossFactor(double frequencyHz) const
     {
         return frequencyHz > 0.0 ? alpha(frequencyHz) / (2.0 * std::numbers::pi * frequencyHz) : 0.0;
@@ -413,24 +416,24 @@ struct Damping
     [[nodiscard]] bool operator==(const Damping&) const = default;
 };
 
-/// Der aeussere Rand der Platte (seit Fassung 6; KQ18 a, S198). `Eingespannt`: w und beide Drehungen
-/// gehalten — wie bis Fassung 5. `Elastisch`: w gehalten, gegen die Drehung um die Randlinie haelt eine
-/// Feder `drehfeder` in N (= N m/rad je m Rand), ein Wert fuer den ganzen Rand; 0 = der Rand nur
-/// gestuetzt. So liegt ein Boden, der zwischen Leisten auf einer nachgiebigen Schale sitzt (Harfe:
-/// Bell 1988 Abb. 2.6). Der Rand eines Lochs ist immer frei.
+/// The outer rim of the plate (since version 6; KQ18 a, S198). `Clamped`: w and both rotations
+/// held — as up to version 5. `Elastic`: w held, the rotation about the rim line is resisted by a
+/// spring `torsionSpring` in N (= N m/rad per m of rim), one value for the whole rim; 0 = the rim only
+/// supported. This is how a soundboard sits between ledges on a compliant shell (harp:
+/// Bell 1988 fig. 2.6). The rim of a hole is always free.
 ///
-/// `abschnitte` (seit Fassung 7; KQ20 a): Stuecke des Umrisses mit eigenem Halt. In einem Abschnitt ist die
-/// Auslenkung nicht gehalten; gegen sie haelt die `wegfeder`, gegen die Drehung um die Randlinie die
-/// `drehfeder` (beide 0 = das Stueck ist frei). Der Rest des Rands traegt `halt`. Ein Knoten, an dem ein
-/// Abschnitt an den uebrigen Rand stoesst, ist gehalten wie der uebrige Rand.
+/// `sections` (since version 7; KQ20 a): pieces of the outline with their own support. In a section the
+/// displacement is not held; it is resisted by the `translationSpring`, the rotation about the rim line by the
+/// `torsionSpring` (both 0 = the piece is free). The rest of the rim carries `support`. A node where a
+/// section meets the remaining rim is held like the remaining rim.
 struct RimSection
 {
     std::string name;
-    /// Kanten des Umrisses, beide eingeschlossen: Kante k laeuft vom Punkt k zum Punkt k + 1 (die letzte
-    /// zurueck zum Punkt 0)
+    /// edges of the outline, both inclusive: edge k runs from point k to point k + 1 (the last one
+    /// back to point 0)
     int edgeFrom = 0, edgeTo = 0;
-    double translationSpring = 0.0;   ///< N/m² (= N/m je m Rand), gegen w
-    double torsionSpring = 0.0;  ///< N (= N m/rad je m Rand), gegen die Drehung um die Randlinie
+    double translationSpring = 0.0;   ///< N/m² (= N/m per m of rim), against w
+    double torsionSpring = 0.0;  ///< N (= N m/rad per m of rim), against the rotation about the rim line
     std::string source;
 
     [[nodiscard]] bool operator==(const RimSection&) const = default;
@@ -444,36 +447,37 @@ struct Rim
         Elastic,
     };
     Support support = Support::Clamped;
-    double torsionSpring = 0.0;  ///< N; nur mit `Elastisch`
-    std::string source;      ///< wie der Wert zustande kam
-    std::vector<RimSection> sections;  ///< seit Fassung 7; leer = der ganze Rand traegt `halt`
+    double torsionSpring = 0.0;  ///< N; only with `Elastic`
+    std::string source;      ///< how the value was determined
+    std::vector<RimSection> sections;  ///< since version 7; empty = the whole rim carries `support`
 
     [[nodiscard]] bool isElastic() const { return support == Support::Elastic; }
     [[nodiscard]] bool operator==(const Rim&) const = default;
 };
 
-/// Wie Leisten zaehlen, die an einem Punkt uebereinander liegen (seit Fassung 8; KQ31-1 a, S206). Die
-/// Reihenfolge ist die des Bauplans: erst die Stege, dann die Rippen, je in ihrer Folge.
-/// `NurDieErste`: an dem Punkt zaehlt nur die erste Leiste (der Steg geht vor) — die Rechnung bis Fassung 7;
-/// eine weitere Leiste dort ist verdeckt, ihre Hoehe fehlt in Steife und Masse der Rechnung.
-/// `Addieren`: die Hoehen aller Leisten an dem Punkt zaehlen zusammen; Werkstoff und Faserrichtung sind die
-/// der ersten (so liegen bei der Harfe Deck- und Zugleiste beidseits des Bodens auf derselben Linie).
+/// How bars count that lie on top of each other at a point (since version 8; KQ31-1 a, S206). The
+/// order is that of the build plan: first the bridges, then the ribs, each in their sequence.
+/// `OnlyFirst`: only the first bar counts at the point (the bridge takes precedence) — the calculation up to version 7;
+/// another bar there is hidden, its height is missing from the stiffness and mass of the calculation.
+/// `Add`: the heights of all bars at the point add up; material and grain direction are those
+/// of the first one (this is how cover strip and string rib of the harp lie on the same line on both sides of the
+/// soundboard).
 enum class RibStacking : int
 {
     OnlyFirst = 0,
     Add,
 };
 
-/// Eine Feder an einem Punkt der Platte gegen ihre Auslenkung w (seit Fassung 9; KQ46 a, S210) — etwa die
-/// Laengssteife einer Saite an ihrer Oese (Harfe: der Koerper ist die besaitete Harfe). Die Feder haelt den
-/// Punkt gegen festen Grund; sie hat keine Masse. `verlustfaktor` (KQ49 a): der Anteil der Verformungsenergie
-/// einer Mode, der in der Feder steckt, traegt diesen Verlustfaktor statt den der Platte; 0 = ohne Verlust.
+/// A spring at a point of the plate against its displacement w (since version 9; KQ46 a, S210) — e.g. the
+/// longitudinal stiffness of a string at its eyelet (harp: the body is the strung harp). The spring holds the
+/// point against fixed ground; it has no mass. `lossFactor` (KQ49 a): the share of a mode's strain energy
+/// that sits in the spring carries this loss factor instead of that of the plate; 0 = without loss.
 struct PointSpring
 {
-    Point2 place;                  ///< m, im Umriss und in keinem Loch
+    Point2 place;                  ///< m, within the outline and in no hole
     double stiffness = 0.0;         ///< N/m
-    double lossFactor = 0.0;  ///< η der Feder; 0 = ohne Verlust
-    std::string source;          ///< wie die Werte zustande kamen
+    double lossFactor = 0.0;  ///< η of the spring; 0 = without loss
+    std::string source;          ///< how the values were determined
 
     [[nodiscard]] bool operator==(const PointSpring&) const = default;
 };
@@ -487,27 +491,27 @@ struct BuildPlan
     Plate plate;
     std::vector<Rib> ribs;
     std::vector<Rib> bridges;
-    std::vector<BridgePoint> bridgePoints;  ///< Steg fuer Steg, darin nach Taste aufsteigend
-    std::vector<ListeningPoint> listeningPoints;      ///< seit Fassung 2; leer = keiner
-    BackSide backSide;              ///< seit Fassung 3; Vorgabe aus (Schallwand)
-    Damping damping;                ///< seit Fassung 3; Vorgabe RT-0425 Gl. 1 (c = 0)
-    Cavity cavity;                  ///< seit Fassung 4; Vorgabe aus (die Platte allein)
-    Rim rim;                          ///< seit Fassung 6; Vorgabe eingespannt
-    /// seit Fassung 8; Vorgabe nur die erste (wie bis Fassung 7)
+    std::vector<BridgePoint> bridgePoints;  ///< bridge by bridge, within each ascending by key
+    std::vector<ListeningPoint> listeningPoints;      ///< since version 2; empty = none
+    BackSide backSide;              ///< since version 3; default off (baffle)
+    Damping damping;                ///< since version 3; default RT-0425 eq. 1 (c = 0)
+    Cavity cavity;                  ///< since version 4; default off (the plate alone)
+    Rim rim;                          ///< since version 6; default clamped
+    /// since version 8; default only the first one (as up to version 7)
     RibStacking ribStacking = RibStacking::OnlyFirst;
-    std::vector<PointSpring> pointSprings;  ///< seit Fassung 9; leer = keine
+    std::vector<PointSpring> pointSprings;  ///< since version 9; empty = none
 
     [[nodiscard]] bool operator==(const BuildPlan&) const = default;
 };
 
-/// Der naechste Punkt des geschlossenen Umrisses zu `p` und sein Abstand (auf den Kanten des Polygons).
+/// The nearest point of the closed outline to `p` and its distance (on the edges of the polygon).
 struct RimPoint
 {
     Point2 point;
     double distance = 0.0;
 };
 
-/// Die Kante des geschlossenen Umrisses, die `p` am naechsten liegt (Kante k: Punkt k → k + 1); −1 ohne Umriss.
+/// The edge of the closed outline nearest to `p` (edge k: point k → k + 1); −1 without an outline.
 [[nodiscard]] inline int nearestOutlineEdge(const std::vector<Point2>& outline, Point2 p)
 {
     int best = -1;
@@ -530,7 +534,7 @@ struct RimPoint
     return best;
 }
 
-/// Der Abschnitt des Rands, zu dem die Kante `kante` des Umrisses gehoert; nullptr = keiner.
+/// The section of the rim that the edge `edge` of the outline belongs to; nullptr = none.
 [[nodiscard]] inline const RimSection* sectionOfEdge(const Rim& rim, int edge)
 {
     for (const RimSection& a : rim.sections)
@@ -557,9 +561,9 @@ struct RimPoint
     return best;
 }
 
-// --- Geometrie -------------------------------------------------------------------
+// --- Geometry --------------------------------------------------------------------
 
-/// Der Werkstoff dieses Namens; nullptr = gibt es nicht.
+/// The material of this name; nullptr = does not exist.
 [[nodiscard]] inline const Material* findMaterial(const BuildPlan& plan, const std::string& name)
 {
     for (const Material& m : plan.materials)
@@ -569,7 +573,7 @@ struct RimPoint
     return nullptr;
 }
 
-/// Die Flaeche eines geschlossenen Umrisses (Gausssche Trapezformel), immer positiv.
+/// The area of a closed outline (Gauss's shoelace formula), always positive.
 [[nodiscard]] inline double area(const std::vector<Point2>& outline)
 {
     double doubled = 0.0;
@@ -583,7 +587,7 @@ struct RimPoint
     return std::abs(doubled) / 2.0;
 }
 
-/// Liegt `p` im geschlossenen Umriss? (gerade-ungerade-Regel)
+/// Does `p` lie within the closed outline? (even-odd rule)
 [[nodiscard]] inline bool inner(const std::vector<Point2>& outline, Point2 p)
 {
     bool inside = false;
@@ -597,7 +601,7 @@ struct RimPoint
     return inside;
 }
 
-/// Liegt `p` in einem der Loecher?
+/// Does `p` lie in one of the holes?
 [[nodiscard]] inline bool inHole(const std::vector<std::vector<Point2>>& holes, Point2 p)
 {
     for (const auto& hole : holes)
@@ -607,7 +611,7 @@ struct RimPoint
     return false;
 }
 
-/// Die Flaeche der Platte in m²: der Umriss ohne die Loecher.
+/// The area of the plate in m²: the outline without the holes.
 [[nodiscard]] inline double area(const Plate& plate)
 {
     double f = area(plate.outline);
@@ -615,7 +619,7 @@ struct RimPoint
     return f;
 }
 
-/// Schneiden sich die Strecken a–b und c–d (auch nur in einem Endpunkt)?
+/// Do the line segments a–b and c–d intersect (even in just one end point)?
 [[nodiscard]] inline bool intersect(Point2 a, Point2 b, Point2 c, Point2 d)
 {
     const auto side = [](Point2 p, Point2 q, Point2 r) { return (q.x - p.x) * (r.y - p.y) - (q.y - p.y) * (r.x - p.x); };
@@ -628,7 +632,7 @@ struct RimPoint
            (s4 == 0.0 && between(c, d, b));
 }
 
-/// Schneiden oder beruehren sich zwei geschlossene Umrisse an ihren Kanten?
+/// Do two closed outlines intersect or touch at their edges?
 [[nodiscard]] inline bool edgesIntersect(const std::vector<Point2>& u, const std::vector<Point2>& v)
 {
     for (std::size_t k = 0; k < u.size(); ++k)
@@ -641,7 +645,7 @@ struct RimPoint
     return false;
 }
 
-/// Der kuerzeste Abstand von `p` zu einem Linienzug, in m; unendlich bei leerem Zug.
+/// The shortest distance from `p` to a polyline, in m; infinite for an empty polyline.
 [[nodiscard]] inline double distanceToLine(Point2 p, const std::vector<Point2>& line)
 {
     double best = std::numeric_limits<double>::infinity();
@@ -659,7 +663,7 @@ struct RimPoint
     return best;
 }
 
-/// Die Laenge eines Linienzugs in m.
+/// The length of a polyline in m.
 [[nodiscard]] inline double length(const std::vector<Point2>& line)
 {
     double sum = 0.0;
@@ -667,7 +671,7 @@ struct RimPoint
     return sum;
 }
 
-/// Die Masse einer Leiste in kg: je Stueck Laenge mal mittlerer Querschnitt mal Dichte.
+/// The mass of a bar in kg: per piece, length times mean cross-section times density.
 [[nodiscard]] inline double mass(const Rib& rib, double density)
 {
     double sum = 0.0;
@@ -681,8 +685,8 @@ struct RimPoint
     return sum * density;
 }
 
-/// Die Masse der Platte in kg: die Dicke auf einem Raster von `schritt` Metern
-/// ueber den Umriss summiert.
+/// The mass of the plate in kg: the thickness summed over the outline on a grid of `step`
+/// metres.
 [[nodiscard]] inline double plateMass(const BuildPlan& plan, double step = 0.005)
 {
     const Material* m = findMaterial(plan, plan.plate.material);
@@ -707,7 +711,7 @@ struct RimPoint
     return volumeM3 * m->density;
 }
 
-/// Die Masse des ganzen Bodens in kg: Platte, Rippen, Stege.
+/// The mass of the whole soundboard in kg: plate, ribs, bridges.
 [[nodiscard]] inline double mass(const BuildPlan& plan)
 {
     double sum = plateMass(plan);
@@ -721,13 +725,13 @@ struct RimPoint
     return sum;
 }
 
-/// Was an einem Bauplan nicht stimmt, je Befund ein Satz; leer = in Ordnung.
-/// Geprueft: Materialien eindeutig und mit positiven Werten, jedes genannte
-/// Material vorhanden, Umriss mit mindestens drei Punkten und Flaeche, Dicke
-/// positiv, je Leiste mindestens zwei Punkte und so viele Hoehen und Breiten
-/// wie Punkte (alle positiv), Stegpunkte nach Taste aufsteigend und jede Taste einmal,
-/// Hoerorte mit eindeutigem Namen und ueber der Platte; Loecher mit Flaeche, ganz im Umriss, keines
-/// beruehrt ein anderes, kein Stegpunkt in einem Loch.
+/// What is wrong with a build plan, one sentence per finding; empty = in order.
+/// Checked: materials unique and with positive values, every named
+/// material present, outline with at least three points and an area, thickness
+/// positive, per bar at least two points and as many heights and widths
+/// as points (all positive), bridge points ascending by key and every key once,
+/// listening points with a unique name and above the plate; holes with an area, entirely within the outline, none
+/// touches another, no bridge point in a hole.
 [[nodiscard]] inline std::vector<std::string> check(const BuildPlan& plan)
 {
     std::vector<std::string> findings;
@@ -741,7 +745,7 @@ struct RimPoint
         }
         if (m.density <= 0.0 || m.ex <= 0.0 || m.ey <= 0.0 || m.gxy <= 0.0 || m.gxz <= 0.0 || m.gyz <= 0.0)
             findings.push_back("material '" + m.name + "': density and moduli must be positive");
-        // isotrop: 0 ≤ ν < 0,5; orthotrop in der Ebene: 1 − ν_xy·ν_yx > 0 mit ν_yx = ν_xy·Ey/Ex
+        // isotropic: 0 ≤ ν < 0.5; orthotropic in the plane: 1 − ν_xy·ν_yx > 0 with ν_yx = ν_xy·Ey/Ex
         const bool nuGood = m.art == MaterialArt::Isotropic
                                ? m.nuxy >= 0.0 && m.nuxy < 0.5
                                : m.nuxy >= 0.0 && m.ex > 0.0 && m.nuxy * m.nuxy * m.ey / m.ex < 1.0;
@@ -836,7 +840,7 @@ struct RimPoint
         {
             if (plan.listeningPoints[l].name == h.name) findings.push_back("listening point '" + h.name + "' twice");
         }
-        // auf der Platte oder darunter gibt es kein Rayleigh-Integral (Halbraum ueber der Platte)
+        // on the plate or below it there is no Rayleigh integral (half-space above the plate)
         if (!(h.height > 0.0)) findings.push_back("listening point '" + h.name + "': must lie above the plate");
     }
     if (plan.backSide.rimDepth < 0.0) findings.push_back("backside: rim depth must not be negative");
@@ -854,7 +858,7 @@ struct RimPoint
     if (!plan.cavity.an() && !plan.cavity.openings.empty()) findings.push_back("cavity: openings need a volume");
     if (plan.cavity.art == CavityKind::Tube)
     {
-        // KQ59 a, KQ61 a: das Rohr laengs y
+        // KQ59 a, KQ61 a: the tube along y
         const Tube& r = plan.cavity.tube;
         if (!plan.cavity.an()) findings.push_back("cavity: a tube needs a volume");
         if (!(r.qFactor > 0.0)) findings.push_back("cavity tube: quality factor must be positive");
@@ -879,7 +883,7 @@ struct RimPoint
         if (o.length < 0.0) findings.push_back("cavity: the length of an opening must not be negative");
     if (plan.cavity.model == OpeningModel::Geometry)
     {
-        // KQ71 a: Kolben aus der Geometrie — nur im Rohr, nur Oeffnungen ausserhalb der Platte, jede mit Laenge
+        // KQ71 a: pistons from the geometry — only in the tube, only openings outside the plate, each with a length
         const Cavity& h = plan.cavity;
         if (h.art != CavityKind::Tube) findings.push_back("cavity: the opening model 'geometry' needs a tube");
         if (!plan.plate.holes.empty()) findings.push_back("cavity: the opening model 'geometry' takes no holes in the plate");
@@ -929,4 +933,4 @@ struct RimPoint
     return findings;
 }
 
-}  // namespace lumi::koerper
+}  // namespace lumi::body

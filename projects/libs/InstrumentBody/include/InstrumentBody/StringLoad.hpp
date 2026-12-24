@@ -1,24 +1,24 @@
 /**
- * @file Saitenlast.hpp
- * @brief Der bespannte Koerper: was die Saiten den Moden des blanken Bodens an Verlust dazugeben
- *        (docs/audio/Spielweisen_Konzept.md §4.1, 31i-8, LT2 a; Herleitung
+ * @file StringLoad.hpp
+ * @brief The strung body: the loss the strings add to the modes of the bare soundboard
+ *        (docs/audio/Spielweisen_Konzept.md §4.1, 31i-8, LT2 a; derivation
  *        docs/modellierung/hammer-saite/2026-12-23_S307_lautheitsspruenge_am_boden.md §3)
  *
- * Eine Koerperdatei aus einem Bauplan traegt den Boden ohne Saiten. Jede Saite haengt am Steg; ueber die Frequenz gemittelt
- * ist der Realteil ihrer Eingangsimpedanz ihre Wellenimpedanz Z, gleich wie stark sie gedaempft ist. Eine Mode n (Masse 1)
- * verliert daran zusaetzlich
+ * A body file from a build plan carries the soundboard without strings. Every string is attached to the bridge;
+ * averaged over frequency, the real part of its input impedance is its wave impedance Z, no matter how strongly it is
+ * damped. A mode n (mass 1) additionally loses there
  *
- *     Δη_n = Σ_i Z_i · φ_n(i)² / ω_n,     Z_i = N·√(T·µ) aller Saiten der Taste i in kg/s.
+ *     Δη_n = Σ_i Z_i · φ_n(i)² / ω_n,     Z_i = N·√(T·µ) of all strings of key i in kg/s.
  *
- * Frequenzen, Formen und Abstrahlung bleiben (die Saiten heben die tiefen Moden gemessen um rund 20 Hz, Plath 2019 — nicht
- * gerechnet). Der statistische Teil bleibt: ueber 1 kHz macht die Last unter 1 dB aus.
+ * Frequencies, shapes and radiation stay (measured, the strings raise the low modes by about 20 Hz, Plath 2019 — not
+ * computed). The statistical part stays: above 1 kHz the load amounts to less than 1 dB.
  *
- * Reines C++ ohne Qt.
+ * Pure C++ without Qt.
  */
 #pragma once
 
 #include "InstrumentBody/Body.hpp"
-#include "InstrumentCore/ToneCore.hpp"  // kern::Saitenlast
+#include "InstrumentCore/ToneCore.hpp"  // core::StringLoad
 
 #include <algorithm>
 #include <cstddef>
@@ -28,8 +28,8 @@
 namespace lumi::body
 {
 
-/// Gibt den gerechneten Moden von `k` den Verlust an die Saiten `last` dazu (siehe Kopf). Eine Taste ohne Stegpunkt auf dem
-/// Hauptsteg zaehlt nicht; ohne Last bleibt der Koerper Bit fuer Bit.
+/// Adds the loss to the strings `last` to the computed modes of `k` (see header). A key without a bridge point on the
+/// main bridge does not count; without a load the body stays bit for bit.
 inline void stringUp(Body& k, const std::vector<core_models::StringLoad>& last)
 {
     struct Place
@@ -54,4 +54,4 @@ inline void stringUp(Body& k, const std::vector<core_models::StringLoad>& last)
     }
 }
 
-}  // namespace lumi::koerper
+}  // namespace lumi::body

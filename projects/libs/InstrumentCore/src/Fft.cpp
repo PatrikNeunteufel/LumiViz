@@ -1,6 +1,6 @@
 /**
  * @file Fft.cpp
- * @brief InstrumentCore: die FFT mit pocketfft und die direkte DFT als Pruefumsetzung
+ * @brief InstrumentCore: the FFT with pocketfft and the direct DFT as the check implementation
  */
 #include "InstrumentCore/Fft.hpp"
 
@@ -17,8 +17,8 @@ namespace lumi::core_models
 namespace
 {
 
-/// pocketfft (externals/pocketfft, FF1 a): r2c und c2r in double, ein Thread (`POCKETFFT_NO_MULTITHREADING`, dazu
-/// `nthreads` = 1 ausdruecklich wie in IC: dieselbe Reihenfolge der Rechnung bei jedem Aufruf, E1 a).
+/// pocketfft (externals/pocketfft, FF1 a): r2c and c2r in double, one thread (`POCKETFFT_NO_MULTITHREADING`, plus
+/// `nthreads` = 1 explicitly as in IC: the same order of calculation on every call, E1 a).
 class FftPocket final : public Fft
 {
 public:
@@ -45,7 +45,7 @@ public:
     }
 };
 
-/// Die DFT nach Definition — O(n²), nur als Bezug fuer die Tests (aus IC `gemeinsam/Fft.cpp`).
+/// The DFT by definition — O(n²), only as the reference for the tests (from IC `gemeinsam/Fft.cpp`).
 class DirectDft final : public Fft
 {
 public:
@@ -76,7 +76,7 @@ public:
             double sum = 0.0;
             for (std::size_t k = 0; k < n; ++k)
             {
-                // das volle Spektrum aus der Haelfte (hermitesch)
+                // the full spectrum from the half (Hermitian)
                 const std::complex<double> x = k <= n / 2 ? spectrum[k] : std::conj(spectrum[n - k]);
                 const double w = 2.0 * std::numbers::pi * static_cast<double>((k * t) % n) / static_cast<double>(n);
                 sum += (x * std::complex<double>(std::cos(w), std::sin(w))).real();
@@ -130,4 +130,4 @@ std::vector<double> convolve(const Fft& implementation, std::span<const double> 
     return x;
 }
 
-}  // namespace lumi::kern
+}  // namespace lumi::core_models

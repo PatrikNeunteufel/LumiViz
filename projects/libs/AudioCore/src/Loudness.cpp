@@ -1,18 +1,18 @@
 /**
- * @file Lautheit.cpp
- * @brief Lautheit nach EBU R128 / ITU-R BS.1770 (Composer_Konzept §9g;
- *        seit S139 unter `audio/`, Loop_Konzept §4n, Stufe 27a)
+ * @file Loudness.cpp
+ * @brief Loudness per EBU R128 / ITU-R BS.1770 (Composer_Konzept §9g;
+ *        since S139 under `audio/`, Loop_Konzept §4n, stage 27a)
  *
- * Der Weg nach BS.1770: K-Filter je Kanal (Hochton-Anhebung, dann Hochpass),
- * mittleres Quadrat in Bloecken von 400 ms mit 75 % Ueberlappung (gerechnet
- * aus Stuecken von 100 ms), Lautheit eines Blocks −0,691 + 10·log10(Summe der
- * Kanaele), absolutes Gate −70 LUFS, relatives Gate 10 LU unter dem Mittel der
- * Bloecke ueber dem absoluten. Die Filter werden fuer jede Abtastrate aus
- * ihren Kennwerten gerechnet (die Norm nennt Koeffizienten nur fuer 48 kHz);
- * Kennwerte und Formeln wie in libebur128 (MIT). Momentary und Short-term
- * nach EBU Tech 3341 (2023, S. 7): gleitende Rechteckfenster von 0,4 s und
- * 3 s ueber dasselbe gefilterte Signal, ohne Gate, je Abtastwert. Belegt an
- * den Prueftoenen aus EBU Tech 3341 (test_ComposerLautheit.cpp).
+ * The path per BS.1770: K-filter per channel (treble boost, then high-pass),
+ * mean square in blocks of 400 ms with 75 % overlap (computed
+ * from chunks of 100 ms), loudness of a block −0.691 + 10·log10(sum of the
+ * channels), absolute gate −70 LUFS, relative gate 10 LU below the mean of the
+ * blocks above the absolute one. The filters are computed for every sample rate from
+ * their characteristic values (the standard gives coefficients only for 48 kHz);
+ * characteristic values and formulas as in libebur128 (MIT). Momentary and short-term
+ * per EBU Tech 3341 (2023, p. 7): sliding rectangular windows of 0.4 s and
+ * 3 s over the same filtered signal, without a gate, per sample. Verified against
+ * the test tones from EBU Tech 3341 (test_ComposerLoudness.cpp).
  */
 
 #include "AudioCore/Loudness.hpp"
@@ -31,7 +31,7 @@ namespace
 constexpr double kOffset = -0.691;
 constexpr double kAbsolutesGate = -70.0;
 constexpr double kRelativeGate = -10.0;
-constexpr std::size_t kPiecesPerBlock = 4;  // 400 ms aus vier Stuecken zu 100 ms
+constexpr std::size_t kPiecesPerBlock = 4;  // 400 ms from four chunks of 100 ms
 
 double loudnessFrom(double meanSquare)
 {
@@ -66,7 +66,7 @@ LoudnessMeasurement::LoudnessMeasurement(int sampleRate)
     m_shortTerm.values.assign(frames(sampleRate, 3.0), 0.0);
     const double fs = static_cast<double>(std::max(1, sampleRate));
     {
-        // Stufe 1: Hochton-Anhebung um rund 4 dB
+        // stage 1: treble boost by about 4 dB
         const double f0 = 1681.974450955533;
         const double g = 3.999843853973347;
         const double q = 0.7071752369554196;
@@ -84,7 +84,7 @@ LoudnessMeasurement::LoudnessMeasurement(int sampleRate)
         }
     }
     {
-        // Stufe 2: Hochpass um 38 Hz
+        // stage 2: high-pass around 38 Hz
         const double f0 = 38.13547087602444;
         const double q = 0.5003270373238773;
         const double k = std::tan(std::numbers::pi * f0 / fs);
@@ -111,7 +111,7 @@ void LoudnessMeasurement::feed(const float* stereo, std::size_t frames)
             m_peak = std::max(m_peak, std::abs(x));
             const double y = m_highPass[channel].step(m_shelf[channel].step(x));
             square += y * y;
-            m_sum += y * y;  // je Kanal wie vor S139: die integrierte Lautheit bleibt Bit fuer Bit
+            m_sum += y * y;  // per channel as before S139: the integrated loudness stays bit for bit
         }
         m_momentary.take(square);
         m_shortTerm.take(square);
@@ -132,7 +132,7 @@ Loudness LoudnessMeasurement::result() const
     if (m_shortTerm.largestMean > 0.0) l.shortTermMaxLufs = loudnessFrom(m_shortTerm.largestMean);
     if (m_pieces.size() < kPiecesPerBlock) return l;
 
-    // die Bloecke: je vier Stuecke, um eines versetzt (75 % Ueberlappung)
+    // the blocks: four chunks each, offset by one (75 % overlap)
     std::vector<double> blocks;
     blocks.reserve(m_pieces.size() - kPiecesPerBlock + 1);
     for (std::size_t j = 0; j + kPiecesPerBlock <= m_pieces.size(); ++j)

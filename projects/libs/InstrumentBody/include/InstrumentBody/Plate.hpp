@@ -1,33 +1,33 @@
 /**
- * @file Platte.hpp
- * @brief Die Platte des Instrumentkoerpers: Reissner-Mindlin, orthotrop, Dicke je
- *        Punkt; Steifigkeits- und Massenmatrix aus Dreiecken mit Lagrange-Ansaetzen
- *        frei waehlbarer Ordnung (docs/audio/Spielweisen_Konzept.md §4.1; Entscheide
- *        Patrik S147: BM1 a, EL1 a; Stufe 31c-3)
+ * @file Plate.hpp
+ * @brief The plate of the instrument body: Reissner-Mindlin, orthotropic, thickness per
+ *        point; stiffness and mass matrix from triangles with Lagrange shape functions
+ *        of freely selectable order (docs/audio/Spielweisen_Konzept.md §4.1; decisions
+ *        Patrik S147: BM1 a, EL1 a; stage 31c-3)
  *
- * **Modell** wie Chabassier, Joly & Chaigne 2013 und MAESSTRO: eine heterogene
- * orthotrope Platte, Rippen und Stege als dickere Stellen mit ihrem eigenen
- * Material und ihrer Faser (RT-0425 §2.1: „each point belonging to a rib or not,
- * and to a bridge or not"). Groessen je Punkt: Auslenkung w und die Drehungen φx,
- * φy der Normalen. Kruemmung κ = (φx,x; φy,y; φx,y + φy,x), Querschub
+ * **Model** as in Chabassier, Joly & Chaigne 2013 and MAESSTRO: a heterogeneous
+ * orthotropic plate, ribs and bridges as thicker spots with their own
+ * material and their grain (RT-0425 §2.1: "each point belonging to a rib or not,
+ * and to a bridge or not"). Quantities per point: displacement w and the rotations φx,
+ * φy of the normal. Curvature κ = (φx,x; φy,y; φx,y + φy,x), transverse shear
  * γ = (w,x − φx; w,y − φy).
  *
  *     U = ½ ∫ κᵀ D κ + γᵀ S γ,   T = ½ ∫ ρh ẇ² + ρh³/12 (φ̇x² + φ̇y²)
  *
- * mit D = h³/12 · Q̄ (die ebene Steifigkeit, um die Faser gedreht) und
- * S = κs h Ḡ (Querschub, κs = 5/6).
+ * with D = h³/12 · Q̄ (the in-plane stiffness, rotated by the grain) and
+ * S = κs h Ḡ (transverse shear, κs = 5/6).
  *
- * **Element (EL1 a)** hinter der kleinen Schnittstelle `Plattenelement`: die erste
- * Umsetzung `LagrangeDreieck` mit Ordnung k, volle Integration (Gauss auf dem
- * zusammengeklappten Quadrat, k + 2 Punkte je Richtung).
+ * **Element (EL1 a)** behind the small interface `PlateElement`: the first
+ * implementation `LagrangeTriangle` with order k, full integration (Gauss on the
+ * collapsed square, k + 2 points per direction).
  *
- * **Auflager:** am Rand eingespannt (w = φx = φy = 0; der Boden im Flügel, BM1 a)
- * oder — fuer Pruefplatten mit achsparallelen Raendern — gelenkig (w = 0 und die
- * Drehung laengs des Randes = 0; die Navier-Loesung). Der Rand eines Lochs
- * (`Netz::lochkanten`, KQ7 a) ist immer frei.
+ * **Support:** clamped at the rim (w = φx = φy = 0; the soundboard in the grand piano, BM1 a)
+ * or — for test plates with axis-parallel rims — hinged (w = 0 and the
+ * rotation along the rim = 0; the Navier solution). The rim of a hole
+ * (`Mesh::holeEdges`, KQ7 a) is always free.
  *
- * Reines C++ ohne Qt und ohne fremde Bibliothek; K und M kommen als
- * `DuenneMatrix` (BM5-1 a).
+ * Pure C++ without Qt and without any third-party library; K and M come as
+ * `SparseMatrix` (BM5-1 a).
  */
 #pragma once
 
@@ -53,19 +53,19 @@ namespace lumi::body
 
 inline constexpr double kShearCorrection = 5.0 / 6.0;
 
-// --- Werkstoff am Punkt -----------------------------------------------------------
+// --- material at a point ----------------------------------------------------------
 
-/// Was die Platte an einem Punkt traegt.
+/// What the plate carries at a point.
 struct Stiffness
 {
-    double h = 0.0;                 ///< Dicke gesamt, m
+    double h = 0.0;                 ///< total thickness, m
     double rho = 0.0;               ///< kg/m³
-    std::array<double, 6> q{};      ///< Q̄ symmetrisch: 11, 12, 16, 22, 26, 66 (Pa)
-    std::array<double, 3> g{};      ///< Ḡ symmetrisch: xz, (xz,yz), yz (Pa)
-    int material = -1;             ///< Platz in `Bauplan::materialien`; −1 = unbekannt (DM1 a)
+    std::array<double, 6> q{};      ///< Q̄ symmetric: 11, 12, 16, 22, 26, 66 (Pa)
+    std::array<double, 3> g{};      ///< Ḡ symmetric: xz, (xz,yz), yz (Pa)
+    int material = -1;             ///< slot in `BuildPlan::materials`; −1 = unknown (DM1 a)
 };
 
-/// Der Platz eines Werkstoffs in `plan.materialien`; −1 = nicht dort.
+/// The slot of a material in `plan.materials`; −1 = not there.
 [[nodiscard]] inline int materialSlot(const BuildPlan& plan, const Material* m)
 {
     if (m == nullptr || plan.materials.empty()) return -1;
@@ -73,9 +73,9 @@ struct Stiffness
     return slot >= 0 && slot < static_cast<std::ptrdiff_t>(plan.materials.size()) ? static_cast<int>(slot) : -1;
 }
 
-/// Die ebene Steifigkeit und der Querschub eines Werkstoffs, um `winkelGrad` gegen
-/// die x-Achse gedreht (die Faser = Achse 1). Formeln nach R. M. Jones, *Mechanics of
-/// Composite Materials* (Q̄ der Lamina).
+/// The in-plane stiffness and the transverse shear of a material, rotated by `angleDegrees` against
+/// the x axis (the grain = axis 1). Formulas from R. M. Jones, *Mechanics of
+/// Composite Materials* (Q̄ of the lamina).
 [[nodiscard]] inline Stiffness rotated(const Material& material, double angleDegrees)
 {
     const Material m = completed(material);
@@ -93,14 +93,14 @@ struct Stiffness
     st.q[3] = q11 * s4 + 2.0 * (q12 + 2.0 * q66) * s2 * c2 + q22 * c4;                     // 22
     st.q[4] = (q11 - q12 - 2.0 * q66) * sc * s2 + (q12 - q22 + 2.0 * q66) * sc * c2;        // 26
     st.q[5] = (q11 + q22 - 2.0 * q12 - 2.0 * q66) * s2 * c2 + q66 * (s4 + c4);             // 66
-    // Ḡ = R diag(G13, G23) Rᵀ, R die Drehung um w
+    // Ḡ = R diag(G13, G23) Rᵀ, R the rotation by w
     st.g[0] = m.gxz * c2 + m.gyz * s2;
     st.g[1] = (m.gxz - m.gyz) * sc;
     st.g[2] = m.gxz * s2 + m.gyz * c2;
     return st;
 }
 
-/// Wo ein Punkt auf einer Leiste liegt: Hoehe und Richtung dort; `drauf` = in ihrer Breite.
+/// Where a point lies on a bar: height and direction there; `isOnRib` = within its width.
 struct OnRib
 {
     bool isOnRib = false;
@@ -129,11 +129,11 @@ struct OnRib
     return best;
 }
 
-/// Was die Platte am Punkt `p` traegt: auf einem Steg dessen Material mit der Faser
-/// laengs des Stegs, auf einer Rippe ebenso, sonst die Platte mit ihrer Faser; die
-/// Dicke ist die der Platte plus die Hoehe der Leiste (der Steg geht vor). Liegen an `p` mehrere
-/// Leisten uebereinander, entscheidet `plan.leistenUebereinander` (KQ31-1 a): nur die erste zaehlt, oder
-/// die Hoehen aller zaehlen zusammen mit Werkstoff und Richtung der ersten.
+/// What the plate carries at point `p`: on a bridge its material with the grain
+/// along the bridge, on a rib likewise, otherwise the plate with its grain; the
+/// thickness is that of the plate plus the height of the bar (the bridge takes precedence). If several
+/// bars lie on top of each other at `p`, `plan.ribStacking` decides (KQ31-1 a): only the first counts, or
+/// the heights of all add up with material and direction of the first.
 [[nodiscard]] inline Stiffness stiffnessAt(const BuildPlan& plan, Point2 p)
 {
     const double plate = plan.plate.thicknessAt(p);
@@ -168,23 +168,23 @@ struct OnRib
     return s;
 }
 
-/// Zwei Leisten, die sich ueberdecken (KQ31-1 a): `oben` ist an der Stelle die erste des Bauplans (Stege
-/// vor Rippen), `unten` eine weitere dort. Mit `NurDieErste` fehlt `volumen` in der Rechnung, mit
-/// `Addieren` zaehlt es mit dem Werkstoff von `oben`.
+/// Two bars that overlap (KQ31-1 a): `top` is the first one of the build plan at that position (bridges
+/// before ribs), `bottom` another one there. With `OnlyFirst`, `volumeM3` is missing from the calculation, with
+/// `Add` it counts with the material of `top`.
 struct Overlay
 {
     std::string top;
     std::string bottom;
-    double area = 0.0;  ///< m², auf der beide liegen
-    double volumeM3 = 0.0;  ///< m³ von `unten` auf dieser Flaeche
+    double area = 0.0;  ///< m² on which both lie
+    double volumeM3 = 0.0;  ///< m³ of `bottom` on this area
     bool sameMaterial = true;
 
     [[nodiscard]] bool operator==(const Overlay&) const = default;
 };
 
-/// Wo im Bauplan Leisten uebereinander liegen: jede Leiste wird laengs ihrer Linie abgetastet (`laengs`
-/// Meter laengs, `quer` Meter quer); gezaehlt wird, wo sie die erste ist und eine weitere Leiste mit Hoehe
-/// dort liegt. Leer = keine Leiste liegt auf einer anderen. Die Flaechen sind auf das Raster genau.
+/// Where bars lie on top of each other in the build plan: every bar is sampled along its line (`longitudinal`
+/// metres along, `transverse` metres across); counted is where it is the first one and another bar with a height
+/// lies there. Empty = no bar lies on another. The areas are accurate to the grid.
 [[nodiscard]] inline std::vector<Overlay> overlays(const BuildPlan& plan, double longitudinal = 0.002, double transverse = 0.001)
 {
     std::vector<const Rib*> all;
@@ -210,7 +210,7 @@ struct Overlay
                 for (double q = -w / 2.0 + transverse / 2.0; q < w / 2.0; q += transverse)
                 {
                     const Point2 p{a.x + s * ex - q * ey, a.y + s * ey + q * ex};
-                    // nur wo `l` hier selbst gilt (naechstes Stueck seiner Linie) und keine fruehere davor liegt
+                    // only where `l` itself applies here (nearest piece of its line) and no earlier one lies before it
                     if (!onRib(l, p).isOnRib) continue;
                     bool covered = false;
                     for (std::size_t v = 0; v < i && !covered; ++v) covered = onRib(*all[v], p).isOnRib;
@@ -239,7 +239,7 @@ struct Overlay
 
 // --- Integration -----------------------------------------------------------------
 
-/// Gauss-Legendre auf [0, 1]: Stellen und Gewichte, n Punkte (Newton auf P_n).
+/// Gauss-Legendre on [0, 1]: positions and weights, n points (Newton on P_n).
 [[nodiscard]] inline std::vector<std::pair<double, double>> gaussLegendre01(int n)
 {
     std::vector<std::pair<double, double>> out;
@@ -262,13 +262,13 @@ struct Overlay
             x -= dx;
             if (std::abs(dx) < 1e-15) break;
         }
-        out.push_back({(1.0 + x) / 2.0, 1.0 / ((1.0 - x * x) * dp * dp)});  // Gewicht auf [0,1]: 2/(…)/2
+        out.push_back({(1.0 + x) / 2.0, 1.0 / ((1.0 - x * x) * dp * dp)});  // weight on [0,1]: 2/(…)/2
     }
     return out;
 }
 
-/// Punkte (ξ, η, Gewicht) auf dem Bezugsdreieck (0,0), (1,0), (0,1) — Gauss auf dem
-/// zusammengeklappten Quadrat; genau fuer Polynome bis zum Grad 2n − 2.
+/// Points (ξ, η, weight) on the reference triangle (0,0), (1,0), (0,1) — Gauss on the
+/// collapsed square; exact for polynomials up to degree 2n − 2.
 [[nodiscard]] inline std::vector<std::array<double, 3>> trianglePoints(int n)
 {
     const auto g = gaussLegendre01(n);
@@ -278,46 +278,46 @@ struct Overlay
     return out;
 }
 
-// --- Elemente ----------------------------------------------------------------------
+// --- elements ----------------------------------------------------------------------
 
-/// Die kleine Schnittstelle der Bauart eines Elements (EL1 a). Die Knoten eines
-/// Elements in fester Ordnung: zuerst die drei Ecken, dann je Kante (0–1, 1–2, 2–0)
-/// ihre inneren Knoten von der ersten zur zweiten Ecke, dann die im Inneren.
+/// The small interface for the design of an element (EL1 a). The nodes of an
+/// element in fixed order: first the three corners, then per edge (0–1, 1–2, 2–0)
+/// its inner nodes from the first to the second corner, then those in the interior.
 class PlateElement
 {
 public:
     virtual ~PlateElement() = default;
     [[nodiscard]] virtual std::string name() const = 0;
     [[nodiscard]] virtual int order() const = 0;
-    /// Knoten je Kante ohne die Ecken, und im Inneren.
+    /// Nodes per edge without the corners, and in the interior.
     [[nodiscard]] int nodesPerEdge() const { return order() - 1; }
     [[nodiscard]] int innerNodes() const { return (order() - 1) * (order() - 2) / 2; }
     [[nodiscard]] int nodes() const { return 3 + 3 * nodesPerEdge() + innerNodes(); }
-    /// Lage der Knoten in Bezugskoordinaten (ξ, η), in der Ordnung oben.
+    /// Position of the nodes in reference coordinates (ξ, η), in the order above.
     [[nodiscard]] virtual std::vector<std::array<double, 2>> placement() const = 0;
-    /// Die Ansatzfunktionen und ihre Ableitungen nach ξ und η an (ξ, η), je Knoten in der Ordnung oben.
+    /// The shape functions and their derivatives with respect to ξ and η at (ξ, η), per node in the order above.
     virtual void basis(double xi, double eta, std::vector<double>& n, std::vector<double>& dxi, std::vector<double>& deta) const = 0;
-    /// Element-Steifigkeit und -Masse (je (3·knoten())², zeilenweise; Groessen je Knoten
-    /// w, φx, φy) eines Dreiecks mit diesen Ecken; `steife` liefert den Werkstoff an
-    /// einem Punkt. Zurueck die Masse ∫ρh des Elements.
+    /// Element stiffness and mass (each (3·nodes())², row by row; quantities per node
+    /// w, φx, φy) of a triangle with these corners; `stiffness` provides the material at
+    /// a point. Returns the mass ∫ρh of the element.
     virtual double matrices(const std::array<Point2, 3>& corners, const std::function<Stiffness(Point2)>& stiffness,
                             std::vector<double>& k, std::vector<double>& m) const = 0;
-    /// Die Integrationspunkte von `matrizen` im Bezugsdreieck: (ξ, η, Gewicht).
+    /// The integration points of `matrices` in the reference triangle: (ξ, η, weight).
     [[nodiscard]] virtual const std::vector<std::array<double, 3>>& integrationPoints() const = 0;
 };
 
-/// Lagrange-Dreieck der Ordnung k (1 … 6) fuer w, φx und φy (EL1 a).
+/// Lagrange triangle of order k (1 … 6) for w, φx and φy (EL1 a).
 class LagrangeTriangle final : public PlateElement
 {
 public:
     explicit LagrangeTriangle(int order) : m_k(std::clamp(order, 1, 6))
     {
-        // die Knoten als Mehrfachindex (a, b, c), a + b + c = k, in der Ordnung der Schnittstelle
+        // the nodes as a multi-index (a, b, c), a + b + c = k, in the order of the interface
         const int k = m_k;
         m_index = {{k, 0, 0}, {0, k, 0}, {0, 0, k}};
-        for (int i = 1; i < k; ++i) m_index.push_back({k - i, i, 0});  // Kante 0–1
-        for (int i = 1; i < k; ++i) m_index.push_back({0, k - i, i});  // Kante 1–2
-        for (int i = 1; i < k; ++i) m_index.push_back({i, 0, k - i});  // Kante 2–0
+        for (int i = 1; i < k; ++i) m_index.push_back({k - i, i, 0});  // edge 0–1
+        for (int i = 1; i < k; ++i) m_index.push_back({0, k - i, i});  // edge 1–2
+        for (int i = 1; i < k; ++i) m_index.push_back({i, 0, k - i});  // edge 2–0
         for (int b = 1; b < k; ++b)
             for (int c = 1; b + c < k; ++c) m_index.push_back({k - b - c, b, c});
         m_points = trianglePoints(k + 2);
@@ -361,7 +361,7 @@ public:
         const int nk = nodes(), nd = 3 * nk;
         k.assign(static_cast<std::size_t>(nd) * nd, 0.0);
         m.assign(static_cast<std::size_t>(nd) * nd, 0.0);
-        // affin: x = e0 + J (ξ, η)
+        // affine: x = e0 + J (ξ, η)
         const double j11 = e[1].x - e[0].x, j12 = e[2].x - e[0].x, j21 = e[1].y - e[0].y, j22 = e[2].y - e[0].y;
         const double det = j11 * j22 - j12 * j21;
         const double i11 = j22 / det, i12 = -j12 / det, i21 = -j21 / det, i22 = j11 / det;  // J⁻¹
@@ -385,7 +385,7 @@ public:
             mass += mw * w;
             for (int a = 0; a < nk; ++a)
             {
-                // B-Spalten des Knotens a: Kruemmung (κ1, κ2, κ6) und Schub (γx, γy) je Groesse (w, φx, φy)
+                // B columns of node a: curvature (κ1, κ2, κ6) and shear (γx, γy) per quantity (w, φx, φy)
                 const double ka[3][3] = {{0.0, nx[a], 0.0}, {0.0, 0.0, ny[a]}, {0.0, ny[a], nx[a]}};
                 const double ga[2][3] = {{nx[a], -n[a], 0.0}, {ny[a], 0.0, -n[a]}};
                 for (int b = 0; b < nk; ++b)
@@ -394,7 +394,7 @@ public:
                     const double gb[2][3] = {{nx[b], -n[b], 0.0}, {ny[b], 0.0, -n[b]}};
                     for (int u = 0; u < 3; ++u)
                     {
-                        // D·κ_b(v) und S·γ_b(v) zeilenweise
+                        // D·κ_b(v) and S·γ_b(v) row by row
                         for (int v = 0; v < 3; ++v)
                         {
                             const double db0 = d11 * kb[0][v] + d12 * kb[1][v] + d16 * kb[2][v];
@@ -419,7 +419,7 @@ public:
     [[nodiscard]] const std::vector<std::array<double, 3>>& integrationPoints() const override { return m_points; }
 
 private:
-    /// f(L) = Π_{m<a} (kL − m)/(m + 1) und f'(L).
+    /// f(L) = Π_{m<a} (kL − m)/(m + 1) and f'(L).
     void factor(int a, double l, double& f, double& df) const
     {
         f = 1.0;
@@ -438,48 +438,48 @@ private:
     std::vector<std::array<double, 3>> m_points;
 };
 
-// --- das System ---------------------------------------------------------------------
+// --- the system ---------------------------------------------------------------------
 
 enum class SupportType : int
 {
-    Clamped = 0,       ///< w = φx = φy = 0 am ganzen Rand
-    HingedAxisParallel,  ///< w = 0, Drehung laengs des Randes = 0; nur achsparallele Raender
-    Free,                  ///< nichts gehalten (K hat dann Starrkoerpermoden; fuer Pruefungen der Auswertung)
-    /// w = 0 am ganzen Rand, beide Drehungen frei („weich gelenkig“; S197) — fuer beliebig liegende Raender;
-    /// die untere Schranke zu `Eingespannt`, wenn der Rand eines Bodens nachgibt. Bisher nur als Probe im Werkzeug.
+    Clamped = 0,       ///< w = φx = φy = 0 on the whole rim
+    HingedAxisParallel,  ///< w = 0, rotation along the rim = 0; only axis-parallel rims
+    Free,                  ///< nothing held (K then has rigid-body modes; for checks of the evaluation)
+    /// w = 0 on the whole rim, both rotations free ("softly hinged"; S197) — for rims in any orientation;
+    /// the lower bound to `Clamped` when the rim of a soundboard gives way. So far only as a probe in the tool.
     Supported,
 };
 
-/// Steifigkeit und Masse der Platte, nur die freien Groessen.
+/// Stiffness and mass of the plate, only the free unknowns.
 struct PlateSystem
 {
-    std::string element;              ///< Name der Bauart
+    std::string element;              ///< name of the design
     int order = 0;
-    std::vector<Point2> nodes;       ///< alle Knoten des Systems (Ecken, Kanten, Inneres)
-    std::vector<int> free;            ///< je Groesse (3 je Knoten: w, φx, φy) ihr Platz in K und M; −1 = gehalten
-    /// je Dreieck des Netzes (gleiche Reihenfolge) seine Knoten in der Ordnung von `Plattenelement` —
-    /// die ersten drei sind die Ecken
+    std::vector<Point2> nodes;       ///< all nodes of the system (corners, edges, interior)
+    std::vector<int> free;            ///< per unknown (3 per node: w, φx, φy) its slot in K and M; −1 = held
+    /// per triangle of the mesh (same order) its nodes in the order of `PlateElement` —
+    /// the first three are the corners
     std::vector<std::vector<int>> elements;
     SparseMatrix k, m;
-    double mass = 0.0;               ///< ∫ ρh ueber die ganze Platte, kg
+    double mass = 0.0;               ///< ∫ ρh over the whole plate, kg
     std::string errorText;
 };
 
-/// Die Federn eines Randabschnitts (KQ20 a): gegen w in N/m², gegen die Drehung um die Randlinie in N.
+/// The springs of a rim section (KQ20 a): against w in N/m², against the rotation about the rim line in N.
 struct RimSprings
 {
     double displacement = 0.0;
     double rotation = 0.0;
 };
 
-/// Gauss-Legendre auf [0, 1]: `zahl` Punkte (Ort, Gewicht), genau bis zum Grad 2·zahl − 1.
+/// Gauss-Legendre on [0, 1]: `count` points (place, weight), exact up to degree 2·count − 1.
 [[nodiscard]] inline std::vector<std::array<double, 2>> gaussOnStretch(int count)
 {
     std::vector<std::array<double, 2>> out;
     const double pi = 3.14159265358979323846;
     for (int i = 0; i < count; ++i)
     {
-        double x = std::cos(pi * (i + 0.75) / (count + 0.5));  // Startwert der Nullstelle von P_zahl auf [−1, 1]
+        double x = std::cos(pi * (i + 0.75) / (count + 0.5));  // start value of the zero of P_count on [−1, 1]
         double dp = 1.0;
         for (int step = 0; step < 50; ++step)
         {
@@ -500,17 +500,17 @@ struct RimSprings
     return out;
 }
 
-/// Baut K und M einer Platte auf einem Netz. `steife` liefert den Werkstoff je Punkt.
+/// Builds K and M of a plate on a mesh. `stiffness` provides the material per point.
 ///
-/// `drehfederAmRand` (KQ18 a, S198): Drehfeder je Laenge des Rands in N (= N m/rad je m) am Ort des Rands, gegen
-/// die Drehung um die Randlinie (φ_n = φ_x n_x + φ_y n_y): K bekommt ∫ k_d φ_n² ds ueber den aeusseren Rand. Sie
-/// wirkt, wo das Auflager die Drehungen frei laesst (`Gestuetzt`, `Frei`): 0 ist dann der gestuetzte Rand, eine
-/// sehr grosse Feder naehert sich `Eingespannt`. Leer = keine Feder. Der Rand eines Lochs traegt keine.
+/// `torsionSpringAtRim` (KQ18 a, S198): torsion spring per length of rim in N (= N m/rad per m) at the place on the
+/// rim, against the rotation about the rim line (φ_n = φ_x n_x + φ_y n_y): K gets ∫ k_d φ_n² ds over the outer rim. It
+/// acts where the support leaves the rotations free (`Supported`, `Free`): 0 is then the supported rim, a
+/// very large spring approaches `Clamped`. Empty = no spring. The rim of a hole carries none.
 ///
-/// `abschnittAmRand` (KQ20 a, S198): gefragt je Randkante mit ihrer Mitte; liefert es Federn, gehoert die Kante zu
-/// einem Abschnitt mit eigenem Halt — ihre Auslenkung ist nicht gehalten, K bekommt ∫ k_w w² ds + ∫ k_d φ_n² ds.
-/// Ein Knoten, der auch an einer Randkante ausserhalb der Abschnitte liegt, ist gehalten wie diese. Leer = keine
-/// Abschnitte.
+/// `sectionAtRim` (KQ20 a, S198): queried per rim edge with its center; if it returns springs, the edge belongs to
+/// a section with its own support — its displacement is not held, K gets ∫ k_w w² ds + ∫ k_d φ_n² ds.
+/// A node that also lies on a rim edge outside the sections is held like that edge. Empty = no
+/// sections.
 [[nodiscard]] inline PlateSystem buildSystem(const Mesh& mesh, const PlateElement& element,
                                               const std::function<Stiffness(Point2)>& stiffness, SupportType supportType,
                                               const std::function<double(Point2)>& torsionSpringAtRim = {},
@@ -527,8 +527,8 @@ struct RimSprings
     const int k = element.order(), perEdge = element.nodesPerEdge(), inner = element.innerNodes(), nk = element.nodes();
     const int nv = static_cast<int>(mesh.nodes.size());
 
-    // Kanten zaehlen: einmal = Rand
-    std::map<std::pair<int, int>, int> edges;  // (kleiner, groesser) → Zahl der Dreiecke
+    // count edges: once = rim
+    std::map<std::pair<int, int>, int> edges;  // (smaller, larger) → number of triangles
     for (const auto& d : mesh.triangles)
         for (int r = 0; r < 3; ++r) ++edges[{std::min(d[r], d[(r + 1) % 3]), std::max(d[r], d[(r + 1) % 3])}];
     std::map<std::pair<int, int>, int> edgeBase;
@@ -541,20 +541,20 @@ struct RimSprings
     const int innerBase = next;
     const int totalNodes = innerBase + inner * static_cast<int>(mesh.triangles.size());
 
-    // je Element die Knoten des Systems und ihre Lage
+    // per element the nodes of the system and their position
     sys.nodes.assign(static_cast<std::size_t>(totalNodes), {});
     for (int v = 0; v < nv; ++v) sys.nodes[v] = mesh.nodes[v];
     const auto placement = element.placement();
     std::vector<std::vector<int>> elementNodes(mesh.triangles.size());
     std::vector<char> atRim(static_cast<std::size_t>(totalNodes), 0);
     std::vector<char> rimHorizontal(static_cast<std::size_t>(totalNodes), 0), rimVertical(static_cast<std::size_t>(totalNodes), 0);
-    std::vector<std::array<int, 2>> rimEdges;  // (Dreieck, Kante r) des aeusseren Rands — fuer die Drehfeder
+    std::vector<std::array<int, 2>> rimEdges;  // (triangle, edge r) of the outer rim — for the torsion spring
     struct SectionEdge
     {
         int triangle = 0, edge = 0;
         RimSprings springs;
     };
-    std::vector<SectionEdge> sectionEdges;  // Randkanten mit eigenem Halt (KQ20 a)
+    std::vector<SectionEdge> sectionEdges;  // rim edges with their own support (KQ20 a)
     for (std::size_t t = 0; t < mesh.triangles.size(); ++t)
     {
         const auto& d = mesh.triangles[t];
@@ -566,7 +566,7 @@ struct RimSprings
             const auto key = std::make_pair(std::min(a, b), std::max(a, b));
             const int basis = edgeBase[key];
             for (int i = 1; i < k; ++i)
-                ek.push_back(basis + (a < b ? i - 1 : k - i - 1));  // vom kleineren Knoten aus gezaehlt
+                ek.push_back(basis + (a < b ? i - 1 : k - i - 1));  // counted from the smaller node
         }
         for (int i = 0; i < inner; ++i) ek.push_back(innerBase + static_cast<int>(t) * inner + i);
         const Point2 e0 = mesh.nodes[d[0]], e1 = mesh.nodes[d[1]], e2 = mesh.nodes[d[2]];
@@ -575,12 +575,12 @@ struct RimSprings
             const double xi = placement[i][0], eta = placement[i][1];
             sys.nodes[ek[i]] = {e0.x + (e1.x - e0.x) * xi + (e2.x - e0.x) * eta, e0.y + (e1.y - e0.y) * xi + (e2.y - e0.y) * eta};
         }
-        // Randknoten: die Ecken und Kantenknoten einer Kante, die nur ein Dreieck hat
+        // rim nodes: the corners and edge nodes of an edge that has only one triangle
         for (int r = 0; r < 3; ++r)
         {
             const int a = d[r], b = d[(r + 1) % 3];
             if (edges[{std::min(a, b), std::max(a, b)}] != 1) continue;
-            // der Rand eines Lochs ist frei (KQ7 a): kein Auflager haelt ihn
+            // the rim of a hole is free (KQ7 a): no support holds it
             if (!mesh.holeEdges.empty() &&
                 std::binary_search(mesh.holeEdges.begin(), mesh.holeEdges.end(), std::array<int, 2>{std::min(a, b), std::max(a, b)}))
                 continue;
@@ -597,7 +597,7 @@ struct RimSprings
                 if (const auto springs = sectionAtRim({0.5 * (pa.x + pb.x), 0.5 * (pa.y + pb.y)}))
                 {
                     sectionEdges.push_back({static_cast<int>(t), r, *springs});
-                    continue;  // nicht gehalten; ein Knoten, der auch am uebrigen Rand liegt, wird dort gehalten
+                    continue;  // not held; a node that also lies on the remaining rim is held there
                 }
             }
             rimEdges.push_back({static_cast<int>(t), r});
@@ -612,7 +612,7 @@ struct RimSprings
         }
     }
 
-    // freie Groessen
+    // free unknowns
     sys.free.assign(static_cast<std::size_t>(3 * totalNodes), -1);
     int freeCount = 0;
     for (int q = 0; q < totalNodes; ++q)
@@ -623,16 +623,16 @@ struct RimSprings
             if (atRim[q] && supportType != SupportType::Free)
             {
                 if (supportType == SupportType::Clamped) held = true;
-                else if (supportType == SupportType::Supported) held = (g == 0);  // nur w, beide Drehungen frei
+                else if (supportType == SupportType::Supported) held = (g == 0);  // only w, both rotations free
                 else if (g == 0) held = true;                       // w
-                else if (g == 1 && rimHorizontal[q]) held = true;   // φx laengs eines waagrechten Randes
-                else if (g == 2 && rimVertical[q]) held = true;   // φy laengs eines senkrechten Randes
+                else if (g == 1 && rimHorizontal[q]) held = true;   // φx along a horizontal rim
+                else if (g == 2 && rimVertical[q]) held = true;   // φy along a vertical rim
             }
             if (!held) sys.free[static_cast<std::size_t>(3 * q + g)] = freeCount++;
         }
     }
 
-    // Muster
+    // pattern
     {
         std::vector<std::vector<int>> rows(static_cast<std::size_t>(freeCount));
         for (const auto& ek : elementNodes)
@@ -650,7 +650,7 @@ struct RimSprings
         sys.m.setPattern(freeCount, copy);
     }
 
-    // Werte
+    // values
     std::vector<double> ke, me;
     for (std::size_t t = 0; t < mesh.triangles.size(); ++t)
     {
@@ -671,7 +671,7 @@ struct RimSprings
             }
         }
     }
-    // die Drehfeder am aeusseren Rand (KQ18 a): ∫ k_d φ_n² ds je Randkante, mit den Ansatzfunktionen des Elements
+    // the torsion spring at the outer rim (KQ18 a): ∫ k_d φ_n² ds per rim edge, with the shape functions of the element
     if (torsionSpringAtRim)
     {
         const double corner[3][2] = {{0.0, 0.0}, {1.0, 0.0}, {0.0, 1.0}};
@@ -712,7 +712,7 @@ struct RimSprings
             }
         }
     }
-    // die Abschnitte des Rands (KQ20 a): ∫ k_w w² ds + ∫ k_d φ_n² ds je Kante
+    // the sections of the rim (KQ20 a): ∫ k_w w² ds + ∫ k_d φ_n² ds per edge
     if (!sectionEdges.empty())
     {
         const double corner[3][2] = {{0.0, 0.0}, {1.0, 0.0}, {0.0, 1.0}};
@@ -767,19 +767,19 @@ struct RimSprings
     return sys;
 }
 
-// --- ein Punkt im System --------------------------------------------------------------
+// --- a point in the system -----------------------------------------------------------
 
-/// Wo ein Punkt im System liegt: welche freien Groessen w ihn mit welchem Gewicht tragen.
+/// Where a point lies in the system: which free unknowns w carry it with which weight.
 struct Sampling
 {
-    int element = -1;            ///< −1 = kein Element
-    bool inMesh = false;         ///< false = ausserhalb, auf das naechste Element geklemmt
-    double distance = 0.0;        ///< m, vom Punkt zum Netz (0 im Netz)
-    std::vector<int> sizes;   ///< Plaetze in K und M (nur w, nur freie)
+    int element = -1;            ///< −1 = no element
+    bool inMesh = false;         ///< false = outside, clamped to the nearest element
+    double distance = 0.0;        ///< m, from the point to the mesh (0 inside the mesh)
+    std::vector<int> sizes;   ///< slots in K and M (only w, only free ones)
     std::vector<double> weights;
 };
 
-/// Die Lage von `p` im Dreieck mit diesen Ecken in Bezugskoordinaten (ξ, η).
+/// The position of `p` in the triangle with these corners in reference coordinates (ξ, η).
 [[nodiscard]] inline std::array<double, 2> reference(const std::array<Point2, 3>& e, Point2 p)
 {
     const double j11 = e[1].x - e[0].x, j12 = e[2].x - e[0].x, j21 = e[1].y - e[0].y, j22 = e[2].y - e[0].y;
@@ -788,8 +788,8 @@ struct Sampling
     return {(j22 * dx - j12 * dy) / det, (-j21 * dx + j11 * dy) / det};
 }
 
-/// Wie `p` aus den freien Groessen w des Systems folgt. Liegt `p` in keinem Element, gilt das
-/// naechste (der Punkt auf seinen Rand geklemmt; `imNetz` = false, `abstand` > 0).
+/// How `p` follows from the free unknowns w of the system. If `p` lies in no element, the
+/// nearest one applies (the point clamped to its rim; `inMesh` = false, `distance` > 0).
 [[nodiscard]] inline Sampling sampling(const PlateSystem& s, const PlateElement& element, Point2 p)
 {
     Sampling a;
@@ -808,7 +808,7 @@ struct Sampling
             bestXiEta = {xi, eta};
             break;
         }
-        // geklemmt in das Dreieck, dann der Abstand
+        // clamped into the triangle, then the distance
         xi = std::max(0.0, xi);
         eta = std::max(0.0, eta);
         if (xi + eta > 1.0)
@@ -835,7 +835,7 @@ struct Sampling
     const auto& ek = s.elements[static_cast<std::size_t>(a.element)];
     for (std::size_t i = 0; i < ek.size(); ++i)
     {
-        const int g = s.free[static_cast<std::size_t>(3 * ek[i])];  // w des Knotens
+        const int g = s.free[static_cast<std::size_t>(3 * ek[i])];  // w of the node
         if (g < 0 || n[i] == 0.0) continue;
         a.sizes.push_back(g);
         a.weights.push_back(n[i]);
@@ -843,7 +843,7 @@ struct Sampling
     return a;
 }
 
-/// Der Wert einer Form (nummeriert wie K und M) an der abgetasteten Stelle.
+/// The value of a shape (numbered like K and M) at the sampled position.
 [[nodiscard]] inline double valueAt(const Sampling& a, const std::vector<double>& form)
 {
     double w = 0.0;
@@ -851,14 +851,14 @@ struct Sampling
     return w;
 }
 
-/// Setzt Federn an Punkten auf K (KQ46 a, S210): je Feder k · N Nᵀ auf den w-Groessen des Elements, in dem der
-/// Punkt liegt (N = die Ansatzwerte dort, `abtastung`) — die Energie ½ k w(p)² mit dem w des Ansatzes. Ein Punkt
-/// ausserhalb des Netzes gilt am naechsten Element. Die Plaetze stehen schon im Muster von K (ein Element koppelt
-/// alle seine Groessen). Eine Feder an gehaltenen Groessen wirkt nicht.
+/// Adds point springs to K (KQ46 a, S210): per spring k · N Nᵀ on the w unknowns of the element that contains the
+/// point (N = the shape function values there, `sampling`) — the energy ½ k w(p)² with the w of the approximation. A point
+/// outside the mesh is taken at the nearest element. The slots already exist in the pattern of K (an element couples
+/// all its unknowns). A spring on held unknowns has no effect.
 ///
-/// An einer schubweichen Platte (Reissner-Mindlin) gibt eine Punktkraft unter sich eine Auslenkung, die mit
-/// feinerem Netz langsam waechst: die Feder wird mit dem Netz etwas weicher. An den Netzen der Koerper ist das
-/// klein (der Test „KQ46 Punktfedern“ misst es gegen die Rechnung im Modenraum).
+/// On a shear-deformable plate (Reissner-Mindlin) a point force causes a displacement beneath it that grows slowly
+/// with a finer mesh: the spring becomes a little softer with the mesh. On the meshes of the bodies this is
+/// small (the KQ46 test for point springs measures it against the calculation in modal space).
 inline void setPointSprings(PlateSystem& s, const PlateElement& element, const std::vector<PointSpring>& springs)
 {
     for (const PointSpring& f : springs)
@@ -873,9 +873,9 @@ inline void setPointSprings(PlateSystem& s, const PlateElement& element, const s
 
 [[nodiscard]] inline PlateSystem buildSystemWithoutPointSprings(const Mesh& mesh, const PlateElement& element, const BuildPlan& plan);
 
-/// K und M der Platte eines Bauplans, mit seinem Rand (`Bauplan::rand`, KQ18 a): eingespannt, oder in w
-/// gehalten mit der Drehfeder des Bauplans; die Abschnitte des Rands (KQ20 a) mit ihren eigenen Federn; dazu
-/// die Federn an Punkten (`Bauplan::punktfedern`, KQ46 a).
+/// K and M of the plate of a build plan, with its rim (`BuildPlan::rim`, KQ18 a): clamped, or held in w
+/// with the torsion spring of the build plan; the sections of the rim (KQ20 a) with their own springs; plus
+/// the point springs (`BuildPlan::pointSprings`, KQ46 a).
 [[nodiscard]] inline PlateSystem buildSystem(const Mesh& mesh, const PlateElement& element, const BuildPlan& plan)
 {
     PlateSystem sys = buildSystemWithoutPointSprings(mesh, element, plan);
@@ -883,7 +883,7 @@ inline void setPointSprings(PlateSystem& s, const PlateElement& element, const s
     return sys;
 }
 
-/// Wie `baueSystem(netz, element, plan)`, ohne die Federn an Punkten — fuer Vergleiche und Proben.
+/// Like `buildSystem(mesh, element, plan)`, without the point springs — for comparisons and probes.
 [[nodiscard]] inline PlateSystem buildSystemWithoutPointSprings(const Mesh& mesh, const PlateElement& element, const BuildPlan& plan)
 {
     const auto stiffness = [&plan](Point2 p) { return stiffnessAt(plan, p); };
@@ -901,4 +901,4 @@ inline void setPointSprings(PlateSystem& s, const PlateElement& element, const s
                       section);
 }
 
-}  // namespace lumi::koerper
+}  // namespace lumi::body

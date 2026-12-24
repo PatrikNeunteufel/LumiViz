@@ -1,11 +1,11 @@
 /**
- * @file Umsetzungen.hpp
- * @brief Jede Umsetzung der austauschbaren Teile — Netzgeber und Eigenloeser — an einer
- *        Stelle (BM4 a, BM5-1 a: Tests gegen die Schnittstelle laufen fuer jede, das
- *        Werkzeug waehlt per Schalter). Eine neue Umsetzung wird nur hier eingetragen.
+ * @file Conversions.hpp
+ * @brief Every implementation of the exchangeable parts — mesh provider and eigensolver — in one
+ *        place (BM4 a, BM5-1 a: tests against the interface run for each one, the
+ *        tool selects by switch). A new implementation is registered only here.
  *
- * Bindet die fremden Bibliotheken der Umsetzungen ein (CDT, Eigen, Spectra) — nur dort
- * einbinden, wo sie gebunden sind (Tests, InstrumentBodyTool).
+ * Includes the third-party libraries of the implementations (CDT, Eigen, Spectra) — include it only
+ * where they are linked (tests, InstrumentBodyTool).
  */
 #pragma once
 
@@ -19,7 +19,7 @@
 namespace lumi::body
 {
 
-/// Jeder Netzgeber; der erste ist die Vorgabe.
+/// Every mesh provider; the first one is the default.
 [[nodiscard]] inline std::vector<std::unique_ptr<MeshProvider>> meshProviders()
 {
     std::vector<std::unique_ptr<MeshProvider>> all;
@@ -27,7 +27,7 @@ namespace lumi::body
     return all;
 }
 
-/// Jeder Eigenloeser; der erste ist die Vorgabe.
+/// Every eigensolver; the first one is the default.
 [[nodiscard]] inline std::vector<std::unique_ptr<EigenSolver>> eigenSolvers()
 {
     std::vector<std::unique_ptr<EigenSolver>> all;
@@ -35,4 +35,4 @@ namespace lumi::body
     return all;
 }
 
-}  // namespace lumi::koerper
+}  // namespace lumi::body

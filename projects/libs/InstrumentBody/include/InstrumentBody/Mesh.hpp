@@ -1,25 +1,25 @@
 /**
- * @file Netz.hpp
- * @brief Das Netz des Instrumentkoerpers: die Schnittstelle des Netzgebers, die
- *        Pruefgroessen eines Netzes und was aus einem Bauplan vernetzt wird
- *        (docs/audio/Spielweisen_Konzept.md §4.1; Entscheid Patrik S147: BM4 a, Stufe 31c-2)
+ * @file Mesh.hpp
+ * @brief The mesh of the instrument body: the interface of the mesh provider, the
+ *        check quantities of a mesh and what is meshed from a build plan
+ *        (docs/audio/Spielweisen_Konzept.md §4.1; decision Patrik S147: BM4 a, stage 31c-2)
  *
- * **Schnittstelle (BM4 a, Muster BM5-1 a):** ein `Netzgeber` bekommt Umriss,
- * Zwangslinien und Elementgroesse und gibt Knoten und Dreiecke zurueck. Kein Typ
- * einer fremden Bibliothek geht ueber sie hinaus — die erste Umsetzung mit CDT
- * steht allein in `NetzCdt.hpp`; ein eigener Generator wird eine zweite
- * Umsetzung derselben Schnittstelle und mit denselben Pruefungen verglichen.
+ * **Interface (BM4 a, pattern BM5-1 a):** a `MeshProvider` receives the outline,
+ * constraint lines and element size and returns nodes and triangles. No type
+ * of a third-party library passes beyond it — the first implementation with CDT
+ * is confined to `MeshCdt.hpp`; an own generator will be a second
+ * implementation of the same interface and compared with the same checks.
  *
- * **Zwangslinien** sind die Raender jeder Rippe und jedes Stegs (Mittellinie ±
- * halbe Breite): dort springt die Dicke, also sollen dort Kanten liegen. Sie
- * werden am Umriss abgeschnitten.
+ * **Constraint lines** are the borders of every rib and every bridge (center line ±
+ * half the width): the thickness jumps there, so edges should lie there. They
+ * are clipped at the outline.
  *
- * **Elementgroesse** nach MAESSTRO (Elie, Cotte & Boutillon 2022, Gl. 1): ein
- * Viertel der kuerzesten Biegewelle quer zur Faser bei der hoechsten Frequenz,
- * λ = √(2π / f) · (D / (ρ h))^¼ mit D = E_y h³ / 12 — hier an der duennsten
- * Stelle der Platte.
+ * **Element size** after MAESSTRO (Elie, Cotte & Boutillon 2022, eq. 1): a
+ * quarter of the shortest bending wave across the grain at the highest frequency,
+ * λ = √(2π / f) · (D / (ρ h))^¼ with D = E_y h³ / 12 — here at the thinnest
+ * spot of the plate.
  *
- * Reines C++ ohne Qt und ohne fremde Bibliothek.
+ * Pure C++ without Qt and without any third-party library.
  */
 #pragma once
 
@@ -35,36 +35,36 @@
 namespace lumi::body
 {
 
-/// Was ein Netzgeber vernetzen soll.
+/// What a mesh provider is to mesh.
 struct MeshJob
 {
-    std::vector<Point2> outline;                    ///< geschlossen, der erste Punkt nicht wiederholt
-    std::vector<std::vector<Point2>> constraintLines;  ///< offene Linienzuege im Umriss; sie duerfen sich kreuzen
-    /// Loecher (KQ7 a): je Loch ein geschlossener Innenumriss, ganz im Umriss; im Loch entsteht kein Dreieck
+    std::vector<Point2> outline;                    ///< closed, the first point not repeated
+    std::vector<std::vector<Point2>> constraintLines;  ///< open polylines within the outline; they may cross
+    /// holes (KQ7 a): one closed inner outline per hole, entirely within the outline; no triangle is created in the hole
     std::vector<std::vector<Point2>> holes;
-    double edge = 0.0;                            ///< m: Kantenlaenge der Elemente (gleichseitig gedacht)
-    double smallestAngleDegrees = 25.0;             ///< kein Dreieck spitzer — ausser an Ecken der Eingabe
+    double edge = 0.0;                            ///< m: edge length of the elements (taken as equilateral)
+    double smallestAngleDegrees = 25.0;             ///< no triangle more acute — except at corners of the input
 };
 
-/// Ein Netz aus Dreiecken. Die Knoten jedes Dreiecks gegen den Uhrzeiger.
+/// A mesh of triangles. The nodes of every triangle counterclockwise.
 struct Mesh
 {
     std::vector<Point2> nodes;
     std::vector<std::array<int, 3>> triangles;
-    /// Kanten auf dem Umriss oder einer Zwangslinie (Knotenpaare, kleinerer zuerst, sortiert)
+    /// edges on the outline or a constraint line (node pairs, smaller first, sorted)
     std::vector<std::array<int, 2>> constraintEdges;
-    /// Kanten auf dem Rand eines Lochs (Knotenpaare, kleinerer zuerst, sortiert): Rand der Platte, aber
-    /// frei — kein Auflager haelt sie (KQ7 a). Ohne Loecher leer.
+    /// Edges on the rim of a hole (node pairs, smaller first, sorted): rim of the plate, but
+    /// free — no support holds them (KQ7 a). Empty without holes.
     std::vector<std::array<int, 2>> holeEdges;
-    std::string errorText;  ///< leer = in Ordnung
-    /// Was der Netzgeber nicht verfeinern konnte (Dreiecke oder Kanten); nur zur Auskunft
+    std::string errorText;  ///< empty = in order
+    /// what the mesh provider could not refine (triangles or edges); for information only
     std::size_t unrefined = 0;
 
     [[nodiscard]] bool operator==(const Mesh&) const = default;
 };
 
-/// Die Schnittstelle (BM4 a). Eine Umsetzung ist zustandslos: zwei Aufrufe mit
-/// demselben Auftrag geben dasselbe Netz.
+/// The interface (BM4 a). An implementation is stateless: two calls with
+/// the same job give the same mesh.
 class MeshProvider
 {
 public:
@@ -73,16 +73,16 @@ public:
     [[nodiscard]] virtual Mesh createMesh(const MeshJob& job) const = 0;
 };
 
-// --- Pruefgroessen ---------------------------------------------------------------
+// --- check quantities ------------------------------------------------------------
 
-/// Die Flaeche eines Dreiecks, mit Vorzeichen (positiv = gegen den Uhrzeiger).
+/// The area of a triangle, signed (positive = counterclockwise).
 [[nodiscard]] inline double area(const Mesh& n, const std::array<int, 3>& d)
 {
     const Point2 a = n.nodes[d[0]], b = n.nodes[d[1]], c = n.nodes[d[2]];
     return ((b.x - a.x) * (c.y - a.y) - (c.x - a.x) * (b.y - a.y)) / 2.0;
 }
 
-/// Die Summe der Dreiecksflaechen.
+/// The sum of the triangle areas.
 [[nodiscard]] inline double area(const Mesh& n)
 {
     double s = 0.0;
@@ -90,7 +90,7 @@ public:
     return s;
 }
 
-/// Der kleinste Innenwinkel eines Dreiecks in Grad.
+/// The smallest interior angle of a triangle in degrees.
 [[nodiscard]] inline double smallestAngleDegrees(const Mesh& n, const std::array<int, 3>& d)
 {
     double smallest = 180.0;
@@ -104,7 +104,7 @@ public:
     return smallest;
 }
 
-/// Die laengste Kante eines Dreiecks in m.
+/// The longest edge of a triangle in m.
 [[nodiscard]] inline double longestEdge(const Mesh& n, const std::array<int, 3>& d)
 {
     double l = 0.0;
@@ -116,15 +116,15 @@ public:
     return l;
 }
 
-/// Die groesste Flaeche, die ein Dreieck bei der Kante `kante` haben soll: die eines
-/// gleichseitigen Dreiecks dieser Kante.
+/// The largest area a triangle should have for the edge `edge`: that of an
+/// equilateral triangle with this edge.
 [[nodiscard]] inline double largestArea(double edge)
 {
     return std::sqrt(3.0) / 4.0 * edge * edge;
 }
 
-/// Liegt die Strecke a–b ganz auf Zwangskanten des Netzes? (Die Kanten duerfen sie in
-/// Stuecke teilen; geprueft wird, dass ihre Laengen auf der Strecke die Strecke fuellen.)
+/// Does the line segment a–b lie entirely on constraint edges of the mesh? (The edges may divide it into
+/// pieces; the check is that their lengths on the segment fill the segment.)
 [[nodiscard]] inline bool onConstraintEdges(const Mesh& n, Point2 a, Point2 b, double tolerance = 1e-9)
 {
     const double lx = b.x - a.x, ly = b.y - a.y;
@@ -144,10 +144,10 @@ public:
     return std::abs(covered - length) <= 1e-6 * (1.0 + length);
 }
 
-// --- was aus dem Bauplan vernetzt wird ------------------------------------------
+// --- what is meshed from the build plan -----------------------------------------
 
-/// Die kuerzeste Biegewelle in m einer orthotropen Platte der Dicke `h` bei `f` Hz,
-/// quer zur Faser (MAESSTRO Gl. 1).
+/// The shortest bending wave in m of an orthotropic plate of thickness `h` at `f` Hz,
+/// across the grain (MAESSTRO eq. 1).
 [[nodiscard]] inline double shortestBendingWave(const Material& m, double h, double f)
 {
     const Material v = completed(m);
@@ -155,8 +155,8 @@ public:
     return std::sqrt(2.0 * std::numbers::pi / f) * std::pow(d / (v.density * h), 0.25);
 }
 
-/// Die Kantenlaenge fuer Moden bis `fmax` Hz: ein Viertel der kuerzesten Biegewelle
-/// an der duennsten Stelle der Platte (MAESSTRO: l_c ≤ λ_min / 4). 0 = kein Material.
+/// The edge length for modes up to `fmax` Hz: a quarter of the shortest bending wave
+/// at the thinnest spot of the plate (MAESSTRO: l_c ≤ λ_min / 4). 0 = no material.
 [[nodiscard]] inline double elementEdge(const BuildPlan& plan, double fmax)
 {
     const Material* m = findMaterial(plan, plan.plate.material);
@@ -167,8 +167,8 @@ public:
     return shortestBendingWave(*m, h, fmax) / 4.0;
 }
 
-/// Ein Linienzug um `abstand` m nach links (positiv) oder rechts verschoben; je Punkt
-/// die Normale aus den anliegenden Stuecken gemittelt.
+/// A polyline shifted by `distance` m to the left (positive) or right; per point
+/// the normal averaged from the adjacent pieces.
 [[nodiscard]] inline std::vector<Point2> shifted(const std::vector<Point2>& line, const std::vector<double>& distance)
 {
     std::vector<Point2> out;
@@ -192,8 +192,8 @@ public:
     return out;
 }
 
-/// Die Randkanten eines Netzes (Kanten mit nur einem Dreieck), deren Mitte auf dem Rand eines der
-/// Loecher liegt — Knotenpaare, kleinerer zuerst, sortiert. `toleranz` in m.
+/// The rim edges of a mesh (edges with only one triangle) whose center lies on the rim of one of the
+/// holes — node pairs, smaller first, sorted. `tolerance` in m.
 [[nodiscard]] inline std::vector<std::array<int, 2>> holeEdgesOf(const Mesh& n, const std::vector<std::vector<Point2>>& holes,
                                                                     double tolerance)
 {
@@ -221,15 +221,15 @@ public:
     return out;
 }
 
-/// Ein Linienzug am Umriss abgeschnitten: zurueck die Stuecke, die innen liegen — mit
-/// `aussenBleibt` die Stuecke, die aussen liegen (so endet eine Leiste am Rand eines Lochs).
+/// A polyline clipped at the outline: returns the pieces that lie inside — with
+/// `keepOuter` the pieces that lie outside (this is how a bar ends at the rim of a hole).
 [[nodiscard]] inline std::vector<std::vector<Point2>> insideOutline(const std::vector<Point2>& line, const std::vector<Point2>& outline,
                                                                bool keepOuter = false)
 {
     std::vector<std::vector<Point2>> pieces;
     std::vector<Point2> current;
     const auto intersection = [&](Point2 a, Point2 b) {
-        // der erste Schnittpunkt von a nach b mit dem Umriss
+        // the first intersection from a to b with the outline
         double tBest = 2.0;
         for (std::size_t k = 0; k < outline.size(); ++k)
         {
@@ -263,8 +263,8 @@ public:
     return pieces;
 }
 
-/// Der Auftrag fuer einen Bauplan: der Umriss der Platte und die beiden Raender jeder
-/// Rippe und jedes Stegs, am Umriss abgeschnitten; Kanten fuer Moden bis `fmax` Hz.
+/// The job for a build plan: the outline of the plate and the two borders of every
+/// rib and every bridge, clipped at the outline; edges for modes up to `fmax` Hz.
 [[nodiscard]] inline MeshJob meshJob(const BuildPlan& plan, double fmax)
 {
     MeshJob a;
@@ -279,7 +279,7 @@ public:
                 std::vector<double> distance;
                 for (const double b : l.width) distance.push_back(side * b);
                 std::vector<std::vector<Point2>> pieces = insideOutline(shifted(l.line, distance), plan.plate.outline);
-                // an jedem Loch noch einmal: was im Loch liegt, faellt weg
+                // once more at every hole: what lies in the hole is dropped
                 for (const auto& hole : plan.plate.holes)
                 {
                     std::vector<std::vector<Point2>> rest;
@@ -295,4 +295,4 @@ public:
     return a;
 }
 
-}  // namespace lumi::koerper
+}  // namespace lumi::body

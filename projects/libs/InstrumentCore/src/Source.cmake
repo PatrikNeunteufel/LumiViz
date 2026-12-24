@@ -2,12 +2,12 @@
 # Source.cmake for projects/libs/InstrumentCore/src/
 # CMake Architecture V2 - LumiViz
 # ==============================================================================
-# InstrumentCore (Instrumente_IC_Konzept.md KN1 a, Stufe 34c): die Qt-freie
-# Bibliothek der Rechenkerne. STATIC, Schalter nach E1 a in Solution.json
-# (compile_options, PRIVATE) — deshalb wird in den .cpp-Dateien hier gerechnet,
-# nicht in den Koepfen. Private Koepfe gehoeren unter _local_headers, sonst
-# fehlen sie im Quellpaket (package_instrumentcore); die oeffentlichen stehen
-# dort zur Uebersicht und kommen nach include/.
+# InstrumentCore (Instrumente_IC_Konzept.md KN1 a, stage 34c): the Qt-free
+# library of the cores. STATIC, switches per E1 a in Solution.json
+# (compile_options, PRIVATE) — that is why the computing is done in the .cpp files here,
+# not in the headers. Private headers belong under _local_headers, otherwise
+# they are missing from the source package (package_instrumentcore); the public ones are
+# listed there for overview and go to include/.
 # ==============================================================================
 
 dbg(DBG_OFTEN

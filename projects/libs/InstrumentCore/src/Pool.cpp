@@ -1,6 +1,6 @@
 /**
  * @file Pool.cpp
- * @brief InstrumentCore: `parallelJe` (aus IC `rechnung/gemeinsam/Werkzeug.cpp` `bb7e6d6`, dazu die Ausnahme)
+ * @brief InstrumentCore: `parallelJe` (from IC `rechnung/gemeinsam/Werkzeug.cpp` `bb7e6d6`, plus the exception)
  */
 #include "InstrumentCore/Pool.hpp"
 
@@ -16,7 +16,7 @@ namespace lumi::core_models
 
 namespace
 {
-// 0 = keine Grenze gesetzt (dann gilt `kPoolHoechstens` nur ohne Angabe, wie vor 0.9.0)
+// 0 = no limit set (then `kPoolMax` applies only if no number is given, as before 0.9.0)
 std::atomic<unsigned>& limit()
 {
     static std::atomic<unsigned> g{0};
@@ -75,4 +75,4 @@ void parallelJe(std::size_t count, const std::function<void(std::size_t)>& task,
     if (first) std::rethrow_exception(first);
 }
 
-}  // namespace lumi::kern
+}  // namespace lumi::core_models

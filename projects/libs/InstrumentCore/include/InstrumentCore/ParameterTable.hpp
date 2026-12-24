@@ -1,28 +1,29 @@
 /**
- * @file Parametertafel.hpp
- * @brief InstrumentCore: die Parametertafel eines Kerns und seine Werte — reine Daten, ohne Qt
+ * @file ParameterTable.hpp
+ * @brief InstrumentCore: the parameter table of a core and its values — pure data, without Qt
  *        (Instrumente_IC_Konzept.md IK2-4 a, IK2-9, IK2-11 a, §6a CK1 a)
  *
- * Jeder Kern meldet ueber die Fabrik eine **Tafel**: je Wert Name, Titel, **Gruppe**, Reihenfolge (die der Tafel),
- * **Art** (Zahl, Ganzzahl, Wahl aus Namen, Schalter, Kurve je Note, Liste von Eintraegen), **Darstellung** (Regler,
- * Auswahl, Haken, Kurve, Dialog), Einheit, Grenzen, Vorgabe, Skala der Kurve, Belegkraft und Herkunft der Vorgabe;
- * je Kern Tastenumfang, Fassung der Rechnung und die gestimmten Werte mit ihren Abhaengigkeiten. Die App liest und
- * schreibt die Werte allgemein nach der Tafel (`coreParams` in der `.lvinst`, Fassung 21, 34d) — kein Code je Klasse.
+ * Every core reports a **table** through the factory: per value name, title, **group**, order (that of the table),
+ * **kind** (number, integer, choice from names, switch, curve per note, list of entries), **display** (slider,
+ * selection, check box, curve, dialog), unit, limits, default, scale of the curve, evidence level and origin of the
+ * default; per core the key range, version of the calculation and the tuned values with their dependencies. The app
+ * reads and writes the values generically by the table (`coreParams` in the `.lvinst`, version 21, 34d) — no code per
+ * class.
  *
- * **Werte** sind eine geordnete Liste aus Name und `Wert`. `richteWerte` bringt sie in die Grenzen der Tafel und meldet
- * alles, was fehlt oder nicht passt — ein fehlender Wert ist ein Fehler, kein stiller Ersatz (IK2-11 a: „Fehlt ein
- * gestimmter Wert, meldet das Laden einen Fehler“; alle Werte werden immer geschrieben, IK2-4 a).
+ * **Values** are an ordered list of name and `Value`. `sanitizeValues` brings them into the limits of the table and reports
+ * everything that is missing or does not fit — a missing value is an error, not a silent replacement (IK2-11 a: "If a
+ * tuned value is missing, loading reports an error"; all values are always written, IK2-4 a).
  *
- * **Gestimmte Werte** (IK2-11 a) sind Kurven mit Belegkraft *Rechnung*; zu jedem merken die Werte den Abdruck der
- * Eingaben, aus denen er gestimmt wurde (`gestimmtAus`). `veralteteGestimmte` vergleicht ihn mit dem heutigen, ohne
- * zu rechnen. Ein gestimmter Wert darf von gestimmten Werten abhaengen, die vor ihm in der Tafel stehen (KS2 a, 34g-2:
- * die Fenster des Bogens haengen am gestimmten Pegel des Resonators); gestimmt wird in der Reihenfolge der Tafel.
+ * **Tuned values** (IK2-11 a) are curves with evidence level *Computed*; for each one the values remember the
+ * fingerprint of the inputs from which it was tuned (`tunedFrom`). `staleTunedValues` compares it with today's without
+ * computing. A tuned value may depend on tuned values that come before it in the table (KS2 a, 34g-2:
+ * the windows of the bow depend on the tuned level of the resonator); tuning follows the order of the table.
  *
- * **Tastenumfang** (KS1 a, 34g-2): ein Kern kann vielen Instrumenten dienen; nennt die Tafel `umfangVon`/`umfangBis`,
- * traegt jedes Instrument seinen Umfang als zwei Ganzzahl-Werte (`tastenumfang`).
+ * **Key range** (KS1 a, 34g-2): one core can serve many instruments; if the table names `keyRangeFrom`/`keyRangeTo`,
+ * every instrument carries its range as two integer values (`keyRangeOf`).
  *
- * **Ungemessen** (IK2-9, Folgerung S173): ein Instrument ist ungemessen, solange ein klangbestimmender Wert keine
- * Belegkraft *Gemessen* traegt (`ungemessen`) — nicht von Hand gesetzt.
+ * **Unmeasured** (IK2-9, consequence S173): an instrument is unmeasured as long as a sound-determining value carries no
+ * evidence level *Measured* (`isUnmeasured`) — not set by hand.
  */
 #pragma once
 
@@ -41,7 +42,7 @@ namespace lumi::core_models
 
 struct Values;
 
-/// Eine Liste von Eintraegen (Choere, Felle, Stegmoden …), jeder mit den Feldern seiner Angabe.
+/// A list of entries (courses, membranes, bridge modes …), each with the fields of its spec.
 struct List
 {
     std::vector<Values> entries;
@@ -49,29 +50,29 @@ struct List
     [[nodiscard]] bool operator==(const List& o) const;
 };
 
-/// Ein Wert: Zahl, Ganzzahl, Schalter, Wahl (Name), Kurve je Note, Liste.
+/// A value: number, integer, switch, choice (name), curve per note, list.
 using Value = std::variant<double, std::int64_t, bool, std::string, Curve, List>;
 
-/// Je Name eines Werts die Schluessel seiner Quellen im Register (`asset/loop/instrument_quellen.json`, QM1 a).
+/// Per name of a value the keys of its sources in the register (`asset/loop/instrument_quellen.json`, QM1 a).
 using SourcesPerValue = std::vector<std::pair<std::string, std::vector<std::string>>>;
 
-/// Die Werte eines Instruments (oder eines Eintrags einer Liste), in der Reihenfolge, in der sie gesetzt wurden.
+/// The values of an instrument (or of an entry of a list), in the order in which they were set.
 struct Values
 {
     std::vector<std::pair<std::string, Value>> fields;
-    /// je gestimmtem Wert der Abdruck der Eingaben, aus denen er gestimmt wurde (IK2-11 a)
+    /// per tuned value the fingerprint of the inputs from which it was tuned (IK2-11 a)
     std::vector<std::pair<std::string, std::string>> tunedFrom;
-    /// QM1 a (34h, S180): die Quellen je Wert, der keine Kurve ist (Zahl, Ganzzahl, Schalter, Wahl, Liste als Ganzes) —
-    /// eine Kurve traegt ihre eigenen (`Kurve::quellen`). Nur an den Werten eines Instruments, nicht an den Eintraegen
-    /// einer Liste. Zaehlt nicht zum Vergleich und nicht zum Abdruck (wie die Herkunft einer Kurve).
+    /// QM1 a (34h, S180): the sources per value that is not a curve (number, integer, switch, choice, list as a whole) —
+    /// a curve carries its own (`Curve::sources`). Only on the values of an instrument, not on the entries
+    /// of a list. Does not count towards the comparison nor the fingerprint (like the origin of a curve).
     SourcesPerValue sources;
 
     [[nodiscard]] const Value* find(std::string_view name) const;
     [[nodiscard]] Value* find(std::string_view name);
-    /// setzt oder ersetzt
+    /// sets or replaces
     void set(std::string name, Value value);
 
-    /// Lesen mit Art; fehlt der Name oder hat er eine andere Art: `std::out_of_range`.
+    /// Read by kind; if the name is missing or has another kind: `std::out_of_range`.
     [[nodiscard]] double number(std::string_view name) const;
     [[nodiscard]] std::int64_t integer(std::string_view name) const;
     [[nodiscard]] bool switchValue(std::string_view name) const;
@@ -79,21 +80,21 @@ struct Values
     [[nodiscard]] const Curve& curve(std::string_view name) const;
     [[nodiscard]] const List& list(std::string_view name) const;
 
-    /// der gemerkte Abdruck eines gestimmten Werts, leer = keiner
+    /// the remembered fingerprint of a tuned value, empty = none
     [[nodiscard]] std::string fingerprintOf(std::string_view tuned) const;
     void rememberFingerprint(std::string tuned, std::string fingerprint);
 
-    /// die Quellen eines Werts, `nullptr` = keine genannt
+    /// the sources of a value, `nullptr` = none named
     [[nodiscard]] const std::vector<std::string>* sourcesOf(std::string_view name) const;
-    /// setzt oder ersetzt
+    /// sets or replaces
     void setSources(std::string name, std::vector<std::string> sourceKeys);
 
-    /// gleich heisst: dieselben Namen mit denselben Werten in derselben Reihenfolge und dieselben Abdruecke (die
-    /// Quellen zaehlen nicht, wie die Herkunft einer Kurve, `Kurve::operator==`)
+    /// equal means: the same names with the same values in the same order and the same fingerprints (the
+    /// sources do not count, like the origin of a curve, `Curve::operator==`)
     [[nodiscard]] bool operator==(const Values& o) const;
 };
 
-/// Was fuer ein Wert.
+/// What kind of value.
 enum class ValueKind : int
 {
     Number = 0,
@@ -104,136 +105,137 @@ enum class ValueKind : int
     List = 5,
 };
 
-/// Wie der Creator einen Wert zeigt (§6a, CK1 a).
+/// How the Creator shows a value (§6a, CK1 a).
 enum class Rendering : int
 {
-    Control = 0,   ///< Zahl, Ganzzahl
-    Selection = 1,  ///< Wahl; auch eine Ganzzahl mit wenigen Stufen
-    CheckBox = 2,    ///< Schalter (Ausstattung)
-    Curve = 3,    ///< Kurve je Note: Zeile mit kleiner Form und Marke der Belegkraft
-    Dialog = 4,   ///< Liste: Zeile mit Kurzform und *Edit...*
+    Control = 0,   ///< number, integer
+    Selection = 1,  ///< choice; also an integer with few steps
+    CheckBox = 2,    ///< switch (equipment)
+    Curve = 3,    ///< curve per note: row with a small shape and a marker for the evidence level
+    Dialog = 4,   ///< list: row with a short form and *Edit...*
 };
 
-/// Die Darstellung, die zu einer Art gehoert, wenn die Tafel keine andere nennt.
+/// The display that belongs to a kind if the table names no other.
 [[nodiscard]] Rendering renderingFor(ValueKind art);
 
-/// Ein Wert der Tafel.
+/// A value of the table.
 struct ParameterSpec
 {
-    std::string name;    ///< Schluessel in `coreParams` (camelCase wie die `.lvinst`)
-    std::string title;   ///< Beschriftung im Creator (Englisch wie die Oberflaeche)
-    std::string group;  ///< eine der `Parametertafel::gruppen`
+    std::string name;    ///< key in `coreParams` (camelCase like the `.lvinst`)
+    std::string title;   ///< label in the Creator (English like the user interface)
+    std::string group;  ///< one of the `ParameterTable::groups`
     ValueKind art = ValueKind::Number;
     Rendering rendering = Rendering::Control;
     std::string unit;
-    /// Grenzen: Zahl und Ganzzahl der Wert, Kurve die Werte der Punkte
+    /// limits: for number and integer the value, for a curve the values of the points
     double from = 0.0;
     double to = 1.0;
-    /// Skala einer Kurve zwischen den Punkten (auch die Skala eines Reglers)
+    /// scale of a curve between the points (also the scale of a slider)
     Scale scale = Scale::Linear;
-    /// die Wahlen einer Wahl
+    /// the options of a choice
     std::vector<std::string> choices;
-    /// die Felder je Eintrag einer Liste und ihre Zahl
+    /// the fields per entry of a list and their number
     std::vector<ParameterSpec> fields;
     std::size_t entriesMin = 0;
     std::size_t entriesMax = 64;
     Value defaultValue = 0.0;
-    /// Beleg der Vorgabe (eine Kurve traegt ihren eigenen; hier der fuer Zahl, Wahl, Schalter, Liste)
+    /// evidence for the default (a curve carries its own; here that for number, choice, switch, list)
     EvidenceLevel evidenceLevel = EvidenceLevel::Open;
     std::string origin;
-    /// die Schluessel der Quellen der Vorgabe im Register (WZ1 a; eine Kurve traegt ihre eigenen)
+    /// the keys of the sources of the default in the register (WZ1 a; a curve carries its own)
     std::vector<std::string> sources;
-    /// zaehlt fuer „ungemessen“ (eine Ausstattung oder ein Bezug wie `ausgangBezug` nicht)
+    /// counts for "unmeasured" (equipment or a reference like `outputReference` does not)
     bool definesSound = true;
-    /// gestimmt (IK2-11 a): eine Kurve oder (seit 0.8.0, ZK1 a) eine Liste, die ein Werkzeug aus anderen Werten rechnet;
-    /// die Vorgabe darf leer sein, ein leerer Wert ist beim Richten ein Fehler; in den Feldern einer Liste ist nichts gestimmt
+    /// tuned (IK2-11 a): a curve or (since 0.8.0, ZK1 a) a list that a tool computes from other values;
+    /// the default may be empty, an empty value is an error when sanitizing; nothing is tuned in the fields of a list
     bool tuned = false;
-    /// woraus ein gestimmter Wert gestimmt wird (Namen der Tafel); leer = aus allen nicht gestimmten und den gestimmten,
-    /// die vor ihm in der Tafel stehen (KS2 a: gestimmt wird in der Reihenfolge der Tafel)
+    /// what a tuned value is tuned from (names of the table); empty = from all untuned ones and the tuned ones
+    /// that come before it in the table (KS2 a: tuning follows the order of the table)
     std::vector<std::string> dependsOn;
-    /// Seit 0.17.0 (34m-10d-1): geht in den Abdruck gestimmter Werte ein (`eingabenAbdruck`). false fuer Werte, mit denen der
-    /// Kern nicht stimmt — die Werte des Zufalls, die nur mit einer Saat wirken (`Tonauftrag::saat`); ihre Aenderung laesst
-    /// nichts Gestimmtes veralten
+    /// Since 0.17.0 (34m-10d-1): enters the fingerprint of tuned values (`inputsFingerprint`). false for values the
+    /// core does not tune with — the values of randomness, which act only with a seed (`ToneJob::seed`); changing them
+    /// makes nothing tuned stale
     bool inFingerprint = true;
-    /// Seit 0.24.0 (34m-10h-4, XB2 a): der Creator laesst diese Zahl stellen (Regler von `von` bis `bis` auf `skala`); sonst
-    /// zeigt er sie nur. Nur fuer Werte, die nichts Gestimmtes veralten lassen (`imAbdruck` false)
+    /// Since 0.24.0 (34m-10h-4, XB2 a): the Creator lets this number be adjusted (slider from `from` to `to` on
+    /// `scale`); otherwise it only shows it. Only for values that make nothing tuned stale (`inFingerprint` false)
     bool adjustable = false;
 };
 
-/// Die Tafel eines Kerns.
+/// The table of a core.
 struct ParameterTable
 {
-    std::string core;    ///< Name in der Fabrik, `"core"` in der `.lvinst`
-    std::string title;   ///< Name im Creator („Core · <Titel>“)
-    /// die Fassung der Rechnung des Kerns: geht in den Abdruck gestimmter Werte ein
+    std::string core;    ///< name in the factory, `"core"` in the `.lvinst`
+    std::string title;   ///< name in the Creator ("Core · <title>")
+    /// the version of the core's calculation: enters the fingerprint of tuned values
     int algorithmVersion = 1;
-    /// der Tastenumfang (MIDI)
+    /// the key range (MIDI)
     int noteMin = kNoteMin;
     int noteMax = kNoteMax;
-    /// die Gruppen in ihrer Reihenfolge (einklappbar im Creator, nach den Abschnitten der IC-Koepfe)
+    /// the groups in their order (collapsible in the Creator, following the sections of the IC headers)
     std::vector<std::string> groups;
-    /// die Werte in ihrer Reihenfolge
+    /// the values in their order
     std::vector<ParameterSpec> values;
-    /// der Bezug des Ausgangs (IK2-10 a, 34f-3): der Name des Werts (Zahl), den `normiere` setzt — leer, wenn der Kern
-    /// keinen traegt (der Fluegel rechnet in `kHammerKraftBezug`). Er zaehlt nicht zum Abdruck gestimmter Werte: er wird
-    /// nach dem Stimmen gesetzt und haengt an ihnen
+    /// the reference of the output (IK2-10 a, 34f-3): the name of the value (number) that `normalize` sets — empty if
+    /// the core carries none (the grand piano computes in `kHammerForceReference`). It does not count towards the
+    /// fingerprint of tuned values: it is set after tuning and depends on them
     std::string referenceValue;
-    /// so oft rechnet `normiere` (zwei, wenn Teile des Klangs am Bezug haengen, wie die Rauschanteile der Membran)
+    /// this many times `normalize` computes (two if parts of the sound depend on the reference, like the noise shares
+    /// of the membrane)
     int referenceRounds = 1;
-    /// der Tastenumfang je Instrument (KS1 a, 34g-2): die Namen zweier Ganzzahl-Werte der Tafel, die den Umfang des
-    /// Instruments tragen (ein Kern, viele Instrumente: Marimba 36–96, Glockenspiel 79–108). Leer, wenn der Umfang der
-    /// Tafel gilt; sonst sind `noteMin`/`noteMax` der moegliche Umfang, und das Spiel, die Probe des Bezugs und die
-    /// Ansicht im Creator folgen dem des Instruments (`tastenumfang`). Die Kurven richten sich nur nach dem der Tafel
-    /// (KL4-1 a): ein kleinerer Umfang aendert keinen Klang darin.
+    /// the key range per instrument (KS1 a, 34g-2): the names of two integer values of the table that carry the range
+    /// of the instrument (one core, many instruments: marimba 36–96, glockenspiel 79–108). Empty if the range of the
+    /// table applies; otherwise `noteMin`/`noteMax` are the possible range, and the playing, the probe of the reference
+    /// and the view in the Creator follow that of the instrument (`keyRangeOf`). The curves are sanitized only against
+    /// that of the table (KL4-1 a): a smaller range changes no sound within it.
     std::string keyRangeFrom;
     std::string keyRangeTo;
 };
 
-/// Der Tastenumfang eines Instruments (KS1 a): aus den Werten `umfangVon`/`umfangBis`, auf den Umfang der Tafel
-/// geklemmt; der der Tafel, wenn sie keine Namen nennt, ein Wert fehlt oder der Umfang verkehrt ist.
+/// The key range of an instrument (KS1 a): from the values `keyRangeFrom`/`keyRangeTo`, clamped to the range of the
+/// table; that of the table if it names none, a value is missing or the range is reversed.
 [[nodiscard]] std::pair<int, int> keyRangeOf(const ParameterTable& table, const Values& values);
 
-/// Die Angabe mit diesem Namen, oder `nullptr`.
+/// The spec with this name, or `nullptr`.
 [[nodiscard]] const ParameterSpec* findSpec(const ParameterTable& table, std::string_view name);
 
-/// Was an einer Tafel nicht stimmt (leer = gut): Name leer oder doppelt, Gruppe nicht gelistet, Vorgabe von anderer
-/// Art, Grenzen verkehrt, Vorgabe ausserhalb, Wahl nicht unter den Wahlen, Darstellung passt nicht zur Art, ein
-/// gestimmter Wert ist keine Kurve, eine Abhaengigkeit fehlt oder ist ein gestimmter Wert, der nicht vor ihm steht
-/// (KS2 a), Tastenumfang verkehrt, die Namen des Umfangs je Instrument sind keine Ganzzahlen der Tafel oder ihre Vorgaben
-/// liegen ausserhalb (KS1 a).
+/// What is wrong with a table (empty = good): name empty or duplicate, group not listed, default of another
+/// kind, limits reversed, default outside, choice not among the options, display does not fit the kind, a
+/// tuned value is not a curve, a dependency is missing or is a tuned value that does not come before it
+/// (KS2 a), key range reversed, the names of the range per instrument are not integers of the table or their defaults
+/// lie outside (KS1 a).
 [[nodiscard]] std::vector<std::string> checkTable(const ParameterTable& table);
 
-/// Die Werte der Vorgaben (jede Angabe in der Reihenfolge der Tafel), mit den Quellen der Angaben (QM1 a).
+/// The values of the defaults (every spec in the order of the table), with the sources of the specs (QM1 a).
 [[nodiscard]] Values defaults(const ParameterTable& table);
 
-/// Die Werte in die Tafel richten: in die Reihenfolge der Tafel, Zahlen und Ganzzahlen auf die Grenzen, Kurven mit
-/// `richteKurve` auf Grenzen und den Tastenumfang der Tafel (KL4-1 a: der Umfang des Instruments verschiebt keine
-/// Stuetzpunkte; eine leere bekommt die Vorgabe — ausser einer gestimmten; ein verkehrter Umfang ist ein Fehler), Listen je
-/// Eintrag nach den Feldern. Die Quellen (QM1 a) in die Reihenfolge der Tafel, je Wert ohne Kurve; fehlen sie zu einem
-/// Wert, die der Angabe (`ParameterAngabe::quellen`); Quellen zu Kurven, zu unbekannten Namen und an Eintraegen einer
-/// Liste fallen weg. Zurueck kommt, was nicht stimmt: ein Wert fehlt, ist unbekannt oder von anderer Art,
-/// eine Wahl ist unbekannt, eine Liste hat zu wenige oder zu viele Eintraege, ein gestimmter Wert ist leer. Leer =
-/// gut. Ein fehlender Wert wird nicht ersetzt.
+/// Sanitize the values against the table: into the order of the table, numbers and integers to the limits, curves with
+/// `sanitizeCurve` to the limits and the key range of the table (KL4-1 a: the range of the instrument moves no
+/// nodes; an empty one gets the default — except a tuned one; a reversed range is an error), lists per
+/// entry by the fields. The sources (QM1 a) into the order of the table, per value that is not a curve; if they are
+/// missing for a value, those of the spec (`ParameterSpec::sources`); sources for curves, for unknown names and on
+/// entries of a list are dropped. What comes back is what is wrong: a value is missing, unknown or of another kind,
+/// a choice is unknown, a list has too few or too many entries, a tuned value is empty. Empty =
+/// good. A missing value is not replaced.
 [[nodiscard]] std::vector<std::string> sanitizeValues(const ParameterTable& table, Values& values);
 
-/// Ein Wert als Text, Bit fuer Bit eindeutig (Zahlen als hex ihrer 64 Bit) — fuer Abdruecke.
+/// A value as text, unique bit for bit (numbers as hex of their 64 bits) — for fingerprints.
 [[nodiscard]] std::string valueAsText(const Value& value);
 
-/// Der Abdruck der Eingaben eines gestimmten Werts (IK2-11 a): SHA-256 ueber Kern, Fassung der Rechnung und die Werte,
-/// aus denen er gestimmt wird (`abhaengigVon`, sonst alle nicht gestimmten ausser dem Bezug `bezugWert` und die gestimmten
-/// vor ihm, KS2 a — aendert sich ein vorgelagerter gestimmter Wert, veraltet er mit). Leer, wenn `gestimmt` kein
-/// gestimmter Wert der Tafel ist.
+/// The fingerprint of the inputs of a tuned value (IK2-11 a): SHA-256 over the core, the version of the calculation and
+/// the values from which it is tuned (`dependsOn`, otherwise all untuned ones except the reference `referenceValue` and
+/// the tuned ones before it, KS2 a — if an upstream tuned value changes, it goes stale too). Empty if `tuned` is not a
+/// tuned value of the table.
 [[nodiscard]] std::string inputsFingerprint(const ParameterTable& table, const Values& values, std::string_view tuned);
 
-/// Die gestimmten Werte, deren gemerkter Abdruck nicht zum heutigen passt (oder fehlt), in der Reihenfolge der Tafel.
+/// The tuned values whose remembered fingerprint does not match today's (or is missing), in the order of the table.
 [[nodiscard]] std::vector<std::string> staleTunedValues(const ParameterTable& table, const Values& values);
 
-/// Ungemessen (IK2-9): ein klangbestimmender Wert traegt keine Belegkraft *Gemessen* — eine Kurve ihre eigene, jeder
-/// andere die Belegkraft seiner Angabe.
+/// Unmeasured (IK2-9): a sound-determining value carries no evidence level *Measured* — a curve its own, every
+/// other the evidence level of its spec.
 [[nodiscard]] bool isUnmeasured(const ParameterTable& table, const Values& values);
 
-/// Der Name einer Belegkraft, wie sie in der Datei steht (`measured`, `source`, `computed`, `open`), und zurueck.
+/// The name of an evidence level as it is written in the file (`measured`, `source`, `computed`, `open`), and back.
 [[nodiscard]] std::string_view evidenceLevelName(EvidenceLevel evidenceLevel);
 [[nodiscard]] bool evidenceLevelFromName(std::string_view name, EvidenceLevel& evidenceLevel);
 
-}  // namespace lumi::kern
+}  // namespace lumi::core_models

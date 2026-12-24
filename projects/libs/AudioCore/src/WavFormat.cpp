@@ -1,6 +1,6 @@
 /**
  * @file WavFormat.cpp
- * @brief Eine WAV-Datei lesen, ohne Qt (Stufe 31d-2, WL1 a)
+ * @brief Read a WAV file, without Qt (stage 31d-2, WL1 a)
  */
 
 #include "AudioCore/WavFormat.hpp"
@@ -21,7 +21,7 @@ constexpr std::uint16_t kFormatPcm = 1;
 constexpr std::uint16_t kFormatFloat = 3;
 constexpr std::uint16_t kFormatExtended = 0xFFFE;
 
-/// Eine Zahl in der Reihenfolge der Datei (little-endian), unabhaengig vom Rechner.
+/// A number in the byte order of the file (little-endian), independent of the machine.
 template <typename T>
 T read(const std::byte* position)
 {
@@ -68,7 +68,7 @@ std::optional<WavContent> readWavBytes(std::span<const std::byte> raw)
             channels = read<std::uint16_t>(start + 2);
             content.rate = static_cast<int>(read<std::uint32_t>(start + 4));
             bits = read<std::uint16_t>(start + 14);
-            if (format == kFormatExtended && available >= 26) format = read<std::uint16_t>(start + 24);  // die Unterart
+            if (format == kFormatExtended && available >= 26) format = read<std::uint16_t>(start + 24);  // the subtype
         }
         else if (isId(header, "data"))
         {
@@ -87,7 +87,7 @@ std::optional<WavContent> readWavBytes(std::span<const std::byte> raw)
             const auto value = [&](const std::byte* p) -> float {
                 if (content.depth == WavDepth::Float32) return readFloat(p);
                 if (content.depth == WavDepth::Pcm16) return static_cast<float>(read<std::int16_t>(p) / 32767.0);
-                // 24 Bit: die drei Bytes nach oben schieben, das Vorzeichen kommt mit
+                // 24 bit: shift the three bytes to the top, the sign comes along
                 const auto three = static_cast<std::uint32_t>(std::to_integer<std::uint8_t>(p[0])) |
                                   static_cast<std::uint32_t>(std::to_integer<std::uint8_t>(p[1])) << 8 |
                                   static_cast<std::uint32_t>(std::to_integer<std::uint8_t>(p[2])) << 16;

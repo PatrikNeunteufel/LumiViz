@@ -1,7 +1,7 @@
 /**
- * @file Kurve.cpp
- * @brief InstrumentCore: Kurven ueber den Tonumfang (Interpolation wie `Tastenkurve`, HK1 a; aus IC
- *        `rechnung/gemeinsam/Kurve.cpp` `bb7e6d6`, nur der Namensraum geaendert)
+ * @file Curve.cpp
+ * @brief InstrumentCore: curves over the key range (interpolation like `Tastenkurve`, HK1 a; from IC
+ *        `rechnung/gemeinsam/Curve.cpp` `bb7e6d6`, only the namespace changed)
  */
 #include "InstrumentCore/Curve.hpp"
 
@@ -16,9 +16,9 @@ namespace lumi::core_models
 namespace
 {
 
-/// Monoton kubisch zwischen den Punkten: die Steigungen nach Fritsch und Butland, wie PCHIP — innen das gewichtete
-/// harmonische Mittel der Nachbarsehnen (0 bei einem Wechsel der Richtung), am Rand die Formel aus drei Punkten, auf
-/// die Richtung der ersten Sehne begrenzt. Mit zwei Punkten: die Gerade. (Wortgleich zum Vorbild.)
+/// Monotone cubic between the points: the slopes after Fritsch and Butland, like PCHIP — inside the weighted
+/// harmonic mean of the neighboring chords (0 on a change of direction), at the boundary the three-point formula,
+/// limited to the direction of the first chord. With two points: the straight line. (Identical to the original.)
 std::vector<double> slopes(const std::vector<double>& x, const std::vector<double>& y)
 {
     const std::size_t n = x.size();
@@ -76,7 +76,7 @@ void sanitizePairs(std::vector<NoteValue>& pairs, double from, double to, int no
         p.value = std::clamp(p.value, from, to);
         good.push_back(p);
     }
-    // je Note der erste Eintrag
+    // the first entry per note
     std::stable_sort(good.begin(), good.end(), [](const NoteValue& a, const NoteValue& b) { return a.note < b.note; });
     good.erase(std::unique(good.begin(), good.end(), [](const NoteValue& a, const NoteValue& b) { return a.note == b.note; }),
               good.end());
@@ -123,9 +123,9 @@ void sanitizeCurve(Curve& curve, double from, double to, const Curve& fallback, 
         curve.points = fallback.points;
         curve.evidenceLevel = fallback.evidenceLevel;
         curve.origin = fallback.origin;
-        curve.sources = fallback.sources;  // 34g: die Quellen gehen mit der Herkunft (WZ1 a)
-        // 34g (KS1 a): der Ersatz in denselben Umfang — eine Tafel fuer viele Instrumente hat Vorgaben ueber den
-        // Umfang eines Instruments hinaus (Abweichung von IC, dort deckte der Umfang einer Klasse ihre Vorgaben)
+        curve.sources = fallback.sources;  // 34g: the sources go with the origin (WZ1 a)
+        // 34g (KS1 a): the fallback into the same range — a table for many instruments has defaults beyond the
+        // range of one instrument (difference from IC, where the range of a class covered its defaults)
         sanitizePairs(curve.points, from, to, noteMin, noteMax);
     }
 }
@@ -153,4 +153,4 @@ std::string curveAsText(const Curve& curve)
     return text.str();
 }
 
-}  // namespace lumi::kern
+}  // namespace lumi::core_models
