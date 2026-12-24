@@ -26,55 +26,55 @@ namespace
 using lumi::multieffect::lyrics::Songtext;
 
 /// Textdatei lesen: UTF-8, sonst Latin-1 (alte .lrc-Sammlungen).
-QString liesText(const QString& pfad)
+QString readText(const QString& filePath)
 {
-    QFile f(pfad);
+    QFile f(filePath);
     if (!f.exists() || !f.open(QIODevice::ReadOnly)) return QString();
-    const QByteArray roh = f.readAll();
+    const QByteArray raw = f.readAll();
     QStringDecoder utf8(QStringDecoder::Utf8);
-    const QString text = utf8.decode(roh);
-    return utf8.hasError() ? QString::fromLatin1(roh) : text;
+    const QString text = utf8.decode(raw);
+    return utf8.hasError() ? QString::fromLatin1(raw) : text;
 }
 
-Songtext lese(const QString& text, const QString& quelle)
+Songtext read(const QString& text, const QString& source)
 {
     if (text.trimmed().isEmpty()) return {};
     Songtext s = lumi::multieffect::lyrics::leseLrc(text.toStdString());
-    if (!s.leer()) s.quelle = quelle.toStdString();
+    if (!s.leer()) s.quelle = source.toStdString();
     return s;
 }
 
 /// Datei lesen und ihren Pfad am Ergebnis festhalten („Ordner oeffnen").
-Songtext leseDatei(const QString& pfad, const QString& quelle)
+Songtext readFile(const QString& filePath, const QString& source)
 {
-    Songtext s = lese(liesText(pfad), quelle);
-    if (!s.leer()) s.datei = QFileInfo(pfad).absoluteFilePath().toStdString();
+    Songtext s = read(readText(filePath), source);
+    if (!s.leer()) s.datei = QFileInfo(filePath).absoluteFilePath().toStdString();
     return s;
 }
 }  // namespace
 
-QString songtextOrdner()
+QString lyricsFolder()
 {
     return QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) +
            QStringLiteral("/lyrics");
 }
 
-QString songtextName(const TrackInfo& track)
+QString lyricsName(const TrackInfo& track)
 {
     if (track.title.trimmed().isEmpty()) return QString();
     QString name = track.artist.trimmed().isEmpty()
                        ? track.title.trimmed()
                        : track.artist.trimmed() + QStringLiteral(" - ") + track.title.trimmed();
-    static const QString kVerboten = QStringLiteral("<>:\"/\\|?*");
+    static const QString kForbidden = QStringLiteral("<>:\"/\\|?*");
     for (QChar& c : name)
     {
-        if (c.unicode() < 0x20 || kVerboten.contains(c)) c = QLatin1Char('_');
+        if (c.unicode() < 0x20 || kForbidden.contains(c)) c = QLatin1Char('_');
     }
     while (name.endsWith(QLatin1Char('.')) || name.endsWith(QLatin1Char(' '))) name.chop(1);
     return name;
 }
 
-bool songtextPasst(const Songtext& text, const TrackInfo& track)
+bool lyricsFit(const Songtext& text, const TrackInfo& track)
 {
     if (text.laengeMs <= 0 || track.durationMs <= 0) return true;
     const std::int64_t diff = text.laengeMs - static_cast<std::int64_t>(track.durationMs);
@@ -84,42 +84,42 @@ bool songtextPasst(const Songtext& text, const TrackInfo& track)
 namespace
 {
 /// Name der Fassung: `<Interpret> - <Titel> [m-ss]`.
-QString fassungsName(const QString& name, const TrackInfo& track)
+QString versionName(const QString& name, const TrackInfo& track)
 {
-    const int sek = (track.durationMs + 500) / 1000;
-    return QStringLiteral("%1 [%2-%3]").arg(name).arg(sek / 60).arg(sek % 60, 2, 10, QLatin1Char('0'));
+    const int seconds = (track.durationMs + 500) / 1000;
+    return QStringLiteral("%1 [%2-%3]").arg(name).arg(seconds / 60).arg(seconds % 60, 2, 10, QLatin1Char('0'));
 }
 }  // namespace
 
-QString songtextBenutzerBasis(const TrackInfo& track, const QString& benutzerOrdner)
+QString lyricsUserBase(const TrackInfo& track, const QString& userFolder)
 {
-    const QString name = songtextName(track);
-    if (name.isEmpty() || benutzerOrdner.isEmpty()) return QString();
-    const QString basis = benutzerOrdner + QLatin1Char('/') + name;
+    const QString name = lyricsName(track);
+    if (name.isEmpty() || userFolder.isEmpty()) return QString();
+    const QString basis = userFolder + QLatin1Char('/') + name;
     // Der gemeinsame Name ist von einer ANDEREN Fassung belegt (Dauer in der
     // Datei passt nicht): diese bekommt ihren eigenen Namen.
-    for (const char* endung : {".lrc", ".txt"})
+    for (const char* extension : {".lrc", ".txt"})
     {
-        const Songtext s = lese(liesText(basis + QLatin1String(endung)), QString());
-        if (!s.leer() && !songtextPasst(s, track))
-            return benutzerOrdner + QLatin1Char('/') + fassungsName(name, track);
+        const Songtext s = read(readText(basis + QLatin1String(extension)), QString());
+        if (!s.leer() && !lyricsFit(s, track))
+            return userFolder + QLatin1Char('/') + versionName(name, track);
     }
     return basis;
 }
 
-Songtext findeSongtext(const TrackInfo& track, const QString& benutzerOrdner)
+Songtext findLyrics(const TrackInfo& track, const QString& userFolder)
 {
     if (track.filePath.isEmpty()) return {};
     const QFileInfo song(track.filePath);
-    const QString neben = song.dir().absoluteFilePath(song.completeBaseName());
-    const QString name = songtextName(track);
-    const QString fern =
-        name.isEmpty() || benutzerOrdner.isEmpty() ? QString() : benutzerOrdner + QLatin1Char('/') + name;
+    const QString beside = song.dir().absoluteFilePath(song.completeBaseName());
+    const QString name = lyricsName(track);
+    const QString remote =
+        name.isEmpty() || userFolder.isEmpty() ? QString() : userFolder + QLatin1Char('/') + name;
 
     // Jede Quelle wird hoechstens einmal gelesen; ein unsynchroner Fund wartet,
     // bis feststeht, dass keine synchrone Quelle dahinter kommt.
     Songtext unsynchron;
-    const auto pruefe = [&](Songtext s) -> bool {
+    const auto check = [&](Songtext s) -> bool {
         if (s.leer()) return false;
         if (s.synchron)
         {
@@ -131,101 +131,101 @@ Songtext findeSongtext(const TrackInfo& track, const QString& benutzerOrdner)
     };
 
     // 1 — eingebettet synchron (SYLT; oder eingebetteter Text mit Zeitmarken)
-    if (pruefe(lese(track.lyricsSynced, QStringLiteral("embedded (synced)"))))
+    if (check(read(track.lyricsSynced, QStringLiteral("embedded (synced)"))))
         return unsynchron;
-    Songtext eingebettet = lese(track.lyricsPlain, QStringLiteral("embedded"));
-    if (eingebettet.synchron)
+    Songtext embedded = read(track.lyricsPlain, QStringLiteral("embedded"));
+    if (embedded.synchron)
     {
-        eingebettet.quelle = "embedded (synced)";
-        return eingebettet;
+        embedded.quelle = "embedded (synced)";
+        return embedded;
     }
     // 2 — .lrc neben dem Song
-    Songtext lrcNeben =
-        leseDatei(neben + QStringLiteral(".lrc"), song.completeBaseName() + QStringLiteral(".lrc"));
-    if (lrcNeben.synchron) return lrcNeben;
+    Songtext lrcBeside =
+        readFile(beside + QStringLiteral(".lrc"), song.completeBaseName() + QStringLiteral(".lrc"));
+    if (lrcBeside.synchron) return lrcBeside;
     // Benutzerordner (S87): der gemeinsame Name `<Interpret> - <Titel>` gilt
     // nur, wenn seine Dauerangabe zu diesem Titel passt (oder fehlt); sonst
     // die Datei dieser Fassung `… [m-ss]`. Zwei Fassungen eines Songs
     // ueberschrieben sich sonst gegenseitig (Befund Patrik: „Gettin' Over"
     // auf zwei Alben, Titel nur in feat./Feat. verschieden).
-    const auto ausBenutzerordner = [&](const QString& endung) -> Songtext {
-        for (const QString& stamm : {name, fassungsName(name, track)})
+    const auto fromUserFolder = [&](const QString& extension) -> Songtext {
+        for (const QString& naturalNote : {name, versionName(name, track)})
         {
-            Songtext s = leseDatei(benutzerOrdner + QLatin1Char('/') + stamm + endung,
-                                   QStringLiteral("user folder: ") + stamm + endung);
-            if (!s.leer() && songtextPasst(s, track)) return s;
+            Songtext s = readFile(userFolder + QLatin1Char('/') + naturalNote + extension,
+                                   QStringLiteral("user folder: ") + naturalNote + extension);
+            if (!s.leer() && lyricsFit(s, track)) return s;
         }
         return {};
     };
     // 3 — .lrc im Benutzerordner
-    Songtext lrcFern;
-    if (!fern.isEmpty())
+    Songtext lrcRemote;
+    if (!remote.isEmpty())
     {
-        lrcFern = ausBenutzerordner(QStringLiteral(".lrc"));
-        if (lrcFern.synchron) return lrcFern;
+        lrcRemote = fromUserFolder(QStringLiteral(".lrc"));
+        if (lrcRemote.synchron) return lrcRemote;
     }
     // 4 — eingebettet unsynchron
-    if (!eingebettet.leer()) return eingebettet;
+    if (!embedded.leer()) return embedded;
     // 5 — .txt neben dem Song, sonst die .lrc dort ohne Zeitmarken
     Songtext txt =
-        leseDatei(neben + QStringLiteral(".txt"), song.completeBaseName() + QStringLiteral(".txt"));
+        readFile(beside + QStringLiteral(".txt"), song.completeBaseName() + QStringLiteral(".txt"));
     if (!txt.leer()) return txt;
-    if (!lrcNeben.leer()) return lrcNeben;
+    if (!lrcBeside.leer()) return lrcBeside;
     // 6 — .txt im Benutzerordner, sonst die .lrc dort ohne Zeitmarken
-    if (!fern.isEmpty())
+    if (!remote.isEmpty())
     {
-        txt = ausBenutzerordner(QStringLiteral(".txt"));
+        txt = fromUserFolder(QStringLiteral(".txt"));
         if (!txt.leer()) return txt;
-        if (!lrcFern.leer()) return lrcFern;
+        if (!lrcRemote.leer()) return lrcRemote;
     }
     return {};
 }
 
-bool speichereSongtext(const Songtext& text, const QString& pfad)
+bool saveLyrics(const Songtext& text, const QString& filePath)
 {
-    if (pfad.isEmpty() || text.leer()) return false;
-    if (!QDir().mkpath(QFileInfo(pfad).absolutePath())) return false;
-    QSaveFile f(pfad);
+    if (filePath.isEmpty() || text.leer()) return false;
+    if (!QDir().mkpath(QFileInfo(filePath).absolutePath())) return false;
+    QSaveFile f(filePath);
     if (!f.open(QIODevice::WriteOnly)) return false;
     const std::string lrc = lumi::multieffect::lyrics::schreibeLrc(text);
     f.write(lrc.data(), static_cast<qint64>(lrc.size()));
     return f.commit();
 }
 
-SongtextZuweisung weiseSongtextZu(const TrackInfo& track, const QString& quellPfad,
-                                  const QString& benutzerOrdner)
+LyricsAssignment assignLyrics(const TrackInfo& track, const QString& sourcePath,
+                                  const QString& userFolder)
 {
-    SongtextZuweisung z;
-    const Songtext gelesen = lese(liesText(quellPfad), QString());
-    if (gelesen.leer()) return z;  // nichts Lesbares: nichts anfassen
-    const QString basis = songtextBenutzerBasis(track, benutzerOrdner);
+    LyricsAssignment z;
+    const Songtext loaded = read(readText(sourcePath), QString());
+    if (loaded.leer()) return z;  // nichts Lesbares: nichts anfassen
+    const QString basis = lyricsUserBase(track, userFolder);
     if (basis.isEmpty() || track.filePath.isEmpty()) return z;
-    const QString endung = gelesen.synchron ? QStringLiteral(".lrc") : QStringLiteral(".txt");
-    const QString ziel = basis + endung;
+    const QString extension = loaded.synchron ? QStringLiteral(".lrc") : QStringLiteral(".txt");
+    const QString target = basis + extension;
 
     // unveraendert kopieren (Kopfzeilen und Kodierung bleiben, wie sie sind);
     // liegt die Datei schon an ihrem Platz, ist nichts zu tun
-    if (QFileInfo(quellPfad).absoluteFilePath() != QFileInfo(ziel).absoluteFilePath())
+    if (QFileInfo(sourcePath).absoluteFilePath() != QFileInfo(target).absoluteFilePath())
     {
-        if (!QDir().mkpath(QFileInfo(ziel).absolutePath())) return z;
-        if (QFile::exists(ziel) && !QFile::remove(ziel)) return z;
-        if (!QFile::copy(quellPfad, ziel)) return z;
+        if (!QDir().mkpath(QFileInfo(target).absolutePath())) return z;
+        if (QFile::exists(target) && !QFile::remove(target)) return z;
+        if (!QFile::copy(sourcePath, target)) return z;
     }
     // die fruehere Fassung mit der anderen Endung: weg, wenn LumiViz sie geholt
     // hat (Herkunftsvermerk) — eine eigene Datei bleibt liegen
-    const QString andere = basis + (gelesen.synchron ? QStringLiteral(".txt")
+    const QString other = basis + (loaded.synchron ? QStringLiteral(".txt")
                                                      : QStringLiteral(".lrc"));
-    if (QFile::exists(andere) && !lese(liesText(andere), QString()).herkunft.empty())
-        QFile::remove(andere);
+    if (QFile::exists(other) && !read(readText(other), QString()).herkunft.empty())
+        QFile::remove(other);
 
     z.ok = true;
-    z.ziel = QFileInfo(ziel).absoluteFilePath();
-    z.gilt = findeSongtext(track, benutzerOrdner);
-    z.verdeckt = QString::fromStdString(z.gilt.datei) != z.ziel;
+    z.target = QFileInfo(target).absoluteFilePath();
+    z.valid = findLyrics(track, userFolder);
+    z.covered = QString::fromStdString(z.valid.datei) != z.target;
     return z;
 }
 
-QString songtextSchluessel(const TrackInfo& track)
+QString lyricsKey(const TrackInfo& track)
 {
     return QStringList{track.artist.simplified().toLower(), track.title.simplified().toLower(),
                        track.album.simplified().toLower(),
@@ -235,50 +235,50 @@ QString songtextSchluessel(const TrackInfo& track)
 
 namespace
 {
-QString versatzDatei(const QString& benutzerOrdner)
+QString offsetFile(const QString& userFolder)
 {
-    return benutzerOrdner + QStringLiteral("/offsets.json");
+    return userFolder + QStringLiteral("/offsets.json");
 }
 
-QJsonArray leseVersaetze(const QString& benutzerOrdner)
+QJsonArray readOffsets(const QString& userFolder)
 {
-    QFile f(versatzDatei(benutzerOrdner));
+    QFile f(offsetFile(userFolder));
     if (!f.open(QIODevice::ReadOnly)) return {};
     return QJsonDocument::fromJson(f.readAll()).array();
 }
 }  // namespace
 
-int songtextTitelVersatzMs(const TrackInfo& track, const QString& benutzerOrdner)
+int lyricsTitleOffsetMs(const TrackInfo& track, const QString& userFolder)
 {
     if (track.title.trimmed().isEmpty()) return 0;
-    const QString schluessel = songtextSchluessel(track);
-    for (const QJsonValue& v : leseVersaetze(benutzerOrdner))
+    const QString key = lyricsKey(track);
+    for (const QJsonValue& v : readOffsets(userFolder))
     {
         const QJsonObject o = v.toObject();
-        if (o.value(QStringLiteral("key")).toString() == schluessel)
+        if (o.value(QStringLiteral("key")).toString() == key)
             return o.value(QStringLiteral("offsetMs")).toInt();
     }
     return 0;
 }
 
-bool setzeSongtextTitelVersatz(const TrackInfo& track, int ms, const QString& benutzerOrdner)
+bool setLyricsTitleOffset(const TrackInfo& track, int ms, const QString& userFolder)
 {
-    if (track.title.trimmed().isEmpty() || benutzerOrdner.isEmpty()) return false;
-    const QString schluessel = songtextSchluessel(track);
-    QJsonArray neu;
-    for (const QJsonValue& v : leseVersaetze(benutzerOrdner))
-        if (v.toObject().value(QStringLiteral("key")).toString() != schluessel) neu.append(v);
+    if (track.title.trimmed().isEmpty() || userFolder.isEmpty()) return false;
+    const QString key = lyricsKey(track);
+    QJsonArray fresh;
+    for (const QJsonValue& v : readOffsets(userFolder))
+        if (v.toObject().value(QStringLiteral("key")).toString() != key) fresh.append(v);
     if (ms != 0)
-        neu.append(QJsonObject{{QStringLiteral("key"), schluessel},
-                               {QStringLiteral("title"), songtextName(track)},
+        fresh.append(QJsonObject{{QStringLiteral("key"), key},
+                               {QStringLiteral("title"), lyricsName(track)},
                                {QStringLiteral("offsetMs"), ms}});
-    if (neu.isEmpty())  // nichts mehr festzuhalten: keine leere Datei liegen lassen
-        return !QFile::exists(versatzDatei(benutzerOrdner)) ||
-               QFile::remove(versatzDatei(benutzerOrdner));
-    if (!QDir().mkpath(benutzerOrdner)) return false;
-    QSaveFile f(versatzDatei(benutzerOrdner));
+    if (fresh.isEmpty())  // nichts mehr festzuhalten: keine leere Datei liegen lassen
+        return !QFile::exists(offsetFile(userFolder)) ||
+               QFile::remove(offsetFile(userFolder));
+    if (!QDir().mkpath(userFolder)) return false;
+    QSaveFile f(offsetFile(userFolder));
     if (!f.open(QIODevice::WriteOnly)) return false;
-    f.write(QJsonDocument(neu).toJson(QJsonDocument::Indented));
+    f.write(QJsonDocument(fresh).toJson(QJsonDocument::Indented));
     return f.commit();
 }
 

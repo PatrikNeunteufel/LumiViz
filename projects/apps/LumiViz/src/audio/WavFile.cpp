@@ -20,7 +20,7 @@ namespace lumi::audio
 namespace
 {
 
-constexpr quint16 kKanaele = 2;
+constexpr quint16 kChannels = 2;
 constexpr quint16 kFormatPcm = 1;
 constexpr quint16 kFormatFloat = 3;
 /// So viele Frames werden am Stueck umgewandelt und geschrieben.
@@ -29,15 +29,15 @@ constexpr std::size_t kBlockFrames = 65536;
 constexpr std::uint32_t kDitherStart = 0x4C56u;
 
 template <typename T>
-void haenge(QByteArray& ziel, T wert)
+void append(QByteArray& target, T value)
 {
-    const T klein = qToLittleEndian(wert);
-    ziel.append(reinterpret_cast<const char*>(&klein), sizeof(T));
+    const T tiny = qToLittleEndian(value);
+    target.append(reinterpret_cast<const char*>(&tiny), sizeof(T));
 }
 
-int bitsVon(WavDepth tiefe)
+int bitsOf(WavDepth depth)
 {
-    switch (tiefe)
+    switch (depth)
     {
     case WavDepth::Pcm16: return 16;
     case WavDepth::Pcm24: return 24;
@@ -48,101 +48,101 @@ int bitsVon(WavDepth tiefe)
 
 /// Gleichverteilt in [-0,5, 0,5) aus einem kleinen Generator mit eigener Rechnung — eine
 /// Verteilung der Standardbibliothek darf je Compiler anders rechnen.
-class Wuerfel
+class Dice
 {
 public:
-    double naechster()
+    double next()
     {
-        m_zustand = m_zustand * 1664525u + 1013904223u;
-        return static_cast<double>(m_zustand >> 8) / static_cast<double>(1u << 24) - 0.5;
+        m_state = m_state * 1664525u + 1013904223u;
+        return static_cast<double>(m_state >> 8) / static_cast<double>(1u << 24) - 0.5;
     }
 
 private:
-    std::uint32_t m_zustand = kDitherStart;
+    std::uint32_t m_state = kDitherStart;
 };
 
 }  // namespace
 
-WavErgebnis schreibeWav(const QString& pfad, std::span<const float> stereo, int rate, WavDepth tiefe, bool dither)
+WavResult writeWav(const QString& filePath, std::span<const float> stereo, int rate, WavDepth depth, bool dither)
 {
-    WavErgebnis ergebnis;
+    WavResult result;
     const std::size_t frames = stereo.size() / 2;
-    if (frames == 0 || rate <= 0) return ergebnis;
-    const int bits = bitsVon(tiefe);
-    const quint16 blockBytes = static_cast<quint16>(kKanaele * bits / 8);
-    const bool alsFloat = tiefe == WavDepth::Float32;
-    const quint32 kopf = alsFloat ? 4 + (8 + 18) + (8 + 4) + 8 : 4 + (8 + 16) + 8;
-    const std::uint64_t datenBytes = static_cast<std::uint64_t>(frames) * blockBytes;
-    if (datenBytes + kopf > std::numeric_limits<quint32>::max()) return ergebnis;
+    if (frames == 0 || rate <= 0) return result;
+    const int bits = bitsOf(depth);
+    const quint16 blockBytes = static_cast<quint16>(kChannels * bits / 8);
+    const bool alsFloat = depth == WavDepth::Float32;
+    const quint32 header = alsFloat ? 4 + (8 + 18) + (8 + 4) + 8 : 4 + (8 + 16) + 8;
+    const std::uint64_t dataBytes = static_cast<std::uint64_t>(frames) * blockBytes;
+    if (dataBytes + header > std::numeric_limits<quint32>::max()) return result;
 
-    QByteArray daten;
-    daten.append("RIFF", 4);
-    haenge<quint32>(daten, kopf + static_cast<quint32>(datenBytes));
-    daten.append("WAVE", 4);
-    daten.append("fmt ", 4);
-    haenge<quint32>(daten, alsFloat ? 18 : 16);  // Laenge des Abschnitts
-    haenge<quint16>(daten, alsFloat ? kFormatFloat : kFormatPcm);
-    haenge<quint16>(daten, kKanaele);
-    haenge<quint32>(daten, static_cast<quint32>(rate));
-    haenge<quint32>(daten, static_cast<quint32>(rate) * blockBytes);  // Bytes je Sekunde
-    haenge<quint16>(daten, blockBytes);                               // Bytes je Abtastwert beider Seiten
-    haenge<quint16>(daten, static_cast<quint16>(bits));
+    QByteArray data;
+    data.append("RIFF", 4);
+    append<quint32>(data, header + static_cast<quint32>(dataBytes));
+    data.append("WAVE", 4);
+    data.append("fmt ", 4);
+    append<quint32>(data, alsFloat ? 18 : 16);  // Laenge des Abschnitts
+    append<quint16>(data, alsFloat ? kFormatFloat : kFormatPcm);
+    append<quint16>(data, kChannels);
+    append<quint32>(data, static_cast<quint32>(rate));
+    append<quint32>(data, static_cast<quint32>(rate) * blockBytes);  // Bytes je Sekunde
+    append<quint16>(data, blockBytes);                               // Bytes je Abtastwert beider Seiten
+    append<quint16>(data, static_cast<quint16>(bits));
     if (alsFloat)
     {
-        haenge<quint16>(daten, 0);  // keine weiteren Angaben
+        append<quint16>(data, 0);  // keine weiteren Angaben
         // ein Format ausser PCM traegt die Zahl der Frames
-        daten.append("fact", 4);
-        haenge<quint32>(daten, 4);
-        haenge<quint32>(daten, static_cast<quint32>(frames));
+        data.append("fact", 4);
+        append<quint32>(data, 4);
+        append<quint32>(data, static_cast<quint32>(frames));
     }
-    daten.append("data", 4);
-    haenge<quint32>(daten, static_cast<quint32>(datenBytes));
+    data.append("data", 4);
+    append<quint32>(data, static_cast<quint32>(dataBytes));
 
-    QSaveFile datei(pfad);
-    if (!datei.open(QIODevice::WriteOnly) || datei.write(daten) != daten.size()) return ergebnis;
+    QSaveFile file(filePath);
+    if (!file.open(QIODevice::WriteOnly) || file.write(data) != data.size()) return result;
 
-    Wuerfel wuerfel;
-    const bool mitDither = dither && tiefe == WavDepth::Pcm16;
-    const double voll = tiefe == WavDepth::Pcm16 ? 32767.0 : 8388607.0;
+    Dice dice;
+    const bool withDither = dither && depth == WavDepth::Pcm16;
+    const double full = depth == WavDepth::Pcm16 ? 32767.0 : 8388607.0;
     for (std::size_t ab = 0; ab < frames; ab += kBlockFrames)
     {
         const std::size_t n = std::min(kBlockFrames, frames - ab);
-        daten.clear();
-        daten.reserve(static_cast<qsizetype>(n * blockBytes));
+        data.clear();
+        data.reserve(static_cast<qsizetype>(n * blockBytes));
         for (std::size_t i = 2 * ab; i < 2 * (ab + n); ++i)
         {
-            const float roh = stereo[i];
-            ergebnis.spitze = std::max(ergebnis.spitze, std::abs(roh));
+            const float raw = stereo[i];
+            result.peak = std::max(result.peak, std::abs(raw));
             if (alsFloat)
             {
-                haenge<float>(daten, roh);
+                append<float>(data, raw);
                 continue;
             }
-            if (std::abs(roh) > 1.0f) ++ergebnis.gekappt;
-            double wert = std::clamp(static_cast<double>(roh), -1.0, 1.0) * voll;
+            if (std::abs(raw) > 1.0f) ++result.truncated;
+            double value = std::clamp(static_cast<double>(raw), -1.0, 1.0) * full;
             // TPDF: die Summe zweier gleichverteilter Zahlen, zusammen ±1 LSB
-            if (mitDither) wert += wuerfel.naechster() + wuerfel.naechster();
-            const auto ganz = static_cast<qint32>(std::clamp<long>(std::lround(wert), static_cast<long>(-voll), static_cast<long>(voll)));
-            if (tiefe == WavDepth::Pcm16)
-                haenge<qint16>(daten, static_cast<qint16>(ganz));
+            if (withDither) value += dice.next() + dice.next();
+            const auto whole = static_cast<qint32>(std::clamp<long>(std::lround(value), static_cast<long>(-full), static_cast<long>(full)));
+            if (depth == WavDepth::Pcm16)
+                append<qint16>(data, static_cast<qint16>(whole));
             else
             {
-                const qint32 klein = qToLittleEndian(ganz);
-                daten.append(reinterpret_cast<const char*>(&klein), 3);  // die unteren drei Bytes
+                const qint32 tiny = qToLittleEndian(whole);
+                data.append(reinterpret_cast<const char*>(&tiny), 3);  // die unteren drei Bytes
             }
         }
-        if (datei.write(daten) != daten.size()) return WavErgebnis{};
+        if (file.write(data) != data.size()) return WavResult{};
     }
-    ergebnis.geschrieben = datei.commit();
-    return ergebnis;
+    result.written = file.commit();
+    return result;
 }
 
-std::optional<WavContent> liesWav(const QString& pfad)
+std::optional<WavContent> readWav(const QString& filePath)
 {
-    QFile datei(pfad);
-    if (!datei.open(QIODevice::ReadOnly)) return std::nullopt;
-    const QByteArray roh = datei.readAll();
-    return readWavBytes(std::as_bytes(std::span(roh.constData(), static_cast<std::size_t>(roh.size()))));
+    QFile file(filePath);
+    if (!file.open(QIODevice::ReadOnly)) return std::nullopt;
+    const QByteArray raw = file.readAll();
+    return readWavBytes(std::as_bytes(std::span(raw.constData(), static_cast<std::size_t>(raw.size()))));
 }
 
 }  // namespace lumi::audio

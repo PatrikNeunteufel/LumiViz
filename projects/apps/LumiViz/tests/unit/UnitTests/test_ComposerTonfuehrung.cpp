@@ -570,8 +570,8 @@ TEST_SUITE("ComposerTonfuehrung")
         struct PegelPlayer : PappPlayer
         {
             float p = 1.0f;
-            [[nodiscard]] float pegel() const override { return p; }
-            void setPegel(float neu) override { p = neu; }
+            [[nodiscard]] float level() const override { return p; }
+            void setLevel(float neu) override { p = neu; }
         } p;
         PappMischEngine e;
         e.laengen = {{kEins, 300000}, {kZwei, 300000}};
@@ -586,7 +586,7 @@ TEST_SUITE("ComposerTonfuehrung")
 
         // der Mute senkt ab: der Mixer folgt je Takt, die Quelle nicht — das
         // Spektrum des Mixers (was die Visuals sehen) bleibt damit voll
-        p.setPegel(0.2f);
+        p.setLevel(0.2f);
         (void)f.takt(k, 30033, true);
         CHECK(e.stream(e.mixer).lautstaerke == doctest::Approx(0.2f));
         CHECK(e.stream(a).lautstaerke == doctest::Approx(quelle));
@@ -598,7 +598,7 @@ TEST_SUITE("ComposerTonfuehrung")
         (void)f.takt(k, 30100, true);
         CHECK(e.stream(e.mixer).lautstaerke == doctest::Approx(0.0f));
         p.stumm = false;
-        p.setPegel(1.0f);
+        p.setLevel(1.0f);
         (void)f.takt(k, 30133, true);
         CHECK(e.stream(e.mixer).lautstaerke == doctest::Approx(0.5f));
     }

@@ -19,7 +19,7 @@
 #include <algorithm>
 #include <map>
 
-namespace lumi::paket
+namespace lumi::package
 {
 
 namespace
@@ -28,86 +28,86 @@ namespace
 namespace lp = lumi::loop;
 namespace sh = lumi::shape;
 
-const QString kEigen = QStringLiteral("user:");
+const QString kOwn = QStringLiteral("user:");
 
 /// Was eine Nennung ist, nachdem sie aufgeloest wurde.
-struct Aufloesung
+struct Resolution
 {
     enum Was
     {
-        Nichts,         ///< leer oder ein gerechneter Ton — zaehlt nicht
-        Mitgeliefert,
-        Datei,          ///< eigen oder an freiem Ort: `pfad`
-        Fehlt,
-    } was = Nichts;
-    QString pfad;
+        Nothing,         ///< leer oder ein gerechneter Ton — zaehlt nicht
+        Bundled,
+        File,          ///< eigen oder an freiem Ort: `pfad`
+        Missing,
+    } was = Nothing;
+    QString filePath;
 };
 
-QString absolut(const QString& pfad, const QString& basis)
+QString absolut(const QString& filePath, const QString& basis)
 {
-    const QFileInfo info(pfad);
+    const QFileInfo info(filePath);
     if (info.isAbsolute() || basis.isEmpty()) return QDir::cleanPath(info.absoluteFilePath());
-    return QDir::cleanPath(QDir(basis).absoluteFilePath(pfad));
+    return QDir::cleanPath(QDir(basis).absoluteFilePath(filePath));
 }
 
-Aufloesung alsDatei(const QString& pfad)
+Resolution asFile(const QString& filePath)
 {
-    if (pfad.isEmpty() || !QFileInfo(pfad).isFile()) return {Aufloesung::Fehlt, {}};
-    return {Aufloesung::Datei, pfad};
+    if (filePath.isEmpty() || !QFileInfo(filePath).isFile()) return {Resolution::Missing, {}};
+    return {Resolution::File, filePath};
 }
 
-Aufloesung loeseSample(const QString& nennung, const QString& basis)
+Resolution resolveSample(const QString& ref, const QString& basis)
 {
-    if (nennung.isEmpty() || lp::istTon(nennung)) return {};
-    if (lp::istMitgelieferterKlang(nennung))
-        return {QFileInfo(lp::klangDatei(nennung)).isFile() ? Aufloesung::Mitgeliefert : Aufloesung::Fehlt, {}};
-    if (nennung.startsWith(kEigen)) return alsDatei(lp::eigeneSampleDatei(nennung.mid(kEigen.size())));
-    return alsDatei(absolut(nennung, basis));
+    if (ref.isEmpty() || lp::istTon(ref)) return {};
+    if (lp::istMitgelieferterKlang(ref))
+        return {QFileInfo(lp::klangDatei(ref)).isFile() ? Resolution::Bundled : Resolution::Missing, {}};
+    if (ref.startsWith(kOwn)) return asFile(lp::eigeneSampleDatei(ref.mid(kOwn.size())));
+    return asFile(absolut(ref, basis));
 }
 
-Aufloesung loeseInstrument(const QString& nennung, const QString& basis)
+Resolution resolveInstrument(const QString& ref, const QString& basis)
 {
-    if (nennung.isEmpty()) return {};
-    if (nennung.startsWith(kEigen)) return alsDatei(lp::eigeneDatei(nennung.mid(kEigen.size())));
-    if (lp::istInstrumentDatei(nennung)) return alsDatei(absolut(nennung, basis));
-    return lp::findeInstrument(nennung) != nullptr ? Aufloesung{Aufloesung::Mitgeliefert, {}}
-                                                   : Aufloesung{Aufloesung::Fehlt, {}};
+    if (ref.isEmpty()) return {};
+    if (ref.startsWith(kOwn)) return asFile(lp::eigeneDatei(ref.mid(kOwn.size())));
+    if (lp::istInstrumentDatei(ref)) return asFile(absolut(ref, basis));
+    return lp::findeInstrument(ref) != nullptr ? Resolution{Resolution::Bundled, {}}
+                                                   : Resolution{Resolution::Missing, {}};
 }
 
-Aufloesung loeseKontur(const QString& nennung, const QString& basis)
+Resolution resolveContour(const QString& ref, const QString& basis)
 {
-    if (nennung.isEmpty()) return {};
-    if (sh::istEigeneZeichnung(nennung)) return alsDatei(sh::eigeneKonturDatei(nennung.mid(kEigen.size())));
-    if (sh::istKonturDatei(nennung)) return alsDatei(absolut(nennung, basis));
-    const auto& alle = sh::zeichnungen();
-    const bool da = std::any_of(alle.begin(), alle.end(), [&nennung](const sh::Zeichnung& z) { return z.name == nennung; });
-    return {da ? Aufloesung::Mitgeliefert : Aufloesung::Fehlt, {}};
+    if (ref.isEmpty()) return {};
+    if (sh::isOwnDrawing(ref)) return asFile(sh::ownContourFile(ref.mid(kOwn.size())));
+    if (sh::isContourFile(ref)) return asFile(absolut(ref, basis));
+    const auto& all = sh::drawings();
+    const bool da = std::any_of(all.begin(), all.end(), [&ref](const sh::Drawing& z) { return z.name == ref; });
+    return {da ? Resolution::Bundled : Resolution::Missing, {}};
 }
 
-Aufloesung loeseKit(const QString& nennung, const QString& basis)
+Resolution resolveKit(const QString& ref, const QString& basis)
 {
-    if (nennung.isEmpty()) return {};
-    if (nennung.startsWith(kEigen)) return alsDatei(lp::eigeneKitDatei(nennung.mid(kEigen.size())));
-    if (nennung.endsWith(QLatin1String(lp::kKitDateiEndung), Qt::CaseInsensitive) || QFileInfo(nennung).isAbsolute())
-        return alsDatei(absolut(nennung, basis));
-    const auto& alle = lp::mitgelieferteKits();
-    const bool da = std::any_of(alle.begin(), alle.end(), [&nennung](const lp::DrumKit& k) { return k.name == nennung; });
-    return {da ? Aufloesung::Mitgeliefert : Aufloesung::Fehlt, {}};
+    if (ref.isEmpty()) return {};
+    if (ref.startsWith(kOwn)) return asFile(lp::eigeneKitDatei(ref.mid(kOwn.size())));
+    if (ref.endsWith(QLatin1String(lp::kKitDateiEndung), Qt::CaseInsensitive) || QFileInfo(ref).isAbsolute())
+        return asFile(absolut(ref, basis));
+    const auto& all = lp::mitgelieferteKits();
+    const bool da = std::any_of(all.begin(), all.end(), [&ref](const lp::DrumKit& k) { return k.name == ref; });
+    return {da ? Resolution::Bundled : Resolution::Missing, {}};
 }
 
 /// Der Ordner der eigenen Dateien einer Art.
-QString eigenerOrdner(Art art)
+QString ownFolder(Art art)
 {
     switch (art)
     {
         case Art::Instrument: return lp::eigenerInstrumentOrdner();
         case Art::Kit: return lp::eigenerKitOrdner();
-        case Art::Kontur: return sh::eigenerKonturOrdner();
+        case Art::Contour: return sh::ownContourFolder();
         case Art::Sample: return lp::eigenerSampleOrdner();
-        case Art::Akkord: return lp::eigenerAkkordOrdner();
-        case Art::Muster:
+        case Art::Chord: return lp::eigenerAkkordOrdner();
+        case Art::Pattern:
         case Art::Clip:
-        case Art::Spur: return lp::eigenerAustauschOrdner(*austauschArt(art));
+        case Art::Lane: return lp::eigenerAustauschOrdner(*exchangeKind(art));
         case Art::Loop: break;
     }
     return {};
@@ -116,155 +116,155 @@ QString eigenerOrdner(Art art)
 /// Liegt die Datei im Ordner der eigenen ihrer Art und traegt einen eigenen
 /// Namen, ist sie eigen — auch wenn sie als Pfad genannt wurde (von Claude
 /// gesetzt, Publish_Konzept.md §6). Zurueck: der Name; leer = freier Ort.
-QString eigenerNameVon(Art art, const QString& datei)
+QString ownNameOf(Art art, const QString& file)
 {
-    const QString ordner = eigenerOrdner(art);
-    if (ordner.isEmpty()) return {};
-    const QFileInfo info(datei);
-    if (QDir::cleanPath(info.absolutePath()).compare(QDir::cleanPath(QDir(ordner).absolutePath()),
+    const QString folder = ownFolder(art);
+    if (folder.isEmpty()) return {};
+    const QFileInfo info(file);
+    if (QDir::cleanPath(info.absolutePath()).compare(QDir::cleanPath(QDir(folder).absolutePath()),
                                                      Qt::CaseInsensitive) != 0)
         return {};
     const QString name = info.completeBaseName();
     return lp::istEigenerName(name) ? name : QString();
 }
 
-QString vorgabeName(Art art)
+QString defaultName(Art art)
 {
     switch (art)
     {
         case Art::Instrument: return QStringLiteral("instrument");
         case Art::Kit: return QStringLiteral("kit");
-        case Art::Kontur: return QStringLiteral("shape");
+        case Art::Contour: return QStringLiteral("shape");
         case Art::Sample: return QStringLiteral("sample");
-        case Art::Akkord: return QStringLiteral("chord");
-        case Art::Muster: return QStringLiteral("pattern");
+        case Art::Chord: return QStringLiteral("chord");
+        case Art::Pattern: return QStringLiteral("pattern");
         case Art::Clip: return QStringLiteral("clip");
-        case Art::Spur: return QStringLiteral("track");
+        case Art::Lane: return QStringLiteral("track");
         case Art::Loop: return QStringLiteral("loop");
     }
     return QStringLiteral("file");
 }
 
 /// Ein Schluessel, der eine Datei einmal zaehlt, auch unter zwei Schreibweisen.
-QString schluessel(const QString& datei)
+QString keyOf(const QString& file)
 {
-    const QString kanonisch = QFileInfo(datei).canonicalFilePath();
-    return (kanonisch.isEmpty() ? QDir::cleanPath(datei) : kanonisch).toLower();
+    const QString canonical = QFileInfo(file).canonicalFilePath();
+    return (canonical.isEmpty() ? QDir::cleanPath(file) : canonical).toLower();
 }
 
-class Sammler
+class Collector
 {
 public:
-    Fund fund;
+    FoundItem foundItem;
 
-    void nimmHauptding(Art art, const QString& datei)
+    void takeMainItem(Art art, const QString& file)
     {
-        fund.art = art;
-        fund.hauptdatei = QDir::cleanPath(QFileInfo(datei).absoluteFilePath());
-        m_gesehen.insert(schluessel(fund.hauptdatei));
-        fund.titel = oeffne(art, fund.hauptdatei);
-        if (!fund.ok) return;
+        foundItem.art = art;
+        foundItem.mainFile = QDir::cleanPath(QFileInfo(file).absoluteFilePath());
+        m_seen.insert(keyOf(foundItem.mainFile));
+        foundItem.title = openFile(art, foundItem.mainFile);
+        if (!foundItem.ok) return;
         if (art != Art::Loop)
         {
-            fund.hauptName = eigenerNameVon(art, fund.hauptdatei);
-            if (fund.hauptName.isEmpty()) fund.hauptName = nameAusDatei(art, fund.hauptdatei);
-            m_vergeben[art].insert(fund.hauptName);
+            foundItem.mainName = ownNameOf(art, foundItem.mainFile);
+            if (foundItem.mainName.isEmpty()) foundItem.mainName = nameFromFile(art, foundItem.mainFile);
+            m_taken[art].insert(foundItem.mainName);
         }
-        while (!m_offen.empty())
+        while (!m_pending.empty())
         {
-            const std::size_t platz = m_offen.back();
-            m_offen.pop_back();
-            const Zugehoerige z = m_roh[platz];
-            (void)oeffne(z.art, z.datei);
+            const std::size_t slot = m_pending.back();
+            m_pending.pop_back();
+            const Dependency z = m_raw[slot];
+            (void)openFile(z.art, z.file);
         }
-        vergibNamen();
+        assignNames();
     }
 
 private:
-    std::vector<Zugehoerige> m_roh;
-    std::vector<std::size_t> m_offen;  ///< noch nicht nach ihren Nennungen abgesucht
-    std::map<QString, std::size_t> m_platz;
-    QSet<QString> m_gesehen;
-    std::map<Art, QSet<QString>> m_vergeben;
-    std::vector<Nennung> m_mitgeliefert;
-    QString m_von;  ///< der Titel dessen, was gerade abgesucht wird
+    std::vector<Dependency> m_raw;
+    std::vector<std::size_t> m_pending;  ///< noch nicht nach ihren Nennungen abgesucht
+    std::map<QString, std::size_t> m_slot;
+    QSet<QString> m_seen;
+    std::map<Art, QSet<QString>> m_taken;
+    std::vector<Ref> m_bundled;
+    QString m_from;  ///< der Titel dessen, was gerade abgesucht wird
 
-    static QString nameAusDatei(Art art, const QString& datei)
+    static QString nameFromFile(Art art, const QString& file)
     {
-        QString name = lp::eigenerName(QFileInfo(datei).completeBaseName());
-        return name.isEmpty() ? vorgabeName(art) : name;
+        QString name = lp::eigenerName(QFileInfo(file).completeBaseName());
+        return name.isEmpty() ? defaultName(art) : name;
     }
 
     /// Liest die Datei und besucht ihre Nennungen. Zurueck: ihr Titel.
-    QString oeffne(Art art, const QString& datei)
+    QString openFile(Art art, const QString& file)
     {
-        const QString basis = QFileInfo(datei).absolutePath();
-        const QString dateiName = QFileInfo(datei).completeBaseName();
+        const QString basis = QFileInfo(file).absolutePath();
+        const QString fileName = QFileInfo(file).completeBaseName();
         switch (art)
         {
             case Art::Instrument:
             {
                 lp::Instrument instrument;
-                if (!lp::ladeInstrument(datei, instrument)) return scheitert(datei);
-                m_von = instrument.titel.isEmpty() ? dateiName : instrument.titel;
-                for (const lp::Schicht& schicht : instrument.schichten)
+                if (!lp::ladeInstrument(file, instrument)) return failure(file);
+                m_from = instrument.titel.isEmpty() ? fileName : instrument.titel;
+                for (const lp::Schicht& layer : instrument.schichten)
                 {
-                    if (schicht.schwingung == lp::Schwingung::Sample)
-                        besuche(Art::Sample, schicht.sample, basis);
-                    else if (schicht.schwingung == lp::Schwingung::Form)
-                        besuche(Art::Kontur, schicht.form, basis);
+                    if (layer.schwingung == lp::Schwingung::Sample)
+                        visit(Art::Sample, layer.sample, basis);
+                    else if (layer.schwingung == lp::Schwingung::Form)
+                        visit(Art::Contour, layer.form, basis);
                 }
-                return m_von;
+                return m_from;
             }
             case Art::Kit:
             {
                 lp::DrumKit kit;
-                if (!lp::ladeKit(datei, kit)) return scheitert(datei);
-                m_von = kit.titel.isEmpty() ? dateiName : kit.titel;
-                for (const lp::KitKlang& klang : kit.klaenge)
+                if (!lp::ladeKit(file, kit)) return failure(file);
+                m_from = kit.titel.isEmpty() ? fileName : kit.titel;
+                for (const lp::KitKlang& sound : kit.klaenge)
                 {
                     // was spielt: das Instrument, sonst der Klang (KitKlang::klang bleibt stehen)
-                    if (!klang.instrument.isEmpty())
-                        besuche(Art::Instrument, klang.instrument, basis);
+                    if (!sound.instrument.isEmpty())
+                        visit(Art::Instrument, sound.instrument, basis);
                     else
-                        besuche(Art::Sample, klang.klang, basis);
+                        visit(Art::Sample, sound.klang, basis);
                 }
-                return m_von;
+                return m_from;
             }
             case Art::Loop:
             {
                 lp::Loop loop;
-                if (!lp::ladeLoop(datei, loop)) return scheitert(datei);
-                m_von = dateiName;
-                besucheMuster(loop, basis);
-                return m_von;
+                if (!lp::ladeLoop(file, loop)) return failure(file);
+                m_from = fileName;
+                visitPatterns(loop, basis);
+                return m_from;
             }
-            case Art::Muster:
+            case Art::Pattern:
             case Art::Clip:
-            case Art::Spur:
+            case Art::Lane:
             {
                 // ein kleiner Loop (Stufe 33): er nennt, was seine Muster nennen
-                lp::Loop teil;
-                if (!lp::ladeAustausch(datei, *austauschArt(art), teil)) return scheitert(datei);
-                m_von = dateiName;
-                besucheMuster(teil, basis);
-                return m_von;
+                lp::Loop part;
+                if (!lp::ladeAustausch(file, *exchangeKind(art), part)) return failure(file);
+                m_from = fileName;
+                visitPatterns(part, basis);
+                return m_from;
             }
-            case Art::Kontur:
+            case Art::Contour:
             {
-                sh::Zeichnung zeichnung;
-                if (!sh::ladeZeichnung(datei, zeichnung)) return scheitert(datei);
+                sh::Drawing drawing;
+                if (!sh::loadDrawing(file, drawing)) return failure(file);
                 // eine Zeichnung nennt nichts — der Name der Vorlage ist nur zur Anzeige
-                return zeichnung.titel.isEmpty() ? dateiName : zeichnung.titel;
+                return drawing.title.isEmpty() ? fileName : drawing.title;
             }
             case Art::Sample:
-                if (!QFileInfo(datei).isFile()) return scheitert(datei);
-                return dateiName;
-            case Art::Akkord:
+                if (!QFileInfo(file).isFile()) return failure(file);
+                return fileName;
+            case Art::Chord:
             {
-                lp::Akkord akkord;
-                if (!lp::ladeAkkord(datei, akkord)) return scheitert(datei);
-                return akkord.titel;  // ein Akkord nennt nichts
+                lp::Akkord chord;
+                if (!lp::ladeAkkord(file, chord)) return failure(file);
+                return chord.titel;  // ein Akkord nennt nichts
             }
         }
         return {};
@@ -272,121 +272,121 @@ private:
 
     /// Was die Muster eines Loops nennen: Instrument, Kit, je Spur Instrument oder Sample;
     /// ein Wave-Muster seine Datei als Sample (Stufe 15e, WV2 a) und was seine Herkunft nennt.
-    void besucheMuster(const lp::Loop& loop, const QString& basis)
+    void visitPatterns(const lp::Loop& loop, const QString& basis)
     {
-        for (const lp::Muster& muster : loop.muster)
+        for (const lp::Muster& pattern : loop.muster)
         {
-            if (muster.art == lp::MusterArt::Wave)
+            if (pattern.art == lp::MusterArt::Wave)
             {
-                besuche(Art::Sample, muster.wave.datei, basis);
-                if (!muster.wave.herkunft.leer()) besucheMuster(muster.wave.herkunft.clip(), basis);
+                visit(Art::Sample, pattern.wave.datei, basis);
+                if (!pattern.wave.herkunft.leer()) visitPatterns(pattern.wave.herkunft.clip(), basis);
                 continue;
             }
-            if (muster.art == lp::MusterArt::Instrument)
+            if (pattern.art == lp::MusterArt::Instrument)
             {
-                besuche(Art::Instrument, muster.instrument, basis);
+                visit(Art::Instrument, pattern.instrument, basis);
                 continue;
             }
-            besuche(Art::Kit, muster.kit, basis);
-            for (const lp::Spur& spur : muster.spuren)
+            visit(Art::Kit, pattern.kit, basis);
+            for (const lp::Spur& lane : pattern.spuren)
             {
-                if (!spur.instrument.isEmpty())
-                    besuche(Art::Instrument, spur.instrument, basis);
+                if (!lane.instrument.isEmpty())
+                    visit(Art::Instrument, lane.instrument, basis);
                 else
-                    besuche(Art::Sample, spur.klang, basis);
+                    visit(Art::Sample, lane.klang, basis);
             }
         }
     }
 
     /// Die Hauptdatei laesst sich nicht lesen: kein Fund. Eine Zugehoerige, die
     /// sich nicht lesen laesst, geht trotzdem mit — nur ohne ihre Nennungen.
-    QString scheitert(const QString& datei)
+    QString failure(const QString& file)
     {
-        if (fund.hauptdatei == datei)
+        if (foundItem.mainFile == file)
         {
-            fund.ok = false;
-            fund.fehler = QFileInfo(datei).isFile() ? QStringLiteral("Can't read %1").arg(datei)
-                                                    : QStringLiteral("File not found: %1").arg(datei);
+            foundItem.ok = false;
+            foundItem.errorText = QFileInfo(file).isFile() ? QStringLiteral("Can't read %1").arg(file)
+                                                    : QStringLiteral("File not found: %1").arg(file);
         }
-        return QFileInfo(datei).completeBaseName();
+        return QFileInfo(file).completeBaseName();
     }
 
-    void besuche(Art art, const QString& nennung, const QString& basis)
+    void visit(Art art, const QString& ref, const QString& basis)
     {
-        Aufloesung a;
+        Resolution a;
         switch (art)
         {
-            case Art::Instrument: a = loeseInstrument(nennung, basis); break;
-            case Art::Kit: a = loeseKit(nennung, basis); break;
-            case Art::Kontur: a = loeseKontur(nennung, basis); break;
-            case Art::Sample: a = loeseSample(nennung, basis); break;
-            case Art::Akkord:  // wird nicht genannt, ebenso die folgenden
-            case Art::Muster:
+            case Art::Instrument: a = resolveInstrument(ref, basis); break;
+            case Art::Kit: a = resolveKit(ref, basis); break;
+            case Art::Contour: a = resolveContour(ref, basis); break;
+            case Art::Sample: a = resolveSample(ref, basis); break;
+            case Art::Chord:  // wird nicht genannt, ebenso die folgenden
+            case Art::Pattern:
             case Art::Clip:
-            case Art::Spur:
+            case Art::Lane:
             case Art::Loop: break;
         }
         switch (a.was)
         {
-            case Aufloesung::Nichts: return;
-            case Aufloesung::Mitgeliefert:
-                if (std::find(m_mitgeliefert.begin(), m_mitgeliefert.end(), Nennung{art, nennung}) == m_mitgeliefert.end())
-                    m_mitgeliefert.push_back({art, nennung});
+            case Resolution::Nothing: return;
+            case Resolution::Bundled:
+                if (std::find(m_bundled.begin(), m_bundled.end(), Ref{art, ref}) == m_bundled.end())
+                    m_bundled.push_back({art, ref});
                 return;
-            case Aufloesung::Fehlt:
+            case Resolution::Missing:
             {
-                const Fehlend fehlend{art, nennung, m_von};
-                if (std::find(fund.fehlt.begin(), fund.fehlt.end(), fehlend) == fund.fehlt.end())
-                    fund.fehlt.push_back(fehlend);
+                const MissingItem missingEntry{art, ref, m_from};
+                if (std::find(foundItem.missing.begin(), foundItem.missing.end(), missingEntry) == foundItem.missing.end())
+                    foundItem.missing.push_back(missingEntry);
                 return;
             }
-            case Aufloesung::Datei: break;
+            case Resolution::File: break;
         }
-        const QString key = schluessel(a.pfad);
-        if (m_gesehen.contains(key) && !m_platz.count(key)) return;  // die Hauptdatei selbst
-        auto it = m_platz.find(key);
-        if (it == m_platz.end())
+        const QString key = keyOf(a.filePath);
+        if (m_seen.contains(key) && !m_slot.count(key)) return;  // die Hauptdatei selbst
+        auto it = m_slot.find(key);
+        if (it == m_slot.end())
         {
-            Zugehoerige z;
+            Dependency z;
             z.art = art;
-            z.datei = QDir::cleanPath(QFileInfo(a.pfad).absoluteFilePath());
-            const QString eigen = eigenerNameVon(art, z.datei);
-            z.herkunft = eigen.isEmpty() ? Herkunft::FreierOrt : Herkunft::Eigen;
-            z.name = eigen;
-            m_roh.push_back(z);
-            it = m_platz.emplace(key, m_roh.size() - 1).first;
-            m_gesehen.insert(key);
-            m_offen.push_back(m_roh.size() - 1);
+            z.file = QDir::cleanPath(QFileInfo(a.filePath).absoluteFilePath());
+            const QString ownName = ownNameOf(art, z.file);
+            z.origin = ownName.isEmpty() ? Origin::FreePlace : Origin::Own;
+            z.name = ownName;
+            m_raw.push_back(z);
+            it = m_slot.emplace(key, m_raw.size() - 1).first;
+            m_seen.insert(key);
+            m_pending.push_back(m_raw.size() - 1);
         }
-        Zugehoerige& z = m_roh[it->second];
-        if (!z.nennungen.contains(nennung)) z.nennungen << nennung;
-        if (!m_von.isEmpty() && !z.genanntVon.contains(m_von)) z.genanntVon << m_von;
+        Dependency& z = m_raw[it->second];
+        if (!z.refs.contains(ref)) z.refs << ref;
+        if (!m_from.isEmpty() && !z.namedBy.contains(m_from)) z.namedBy << m_from;
     }
 
     /// Eigene behalten ihren Namen; eine Datei an freiem Ort bekommt einen aus
     /// dem Dateinamen, der in ihrer Art noch frei ist (`<name>_2`).
-    void vergibNamen()
+    void assignNames()
     {
-        for (const Zugehoerige& z : m_roh)
-            if (z.herkunft == Herkunft::Eigen) m_vergeben[z.art].insert(z.name);
-        for (Zugehoerige& z : m_roh)
+        for (const Dependency& z : m_raw)
+            if (z.origin == Origin::Own) m_taken[z.art].insert(z.name);
+        for (Dependency& z : m_raw)
         {
-            if (z.herkunft == Herkunft::Eigen) continue;
-            const QString grund = nameAusDatei(z.art, z.datei);
-            QString name = grund;
-            for (int zahl = 2; m_vergeben[z.art].contains(name); ++zahl)
-                name = grund.left(60) + QLatin1Char('_') + QString::number(zahl);
-            m_vergeben[z.art].insert(name);
+            if (z.origin == Origin::Own) continue;
+            const QString reason = nameFromFile(z.art, z.file);
+            QString name = reason;
+            for (int number = 2; m_taken[z.art].contains(name); ++number)
+                name = reason.left(60) + QLatin1Char('_') + QString::number(number);
+            m_taken[z.art].insert(name);
             z.name = name;
         }
-        fund.zugehoerige = m_roh;
-        std::stable_sort(fund.zugehoerige.begin(), fund.zugehoerige.end(), [](const Zugehoerige& a, const Zugehoerige& b) {
+        foundItem.dependencies = m_raw;
+        std::stable_sort(foundItem.dependencies.begin(), foundItem.dependencies.end(), [](const Dependency& a, const Dependency& b) {
             if (a.art != b.art) return static_cast<int>(a.art) < static_cast<int>(b.art);
             return a.name < b.name;
         });
-        fund.mitgeliefert = m_mitgeliefert;
-        std::sort(fund.mitgeliefert.begin(), fund.mitgeliefert.end(),
-                  [](const Nennung& a, const Nennung& b) { return a.text < b.text; });
+        foundItem.bundled = m_bundled;
+        std::sort(foundItem.bundled.begin(), foundItem.bundled.end(),
+                  [](const Ref& a, const Ref& b) { return a.text < b.text; });
     }
 };
 
@@ -399,99 +399,99 @@ QString artText(Art art)
         case Art::Instrument: return QStringLiteral("lvinst");
         case Art::Kit: return QStringLiteral("lvkit");
         case Art::Loop: return QStringLiteral("lvloop");
-        case Art::Kontur: return QStringLiteral("lvcontour");
+        case Art::Contour: return QStringLiteral("lvcontour");
         case Art::Sample: return QStringLiteral("sample");
-        case Art::Akkord: return QStringLiteral("lvchord");
-        case Art::Muster: return QStringLiteral("lvpattern");
+        case Art::Chord: return QStringLiteral("lvchord");
+        case Art::Pattern: return QStringLiteral("lvpattern");
         case Art::Clip: return QStringLiteral("lvclip");
-        case Art::Spur: return QStringLiteral("lvtrack");
+        case Art::Lane: return QStringLiteral("lvtrack");
     }
     return {};
 }
 
-std::optional<lp::AustauschArt> austauschArt(Art art)
+std::optional<lp::AustauschArt> exchangeKind(Art art)
 {
     switch (art)
     {
-        case Art::Muster: return lp::AustauschArt::Muster;
+        case Art::Pattern: return lp::AustauschArt::Muster;
         case Art::Clip: return lp::AustauschArt::Clip;
-        case Art::Spur: return lp::AustauschArt::Spur;
+        case Art::Lane: return lp::AustauschArt::Spur;
         default: break;
     }
     return std::nullopt;
 }
 
-std::optional<Art> artVonDatei(const QString& datei)
+std::optional<Art> kindOfFile(const QString& file)
 {
-    const QString endung = QFileInfo(datei).suffix().toLower();
-    if (endung == QLatin1String("lvpattern")) return Art::Muster;
-    if (endung == QLatin1String("lvclip")) return Art::Clip;
-    if (endung == QLatin1String("lvtrack")) return Art::Spur;
-    if (endung == QLatin1String("lvinst")) return Art::Instrument;
-    if (endung == QLatin1String("lvkit")) return Art::Kit;
-    if (endung == QLatin1String("lvloop")) return Art::Loop;
-    if (endung == QLatin1String("lvcontour")) return Art::Kontur;
-    if (endung == QLatin1String("lvchord")) return Art::Akkord;
-    if (lp::sampleEndungen().contains(endung)) return Art::Sample;
+    const QString extension = QFileInfo(file).suffix().toLower();
+    if (extension == QLatin1String("lvpattern")) return Art::Pattern;
+    if (extension == QLatin1String("lvclip")) return Art::Clip;
+    if (extension == QLatin1String("lvtrack")) return Art::Lane;
+    if (extension == QLatin1String("lvinst")) return Art::Instrument;
+    if (extension == QLatin1String("lvkit")) return Art::Kit;
+    if (extension == QLatin1String("lvloop")) return Art::Loop;
+    if (extension == QLatin1String("lvcontour")) return Art::Contour;
+    if (extension == QLatin1String("lvchord")) return Art::Chord;
+    if (lp::sampleEndungen().contains(extension)) return Art::Sample;
     return std::nullopt;
 }
 
-const Zugehoerige* Fund::finde(Art gesucht, const QString& name) const
+const Dependency* FoundItem::find(Art wanted, const QString& name) const
 {
-    for (const Zugehoerige& z : zugehoerige)
-        if (z.art == gesucht && z.name == name) return &z;
+    for (const Dependency& z : dependencies)
+        if (z.art == wanted && z.name == name) return &z;
     return nullptr;
 }
 
-Befund befundDerNennung(Art art, const QString& nennung, const QString& basis, QString* datei)
+Finding findingOfRef(Art art, const QString& ref, const QString& basis, QString* file)
 {
-    Aufloesung a;
+    Resolution a;
     switch (art)
     {
-        case Art::Instrument: a = loeseInstrument(nennung, basis); break;
-        case Art::Kit: a = loeseKit(nennung, basis); break;
-        case Art::Kontur: a = loeseKontur(nennung, basis); break;
-        case Art::Sample: a = loeseSample(nennung, basis); break;
-        case Art::Akkord:
-        case Art::Muster:
+        case Art::Instrument: a = resolveInstrument(ref, basis); break;
+        case Art::Kit: a = resolveKit(ref, basis); break;
+        case Art::Contour: a = resolveContour(ref, basis); break;
+        case Art::Sample: a = resolveSample(ref, basis); break;
+        case Art::Chord:
+        case Art::Pattern:
         case Art::Clip:
-        case Art::Spur:
+        case Art::Lane:
         case Art::Loop: break;
     }
-    if (datei != nullptr) *datei = a.was == Aufloesung::Datei ? a.pfad : QString();
+    if (file != nullptr) *file = a.was == Resolution::File ? a.filePath : QString();
     switch (a.was)
     {
-        case Aufloesung::Nichts: return Befund::Nichts;
-        case Aufloesung::Mitgeliefert: return Befund::Mitgeliefert;
-        case Aufloesung::Datei: return Befund::Datei;
-        case Aufloesung::Fehlt: break;
+        case Resolution::Nothing: return Finding::Nothing;
+        case Resolution::Bundled: return Finding::Bundled;
+        case Resolution::File: return Finding::File;
+        case Resolution::Missing: break;
     }
-    return Befund::Fehlt;
+    return Finding::Missing;
 }
 
-QString dateiDerNennung(Art art, const QString& nennung, const QString& basis)
+QString fileOfRef(Art art, const QString& ref, const QString& basis)
 {
-    QString datei;
-    return befundDerNennung(art, nennung, basis, &datei) == Befund::Datei ? datei : QString();
+    QString file;
+    return findingOfRef(art, ref, basis, &file) == Finding::File ? file : QString();
 }
 
-QString dateiSchluessel(const QString& datei)
+QString fileKey(const QString& file)
 {
-    return schluessel(datei);
+    return keyOf(file);
 }
 
-Fund sammle(const QString& datei)
+FoundItem collect(const QString& file)
 {
-    Sammler sammler;
-    const std::optional<Art> art = artVonDatei(datei);
+    Collector collector;
+    const std::optional<Art> art = kindOfFile(file);
     if (!art)
     {
-        sammler.fund.fehler = QStringLiteral("Not a file LumiViz can publish: %1").arg(datei);
-        return sammler.fund;
+        collector.foundItem.errorText = QStringLiteral("Not a file LumiViz can publish: %1").arg(file);
+        return collector.foundItem;
     }
-    sammler.fund.ok = true;
-    sammler.nimmHauptding(*art, datei);
-    return sammler.fund;
+    collector.foundItem.ok = true;
+    collector.takeMainItem(*art, file);
+    return collector.foundItem;
 }
 
 }  // namespace lumi::paket

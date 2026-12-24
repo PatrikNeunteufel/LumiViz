@@ -314,16 +314,16 @@ TEST_SUITE("LoopWaveTaktachse")
         REQUIRE(QDir().mkpath(QFileInfo(loopDatei).absolutePath()));
         REQUIRE(speichereLoop(loop, loopDatei));
 
-        const lumi::paket::Fund fund = lumi::paket::sammle(loopDatei);
-        REQUIRE_MESSAGE(fund.ok, fund.fehler.toStdString());
-        CHECK(fund.finde(lumi::paket::Art::Sample, QStringLiteral("voc")) != nullptr);
-        CHECK(fund.finde(lumi::paket::Art::Sample, QStringLiteral("kick_rec")) != nullptr);
+        const lumi::package::FoundItem fund = lumi::package::collect(loopDatei);
+        REQUIRE_MESSAGE(fund.ok, fund.errorText.toStdString());
+        CHECK(fund.find(lumi::package::Art::Sample, QStringLiteral("voc")) != nullptr);
+        CHECK(fund.find(lumi::package::Art::Sample, QStringLiteral("kick_rec")) != nullptr);
 
-        const QString paket = QDir(ordner.path()).filePath(lumi::paket::paketName(fund));
-        REQUIRE(lumi::paket::packe(fund, paket, QStringLiteral("1.2.3")).ok);
-        const lumi::paket::PaketInhalt inhalt = lumi::paket::oeffnePaket(paket);
-        REQUIRE_MESSAGE(inhalt.ok, inhalt.fehler.toStdString());
-        const QJsonObject gepackt = QJsonDocument::fromJson(lumi::paket::paketDaten(paket, inhalt.hauptPfad)).object();
+        const QString paket = QDir(ordner.path()).filePath(lumi::package::packageName(fund));
+        REQUIRE(lumi::package::pack(fund, paket, QStringLiteral("1.2.3")).ok);
+        const lumi::package::PackageContent inhalt = lumi::package::openPackage(paket);
+        REQUIRE_MESSAGE(inhalt.ok, inhalt.errorText.toStdString());
+        const QJsonObject gepackt = QJsonDocument::fromJson(lumi::package::packageData(paket, inhalt.mainPath)).object();
         const QJsonObject muster = gepackt.value(QStringLiteral("patterns")).toArray()[0].toObject();
         CHECK(muster.value(QStringLiteral("file")).toString() == QStringLiteral("user:voc"));
         const QJsonObject herkunft = muster.value(QStringLiteral("origin")).toObject().value(QStringLiteral("loop")).toObject();

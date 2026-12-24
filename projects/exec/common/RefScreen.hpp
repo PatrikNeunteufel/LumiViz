@@ -70,7 +70,7 @@ struct RefMonitor
 {
     std::string name;  ///< Device name without `\\.\`, e.g. "DISPLAY2"
     RECT monitor{};    ///< whole monitor (virtual desktop coordinates)
-    RECT arbeit{};     ///< Work area (without the taskbar)
+    RECT workArea{};     ///< Work area (without the taskbar)
     bool primary = false;
 };
 
@@ -87,7 +87,7 @@ inline BOOL CALLBACK collectRefMonitor(HMONITOR mon, HDC, LPRECT, LPARAM target)
         m.name = info.szDevice;
         if (m.name.rfind("\\\\.\\", 0) == 0) m.name.erase(0, 4);
         m.monitor = info.rcMonitor;
-        m.arbeit = info.rcWork;
+        m.workArea = info.rcWork;
         m.primary = (info.dwFlags & MONITORINFOF_PRIMARY) != 0;
         reinterpret_cast<std::vector<RefMonitor>*>(target)->push_back(m);
     }

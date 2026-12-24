@@ -85,45 +85,45 @@ public:
 
     /// Kamera-Freigabe fuer diesen App-Lauf — nur aus einer ausdruecklichen
     /// Nutzeraktion heraus setzen (Panel-Knopf/Settings), nie beim Laden.
-    void erlaubeKamera() { m_kameraErlaubt.store(true, std::memory_order_release); }
-    [[nodiscard]] bool kameraErlaubt() const
+    void allowCamera() { m_cameraAllowed.store(true, std::memory_order_release); }
+    [[nodiscard]] bool cameraAllowed() const
     {
-        return m_kameraErlaubt.load(std::memory_order_acquire);
+        return m_cameraAllowed.load(std::memory_order_acquire);
     }
 
     /// Benutzerlokaler Ablageordner der Kamera-Testaufnahmen (wird angelegt);
     /// bewusst AUSSERHALB des Repos (Kameramaterial ist persoenlich).
-    static QString testaufnahmenOrdner();
+    static QString testRecordingsFolder();
 
     /// Datei-Streaming starten bzw. weiterlaufen lassen (idempotent je Frame
     /// aufrufbar; nur ein Quellen-Wechsel baut den Feed neu). `tempo` wirkt
     /// als Abspielrate und darf sich laufend aendern.
-    void starteDatei(std::uint64_t nodeId, const QString& pfad, bool loop,
+    void startFile(std::uint64_t nodeId, const QString& filePath, bool loop,
                      double tempo);
 
     /// Kamera starten (idempotent). NO-OP ohne `erlaubeKamera()` in diesem
     /// App-Lauf. `geraeteId` = QCameraDevice::id() als UTF-8-String; eine
     /// unbekannte ID startet nichts (kein Retry-Spam bis zum ID-Wechsel).
-    void starteKamera(std::uint64_t nodeId, const QString& geraeteId);
+    void startCamera(std::uint64_t nodeId, const QString& deviceId);
 
     /// Feed des Knotens beenden und freigeben (idempotent).
-    void stopp(std::uint64_t nodeId);
+    void stop(std::uint64_t nodeId);
 
     /// ALLE Feeds SYNCHRON beenden (Main-Thread). Setzt zugleich den
     /// Shutdown-Riegel (keine Neustarts mehr).
-    void alleStoppen();
+    void stopAll();
 
     /// Shutdown-Riegel setzen OHNE zu stoppen — haengt an aboutToQuit:
     /// ab hier startet nichts mehr, aber die laufende Kamera bleibt am
     /// Leben, bis der GL-/Fenster-Abbau durch ist (S70: eine STERBENDE
     /// MF-/D3D-Pipeline waehrend des GL-Teardowns verklemmte den GPU-Kanal,
     /// Haupt-Thread hing in nvoglv64).
-    void beendenVorbereiten() { m_beendet.store(true, std::memory_order_release); }
+    void prepareQuit() { m_finished.store(true, std::memory_order_release); }
 
     /// Kompletter Dienst-Abbau NACH dem Fenster-/GL-Teardown (Aufruf aus
     /// Application::shutdown, zwischen MainWindow- und QApplication-Abbau):
     /// alleStoppen + Wandler-Thread geordnet beenden.
-    void herunterfahren();
+    void shutDown();
 
     /// Lief in diesem App-Lauf IRGENDEIN Qt-Multimedia-Feed (Kamera ODER
     /// Datei-Streaming ODER eine Settings-Testaufnahme)? Steuert den
@@ -132,19 +132,19 @@ public:
     /// ein Lauf mit reinem Datei-Feed hing genauso (Log 00:28:55), weil die
     /// Wandler-Blockade nicht kameraspezifisch ist. Die Testaufnahme des
     /// Settings-Panels meldet sich ueber `merkeFremdenFeed()`.
-    [[nodiscard]] bool feedGelaufen() const
+    [[nodiscard]] bool feedHasRun() const
     {
-        return m_feedLief.load(std::memory_order_acquire);
+        return m_feedHasRun.load(std::memory_order_acquire);
     }
 
     /// Qt-Multimedia-Lauf ausserhalb dieses Dienstes melden (Settings-
     /// Testaufnahme, s. feedGelaufen()).
-    void merkeFremdenFeed() { m_feedLief.store(true, std::memory_order_release); }
+    void rememberForeignFeed() { m_feedHasRun.store(true, std::memory_order_release); }
 
     /// Laufende Bild-Nummer des Feeds (0 = noch keins) — der billige
     /// Vorab-Check: erst wenn sie sich geaendert hat, lohnt `letztesBild`
     /// (die Wandlung dort kostet; Lag-Befund S70).
-    std::uint64_t bildNummer(std::uint64_t nodeId);
+    std::uint64_t frameNumber(std::uint64_t nodeId);
 
     /**
      * @brief Letztes Bild des Feeds (RGBX8888, top-down)
@@ -155,7 +155,7 @@ public:
      * @param nummer laufende Bild-Nummer (0 = noch keins)
      * @return Null-Image, solange kein Frame ankam oder die Wandlung scheitert
      */
-    QImage letztesBild(std::uint64_t nodeId, std::uint64_t* nummer = nullptr);
+    QImage lastFrame(std::uint64_t nodeId, std::uint64_t* frameNumber = nullptr);
 
 private:
     explicit LiveVideoFeed() = default;
@@ -164,14 +164,14 @@ private:
 
     /// Laufen auf dem MEDIEN-THREAD (Queued-Invoke aus starteDatei/-Kamera):
     /// dort entstehen alle Qt-Multimedia-Objekte und dort sterben sie auch.
-    void baueDatei(std::uint64_t nodeId, const QString& pfad, bool loop,
+    void buildFile(std::uint64_t nodeId, const QString& filePath, bool loop,
                    double tempo);
-    void baueKamera(std::uint64_t nodeId, const QString& geraeteId);
+    void buildCamera(std::uint64_t nodeId, const QString& deviceId);
     /// Entsorgt gestoppte Feeds (m_friedhof) auf dem Medien-Thread. Das
     /// Queued-Lambda von stopp() traegt bewusst KEIN Eigentum — landet das
     /// Event nie (Shutdown), raeumt alleStoppen() ab. Sonst stirbt die
     /// QCamera beim Entsorgen der Event-Queue (S70-Befund #2).
-    void friedhofLeeren();
+    void clearGraveyard();
     /**
      * @brief Einen bestehenden Feed dieses Knotens vertragsgemaess abbauen
      *
@@ -181,12 +181,12 @@ private:
      * ihre Frames mappt, und er haelt zugleich denselben Mutex an. Jeder
      * baue*-Pfad raeumt den Vorgaenger deshalb ZUERST, ohne Mutex.
      */
-    void altenFeedRaeumen(std::uint64_t nodeId);
+    void cleanUpOldFeed(std::uint64_t nodeId);
     /// Bauauftrag vormerken; false = fuer diesen Knoten laeuft schon einer
     /// auf dieselbe Quelle (dann NICHT nochmal queuen). S. `m_imBau`.
-    bool bauVormerken(std::uint64_t nodeId, const QString& quelle);
+    bool reserveBuild(std::uint64_t nodeId, const QString& source);
     /// Bauauftrag austragen (jeder Ausgang von baueDatei/baueKamera).
-    void bauAustragen(std::uint64_t nodeId);
+    void unregisterBuild(std::uint64_t nodeId);
     /**
      * @brief EINEN Feed vertragsgemaess abschalten (MEDIEN-THREAD)
      *
@@ -197,7 +197,7 @@ private:
      *    kein Frame parallel laufen), Absicherung fuer Aufrufe von aussen,
      * 4. erst DANN stop() und Zerstoerung der Qt-Multimedia-Objekte.
      */
-    void feedStilllegen(const std::shared_ptr<Feed>& feed);
+    void deactivateFeed(const std::shared_ptr<Feed>& feed);
     /**
      * @brief Sicherstellen, dass kein Frame mehr in Verarbeitung ist
      *
@@ -206,18 +206,18 @@ private:
      * die Queue posten und darauf warten (Semaphore mit Timeout, kein
      * verschachtelter Event-Loop).
      */
-    void wandlerBarriere(int maxMs);
+    void converterBarrier(int maxMs);
     /// Sink-Anschluss: jedes Bild nach RGBX8888 wandeln und unter `mutex` in
     /// den Feed legen. Senke und Kontext leben auf dem Medien-Thread — die
     /// Zustellung ist damit DIRECT und die Wandlung laeuft im Lieferkontext
     /// (S70: der einzig sichere Ort fuer Hardware-Frames).
-    void verbindeSenke(QVideoSink* senke, QMutex* mutex, QObject* kontext,
+    void connectSink(QVideoSink* sink, QMutex* mutex, QObject* context,
                        const std::shared_ptr<Feed>& feed);
     /// Auf dem Medien-Thread ausfuehren und auf Fertigmeldung warten
     /// (Semaphore + Timeout, NICHT BlockingQueued: ein haengender
     /// Medien-Thread darf den Abbau verzoegern, nicht verklemmen).
     /// @return false = Timeout, die Arbeit ist NICHT bestaetigt
-    bool aufMedienThread(const std::function<void()>& arbeit, int maxMs);
+    bool onMediaThread(const std::function<void()>& work, int maxMs);
 
     QMutex m_mutex;
     std::unordered_map<std::uint64_t, std::shared_ptr<Feed>> m_feeds;
@@ -228,21 +228,21 @@ private:
     /// jeder davon raeumt (altenFeedRaeumen) die eben gebaute Kamera wieder
     /// ab: eine Endlosschleife aus Auf- und Abbau, die den Medien-Thread
     /// blockiert und die Kamera nie hochkommen laesst.
-    std::unordered_map<std::uint64_t, QString> m_imBau;
+    std::unordered_map<std::uint64_t, QString> m_inBuild;
     /// Gestoppte Feeds bis zur Entsorgung auf dem Medien-Thread
-    std::vector<std::shared_ptr<Feed>> m_friedhof;
+    std::vector<std::shared_ptr<Feed>> m_graveyard;
     /// MEDIEN-THREAD (Umbau S71): traegt die KOMPLETTE Qt-Multimedia-Seite —
     /// Aufbau, Frame-Verarbeitung und Abbau aller Feeds. Der Main-Thread
     /// erteilt nur Auftraege (s. EIN-THREAD-BESITZ im Dateikopf).
-    QThread* m_medien = nullptr;
-    QObject* m_medienKontext = nullptr;  ///< Auftrags-Kontext auf m_medien
-    std::atomic<bool> m_kameraErlaubt{false};
-    std::atomic<bool> m_feedLief{false};  ///< s. feedGelaufen()
+    QThread* m_mediaThread = nullptr;
+    QObject* m_mediaContext = nullptr;  ///< Auftrags-Kontext auf m_medien
+    std::atomic<bool> m_cameraAllowed{false};
+    std::atomic<bool> m_feedHasRun{false};  ///< s. feedGelaufen()
     /// Shutdown-Riegel (S70): nach alleStoppen() darf NICHTS mehr starten —
     /// der Render-Thread ruft starte*() bis zum Fenster-Abbau weiter auf und
     /// wuerde sonst mitten im Teardown eine frische Kamera-Pipeline queuen
     /// (Main-Thread hing in nvoglv64: MF-Start gegen GL-Abbau).
-    std::atomic<bool> m_beendet{false};
+    std::atomic<bool> m_finished{false};
 };
 
 } // namespace lumi::services

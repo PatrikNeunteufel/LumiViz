@@ -247,7 +247,7 @@ uint32_t u32FromColor(const QColor& c)
 /// sonst das Heimverzeichnis.
 QString imageStartDir()
 {
-    for (const QString& dir : lumi::core::suchordner::liste())
+    for (const QString& dir : lumi::core::searchfolders::list())
         if (QFileInfo(dir).isDir()) return dir;
     return QDir::homePath();
 }
@@ -1647,7 +1647,7 @@ void MultiEffectPanel::pruefeKameraFreigabe()
 {
     auto& feed = lumi::services::LiveVideoFeed::instance();
     if (m_host == nullptr || m_mutex == nullptr) return;
-    if (feed.kameraErlaubt() || m_kameraDialogGezeigt) return;
+    if (feed.cameraAllowed() || m_kameraDialogGezeigt) return;
     bool hatKamera = false;
     {
         QMutexLocker lock(m_mutex);
@@ -1669,7 +1669,7 @@ void MultiEffectPanel::pruefeKameraFreigabe()
                          "video node stays black.)"),
                       QMessageBox::Yes | QMessageBox::No, eltern);
     frage.setWindowFlag(Qt::WindowStaysOnTopHint, true);
-    if (frage.exec() == QMessageBox::Yes) feed.erlaubeKamera();
+    if (frage.exec() == QMessageBox::Yes) feed.allowCamera();
 }
 
 void MultiEffectPanel::addTreeItem(QTreeWidgetItem* parentItem, const ChainNode& node,
@@ -8581,14 +8581,14 @@ void MultiEffectPanel::buildPropertyEditor(const QList<int>& rawPath)
                    "user folder under the name of the track and replaces a file of that name "
                    "there; the original stays where it is."));
             connect(zuweisen, &QToolButton::clicked, tabelle, [this]() {
-                const TrackInfo titel = lumi::audio::laufenderTitel();
+                const TrackInfo titel = lumi::audio::runningTitle();
                 if (titel.filePath.isEmpty()) return;
                 const QString pfad = QFileDialog::getOpenFileName(
                     this, tr("Lyrics file for %1").arg(titel.title),
                     QFileInfo(titel.filePath).absolutePath(),
                     tr("Lyrics (*.lrc *.txt);;All files (*)"));
                 if (pfad.isEmpty()) return;
-                const auto z = lumi::audio::weiseSongtextZu(titel, pfad);
+                const auto z = lumi::audio::assignLyrics(titel, pfad);
                 if (!z.ok)
                 {
                     QMessageBox::warning(
@@ -8599,18 +8599,18 @@ void MultiEffectPanel::buildPropertyEditor(const QList<int>& rawPath)
                     return;
                 }
                 // derselbe Titel laeuft noch: zeigen, was die Suche jetzt liefert
-                if (lumi::audio::laufenderTitel().filePath == titel.filePath)
+                if (lumi::audio::runningTitle().filePath == titel.filePath)
                 {
-                    MultiEffectVisualizer::setSongtext(z.gilt);
-                    MultiEffectVisualizer::setSongtextAbruf(lumi::audio::SongtextAbruf::Ruhe);
+                    MultiEffectVisualizer::setSongtext(z.valid);
+                    MultiEffectVisualizer::setSongtextAbruf(lumi::audio::LyricsFetch::Ruhe);
                 }
-                if (z.verdeckt)
+                if (z.covered)
                     QMessageBox::information(
                         this, tr("Lyrics file"),
                         tr("The file was copied to %1, but another source has priority and is "
                            "shown: %2.")
-                            .arg(QDir::toNativeSeparators(z.ziel),
-                                 QString::fromStdString(z.gilt.quelle)));
+                            .arg(QDir::toNativeSeparators(z.target),
+                                 QString::fromStdString(z.valid.quelle)));
             });
             // gleich breite Knoepfe je Spalte: die beiden Reihen stehen buendig
             for (QToolButton* k : {andere, falsch, zuweisen, ordner})
@@ -8636,25 +8636,25 @@ void MultiEffectPanel::buildPropertyEditor(const QList<int>& rawPath)
                    "\"Timing offset (ms)\" below and to an [offset:] line in the lyrics file."));
             connect(titelVersatz, QOverload<int>::of(&QSpinBox::valueChanged), titelVersatz,
                     [](int ms) {
-                        const TrackInfo titel = lumi::audio::laufenderTitel();
+                        const TrackInfo titel = lumi::audio::runningTitle();
                         if (titel.filePath.isEmpty()) return;
                         MultiEffectVisualizer::setSongtextTitelVersatz(ms);
-                        lumi::audio::setzeSongtextTitelVersatz(titel, ms);
+                        lumi::audio::setLyricsTitleOffset(titel, ms);
                     });
             const auto oeffneAlternativen = [this]() {
-                const TrackInfo titel = lumi::audio::laufenderTitel();
+                const TrackInfo titel = lumi::audio::runningTitle();
                 if (titel.filePath.isEmpty()) return;
                 const auto a = MultiEffectVisualizer::songtextAngaben();
                 // nicht modal: der Player bleibt bedienbar, der Balken im
                 // Dialog laeuft mit dem Titel
                 auto* dlg = new LyricsAlternativesDialog(
-                    titel, lumi::audio::lrclibKennung(a.herkunft), this);
+                    titel, lumi::audio::lrclibId(a.herkunft), this);
                 dlg->setAttribute(Qt::WA_DeleteOnClose);
                 dlg->show();
             };
             connect(andere, &QToolButton::clicked, tabelle, oeffneAlternativen);
             connect(falsch, &QToolButton::clicked, tabelle, [this, oeffneAlternativen]() {
-                const TrackInfo titel = lumi::audio::laufenderTitel();
+                const TrackInfo titel = lumi::audio::runningTitle();
                 const auto a = MultiEffectVisualizer::songtextAngaben();
                 if (titel.filePath.isEmpty() || a.herkunft.empty()) return;
                 if (QMessageBox::question(
@@ -8663,26 +8663,26 @@ void MultiEffectPanel::buildPropertyEditor(const QList<int>& rawPath)
                            "deleted. You can lift the block in Settings → Audio.")) !=
                     QMessageBox::Yes)
                     return;
-                if (!lumi::audio::verwerfeSongtext(titel, a.herkunft, a.datei)) return;
+                if (!lumi::audio::discardLyrics(titel, a.herkunft, a.datei)) return;
                 MultiEffectVisualizer::setSongtext({});
-                MultiEffectVisualizer::setSongtextAbruf(lumi::audio::SongtextAbruf::Ruhe);
+                MultiEffectVisualizer::setSongtextAbruf(lumi::audio::LyricsFetch::Ruhe);
                 oeffneAlternativen();
             });
             const auto zeige = [status, quelle, takt, zeilen, herkunft, datei, ordner, andere,
                                 falsch, titelVersatz, zuweisen]() {
                 const auto a = MultiEffectVisualizer::songtextAngaben();
-                andere->setEnabled(!lumi::audio::laufenderTitel().filePath.isEmpty());
-                zuweisen->setEnabled(!lumi::audio::laufenderTitel().filePath.isEmpty());
+                andere->setEnabled(!lumi::audio::runningTitle().filePath.isEmpty());
+                zuweisen->setEnabled(!lumi::audio::runningTitle().filePath.isEmpty());
                 // der Wert gehoert zum Titel: beim Songwechsel (und wenn Lyrics
                 // Sync ihn verstellt) nachziehen — nicht, waehrend getippt wird
-                titelVersatz->setEnabled(!lumi::audio::laufenderTitel().filePath.isEmpty());
+                titelVersatz->setEnabled(!lumi::audio::runningTitle().filePath.isEmpty());
                 const int versatz = static_cast<int>(MultiEffectVisualizer::songtextTitelVersatzMs());
                 if (!titelVersatz->hasFocus() && titelVersatz->value() != versatz)
                 {
                     const QSignalBlocker ruhe(titelVersatz);
                     titelVersatz->setValue(versatz);
                 }
-                falsch->setEnabled(a.vorhanden && lumi::audio::lrclibKennung(a.herkunft) > 0);
+                falsch->setEnabled(a.vorhanden && lumi::audio::lrclibId(a.herkunft) > 0);
                 const QString strich = QStringLiteral("—");
                 const auto setze = [](QLabel* l, const QString& t) {
                     if (l->text() != t) l->setText(t);
@@ -8844,9 +8844,9 @@ void MultiEffectPanel::buildPropertyEditor(const QList<int>& rawPath)
         // Shape (S121, Shape_Konzept §10): zeichnet die Konturen einer
         // `.lvcontour` aus ihrer Fourier-Reihe. Die Zeichnung wird hier nur
         // gelesen, um die Liste der Konturen zu zeigen.
-        lumi::shape::Zeichnung zeichnung;
+        lumi::shape::Drawing zeichnung;
         const QString nennung = QString::fromStdString(p->shape);
-        const bool gefunden = lumi::shape::holeZeichnung(nennung, zeichnung);
+        const bool gefunden = lumi::shape::getDrawing(nennung, zeichnung);
         {
             auto* zeile = new QWidget(m_propContainer);
             auto* hl = new QHBoxLayout(zeile);
@@ -8854,10 +8854,10 @@ void MultiEffectPanel::buildPropertyEditor(const QList<int>& rawPath)
             hl->setSpacing(4);
             auto* combo = new QComboBox(zeile);
             combo->setObjectName(QStringLiteral("shapeChoice"));
-            for (const lumi::shape::Zeichnung& z : lumi::shape::zeichnungen())
-                combo->addItem(z.titel, z.name);
-            for (const lumi::shape::Zeichnung& z : lumi::shape::eigeneZeichnungen())
-                combo->addItem(tr("%1 (own)").arg(z.titel), z.name);
+            for (const lumi::shape::Drawing& z : lumi::shape::drawings())
+                combo->addItem(z.title, z.name);
+            for (const lumi::shape::Drawing& z : lumi::shape::ownDrawings())
+                combo->addItem(tr("%1 (own)").arg(z.title), z.name);
             int platz = combo->findData(nennung);
             if (platz < 0)
             {
@@ -8908,8 +8908,8 @@ void MultiEffectPanel::buildPropertyEditor(const QList<int>& rawPath)
         {
             auto* combo = new QComboBox(m_propContainer);
             combo->addItem(tr("All ticked"), 0);
-            for (const lumi::shape::Kontur& k : zeichnung.konturen)
-                combo->addItem(k.name.isEmpty() ? tr("Contour %1").arg(k.kennung) : k.name, k.kennung);
+            for (const lumi::shape::Contour& k : zeichnung.contours)
+                combo->addItem(k.name.isEmpty() ? tr("Contour %1").arg(k.id) : k.name, k.id);
             int platz = combo->findData(p->contour);
             if (platz < 0)
             {
@@ -9086,9 +9086,9 @@ void MultiEffectPanel::buildPropertyEditor(const QList<int>& rawPath)
                    "camera start (Windows may ask for permission). Valid until "
                    "the app is closed."));
             camBtn->setEnabled(
-                !lumi::services::LiveVideoFeed::instance().kameraErlaubt());
+                !lumi::services::LiveVideoFeed::instance().cameraAllowed());
             connect(camBtn, &QPushButton::clicked, this, [camBtn]() {
-                lumi::services::LiveVideoFeed::instance().erlaubeKamera();
+                lumi::services::LiveVideoFeed::instance().allowCamera();
                 camBtn->setEnabled(false);
             });
             form->addRow(camBtn);
@@ -9101,7 +9101,7 @@ void MultiEffectPanel::buildPropertyEditor(const QList<int>& rawPath)
             int selected = 0;
             const QString aktuell = QString::fromStdString(p->recordingName);
             const QDir ordner(
-                lumi::services::LiveVideoFeed::testaufnahmenOrdner());
+                lumi::services::LiveVideoFeed::testRecordingsFolder());
             const auto eintraege = ordner.entryList(QDir::Files, QDir::Name);
             for (const QString& name : eintraege)
             {

@@ -830,8 +830,8 @@ TEST_CASE("Loop Salamander 31d-3 Modell (LUMIVIZ_31D3_MODELL)")
         {
             const lumi::loop::Klang k = modelltest::ton(holz, midi, stufe);
             const std::filesystem::path wav = ziel / ("modell_" + std::to_string(midi) + "_" + std::to_string(stufe) + ".wav");
-            CHECK(lumi::audio::schreibeWav(QString::fromStdU16String(wav.u16string()), k.daten, rate, lumi::audio::WavDepth::Float32)
-                      .geschrieben);
+            CHECK(lumi::audio::writeWav(QString::fromStdU16String(wav.u16string()), k.daten, rate, lumi::audio::WavDepth::Float32)
+                      .written);
         }
     for (const KeyValues& w : modell)
     {

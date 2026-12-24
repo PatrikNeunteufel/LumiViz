@@ -31,62 +31,62 @@
 
 #include <vector>
 
-namespace lumi::paket
+namespace lumi::package
 {
 
 /// Die Fassung der `.lvdata`, die ein Paket traegt; ein Export aller Daten
 /// bleibt bei Fassung 1 (`core::datensicherung::kFassung`).
-inline constexpr int kPaketFassung = 2;
+inline constexpr int kPackageVersion = 2;
 
 /// Der Ordner einer Art im Benutzerordner (`instruments`, `samples`, `kits`,
 /// `contours`); leer = die Art hat keinen (Loop).
-[[nodiscard]] QString bereichOrdner(Art art);
+[[nodiscard]] QString areaFolder(Art art);
 /// Die Kennung des Bereichs der Datensicherung (`instruments`, `samples`,
 /// `kits`, `shapes`); leer = keiner.
-[[nodiscard]] QString bereichId(Art art);
+[[nodiscard]] QString areaId(Art art);
 
 /// Der vorgeschlagene Name des Pakets: `<name>.<art>.lvdata` — etwa
 /// `titan.lvloop.lvdata`, `pump_bass.lvinst.lvdata`.
-[[nodiscard]] QString paketName(const Fund& fund);
+[[nodiscard]] QString packageName(const FoundItem& foundItem);
 /// Wo das Hauptding im Paket liegt (`package/titan.lvloop`,
 /// `data/instruments/pump_bass.lvinst`).
-[[nodiscard]] QString hauptPfad(const Fund& fund);
+[[nodiscard]] QString mainPath(const FoundItem& foundItem);
 /// Wo eine Zugehoerige im Paket liegt (`data/samples/snare_hit.wav`).
-[[nodiscard]] QString paketPfad(const Zugehoerige& zugehoerige);
+[[nodiscard]] QString packagePath(const Dependency& dependency);
 
 /// Ein eingefrorener Clip des Loops, wie Publish ihn sieht (Stufe 30i, FP1 a).
-struct FrozenTeil
+struct FrozenPart
 {
-    lumi::loop::ClipOrt ort;
-    QString etikett;      ///< „Bass · bar 5“ — der Kanal, sonst das Muster
-    QByteArray abdruck;   ///< der jetzige, nicht der gespeicherte (FV2 a)
-    QString datei;        ///< die Wellenform; leer = sie liegt nicht vor
-    qint64 groesse = 0;
+    lumi::loop::ClipOrt place;
+    QString label;      ///< „Bass · bar 5“ — der Kanal, sonst das Muster
+    QByteArray fingerprint;   ///< der jetzige, nicht der gespeicherte (FV2 a)
+    QString file;        ///< die Wellenform; leer = sie liegt nicht vor
+    qint64 size = 0;
 };
 
 /// Je Clip mit Marke, nach Kanal und Takt: der jetzige Abdruck fuer `rate` und ob seine
 /// Wellenform vorliegt. Schreibt nichts.
-[[nodiscard]] std::vector<FrozenTeil> frozenTeile(const lumi::loop::Loop& loop, int rate,
-                                                  const lumi::loop::InstrumentVon& saiten);
+[[nodiscard]] std::vector<FrozenPart> frozenParts(const lumi::loop::Loop& loop, int rate,
+                                                  const lumi::loop::InstrumentVon& strings);
 /// Dasselbe fuer die gespeicherte Datei (Publish nimmt sie). Leer = keine lesbare Loop-Datei.
-[[nodiscard]] std::vector<FrozenTeil> frozenTeile(const QString& loopDatei, int rate,
-                                                  const lumi::loop::InstrumentVon& saiten);
+[[nodiscard]] std::vector<FrozenPart> frozenParts(const QString& loopFile, int rate,
+                                                  const lumi::loop::InstrumentVon& strings);
 
-struct PackErgebnis
+struct PackResult
 {
     bool ok = false;
-    QString fehler;
-    int dateien = 0;      ///< ohne Manifest, mit den Wellenformen
-    qint64 groesse = 0;   ///< der Dateien vor dem Packen
+    QString errorText;
+    int files = 0;      ///< ohne Manifest, mit den Wellenformen
+    qint64 size = 0;   ///< der Dateien vor dem Packen
     int frozen = 0;       ///< davon Wellenformen
 };
 
 /// Schreibt das Paket nach `ziel` (ganz oder gar nicht). `fund` muss `ok` sein.
 /// `frozen`: die Abdruecke, deren Wellenform mitgeht (aus `frozenTeile`); jeder einmal,
 /// eine, die nicht (mehr) vorliegt, bleibt draussen.
-[[nodiscard]] PackErgebnis packe(const Fund& fund, const QString& ziel, const QString& appVersion,
+[[nodiscard]] PackResult pack(const FoundItem& foundItem, const QString& target, const QString& appVersion,
                                  const std::vector<QByteArray>& frozen = {});
 /// Wo die Wellenform zum Abdruck im Paket liegt (`frozen/<abdruck>.wav`).
-[[nodiscard]] QString frozenPfad(const QByteArray& abdruck);
+[[nodiscard]] QString frozenPath(const QByteArray& fingerprint);
 
 }  // namespace lumi::paket

@@ -55,7 +55,7 @@ enum class PresetIconKind
 inline QString presetIconDir()
 {
     // neben der Exe oder im Projektordner (core/Mitgeliefert.hpp, S114)
-    static const QString kDir = lumi::core::mitgeliefert::ordner(
+    static const QString kDir = lumi::core::bundled::folder(
         QStringLiteral("img/logo/icons"), QStringLiteral("lumiviz.ico"));
     return kDir;
 }

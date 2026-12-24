@@ -64,7 +64,7 @@ public:
 
     /// Kandidaten anzeigen — von der Netzantwort gerufen; oeffentlich fuer
     /// Tests ohne Netz. Sortiert nach der Naehe der Dauer zur Datei.
-    void zeigeKandidaten(std::vector<lumi::audio::SongtextKandidat> kandidaten);
+    void zeigeKandidaten(std::vector<lumi::audio::LyricsCandidate> kandidaten);
 
     /// Die Fassung in Vergleichsspalte `spalte` uebernehmen (ihr Knopf „Use").
     void uebernehmen(int spalte = 0);
@@ -103,13 +103,13 @@ private:
     void fertig(QNetworkReply* reply);
     void auswahlGeaendert();
     void vermerke();
-    [[nodiscard]] bool istAktuell(const lumi::audio::SongtextKandidat& k) const;
+    [[nodiscard]] bool istAktuell(const lumi::audio::LyricsCandidate& k) const;
     [[nodiscard]] QString ordner() const;
 
     TrackInfo m_track;
     qint64 m_aktuelleId = 0;
     QString m_ordner;
-    std::vector<lumi::audio::SongtextKandidat> m_kandidaten;
+    std::vector<lumi::audio::LyricsCandidate> m_kandidaten;
 
     QLabel* m_kopf = nullptr;         ///< Titel, Laenge und Spielzeit
     QWidget* m_wechsel = nullptr;     ///< Hinweis „ein anderer Titel laeuft" + Knopf

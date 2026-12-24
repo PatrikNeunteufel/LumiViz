@@ -33,44 +33,44 @@ class QLockFile;
 namespace lumi::core
 {
 
-class EinzelInstanz : public QObject
+class SingleInstance : public QObject
 {
     Q_OBJECT
 
 public:
-    enum class Rolle
+    enum class Role
     {
-        Erste,       ///< diese App ist die laufende und lauscht
-        Uebergeben,  ///< eine andere laeuft und hat die Datei bekommen — beenden
-        Allein       ///< eine andere haelt die Sperre, war aber nicht zu erreichen
+        First,       ///< diese App ist die laufende und lauscht
+        HandedOver,  ///< eine andere laeuft und hat die Datei bekommen — beenden
+        Alone       ///< eine andere haelt die Sperre, war aber nicht zu erreichen
     };
 
-    explicit EinzelInstanz(QObject* parent = nullptr);
-    ~EinzelInstanz() override;
+    explicit SingleInstance(QObject* parent = nullptr);
+    ~SingleInstance() override;
 
     /// Der Name fuer diese Exe und diesen Benutzer. Gross- und Kleinschreibung
     /// und die Art der Trennzeichen im Pfad spielen keine Rolle.
-    [[nodiscard]] static QString nameFuer(const QString& exePfad);
+    [[nodiscard]] static QString nameFor(const QString& exePath);
     /// Die Sperrdatei zu einem Namen (Temp-Ordner).
-    [[nodiscard]] static QString sperrDatei(const QString& name);
+    [[nodiscard]] static QString lockFile(const QString& name);
     /// Steht `--new-instance` unter den Argumenten?
-    [[nodiscard]] static bool neueInstanzVerlangt(const QStringList& argumente);
+    [[nodiscard]] static bool newInstanceRequested(const QStringList& arguments);
 
     /// Die Sperre nehmen und lauschen — oder `datei` (leer = nur das Fenster
     /// nach vorn) an die laufende App geben. `geduldMs`: so lange wird eine
     /// App, die die Sperre haelt, zu erreichen versucht.
-    Rolle starte(const QString& name, const QString& datei, int geduldMs = 3000);
+    Role start(const QString& name, const QString& file, int patienceMs = 3000);
 
 Q_SIGNALS:
     /// Ein weiterer Start hat seine Datei abgegeben (leer = keine).
-    void dateiUebergeben(const QString& datei);
+    void fileHandedOver(const QString& file);
 
 private:
     /// true = die laufende App war zu erreichen und hat den Pfad bekommen.
-    [[nodiscard]] static bool uebergib(const QString& name, const QString& datei, int wartenMs);
-    void nimmVerbindungAn();
+    [[nodiscard]] static bool handOver(const QString& name, const QString& file, int waitMs);
+    void acceptConnection();
 
-    std::unique_ptr<QLockFile> m_sperre;
+    std::unique_ptr<QLockFile> m_lock;
     QLocalServer* m_server = nullptr;
 };
 

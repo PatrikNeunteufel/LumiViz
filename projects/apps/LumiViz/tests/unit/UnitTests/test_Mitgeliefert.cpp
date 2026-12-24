@@ -18,8 +18,8 @@
 namespace
 {
 
-using lumi::core::mitgeliefert::Herkunft;
-using lumi::core::mitgeliefert::suche;
+using lumi::core::bundled::Origin;
+using lumi::core::bundled::search;
 
 void lege(const QString& pfad)
 {
@@ -61,10 +61,10 @@ const QString kAnker = QStringLiteral("README.md");
 TEST_CASE("Mitgeliefert: nirgends etwas — kein Fund")
 {
     const Baum baum;
-    const auto fund = suche(baum.exe, QStringLiteral("loop"), kAnker, false);
-    CHECK(fund.ordner.isEmpty());
-    CHECK(fund.herkunft == Herkunft::Keine);
-    CHECK(suche(baum.exe, QString(), kAnker, false).ordner.isEmpty());
+    const auto fund = search(baum.exe, QStringLiteral("loop"), kAnker, false);
+    CHECK(fund.folder.isEmpty());
+    CHECK(fund.origin == Origin::None);
+    CHECK(search(baum.exe, QString(), kAnker, false).folder.isEmpty());
 }
 
 TEST_CASE("Mitgeliefert: nur im Projekt — aufwaerts gefunden, der Anker entscheidet")
@@ -72,14 +72,14 @@ TEST_CASE("Mitgeliefert: nur im Projekt — aufwaerts gefunden, der Anker entsch
     const Baum baum;
     REQUIRE(QDir().mkpath(baum.imProjekt(QStringLiteral("loop"))));
     // ohne Anker ist es kein Fund: irgendein Ordner `asset/loop` ueber der Exe genuegt nicht
-    CHECK(suche(baum.exe, QStringLiteral("loop"), kAnker, false).ordner.isEmpty());
+    CHECK(search(baum.exe, QStringLiteral("loop"), kAnker, false).folder.isEmpty());
 
     lege(baum.imProjekt(QStringLiteral("loop")) + QStringLiteral("/README.md"));
     for (const bool projektZuerst : {false, true})
     {
-        const auto fund = suche(baum.exe, QStringLiteral("loop"), kAnker, projektZuerst);
-        CHECK(QDir(fund.ordner) == QDir(baum.imProjekt(QStringLiteral("loop"))));
-        CHECK(fund.herkunft == Herkunft::Projekt);
+        const auto fund = search(baum.exe, QStringLiteral("loop"), kAnker, projektZuerst);
+        CHECK(QDir(fund.folder) == QDir(baum.imProjekt(QStringLiteral("loop"))));
+        CHECK(fund.origin == Origin::Project);
     }
 }
 
@@ -89,9 +89,9 @@ TEST_CASE("Mitgeliefert: nur neben der Exe — die Kopie gilt ohne Anker (weiter
     REQUIRE(QDir().mkpath(baum.nebenExe(QStringLiteral("karaoke/trails"))));
     for (const bool projektZuerst : {false, true})
     {
-        const auto fund = suche(baum.exe, QStringLiteral("karaoke/trails"), kAnker, projektZuerst);
-        CHECK(QDir(fund.ordner) == QDir(baum.nebenExe(QStringLiteral("karaoke/trails"))));
-        CHECK(fund.herkunft == Herkunft::NebenExe);
+        const auto fund = search(baum.exe, QStringLiteral("karaoke/trails"), kAnker, projektZuerst);
+        CHECK(QDir(fund.folder) == QDir(baum.nebenExe(QStringLiteral("karaoke/trails"))));
+        CHECK(fund.origin == Origin::BesideExe);
     }
 }
 
@@ -101,13 +101,13 @@ TEST_CASE("Mitgeliefert: beides da — die Kopie zuerst, mit Schalter das Projek
     REQUIRE(QDir().mkpath(baum.nebenExe(QStringLiteral("nodepresets"))));
     lege(baum.imProjekt(QStringLiteral("nodepresets")) + QStringLiteral("/README.md"));
 
-    const auto vorgabe = suche(baum.exe, QStringLiteral("nodepresets"), kAnker, false);
-    CHECK(vorgabe.herkunft == Herkunft::NebenExe);
-    CHECK(QDir(vorgabe.ordner) == QDir(baum.nebenExe(QStringLiteral("nodepresets"))));
+    const auto vorgabe = search(baum.exe, QStringLiteral("nodepresets"), kAnker, false);
+    CHECK(vorgabe.origin == Origin::BesideExe);
+    CHECK(QDir(vorgabe.folder) == QDir(baum.nebenExe(QStringLiteral("nodepresets"))));
 
-    const auto geschaltet = suche(baum.exe, QStringLiteral("nodepresets"), kAnker, true);
-    CHECK(geschaltet.herkunft == Herkunft::Projekt);
-    CHECK(QDir(geschaltet.ordner) == QDir(baum.imProjekt(QStringLiteral("nodepresets"))));
+    const auto geschaltet = search(baum.exe, QStringLiteral("nodepresets"), kAnker, true);
+    CHECK(geschaltet.origin == Origin::Project);
+    CHECK(QDir(geschaltet.folder) == QDir(baum.imProjekt(QStringLiteral("nodepresets"))));
 }
 
 TEST_CASE("Mitgeliefert: eine Kopie, deren Anker mitkopiert ist, zaehlt nicht als Projekt")
@@ -118,8 +118,8 @@ TEST_CASE("Mitgeliefert: eine Kopie, deren Anker mitkopiert ist, zaehlt nicht al
     const QString anker = QStringLiteral("lumiviz.ico");
     lege(baum.nebenExe(bereich) + QLatin1Char('/') + anker);
 
-    const auto fund = suche(baum.exe, bereich, anker, true);
-    CHECK(fund.herkunft == Herkunft::NebenExe);
+    const auto fund = search(baum.exe, bereich, anker, true);
+    CHECK(fund.origin == Origin::BesideExe);
 }
 
 TEST_CASE("Mitgeliefert: zwoelf Ordner aufwaerts, den Programmordner mitgezaehlt")
@@ -128,20 +128,20 @@ TEST_CASE("Mitgeliefert: zwoelf Ordner aufwaerts, den Programmordner mitgezaehlt
     lege(baum.imProjekt(QStringLiteral("loop")) + QStringLiteral("/README.md"));
     // zwoelf Ordner unter der Wurzel: sie waere der dreizehnte
     QString tief = baum.wurzel;
-    for (int i = 0; i < lumi::core::mitgeliefert::kEbenenAufwaerts; ++i) tief += QStringLiteral("/e");
+    for (int i = 0; i < lumi::core::bundled::kLevelsUpward; ++i) tief += QStringLiteral("/e");
     REQUIRE(QDir().mkpath(tief));
-    CHECK(suche(tief, QStringLiteral("loop"), kAnker, false).ordner.isEmpty());
+    CHECK(search(tief, QStringLiteral("loop"), kAnker, false).folder.isEmpty());
 
     // elf darunter: die Wurzel ist der zwoelfte
     QString grenze = baum.wurzel;
-    for (int i = 0; i < lumi::core::mitgeliefert::kEbenenAufwaerts - 1; ++i) grenze += QStringLiteral("/e");
+    for (int i = 0; i < lumi::core::bundled::kLevelsUpward - 1; ++i) grenze += QStringLiteral("/e");
     REQUIRE(QDir().mkpath(grenze));
-    CHECK(suche(grenze, QStringLiteral("loop"), kAnker, false).herkunft == Herkunft::Projekt);
+    CHECK(search(grenze, QStringLiteral("loop"), kAnker, false).origin == Origin::Project);
 
     // der Programmordner selbst zaehlt mit: beginnt die Suche im Projekt-Root
     // (ein Test ohne App im Arbeitsordner), ist `asset/loop` dort der Fund —
     // er gilt dann als der Ordner neben der Exe
-    const auto imRoot = suche(baum.wurzel, QStringLiteral("loop"), kAnker, true);
-    CHECK(QDir(imRoot.ordner) == QDir(baum.imProjekt(QStringLiteral("loop"))));
-    CHECK(imRoot.herkunft == Herkunft::NebenExe);
+    const auto imRoot = search(baum.wurzel, QStringLiteral("loop"), kAnker, true);
+    CHECK(QDir(imRoot.folder) == QDir(baum.imProjekt(QStringLiteral("loop"))));
+    CHECK(imRoot.origin == Origin::BesideExe);
 }

@@ -27,7 +27,7 @@
 #include <optional>
 #include <vector>
 
-namespace lumi::paket
+namespace lumi::package
 {
 
 /// Die Arten der Loop-Familie (Stufe P-A); Komposition und Effect chain folgen in P-B.
@@ -36,108 +36,108 @@ enum class Art : int
     Instrument = 0,
     Kit,
     Loop,
-    Kontur,
+    Contour,
     Sample,
     /// Ein Akkord (`.lvchord`, Stufe 26a, S-T3 a): nennt nichts, wird von nichts genannt —
     /// er geht nur als Hauptding ins Paket.
-    Akkord,
+    Chord,
     /// Muster, Clip und Spur als Dateien (Loop, Stufe 33, PE1-1 a): sie nennen wie ein Loop,
     /// werden nicht genannt und kommen beim Empfaenger in seinen Benutzerordner.
-    Muster,
+    Pattern,
     Clip,
-    Spur,
+    Lane,
 };
 
 /// Wie die Art im Manifest und im Namen des Pakets steht: `lvinst`, `lvkit`,
 /// `lvloop`, `lvcontour`, `sample`, `lvchord`, `lvpattern`, `lvclip`, `lvtrack`.
 [[nodiscard]] QString artText(Art art);
 /// Muster, Clip und Spur als Art der Dateien im Loop (`loop/Austausch.hpp`); nichts = keine davon.
-[[nodiscard]] std::optional<loop::AustauschArt> austauschArt(Art art);
+[[nodiscard]] std::optional<loop::AustauschArt> exchangeKind(Art art);
 /// Die Art einer Datei nach ihrer Endung; ein Sample an jeder Endung von
 /// `loop::sampleEndungen`. Leer = keine Art, die sich veroeffentlichen laesst.
-[[nodiscard]] std::optional<Art> artVonDatei(const QString& datei);
+[[nodiscard]] std::optional<Art> kindOfFile(const QString& file);
 
-enum class Herkunft : int
+enum class Origin : int
 {
-    Eigen,      ///< im Benutzerordner der Art (`user:<name>`)
-    FreierOrt,  ///< irgendwo sonst — neben dem Loop, auf der Platte
+    Own,      ///< im Benutzerordner der Art (`user:<name>`)
+    FreePlace,  ///< irgendwo sonst — neben dem Loop, auf der Platte
 };
 
 /// Eine Datei, die mit ins Paket geht.
-struct Zugehoerige
+struct Dependency
 {
     Art art = Art::Sample;
-    QString datei;  ///< absolut, wie sie beim Absender liegt
+    QString file;  ///< absolut, wie sie beim Absender liegt
     /// Der Name beim Empfaenger: `user:<name>`. Eigene behalten ihren Namen,
     /// eine Datei an freiem Ort bekommt ihn aus dem Dateinamen
     /// (`loop::eigenerName`); gleiche Namen einer Art werden `<name>_2`.
     QString name;
-    Herkunft herkunft = Herkunft::Eigen;
+    Origin origin = Origin::Own;
     /// Die Nennungen, die auf sie zeigten, so wie das Modell sie traegt (ein
     /// Pfad absolut) — die schreibt das Packen um.
-    QStringList nennungen;
+    QStringList refs;
     /// Wer sie nennt: die Titel, nach der Reihenfolge des Fundes, je einmal.
-    QStringList genanntVon;
+    QStringList namedBy;
 };
 
-struct Fehlend
+struct MissingItem
 {
     Art art = Art::Sample;
-    QString nennung;
-    QString genanntVon;
+    QString ref;
+    QString namedBy;
 
-    [[nodiscard]] bool operator==(const Fehlend&) const = default;
+    [[nodiscard]] bool operator==(const MissingItem&) const = default;
 };
 
 /// Eine Nennung mit ihrer Art — fuer Mitgeliefertes, dessen Name allein die
 /// Art nicht sagt (`piano` ist ein Instrument, `heart` eine Form).
-struct Nennung
+struct Ref
 {
     Art art = Art::Sample;
     QString text;
 
-    [[nodiscard]] bool operator==(const Nennung&) const = default;
+    [[nodiscard]] bool operator==(const Ref&) const = default;
 };
 
-struct Fund
+struct FoundItem
 {
     bool ok = false;
-    QString fehler;  ///< nur wenn `ok` false ist: die Hauptdatei fehlt oder ist nicht lesbar
+    QString errorText;  ///< nur wenn `ok` false ist: die Hauptdatei fehlt oder ist nicht lesbar
     Art art = Art::Loop;
-    QString hauptdatei;  ///< absolut
-    QString titel;       ///< wie das Programm das Ding nennt
+    QString mainFile;  ///< absolut
+    QString title;       ///< wie das Programm das Ding nennt
     /// Fuer Instrument, Kit, Kontur, Sample und Akkord: der Name beim Empfaenger
     /// (`user:<name>`). Ein Loop hat keinen — er kommt dorthin, wo der
     /// Empfaenger ihn ablegt.
-    QString hauptName;
+    QString mainName;
     /// Nach Art (in der Reihenfolge von `Art`), darin nach Name.
-    std::vector<Zugehoerige> zugehoerige;
+    std::vector<Dependency> dependencies;
     /// Die Nennungen des Mitgelieferten, nach Text sortiert, je einmal.
-    std::vector<Nennung> mitgeliefert;
-    std::vector<Fehlend> fehlt;
+    std::vector<Ref> bundled;
+    std::vector<MissingItem> missing;
 
     /// Die Zugehoerige einer Art mit diesem Namen; nullptr = keine.
-    [[nodiscard]] const Zugehoerige* finde(Art art, const QString& name) const;
+    [[nodiscard]] const Dependency* find(Art art, const QString& name) const;
 };
 
 /// Sammelt, was `datei` nennt, ueber alle Stufen. Jede Datei kommt einmal vor,
 /// auch wenn sie mehrfach genannt wird.
-[[nodiscard]] Fund sammle(const QString& datei);
+[[nodiscard]] FoundItem collect(const QString& file);
 
 /// Was eine Nennung beim Leser ist.
-enum class Befund : int
+enum class Finding : int
 {
-    Nichts,        ///< leer oder ein gerechneter Ton
-    Mitgeliefert,  ///< und da
-    Datei,         ///< eigen oder an freiem Ort, und da
-    Fehlt,
+    Nothing,        ///< leer oder ein gerechneter Ton
+    Bundled,  ///< und da
+    File,         ///< eigen oder an freiem Ort, und da
+    Missing,
 };
 /// Loest eine Nennung einer Art auf, wie der Sammler (ein relativer Pfad ab
 /// `basis`); bei `Befund::Datei` steht in `datei` der Pfad.
-[[nodiscard]] Befund befundDerNennung(Art art, const QString& nennung, const QString& basis, QString* datei = nullptr);
+[[nodiscard]] Finding findingOfRef(Art art, const QString& ref, const QString& basis, QString* file = nullptr);
 /// Die Datei, auf die eine Nennung zeigt. Leer = Mitgeliefertes, nichts oder fehlt.
-[[nodiscard]] QString dateiDerNennung(Art art, const QString& nennung, const QString& basis);
+[[nodiscard]] QString fileOfRef(Art art, const QString& ref, const QString& basis);
 /// Ein Schluessel, der eine Datei einmal zaehlt, auch unter zwei Schreibweisen.
-[[nodiscard]] QString dateiSchluessel(const QString& datei);
+[[nodiscard]] QString fileKey(const QString& file);
 
 }  // namespace lumi::paket

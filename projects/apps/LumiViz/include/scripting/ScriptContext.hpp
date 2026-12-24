@@ -175,7 +175,7 @@ public:
     [[nodiscard]] double nextMilkRand(double x) { return m_nseel.rand(x); }
 
     /// @brief Zuege des MilkDrop-Stroms seit Preset-Start (Stromabgleich S80)
-    [[nodiscard]] std::uint64_t milkRandZuege() const { return m_nseel.zuege(); }
+    [[nodiscard]] std::uint64_t milkRandDraws() const { return m_nseel.draws(); }
 
     void reset()
     {
@@ -185,13 +185,13 @@ public:
         m_qFrame.fill(0.0);
         m_gmegabuf.clear();
         resetRandom();
-        m_nseel.zuruecksetzen();
+        m_nseel.reset();
     }
 
 private:
     std::uint32_t m_randState = 1u;
     bool m_milkdropRand = false;
-    NseelZufall m_nseel;
+    NseelRandom m_nseel;
     std::array<double, kRegCount> m_regs{};
     std::array<double, kQCount> m_q{};
     std::array<double, kQCount> m_qInit{};

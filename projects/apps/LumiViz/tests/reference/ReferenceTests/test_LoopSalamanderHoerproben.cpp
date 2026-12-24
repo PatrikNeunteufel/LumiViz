@@ -355,8 +355,8 @@ TEST_CASE("Loop Salamander 31d-5 Hoerproben (LUMIVIZ_31D_WAV)")
         const double leiser = unterSpitze({&sal, &v, &n});
         const std::string datei = (nr < 10 ? "0" : "") + std::to_string(nr) + "_" + t.name + "_" + t.staerke + ".wav";
         const std::vector<float> f = folge({sal, v, n});
-        REQUIRE(lumi::audio::schreibeWav(QString::fromStdU16String((ziel / datei).u16string()), f, kRate, lumi::audio::WavDepth::Float32)
-                    .geschrieben);
+        REQUIRE(lumi::audio::writeWav(QString::fromStdU16String((ziel / datei).u16string()), f, kRate, lumi::audio::WavDepth::Float32)
+                    .written);
         liste << datei << ": " << t.name << ' ' << t.staerke << " (Stufe " << t.stufe << " dB; Salamander v" << ebene
               << ", Abstand zu v16 wie die Stufe zu 0 dB auf " << bester << " dB), je " << haltenS << " s; Verstaerkung Salamander "
               << gs << " dB, vor " << gv << " dB, nach " << gn << " dB" << (leiser > 0.0 ? "; alle drei gemeinsam " : "")
@@ -381,10 +381,10 @@ TEST_CASE("Loop Salamander 31d-5 Hoerproben (LUMIVIZ_31D_WAV)")
         salPaare.push_back(folge({a, b}));
         liste << " v" << e << "/v" << e + 1;
     }
-    REQUIRE(lumi::audio::schreibeWav(QString::fromStdU16String(
+    REQUIRE(lumi::audio::writeWav(QString::fromStdU16String(
                                          (ziel / ((nr < 10 ? "0" : "") + std::to_string(nr) + "_c4_stufen_salamander.wav")).u16string()),
                                      folge(salPaare), kRate, lumi::audio::WavDepth::Float32)
-                .geschrieben);
+                .written);
     ++nr;
     std::vector<std::vector<float>> modellPaare;
     liste << "\n" << (nr < 10 ? "0" : "") << nr << "_c4_stufen_modell.wav: Modell nach 31d, Stufe −12 dB gegen −12 + d, je Paar gleich laut:";
@@ -398,10 +398,10 @@ TEST_CASE("Loop Salamander 31d-5 Hoerproben (LUMIVIZ_31D_WAV)")
         modellPaare.push_back(folge({a, b}));
         liste << " d = " << d << " dB";
     }
-    REQUIRE(lumi::audio::schreibeWav(QString::fromStdU16String(
+    REQUIRE(lumi::audio::writeWav(QString::fromStdU16String(
                                          (ziel / ((nr < 10 ? "0" : "") + std::to_string(nr) + "_c4_stufen_modell.wav")).u16string()),
                                      folge(modellPaare), kRate, lumi::audio::WavDepth::Float32)
-                .geschrieben);
+                .written);
     liste << "\n\nFrage zum Stufenschritt (UF4 a, HT6 a): bei welchem Abstand unterscheidet man die Klangfarbe nicht mehr?\n";
     std::ofstream(ziel / "liste.txt", std::ios::binary) << liste.str();
     MESSAGE(liste.str());
@@ -504,9 +504,9 @@ TEST_CASE("Loop Salamander 31d-8 Hoerproben u, gamma, delta (LUMIVIZ_31D8_WAV)")
         const char* groesse = p.groesse == Groesse::Stoss ? "u" : p.groesse == Groesse::Winkel ? "gamma" : "delta";
         const char* einheit = p.groesse == Groesse::Stoss ? "" : p.groesse == Groesse::Winkel ? " Grad" : " Cent";
         const std::string datei = nummer(nr) + "_" + groesse + "_" + p.name + "_" + p.staerke + ".wav";
-        REQUIRE(lumi::audio::schreibeWav(QString::fromStdU16String((ziel / datei).u16string()), folge(teile), kRate,
+        REQUIRE(lumi::audio::writeWav(QString::fromStdU16String((ziel / datei).u16string()), folge(teile), kRate,
                                          lumi::audio::WavDepth::Float32)
-                    .geschrieben);
+                    .written);
         liste << datei << ": " << groesse << " an " << p.name << " (MIDI " << p.midi << ") " << p.staerke << " (Stufe " << p.stufe
               << " dB; Salamander v" << ebene << ", auf " << abstand << " dB), je " << haltenS << " s; Modell mit " << groesse << " =";
         for (const double w : p.werte) liste << ' ' << std::setprecision(2) << w << einheit;
@@ -557,9 +557,9 @@ TEST_CASE("Loop Salamander HU1 Diagnose (LUMIVIZ_HU1_WAV)")
         return w != nullptr && w->highDecay.count > 0 ? w->highDecay.value : sonst;
     };
     const auto schreibe = [&](const std::string& name, std::span<const float> stereo) {
-        REQUIRE(lumi::audio::schreibeWav(QString::fromStdU16String((ziel / name).u16string()), stereo, kRate,
+        REQUIRE(lumi::audio::writeWav(QString::fromStdU16String((ziel / name).u16string()), stereo, kRate,
                                          lumi::audio::WavDepth::Float32)
-                    .geschrieben);
+                    .written);
     };
     const lumi::core_models::hammer::HammerString vorgabe = lumi::core_models::hammer::defaultHammerString();
     constexpr int kStufe = -12;
@@ -778,9 +778,9 @@ TEST_CASE("Loop Salamander PV1 Hoerproben Vorgabe und Suche (LUMIVIZ_PV1_WAV)")
             const double gx = richte(ts, frames);
             const double leiser = unterSpitze({&sal, &tv, &ts});
             const std::string datei = nummer(nr) + "_" + t.name + "_" + e.staerke + ".wav";
-            REQUIRE(lumi::audio::schreibeWav(QString::fromStdU16String((ziel / datei).u16string()), folge({sal, tv, ts}), kRate,
+            REQUIRE(lumi::audio::writeWav(QString::fromStdU16String((ziel / datei).u16string()), folge({sal, tv, ts}), kRate,
                                              lumi::audio::WavDepth::Float32)
-                        .geschrieben);
+                        .written);
             liste << datei << ": " << t.name << ' ' << e.staerke << " (Salamander v" << e.ebene << ", Stufe " << stufe << " dB), je "
                   << zahl(haltenS, 1) << " s; u an der Stufe Vorgabe " << zahl(stossBei(vorgabeSaite, t.midi, stufe), 3) << ", Suche "
                   << zahl(stossBei(sucheSaite, t.midi, stufe), 3) << "; Verstaerkung " << zahl(gs, 1) << " / " << zahl(gv, 1) << " / "
@@ -790,9 +790,9 @@ TEST_CASE("Loop Salamander PV1 Hoerproben Vorgabe und Suche (LUMIVIZ_PV1_WAV)")
             for (int f = 0; f < 3; ++f)
             {
                 const std::string einzeln = "einzeln/" + stamm + "_" + fassungen[f] + ".wav";
-                REQUIRE(lumi::audio::schreibeWav(QString::fromStdU16String((ziel / einzeln).u16string()), *teile[f], kRate,
+                REQUIRE(lumi::audio::writeWav(QString::fromStdU16String((ziel / einzeln).u16string()), *teile[f], kRate,
                                                  lumi::audio::WavDepth::Float32)
-                            .geschrieben);
+                            .written);
                 klaenge.append(QJsonObject{{QStringLiteral("id"), QString::fromStdString(stamm + "_" + fassungen[f])},
                                            {QStringLiteral("datei"), QString::fromStdString(einzeln)},
                                            {QStringLiteral("taste"), t.midi},
@@ -877,7 +877,7 @@ TEST_CASE("Loop Salamander 31i Spruenge von Taste zu Taste (LUMIVIZ_31I_SPRUENGE
         if (klangOrdner.isEmpty()) return;
         ton.resize(std::min<std::size_t>(ton.size(), 6 * kRate));
         const QString pfad = QDir(klangOrdner).filePath((i < n ? QStringLiteral("heute_%1.wav") : QStringLiteral("suche_%1.wav")).arg(midi));
-        if (lumi::audio::schreibeWav(pfad, ton, kRate, lumi::audio::WavDepth::Float32).geschrieben) ++geschrieben;
+        if (lumi::audio::writeWav(pfad, ton, kRate, lumi::audio::WavDepth::Float32).written) ++geschrieben;
     });
     CHECK(geschrieben == (klangOrdner.isEmpty() ? 0 : static_cast<int>(2 * n)));
     std::ofstream aus(std::filesystem::path(zielDatei.toStdU16String()), std::ios::binary);

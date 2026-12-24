@@ -175,7 +175,7 @@ MuteSchalter* MuteSchalter::vorhanden()
 void MuteSchalter::setPlayer(IAudioPlayer* player)
 {
     m_player = player;
-    if (m_player != nullptr) m_player->setPegel(static_cast<float>(faktor()));
+    if (m_player != nullptr) m_player->setLevel(static_cast<float>(faktor()));
 }
 
 std::int64_t MuteSchalter::jetzt() const
@@ -218,7 +218,7 @@ double MuteSchalter::faktorFuerVisuals() const
 void MuteSchalter::takt()
 {
     const std::int64_t zeit = jetzt();
-    if (m_player != nullptr) m_player->setPegel(static_cast<float>(m_verlauf.faktorBei(zeit)));
+    if (m_player != nullptr) m_player->setLevel(static_cast<float>(m_verlauf.faktorBei(zeit)));
     if (!m_verlauf.blendet(zeit)) m_takt->stop();
 }
 
@@ -252,7 +252,7 @@ void sammle(const QString& ordner, bool mitgeliefert, std::vector<Eintrag>& aus)
 /// Neben der Exe oder im Projektordner (core/Mitgeliefert.hpp, S114).
 QString sucheAsset()
 {
-    return lumi::core::mitgeliefert::ordner(kUnterordner);
+    return lumi::core::bundled::folder(kUnterordner);
 }
 
 }  // namespace

@@ -312,7 +312,7 @@ bool speichereKit(const QString& pfad, const DrumKit& kit)
 
 QString mitgelieferterKitOrdner()
 {
-    const QString loop = lumi::core::mitgeliefert::ordner(QStringLiteral("loop"));
+    const QString loop = lumi::core::bundled::folder(QStringLiteral("loop"));
     if (loop.isEmpty()) return {};
     const QString ordner = loop + QStringLiteral("/kits");
     return QFileInfo(ordner).isDir() ? ordner : QString();
@@ -575,7 +575,7 @@ void setzeMitgelieferteLoopsFuerTests(std::optional<QStringList> dateien)
 QStringList mitgelieferteLoopDateien()
 {
     if (const auto& imTest = mitgelieferteLoopsImTest()) return *imTest;
-    const QString ordner = lumi::core::mitgeliefert::ordner(QStringLiteral("loop"));
+    const QString ordner = lumi::core::bundled::folder(QStringLiteral("loop"));
     if (ordner.isEmpty()) return {};
     QStringList dateien;
     QDirIterator suche(ordner, {QStringLiteral("*.lvloop")}, QDir::Files, QDirIterator::Subdirectories);

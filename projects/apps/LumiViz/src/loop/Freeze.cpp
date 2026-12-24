@@ -137,8 +137,8 @@ public:
             if (istKernSchicht(schicht) && !schicht.koerper.isEmpty()) schicht.koerper = verweis(schicht.koerper, bodenDatei(schicht.koerper));
             if (schicht.schwingung == Schwingung::Form)
             {
-                shape::Zeichnung zeichnung;
-                schicht.form = shape::holeZeichnung(schicht.form, zeichnung)
+                shape::Drawing zeichnung;
+                schicht.form = shape::getDrawing(schicht.form, zeichnung)
                                    ? QStringLiteral("shape:") +
                                          QString::fromLatin1(QCryptographicHash::hash(
                                                                  QJsonDocument(shape::alsJson(zeichnung)).toJson(QJsonDocument::Compact),
@@ -397,7 +397,7 @@ bool legeFrozen(const QByteArray& abdruck, const std::vector<float>& stereo, int
 {
     const QString datei = frozenDatei(abdruck);
     if (datei.isEmpty() || !QDir().mkpath(QFileInfo(datei).absolutePath())) return false;
-    if (!audio::schreibeWav(datei, stereo, rate, audio::WavDepth::Float32).geschrieben) return false;
+    if (!audio::writeWav(datei, stereo, rate, audio::WavDepth::Float32).written) return false;
     {
         const std::lock_guard<std::mutex> halt(unlesbarSperre());
         unlesbar().erase(abdruck);
@@ -418,7 +418,7 @@ FrozenAblage legeFrozenDaten(const QByteArray& abdruck, const QByteArray& wav, i
         QFile schreiben(teil);
         if (!schreiben.open(QIODevice::WriteOnly) || schreiben.write(wav) != wav.size()) return FrozenAblage::Ungueltig;
     }
-    const std::optional<audio::WavContent> inhalt = audio::liesWav(teil);
+    const std::optional<audio::WavContent> inhalt = audio::readWav(teil);
     if (!inhalt || inhalt->rate != rate || inhalt->stereo.empty())
     {
         (void)QFile::remove(teil);
@@ -448,7 +448,7 @@ std::optional<std::vector<float>> holeFrozen(const QByteArray& abdruck, int rate
 {
     const QString datei = frozenDatei(abdruck);
     if (datei.isEmpty() || !QFileInfo(datei).isFile()) return std::nullopt;
-    std::optional<audio::WavContent> inhalt = audio::liesWav(datei);
+    std::optional<audio::WavContent> inhalt = audio::readWav(datei);
     if (!inhalt || inhalt->rate != rate) return std::nullopt;
     // gerade gespielt: die Aenderungszeit ist der letzte Gebrauch
     QFile zeit(datei);

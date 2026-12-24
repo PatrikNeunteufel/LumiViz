@@ -333,7 +333,7 @@ void LyricsSyncPanel::fuelleZeilenMenue(QMenu& menu, int reihe)
 {
     const int anzahl = static_cast<int>(m_text.zeilen.size());
     const bool fremd = !m_track.filePath.isEmpty() &&
-                       lumi::audio::laufenderTitel().filePath != m_track.filePath;
+                       lumi::audio::runningTitle().filePath != m_track.filePath;
     if (reihe >= 0 && reihe < anzahl)
     {
         const ly::Zeile& z = m_text.zeilen[static_cast<std::size_t>(reihe)];
@@ -465,7 +465,7 @@ void LyricsSyncPanel::fuelleWortMenue(QMenu& menu, int wort)
     const std::vector<ly::Wort> worte = worteVon(z);
     if (wort < 0 || wort >= static_cast<int>(worte.size())) return;
     const bool hatZeit = worte[static_cast<std::size_t>(wort)].zeitMs >= 0;
-    const bool fremd = lumi::audio::laufenderTitel().filePath != m_track.filePath;
+    const bool fremd = lumi::audio::runningTitle().filePath != m_track.filePath;
 
     if (hatZeit && !fremd)
     {
@@ -528,7 +528,7 @@ void LyricsSyncPanel::setzeStand(const Stand& s)
     zeigeStand();
     // im Bild: der zurueckgenommene Stand — ohne jede Zeit wieder der Text,
     // wie er geladen wurde (vorschau() liesse sonst die letzte Zeit stehen)
-    if (lumi::audio::laufenderTitel().filePath != m_track.filePath) return;
+    if (lumi::audio::runningTitle().filePath != m_track.filePath) return;
     const ly::Songtext jetzt = alsSongtext();
     MultiEffectVisualizer::setSongtext(jetzt.leer() ? m_geladen : jetzt);
 }
@@ -557,10 +557,10 @@ void LyricsSyncPanel::setzeTitelVersatz(int ms)
 {
     if (m_track.filePath.isEmpty()) return;
     m_titelVersatzMs = ms;
-    lumi::audio::setzeSongtextTitelVersatz(
-        m_track, ms, m_ordner.isEmpty() ? lumi::audio::songtextOrdner() : m_ordner);
+    lumi::audio::setLyricsTitleOffset(
+        m_track, ms, m_ordner.isEmpty() ? lumi::audio::lyricsFolder() : m_ordner);
     // sofort im Bild — aber nur, wenn dieser Titel auch der laufende ist
-    if (lumi::audio::laufenderTitel().filePath == m_track.filePath)
+    if (lumi::audio::runningTitle().filePath == m_track.filePath)
         MultiEffectVisualizer::setSongtextTitelVersatz(ms);
     zeigeTitelVersatz();
     zeigeStand();  // die Striche in der Wellenform wandern mit
@@ -945,8 +945,8 @@ void LyricsSyncPanel::lade(const TrackInfo& track, const ly::Songtext& text)
     m_geaendert = false;
     m_laufend = -1;
     // S88: der Versatz, der nur fuer diesen Titel gilt (offsets.json)
-    m_titelVersatzMs = lumi::audio::songtextTitelVersatzMs(
-        track, m_ordner.isEmpty() ? lumi::audio::songtextOrdner() : m_ordner);
+    m_titelVersatzMs = lumi::audio::lyricsTitleOffsetMs(
+        track, m_ordner.isEmpty() ? lumi::audio::lyricsFolder() : m_ordner);
     zeigeTitelVersatz();
     fuelleListe();
     if (m_liste->rowCount() > 0) m_liste->selectRow(0);
@@ -1046,7 +1046,7 @@ int LyricsSyncPanel::offeneZeilen() const
 void LyricsSyncPanel::zeigeStand()
 {
     const bool titel = !m_track.filePath.isEmpty();
-    const bool fremd = titel && lumi::audio::laufenderTitel().filePath != m_track.filePath;
+    const bool fremd = titel && lumi::audio::runningTitle().filePath != m_track.filePath;
     m_kopf->setText(!titel ? tr("No track loaded.")
                     : m_track.artist.isEmpty()
                           ? m_track.title
@@ -1368,7 +1368,7 @@ ly::Songtext LyricsSyncPanel::alsSongtext() const
 void LyricsSyncPanel::vorschau()
 {
     // sofort im Bild: was man klopft, sieht man — gespeichert ist es damit nicht
-    if (lumi::audio::laufenderTitel().filePath != m_track.filePath) return;
+    if (lumi::audio::runningTitle().filePath != m_track.filePath) return;
     const ly::Songtext s = alsSongtext();
     if (s.leer()) return;  // noch keine Zeit: der unsynchrone Block bleibt stehen
     MultiEffectVisualizer::setSongtext(s);
@@ -1385,8 +1385,8 @@ QString LyricsSyncPanel::zielPfad() const
                QStringLiteral(".lrc");
     }
     // eingebettet / ohne Datei: wie ein geholter Text
-    return lumi::audio::songtextZiel(m_track, true, lumi::audio::songtextAblage(),
-                                     m_ordner.isEmpty() ? lumi::audio::songtextOrdner()
+    return lumi::audio::lyricsTarget(m_track, true, lumi::audio::lyricsStore(),
+                                     m_ordner.isEmpty() ? lumi::audio::lyricsFolder()
                                                         : m_ordner);
 }
 
@@ -1397,7 +1397,7 @@ bool LyricsSyncPanel::speichere()
     ly::Songtext s = alsSongtext();
     if (ziel.isEmpty() || s.leer()) return false;
     if (m_track.durationMs > 0) s.laengeMs = m_track.durationMs;  // fuer welche Fassung
-    if (!lumi::audio::speichereSongtext(s, ziel))
+    if (!lumi::audio::saveLyrics(s, ziel))
     {
         m_stand->setText(tr("Could not write %1").arg(QFileInfo(ziel).fileName()));
         return false;
@@ -1411,7 +1411,7 @@ bool LyricsSyncPanel::speichere()
     m_vor.clear();
     m_geaendert = false;
     fuelleListe();
-    if (lumi::audio::laufenderTitel().filePath == m_track.filePath)
+    if (lumi::audio::runningTitle().filePath == m_track.filePath)
         MultiEffectVisualizer::setSongtext(s);
     zeigeStand();
     m_stand->setText(tr("Saved: %1").arg(QFileInfo(ziel).fileName()));
@@ -1424,7 +1424,7 @@ void LyricsSyncPanel::zeigePosition()
     uebernimmLaufenden(false);
     // Spielzeit und Wellenform laufen immer mit dem Player
     const std::int64_t pos = MultiEffectVisualizer::playPositionMs();
-    const TrackInfo laufend = lumi::audio::laufenderTitel();
+    const TrackInfo laufend = lumi::audio::runningTitle();
     const QString zeit =
         laufend.filePath.isEmpty() ? QStringLiteral("—") : spielzeitText(pos, laufend.durationMs);
     if (m_zeit->text() != zeit) m_zeit->setText(zeit);
@@ -1471,7 +1471,7 @@ void LyricsSyncPanel::zeigePosition()
 
 void LyricsSyncPanel::uebernimmLaufenden(bool erzwungen)
 {
-    const TrackInfo titel = lumi::audio::laufenderTitel();
+    const TrackInfo titel = lumi::audio::runningTitle();
     const ly::Songtext text = MultiEffectVisualizer::songtext();
     if (!erzwungen)
     {

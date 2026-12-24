@@ -240,21 +240,21 @@ int LuaScriptEngine::lMbWrite(lua_State* L)
 int LuaScriptEngine::lMemset(lua_State* L)
 {
     auto* self = static_cast<LuaScriptEngine*>(lua_touserdata(L, lua_upvalueindex(1)));
-    const double zielRoh = luaL_checknumber(L, 1);
-    const double wert = luaL_checknumber(L, 2);
-    auto ziel = static_cast<std::int64_t>(std::floor(zielRoh + 0.0001));
-    auto laenge = static_cast<std::int64_t>(std::floor(luaL_checknumber(L, 3) + 0.0001));
-    if (ziel < 0)
+    const double rawTarget = luaL_checknumber(L, 1);
+    const double value = luaL_checknumber(L, 2);
+    auto target = static_cast<std::int64_t>(std::floor(rawTarget + 0.0001));
+    auto length = static_cast<std::int64_t>(std::floor(luaL_checknumber(L, 3) + 0.0001));
+    if (target < 0)
     {
-        laenge += ziel;
-        ziel = 0;
+        length += target;
+        target = 0;
     }
-    if (ziel + laenge > kBufCapacity) laenge = kBufCapacity - ziel;
-    for (std::int64_t k = 0; k < laenge && ziel < kBufCapacity; ++k, ++ziel)
+    if (target + length > kBufCapacity) length = kBufCapacity - target;
+    for (std::int64_t k = 0; k < length && target < kBufCapacity; ++k, ++target)
     {
-        self->m_megabuf[ziel] = wert;
+        self->m_megabuf[target] = value;
     }
-    lua_pushnumber(L, zielRoh);
+    lua_pushnumber(L, rawTarget);
     return 1;
 }
 
@@ -266,37 +266,37 @@ int LuaScriptEngine::lMemset(lua_State* L)
 int LuaScriptEngine::lMemcpy(lua_State* L)
 {
     auto* self = static_cast<LuaScriptEngine*>(lua_touserdata(L, lua_upvalueindex(1)));
-    const double zielRoh = luaL_checknumber(L, 1);
-    auto ziel = static_cast<std::int64_t>(std::floor(zielRoh + 0.0001));
-    auto quelle = static_cast<std::int64_t>(std::floor(luaL_checknumber(L, 2) + 0.0001));
-    auto laenge = static_cast<std::int64_t>(std::floor(luaL_checknumber(L, 3) + 0.0001));
-    if (quelle < 0)
+    const double rawTarget = luaL_checknumber(L, 1);
+    auto target = static_cast<std::int64_t>(std::floor(rawTarget + 0.0001));
+    auto source = static_cast<std::int64_t>(std::floor(luaL_checknumber(L, 2) + 0.0001));
+    auto length = static_cast<std::int64_t>(std::floor(luaL_checknumber(L, 3) + 0.0001));
+    if (source < 0)
     {
-        laenge += quelle;
-        ziel -= quelle;
-        quelle = 0;
+        length += source;
+        target -= source;
+        source = 0;
     }
-    if (ziel < 0)
+    if (target < 0)
     {
-        laenge += ziel;
-        quelle -= ziel;
-        ziel = 0;
+        length += target;
+        source -= target;
+        target = 0;
     }
-    laenge = std::min({laenge, kBufCapacity - ziel, kBufCapacity - quelle});
-    if (laenge > 0)
+    length = std::min({length, kBufCapacity - target, kBufCapacity - source});
+    if (length > 0)
     {
-        std::vector<double> zwischen(static_cast<std::size_t>(laenge), 0.0);
-        for (std::int64_t k = 0; k < laenge; ++k)
+        std::vector<double> buffer(static_cast<std::size_t>(length), 0.0);
+        for (std::int64_t k = 0; k < length; ++k)
         {
-            const auto it = self->m_megabuf.find(quelle + k);
-            if (it != self->m_megabuf.end()) zwischen[static_cast<std::size_t>(k)] = it->second;
+            const auto it = self->m_megabuf.find(source + k);
+            if (it != self->m_megabuf.end()) buffer[static_cast<std::size_t>(k)] = it->second;
         }
-        for (std::int64_t k = 0; k < laenge; ++k)
+        for (std::int64_t k = 0; k < length; ++k)
         {
-            self->m_megabuf[ziel + k] = zwischen[static_cast<std::size_t>(k)];
+            self->m_megabuf[target + k] = buffer[static_cast<std::size_t>(k)];
         }
     }
-    lua_pushnumber(L, zielRoh);
+    lua_pushnumber(L, rawTarget);
     return 1;
 }
 

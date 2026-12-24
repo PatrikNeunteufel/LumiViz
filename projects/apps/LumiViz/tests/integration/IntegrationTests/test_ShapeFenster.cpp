@@ -71,12 +71,12 @@ struct EigeneOrdner
     EigeneOrdner()
     {
         REQUIRE(tmp.isValid());
-        shape::setzeEigenenKonturOrdnerFuerTests(QDir(tmp.path()).filePath(QStringLiteral("contours")));
+        shape::setOwnContourFolderForTests(QDir(tmp.path()).filePath(QStringLiteral("contours")));
         setzeEigenenInstrumentOrdnerFuerTests(QDir(tmp.path()).filePath(QStringLiteral("instruments")));
     }
     ~EigeneOrdner()
     {
-        shape::setzeEigenenKonturOrdnerFuerTests(QString());
+        shape::setOwnContourFolderForTests(QString());
         setzeEigenenInstrumentOrdnerFuerTests(QString());
     }
 };
@@ -132,15 +132,15 @@ TEST_CASE("Shape Fenster: zeichnen mit Pen — Klicks, frei Hand, Doppelklick, E
     // --- drei Klicks und ein Klick auf den ersten Punkt: ein Dreieck
     klick(*flaeche, QPointF(100.0, 100.0));
     klick(*flaeche, QPointF(300.0, 100.0));
-    CHECK(shape::ankerpunkte(flaeche->angefangen()).size() == 2);
+    CHECK(shape::anchorPoints(flaeche->angefangen()).size() == 2);
     CHECK(fenster.findChild<QLabel*>(QStringLiteral("shapeHint"))->text().contains(QStringLiteral("Enter to close")));
     klick(*flaeche, QPointF(200.0, 300.0));
     klick(*flaeche, QPointF(103.0, 102.0));  // innerhalb des Fangkreises um den ersten Punkt
     CHECK(flaeche->angefangen().isEmpty());
-    REQUIRE(fenster.zeichnung().konturen.size() == 1);
-    const shape::Kontur erste = fenster.zeichnung().konturen[0];
-    CHECK(erste.kennung == 1);
-    CHECK(shape::pfadAlsText(erste.pfad) == QStringLiteral("M 50 50 L 150 50 L 100 150 L 50 50 Z"));
+    REQUIRE(fenster.zeichnung().contours.size() == 1);
+    const shape::Contour erste = fenster.zeichnung().contours[0];
+    CHECK(erste.id == 1);
+    CHECK(shape::pathAsText(erste.path) == QStringLiteral("M 50 50 L 150 50 L 100 150 L 50 50 Z"));
     CHECK(fenster.aktuelle() == 1);
     CHECK(fenster.form() != nullptr);
     CHECK(fenster.anteil(1) == doctest::Approx(1.0));
@@ -164,17 +164,17 @@ TEST_CASE("Shape Fenster: zeichnen mit Pen — Klicks, frei Hand, Doppelklick, E
     maus(*flaeche, QEvent::MouseButtonPress, kreis.front(), Qt::LeftButton, Qt::LeftButton);
     for (std::size_t n = 1; n < kreis.size(); ++n) maus(*flaeche, QEvent::MouseMove, kreis[n], Qt::NoButton, Qt::LeftButton);
     maus(*flaeche, QEvent::MouseButtonRelease, kreis.back(), Qt::LeftButton, Qt::NoButton);
-    REQUIRE(fenster.zeichnung().konturen.size() == 2);
-    const shape::Kontur& rund = fenster.zeichnung().konturen[1];
-    CHECK(rund.kennung == 2);
-    const std::vector<QPointF> rundAnker = shape::ankerpunkte(rund.pfad);
+    REQUIRE(fenster.zeichnung().contours.size() == 2);
+    const shape::Contour& rund = fenster.zeichnung().contours[1];
+    CHECK(rund.id == 2);
+    const std::vector<QPointF> rundAnker = shape::anchorPoints(rund.path);
     INFO("Ankerpunkte im Kreis: " << rundAnker.size());
     CHECK(rundAnker.size() >= 6);
     CHECK(rundAnker.size() <= 40);
     for (const QPointF& a : rundAnker) CHECK(std::abs(QLineF(a, QPointF(100.0, 100.0)).length() - 60.0) < 1.5);
     CHECK(fenster.aktuelle() == 2);
     // beide spielen mit: zusammen der Umlauf ohne die zwei Spruenge, der Kreis ist laenger
-    CHECK(fenster.anteil(1) + fenster.anteil(2) == doctest::Approx(1.0 - 2.0 * shape::kSprungAnteil));
+    CHECK(fenster.anteil(1) + fenster.anteil(2) == doctest::Approx(1.0 - 2.0 * shape::kJumpShare));
     CHECK(fenster.anteil(2) > fenster.anteil(1));
     CHECK(fenster.verlauf()->grenzen().size() == 1);
 
@@ -185,14 +185,14 @@ TEST_CASE("Shape Fenster: zeichnen mit Pen — Klicks, frei Hand, Doppelklick, E
     maus(*flaeche, QEvent::MouseButtonRelease, QPointF(60.0, 80.0), Qt::LeftButton, Qt::NoButton);
     maus(*flaeche, QEvent::MouseButtonDblClick, QPointF(60.0, 80.0), Qt::LeftButton, Qt::LeftButton);
     maus(*flaeche, QEvent::MouseButtonRelease, QPointF(60.0, 80.0), Qt::LeftButton, Qt::NoButton);
-    REQUIRE(fenster.zeichnung().konturen.size() == 3);
-    CHECK(shape::ankerpunkte(fenster.zeichnung().konturen[2].pfad).size() == 3);
+    REQUIRE(fenster.zeichnung().contours.size() == 3);
+    CHECK(shape::anchorPoints(fenster.zeichnung().contours[2].path).size() == 3);
 
     // --- Enter schliesst, aber nicht aus zwei Punkten; Esc verwirft
     klick(*flaeche, QPointF(350.0, 350.0));
     klick(*flaeche, QPointF(380.0, 350.0));
     taste(*flaeche, Qt::Key_Return);
-    CHECK(fenster.zeichnung().konturen.size() == 3);
+    CHECK(fenster.zeichnung().contours.size() == 3);
     CHECK_FALSE(flaeche->angefangen().isEmpty());
     taste(*flaeche, Qt::Key_Escape);
     CHECK(flaeche->angefangen().isEmpty());
@@ -200,7 +200,7 @@ TEST_CASE("Shape Fenster: zeichnen mit Pen — Klicks, frei Hand, Doppelklick, E
     klick(*flaeche, QPointF(380.0, 350.0));
     klick(*flaeche, QPointF(365.0, 380.0));
     taste(*flaeche, Qt::Key_Enter);
-    CHECK(fenster.zeichnung().konturen.size() == 4);
+    CHECK(fenster.zeichnung().contours.size() == 4);
     // ein Eckpunkt und ein Zug frei Hand in einer Kontur
     klick(*flaeche, QPointF(20.0, 380.0));
     std::vector<QPointF> bogen;
@@ -210,16 +210,16 @@ TEST_CASE("Shape Fenster: zeichnen mit Pen — Klicks, frei Hand, Doppelklick, E
     maus(*flaeche, QEvent::MouseButtonRelease, bogen.back(), Qt::LeftButton, Qt::NoButton);
     CHECK_FALSE(flaeche->angefangen().isEmpty());
     taste(*flaeche, Qt::Key_Return);
-    REQUIRE(fenster.zeichnung().konturen.size() == 5);
-    const QPainterPath& gemischt = fenster.zeichnung().konturen[4].pfad;
+    REQUIRE(fenster.zeichnung().contours.size() == 5);
+    const QPainterPath& gemischt = fenster.zeichnung().contours[4].path;
     CHECK(gemischt.elementAt(1).type == QPainterPath::LineToElement);
     CHECK(gemischt.elementAt(2).type == QPainterPath::CurveToElement);
 
     // --- Undo nimmt Schritt fuer Schritt zurueck, Redo bringt es wieder
     CHECK(fenster.rueckgaengig());
-    CHECK(fenster.zeichnung().konturen.size() == 4);
+    CHECK(fenster.zeichnung().contours.size() == 4);
     CHECK(fenster.wiederherstellen());
-    CHECK(fenster.zeichnung().konturen.size() == 5);
+    CHECK(fenster.zeichnung().contours.size() == 5);
     CHECK_FALSE(fenster.wiederherstellen());
 
     // wer Pen mit etwas Angefangenem verlaesst: was sich schliessen laesst, bleibt
@@ -227,11 +227,11 @@ TEST_CASE("Shape Fenster: zeichnen mit Pen — Klicks, frei Hand, Doppelklick, E
     klick(*flaeche, QPointF(330.0, 20.0));
     klick(*flaeche, QPointF(315.0, 50.0));
     fenster.setzeWerkzeug(FormFlaeche::Werkzeug::Schieben);
-    CHECK(fenster.zeichnung().konturen.size() == 6);
+    CHECK(fenster.zeichnung().contours.size() == 6);
     fenster.setzeWerkzeug(FormFlaeche::Werkzeug::Stift);
     klick(*flaeche, QPointF(300.0, 20.0));
     fenster.setzeWerkzeug(FormFlaeche::Werkzeug::Schieben);  // ein Punkt allein: verworfen
-    CHECK(fenster.zeichnung().konturen.size() == 6);
+    CHECK(fenster.zeichnung().contours.size() == 6);
     CHECK(flaeche->angefangen().isEmpty());
 }
 
@@ -253,7 +253,7 @@ TEST_CASE("Shape Fenster: die Liste Contours, Move point, Save as... und Save, U
 
     // --- der Haken: eine Kontur ohne ihn spielt nicht mit
     liste->topLevelItem(0)->setCheckState(0, Qt::Unchecked);
-    CHECK_FALSE(fenster.zeichnung().konturen[0].gewaehlt);
+    CHECK_FALSE(fenster.zeichnung().contours[0].selected);
     CHECK(fenster.anteil(a) == doctest::Approx(-1.0));
     CHECK(fenster.anteil(b) == doctest::Approx(1.0));
     CHECK(liste->topLevelItem(0)->text(1) == QString::fromUtf8("–"));
@@ -262,7 +262,7 @@ TEST_CASE("Shape Fenster: die Liste Contours, Move point, Save as... und Save, U
 
     // --- Rename, ↑ und ↓, Remove
     fenster.benenne(b, QStringLiteral("  Right  "));
-    CHECK(fenster.zeichnung().konturen[1].name == QStringLiteral("Right"));
+    CHECK(fenster.zeichnung().contours[1].name == QStringLiteral("Right"));
     CHECK(liste->topLevelItem(1)->text(0) == QStringLiteral("2 Right"));
     fenster.waehle(b);
     auto* hinauf = fenster.findChild<QPushButton*>(QStringLiteral("shapeUp"));
@@ -270,18 +270,18 @@ TEST_CASE("Shape Fenster: die Liste Contours, Move point, Save as... und Save, U
     CHECK(hinauf->isEnabled());
     CHECK_FALSE(hinunter->isEnabled());
     hinauf->click();
-    CHECK(fenster.zeichnung().konturen[0].kennung == b);
+    CHECK(fenster.zeichnung().contours[0].id == b);
     CHECK(liste->topLevelItem(0)->text(0) == QStringLiteral("1 Right"));
     CHECK(fenster.aktuelle() == b);
     CHECK_FALSE(fenster.schiebe(b, -1));
     CHECK(fenster.schiebe(b, +1));
-    CHECK(fenster.zeichnung().konturen[1].kennung == b);
+    CHECK(fenster.zeichnung().contours[1].id == b);
     const int c = fenster.fuegeKonturHinzu(dreieck(-40.0));
     CHECK(c == 3);
     CHECK(fenster.entferne(c));
     CHECK_FALSE(fenster.entferne(c));
-    CHECK(fenster.zeichnung().konturen.size() == 2);
-    CHECK(fenster.zeichnung().naechsteKennung == 4);  // eine geloeschte Kennung kommt nicht wieder
+    CHECK(fenster.zeichnung().contours.size() == 2);
+    CHECK(fenster.zeichnung().nextId == 4);  // eine geloeschte Kennung kommt nicht wieder
 
     // --- Move point: mit der Maus ein Punkt — ein Schritt fuer Undo, gerechnet beim Loslassen
     fenster.setzeWerkzeug(FormFlaeche::Werkzeug::Schieben);
@@ -293,15 +293,15 @@ TEST_CASE("Shape Fenster: die Liste Contours, Move point, Save as... und Save, U
     maus(*flaeche, QEvent::MouseMove, spitze + QPointF(0.0, 40.0), Qt::NoButton, Qt::LeftButton);
     CHECK(fenster.verlauf()->links() == vorher);  // waehrend des Ziehens wird nicht gerechnet
     maus(*flaeche, QEvent::MouseButtonRelease, spitze + QPointF(0.0, 40.0), Qt::LeftButton, Qt::NoButton);
-    const shape::Kontur* links = fenster.zeichnung().finde(a);
+    const shape::Contour* links = fenster.zeichnung().find(a);
     REQUIRE(links != nullptr);
-    CHECK(shape::ankerpunkte(links->pfad)[2] == QPointF(100.0, 170.0));
+    CHECK(shape::anchorPoints(links->path)[2] == QPointF(100.0, 170.0));
     CHECK(fenster.verlauf()->links() != vorher);
     CHECK(fenster.rueckgaengig());
-    CHECK(shape::ankerpunkte(fenster.zeichnung().finde(a)->pfad)[2] == QPointF(100.0, 150.0));
+    CHECK(shape::anchorPoints(fenster.zeichnung().find(a)->path)[2] == QPointF(100.0, 150.0));
     CHECK(fenster.schiebeAnker(a, 0, QPointF(40.0, 40.0)));
-    CHECK(shape::ankerpunkte(fenster.zeichnung().finde(a)->pfad)[0] == QPointF(40.0, 40.0));
-    CHECK(shape::pfadAlsText(fenster.zeichnung().finde(a)->pfad).endsWith(QStringLiteral("L 40 40 Z")));
+    CHECK(shape::anchorPoints(fenster.zeichnung().find(a)->path)[0] == QPointF(40.0, 40.0));
+    CHECK(shape::pathAsText(fenster.zeichnung().find(a)->path).endsWith(QStringLiteral("L 40 40 Z")));
     CHECK_FALSE(fenster.schiebeAnker(a, 3, QPointF()));
 
     if (const QString ziel = qEnvironmentVariable("LUMIVIZ_SHAPE_FENSTER_BILD"); !ziel.isEmpty())
@@ -320,23 +320,23 @@ TEST_CASE("Shape Fenster: die Liste Contours, Move point, Save as... und Save, U
     CHECK(geht);
     CHECK(FormFenster::dateiZeile(QStringLiteral("!!"), &geht) == QStringLiteral("Type a name with letters or digits"));
     CHECK_FALSE(geht);
-    const std::uint64_t formVorher = shape::zeichnungFassung();
+    const std::uint64_t formVorher = shape::drawingVersion();
     const std::uint64_t instrumentVorher = instrumentFassung();
     QStringList gemeldet;
     QObject::connect(&fenster, &FormFenster::gespeichert, [&gemeldet](const QString& n) { gemeldet << n; });
     const QString nennung = fenster.speichereAls(QStringLiteral("Zwei Dreiecke"));
     REQUIRE(nennung == QStringLiteral("user:zwei_dreiecke"));
     CHECK(gemeldet == QStringList{nennung});
-    CHECK(shape::zeichnungFassung() > formVorher);  // der Knoten Shape und der Creator lesen neu
+    CHECK(shape::drawingVersion() > formVorher);  // der Knoten Shape und der Creator lesen neu
     CHECK(instrumentFassung() > instrumentVorher);  // gerechnete Toene entstehen neu
     CHECK(fenster.herkunft() == FormFenster::Herkunft::Eigene);
     CHECK_FALSE(fenster.geaendert());
-    shape::Zeichnung gelesen;
-    REQUIRE(shape::holeZeichnung(nennung, gelesen));
-    CHECK(gelesen.titel == QStringLiteral("Zwei Dreiecke"));
-    REQUIRE(gelesen.konturen.size() == 2);
-    CHECK(gelesen.konturen[1].name == QStringLiteral("Right"));
-    CHECK(gelesen.konturen == fenster.zeichnung().konturen);
+    shape::Drawing gelesen;
+    REQUIRE(shape::getDrawing(nennung, gelesen));
+    CHECK(gelesen.title == QStringLiteral("Zwei Dreiecke"));
+    REQUIRE(gelesen.contours.size() == 2);
+    CHECK(gelesen.contours[1].name == QStringLiteral("Right"));
+    CHECK(gelesen.contours == fenster.zeichnung().contours);
     CHECK(FormFenster::dateiZeile(QStringLiteral("Zwei Dreiecke"), &geht).contains(QStringLiteral("already holds")));
     CHECK_FALSE(geht);
     CHECK(fenster.speichereAls(QStringLiteral("Zwei Dreiecke")).isEmpty());
@@ -366,8 +366,8 @@ TEST_CASE("Shape Fenster: die Liste Contours, Move point, Save as... und Save, U
     CHECK(zweites.findChild<QPushButton*>(QStringLiteral("shapeSave"))->isEnabled());
     zweites.benenne(b, QStringLiteral("Rechts"));
     CHECK(zweites.speichere() == nennung);
-    REQUIRE(shape::holeZeichnung(nennung, gelesen));
-    CHECK(gelesen.konturen[1].name == QStringLiteral("Rechts"));
+    REQUIRE(shape::getDrawing(nennung, gelesen));
+    CHECK(gelesen.contours[1].name == QStringLiteral("Rechts"));
 
     // --- eine mitgelieferte Form: lesen ja, Save nein
     FormFenster drittes;
@@ -414,7 +414,7 @@ TEST_CASE("Shape Fenster: Preview und Play — ein Umlauf links zur Seite, recht
     fenster.setzeHarmonische(0.3);
     CHECK(fenster.harmonische() == doctest::Approx(1.0));
     fenster.setzeHarmonische(5000.0);
-    CHECK(fenster.harmonische() == doctest::Approx(shape::kHarmonischeMax));
+    CHECK(fenster.harmonische() == doctest::Approx(shape::kHarmonicsMax));
 
     papp::AufnahmeEngine engine;
     fenster.setEngine(&engine);
@@ -467,7 +467,7 @@ TEST_CASE("Shape Fenster im Creator: Edit... und New shape... — die Schicht sp
     // --- New shape...: leer; was gespeichert wird, spielt die Schicht
     REQUIRE(creator.oeffneNeueForm(false));
     CHECK(fenster->herkunft() == FormFenster::Herkunft::Neu);
-    CHECK(fenster->zeichnung().konturen.empty());
+    CHECK(fenster->zeichnung().contours.empty());
     const int a = fenster->fuegeKonturHinzu(dreieck());
     REQUIRE(fenster->speichereAls(QStringLiteral("Dreieck")) == QStringLiteral("user:dreieck"));
     CHECK(creator.schicht().form == QStringLiteral("user:dreieck"));

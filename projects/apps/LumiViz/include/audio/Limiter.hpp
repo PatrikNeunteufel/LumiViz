@@ -29,50 +29,50 @@
 #include <cstdint>
 #include <vector>
 
-class Begrenzer
+class MasterLimiter
 {
 public:
     /// Decke −0,1 dBFS (L4 a).
-    static constexpr float kDecke = 0.98855309f;
+    static constexpr float kCeiling = 0.98855309f;
     /// So lange braucht die Verstaerkung, um nach einer Spitze rund 63 % des
     /// Wegs zurueck nach 1 zu gehen.
-    static constexpr double kLoslassenMs = 80.0;
+    static constexpr double kReleaseMs = 80.0;
     /// So weit schaut er voraus (L2-1 b, S130).
-    static constexpr double kVorschauMs = 5.0;
+    static constexpr double kLookaheadMs = 5.0;
 
-    explicit Begrenzer(int sampleRate);
+    explicit MasterLimiter(int sampleRate);
 
     /// `frames` Stereo-Frames (links, rechts) an Ort und Stelle begrenzen; was
     /// herauskommt, ist um `verzoegerungFrames()` verzoegert (am Anfang Stille).
-    void verarbeite(float* stereo, std::size_t frames);
+    void process(float* stereo, std::size_t frames);
     /// Zurueck auf den Anfang: Verstaerkung 1, Vorschau leer (etwa nach einem Sprung).
-    void zuruecksetzen();
+    void reset();
     /// Die Verstaerkung des zuletzt ausgegebenen Frames, 0…1 (1 = greift nicht).
-    [[nodiscard]] double verstaerkung() const { return m_verstaerkung; }
+    [[nodiscard]] double gain() const { return m_gain; }
     /// Um so viele Frames kommt der Ton spaeter.
-    [[nodiscard]] std::size_t verzoegerungFrames() const { return m_n - 1; }
+    [[nodiscard]] std::size_t delayFrames() const { return m_n - 1; }
     /// Wie viele Frames seit dem Anlegen begrenzt wurden (Verstaerkung unter 1).
     /// Darf aus einem anderen Thread gelesen werden als dem, der rechnet.
-    [[nodiscard]] std::size_t begrenzteFrames() const { return m_begrenzt.load(std::memory_order_relaxed); }
+    [[nodiscard]] std::size_t limitedFrames() const { return m_limited.load(std::memory_order_relaxed); }
 
 private:
     std::size_t m_n;    ///< Laenge der Vorschau in Frames (mindestens 1)
-    double m_rueckweg;  ///< Anteil des Rest-Wegs nach 1 je Frame
+    double m_returnShare;  ///< Anteil des Rest-Wegs nach 1 je Frame
 
     std::uint64_t m_frame = 0;      ///< Zaehler der eingegangenen Frames
-    std::vector<float> m_verzug;    ///< die letzten n Frames, Stereo (Ring)
-    std::vector<double> m_ziele;    ///< die letzten n Ziel-Verstaerkungen (Ring)
-    double m_summe = 0.0;           ///< Summe von m_ziele
-    std::size_t m_unterEins = 0;    ///< wie viele von m_ziele unter 1 liegen
-    double m_ziel = 1.0;            ///< laufende Ziel-Verstaerkung (mit Loslassen)
-    double m_verstaerkung = 1.0;
+    std::vector<float> m_delay;    ///< die letzten n Frames, Stereo (Ring)
+    std::vector<double> m_targets;    ///< die letzten n Ziel-Verstaerkungen (Ring)
+    double m_sum = 0.0;           ///< Summe von m_ziele
+    std::size_t m_belowOne = 0;    ///< wie viele von m_ziele unter 1 liegen
+    double m_target = 1.0;            ///< laufende Ziel-Verstaerkung (mit Loslassen)
+    double m_gain = 1.0;
 
     // gleitendes Minimum der noetigen Verstaerkung ueber die Vorschau
     // (monotone Schlange, Ring mit n Plaetzen)
     std::vector<std::uint64_t> m_minFrame;
-    std::vector<double> m_minWert;
-    std::size_t m_minKopf = 0;
-    std::size_t m_minAnzahl = 0;
+    std::vector<double> m_minValue;
+    std::size_t m_minHead = 0;
+    std::size_t m_minCount = 0;
 
-    std::atomic<std::size_t> m_begrenzt{0};
+    std::atomic<std::size_t> m_limited{0};
 };

@@ -43,7 +43,7 @@ QString assetRoot()
     if (!testRoot().isEmpty())
         return QDir(testRoot()).filePath(QStringLiteral("asset"));
 
-    static const QString kRoot = lumi::core::mitgeliefert::ordner(QStringLiteral("nodepresets"));
+    static const QString kRoot = lumi::core::bundled::folder(QStringLiteral("nodepresets"));
     return kRoot;
 }
 

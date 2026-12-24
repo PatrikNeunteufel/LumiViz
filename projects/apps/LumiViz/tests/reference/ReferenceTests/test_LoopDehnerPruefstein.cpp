@@ -554,7 +554,7 @@ TEST_SUITE("LoopDehnerPruefstein")
         if (!vocadito.isEmpty())
             for (const int nr : {2, 4})
             {
-                const auto inhalt = lumi::audio::liesWav(QDir(vocadito).filePath(QStringLiteral("Audio/vocadito_%1.wav").arg(nr)));
+                const auto inhalt = lumi::audio::readWav(QDir(vocadito).filePath(QStringLiteral("Audio/vocadito_%1.wav").arg(nr)));
                 REQUIRE(inhalt.has_value());
                 std::vector<float> ein = inhalt->stereo;
                 ein.resize(std::min<std::size_t>(ein.size(), static_cast<std::size_t>(2 * 8 * inhalt->rate)));

@@ -133,7 +133,7 @@ TEST_CASE("Loop Ton Threads 29a: auf mehreren Threads wie allein")
     const auto gerechnet = std::count_if(allein.begin(), allein.end(), [](const Abdruck& a) { return a.frames > 0; });
     REQUIRE(gerechnet == static_cast<std::ptrdiff_t>(toene.size()));  // jedes Instrument gefunden
 
-    lumi::shape::vergissTonformen();  // die Formen entstehen gleich neu, auf mehreren Threads
+    lumi::shape::forgetToneShapes();  // die Formen entstehen gleich neu, auf mehreren Threads
     const unsigned zahl = std::clamp(std::thread::hardware_concurrency(), 4u, 8u);
     std::vector<Abdruck> zusammen(toene.size());
     std::atomic<std::size_t> naechster{0};

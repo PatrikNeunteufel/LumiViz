@@ -69,35 +69,35 @@ public:
     bool end() override { return true; }
     Type type() const override { return QPaintEngine::User; }
 
-    void updateState(const QPaintEngineState& stand) override
+    void updateState(const QPaintEngineState& status) override
     {
-        const QPaintEngine::DirtyFlags was = stand.state();
-        if (was.testFlag(QPaintEngine::DirtyTransform)) m_lage = stand.transform();
-        if (was.testFlag(QPaintEngine::DirtyBrush)) m_pinsel = stand.brush();
-        if (was.testFlag(QPaintEngine::DirtyPen)) m_stift = stand.pen();
+        const QPaintEngine::DirtyFlags was = status.state();
+        if (was.testFlag(QPaintEngine::DirtyTransform)) m_lage = status.transform();
+        if (was.testFlag(QPaintEngine::DirtyBrush)) m_pinsel = status.brush();
+        if (was.testFlag(QPaintEngine::DirtyPen)) m_stift = status.pen();
     }
 
-    void drawPath(const QPainterPath& pfad) override { merke(pfad, "drawPath"); }
-    void drawRects(const QRectF* rechtecke, int zahl) override
+    void drawPath(const QPainterPath& path) override { merke(path, "drawPath"); }
+    void drawRects(const QRectF* rectangles, int number) override
     {
-        for (int i = 0; i < zahl; ++i)
+        for (int i = 0; i < number; ++i)
         {
             QPainterPath pfad;
-            pfad.addRect(rechtecke[i]);
+            pfad.addRect(rectangles[i]);
             merke(pfad, "drawRects");
         }
     }
-    void drawEllipse(const QRectF& rahmen) override
+    void drawEllipse(const QRectF& frame) override
     {
         QPainterPath pfad;
-        pfad.addEllipse(rahmen);
+        pfad.addEllipse(frame);
         merke(pfad, "drawEllipse");
     }
-    void drawPolygon(const QPointF* punkte, int zahl, PolygonDrawMode modus) override
+    void drawPolygon(const QPointF* points, int number, PolygonDrawMode mode) override
     {
         QPainterPath pfad;
-        pfad.addPolygon(QPolygonF(QList<QPointF>(punkte, punkte + zahl)));
-        if (modus != QPaintEngine::PolylineMode) pfad.closeSubpath();
+        pfad.addPolygon(QPolygonF(QList<QPointF>(points, points + number)));
+        if (mode != QPaintEngine::PolylineMode) pfad.closeSubpath();
         merke(pfad, "drawPolygon");
     }
     void drawPixmap(const QRectF&, const QPixmap&, const QRectF&) override {}

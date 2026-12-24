@@ -33,40 +33,40 @@
 
 class QSettings;
 
-namespace lumi::core::datensicherung
+namespace lumi::core::databackup
 {
 
 inline constexpr const char* kFormat = "lumiviz-data";
 /// Die Fassung, die dieses Programm schreibt; eine hoehere liest es nicht.
-inline constexpr int kFassung = 1;
-inline constexpr const char* kEndung = ".lvdata";
+inline constexpr int kVersion = 1;
+inline constexpr const char* kExtension = ".lvdata";
 
 /// Ein Bereich des Benutzerordners, wie er im Dialog als Zeile steht.
-struct Bereich
+struct Area
 {
     QString id;          ///< fest, steht im Manifest (`visuals`, `lyrics`)
-    QString titel;       ///< wie er im Programm steht (Englisch)
-    QStringList ordner;  ///< relativ zum Benutzerordner, mit allen Unterordnern
-    QStringList ohne;    ///< Dateinamen, die nie mitgehen (laufender Stand, Zwischenspeicher)
-    bool anfangsAn = true;  ///< im Dialog Export anfangs angehakt
+    QString title;       ///< wie er im Programm steht (Englisch)
+    QStringList folder;  ///< relativ zum Benutzerordner, mit allen Unterordnern
+    QStringList without;    ///< Dateinamen, die nie mitgehen (laufender Stand, Zwischenspeicher)
+    bool initiallyOn = true;  ///< im Dialog Export anfangs angehakt
 };
 
 /// Die Bereiche in der Reihenfolge des Dialogs.
-[[nodiscard]] const std::vector<Bereich>& bereiche();
-[[nodiscard]] const Bereich* findeBereich(const QString& id);
+[[nodiscard]] const std::vector<Area>& areas();
+[[nodiscard]] const Area* findArea(const QString& id);
 
 /// Der Benutzerordner der App (`AppDataLocation`); leer = Qt nennt keinen.
-[[nodiscard]] QString benutzerOrdner();
+[[nodiscard]] QString userFolder();
 
-struct Datei
+struct File
 {
     QString rel;  ///< relativ zum Benutzerordner, mit `/`
-    qint64 groesse = 0;
-    QDateTime geaendert;
+    qint64 size = 0;
+    QDateTime changed;
 };
 
 /// Die Dateien eines Bereichs, nach Pfad sortiert. Fehlt der Ordner: leer.
-[[nodiscard]] std::vector<Datei> sammle(const QString& benutzerOrdner, const Bereich& bereich);
+[[nodiscard]] std::vector<File> collect(const QString& userFolder, const Area& range);
 
 // --- Einstellungen ----------------------------------------------------------
 
@@ -75,124 +75,124 @@ struct Datei
 /// Schluessel geht erst mit, wenn er dort eingetragen ist. Fensterlage,
 /// gemerkte Pfade, der Stand der letzten Sitzung und `shadertoy/apiKey`
 /// gehen nie.
-[[nodiscard]] bool einstellungGehtMit(const QString& schluessel);
+[[nodiscard]] bool isSettingIncluded(const QString& key);
 /// Was von den Einstellungen mitgeht, als JSON.
-[[nodiscard]] QJsonObject leseEinstellungen(QSettings& einstellungen);
+[[nodiscard]] QJsonObject readSettings(QSettings& settings);
 /// Setzt aus `werte`, was mitgehen darf; alles andere bleibt unberuehrt,
 /// auch wenn es in `werte` steht. Zurueck: so viele gesetzt.
-int schreibeEinstellungen(QSettings& einstellungen, const QJsonObject& werte);
+int writeSettings(QSettings& settings, const QJsonObject& values);
 
 // --- Export -----------------------------------------------------------------
 
-struct ExportWahl
+struct ExportSelection
 {
-    QStringList bereiche;        ///< die `id` der gewaehlten Bereiche
-    bool einstellungen = false;  ///< `settings.json` dazu
+    QStringList areas;        ///< die `id` der gewaehlten Bereiche
+    bool settings = false;  ///< `settings.json` dazu
 };
 
-struct ExportErgebnis
+struct ExportResult
 {
     bool ok = false;
-    int dateien = 0;   ///< ohne Manifest und Einstellungen
-    int bereiche = 0;  ///< Bereiche mit mindestens einer Datei
-    QString fehler;
+    int files = 0;   ///< ohne Manifest und Einstellungen
+    int areas = 0;  ///< Bereiche mit mindestens einer Datei
+    QString errorText;
 };
 
 /// Schreibt `ziel` (ganz oder gar nicht). `einstellungen` nur, wenn die Wahl
 /// sie verlangt (`leseEinstellungen`).
-[[nodiscard]] ExportErgebnis exportiere(const QString& benutzerOrdner, const ExportWahl& wahl,
-                                        const QJsonObject& einstellungen, const QString& ziel,
+[[nodiscard]] ExportResult exportData(const QString& userFolder, const ExportSelection& choice,
+                                        const QJsonObject& settings, const QString& target,
                                         const QString& appVersion);
 
 // --- Import -----------------------------------------------------------------
 
-enum class Zustand
+enum class State
 {
-    Neu,           ///< den Namen gibt es im Benutzerordner nicht
-    Gleich,        ///< es gibt ihn, Byte fuer Byte gleich — zaehlt nicht als gleicher Name
-    NameVergeben,  ///< es gibt ihn mit anderem Inhalt
+    New,           ///< den Namen gibt es im Benutzerordner nicht
+    Same,        ///< es gibt ihn, Byte fuer Byte gleich — zaehlt nicht als gleicher Name
+    NameTaken,  ///< es gibt ihn mit anderem Inhalt
 };
 
-struct ImportDatei
+struct ImportFile
 {
     QString rel;
-    qint64 groesse = 0;
-    QDateTime geaendert;
-    Zustand zustand = Zustand::Neu;
-    qint64 eigeneGroesse = 0;   ///< nur bei `NameVergeben`
-    QDateTime eigeneGeaendert;  ///< nur bei `NameVergeben`
+    qint64 size = 0;
+    QDateTime changed;
+    State state = State::New;
+    qint64 ownSize = 0;   ///< nur bei `NameVergeben`
+    QDateTime ownChanged;  ///< nur bei `NameVergeben`
 };
 
-struct ImportBereich
+struct ImportArea
 {
     QString id;
-    std::vector<ImportDatei> dateien;
+    std::vector<ImportFile> files;
     /// So viele Namen gibt es schon (mit anderem Inhalt).
-    [[nodiscard]] int vergeben() const;
+    [[nodiscard]] int takenCount() const;
 };
 
-struct Inhalt
+struct Content
 {
     bool ok = false;
-    QString fehler;
-    int fassung = 0;
+    QString errorText;
+    int version = 0;
     QString appVersion;
-    QDateTime exportiert;
+    QDateTime exported;
     /// Nur Bereiche, die in der Datei stecken, in der Reihenfolge von `bereiche()`.
-    std::vector<ImportBereich> bereiche;
-    bool hatEinstellungen = false;
-    QJsonObject einstellungen;
+    std::vector<ImportArea> areas;
+    bool hasSettings = false;
+    QJsonObject settings;
     /// Eintraege, die in keinen bekannten Bereich gehoeren oder deren Pfad
     /// nicht in Ordnung ist — sie werden nie geschrieben.
-    int ausgelassen = 0;
+    int omitted = 0;
 };
 
 /// Eine `.lvdata` ansehen und gegen den Benutzerordner halten. Schreibt nichts.
-[[nodiscard]] Inhalt oeffne(const QString& datei, const QString& benutzerOrdner);
+[[nodiscard]] Content openFile(const QString& file, const QString& userFolder);
 
 /// Was mit einem Namen geschieht, den es schon gibt (D7 a).
-enum class Regel
+enum class Rule
 {
-    MeineBehalten,  ///< die importierte Datei auslassen (Vorgabe)
-    Ersetzen,       ///< die eigene ersetzen
-    BeideBehalten,  ///< die importierte bekommt eine Zahl an den Namen
-    JeDatei,        ///< nach `ImportWahl::jeDatei`
+    KeepMine,  ///< die importierte Datei auslassen (Vorgabe)
+    Replace,       ///< die eigene ersetzen
+    KeepBoth,  ///< die importierte bekommt eine Zahl an den Namen
+    PerFile,        ///< nach `ImportWahl::jeDatei`
 };
 
-enum class Wahl
+enum class Choice
 {
-    Meine,
-    Importierte,
-    Beide,
+    Mine,
+    Imported,
+    Both,
 };
 
-struct ImportWahl
+struct ImportSelection
 {
-    QStringList bereiche;  ///< die `id` der gewaehlten Bereiche
-    Regel regel = Regel::MeineBehalten;
+    QStringList areas;  ///< die `id` der gewaehlten Bereiche
+    Rule rule = Rule::KeepMine;
     /// Nur bei `Regel::JeDatei`: Pfad (`rel`) -> Wahl. Was fehlt, behaelt die eigene.
-    std::map<QString, Wahl> jeDatei;
+    std::map<QString, Choice> perFile;
 };
 
-struct ImportErgebnis
+struct ImportResult
 {
     bool ok = false;
-    int eingelesen = 0;     ///< neue Dateien geschrieben
-    int ersetzt = 0;        ///< eigene ersetzt
-    int umbenannt = 0;      ///< unter neuem Namen dazugelegt
-    int uebersprungen = 0;  ///< Name vergeben, die eigene blieb
-    int gleich = 0;         ///< schon da, Byte fuer Byte gleich
-    QString fehler;
+    int imported = 0;     ///< neue Dateien geschrieben
+    int replaced = 0;        ///< eigene ersetzt
+    int renamed = 0;      ///< unter neuem Namen dazugelegt
+    int skipped = 0;  ///< Name vergeben, die eigene blieb
+    int same = 0;         ///< schon da, Byte fuer Byte gleich
+    QString errorText;
 };
 
 /// Schreibt die gewaehlten Bereiche in den Benutzerordner. Die Einstellungen
 /// setzt der Aufrufer selbst (`Inhalt::einstellungen`, `schreibeEinstellungen`).
-[[nodiscard]] ImportErgebnis importiere(const QString& datei, const QString& benutzerOrdner, const ImportWahl& wahl);
+[[nodiscard]] ImportResult importData(const QString& file, const QString& userFolder, const ImportSelection& choice);
 
 /// Der Name, unter dem eine Datei neben einer gleichnamigen liegt:
 /// `Neon.json` -> `Neon_2.json`, die erste Zahl, die `istVergeben` nicht kennt; der
 /// Stamm wird auf 60 Zeichen gekuerzt. Bis S125 hiess es `Neon (2).json` — ein Name,
 /// den das Programm bei Instrumenten, Samples, Kits und Formen uebergeht (P6 a).
-[[nodiscard]] QString nameMitZahl(const QString& rel, const std::function<bool(const QString&)>& istVergeben);
+[[nodiscard]] QString nameWithNumber(const QString& rel, const std::function<bool(const QString&)>& isTaken);
 
 }  // namespace lumi::core::datensicherung

@@ -28,109 +28,109 @@ namespace lumi::core
 
 namespace
 {
-const QLatin1String kSchalter("--new-instance");
-const QByteArray kAngekommen("ok\n");
+const QLatin1String kSwitch("--new-instance");
+const QByteArray kReceived("ok\n");
 }  // namespace
 
-EinzelInstanz::EinzelInstanz(QObject* parent) : QObject(parent) {}
+SingleInstance::SingleInstance(QObject* parent) : QObject(parent) {}
 
-EinzelInstanz::~EinzelInstanz()
+SingleInstance::~SingleInstance()
 {
     if (m_server != nullptr) m_server->close();
     // die Sperre gibt QLockFile im Destruktor frei
 }
 
-QString EinzelInstanz::nameFuer(const QString& exePfad)
+QString SingleInstance::nameFor(const QString& exePath)
 {
-    const QString pfad = QDir::fromNativeSeparators(QDir::cleanPath(exePfad)).toLower();
-    QString benutzer = qEnvironmentVariable("USERNAME");
-    if (benutzer.isEmpty()) benutzer = qEnvironmentVariable("USER");
+    const QString filePath = QDir::fromNativeSeparators(QDir::cleanPath(exePath)).toLower();
+    QString user = qEnvironmentVariable("USERNAME");
+    if (user.isEmpty()) user = qEnvironmentVariable("USER");
     const QByteArray hash =
-        QCryptographicHash::hash((pfad + QLatin1Char('|') + benutzer.toLower()).toUtf8(),
+        QCryptographicHash::hash((filePath + QLatin1Char('|') + user.toLower()).toUtf8(),
                                  QCryptographicHash::Sha1);
     return QStringLiteral("LumiViz-") + QString::fromLatin1(hash.toHex().left(16));
 }
 
-QString EinzelInstanz::sperrDatei(const QString& name)
+QString SingleInstance::lockFile(const QString& name)
 {
     return QDir::temp().filePath(name + QStringLiteral(".lock"));
 }
 
-bool EinzelInstanz::neueInstanzVerlangt(const QStringList& argumente)
+bool SingleInstance::newInstanceRequested(const QStringList& arguments)
 {
-    return argumente.mid(1).contains(kSchalter);
+    return arguments.mid(1).contains(kSwitch);
 }
 
-EinzelInstanz::Rolle EinzelInstanz::starte(const QString& name, const QString& datei, int geduldMs)
+SingleInstance::Role SingleInstance::start(const QString& name, const QString& file, int patienceMs)
 {
-    m_sperre = std::make_unique<QLockFile>(sperrDatei(name));
+    m_lock = std::make_unique<QLockFile>(lockFile(name));
     // Nie nach Alter verwerfen: ob die Sperre verwaist ist (die App ist
     // abgestuerzt), erkennt QLockFile daran, dass ihr Prozess nicht mehr lebt.
-    m_sperre->setStaleLockTime(0);
+    m_lock->setStaleLockTime(0);
 
-    QElapsedTimer uhr;
-    uhr.start();
+    QElapsedTimer clock;
+    clock.start();
     do
     {
-        if (m_sperre->tryLock(0))
+        if (m_lock->tryLock(0))
         {
             m_server = new QLocalServer(this);
             m_server->setSocketOptions(QLocalServer::UserAccessOption);
             QLocalServer::removeServer(name);  // ein verwaister Socket (nicht unter Windows)
-            connect(m_server, &QLocalServer::newConnection, this, &EinzelInstanz::nimmVerbindungAn);
+            connect(m_server, &QLocalServer::newConnection, this, &SingleInstance::acceptConnection);
             if (!m_server->listen(name))
                 BasicLogger::logWarning("Single instance: cannot listen for further starts: " +
                                         m_server->errorString().toStdString());
-            return Rolle::Erste;
+            return Role::First;
         }
-        if (uebergib(name, datei, 500))
+        if (handOver(name, file, 500))
         {
-            m_sperre.reset();
-            return Rolle::Uebergeben;
+            m_lock.reset();
+            return Role::HandedOver;
         }
         QThread::msleep(100);
-    } while (uhr.elapsed() < geduldMs);
+    } while (clock.elapsed() < patienceMs);
 
-    m_sperre.reset();
-    return Rolle::Allein;
+    m_lock.reset();
+    return Role::Alone;
 }
 
-bool EinzelInstanz::uebergib(const QString& name, const QString& datei, int wartenMs)
+bool SingleInstance::handOver(const QString& name, const QString& file, int waitMs)
 {
-    QLocalSocket kanal;
-    kanal.connectToServer(name);
-    if (!kanal.waitForConnected(wartenMs)) return false;
+    QLocalSocket channel;
+    channel.connectToServer(name);
+    if (!channel.waitForConnected(waitMs)) return false;
 #ifdef Q_OS_WIN
     // Nur wer gerade im Vordergrund ist, darf ein Fenster nach vorn holen —
     // das ist dieser Start (der Explorer hat ihn eben angeworfen), nicht die
     // laufende App. Er gibt das Recht weiter.
     AllowSetForegroundWindow(ASFW_ANY);
 #endif
-    kanal.write(datei.toUtf8() + '\n');
-    if (!kanal.waitForBytesWritten(wartenMs)) return false;
+    channel.write(file.toUtf8() + '\n');
+    if (!channel.waitForBytesWritten(waitMs)) return false;
     // Die Antwort bestaetigt nur: angekommen ist der Pfad mit dem Schreiben.
     // Eine App, die gerade hochfaehrt, liest ihn, sobald ihre Schleife laeuft —
     // ein zweiter Versuch wuerde die Datei doppelt oeffnen.
-    if (kanal.waitForReadyRead(wartenMs)) (void)kanal.readAll();
-    kanal.disconnectFromServer();
+    if (channel.waitForReadyRead(waitMs)) (void)channel.readAll();
+    channel.disconnectFromServer();
     return true;
 }
 
-void EinzelInstanz::nimmVerbindungAn()
+void SingleInstance::acceptConnection()
 {
-    while (QLocalSocket* kanal = m_server->nextPendingConnection())
+    while (QLocalSocket* channel = m_server->nextPendingConnection())
     {
-        connect(kanal, &QLocalSocket::disconnected, kanal, &QObject::deleteLater);
-        const auto lies = [this, kanal]() {
-            if (!kanal->canReadLine()) return;
-            QByteArray zeile = kanal->readLine();
-            while (zeile.endsWith('\n') || zeile.endsWith('\r')) zeile.chop(1);
-            kanal->write(kAngekommen);
-            kanal->flush();
-            Q_EMIT dateiUebergeben(QString::fromUtf8(zeile));
+        connect(channel, &QLocalSocket::disconnected, channel, &QObject::deleteLater);
+        const auto read = [this, channel]() {
+            if (!channel->canReadLine()) return;
+            QByteArray row = channel->readLine();
+            while (row.endsWith('\n') || row.endsWith('\r')) row.chop(1);
+            channel->write(kReceived);
+            channel->flush();
+            Q_EMIT fileHandedOver(QString::fromUtf8(row));
         };
-        connect(kanal, &QLocalSocket::readyRead, this, lies);
-        lies();  // die Zeile kann schon da sein
+        connect(channel, &QLocalSocket::readyRead, this, read);
+        read();  // die Zeile kann schon da sein
     }
 }
 

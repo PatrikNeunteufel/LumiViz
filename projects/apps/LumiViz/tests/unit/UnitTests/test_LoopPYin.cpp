@@ -206,11 +206,11 @@ TEST_SUITE("LoopPYin")
         vergissTonhoehenverlaeufe();
         const QString wav = ordner.filePath(QStringLiteral("stimme.wav"));
         const std::vector<float> stereo = ton([](double) { return 247.0; }, 0.5);
-        REQUIRE(lumi::audio::schreibeWav(wav, stereo, kRate, lumi::audio::WavDepth::Float32).geschrieben);
+        REQUIRE(lumi::audio::writeWav(wav, stereo, kRate, lumi::audio::WavDepth::Float32).written);
         int gerufen = 0;
         const Dekodierer dekodierer = [&gerufen](const QString& pfad, int, double) {
             ++gerufen;
-            const auto inhalt = lumi::audio::liesWav(pfad);
+            const auto inhalt = lumi::audio::readWav(pfad);
             return inhalt ? inhalt->stereo : std::vector<float>{};
         };
         const auto erst = tonhoehenverlaufVon(wav, dekodierer, kRate);
@@ -232,7 +232,7 @@ TEST_SUITE("LoopPYin")
         const QString anders = ordner.filePath(QStringLiteral("umbenannt.wav"));
         REQUIRE(QFile::copy(wav, anders));
         CHECK(tonhoehenAbdruck(anders) == abdruck);
-        REQUIRE(lumi::audio::schreibeWav(wav, ton([](double) { return 330.0; }, 0.5), kRate, lumi::audio::WavDepth::Float32).geschrieben);
+        REQUIRE(lumi::audio::writeWav(wav, ton([](double) { return 330.0; }, 0.5), kRate, lumi::audio::WavDepth::Float32).written);
         CHECK(tonhoehenAbdruck(wav) != abdruck);
         (void)tonhoehenverlaufVon(wav, dekodierer, kRate);
         CHECK(gerufen == 2);
@@ -321,7 +321,7 @@ TEST_SUITE("LoopPYin")
         for (int n = 1; n <= 40; ++n)
         {
             const QString wav = QDir(wurzel).filePath(QStringLiteral("Audio/vocadito_%1.wav").arg(n));
-            const auto inhalt = lumi::audio::liesWav(wav);
+            const auto inhalt = lumi::audio::readWav(wav);
             REQUIRE_MESSAGE(inhalt.has_value(), wav.toStdString());
             REQUIRE(inhalt->rate == 44100);
             QFile f0(QDir(wurzel).filePath(QStringLiteral("Annotations/F0/vocadito_%1_f0.csv").arg(n)));

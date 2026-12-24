@@ -20,140 +20,140 @@
 
 #include <algorithm>
 
-namespace lumi::core::datensicherung
+namespace lumi::core::databackup
 {
 
 namespace
 {
 
 const QString kManifest = QStringLiteral("manifest.json");
-const QString kEinstellungen = QStringLiteral("settings.json");
-const QString kDaten = QStringLiteral("data/");
+const QString kSettings = QStringLiteral("settings.json");
+const QString kData = QStringLiteral("data/");
 
 /// Ein Pfad aus einem Archiv, dem man trauen darf: relativ, mit `/`, ohne
 /// `.`/`..`, ohne Laufwerk, ohne leeres Stueck.
-bool pfadInOrdnung(const QString& rel)
+bool isPathOk(const QString& rel)
 {
     if (rel.isEmpty() || rel.startsWith(QLatin1Char('/')) || rel.endsWith(QLatin1Char('/'))) return false;
     if (rel.contains(QLatin1Char('\\')) || rel.contains(QLatin1Char(':'))) return false;
-    const QStringList stuecke = rel.split(QLatin1Char('/'));
-    return std::none_of(stuecke.begin(), stuecke.end(), [](const QString& s) {
+    const QStringList pieces = rel.split(QLatin1Char('/'));
+    return std::none_of(pieces.begin(), pieces.end(), [](const QString& s) {
         return s.isEmpty() || s == QLatin1String(".") || s == QLatin1String("..") || s.trimmed() != s;
     });
 }
 
 /// Der Bereich, in dessen Ordner `rel` liegt und der die Datei auch nimmt.
-const Bereich* bereichVon(const QString& rel)
+const Area* areaOf(const QString& rel)
 {
     const QString name = rel.mid(rel.lastIndexOf(QLatin1Char('/')) + 1);
-    for (const Bereich& bereich : bereiche())
-        for (const QString& ordner : bereich.ordner)
-            if (rel.startsWith(ordner + QLatin1Char('/'), Qt::CaseInsensitive))
-                return bereich.ohne.contains(name, Qt::CaseInsensitive) ? nullptr : &bereich;
+    for (const Area& range : areas())
+        for (const QString& folder : range.folder)
+            if (rel.startsWith(folder + QLatin1Char('/'), Qt::CaseInsensitive))
+                return range.without.contains(name, Qt::CaseInsensitive) ? nullptr : &range;
     return nullptr;
 }
 
-QByteArray lies(const QString& pfad, bool* ok)
+QByteArray read(const QString& filePath, bool* ok)
 {
-    QFile datei(pfad);
-    *ok = datei.open(QIODevice::ReadOnly);
-    return *ok ? datei.readAll() : QByteArray();
+    QFile file(filePath);
+    *ok = file.open(QIODevice::ReadOnly);
+    return *ok ? file.readAll() : QByteArray();
 }
 
-struct Archiv
+struct Archive
 {
     bool ok = false;
-    QString fehler;
+    QString errorText;
     QJsonObject manifest;
-    std::vector<ZipEintrag> eintraege;
+    std::vector<ZipEntry> entries;
 };
 
-Archiv liesArchiv(const QString& datei)
+Archive readArchive(const QString& file)
 {
-    Archiv archiv;
-    if (!leseZip(datei, archiv.eintraege, &archiv.fehler)) return archiv;
-    const auto manifest = std::find_if(archiv.eintraege.begin(), archiv.eintraege.end(),
-                                       [](const ZipEintrag& e) { return e.name == kManifest; });
-    if (manifest == archiv.eintraege.end())
+    Archive archive;
+    if (!readZip(file, archive.entries, &archive.errorText)) return archive;
+    const auto manifest = std::find_if(archive.entries.begin(), archive.entries.end(),
+                                       [](const ZipEntry& e) { return e.name == kManifest; });
+    if (manifest == archive.entries.end())
     {
-        archiv.fehler = QStringLiteral("This is not a LumiViz data file (no manifest).");
-        return archiv;
+        archive.errorText = QStringLiteral("This is not a LumiViz data file (no manifest).");
+        return archive;
     }
-    archiv.manifest = QJsonDocument::fromJson(manifest->daten).object();
-    if (archiv.manifest.value(QStringLiteral("format")).toString() != QLatin1String(kFormat))
+    archive.manifest = QJsonDocument::fromJson(manifest->data).object();
+    if (archive.manifest.value(QStringLiteral("format")).toString() != QLatin1String(kFormat))
     {
-        archiv.fehler = QStringLiteral("This is not a LumiViz data file.");
-        return archiv;
+        archive.errorText = QStringLiteral("This is not a LumiViz data file.");
+        return archive;
     }
-    if (archiv.manifest.value(QStringLiteral("version")).toInt(0) > kFassung)
+    if (archive.manifest.value(QStringLiteral("version")).toInt(0) > kVersion)
     {
-        archiv.fehler = QStringLiteral("This file was exported with a newer LumiViz (%1). Update LumiViz to import it.")
-                            .arg(archiv.manifest.value(QStringLiteral("appVersion")).toString());
-        return archiv;
+        archive.errorText = QStringLiteral("This file was exported with a newer LumiViz (%1). Update LumiViz to import it.")
+                            .arg(archive.manifest.value(QStringLiteral("appVersion")).toString());
+        return archive;
     }
-    archiv.ok = true;
-    return archiv;
+    archive.ok = true;
+    return archive;
 }
 
 // --- Einstellungen: Wert <-> JSON --------------------------------------------
 
-QJsonValue alsJson(const QVariant& wert)
+QJsonValue alsJson(const QVariant& entryValue)
 {
-    switch (wert.typeId())
+    switch (entryValue.typeId())
     {
-        case QMetaType::Bool: return wert.toBool();
+        case QMetaType::Bool: return entryValue.toBool();
         case QMetaType::Int:
         case QMetaType::UInt:
         case QMetaType::LongLong:
-        case QMetaType::ULongLong: return wert.toLongLong();
+        case QMetaType::ULongLong: return entryValue.toLongLong();
         case QMetaType::Double:
-        case QMetaType::Float: return wert.toDouble();
-        case QMetaType::QStringList: return QJsonArray::fromStringList(wert.toStringList());
+        case QMetaType::Float: return entryValue.toDouble();
+        case QMetaType::QStringList: return QJsonArray::fromStringList(entryValue.toStringList());
         case QMetaType::QVariantList:
         {
-            QJsonArray feld;
-            for (const QVariant& stueck : wert.toList()) feld.append(alsJson(stueck));
-            return feld;
+            QJsonArray field;
+            for (const QVariant& piece : entryValue.toList()) field.append(alsJson(piece));
+            return field;
         }
         case QMetaType::QByteArray:
-            return QJsonObject{{QStringLiteral("base64"), QString::fromLatin1(wert.toByteArray().toBase64())}};
-        default: return wert.toString();
+            return QJsonObject{{QStringLiteral("base64"), QString::fromLatin1(entryValue.toByteArray().toBase64())}};
+        default: return entryValue.toString();
     }
 }
 
-QVariant ausJson(const QJsonValue& wert)
+QVariant fromJson(const QJsonValue& entryValue)
 {
-    if (wert.isBool()) return wert.toBool();
-    if (wert.isDouble())
+    if (entryValue.isBool()) return entryValue.toBool();
+    if (entryValue.isDouble())
     {
-        const double zahl = wert.toDouble();
-        const auto ganz = static_cast<qlonglong>(zahl);
-        return static_cast<double>(ganz) == zahl ? QVariant(ganz) : QVariant(zahl);
+        const double number = entryValue.toDouble();
+        const auto whole = static_cast<qlonglong>(number);
+        return static_cast<double>(whole) == number ? QVariant(whole) : QVariant(number);
     }
-    if (wert.isArray())
+    if (entryValue.isArray())
     {
-        const QJsonArray feld = wert.toArray();
-        const bool nurText = std::all_of(feld.begin(), feld.end(), [](const QJsonValue& s) { return s.isString(); });
-        if (nurText)
+        const QJsonArray field = entryValue.toArray();
+        const bool textOnly = std::all_of(field.begin(), field.end(), [](const QJsonValue& s) { return s.isString(); });
+        if (textOnly)
         {
-            QStringList liste;
-            for (const QJsonValue& stueck : feld) liste << stueck.toString();
-            return liste;
+            QStringList list;
+            for (const QJsonValue& piece : field) list << piece.toString();
+            return list;
         }
-        QVariantList liste;
-        for (const QJsonValue& stueck : feld) liste << ausJson(stueck);
-        return liste;
+        QVariantList list;
+        for (const QJsonValue& piece : field) list << fromJson(piece);
+        return list;
     }
-    if (wert.isObject())
-        return QByteArray::fromBase64(wert.toObject().value(QStringLiteral("base64")).toString().toLatin1());
-    return wert.toString();
+    if (entryValue.isObject())
+        return QByteArray::fromBase64(entryValue.toObject().value(QStringLiteral("base64")).toString().toLatin1());
+    return entryValue.toString();
 }
 
 }  // namespace
 
-const std::vector<Bereich>& bereiche()
+const std::vector<Area>& areas()
 {
-    static const std::vector<Bereich> kBereiche = {
+    static const std::vector<Area> kAreas = {
         {QStringLiteral("visuals"), QStringLiteral("Visualizer presets"),
          {QStringLiteral("presets/visuals"), QStringLiteral("presets/smoothing"), QStringLiteral("presets/audio")},
          {}, true},
@@ -185,55 +185,55 @@ const std::vector<Bereich>& bereiche()
         {QStringLiteral("lyrics"), QStringLiteral("Downloaded lyrics"), {QStringLiteral("lyrics")},
          {QStringLiteral("notfound.json")}, false},
     };
-    return kBereiche;
+    return kAreas;
 }
 
-const Bereich* findeBereich(const QString& id)
+const Area* findArea(const QString& id)
 {
-    const auto& alle = bereiche();
-    const auto treffer = std::find_if(alle.begin(), alle.end(), [&id](const Bereich& b) { return b.id == id; });
-    return treffer == alle.end() ? nullptr : &*treffer;
+    const auto& all = areas();
+    const auto match = std::find_if(all.begin(), all.end(), [&id](const Area& b) { return b.id == id; });
+    return match == all.end() ? nullptr : &*match;
 }
 
-QString benutzerOrdner()
+QString userFolder()
 {
     return QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
 }
 
-std::vector<Datei> sammle(const QString& benutzerOrdner, const Bereich& bereich)
+std::vector<File> collect(const QString& userFolder, const Area& range)
 {
-    std::vector<Datei> dateien;
-    if (benutzerOrdner.isEmpty()) return dateien;
-    const QDir wurzel(benutzerOrdner);
-    for (const QString& ordner : bereich.ordner)
+    std::vector<File> files;
+    if (userFolder.isEmpty()) return files;
+    const QDir root(userFolder);
+    for (const QString& folder : range.folder)
     {
-        const QString pfad = wurzel.filePath(ordner);
-        if (!QFileInfo(pfad).isDir()) continue;
-        QDirIterator lauf(pfad, QDir::Files, QDirIterator::Subdirectories);
-        while (lauf.hasNext())
+        const QString filePath = root.filePath(folder);
+        if (!QFileInfo(filePath).isDir()) continue;
+        QDirIterator run(filePath, QDir::Files, QDirIterator::Subdirectories);
+        while (run.hasNext())
         {
-            const QFileInfo info(lauf.next());
-            if (bereich.ohne.contains(info.fileName(), Qt::CaseInsensitive)) continue;
-            dateien.push_back({wurzel.relativeFilePath(info.absoluteFilePath()), info.size(), info.lastModified()});
+            const QFileInfo info(run.next());
+            if (range.without.contains(info.fileName(), Qt::CaseInsensitive)) continue;
+            files.push_back({root.relativeFilePath(info.absoluteFilePath()), info.size(), info.lastModified()});
         }
     }
-    std::sort(dateien.begin(), dateien.end(),
-              [](const Datei& a, const Datei& b) { return QString::compare(a.rel, b.rel, Qt::CaseInsensitive) < 0; });
-    return dateien;
+    std::sort(files.begin(), files.end(),
+              [](const File& a, const File& b) { return QString::compare(a.rel, b.rel, Qt::CaseInsensitive) < 0; });
+    return files;
 }
 
 // --- Einstellungen ----------------------------------------------------------
 
-bool einstellungGehtMit(const QString& schluessel)
+bool isSettingIncluded(const QString& key)
 {
     // ganze Gruppen
-    static const QStringList kGruppen = {
+    static const QStringList kGroups = {
         QStringLiteral("shortcuts/"),
         QStringLiteral("milkdrop/"),
         QStringLiteral("configpanel/preview/"),
     };
     // einzelne Schluessel
-    static const QSet<QString> kEinzeln = {
+    static const QSet<QString> kSingle = {
         QStringLiteral("effectPalette/favorites"),
         QStringLiteral("effectPalette/recent"),
         // das Fenster „Instruments" (S114, Stufe 14c): Namen, wie ein Muster sie nennt
@@ -266,264 +266,264 @@ bool einstellungGehtMit(const QString& schluessel)
         QStringLiteral("loop/notesRightClickDeletes"),
         QStringLiteral("kamera/aufnahmeDauer"),
     };
-    if (kEinzeln.contains(schluessel)) return true;
-    return std::any_of(kGruppen.begin(), kGruppen.end(),
-                       [&schluessel](const QString& gruppe) { return schluessel.startsWith(gruppe); });
+    if (kSingle.contains(key)) return true;
+    return std::any_of(kGroups.begin(), kGroups.end(),
+                       [&key](const QString& group) { return key.startsWith(group); });
 }
 
-QJsonObject leseEinstellungen(QSettings& einstellungen)
+QJsonObject readSettings(QSettings& settings)
 {
-    QJsonObject werte;
-    const QStringList alle = einstellungen.allKeys();
-    for (const QString& schluessel : alle)
-        if (einstellungGehtMit(schluessel)) werte.insert(schluessel, alsJson(einstellungen.value(schluessel)));
-    return werte;
+    QJsonObject values;
+    const QStringList all = settings.allKeys();
+    for (const QString& key : all)
+        if (isSettingIncluded(key)) values.insert(key, alsJson(settings.value(key)));
+    return values;
 }
 
-int schreibeEinstellungen(QSettings& einstellungen, const QJsonObject& werte)
+int writeSettings(QSettings& settings, const QJsonObject& values)
 {
-    int gesetzt = 0;
-    for (auto it = werte.begin(); it != werte.end(); ++it)
+    int applied = 0;
+    for (auto it = values.begin(); it != values.end(); ++it)
     {
-        if (!einstellungGehtMit(it.key())) continue;
-        einstellungen.setValue(it.key(), ausJson(it.value()));
-        ++gesetzt;
+        if (!isSettingIncluded(it.key())) continue;
+        settings.setValue(it.key(), fromJson(it.value()));
+        ++applied;
     }
-    return gesetzt;
+    return applied;
 }
 
 // --- Export -----------------------------------------------------------------
 
-ExportErgebnis exportiere(const QString& benutzerOrdner, const ExportWahl& wahl, const QJsonObject& einstellungen,
-                          const QString& ziel, const QString& appVersion)
+ExportResult exportData(const QString& userFolder, const ExportSelection& choice, const QJsonObject& settings,
+                          const QString& target, const QString& appVersion)
 {
-    ExportErgebnis ergebnis;
-    const QDir wurzel(benutzerOrdner);
-    std::vector<ZipEintrag> eintraege;
-    QJsonObject gruppen;
-    for (const Bereich& bereich : bereiche())
+    ExportResult result;
+    const QDir root(userFolder);
+    std::vector<ZipEntry> entries;
+    QJsonObject groups;
+    for (const Area& range : areas())
     {
-        if (!wahl.bereiche.contains(bereich.id)) continue;
-        const std::vector<Datei> dateien = sammle(benutzerOrdner, bereich);
-        if (dateien.empty()) continue;
-        for (const Datei& datei : dateien)
+        if (!choice.areas.contains(range.id)) continue;
+        const std::vector<File> files = collect(userFolder, range);
+        if (files.empty()) continue;
+        for (const File& file : files)
         {
             bool ok = false;
-            QByteArray daten = lies(wurzel.filePath(datei.rel), &ok);
+            QByteArray data = read(root.filePath(file.rel), &ok);
             if (!ok)
             {
-                ergebnis.fehler = QStringLiteral("Could not read '%1'.").arg(QDir::toNativeSeparators(datei.rel));
-                return ergebnis;
+                result.errorText = QStringLiteral("Could not read '%1'.").arg(QDir::toNativeSeparators(file.rel));
+                return result;
             }
-            eintraege.push_back({kDaten + datei.rel, std::move(daten), datei.geaendert});
+            entries.push_back({kData + file.rel, std::move(data), file.changed});
         }
-        gruppen.insert(bereich.id, static_cast<int>(dateien.size()));
-        ergebnis.dateien += static_cast<int>(dateien.size());
-        ++ergebnis.bereiche;
+        groups.insert(range.id, static_cast<int>(files.size()));
+        result.files += static_cast<int>(files.size());
+        ++result.areas;
     }
 
     const QJsonObject manifest{
         {QStringLiteral("format"), QLatin1String(kFormat)},
-        {QStringLiteral("version"), kFassung},
+        {QStringLiteral("version"), kVersion},
         {QStringLiteral("app"), QStringLiteral("LumiViz")},
         {QStringLiteral("appVersion"), appVersion},
         {QStringLiteral("exported"), QDateTime::currentDateTime().toString(Qt::ISODate)},
-        {QStringLiteral("groups"), gruppen},
-        {QStringLiteral("settings"), wahl.einstellungen},
+        {QStringLiteral("groups"), groups},
+        {QStringLiteral("settings"), choice.settings},
     };
     // das Manifest zuerst: wer die Datei von Hand oeffnet, sieht es oben
-    eintraege.insert(eintraege.begin(),
+    entries.insert(entries.begin(),
                      {kManifest, QJsonDocument(manifest).toJson(QJsonDocument::Indented), QDateTime()});
-    if (wahl.einstellungen)
-        eintraege.push_back(
-            {kEinstellungen, QJsonDocument(einstellungen).toJson(QJsonDocument::Indented), QDateTime()});
+    if (choice.settings)
+        entries.push_back(
+            {kSettings, QJsonDocument(settings).toJson(QJsonDocument::Indented), QDateTime()});
 
-    ergebnis.ok = schreibeZip(ziel, eintraege, &ergebnis.fehler);
-    return ergebnis;
+    result.ok = writeZip(target, entries, &result.errorText);
+    return result;
 }
 
 // --- Import -----------------------------------------------------------------
 
-int ImportBereich::vergeben() const
+int ImportArea::takenCount() const
 {
-    return static_cast<int>(std::count_if(dateien.begin(), dateien.end(), [](const ImportDatei& d) {
-        return d.zustand == Zustand::NameVergeben;
+    return static_cast<int>(std::count_if(files.begin(), files.end(), [](const ImportFile& d) {
+        return d.state == State::NameTaken;
     }));
 }
 
-Inhalt oeffne(const QString& datei, const QString& benutzerOrdner)
+Content openFile(const QString& file, const QString& userFolder)
 {
-    Inhalt inhalt;
-    const Archiv archiv = liesArchiv(datei);
-    if (!archiv.ok)
+    Content content;
+    const Archive archive = readArchive(file);
+    if (!archive.ok)
     {
-        inhalt.fehler = archiv.fehler;
-        return inhalt;
+        content.errorText = archive.errorText;
+        return content;
     }
-    inhalt.fassung = archiv.manifest.value(QStringLiteral("version")).toInt(0);
-    inhalt.appVersion = archiv.manifest.value(QStringLiteral("appVersion")).toString();
-    inhalt.exportiert =
-        QDateTime::fromString(archiv.manifest.value(QStringLiteral("exported")).toString(), Qt::ISODate);
+    content.version = archive.manifest.value(QStringLiteral("version")).toInt(0);
+    content.appVersion = archive.manifest.value(QStringLiteral("appVersion")).toString();
+    content.exported =
+        QDateTime::fromString(archive.manifest.value(QStringLiteral("exported")).toString(), Qt::ISODate);
 
-    const QDir wurzel(benutzerOrdner);
-    std::map<QString, std::vector<ImportDatei>> jeBereich;
-    for (const ZipEintrag& eintrag : archiv.eintraege)
+    const QDir root(userFolder);
+    std::map<QString, std::vector<ImportFile>> perArea;
+    for (const ZipEntry& entry : archive.entries)
     {
-        if (eintrag.name == kManifest) continue;
-        if (eintrag.name == kEinstellungen)
+        if (entry.name == kManifest) continue;
+        if (entry.name == kSettings)
         {
-            inhalt.hatEinstellungen = true;
-            inhalt.einstellungen = QJsonDocument::fromJson(eintrag.daten).object();
+            content.hasSettings = true;
+            content.settings = QJsonDocument::fromJson(entry.data).object();
             continue;
         }
-        const QString rel = eintrag.name.startsWith(kDaten) ? eintrag.name.mid(kDaten.size()) : QString();
-        const Bereich* bereich = pfadInOrdnung(rel) ? bereichVon(rel) : nullptr;
-        if (bereich == nullptr)
+        const QString rel = entry.name.startsWith(kData) ? entry.name.mid(kData.size()) : QString();
+        const Area* range = isPathOk(rel) ? areaOf(rel) : nullptr;
+        if (range == nullptr)
         {
-            ++inhalt.ausgelassen;
+            ++content.omitted;
             continue;
         }
-        ImportDatei neu{rel, eintrag.daten.size(), eintrag.geaendert, Zustand::Neu, 0, {}};
-        const QFileInfo eigene(wurzel.filePath(rel));
-        if (eigene.isFile())
+        ImportFile fresh{rel, entry.data.size(), entry.changed, State::New, 0, {}};
+        const QFileInfo own(root.filePath(rel));
+        if (own.isFile())
         {
             bool ok = false;
-            const QByteArray vorhanden = lies(eigene.absoluteFilePath(), &ok);
-            if (ok && vorhanden == eintrag.daten)
-                neu.zustand = Zustand::Gleich;
+            const QByteArray present = read(own.absoluteFilePath(), &ok);
+            if (ok && present == entry.data)
+                fresh.state = State::Same;
             else
             {
-                neu.zustand = Zustand::NameVergeben;
-                neu.eigeneGroesse = eigene.size();
-                neu.eigeneGeaendert = eigene.lastModified();
+                fresh.state = State::NameTaken;
+                fresh.ownSize = own.size();
+                fresh.ownChanged = own.lastModified();
             }
         }
-        jeBereich[bereich->id].push_back(std::move(neu));
+        perArea[range->id].push_back(std::move(fresh));
     }
-    for (const Bereich& bereich : bereiche())
+    for (const Area& range : areas())
     {
-        const auto treffer = jeBereich.find(bereich.id);
-        if (treffer == jeBereich.end()) continue;
-        std::sort(treffer->second.begin(), treffer->second.end(), [](const ImportDatei& a, const ImportDatei& b) {
+        const auto match = perArea.find(range.id);
+        if (match == perArea.end()) continue;
+        std::sort(match->second.begin(), match->second.end(), [](const ImportFile& a, const ImportFile& b) {
             return QString::compare(a.rel, b.rel, Qt::CaseInsensitive) < 0;
         });
-        inhalt.bereiche.push_back({bereich.id, std::move(treffer->second)});
+        content.areas.push_back({range.id, std::move(match->second)});
     }
-    inhalt.ok = true;
-    return inhalt;
+    content.ok = true;
+    return content;
 }
 
-QString nameMitZahl(const QString& rel, const std::function<bool(const QString&)>& istVergeben)
+QString nameWithNumber(const QString& rel, const std::function<bool(const QString&)>& isTaken)
 {
-    const int schnitt = rel.lastIndexOf(QLatin1Char('/')) + 1;
-    const QString ordner = rel.left(schnitt);
-    const QString datei = rel.mid(schnitt);
+    const int cut = rel.lastIndexOf(QLatin1Char('/')) + 1;
+    const QString folder = rel.left(cut);
+    const QString file = rel.mid(cut);
     // die Endung ist, was nach dem letzten Punkt steht — `Neon.v2.json` -> `Neon.v2 (2).json`
-    const int punkt = datei.lastIndexOf(QLatin1Char('.'));
-    const QString stamm = punkt > 0 ? datei.left(punkt) : datei;
-    const QString endung = punkt > 0 ? datei.mid(punkt) : QString();
+    const int point = file.lastIndexOf(QLatin1Char('.'));
+    const QString naturalNote = point > 0 ? file.left(point) : file;
+    const QString extension = point > 0 ? file.mid(point) : QString();
     // `<stamm>_<zahl>` (S125, P6 a): ein eigener Name traegt nur a-z, Ziffern und `_`
     // und hoechstens 64 Zeichen (`istEigenerName`) — so wie `nimmZuEigenenInstrumenten`
-    for (int zahl = 2;; ++zahl)
+    for (int number = 2;; ++number)
     {
-        const QString versuch = ordner + QStringLiteral("%1_%2%3").arg(stamm.left(60)).arg(zahl).arg(endung);
-        if (!istVergeben(versuch)) return versuch;
+        const QString attempt = folder + QStringLiteral("%1_%2%3").arg(naturalNote.left(60)).arg(number).arg(extension);
+        if (!isTaken(attempt)) return attempt;
     }
 }
 
-ImportErgebnis importiere(const QString& datei, const QString& benutzerOrdner, const ImportWahl& wahl)
+ImportResult importData(const QString& file, const QString& userFolder, const ImportSelection& choice)
 {
-    ImportErgebnis ergebnis;
-    if (benutzerOrdner.isEmpty())
+    ImportResult result;
+    if (userFolder.isEmpty())
     {
-        ergebnis.fehler = QStringLiteral("There is no user data folder.");
-        return ergebnis;
+        result.errorText = QStringLiteral("There is no user data folder.");
+        return result;
     }
-    const Archiv archiv = liesArchiv(datei);
-    if (!archiv.ok)
+    const Archive archive = readArchive(file);
+    if (!archive.ok)
     {
-        ergebnis.fehler = archiv.fehler;
-        return ergebnis;
+        result.errorText = archive.errorText;
+        return result;
     }
-    const QDir wurzel(benutzerOrdner);
-    QSet<QString> geschrieben;  // was dieser Import schon angelegt hat (klein geschrieben)
+    const QDir root(userFolder);
+    QSet<QString> written;  // was dieser Import schon angelegt hat (klein geschrieben)
 
-    const auto schreibe = [&](const QString& rel, const ZipEintrag& eintrag) {
-        const QString pfad = wurzel.filePath(rel);
-        if (!QDir().mkpath(QFileInfo(pfad).absolutePath())) return false;
-        QSaveFile ziel(pfad);
-        if (!ziel.open(QIODevice::WriteOnly) || ziel.write(eintrag.daten) != eintrag.daten.size() || !ziel.commit())
+    const auto write = [&](const QString& rel, const ZipEntry& entry) {
+        const QString filePath = root.filePath(rel);
+        if (!QDir().mkpath(QFileInfo(filePath).absolutePath())) return false;
+        QSaveFile target(filePath);
+        if (!target.open(QIODevice::WriteOnly) || target.write(entry.data) != entry.data.size() || !target.commit())
             return false;
         // das Datum der Datei mitnehmen: ein spaeterer Import vergleicht damit
-        if (eintrag.geaendert.isValid())
+        if (entry.changed.isValid())
         {
-            QFile gesetzt(pfad);
-            if (gesetzt.open(QIODevice::ReadWrite))
-                gesetzt.setFileTime(eintrag.geaendert, QFileDevice::FileModificationTime);
+            QFile applied(filePath);
+            if (applied.open(QIODevice::ReadWrite))
+                applied.setFileTime(entry.changed, QFileDevice::FileModificationTime);
         }
-        geschrieben.insert(rel.toLower());
+        written.insert(rel.toLower());
         return true;
     };
-    const auto scheitere = [&](const QString& rel) {
-        ergebnis.fehler = QStringLiteral("Could not write '%1'.").arg(QDir::toNativeSeparators(rel));
-        return ergebnis;
+    const auto fail = [&](const QString& rel) {
+        result.errorText = QStringLiteral("Could not write '%1'.").arg(QDir::toNativeSeparators(rel));
+        return result;
     };
 
-    for (const ZipEintrag& eintrag : archiv.eintraege)
+    for (const ZipEntry& entry : archive.entries)
     {
-        if (!eintrag.name.startsWith(kDaten)) continue;
-        const QString rel = eintrag.name.mid(kDaten.size());
-        const Bereich* bereich = pfadInOrdnung(rel) ? bereichVon(rel) : nullptr;
-        if (bereich == nullptr || !wahl.bereiche.contains(bereich->id)) continue;
+        if (!entry.name.startsWith(kData)) continue;
+        const QString rel = entry.name.mid(kData.size());
+        const Area* range = isPathOk(rel) ? areaOf(rel) : nullptr;
+        if (range == nullptr || !choice.areas.contains(range->id)) continue;
 
-        const QFileInfo eigene(wurzel.filePath(rel));
-        if (!eigene.isFile())
+        const QFileInfo own(root.filePath(rel));
+        if (!own.isFile())
         {
-            if (!schreibe(rel, eintrag)) return scheitere(rel);
-            ++ergebnis.eingelesen;
+            if (!write(rel, entry)) return fail(rel);
+            ++result.imported;
             continue;
         }
         bool ok = false;
-        const QByteArray vorhanden = lies(eigene.absoluteFilePath(), &ok);
-        if (ok && vorhanden == eintrag.daten)
+        const QByteArray present = read(own.absoluteFilePath(), &ok);
+        if (ok && present == entry.data)
         {
-            ++ergebnis.gleich;
+            ++result.same;
             continue;
         }
 
-        Wahl was = Wahl::Meine;
-        switch (wahl.regel)
+        Choice was = Choice::Mine;
+        switch (choice.rule)
         {
-            case Regel::MeineBehalten: was = Wahl::Meine; break;
-            case Regel::Ersetzen: was = Wahl::Importierte; break;
-            case Regel::BeideBehalten: was = Wahl::Beide; break;
-            case Regel::JeDatei:
+            case Rule::KeepMine: was = Choice::Mine; break;
+            case Rule::Replace: was = Choice::Imported; break;
+            case Rule::KeepBoth: was = Choice::Both; break;
+            case Rule::PerFile:
             {
-                const auto treffer = wahl.jeDatei.find(rel);
-                was = treffer == wahl.jeDatei.end() ? Wahl::Meine : treffer->second;
+                const auto match = choice.perFile.find(rel);
+                was = match == choice.perFile.end() ? Choice::Mine : match->second;
                 break;
             }
         }
-        if (was == Wahl::Meine)
+        if (was == Choice::Mine)
         {
-            ++ergebnis.uebersprungen;
+            ++result.skipped;
         }
-        else if (was == Wahl::Importierte)
+        else if (was == Choice::Imported)
         {
-            if (!schreibe(rel, eintrag)) return scheitere(rel);
-            ++ergebnis.ersetzt;
+            if (!write(rel, entry)) return fail(rel);
+            ++result.replaced;
         }
         else
         {
-            const QString neu = nameMitZahl(rel, [&](const QString& versuch) {
-                return geschrieben.contains(versuch.toLower()) || QFileInfo::exists(wurzel.filePath(versuch));
+            const QString fresh = nameWithNumber(rel, [&](const QString& attempt) {
+                return written.contains(attempt.toLower()) || QFileInfo::exists(root.filePath(attempt));
             });
-            if (!schreibe(neu, eintrag)) return scheitere(neu);
-            ++ergebnis.umbenannt;
+            if (!write(fresh, entry)) return fail(fresh);
+            ++result.renamed;
         }
     }
-    ergebnis.ok = true;
-    return ergebnis;
+    result.ok = true;
+    return result;
 }
 
 }  // namespace lumi::core::datensicherung

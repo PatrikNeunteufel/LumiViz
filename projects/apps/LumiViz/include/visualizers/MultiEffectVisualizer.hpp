@@ -959,7 +959,7 @@ private:
         std::string shapeNennung;        ///< wofuer `shapeForm` steht
         bool shapeGelesen = false;       ///< `shapeNennung` ist versucht (auch vergeblich)
         std::uint64_t shapeFassung = 0;  ///< `zeichnungFassung` beim Lesen (Stufe 20a)
-        lumi::shape::Zeichenform shapeForm;
+        lumi::shape::DrawShape shapeForm;
         double shapeUmlauf = 0.0;        ///< 0 … 1
 
         // XY Scope (S121): EEL-Quartett (Point je Abtastwert) und der Verlauf

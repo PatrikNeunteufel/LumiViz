@@ -260,7 +260,7 @@ TEST_CASE("Loop Sichttest-Aktionen: loop_laden haelt und laedt ohne Frage; loop_
     char* argv[2] = {arg0, nullptr};
     QApplication app{argc, argv};
     LoopEinstellungen einstellungen;
-    using lumi::sichttest::Ergebnis;
+    using lumi::sichttest::Result;
     namespace aktion = lumi::loop::sichttestaktion;
     const auto mit = [](const char* schluessel, const QString& text) {
         return QJsonObject{{QString::fromLatin1(schluessel), text}};
@@ -283,29 +283,29 @@ TEST_CASE("Loop Sichttest-Aktionen: loop_laden haelt und laedt ohne Frage; loop_
     CHECK(aktion::panel() == &panel);
 
     // --- ohne Loop
-    CHECK(aktion::wiedergabe(panel, mit("wert", QStringLiteral("start"))).status == Ergebnis::Status::Fehler);
-    CHECK(aktion::editor(panel, mit("basis", QStringLiteral("Grund")), false).status == Ergebnis::Status::Fehler);
+    CHECK(aktion::wiedergabe(panel, mit("wert", QStringLiteral("start"))).status == Result::Status::Error);
+    CHECK(aktion::editor(panel, mit("basis", QStringLiteral("Grund")), false).status == Result::Status::Error);
 
     // --- loop_laden: die Datei fehlt, gibt es nicht, ist kein Loop
-    CHECK(aktion::loopLaden(panel, root, QJsonObject{}).status == Ergebnis::Status::Ungueltig);
+    CHECK(aktion::loopLaden(panel, root, QJsonObject{}).status == Result::Status::Invalid);
     CHECK(aktion::loopLaden(panel, root, mit("datei", QStringLiteral("asset/nirgends.lvloop"))).status ==
-          Ergebnis::Status::Ungueltig);
+          Result::Status::Invalid);
     CHECK(aktion::loopLaden(panel, root, mit("datei", QStringLiteral("Solution.json"))).status ==
-          Ergebnis::Status::Fehler);
+          Result::Status::Error);
     CHECK_FALSE(panel.geladen());
 
-    CHECK(aktion::loopLaden(panel, root, mit("datei", beispiel)).status == Ergebnis::Status::Ok);
+    CHECK(aktion::loopLaden(panel, root, mit("datei", beispiel)).status == Result::Status::Ok);
     CHECK(QFileInfo(panel.datei()) == QFileInfo(wurzel.filePath(beispiel)));
     CHECK_FALSE(panel.ungespeichert());
 
     // --- loop_wiedergabe
-    CHECK(aktion::wiedergabe(panel, QJsonObject{}).status == Ergebnis::Status::Ungueltig);
-    CHECK(aktion::wiedergabe(panel, mit("wert", QStringLiteral("lauter"))).status == Ergebnis::Status::Ungueltig);
-    CHECK(aktion::wiedergabe(panel, mit("wert", QStringLiteral("start"))).status == Ergebnis::Status::Ok);
+    CHECK(aktion::wiedergabe(panel, QJsonObject{}).status == Result::Status::Invalid);
+    CHECK(aktion::wiedergabe(panel, mit("wert", QStringLiteral("lauter"))).status == Result::Status::Invalid);
+    CHECK(aktion::wiedergabe(panel, mit("wert", QStringLiteral("start"))).status == Result::Status::Ok);
     CHECK(panel.spieler().spielt());
-    CHECK(aktion::wiedergabe(panel, mit("wert", QStringLiteral("stopp"))).status == Ergebnis::Status::Ok);
+    CHECK(aktion::wiedergabe(panel, mit("wert", QStringLiteral("stopp"))).status == Result::Status::Ok);
     CHECK_FALSE(panel.spieler().spielt());
-    CHECK(aktion::wiedergabe(panel, mit("wert", QStringLiteral("stopp"))).status == Ergebnis::Status::Ok);  // schon aus
+    CHECK(aktion::wiedergabe(panel, mit("wert", QStringLiteral("stopp"))).status == Result::Status::Ok);  // schon aus
 
     // --- loop_laden haelt einen spielenden Loop an und verwirft Ungespeichertes ohne Frage
     Loop geaendert = panel.loop();
@@ -313,18 +313,18 @@ TEST_CASE("Loop Sichttest-Aktionen: loop_laden haelt und laedt ohne Frage; loop_
     panel.bearbeite(geaendert, QStringLiteral("Change tempo"));
     REQUIRE(panel.ungespeichert());
     REQUIRE(panel.spiele());
-    CHECK(aktion::loopLaden(panel, root, mit("datei", beispiel)).status == Ergebnis::Status::Ok);
+    CHECK(aktion::loopLaden(panel, root, mit("datei", beispiel)).status == Result::Status::Ok);
     CHECK_FALSE(panel.spieler().spielt());
     CHECK_FALSE(panel.ungespeichert());
     CHECK(panel.loop().bpm == doctest::Approx(120.0));
 
     // --- loop_editor: die Basis fehlt, gibt es nicht (die Antwort nennt, was es gibt), gibt es
-    CHECK(aktion::editor(panel, QJsonObject{}, false).status == Ergebnis::Status::Ungueltig);
-    const Ergebnis keine = aktion::editor(panel, mit("basis", QStringLiteral("gibt es nicht")), false);
-    CHECK(keine.status == Ergebnis::Status::Fehler);
+    CHECK(aktion::editor(panel, QJsonObject{}, false).status == Result::Status::Invalid);
+    const Result keine = aktion::editor(panel, mit("basis", QStringLiteral("gibt es nicht")), false);
+    CHECK(keine.status == Result::Status::Error);
     CHECK(keine.text.contains(QStringLiteral("Grund")));
     CHECK(panel.editor() == nullptr);
-    CHECK(aktion::editor(panel, mit("basis", QStringLiteral("Grund")), false).status == Ergebnis::Status::Ok);
+    CHECK(aktion::editor(panel, mit("basis", QStringLiteral("Grund")), false).status == Result::Status::Ok);
     CHECK(panel.editor() != nullptr);
 }
 
@@ -365,7 +365,7 @@ TEST_CASE("Loop Panel: New instrument clip und der Instrument-Editor — eine Ta
     CHECK(panel.instrumentEditor() == nullptr);
     // auch die Aktion der Sichttest-Steuerung waehlt den Editor nach der Art der Basis
     CHECK(lumi::loop::sichttestaktion::editor(panel, QJsonObject{{QStringLiteral("basis"), noten}}, false).status ==
-          lumi::sichttest::Ergebnis::Status::Ok);
+          lumi::sichttest::Result::Status::Ok);
     CHECK(panel.instrumentEditor() != nullptr);
     CHECK(panel.editor() == nullptr);
     REQUIRE(panel.oeffneEditor(noten, false));

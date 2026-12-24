@@ -38,7 +38,7 @@
 namespace lumi::ui
 {
 
-namespace ds = lumi::core::datensicherung;
+namespace ds = lumi::core::databackup;
 
 namespace
 {
@@ -60,15 +60,15 @@ QString datumUndGroesse(const QDateTime& zeit, qint64 bytes)
 }
 
 /// „Visualizer presets · equalizer": der Bereich und der Unterordner darin.
-QString gruppenTitel(const ds::Bereich& bereich, const QString& rel)
+QString gruppenTitel(const ds::Area& bereich, const QString& rel)
 {
     const QString ordner = rel.left(rel.lastIndexOf(QLatin1Char('/')));
     QString unter = ordner;
-    for (const QString& wurzel : bereich.ordner)
+    for (const QString& wurzel : bereich.folder)
         if (ordner.compare(wurzel, Qt::CaseInsensitive) == 0 ||
             ordner.startsWith(wurzel + QLatin1Char('/'), Qt::CaseInsensitive))
             unter = ordner.mid(wurzel.size() + 1);
-    return unter.isEmpty() ? bereich.titel : QStringLiteral("%1 · %2").arg(bereich.titel, unter);
+    return unter.isEmpty() ? bereich.title : QStringLiteral("%1 · %2").arg(bereich.title, unter);
 }
 
 QString startOrdner(QSettings& einstellungen)
@@ -124,17 +124,17 @@ DatenExportDialog::DatenExportDialog(const QString& benutzerOrdner, QWidget* par
     unten->addWidget(m_settings, 0, 0);
     int reiheOben = 0;
     int reiheUnten = 1;
-    for (const ds::Bereich& bereich : ds::bereiche())
+    for (const ds::Area& bereich : ds::areas())
     {
-        const int zahl = static_cast<int>(ds::sammle(m_ordner, bereich).size());
+        const int zahl = static_cast<int>(ds::collect(m_ordner, bereich).size());
         m_zahl[bereich.id] = zahl;
-        auto* haken = new QCheckBox(bereich.titel, this);
+        auto* haken = new QCheckBox(bereich.title, this);
         haken->setObjectName(QStringLiteral("dataExport_") + bereich.id);
-        haken->setChecked(bereich.anfangsAn);
+        haken->setChecked(bereich.initiallyOn);
         auto* anzahl = new QLabel(QString::number(zahl), this);
         anzahl->setEnabled(false);  // grau: eine Auskunft
-        QGridLayout* gitter = bereich.anfangsAn ? oben : unten;
-        int& reihe = bereich.anfangsAn ? reiheOben : reiheUnten;
+        QGridLayout* gitter = bereich.initiallyOn ? oben : unten;
+        int& reihe = bereich.initiallyOn ? reiheOben : reiheUnten;
         gitter->addWidget(haken, reihe, 0);
         gitter->addWidget(anzahl, reihe, 1, Qt::AlignRight);
         ++reihe;
@@ -156,7 +156,7 @@ DatenExportDialog::DatenExportDialog(const QString& benutzerOrdner, QWidget* par
     m_ziel->setText(QDir::toNativeSeparators(
         QDir(startOrdner(s)).filePath(QStringLiteral("LumiViz_%1%2")
                                           .arg(QDate::currentDate().toString(QStringLiteral("yyyy-MM-dd")),
-                                               QLatin1String(ds::kEndung)))));
+                                               QLatin1String(ds::kExtension)))));
     auto* suchen = new QPushButton(tr("Browse..."), this);
     suchen->setObjectName(QStringLiteral("dataExportBrowse"));
     auto* pfad = new QHBoxLayout;
@@ -218,12 +218,12 @@ QString DatenExportDialog::ziel() const
     return QDir::fromNativeSeparators(m_ziel->text().trimmed());
 }
 
-ds::ExportWahl DatenExportDialog::wahl() const
+ds::ExportSelection DatenExportDialog::wahl() const
 {
-    ds::ExportWahl wahl;
-    for (const ds::Bereich& bereich : ds::bereiche())
-        if (istAn(bereich.id)) wahl.bereiche << bereich.id;
-    wahl.einstellungen = m_settings->isChecked();
+    ds::ExportSelection wahl;
+    for (const ds::Area& bereich : ds::areas())
+        if (istAn(bereich.id)) wahl.areas << bereich.id;
+    wahl.settings = m_settings->isChecked();
     return wahl;
 }
 
@@ -246,21 +246,21 @@ void DatenExportDialog::aktualisiereSumme()
 void DatenExportDialog::waehleZiel()
 {
     QString pfad = QFileDialog::getSaveFileName(this, tr("Export your data"), ziel(),
-                                                tr("LumiViz data (*%1)").arg(QLatin1String(ds::kEndung)));
+                                                tr("LumiViz data (*%1)").arg(QLatin1String(ds::kExtension)));
     if (pfad.isEmpty()) return;
-    if (!pfad.endsWith(QLatin1String(ds::kEndung), Qt::CaseInsensitive)) pfad += QLatin1String(ds::kEndung);
+    if (!pfad.endsWith(QLatin1String(ds::kExtension), Qt::CaseInsensitive)) pfad += QLatin1String(ds::kExtension);
     setzeZiel(pfad);
 }
 
-ds::ExportErgebnis DatenExportDialog::fuehreAus()
+ds::ExportResult DatenExportDialog::fuehreAus()
 {
     QSettings eigene;
     QSettings& s = m_einstellungen != nullptr ? *m_einstellungen : eigene;
-    const ds::ExportWahl gewaehlt = wahl();
-    const QJsonObject werte = gewaehlt.einstellungen ? ds::leseEinstellungen(s) : QJsonObject();
+    const ds::ExportSelection gewaehlt = wahl();
+    const QJsonObject werte = gewaehlt.settings ? ds::readSettings(s) : QJsonObject();
     QString pfad = ziel();
-    if (!pfad.endsWith(QLatin1String(ds::kEndung), Qt::CaseInsensitive)) pfad += QLatin1String(ds::kEndung);
-    const ds::ExportErgebnis ergebnis = ds::exportiere(m_ordner, gewaehlt, werte, pfad, lumi::appVersion());
+    if (!pfad.endsWith(QLatin1String(ds::kExtension), Qt::CaseInsensitive)) pfad += QLatin1String(ds::kExtension);
+    const ds::ExportResult ergebnis = ds::exportData(m_ordner, gewaehlt, werte, pfad, lumi::appVersion());
     if (ergebnis.ok) s.setValue(QLatin1String(kLetzterOrdner), QFileInfo(pfad).absolutePath());
     return ergebnis;
 }
@@ -268,22 +268,22 @@ ds::ExportErgebnis DatenExportDialog::fuehreAus()
 void DatenExportDialog::exportiere()
 {
     QString pfad = ziel();
-    if (!pfad.endsWith(QLatin1String(ds::kEndung), Qt::CaseInsensitive)) pfad += QLatin1String(ds::kEndung);
+    if (!pfad.endsWith(QLatin1String(ds::kExtension), Qt::CaseInsensitive)) pfad += QLatin1String(ds::kExtension);
     if (QFileInfo::exists(pfad) &&
         QMessageBox::question(this, windowTitle(),
                               tr("%1 already exists.\nReplace it?").arg(QDir::toNativeSeparators(pfad))) !=
             QMessageBox::Yes)
         return;
-    const ds::ExportErgebnis ergebnis = fuehreAus();
+    const ds::ExportResult ergebnis = fuehreAus();
     if (!ergebnis.ok)
     {
-        QMessageBox::warning(this, windowTitle(), tr("The export failed.\n%1").arg(ergebnis.fehler));
+        QMessageBox::warning(this, windowTitle(), tr("The export failed.\n%1").arg(ergebnis.errorText));
         return;
     }
     QMessageBox::information(this, windowTitle(),
                              tr("Exported %1 file(s) in %2 group(s)%3 to\n%4")
-                                 .arg(ergebnis.dateien)
-                                 .arg(ergebnis.bereiche)
+                                 .arg(ergebnis.files)
+                                 .arg(ergebnis.areas)
                                  .arg(m_settings->isChecked() ? tr(" and your settings") : QString(),
                                       QDir::toNativeSeparators(pfad)));
     accept();
@@ -301,7 +301,7 @@ constexpr int kSpalteImportierte = 2;
 constexpr int kRolleRel = Qt::UserRole + 1;
 }  // namespace
 
-DatenJeDateiDialog::DatenJeDateiDialog(const std::vector<ds::ImportBereich>& bereiche, QWidget* parent)
+DatenJeDateiDialog::DatenJeDateiDialog(const std::vector<ds::ImportArea>& bereiche, QWidget* parent)
     : QDialog(parent)
 {
     setObjectName(QStringLiteral("dataImportDecideDialog"));
@@ -345,13 +345,13 @@ DatenJeDateiDialog::DatenJeDateiDialog(const std::vector<ds::ImportBereich>& ber
 
     QString gruppe;
     QTreeWidgetItem* kopf = nullptr;
-    for (const ds::ImportBereich& importBereich : bereiche)
+    for (const ds::ImportArea& importBereich : bereiche)
     {
-        const ds::Bereich* bereich = ds::findeBereich(importBereich.id);
+        const ds::Area* bereich = ds::findArea(importBereich.id);
         if (bereich == nullptr) continue;
-        for (const ds::ImportDatei& datei : importBereich.dateien)
+        for (const ds::ImportFile& datei : importBereich.files)
         {
-            if (datei.zustand != ds::Zustand::NameVergeben) continue;
+            if (datei.state != ds::State::NameTaken) continue;
             const QString titel = gruppenTitel(*bereich, datei.rel);
             if (kopf == nullptr || titel != gruppe)
             {
@@ -361,8 +361,8 @@ DatenJeDateiDialog::DatenJeDateiDialog(const std::vector<ds::ImportBereich>& ber
                 kopf->setFlags(Qt::ItemIsEnabled);
                 kopf->setForeground(kSpalteName, palette().color(QPalette::Disabled, QPalette::Text));
             }
-            const bool importJuenger = datei.geaendert > datei.eigeneGeaendert;
-            const bool eigeneJuenger = datei.eigeneGeaendert > datei.geaendert;
+            const bool importJuenger = datei.changed > datei.ownChanged;
+            const bool eigeneJuenger = datei.ownChanged > datei.changed;
             auto* zeile = new QTreeWidgetItem(kopf);
             zeile->setText(kSpalteName, QFileInfo(datei.rel).completeBaseName());
             // das Icon der Dateiart, wo es eines gibt (S120, Entscheid Patrik
@@ -380,9 +380,9 @@ DatenJeDateiDialog::DatenJeDateiDialog(const std::vector<ds::ImportBereich>& ber
             zeile->setIcon(kSpalteName, art);
             zeile->setToolTip(kSpalteName, QDir::toNativeSeparators(datei.rel));
             zeile->setData(kSpalteName, kRolleRel, datei.rel);
-            zeile->setText(kSpalteMeine, datumUndGroesse(datei.eigeneGeaendert, datei.eigeneGroesse) +
+            zeile->setText(kSpalteMeine, datumUndGroesse(datei.ownChanged, datei.ownSize) +
                                              (eigeneJuenger ? tr("  newer") : QString()));
-            zeile->setText(kSpalteImportierte, datumUndGroesse(datei.geaendert, datei.groesse) +
+            zeile->setText(kSpalteImportierte, datumUndGroesse(datei.changed, datei.size) +
                                                    (importJuenger ? tr("  newer") : QString()));
             zeile->setFlags(Qt::ItemIsEnabled | Qt::ItemIsUserCheckable);
             zeile->setCheckState(kSpalteMeine, Qt::Checked);
@@ -441,16 +441,16 @@ void DatenJeDateiDialog::setzeAlle(bool meine, bool importierte)
     }
 }
 
-std::map<QString, ds::Wahl> DatenJeDateiDialog::wahl() const
+std::map<QString, ds::Choice> DatenJeDateiDialog::wahl() const
 {
-    std::map<QString, ds::Wahl> wahl;
+    std::map<QString, ds::Choice> wahl;
     for (const QTreeWidgetItem* zeile : m_zeilen)
     {
         const bool meine = zeile->checkState(kSpalteMeine) == Qt::Checked;
         const bool importierte = zeile->checkState(kSpalteImportierte) == Qt::Checked;
         // beide aus: es wird nichts geloescht — die eigene bleibt
         wahl[zeile->data(kSpalteName, kRolleRel).toString()] =
-            importierte ? (meine ? ds::Wahl::Beide : ds::Wahl::Importierte) : ds::Wahl::Meine;
+            importierte ? (meine ? ds::Choice::Both : ds::Choice::Imported) : ds::Choice::Mine;
     }
     return wahl;
 }
@@ -468,9 +468,9 @@ void DatenJeDateiDialog::aktualisiereSumme()
     int beide = 0;
     for (const auto& [rel, was] : wahl())
     {
-        if (was == ds::Wahl::Meine)
+        if (was == ds::Choice::Mine)
             ++behaelt;
-        else if (was == ds::Wahl::Importierte)
+        else if (was == ds::Choice::Imported)
             ++ersetzt;
         else
             ++beide;
@@ -486,7 +486,7 @@ void DatenJeDateiDialog::aktualisiereSumme()
 DatenImportDialog::DatenImportDialog(const QString& datei, const QString& benutzerOrdner, QWidget* parent,
                                      QSettings* einstellungen)
     : QDialog(parent), m_datei(datei), m_ordner(benutzerOrdner), m_einstellungen(einstellungen),
-      m_inhalt(ds::oeffne(datei, benutzerOrdner))
+      m_inhalt(ds::openFile(datei, benutzerOrdner))
 {
     setObjectName(QStringLiteral("dataImportDialog"));
     setWindowTitle(tr("Import data"));
@@ -519,32 +519,32 @@ DatenImportDialog::DatenImportDialog(const QString& datei, const QString& benutz
 
     if (!m_inhalt.ok)
     {
-        kopf->setText(tr("%1\n%2").arg(QFileInfo(datei).fileName(), m_inhalt.fehler));
+        kopf->setText(tr("%1\n%2").arg(QFileInfo(datei).fileName(), m_inhalt.errorText));
         m_import->setEnabled(false);
     }
     else
     {
         QString text = tr("%1 · exported with LumiViz %2").arg(QFileInfo(datei).fileName(), m_inhalt.appVersion);
-        if (m_inhalt.exportiert.isValid())
-            text += tr(" on %1").arg(m_inhalt.exportiert.toString(QStringLiteral("yyyy-MM-dd")));
-        if (m_inhalt.ausgelassen > 0)
-            text += tr("\n%1 entr(ies) do not belong to any group and are left out.").arg(m_inhalt.ausgelassen);
+        if (m_inhalt.exported.isValid())
+            text += tr(" on %1").arg(m_inhalt.exported.toString(QStringLiteral("yyyy-MM-dd")));
+        if (m_inhalt.omitted > 0)
+            text += tr("\n%1 entr(ies) do not belong to any group and are left out.").arg(m_inhalt.omitted);
         kopf->setText(text);
 
         // --- nur die Bereiche, die in der Datei stecken
         auto* gitter = new QGridLayout;
         gitter->setColumnStretch(0, 1);
         int reihe = 0;
-        for (const ds::ImportBereich& importBereich : m_inhalt.bereiche)
+        for (const ds::ImportArea& importBereich : m_inhalt.areas)
         {
-            const ds::Bereich* bereich = ds::findeBereich(importBereich.id);
+            const ds::Area* bereich = ds::findArea(importBereich.id);
             if (bereich == nullptr) continue;
-            auto* haken = new QCheckBox(bereich->titel, this);
+            auto* haken = new QCheckBox(bereich->title, this);
             haken->setObjectName(QStringLiteral("dataImport_") + bereich->id);
             haken->setChecked(true);
-            const int vergeben = importBereich.vergeben();
-            auto* zahl = new QLabel(vergeben > 0 ? tr("%1 · %2 exist").arg(importBereich.dateien.size()).arg(vergeben)
-                                                 : QString::number(importBereich.dateien.size()),
+            const int vergeben = importBereich.takenCount();
+            auto* zahl = new QLabel(vergeben > 0 ? tr("%1 · %2 exist").arg(importBereich.files.size()).arg(vergeben)
+                                                 : QString::number(importBereich.files.size()),
                                     this);
             zahl->setEnabled(false);
             gitter->addWidget(haken, reihe, 0);
@@ -553,7 +553,7 @@ DatenImportDialog::DatenImportDialog(const QString& datei, const QString& benutz
             m_haken[bereich->id] = haken;
             connect(haken, &QCheckBox::toggled, this, [this] { aktualisiere(); });
         }
-        if (m_inhalt.hatEinstellungen)
+        if (m_inhalt.hasSettings)
         {
             m_settings = new QCheckBox(tr("Settings"), this);
             m_settings->setObjectName(QStringLiteral("dataImport_settings"));
@@ -572,18 +572,18 @@ DatenImportDialog::DatenImportDialog(const QString& datei, const QString& benutz
         auto* frage = new QLabel(tr("If a name already exists"), this);
         aussen->addWidget(frage);
         auto* gruppe = new QButtonGroup(this);
-        const auto regel = [&](ds::Regel r, const QString& text, const char* name) {
+        const auto regel = [&](ds::Rule r, const QString& text, const char* name) {
             auto* knopf = new QRadioButton(text, this);
             knopf->setObjectName(QLatin1String(name));
             gruppe->addButton(knopf);
             aussen->addWidget(knopf);
             m_regeln[r] = knopf;
         };
-        regel(ds::Regel::MeineBehalten, tr("Keep mine, skip the imported one"), "dataImportKeepMine");
-        regel(ds::Regel::Ersetzen, tr("Replace mine"), "dataImportReplace");
-        regel(ds::Regel::BeideBehalten, tr("Keep both, add a number to the imported name"), "dataImportKeepBoth");
-        regel(ds::Regel::JeDatei, tr("Let me decide for each file"), "dataImportDecide");
-        m_regeln[ds::Regel::MeineBehalten]->setChecked(true);
+        regel(ds::Rule::KeepMine, tr("Keep mine, skip the imported one"), "dataImportKeepMine");
+        regel(ds::Rule::Replace, tr("Replace mine"), "dataImportReplace");
+        regel(ds::Rule::KeepBoth, tr("Keep both, add a number to the imported name"), "dataImportKeepBoth");
+        regel(ds::Rule::PerFile, tr("Let me decide for each file"), "dataImportDecide");
+        m_regeln[ds::Rule::KeepMine]->setChecked(true);
         aussen->addWidget(strich(this));
     }
 
@@ -613,23 +613,23 @@ bool DatenImportDialog::istAn(const QString& id) const
     return treffer != m_haken.end() && treffer->second->isChecked();
 }
 
-void DatenImportDialog::setzeRegel(ds::Regel regel)
+void DatenImportDialog::setzeRegel(ds::Rule regel)
 {
     if (const auto treffer = m_regeln.find(regel); treffer != m_regeln.end()) treffer->second->setChecked(true);
 }
 
-ds::Regel DatenImportDialog::regel() const
+ds::Rule DatenImportDialog::regel() const
 {
     for (const auto& [regel, knopf] : m_regeln)
         if (knopf->isChecked()) return regel;
-    return ds::Regel::MeineBehalten;
+    return ds::Rule::KeepMine;
 }
 
 int DatenImportDialog::vergeben() const
 {
     int zahl = 0;
-    for (const ds::ImportBereich& bereich : m_inhalt.bereiche)
-        if (istAn(bereich.id)) zahl += bereich.vergeben();
+    for (const ds::ImportArea& bereich : m_inhalt.areas)
+        if (istAn(bereich.id)) zahl += bereich.takenCount();
     return zahl;
 }
 
@@ -649,47 +649,47 @@ void DatenImportDialog::aktualisiere()
     m_import->setEnabled(etwas);
 }
 
-ds::ImportErgebnis DatenImportDialog::fuehreAus()
+ds::ImportResult DatenImportDialog::fuehreAus()
 {
     m_einstellungenGesetzt = 0;
-    ds::ImportWahl wahl;
-    for (const ds::ImportBereich& bereich : m_inhalt.bereiche)
-        if (istAn(bereich.id)) wahl.bereiche << bereich.id;
-    wahl.regel = regel();
-    wahl.jeDatei = m_jeDatei;
-    ds::ImportErgebnis ergebnis = ds::importiere(m_datei, m_ordner, wahl);
+    ds::ImportSelection wahl;
+    for (const ds::ImportArea& bereich : m_inhalt.areas)
+        if (istAn(bereich.id)) wahl.areas << bereich.id;
+    wahl.rule = regel();
+    wahl.perFile = m_jeDatei;
+    ds::ImportResult ergebnis = ds::importData(m_datei, m_ordner, wahl);
     if (ergebnis.ok && istAn(kSettingsId))
     {
         QSettings eigene;
         QSettings& s = m_einstellungen != nullptr ? *m_einstellungen : eigene;
-        m_einstellungenGesetzt = ds::schreibeEinstellungen(s, m_inhalt.einstellungen);
+        m_einstellungenGesetzt = ds::writeSettings(s, m_inhalt.settings);
     }
     return ergebnis;
 }
 
 void DatenImportDialog::importiere()
 {
-    if (regel() == ds::Regel::JeDatei && vergeben() > 0)
+    if (regel() == ds::Rule::PerFile && vergeben() > 0)
     {
-        std::vector<ds::ImportBereich> gewaehlt;
-        for (const ds::ImportBereich& bereich : m_inhalt.bereiche)
+        std::vector<ds::ImportArea> gewaehlt;
+        for (const ds::ImportArea& bereich : m_inhalt.areas)
             if (istAn(bereich.id)) gewaehlt.push_back(bereich);
         DatenJeDateiDialog liste(gewaehlt, this);
         if (liste.exec() != QDialog::Accepted) return;  // Back: hier weiter
         m_jeDatei = liste.wahl();
     }
-    const ds::ImportErgebnis ergebnis = fuehreAus();
+    const ds::ImportResult ergebnis = fuehreAus();
     if (!ergebnis.ok)
     {
-        QMessageBox::warning(this, windowTitle(), tr("The import failed.\n%1").arg(ergebnis.fehler));
+        QMessageBox::warning(this, windowTitle(), tr("The import failed.\n%1").arg(ergebnis.errorText));
         return;
     }
     QStringList zeilen;
-    zeilen << tr("%1 new file(s)").arg(ergebnis.eingelesen);
-    if (ergebnis.ersetzt > 0) zeilen << tr("%1 of yours replaced").arg(ergebnis.ersetzt);
-    if (ergebnis.umbenannt > 0) zeilen << tr("%1 added under a new name").arg(ergebnis.umbenannt);
-    if (ergebnis.uebersprungen > 0) zeilen << tr("%1 skipped — the name exists").arg(ergebnis.uebersprungen);
-    if (ergebnis.gleich > 0) zeilen << tr("%1 already there, identical").arg(ergebnis.gleich);
+    zeilen << tr("%1 new file(s)").arg(ergebnis.imported);
+    if (ergebnis.replaced > 0) zeilen << tr("%1 of yours replaced").arg(ergebnis.replaced);
+    if (ergebnis.renamed > 0) zeilen << tr("%1 added under a new name").arg(ergebnis.renamed);
+    if (ergebnis.skipped > 0) zeilen << tr("%1 skipped — the name exists").arg(ergebnis.skipped);
+    if (ergebnis.same > 0) zeilen << tr("%1 already there, identical").arg(ergebnis.same);
     if (m_einstellungenGesetzt > 0) zeilen << tr("%1 setting(s) replaced").arg(m_einstellungenGesetzt);
     QMessageBox::information(
         this, windowTitle(),
@@ -705,7 +705,7 @@ void DatenImportDialog::importiere()
 
 void zeigeDatenExport(QWidget* parent)
 {
-    const QString ordner = ds::benutzerOrdner();
+    const QString ordner = ds::userFolder();
     if (ordner.isEmpty())
     {
         QMessageBox::warning(parent, QObject::tr("User Data"), QObject::tr("Qt reports no writable data location."));
@@ -717,7 +717,7 @@ void zeigeDatenExport(QWidget* parent)
 
 void zeigeDatenImport(QWidget* parent, IEventBus* bus, int rate)
 {
-    const QString ordner = ds::benutzerOrdner();
+    const QString ordner = ds::userFolder();
     if (ordner.isEmpty())
     {
         QMessageBox::warning(parent, QObject::tr("User Data"), QObject::tr("Qt reports no writable data location."));
@@ -726,10 +726,10 @@ void zeigeDatenImport(QWidget* parent, IEventBus* bus, int rate)
     QSettings einstellungen;
     const QString datei =
         QFileDialog::getOpenFileName(parent, QObject::tr("Import data"), startOrdner(einstellungen),
-                                     QObject::tr("LumiViz data (*%1);;All files (*)").arg(QLatin1String(ds::kEndung)));
+                                     QObject::tr("LumiViz data (*%1);;All files (*)").arg(QLatin1String(ds::kExtension)));
     if (datei.isEmpty()) return;
     einstellungen.setValue(QLatin1String(kLetzterOrdner), QFileInfo(datei).absolutePath());
-    if (lumi::paket::istPaket(datei))
+    if (lumi::package::isPackage(datei))
     {
         // ein Paket aus Publish: der Dialog Import package (Publish_Konzept.md P2 a, P8 a)
         zeigeImportPaket(parent, datei, bus, rate);
@@ -740,7 +740,7 @@ void zeigeDatenImport(QWidget* parent, IEventBus* bus, int rate)
     {
         QMessageBox::warning(parent, QObject::tr("Import data"),
                              QObject::tr("%1 cannot be imported.\n%2")
-                                 .arg(QDir::toNativeSeparators(datei), dialog.inhalt().fehler));
+                                 .arg(QDir::toNativeSeparators(datei), dialog.inhalt().errorText));
         return;
     }
     // offene Listen lesen neu, Zwischenspeicher fallen weg (S125)

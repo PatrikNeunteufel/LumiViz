@@ -25,7 +25,7 @@
 #include <QSaveFile>
 #include <QSet>
 
-namespace lumi::paket
+namespace lumi::package
 {
 
 namespace
@@ -33,38 +33,38 @@ namespace
 
 namespace lp = lumi::loop;
 namespace sh = lumi::shape;
-namespace ds = lumi::core::datensicherung;
+namespace ds = lumi::core::databackup;
 
-const QString kEigen = QStringLiteral("user:");
+const QString kOwn = QStringLiteral("user:");
 const QString kManifest = QStringLiteral("manifest.json");
 
-QString endungVon(const QString& pfad)
+QString extensionOf(const QString& filePath)
 {
-    return QFileInfo(pfad).suffix().toLower();
+    return QFileInfo(filePath).suffix().toLower();
 }
 
 /// Wo eine eigene Datei dieser Art mit diesem Namen liegt (oder liegen wuerde).
-QString eigenePfad(Art art, const QString& name, const QString& endung)
+QString ownPath(Art art, const QString& name, const QString& extension)
 {
     switch (art)
     {
         case Art::Instrument: return lp::eigeneDatei(name);
         case Art::Kit: return lp::eigeneKitDatei(name);
-        case Art::Kontur: return sh::eigeneKonturDatei(name);
-        case Art::Akkord: return lp::eigeneAkkordDatei(name);
+        case Art::Contour: return sh::ownContourFile(name);
+        case Art::Chord: return lp::eigeneAkkordDatei(name);
         case Art::Sample:
         {
-            const QString ordner = lp::eigenerSampleOrdner();
-            if (ordner.isEmpty() || !lp::istEigenerName(name)) return {};
-            return QDir(ordner).filePath(name + QLatin1Char('.') + endung);
+            const QString folder = lp::eigenerSampleOrdner();
+            if (folder.isEmpty() || !lp::istEigenerName(name)) return {};
+            return QDir(folder).filePath(name + QLatin1Char('.') + extension);
         }
-        case Art::Muster:
+        case Art::Pattern:
         case Art::Clip:
-        case Art::Spur:
+        case Art::Lane:
         {
-            const QString ordner = lp::eigenerAustauschOrdner(*austauschArt(art));
-            if (ordner.isEmpty() || !lp::istEigenerName(name)) return {};
-            return QDir(ordner).filePath(name + QLatin1Char('.') + artText(art));
+            const QString folder = lp::eigenerAustauschOrdner(*exchangeKind(art));
+            if (folder.isEmpty() || !lp::istEigenerName(name)) return {};
+            return QDir(folder).filePath(name + QLatin1Char('.') + artText(art));
         }
         case Art::Loop: break;
     }
@@ -72,297 +72,297 @@ QString eigenePfad(Art art, const QString& name, const QString& endung)
 }
 
 /// Die eigene Datei mit diesem Namen, wenn es sie gibt — ein Sample unter jeder Endung.
-QString eigeneVorhanden(Art art, const QString& name, const QString& endung)
+QString ownPresent(Art art, const QString& name, const QString& extension)
 {
     if (art == Art::Sample) return lp::eigeneSampleDatei(name);
-    const QString pfad = eigenePfad(art, name, endung);
-    return !pfad.isEmpty() && QFileInfo(pfad).isFile() ? pfad : QString();
+    const QString filePath = ownPath(art, name, extension);
+    return !filePath.isEmpty() && QFileInfo(filePath).isFile() ? filePath : QString();
 }
 
-QByteArray liesDatei(const QString& pfad)
+QByteArray readFile(const QString& filePath)
 {
-    QFile datei(pfad);
-    return datei.open(QIODevice::ReadOnly) ? datei.readAll() : QByteArray();
+    QFile file(filePath);
+    return file.open(QIODevice::ReadOnly) ? file.readAll() : QByteArray();
 }
 
 /// Der Pfad im Paket passt zu Art und Name (und nichts fuehrt hinaus).
-bool pfadPasst(Art art, const QString& pfad, const QString& name)
+bool pathFits(Art art, const QString& filePath, const QString& name)
 {
     if (!lp::istEigenerName(name)) return false;
-    const QString endung = endungVon(pfad);
-    if (art == Art::Sample ? !lp::sampleEndungen().contains(endung) : endung != artText(art)) return false;
-    return pfad == QStringLiteral("data/") + bereichOrdner(art) + QLatin1Char('/') + name + QLatin1Char('.') + endung;
+    const QString extension = extensionOf(filePath);
+    if (art == Art::Sample ? !lp::sampleEndungen().contains(extension) : extension != artText(art)) return false;
+    return filePath == QStringLiteral("data/") + areaFolder(art) + QLatin1Char('/') + name + QLatin1Char('.') + extension;
 }
 
-struct Gelesen
+struct ReadResult
 {
-    PaketInhalt inhalt;
-    std::map<QString, QByteArray> daten;  ///< Pfad im Paket -> Bytes, nur was das Manifest nennt
+    PackageContent content;
+    std::map<QString, QByteArray> data;  ///< Pfad im Paket -> Bytes, nur was das Manifest nennt
     std::map<QByteArray, QByteArray> frozen;  ///< Abdruck -> Bytes der Wellenform (Stufe 30i)
 };
 
 /// 40 Zeichen `0-9a-f` — wie ein Abdruck heisst.
-bool istAbdruck(const QString& text)
+bool isFingerprint(const QString& text)
 {
-    static const QRegularExpression muster(QStringLiteral("^[0-9a-f]{40}$"));
-    return muster.match(text).hasMatch();
+    static const QRegularExpression pattern(QStringLiteral("^[0-9a-f]{40}$"));
+    return pattern.match(text).hasMatch();
 }
 
-Gelesen lies(const QString& datei)
+ReadResult read(const QString& file)
 {
-    Gelesen g;
-    PaketInhalt& p = g.inhalt;
-    std::vector<lumi::core::ZipEintrag> eintraege;
-    QString zipFehler;
-    if (!lumi::core::leseZip(datei, eintraege, &zipFehler))
+    ReadResult g;
+    PackageContent& p = g.content;
+    std::vector<lumi::core::ZipEntry> entries;
+    QString zipError;
+    if (!lumi::core::readZip(file, entries, &zipError))
     {
-        p.fehler = QStringLiteral("Can't read the package: %1").arg(zipFehler);
+        p.errorText = QStringLiteral("Can't read the package: %1").arg(zipError);
         return g;
     }
-    std::map<QString, QByteArray> alle;
-    for (auto& e : eintraege) alle[e.name] = std::move(e.daten);
-    const auto manifestIt = alle.find(kManifest);
-    if (manifestIt == alle.end())
+    std::map<QString, QByteArray> all;
+    for (auto& e : entries) all[e.name] = std::move(e.data);
+    const auto manifestIt = all.find(kManifest);
+    if (manifestIt == all.end())
     {
-        p.fehler = QStringLiteral("This is not a LumiViz package (no manifest).");
+        p.errorText = QStringLiteral("This is not a LumiViz package (no manifest).");
         return g;
     }
     const QJsonObject manifest = QJsonDocument::fromJson(manifestIt->second).object();
     p.appVersion = manifest.value(QStringLiteral("appVersion")).toString();
-    p.exportiert = QDateTime::fromString(manifest.value(QStringLiteral("exported")).toString(), Qt::ISODate);
-    const int fassung = manifest.value(QStringLiteral("version")).toInt();
+    p.exported = QDateTime::fromString(manifest.value(QStringLiteral("exported")).toString(), Qt::ISODate);
+    const int version = manifest.value(QStringLiteral("version")).toInt();
     if (manifest.value(QStringLiteral("format")).toString() != QLatin1String(ds::kFormat))
     {
-        p.fehler = QStringLiteral("This is not a LumiViz package.");
+        p.errorText = QStringLiteral("This is not a LumiViz package.");
         return g;
     }
-    if (fassung > kPaketFassung)
+    if (version > kPackageVersion)
     {
-        p.fehler = QStringLiteral("This package was made with a newer LumiViz (%1). Update LumiViz to import it.")
+        p.errorText = QStringLiteral("This package was made with a newer LumiViz (%1). Update LumiViz to import it.")
                        .arg(p.appVersion.isEmpty() ? QStringLiteral("?") : p.appVersion);
         return g;
     }
-    const QJsonObject paket = manifest.value(QStringLiteral("package")).toObject();
-    if (fassung < kPaketFassung || paket.isEmpty())
+    const QJsonObject package = manifest.value(QStringLiteral("package")).toObject();
+    if (version < kPackageVersion || package.isEmpty())
     {
-        p.fehler = QStringLiteral("This is a backup of user data, not a package. Use Settings → User data → Import....");
+        p.errorText = QStringLiteral("This is a backup of user data, not a package. Use Settings → User data → Import....");
         return g;
     }
-    const std::optional<Art> art = artAusText(paket.value(QStringLiteral("type")).toString());
+    const std::optional<Art> art = kindFromText(package.value(QStringLiteral("type")).toString());
     if (!art)
     {
-        p.fehler = QStringLiteral("This package holds something this LumiViz doesn't know.");
+        p.errorText = QStringLiteral("This package holds something this LumiViz doesn't know.");
         return g;
     }
     p.art = *art;
-    p.titel = paket.value(QStringLiteral("title")).toString();
-    p.name = paket.value(QStringLiteral("name")).toString();
-    p.hauptPfad = paket.value(QStringLiteral("main")).toString();
+    p.title = package.value(QStringLiteral("title")).toString();
+    p.name = package.value(QStringLiteral("name")).toString();
+    p.mainPath = package.value(QStringLiteral("main")).toString();
 
-    const auto nimm = [&](PaketDatei d) -> bool {
-        const auto it = alle.find(d.pfad);
-        if (it == alle.end() || !pfadPasst(d.art, d.pfad, d.name) || g.daten.count(d.pfad)) return false;
-        d.groesse = it->second.size();
-        g.daten[d.pfad] = it->second;
-        p.dateien.push_back(std::move(d));
+    const auto take = [&](PackageFile d) -> bool {
+        const auto it = all.find(d.filePath);
+        if (it == all.end() || !pathFits(d.art, d.filePath, d.name) || g.data.count(d.filePath)) return false;
+        d.size = it->second.size();
+        g.data[d.filePath] = it->second;
+        p.files.push_back(std::move(d));
         return true;
     };
 
     // das Hauptding
     if (p.art == Art::Loop)
     {
-        const QString dateiname = p.hauptPfad.mid(8);  // nach `package/`
-        if (!p.hauptPfad.startsWith(QStringLiteral("package/")) || dateiname.isEmpty() ||
-            dateiname.contains(QLatin1Char('/')) || dateiname.contains(QLatin1Char('\\')) ||
-            endungVon(dateiname) != artText(Art::Loop) || !alle.count(p.hauptPfad))
+        const QString fileName = p.mainPath.mid(8);  // nach `package/`
+        if (!p.mainPath.startsWith(QStringLiteral("package/")) || fileName.isEmpty() ||
+            fileName.contains(QLatin1Char('/')) || fileName.contains(QLatin1Char('\\')) ||
+            extensionOf(fileName) != artText(Art::Loop) || !all.count(p.mainPath))
         {
-            p.fehler = QStringLiteral("The package is damaged (main file).");
+            p.errorText = QStringLiteral("The package is damaged (main file).");
             return g;
         }
-        g.daten[p.hauptPfad] = alle[p.hauptPfad];
+        g.data[p.mainPath] = all[p.mainPath];
     }
     else
     {
-        PaketDatei haupt;
-        haupt.art = p.art;
-        haupt.pfad = p.hauptPfad;
-        haupt.name = p.name;
-        haupt.hauptding = true;
-        if (!nimm(haupt))
+        PackageFile mainEntry;
+        mainEntry.art = p.art;
+        mainEntry.filePath = p.mainPath;
+        mainEntry.name = p.name;
+        mainEntry.mainItem = true;
+        if (!take(mainEntry))
         {
-            p.fehler = QStringLiteral("The package is damaged (main file).");
+            p.errorText = QStringLiteral("The package is damaged (main file).");
             return g;
         }
     }
-    for (const QJsonValue& wert : paket.value(QStringLiteral("files")).toArray())
+    for (const QJsonValue& value : package.value(QStringLiteral("files")).toArray())
     {
-        const QJsonObject o = wert.toObject();
-        const std::optional<Art> a = artAusText(o.value(QStringLiteral("type")).toString());
-        PaketDatei d;
+        const QJsonObject o = value.toObject();
+        const std::optional<Art> a = kindFromText(o.value(QStringLiteral("type")).toString());
+        PackageFile d;
         d.art = a.value_or(Art::Loop);
-        d.pfad = o.value(QStringLiteral("path")).toString();
+        d.filePath = o.value(QStringLiteral("path")).toString();
         d.name = o.value(QStringLiteral("name")).toString();
-        d.eigenBeimAbsender = o.value(QStringLiteral("origin")).toString() != QStringLiteral("elsewhere");
-        for (const QJsonValue& v : o.value(QStringLiteral("namedBy")).toArray()) d.genanntVon << v.toString();
-        if (!a || *a == Art::Loop || !nimm(d))
+        d.ownAtSender = o.value(QStringLiteral("origin")).toString() != QStringLiteral("elsewhere");
+        for (const QJsonValue& v : o.value(QStringLiteral("namedBy")).toArray()) d.namedBy << v.toString();
+        if (!a || *a == Art::Loop || !take(d))
         {
-            p.fehler = QStringLiteral("The package is damaged (%1).").arg(d.pfad);
+            p.errorText = QStringLiteral("The package is damaged (%1).").arg(d.filePath);
             return g;
         }
     }
-    for (const QJsonValue& wert : paket.value(QStringLiteral("bundled")).toArray())
+    for (const QJsonValue& value : package.value(QStringLiteral("bundled")).toArray())
     {
-        const QJsonObject o = wert.toObject();
-        if (const auto a = artAusText(o.value(QStringLiteral("type")).toString()))
+        const QJsonObject o = value.toObject();
+        if (const auto a = kindFromText(o.value(QStringLiteral("type")).toString()))
         {
-            const Nennung n{*a, o.value(QStringLiteral("reference")).toString()};
-            p.mitgeliefert.push_back(n);
-            if (befundDerNennung(n.art, n.text, {}) != Befund::Mitgeliefert) p.mitgeliefertFehltHier.push_back(n);
+            const Ref n{*a, o.value(QStringLiteral("reference")).toString()};
+            p.bundled.push_back(n);
+            if (findingOfRef(n.art, n.text, {}) != Finding::Bundled) p.bundledMissingHere.push_back(n);
         }
     }
-    for (const QJsonValue& wert : paket.value(QStringLiteral("missing")).toArray())
+    for (const QJsonValue& value : package.value(QStringLiteral("missing")).toArray())
     {
-        const QJsonObject o = wert.toObject();
-        p.fehlt.push_back({artAusText(o.value(QStringLiteral("type")).toString()).value_or(Art::Sample),
+        const QJsonObject o = value.toObject();
+        p.missing.push_back({kindFromText(o.value(QStringLiteral("type")).toString()).value_or(Art::Sample),
                            o.value(QStringLiteral("reference")).toString(),
                            o.value(QStringLiteral("namedBy")).toString()});
     }
     // Wellenformen eingefrorener Clips (Stufe 30i): nur bei einem Loop, nur unter `frozen/<abdruck>.wav`
     if (p.art == Art::Loop)
     {
-        for (const QJsonValue& wert : paket.value(QStringLiteral("frozen")).toArray())
+        for (const QJsonValue& value : package.value(QStringLiteral("frozen")).toArray())
         {
-            const QJsonObject o = wert.toObject();
-            const QString abdruck = o.value(QStringLiteral("fingerprint")).toString();
-            const QString pfad = o.value(QStringLiteral("path")).toString();
-            const auto it = alle.find(pfad);
-            if (!istAbdruck(abdruck) || pfad != frozenPfad(abdruck.toLatin1()) || it == alle.end() ||
-                g.frozen.count(abdruck.toLatin1()))
+            const QJsonObject o = value.toObject();
+            const QString fingerprint = o.value(QStringLiteral("fingerprint")).toString();
+            const QString filePath = o.value(QStringLiteral("path")).toString();
+            const auto it = all.find(filePath);
+            if (!isFingerprint(fingerprint) || filePath != frozenPath(fingerprint.toLatin1()) || it == all.end() ||
+                g.frozen.count(fingerprint.toLatin1()))
             {
-                p.fehler = QStringLiteral("The package is damaged (%1).").arg(pfad);
+                p.errorText = QStringLiteral("The package is damaged (%1).").arg(filePath);
                 return g;
             }
-            p.frozenGroesse += it->second.size();
+            p.frozenSize += it->second.size();
             ++p.frozen;
-            g.frozen[abdruck.toLatin1()] = it->second;
+            g.frozen[fingerprint.toLatin1()] = it->second;
         }
     }
 
     // gegen den Benutzerordner halten
-    for (PaketDatei& d : p.dateien)
+    for (PackageFile& d : p.files)
     {
-        const QString eigene = eigeneVorhanden(d.art, d.name, endungVon(d.pfad));
-        if (eigene.isEmpty()) continue;
-        d.eigeneDatei = eigene;
-        const QFileInfo info(eigene);
-        d.eigeneGroesse = info.size();
-        d.eigeneGeaendert = info.lastModified();
-        d.zustand = liesDatei(eigene) == g.daten[d.pfad] ? ds::Zustand::Gleich : ds::Zustand::NameVergeben;
+        const QString own = ownPresent(d.art, d.name, extensionOf(d.filePath));
+        if (own.isEmpty()) continue;
+        d.ownFile = own;
+        const QFileInfo info(own);
+        d.ownSize = info.size();
+        d.ownChanged = info.lastModified();
+        d.state = readFile(own) == g.data[d.filePath] ? ds::State::Same : ds::State::NameTaken;
     }
     p.ok = true;
     return g;
 }
 
 /// Die Namen beim Empfaenger: je Art alt -> neu, nur wo sie sich aendern.
-using Umbenennung = std::map<Art, std::map<QString, QString>>;
+using Renaming = std::map<Art, std::map<QString, QString>>;
 
-QString neuerName(const Umbenennung& um, Art art, const QString& nennung)
+QString newName(const Renaming& um, Art art, const QString& ref)
 {
-    if (!nennung.startsWith(kEigen)) return nennung;
+    if (!ref.startsWith(kOwn)) return ref;
     const auto a = um.find(art);
-    if (a == um.end()) return nennung;
-    const auto it = a->second.find(nennung.mid(kEigen.size()));
-    return it == a->second.end() ? nennung : kEigen + it->second;
+    if (a == um.end()) return ref;
+    const auto it = a->second.find(ref.mid(kOwn.size()));
+    return it == a->second.end() ? ref : kOwn + it->second;
 }
 
-void benenneUm(lp::Instrument& instrument, const Umbenennung& um)
+void renameRefs(lp::Instrument& instrument, const Renaming& um)
 {
     for (lp::Schicht& s : instrument.schichten)
     {
-        s.sample = neuerName(um, Art::Sample, s.sample);
-        s.form = neuerName(um, Art::Kontur, s.form);
+        s.sample = newName(um, Art::Sample, s.sample);
+        s.form = newName(um, Art::Contour, s.form);
     }
 }
 
-void benenneUm(lp::DrumKit& kit, const Umbenennung& um)
+void renameRefs(lp::DrumKit& kit, const Renaming& um)
 {
     for (lp::KitKlang& k : kit.klaenge)
     {
-        k.instrument = neuerName(um, Art::Instrument, k.instrument);
-        k.klang = neuerName(um, Art::Sample, k.klang);
+        k.instrument = newName(um, Art::Instrument, k.instrument);
+        k.klang = newName(um, Art::Sample, k.klang);
     }
 }
 
-void benenneUm(lp::Loop& loop, const Umbenennung& um)
+void renameRefs(lp::Loop& loop, const Renaming& um)
 {
     for (lp::Muster& m : loop.muster)
     {
-        m.instrument = neuerName(um, Art::Instrument, m.instrument);
-        m.kit = neuerName(um, Art::Kit, m.kit);
+        m.instrument = newName(um, Art::Instrument, m.instrument);
+        m.kit = newName(um, Art::Kit, m.kit);
         for (lp::Spur& s : m.spuren)
         {
-            s.instrument = neuerName(um, Art::Instrument, s.instrument);
-            s.klang = neuerName(um, Art::Sample, s.klang);
+            s.instrument = newName(um, Art::Instrument, s.instrument);
+            s.klang = newName(um, Art::Sample, s.klang);
         }
     }
 }
 
-bool schreibeRoh(const QString& pfad, const QByteArray& daten)
+bool writeRaw(const QString& filePath, const QByteArray& data)
 {
-    if (!QDir().mkpath(QFileInfo(pfad).absolutePath())) return false;
-    QSaveFile datei(pfad);
-    return datei.open(QIODevice::WriteOnly) && datei.write(daten) == daten.size() && datei.commit();
+    if (!QDir().mkpath(QFileInfo(filePath).absolutePath())) return false;
+    QSaveFile file(filePath);
+    return file.open(QIODevice::WriteOnly) && file.write(data) == data.size() && file.commit();
 }
 
 /// Schreibt eine Datei des Pakets an `pfad`, mit umgeschriebenen Nennungen.
-bool schreibe(Art art, const QByteArray& daten, const QString& pfad, const Umbenennung& um)
+bool write(Art art, const QByteArray& data, const QString& filePath, const Renaming& um)
 {
-    if (!QDir().mkpath(QFileInfo(pfad).absolutePath())) return false;
-    const QJsonObject json = QJsonDocument::fromJson(daten).object();
+    if (!QDir().mkpath(QFileInfo(filePath).absolutePath())) return false;
+    const QJsonObject json = QJsonDocument::fromJson(data).object();
     switch (art)
     {
         case Art::Instrument:
         {
             lp::Instrument instrument;
             if (!lp::ausJson(json, instrument)) return false;
-            benenneUm(instrument, um);
-            return lp::speichereInstrument(instrument, pfad);
+            renameRefs(instrument, um);
+            return lp::speichereInstrument(instrument, filePath);
         }
         case Art::Kit:
         {
             lp::DrumKit kit;
             if (!lp::ausJson(json, kit)) return false;
-            benenneUm(kit, um);
-            return lp::speichereKit(pfad, kit);
+            renameRefs(kit, um);
+            return lp::speichereKit(filePath, kit);
         }
         case Art::Loop:
         {
             lp::Loop loop;
             if (!lp::ausJson(json, loop)) return false;
-            benenneUm(loop, um);
-            return lp::speichereLoop(loop, pfad);
+            renameRefs(loop, um);
+            return lp::speichereLoop(loop, filePath);
         }
-        case Art::Kontur:
+        case Art::Contour:
         {
-            sh::Zeichnung zeichnung;
-            if (!sh::ausJson(json, zeichnung)) return false;
-            return sh::speichereZeichnung(zeichnung, pfad);
+            sh::Drawing drawing;
+            if (!sh::fromJson(json, drawing)) return false;
+            return sh::saveDrawing(drawing, filePath);
         }
-        case Art::Sample: return schreibeRoh(pfad, daten);
-        case Art::Akkord:
+        case Art::Sample: return writeRaw(filePath, data);
+        case Art::Chord:
         {
-            lp::Akkord akkord;
-            if (!lp::ausJson(json, akkord)) return false;
-            return lp::speichereAkkord(pfad, akkord);
+            lp::Akkord chord;
+            if (!lp::ausJson(json, chord)) return false;
+            return lp::speichereAkkord(filePath, chord);
         }
-        case Art::Muster:
+        case Art::Pattern:
         case Art::Clip:
-        case Art::Spur:
+        case Art::Lane:
         {
-            lp::Loop teil;
-            if (!lp::austauschAusText(daten, *austauschArt(art), teil)) return false;
-            benenneUm(teil, um);
-            return lp::speichereAustausch(*austauschArt(art), teil, pfad);
+            lp::Loop part;
+            if (!lp::austauschAusText(data, *exchangeKind(art), part)) return false;
+            renameRefs(part, um);
+            return lp::speichereAustausch(*exchangeKind(art), part, filePath);
         }
     }
     return false;
@@ -370,187 +370,187 @@ bool schreibe(Art art, const QByteArray& daten, const QString& pfad, const Umben
 
 /// Die Wellenformen nach FP3 a: je Clip mit Marke des eben geschriebenen Loops der Abdruck
 /// beim Empfaenger; abgelegt wird nur, was einem davon gleicht.
-void legeWellenformen(const Gelesen& g, const PaketWahl& wahl, PaketErgebnis& ergebnis)
+void placeWaveforms(const ReadResult& g, const PackageSelection& choice, PackageResult& result)
 {
     lp::Loop loop;
-    if (wahl.rate <= 0 || !lp::ladeLoop(wahl.ziel, loop)) return;
+    if (choice.rate <= 0 || !lp::ladeLoop(choice.target, loop)) return;
     loop.richte();
-    const lp::InstrumentVon saiten = lp::instrumentAuskunft();
+    const lp::InstrumentVon strings = lp::instrumentAuskunft();
     for (std::size_t k = 0; k < loop.kanaele.size(); ++k)
         for (const lp::LoopClip& clip : loop.kanaele[k].clips)
         {
             if (clip.frozen.isEmpty()) continue;
-            ++ergebnis.frozenClips;
-            const lp::ClipOrt ort{static_cast<int>(k), clip.startTakt};
-            const auto passend = g.frozen.find(lp::clipAbdruck(loop, ort, wahl.rate, saiten));
-            if (passend != g.frozen.end() &&
-                lp::legeFrozenDaten(passend->first, passend->second, wahl.rate) == lp::FrozenAblage::Gelegt)
-                ++ergebnis.frozenGelegt;
-            if (lp::frozenZustand(loop, ort, wahl.rate, saiten) == lp::FrozenZustand::Frozen) ++ergebnis.frozenBereit;
+            ++result.frozenClips;
+            const lp::ClipOrt place{static_cast<int>(k), clip.startTakt};
+            const auto fitting = g.frozen.find(lp::clipAbdruck(loop, place, choice.rate, strings));
+            if (fitting != g.frozen.end() &&
+                lp::legeFrozenDaten(fitting->first, fitting->second, choice.rate) == lp::FrozenAblage::Gelegt)
+                ++result.frozenPlaced;
+            if (lp::frozenZustand(loop, place, choice.rate, strings) == lp::FrozenZustand::Frozen) ++result.frozenReady;
         }
 }
 
 }  // namespace
 
-std::optional<Art> artAusText(const QString& text)
+std::optional<Art> kindFromText(const QString& text)
 {
-    for (const Art art : {Art::Instrument, Art::Kit, Art::Loop, Art::Kontur, Art::Sample, Art::Akkord, Art::Muster,
-                          Art::Clip, Art::Spur})
+    for (const Art art : {Art::Instrument, Art::Kit, Art::Loop, Art::Contour, Art::Sample, Art::Chord, Art::Pattern,
+                          Art::Clip, Art::Lane})
         if (artText(art) == text) return art;
     return std::nullopt;
 }
 
-QString PaketInhalt::dateiname() const
+QString PackageContent::fileName() const
 {
-    return QFileInfo(hauptPfad).fileName();
+    return QFileInfo(mainPath).fileName();
 }
 
-int PaketInhalt::vergeben() const
+int PackageContent::taken() const
 {
-    int zahl = 0;
-    for (const PaketDatei& d : dateien) zahl += d.zustand == ds::Zustand::NameVergeben ? 1 : 0;
-    return zahl;
+    int number = 0;
+    for (const PackageFile& d : files) number += d.state == ds::State::NameTaken ? 1 : 0;
+    return number;
 }
 
-bool istPaket(const QString& datei)
+bool isPackage(const QString& file)
 {
-    std::vector<lumi::core::ZipEintrag> eintraege;
-    if (!lumi::core::leseZip(datei, eintraege)) return false;
-    for (const auto& e : eintraege)
+    std::vector<lumi::core::ZipEntry> entries;
+    if (!lumi::core::readZip(file, entries)) return false;
+    for (const auto& e : entries)
     {
         if (e.name != kManifest) continue;
-        const QJsonObject m = QJsonDocument::fromJson(e.daten).object();
+        const QJsonObject m = QJsonDocument::fromJson(e.data).object();
         return m.value(QStringLiteral("format")).toString() == QLatin1String(ds::kFormat) &&
-               m.value(QStringLiteral("version")).toInt() >= kPaketFassung && m.contains(QStringLiteral("package"));
+               m.value(QStringLiteral("version")).toInt() >= kPackageVersion && m.contains(QStringLiteral("package"));
     }
     return false;
 }
 
-PaketInhalt oeffnePaket(const QString& datei)
+PackageContent openPackage(const QString& file)
 {
-    return lies(datei).inhalt;
+    return read(file).content;
 }
 
-QString keepBothName(const PaketInhalt& inhalt, const PaketDatei& datei)
+QString keepBothName(const PackageContent& content, const PackageFile& file)
 {
-    QSet<QString> imPaket;
-    for (const PaketDatei& d : inhalt.dateien)
-        if (d.art == datei.art) imPaket.insert(d.name);
-    for (int zahl = 2;; ++zahl)
+    QSet<QString> inPackage;
+    for (const PackageFile& d : content.files)
+        if (d.art == file.art) inPackage.insert(d.name);
+    for (int number = 2;; ++number)
     {
-        const QString name = datei.name.left(60) + QLatin1Char('_') + QString::number(zahl);
-        if (!imPaket.contains(name) && eigeneVorhanden(datei.art, name, endungVon(datei.pfad)).isEmpty()) return name;
+        const QString name = file.name.left(60) + QLatin1Char('_') + QString::number(number);
+        if (!inPackage.contains(name) && ownPresent(file.art, name, extensionOf(file.filePath)).isEmpty()) return name;
     }
 }
 
-QByteArray paketDaten(const QString& paket, const QString& pfad)
+QByteArray packageData(const QString& package, const QString& filePath)
 {
-    std::vector<lumi::core::ZipEintrag> eintraege;
-    if (!lumi::core::leseZip(paket, eintraege)) return {};
-    for (const auto& e : eintraege)
-        if (e.name == pfad) return e.daten;
+    std::vector<lumi::core::ZipEntry> entries;
+    if (!lumi::core::readZip(package, entries)) return {};
+    for (const auto& e : entries)
+        if (e.name == filePath) return e.data;
     return {};
 }
 
-PaketErgebnis importierePaket(const QString& datei, const PaketWahl& wahl)
+PackageResult importPackage(const QString& file, const PackageSelection& choice)
 {
-    PaketErgebnis ergebnis;
-    const Gelesen g = lies(datei);
-    const PaketInhalt& p = g.inhalt;
+    PackageResult result;
+    const ReadResult g = read(file);
+    const PackageContent& p = g.content;
     if (!p.ok)
     {
-        ergebnis.fehler = p.fehler;
-        return ergebnis;
+        result.errorText = p.errorText;
+        return result;
     }
-    if (p.brauchtZiel() && wahl.ziel.isEmpty())
+    if (p.needsTarget() && choice.target.isEmpty())
     {
-        ergebnis.fehler = QStringLiteral("Choose where the %1 goes.").arg(QStringLiteral("loop"));
-        return ergebnis;
+        result.errorText = QStringLiteral("Choose where the %1 goes.").arg(QStringLiteral("loop"));
+        return result;
     }
 
     // 1. die Namen beim Empfaenger, je Datei (Keep both: keepBothName — die Namen
     // einer Art im Paket sind verschieden, also auch ihre neuen)
-    struct Auftrag
+    struct Job
     {
-        const PaketDatei* datei;
+        const PackageFile* file;
         QString name;
-        bool schreiben;
-        bool ersetzen;
+        bool write;
+        bool replace;
     };
-    std::vector<Auftrag> auftraege;
-    Umbenennung um;
-    for (const PaketDatei& d : p.dateien)
+    std::vector<Job> jobs;
+    Renaming um;
+    for (const PackageFile& d : p.files)
     {
-        const auto w = wahl.jeDatei.find(d.pfad);
-        const ds::Wahl gewaehlt = w == wahl.jeDatei.end() ? ds::Wahl::Beide : w->second;
-        switch (d.zustand)
+        const auto w = choice.perFile.find(d.filePath);
+        const ds::Choice selected = w == choice.perFile.end() ? ds::Choice::Both : w->second;
+        switch (d.state)
         {
-            case ds::Zustand::Neu:
-                auftraege.push_back({&d, d.name, true, false});
-                ++ergebnis.neu;
+            case ds::State::New:
+                jobs.push_back({&d, d.name, true, false});
+                ++result.fresh;
                 break;
-            case ds::Zustand::Gleich:
-                auftraege.push_back({&d, d.name, false, false});
-                ++ergebnis.gleich;
+            case ds::State::Same:
+                jobs.push_back({&d, d.name, false, false});
+                ++result.same;
                 break;
-            case ds::Zustand::NameVergeben:
-                if (gewaehlt == ds::Wahl::Meine)
+            case ds::State::NameTaken:
+                if (selected == ds::Choice::Mine)
                 {
-                    auftraege.push_back({&d, d.name, false, false});
-                    ++ergebnis.eigeneGenommen;
+                    jobs.push_back({&d, d.name, false, false});
+                    ++result.ownTaken;
                 }
-                else if (gewaehlt == ds::Wahl::Importierte)
+                else if (selected == ds::Choice::Imported)
                 {
-                    auftraege.push_back({&d, d.name, true, true});
-                    ++ergebnis.ersetzt;
+                    jobs.push_back({&d, d.name, true, true});
+                    ++result.replaced;
                 }
                 else
                 {
                     const QString name = keepBothName(p, d);
                     um[d.art][d.name] = name;
-                    auftraege.push_back({&d, name, true, false});
-                    ++ergebnis.umbenannt;
-                    ergebnis.umbenennungen << d.name + QStringLiteral(" → ") + name;
+                    jobs.push_back({&d, name, true, false});
+                    ++result.renamed;
+                    result.renamings << d.name + QStringLiteral(" → ") + name;
                 }
                 break;
         }
     }
 
     // 2. schreiben — mit den Nennungen auf die neuen Namen
-    for (const Auftrag& a : auftraege)
+    for (const Job& a : jobs)
     {
-        const PaketDatei& d = *a.datei;
-        const QString pfad = eigenePfad(d.art, a.name, endungVon(d.pfad));
-        if (d.hauptding) ergebnis.hauptDatei = a.schreiben ? pfad : d.eigeneDatei;
-        if (!a.schreiben) continue;
-        if (pfad.isEmpty())
+        const PackageFile& d = *a.file;
+        const QString filePath = ownPath(d.art, a.name, extensionOf(d.filePath));
+        if (d.mainItem) result.mainFile = a.write ? filePath : d.ownFile;
+        if (!a.write) continue;
+        if (filePath.isEmpty())
         {
-            ergebnis.fehler = QStringLiteral("There is no folder for your %1.").arg(bereichOrdner(d.art));
-            return ergebnis;
+            result.errorText = QStringLiteral("There is no folder for your %1.").arg(areaFolder(d.art));
+            return result;
         }
         // Replace mine bei einem Sample unter anderer Endung: die eigene geht
-        if (a.ersetzen && !d.eigeneDatei.isEmpty() &&
-            QFileInfo(d.eigeneDatei).absoluteFilePath() != QFileInfo(pfad).absoluteFilePath())
-            QFile::remove(d.eigeneDatei);
-        if (!schreibe(d.art, g.daten.at(d.pfad), pfad, um))
+        if (a.replace && !d.ownFile.isEmpty() &&
+            QFileInfo(d.ownFile).absoluteFilePath() != QFileInfo(filePath).absoluteFilePath())
+            QFile::remove(d.ownFile);
+        if (!write(d.art, g.data.at(d.filePath), filePath, um))
         {
-            ergebnis.fehler = QStringLiteral("Can't write %1").arg(pfad);
-            return ergebnis;
+            result.errorText = QStringLiteral("Can't write %1").arg(filePath);
+            return result;
         }
-        if (d.art == Art::Sample) lp::vergissSampleDaten(kEigen + a.name);
+        if (d.art == Art::Sample) lp::vergissSampleDaten(kOwn + a.name);
     }
-    if (p.brauchtZiel())
+    if (p.needsTarget())
     {
-        if (!schreibe(p.art, g.daten.at(p.hauptPfad), wahl.ziel, um))
+        if (!write(p.art, g.data.at(p.mainPath), choice.target, um))
         {
-            ergebnis.fehler = QStringLiteral("Can't write %1").arg(wahl.ziel);
-            return ergebnis;
+            result.errorText = QStringLiteral("Can't write %1").arg(choice.target);
+            return result;
         }
-        ergebnis.hauptDatei = wahl.ziel;
-        legeWellenformen(g, wahl, ergebnis);
+        result.mainFile = choice.target;
+        placeWaveforms(g, choice, result);
     }
-    ergebnis.ok = true;
-    return ergebnis;
+    result.ok = true;
+    return result;
 }
 
 }  // namespace lumi::paket

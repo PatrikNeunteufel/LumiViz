@@ -186,7 +186,7 @@ class FormBild : public QWidget
 public:
     explicit FormBild(QWidget* parent = nullptr);
     /// `form` = nullptr: nichts zu zeigen (keine Form genannt oder nicht gefunden).
-    void setForm(const std::shared_ptr<const shape::Tonform>& form, double harmonische, double winkelGrad);
+    void setForm(const std::shared_ptr<const shape::ToneShape>& form, double harmonische, double winkelGrad);
     /// Die Zeichnung und die Form, wie sie spielt — als geschlossene Zuege in
     /// den Koordinaten der Form (−1 … 1, y nach oben); leer = nichts zu zeigen.
     [[nodiscard]] const QPolygonF& zeichnung() const { return m_zeichnung; }
@@ -702,7 +702,7 @@ private:
     bool m_formGelesenDa = false;
     std::uint64_t m_formFassung = 0;  ///< `shape::zeichnungFassung` beim Lesen
     bool m_formGefunden = false;
-    shape::Zeichnung m_formZeichnung;
+    shape::Drawing m_formZeichnung;
     void liesForm(const QString& nennung);
     /// Das Menue hinter „Browse...": die mitgelieferten und die eigenen Formen, „From file...".
     void zeigeFormWahl();

@@ -217,7 +217,7 @@ TrackInfo liesAusgeschalteten(IAudioEngine& engine, const QString& datei)
     }
     else if (const AudioStreamHandle h = engine.createStream(datei); h != INVALID_STREAM)
     {
-        TrackInfo song = leseTrackInfo(engine, h, datei);
+        TrackInfo song = readTrackInfo(engine, h, datei);
         engine.freeStream(h);
         return song;
     }
@@ -367,7 +367,7 @@ Tonfuehrung::Ergebnis Tonfuehrung::takt(const Komposition& komposition, std::int
     }
     // Lautstaerke und Mute des Players — und sein Pegel (Naht N17): der Mute
     // fuer Durchsagen gilt so auch, wenn der Composer den Ton fuehrt (S101)
-    const float laut = m_player->isMuted() ? 0.0f : m_player->volume() * m_player->pegel();
+    const float laut = m_player->isMuted() ? 0.0f : m_player->volume() * m_player->level();
     if (laut != m_laut)
     {
         engine.setVolume(m_mixer, laut);
@@ -687,7 +687,7 @@ Tonfuehrung::Ergebnis Tonfuehrung::takt(const Komposition& komposition, std::int
             m_laufend = besteQuelle->schluessel;
             ergebnis.songGewechselt = true;
             ergebnis.song =
-                loop != nullptr ? loop->alsSong() : leseTrackInfo(engine, besteQuelle->handle, bester->datei);
+                loop != nullptr ? loop->alsSong() : readTrackInfo(engine, besteQuelle->handle, bester->datei);
             m_laufendDauerMs = loop != nullptr ? ergebnis.song.durationMs : besteQuelle->dauerMs;
         }
         ergebnis.songDauerMs = m_laufendDauerMs;

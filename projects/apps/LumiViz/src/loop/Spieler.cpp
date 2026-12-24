@@ -420,7 +420,7 @@ void Spieler::takt()
     // der Player schweigt; seine Lautstaerke, sein Mute und sein Pegel gelten
     // fuer den Mixer des Loops
     if (m_player->isPlaying()) m_player->pause();
-    const float laut = m_player->isMuted() ? 0.0f : m_player->volume() * m_player->pegel();
+    const float laut = m_player->isMuted() ? 0.0f : m_player->volume() * m_player->level();
     if (laut != m_laut)
     {
         m_engine->setVolume(m_mixer, laut);

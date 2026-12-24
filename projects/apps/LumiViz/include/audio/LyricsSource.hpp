@@ -36,41 +36,41 @@ namespace lumi::audio
 
 /// Benutzerordner fuer Songtexte: `<AppDataLocation>/lyrics`, unter Windows
 /// `%APPDATA%\LumiViz Project\LumiViz\lyrics` (wird hier nicht angelegt).
-[[nodiscard]] QString songtextOrdner();
+[[nodiscard]] QString lyricsFolder();
 
 /// Dateiname OHNE Endung im Benutzerordner: `<Interpret> - <Titel>`, fehlt der
 /// Interpret nur der Titel; fuer Dateinamen verbotene Zeichen werden zu `_`.
 /// Leer, wenn der Titel fehlt.
-[[nodiscard]] QString songtextName(const TrackInfo& track);
+[[nodiscard]] QString lyricsName(const TrackInfo& track);
 
 /// Gilt `text` fuer diesen Titel? Traegt die Datei eine Dauer (`[length:]`),
 /// muss sie auf ±2,5 s passen; ohne Angabe (selbst angelegt, aeltere Datei)
 /// gilt der Text immer.
-[[nodiscard]] bool songtextPasst(const lumi::multieffect::lyrics::Songtext& text,
+[[nodiscard]] bool lyricsFit(const lumi::multieffect::lyrics::Songtext& text,
                                  const TrackInfo& track);
 
 /// Pfad OHNE Endung, unter dem ein Text fuer `track` im Benutzerordner liegt
 /// bzw. abgelegt wird: `<Interpret> - <Titel>` — oder, wenn dieser Name von
 /// einer anderen Fassung des Songs belegt ist, `<Interpret> - <Titel> [m-ss]`
 /// mit der Dauer dieses Titels. Leer, wenn kein Name zu bilden ist.
-[[nodiscard]] QString songtextBenutzerBasis(const TrackInfo& track,
-                                            const QString& benutzerOrdner = songtextOrdner());
+[[nodiscard]] QString lyricsUserBase(const TrackInfo& track,
+                                            const QString& userFolder = lyricsFolder());
 
 /// Songtext nach der Reihenfolge oben; leer (`leer()`), wenn nichts gefunden.
 /// `Songtext::quelle` nennt die Herkunft (englisch, fuer die Anzeige).
-[[nodiscard]] lumi::multieffect::lyrics::Songtext findeSongtext(
-    const TrackInfo& track, const QString& benutzerOrdner = songtextOrdner());
+[[nodiscard]] lumi::multieffect::lyrics::Songtext findLyrics(
+    const TrackInfo& track, const QString& userFolder = lyricsFolder());
 
 /// Ergebnis von `weiseSongtextZu`.
-struct SongtextZuweisung
+struct LyricsAssignment
 {
     bool ok = false;  ///< false = nichts Lesbares in der Datei, kein Name, Schreibfehler
-    QString ziel;     ///< die Kopie im Benutzerordner (absoluter Pfad)
+    QString target;     ///< die Kopie im Benutzerordner (absoluter Pfad)
     /// Was die Suche fuer den Titel danach liefert — das zeigt der Knoten.
-    lumi::multieffect::lyrics::Songtext gilt;
+    lumi::multieffect::lyrics::Songtext valid;
     /// Die Kopie liegt da, aber eine Quelle mit Vorrang gewinnt (eingebetteter
     /// Text, Datei neben dem Song, eine eigene `.lrc` im Benutzerordner).
-    bool verdeckt = false;
+    bool covered = false;
 };
 
 /**
@@ -82,29 +82,29 @@ struct SongtextZuweisung
  * LumiViz sie geholt hat. Die Suchreihenfolge bleibt, wie sie ist — gewinnt
  * danach eine andere Quelle, meldet `verdeckt` das.
  */
-[[nodiscard]] SongtextZuweisung weiseSongtextZu(const TrackInfo& track, const QString& quellPfad,
-                                                const QString& benutzerOrdner = songtextOrdner());
+[[nodiscard]] LyricsAssignment assignLyrics(const TrackInfo& track, const QString& sourcePath,
+                                                const QString& userFolder = lyricsFolder());
 
 /// Schluessel eines Titels fuer Ablagen im Benutzerordner (Merker, Versatz):
 /// Interpret, Titel, Album und Dauer in Sekunden, ohne Ruecksicht auf
 /// Gross-/Kleinschreibung und Leerraum. Zwei Fassungen eines Songs haben
 /// verschiedene Schluessel.
-[[nodiscard]] QString songtextSchluessel(const TrackInfo& track);
+[[nodiscard]] QString lyricsKey(const TrackInfo& track);
 
 /// S88 (Entscheid Patrik a): Versatz in ms, der nur fuer `track` gilt
 /// (`offsets.json` im Benutzerordner der Songtexte) — positiv = Text frueher,
 /// wie `[offset:]`. 0 = keiner. Er wirkt zusaetzlich zum Feld des Knotens und
 /// zur Datei, fuer jede Quelle gleich (auch eingebetteten Text); eine
 /// Songtext-Datei wird dafuer nie umgeschrieben.
-[[nodiscard]] int songtextTitelVersatzMs(const TrackInfo& track,
-                                         const QString& benutzerOrdner = songtextOrdner());
+[[nodiscard]] int lyricsTitleOffsetMs(const TrackInfo& track,
+                                         const QString& userFolder = lyricsFolder());
 
 /// Versatz fuer `track` festhalten; 0 entfernt den Eintrag. false = Titel ohne
 /// Namen oder Schreibfehler.
-bool setzeSongtextTitelVersatz(const TrackInfo& track, int ms,
-                               const QString& benutzerOrdner = songtextOrdner());
+bool setLyricsTitleOffset(const TrackInfo& track, int ms,
+                               const QString& userFolder = lyricsFolder());
 
 /// Songtext als UTF-8-LRC nach `pfad` schreiben (Ordner wird angelegt).
-bool speichereSongtext(const lumi::multieffect::lyrics::Songtext& text, const QString& pfad);
+bool saveLyrics(const lumi::multieffect::lyrics::Songtext& text, const QString& filePath);
 
 }  // namespace lumi::audio

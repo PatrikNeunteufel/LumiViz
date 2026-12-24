@@ -129,7 +129,7 @@ void TagViewPanel::zeige(const TrackInfo& track)
     m_format->setText(oder(format.join(QStringLiteral(" · "))));
 
     // Cover: eingebettet, sonst das Ordnerbild (wie im Audio Browser)
-    const QImage bild = geladen ? lumi::audio::coverVorschau(track.filePath, kCoverKante)
+    const QImage bild = geladen ? lumi::audio::coverPreview(track.filePath, kCoverKante)
                                 : QImage();
     if (bild.isNull())
     {

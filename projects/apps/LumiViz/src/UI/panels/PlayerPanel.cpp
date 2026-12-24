@@ -649,16 +649,16 @@ void PlayerPanel::setupUI()
     m_pResumeButton->setCheckable(true);
     m_pResumeButton->setFixedSize(32, 32);
     buttonLayout->addWidget(m_pResumeButton);
-    updateResumeButton(lumi::audio::wiederaufnahmeAn());
+    updateResumeButton(lumi::audio::resumeOn());
     connect(m_pResumeButton, &QPushButton::clicked, this, [this](bool an) {
-        lumi::audio::setWiederaufnahme(an);
+        lumi::audio::setResume(an);
         updateResumeButton(an);
     });
     // der Schalter in Settings → Audio kann den Wert geaendert haben
     auto* resumeUhr = new QTimer(this);
     resumeUhr->setInterval(1000);
     connect(resumeUhr, &QTimer::timeout, this, [this]() {
-        const bool an = lumi::audio::wiederaufnahmeAn();
+        const bool an = lumi::audio::resumeOn();
         if (m_pResumeButton->isChecked() != an) updateResumeButton(an);
     });
     resumeUhr->start();

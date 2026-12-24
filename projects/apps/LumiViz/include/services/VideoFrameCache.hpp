@@ -58,9 +58,9 @@ public:
     /// Zustand eines Clips (Werte von Clip::status)
     enum Status
     {
-        LAEDT = 0,
-        FERTIG = 1,
-        FEHLGESCHLAGEN = -1
+        LOADING = 0,
+        DONE = 1,
+        LOAD_FAILED = -1
     };
 
     struct Clip
@@ -71,7 +71,7 @@ public:
         /// Bildrate der Quelle (S70, fuer Original-Tempo-Abspielen); wie
         /// `frames` erst nach FERTIG lesen. 25 = Ausweichwert der Ladung.
         double fps = 25.0;
-        std::atomic<int> status{LAEDT};
+        std::atomic<int> status{LOADING};
     };
 
     static VideoFrameCache& instance();
@@ -80,28 +80,28 @@ public:
      * @brief Laden anstossen (einmal je Pfad) und den Clip liefern
      * @return nie nullptr; Zustand ueber Clip::status pollen
      */
-    std::shared_ptr<Clip> hole(const QString& pfad);
+    std::shared_ptr<Clip> hole(const QString& filePath);
 
     /// Laufende Ladevorgaenge abbrechen (Clip wird FEHLGESCHLAGEN).
-    void abbrechen() { m_abbruch.store(true, std::memory_order_release); }
+    void cancel() { m_cancel.store(true, std::memory_order_release); }
 
     /// Abbruch + Decoder-Thread geordnet beenden. Aufruf aus
     /// `Application::shutdown()` — bewusst NICHT per aboutToQuit-Lambda:
     /// die Abbau-Position muss festliegen und darf nicht davon abhaengen,
     /// wann der Dienst zufaellig zuerst gebraucht wurde
     /// (Lebenszyklus-Vertrag 6.1, docs/core-services/Bootstrap_Integration.md).
-    void herunterfahren();
+    void shutDown();
 
 private:
     explicit VideoFrameCache() = default;
 
     /// Laeuft auf dem Decoder-Thread (Queued-Invoke aus hole(); S70)
-    void lade(const QString& pfad, std::shared_ptr<Clip> clip);
+    void load(const QString& filePath, std::shared_ptr<Clip> clip);
 
     QMutex m_mutex;
     QHash<QString, std::shared_ptr<Clip>> m_clips;
-    std::atomic<bool> m_abbruch{false};  ///< s. abbrechen()
-    QThread* m_faden = nullptr;          ///< Decoder-Thread, s. herunterfahren()
+    std::atomic<bool> m_cancel{false};  ///< s. abbrechen()
+    QThread* m_thread = nullptr;          ///< Decoder-Thread, s. herunterfahren()
 };
 
 } // namespace lumi::services

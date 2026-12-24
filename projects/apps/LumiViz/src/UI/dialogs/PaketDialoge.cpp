@@ -49,8 +49,8 @@
 namespace lumi::ui
 {
 
-namespace pk = lumi::paket;
-namespace ds = lumi::core::datensicherung;
+namespace pk = lumi::package;
+namespace ds = lumi::core::databackup;
 namespace lp = lumi::loop;
 
 namespace
@@ -86,12 +86,12 @@ QString gruppenTitel(pk::Art art)
     {
         case pk::Art::Instrument: return QObject::tr("Instruments");
         case pk::Art::Kit: return QObject::tr("Kits");
-        case pk::Art::Kontur: return QObject::tr("Shapes");
+        case pk::Art::Contour: return QObject::tr("Shapes");
         case pk::Art::Sample: return QObject::tr("Samples");
-        case pk::Art::Akkord: return QObject::tr("Chords");
-        case pk::Art::Muster: return QObject::tr("Patterns");
+        case pk::Art::Chord: return QObject::tr("Chords");
+        case pk::Art::Pattern: return QObject::tr("Patterns");
         case pk::Art::Clip: return QObject::tr("Clips");
-        case pk::Art::Spur: return QObject::tr("Tracks");
+        case pk::Art::Lane: return QObject::tr("Tracks");
         case pk::Art::Loop: return QObject::tr("Loops");
     }
     return {};
@@ -113,12 +113,12 @@ QColor grau(const QWidget* w)
 }
 
 /// Ein kleines Bild einer Zeichnung: ihre Konturen, auf `kante` Pixel eingepasst.
-QPixmap formBild(const lumi::shape::Zeichnung& zeichnung, int kante, const QColor& farbe)
+QPixmap formBild(const lumi::shape::Drawing& zeichnung, int kante, const QColor& farbe)
 {
     QPixmap bild(kante, kante);
     bild.fill(Qt::transparent);
     QPainterPath alle;
-    for (const lumi::shape::Kontur& k : zeichnung.konturen) alle.addPath(k.pfad);
+    for (const lumi::shape::Contour& k : zeichnung.contours) alle.addPath(k.path);
     const QRectF rahmen = alle.boundingRect();
     if (rahmen.isEmpty()) return bild;
     QPainter p(&bild);
@@ -139,7 +139,7 @@ int nutzerZahl(pk::Art art, const QString& name)
     switch (art)
     {
         case pk::Art::Sample: return static_cast<int>(lp::eigeneInstrumenteMitSample(nennung).size());
-        case pk::Art::Kontur: return static_cast<int>(lp::eigeneInstrumenteMitForm(nennung).size());
+        case pk::Art::Contour: return static_cast<int>(lp::eigeneInstrumenteMitForm(nennung).size());
         case pk::Art::Kit: return static_cast<int>(lp::loopsMitKit(nennung, lp::zuletztGeoeffneteLoops()).size());
         case pk::Art::Instrument:
         {
@@ -157,10 +157,10 @@ int nutzerZahl(pk::Art art, const QString& name)
             }
             return zahl;
         }
-        case pk::Art::Akkord:  // ein Akkord setzt nur Noten — niemand nennt ihn (S-T1 a)
-        case pk::Art::Muster:  // Muster, Clips und Spuren werden eingesetzt, nicht genannt (Stufe 33)
+        case pk::Art::Chord:  // ein Akkord setzt nur Noten — niemand nennt ihn (S-T1 a)
+        case pk::Art::Pattern:  // Muster, Clips und Spuren werden eingesetzt, nicht genannt (Stufe 33)
         case pk::Art::Clip:
-        case pk::Art::Spur:
+        case pk::Art::Lane:
         case pk::Art::Loop: break;
     }
     return 0;
@@ -175,12 +175,12 @@ QString paketArtWort(pk::Art art)
         case pk::Art::Instrument: return QObject::tr("instrument");
         case pk::Art::Kit: return QObject::tr("kit");
         case pk::Art::Loop: return QObject::tr("loop");
-        case pk::Art::Kontur: return QObject::tr("shape");
+        case pk::Art::Contour: return QObject::tr("shape");
         case pk::Art::Sample: return QObject::tr("sample");
-        case pk::Art::Akkord: return QObject::tr("chord");
-        case pk::Art::Muster: return QObject::tr("pattern");
+        case pk::Art::Chord: return QObject::tr("chord");
+        case pk::Art::Pattern: return QObject::tr("pattern");
         case pk::Art::Clip: return QObject::tr("clip");
-        case pk::Art::Spur: return QObject::tr("track");
+        case pk::Art::Lane: return QObject::tr("track");
     }
     return {};
 }
@@ -200,7 +200,7 @@ FreezeTon freezeTonVon(IAudioEngine* engine)
 // Publish <art>
 // =============================================================================
 
-PublishDialog::PublishDialog(pk::Fund fund, QWidget* parent, QSettings* einstellungen, FreezeTon ton)
+PublishDialog::PublishDialog(pk::FoundItem fund, QWidget* parent, QSettings* einstellungen, FreezeTon ton)
     : QDialog(parent), m_fund(std::move(fund)), m_einstellungen(einstellungen), m_ton(std::move(ton))
 {
     setObjectName(QStringLiteral("publishDialog"));
@@ -211,15 +211,15 @@ PublishDialog::PublishDialog(pk::Fund fund, QWidget* parent, QSettings* einstell
     if (m_fund.art == pk::Art::Loop && m_ton.rate > 0)
     {
         lp::Loop loop;
-        if (lp::ladeLoop(m_fund.hauptdatei, loop))
+        if (lp::ladeLoop(m_fund.mainFile, loop))
         {
             loop.richte();
             const lp::InstrumentVon saiten = lp::instrumentAuskunft();
-            m_teile = pk::frozenTeile(loop, m_ton.rate, saiten);
-            for (const pk::FrozenTeil& teil : m_teile)
+            m_teile = pk::frozenParts(loop, m_ton.rate, saiten);
+            for (const pk::FrozenPart& teil : m_teile)
             {
                 const std::optional<double> ms =
-                    teil.datei.isEmpty() ? lp::clipRechenzeitMs(loop, teil.ort, m_ton.rate, saiten) : std::nullopt;
+                    teil.file.isEmpty() ? lp::clipRechenzeitMs(loop, teil.place, m_ton.rate, saiten) : std::nullopt;
                 m_rechenzeit.push_back(ms ? QStringLiteral("%1 s").arg(*ms / 1000.0, 0, 'f', 1) : QString());
             }
             if (!m_teile.empty()) m_loop = std::move(loop);
@@ -228,7 +228,7 @@ PublishDialog::PublishDialog(pk::Fund fund, QWidget* parent, QSettings* einstell
 
     auto* nameZeile = new QHBoxLayout;
     nameZeile->addWidget(new QLabel(tr("Package"), this));
-    m_name = new QLineEdit(pk::paketName(m_fund), this);
+    m_name = new QLineEdit(pk::packageName(m_fund), this);
     m_name->setObjectName(QStringLiteral("publishName"));
     nameZeile->addWidget(m_name, 1);
     aussen->addLayout(nameZeile);
@@ -312,8 +312,8 @@ PublishDialog::PublishDialog(pk::Fund fund, QWidget* parent, QSettings* einstell
     // wartet im Destruktor), Gerechnetes bleibt im Ordner `frozen`
     if (m_loop)
     {
-        for (const pk::FrozenTeil& teil : m_teile)
-            if (teil.datei.isEmpty()) m_freezeOrte.push_back(teil.ort);
+        for (const pk::FrozenPart& teil : m_teile)
+            if (teil.file.isEmpty()) m_freezeOrte.push_back(teil.place);
         if (!m_freezeOrte.empty())
         {
             m_freeze = std::make_unique<lp::FreezeAuftrag>(*m_loop, m_freezeOrte, m_ton.rate, m_ton.dekodierer);
@@ -339,14 +339,14 @@ void PublishDialog::fuelleFrozenZeilen()
     const lp::FreezeStand stand = m_freeze != nullptr ? m_freeze->stand() : lp::FreezeStand{};
     for (std::size_t i = 0; i < m_teile.size() && static_cast<int>(i) < m_frozenGruppe->childCount(); ++i)
     {
-        const pk::FrozenTeil& teil = m_teile[i];
+        const pk::FrozenPart& teil = m_teile[i];
         QTreeWidgetItem* zeile = m_frozenGruppe->child(static_cast<int>(i));
         QString text;
-        if (!teil.datei.isEmpty())
-            text = tr("ready · %1").arg(groesseAlsText(teil.groesse));
+        if (!teil.file.isEmpty())
+            text = tr("ready · %1").arg(groesseAlsText(teil.size));
         else if (m_freeze != nullptr)
         {
-            const auto platz = std::find(m_freezeOrte.begin(), m_freezeOrte.end(), teil.ort);
+            const auto platz = std::find(m_freezeOrte.begin(), m_freezeOrte.end(), teil.place);
             const int nr = static_cast<int>(platz - m_freezeOrte.begin());
             if (nr == stand.clip)
                 text = tr("computing… %1 %").arg(static_cast<int>(stand.anteil * 100.0));
@@ -356,7 +356,7 @@ void PublishDialog::fuelleFrozenZeilen()
         else
             text = tr("could not compute — the receiver computes it");
         zeile->setText(1, text);
-        zeile->setForeground(1, teil.datei.isEmpty() && m_freeze == nullptr ? hinweisFarbe(this) : grau(this));
+        zeile->setForeground(1, teil.file.isEmpty() && m_freeze == nullptr ? hinweisFarbe(this) : grau(this));
     }
 }
 
@@ -372,14 +372,14 @@ void PublishDialog::aktualisiereSumme()
                              .arg(static_cast<int>(stand.anteil * 100.0)));
         return;
     }
-    int zahl = 1 + static_cast<int>(m_fund.zugehoerige.size());
-    qint64 groesse = QFileInfo(m_fund.hauptdatei).size();
-    for (const pk::Zugehoerige& z : m_fund.zugehoerige) groesse += QFileInfo(z.datei).size();
+    int zahl = 1 + static_cast<int>(m_fund.dependencies.size());
+    qint64 groesse = QFileInfo(m_fund.mainFile).size();
+    for (const pk::Dependency& z : m_fund.dependencies) groesse += QFileInfo(z.file).size();
     if (frozenMitnehmen())
-        for (const pk::FrozenTeil& teil : m_teile)
+        for (const pk::FrozenPart& teil : m_teile)
         {
             ++zahl;
-            groesse += teil.groesse;
+            groesse += teil.size;
         }
     m_summe->setText(QStringLiteral("%1, %2").arg(zahlWort(zahl, tr("file"), tr("files")), groesseAlsText(groesse)));
 }
@@ -396,7 +396,7 @@ void PublishDialog::pruefeFreeze()
     m_freeze.reset();
     if (m_uhr != nullptr) m_uhr->stop();
     // jetzt liegen die Dateien: neu nachsehen (was misslang, rechnet der Empfaenger)
-    m_teile = pk::frozenTeile(*m_loop, m_ton.rate, lp::instrumentAuskunft());
+    m_teile = pk::frozenParts(*m_loop, m_ton.rate, lp::instrumentAuskunft());
     fuelleFrozenZeilen();
     aktualisiereSumme();
     if (m_wartet)
@@ -417,32 +417,32 @@ void PublishDialog::warteAufFreeze()
 void PublishDialog::baueBaum()
 {
     const QString artWort = paketArtWort(m_fund.art);
-    auto* haupt = new QTreeWidgetItem(m_baum, {m_fund.titel, tr("%1 · main file").arg(grossAnfang(artWort))});
-    haupt->setIcon(0, dateiIconFuerEndung(endungDer(m_fund.art, m_fund.hauptdatei)));
-    const QString hauptOrdner = QFileInfo(m_fund.hauptdatei).absolutePath();
+    auto* haupt = new QTreeWidgetItem(m_baum, {m_fund.title, tr("%1 · main file").arg(grossAnfang(artWort))});
+    haupt->setIcon(0, dateiIconFuerEndung(endungDer(m_fund.art, m_fund.mainFile)));
+    const QString hauptOrdner = QFileInfo(m_fund.mainFile).absolutePath();
 
-    for (const pk::Art art : {pk::Art::Instrument, pk::Art::Kit, pk::Art::Kontur, pk::Art::Sample})
+    for (const pk::Art art : {pk::Art::Instrument, pk::Art::Kit, pk::Art::Contour, pk::Art::Sample})
     {
-        std::vector<const pk::Zugehoerige*> dieser;
-        for (const pk::Zugehoerige& z : m_fund.zugehoerige)
+        std::vector<const pk::Dependency*> dieser;
+        for (const pk::Dependency& z : m_fund.dependencies)
             if (z.art == art) dieser.push_back(&z);
         if (dieser.empty()) continue;
         auto* gruppe = new QTreeWidgetItem(haupt, {QStringLiteral("%1 (%2)").arg(gruppenTitel(art)).arg(dieser.size())});
-        for (const pk::Zugehoerige* z : dieser)
+        for (const pk::Dependency* z : dieser)
         {
             QString herkunft;
             const QString neu = QStringLiteral("user:") + z->name;
-            if (z->herkunft == pk::Herkunft::Eigen)
+            if (z->origin == pk::Origin::Own)
                 herkunft = tr("yours · %1").arg(neu);
-            else if (QFileInfo(z->datei).absolutePath() == hauptOrdner)
+            else if (QFileInfo(z->file).absolutePath() == hauptOrdner)
                 herkunft = tr("next to the %1 → %2").arg(artWort, neu);
             else
-                herkunft = QStringLiteral("%1 → %2").arg(QDir::toNativeSeparators(z->datei), neu);
+                herkunft = QStringLiteral("%1 → %2").arg(QDir::toNativeSeparators(z->file), neu);
             auto* zeile = new QTreeWidgetItem(gruppe, {z->name, herkunft});
-            zeile->setIcon(0, dateiIconFuerEndung(endungDer(art, z->datei)));
+            zeile->setIcon(0, dateiIconFuerEndung(endungDer(art, z->file)));
             zeile->setForeground(1, grau(this));
-            zeile->setToolTip(1, QDir::toNativeSeparators(z->datei));
-            zeile->setToolTip(0, tr("Named by: %1").arg(z->genanntVon.join(QStringLiteral(", "))));
+            zeile->setToolTip(1, QDir::toNativeSeparators(z->file));
+            zeile->setToolTip(0, tr("Named by: %1").arg(z->namedBy.join(QStringLiteral(", "))));
         }
         gruppe->setExpanded(true);
     }
@@ -451,37 +451,37 @@ void PublishDialog::baueBaum()
     {
         m_frozenGruppe = new QTreeWidgetItem(haupt, {tr("Frozen clips (%1)").arg(m_teile.size())});
         m_frozenGruppe->setToolTip(0, tr("Waveforms of the frozen clips — the receiver plays them at once"));
-        for (const pk::FrozenTeil& teil : m_teile)
+        for (const pk::FrozenPart& teil : m_teile)
         {
-            auto* zeile = new QTreeWidgetItem(m_frozenGruppe, {teil.etikett});
+            auto* zeile = new QTreeWidgetItem(m_frozenGruppe, {teil.label});
             zeile->setIcon(0, dateiIconFuerEndung(QStringLiteral("wav")));
         }
         m_frozenGruppe->setExpanded(true);
     }
     haupt->setExpanded(true);
 
-    if (!m_fund.mitgeliefert.empty())
+    if (!m_fund.bundled.empty())
     {
         auto* mit = new QTreeWidgetItem(
-            m_baum, {tr("Bundled, not included (%1)").arg(m_fund.mitgeliefert.size()),
+            m_baum, {tr("Bundled, not included (%1)").arg(m_fund.bundled.size()),
                      tr("every LumiViz has them")});
         for (int spalte = 0; spalte < 2; ++spalte) mit->setForeground(spalte, grau(this));
-        for (const pk::Nennung& n : m_fund.mitgeliefert)
+        for (const pk::Ref& n : m_fund.bundled)
         {
             auto* zeile = new QTreeWidgetItem(mit, {n.text, paketArtWort(n.art)});
             for (int spalte = 0; spalte < 2; ++spalte) zeile->setForeground(spalte, grau(this));
         }
         mit->setExpanded(false);
     }
-    if (!m_fund.fehlt.empty())
+    if (!m_fund.missing.empty())
     {
-        auto* fehlt = new QTreeWidgetItem(m_baum, {tr("Not found (%1)").arg(m_fund.fehlt.size()),
+        auto* fehlt = new QTreeWidgetItem(m_baum, {tr("Not found (%1)").arg(m_fund.missing.size()),
                                                    tr("the package names them; they can't come along")});
         fehlt->setForeground(0, hinweisFarbe(this));
         fehlt->setIcon(0, style()->standardIcon(QStyle::SP_MessageBoxWarning));
-        for (const pk::Fehlend& f : m_fund.fehlt)
+        for (const pk::MissingItem& f : m_fund.missing)
         {
-            auto* zeile = new QTreeWidgetItem(fehlt, {f.nennung, tr("named by %1").arg(f.genanntVon)});
+            auto* zeile = new QTreeWidgetItem(fehlt, {f.ref, tr("named by %1").arg(f.namedBy)});
             zeile->setForeground(0, hinweisFarbe(this));
         }
         fehlt->setExpanded(true);
@@ -506,8 +506,8 @@ QString PublishDialog::zielOrdner() const
 QString PublishDialog::paketDatei() const
 {
     QString name = m_name->text().trimmed();
-    if (name.isEmpty()) name = pk::paketName(m_fund);
-    if (!name.endsWith(QLatin1String(ds::kEndung), Qt::CaseInsensitive)) name += QLatin1String(ds::kEndung);
+    if (name.isEmpty()) name = pk::packageName(m_fund);
+    if (!name.endsWith(QLatin1String(ds::kExtension), Qt::CaseInsensitive)) name += QLatin1String(ds::kExtension);
     return QDir(zielOrdner()).filePath(name);
 }
 
@@ -516,13 +516,13 @@ QString PublishDialog::summe() const
     return m_summe->text();
 }
 
-pk::PackErgebnis PublishDialog::fuehreAus()
+pk::PackResult PublishDialog::fuehreAus()
 {
     std::vector<QByteArray> abdruecke;
     if (frozenMitnehmen())
-        for (const pk::FrozenTeil& teil : m_teile)
-            if (!teil.datei.isEmpty()) abdruecke.push_back(teil.abdruck);
-    const pk::PackErgebnis ergebnis = pk::packe(m_fund, paketDatei(), lumi::appVersion(), abdruecke);
+        for (const pk::FrozenPart& teil : m_teile)
+            if (!teil.file.isEmpty()) abdruecke.push_back(teil.fingerprint);
+    const pk::PackResult ergebnis = pk::pack(m_fund, paketDatei(), lumi::appVersion(), abdruecke);
     if (ergebnis.ok)
     {
         QSettings appEinstellungen;
@@ -552,10 +552,10 @@ void PublishDialog::veroeffentliche()
         frage.setObjectName(QStringLiteral("publishReplaceQuestion"));
         if (fuehreDialogAus(frage) != QMessageBox::Yes) return;
     }
-    const pk::PackErgebnis ergebnis = fuehreAus();
+    const pk::PackResult ergebnis = fuehreAus();
     if (!ergebnis.ok)
     {
-        QMessageBox warnung(QMessageBox::Warning, windowTitle(), tr("Could not publish.\n%1").arg(ergebnis.fehler),
+        QMessageBox warnung(QMessageBox::Warning, windowTitle(), tr("Could not publish.\n%1").arg(ergebnis.errorText),
                             QMessageBox::Ok, this);
         warnung.setObjectName(QStringLiteral("publishFailed"));
         (void)fuehreDialogAus(warnung);
@@ -563,7 +563,7 @@ void PublishDialog::veroeffentliche()
     }
     QMessageBox fertig(QMessageBox::Information, windowTitle(),
                        tr("Published %1 — %2.").arg(QDir::toNativeSeparators(datei),
-                                                    zahlWort(ergebnis.dateien, tr("file"), tr("files"))),
+                                                    zahlWort(ergebnis.files, tr("file"), tr("files"))),
                        QMessageBox::Ok, this);
     fertig.setObjectName(QStringLiteral("publishDone"));
     (void)fuehreDialogAus(fertig);
@@ -575,7 +575,7 @@ void PublishDialog::veroeffentliche()
 // =============================================================================
 
 ImportPaketDialog::ImportPaketDialog(const QString& datei, QWidget* parent, QSettings* einstellungen, int rate)
-    : QDialog(parent), m_datei(datei), m_einstellungen(einstellungen), m_rate(rate), m_inhalt(pk::oeffnePaket(datei))
+    : QDialog(parent), m_datei(datei), m_einstellungen(einstellungen), m_rate(rate), m_inhalt(pk::openPackage(datei))
 {
     setObjectName(QStringLiteral("importPackageDialog"));
     setWindowTitle(tr("Import package"));
@@ -599,36 +599,36 @@ ImportPaketDialog::ImportPaketDialog(const QString& datei, QWidget* parent, QSet
         m_inhaltListe->header()->setSectionResizeMode(0, QHeaderView::ResizeToContents);
         m_inhaltListe->setSizeAdjustPolicy(QAbstractScrollArea::AdjustToContents);
         m_inhaltListe->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
-        if (m_inhalt.brauchtZiel())
-            new QTreeWidgetItem(m_inhaltListe, {m_inhalt.titel, tr("%1 → Save to (below)").arg(grossAnfang(paketArtWort(m_inhalt.art)))});
-        for (const pk::PaketDatei& d : m_inhalt.dateien)
+        if (m_inhalt.needsTarget())
+            new QTreeWidgetItem(m_inhaltListe, {m_inhalt.title, tr("%1 → Save to (below)").arg(grossAnfang(paketArtWort(m_inhalt.art)))});
+        for (const pk::PackageFile& d : m_inhalt.files)
         {
             QString wohin = QStringLiteral("→ %1, ").arg(gruppenTitel(d.art));
-            switch (d.zustand)
+            switch (d.state)
             {
-                case ds::Zustand::Neu: wohin += tr("new"); break;
-                case ds::Zustand::Gleich: wohin += tr("already here"); break;
-                case ds::Zustand::NameVergeben: wohin += tr("same name (see below)"); break;
+                case ds::State::New: wohin += tr("new"); break;
+                case ds::State::Same: wohin += tr("already here"); break;
+                case ds::State::NameTaken: wohin += tr("same name (see below)"); break;
             }
             auto* zeile = new QTreeWidgetItem(m_inhaltListe, {d.name, wohin});
-            zeile->setIcon(0, dateiIconFuerEndung(endungDer(d.art, d.pfad)));
+            zeile->setIcon(0, dateiIconFuerEndung(endungDer(d.art, d.filePath)));
             zeile->setForeground(1, grau(this));
         }
         if (m_inhalt.frozen > 0)
         {
             // die Wellenformen eingefrorener Clips (FP3 a): der Import prueft sie
             auto* zeile = new QTreeWidgetItem(m_inhaltListe, {tr("Frozen clips (%1)").arg(m_inhalt.frozen),
-                                                              tr("→ frozen clips, %1").arg(groesseAlsText(m_inhalt.frozenGroesse))});
+                                                              tr("→ frozen clips, %1").arg(groesseAlsText(m_inhalt.frozenSize))});
             zeile->setIcon(0, dateiIconFuerEndung(QStringLiteral("wav")));
             zeile->setForeground(1, grau(this));
         }
         aussen->addWidget(m_inhaltListe);
 
         // --- Same names
-        if (m_inhalt.vergeben() > 0) baueGleiche();
+        if (m_inhalt.taken() > 0) baueGleiche();
         if (m_gleiche != nullptr)
         {
-            auto* t = new QLabel(tr("Same names (%1)").arg(m_inhalt.vergeben()), this);
+            auto* t = new QLabel(tr("Same names (%1)").arg(m_inhalt.taken()), this);
             t->setFont(fett);
             aussen->addWidget(t);
             aussen->addWidget(m_gleiche);
@@ -639,30 +639,30 @@ ImportPaketDialog::ImportPaketDialog(const QString& datei, QWidget* parent, QSet
             unter->addWidget(m_summe, 1);
             m_alle = new QComboBox(this);
             m_alle->setObjectName(QStringLiteral("importPackageAll"));
-            m_alle->addItem(tr("All: Keep both"), static_cast<int>(ds::Wahl::Beide));
-            m_alle->addItem(tr("All: Replace mine"), static_cast<int>(ds::Wahl::Importierte));
-            m_alle->addItem(tr("All: Use mine"), static_cast<int>(ds::Wahl::Meine));
+            m_alle->addItem(tr("All: Keep both"), static_cast<int>(ds::Choice::Both));
+            m_alle->addItem(tr("All: Replace mine"), static_cast<int>(ds::Choice::Imported));
+            m_alle->addItem(tr("All: Use mine"), static_cast<int>(ds::Choice::Mine));
             connect(m_alle, &QComboBox::activated, this,
-                    [this](int platz) { setzeAlle(static_cast<ds::Wahl>(m_alle->itemData(platz).toInt())); });
+                    [this](int platz) { setzeAlle(static_cast<ds::Choice>(m_alle->itemData(platz).toInt())); });
             unter->addWidget(m_alle);
             aussen->addLayout(unter);
             aktualisiereSumme();
         }
 
         // --- Notes
-        for (const pk::Fehlend& f : m_inhalt.fehlt)
-            m_hinweise << tr("Not in the package (the sender didn't have it): %1 — named by %2").arg(f.nennung, f.genanntVon);
+        for (const pk::MissingItem& f : m_inhalt.missing)
+            m_hinweise << tr("Not in the package (the sender didn't have it): %1 — named by %2").arg(f.ref, f.namedBy);
         QStringList fehltHier;
-        for (const pk::Nennung& n : m_inhalt.mitgeliefertFehltHier) fehltHier << n.text;
+        for (const pk::Ref& n : m_inhalt.bundledMissingHere) fehltHier << n.text;
         if (!fehltHier.isEmpty())
             m_hinweise << tr("Not in this LumiViz: %1 — the package needs a newer LumiViz for them")
                               .arg(fehltHier.join(QStringLiteral(", ")));
         const int warnungen = static_cast<int>(m_hinweise.size());
         if (m_inhalt.frozen > 0) m_hinweise << tr("Frozen clips: the receiver checks them on import");
-        if (!m_inhalt.mitgeliefert.empty() && fehltHier.isEmpty())
+        if (!m_inhalt.bundled.empty() && fehltHier.isEmpty())
         {
             QStringList namen;
-            for (const pk::Nennung& n : m_inhalt.mitgeliefert) namen << n.text;
+            for (const pk::Ref& n : m_inhalt.bundled) namen << n.text;
             QString liste = namen.mid(0, 6).join(QStringLiteral(", "));
             if (namen.size() > 6) liste += QStringLiteral(" …");
             m_hinweise << tr("Bundled with LumiViz, all present: %1").arg(liste);
@@ -686,12 +686,12 @@ ImportPaketDialog::ImportPaketDialog(const QString& datei, QWidget* parent, QSet
         // --- Save to
         QSettings appEinstellungen;
         QSettings& e = m_einstellungen != nullptr ? *m_einstellungen : appEinstellungen;
-        if (m_inhalt.brauchtZiel())
+        if (m_inhalt.needsTarget())
         {
             auto* zielZeile = new QHBoxLayout;
             zielZeile->addWidget(new QLabel(tr("Save to"), this));
             m_ziel = new QLineEdit(
-                QDir::toNativeSeparators(QDir(startOrdner(e, kLetzterImportOrdner)).filePath(m_inhalt.dateiname())), this);
+                QDir::toNativeSeparators(QDir(startOrdner(e, kLetzterImportOrdner)).filePath(m_inhalt.fileName())), this);
             m_ziel->setObjectName(QStringLiteral("importPackageTarget"));
             zielZeile->addWidget(m_ziel, 1);
             auto* waehlen = new QPushButton(tr("Browse..."), this);
@@ -705,7 +705,7 @@ ImportPaketDialog::ImportPaketDialog(const QString& datei, QWidget* parent, QSet
         }
 
         // nur ein Loop wird geoeffnet; Instrumente, Kits, Formen und Samples stehen danach in ihren Listen
-        if (m_inhalt.brauchtZiel())
+        if (m_inhalt.needsTarget())
         {
             m_oeffnen = new QCheckBox(tr("Open the %1 after import").arg(paketArtWort(m_inhalt.art)), this);
             m_oeffnen->setObjectName(QStringLiteral("importPackageOpen"));
@@ -735,7 +735,7 @@ void ImportPaketDialog::baueKopf(QVBoxLayout* aussen, const QString& datei)
     if (!marke.isNull()) icon->setPixmap(marke.pixmap(32, 32));
     kopf->addWidget(icon);
     auto* texte = new QVBoxLayout;
-    auto* titel = new QLabel(m_inhalt.ok ? tr("Import package — %1").arg(m_inhalt.titel) : QFileInfo(datei).fileName(), this);
+    auto* titel = new QLabel(m_inhalt.ok ? tr("Import package — %1").arg(m_inhalt.title) : QFileInfo(datei).fileName(), this);
     titel->setObjectName(QStringLiteral("importPackageTitle"));
     QFont gross = titel->font();
     gross.setBold(true);
@@ -748,24 +748,24 @@ void ImportPaketDialog::baueKopf(QVBoxLayout* aussen, const QString& datei)
     if (m_inhalt.ok)
     {
         qint64 groesse = 0;
-        for (const pk::PaketDatei& d : m_inhalt.dateien) groesse += d.groesse;
-        int zahl = static_cast<int>(m_inhalt.dateien.size()) + m_inhalt.frozen;
-        groesse += m_inhalt.frozenGroesse;
-        if (m_inhalt.brauchtZiel())
+        for (const pk::PackageFile& d : m_inhalt.files) groesse += d.size;
+        int zahl = static_cast<int>(m_inhalt.files.size()) + m_inhalt.frozen;
+        groesse += m_inhalt.frozenSize;
+        if (m_inhalt.needsTarget())
         {
-            groesse += pk::paketDaten(datei, m_inhalt.hauptPfad).size();
+            groesse += pk::packageData(datei, m_inhalt.mainPath).size();
             ++zahl;
         }
         unter->setText(tr("%1 · published %2 with LumiViz %3 · %4, %5")
                            .arg(grossAnfang(paketArtWort(m_inhalt.art)),
-                                m_inhalt.exportiert.date().toString(QStringLiteral("yyyy-MM-dd")),
+                                m_inhalt.exported.date().toString(QStringLiteral("yyyy-MM-dd")),
                                 m_inhalt.appVersion.isEmpty() ? QStringLiteral("?") : m_inhalt.appVersion,
                                 zahlWort(zahl, tr("file"), tr("files")), groesseAlsText(groesse)));
         unter->setEnabled(false);
     }
     else
     {
-        unter->setText(tr("%1 cannot be imported.\n%2").arg(QDir::toNativeSeparators(datei), m_inhalt.fehler));
+        unter->setText(tr("%1 cannot be imported.\n%2").arg(QDir::toNativeSeparators(datei), m_inhalt.errorText));
     }
     texte->addWidget(unter);
     kopf->addLayout(texte, 1);
@@ -784,21 +784,21 @@ void ImportPaketDialog::baueGleiche()
     m_gleiche->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
     m_gleiche->setSizeAdjustPolicy(QAbstractScrollArea::AdjustToContents);
 
-    for (const pk::PaketDatei& d : m_inhalt.dateien)
+    for (const pk::PackageFile& d : m_inhalt.files)
     {
-        if (d.zustand != ds::Zustand::NameVergeben) continue;
+        if (d.state != ds::State::NameTaken) continue;
         auto* zeile = new QTreeWidgetItem(m_gleiche, {d.name + QLatin1Char('\n') + paketArtWort(d.art)});
-        zeile->setIcon(0, dateiIconFuerEndung(endungDer(d.art, d.pfad)));
+        zeile->setIcon(0, dateiIconFuerEndung(endungDer(d.art, d.filePath)));
 
         const auto seite = [this, &d](bool eigene) {
             auto* feld = new QWidget(m_gleiche);
             auto* reihe = new QHBoxLayout(feld);
             reihe->setContentsMargins(2, 2, 2, 2);
-            if (d.art == pk::Art::Kontur)
+            if (d.art == pk::Art::Contour)
             {
-                lumi::shape::Zeichnung z;
-                const bool da = eigene ? lumi::shape::holeZeichnung(QStringLiteral("user:") + d.name, z)
-                                       : lumi::shape::ausJson(QJsonDocument::fromJson(pk::paketDaten(m_datei, d.pfad)).object(), z);
+                lumi::shape::Drawing z;
+                const bool da = eigene ? lumi::shape::getDrawing(QStringLiteral("user:") + d.name, z)
+                                       : lumi::shape::fromJson(QJsonDocument::fromJson(pk::packageData(m_datei, d.filePath)).object(), z);
                 auto* bild = new QLabel(feld);
                 if (da) bild->setPixmap(formBild(z, 36, palette().color(QPalette::Text)));
                 reihe->addWidget(bild);
@@ -812,17 +812,17 @@ void ImportPaketDialog::baueGleiche()
                 connect(spiel, &QToolButton::clicked, this, [this, d, eigene] { spieleAn(d, eigene); });
                 reihe->addWidget(spiel);
             }
-            QString text = eigene ? QStringLiteral("%1, %2").arg(d.eigeneGeaendert.date().toString(QStringLiteral("yyyy-MM-dd")),
-                                                                  groesseAlsText(d.eigeneGroesse))
-                                  : QStringLiteral("%1").arg(groesseAlsText(d.groesse));
+            QString text = eigene ? QStringLiteral("%1, %2").arg(d.ownChanged.date().toString(QStringLiteral("yyyy-MM-dd")),
+                                                                  groesseAlsText(d.ownSize))
+                                  : QStringLiteral("%1").arg(groesseAlsText(d.size));
             if (eigene)
             {
                 const int nutzer = nutzerZahl(d.art, d.name);
                 if (nutzer > 0) text += QLatin1Char('\n') + tr("used by %1").arg(nutzer);
             }
-            else if (!d.genanntVon.isEmpty())
+            else if (!d.namedBy.isEmpty())
             {
-                text += QLatin1Char('\n') + tr("used by %1").arg(d.genanntVon.join(QStringLiteral(", ")));
+                text += QLatin1Char('\n') + tr("used by %1").arg(d.namedBy.join(QStringLiteral(", ")));
             }
             reihe->addWidget(new QLabel(text, feld), 1);
             return feld;
@@ -831,31 +831,31 @@ void ImportPaketDialog::baueGleiche()
         m_gleiche->setItemWidget(zeile, 2, seite(false));
 
         auto* wahl = new QComboBox(m_gleiche);
-        wahl->setObjectName(QStringLiteral("use_") + d.pfad);
-        wahl->addItem(tr("Keep both → %1").arg(pk::keepBothName(m_inhalt, d)), static_cast<int>(ds::Wahl::Beide));
-        wahl->addItem(tr("Replace mine"), static_cast<int>(ds::Wahl::Importierte));
-        wahl->addItem(tr("Use mine"), static_cast<int>(ds::Wahl::Meine));
+        wahl->setObjectName(QStringLiteral("use_") + d.filePath);
+        wahl->addItem(tr("Keep both → %1").arg(pk::keepBothName(m_inhalt, d)), static_cast<int>(ds::Choice::Both));
+        wahl->addItem(tr("Replace mine"), static_cast<int>(ds::Choice::Imported));
+        wahl->addItem(tr("Use mine"), static_cast<int>(ds::Choice::Mine));
         wahl->setToolTip(tr("Keep both: the package's file gets a new name, and everything in the package names it. "
                             "Use mine: the package uses yours."));
         connect(wahl, &QComboBox::currentIndexChanged, this, [this] { aktualisiereSumme(); });
         m_gleiche->setItemWidget(zeile, 3, wahl);
-        m_wahl[d.pfad] = wahl;
+        m_wahl[d.filePath] = wahl;
     }
 }
 
-void ImportPaketDialog::spieleAn(const pk::PaketDatei& d, bool eigene)
+void ImportPaketDialog::spieleAn(const pk::PackageFile& d, bool eigene)
 {
     if (eigene)
     {
-        emit anspielenVerlangt(static_cast<int>(d.art), d.eigeneDatei);
+        emit anspielenVerlangt(static_cast<int>(d.art), d.ownFile);
         return;
     }
     if (!m_vorhoeren) m_vorhoeren = std::make_unique<QTemporaryDir>();
     if (!m_vorhoeren->isValid()) return;
-    const QString pfad = QDir(m_vorhoeren->path()).filePath(QFileInfo(d.pfad).fileName());
+    const QString pfad = QDir(m_vorhoeren->path()).filePath(QFileInfo(d.filePath).fileName());
     QFile datei(pfad);
     if (!datei.open(QIODevice::WriteOnly)) return;
-    datei.write(pk::paketDaten(m_datei, d.pfad));
+    datei.write(pk::packageData(m_datei, d.filePath));
     datei.close();
     emit anspielenVerlangt(static_cast<int>(d.art), pfad);
 }
@@ -866,11 +866,11 @@ void ImportPaketDialog::aktualisiereSumme()
     int beide = 0, ersetzen = 0, meine = 0;
     for (const auto& [pfad, box] : m_wahl)
     {
-        switch (static_cast<ds::Wahl>(box->currentData().toInt()))
+        switch (static_cast<ds::Choice>(box->currentData().toInt()))
         {
-            case ds::Wahl::Beide: ++beide; break;
-            case ds::Wahl::Importierte: ++ersetzen; break;
-            case ds::Wahl::Meine: ++meine; break;
+            case ds::Choice::Both: ++beide; break;
+            case ds::Choice::Imported: ++ersetzen; break;
+            case ds::Choice::Mine: ++meine; break;
         }
     }
     QStringList teile;
@@ -887,20 +887,20 @@ QStringList ImportPaketDialog::hinweise() const
     return m_hinweise;
 }
 
-void ImportPaketDialog::setzeWahl(const QString& pfad, ds::Wahl wahl)
+void ImportPaketDialog::setzeWahl(const QString& pfad, ds::Choice wahl)
 {
     const auto it = m_wahl.find(pfad);
     if (it == m_wahl.end()) return;
     it->second->setCurrentIndex(it->second->findData(static_cast<int>(wahl)));
 }
 
-ds::Wahl ImportPaketDialog::wahl(const QString& pfad) const
+ds::Choice ImportPaketDialog::wahl(const QString& pfad) const
 {
     const auto it = m_wahl.find(pfad);
-    return it == m_wahl.end() ? ds::Wahl::Beide : static_cast<ds::Wahl>(it->second->currentData().toInt());
+    return it == m_wahl.end() ? ds::Choice::Both : static_cast<ds::Choice>(it->second->currentData().toInt());
 }
 
-void ImportPaketDialog::setzeAlle(ds::Wahl wahl)
+void ImportPaketDialog::setzeAlle(ds::Choice wahl)
 {
     for (const auto& [pfad, box] : m_wahl) box->setCurrentIndex(box->findData(static_cast<int>(wahl)));
     if (m_alle != nullptr) m_alle->setCurrentIndex(m_alle->findData(static_cast<int>(wahl)));
@@ -932,53 +932,53 @@ bool ImportPaketDialog::oeffnen() const
     return m_oeffnen != nullptr && m_oeffnen->isChecked();
 }
 
-pk::PaketErgebnis ImportPaketDialog::fuehreAus()
+pk::PackageResult ImportPaketDialog::fuehreAus()
 {
-    pk::PaketWahl wahl;
-    for (const auto& [pfad, box] : m_wahl) wahl.jeDatei[pfad] = static_cast<ds::Wahl>(box->currentData().toInt());
-    wahl.ziel = ziel();
+    pk::PackageSelection wahl;
+    for (const auto& [pfad, box] : m_wahl) wahl.perFile[pfad] = static_cast<ds::Choice>(box->currentData().toInt());
+    wahl.target = ziel();
     wahl.rate = m_rate;
-    const pk::PaketErgebnis ergebnis = pk::importierePaket(m_datei, wahl);
-    if (ergebnis.ok && m_inhalt.brauchtZiel())
+    const pk::PackageResult ergebnis = pk::importPackage(m_datei, wahl);
+    if (ergebnis.ok && m_inhalt.needsTarget())
     {
         QSettings appEinstellungen;
         QSettings& e = m_einstellungen != nullptr ? *m_einstellungen : appEinstellungen;
-        e.setValue(QLatin1String(kLetzterImportOrdner), QFileInfo(wahl.ziel).absolutePath());
+        e.setValue(QLatin1String(kLetzterImportOrdner), QFileInfo(wahl.target).absolutePath());
     }
     return ergebnis;
 }
 
-QString ImportPaketDialog::frozenMeldung(const pk::PaketErgebnis& ergebnis)
+QString ImportPaketDialog::frozenMeldung(const pk::PackageResult& ergebnis)
 {
     if (ergebnis.frozenClips <= 0) return {};
-    const QString bereit = tr("Frozen clips: %1 of %2 ready to play").arg(ergebnis.frozenBereit).arg(ergebnis.frozenClips);
-    const int rechnen = ergebnis.frozenClips - ergebnis.frozenBereit;
+    const QString bereit = tr("Frozen clips: %1 of %2 ready to play").arg(ergebnis.frozenReady).arg(ergebnis.frozenClips);
+    const int rechnen = ergebnis.frozenClips - ergebnis.frozenReady;
     return rechnen > 0 ? bereit + tr(" — %1 will be computed here").arg(rechnen) : bereit;
 }
 
 void ImportPaketDialog::importiere()
 {
-    if (m_inhalt.brauchtZiel() && QFileInfo::exists(ziel()) &&
+    if (m_inhalt.needsTarget() && QFileInfo::exists(ziel()) &&
         QMessageBox::question(this, windowTitle(), tr("%1 exists. Replace it?").arg(QDir::toNativeSeparators(ziel()))) !=
             QMessageBox::Yes)
         return;
-    const pk::PaketErgebnis ergebnis = fuehreAus();
+    const pk::PackageResult ergebnis = fuehreAus();
     if (!ergebnis.ok)
     {
-        QMessageBox::warning(this, windowTitle(), tr("Could not import.\n%1").arg(ergebnis.fehler));
+        QMessageBox::warning(this, windowTitle(), tr("Could not import.\n%1").arg(ergebnis.errorText));
         return;
     }
     QStringList teile;
-    if (ergebnis.neu > 0) teile << tr("%1 new").arg(ergebnis.neu);
-    if (ergebnis.umbenannt > 0)
-        teile << tr("%1 renamed (%2)").arg(ergebnis.umbenannt).arg(ergebnis.umbenennungen.join(QStringLiteral(", ")));
-    if (ergebnis.ersetzt > 0) teile << tr("%1 replaced").arg(ergebnis.ersetzt);
-    if (ergebnis.eigeneGenommen > 0) teile << tr("%1 of yours used").arg(ergebnis.eigeneGenommen);
-    if (ergebnis.gleich > 0) teile << tr("%1 already here").arg(ergebnis.gleich);
-    QString meldung = tr("Imported %1: %2.").arg(m_inhalt.titel, teile.join(QStringLiteral(", ")));
+    if (ergebnis.fresh > 0) teile << tr("%1 new").arg(ergebnis.fresh);
+    if (ergebnis.renamed > 0)
+        teile << tr("%1 renamed (%2)").arg(ergebnis.renamed).arg(ergebnis.renamings.join(QStringLiteral(", ")));
+    if (ergebnis.replaced > 0) teile << tr("%1 replaced").arg(ergebnis.replaced);
+    if (ergebnis.ownTaken > 0) teile << tr("%1 of yours used").arg(ergebnis.ownTaken);
+    if (ergebnis.same > 0) teile << tr("%1 already here").arg(ergebnis.same);
+    QString meldung = tr("Imported %1: %2.").arg(m_inhalt.title, teile.join(QStringLiteral(", ")));
     if (const QString frozen = frozenMeldung(ergebnis); !frozen.isEmpty()) meldung += QLatin1Char('\n') + frozen;
     QMessageBox::information(this, windowTitle(), meldung);
-    if (oeffnen() && !ergebnis.hauptDatei.isEmpty()) emit oeffnenVerlangt(static_cast<int>(m_inhalt.art), ergebnis.hauptDatei);
+    if (oeffnen() && !ergebnis.mainFile.isEmpty()) emit oeffnenVerlangt(static_cast<int>(m_inhalt.art), ergebnis.mainFile);
     accept();
 }
 
@@ -986,11 +986,11 @@ void ImportPaketDialog::importiere()
 
 void zeigePublish(QWidget* parent, const QString& datei, const FreezeTon& ton)
 {
-    pk::Fund fund = pk::sammle(datei);
+    pk::FoundItem fund = pk::collect(datei);
     if (!fund.ok)
     {
         QMessageBox::warning(parent, QObject::tr("Publish"),
-                             QObject::tr("%1 cannot be published.\n%2").arg(QDir::toNativeSeparators(datei), fund.fehler));
+                             QObject::tr("%1 cannot be published.\n%2").arg(QDir::toNativeSeparators(datei), fund.errorText));
         return;
     }
     PublishDialog dialog(std::move(fund), parent, nullptr, ton);
@@ -1063,20 +1063,20 @@ void zeigeImportPaket(QWidget* parent, const QString& gewaehlt, IEventBus* bus, 
         QSettings einstellungen;
         datei = QFileDialog::getOpenFileName(parent, QObject::tr("Import package"),
                                              startOrdner(einstellungen, kLetzterImportOrdner),
-                                             QObject::tr("LumiViz package (*%1);;All files (*)").arg(QLatin1String(ds::kEndung)));
+                                             QObject::tr("LumiViz package (*%1);;All files (*)").arg(QLatin1String(ds::kExtension)));
         if (datei.isEmpty()) return;
         einstellungen.setValue(QLatin1String(kLetzterImportOrdner), QFileInfo(datei).absolutePath());
     }
-    if (!pk::istPaket(datei))
+    if (!pk::isPackage(datei))
     {
         // eine Datensicherung: der Dialog Import data (P8 a)
-        const QString ordner = ds::benutzerOrdner();
+        const QString ordner = ds::userFolder();
         DatenImportDialog dialog(datei, ordner, parent);
         if (!dialog.inhalt().ok)
         {
             QMessageBox::warning(parent, QObject::tr("Import package"),
                                  QObject::tr("%1 cannot be imported.\n%2")
-                                     .arg(QDir::toNativeSeparators(datei), dialog.inhalt().fehler));
+                                     .arg(QDir::toNativeSeparators(datei), dialog.inhalt().errorText));
             return;
         }
         if (dialog.exec() == QDialog::Accepted && bus != nullptr) bus->publish(UserDataImportedEvent{});

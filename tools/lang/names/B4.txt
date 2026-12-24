@@ -833,3 +833,5 @@ datensicherung databackup
 mitgeliefert bundled
 paket package
 suchordner searchfolders
+[projects/apps/LumiViz/include/sichttest/Anbindung.hpp projects/apps/LumiViz/include/sichttest/Connection.hpp]
+wurzel projectRoot

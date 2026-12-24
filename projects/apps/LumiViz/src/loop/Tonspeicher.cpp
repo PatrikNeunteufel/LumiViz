@@ -223,8 +223,8 @@ QByteArray instrumentAbdruck(const Instrument& instrument)
         else if (schicht.schwingung == Schwingung::Form)
         {
             hash.addData(QByteArrayView("|shape|"));
-            shape::Zeichnung zeichnung;
-            if (shape::holeZeichnung(schicht.form, zeichnung))
+            shape::Drawing zeichnung;
+            if (shape::getDrawing(schicht.form, zeichnung))
                 hash.addData(QJsonDocument(shape::alsJson(zeichnung)).toJson(QJsonDocument::Compact));
         }
     }

@@ -22,335 +22,335 @@
 #include <set>
 #include <vector>
 
-namespace lumi::paket
+namespace lumi::package
 {
 
 namespace
 {
 
 namespace lp = lumi::loop;
-namespace ds = lumi::core::datensicherung;
-using lumi::core::ZipEintrag;
+namespace ds = lumi::core::databackup;
+using lumi::core::ZipEntry;
 
-const QString kEigen = QStringLiteral("user:");
+const QString kOwn = QStringLiteral("user:");
 
 /// Schreibt die Nennungen einer Datei auf die Namen beim Empfaenger um.
-class Umschreiber
+class Rewriter
 {
 public:
-    explicit Umschreiber(const Fund& fund)
+    explicit Rewriter(const FoundItem& foundItem)
     {
-        for (const Zugehoerige& z : fund.zugehoerige) m_namen[z.art][dateiSchluessel(z.datei)] = z.name;
+        for (const Dependency& z : foundItem.dependencies) m_names[z.art][fileKey(z.file)] = z.name;
     }
 
     /// Die Datei, umgeschrieben, als Bytes — Instrument, Kit und Loop. Leer =
     /// unveraendert zu kopieren (eine Form, ein Sample, oder nicht lesbar).
-    [[nodiscard]] QByteArray umgeschrieben(Art art, const QString& datei) const
+    [[nodiscard]] QByteArray rewritten(Art art, const QString& file) const
     {
-        const QString basis = QFileInfo(datei).absolutePath();
+        const QString basis = QFileInfo(file).absolutePath();
         switch (art)
         {
             case Art::Instrument:
             {
                 lp::Instrument instrument;
-                if (!lp::ladeInstrument(datei, instrument)) return {};
-                for (lp::Schicht& schicht : instrument.schichten)
+                if (!lp::ladeInstrument(file, instrument)) return {};
+                for (lp::Schicht& layer : instrument.schichten)
                 {
-                    if (schicht.schwingung == lp::Schwingung::Sample)
-                        schicht.sample = neu(Art::Sample, schicht.sample, basis);
-                    else if (schicht.schwingung == lp::Schwingung::Form)
-                        schicht.form = neu(Art::Kontur, schicht.form, basis);
+                    if (layer.schwingung == lp::Schwingung::Sample)
+                        layer.sample = fresh(Art::Sample, layer.sample, basis);
+                    else if (layer.schwingung == lp::Schwingung::Form)
+                        layer.form = fresh(Art::Contour, layer.form, basis);
                 }
                 return QJsonDocument(lp::alsJson(instrument)).toJson(QJsonDocument::Indented);
             }
             case Art::Kit:
             {
                 lp::DrumKit kit;
-                if (!lp::ladeKit(datei, kit)) return {};
-                for (lp::KitKlang& klang : kit.klaenge)
+                if (!lp::ladeKit(file, kit)) return {};
+                for (lp::KitKlang& sound : kit.klaenge)
                 {
-                    if (!klang.instrument.isEmpty())
-                        klang.instrument = neu(Art::Instrument, klang.instrument, basis);
+                    if (!sound.instrument.isEmpty())
+                        sound.instrument = fresh(Art::Instrument, sound.instrument, basis);
                     else
-                        klang.klang = neu(Art::Sample, klang.klang, basis);
+                        sound.klang = fresh(Art::Sample, sound.klang, basis);
                 }
                 return QJsonDocument(lp::alsJson(kit)).toJson(QJsonDocument::Indented);
             }
             case Art::Loop:
             {
                 lp::Loop loop;
-                if (!lp::ladeLoop(datei, loop)) return {};
-                schreibeMusterUm(loop, basis);
+                if (!lp::ladeLoop(file, loop)) return {};
+                rewritePatterns(loop, basis);
                 return QJsonDocument(lp::alsJson(loop)).toJson(QJsonDocument::Indented);
             }
-            case Art::Muster:
+            case Art::Pattern:
             case Art::Clip:
-            case Art::Spur:
+            case Art::Lane:
             {
-                lp::Loop teil;
-                if (!lp::ladeAustausch(datei, *austauschArt(art), teil)) return {};
-                schreibeMusterUm(teil, basis);
-                return lp::austauschText(*austauschArt(art), teil);
+                lp::Loop part;
+                if (!lp::ladeAustausch(file, *exchangeKind(art), part)) return {};
+                rewritePatterns(part, basis);
+                return lp::austauschText(*exchangeKind(art), part);
             }
-            case Art::Kontur:
+            case Art::Contour:
             case Art::Sample:
-            case Art::Akkord: break;
+            case Art::Chord: break;
         }
         return {};
     }
 
 private:
-    std::map<Art, std::map<QString, QString>> m_namen;
+    std::map<Art, std::map<QString, QString>> m_names;
 
     /// Was die Muster eines Loops nennen, auf die Namen beim Empfaenger.
-    void schreibeMusterUm(lp::Loop& loop, const QString& basis) const
+    void rewritePatterns(lp::Loop& loop, const QString& basis) const
     {
-        for (lp::Muster& muster : loop.muster)
+        for (lp::Muster& pattern : loop.muster)
         {
-            if (muster.art == lp::MusterArt::Wave)
+            if (pattern.art == lp::MusterArt::Wave)
             {
                 // Stufe 15e (WV2 a): die Datei wie ein Sample; die Herkunft ebenso umgeschrieben
-                muster.wave.datei = neu(Art::Sample, muster.wave.datei, basis);
-                if (!muster.wave.herkunft.leer())
+                pattern.wave.datei = fresh(Art::Sample, pattern.wave.datei, basis);
+                if (!pattern.wave.herkunft.leer())
                 {
-                    lp::Loop herkunft = muster.wave.herkunft.clip();
-                    schreibeMusterUm(herkunft, basis);
-                    muster.wave.herkunft = lp::Herkunft(std::move(herkunft));
+                    lp::Loop origin = pattern.wave.herkunft.clip();
+                    rewritePatterns(origin, basis);
+                    pattern.wave.herkunft = lp::Herkunft(std::move(origin));
                 }
                 continue;
             }
-            if (muster.art == lp::MusterArt::Instrument)
+            if (pattern.art == lp::MusterArt::Instrument)
             {
-                muster.instrument = neu(Art::Instrument, muster.instrument, basis);
+                pattern.instrument = fresh(Art::Instrument, pattern.instrument, basis);
                 continue;
             }
-            muster.kit = neu(Art::Kit, muster.kit, basis);
-            for (lp::Spur& spur : muster.spuren)
+            pattern.kit = fresh(Art::Kit, pattern.kit, basis);
+            for (lp::Spur& lane : pattern.spuren)
             {
-                if (!spur.instrument.isEmpty())
-                    spur.instrument = neu(Art::Instrument, spur.instrument, basis);
+                if (!lane.instrument.isEmpty())
+                    lane.instrument = fresh(Art::Instrument, lane.instrument, basis);
                 else
-                    spur.klang = neu(Art::Sample, spur.klang, basis);
+                    lane.klang = fresh(Art::Sample, lane.klang, basis);
             }
         }
     }
 
     /// Zeigt die Nennung auf eine Zugehoerige, heisst sie `user:<name>`; sonst bleibt sie.
-    [[nodiscard]] QString neu(Art art, const QString& nennung, const QString& basis) const
+    [[nodiscard]] QString fresh(Art art, const QString& ref, const QString& basis) const
     {
-        const QString datei = dateiDerNennung(art, nennung, basis);
-        if (datei.isEmpty()) return nennung;
-        const auto art_ = m_namen.find(art);
-        if (art_ == m_namen.end()) return nennung;
-        const auto it = art_->second.find(dateiSchluessel(datei));
-        return it == art_->second.end() ? nennung : kEigen + it->second;
+        const QString file = fileOfRef(art, ref, basis);
+        if (file.isEmpty()) return ref;
+        const auto art_ = m_names.find(art);
+        if (art_ == m_names.end()) return ref;
+        const auto it = art_->second.find(fileKey(file));
+        return it == art_->second.end() ? ref : kOwn + it->second;
     }
 };
 
-QString endungVon(Art art, const QString& datei)
+QString extensionOf(Art art, const QString& file)
 {
-    if (art == Art::Sample) return QFileInfo(datei).suffix().toLower();
+    if (art == Art::Sample) return QFileInfo(file).suffix().toLower();
     return artText(art);
 }
 
-QString herkunftText(Herkunft herkunft)
+QString originText(Origin origin)
 {
-    return herkunft == Herkunft::Eigen ? QStringLiteral("own") : QStringLiteral("elsewhere");
+    return origin == Origin::Own ? QStringLiteral("own") : QStringLiteral("elsewhere");
 }
 
 }  // namespace
 
-QString bereichOrdner(Art art)
+QString areaFolder(Art art)
 {
     switch (art)
     {
         case Art::Instrument: return QStringLiteral("instruments");
         case Art::Kit: return QStringLiteral("kits");
-        case Art::Kontur: return QStringLiteral("contours");
+        case Art::Contour: return QStringLiteral("contours");
         case Art::Sample: return QStringLiteral("samples");
-        case Art::Akkord: return QStringLiteral("chords");
-        case Art::Muster: return QStringLiteral("patterns");
+        case Art::Chord: return QStringLiteral("chords");
+        case Art::Pattern: return QStringLiteral("patterns");
         case Art::Clip:
-        case Art::Spur: return QStringLiteral("tracks");
+        case Art::Lane: return QStringLiteral("tracks");
         case Art::Loop: break;
     }
     return {};
 }
 
-QString bereichId(Art art)
+QString areaId(Art art)
 {
     switch (art)
     {
         case Art::Instrument: return QStringLiteral("instruments");
         case Art::Kit: return QStringLiteral("kits");
-        case Art::Kontur: return QStringLiteral("shapes");
+        case Art::Contour: return QStringLiteral("shapes");
         case Art::Sample: return QStringLiteral("samples");
-        case Art::Akkord: return QStringLiteral("chords");
-        case Art::Muster: return QStringLiteral("patterns");
+        case Art::Chord: return QStringLiteral("chords");
+        case Art::Pattern: return QStringLiteral("patterns");
         case Art::Clip:
-        case Art::Spur: return QStringLiteral("tracks");
+        case Art::Lane: return QStringLiteral("tracks");
         case Art::Loop: break;
     }
     return {};
 }
 
-QString paketName(const Fund& fund)
+QString packageName(const FoundItem& foundItem)
 {
-    QString name = fund.hauptName;
-    if (name.isEmpty()) name = lp::eigenerName(QFileInfo(fund.hauptdatei).completeBaseName());
+    QString name = foundItem.mainName;
+    if (name.isEmpty()) name = lp::eigenerName(QFileInfo(foundItem.mainFile).completeBaseName());
     if (name.isEmpty()) name = QStringLiteral("package");
-    return name + QLatin1Char('.') + artText(fund.art) + QLatin1String(ds::kEndung);
+    return name + QLatin1Char('.') + artText(foundItem.art) + QLatin1String(ds::kExtension);
 }
 
-QString hauptPfad(const Fund& fund)
+QString mainPath(const FoundItem& foundItem)
 {
-    if (bereichOrdner(fund.art).isEmpty()) return QStringLiteral("package/") + QFileInfo(fund.hauptdatei).fileName();
-    return QStringLiteral("data/") + bereichOrdner(fund.art) + QLatin1Char('/') + fund.hauptName + QLatin1Char('.') +
-           endungVon(fund.art, fund.hauptdatei);
+    if (areaFolder(foundItem.art).isEmpty()) return QStringLiteral("package/") + QFileInfo(foundItem.mainFile).fileName();
+    return QStringLiteral("data/") + areaFolder(foundItem.art) + QLatin1Char('/') + foundItem.mainName + QLatin1Char('.') +
+           extensionOf(foundItem.art, foundItem.mainFile);
 }
 
-QString paketPfad(const Zugehoerige& z)
+QString packagePath(const Dependency& z)
 {
-    return QStringLiteral("data/") + bereichOrdner(z.art) + QLatin1Char('/') + z.name + QLatin1Char('.') +
-           endungVon(z.art, z.datei);
+    return QStringLiteral("data/") + areaFolder(z.art) + QLatin1Char('/') + z.name + QLatin1Char('.') +
+           extensionOf(z.art, z.file);
 }
 
-std::vector<FrozenTeil> frozenTeile(const lp::Loop& loop, int rate, const lp::InstrumentVon& saiten)
+std::vector<FrozenPart> frozenParts(const lp::Loop& loop, int rate, const lp::InstrumentVon& strings)
 {
-    std::vector<FrozenTeil> teile;
+    std::vector<FrozenPart> parts;
     for (std::size_t k = 0; k < loop.kanaele.size(); ++k)
     {
-        const lp::Kanal& kanal = loop.kanaele[k];
-        for (const lp::LoopClip& clip : kanal.clips)
+        const lp::Kanal& channel = loop.kanaele[k];
+        for (const lp::LoopClip& clip : channel.clips)
         {
             if (clip.frozen.isEmpty()) continue;
-            FrozenTeil teil;
-            teil.ort = lp::ClipOrt{static_cast<int>(k), clip.startTakt};
-            teil.etikett = QStringLiteral("%1 · bar %2")
-                               .arg(kanal.name.isEmpty() ? clip.muster : kanal.name)
+            FrozenPart part;
+            part.place = lp::ClipOrt{static_cast<int>(k), clip.startTakt};
+            part.label = QStringLiteral("%1 · bar %2")
+                               .arg(channel.name.isEmpty() ? clip.muster : channel.name)
                                .arg(clip.startTakt + 1);
-            teil.abdruck = lp::clipAbdruck(loop, teil.ort, rate, saiten);
-            if (lp::frozenZustand(loop, teil.ort, rate, saiten) == lp::FrozenZustand::Frozen)
+            part.fingerprint = lp::clipAbdruck(loop, part.place, rate, strings);
+            if (lp::frozenZustand(loop, part.place, rate, strings) == lp::FrozenZustand::Frozen)
             {
-                teil.datei = lp::frozenDatei(teil.abdruck);
-                teil.groesse = QFileInfo(teil.datei).size();
+                part.file = lp::frozenDatei(part.fingerprint);
+                part.size = QFileInfo(part.file).size();
             }
-            teile.push_back(std::move(teil));
+            parts.push_back(std::move(part));
         }
     }
-    return teile;
+    return parts;
 }
 
-std::vector<FrozenTeil> frozenTeile(const QString& loopDatei, int rate, const lp::InstrumentVon& saiten)
+std::vector<FrozenPart> frozenParts(const QString& loopFile, int rate, const lp::InstrumentVon& strings)
 {
     lp::Loop loop;
-    if (!lp::ladeLoop(loopDatei, loop)) return {};
+    if (!lp::ladeLoop(loopFile, loop)) return {};
     loop.richte();
-    return frozenTeile(loop, rate, saiten);
+    return frozenParts(loop, rate, strings);
 }
 
-QString frozenPfad(const QByteArray& abdruck)
+QString frozenPath(const QByteArray& fingerprint)
 {
-    return QStringLiteral("frozen/") + QString::fromLatin1(abdruck) + QStringLiteral(".wav");
+    return QStringLiteral("frozen/") + QString::fromLatin1(fingerprint) + QStringLiteral(".wav");
 }
 
-PackErgebnis packe(const Fund& fund, const QString& ziel, const QString& appVersion, const std::vector<QByteArray>& frozen)
+PackResult pack(const FoundItem& foundItem, const QString& target, const QString& appVersion, const std::vector<QByteArray>& frozen)
 {
-    PackErgebnis ergebnis;
-    if (!fund.ok)
+    PackResult result;
+    if (!foundItem.ok)
     {
-        ergebnis.fehler = fund.fehler.isEmpty() ? QStringLiteral("Nothing to publish") : fund.fehler;
-        return ergebnis;
+        result.errorText = foundItem.errorText.isEmpty() ? QStringLiteral("Nothing to publish") : foundItem.errorText;
+        return result;
     }
-    const Umschreiber umschreiber(fund);
-    std::vector<ZipEintrag> eintraege;
-    std::map<QString, int> gruppen;
+    const Rewriter rewriter(foundItem);
+    std::vector<ZipEntry> entries;
+    std::map<QString, int> groups;
 
-    const auto nimm = [&](Art art, const QString& datei, const QString& pfad) -> bool {
-        QByteArray daten = umschreiber.umgeschrieben(art, datei);
-        if (daten.isEmpty())
+    const auto take = [&](Art art, const QString& file, const QString& filePath) -> bool {
+        QByteArray data = rewriter.rewritten(art, file);
+        if (data.isEmpty())
         {
-            QFile f(datei);
+            QFile f(file);
             if (!f.open(QIODevice::ReadOnly))
             {
-                ergebnis.fehler = QStringLiteral("Can't read %1").arg(datei);
+                result.errorText = QStringLiteral("Can't read %1").arg(file);
                 return false;
             }
-            daten = f.readAll();
+            data = f.readAll();
         }
-        ergebnis.groesse += daten.size();
-        eintraege.push_back({pfad, std::move(daten), QFileInfo(datei).lastModified()});
-        ++ergebnis.dateien;
-        if (!bereichId(art).isEmpty()) ++gruppen[bereichId(art)];
+        result.size += data.size();
+        entries.push_back({filePath, std::move(data), QFileInfo(file).lastModified()});
+        ++result.files;
+        if (!areaId(art).isEmpty()) ++groups[areaId(art)];
         return true;
     };
 
-    if (!nimm(fund.art, fund.hauptdatei, hauptPfad(fund))) return ergebnis;
-    QJsonArray dateien;
-    for (const Zugehoerige& z : fund.zugehoerige)
+    if (!take(foundItem.art, foundItem.mainFile, mainPath(foundItem))) return result;
+    QJsonArray files;
+    for (const Dependency& z : foundItem.dependencies)
     {
-        if (!nimm(z.art, z.datei, paketPfad(z))) return ergebnis;
-        dateien.append(QJsonObject{{QStringLiteral("path"), paketPfad(z)},
+        if (!take(z.art, z.file, packagePath(z))) return result;
+        files.append(QJsonObject{{QStringLiteral("path"), packagePath(z)},
                                    {QStringLiteral("type"), artText(z.art)},
                                    {QStringLiteral("name"), z.name},
-                                   {QStringLiteral("origin"), herkunftText(z.herkunft)},
-                                   {QStringLiteral("namedBy"), QJsonArray::fromStringList(z.genanntVon)}});
+                                   {QStringLiteral("origin"), originText(z.origin)},
+                                   {QStringLiteral("namedBy"), QJsonArray::fromStringList(z.namedBy)}});
     }
-    QJsonArray fehlt;
-    for (const Fehlend& f : fund.fehlt)
-        fehlt.append(QJsonObject{{QStringLiteral("type"), artText(f.art)},
-                                 {QStringLiteral("reference"), f.nennung},
-                                 {QStringLiteral("namedBy"), f.genanntVon}});
+    QJsonArray missing;
+    for (const MissingItem& f : foundItem.missing)
+        missing.append(QJsonObject{{QStringLiteral("type"), artText(f.art)},
+                                 {QStringLiteral("reference"), f.ref},
+                                 {QStringLiteral("namedBy"), f.namedBy}});
 
     // die Wellenformen eingefrorener Clips (Stufe 30i, FP1 a): nur ein Loop hat welche
-    QJsonArray wellenformen;
-    std::set<QByteArray> genommen;
-    for (const QByteArray& abdruck : frozen)
+    QJsonArray waveforms;
+    std::set<QByteArray> taken;
+    for (const QByteArray& fingerprint : frozen)
     {
-        const QString datei = lp::frozenDatei(abdruck);
-        if (fund.art != Art::Loop || datei.isEmpty() || !genommen.insert(abdruck).second) continue;
-        QFile f(datei);
+        const QString file = lp::frozenDatei(fingerprint);
+        if (foundItem.art != Art::Loop || file.isEmpty() || !taken.insert(fingerprint).second) continue;
+        QFile f(file);
         if (!f.open(QIODevice::ReadOnly)) continue;  // inzwischen geraeumt: der Empfaenger rechnet
-        QByteArray daten = f.readAll();
-        ergebnis.groesse += daten.size();
-        eintraege.push_back({frozenPfad(abdruck), std::move(daten), QDateTime()});
-        ++ergebnis.dateien;
-        ++ergebnis.frozen;
-        wellenformen.append(QJsonObject{{QStringLiteral("path"), frozenPfad(abdruck)},
-                                        {QStringLiteral("fingerprint"), QString::fromLatin1(abdruck)}});
+        QByteArray data = f.readAll();
+        result.size += data.size();
+        entries.push_back({frozenPath(fingerprint), std::move(data), QDateTime()});
+        ++result.files;
+        ++result.frozen;
+        waveforms.append(QJsonObject{{QStringLiteral("path"), frozenPath(fingerprint)},
+                                        {QStringLiteral("fingerprint"), QString::fromLatin1(fingerprint)}});
     }
 
-    QJsonArray mitgeliefert;
-    for (const Nennung& n : fund.mitgeliefert)
-        mitgeliefert.append(QJsonObject{{QStringLiteral("type"), artText(n.art)}, {QStringLiteral("reference"), n.text}});
-    QJsonObject gruppenJson;
-    for (const auto& [id, zahl] : gruppen) gruppenJson.insert(id, zahl);
-    const QJsonObject paket{
-        {QStringLiteral("type"), artText(fund.art)},
-        {QStringLiteral("title"), fund.titel},
-        {QStringLiteral("name"), fund.hauptName},
-        {QStringLiteral("main"), hauptPfad(fund)},
-        {QStringLiteral("files"), dateien},
-        {QStringLiteral("bundled"), mitgeliefert},
-        {QStringLiteral("missing"), fehlt},
+    QJsonArray bundled;
+    for (const Ref& n : foundItem.bundled)
+        bundled.append(QJsonObject{{QStringLiteral("type"), artText(n.art)}, {QStringLiteral("reference"), n.text}});
+    QJsonObject groupsJson;
+    for (const auto& [id, number] : groups) groupsJson.insert(id, number);
+    const QJsonObject package{
+        {QStringLiteral("type"), artText(foundItem.art)},
+        {QStringLiteral("title"), foundItem.title},
+        {QStringLiteral("name"), foundItem.mainName},
+        {QStringLiteral("main"), mainPath(foundItem)},
+        {QStringLiteral("files"), files},
+        {QStringLiteral("bundled"), bundled},
+        {QStringLiteral("missing"), missing},
         {QStringLiteral("media"), QJsonArray()},  // Stufe P-B (P4 a)
-        {QStringLiteral("frozen"), wellenformen},
+        {QStringLiteral("frozen"), waveforms},
     };
     const QJsonObject manifest{
         {QStringLiteral("format"), QLatin1String(ds::kFormat)},
-        {QStringLiteral("version"), kPaketFassung},
+        {QStringLiteral("version"), kPackageVersion},
         {QStringLiteral("app"), QStringLiteral("LumiViz")},
         {QStringLiteral("appVersion"), appVersion},
         {QStringLiteral("exported"), QDateTime::currentDateTime().toString(Qt::ISODate)},
-        {QStringLiteral("groups"), gruppenJson},
+        {QStringLiteral("groups"), groupsJson},
         {QStringLiteral("settings"), false},
-        {QStringLiteral("package"), paket},
+        {QStringLiteral("package"), package},
     };
     // das Manifest zuerst, wie im Export aller Daten
-    eintraege.insert(eintraege.begin(),
+    entries.insert(entries.begin(),
                      {QStringLiteral("manifest.json"), QJsonDocument(manifest).toJson(QJsonDocument::Indented), QDateTime()});
-    ergebnis.ok = lumi::core::schreibeZip(ziel, eintraege, &ergebnis.fehler);
-    return ergebnis;
+    result.ok = lumi::core::writeZip(target, entries, &result.errorText);
+    return result;
 }
 
 }  // namespace lumi::paket

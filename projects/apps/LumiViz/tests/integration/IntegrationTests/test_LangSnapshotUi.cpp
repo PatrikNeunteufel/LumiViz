@@ -624,7 +624,7 @@ TEST_SUITE("Lang snapshot")
             simple(
                 [&]
                 {
-                    return std::make_unique<lumi::ui::PublishDialog>(lumi::paket::sammle(stock.loopDatei), nullptr,
+                    return std::make_unique<lumi::ui::PublishDialog>(lumi::package::collect(stock.loopDatei), nullptr,
                                                                      &settings);
                 },
                 "publish");
@@ -657,24 +657,24 @@ TEST_SUITE("Lang snapshot")
             }
         }
         {
-            namespace backup = lumi::core::datensicherung;
+            namespace backup = lumi::core::databackup;
             const QString user = temp.filePath(QStringLiteral("user"));
-            backup::ExportWahl choice;
-            for (const backup::Bereich& area : backup::bereiche())
+            backup::ExportSelection choice;
+            for (const backup::Area& area : backup::areas())
             {
-                choice.bereiche << area.id;
-                const QString folder = user + QLatin1Char('/') + area.ordner.front();
+                choice.areas << area.id;
+                const QString folder = user + QLatin1Char('/') + area.folder.front();
                 REQUIRE(QDir().mkpath(folder));
                 QFile file(folder + QStringLiteral("/one.txt"));
                 REQUIRE(file.open(QIODevice::WriteOnly));
                 file.write("1");
             }
             const QString archive = temp.filePath(QStringLiteral("all.lvdata"));
-            REQUIRE(backup::exportiere(user, choice, QJsonObject{}, archive, QStringLiteral("1.2.3")).ok);
+            REQUIRE(backup::exportData(user, choice, QJsonObject{}, archive, QStringLiteral("1.2.3")).ok);
             simple([&] { return std::make_unique<lumi::ui::DatenImportDialog>(archive, user, nullptr, &settings); },
                    "import data");
             simple([&]
-                   { return std::make_unique<lumi::ui::DatenJeDateiDialog>(backup::oeffne(archive, user).bereiche); },
+                   { return std::make_unique<lumi::ui::DatenJeDateiDialog>(backup::openFile(archive, user).areas); },
                    "import data per file");
         }
         {

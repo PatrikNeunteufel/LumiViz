@@ -81,7 +81,7 @@ struct ExportErgebnis
     std::int64_t clipFrames = 0;         ///< davon Clip oder Durchlaeufe, der Rest ist Nachklang
     bool nachklangGekappt = false;
     int rate = 0;
-    audio::WavErgebnis wav;
+    audio::WavResult wav;
     qint64 bytes = 0;                    ///< so gross ist die Datei
     QStringList bericht;                 ///< Klaenge, die nicht zu laden waren
 };

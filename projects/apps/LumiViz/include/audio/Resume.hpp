@@ -36,56 +36,56 @@ namespace lumi::audio
 {
 
 /// Was beim Beenden festgehalten wird.
-struct WiederaufnahmeStand
+struct ResumeStatus
 {
-    QString datei;       ///< absoluter Pfad des Titels, leer = keiner
+    QString file;       ///< absoluter Pfad des Titels, leer = keiner
     int index = -1;      ///< Index in der Playlist beim Beenden (-1 = ohne Playlist)
     int positionMs = 0;  ///< Abspielposition
-    bool lief = false;   ///< es wurde gerade gespielt (nicht pausiert, nicht gestoppt)
+    bool wasRunning = false;   ///< es wurde gerade gespielt (nicht pausiert, nicht gestoppt)
 };
 
 /// Die Einstellung „Resume playback" (QSettings, Vorgabe aus).
-[[nodiscard]] inline bool wiederaufnahmeAn()
+[[nodiscard]] inline bool resumeOn()
 {
     return QSettings().value(QStringLiteral("player/resumePlayback"), false).toBool();
 }
 
-inline void setWiederaufnahme(bool an)
+inline void setResume(bool an)
 {
     QSettings().setValue(QStringLiteral("player/resumePlayback"), an);
 }
 
 /// Stand des Players, wie er beim Beenden festzuhalten ist.
-[[nodiscard]] inline WiederaufnahmeStand standZumBeenden(const IAudioPlayer& player)
+[[nodiscard]] inline ResumeStatus statusAtQuit(const IAudioPlayer& player)
 {
-    WiederaufnahmeStand s;
+    ResumeStatus s;
     if (!player.hasTrack()) return s;
-    s.datei = player.currentTrack().filePath;
+    s.file = player.currentTrack().filePath;
     s.index = player.playlistIndex();
     s.positionMs = player.positionMs();
-    s.lief = player.isPlaying();
+    s.wasRunning = player.isPlaying();
     return s;
 }
 
 /// Stand in die QSettings schreiben (immer — auch „lief nicht", damit ein
 /// frueherer Stand nicht stehen bleibt).
-inline void speichereWiederaufnahme(const WiederaufnahmeStand& s)
+inline void saveResume(const ResumeStatus& s)
 {
     QSettings settings;
-    settings.setValue(QStringLiteral("player/resumeFile"), s.datei);
+    settings.setValue(QStringLiteral("player/resumeFile"), s.file);
     settings.setValue(QStringLiteral("player/resumeIndex"), s.index);
     settings.setValue(QStringLiteral("player/resumePositionMs"), s.positionMs);
-    settings.setValue(QStringLiteral("player/resumeWasPlaying"), s.lief);
+    settings.setValue(QStringLiteral("player/resumeWasPlaying"), s.wasRunning);
 }
 
-[[nodiscard]] inline WiederaufnahmeStand ladeWiederaufnahme()
+[[nodiscard]] inline ResumeStatus loadResume()
 {
     const QSettings settings;
-    WiederaufnahmeStand s;
-    s.datei = settings.value(QStringLiteral("player/resumeFile")).toString();
+    ResumeStatus s;
+    s.file = settings.value(QStringLiteral("player/resumeFile")).toString();
     s.index = settings.value(QStringLiteral("player/resumeIndex"), -1).toInt();
     s.positionMs = settings.value(QStringLiteral("player/resumePositionMs"), 0).toInt();
-    s.lief = settings.value(QStringLiteral("player/resumeWasPlaying"), false).toBool();
+    s.wasRunning = settings.value(QStringLiteral("player/resumeWasPlaying"), false).toBool();
     return s;
 }
 
@@ -94,26 +94,26 @@ inline void speichereWiederaufnahme(const WiederaufnahmeStand& s)
  * Aufrufer). false = nichts aufzunehmen (lief nicht, Datei fehlt) oder der
  * Titel liess sich nicht laden.
  */
-inline bool nimmWiederAuf(IAudioPlayer& player, const WiederaufnahmeStand& stand)
+inline bool resumePlayback(IAudioPlayer& player, const ResumeStatus& status)
 {
-    if (!stand.lief || stand.datei.isEmpty() || !QFileInfo::exists(stand.datei)) return false;
+    if (!status.wasRunning || status.file.isEmpty() || !QFileInfo::exists(status.file)) return false;
 
     // Ueber die Playlist spielen, wenn der Titel dort steht: am gemerkten
     // Index, sonst wo immer die Datei jetzt liegt (die Liste kann sich
     // geaendert haben) — „Next" laeuft dann wie gewohnt weiter.
     int index = -1;
-    if (IPlaylist* liste = player.playlist())
+    if (IPlaylist* list = player.playlist())
     {
-        if (stand.index >= 0 && stand.index < liste->count() &&
-            liste->filePathAt(stand.index) == stand.datei)
+        if (status.index >= 0 && status.index < list->count() &&
+            list->filePathAt(status.index) == status.file)
         {
-            index = stand.index;
+            index = status.index;
         }
         else
         {
-            for (int i = 0; i < liste->count(); ++i)
+            for (int i = 0; i < list->count(); ++i)
             {
-                if (liste->filePathAt(i) == stand.datei)
+                if (list->filePathAt(i) == status.file)
                 {
                     index = i;
                     break;
@@ -127,10 +127,10 @@ inline bool nimmWiederAuf(IAudioPlayer& player, const WiederaufnahmeStand& stand
     }
     else
     {
-        if (!player.load(stand.datei)) return false;
+        if (!player.load(status.file)) return false;
         player.play();
     }
-    if (stand.positionMs > 0) player.seek(stand.positionMs);
+    if (status.positionMs > 0) player.seek(status.positionMs);
     return true;
 }
 

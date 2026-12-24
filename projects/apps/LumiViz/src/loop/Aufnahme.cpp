@@ -102,7 +102,7 @@ bool schreibeWav(const QString& pfad, const std::vector<float>& stereo, int rate
 {
     // derselbe Schreiber wie Export audio… und Freeze (Stufe 30b) — 16 Bit ohne Dither, wie seit 11b
     if (framesVon(stereo) <= 0 || rate <= 0) return false;
-    return audio::schreibeWav(pfad, stereo, rate, audio::WavDepth::Pcm16).geschrieben;
+    return audio::writeWav(pfad, stereo, rate, audio::WavDepth::Pcm16).written;
 }
 
 QString vorschlagAufnahmeTitel()

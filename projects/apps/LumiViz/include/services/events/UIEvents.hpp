@@ -345,8 +345,8 @@ struct SaveEffectChainEvent : public Event
     bool saveAs = false;
 
     SaveEffectChainEvent() = default;
-    explicit SaveEffectChainEvent(bool alsNeu)
-        : saveAs(alsNeu)
+    explicit SaveEffectChainEvent(bool asNew)
+        : saveAs(asNew)
     {}
 };
 
@@ -433,8 +433,8 @@ struct PreviewSoundFileEvent : public Event
     std::string path;
 
     PreviewSoundFileEvent() = default;
-    PreviewSoundFileEvent(bool istInstrument, std::string p)
-        : instrument(istInstrument), path(std::move(p))
+    PreviewSoundFileEvent(bool isInstrument, std::string p)
+        : instrument(isInstrument), path(std::move(p))
     {}
 };
 

@@ -38,52 +38,52 @@ namespace lumi::shape
 {
 
 /// Zum Erkennen wird das Bild auf hoechstens so viele Punkte Kante verkleinert (K2 a).
-inline constexpr int kBildKanteMax = 1024;
+inline constexpr int kImageEdgeMax = 1024;
 
 /// Wonach das Bild geteilt wird (**Split by**).
-enum class Teilung : int
+enum class Division : int
 {
-    Farbe = 0,   ///< Colour: in `stufen` Farben
-    Helligkeit,  ///< Brightness: in `stufen` Stufen
-    Deckkraft,   ///< Transparency: in `stufen` Stufen der Deckkraft
+    Color = 0,   ///< Colour: in `stufen` Farben
+    Brightness,  ///< Brightness: in `stufen` Stufen
+    Opacity,   ///< Transparency: in `stufen` Stufen der Deckkraft
 };
 
 /// Die Regler der Gruppe From image (K2 a).
-struct BildEinstellung
+struct ImageSettings
 {
-    Teilung teilung = Teilung::Helligkeit;
-    int stufen = 3;               ///< Levels, 2 … 8
-    int glaetten = 1;             ///< Smooth: so viele Punkte weichzeichnen, 0 … 10
-    double mindestProzent = 0.2;  ///< Min size: Flaechen darunter (in % des Bilds) gehen im Nachbarn auf, 0 … 5
+    Division division = Division::Brightness;
+    int levels = 3;               ///< Levels, 2 … 8
+    int smooth = 1;             ///< Smooth: so viele Punkte weichzeichnen, 0 … 10
+    double minPercent = 0.2;  ///< Min size: Flaechen darunter (in % des Bilds) gehen im Nachbarn auf, 0 … 5
     int detail = 50;              ///< Detail, 0 … 100: wie genau der Rand nachgefahren wird
 
     /// Wie weit (in Punkten des Bilds) ein Rand vom Abgelaufenen abweichen darf.
-    [[nodiscard]] double toleranz() const;
+    [[nodiscard]] double tolerance() const;
     [[nodiscard]] QJsonObject alsJson() const;
     /// Liest, was es kennt, in seinen Grenzen; der Rest bleibt, wie er ist.
-    void ausJson(const QJsonObject& wurzel);
-    [[nodiscard]] bool operator==(const BildEinstellung&) const = default;
+    void fromJson(const QJsonObject& root);
+    [[nodiscard]] bool operator==(const ImageSettings&) const = default;
 };
 
-struct BildKontur
+struct ImageContour
 {
-    QPainterPath pfad;      ///< geschlossen, nur Strecken
-    double flaeche = 0.0;   ///< in Punkten des Bilds
-    bool rand = false;      ///< stoesst an den Bildrand
-    bool gewaehlt = false;  ///< der Haken, wie K2 a ihn anfangs setzt
+    QPainterPath path;      ///< geschlossen, nur Strecken
+    double area = 0.0;   ///< in Punkten des Bilds
+    bool rim = false;      ///< stoesst an den Bildrand
+    bool selected = false;  ///< der Haken, wie K2 a ihn anfangs setzt
 };
 
-struct BildKonturen
+struct ImageContours
 {
-    std::vector<BildKontur> konturen;  ///< die groessten zuerst
-    int weggefallen = 0;               ///< so viele kleinere ueber `kKonturenMax` hinaus
-    QSize groesse;                     ///< das verkleinerte Bild
+    std::vector<ImageContour> contours;  ///< die groessten zuerst
+    int dropped = 0;               ///< so viele kleinere ueber `kKonturenMax` hinaus
+    QSize size;                     ///< das verkleinerte Bild
 };
 
 /// Das Bild zum Erkennen: hoechstens `kBildKanteMax` Kante, ARGB32.
-[[nodiscard]] QImage bildZumErkennen(const QImage& bild);
+[[nodiscard]] QImage imageForDetection(const QImage& image);
 
 /// Die Konturen eines Bilds, das `bildZumErkennen` vorbereitet hat.
-[[nodiscard]] BildKonturen bildKonturen(const QImage& bild, const BildEinstellung& einstellung);
+[[nodiscard]] ImageContours imageContours(const QImage& image, const ImageSettings& settings);
 
 }  // namespace lumi::shape

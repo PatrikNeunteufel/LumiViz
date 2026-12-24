@@ -331,7 +331,7 @@ void SettingsPanel::onResetImportBrowserDir()
 void SettingsPanel::fuelleSuchordner(int waehle)
 {
     if (m_pSearchDirList == nullptr) return;
-    const QStringList ordner = lumi::core::suchordner::liste();
+    const QStringList ordner = lumi::core::searchfolders::list();
     {
         const QSignalBlocker ruhe(m_pSearchDirList);
         m_pSearchDirList->clear();
@@ -356,13 +356,13 @@ void SettingsPanel::fuelleSuchordner(int waehle)
 
 void SettingsPanel::onAddSearchDir()
 {
-    QStringList ordner = lumi::core::suchordner::liste();
+    QStringList ordner = lumi::core::searchfolders::list();
     const QString start = ordner.isEmpty() ? QDir::homePath() : ordner.last();
     const QString dir = QFileDialog::getExistingDirectory(this, tr("Add search folder"), start);
     if (dir.isEmpty()) return;  // abgebrochen — die Liste bleibt
     ordner << dir;
-    lumi::core::suchordner::setzeListe(ordner);
-    const QStringList neu = lumi::core::suchordner::liste();
+    lumi::core::searchfolders::setList(ordner);
+    const QStringList neu = lumi::core::searchfolders::list();
     fuelleSuchordner(static_cast<int>(neu.indexOf(QDir::cleanPath(dir), 0, Qt::CaseInsensitive)));
     BasicLogger::logInfo("SettingsPanel: search folder added (" + dir.toStdString() + "), " +
                          std::to_string(neu.size()) + " in the list");
@@ -371,10 +371,10 @@ void SettingsPanel::onAddSearchDir()
 void SettingsPanel::onRemoveSearchDir()
 {
     const int zeile = m_pSearchDirList->currentRow();
-    QStringList ordner = lumi::core::suchordner::liste();
+    QStringList ordner = lumi::core::searchfolders::list();
     if (zeile < 0 || zeile >= ordner.size()) return;
     const QString weg = ordner.takeAt(zeile);
-    lumi::core::suchordner::setzeListe(ordner);
+    lumi::core::searchfolders::setList(ordner);
     fuelleSuchordner(std::min(zeile, static_cast<int>(ordner.size()) - 1));
     BasicLogger::logInfo("SettingsPanel: search folder removed (" + weg.toStdString() + ")");
 }
@@ -382,11 +382,11 @@ void SettingsPanel::onRemoveSearchDir()
 void SettingsPanel::onMoveSearchDir(int richtung)
 {
     const int zeile = m_pSearchDirList->currentRow();
-    QStringList ordner = lumi::core::suchordner::liste();
+    QStringList ordner = lumi::core::searchfolders::list();
     const int ziel = zeile + richtung;
     if (zeile < 0 || zeile >= ordner.size() || ziel < 0 || ziel >= ordner.size()) return;
     ordner.swapItemsAt(zeile, ziel);
-    lumi::core::suchordner::setzeListe(ordner);
+    lumi::core::searchfolders::setList(ordner);
     fuelleSuchordner(ziel);
 }
 
@@ -467,18 +467,18 @@ QWidget* SettingsPanel::createAudioTab()
     {
         auto* resume = new QCheckBox(tr("Enable"), widget);
         resume->setObjectName(QStringLiteral("resumePlayback"));
-        resume->setChecked(lumi::audio::wiederaufnahmeAn());
+        resume->setChecked(lumi::audio::resumeOn());
         resume->setToolTip(
             tr("If LumiViz is closed while a track is playing, the next start continues "
                "that track at the same position. Closed while paused or stopped: it stays "
                "silent."));
         connect(resume, &QCheckBox::toggled, this,
-                [](bool an) { lumi::audio::setWiederaufnahme(an); });
+                [](bool an) { lumi::audio::setResume(an); });
         // der Schalter im Player-Panel kann den Wert geaendert haben
         auto* uhr = new QTimer(resume);
         uhr->setInterval(1000);
         connect(uhr, &QTimer::timeout, resume, [resume]() {
-            const bool an = lumi::audio::wiederaufnahmeAn();
+            const bool an = lumi::audio::resumeOn();
             if (resume->isChecked() != an)
             {
                 const QSignalBlocker ruhe(resume);
@@ -515,7 +515,7 @@ QWidget* SettingsPanel::createAudioTab()
             tr("Where lyrics fetched online are saved. User folder: %1. Next to the song: "
                "same name as the song with .lrc or .txt — if that folder is not writable, "
                "the user folder is used.")
-                .arg(QDir::toNativeSeparators(lumi::audio::songtextOrdner())));
+                .arg(QDir::toNativeSeparators(lumi::audio::lyricsFolder())));
         connect(ablage, QOverload<int>::of(&QComboBox::currentIndexChanged), this,
                 [](int index) {
                     QSettings().setValue(QStringLiteral("lyrics/saveLocation"), index);
@@ -540,10 +540,10 @@ QWidget* SettingsPanel::createAudioTab()
         vergessen->setToolTip(
             tr("Tracks without lyrics online are remembered and not asked again for %1 days "
                "(instrumental: %2 days). This forgets them, so the next playback asks again.")
-                .arg(lumi::audio::kSongtextMerkerTageNichtGefunden)
-                .arg(lumi::audio::kSongtextMerkerTageInstrumental));
+                .arg(lumi::audio::kLyricsMemoDaysNotFound)
+                .arg(lumi::audio::kLyricsMemoDaysInstrumental));
         connect(vergessen, &QPushButton::clicked, this, [vergessen]() {
-            const int n = lumi::audio::vergissSongtextFehlanzeigen();
+            const int n = lumi::audio::forgetLyricsMisses();
             QToolTip::showText(vergessen->mapToGlobal(QPoint(0, vergessen->height())),
                                tr("%1 remembered track(s) forgotten.").arg(n), vergessen);
         });
@@ -791,7 +791,7 @@ QWidget* SettingsPanel::createPanelsTab()
         // Sichttest-Steuerung (S105, Entscheid Patrik L1: a mit Einstellung, Vorgabe aus).
         // Nur, wenn die Steuerung neben der Exe liegt: im Release-Paket fehlt der
         // Tester, der Haken haette dort keine Wirkung (Entscheid Patrik S105).
-        if (lumi::sichttest::vorhanden())
+        if (lumi::sichttest::present())
         {
             auto* sichttestSpielt = new QCheckBox(tr("A loaded template starts playing"), widget);
             sichttestSpielt->setObjectName(QStringLiteral("composerSichttestPlaysAfterLoad"));
@@ -1146,7 +1146,7 @@ QWidget* SettingsPanel::createPanelsTab()
     // (Datenablage_Konzept.md, D9 a mit Schalter; Patrik S114). Die Zeile gibt
     // es nur im Entwicklungsbaum: neben einer weitergegebenen Exe liegt kein
     // Projekt, beide Reihenfolgen laesen dasselbe.
-    if (lumi::core::mitgeliefert::projektVorhanden())
+    if (lumi::core::bundled::projectPresent())
     {
         m_pBundledFromProjectCheckBox = new QCheckBox(tr("Read from the project folder first"), widget);
         m_pBundledFromProjectCheckBox->setObjectName(QStringLiteral("bundledFromProjectFirst"));
@@ -1155,7 +1155,7 @@ QWidget* SettingsPanel::createPanelsTab()
                "copy next to the executable — what a shipped build reads; a file changed under "
                "asset/ needs a build first. On: they are read straight from the project folder. "
                "Takes effect after a restart."));
-        m_pBundledFromProjectCheckBox->setChecked(lumi::core::mitgeliefert::projektZuerst());
+        m_pBundledFromProjectCheckBox->setChecked(lumi::core::bundled::projectFirst());
         layout->addRow(tr("Bundled Data:"), m_pBundledFromProjectCheckBox);
     }
 
@@ -1377,7 +1377,7 @@ QWidget* SettingsPanel::createKameraTab()
         auto* item = m_pKamListe != nullptr ? m_pKamListe->currentItem() : nullptr;
         if (item == nullptr) return;
         const QString datei =
-            lumi::services::LiveVideoFeed::testaufnahmenOrdner() +
+            lumi::services::LiveVideoFeed::testRecordingsFolder() +
             QStringLiteral("/") + item->text();
         if (QMessageBox::question(
                 this, tr("Delete Camera Clip"),
@@ -1392,7 +1392,7 @@ QWidget* SettingsPanel::createKameraTab()
                              "in the file manager."));
     connect(ordnerBtn, &QPushButton::clicked, this, []() {
         QDesktopServices::openUrl(QUrl::fromLocalFile(
-            lumi::services::LiveVideoFeed::testaufnahmenOrdner()));
+            lumi::services::LiveVideoFeed::testRecordingsFolder()));
     });
     auto* knopfZeile = new QWidget(widget);
     auto* knopfLayout = new QHBoxLayout(knopfZeile);
@@ -1434,7 +1434,7 @@ void SettingsPanel::aktualisiereTestaufnahmenListe()
 {
     if (m_pKamListe == nullptr) return;
     m_pKamListe->clear();
-    const QDir ordner(lumi::services::LiveVideoFeed::testaufnahmenOrdner());
+    const QDir ordner(lumi::services::LiveVideoFeed::testRecordingsFolder());
     const auto eintraege = ordner.entryList(QDir::Files, QDir::Name);
     for (const QString& name : eintraege) m_pKamListe->addItem(name);
 }
@@ -1468,11 +1468,11 @@ void SettingsPanel::starteTestaufnahme()
     // DIE ausdrueckliche Nutzeraktion (Vertrag Offene_Punkte §7): ab jetzt
     // duerfen auch die videoSource-Knoten die Kamera dieses App-Laufs starten.
     auto& feeds = lumi::services::LiveVideoFeed::instance();
-    feeds.erlaubeKamera();
+    feeds.allowCamera();
     // Diese Aufnahme ist eine EIGENE Qt-Multimedia-Pipeline neben dem Dienst
     // — sie muss sich melden, sonst greift der Notausgang in
     // Application::shutdown nach einer Testaufnahme nicht (Befund S71).
-    feeds.merkeFremdenFeed();
+    feeds.rememberForeignFeed();
 
     const int sek = m_pKamDauerSpin->value();
     QSettings().setValue(QStringLiteral("kamera/aufnahmeDauer"), sek);
@@ -1480,7 +1480,7 @@ void SettingsPanel::starteTestaufnahme()
     // bleiben gueltig — der Knoten merkt sich den Dateinamen, und der Ordner
     // (`testaufnahmen`) bleibt derselbe.
     const QString datei =
-        lumi::services::LiveVideoFeed::testaufnahmenOrdner() +
+        lumi::services::LiveVideoFeed::testRecordingsFolder() +
         QStringLiteral("/camera_clip_") +
         QDateTime::currentDateTime().toString(QStringLiteral("yyyyMMdd_HHmmss")) +
         QStringLiteral(".mp4");
@@ -1595,7 +1595,7 @@ void SettingsPanel::setupConnections()
             });
     if (m_pBundledFromProjectCheckBox != nullptr)
         connect(m_pBundledFromProjectCheckBox, &QCheckBox::toggled, this,
-                [](bool checked) { lumi::core::mitgeliefert::setzeProjektZuerst(checked); });
+                [](bool checked) { lumi::core::bundled::setProjectFirst(checked); });
     connect(m_pAvsRenderScaleSpinBox, QOverload<int>::of(&QSpinBox::valueChanged),
             this, [](int value) {
                 QSettings settings;

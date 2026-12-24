@@ -59,18 +59,18 @@ TEST_SUITE("ComposerBegrenzer")
     TEST_CASE("Begrenzer: unter der Decke Bit fuer Bit gleich, nur rund 5 ms spaeter")
     {
         std::vector<float> ton = sinus(2.0, 0.9, 0.7);
-        ton[1000] = Begrenzer::kDecke;  // genau auf der Decke greift er nicht
+        ton[1000] = MasterLimiter::kCeiling;  // genau auf der Decke greift er nicht
         const std::vector<float> vorher = ton;
-        Begrenzer b(kRate);
-        const std::size_t v = b.verzoegerungFrames();
+        MasterLimiter b(kRate);
+        const std::size_t v = b.delayFrames();
         CHECK(v >= static_cast<std::size_t>(0.004 * kRate));
         CHECK(v <= static_cast<std::size_t>(0.006 * kRate));
-        b.verarbeite(ton.data(), ton.size() / 2);
+        b.process(ton.data(), ton.size() / 2);
         // vorn Stille, danach der Ton um v Frames versetzt, Bit fuer Bit
         CHECK(spitze(std::vector<float>(ton.begin(), ton.begin() + static_cast<std::ptrdiff_t>(2 * v))) == 0.0f);
         CHECK(std::memcmp(ton.data() + 2 * v, vorher.data(), (ton.size() - 2 * v) * sizeof(float)) == 0);
-        CHECK(b.verstaerkung() == 1.0);
-        CHECK(b.begrenzteFrames() == 0);
+        CHECK(b.gain() == 1.0);
+        CHECK(b.limitedFrames() == 0);
     }
 
     TEST_CASE("Begrenzer: darueber nie ueber der Decke, beide Kanaele gleich, danach zurueck auf genau 1")
@@ -82,12 +82,12 @@ TEST_SUITE("ComposerBegrenzer")
         std::vector<float> ton = laut;
         ton.insert(ton.end(), leise.begin(), leise.end());
         const std::vector<float> vorher = ton;
-        Begrenzer b(kRate);
-        const std::size_t v = b.verzoegerungFrames();
-        b.verarbeite(ton.data(), ton.size() / 2);
+        MasterLimiter b(kRate);
+        const std::size_t v = b.delayFrames();
+        b.process(ton.data(), ton.size() / 2);
 
-        CHECK(spitze(ton) <= Begrenzer::kDecke + 1e-6f);
-        CHECK(b.begrenzteFrames() > 0);
+        CHECK(spitze(ton) <= MasterLimiter::kCeiling + 1e-6f);
+        CHECK(b.limitedFrames() > 0);
         // beide Kanaele mit demselben Faktor: das Verhaeltnis links zu rechts bleibt
         for (std::size_t i = 0; i < laut.size() / 2; i += 997)
             if (std::abs(vorher[2 * i]) > 0.1f)
@@ -95,8 +95,8 @@ TEST_SUITE("ComposerBegrenzer")
         // die letzte Sekunde (je Frame zwei Werte): wieder Bit fuer Bit gleich, die Verstaerkung genau 1
         const std::size_t ab = vorher.size() - static_cast<std::size_t>(kRate) * 2;
         CHECK(std::memcmp(ton.data() + ab, vorher.data() + ab - 2 * v, (vorher.size() - ab) * sizeof(float)) == 0);
-        CHECK(b.verstaerkung() == 1.0);
-        MESSAGE("begrenzte Frames: " << b.begrenzteFrames() << " von " << ton.size() / 2);
+        CHECK(b.gain() == 1.0);
+        MESSAGE("begrenzte Frames: " << b.limitedFrames() << " von " << ton.size() / 2);
     }
 
     TEST_CASE("Begrenzer: die Verstaerkung springt nicht (Sichttest 11, L2)")
@@ -108,38 +108,38 @@ TEST_SUITE("ComposerBegrenzer")
         const std::vector<float> schlag = sinus(0.5, 4.0, 4.0, 100.0);
         ton.insert(ton.end(), schlag.begin(), schlag.end());
         ton.resize(ton.size() + static_cast<std::size_t>(kRate) * 2 * 2, 0.0f);  // zwei Sekunden Stille
-        Begrenzer b(kRate);
+        MasterLimiter b(kRate);
         double vorher = 1.0;
         double groessterSprung = 0.0;
         for (std::size_t i = 0; i < ton.size() / 2; ++i)
         {
-            b.verarbeite(ton.data() + 2 * i, 1);
-            groessterSprung = std::max(groessterSprung, std::abs(b.verstaerkung() - vorher));
-            vorher = b.verstaerkung();
+            b.process(ton.data() + 2 * i, 1);
+            groessterSprung = std::max(groessterSprung, std::abs(b.gain() - vorher));
+            vorher = b.gain();
         }
         MESSAGE("groesster Sprung der Verstaerkung je Frame: " << groessterSprung);
-        CHECK(spitze(ton) <= Begrenzer::kDecke + 1e-6f);
+        CHECK(spitze(ton) <= MasterLimiter::kCeiling + 1e-6f);
         CHECK(groessterSprung < 0.01);
-        CHECK(b.verstaerkung() == 1.0);
+        CHECK(b.gain() == 1.0);
     }
 
     TEST_CASE("Begrenzer: stueckweise wie am Stueck, zuruecksetzen")
     {
         std::vector<float> ganz = sinus(1.5, 1.6, 1.2, 100.0);
         std::vector<float> stueckweise = ganz;
-        Begrenzer a(kRate);
-        a.verarbeite(ganz.data(), ganz.size() / 2);
-        Begrenzer b(kRate);
+        MasterLimiter a(kRate);
+        a.process(ganz.data(), ganz.size() / 2);
+        MasterLimiter b(kRate);
         std::size_t frame = 0;
         for (std::size_t happen = 7; frame < stueckweise.size() / 2; happen = happen * 5 % 3001 + 1)
         {
             const std::size_t n = std::min(happen, stueckweise.size() / 2 - frame);
-            b.verarbeite(stueckweise.data() + 2 * frame, n);
+            b.process(stueckweise.data() + 2 * frame, n);
             frame += n;
         }
         CHECK(std::memcmp(ganz.data(), stueckweise.data(), ganz.size() * sizeof(float)) == 0);
-        CHECK(a.begrenzteFrames() == b.begrenzteFrames());
-        b.zuruecksetzen();
-        CHECK(b.verstaerkung() == 1.0);
+        CHECK(a.limitedFrames() == b.limitedFrames());
+        b.reset();
+        CHECK(b.gain() == 1.0);
     }
 }

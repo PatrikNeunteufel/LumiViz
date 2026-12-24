@@ -79,7 +79,7 @@ QString zahlMit(int zahl, const char* eins, const char* mehr)
     return QStringLiteral("%1 %2").arg(zahl).arg(zahl == 1 ? FormFenster::tr(eins) : FormFenster::tr(mehr));
 }
 
-QString konturTitel(const shape::Kontur& kontur, int platz)
+QString konturTitel(const shape::Contour& kontur, int platz)
 {
     return QStringLiteral("%1 %2").arg(platz + 1).arg(kontur.name.isEmpty() ? FormFenster::tr("Contour") : kontur.name);
 }
@@ -111,7 +111,7 @@ FormFlaeche::FormFlaeche(QWidget* parent) : QWidget(parent)
     setCursor(Qt::CrossCursor);
 }
 
-void FormFlaeche::setZeichnung(const shape::Zeichnung* zeichnung)
+void FormFlaeche::setZeichnung(const shape::Drawing* zeichnung)
 {
     m_zeichnung = zeichnung;
     update();
@@ -192,9 +192,9 @@ double FormFlaeche::einheitJePunkt() const
 void FormFlaeche::klicke(QPointF punkt)
 {
     // auf dem ersten Punkt: schliessen
-    const std::vector<QPointF> anker = shape::ankerpunkte(m_angefangen);
+    const std::vector<QPointF> anker = shape::anchorPoints(m_angefangen);
     if (!anker.empty() && QLineF(imBild(anker.front()), imBild(punkt)).length() <= kFangRadius && schliesse()) return;
-    if (shape::haengeEckeAn(m_angefangen, punkt))
+    if (shape::appendCorner(m_angefangen, punkt))
     {
         update();
         Q_EMIT angefangenGeaendert();
@@ -204,9 +204,9 @@ void FormFlaeche::klicke(QPointF punkt)
 void FormFlaeche::ziehe(const std::vector<QPointF>& zug)
 {
     if (zug.empty()) return;
-    (void)shape::haengeFreihandAn(m_angefangen, zug, kGlaetten * einheitJePunkt());
+    (void)shape::appendFreehand(m_angefangen, zug, kGlaetten * einheitJePunkt());
     // ein Zug, der am ersten Punkt endet, schliesst die Kontur
-    const std::vector<QPointF> anker = shape::ankerpunkte(m_angefangen);
+    const std::vector<QPointF> anker = shape::anchorPoints(m_angefangen);
     if (anker.size() > 1 && QLineF(imBild(anker.front()), imBild(zug.back())).length() <= kFangRadius && schliesse()) return;
     update();
     Q_EMIT angefangenGeaendert();
@@ -214,7 +214,7 @@ void FormFlaeche::ziehe(const std::vector<QPointF>& zug)
 
 bool FormFlaeche::schliesse()
 {
-    if (!shape::laesstSichSchliessen(m_angefangen)) return false;
+    if (!shape::canBeClosed(m_angefangen)) return false;
     QPainterPath pfad = m_angefangen;
     pfad.closeSubpath();
     m_angefangen = QPainterPath();
@@ -238,8 +238,8 @@ std::pair<int, int> FormFlaeche::ankerBei(QPointF ort) const
     const QPointF punkt = inZeichnung(ort);
     const double radius = kFangRadius * einheitJePunkt();
     // die zuletzt gezeichnete liegt oben
-    for (auto it = m_zeichnung->konturen.rbegin(); it != m_zeichnung->konturen.rend(); ++it)
-        if (const int anker = shape::naechsterAnker(it->pfad, punkt, radius); anker >= 0) return {it->kennung, anker};
+    for (auto it = m_zeichnung->contours.rbegin(); it != m_zeichnung->contours.rend(); ++it)
+        if (const int anker = shape::nearestAnchor(it->path, punkt, radius); anker >= 0) return {it->id, anker};
     return {0, -1};
 }
 
@@ -406,7 +406,7 @@ void FormFlaeche::paintEvent(QPaintEvent*)
         for (const QPainterPath& v : m_vorschau) p.drawPath(bild.map(v));
     }
 
-    const bool leer = (m_zeichnung == nullptr || m_zeichnung->konturen.empty()) && m_angefangen.isEmpty() && m_zug.empty() &&
+    const bool leer = (m_zeichnung == nullptr || m_zeichnung->contours.empty()) && m_angefangen.isEmpty() && m_zug.empty() &&
                       (m_bild == nullptr || m_bild->isNull());
     if (leer)
     {
@@ -418,17 +418,17 @@ void FormFlaeche::paintEvent(QPaintEvent*)
 
     if (m_zeichnung != nullptr)
     {
-        for (const shape::Kontur& k : m_zeichnung->konturen)
+        for (const shape::Contour& k : m_zeichnung->contours)
         {
-            const QColor farbe(k.farbe);
-            const QPainterPath zug = bild.map(k.pfad);
+            const QColor farbe(k.color);
+            const QPainterPath zug = bild.map(k.path);
             p.setBrush(Qt::NoBrush);
-            if (k.gewaehlt)
-                p.setPen(QPen(farbe, k.kennung == m_hervorgehoben ? 3.2 : 2.0));
+            if (k.selected)
+                p.setPen(QPen(farbe, k.id == m_hervorgehoben ? 3.2 : 2.0));
             else
-                p.setPen(QPen(farbe, k.kennung == m_hervorgehoben ? 2.0 : 1.0, Qt::DashLine));
+                p.setPen(QPen(farbe, k.id == m_hervorgehoben ? 2.0 : 1.0, Qt::DashLine));
             p.drawPath(zug);
-            const std::vector<QPointF> anker = shape::ankerpunkte(k.pfad);
+            const std::vector<QPointF> anker = shape::anchorPoints(k.path);
             if (anker.empty()) continue;
             // der Startpunkt gefuellt; bei Move point jeder Punkt als Griff
             if (m_werkzeug == Werkzeug::Schieben)
@@ -480,7 +480,7 @@ void FormFlaeche::paintEvent(QPaintEvent*)
         p.setBrush(Qt::NoBrush);
         p.setPen(QPen(stift, 2.0));
         p.drawPath(bild.map(m_angefangen));
-        const std::vector<QPointF> anker = shape::ankerpunkte(m_angefangen);
+        const std::vector<QPointF> anker = shape::anchorPoints(m_angefangen);
         p.setPen(Qt::NoPen);
         p.setBrush(stift);
         for (const QPointF& a : anker) p.drawEllipse(imBild(a), 2.5, 2.5);
@@ -519,28 +519,28 @@ FormVerlauf::FormVerlauf(QWidget* parent) : QWidget(parent)
     setMinimumHeight(70);
 }
 
-void FormVerlauf::setForm(const std::shared_ptr<const shape::Tonform>& form, double harmonische)
+void FormVerlauf::setForm(const std::shared_ptr<const shape::ToneShape>& form, double harmonische)
 {
     m_links.clear();
     m_rechts.clear();
     m_grenzen.clear();
-    if (form != nullptr && !form->leer())
+    if (form != nullptr && !form->empty())
     {
         constexpr int kPunkte = 400;
         m_links.reserve(kPunkte + 1);
         m_rechts.reserve(kPunkte + 1);
         for (int n = 0; n <= kPunkte; ++n)
         {
-            const shape::Punkt punkt = shape::tonwert(*form, static_cast<double>(n % kPunkte) / kPunkte, harmonische);
+            const shape::Point punkt = shape::toneValue(*form, static_cast<double>(n % kPunkte) / kPunkte, harmonische);
             m_links.push_back(punkt.real());
             m_rechts.push_back(punkt.imag());
         }
-        if (form->konturen.size() > 1)
+        if (form->contours.size() > 1)
         {
             double stelle = 0.0;
-            for (std::size_t i = 0; i + 1 < form->konturen.size(); ++i)
+            for (std::size_t i = 0; i + 1 < form->contours.size(); ++i)
             {
-                stelle += form->konturen[i].anteil + form->sprung;
+                stelle += form->contours[i].share + form->jump;
                 m_grenzen.push_back(stelle);
             }
         }
@@ -704,7 +704,7 @@ void FormFenster::setupUI()
     m_weggefallenZeile = new QLabel(this);
     m_weggefallenZeile->setObjectName(QStringLiteral("shapeLeftOut"));
     m_weggefallenZeile->setEnabled(false);
-    m_weggefallenZeile->setToolTip(tr("A shape holds at most %1 contours: the longest ones are kept").arg(shape::kKonturenMax));
+    m_weggefallenZeile->setToolTip(tr("A shape holds at most %1 contours: the longest ones are kept").arg(shape::kContoursMax));
     rechts->addWidget(m_weggefallenZeile);
     mitte->addLayout(rechts, 2);
     aussen->addLayout(mitte, 1);
@@ -845,8 +845,8 @@ void FormFenster::setupUI()
             merke();
             m_schiebtGerade = true;
         }
-        for (shape::Kontur& k : m_zeichnung.konturen)
-            if (k.kennung == kennung) (void)shape::schiebeAnker(k.pfad, anker, ziel);
+        for (shape::Contour& k : m_zeichnung.contours)
+            if (k.id == kennung) (void)shape::moveAnchor(k.path, anker, ziel);
         m_flaeche->update();
     });
     connect(m_flaeche, &FormFlaeche::ankerLosgelassen, this, [this] {
@@ -864,7 +864,7 @@ void FormFenster::setupUI()
     });
     const auto umbenennen = [this] {
         const int kennung = aktuelle();
-        const shape::Kontur* k = m_zeichnung.finde(kennung);
+        const shape::Contour* k = m_zeichnung.find(kennung);
         if (k == nullptr) return;
         bool ok = false;
         const QString name = QInputDialog::getText(this, tr("Rename contour"), tr("Name"), QLineEdit::Normal, k->name, &ok);
@@ -894,20 +894,20 @@ void FormFenster::setupUI()
         m_flaeche->setBrueckeAnfang(std::nullopt);
         zeigeKnoepfe();
     });
-    connect(m_nutzungSchichten, &QRadioButton::clicked, this, [this] { setzeNutzung(shape::Nutzung::Schichten); });
-    connect(m_nutzungPfad, &QRadioButton::clicked, this, [this] { setzeNutzung(shape::Nutzung::EinPfad); });
+    connect(m_nutzungSchichten, &QRadioButton::clicked, this, [this] { setzeNutzung(shape::Usage::Layers); });
+    connect(m_nutzungPfad, &QRadioButton::clicked, this, [this] { setzeNutzung(shape::Usage::OnePath); });
     connect(m_spruenge, QOverload<int>::of(&QComboBox::activated), this,
-            [this](int index) { setzeSpruenge(static_cast<shape::Spruenge>(index)); });
+            [this](int index) { setzeSpruenge(static_cast<shape::Jumps>(index)); });
     connect(m_zeigeBild, &QCheckBox::toggled, this, [this](bool an) { m_flaeche->setBild(&m_bildDaten, m_bildLage, an); });
     m_bildTakt = new QTimer(this);
     m_bildTakt->setSingleShot(true);
     m_bildTakt->setInterval(kBildPauseMs);
     connect(m_bildTakt, &QTimer::timeout, this, &FormFenster::erkenneNeu);
     const auto reglerBewegt = [this] {
-        m_bildEinstellung.teilung = static_cast<shape::Teilung>(m_teilung->currentIndex());
-        m_bildEinstellung.stufen = m_stufen->value();
-        m_bildEinstellung.glaetten = m_glaetten->value();
-        m_bildEinstellung.mindestProzent = m_mindest->value() / 10.0;
+        m_bildEinstellung.division = static_cast<shape::Division>(m_teilung->currentIndex());
+        m_bildEinstellung.levels = m_stufen->value();
+        m_bildEinstellung.smooth = m_glaetten->value();
+        m_bildEinstellung.minPercent = m_mindest->value() / 10.0;
         m_bildEinstellung.detail = m_detail->value();
         zeigeBildRegler();
         m_bildTakt->start();
@@ -920,11 +920,11 @@ void FormFenster::setupUI()
     });
     connect(m_nehmen, &QPushButton::clicked, this, [this] {
         Einfuegen art = Einfuegen::Ersetzen;
-        if (!m_zeichnung.konturen.empty())
+        if (!m_zeichnung.contours.empty())
         {
             QMessageBox frage(QMessageBox::Question, windowTitle(),
                               tr("The shape already holds %1. Replace them with the contours from the picture, or add those?")
-                                  .arg(zahlMit(static_cast<int>(m_zeichnung.konturen.size()), "contour", "contours")),
+                                  .arg(zahlMit(static_cast<int>(m_zeichnung.contours.size()), "contour", "contours")),
                               QMessageBox::NoButton, this);
             QPushButton* ersetzen = frage.addButton(tr("Replace"), QMessageBox::DestructiveRole);
             QPushButton* hinzu = frage.addButton(tr("Add"), QMessageBox::AcceptRole);
@@ -944,8 +944,8 @@ void FormFenster::setupUI()
     // Publish (Publish_Konzept.md P2 a): die gespeicherte Form — Save schliesst das Fenster, darum
     // fragt Publish nur, ob die gespeicherte Fassung gehen soll
     connect(m_publish, &QPushButton::clicked, this, [this] {
-        lumi::ui::veroeffentlicheAusFenster(this, lumi::paket::Art::Kontur,
-                                            lumi::paket::dateiDerNennung(lumi::paket::Art::Kontur, m_nennung, {}),
+        lumi::ui::veroeffentlicheAusFenster(this, lumi::package::Art::Contour,
+                                            lumi::package::fileOfRef(lumi::package::Art::Contour, m_nennung, {}),
                                             geaendert());
     });
     auto* zurueck = new QShortcut(QKeySequence::Undo, this);
@@ -975,7 +975,7 @@ void FormFenster::beginneNeu()
 {
     halte();
     m_flaeche->verwirf();
-    m_zeichnung = shape::Zeichnung{};
+    m_zeichnung = shape::Drawing{};
     m_vorlage = m_zeichnung;
     m_nennung.clear();
     m_zurueck.clear();
@@ -993,8 +993,8 @@ void FormFenster::beginneNeu()
 
 bool FormFenster::bearbeite(const QString& nennung)
 {
-    shape::Zeichnung neu;
-    if (nennung.isEmpty() || !shape::holeZeichnung(nennung, neu)) return false;
+    shape::Drawing neu;
+    if (nennung.isEmpty() || !shape::getDrawing(nennung, neu)) return false;
     halte();
     m_flaeche->verwirf();
     m_zeichnung = std::move(neu);
@@ -1011,22 +1011,22 @@ bool FormFenster::bearbeite(const QString& nennung)
     passeAnsichtAn();
     setzeWerkzeug(FormFlaeche::Werkzeug::Stift);
     zeigeAlles();
-    if (!m_zeichnung.konturen.empty()) waehle(m_zeichnung.konturen.front().kennung);
+    if (!m_zeichnung.contours.empty()) waehle(m_zeichnung.contours.front().id);
     return true;
 }
 
 FormFenster::Herkunft FormFenster::herkunft() const
 {
     if (m_nennung.isEmpty()) return Herkunft::Neu;
-    if (shape::istEigeneZeichnung(m_nennung)) return Herkunft::Eigene;
-    if (shape::istKonturDatei(m_nennung)) return Herkunft::Datei;
+    if (shape::isOwnDrawing(m_nennung)) return Herkunft::Eigene;
+    if (shape::isContourFile(m_nennung)) return Herkunft::Datei;
     return Herkunft::Mitgeliefert;
 }
 
 void FormFenster::passeAnsichtAn()
 {
     QRectF alles;
-    for (const shape::Kontur& k : m_zeichnung.konturen) alles = alles.isNull() ? k.pfad.boundingRect() : alles.united(k.pfad.boundingRect());
+    for (const shape::Contour& k : m_zeichnung.contours) alles = alles.isNull() ? k.path.boundingRect() : alles.united(k.path.boundingRect());
     if (hatBild())
     {
         const QRectF bild = m_bildLage.mapRect(QRectF(QPointF(0.0, 0.0), QSizeF(m_bildDaten.size())));
@@ -1094,9 +1094,9 @@ bool FormFenster::wiederherstellen()
 
 int FormFenster::fuegeKonturHinzu(const QPainterPath& pfad)
 {
-    if (pfad.isEmpty() || m_zeichnung.konturen.size() >= static_cast<std::size_t>(shape::kKonturenMax)) return 0;
+    if (pfad.isEmpty() || m_zeichnung.contours.size() >= static_cast<std::size_t>(shape::kContoursMax)) return 0;
     merke();
-    const int kennung = m_zeichnung.neueKontur(pfad);
+    const int kennung = m_zeichnung.newContour(pfad);
     if (kennung == 0)
     {
         m_zurueck.pop_back();
@@ -1109,11 +1109,11 @@ int FormFenster::fuegeKonturHinzu(const QPainterPath& pfad)
 
 void FormFenster::setzeGewaehlt(int kennung, bool an)
 {
-    for (shape::Kontur& k : m_zeichnung.konturen)
-        if (k.kennung == kennung && k.gewaehlt != an)
+    for (shape::Contour& k : m_zeichnung.contours)
+        if (k.id == kennung && k.selected != an)
         {
             merke();
-            k.gewaehlt = an;
+            k.selected = an;
             geaendertJetzt();
             return;
         }
@@ -1121,8 +1121,8 @@ void FormFenster::setzeGewaehlt(int kennung, bool an)
 
 void FormFenster::benenne(int kennung, const QString& name)
 {
-    for (shape::Kontur& k : m_zeichnung.konturen)
-        if (k.kennung == kennung && k.name != name.trimmed())
+    for (shape::Contour& k : m_zeichnung.contours)
+        if (k.id == kennung && k.name != name.trimmed())
         {
             merke();
             k.name = name.trimmed();
@@ -1133,22 +1133,22 @@ void FormFenster::benenne(int kennung, const QString& name)
 
 bool FormFenster::entferne(int kennung)
 {
-    if (m_zeichnung.finde(kennung) == nullptr) return false;
-    const auto& alle = m_zeichnung.konturen;
-    const auto platz = std::find_if(alle.begin(), alle.end(), [kennung](const shape::Kontur& k) { return k.kennung == kennung; }) - alle.begin();
+    if (m_zeichnung.find(kennung) == nullptr) return false;
+    const auto& alle = m_zeichnung.contours;
+    const auto platz = std::find_if(alle.begin(), alle.end(), [kennung](const shape::Contour& k) { return k.id == kennung; }) - alle.begin();
     merke();
-    (void)m_zeichnung.entferne(kennung);
+    (void)m_zeichnung.remove(kennung);
     geaendertJetzt();
     // die naechste in der Liste ist danach gewaehlt
-    if (!m_zeichnung.konturen.empty())
-        waehle(m_zeichnung.konturen[std::min(static_cast<std::size_t>(platz), m_zeichnung.konturen.size() - 1)].kennung);
+    if (!m_zeichnung.contours.empty())
+        waehle(m_zeichnung.contours[std::min(static_cast<std::size_t>(platz), m_zeichnung.contours.size() - 1)].id);
     return true;
 }
 
 bool FormFenster::schiebe(int kennung, int richtung)
 {
-    auto& alle = m_zeichnung.konturen;
-    const auto it = std::find_if(alle.begin(), alle.end(), [kennung](const shape::Kontur& k) { return k.kennung == kennung; });
+    auto& alle = m_zeichnung.contours;
+    const auto it = std::find_if(alle.begin(), alle.end(), [kennung](const shape::Contour& k) { return k.id == kennung; });
     if (it == alle.end() || richtung == 0) return false;
     const auto platz = it - alle.begin();
     const auto ziel = platz + (richtung < 0 ? -1 : 1);
@@ -1162,13 +1162,13 @@ bool FormFenster::schiebe(int kennung, int richtung)
 
 bool FormFenster::schiebeAnker(int kennung, int anker, QPointF ziel)
 {
-    for (shape::Kontur& k : m_zeichnung.konturen)
+    for (shape::Contour& k : m_zeichnung.contours)
     {
-        if (k.kennung != kennung) continue;
-        QPainterPath neu = k.pfad;
-        if (!shape::schiebeAnker(neu, anker, ziel)) return false;
+        if (k.id != kennung) continue;
+        QPainterPath neu = k.path;
+        if (!shape::moveAnchor(neu, anker, ziel)) return false;
         merke();
-        k.pfad = neu;
+        k.path = neu;
         geaendertJetzt();
         return true;
     }
@@ -1195,7 +1195,7 @@ void FormFenster::waehle(int kennung)
 
 void FormFenster::setzeHarmonische(double harmonische)
 {
-    m_harmonische = std::clamp(harmonische, 1.0, static_cast<double>(shape::kHarmonischeMax));
+    m_harmonische = std::clamp(harmonische, 1.0, static_cast<double>(shape::kHarmonicsMax));
     zeigeHarmonische();
     m_verlauf->setForm(m_form, m_harmonische);
     if (spielt())
@@ -1217,8 +1217,8 @@ void FormFenster::zeigeHarmonische()
 
 void FormFenster::rechneForm()
 {
-    shape::Tonform form = shape::tonform(m_zeichnung, 0);
-    m_form = form.leer() ? nullptr : std::make_shared<const shape::Tonform>(std::move(form));
+    shape::ToneShape form = shape::toneShape(m_zeichnung, 0);
+    m_form = form.empty() ? nullptr : std::make_shared<const shape::ToneShape>(std::move(form));
     m_verlauf->setForm(m_form, m_harmonische);
 }
 
@@ -1227,10 +1227,10 @@ double FormFenster::anteil(int kennung) const
     if (m_form == nullptr) return -1.0;
     // die Form enthaelt die Konturen mit Haken, in der Reihenfolge der Liste
     std::size_t platz = 0;
-    for (const shape::Kontur& k : m_zeichnung.konturen)
+    for (const shape::Contour& k : m_zeichnung.contours)
     {
-        if (!k.gewaehlt) continue;
-        if (k.kennung == kennung) return platz < m_form->konturen.size() ? m_form->konturen[platz].anteil : -1.0;
+        if (!k.selected) continue;
+        if (k.id == kennung) return platz < m_form->contours.size() ? m_form->contours[platz].share : -1.0;
         ++platz;
     }
     return -1.0;
@@ -1244,7 +1244,7 @@ std::vector<float> FormFenster::klang() const
     for (int n = 0; n < kPlayRate; ++n)
     {
         const double umlauf = static_cast<double>(static_cast<long long>(n) * kPlayHz % kPlayRate) / kPlayRate;
-        const shape::Punkt punkt = shape::tonwert(*m_form, umlauf, m_harmonische);
+        const shape::Point punkt = shape::toneValue(*m_form, umlauf, m_harmonische);
         stereo[static_cast<std::size_t>(2 * n)] = kPlayPegel * static_cast<float>(punkt.real());
         stereo[static_cast<std::size_t>(2 * n + 1)] = kPlayPegel * static_cast<float>(punkt.imag());
     }
@@ -1307,7 +1307,7 @@ void FormFenster::zeigeAlles()
     zeigeListe();
     m_flaeche->setHervorgehoben(aktuelle());
     m_flaeche->update();
-    const QString titel = herkunft() == Herkunft::Neu && m_zeichnung.titel.isEmpty() ? tr("New shape") : m_zeichnung.titel;
+    const QString titel = herkunft() == Herkunft::Neu && m_zeichnung.title.isEmpty() ? tr("New shape") : m_zeichnung.title;
     setWindowTitle(tr("Edit shape – %1").arg(titel));
     QString ort = tr("My shapes");
     if (herkunft() == Herkunft::Neu) ort = tr("Not saved yet");
@@ -1318,11 +1318,11 @@ void FormFenster::zeigeAlles()
     m_flaeche->setBild(&m_bildDaten, m_bildLage, m_zeigeBild->isChecked());
     if (!hatBild()) m_flaeche->setVorschau({});
     zeigeBildRegler();
-    (m_zeichnung.nutzung == shape::Nutzung::EinPfad ? m_nutzungPfad : m_nutzungSchichten)->setChecked(true);
-    m_spruenge->setCurrentIndex(static_cast<int>(m_zeichnung.spruenge));
-    m_spruenge->setEnabled(m_zeichnung.nutzung == shape::Nutzung::EinPfad);
+    (m_zeichnung.usage == shape::Usage::OnePath ? m_nutzungPfad : m_nutzungSchichten)->setChecked(true);
+    m_spruenge->setCurrentIndex(static_cast<int>(m_zeichnung.jumps));
+    m_spruenge->setEnabled(m_zeichnung.usage == shape::Usage::OnePath);
     m_zahlen->setText(zahlenZeile());
-    m_flaeche->setSpruenge(m_zeichnung.nutzung == shape::Nutzung::EinPfad ? shape::sprungLinien(m_zeichnung)
+    m_flaeche->setSpruenge(m_zeichnung.usage == shape::Usage::OnePath ? shape::jumpLines(m_zeichnung)
                                                                            : std::vector<std::pair<QPointF, QPointF>>{});
     zeigeKnoepfe();
 }
@@ -1335,26 +1335,26 @@ void FormFenster::zeigeListe()
     // nachstellen. Neu gebaut wird nur, wenn sich Zahl oder Reihenfolge aendert —
     // ein Haken meldet sich aus `setData` der Zeile; wer sie dort loescht, loescht
     // sie unter dem laufenden Aufruf weg.
-    bool gleich = m_liste->topLevelItemCount() == static_cast<int>(m_zeichnung.konturen.size());
+    bool gleich = m_liste->topLevelItemCount() == static_cast<int>(m_zeichnung.contours.size());
     for (int n = 0; gleich && n < m_liste->topLevelItemCount(); ++n)
-        gleich = m_liste->topLevelItem(n)->data(0, Qt::UserRole).toInt() == m_zeichnung.konturen[static_cast<std::size_t>(n)].kennung;
+        gleich = m_liste->topLevelItem(n)->data(0, Qt::UserRole).toInt() == m_zeichnung.contours[static_cast<std::size_t>(n)].id;
     if (!gleich) m_liste->clear();
     int gewaehlt = 0;
-    for (std::size_t n = 0; n < m_zeichnung.konturen.size(); ++n)
+    for (std::size_t n = 0; n < m_zeichnung.contours.size(); ++n)
     {
-        const shape::Kontur& k = m_zeichnung.konturen[n];
+        const shape::Contour& k = m_zeichnung.contours[n];
         QTreeWidgetItem* zeile = gleich ? m_liste->topLevelItem(static_cast<int>(n)) : new QTreeWidgetItem(m_liste);
         zeile->setText(0, konturTitel(k, static_cast<int>(n)));
-        zeile->setIcon(0, farbPunkt(k.farbe));
-        zeile->setData(0, Qt::UserRole, k.kennung);
+        zeile->setIcon(0, farbPunkt(k.color));
+        zeile->setData(0, Qt::UserRole, k.id);
         zeile->setFlags(zeile->flags() | Qt::ItemIsUserCheckable);
-        zeile->setCheckState(0, k.gewaehlt ? Qt::Checked : Qt::Unchecked);
-        const double a = anteil(k.kennung);
-        zeile->setText(1, amRand(k.kennung) ? tr("edge") : a < 0.0 ? QString::fromUtf8("–") : QStringLiteral("%1 %").arg(std::lround(100.0 * a)));
+        zeile->setCheckState(0, k.selected ? Qt::Checked : Qt::Unchecked);
+        const double a = anteil(k.id);
+        zeile->setText(1, amRand(k.id) ? tr("edge") : a < 0.0 ? QString::fromUtf8("–") : QStringLiteral("%1 %").arg(std::lround(100.0 * a)));
         zeile->setTextAlignment(1, Qt::AlignRight | Qt::AlignVCenter);
-        if (k.gewaehlt) ++gewaehlt;
+        if (k.selected) ++gewaehlt;
     }
-    m_listenKopf->setText(tr("Contours — %1 of %2 ticked").arg(gewaehlt).arg(m_zeichnung.konturen.size()));
+    m_listenKopf->setText(tr("Contours — %1 of %2 ticked").arg(gewaehlt).arg(m_zeichnung.contours.size()));
     m_weggefallenZeile->setText(m_weggefallen > 0 ? tr("%1 smaller ones left out").arg(m_weggefallen) : QString());
     m_weggefallenZeile->setVisible(m_weggefallen > 0);
     if (QTreeWidgetItem* zeile = zeileVon(vorher)) m_liste->setCurrentItem(zeile);
@@ -1374,8 +1374,8 @@ void FormFenster::zeigeKnoepfe()
         m_hinweis->setText(tr("Drag to draw freehand · click to set corners · both mix in one contour"));
 
     const int kennung = aktuelle();
-    const auto& alle = m_zeichnung.konturen;
-    const auto it = std::find_if(alle.begin(), alle.end(), [kennung](const shape::Kontur& k) { return k.kennung == kennung; });
+    const auto& alle = m_zeichnung.contours;
+    const auto it = std::find_if(alle.begin(), alle.end(), [kennung](const shape::Contour& k) { return k.id == kennung; });
     const bool eine = it != alle.end();
     m_umbenennen->setEnabled(eine);
     m_weg->setEnabled(eine);
@@ -1399,14 +1399,14 @@ void FormFenster::zeigeKnoepfe()
         m_liveHaken->setChecked(m_live);
     }
     m_nehmen->setVisible(!m_live);
-    m_nehmen->setEnabled(hatBild() && !m_vorschauKonturen.konturen.empty());
+    m_nehmen->setEnabled(hatBild() && !m_vorschauKonturen.contours.empty());
 
     const bool etwas = !alle.empty();
     const bool eigene = herkunft() == Herkunft::Eigene;
     m_sichernAls->setEnabled(etwas);
     m_sichern->setEnabled(etwas && eigene);
     if (eigene)
-        m_sichern->setToolTip(tr("Replace %1 in My shapes").arg(m_vorlage.titel));
+        m_sichern->setToolTip(tr("Replace %1 in My shapes").arg(m_vorlage.title));
     else if (herkunft() == Herkunft::Neu)
         m_sichern->setToolTip(tr("A new shape has no name yet — use Save as..."));
     else
@@ -1415,25 +1415,25 @@ void FormFenster::zeigeKnoepfe()
 
 int FormFenster::nimmSvg(const QString& datei, Einfuegen art)
 {
-    const shape::SvgKonturen svg = shape::liesSvgKonturen(datei);
-    if (!svg.gelesen) return -1;
-    if (svg.teile.empty()) return 0;
+    const shape::SvgContours svg = shape::readSvgContours(datei);
+    if (!svg.loaded) return -1;
+    if (svg.parts.empty()) return 0;
     merke();
-    const bool ersetzen = art == Einfuegen::Ersetzen || m_zeichnung.konturen.empty();
+    const bool ersetzen = art == Einfuegen::Ersetzen || m_zeichnung.contours.empty();
     QTransform lage;
-    int weg = svg.weggefallen;
+    int weg = svg.dropped;
     if (ersetzen)
     {
         // wie eine leere Zeichnung: die Kennungen laufen weiter, damit keine Schicht eine neue Kontur fuer eine alte haelt
-        m_zeichnung.konturen.clear();
-        m_zeichnung.bruecken.clear();
-        m_zeichnung.herkunft = shape::Herkunft{shape::HerkunftArt::Svg, QFileInfo(datei).fileName(), {}};
+        m_zeichnung.contours.clear();
+        m_zeichnung.bridgings.clear();
+        m_zeichnung.origin = shape::Origin{shape::OriginKind::Svg, QFileInfo(datei).fileName(), {}};
     }
     else
     {
         // Add: das SVG fuellt den Ausschnitt ohne seinen Rand (O1 a), mit gleichem Mass in x und y
         QRectF quelle;
-        for (const shape::SvgTeil& t : svg.teile) quelle = quelle.isNull() ? t.pfad.boundingRect() : quelle.united(t.pfad.boundingRect());
+        for (const shape::SvgPart& t : svg.parts) quelle = quelle.isNull() ? t.path.boundingRect() : quelle.united(t.path.boundingRect());
         const QRectF ansicht = m_flaeche->ansicht();
         const QSizeF innen = ansicht.size() / 1.5;  // passeAnsichtAn legt ein Viertel der laengeren Seite je Seite als Rand dazu
         const double mass = std::min(innen.width() / std::max(quelle.width(), 1e-9), innen.height() / std::max(quelle.height(), 1e-9));
@@ -1443,15 +1443,15 @@ int FormFenster::nimmSvg(const QString& datei, Einfuegen art)
     }
     int dazu = 0;
     int erste = 0;
-    for (const shape::SvgTeil& t : svg.teile)
+    for (const shape::SvgPart& t : svg.parts)
     {
-        const int kennung = m_zeichnung.neueKontur(lage.map(t.pfad), QString(), t.farbe);
+        const int kennung = m_zeichnung.newContour(lage.map(t.path), QString(), t.color);
         if (kennung == 0)
         {
             ++weg;  // die Zeichnung ist voll
             continue;
         }
-        m_zeichnung.konturen.back().gewaehlt = t.gewaehlt;
+        m_zeichnung.contours.back().selected = t.selected;
         if (erste == 0) erste = kennung;
         ++dazu;
     }
@@ -1470,12 +1470,12 @@ void FormFenster::frageNachSvg()
     if (datei.isEmpty()) return;
     einstellungen.setValue(QLatin1String(kLetzterSvgOrdner), QFileInfo(datei).absolutePath());
     Einfuegen art = Einfuegen::Ersetzen;
-    if (!m_zeichnung.konturen.empty())
+    if (!m_zeichnung.contours.empty())
     {
         // O1 a: stehen schon Konturen da, entscheidet der Nutzer
         QMessageBox frage(QMessageBox::Question, windowTitle(),
                           tr("The shape already holds %1. Replace them with the contours of %2, or add those?")
-                              .arg(zahlMit(static_cast<int>(m_zeichnung.konturen.size()), "contour", "contours"), QFileInfo(datei).fileName()),
+                              .arg(zahlMit(static_cast<int>(m_zeichnung.contours.size()), "contour", "contours"), QFileInfo(datei).fileName()),
                           QMessageBox::NoButton, this);
         QPushButton* ersetzen = frage.addButton(tr("Replace"), QMessageBox::DestructiveRole);
         QPushButton* hinzu = frage.addButton(tr("Add"), QMessageBox::AcceptRole);
@@ -1521,9 +1521,9 @@ int FormFenster::nimmBild(const QString& datei, Einfuegen art)
 
 int FormFenster::nimmBild(const QImage& bild, const QString& name, Einfuegen art)
 {
-    const QImage vorbereitet = shape::bildZumErkennen(bild);
+    const QImage vorbereitet = shape::imageForDetection(bild);
     if (vorbereitet.isNull()) return -1;
-    const bool ersetzen = art == Einfuegen::Ersetzen || m_zeichnung.konturen.empty();
+    const bool ersetzen = art == Einfuegen::Ersetzen || m_zeichnung.contours.empty();
     m_bildDaten = vorbereitet;
     m_bildName = name;
     m_bildLage = QTransform();
@@ -1545,15 +1545,15 @@ int FormFenster::nimmBild(const QImage& bild, const QString& name, Einfuegen art
         rechneVorschau();
         if (ersetzen) passeAnsichtAn();
         zeigeAlles();
-        return static_cast<int>(m_vorschauKonturen.konturen.size());
+        return static_cast<int>(m_vorschauKonturen.contours.size());
     }
     merke();
     if (ersetzen)
     {
-        m_zeichnung.konturen.clear();
-        m_zeichnung.bruecken.clear();
+        m_zeichnung.contours.clear();
+        m_zeichnung.bridgings.clear();
         m_randKennungen.clear();
-        m_zeichnung.herkunft = shape::Herkunft{shape::HerkunftArt::Bild, name, m_bildEinstellung.alsJson()};
+        m_zeichnung.origin = shape::Origin{shape::OriginKind::Image, name, m_bildEinstellung.alsJson()};
     }
     m_bildKennungen.clear();  // was aus einem frueheren Bild kam, bleibt, wie es ist
     const int dazu = setzeBildKonturen();
@@ -1565,26 +1565,26 @@ int FormFenster::nimmBild(const QImage& bild, const QString& name, Einfuegen art
 
 int FormFenster::setzeBildKonturen()
 {
-    const shape::BildKonturen gefunden = shape::bildKonturen(m_bildDaten, m_bildEinstellung);
-    int weg = gefunden.weggefallen;
+    const shape::ImageContours gefunden = shape::imageContours(m_bildDaten, m_bildEinstellung);
+    int weg = gefunden.dropped;
     int dazu = 0;
-    for (const shape::BildKontur& k : gefunden.konturen)
+    for (const shape::ImageContour& k : gefunden.contours)
     {
-        const int kennung = m_zeichnung.neueKontur(m_bildLage.map(k.pfad));
+        const int kennung = m_zeichnung.newContour(m_bildLage.map(k.path));
         if (kennung == 0)
         {
             ++weg;  // die Zeichnung ist voll
             continue;
         }
-        m_zeichnung.konturen.back().gewaehlt = k.gewaehlt;
+        m_zeichnung.contours.back().selected = k.selected;
         m_bildKennungen.push_back(kennung);
-        if (k.rand) m_randKennungen.push_back(kennung);
+        if (k.rim) m_randKennungen.push_back(kennung);
         ++dazu;
     }
     m_weggefallen = weg;
     // die Herkunft traegt die Regler, solange sie dieses Bild nennt
-    if (m_zeichnung.herkunft.art == shape::HerkunftArt::Bild && m_zeichnung.herkunft.quelle == m_bildName)
-        m_zeichnung.herkunft.einstellungen = m_bildEinstellung.alsJson();
+    if (m_zeichnung.origin.art == shape::OriginKind::Image && m_zeichnung.origin.source == m_bildName)
+        m_zeichnung.origin.settings = m_bildEinstellung.alsJson();
     return dazu;
 }
 
@@ -1601,7 +1601,7 @@ void FormFenster::erkenneNeu()
     merke();
     for (const int kennung : m_bildKennungen)
     {
-        (void)m_zeichnung.entferne(kennung);
+        (void)m_zeichnung.remove(kennung);
         std::erase(m_randKennungen, kennung);
     }
     m_bildKennungen.clear();
@@ -1611,9 +1611,9 @@ void FormFenster::erkenneNeu()
 
 void FormFenster::rechneVorschau()
 {
-    m_vorschauKonturen = m_live || !hatBild() ? shape::BildKonturen{} : shape::bildKonturen(m_bildDaten, m_bildEinstellung);
+    m_vorschauKonturen = m_live || !hatBild() ? shape::ImageContours{} : shape::imageContours(m_bildDaten, m_bildEinstellung);
     std::vector<QPainterPath> zuege;
-    for (const shape::BildKontur& k : m_vorschauKonturen.konturen) zuege.push_back(m_bildLage.map(k.pfad));
+    for (const shape::ImageContour& k : m_vorschauKonturen.contours) zuege.push_back(m_bildLage.map(k.path));
     m_flaeche->setVorschau(std::move(zuege));
     zeigeKnoepfe();
 }
@@ -1622,12 +1622,12 @@ int FormFenster::uebernimmVorschau(Einfuegen art)
 {
     if (!hatBild() || m_live) return 0;
     merke();
-    if (art == Einfuegen::Ersetzen || m_zeichnung.konturen.empty())
+    if (art == Einfuegen::Ersetzen || m_zeichnung.contours.empty())
     {
-        m_zeichnung.konturen.clear();
-        m_zeichnung.bruecken.clear();
+        m_zeichnung.contours.clear();
+        m_zeichnung.bridgings.clear();
         m_randKennungen.clear();
-        m_zeichnung.herkunft = shape::Herkunft{shape::HerkunftArt::Bild, m_bildName, m_bildEinstellung.alsJson()};
+        m_zeichnung.origin = shape::Origin{shape::OriginKind::Image, m_bildName, m_bildEinstellung.alsJson()};
     }
     m_bildKennungen.clear();
     const int dazu = setzeBildKonturen();
@@ -1637,10 +1637,10 @@ int FormFenster::uebernimmVorschau(Einfuegen art)
     return dazu;
 }
 
-void FormFenster::setzeBildEinstellung(const shape::BildEinstellung& einstellung)
+void FormFenster::setzeBildEinstellung(const shape::ImageSettings& einstellung)
 {
     m_bildEinstellung = einstellung;
-    m_bildEinstellung.ausJson(einstellung.alsJson());  // in die Grenzen
+    m_bildEinstellung.fromJson(einstellung.alsJson());  // in die Grenzen
     zeigeBildRegler();
     erkenneNeu();
 }
@@ -1657,17 +1657,17 @@ void FormFenster::setzeLive(bool an)
 
 void FormFenster::zeigeBildRegler()
 {
-    const shape::BildEinstellung& e = m_bildEinstellung;
+    const shape::ImageSettings& e = m_bildEinstellung;
     for (QWidget* w : std::initializer_list<QWidget*>{m_teilung, m_stufen, m_glaetten, m_mindest, m_detail}) w->blockSignals(true);
-    m_teilung->setCurrentIndex(static_cast<int>(e.teilung));
-    m_stufen->setValue(e.stufen);
-    m_glaetten->setValue(e.glaetten);
-    m_mindest->setValue(static_cast<int>(std::lround(e.mindestProzent * 10.0)));
+    m_teilung->setCurrentIndex(static_cast<int>(e.division));
+    m_stufen->setValue(e.levels);
+    m_glaetten->setValue(e.smooth);
+    m_mindest->setValue(static_cast<int>(std::lround(e.minPercent * 10.0)));
     m_detail->setValue(e.detail);
     for (QWidget* w : std::initializer_list<QWidget*>{m_teilung, m_stufen, m_glaetten, m_mindest, m_detail}) w->blockSignals(false);
-    m_stufenWert->setText(QString::number(e.stufen));
-    m_glaettenWert->setText(e.glaetten == 0 ? tr("off") : QString::number(e.glaetten));
-    m_mindestWert->setText(QStringLiteral("%1 %").arg(e.mindestProzent, 0, 'f', 1));
+    m_stufenWert->setText(QString::number(e.levels));
+    m_glaettenWert->setText(e.smooth == 0 ? tr("off") : QString::number(e.smooth));
+    m_mindestWert->setText(QStringLiteral("%1 %").arg(e.minPercent, 0, 'f', 1));
     m_detailWert->setText(QStringLiteral("%1 %").arg(e.detail));
 }
 
@@ -1679,12 +1679,12 @@ void FormFenster::frageNachBild()
     if (datei.isEmpty()) return;
     einstellungen.setValue(QLatin1String(kLetzterBildOrdner), QFileInfo(datei).absolutePath());
     Einfuegen art = Einfuegen::Ersetzen;
-    if (m_live && !m_zeichnung.konturen.empty())
+    if (m_live && !m_zeichnung.contours.empty())
     {
         // O1 a: stehen schon Konturen da, entscheidet der Nutzer (ohne Apply live erst bei Take contours)
         QMessageBox frage(QMessageBox::Question, windowTitle(),
                           tr("The shape already holds %1. Replace them with the contours of %2, or add those?")
-                              .arg(zahlMit(static_cast<int>(m_zeichnung.konturen.size()), "contour", "contours"), QFileInfo(datei).fileName()),
+                              .arg(zahlMit(static_cast<int>(m_zeichnung.contours.size()), "contour", "contours"), QFileInfo(datei).fileName()),
                           QMessageBox::NoButton, this);
         QPushButton* ersetzen = frage.addButton(tr("Replace"), QMessageBox::DestructiveRole);
         QPushButton* hinzu = frage.addButton(tr("Add"), QMessageBox::AcceptRole);
@@ -1696,7 +1696,7 @@ void FormFenster::frageNachBild()
         else if (frage.clickedButton() != ersetzen)
             return;
     }
-    else if (!m_zeichnung.konturen.empty())
+    else if (!m_zeichnung.contours.empty())
     {
         art = Einfuegen::Hinzufuegen;  // ohne Apply live: das Bild liegt eingepasst neben den Konturen, Take contours fragt
     }
@@ -1708,39 +1708,39 @@ void FormFenster::frageNachBild()
 // Use as und Bridge (Stufe 20d)
 // =============================================================================
 
-void FormFenster::setzeNutzung(shape::Nutzung nutzung)
+void FormFenster::setzeNutzung(shape::Usage nutzung)
 {
-    if (m_zeichnung.nutzung == nutzung) return;
+    if (m_zeichnung.usage == nutzung) return;
     merke();
-    m_zeichnung.nutzung = nutzung;
+    m_zeichnung.usage = nutzung;
     geaendertJetzt();
 }
 
-void FormFenster::setzeSpruenge(shape::Spruenge spruenge)
+void FormFenster::setzeSpruenge(shape::Jumps spruenge)
 {
-    if (m_zeichnung.spruenge == spruenge) return;
+    if (m_zeichnung.jumps == spruenge) return;
     merke();
-    m_zeichnung.spruenge = spruenge;
+    m_zeichnung.jumps = spruenge;
     geaendertJetzt();
 }
 
 bool FormFenster::setzeBruecke(int von, QPointF vonPunkt, int nach, QPointF nachPunkt)
 {
-    if (!shape::brueckeErlaubt(m_zeichnung, von, nach)) return false;
+    if (!shape::bridgingAllowed(m_zeichnung, von, nach)) return false;
     merke();
-    m_zeichnung.bruecken.push_back(shape::Bruecke{von, vonPunkt, nach, nachPunkt});
+    m_zeichnung.bridgings.push_back(shape::Bridging{von, vonPunkt, nach, nachPunkt});
     // eine Bruecke wirkt nur bei One path mit Drawn by hand — wer eine setzt, meint das
-    m_zeichnung.nutzung = shape::Nutzung::EinPfad;
-    m_zeichnung.spruenge = shape::Spruenge::VonHand;
+    m_zeichnung.usage = shape::Usage::OnePath;
+    m_zeichnung.jumps = shape::Jumps::ByHand;
     geaendertJetzt();
     return true;
 }
 
 bool FormFenster::entferneBruecke(int platz)
 {
-    if (platz < 0 || platz >= static_cast<int>(m_zeichnung.bruecken.size())) return false;
+    if (platz < 0 || platz >= static_cast<int>(m_zeichnung.bridgings.size())) return false;
     merke();
-    m_zeichnung.bruecken.erase(m_zeichnung.bruecken.begin() + platz);
+    m_zeichnung.bridgings.erase(m_zeichnung.bridgings.begin() + platz);
     geaendertJetzt();
     return true;
 }
@@ -1751,14 +1751,14 @@ std::pair<int, QPointF> FormFenster::konturBei(QPointF punkt) const
     int beste = 0;
     QPointF ort;
     double naechst = radius;
-    for (const shape::Kontur& k : m_zeichnung.konturen)
-        for (const shape::Punkt& p : shape::abtasten(k.pfad, 512))
+    for (const shape::Contour& k : m_zeichnung.contours)
+        for (const shape::Point& p : shape::sample(k.path, 512))
         {
             const QPointF hier(p.real(), -p.imag());  // abtasten dreht y nach oben
             if (const double d = QLineF(hier, punkt).length(); d <= naechst)
             {
                 naechst = d;
-                beste = k.kennung;
+                beste = k.id;
                 ort = hier;
             }
         }
@@ -1770,13 +1770,13 @@ void FormFenster::brueckeKlick(QPointF punkt)
     const double radius = FormFlaeche::kFangRadius * m_flaeche->einheitJePunkt();
     // ein Klick auf eine bestehende Bruecke entfernt sie
     if (!m_brueckeAnfang.has_value())
-        for (std::size_t i = 0; i < m_zeichnung.bruecken.size(); ++i)
+        for (std::size_t i = 0; i < m_zeichnung.bridgings.size(); ++i)
         {
-            const shape::Bruecke& b = m_zeichnung.bruecken[i];
-            const QLineF linie(b.vonPunkt, b.nachPunkt);
+            const shape::Bridging& b = m_zeichnung.bridgings[i];
+            const QLineF linie(b.fromPoint, b.toPoint);
             const double laenge2 = linie.dx() * linie.dx() + linie.dy() * linie.dy();
-            const double t = laenge2 > 0.0 ? std::clamp(((punkt.x() - b.vonPunkt.x()) * linie.dx() + (punkt.y() - b.vonPunkt.y()) * linie.dy()) / laenge2, 0.0, 1.0) : 0.0;
-            const QPointF fuss = b.vonPunkt + t * (b.nachPunkt - b.vonPunkt);
+            const double t = laenge2 > 0.0 ? std::clamp(((punkt.x() - b.fromPoint.x()) * linie.dx() + (punkt.y() - b.fromPoint.y()) * linie.dy()) / laenge2, 0.0, 1.0) : 0.0;
+            const QPointF fuss = b.fromPoint + t * (b.toPoint - b.fromPoint);
             // nicht an ihren Enden: dort beginnt eher eine neue
             if (QLineF(fuss, punkt).length() <= radius && t > 0.1 && t < 0.9)
             {
@@ -1815,23 +1815,23 @@ void FormFenster::brueckeKlick(QPointF punkt)
 QString FormFenster::zahlenZeile() const
 {
     int mitHaken = 0;
-    for (const shape::Kontur& k : m_zeichnung.konturen) mitHaken += k.gewaehlt ? 1 : 0;
-    if (m_zeichnung.nutzung == shape::Nutzung::Schichten)
+    for (const shape::Contour& k : m_zeichnung.contours) mitHaken += k.selected ? 1 : 0;
+    if (m_zeichnung.usage == shape::Usage::Layers)
         return tr("%1 · one layer each").arg(zahlMit(mitHaken, "ticked contour", "ticked contours"));
-    const auto spruenge = shape::sprungLinien(m_zeichnung);
+    const auto spruenge = shape::jumpLines(m_zeichnung);
     QString zeile = zahlMit(mitHaken, "contour", "contours") + QStringLiteral(" · ") +
                     zahlMit(static_cast<int>(spruenge.size()), "jump", "jumps");
-    if (m_zeichnung.spruenge == shape::Spruenge::VonHand && mitHaken > 1)
+    if (m_zeichnung.jumps == shape::Jumps::ByHand && mitHaken > 1)
     {
         // wie viele keine Bruecke erreicht (G2 a): die kommen in Reihenfolge der Liste dazu
         std::vector<int> erreicht;
-        for (const shape::Bruecke& b : m_zeichnung.bruecken)
+        for (const shape::Bridging& b : m_zeichnung.bridgings)
         {
-            const shape::Kontur* von = m_zeichnung.finde(b.von);
-            const shape::Kontur* nach = m_zeichnung.finde(b.nach);
-            if (von == nullptr || nach == nullptr || !von->gewaehlt || !nach->gewaehlt) continue;
-            erreicht.push_back(b.von);
-            erreicht.push_back(b.nach);
+            const shape::Contour* von = m_zeichnung.find(b.from);
+            const shape::Contour* nach = m_zeichnung.find(b.to);
+            if (von == nullptr || nach == nullptr || !von->selected || !nach->selected) continue;
+            erreicht.push_back(b.from);
+            erreicht.push_back(b.to);
         }
         std::sort(erreicht.begin(), erreicht.end());
         erreicht.erase(std::unique(erreicht.begin(), erreicht.end()), erreicht.end());
@@ -1857,7 +1857,7 @@ QString FormFenster::nutzerZeile() const
 
 QString FormFenster::ersetzenFrage() const
 {
-    QString frage = tr("Replace %1 in My shapes?").arg(m_vorlage.titel);
+    QString frage = tr("Replace %1 in My shapes?").arg(m_vorlage.title);
     const QStringList nutzer = eigeneInstrumenteMitForm(m_nennung);
     if (!nutzer.isEmpty())
     {
@@ -1871,20 +1871,20 @@ QString FormFenster::ersetzenFrage() const
 
 QString FormFenster::dateiZeile(const QString& titel, bool* geht)
 {
-    const QString kurz = shape::eigenerKonturName(titel);
-    const QString datei = kurz.isEmpty() ? QString() : shape::eigeneKonturDatei(kurz);
+    const QString kurz = shape::ownContourName(titel);
+    const QString datei = kurz.isEmpty() ? QString() : shape::ownContourFile(kurz);
     const bool vergeben = !datei.isEmpty() && QFileInfo::exists(datei);
     if (geht != nullptr) *geht = !kurz.isEmpty() && !datei.isEmpty() && !vergeben;
     if (kurz.isEmpty()) return tr("Type a name with letters or digits");
     if (vergeben) return tr("My shapes already holds %1 — choose another name").arg(QFileInfo(datei).fileName());
-    return tr("File: My files · contours · %1%2").arg(kurz, QLatin1String(shape::kKonturEndung));
+    return tr("File: My files · contours · %1%2").arg(kurz, QLatin1String(shape::kContourExtension));
 }
 
 QString FormFenster::vorschlagTitel() const
 {
-    const QString basis = m_nennung.isEmpty() ? tr("My shape") : m_vorlage.titel;
+    const QString basis = m_nennung.isEmpty() ? tr("My shape") : m_vorlage.title;
     const auto frei = [](const QString& titel) {
-        const QString datei = shape::eigeneKonturDatei(shape::eigenerKonturName(titel));
+        const QString datei = shape::ownContourFile(shape::ownContourName(titel));
         return !datei.isEmpty() && !QFileInfo::exists(datei);
     };
     if (m_nennung.isEmpty() && frei(basis)) return basis;
@@ -1898,10 +1898,10 @@ QString FormFenster::vorschlagTitel() const
 
 QString FormFenster::schreibe(const QString& name)
 {
-    if (m_zeichnung.konturen.empty() || name.isEmpty()) return {};
+    if (m_zeichnung.contours.empty() || name.isEmpty()) return {};
     halte();
-    shape::Zeichnung neu = m_zeichnung;
-    if (!shape::speichereEigeneZeichnung(neu, name)) return {};
+    shape::Drawing neu = m_zeichnung;
+    if (!shape::saveOwnDrawing(neu, name)) return {};
     zaehleInstrumentFassung();  // wer Toene mit dieser Form gerechnet hat, rechnet neu
     m_zeichnung = neu;
     m_vorlage = neu;
@@ -1916,18 +1916,18 @@ QString FormFenster::schreibe(const QString& name)
 QString FormFenster::speichere()
 {
     if (herkunft() != Herkunft::Eigene) return {};
-    return schreibe(m_nennung.mid(static_cast<int>(qstrlen(shape::kEigenVorsatz))));
+    return schreibe(m_nennung.mid(static_cast<int>(qstrlen(shape::kOwnPrefix))));
 }
 
 QString FormFenster::speichereAls(const QString& titel)
 {
     bool geht = false;
     (void)dateiZeile(titel, &geht);
-    if (!geht || m_zeichnung.konturen.empty()) return {};
-    const QString vorher = m_zeichnung.titel;
-    m_zeichnung.titel = titel.trimmed();
-    const QString nennung = schreibe(shape::eigenerKonturName(titel));
-    if (nennung.isEmpty()) m_zeichnung.titel = vorher;
+    if (!geht || m_zeichnung.contours.empty()) return {};
+    const QString vorher = m_zeichnung.title;
+    m_zeichnung.title = titel.trimmed();
+    const QString nennung = schreibe(shape::ownContourName(titel));
+    if (nennung.isEmpty()) m_zeichnung.title = vorher;
     return nennung;
 }
 
@@ -1937,13 +1937,13 @@ void FormFenster::frageUndSpeichere()
     if (QMessageBox::question(this, windowTitle(), ersetzenFrage()) != QMessageBox::Yes) return;
     if (speichere().isEmpty())
         QMessageBox::warning(this, windowTitle(),
-                             tr("Could not write %1").arg(QDir::toNativeSeparators(shape::eigeneKonturDatei(
-                                 m_nennung.mid(static_cast<int>(qstrlen(shape::kEigenVorsatz)))))));
+                             tr("Could not write %1").arg(QDir::toNativeSeparators(shape::ownContourFile(
+                                 m_nennung.mid(static_cast<int>(qstrlen(shape::kOwnPrefix)))))));
 }
 
 void FormFenster::frageUndSpeichereAls()
 {
-    if (m_zeichnung.konturen.empty()) return;
+    if (m_zeichnung.contours.empty()) return;
     QDialog dialog(this);
     dialog.setObjectName(QStringLiteral("shapeSaveAsDialog"));
     dialog.setWindowTitle(tr("Save shape as"));
@@ -1951,7 +1951,7 @@ void FormFenster::frageUndSpeichereAls()
     QString satzText = tr("This saves a new shape to My shapes and uses it.");
     if (herkunft() == Herkunft::Mitgeliefert) satzText = tr("Built-in shapes stay as they are. This saves a copy to My shapes and uses it.");
     if (herkunft() == Herkunft::Datei) satzText = tr("The file stays as it is. This saves a copy to My shapes and uses it.");
-    if (herkunft() == Herkunft::Eigene) satzText = tr("%1 stays as it is. This saves a copy to My shapes and uses it.").arg(m_vorlage.titel);
+    if (herkunft() == Herkunft::Eigene) satzText = tr("%1 stays as it is. This saves a copy to My shapes and uses it.").arg(m_vorlage.title);
     auto* satz = new QLabel(satzText, &dialog);
     satz->setWordWrap(true);
     satz->setEnabled(false);
@@ -1989,7 +1989,7 @@ void FormFenster::frageUndSpeichereAls()
     const QString titel = name->text().trimmed();
     if (speichereAls(titel).isEmpty())
         QMessageBox::warning(this, windowTitle(),
-                             tr("Could not write %1").arg(QDir::toNativeSeparators(shape::eigeneKonturDatei(shape::eigenerKonturName(titel)))));
+                             tr("Could not write %1").arg(QDir::toNativeSeparators(shape::ownContourFile(shape::ownContourName(titel)))));
 }
 
 void FormFenster::closeEvent(QCloseEvent* event)

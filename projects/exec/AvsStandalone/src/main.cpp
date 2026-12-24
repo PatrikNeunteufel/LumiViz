@@ -789,7 +789,7 @@ int main(int argc, char* argv[])
 
     if (parser.isSet(optCamera))
     {
-        lumi::services::LiveVideoFeed::instance().erlaubeKamera();
+        lumi::services::LiveVideoFeed::instance().allowCamera();
         std::printf("[Standalone] Kamera FREIGEGEBEN (Messlauf)\n");
     }
 
@@ -904,7 +904,7 @@ int main(int argc, char* argv[])
     {
         QElapsedTimer clock;
         clock.start();
-        lumi::services::LiveVideoFeed::instance().herunterfahren();
+        lumi::services::LiveVideoFeed::instance().shutDown();
         const qint64 ms = clock.elapsed();
         if (parser.isSet(optFeedTime) || ms > 100)
         {

@@ -57,8 +57,8 @@ struct BassEngine::Impl
     std::vector<float> recData;          ///< Stereo, links und rechts im Wechsel
     std::size_t recMax = 0;              ///< so viele Werte hoechstens (`maxSeconds`)
     /// Stufe 15k-1 (WV10-1 a): die Uhr der Wiedergabe und je Block eine Marke; beide unter `recMutex`.
-    std::function<std::int64_t()> recUhr;
-    std::vector<IAudioEngine::RecordClockMark> recMarken;
+    std::function<std::int64_t()> recClock;
+    std::vector<IAudioEngine::RecordClockMark> recMarkers;
     std::atomic<bool> recActive{false};  ///< der Rueckruf sammelt noch
     std::atomic<float> recPeak{0.0f};    ///< der groesste Betrag seit `recordLevel`
     HRECORD recChannel = 0;
@@ -70,7 +70,7 @@ struct BassEngine::Impl
     struct Limiter
     {
         HDSP dsp = 0;
-        std::unique_ptr<Begrenzer> begrenzer;
+        std::unique_ptr<MasterLimiter> limiter;
     };
     std::map<DWORD, Limiter> limiter;
 };
@@ -496,11 +496,11 @@ int BassEngine::probeDurationMs(const QString& filePath)
     return seconds > 0.0 ? static_cast<int>(seconds * 1000.0) : 0;
 }
 
-std::vector<float> BassEngine::probePeaks(const QString& filePath, int msProWert,
-                                          const std::atomic<bool>* abbruch)
+std::vector<float> BassEngine::probePeaks(const QString& filePath, int msPerValue,
+                                          const std::atomic<bool>* cancel)
 {
     std::vector<float> out;
-    if (!m_impl->initialized || msProWert <= 0) return out;
+    if (!m_impl->initialized || msPerValue <= 0) return out;
     // Eigener Dekodier-Kanal (kein Ton): unabhaengig vom spielenden Stream,
     // deshalb auch aus einem Arbeits-Thread benutzbar.
     const std::string path = filePath.toLocal8Bit().constData();
@@ -509,32 +509,32 @@ std::vector<float> BassEngine::probePeaks(const QString& filePath, int msProWert
     if (stream == 0) return out;
     BASS_CHANNELINFO info{};
     BASS_ChannelGetInfo(stream, &info);
-    const int kanaele = std::max<int>(1, static_cast<int>(info.chans));
-    const int proWert = std::max<int>(1, static_cast<int>(info.freq) * msProWert / 1000);  // Frames
-    std::vector<float> puffer(static_cast<std::size_t>(proWert) * static_cast<std::size_t>(kanaele) * 64);
-    float spitze = 0.0f;
-    int imWert = 0;
-    while (abbruch == nullptr || !abbruch->load(std::memory_order_relaxed))
+    const int channels = std::max<int>(1, static_cast<int>(info.chans));
+    const int perValue = std::max<int>(1, static_cast<int>(info.freq) * msPerValue / 1000);  // Frames
+    std::vector<float> buffer(static_cast<std::size_t>(perValue) * static_cast<std::size_t>(channels) * 64);
+    float peak = 0.0f;
+    int inValue = 0;
+    while (cancel == nullptr || !cancel->load(std::memory_order_relaxed))
     {
-        const DWORD gelesen = BASS_ChannelGetData(
-            stream, puffer.data(),
-            static_cast<DWORD>(puffer.size() * sizeof(float)) | BASS_DATA_FLOAT);
-        if (gelesen == static_cast<DWORD>(-1) || gelesen == 0) break;
-        const std::size_t werte = gelesen / sizeof(float);
-        for (std::size_t i = 0; i + static_cast<std::size_t>(kanaele) <= werte;
-             i += static_cast<std::size_t>(kanaele))
+        const DWORD bytesRead = BASS_ChannelGetData(
+            stream, buffer.data(),
+            static_cast<DWORD>(buffer.size() * sizeof(float)) | BASS_DATA_FLOAT);
+        if (bytesRead == static_cast<DWORD>(-1) || bytesRead == 0) break;
+        const std::size_t values = bytesRead / sizeof(float);
+        for (std::size_t i = 0; i + static_cast<std::size_t>(channels) <= values;
+             i += static_cast<std::size_t>(channels))
         {
-            for (int k = 0; k < kanaele; ++k)
-                spitze = std::max(spitze, std::abs(puffer[i + static_cast<std::size_t>(k)]));
-            if (++imWert >= proWert)
+            for (int k = 0; k < channels; ++k)
+                peak = std::max(peak, std::abs(buffer[i + static_cast<std::size_t>(k)]));
+            if (++inValue >= perValue)
             {
-                out.push_back(std::min(1.0f, spitze));
-                spitze = 0.0f;
-                imWert = 0;
+                out.push_back(std::min(1.0f, peak));
+                peak = 0.0f;
+                inValue = 0;
             }
         }
     }
-    if (imWert > 0) out.push_back(std::min(1.0f, spitze));
+    if (inValue > 0) out.push_back(std::min(1.0f, peak));
     BASS_StreamFree(stream);
     return out;
 }
@@ -555,11 +555,11 @@ bool BassEngine::setVolume(AudioStreamHandle stream, float volume)
     // ueber 1 verstaerkt BASS (S126: das Gain eines Ton-Clips im Composer, bis
     // +24 dB = Faktor 16); vorher war hier bei 1 Schluss, und ein Gain ueber
     // 0 dB kam nie an (belegt im Fall „Beleg G4" in test_ComposerNahtMixer)
-    volume = std::clamp(volume, 0.0f, kHoechsteLautstaerke);
+    volume = std::clamp(volume, 0.0f, kMaxVolume);
     return BASS_ChannelSetAttribute(static_cast<HSTREAM>(stream), BASS_ATTRIB_VOL, volume) != 0;
 }
 
-bool BassEngine::setTempo(AudioStreamHandle stream, float faktor)
+bool BassEngine::setTempo(AudioStreamHandle stream, float factor)
 {
     if (stream == INVALID_STREAM) return false;
 
@@ -569,9 +569,9 @@ bool BassEngine::setTempo(AudioStreamHandle stream, float faktor)
     BASS_CHANNELINFO info{};
     if (BASS_ChannelGetInfo(static_cast<HSTREAM>(stream), &info) == 0 || info.freq == 0)
         return false;
-    faktor = std::clamp(faktor, 0.25f, 2.0f);
+    factor = std::clamp(factor, 0.25f, 2.0f);
     return BASS_ChannelSetAttribute(static_cast<HSTREAM>(stream), BASS_ATTRIB_FREQ,
-                                    static_cast<float>(info.freq) * faktor) != 0;
+                                    static_cast<float>(info.freq) * factor) != 0;
 }
 
 // =============================================================================
@@ -582,9 +582,9 @@ namespace
 {
 
 /// Der DSP des Limiters: der Mixer rechnet in Fliesskomma, Stereo (`createMixer`).
-void CALLBACK begrenzeDsp(HDSP, DWORD, void* puffer, DWORD laenge, void* begrenzer)
+void CALLBACK limiterDsp(HDSP, DWORD, void* buffer, DWORD length, void* limiter)
 {
-    static_cast<Begrenzer*>(begrenzer)->verarbeite(static_cast<float*>(puffer), laenge / (2 * sizeof(float)));
+    static_cast<MasterLimiter*>(limiter)->process(static_cast<float*>(buffer), length / (2 * sizeof(float)));
 }
 
 }  // namespace
@@ -604,16 +604,16 @@ bool BassEngine::setMixerLimiter(AudioStreamHandle mixer, bool an)
         return true;
     }
     if (da != m_impl->limiter.end()) return true;
-    Impl::Limiter neu;
-    neu.begrenzer = std::make_unique<Begrenzer>(m_impl->sampleRate);
-    neu.dsp = BASS_ChannelSetDSP(handle, &begrenzeDsp, neu.begrenzer.get(), 0);
-    if (neu.dsp == 0)
+    Impl::Limiter fresh;
+    fresh.limiter = std::make_unique<MasterLimiter>(m_impl->sampleRate);
+    fresh.dsp = BASS_ChannelSetDSP(handle, &limiterDsp, fresh.limiter.get(), 0);
+    if (fresh.dsp == 0)
     {
         m_impl->lastError = BASS_ErrorGetCode();
         m_impl->lastErrorMsg = bassErrorToString(m_impl->lastError);
         return false;
     }
-    m_impl->limiter.emplace(handle, std::move(neu));
+    m_impl->limiter.emplace(handle, std::move(fresh));
     return true;
 }
 
@@ -621,7 +621,7 @@ long long BassEngine::mixerLimiterFrames(AudioStreamHandle mixer) const
 {
     const auto da = m_impl->limiter.find(static_cast<DWORD>(mixer));
     if (da == m_impl->limiter.end()) return -1;
-    return static_cast<long long>(da->second.begrenzer->begrenzteFrames());
+    return static_cast<long long>(da->second.limiter->limitedFrames());
 }
 
 AudioStreamHandle BassEngine::createMixer()
@@ -771,20 +771,20 @@ std::vector<float> BassEngine::decodeStereo(const QString& filePath, int sampleR
         return {};
     }
 
-    const auto hoechstens = static_cast<std::size_t>(maxSeconds * sampleRate) * 2;
-    std::vector<float> daten;
+    const auto maximum = static_cast<std::size_t>(maxSeconds * sampleRate) * 2;
+    std::vector<float> data;
     std::vector<float> block(16384);
-    while (daten.size() < hoechstens)
+    while (data.size() < maximum)
     {
-        const DWORD gelesen = BASS_ChannelGetData(
+        const DWORD bytesRead = BASS_ChannelGetData(
             mixer, block.data(), static_cast<DWORD>(block.size() * sizeof(float)) | BASS_DATA_FLOAT);
-        if (gelesen == static_cast<DWORD>(-1) || gelesen == 0) break;
-        daten.insert(daten.end(), block.begin(), block.begin() + static_cast<std::ptrdiff_t>(gelesen / sizeof(float)));
+        if (bytesRead == static_cast<DWORD>(-1) || bytesRead == 0) break;
+        data.insert(data.end(), block.begin(), block.begin() + static_cast<std::ptrdiff_t>(bytesRead / sizeof(float)));
     }
-    if (daten.size() > hoechstens) daten.resize(hoechstens);
+    if (data.size() > maximum) data.resize(maximum);
     BASS_StreamFree(mixer);
     BASS_StreamFree(source);
-    return daten;
+    return data;
 }
 
 bool BassEngine::decodeStereoChunks(const QString& filePath, int sampleRate, std::int64_t startMs,
@@ -800,8 +800,8 @@ bool BassEngine::decodeStereoChunks(const QString& filePath, int sampleRate, std
     if (source == 0) return false;
     if (startMs > 0)
     {
-        const QWORD stelle = BASS_ChannelSeconds2Bytes(source, static_cast<double>(startMs) / 1000.0);
-        if (BASS_ChannelSetPosition(source, stelle, BASS_POS_BYTE) == 0)
+        const QWORD position = BASS_ChannelSeconds2Bytes(source, static_cast<double>(startMs) / 1000.0);
+        if (BASS_ChannelSetPosition(source, position, BASS_POS_BYTE) == 0)
         {
             BASS_StreamFree(source);
             return false;
@@ -817,24 +817,24 @@ bool BassEngine::decodeStereoChunks(const QString& filePath, int sampleRate, std
         return false;
     }
 
-    const std::uint64_t hoechstens =
+    const std::uint64_t maximum =
         lengthMs > 0 ? static_cast<std::uint64_t>(lengthMs) * static_cast<std::uint64_t>(sampleRate) / 1000u
                      : std::numeric_limits<std::uint64_t>::max();
-    std::uint64_t abgegeben = 0;
-    bool weiter = true;
+    std::uint64_t handedOver = 0;
+    bool advance = true;
     std::vector<float> block(16384);
-    while (weiter && abgegeben < hoechstens)
+    while (advance && handedOver < maximum)
     {
-        const DWORD gelesen = BASS_ChannelGetData(
+        const DWORD bytesRead = BASS_ChannelGetData(
             mixer, block.data(), static_cast<DWORD>(block.size() * sizeof(float)) | BASS_DATA_FLOAT);
-        if (gelesen == static_cast<DWORD>(-1) || gelesen == 0) break;
-        const auto frames = std::min<std::uint64_t>(gelesen / (2 * sizeof(float)), hoechstens - abgegeben);
-        weiter = take(block.data(), static_cast<std::size_t>(frames));
-        abgegeben += frames;
+        if (bytesRead == static_cast<DWORD>(-1) || bytesRead == 0) break;
+        const auto frames = std::min<std::uint64_t>(bytesRead / (2 * sizeof(float)), maximum - handedOver);
+        advance = take(block.data(), static_cast<std::size_t>(frames));
+        handedOver += frames;
     }
     BASS_StreamFree(mixer);
     BASS_StreamFree(source);
-    return weiter;
+    return advance;
 }
 
 // =============================================================================
@@ -886,7 +886,7 @@ bool BassEngine::recordStart(int deviceId, int sampleRate, double maxSeconds)
     {
         const std::lock_guard<std::mutex> lock(m_impl->recMutex);
         m_impl->recData.clear();
-        m_impl->recMarken.clear();
+        m_impl->recMarkers.clear();
         m_impl->recMax = static_cast<std::size_t>(maxSeconds * sampleRate) * 2;
     }
     m_impl->recPeak.store(0.0f);
@@ -895,21 +895,21 @@ bool BassEngine::recordStart(int deviceId, int sampleRate, double maxSeconds)
     // der Rueckruf: anhaengen, bis `recMax` voll ist — dann endet die Aufnahme von selbst
     RECORDPROC* proc = [](HRECORD, const void* buffer, DWORD length, void* user) -> BOOL {
         auto* impl = static_cast<Impl*>(user);
-        const auto* werte = static_cast<const float*>(buffer);
-        std::size_t zahl = length / sizeof(float);
-        zahl -= zahl % 2;
+        const auto* values = static_cast<const float*>(buffer);
+        std::size_t number = length / sizeof(float);
+        number -= number % 2;
         float peak = impl->recPeak.load();
-        for (std::size_t i = 0; i < zahl; ++i) peak = std::max(peak, std::abs(werte[i]));
+        for (std::size_t i = 0; i < number; ++i) peak = std::max(peak, std::abs(values[i]));
         impl->recPeak.store(peak);
         const std::lock_guard<std::mutex> lock(impl->recMutex);
         if (!impl->recActive.load()) return FALSE;
-        const std::size_t frei = impl->recMax > impl->recData.size() ? impl->recMax - impl->recData.size() : 0;
-        const std::size_t nimm = std::min(zahl, frei);
-        impl->recData.insert(impl->recData.end(), werte, werte + nimm);
+        const std::size_t free = impl->recMax > impl->recData.size() ? impl->recMax - impl->recData.size() : 0;
+        const std::size_t take = std::min(number, free);
+        impl->recData.insert(impl->recData.end(), values, values + take);
         // Stufe 15k-1 (WV10-1 a): wo die Uhr der Wiedergabe stand, als dieser Block ankam
-        if (impl->recUhr)
-            impl->recMarken.push_back({static_cast<std::int64_t>(impl->recData.size() / 2), impl->recUhr()});
-        if (nimm < zahl || impl->recData.size() >= impl->recMax)
+        if (impl->recClock)
+            impl->recMarkers.push_back({static_cast<std::int64_t>(impl->recData.size() / 2), impl->recClock()});
+        if (take < number || impl->recData.size() >= impl->recMax)
         {
             impl->recActive.store(false);
             return FALSE;  // voll: BASS beendet die Aufnahme
@@ -945,13 +945,13 @@ std::int64_t BassEngine::recordedFrames() const
 void BassEngine::setRecordClock(std::function<std::int64_t()> clock)
 {
     const std::lock_guard<std::mutex> lock(m_impl->recMutex);
-    m_impl->recUhr = std::move(clock);
+    m_impl->recClock = std::move(clock);
 }
 
 std::vector<IAudioEngine::RecordClockMark> BassEngine::recordClockMarks() const
 {
     const std::lock_guard<std::mutex> lock(m_impl->recMutex);
-    return m_impl->recMarken;
+    return m_impl->recMarkers;
 }
 
 float BassEngine::recordLevel()
@@ -973,9 +973,9 @@ std::vector<float> BassEngine::recordStop()
     BASS_RecordFree();  // den Eingang freigeben: das Mikrofon-Zeichen von Windows geht aus
     m_impl->recOpen = false;
     const std::lock_guard<std::mutex> lock(m_impl->recMutex);
-    std::vector<float> daten = std::move(m_impl->recData);
+    std::vector<float> data = std::move(m_impl->recData);
     m_impl->recData.clear();
-    return daten;
+    return data;
 }
 
 // =============================================================================
@@ -1168,22 +1168,22 @@ QString parseId3v2TextFrame(const char* data, int size)
  */
 /// Ein Text aus einem ID3v2-Rahmen bis zu seinem Nullzeichen (S86). `enc` wie
 /// in parseId3v2TextFrame; `pos` rueckt hinter den Abschluss.
-QString id3Bis0(const char* data, int size, unsigned char enc, int& pos)
+QString id3ToNull(const char* data, int size, unsigned char enc, int& pos)
 {
     const int start = pos;
-    const bool breit = enc == 1 || enc == 2;
-    int ende = start;
-    if (breit)
+    const bool wide = enc == 1 || enc == 2;
+    int end = start;
+    if (wide)
     {
-        while (ende + 1 < size && !(data[ende] == 0 && data[ende + 1] == 0)) ende += 2;
-        pos = std::min(size, ende + 2);
+        while (end + 1 < size && !(data[end] == 0 && data[end + 1] == 0)) end += 2;
+        pos = std::min(size, end + 2);
     }
     else
     {
-        while (ende < size && data[ende] != 0) ++ende;
-        pos = std::min(size, ende + 1);
+        while (end < size && data[end] != 0) ++end;
+        pos = std::min(size, end + 1);
     }
-    const int n = std::max(0, std::min(ende, size) - start);
+    const int n = std::max(0, std::min(end, size) - start);
     if (n == 0) return QString();
     switch (enc)
     {
@@ -1224,8 +1224,8 @@ QString parseId3v2Uslt(const char* data, int size)
     if (size < 5) return QString();
     const auto enc = static_cast<unsigned char>(data[0]);
     int pos = 4;
-    id3Bis0(data, size, enc, pos);  // Beschreibung
-    QString text = id3Bis0(data, size, enc, pos);
+    id3ToNull(data, size, enc, pos);  // Beschreibung
+    QString text = id3ToNull(data, size, enc, pos);
     text.replace(QStringLiteral("\r\n"), QStringLiteral("\n"));
     text.replace(QLatin1Char('\r'), QLatin1Char('\n'));
     return text.trimmed();
@@ -1242,38 +1242,38 @@ QString parseId3v2Sylt(const char* data, int size)
     const auto enc = static_cast<unsigned char>(data[0]);
     if (static_cast<unsigned char>(data[4]) != 2) return QString();
     int pos = 6;
-    id3Bis0(data, size, enc, pos);  // Beschreibung
-    const auto marke = [](quint32 ms) {
+    id3ToNull(data, size, enc, pos);  // Beschreibung
+    const auto marker = [](quint32 ms) {
         return QStringLiteral("%1:%2.%3")
             .arg(ms / 60000, 2, 10, QLatin1Char('0'))
             .arg((ms / 1000) % 60, 2, 10, QLatin1Char('0'))
             .arg((ms % 1000) / 10, 2, 10, QLatin1Char('0'));
     };
     QString lrc;
-    bool erste = true;
+    bool first = true;
     while (pos < size)
     {
-        QString text = id3Bis0(data, size, enc, pos);
+        QString text = id3ToNull(data, size, enc, pos);
         if (pos + 4 > size) break;
         const quint32 ms = (static_cast<quint32>(static_cast<unsigned char>(data[pos])) << 24) |
                            (static_cast<quint32>(static_cast<unsigned char>(data[pos + 1])) << 16) |
                            (static_cast<quint32>(static_cast<unsigned char>(data[pos + 2])) << 8) |
                            static_cast<quint32>(static_cast<unsigned char>(data[pos + 3]));
         pos += 4;
-        const bool neueZeile = erste || text.startsWith(QLatin1Char('\n')) ||
+        const bool newLine = first || text.startsWith(QLatin1Char('\n')) ||
                                text.startsWith(QLatin1Char('\r'));
         text.remove(QLatin1Char('\r'));
         text.remove(QLatin1Char('\n'));
-        if (neueZeile)
+        if (newLine)
         {
-            if (!erste) lrc += QLatin1Char('\n');
-            lrc += QLatin1Char('[') + marke(ms) + QLatin1Char(']') + text;
+            if (!first) lrc += QLatin1Char('\n');
+            lrc += QLatin1Char('[') + marker(ms) + QLatin1Char(']') + text;
         }
         else
         {
-            lrc += QLatin1Char('<') + marke(ms) + QLatin1Char('>') + text;
+            lrc += QLatin1Char('<') + marker(ms) + QLatin1Char('>') + text;
         }
-        erste = false;
+        first = false;
     }
     return lrc;
 }
@@ -1658,8 +1658,8 @@ bool BassEngine::getMetadataExtra(AudioStreamHandle stream, QString& year, QStri
         }
     }
 
-    static const QRegularExpression kJahr(QStringLiteral("(\\d{4})"));
-    const QRegularExpressionMatch m = kJahr.match(year);
+    static const QRegularExpression kYear(QStringLiteral("(\\d{4})"));
+    const QRegularExpressionMatch m = kYear.match(year);
     year = m.hasMatch() ? m.captured(1) : QString();
     track = track.section(QLatin1Char('/'), 0, 0).trimmed();
     static const QRegularExpression kGenreNr(QStringLiteral("^\\(\\d+\\)"));

@@ -97,8 +97,8 @@ public:
     void setTempo(float tempo) override;
 
     // Pegel (Composer-Naht N17)
-    [[nodiscard]] float pegel() const override;
-    void setPegel(float pegel) override;
+    [[nodiscard]] float level() const override;
+    void setLevel(float level) override;
 
     // State Queries
     [[nodiscard]] PlaybackState state() const override;
@@ -167,5 +167,5 @@ private:
 /// Album, Jahr, Genre, Tracknummer, eingebettete Songtexte. `load` baut seine
 /// damit; der Composer liest so die Tags des laufenden Songs an einer Quelle
 /// seines Mixers.
-[[nodiscard]] TrackInfo leseTrackInfo(IAudioEngine& engine, AudioStreamHandle stream,
+[[nodiscard]] TrackInfo readTrackInfo(IAudioEngine& engine, AudioStreamHandle stream,
                                       const QString& filePath);

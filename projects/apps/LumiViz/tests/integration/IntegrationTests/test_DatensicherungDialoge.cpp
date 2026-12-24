@@ -30,7 +30,7 @@
 namespace
 {
 
-namespace ds = lumi::core::datensicherung;
+namespace ds = lumi::core::databackup;
 using lumi::ui::DatenExportDialog;
 using lumi::ui::DatenImportDialog;
 using lumi::ui::DatenJeDateiDialog;
@@ -107,13 +107,13 @@ TEST_CASE("Datensicherung Dialog Export: Bereiche mit Zahl, Songtexte und Settin
     CHECK(dialog.windowTitle() == QStringLiteral("Export your data"));
 
     // je Bereich eine Zeile; anfangs an ist alles Eigene mit Namen
-    for (const ds::Bereich& bereich : ds::bereiche())
+    for (const ds::Area& bereich : ds::areas())
     {
         CAPTURE(bereich.id.toStdString());
         auto* haken = dialog.findChild<QCheckBox*>(QStringLiteral("dataExport_") + bereich.id);
         REQUIRE(haken != nullptr);
-        CHECK(haken->text() == bereich.titel);
-        CHECK(haken->isChecked() == bereich.anfangsAn);
+        CHECK(haken->text() == bereich.title);
+        CHECK(haken->isChecked() == bereich.initiallyOn);
     }
     CHECK_FALSE(dialog.istAn(QStringLiteral("settings")));
     CHECK_FALSE(dialog.istAn(QStringLiteral("lyrics")));
@@ -138,10 +138,10 @@ TEST_CASE("Datensicherung Dialog Export: Bereiche mit Zahl, Songtexte und Settin
     dialog.findChild<QPushButton*>(QStringLiteral("dataExportNone"))->click();
     CHECK(summe->text() == QStringLiteral("0 file(s) in 0 group(s)"));
     CHECK_FALSE(knopf->isEnabled());
-    CHECK(dialog.wahl().bereiche.isEmpty());
+    CHECK(dialog.wahl().areas.isEmpty());
     dialog.findChild<QPushButton*>(QStringLiteral("dataExportAll"))->click();
-    CHECK(dialog.wahl().bereiche.size() == static_cast<int>(ds::bereiche().size()));
-    CHECK(dialog.wahl().einstellungen);
+    CHECK(dialog.wahl().areas.size() == static_cast<int>(ds::areas().size()));
+    CHECK(dialog.wahl().settings);
     CHECK(knopf->isEnabled());
 
     // ohne Ziel kein Export
@@ -164,20 +164,20 @@ TEST_CASE("Datensicherung Dialog Export: schreibt die Datei, merkt den Ordner, h
     dialog.setzeAn(QStringLiteral("composer"), false);
     // ohne Endung getippt
     dialog.setzeZiel(QDir(a.tmp.path()).filePath(QStringLiteral("sicherung")));
-    const ds::ExportErgebnis ergebnis = dialog.fuehreAus();
-    REQUIRE_MESSAGE(ergebnis.ok, ergebnis.fehler.toStdString());
-    CHECK(ergebnis.dateien == 7);
-    CHECK(ergebnis.bereiche == 4);
+    const ds::ExportResult ergebnis = dialog.fuehreAus();
+    REQUIRE_MESSAGE(ergebnis.ok, ergebnis.errorText.toStdString());
+    CHECK(ergebnis.files == 7);
+    CHECK(ergebnis.areas == 4);
     REQUIRE(QFileInfo::exists(a.datei));
     CHECK(QDir(a.einstellungen.value(QStringLiteral("data/lastExportDir")).toString()) == QDir(a.tmp.path()));
 
-    const ds::Inhalt inhalt = ds::oeffne(a.datei, a.ziel);
+    const ds::Content inhalt = ds::openFile(a.datei, a.ziel);
     REQUIRE(inhalt.ok);
-    CHECK(inhalt.bereiche.size() == 4);
-    CHECK(inhalt.hatEinstellungen);
-    CHECK(inhalt.einstellungen.value(QStringLiteral("player/shuffle")).toBool());
-    CHECK_FALSE(inhalt.einstellungen.contains(QStringLiteral("shadertoy/apiKey")));
-    CHECK_FALSE(inhalt.einstellungen.contains(QStringLiteral("data/lastExportDir")));
+    CHECK(inhalt.areas.size() == 4);
+    CHECK(inhalt.hasSettings);
+    CHECK(inhalt.settings.value(QStringLiteral("player/shuffle")).toBool());
+    CHECK_FALSE(inhalt.settings.contains(QStringLiteral("shadertoy/apiKey")));
+    CHECK_FALSE(inhalt.settings.contains(QStringLiteral("data/lastExportDir")));
 }
 
 TEST_CASE("Datensicherung Dialog Import: nur was in der Datei steckt, Zahlen und gleiche Namen, die vier Regeln")
@@ -232,7 +232,7 @@ TEST_CASE("Datensicherung Dialog Import: nur was in der Datei steckt, Zahlen und
     REQUIRE(hinweis != nullptr);
     CHECK(dialog.vergeben() == 2);
     CHECK(hinweis->text() == QStringLiteral("2 name(s) already exist"));
-    CHECK(dialog.regel() == ds::Regel::MeineBehalten);
+    CHECK(dialog.regel() == ds::Rule::KeepMine);
     for (const char* name : {"dataImportKeepMine", "dataImportReplace", "dataImportKeepBoth", "dataImportDecide"})
     {
         auto* knopf = dialog.findChild<QRadioButton*>(QLatin1String(name));
@@ -256,13 +256,13 @@ TEST_CASE("Datensicherung Dialog Import: nur was in der Datei steckt, Zahlen und
     // alles wieder an, „Replace mine", dazu die Einstellungen
     for (const char* id : {"visuals", "gradients", "nodepresets", "karaoke", "settings"})
         dialog.setzeAn(QLatin1String(id), true);
-    dialog.setzeRegel(ds::Regel::Ersetzen);
-    CHECK(dialog.regel() == ds::Regel::Ersetzen);
-    const ds::ImportErgebnis ergebnis = dialog.fuehreAus();
-    REQUIRE_MESSAGE(ergebnis.ok, ergebnis.fehler.toStdString());
-    CHECK(ergebnis.ersetzt == 2);
-    CHECK(ergebnis.gleich == 1);
-    CHECK(ergebnis.eingelesen == 4);
+    dialog.setzeRegel(ds::Rule::Replace);
+    CHECK(dialog.regel() == ds::Rule::Replace);
+    const ds::ImportResult ergebnis = dialog.fuehreAus();
+    REQUIRE_MESSAGE(ergebnis.ok, ergebnis.errorText.toStdString());
+    CHECK(ergebnis.replaced == 2);
+    CHECK(ergebnis.same == 1);
+    CHECK(ergebnis.imported == 4);
     CHECK(lies(a.ziel, QStringLiteral("presets/visuals/equalizer/Neon bars.json")) == "neon");
     CHECK(lies(a.ziel, QStringLiteral("presets/gradients/Sunset.json")) == "sunset");
     CHECK_FALSE(QFileInfo::exists(QDir(a.ziel).filePath(QStringLiteral("composer"))));
@@ -307,7 +307,7 @@ TEST_CASE("Datensicherung Dialog Import: eine Datei, die sich nicht lesen laesst
     CHECK_FALSE(dialog.inhalt().ok);
     auto* kopf = dialog.findChild<QLabel*>(QStringLiteral("dataImportHead"));
     REQUIRE(kopf != nullptr);
-    CHECK(kopf->text().contains(dialog.inhalt().fehler));
+    CHECK(kopf->text().contains(dialog.inhalt().errorText));
     CHECK_FALSE(dialog.findChild<QPushButton*>(QStringLiteral("dataImportRun"))->isEnabled());
     CHECK(dialog.findChild<QRadioButton*>(QStringLiteral("dataImportReplace")) == nullptr);
 }
@@ -319,7 +319,7 @@ TEST_CASE("Datensicherung Dialog Je Datei: eine Zeile je gleichem Namen, die Hak
     char* argv[2] = {arg0, nullptr};
     QApplication app{argc, argv};
     Aufbau a;
-    REQUIRE(ds::exportiere(a.quelle, {{QStringLiteral("visuals"), QStringLiteral("gradients")}, false}, {}, a.datei,
+    REQUIRE(ds::exportData(a.quelle, {{QStringLiteral("visuals"), QStringLiteral("gradients")}, false}, {}, a.datei,
                            QStringLiteral("0.12.0"))
                 .ok);
     const QString neon = QStringLiteral("presets/visuals/equalizer/Neon bars.json");
@@ -329,24 +329,24 @@ TEST_CASE("Datensicherung Dialog Je Datei: eine Zeile je gleichem Namen, die Hak
     for (const QString& rel : {neon, warm, spiral, sunset}) lege(a.ziel, rel, "meine fassung");
     lege(a.ziel, QStringLiteral("presets/gradients/Ice.json"), "ice");  // gleich: keine Zeile
 
-    const ds::Inhalt inhalt = ds::oeffne(a.datei, a.ziel);
+    const ds::Content inhalt = ds::openFile(a.datei, a.ziel);
     REQUIRE(inhalt.ok);
-    DatenJeDateiDialog liste(inhalt.bereiche);
+    DatenJeDateiDialog liste(inhalt.areas);
     CHECK(liste.zeilen() == 4);
     CHECK(liste.windowTitle() == QStringLiteral("4 name(s) already exist"));
     // anfangs bleibt ueberall die eigene
     CHECK(liste.summe() == QStringLiteral("Keeps 4 of yours, replaces 0, adds 0 under a new name"));
-    for (const auto& [rel, was] : liste.wahl()) CHECK(was == ds::Wahl::Meine);
+    for (const auto& [rel, was] : liste.wahl()) CHECK(was == ds::Choice::Mine);
 
     liste.setze(neon, false, true);    // die importierte nehmen
     liste.setze(warm, true, true);     // beide
     liste.setze(spiral, false, false);  // beide aus: die eigene bleibt
     CHECK(liste.summe() == QStringLiteral("Keeps 2 of yours, replaces 1, adds 1 under a new name"));
     const auto wahl = liste.wahl();
-    CHECK(wahl.at(neon) == ds::Wahl::Importierte);
-    CHECK(wahl.at(warm) == ds::Wahl::Beide);
-    CHECK(wahl.at(spiral) == ds::Wahl::Meine);
-    CHECK(wahl.at(sunset) == ds::Wahl::Meine);
+    CHECK(wahl.at(neon) == ds::Choice::Imported);
+    CHECK(wahl.at(warm) == ds::Choice::Both);
+    CHECK(wahl.at(spiral) == ds::Choice::Mine);
+    CHECK(wahl.at(sunset) == ds::Choice::Mine);
     // S120: eine Zeile traegt das Icon ihrer Dateiart, wo es eines gibt — der
     // Verlauf das seines Bereichs, ein Visualizer-Preset (`.json`) keins
     {
@@ -374,14 +374,14 @@ TEST_CASE("Datensicherung Dialog Je Datei: eine Zeile je gleichem Namen, die Hak
 
     // die Wahl durch den Import-Dialog: genau das geschieht
     DatenImportDialog dialog(a.datei, a.ziel, nullptr, &a.einstellungen);
-    dialog.setzeRegel(ds::Regel::JeDatei);
+    dialog.setzeRegel(ds::Rule::PerFile);
     dialog.setzeJeDatei(wahl);
-    const ds::ImportErgebnis ergebnis = dialog.fuehreAus();
+    const ds::ImportResult ergebnis = dialog.fuehreAus();
     REQUIRE(ergebnis.ok);
-    CHECK(ergebnis.ersetzt == 1);
-    CHECK(ergebnis.umbenannt == 1);
-    CHECK(ergebnis.uebersprungen == 2);
-    CHECK(ergebnis.gleich == 1);
+    CHECK(ergebnis.replaced == 1);
+    CHECK(ergebnis.renamed == 1);
+    CHECK(ergebnis.skipped == 2);
+    CHECK(ergebnis.same == 1);
     CHECK(lies(a.ziel, neon) == "neon");
     CHECK(lies(a.ziel, warm) == "meine fassung");
     CHECK(lies(a.ziel, QStringLiteral("presets/visuals/equalizer/Warm glow_2.json")) == "warm");

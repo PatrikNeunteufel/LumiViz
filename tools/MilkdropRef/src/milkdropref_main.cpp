@@ -389,7 +389,7 @@ static int writeRandomTextures()
     static const wchar_t* kNames[6] = {L"noise_lq", L"noise_lq_lite", L"noise_mq",
                                        L"noise_hq", L"noisevol_lq", L"noisevol_hq"};
     const auto images = lumi::randomness::rauschbilder();
-    int ersetzt = 0;
+    int replaced = 0;
     for (TexInfo& t : g_plugin.m_textures)
     {
         for (int i = 0; i < 6; ++i)
@@ -431,10 +431,10 @@ static int writeRandomTextures()
                                 b.rgba.data() + (static_cast<size_t>(z) * n + y) * n * 4, n);
                 vol->UnlockBox(0);
             }
-            ++ersetzt;
+            ++replaced;
         }
     }
-    return ersetzt;
+    return replaced;
 }
 
 /// Set rand_preset and rot_* parameters of the current state to the LumiViz
@@ -584,8 +584,8 @@ int main(int argc, char** argv)
     lumi::tool::RefMonitor refMon;
     if (lumi::tool::findRefScreen(refMon, "[MilkdropRef]"))
     {
-        posX = refMon.arbeit.left;
-        posY = refMon.arbeit.top;
+        posX = refMon.workArea.left;
+        posY = refMon.workArea.top;
     }
     HWND hwnd = CreateWindowW(L"MilkdropRefWindow", L"MilkdropRef", WS_OVERLAPPEDWINDOW,
                               posX, posY, rc.right - rc.left,

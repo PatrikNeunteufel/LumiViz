@@ -376,8 +376,8 @@ void AufnahmeFenster::setupUI()
     connect(m_sichernAls, &QPushButton::clicked, this, &AufnahmeFenster::frageUndSpeichereAls);
     // Publish (Publish_Konzept.md P2 a): das gespeicherte Sample — Save schliesst das Fenster
     connect(m_publish, &QPushButton::clicked, this, [this] {
-        lumi::ui::veroeffentlicheAusFenster(this, lumi::paket::Art::Sample,
-                                            lumi::paket::dateiDerNennung(lumi::paket::Art::Sample, m_nennung, {}),
+        lumi::ui::veroeffentlicheAusFenster(this, lumi::package::Art::Sample,
+                                            lumi::package::fileOfRef(lumi::package::Art::Sample, m_nennung, {}),
                                             geaendert());
     });
     connect(m_bild, &KurvenBild::griffGezogen, this, [this](int welcher, double stelle) {

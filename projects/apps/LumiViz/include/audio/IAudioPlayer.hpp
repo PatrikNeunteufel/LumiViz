@@ -199,8 +199,8 @@ public:
      * Regler des Player-Panels, die gespeicherte Lautstaerke und das harte
      * Mute bleiben unberuehrt; es gibt dazu kein Ereignis.
      */
-    [[nodiscard]] virtual float pegel() const { return 1.0f; }
-    virtual void setPegel(float /*pegel*/) {}
+    [[nodiscard]] virtual float level() const { return 1.0f; }
+    virtual void setLevel(float /*pegel*/) {}
 
     // =========================================================================
     // State Queries

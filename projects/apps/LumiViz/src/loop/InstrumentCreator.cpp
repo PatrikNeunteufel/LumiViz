@@ -112,9 +112,9 @@ public:
     void liesNeu() { static_cast<QStringListModel*>(model())->setStringList(bekannteGenres()); }
 
 protected:
-    [[nodiscard]] QStringList splitPath(const QString& pfad) const override
+    [[nodiscard]] QStringList splitPath(const QString& path) const override
     {
-        return {pfad.mid(pfad.lastIndexOf(QLatin1Char(',')) + 1).trimmed()};
+        return {path.mid(path.lastIndexOf(QLatin1Char(',')) + 1).trimmed()};
     }
     [[nodiscard]] QString pathFromIndex(const QModelIndex& index) const override
     {
@@ -1777,7 +1777,7 @@ void InstrumentCreator::setupUI()
     });
     // Publish (Publish_Konzept.md P2 a): die gespeicherte Datei; ein mitgeliefertes hat keine
     connect(m_publish, &QPushButton::clicked, this, [this] {
-        lumi::ui::veroeffentlicheAusFenster(this, lumi::paket::Art::Instrument, m_datei, geaendert());
+        lumi::ui::veroeffentlicheAusFenster(this, lumi::package::Art::Instrument, m_datei, geaendert());
     });
     connect(m_tasten, &Tastenleiste::taste, this, [this](int hoehe) {
         m_wiederholHoehe = hoehe;  // auch ohne Repeat: mit ihm beginnt es spaeter
@@ -2697,18 +2697,18 @@ void InstrumentCreator::zeigeAlles()
         liesForm(gewaehlte.form);
         m_formName->setText(gewaehlte.form.isEmpty() ? tr("(none)")
                             : !m_formGefunden        ? tr("%1 (not found)").arg(gewaehlte.form)
-                                                     : m_formZeichnung.titel);
-        m_formName->setToolTip(shape::istKonturDatei(gewaehlte.form) ? QDir::toNativeSeparators(gewaehlte.form) : gewaehlte.form);
+                                                     : m_formZeichnung.title);
+        m_formName->setToolTip(shape::isContourFile(gewaehlte.form) ? QDir::toNativeSeparators(gewaehlte.form) : gewaehlte.form);
         m_formBearbeiten->setEnabled(m_formGefunden);
         m_formBearbeiten->setToolTip(m_formGefunden ? tr("Draw, move and order the contours of this shape and save it")
                                                     : tr("The shape of this layer is not found — choose one with Browse..."));
         const QSignalBlocker ruhe(m_formKontur);
         m_formKontur->clear();
         m_formKontur->addItem(tr("All, one path"), 0);
-        for (std::size_t n = 0; n < m_formZeichnung.konturen.size(); ++n)
+        for (std::size_t n = 0; n < m_formZeichnung.contours.size(); ++n)
         {
-            const shape::Kontur& k = m_formZeichnung.konturen[n];
-            m_formKontur->addItem(QStringLiteral("%1 %2").arg(n + 1).arg(k.name.isEmpty() ? tr("Contour") : k.name), k.kennung);
+            const shape::Contour& k = m_formZeichnung.contours[n];
+            m_formKontur->addItem(QStringLiteral("%1 %2").arg(n + 1).arg(k.name.isEmpty() ? tr("Contour") : k.name), k.id);
         }
         int platz = m_formKontur->findData(gewaehlte.formKontur);
         if (platz < 0)
@@ -3158,7 +3158,7 @@ void InstrumentCreator::zeigeWeg()
     if (saite) quelle += QString::fromUtf8(" · %1").arg(m_saitenModell->itemText(m_saitenModell->findData(static_cast<int>(s.saitenModell))));
     // eine Shape-Schicht nennt ihre Form: „Shape · Heart"
     if (s.schwingung == Schwingung::Form && !s.form.isEmpty())
-        quelle += QString::fromUtf8(" · %1").arg(m_formGelesen == s.form && m_formGefunden ? m_formZeichnung.titel : s.form);
+        quelle += QString::fromUtf8(" · %1").arg(m_formGelesen == s.form && m_formGefunden ? m_formZeichnung.title : s.form);
     kaesten.push_back(WegKasten{tr("Source"), quelle, false, false, tr("What makes the tone: waveform, transpose, pitch sweep, vibrato")});
     for (const SchichtBaustein& baustein : s.reihe)
     {
@@ -3426,13 +3426,13 @@ void InstrumentCreator::setzeSchleife(bool an)
 void InstrumentCreator::liesForm(const QString& nennung)
 {
     // eine geschriebene Form (Edit shape) ist neu zu lesen, auch bei gleicher Nennung
-    if (m_formGelesenDa && m_formGelesen == nennung && m_formFassung == shape::zeichnungFassung()) return;
+    if (m_formGelesenDa && m_formGelesen == nennung && m_formFassung == shape::drawingVersion()) return;
     m_formGelesen = nennung;
     m_formGelesenDa = true;
-    m_formFassung = shape::zeichnungFassung();
-    m_formZeichnung = shape::Zeichnung{};
-    m_formGefunden = !nennung.isEmpty() && shape::holeZeichnung(nennung, m_formZeichnung);
-    if (!m_formGefunden) m_formZeichnung = shape::Zeichnung{};
+    m_formFassung = shape::drawingVersion();
+    m_formZeichnung = shape::Drawing{};
+    m_formGefunden = !nennung.isEmpty() && shape::getDrawing(nennung, m_formZeichnung);
+    if (!m_formGefunden) m_formZeichnung = shape::Drawing{};
 }
 
 void InstrumentCreator::setzeForm(const QString& nennung)
@@ -3448,21 +3448,21 @@ void InstrumentCreator::zeigeFormWahl()
 {
     QMenu menue(this);
     menue.addSection(tr("Built-in shapes"));
-    for (const shape::Zeichnung& z : shape::zeichnungen())
-        connect(menue.addAction(z.titel), &QAction::triggered, this, [this, nennung = z.name] { setzeForm(nennung); });
-    const std::vector<shape::Zeichnung> eigene = shape::eigeneZeichnungen();
+    for (const shape::Drawing& z : shape::drawings())
+        connect(menue.addAction(z.title), &QAction::triggered, this, [this, nennung = z.name] { setzeForm(nennung); });
+    const std::vector<shape::Drawing> eigene = shape::ownDrawings();
     if (!eigene.empty())
     {
         menue.addSection(tr("My shapes"));
-        for (const shape::Zeichnung& z : eigene)
-            connect(menue.addAction(z.titel), &QAction::triggered, this, [this, nennung = z.name] { setzeForm(nennung); });
+        for (const shape::Drawing& z : eigene)
+            connect(menue.addAction(z.title), &QAction::triggered, this, [this, nennung = z.name] { setzeForm(nennung); });
     }
     menue.addSeparator();
     connect(menue.addAction(tr("From file...")), &QAction::triggered, this, [this] {
         QSettings einstellungen;
         const QString pfad = QFileDialog::getOpenFileName(this, tr("Choose a shape"),
                                                           einstellungen.value(QLatin1String(kLetzterFormOrdner)).toString(),
-                                                          tr("LumiViz shapes (*%1)").arg(QLatin1String(shape::kKonturEndung)));
+                                                          tr("LumiViz shapes (*%1)").arg(QLatin1String(shape::kContourExtension)));
         if (pfad.isEmpty()) return;
         einstellungen.setValue(QLatin1String(kLetzterFormOrdner), QFileInfo(pfad).absolutePath());
         setzeForm(pfad);  // die Schicht nennt den Pfad, die Datei bleibt, wo sie ist
@@ -3517,14 +3517,14 @@ void InstrumentCreator::uebernimmForm(const QString& nennung)
     if (schicht().schwingung != Schwingung::Form) return;
     m_formGelesenDa = false;  // auch dieselbe Nennung neu lesen
     m_formMeldung.clear();
-    shape::Zeichnung zeichnung;
+    shape::Drawing zeichnung;
     std::vector<int> mitHaken;
-    if (shape::holeZeichnung(nennung, zeichnung))
-        for (const shape::Kontur& k : zeichnung.konturen)
-            if (k.gewaehlt) mitHaken.push_back(k.kennung);
+    if (shape::getDrawing(nennung, zeichnung))
+        for (const shape::Contour& k : zeichnung.contours)
+            if (k.selected) mitHaken.push_back(k.id);
 
     // One path (G1 a) — oder keine Kontur mit Haken: die offene Schicht spielt alle als einen Pfad
-    if (mitHaken.empty() || zeichnung.nutzung == shape::Nutzung::EinPfad)
+    if (mitHaken.empty() || zeichnung.usage == shape::Usage::OnePath)
     {
         aendereSchicht([&nennung](Schicht& s) {
             s.form = nennung;
@@ -3576,7 +3576,7 @@ void InstrumentCreator::uebernimmForm(const QString& nennung)
                 ++fehlen;
                 continue;
             }
-            const shape::Kontur* kontur = zeichnung.finde(k);
+            const shape::Contour* kontur = zeichnung.find(k);
             kopie.formKontur = k;
             kopie.name = QStringLiteral("%1 · %2").arg(wer, kontur != nullptr && !kontur->name.isEmpty() ? kontur->name : tr("Contour"));
             instrument.schichten.insert(instrument.schichten.begin() + (++hinter), kopie);
@@ -3639,20 +3639,20 @@ FormBild::FormBild(QWidget* parent) : QWidget(parent)
     setMinimumHeight(120);
 }
 
-void FormBild::setForm(const std::shared_ptr<const shape::Tonform>& form, double harmonische, double winkelGrad)
+void FormBild::setForm(const std::shared_ptr<const shape::ToneShape>& form, double harmonische, double winkelGrad)
 {
     m_zeichnung.clear();
     m_umriss.clear();
     m_winkelGrad = winkelGrad;
-    if (form != nullptr && !form->leer())
+    if (form != nullptr && !form->empty())
     {
         // ein Umlauf des Stifts — bei mehreren Konturen mit den Spruengen dazwischen
         constexpr int kPunkte = 720;
         for (int n = 0; n <= kPunkte; ++n)
         {
             const double umlauf = static_cast<double>(n % kPunkte) / kPunkte;
-            const shape::Punkt gezeichnet = shape::tonwert(*form, umlauf, shape::kHarmonischeMax);
-            const shape::Punkt gespielt = shape::tonwert(*form, umlauf, harmonische);
+            const shape::Point gezeichnet = shape::toneValue(*form, umlauf, shape::kHarmonicsMax);
+            const shape::Point gespielt = shape::toneValue(*form, umlauf, harmonische);
             m_zeichnung << QPointF(gezeichnet.real(), gezeichnet.imag());
             m_umriss << QPointF(gespielt.real(), gespielt.imag());
         }
@@ -3767,7 +3767,7 @@ void InstrumentCreator::zeigeBilder()
     if (form)
     {
         const double teiltoene = std::clamp(gewaehlte.harmonische, 1.0, kFormHarmonischeMax);
-        m_formBild->setForm(shape::tonformFuer(gewaehlte.form, gewaehlte.formKontur), teiltoene, gewaehlte.winkelGrad);
+        m_formBild->setForm(shape::toneShapeFor(gewaehlte.form, gewaehlte.formKontur), teiltoene, gewaehlte.winkelGrad);
         m_formLegende->setText(tr("Dashed: the drawing · solid: with %1 harmonics · arrow: Angle")
                                    .arg(teiltoene < 10.0 ? QString::number(teiltoene, 'f', 1) : QString::number(gerundet(teiltoene))));
     }

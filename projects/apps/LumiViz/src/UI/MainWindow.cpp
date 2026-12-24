@@ -208,7 +208,7 @@ MainWindow::MainWindow(QWidget* parent)
         // S88 „Resume playback": den Stand des Players festhalten, solange er
         // noch spielt — VOR allem, was beim Beenden die Wiedergabe anhaelt
         if (auto* pPlayer = m_pServices->tryResolve<IAudioPlayer>())
-            lumi::audio::speichereWiederaufnahme(lumi::audio::standZumBeenden(*pPlayer));
+            lumi::audio::saveResume(lumi::audio::statusAtQuit(*pPlayer));
         saveSessionPlaylist();
     });
 
@@ -268,12 +268,12 @@ MainWindow::MainWindow(QWidget* parent)
     // des Abspielens beendet, dort weiterspielen — erst wenn die
     // Ereignisschleife laeuft (Panels aktiv, Abonnenten des Titelwechsels da).
     QTimer::singleShot(0, this, [this]() {
-        if (!lumi::audio::wiederaufnahmeAn()) return;
+        if (!lumi::audio::resumeOn()) return;
         auto* pPlayer = m_pServices->tryResolve<IAudioPlayer>();
         if (pPlayer == nullptr) return;
-        const auto stand = lumi::audio::ladeWiederaufnahme();
-        if (lumi::audio::nimmWiederAuf(*pPlayer, stand))
-            BasicLogger::logInfo("Resume playback: " + stand.datei.toStdString() + " at " +
+        const auto stand = lumi::audio::loadResume();
+        if (lumi::audio::resumePlayback(*pPlayer, stand))
+            BasicLogger::logInfo("Resume playback: " + stand.file.toStdString() + " at " +
                                  std::to_string(stand.positionMs / 1000) + " s");
     });
 
@@ -281,11 +281,11 @@ MainWindow::MainWindow(QWidget* parent)
     // `--testing` die Sichttest-Steuerung laden und mit dem Tester verbinden —
     // NACH allem oben, damit keine Aktion vom wiederhergestellten Startzustand
     // ueberdeckt wird (Entscheid Patrik W1: der Start selbst bleibt, wie er ist).
-    if (lumi::sichttest::verlangt(QCoreApplication::arguments()))
+    if (lumi::sichttest::requested(QCoreApplication::arguments()))
         QTimer::singleShot(0, this, [this]() {
             QString grund;
             m_pSichttest =
-                lumi::sichttest::Anbindung::lade(QCoreApplication::applicationVersion(), &grund);
+                lumi::sichttest::Connector::load(QCoreApplication::applicationVersion(), &grund);
             if (m_pSichttest == nullptr)
             {
                 BasicLogger::logWarning("Sichttest: --testing given, but no control: " +
@@ -297,15 +297,15 @@ MainWindow::MainWindow(QWidget* parent)
             {
                 lumi::composer::meldeSichttestAktionen(*m_pSichttest, *widget);
                 // Composer-Naht N20: Panels, Karaoke-Ebene, Playlist und Player
-                lumi::sichttest::meldeAppAktionen(*m_pSichttest, *widget);
+                lumi::sichttest::registerAppActions(*m_pSichttest, *widget);
             }
             // das Panel Loop: laden, Play und Stop, Drum-Editor
             lumi::loop::meldeSichttestAktionen(*m_pSichttest);
             BasicLogger::logInfo("Sichttest: --testing, " +
-                                 std::to_string(m_pSichttest->aktionen().size()) +
+                                 std::to_string(m_pSichttest->actions().size()) +
                                  " actions registered, project root " +
                                  QDir::toNativeSeparators(m_pSichttest->root()).toStdString());
-            (void)m_pSichttest->verbinde();
+            (void)m_pSichttest->connect();
         });
 
     // -------------------------------------------------------------------------
@@ -913,16 +913,16 @@ void MainWindow::setupEventHandlers()
     // den Knoten der Ebene, s. Application: uebernehmeAlteKaraokeMischung).
     // Der Schalter selbst kommt schon in setupUi aus den Einstellungen — vor
     // dem Aufbau der Panels (S110).
-    auto* songtextOnline = new lumi::audio::SongtextOnline(this);
+    auto* songtextOnline = new lumi::audio::LyricsOnline(this);
     auto laufenderSong = std::make_shared<QString>();
-    connect(songtextOnline, &lumi::audio::SongtextOnline::gefunden, this,
+    connect(songtextOnline, &lumi::audio::LyricsOnline::found, this,
             [laufenderSong](const QString& songPfad,
                             const lumi::multieffect::lyrics::Songtext& text, const QString&) {
                 if (songPfad == *laufenderSong) MultiEffectVisualizer::setSongtext(text);
             });
     // S87: Stand des Abrufs fuer die Lyrics-Tabelle im Editor („…downloading…")
-    connect(songtextOnline, &lumi::audio::SongtextOnline::zustand, this,
-            [laufenderSong](const QString& songPfad, lumi::audio::SongtextAbruf stand) {
+    connect(songtextOnline, &lumi::audio::LyricsOnline::state, this,
+            [laufenderSong](const QString& songPfad, lumi::audio::LyricsFetch stand) {
                 if (songPfad == *laufenderSong) MultiEffectVisualizer::setSongtextAbruf(stand);
             });
     pEventBus->subscribe<TrackChangedEvent>(
@@ -940,22 +940,22 @@ void MainWindow::setupEventHandlers()
             MultiEffectVisualizer::notifySongChanged(tags);
             // S86: Songtext suchen (lokale Quellen in fester Reihenfolge) und
             // die Abspielposition auf Anfang — der Lyrics-Knoten laeuft an ihr
-            const auto lokal = lumi::audio::findeSongtext(e.track);
+            const auto lokal = lumi::audio::findLyrics(e.track);
             MultiEffectVisualizer::setSongtext(lokal);
             // S88: der Versatz, der nur fuer diesen Titel gilt (offsets.json)
             MultiEffectVisualizer::setSongtextTitelVersatz(
-                lumi::audio::songtextTitelVersatzMs(e.track));
+                lumi::audio::lyricsTitleOffsetMs(e.track));
             MultiEffectVisualizer::notifyPlayPosition(0);
             *laufenderSong = e.track.filePath;
-            lumi::audio::setzeLaufendenTitel(e.track);  // S87: fuer „Alternatives…"
+            lumi::audio::setRunningTitle(e.track);  // S87: fuer „Alternatives…"
             // neuer Titel: der Stand des vorigen Abrufs gilt nicht mehr
-            MultiEffectVisualizer::setSongtextAbruf(lumi::audio::SongtextAbruf::Ruhe);
+            MultiEffectVisualizer::setSongtextAbruf(lumi::audio::LyricsFetch::Ruhe);
             // nichts Lokales: online fragen — die Suche prueft die Einstellung
             // selbst und bricht eine noch laufende Anfrage ab
             if (lokal.leer())
-                songtextOnline->suche(e.track);
+                songtextOnline->search(e.track);
             else
-                songtextOnline->suche(TrackInfo{});  // nur abbrechen
+                songtextOnline->search(TrackInfo{});  // nur abbrechen
         });
     pEventBus->subscribe<PlaybackPositionEvent>([](const PlaybackPositionEvent& e) {
         MultiEffectVisualizer::notifyPlayPosition(e.positionMs);

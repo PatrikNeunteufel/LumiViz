@@ -480,7 +480,7 @@ TEST_CASE("Beleg G4: Wellenform und Spektrum des Mixers zeigen das Signal hinter
     REQUIRE(engine.setVolume(a, 4.0f));
     CHECK(engine.getVolume(a) == doctest::Approx(4.0f));  // bis S126 bei 1 geklemmt
     REQUIRE(engine.setVolume(a, 100.0f));
-    CHECK(engine.getVolume(a) == doctest::Approx(kHoechsteLautstaerke));
+    CHECK(engine.getVolume(a) == doctest::Approx(kMaxVolume));
     REQUIRE(engine.setVolume(a, 4.0f));
     QThread::msleep(400);
     const float gainUndDsp = welleSpitze();

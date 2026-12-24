@@ -138,7 +138,7 @@ struct Application::Impl
     std::unique_ptr<MainWindow> pMainWindow;
     QTimer* pFrameTimer{nullptr};  // Owned by QApplication (parent-child)
     /// S101: Sperre und Kanal der einen laufenden App; leer mit `--new-instance`
-    std::unique_ptr<lumi::core::EinzelInstanz> pInstanz;
+    std::unique_ptr<lumi::core::SingleInstance> pInstanz;
     bool handedOver{false};  ///< S101: dieser Start hat an die laufende App abgegeben
 
     // -------------------------------------------------------------------------
@@ -356,21 +356,21 @@ bool Application::init(int argc, char* argv[])
     // `--new-instance` startet bewusst eine weitere App.
     {
         const QStringList argumente = QCoreApplication::arguments();
-        if (lumi::core::EinzelInstanz::neueInstanzVerlangt(argumente))
+        if (lumi::core::SingleInstance::newInstanceRequested(argumente))
         {
             BasicLogger::logInfo("Single instance: --new-instance given, starting a further app");
         }
         else
         {
             const QString name =
-                lumi::core::EinzelInstanz::nameFuer(QCoreApplication::applicationFilePath());
+                lumi::core::SingleInstance::nameFor(QCoreApplication::applicationFilePath());
             // Composer-Naht N20 (docs/ui/Composer_Konzept.md §12.2; Entscheid
             // Patrik LV-5: a): mit `--testing` gibt dieser Start nichts an eine
             // laufende App ab — sie haette die Sichttest-Steuerung nicht
             // geladen. Er sagt es und endet mit Rueckgabe 1.
-            if (lumi::sichttest::verlangt(argumente))
+            if (lumi::sichttest::requested(argumente))
             {
-                QLockFile probe(lumi::core::EinzelInstanz::sperrDatei(name));
+                QLockFile probe(lumi::core::SingleInstance::lockFile(name));
                 probe.setStaleLockTime(0);  // verwaist = der Prozess lebt nicht mehr
                 if (!probe.tryLock(0))
                 {
@@ -383,22 +383,22 @@ bool Application::init(int argc, char* argv[])
                 }
                 probe.unlock();
             }
-            m_impl->pInstanz = std::make_unique<lumi::core::EinzelInstanz>();
+            m_impl->pInstanz = std::make_unique<lumi::core::SingleInstance>();
             const QString datei = lumi::ui::startdatei::ausArgumenten(argumente);
-            switch (m_impl->pInstanz->starte(name, datei))
+            switch (m_impl->pInstanz->start(name, datei))
             {
-                case lumi::core::EinzelInstanz::Rolle::Uebergeben:
+                case lumi::core::SingleInstance::Role::HandedOver:
                     BasicLogger::logInfo("Single instance: LumiViz is already running — handed over" +
                                          (datei.isEmpty() ? std::string(" (no file)")
                                                           : ": " + datei.toStdString()));
                     m_impl->pInstanz.reset();
                     m_impl->handedOver = true;
                     return false;
-                case lumi::core::EinzelInstanz::Rolle::Allein:
+                case lumi::core::SingleInstance::Role::Alone:
                     BasicLogger::logWarning("Single instance: another LumiViz holds the lock but did "
                                             "not answer — starting on its own");
                     break;
-                case lumi::core::EinzelInstanz::Rolle::Erste:
+                case lumi::core::SingleInstance::Role::First:
                     break;
             }
         }
@@ -451,7 +451,7 @@ bool Application::init(int argc, char* argv[])
 
     // S101: gibt ein weiterer Start seine Datei ab, oeffnet sie das Hauptfenster
     if (m_impl->pInstanz != nullptr)
-        QObject::connect(m_impl->pInstanz.get(), &lumi::core::EinzelInstanz::dateiUebergeben,
+        QObject::connect(m_impl->pInstanz.get(), &lumi::core::SingleInstance::fileHandedOver,
                          m_impl->pMainWindow.get(), &MainWindow::oeffneUebergebeneDatei);
 
     // -------------------------------------------------------------------------
@@ -581,8 +581,8 @@ void Application::shutdown()
     // wurde (Lebenszyklus-Vertrag 6.1, docs/core-services/Bootstrap_Integration.md).
     BasicLogger::logDebug("Stopping video feeds...");
     auto& videoFeeds = lumi::services::LiveVideoFeed::instance();
-    videoFeeds.herunterfahren();
-    lumi::services::VideoFrameCache::instance().herunterfahren();
+    videoFeeds.shutDown();
+    lumi::services::VideoFrameCache::instance().shutDown();
 
     // KEIN _Exit-NOTAUSGANG MEHR (Befund S71): `std::_Exit(0)` hat den
     // Prozess NICHT beendet — am Pruefstand reproduziert. ExitProcess muss

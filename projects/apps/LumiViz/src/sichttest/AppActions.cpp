@@ -29,200 +29,200 @@
 namespace lumi::sichttest
 {
 
-namespace appaktion
+namespace appaction
 {
 
-Ergebnis panelZeigen(const QJsonObject& argumente)
+Result showPanel(const QJsonObject& arguments)
 {
-    const QString name = argument(argumente, QStringLiteral("name"));
-    if (name.isEmpty()) return ungueltig(QStringLiteral("Expected: panel_zeigen name=<id or title>"));
+    const QString name = argument(arguments, QStringLiteral("name"));
+    if (name.isEmpty()) return invalid(QStringLiteral("Expected: panel_zeigen name=<id or title>"));
 
-    PanelBase* gefunden = nullptr;
-    QStringList kennungen;
-    const QWidgetList alle = QApplication::topLevelWidgets();
-    for (QWidget* oben : alle)
+    PanelBase* found = nullptr;
+    QStringList ids;
+    const QWidgetList all = QApplication::topLevelWidgets();
+    for (QWidget* top : all)
     {
-        QList<PanelBase*> panels = oben->findChildren<PanelBase*>();
-        if (auto* selbst = qobject_cast<PanelBase*>(oben)) panels.prepend(selbst);
+        QList<PanelBase*> panels = top->findChildren<PanelBase*>();
+        if (auto* self = qobject_cast<PanelBase*>(top)) panels.prepend(self);
         for (PanelBase* panel : panels)
         {
-            kennungen << panel->panelId();
-            if (gefunden == nullptr && (panel->panelId().compare(name, Qt::CaseInsensitive) == 0 ||
+            ids << panel->panelId();
+            if (found == nullptr && (panel->panelId().compare(name, Qt::CaseInsensitive) == 0 ||
                                         panel->panelTitle().compare(name, Qt::CaseInsensitive) == 0))
-                gefunden = panel;
+                found = panel;
         }
     }
-    if (gefunden == nullptr)
+    if (found == nullptr)
     {
-        kennungen.removeDuplicates();
-        kennungen.sort();
-        return fehler(QStringLiteral("No panel named '%1'. Known: %2")
-                          .arg(name, kennungen.join(QStringLiteral(", "))));
+        ids.removeDuplicates();
+        ids.sort();
+        return errorText(QStringLiteral("No panel named '%1'. Known: %2")
+                          .arg(name, ids.join(QStringLiteral(", "))));
     }
     // das Dock, in dem das Panel sitzt (auch unter einer Rollflaeche)
     ads::CDockWidget* dock = nullptr;
-    for (QWidget* w = gefunden; w != nullptr && dock == nullptr; w = w->parentWidget())
+    for (QWidget* w = found; w != nullptr && dock == nullptr; w = w->parentWidget())
         dock = qobject_cast<ads::CDockWidget*>(w);
     if (dock == nullptr)
-        return fehler(QStringLiteral("The panel '%1' is not docked.").arg(gefunden->panelId()));
+        return errorText(QStringLiteral("The panel '%1' is not docked.").arg(found->panelId()));
     dock->toggleView(true);
     dock->raise();
     return ok();
 }
 
-Ergebnis presetLaden(VisualizerWidget& fenster, const QString& root, const QJsonObject& argumente)
+Result loadPreset(VisualizerWidget& mainWindow, const QString& root, const QJsonObject& arguments)
 {
-    const QString angabe = argument(argumente, QStringLiteral("datei"));
-    if (angabe.isEmpty()) return ungueltig(QStringLiteral("Argument datei=<path> is missing."));
-    const QString datei = loeseAuf(angabe, root);
-    if (datei.isEmpty())
-        return ungueltig(QStringLiteral("File not found: %1 (relative paths start at %2)")
-                             .arg(QDir::toNativeSeparators(angabe), QDir::toNativeSeparators(root)));
-    auto* bus = fenster.dienste().tryResolve<IEventBus>();
-    if (bus == nullptr) return fehler(QStringLiteral("There is no event bus."));
+    const QString spec = argument(arguments, QStringLiteral("datei"));
+    if (spec.isEmpty()) return invalid(QStringLiteral("Argument datei=<path> is missing."));
+    const QString file = resolve(spec, root);
+    if (file.isEmpty())
+        return invalid(QStringLiteral("File not found: %1 (relative paths start at %2)")
+                             .arg(QDir::toNativeSeparators(spec), QDir::toNativeSeparators(root)));
+    auto* bus = mainWindow.dienste().tryResolve<IEventBus>();
+    if (bus == nullptr) return errorText(QStringLiteral("There is no event bus."));
 
     // Jede Endung ueber ihren Ladeweg; die Frage nach der ungespeicherten
     // Kette hat der Tester schon gestellt (`confirmed`).
-    const QString endung = QFileInfo(datei).suffix().toLower();
-    const std::string pfad = datei.toStdString();
-    if (endung == QLatin1String("avs"))
-        bus->publish(ImportAvsPresetEvent{pfad, true});
-    else if (endung == QLatin1String("milk"))
-        bus->publish(ImportMilkPresetEvent{pfad, true});
-    else if (endung == QLatin1String("lvfx") || endung == QLatin1String("lvfx2"))
-        bus->publish(LoadEffectChainEvent{pfad, true});
+    const QString extension = QFileInfo(file).suffix().toLower();
+    const std::string filePath = file.toStdString();
+    if (extension == QLatin1String("avs"))
+        bus->publish(ImportAvsPresetEvent{filePath, true});
+    else if (extension == QLatin1String("milk"))
+        bus->publish(ImportMilkPresetEvent{filePath, true});
+    else if (extension == QLatin1String("lvfx") || extension == QLatin1String("lvfx2"))
+        bus->publish(LoadEffectChainEvent{filePath, true});
     else
-        return ungueltig(QStringLiteral("Not a preset (.avs, .milk, .lvfx, .lvfx2): %1")
-                             .arg(QDir::toNativeSeparators(datei)));
+        return invalid(QStringLiteral("Not a preset (.avs, .milk, .lvfx, .lvfx2): %1")
+                             .arg(QDir::toNativeSeparators(file)));
     return ok();
 }
 
-Ergebnis karaoke(VisualizerWidget& fenster, const QJsonObject& argumente)
+Result karaoke(VisualizerWidget& mainWindow, const QJsonObject& arguments)
 {
-    const std::optional<bool> an = anOderAus(argumente);
-    if (!an.has_value()) return ungueltig(QStringLiteral("Expected: karaoke an|aus"));
-    KaraokePanel::setzeKaraokeAn(fenster.dienste().tryResolve<IEventBus>(), *an);
+    const std::optional<bool> an = onOrOff(arguments);
+    if (!an.has_value()) return invalid(QStringLiteral("Expected: karaoke an|aus"));
+    KaraokePanel::setzeKaraokeAn(mainWindow.dienste().tryResolve<IEventBus>(), *an);
     return ok();
 }
 
-Ergebnis karaokeLaden(VisualizerWidget& fenster, const QString& root, const QJsonObject& argumente)
+Result loadKaraoke(VisualizerWidget& mainWindow, const QString& root, const QJsonObject& arguments)
 {
-    const QString angabe = argument(argumente, QStringLiteral("datei"));
-    if (angabe.isEmpty()) return ungueltig(QStringLiteral("Argument datei=<path> is missing."));
-    const QString datei = loeseAuf(angabe, root);
-    if (datei.isEmpty())
-        return ungueltig(QStringLiteral("File not found: %1 (relative paths start at %2)")
-                             .arg(QDir::toNativeSeparators(angabe), QDir::toNativeSeparators(root)));
-    auto* host = dynamic_cast<MultiEffectVisualizer*>(fenster.visualizer());
+    const QString spec = argument(arguments, QStringLiteral("datei"));
+    if (spec.isEmpty()) return invalid(QStringLiteral("Argument datei=<path> is missing."));
+    const QString file = resolve(spec, root);
+    if (file.isEmpty())
+        return invalid(QStringLiteral("File not found: %1 (relative paths start at %2)")
+                             .arg(QDir::toNativeSeparators(spec), QDir::toNativeSeparators(root)));
+    auto* host = dynamic_cast<MultiEffectVisualizer*>(mainWindow.visualizer());
     if (host == nullptr)
-        return fehler(QStringLiteral("The karaoke layer works with the \"Multi Effect\" visualizer."));
-    const KaraokePanel::Ziel ziel{host, &fenster.renderMutex(), fenster.dienste().tryResolve<IEventBus>(),
-                                  fenster.window()};
-    QStringList bericht;
-    if (!KaraokePanel::ladeUndZeigeKaraokeDatei(ziel, datei, &bericht))
-        return fehler(QStringLiteral("Could not load %1: %2")
-                          .arg(QDir::toNativeSeparators(datei), bericht.join(QStringLiteral(" | "))));
-    return ok(bericht.isEmpty()
+        return errorText(QStringLiteral("The karaoke layer works with the \"Multi Effect\" visualizer."));
+    const KaraokePanel::Ziel target{host, &mainWindow.renderMutex(), mainWindow.dienste().tryResolve<IEventBus>(),
+                                  mainWindow.window()};
+    QStringList report;
+    if (!KaraokePanel::ladeUndZeigeKaraokeDatei(target, file, &report))
+        return errorText(QStringLiteral("Could not load %1: %2")
+                          .arg(QDir::toNativeSeparators(file), report.join(QStringLiteral(" | "))));
+    return ok(report.isEmpty()
                   ? QString()
-                  : QStringLiteral("Loaded with remarks: %1").arg(bericht.join(QStringLiteral(" | "))));
+                  : QStringLiteral("Loaded with remarks: %1").arg(report.join(QStringLiteral(" | "))));
 }
 
-Ergebnis titelLaden(VisualizerWidget& fenster, const QString& root, const QJsonObject& argumente)
+Result loadTitle(VisualizerWidget& mainWindow, const QString& root, const QJsonObject& arguments)
 {
-    const QString angabe = argument(argumente, QStringLiteral("datei"));
-    if (angabe.isEmpty()) return ungueltig(QStringLiteral("Argument datei=<path> is missing."));
-    const QString datei = loeseAuf(angabe, root);
-    if (datei.isEmpty())
-        return ungueltig(QStringLiteral("File not found: %1 (relative paths start at %2)")
-                             .arg(QDir::toNativeSeparators(angabe), QDir::toNativeSeparators(root)));
-    auto* playlist = fenster.dienste().tryResolve<IPlaylist>();
-    if (playlist == nullptr) return fehler(QStringLiteral("There is no playlist."));
-    int platz = playlist->indexOf(datei);
-    if (platz < 0) platz = playlist->addTrack(datei);
-    if (platz < 0)
-        return fehler(QStringLiteral("The playlist did not take %1.").arg(QDir::toNativeSeparators(datei)));
+    const QString spec = argument(arguments, QStringLiteral("datei"));
+    if (spec.isEmpty()) return invalid(QStringLiteral("Argument datei=<path> is missing."));
+    const QString file = resolve(spec, root);
+    if (file.isEmpty())
+        return invalid(QStringLiteral("File not found: %1 (relative paths start at %2)")
+                             .arg(QDir::toNativeSeparators(spec), QDir::toNativeSeparators(root)));
+    auto* playlist = mainWindow.dienste().tryResolve<IPlaylist>();
+    if (playlist == nullptr) return errorText(QStringLiteral("There is no playlist."));
+    int slot = playlist->indexOf(file);
+    if (slot < 0) slot = playlist->addTrack(file);
+    if (slot < 0)
+        return errorText(QStringLiteral("The playlist did not take %1.").arg(QDir::toNativeSeparators(file)));
 
-    const QString spielen = argumente.value(QStringLiteral("spielen")).toString().trimmed().toLower();
-    if (spielen == QLatin1String("ja"))
+    const QString play = arguments.value(QStringLiteral("spielen")).toString().trimmed().toLower();
+    if (play == QLatin1String("ja"))
     {
-        auto* spieler = fenster.dienste().tryResolve<IAudioPlayer>();
-        if (spieler == nullptr) return fehler(QStringLiteral("There is no player."));
-        if (!spieler->playIndex(platz))
-            return fehler(QStringLiteral("The player could not start %1.")
-                              .arg(QDir::toNativeSeparators(datei)));
+        auto* audioPlayer = mainWindow.dienste().tryResolve<IAudioPlayer>();
+        if (audioPlayer == nullptr) return errorText(QStringLiteral("There is no player."));
+        if (!audioPlayer->playIndex(slot))
+            return errorText(QStringLiteral("The player could not start %1.")
+                              .arg(QDir::toNativeSeparators(file)));
     }
-    else if (!spielen.isEmpty() && spielen != QLatin1String("nein"))
+    else if (!play.isEmpty() && play != QLatin1String("nein"))
     {
-        return ungueltig(QStringLiteral("Expected: spielen=ja|nein"));
+        return invalid(QStringLiteral("Expected: spielen=ja|nein"));
     }
     return ok();
 }
 
-Ergebnis player(VisualizerWidget& fenster, const QJsonObject& argumente)
+Result player(VisualizerWidget& mainWindow, const QJsonObject& arguments)
 {
-    const QString was = argument(argumente, QStringLiteral("wert")).toLower();
-    auto* spieler = fenster.dienste().tryResolve<IAudioPlayer>();
-    if (spieler == nullptr) return fehler(QStringLiteral("There is no player."));
+    const QString was = argument(arguments, QStringLiteral("wert")).toLower();
+    auto* audioPlayer = mainWindow.dienste().tryResolve<IAudioPlayer>();
+    if (audioPlayer == nullptr) return errorText(QStringLiteral("There is no player."));
     if (was == QLatin1String("start"))
     {
-        if (!spieler->hasTrack()) return fehler(QStringLiteral("The player has no track."));
-        spieler->play();
+        if (!audioPlayer->hasTrack()) return errorText(QStringLiteral("The player has no track."));
+        audioPlayer->play();
         return ok();
     }
     if (was == QLatin1String("pause"))
     {
-        spieler->pause();
+        audioPlayer->pause();
         return ok();
     }
     if (was == QLatin1String("stopp") || was == QLatin1String("stop"))
     {
-        spieler->stop();
+        audioPlayer->stop();
         return ok();
     }
-    return ungueltig(QStringLiteral("Expected: player start|pause|stopp"));
+    return invalid(QStringLiteral("Expected: player start|pause|stopp"));
 }
 
 }  // namespace appaktion
 
-void meldeAppAktionen(Anbindung& anbindung, VisualizerWidget& fenster)
+void registerAppActions(Connector& connector, VisualizerWidget& mainWindow)
 {
-    const QPointer<VisualizerWidget> ziel(&fenster);
-    const QString root = anbindung.root();
-    const auto ohneFenster = [] { return fehler(QStringLiteral("The visualizer window is gone.")); };
+    const QPointer<VisualizerWidget> target(&mainWindow);
+    const QString root = connector.root();
+    const auto withoutWindow = [] { return errorText(QStringLiteral("The visualizer window is gone.")); };
 
-    anbindung.aktion(QStringLiteral("panel_zeigen"), QStringLiteral("Opens a panel and brings it to the front"),
+    connector.action(QStringLiteral("panel_zeigen"), QStringLiteral("Opens a panel and brings it to the front"),
                      QStringLiteral("name=<id or title>"),
-                     [](const QJsonObject& argumente) { return appaktion::panelZeigen(argumente); });
-    anbindung.aktion(
+                     [](const QJsonObject& arguments) { return appaction::showPanel(arguments); });
+    connector.action(
         QStringLiteral("preset_laden"),
         QStringLiteral("Loads a preset (.avs, .milk, .lvfx, .lvfx2) into the effect chain, without asking about unsaved changes"),
         QStringLiteral("datei=<path>"),
-        [ziel, root, ohneFenster](const QJsonObject& argumente) -> Ergebnis {
-            return ziel != nullptr ? appaktion::presetLaden(*ziel, root, argumente) : ohneFenster();
+        [target, root, withoutWindow](const QJsonObject& arguments) -> Result {
+            return target != nullptr ? appaction::loadPreset(*target, root, arguments) : withoutWindow();
         },
-        FragtNach);
-    anbindung.aktion(QStringLiteral("karaoke"), QStringLiteral("Switch Karaoke on"), QStringLiteral("an|aus"),
-                     [ziel, ohneFenster](const QJsonObject& argumente) -> Ergebnis {
-                         return ziel != nullptr ? appaktion::karaoke(*ziel, argumente) : ohneFenster();
+        AsksFirst);
+    connector.action(QStringLiteral("karaoke"), QStringLiteral("Switch Karaoke on"), QStringLiteral("an|aus"),
+                     [target, withoutWindow](const QJsonObject& arguments) -> Result {
+                         return target != nullptr ? appaction::karaoke(*target, arguments) : withoutWindow();
                      });
-    anbindung.aktion(
+    connector.action(
         QStringLiteral("karaoke_laden"),
         QStringLiteral("Loads a karaoke preset (.lvkar) into the karaoke layer and switches it on, without any dialog"),
         QStringLiteral("datei=<path>"),
-        [ziel, root, ohneFenster](const QJsonObject& argumente) -> Ergebnis {
-            return ziel != nullptr ? appaktion::karaokeLaden(*ziel, root, argumente) : ohneFenster();
+        [target, root, withoutWindow](const QJsonObject& arguments) -> Result {
+            return target != nullptr ? appaction::loadKaraoke(*target, root, arguments) : withoutWindow();
         },
-        FragtNach);
-    anbindung.aktion(QStringLiteral("titel_laden"), QStringLiteral("Puts a track into the playlist, optionally plays it"),
+        AsksFirst);
+    connector.action(QStringLiteral("titel_laden"), QStringLiteral("Puts a track into the playlist, optionally plays it"),
                      QStringLiteral("datei=<path> [spielen=ja]"),
-                     [ziel, root, ohneFenster](const QJsonObject& argumente) -> Ergebnis {
-                         return ziel != nullptr ? appaktion::titelLaden(*ziel, root, argumente)
-                                                : ohneFenster();
+                     [target, root, withoutWindow](const QJsonObject& arguments) -> Result {
+                         return target != nullptr ? appaction::loadTitle(*target, root, arguments)
+                                                : withoutWindow();
                      });
-    anbindung.aktion(QStringLiteral("player"), QStringLiteral("Transport of the player"),
+    connector.action(QStringLiteral("player"), QStringLiteral("Transport of the player"),
                      QStringLiteral("start|pause|stopp"),
-                     [ziel, ohneFenster](const QJsonObject& argumente) -> Ergebnis {
-                         return ziel != nullptr ? appaktion::player(*ziel, argumente) : ohneFenster();
+                     [target, withoutWindow](const QJsonObject& arguments) -> Result {
+                         return target != nullptr ? appaction::player(*target, arguments) : withoutWindow();
                      });
 }
 

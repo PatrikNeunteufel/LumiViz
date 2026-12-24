@@ -46,7 +46,7 @@ namespace lumi::milkdrop {
             if (!walk.cdUp()) break;
         }
     }
-    for (const QString& base : lumi::core::suchordner::liste())
+    for (const QString& base : lumi::core::searchfolders::list())
         dirs << base + QStringLiteral("/textures") << base + QStringLiteral("/sprites") << base;
     return dirs;
 }
@@ -109,7 +109,7 @@ namespace lumi::milkdrop {
         }
     }
     // danach die Suchordner aus den Einstellungen (S116)
-    for (const QString& base : lumi::core::suchordner::liste())
+    for (const QString& base : lumi::core::searchfolders::list())
         if (const QString treffer = in(base); !treffer.isEmpty()) return treffer;
     return {};
 }

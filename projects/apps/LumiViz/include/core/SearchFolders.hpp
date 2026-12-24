@@ -25,63 +25,63 @@
 #include <QString>
 #include <QStringList>
 
-namespace lumi::core::suchordner
+namespace lumi::core::searchfolders
 {
 
-inline constexpr const char* kSchluessel = "import/searchDirs";
+inline constexpr const char* kKey = "import/searchDirs";
 /// Der einzelne Ordner bis S116.
-inline constexpr const char* kSchluesselAlt = "import/imageSearchDir";
+inline constexpr const char* kOldKey = "import/imageSearchDir";
 
 /// Ohne Leeres und ohne Doppelte (ohne Gross/Klein, wie Windows), Trennzeichen einheitlich.
-[[nodiscard]] inline QStringList bereinigt(const QStringList& ordner)
+[[nodiscard]] inline QStringList cleaned(const QStringList& folder)
 {
-    QStringList sauber;
-    for (const QString& roh : ordner)
+    QStringList clean;
+    for (const QString& raw : folder)
     {
-        const QString einer = QDir::cleanPath(QDir::fromNativeSeparators(roh.trimmed()));
-        if (roh.trimmed().isEmpty() || sauber.contains(einer, Qt::CaseInsensitive)) continue;
-        sauber << einer;
+        const QString single = QDir::cleanPath(QDir::fromNativeSeparators(raw.trimmed()));
+        if (raw.trimmed().isEmpty() || clean.contains(single, Qt::CaseInsensitive)) continue;
+        clean << single;
     }
-    return sauber;
+    return clean;
 }
 
 /// Die Suchordner in ihrer Reihenfolge. Ordner, die es gerade nicht gibt
 /// (ein Laufwerk ist nicht angeschlossen), stehen mit darin.
-[[nodiscard]] inline QStringList liste()
+[[nodiscard]] inline QStringList list()
 {
-    const QSettings einstellungen;
-    if (einstellungen.contains(QLatin1String(kSchluessel)))
-        return bereinigt(einstellungen.value(QLatin1String(kSchluessel)).toStringList());
+    const QSettings settings;
+    if (settings.contains(QLatin1String(kKey)))
+        return cleaned(settings.value(QLatin1String(kKey)).toStringList());
     // noch nie geschrieben: der einzelne Ordner von frueher
-    return bereinigt({einstellungen.value(QLatin1String(kSchluesselAlt)).toString()});
+    return cleaned({settings.value(QLatin1String(kOldKey)).toString()});
 }
 
 /// Die Liste setzen (auch eine leere: dann gilt der alte Ordner nicht mehr).
-inline void setzeListe(const QStringList& ordner)
+inline void setList(const QStringList& folder)
 {
-    QSettings einstellungen;
-    einstellungen.setValue(QLatin1String(kSchluessel), bereinigt(ordner));
-    einstellungen.remove(QLatin1String(kSchluesselAlt));
+    QSettings settings;
+    settings.setValue(QLatin1String(kKey), cleaned(folder));
+    settings.remove(QLatin1String(kOldKey));
 }
 
 /// Eine Datei in den Suchordnern finden: `name` wie genannt (auch mit
 /// Unterordner) oder nur ihr Dateiname, je Ordner direkt darin. Leer = in
 /// keinem.
-[[nodiscard]] inline QString findeDatei(const QString& name, const QStringList& ordner)
+[[nodiscard]] inline QString findFile(const QString& name, const QStringList& folder)
 {
     if (name.isEmpty()) return {};
-    const QString nurName = QFileInfo(name).fileName();
-    for (const QString& einer : ordner)
+    const QString nameOnly = QFileInfo(name).fileName();
+    for (const QString& single : folder)
     {
-        const QDir dir(einer);
-        for (const QString& kandidat : {dir.filePath(name), dir.filePath(nurName)})
-            if (QFileInfo(kandidat).isFile()) return kandidat;
+        const QDir dir(single);
+        for (const QString& candidate : {dir.filePath(name), dir.filePath(nameOnly)})
+            if (QFileInfo(candidate).isFile()) return candidate;
     }
     return {};
 }
-[[nodiscard]] inline QString findeDatei(const QString& name)
+[[nodiscard]] inline QString findFile(const QString& name)
 {
-    return findeDatei(name, liste());
+    return findFile(name, list());
 }
 
 }  // namespace lumi::core::suchordner

@@ -3089,7 +3089,7 @@ void MilkdropVisualizer::onRender(float deltaTime)
     static const bool kRandLog = qEnvironmentVariableIsSet("LUMIVIZ_MILKDROP_EEL_RAND_LOG");
     if (kRandLog && m_context != nullptr && m_context->milkdropRand())
     {
-        const std::uint64_t stand = m_context->milkRandZuege();
+        const std::uint64_t stand = m_context->milkRandDraws();
         if (m_frame < 5)
             std::printf("[LumiViz] EEL-rand: Frame %d zog %llu (Stand %llu)\n",
                         static_cast<int>(m_frame),

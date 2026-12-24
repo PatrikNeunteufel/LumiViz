@@ -30,49 +30,49 @@ namespace lumi::shape
 {
 
 /// Eine Kontur der Zeichnung, zum Zeichnen aufbereitet.
-struct ZeichenKontur
+struct DrawContour
 {
-    int kennung = 0;
-    bool gewaehlt = true;
-    float rot = 1.0f;  ///< die Farbe der Kontur, 0 … 1
-    float gruen = 1.0f;
-    float blau = 1.0f;
+    int id = 0;
+    bool selected = true;
+    float red = 1.0f;  ///< die Farbe der Kontur, 0 … 1
+    float green = 1.0f;
+    float blue = 1.0f;
     /// Abgetastet (`kAbtastPunkte`), y nach oben, mit allen Konturen der
     /// Zeichnung gemeinsam in −1 … 1 gelegt.
-    std::vector<Punkt> punkte;
+    std::vector<Point> points;
 
     // --- gemerkt, entsteht beim ersten Zeichnen -----------------------------
-    bool hatReihe = false;
-    Reihe reihe;
-    double umrissHarmonische = -1.0;
-    std::vector<Punkt> umriss;
+    bool hasSeries = false;
+    Series series;
+    double outlineHarmonics = -1.0;
+    std::vector<Point> outline;
 };
 
 /// Eine Zeichnung, zum Zeichnen aufbereitet.
-struct Zeichenform
+struct DrawShape
 {
-    std::vector<ZeichenKontur> konturen;  ///< in der Reihenfolge der Liste
+    std::vector<DrawContour> contours;  ///< in der Reihenfolge der Liste
 
-    [[nodiscard]] bool leer() const { return konturen.empty(); }
+    [[nodiscard]] bool empty() const { return contours.empty(); }
 };
 
 /// Die Zeichnung aufbereiten: jede Kontur abtasten, alle gemeinsam einpassen.
 /// Konturen ohne Pfad fallen weg.
-[[nodiscard]] Zeichenform zeichenform(const Zeichnung& zeichnung);
+[[nodiscard]] DrawShape drawShape(const Drawing& drawing);
 
 /// Die Plaetze der Konturen, die `contour` meint: 0 = jede mit Haken, sonst die
 /// eine mit dieser Kennung (auch ohne Haken). Leer = keine.
-[[nodiscard]] std::vector<std::size_t> gemeinteKonturen(const Zeichenform& form, int contour);
+[[nodiscard]] std::vector<std::size_t> addressedContours(const DrawShape& form, int contour);
 
 /// Der Umriss der Kontur mit `harmonische` Teiltoenen als geschlossener Zug aus
 /// `punkte` Punkten, an ihrer Stelle in der Zeichnung. Gemerkt, bis sich einer
 /// der beiden Werte aendert.
-const std::vector<Punkt>& umrissVon(ZeichenKontur& kontur, double harmonische, int punkte);
+const std::vector<Point>& outlineOf(DrawContour& contour, double harmonics, int points);
 
 /// Ein Kreis der Epizykel-Zeichnung.
-struct Kreis
+struct Circle
 {
-    Punkt mitte;
+    Point center;
     double radius = 0.0;
 };
 
@@ -81,11 +81,11 @@ struct Kreis
 /// weitere auf dem Rand des vorigen; die Reihenfolge ist +1, −1, +2, −2, ….
 /// `arme` ist der Zug von der Mitte ueber alle Kreise zur Spitze — sein letzter
 /// Punkt ist der Punkt des Umrisses an dieser Stelle.
-struct Zeigerbild
+struct PhasorImage
 {
-    std::vector<Kreis> kreise;
-    std::vector<Punkt> arme;
+    std::vector<Circle> circles;
+    std::vector<Point> arms;
 };
-[[nodiscard]] Zeigerbild zeigerbild(ZeichenKontur& kontur, double umlauf, double harmonische);
+[[nodiscard]] PhasorImage phasorImage(DrawContour& contour, double roundTrip, double harmonics);
 
 }  // namespace lumi::shape

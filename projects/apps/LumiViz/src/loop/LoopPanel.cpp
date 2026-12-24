@@ -162,7 +162,7 @@ LoopPanel::LoopPanel(ServiceContainer& services, QWidget* parent)
             zaehleInstrumentFassung();
             vergissSampleDaten();
             tonspeicher().leere();  // wie die Samples: ein Archiv kann Dateien mit altem Stand ersetzen
-            lumi::shape::zaehleZeichnungFassung();
+            lumi::shape::incrementDrawingVersion();
             if (m_editor) m_editor->liesEigeneNeu();
             if (m_instrumentEditor) m_instrumentEditor->liesEigeneNeu();
             if (m_vorhoeren == 0) m_spieler.setzeLoop(spielFassung());
@@ -448,7 +448,7 @@ void LoopPanel::setupUI()
     connect(m_speichernUnter, &QPushButton::clicked, this, [this] { (void)speichereMitDialog(true); });
     // Publish (Publish_Konzept.md P2 a): die gespeicherte Datei; ungespeichert bietet es Speichern an
     connect(m_publish, &QPushButton::clicked, this, [this] {
-        lumi::ui::veroeffentlicheAusFenster(this, lumi::paket::Art::Loop, m_datei, m_datei.isEmpty() || ungespeichert(),
+        lumi::ui::veroeffentlicheAusFenster(this, lumi::package::Art::Loop, m_datei, m_datei.isEmpty() || ungespeichert(),
                                             [this] { return speichereMitDialog(m_datei.isEmpty()) ? m_datei : QString(); },
                                             lumi::ui::freezeTonVon(services().tryResolve<IAudioEngine>()));
     });

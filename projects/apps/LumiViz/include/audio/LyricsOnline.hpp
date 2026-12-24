@@ -63,15 +63,15 @@ namespace lumi::audio
 {
 
 /// Wohin ein Online-Fund gespeichert wird (Entscheid 4a). Werte = QSettings.
-enum class SongtextAblage
+enum class LyricsStore
 {
-    Benutzerordner = 0,  ///< `songtextOrdner()/<Interpret> - <Titel>` (Vorgabe)
-    NebenDemSong = 1     ///< `<Song>` mit `.lrc`/`.txt`
+    UserFolder = 0,  ///< `songtextOrdner()/<Interpret> - <Titel>` (Vorgabe)
+    BesideSong = 1     ///< `<Song>` mit `.lrc`/`.txt`
 };
 
 /// Einstellungen (QSettings): Opt-in und Ablage.
-[[nodiscard]] bool songtextOnlineErlaubt();
-[[nodiscard]] SongtextAblage songtextAblage();
+[[nodiscard]] bool lyricsOnlineAllowed();
+[[nodiscard]] LyricsStore lyricsStore();
 
 /// Anfrage-URL fuer `track`; leer, wenn Titel oder Interpret fehlen (beide
 /// sind Pflicht) — dann wird gar nicht gefragt.
@@ -79,15 +79,15 @@ enum class SongtextAblage
 
 /// Antwort von `/api/get` lesen: synchron vor unsynchron. Leer bei
 /// instrumental, fehlenden Feldern oder kaputtem JSON.
-[[nodiscard]] lumi::multieffect::lyrics::Songtext songtextAusLrclib(const QByteArray& json);
+[[nodiscard]] lumi::multieffect::lyrics::Songtext lyricsFromLrclib(const QByteArray& json);
 
 /**
  * Zielpfad eines Funds (ohne ihn zu schreiben): synchron `.lrc`, unsynchron
  * `.txt`. Neben dem Song nur, wenn der Ordner beschreibbar ist — sonst der
  * Benutzerordner (`ausgewichen` meldet das). Leer, wenn kein Name zu bilden ist.
  */
-[[nodiscard]] QString songtextZiel(const TrackInfo& track, bool synchron, SongtextAblage ablage,
-                                   const QString& benutzerOrdner, bool* ausgewichen = nullptr);
+[[nodiscard]] QString lyricsTarget(const TrackInfo& track, bool synced, LyricsStore store,
+                                   const QString& userFolder, bool* usedFallback = nullptr);
 
 // --- S87: Alternativen, Uebernehmen, Sperrliste ------------------------------
 //
@@ -99,42 +99,42 @@ enum class SongtextAblage
 
 /// Such-URL (`/api/search`) zu frei waehlbarem Titel und Interpret; leer ohne
 /// Titel. Der Interpret ist hier wahlfrei.
-[[nodiscard]] QUrl lrclibSuchUrl(const QString& titel, const QString& interpret);
+[[nodiscard]] QUrl lrclibSearchUrl(const QString& title, const QString& interpret);
 
 /// Titel ohne Zusaetze in Klammern: „Try (Video Version)" -> „Try",
 /// „Creep [live]" -> „Creep". Bleibt nichts uebrig, kommt der Titel
 /// unveraendert zurueck. (S87, Befund Patrik: solche Titel fand der Dienst
 /// nie, ohne den Zusatz schon.)
-[[nodiscard]] QString songtextTitelOhneZusatz(const QString& titel);
+[[nodiscard]] QString lyricsTitleWithoutExtra(const QString& title);
 
 /// Interpret ohne Gaeste: „Schiller feat. Nadia Ali" -> „Schiller",
 /// „Republica;Jonny Male" -> „Republica".
-[[nodiscard]] QString songtextInterpretOhneZusatz(const QString& interpret);
+[[nodiscard]] QString lyricsArtistWithoutExtra(const QString& interpret);
 
 /// Aus den Eintraegen einer Suche den fuer `track` waehlen: mit Text, nicht
 /// gesperrt, Dauer auf ±2 s wie beim Dienst selbst; synchron vor unsynchron.
 /// -1 = keiner — dann entscheidet der Mensch („Alternatives…").
-[[nodiscard]] int waehleKandidat(const std::vector<struct SongtextKandidat>& kandidaten,
+[[nodiscard]] int selectCandidate(const std::vector<struct LyricsCandidate>& candidates,
                                  const TrackInfo& track,
-                                 const QString& benutzerOrdner = songtextOrdner());
+                                 const QString& userFolder = lyricsFolder());
 
 /// Ein Eintrag aus der Suche.
-struct SongtextKandidat
+struct LyricsCandidate
 {
     qint64 id = 0;
-    QString titel;
+    QString title;
     QString interpret;
     QString album;
-    int dauerSek = 0;
+    int durationSec = 0;
     bool instrumental = false;
     lumi::multieffect::lyrics::Songtext text;  ///< leer bei instrumental / ohne Text
 };
 
 /// Antwort von `/api/search` lesen (ein JSON-Array); kaputtes JSON = leer.
-[[nodiscard]] std::vector<SongtextKandidat> kandidatenAusLrclib(const QByteArray& json);
+[[nodiscard]] std::vector<LyricsCandidate> candidatesFromLrclib(const QByteArray& json);
 
 /// Kennung aus einem Herkunftsvermerk ("LRCLIB id 7, fetched …"); 0 = keine.
-[[nodiscard]] qint64 lrclibKennung(const std::string& herkunft);
+[[nodiscard]] qint64 lrclibId(const std::string& origin);
 
 /**
  * Einen Fund fuer `track` uebernehmen: Datum an den Herkunftsvermerk, nach der
@@ -143,33 +143,33 @@ struct SongtextKandidat
  * gewoenne eine alte `.lrc` gegen eine neu gewaehlte `.txt`. Dateien ohne
  * Herkunftsvermerk (selbst angelegt) bleiben unberuehrt.
  */
-[[nodiscard]] lumi::multieffect::lyrics::Songtext uebernehmeSongtext(
+[[nodiscard]] lumi::multieffect::lyrics::Songtext applyLyrics(
     const TrackInfo& track, lumi::multieffect::lyrics::Songtext text,
-    const QString& benutzerOrdner = songtextOrdner());
+    const QString& userFolder = lyricsFolder());
 
 /// Ein gesperrter Eintrag: der Abruf nimmt ihn nicht mehr.
-struct SongtextSperre
+struct LyricsBlock
 {
     qint64 id = 0;
-    QString titel;  ///< `<Interpret> - <Titel>` zur Anzeige
+    QString title;  ///< `<Interpret> - <Titel>` zur Anzeige
 };
 
 /// Sperrliste (`blocked.json` im Benutzerordner der Songtexte).
-[[nodiscard]] std::vector<SongtextSperre> songtextSperrliste(
-    const QString& benutzerOrdner = songtextOrdner());
-void sperreSongtext(qint64 id, const QString& titel,
-                    const QString& benutzerOrdner = songtextOrdner());
-void entsperreSongtext(qint64 id, const QString& benutzerOrdner = songtextOrdner());
-[[nodiscard]] bool songtextGesperrt(qint64 id, const QString& benutzerOrdner = songtextOrdner());
+[[nodiscard]] std::vector<LyricsBlock> lyricsBlockList(
+    const QString& userFolder = lyricsFolder());
+void blockLyrics(qint64 id, const QString& title,
+                    const QString& userFolder = lyricsFolder());
+void unblockLyrics(qint64 id, const QString& userFolder = lyricsFolder());
+[[nodiscard]] bool lyricsBlocked(qint64 id, const QString& userFolder = lyricsFolder());
 
 /**
  * „Wrong lyrics": den gezeigten, aus dem Netz geholten Text verwerfen — die
  * Datei loeschen und die Kennung sperren. Nur fuer Texte MIT Herkunftsvermerk
  * (eine selbst angelegte Datei wird nie geloescht); sonst `false`.
  */
-bool verwerfeSongtext(const TrackInfo& track, const std::string& herkunft,
-                      const std::string& datei,
-                      const QString& benutzerOrdner = songtextOrdner());
+bool discardLyrics(const TrackInfo& track, const std::string& origin,
+                      const std::string& file,
+                      const QString& userFolder = lyricsFolder());
 
 // --- S88: Merker „online nichts gefunden" ------------------------------------
 //
@@ -184,30 +184,30 @@ bool verwerfeSongtext(const TrackInfo& track, const std::string& herkunft,
 
 /// Wie lange ein Merker gilt (Tage): „nicht gefunden" kurz, „instrumental"
 /// laenger — das ist eine Aussage des Dienstes, kein Fehlen.
-inline constexpr int kSongtextMerkerTageNichtGefunden = 7;
-inline constexpr int kSongtextMerkerTageInstrumental = 30;
+inline constexpr int kLyricsMemoDaysNotFound = 7;
+inline constexpr int kLyricsMemoDaysInstrumental = 30;
 
 /// Gilt fuer `track` ein Merker (`notfound.json` im Benutzerordner der
 /// Songtexte)? Schluessel: Interpret, Titel, Album und Dauer in Sekunden —
 /// dieselben Angaben, die die Anfrage traegt.
-[[nodiscard]] bool songtextFehlanzeige(const TrackInfo& track,
-                                       const QString& benutzerOrdner = songtextOrdner(),
-                                       const QDate& heute = QDate::currentDate());
+[[nodiscard]] bool lyricsMiss(const TrackInfo& track,
+                                       const QString& userFolder = lyricsFolder(),
+                                       const QDate& today = QDate::currentDate());
 
 /// Merker fuer `track` setzen (ersetzt einen frueheren); abgelaufene Eintraege
 /// fallen dabei aus der Datei.
-void merkeSongtextFehlanzeige(const TrackInfo& track, bool instrumental,
-                              const QString& benutzerOrdner = songtextOrdner(),
-                              const QDate& heute = QDate::currentDate());
+void rememberLyricsMiss(const TrackInfo& track, bool instrumental,
+                              const QString& userFolder = lyricsFolder(),
+                              const QDate& today = QDate::currentDate());
 
 /// Alle Merker vergessen (Settings → Audio); liefert, wie viele noch galten.
-int vergissSongtextFehlanzeigen(const QString& benutzerOrdner = songtextOrdner(),
-                                const QDate& heute = QDate::currentDate());
+int forgetLyricsMisses(const QString& userFolder = lyricsFolder(),
+                                const QDate& today = QDate::currentDate());
 
 /// Der laufende Titel, wie ihn der Player zuletzt gemeldet hat — fuer
 /// Werkzeuge der Oberflaeche (Alternativen, Nachsynchronisieren). Thread-sicher.
-void setzeLaufendenTitel(const TrackInfo& track);
-[[nodiscard]] TrackInfo laufenderTitel();
+void setRunningTitle(const TrackInfo& track);
+[[nodiscard]] TrackInfo runningTitle();
 
 /**
  * Wartezeit in ms vor der Wiederholung Nr. `versuch` (1 = erste) nach 429/503;
@@ -215,11 +215,11 @@ void setzeLaufendenTitel(const TrackInfo& track);
  * `Retry-After` (`retryAfterSek`, <= 0 = nicht angegeben) geht vor, eines ueber
  * zwei Minuten beendet die Suche.
  */
-[[nodiscard]] int songtextWartezeitMs(int versuch, int retryAfterSek);
+[[nodiscard]] int lyricsWaitTimeMs(int attempt, int retryAfterSec);
 
 /// Stand des Online-Abrufs fuer den laufenden Titel (das Modell traegt ihn,
 /// die Oberflaeche zeigt ihn). `Gefunden` kommt unmittelbar nach `gefunden`.
-using SongtextAbruf = lumi::multieffect::lyrics::Abruf;
+using LyricsFetch = lumi::multieffect::lyrics::Abruf;
 
 /**
  * Holt den Songtext eines Titels. Eine Anfrage zur Zeit; eine neue Suche
@@ -231,49 +231,49 @@ using SongtextAbruf = lumi::multieffect::lyrics::Abruf;
  * nichts hatte, wird gemerkt und fuer eine Weile nicht wieder gefragt
  * (`songtextFehlanzeige`, S88). Lebt im GUI-Thread.
  */
-class SongtextOnline : public QObject
+class LyricsOnline : public QObject
 {
     Q_OBJECT
 
 public:
-    explicit SongtextOnline(QObject* parent = nullptr);
+    explicit LyricsOnline(QObject* parent = nullptr);
 
     /// Sucht den Text zu `track` (wenn die Einstellung es erlaubt und Titel
     /// und Interpret bekannt sind). Rueckmeldung ueber `gefunden` und `zustand`.
     /// Ein leerer `track` bricht nur ab.
-    void suche(const TrackInfo& track);
+    void search(const TrackInfo& track);
 
     /// Wertet eine Antwort des Dienstes aus (`retryAfterSek` < 0 = Kopfzeile
     /// fehlt). Von der Netzantwort gerufen; oeffentlich, damit Tests den Weg
     /// ohne Netz gehen koennen.
-    void antwort(const TrackInfo& track, int status, int retryAfterSek, const QByteArray& body);
+    void response(const TrackInfo& track, int status, int retryAfterSec, const QByteArray& body);
 
     /// Benutzerordner fuer Funde ersetzen (Tests — der echte bleibt unberuehrt).
-    void setBenutzerOrdner(const QString& ordner) { m_ordner = ordner; }
+    void setUserFolder(const QString& folder) { m_folder = folder; }
 
 Q_SIGNALS:
     /// Ein Text wurde gefunden und gespeichert (`pfad` leer = Speichern
     /// misslang, der Text gilt trotzdem fuer diese Sitzung).
-    void gefunden(const QString& songPfad,
-                  const lumi::multieffect::lyrics::Songtext& text, const QString& pfad);
+    void found(const QString& songPath,
+                  const lumi::multieffect::lyrics::Songtext& text, const QString& filePath);
 
     /// Der Stand des Abrufs fuer `songPfad` hat sich geaendert.
-    void zustand(const QString& songPfad, lumi::audio::SongtextAbruf stand);
+    void state(const QString& songPath, lumi::audio::LyricsFetch status);
 
 private:
-    void sende();
-    void fertig(QNetworkReply* reply);
+    void send();
+    void done(QNetworkReply* reply);
 
     QNetworkAccessManager* m_net = nullptr;
-    QNetworkReply* m_laufend = nullptr;
+    QNetworkReply* m_running = nullptr;
     QTimer m_timer;        ///< angesetzte Wiederholung bzw. Ende der erbetenen Ruhe
     TrackInfo m_track;     ///< der Titel, um den es gerade geht
-    int m_versuch = 0;     ///< Wiederholungen fuer `m_track`
+    int m_attempt = 0;     ///< Wiederholungen fuer `m_track`
     /// 0 = `/api/get` mit den Tags; 1 = `/api/search` ohne Zusaetze in Titel
     /// und Interpret, nachdem der Dienst den vollen Titel nicht kannte (S87)
-    int m_stufe = 0;
-    QString m_ordner;      ///< leer = `songtextOrdner()`
-    QDateTime m_pauseBis;  ///< `Retry-After` des Dienstes: bis dahin keine Anfrage
+    int m_step = 0;
+    QString m_folder;      ///< leer = `songtextOrdner()`
+    QDateTime m_pauseUntil;  ///< `Retry-After` des Dienstes: bis dahin keine Anfrage
 };
 
 }  // namespace lumi::audio

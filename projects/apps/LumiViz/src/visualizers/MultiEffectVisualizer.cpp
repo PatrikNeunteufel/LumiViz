@@ -3155,7 +3155,7 @@ void embedOneImage(std::string& filename, std::string& imageData, const char* la
     // bleibt also immer das massgebliche.
     if (imageData.empty())
     {
-        const QString gefunden = lumi::core::suchordner::findeDatei(fname);
+        const QString gefunden = lumi::core::searchfolders::findFile(fname);
         if (!gefunden.isEmpty())
         {
             QFile file(gefunden);
@@ -3205,7 +3205,7 @@ void resolveAviPaths(ChainNode& node, const QString& baseDir, QStringList* repor
             }
             // und in den Suchordnern der Einstellungen (S116)
             if (p->resolvedPath.empty())
-                p->resolvedPath = lumi::core::suchordner::findeDatei(fname).toStdString();
+                p->resolvedPath = lumi::core::searchfolders::findFile(fname).toStdString();
             if (p->resolvedPath.empty() && report != nullptr)
                 report->append(QStringLiteral("AVI: video not found: %1")
                                    .arg(QString::fromStdString(p->filename)));
@@ -4634,7 +4634,7 @@ void MultiEffectVisualizer::gibLeafLaufzeitFrei(uint64_t id, LeafRuntime& rt)
     // keinen GL-Context, muss aber auch ohne einen passieren (S70). Der Feed
     // gehoert diesem Knoten allein (Schluessel = seine Id): ein anderer Knoten
     // auf derselben Kamera und die Testaufnahme der Einstellungen bleiben.
-    if (rt.vsLive) lumi::services::LiveVideoFeed::instance().stopp(id);
+    if (rt.vsLive) lumi::services::LiveVideoFeed::instance().stop(id);
 }
 
 void MultiEffectVisualizer::raeumeVerwaisteLaufzeiten()
@@ -10503,7 +10503,7 @@ void MultiEffectVisualizer::runAvi(const ChainNode& node, const AviParams& param
     if (rt.aviGetFrame == nullptr &&
         (rt.aviClip == nullptr ||
          rt.aviClip->status.load(std::memory_order_acquire) !=
-             lumi::services::VideoFrameCache::FERTIG))
+             lumi::services::VideoFrameCache::DONE))
         return;
     auto* f = QOpenGLContext::currentContext()->functions();
 
@@ -10660,7 +10660,7 @@ void MultiEffectVisualizer::runVideoSource(const ChainNode& node,
     if (params.source == 0)
         pfad = QString::fromStdString(params.filePath);
     else if (params.source == 2 && !params.recordingName.empty())
-        pfad = LiveVideoFeed::testaufnahmenOrdner() + QStringLiteral("/") +
+        pfad = LiveVideoFeed::testRecordingsFolder() + QStringLiteral("/") +
                QString::fromStdString(params.recordingName);
     const bool live =
         params.source == 1 || (params.source == 0 && params.streaming);
@@ -10675,7 +10675,7 @@ void MultiEffectVisualizer::runVideoSource(const ChainNode& node,
     {
         if (rt.vsLive)
         {
-            LiveVideoFeed::instance().stopp(node.nodeId);
+            LiveVideoFeed::instance().stop(node.nodeId);
             rt.vsLive = false;
         }
         if (rt.vsTexture != 0)
@@ -10699,22 +10699,22 @@ void MultiEffectVisualizer::runVideoSource(const ChainNode& node,
         {
             if (params.cameraId.empty()) return;
             // No-op ohne Kamera-Freigabe dieses App-Laufs (LiveVideoFeed).
-            feed.starteKamera(node.nodeId,
+            feed.startCamera(node.nodeId,
                               QString::fromStdString(params.cameraId));
         }
         else
         {
             if (pfad.isEmpty()) return;
-            feed.starteDatei(node.nodeId, pfad, params.loop, vSpeed);
+            feed.startFile(node.nodeId, pfad, params.loop, vSpeed);
         }
         rt.vsLive = true;
         // Erst der billige Nummer-Check; die RGBX-Wandlung (letztesBild)
         // laeuft nur bei einem NEUEN Frame und HIER auf dem Render-Thread —
         // nie auf dem GUI-Thread (Lag-Befund S70).
-        const std::uint64_t nummer = feed.bildNummer(node.nodeId);
+        const std::uint64_t nummer = feed.frameNumber(node.nodeId);
         if (nummer != 0 && nummer != rt.vsLiveNummer)
         {
-            QImage frisch = feed.letztesBild(node.nodeId, nullptr);
+            QImage frisch = feed.lastFrame(node.nodeId, nullptr);
             if (!frisch.isNull())
             {
                 rt.vsLiveNummer = nummer;
@@ -10732,7 +10732,7 @@ void MultiEffectVisualizer::runVideoSource(const ChainNode& node,
         if (rt.vsClip == nullptr)
             rt.vsClip = VideoFrameCache::instance().hole(pfad);
         if (rt.vsClip->status.load(std::memory_order_acquire) !=
-            VideoFrameCache::FERTIG)
+            VideoFrameCache::DONE)
             return;
         const auto& frames = rt.vsClip->frames;
         const int n = static_cast<int>(frames.size());
@@ -13613,17 +13613,17 @@ void MultiEffectVisualizer::runShape(const ChainNode& node, const ShapeParams& p
     // Die Zeichnung: einmal je Nennung gelesen und aufbereitet (auch ein
     // vergeblicher Versuch wird gemerkt — sonst laese jedes Bild die Platte).
     // Ist seither eine Form geschrieben worden (Edit shape), wird neu gelesen.
-    if (!rt.shapeGelesen || rt.shapeNennung != params.shape || rt.shapeFassung != lumi::shape::zeichnungFassung())
+    if (!rt.shapeGelesen || rt.shapeNennung != params.shape || rt.shapeFassung != lumi::shape::drawingVersion())
     {
         rt.shapeNennung = params.shape;
         rt.shapeGelesen = true;
-        rt.shapeFassung = lumi::shape::zeichnungFassung();
-        lumi::shape::Zeichnung zeichnung;
-        rt.shapeForm = lumi::shape::holeZeichnung(QString::fromStdString(params.shape), zeichnung)
-                           ? lumi::shape::zeichenform(zeichnung)
-                           : lumi::shape::Zeichenform{};
+        rt.shapeFassung = lumi::shape::drawingVersion();
+        lumi::shape::Drawing zeichnung;
+        rt.shapeForm = lumi::shape::getDrawing(QString::fromStdString(params.shape), zeichnung)
+                           ? lumi::shape::drawShape(zeichnung)
+                           : lumi::shape::DrawShape{};
     }
-    if (rt.shapeForm.leer() || m_surfaceWidth <= 0 || m_surfaceHeight <= 0) return;
+    if (rt.shapeForm.empty() || m_surfaceWidth <= 0 || m_surfaceHeight <= 0) return;
 
     // Die Regler — nach den Slots, also mit den Skriptwerten. Ein Skript kann
     // etwas hinterlassen, das keine Zahl ist: dann gilt der Wert daneben.
@@ -13631,7 +13631,7 @@ void MultiEffectVisualizer::runShape(const ChainNode& node, const ShapeParams& p
         return std::isfinite(wert) ? static_cast<double>(wert) : ersatz;
     };
     const double harmonische =
-        std::clamp(zahl(params.harmonics, 1.0), 1.0, static_cast<double>(lumi::shape::kHarmonischeMax));
+        std::clamp(zahl(params.harmonics, 1.0), 1.0, static_cast<double>(lumi::shape::kHarmonicsMax));
     const int punkte = std::clamp(params.points, 16, 4096);
     // 100 % = die Zeichnung fuellt die kuerzere Seite; je Achse, damit ein Kreis rund bleibt
     const double kurz = static_cast<double>(std::min(m_surfaceWidth, m_surfaceHeight));
@@ -13672,23 +13672,23 @@ void MultiEffectVisualizer::runShape(const ChainNode& node, const ShapeParams& p
         return wave[i0] * (1.0 - teil) + wave[i1] * teil;
     };
 
-    const std::vector<std::size_t> plaetze = lumi::shape::gemeinteKonturen(rt.shapeForm, params.contour);
+    const std::vector<std::size_t> plaetze = lumi::shape::addressedContours(rt.shapeForm, params.contour);
     // Im Feld Point heisst `contour` die Kontur, die gerade gezeichnet wird;
     // danach bekommt die Variable wieder, was Frame und Beat hinterlassen haben.
     const double auswahl = mitPunkt ? engine->number("contour") : 0.0;
     std::vector<SuperscopePoint> linie;
     for (const std::size_t platz : plaetze)
     {
-        lumi::shape::ZeichenKontur& kontur = rt.shapeForm.konturen[platz];
-        const std::vector<lumi::shape::Punkt>& umriss = lumi::shape::umrissVon(kontur, harmonische, punkte);
-        const float r0 = params.useOwnColor ? eigen.x() : kontur.rot;
-        const float g0 = params.useOwnColor ? eigen.y() : kontur.gruen;
-        const float b0 = params.useOwnColor ? eigen.z() : kontur.blau;
+        lumi::shape::DrawContour& kontur = rt.shapeForm.contours[platz];
+        const std::vector<lumi::shape::Point>& umriss = lumi::shape::outlineOf(kontur, harmonische, punkte);
+        const float r0 = params.useOwnColor ? eigen.x() : kontur.red;
+        const float g0 = params.useOwnColor ? eigen.y() : kontur.green;
+        const float b0 = params.useOwnColor ? eigen.z() : kontur.blue;
         if (!linie.empty()) linie.push_back(trenner());
         const std::size_t anfang = linie.size();
         for (int n = 0; n < punkte; ++n)
         {
-            const lumi::shape::Punkt& f = umriss[static_cast<std::size_t>(n)];
+            const lumi::shape::Point& f = umriss[static_cast<std::size_t>(n)];
             if (!mitPunkt)
             {
                 linie.push_back(imBild(f.real(), f.imag(), r0, g0, b0));
@@ -13699,7 +13699,7 @@ void MultiEffectVisualizer::runShape(const ChainNode& node, const ShapeParams& p
             engine->setNumber("i", i01);
             engine->setNumber("x", f.real());
             engine->setNumber("y", -f.imag());
-            engine->setNumber("contour", kontur.kennung);
+            engine->setNumber("contour", kontur.id);
             engine->setNumber("v", welle(i01));
             engine->setNumber("red", r0);
             engine->setNumber("green", g0);
@@ -13726,12 +13726,12 @@ void MultiEffectVisualizer::runShape(const ChainNode& node, const ShapeParams& p
         rt.shapeUmlauf -= std::floor(rt.shapeUmlauf);
         for (const std::size_t platz : plaetze)
         {
-            lumi::shape::ZeichenKontur& kontur = rt.shapeForm.konturen[platz];
-            const float r0 = params.useOwnColor ? eigen.x() : kontur.rot;
-            const float g0 = params.useOwnColor ? eigen.y() : kontur.gruen;
-            const float b0 = params.useOwnColor ? eigen.z() : kontur.blau;
-            const lumi::shape::Zeigerbild bild = lumi::shape::zeigerbild(kontur, rt.shapeUmlauf, harmonische);
-            for (const lumi::shape::Kreis& kreis : bild.kreise)
+            lumi::shape::DrawContour& kontur = rt.shapeForm.contours[platz];
+            const float r0 = params.useOwnColor ? eigen.x() : kontur.red;
+            const float g0 = params.useOwnColor ? eigen.y() : kontur.green;
+            const float b0 = params.useOwnColor ? eigen.z() : kontur.blue;
+            const lumi::shape::PhasorImage bild = lumi::shape::phasorImage(kontur, rt.shapeUmlauf, harmonische);
+            for (const lumi::shape::Circle& kreis : bild.circles)
             {
                 // ein Kreis unter einem halben Pixel ist nicht zu sehen
                 if (kreis.radius * mass * kurz < 1.0) continue;
@@ -13740,13 +13740,13 @@ void MultiEffectVisualizer::runShape(const ChainNode& node, const ShapeParams& p
                 for (int s = 0; s <= stuecke; ++s)
                 {
                     const double a = 2.0 * 3.14159265358979323846 * s / stuecke;
-                    kreise.push_back(imBild(kreis.mitte.real() + kreis.radius * std::cos(a),
-                                            kreis.mitte.imag() + kreis.radius * std::sin(a),
+                    kreise.push_back(imBild(kreis.center.real() + kreis.radius * std::cos(a),
+                                            kreis.center.imag() + kreis.radius * std::sin(a),
                                             r0 * 0.35f, g0 * 0.35f, b0 * 0.35f));
                 }
             }
             if (!kreise.empty()) kreise.push_back(trenner());
-            for (const lumi::shape::Punkt& ort : bild.arme)
+            for (const lumi::shape::Point& ort : bild.arms)
                 kreise.push_back(imBild(ort.real(), ort.imag(), r0 * 0.7f, g0 * 0.7f, b0 * 0.7f));
         }
     }

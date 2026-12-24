@@ -77,7 +77,7 @@ public:
 
     explicit FormFlaeche(QWidget* parent = nullptr);
     /// Die Zeichnung, die zu sehen ist (gehoert dem Fenster); nullptr = keine.
-    void setZeichnung(const shape::Zeichnung* zeichnung);
+    void setZeichnung(const shape::Drawing* zeichnung);
     /// Der Ausschnitt der Zeichnung, der die Flaeche fuellt (mit gleichem Mass in x und y).
     void setAnsicht(const QRectF& ansicht);
     [[nodiscard]] const QRectF& ansicht() const { return m_ansicht; }
@@ -150,7 +150,7 @@ private:
     /// Das Mass: Bildpunkte je Einheit der Zeichnung, und wo ihr Ursprung liegt.
     [[nodiscard]] double mass() const;
 
-    const shape::Zeichnung* m_zeichnung = nullptr;
+    const shape::Drawing* m_zeichnung = nullptr;
     const QImage* m_bild = nullptr;
     QTransform m_bildLage;
     bool m_zeigeBild = true;
@@ -179,7 +179,7 @@ class FormVerlauf : public QWidget
 
 public:
     explicit FormVerlauf(QWidget* parent = nullptr);
-    void setForm(const std::shared_ptr<const shape::Tonform>& form, double harmonische);
+    void setForm(const std::shared_ptr<const shape::ToneShape>& form, double harmonische);
     /// Die beiden Kurven, je ein Wert zwischen −1 und 1 je Stelle (fuer Tests).
     [[nodiscard]] const std::vector<double>& links() const { return m_links; }
     [[nodiscard]] const std::vector<double>& rechts() const { return m_rechts; }
@@ -226,7 +226,7 @@ public:
     /// Die Form, die offen ist; leer = eine neue.
     [[nodiscard]] const QString& nennung() const { return m_nennung; }
     /// Die Zeichnung, wie sie gerade steht.
-    [[nodiscard]] const shape::Zeichnung& zeichnung() const { return m_zeichnung; }
+    [[nodiscard]] const shape::Drawing& zeichnung() const { return m_zeichnung; }
     /// Weicht sie von dem ab, was geoeffnet wurde?
     [[nodiscard]] bool geaendert() const { return !(m_zeichnung == m_vorlage); }
 
@@ -279,15 +279,15 @@ public:
     /// Form oder New shape nicht mehr — das Bild steht nicht in der Datei.
     [[nodiscard]] bool hatBild() const { return !m_bildDaten.isNull(); }
     /// Die Regler setzen und gleich neu erkennen (ohne die Pause der Regler).
-    void setzeBildEinstellung(const shape::BildEinstellung& einstellung);
-    [[nodiscard]] const shape::BildEinstellung& bildEinstellung() const { return m_bildEinstellung; }
+    void setzeBildEinstellung(const shape::ImageSettings& einstellung);
+    [[nodiscard]] const shape::ImageSettings& bildEinstellung() const { return m_bildEinstellung; }
     /// **Apply live** (R2 a): an = die Regler ersetzen die Konturen aus dem Bild; aus = Vorschau und Take contours.
     void setzeLive(bool an);
     [[nodiscard]] bool live() const { return m_live; }
     /// **Take contours:** die Vorschau uebernehmen (O1 a). Zurueck: so viele kamen dazu.
     int uebernimmVorschau(Einfuegen art);
     /// Was ohne Apply live vorgeschlagen ist.
-    [[nodiscard]] const shape::BildKonturen& vorschau() const { return m_vorschauKonturen; }
+    [[nodiscard]] const shape::ImageContours& vorschau() const { return m_vorschauKonturen; }
     /// Stammt die Kontur aus dem Bild, solange es da ist (die Regler ersetzen sie)?
     [[nodiscard]] bool ausBild(int kennung) const;
     /// Stoesst die Kontur an den Rand ihres Bilds (die Liste zeigt „edge")?
@@ -295,9 +295,9 @@ public:
 
     // --- Use as und Bridge (Stufe 20d; Entscheide Z5 a, B1, G1 a, G2 a) ----------
     /// **Use as:** Layers, one per contour — oder One path. Ein Schritt fuer Undo.
-    void setzeNutzung(shape::Nutzung nutzung);
+    void setzeNutzung(shape::Usage nutzung);
     /// **Jumps** (nur bei One path): In list order, Shortest, Drawn by hand.
-    void setzeSpruenge(shape::Spruenge spruenge);
+    void setzeSpruenge(shape::Jumps spruenge);
     /// Eine Bruecke von Hand setzen, ohne Maus. false = dieselbe Kontur, eine
     /// gibt es nicht, oder sie schloesse einen Ring (G2 a). Sonst stellt sie
     /// Use as auf One path und Jumps auf Drawn by hand.
@@ -318,7 +318,7 @@ public:
     [[nodiscard]] double harmonische() const { return m_harmonische; }
     /// Was die Preview zeigt und Play spielt: alle Konturen mit Haken als ein
     /// Pfad; nullptr = keine Kontur mit Haken.
-    [[nodiscard]] std::shared_ptr<const shape::Tonform> form() const { return m_form; }
+    [[nodiscard]] std::shared_ptr<const shape::ToneShape> form() const { return m_form; }
     /// Der Anteil der Kontur am Umlauf (0 … 1); -1 = sie spielt nicht mit.
     [[nodiscard]] double anteil(int kennung) const;
     /// **Play:** einen Umlauf immer wieder, links die Bewegung zur Seite, rechts
@@ -393,9 +393,9 @@ private:
     QImage m_bildDaten;  ///< das Bild zum Erkennen (verkleinert); leer = keins
     QString m_bildName;
     QTransform m_bildLage;  ///< Punkte des Bilds -> Zeichnung
-    shape::BildEinstellung m_bildEinstellung;
+    shape::ImageSettings m_bildEinstellung;
     bool m_live = true;
-    shape::BildKonturen m_vorschauKonturen;
+    shape::ImageContours m_vorschauKonturen;
     std::vector<int> m_bildKennungen;  ///< die Konturen aus dem Bild (R1 a)
     std::vector<int> m_randKennungen;  ///< Konturen, die an den Bildrand stossen
     QGroupBox* m_ausBild = nullptr;
@@ -421,14 +421,14 @@ private:
     [[nodiscard]] QTreeWidgetItem* zeileVon(int kennung) const;
 
     IAudioEngine* m_engine = nullptr;
-    shape::Zeichnung m_zeichnung;
-    shape::Zeichnung m_vorlage;  ///< wie geoeffnet
+    shape::Drawing m_zeichnung;
+    shape::Drawing m_vorlage;  ///< wie geoeffnet
     QString m_nennung;
     bool m_gesichert = true;
     /// Ein Schritt fuer Undo: die Zeichnung und welche ihrer Konturen aus dem Bild stammen.
     struct Stand
     {
-        shape::Zeichnung zeichnung;
+        shape::Drawing zeichnung;
         std::vector<int> bildKennungen;
         std::vector<int> randKennungen;
     };
@@ -437,7 +437,7 @@ private:
     void nimmStand(Stand stand);
     bool m_schiebtGerade = false;  ///< Move point: der Stand ist zu Beginn des Ziehens gemerkt
     double m_harmonische = 24.0;
-    std::shared_ptr<const shape::Tonform> m_form;
+    std::shared_ptr<const shape::ToneShape> m_form;
 
     AusschnittQuelle m_quelle;
     AudioStreamHandle m_mixer = INVALID_STREAM;

@@ -38,7 +38,7 @@
 
 namespace lumi::audio
 {
-class CoverLader;
+class CoverLoader;
 }
 
 class QListWidget;
@@ -123,7 +123,7 @@ private:
 
     /// Cover als Icon (S84): eingebettet → Ordnerbild → Typ-Icon. Geladen im
     /// Hintergrund; das Typ-Icon steht, bis (und falls) ein Cover kommt.
-    std::unique_ptr<lumi::audio::CoverLader> m_coverLader;
+    std::unique_ptr<lumi::audio::CoverLoader> m_coverLader;
     int m_coverAuftrag = 0;
     QHash<QString, QListWidgetItem*> m_eintragNachPfad;  ///< fuer eintreffende Cover
 };

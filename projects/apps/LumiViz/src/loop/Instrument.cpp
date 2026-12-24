@@ -1690,8 +1690,8 @@ void rechneSample(const Schicht& schicht, int hoehe, double hz, const Huelle& hu
 void rechneForm(const Schicht& schicht, double hz, const Huelle& huelle, int rate, std::vector<float>& daten,
                 const Handweg* hand = nullptr)
 {
-    const std::shared_ptr<const shape::Tonform> form = shape::tonformFuer(schicht.form, schicht.formKontur);
-    if (form == nullptr || form->leer()) return;  // keine Form: die Schicht schweigt
+    const std::shared_ptr<const shape::ToneShape> form = shape::toneShapeFor(schicht.form, schicht.formKontur);
+    if (form == nullptr || form->empty()) return;  // keine Form: die Schicht schweigt
     const auto frames = static_cast<std::int64_t>(daten.size() / 2);
     const Tonweg weg(schicht, rate);
     // Die Bandgrenze je Note: kein Teilton ueber 0,45 der Abtastrate. Vibrato und Verstimmung
@@ -1714,7 +1714,7 @@ void rechneForm(const Schicht& schicht, double hz, const Huelle& huelle, int rat
     const double harmonische = inBereich(schicht.harmonische, 1.0, kFormHarmonischeMax, 1.0);
     const double mitHuelle = inBereich(schicht.harmonischeHuelle, -kFormHuelleMax, kFormHuelleMax, 0.0);
     // Angle: z' = e^(−i·θ)·z; Start: ein anderer Anfang im Umlauf; Reverse: andersherum
-    const shape::Punkt dreh = std::polar(1.0, -inBereich(schicht.winkelGrad, 0.0, 360.0, 0.0) * kPi / 180.0);
+    const shape::Point dreh = std::polar(1.0, -inBereich(schicht.winkelGrad, 0.0, 360.0, 0.0) * kPi / 180.0);
     const double start = inBereich(schicht.formStartProzent, 0.0, 100.0, 0.0) / 100.0;
     const double richtung = schicht.rueckwaerts ? -1.0 : 1.0;
     std::array<Reihe, 2> reihen = {Reihe(schicht, rate), Reihe(schicht, rate)};  // je Seite einer: jeder Filter hat sein Gedaechtnis
@@ -1731,11 +1731,11 @@ void rechneForm(const Schicht& schicht, double hz, const Huelle& huelle, int rat
             schritt *= std::exp2(tiefe * std::sin(2.0 * kPi * schicht.vibratoHz * static_cast<double>(t) / rate) / 1200.0);
         }
         const double teiltoene = std::clamp(harmonische + mitHuelle * h, 1.0, kFormHarmonischeMax);
-        shape::Punkt z{0.0, 0.0};
+        shape::Point z{0.0, 0.0};
         for (int s = 0; s < stimmen; ++s)
         {
             double& p = phase[static_cast<std::size_t>(s)];
-            z += shape::tonwert(*form, start + richtung * p, teiltoene, hoechste / verhaeltnis[static_cast<std::size_t>(s)]);
+            z += shape::toneValue(*form, start + richtung * p, teiltoene, hoechste / verhaeltnis[static_cast<std::size_t>(s)]);
             p += schritt * verhaeltnis[static_cast<std::size_t>(s)];
             p -= std::floor(p);
         }
@@ -2722,12 +2722,12 @@ QColor konturFarbeIn(const QString& nennung, int kontur)
     {
         std::uint64_t fassung = 0;
         bool gefunden = false;
-        shape::Zeichnung zeichnung;
+        shape::Drawing zeichnung;
     };
     static std::mutex sperre;
     static std::map<QString, Gelesen> gemerkt;
-    const std::uint64_t fassung = shape::zeichnungFassung();
-    shape::Zeichnung zeichnung;
+    const std::uint64_t fassung = shape::drawingVersion();
+    shape::Drawing zeichnung;
     {
         const std::lock_guard<std::mutex> halt(sperre);
         auto it = gemerkt.find(nennung);
@@ -2735,14 +2735,14 @@ QColor konturFarbeIn(const QString& nennung, int kontur)
         {
             Gelesen neu;
             neu.fassung = fassung;
-            neu.gefunden = shape::holeZeichnung(nennung, neu.zeichnung);
+            neu.gefunden = shape::getDrawing(nennung, neu.zeichnung);
             it = gemerkt.insert_or_assign(nennung, std::move(neu)).first;
         }
         if (!it->second.gefunden) return QColor(0x8c, 0x8c, 0x8c);  // nicht gefunden: grau wie eine stumme Schicht
         zeichnung = it->second.zeichnung;
     }
-    for (const shape::Kontur& k : zeichnung.konturen)
-        if (kontur == 0 ? k.gewaehlt : k.kennung == kontur) return QColor(k.farbe);
+    for (const shape::Contour& k : zeichnung.contours)
+        if (kontur == 0 ? k.selected : k.id == kontur) return QColor(k.color);
     return QColor(0x8c, 0x8c, 0x8c);
 }
 

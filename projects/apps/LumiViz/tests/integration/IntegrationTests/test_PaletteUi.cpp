@@ -2920,8 +2920,8 @@ TEST_CASE("PaletteUi S101: der Mute-Knopf — zwei Knoepfe, ein Zustand, das Pro
     struct PegelPlayer : papp::PappPlayer
     {
         float p = 1.0f;
-        [[nodiscard]] float pegel() const override { return p; }
-        void setPegel(float neu) override { p = neu; }
+        [[nodiscard]] float level() const override { return p; }
+        void setLevel(float neu) override { p = neu; }
     };
     QTemporaryDir dir;
     REQUIRE(dir.isValid());
@@ -3038,37 +3038,37 @@ TEST_CASE("PaletteUi S101: der Mute-Knopf — zwei Knoepfe, ein Zustand, das Pro
 TEST_CASE("PaletteUi S101: eine laufende App je Exe — der zweite Start gibt seine Datei ab")
 {
     UiUmgebung env;
-    using lumi::core::EinzelInstanz;
+    using lumi::core::SingleInstance;
 
     // --- der Name haengt an Exe und Benutzer, nicht an der Schreibweise des Pfads
-    const QString a = EinzelInstanz::nameFuer(QStringLiteral("C:/Build/Release/LumiViz.exe"));
-    CHECK(a == EinzelInstanz::nameFuer(QStringLiteral("c:\\build\\RELEASE\\lumiviz.exe")));
-    CHECK(a == EinzelInstanz::nameFuer(QStringLiteral("C:/Build/Debug/../Release/LumiViz.exe")));
-    CHECK(a != EinzelInstanz::nameFuer(QStringLiteral("C:/Build/Debug/LumiViz.exe")));
+    const QString a = SingleInstance::nameFor(QStringLiteral("C:/Build/Release/LumiViz.exe"));
+    CHECK(a == SingleInstance::nameFor(QStringLiteral("c:\\build\\RELEASE\\lumiviz.exe")));
+    CHECK(a == SingleInstance::nameFor(QStringLiteral("C:/Build/Debug/../Release/LumiViz.exe")));
+    CHECK(a != SingleInstance::nameFor(QStringLiteral("C:/Build/Debug/LumiViz.exe")));
     CHECK(a.startsWith(QStringLiteral("LumiViz-")));
 
     // --- der Schalter: nur hinter dem Programmnamen
-    CHECK(EinzelInstanz::neueInstanzVerlangt({QStringLiteral("x.exe"), QStringLiteral("a.lvfx"),
+    CHECK(SingleInstance::newInstanceRequested({QStringLiteral("x.exe"), QStringLiteral("a.lvfx"),
                                               QStringLiteral("--new-instance")}));
-    CHECK_FALSE(EinzelInstanz::neueInstanzVerlangt({QStringLiteral("x.exe"), QStringLiteral("a.lvfx")}));
-    CHECK_FALSE(EinzelInstanz::neueInstanzVerlangt({QStringLiteral("--new-instance")}));
+    CHECK_FALSE(SingleInstance::newInstanceRequested({QStringLiteral("x.exe"), QStringLiteral("a.lvfx")}));
+    CHECK_FALSE(SingleInstance::newInstanceRequested({QStringLiteral("--new-instance")}));
 
     const QString name =
         QStringLiteral("LumiVizTest-") + QUuid::createUuid().toString(QUuid::WithoutBraces);
     QStringList empfangen;
     const auto zweiterStart = [&](const QString& datei, int geduldMs) {
         std::atomic<bool> fertig{false};
-        EinzelInstanz::Rolle rolle = EinzelInstanz::Rolle::Erste;
+        SingleInstance::Role rolle = SingleInstance::Role::First;
         const qsizetype vorher = empfangen.size();
         std::thread start([&] {
-            EinzelInstanz zweite;
-            rolle = zweite.starte(name, datei, geduldMs);
+            SingleInstance zweite;
+            rolle = zweite.start(name, datei, geduldMs);
             fertig = true;
         });
         QElapsedTimer uhr;
         uhr.start();
         // die laufende App antwortet aus ihrer Ereignisschleife
-        while ((!fertig || (rolle == EinzelInstanz::Rolle::Uebergeben && empfangen.size() == vorher)) &&
+        while ((!fertig || (rolle == SingleInstance::Role::HandedOver && empfangen.size() == vorher)) &&
                uhr.elapsed() < 10000)
             QCoreApplication::processEvents(QEventLoop::AllEvents, 10);
         start.join();
@@ -3077,42 +3077,42 @@ TEST_CASE("PaletteUi S101: eine laufende App je Exe — der zweite Start gibt se
 
     {
         // --- der erste Start: die laufende App
-        EinzelInstanz erste;
-        QObject::connect(&erste, &EinzelInstanz::dateiUebergeben,
+        SingleInstance erste;
+        QObject::connect(&erste, &SingleInstance::fileHandedOver,
                          [&empfangen](const QString& datei) { empfangen << datei; });
-        REQUIRE(erste.starte(name, QString(), 200) == EinzelInstanz::Rolle::Erste);
-        CHECK(QFile::exists(EinzelInstanz::sperrDatei(name)));
+        REQUIRE(erste.start(name, QString(), 200) == SingleInstance::Role::First);
+        CHECK(QFile::exists(SingleInstance::lockFile(name)));
         CHECK(empfangen.isEmpty());
 
         // --- ein zweiter Start mit Datei (Leerzeichen, Umlaut): sie kommt an, er endet
         const QString datei = QStringLiteral("C:/Presets/Mein Ordner/Größe 2.lvfx");
-        CHECK(zweiterStart(datei, 3000) == EinzelInstanz::Rolle::Uebergeben);
+        CHECK(zweiterStart(datei, 3000) == SingleInstance::Role::HandedOver);
         REQUIRE(empfangen.size() == 1);
         CHECK(empfangen[0] == datei);
 
         // --- ohne Datei: nur die Nachricht „nach vorn" (leer)
-        CHECK(zweiterStart(QString(), 3000) == EinzelInstanz::Rolle::Uebergeben);
+        CHECK(zweiterStart(QString(), 3000) == SingleInstance::Role::HandedOver);
         REQUIRE(empfangen.size() == 2);
         CHECK(empfangen[1].isEmpty());
     }
 
     // --- die erste App ist beendet: der naechste Start ist wieder die laufende
     {
-        EinzelInstanz naechste;
-        CHECK(naechste.starte(name, QStringLiteral("C:/x/a.lvfx"), 200) == EinzelInstanz::Rolle::Erste);
+        SingleInstance naechste;
+        CHECK(naechste.start(name, QStringLiteral("C:/x/a.lvfx"), 200) == SingleInstance::Role::First);
     }
     CHECK(empfangen.size() == 2);
 
     // --- jemand haelt die Sperre, lauscht aber nicht (haengt, oder faehrt erst hoch):
     //     nach der Geduld laeuft der neue Start fuer sich
     {
-        QLockFile sperre(EinzelInstanz::sperrDatei(name));
+        QLockFile sperre(SingleInstance::lockFile(name));
         sperre.setStaleLockTime(0);
         REQUIRE(sperre.tryLock(0));
-        CHECK(zweiterStart(QStringLiteral("C:/x/a.lvfx"), 400) == EinzelInstanz::Rolle::Allein);
+        CHECK(zweiterStart(QStringLiteral("C:/x/a.lvfx"), 400) == SingleInstance::Role::Alone);
     }
     CHECK(empfangen.size() == 2);
-    QFile::remove(EinzelInstanz::sperrDatei(name));
+    QFile::remove(SingleInstance::lockFile(name));
 }
 
 // S93 (Entscheid Patrik): der Effect Browser laedt beim Start nichts mehr und
@@ -4384,20 +4384,20 @@ TEST_CASE("PaletteUi S86/S87: Lyrics — Tabelle laeuft mit, Abruf-Stand, Ordner
     titel.filePath = QStringLiteral("C:/Musik/lied.mp3");
     titel.title = QStringLiteral("Lied S88 Versatz");
     titel.artist = QStringLiteral("Wer");
-    lumi::audio::setzeLaufendenTitel(titel);
+    lumi::audio::setRunningTitle(titel);
     MultiEffectVisualizer::setSongtextTitelVersatz(250);  // wie beim Songwechsel
     warte(700);
     CHECK(versatz->isEnabled());
     CHECK(zuweisen->isEnabled());
     CHECK(versatz->value() == 250);
-    CHECK(lumi::audio::songtextTitelVersatzMs(titel) == 0);  // nachziehen schreibt nichts
+    CHECK(lumi::audio::lyricsTitleOffsetMs(titel) == 0);  // nachziehen schreibt nichts
     versatz->setValue(-100);
     CHECK(MultiEffectVisualizer::songtextTitelVersatzMs() == -100);
-    CHECK(lumi::audio::songtextTitelVersatzMs(titel) == -100);
+    CHECK(lumi::audio::lyricsTitleOffsetMs(titel) == -100);
     schnappschuss(*versatz->parentWidget(), "lyrics_editor_s88");  // der Editor, nicht das Panel
     versatz->setValue(0);  // raeumt den Eintrag wieder ab
-    CHECK(lumi::audio::songtextTitelVersatzMs(titel) == 0);
-    lumi::audio::setzeLaufendenTitel(TrackInfo{});
+    CHECK(lumi::audio::lyricsTitleOffsetMs(titel) == 0);
+    lumi::audio::setRunningTitle(TrackInfo{});
 
     // aus dem Netz geholt: der Vermerk aus der Datei hat sein eigenes Feld
     s.herkunft = "LRCLIB id 7, fetched 2026-10-01";
@@ -4534,7 +4534,7 @@ TEST_CASE("PaletteUi S87: Lyrics Sync — klopfen, verschieben, speichern als .l
     t.durationMs = 200000;
     ly::Songtext text = ly::leseLrc("eins\nzwei\n\ndrei\n");
     text.datei = quelle.toStdString();
-    lumi::audio::setzeLaufendenTitel(t);
+    lumi::audio::setRunningTitle(t);
     MultiEffectVisualizer::setSongtext(text);
     MultiEffectVisualizer::notifyPlayState(false);
 
@@ -4623,7 +4623,7 @@ TEST_CASE("PaletteUi S87: Lyrics Sync — klopfen, verschieben, speichern als .l
     CHECK_FALSE(panel.geaendert());
     CHECK(QFile::exists(tmp.path() + "/Wer - Lied.lrc"));
     CHECK(QFile::exists(quelle));  // die .txt bleibt
-    const ly::Songtext gefunden = lumi::audio::findeSongtext(t, tmp.path());
+    const ly::Songtext gefunden = lumi::audio::findLyrics(t, tmp.path());
     REQUIRE(gefunden.synchron);
     REQUIRE(gefunden.zeilen.size() == 3);
     CHECK(gefunden.zeilen[0].zeitMs == 9900);
@@ -4635,7 +4635,7 @@ TEST_CASE("PaletteUi S87: Lyrics Sync — klopfen, verschieben, speichern als .l
     CHECK(MultiEffectVisualizer::songtext().zeilen.size() == 3);
 
     MultiEffectVisualizer::setSongtext(ly::Songtext{});
-    lumi::audio::setzeLaufendenTitel(TrackInfo{});
+    lumi::audio::setRunningTitle(TrackInfo{});
 }
 
 // S90 (LB5, Entscheid L6-3 a): Duett — die Stimme je Zeile im Panel setzen.
@@ -4665,7 +4665,7 @@ TEST_CASE("PaletteUi S90: Lyrics Sync — Stimmen setzen (Duett), Spalte Voice, 
     text.datei = quelle.toStdString();
     REQUIRE(text.zeilen.size() == 5);
     REQUIRE(text.zeilen[1].stimme == ly::Stimme::Zwei);
-    lumi::audio::setzeLaufendenTitel(t);
+    lumi::audio::setRunningTitle(t);
     MultiEffectVisualizer::setSongtext(text);
     MultiEffectVisualizer::notifyPlayState(false);
 
@@ -4730,7 +4730,7 @@ TEST_CASE("PaletteUi S90: Lyrics Sync — Stimmen setzen (Duett), Spalte Voice, 
 
     // speichern und wieder lesen: jede Zeile kommt mit ihrer Stimme zurueck
     REQUIRE(panel.speichere());
-    const ly::Songtext gefunden = lumi::audio::findeSongtext(t, tmp.path());
+    const ly::Songtext gefunden = lumi::audio::findLyrics(t, tmp.path());
     REQUIRE(gefunden.synchron);
     REQUIRE(gefunden.zeilen.size() == 4);
     CHECK(gefunden.zeilen[0].stimme == ly::Stimme::Eins);
@@ -4754,7 +4754,7 @@ TEST_CASE("PaletteUi S90: Lyrics Sync — Stimmen setzen (Duett), Spalte Voice, 
     s.artist = "Wer";
     ly::Songtext solo = ly::leseLrc("eins\nzwei\n");
     solo.datei = ohne.toStdString();
-    lumi::audio::setzeLaufendenTitel(s);
+    lumi::audio::setRunningTitle(s);
     MultiEffectVisualizer::setSongtext(solo);
     panel.lade(s, solo);
     liste->selectRow(0);
@@ -4770,7 +4770,7 @@ TEST_CASE("PaletteUi S90: Lyrics Sync — Stimmen setzen (Duett), Spalte Voice, 
     panel.resize(460, 460);
     schnappschuss(panel, "lyrics_sync_duett");
     MultiEffectVisualizer::setSongtext(ly::Songtext{});
-    lumi::audio::setzeLaufendenTitel(TrackInfo{});
+    lumi::audio::setRunningTitle(TrackInfo{});
 }
 
 // S90 (LB5-2, Entscheide L6-1 a / L6-2 a): Wort-Zeiten klopfen. Schalter
@@ -4796,7 +4796,7 @@ TEST_CASE("PaletteUi S90: Lyrics Sync — Wort-Zeiten klopfen, Streifen, halb ge
     t.durationMs = 200000;
     ly::Songtext text = ly::leseLrc("eins zwei drei\nvier fuenf\n");
     text.datei = quelle.toStdString();
-    lumi::audio::setzeLaufendenTitel(t);
+    lumi::audio::setRunningTitle(t);
     MultiEffectVisualizer::setSongtext(text);
     MultiEffectVisualizer::notifyPlayState(false);
 
@@ -4909,7 +4909,7 @@ TEST_CASE("PaletteUi S90: Lyrics Sync — Wort-Zeiten klopfen, Streifen, halb ge
 
     // speichern: die vollstaendige Zeile mit Wort-Zeiten, die halbe als gewoehnliche Zeile
     REQUIRE(panel.speichere());
-    const ly::Songtext gefunden = lumi::audio::findeSongtext(t, tmp.path());
+    const ly::Songtext gefunden = lumi::audio::findLyrics(t, tmp.path());
     REQUIRE(gefunden.synchron);
     REQUIRE(gefunden.zeilen.size() == 2);
     REQUIRE(gefunden.zeilen[0].worte.size() == 3);
@@ -4947,7 +4947,7 @@ TEST_CASE("PaletteUi S90: Lyrics Sync — Wort-Zeiten klopfen, Streifen, halb ge
     }
 
     MultiEffectVisualizer::setSongtext(ly::Songtext{});
-    lumi::audio::setzeLaufendenTitel(TrackInfo{});
+    lumi::audio::setRunningTitle(TrackInfo{});
 }
 
 // S92 (Sichttest-Befund H1): Enter und T klopften nur, solange die ZEILENLISTE
@@ -4967,7 +4967,7 @@ TEST_CASE("PaletteUi S92: Lyrics Sync — Enter und T klopfen im ganzen Panel, n
     t.title = "Tasten";
     t.durationMs = 200000;
     const ly::Songtext text = ly::leseLrc("eins zwei drei\nvier fuenf\n");
-    lumi::audio::setzeLaufendenTitel(t);
+    lumi::audio::setRunningTitle(t);
     MultiEffectVisualizer::setSongtext(text);
     MultiEffectVisualizer::notifyPlayState(false);
 
@@ -5015,7 +5015,7 @@ TEST_CASE("PaletteUi S92: Lyrics Sync — Enter und T klopfen im ganzen Panel, n
     CHECK(panel.gewaehltesWort() == 1);
 
     MultiEffectVisualizer::setSongtext(ly::Songtext{});
-    lumi::audio::setzeLaufendenTitel(TrackInfo{});
+    lumi::audio::setRunningTitle(TrackInfo{});
 }
 
 // S92 (Wuensche Patrik nach dem Sichttest): Vorlauf des Doppelklicks
@@ -5033,7 +5033,7 @@ TEST_CASE("PaletteUi S92: Lyrics Sync — Pre-roll, Sprungleiste, Kontextmenue j
     t.title = "Menue";
     t.durationMs = 200000;
     const ly::Songtext text = ly::leseLrc("eins zwei\nzwei\n\ndrei\n");
-    lumi::audio::setzeLaufendenTitel(t);
+    lumi::audio::setRunningTitle(t);
     MultiEffectVisualizer::setSongtext(text);
     MultiEffectVisualizer::notifyPlayState(false);
 
@@ -5233,7 +5233,7 @@ TEST_CASE("PaletteUi S92: Lyrics Sync — Pre-roll, Sprungleiste, Kontextmenue j
     }
 
     MultiEffectVisualizer::setSongtext(ly::Songtext{});
-    lumi::audio::setzeLaufendenTitel(TrackInfo{});
+    lumi::audio::setRunningTitle(TrackInfo{});
 }
 
 // S88 (Wunsch Patrik): „Resume playback" — waehrend des Abspielens beendet,
@@ -5252,9 +5252,9 @@ public:
     QString geladen;      ///< was `load` bekam
     int gestartet = 0;    ///< wie oft `play` lief
 
-    bool load(const QString& pfad) override
+    bool load(const QString& path) override
     {
-        geladen = pfad;
+        geladen = path;
         return true;
     }
     void play() override { ++gestartet; }
@@ -5279,9 +5279,9 @@ TEST_CASE("PaletteUi S88: Resume playback — Stand beim Beenden, Aufnahme beim 
     audio.playlist->addTrack(b);
 
     // Vorgabe aus; der Schalter haelt
-    CHECK_FALSE(wiederaufnahmeAn());
-    setWiederaufnahme(true);
-    CHECK(wiederaufnahmeAn());
+    CHECK_FALSE(resumeOn());
+    setResume(true);
+    CHECK(resumeOn());
 
     // --- beim Beenden: Titel b lief bei 83 s
     ResumeAttrappe alt;
@@ -5290,17 +5290,17 @@ TEST_CASE("PaletteUi S88: Resume playback — Stand beim Beenden, Aufnahme beim 
     alt.spielt = true;
     alt.position = 83000;
     alt.index = 1;
-    speichereWiederaufnahme(standZumBeenden(alt));
-    const WiederaufnahmeStand stand = ladeWiederaufnahme();
-    CHECK(stand.datei == b);
+    saveResume(statusAtQuit(alt));
+    const ResumeStatus stand = loadResume();
+    CHECK(stand.file == b);
     CHECK(stand.index == 1);
     CHECK(stand.positionMs == 83000);
-    CHECK(stand.lief);
+    CHECK(stand.wasRunning);
 
     // --- beim Start: derselbe Eintrag der Playlist, dann der Sprung
     ResumeAttrappe neu;
     neu.liste = audio.playlist;
-    REQUIRE(nimmWiederAuf(neu, stand));
+    REQUIRE(resumePlayback(neu, stand));
     CHECK(neu.gespielt == QList<int>{1});
     CHECK(neu.letzterSprung == 83000);
     CHECK(neu.geladen.isEmpty());  // ueber die Playlist, nicht direkt geladen
@@ -5311,15 +5311,15 @@ TEST_CASE("PaletteUi S88: Resume playback — Stand beim Beenden, Aufnahme beim 
     audio.playlist->addTrack(a);
     ResumeAttrappe verschoben;
     verschoben.liste = audio.playlist;
-    REQUIRE(nimmWiederAuf(verschoben, stand));
+    REQUIRE(resumePlayback(verschoben, stand));
     CHECK(verschoben.gespielt == QList<int>{0});
 
     // der Titel steht nicht in der Playlist: direkt laden und spielen
-    WiederaufnahmeStand fremd = stand;
-    fremd.datei = c;
+    ResumeStatus fremd = stand;
+    fremd.file = c;
     ResumeAttrappe direkt;
     direkt.liste = audio.playlist;
-    REQUIRE(nimmWiederAuf(direkt, fremd));
+    REQUIRE(resumePlayback(direkt, fremd));
     CHECK(direkt.gespielt.isEmpty());
     CHECK(direkt.geladen == c);
     CHECK(direkt.gestartet == 1);
@@ -5327,19 +5327,19 @@ TEST_CASE("PaletteUi S88: Resume playback — Stand beim Beenden, Aufnahme beim 
 
     // Gegenproben: pausiert/gestoppt beendet, Datei weg, kein Titel -> es bleibt still
     alt.spielt = false;
-    speichereWiederaufnahme(standZumBeenden(alt));
+    saveResume(statusAtQuit(alt));
     ResumeAttrappe still;
     still.liste = audio.playlist;
-    CHECK_FALSE(nimmWiederAuf(still, ladeWiederaufnahme()));
+    CHECK_FALSE(resumePlayback(still, loadResume()));
     CHECK(still.gespielt.isEmpty());
     CHECK(still.gestartet == 0);
-    WiederaufnahmeStand weg = stand;
-    weg.datei = audio.dir.filePath(QStringLiteral("gibt es nicht.mp3"));
-    CHECK_FALSE(nimmWiederAuf(still, weg));
+    ResumeStatus weg = stand;
+    weg.file = audio.dir.filePath(QStringLiteral("gibt es nicht.mp3"));
+    CHECK_FALSE(resumePlayback(still, weg));
     ResumeAttrappe leer;  // kein Titel geladen
-    speichereWiederaufnahme(standZumBeenden(leer));
-    CHECK(ladeWiederaufnahme().datei.isEmpty());
-    CHECK_FALSE(ladeWiederaufnahme().lief);
+    saveResume(statusAtQuit(leer));
+    CHECK(loadResume().file.isEmpty());
+    CHECK_FALSE(loadResume().wasRunning);
 
     // der Schalter im Player-Panel schreibt dieselbe Einstellung
     PlayerPanel panel(audio.services);
@@ -5348,9 +5348,9 @@ TEST_CASE("PaletteUi S88: Resume playback — Stand beim Beenden, Aufnahme beim 
     CHECK(knopf->isCheckable());
     CHECK(knopf->isChecked());  // oben eingeschaltet
     knopf->click();
-    CHECK_FALSE(wiederaufnahmeAn());
+    CHECK_FALSE(resumeOn());
     knopf->click();
-    CHECK(wiederaufnahmeAn());
+    CHECK(resumeOn());
 }
 
 // S88 (Entscheid Patrik): `.lvfx2` (Preset-Stapel) traegt ein eigenes Icon —
@@ -5406,7 +5406,7 @@ TEST_CASE("PaletteUi S88: Lyrics Sync — Undo und Redo fuer jeden Schritt an de
     t.title = "Lied";
     t.artist = "Wer";
     const ly::Songtext text = ly::leseLrc("eins\nzwei\ndrei\n");
-    lumi::audio::setzeLaufendenTitel(t);
+    lumi::audio::setRunningTitle(t);
     MultiEffectVisualizer::setSongtext(text);
     MultiEffectVisualizer::setSongtextTitelVersatz(0);
     MultiEffectVisualizer::notifyPlayState(false);
@@ -5502,7 +5502,7 @@ TEST_CASE("PaletteUi S88: Lyrics Sync — Undo und Redo fuer jeden Schritt an de
     CHECK_FALSE(undo->isEnabled());
 
     MultiEffectVisualizer::setSongtext(ly::Songtext{});
-    lumi::audio::setzeLaufendenTitel(TrackInfo{});
+    lumi::audio::setRunningTitle(TrackInfo{});
 }
 
 // S88 (Entscheid Patrik a): der Versatz nur dieses Titels — im Panel
@@ -5522,7 +5522,7 @@ TEST_CASE("PaletteUi S88: Lyrics Sync — Versatz je Titel wirkt sofort und wird
     t.artist = "Wer";
     t.durationMs = 200000;
     const ly::Songtext text = ly::leseLrc("[00:10.00]eins\n[00:20.00]zwei\n");
-    lumi::audio::setzeLaufendenTitel(t);
+    lumi::audio::setRunningTitle(t);
     MultiEffectVisualizer::setSongtext(text);
     MultiEffectVisualizer::setSongtextTitelVersatz(0);
     MultiEffectVisualizer::notifyPlayState(false);
@@ -5544,7 +5544,7 @@ TEST_CASE("PaletteUi S88: Lyrics Sync — Versatz je Titel wirkt sofort und wird
     // ueber das Feld: sofort am Knoten, in der Ablage, und der Sprung folgt
     feld->setValue(500);  // Text 500 ms frueher
     CHECK(MultiEffectVisualizer::songtextTitelVersatzMs() == 500);
-    CHECK(lumi::audio::songtextTitelVersatzMs(t, nutzer) == 500);
+    CHECK(lumi::audio::lyricsTitleOffsetMs(t, nutzer) == 500);
     REQUIRE(panel.springeZu(1, 0));
     CHECK(audio.player->letzterSprung == 19500);
     // die Zeiten der Zeilen bleiben, nichts gilt als ungespeichert
@@ -5565,12 +5565,12 @@ TEST_CASE("PaletteUi S88: Lyrics Sync — Versatz je Titel wirkt sofort und wird
     TrackInfo anderer = t;
     anderer.filePath = tmp.path() + "/anderes.mp3";
     anderer.title = "Anderes";
-    lumi::audio::setzeLaufendenTitel(anderer);
+    lumi::audio::setRunningTitle(anderer);
     MultiEffectVisualizer::setSongtextTitelVersatz(0);
     panel.setzeTitelVersatz(-200);
     CHECK(MultiEffectVisualizer::songtextTitelVersatzMs() == 0);
-    CHECK(lumi::audio::songtextTitelVersatzMs(t, nutzer) == -200);
-    CHECK(lumi::audio::songtextTitelVersatzMs(anderer, nutzer) == 0);
+    CHECK(lumi::audio::lyricsTitleOffsetMs(t, nutzer) == -200);
+    CHECK(lumi::audio::lyricsTitleOffsetMs(anderer, nutzer) == 0);
 
     // ohne Titel ist das Feld gesperrt
     LyricsSyncPanel leer(audio.services);
@@ -5578,7 +5578,7 @@ TEST_CASE("PaletteUi S88: Lyrics Sync — Versatz je Titel wirkt sofort und wird
 
     MultiEffectVisualizer::setSongtext(ly::Songtext{});
     MultiEffectVisualizer::setSongtextTitelVersatz(0);
-    lumi::audio::setzeLaufendenTitel(TrackInfo{});
+    lumi::audio::setRunningTitle(TrackInfo{});
 }
 
 // S91 (LB5-3, Entscheid L6-4 a): langsamer abspielen. Der Player meldet die
@@ -5697,14 +5697,14 @@ TEST_CASE("PaletteUi S87: Lyrics Alternatives — Sortierung, Vorschau, Ueberneh
     t.title = "Lied";
     t.artist = "Wer";
     t.durationMs = 240000;
-    lumi::audio::setzeLaufendenTitel(t);
+    lumi::audio::setRunningTitle(t);
     MultiEffectVisualizer::setSongtext(ly::Songtext{});
 
     LyricsAlternativesDialog::setzeSucheBeimOeffnen(false);  // kein Netz im Test
     LyricsAlternativesDialog dlg(t, 11);
     LyricsAlternativesDialog::setzeSucheBeimOeffnen(true);
     dlg.setBenutzerOrdner(tmp.path() + "/nutzer");
-    lumi::audio::sperreSongtext(13, "Wer - Lied", tmp.path() + "/nutzer");
+    lumi::audio::blockLyrics(13, "Wer - Lied", tmp.path() + "/nutzer");
 
     auto* titel = dlg.findChild<QLineEdit*>(QStringLiteral("lyricsAltTitle"));
     auto* tabelle = dlg.findChild<QTableWidget*>(QStringLiteral("lyricsAltTable"));
@@ -5717,7 +5717,7 @@ TEST_CASE("PaletteUi S87: Lyrics Alternatives — Sortierung, Vorschau, Ueberneh
     CHECK(titel->text() == QStringLiteral("Lied"));  // aus den Tags vorbelegt, aenderbar
     CHECK_FALSE(nehmen->isEnabled());
 
-    dlg.zeigeKandidaten(lumi::audio::kandidatenAusLrclib(
+    dlg.zeigeKandidaten(lumi::audio::candidatesFromLrclib(
         R"([{"id":11,"trackName":"Lied","artistName":"Wer","albumName":"Kurz","duration":181,)"
         R"("instrumental":false,"plainLyrics":"kurz\n","syncedLyrics":null},)"
         R"({"id":12,"trackName":"Lied","artistName":"Wer","albumName":"Lang","duration":241,)"
@@ -5776,7 +5776,7 @@ TEST_CASE("PaletteUi S87: Lyrics Alternatives — Sortierung, Vorschau, Ueberneh
     const auto a = MultiEffectVisualizer::songtextAngaben();
     CHECK(a.vorhanden);
     CHECK(a.synchron);
-    CHECK(lumi::audio::lrclibKennung(a.herkunft) == 12);
+    CHECK(lumi::audio::lrclibId(a.herkunft) == 12);
     CHECK(tabelle->item(0, 6)->text() == QStringLiteral("shown now"));
     CHECK(tabelle->item(0, 0)->font().bold());
     CHECK(tabelle->item(1, 6)->text().isEmpty());
@@ -5804,7 +5804,7 @@ TEST_CASE("PaletteUi S87: Lyrics Alternatives — Sortierung, Vorschau, Ueberneh
     neu.title = "Anderes";
     neu.artist = "Wer";
     neu.durationMs = 185000;
-    lumi::audio::setzeLaufendenTitel(neu);
+    lumi::audio::setRunningTitle(neu);
     dlg.aktualisiere();
     CHECK_FALSE(wechsel->isHidden());
     CHECK(titel->text() == QStringLiteral("Lied"));           // noch der alte Titel
@@ -5824,7 +5824,7 @@ TEST_CASE("PaletteUi S87: Lyrics Alternatives — Sortierung, Vorschau, Ueberneh
     MultiEffectVisualizer::setSongtext(ly::Songtext{});
     MultiEffectVisualizer::setSongtextAbruf(ly::Abruf::Ruhe);
     MultiEffectVisualizer::notifyPlayPosition(0);
-    lumi::audio::setzeLaufendenTitel(TrackInfo{});
+    lumi::audio::setRunningTitle(TrackInfo{});
 }
 
 // S86 (Wunsch Patrik): Panel „Tag View" zeigt die Tags des laufenden Titels;

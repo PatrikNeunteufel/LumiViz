@@ -20,8 +20,8 @@
 #include <QFile>
 #include <QTemporaryDir>
 
-using lumi::audio::eingebettetesCover;
-using lumi::audio::ordnerCover;
+using lumi::audio::embeddedCover;
+using lumi::audio::folderCover;
 
 namespace
 {
@@ -152,7 +152,7 @@ TEST_SUITE("AlbumCover")
             id3Tag(3, {{"TIT2", QByteArray("\0Titel", 6)},
                        {"APIC", apic(4, kRueck)},
                        {"APIC", apic(3, kFront)}}) + QByteArray("MPEG"));
-        CHECK(eingebettetesCover(p) == kFront);
+        CHECK(embeddedCover(p) == kFront);
     }
 
     TEST_CASE("ID3v2.3: ohne Frontcover das erste Bild")
@@ -161,7 +161,7 @@ TEST_SUITE("AlbumCover")
         const QString p = schreibe(dir, QStringLiteral("a.mp3"),
                                    id3Tag(3, {{"APIC", apic(4, kRueck)},
                                               {"APIC", apic(0, kFront)}}));
-        CHECK(eingebettetesCover(p) == kRueck);
+        CHECK(embeddedCover(p) == kRueck);
     }
 
     TEST_CASE("ID3v2.3 mit Unsynchronisation: 0xFF 0x00 wird zurueckgenommen")
@@ -169,7 +169,7 @@ TEST_SUITE("AlbumCover")
         QTemporaryDir dir;
         const QString p = schreibe(dir, QStringLiteral("a.mp3"),
                                    id3Tag(3, {{"APIC", apic(3, kFront)}}, true));
-        CHECK(eingebettetesCover(p) == kFront);
+        CHECK(embeddedCover(p) == kFront);
     }
 
     TEST_CASE("ID3v2.4: syncsafe Rahmengroesse, UTF-16-Beschreibung")
@@ -181,7 +181,7 @@ TEST_SUITE("AlbumCover")
         gross += QByteArray(200, 'x');  // > 127: syncsafe unterscheidet sich von be32
         const QString p = schreibe(dir, QStringLiteral("a.mp3"),
                                    id3Tag(4, {{"APIC", apic(3, gross, 1, beschr)}}));
-        CHECK(eingebettetesCover(p) == gross);
+        CHECK(embeddedCover(p) == gross);
     }
 
     TEST_CASE("ID3v2.2: Rahmen PIC mit 3-Zeichen-Format")
@@ -200,7 +200,7 @@ TEST_SUITE("AlbumCover")
         tag.append('\0');
         tag.append(syncsafe(static_cast<quint32>(koerper.size())));
         const QString p = schreibe(dir, QStringLiteral("a.mp3"), tag + koerper);
-        CHECK(eingebettetesCover(p) == kFront);
+        CHECK(embeddedCover(p) == kFront);
     }
 
     TEST_CASE("ID3: ein Verweis (MIME '-->') ist kein Bild")
@@ -215,17 +215,17 @@ TEST_SUITE("AlbumCover")
         link.append("http://example.org/cover.jpg");
         const QString p =
             schreibe(dir, QStringLiteral("a.mp3"), id3Tag(3, {{"APIC", link}}));
-        CHECK(eingebettetesCover(p).isEmpty());
+        CHECK(embeddedCover(p).isEmpty());
     }
 
     TEST_CASE("FLAC: PICTURE-Block, Front bevorzugt — auch hinter einem ID3-Kopf")
     {
         QTemporaryDir dir;
         const QByteArray flac = flacDatei({{4, kRueck}, {3, kFront}});
-        CHECK(eingebettetesCover(schreibe(dir, QStringLiteral("a.flac"), flac)) == kFront);
+        CHECK(embeddedCover(schreibe(dir, QStringLiteral("a.flac"), flac)) == kFront);
         const QByteArray mitId3 = id3Tag(3, {{"TIT2", QByteArray("\0x", 2)}}) + flac;
-        CHECK(eingebettetesCover(schreibe(dir, QStringLiteral("b.flac"), mitId3)) == kFront);
-        CHECK(eingebettetesCover(schreibe(dir, QStringLiteral("c.flac"), flacDatei({})))
+        CHECK(embeddedCover(schreibe(dir, QStringLiteral("b.flac"), mitId3)) == kFront);
+        CHECK(embeddedCover(schreibe(dir, QStringLiteral("c.flac"), flacDatei({})))
                   .isEmpty());
     }
 
@@ -239,18 +239,18 @@ TEST_SUITE("AlbumCover")
                                                 box("udta", meta));
         const QByteArray datei =
             box("ftyp", QByteArray("M4A ") + be32(0)) + box("mdat", QByteArray(500, 'm')) + moov;
-        CHECK(eingebettetesCover(schreibe(dir, QStringLiteral("a.m4a"), datei)) == kFront);
+        CHECK(embeddedCover(schreibe(dir, QStringLiteral("a.m4a"), datei)) == kFront);
 
         // Gegenprobe: ohne covr kein Bild
         const QByteArray ohne = box("ftyp", QByteArray("M4A ") + be32(0)) +
                                 box("moov", box("udta", box("meta", be32(0))));
-        CHECK(eingebettetesCover(schreibe(dir, QStringLiteral("b.m4a"), ohne)).isEmpty());
+        CHECK(embeddedCover(schreibe(dir, QStringLiteral("b.m4a"), ohne)).isEmpty());
     }
 
     TEST_CASE("Kein Tag, kaputte Groessen: leer statt Absturz")
     {
         QTemporaryDir dir;
-        CHECK(eingebettetesCover(schreibe(dir, QStringLiteral("a.wav"), "RIFF....WAVE"))
+        CHECK(embeddedCover(schreibe(dir, QStringLiteral("a.wav"), "RIFF....WAVE"))
                   .isEmpty());
         // ID3 mit Rahmen, der laenger sein will als der Tag
         QByteArray kaputt("ID3");
@@ -260,17 +260,17 @@ TEST_SUITE("AlbumCover")
         kaputt.append("APIC");
         kaputt.append(be32(100000));
         kaputt.append(QByteArray(12, '\0'));
-        CHECK(eingebettetesCover(schreibe(dir, QStringLiteral("b.mp3"), kaputt)).isEmpty());
-        CHECK(eingebettetesCover(dir.filePath(QStringLiteral("gibtsnicht.mp3"))).isEmpty());
+        CHECK(embeddedCover(schreibe(dir, QStringLiteral("b.mp3"), kaputt)).isEmpty());
+        CHECK(embeddedCover(dir.filePath(QStringLiteral("gibtsnicht.mp3"))).isEmpty());
     }
 
     TEST_CASE("Ordner-Cover: cover vor folder, Gross-/Kleinschreibung egal")
     {
         QTemporaryDir dir;
-        CHECK(ordnerCover(dir.path()).isEmpty());
+        CHECK(folderCover(dir.path()).isEmpty());
         schreibe(dir, QStringLiteral("Folder.JPG"), "x");
-        CHECK(QFileInfo(ordnerCover(dir.path())).fileName() == QStringLiteral("Folder.JPG"));
+        CHECK(QFileInfo(folderCover(dir.path())).fileName() == QStringLiteral("Folder.JPG"));
         schreibe(dir, QStringLiteral("cover.png"), "x");
-        CHECK(QFileInfo(ordnerCover(dir.path())).fileName() == QStringLiteral("cover.png"));
+        CHECK(QFileInfo(folderCover(dir.path())).fileName() == QStringLiteral("cover.png"));
     }
 }

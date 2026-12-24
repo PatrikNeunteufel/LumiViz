@@ -429,34 +429,34 @@ TEST_CASE("Shape Ton: die Datei — Fassung 9, hin und zurueck, eine aeltere, ei
 
 TEST_CASE("Shape Ton: mehrere Konturen als ein Pfad — jede fuer sich, dazwischen ein kurzer Sprung")
 {
-    shape::Zeichnung zeichnung;
-    REQUIRE(shape::holeZeichnung(QStringLiteral("heart_and_star"), zeichnung));
-    REQUIRE(zeichnung.konturen.size() == 2);
+    shape::Drawing zeichnung;
+    REQUIRE(shape::getDrawing(QStringLiteral("heart_and_star"), zeichnung));
+    REQUIRE(zeichnung.contours.size() == 2);
 
     // --- eine Kontur beim Namen, alle als ein Pfad, eine fremde Kennung
-    const shape::Tonform herz = shape::tonform(zeichnung, 1);
-    REQUIRE(herz.konturen.size() == 1);
-    CHECK(herz.sprung == 0.0);
-    CHECK(shape::tonform(zeichnung, 7).leer());
-    const shape::Tonform beide = shape::tonform(zeichnung, 0);
-    REQUIRE(beide.konturen.size() == 2);
-    CHECK(beide.sprung == doctest::Approx(shape::kSprungAnteil));
-    CHECK(beide.konturen[0].anteil + beide.konturen[1].anteil + 2.0 * beide.sprung == doctest::Approx(1.0));
+    const shape::ToneShape herz = shape::toneShape(zeichnung, 1);
+    REQUIRE(herz.contours.size() == 1);
+    CHECK(herz.jump == 0.0);
+    CHECK(shape::toneShape(zeichnung, 7).empty());
+    const shape::ToneShape beide = shape::toneShape(zeichnung, 0);
+    REQUIRE(beide.contours.size() == 2);
+    CHECK(beide.jump == doctest::Approx(shape::kJumpShare));
+    CHECK(beide.contours[0].share + beide.contours[1].share + 2.0 * beide.jump == doctest::Approx(1.0));
     // ohne Haken spielt eine Kontur im Pfad nicht mit
-    shape::Zeichnung ohne = zeichnung;
-    ohne.konturen[1].gewaehlt = false;
-    CHECK(shape::tonform(ohne, 0).konturen.size() == 1);
+    shape::Drawing ohne = zeichnung;
+    ohne.contours[1].selected = false;
+    CHECK(shape::toneShape(ohne, 0).contours.size() == 1);
 
     // --- der Weg des Stifts: zusammenhaengend, im Rahmen, ohne Gleichanteil
-    const auto pruefeWeg = [](const shape::Tonform& form, double harmonische) {
+    const auto pruefeWeg = [](const shape::ToneShape& form, double harmonische) {
         constexpr int kSchritte = 200'000;
-        shape::Punkt vorher = shape::tonwert(form, 0.0, harmonische);
-        shape::Punkt summe{0.0, 0.0};
+        shape::Point vorher = shape::toneValue(form, 0.0, harmonische);
+        shape::Point summe{0.0, 0.0};
         double fern = 0.0;
         double schritt = 0.0;
         for (int n = 1; n <= kSchritte; ++n)
         {
-            const shape::Punkt p = shape::tonwert(form, static_cast<double>(n) / kSchritte, harmonische);
+            const shape::Point p = shape::toneValue(form, static_cast<double>(n) / kSchritte, harmonische);
             schritt = std::max(schritt, std::abs(p - vorher));
             fern = std::max(fern, std::abs(p));
             summe += p;
@@ -472,25 +472,25 @@ TEST_CASE("Shape Ton: mehrere Konturen als ein Pfad — jede fuer sich, dazwisch
     pruefeWeg(beide, 16.0);
     // die Sprunge beginnen und enden auf den Konturen
     {
-        const shape::TonKontur& erste = beide.konturen[0];
-        const shape::TonKontur& zweite = beide.konturen[1];
-        const shape::Punkt absprung = shape::wert(erste.reihe, erste.start, 64.0, true);
-        const shape::Punkt ankunft = shape::wert(zweite.reihe, zweite.start, 64.0, true);
-        CHECK(std::abs(shape::tonwert(beide, erste.anteil, 64.0) - absprung) < 1.0e-6);
-        CHECK(std::abs(shape::tonwert(beide, erste.anteil + beide.sprung * 0.5, 64.0) - (absprung + ankunft) * 0.5) < 1.0e-6);
-        CHECK(std::abs(shape::tonwert(beide, erste.anteil + beide.sprung, 64.0) - ankunft) < 1.0e-6);
+        const shape::ToneContour& erste = beide.contours[0];
+        const shape::ToneContour& zweite = beide.contours[1];
+        const shape::Point absprung = shape::value(erste.series, erste.start, 64.0, true);
+        const shape::Point ankunft = shape::value(zweite.series, zweite.start, 64.0, true);
+        CHECK(std::abs(shape::toneValue(beide, erste.share, 64.0) - absprung) < 1.0e-6);
+        CHECK(std::abs(shape::toneValue(beide, erste.share + beide.jump * 0.5, 64.0) - (absprung + ankunft) * 0.5) < 1.0e-6);
+        CHECK(std::abs(shape::toneValue(beide, erste.share + beide.jump, 64.0) - ankunft) < 1.0e-6);
         // gesprungen wird, wo sich die beiden am naechsten kommen: kuerzer als ein Viertel des Rahmens
         CHECK(std::abs(ankunft - absprung) < 0.5);
     }
 
     // --- drei Konturen (bisher nicht geprobt): jede wird betreten und dort wieder verlassen
-    shape::Zeichnung drei;
-    REQUIRE(drei.neueKontur(quadrat(0.0, 0.0, 100.0)) == 1);
-    REQUIRE(drei.neueKontur(quadrat(150.0, 0.0, 100.0)) == 2);
-    REQUIRE(drei.neueKontur(quadrat(150.0, 150.0, 60.0)) == 3);
-    const shape::Tonform dreiForm = shape::tonform(drei, 0);
-    REQUIRE(dreiForm.konturen.size() == 3);
-    CHECK(dreiForm.konturen[2].anteil < dreiForm.konturen[0].anteil);  // die kleinere bekommt weniger vom Umlauf
+    shape::Drawing drei;
+    REQUIRE(drei.newContour(quadrat(0.0, 0.0, 100.0)) == 1);
+    REQUIRE(drei.newContour(quadrat(150.0, 0.0, 100.0)) == 2);
+    REQUIRE(drei.newContour(quadrat(150.0, 150.0, 60.0)) == 3);
+    const shape::ToneShape dreiForm = shape::toneShape(drei, 0);
+    REQUIRE(dreiForm.contours.size() == 3);
+    CHECK(dreiForm.contours[2].share < dreiForm.contours[0].share);  // die kleinere bekommt weniger vom Umlauf
     pruefeWeg(dreiForm, 512.0);
 
     // --- die Schicht: Contour 0 spielt beide, eine Kennung nur die eine
@@ -504,12 +504,12 @@ TEST_CASE("Shape Ton: mehrere Konturen als ein Pfad — jede fuer sich, dazwisch
     CHECK(spitze(pfad, f) <= kPegel * 1.05);
 
     // --- gemerkt, bis eine Zeichnung geschrieben wird
-    const auto a = shape::tonformFuer(QStringLiteral("heart"), 0);
+    const auto a = shape::toneShapeFor(QStringLiteral("heart"), 0);
     REQUIRE(a != nullptr);
-    CHECK(shape::tonformFuer(QStringLiteral("heart"), 0) == a);
-    CHECK(shape::tonformFuer(QStringLiteral("gibt_es_nicht"), 0) == nullptr);
-    shape::vergissTonformen();
-    CHECK(shape::tonformFuer(QStringLiteral("heart"), 0) != a);
+    CHECK(shape::toneShapeFor(QStringLiteral("heart"), 0) == a);
+    CHECK(shape::toneShapeFor(QStringLiteral("gibt_es_nicht"), 0) == nullptr);
+    shape::forgetToneShapes();
+    CHECK(shape::toneShapeFor(QStringLiteral("heart"), 0) != a);
 }
 
 TEST_CASE("Shape Ton Messung: die Rechenzeit — und die Kante des Sprungs")
@@ -529,8 +529,8 @@ TEST_CASE("Shape Ton Messung: die Rechenzeit — und die Kante des Sprungs")
         REQUIRE(frames > 0);
         MESSAGE(name << ": " << bester * kRate / static_cast<double>(frames) << " ms je Sekunde Ton (Taktprobe " << takt << " ms)");
     };
-    (void)shape::tonformFuer(QStringLiteral("heart"), 0);           // das Aufbereiten zaehlt nicht mit
-    (void)shape::tonformFuer(QStringLiteral("heart_and_star"), 0);
+    (void)shape::toneShapeFor(QStringLiteral("heart"), 0);           // das Aufbereiten zaehlt nicht mit
+    (void)shape::toneShapeFor(QStringLiteral("heart_and_star"), 0);
     messe("heart, A2, 24 Harmonics", formInstrument("heart"), kA2);
     messe("heart, A2, 64 Harmonics", formInstrument("heart", [](Schicht& s) { s.harmonische = 64.0; }), kA2);
     messe("heart, A1, 512 Harmonics (die Bandgrenze laesst 340)", formInstrument("heart", [](Schicht& s) { s.harmonische = 512.0; }), 33);
@@ -544,22 +544,22 @@ TEST_CASE("Shape Ton Messung: die Rechenzeit — und die Kante des Sprungs")
     messe("heart_and_star als ein Pfad, A2, 64 Harmonics", formInstrument("heart_and_star", [](Schicht& s) { s.harmonische = 64.0; }), kA2);
     {
         // das Aufbereiten einer Form (einmal, dann gemerkt)
-        shape::Zeichnung zeichnung;
-        REQUIRE(shape::holeZeichnung(QStringLiteral("heart_and_star"), zeichnung));
+        shape::Drawing zeichnung;
+        REQUIRE(shape::getDrawing(QStringLiteral("heart_and_star"), zeichnung));
         const auto start = std::chrono::steady_clock::now();
-        const shape::Tonform form = shape::tonform(zeichnung, 0);
+        const shape::ToneShape form = shape::toneShape(zeichnung, 0);
         MESSAGE("heart_and_star aufbereiten (zwei Konturen): "
                 << std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count() << " ms");
-        CHECK(form.konturen.size() == 2);
+        CHECK(form.contours.size() == 2);
     }
 
     // --- die Kante des Sprungs (B2 d): wie viel vom Ton liegt ueber dem, was Harmonics zulaesst?
     // Eine Kontur, der ein Anteil a des Umlaufs gehoert, reicht mit H Teiltoenen bis zum Teilton
     // H / a des ganzen Umlaufs. Was darueber liegt, kommt vom Sprung.
-    shape::Zeichnung zeichnung;
-    REQUIRE(shape::holeZeichnung(QStringLiteral("heart_and_star"), zeichnung));
-    const shape::Tonform beide = shape::tonform(zeichnung, 0);
-    const double kleinsterAnteil = std::min(beide.konturen[0].anteil, beide.konturen[1].anteil);
+    shape::Drawing zeichnung;
+    REQUIRE(shape::getDrawing(QStringLiteral("heart_and_star"), zeichnung));
+    const shape::ToneShape beide = shape::toneShape(zeichnung, 0);
+    const double kleinsterAnteil = std::min(beide.contours[0].share, beide.contours[1].share);
     for (const int hoehe : {kA2, 69})
     {
         const double hz = tonHz(hoehe);
@@ -666,13 +666,13 @@ TEST_CASE("Shape Ton Messung: die Rechenzeit — und die Kante des Sprungs")
     // gerechnet, der Klangerzeuger daempft nicht
     for (const char* name : {"square", "star"})
     {
-        shape::Zeichnung z;
-        REQUIRE(shape::holeZeichnung(QString::fromLatin1(name), z));
-        const shape::Tonform form = shape::tonform(z, 0);
-        REQUIRE(form.konturen.size() == 1);
+        shape::Drawing z;
+        REQUIRE(shape::getDrawing(QString::fromLatin1(name), z));
+        const shape::ToneShape form = shape::toneShape(z, 0);
+        REQUIRE(form.contours.size() == 1);
         for (const int harmonische : {8, 24})
         {
-            shape::Reihe gedaempft = form.konturen[0].reihe;
+            shape::Series gedaempft = form.contours[0].series;
             for (int k = 1; k <= harmonische; ++k)
             {
                 const double x = kPi * k / (harmonische + 1.0);
@@ -688,7 +688,7 @@ TEST_CASE("Shape Ton Messung: die Rechenzeit — und die Kante des Sprungs")
                 for (std::int64_t t = 0; t < frames; ++t)
                 {
                     const double blende = std::min({1.0, static_cast<double>(t) / 441.0, static_cast<double>(frames - 1 - t) / 4410.0});
-                    const shape::Punkt p = shape::wert(daempfen ? gedaempft : form.konturen[0].reihe,
+                    const shape::Point p = shape::value(daempfen ? gedaempft : form.contours[0].series,
                                                        hz * static_cast<double>(t) / kRate, harmonische);
                     const auto w = static_cast<float>(p.real() * kPegel * blende);
                     daten[static_cast<std::size_t>(2 * t)] = w;

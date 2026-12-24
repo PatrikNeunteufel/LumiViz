@@ -285,7 +285,7 @@ TEST_SUITE("LoopBounce")
             const QString ersteDatei = wave.wave.datei;
             // meldet nur Zahlen: wie lang die Datei ist und wann der Nachklang unter −60 dB faellt (WV7 a nennt
             // −60 dB, Freeze und Export rechnen bis −96 dB, `kNachklangStilleDb`)
-            if (const auto inhalt = lumi::audio::liesWav(datei))
+            if (const auto inhalt = lumi::audio::readWav(datei))
             {
                 const auto n = static_cast<std::int64_t>(inhalt->stereo.size() / 2);
                 std::int64_t letzte = 0;

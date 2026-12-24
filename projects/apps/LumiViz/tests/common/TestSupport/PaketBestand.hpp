@@ -32,7 +32,7 @@ namespace
 {
 
 namespace lp = lumi::loop;
-namespace pb = lumi::paket;
+namespace pb = lumi::package;
 
 struct PublishApp
 {
@@ -62,14 +62,14 @@ struct Ablage
         lp::setzeEigenenInstrumentOrdnerFuerTests(instrumente);
         lp::setzeEigenenSampleOrdnerFuerTests(samples);
         lp::setzeEigenenKitOrdnerFuerTests(kits);
-        lumi::shape::setzeEigenenKonturOrdnerFuerTests(konturen);
+        lumi::shape::setOwnContourFolderForTests(konturen);
     }
     ~Ablage()
     {
         lp::setzeEigenenInstrumentOrdnerFuerTests(QString());
         lp::setzeEigenenSampleOrdnerFuerTests(QString());
         lp::setzeEigenenKitOrdnerFuerTests(QString());
-        lumi::shape::setzeEigenenKonturOrdnerFuerTests(QString());
+        lumi::shape::setOwnContourFolderForTests(QString());
     }
 };
 
@@ -113,9 +113,9 @@ struct Bestand : Ablage
     {
         // eigene: das Sample kick, die Form herz, das Instrument bass (nennt beide), das Kit mein
         lege(QDir(samples).filePath(QStringLiteral("kick.wav")), "eigener kick");
-        lumi::shape::Zeichnung herz;
-        herz.titel = QStringLiteral("Herz");
-        REQUIRE(lumi::shape::speichereZeichnung(herz, QDir(konturen).filePath(QStringLiteral("herz.lvcontour"))));
+        lumi::shape::Drawing herz;
+        herz.title = QStringLiteral("Herz");
+        REQUIRE(lumi::shape::saveDrawing(herz, QDir(konturen).filePath(QStringLiteral("herz.lvcontour"))));
         lp::Instrument bass;
         bass.titel = QStringLiteral("Mein Bass");
         bass.schichten = {sampleSchicht(QStringLiteral("user:kick")), formSchicht(QStringLiteral("user:herz"))};
@@ -186,24 +186,24 @@ struct Empfaenger
         lp::setzeEigenenInstrumentOrdnerFuerTests(instrumente);
         lp::setzeEigenenSampleOrdnerFuerTests(samples);
         lp::setzeEigenenKitOrdnerFuerTests(kits);
-        lumi::shape::setzeEigenenKonturOrdnerFuerTests(konturen);
+        lumi::shape::setOwnContourFolderForTests(konturen);
     }
     ~Empfaenger()
     {
         lp::setzeEigenenInstrumentOrdnerFuerTests(QString());
         lp::setzeEigenenSampleOrdnerFuerTests(QString());
         lp::setzeEigenenKitOrdnerFuerTests(QString());
-        lumi::shape::setzeEigenenKonturOrdnerFuerTests(QString());
+        lumi::shape::setOwnContourFolderForTests(QString());
     }
 };
 
 /// Packt den Loop des Bestands; zurueck: der Pfad des Pakets.
 [[maybe_unused]] QString packeTitan(const Bestand& b)
 {
-    const pb::Fund fund = pb::sammle(b.loopDatei);
+    const pb::FoundItem fund = pb::collect(b.loopDatei);
     REQUIRE(fund.ok);
-    const QString ziel = QDir(b.tmp.path()).filePath(pb::paketName(fund));
-    REQUIRE(pb::packe(fund, ziel, QStringLiteral("1.2.3")).ok);
+    const QString ziel = QDir(b.tmp.path()).filePath(pb::packageName(fund));
+    REQUIRE(pb::pack(fund, ziel, QStringLiteral("1.2.3")).ok);
     return ziel;
 }
 
@@ -240,13 +240,13 @@ struct FrozenOrdner
 
 /// Packt den Loop mit den Wellenformen zu `abdruecke` (aus dem Ordner `frozen`, der gerade gilt).
 [[maybe_unused]] QString packeMit(const Bestand& b, const std::vector<QByteArray>& abdruecke, const QString& name,
-                                  pb::PackErgebnis* ergebnis = nullptr)
+                                  pb::PackResult* ergebnis = nullptr)
 {
-    const pb::Fund fund = pb::sammle(b.loopDatei);
+    const pb::FoundItem fund = pb::collect(b.loopDatei);
     REQUIRE(fund.ok);
     const QString ziel = QDir(b.tmp.path()).filePath(name);
-    const pb::PackErgebnis e = pb::packe(fund, ziel, QStringLiteral("1.2.3"), abdruecke);
-    REQUIRE_MESSAGE(e.ok, e.fehler.toStdString());
+    const pb::PackResult e = pb::pack(fund, ziel, QStringLiteral("1.2.3"), abdruecke);
+    REQUIRE_MESSAGE(e.ok, e.errorText.toStdString());
     if (ergebnis != nullptr) *ergebnis = e;
     return ziel;
 }

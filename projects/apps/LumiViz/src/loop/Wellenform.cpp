@@ -119,11 +119,11 @@ bool rechneMitNachklang(const std::shared_ptr<const Programm>& programm, std::in
 /// `verzoegerungFrames()`: so viele Frames Stille kommen hinten dazu, vorn fallen so viele weg.
 void begrenze(std::vector<float>& daten, int rate, std::size_t nachlauf = 0)
 {
-    Begrenzer begrenzer(rate);
-    const std::size_t verzug = begrenzer.verzoegerungFrames();
+    MasterLimiter begrenzer(rate);
+    const std::size_t verzug = begrenzer.delayFrames();
     const std::size_t frames = daten.size() / 2;
     if (nachlauf < verzug) daten.resize(daten.size() + 2 * (verzug - nachlauf), 0.0f);
-    begrenzer.verarbeite(daten.data(), daten.size() / 2);
+    begrenzer.process(daten.data(), daten.size() / 2);
     daten.erase(daten.begin(), daten.begin() + static_cast<std::ptrdiff_t>(2 * verzug));
     daten.resize(2 * (frames - nachlauf));
 }
@@ -261,7 +261,7 @@ std::optional<Wellenform> rechneLoop(const Loop& loop, LoopEnde ende, int durchl
     const std::shared_ptr<const Programm> programm = baueProgramm(loop, rate, std::move(klaenge), saiten);
     const std::int64_t durchlauf = programm->ablauf.durchlaufFrames;
     if (durchlauf <= 0) return std::nullopt;
-    const std::size_t verzug = loop.limiter ? Begrenzer(rate).verzoegerungFrames() : 0;
+    const std::size_t verzug = loop.limiter ? MasterLimiter(rate).delayFrames() : 0;
     const std::int64_t alle = durchlauf * (mal + 1) + static_cast<std::int64_t>(verzug);
     Klangerzeuger erzeuger;
     erzeuger.setzeProgramm(programm);

@@ -26,11 +26,11 @@ namespace
 /// Das Paket als Name -> Bytes.
 std::map<QString, QByteArray> liesPaket(const QString& datei)
 {
-    std::vector<lumi::core::ZipEintrag> eintraege;
+    std::vector<lumi::core::ZipEntry> eintraege;
     QString fehler;
-    REQUIRE_MESSAGE(lumi::core::leseZip(datei, eintraege, &fehler), fehler.toStdString());
+    REQUIRE_MESSAGE(lumi::core::readZip(datei, eintraege, &fehler), fehler.toStdString());
     std::map<QString, QByteArray> inhalt;
-    for (auto& e : eintraege) inhalt[e.name] = e.daten;
+    for (auto& e : eintraege) inhalt[e.name] = e.data;
     return inhalt;
 }
 
@@ -54,14 +54,14 @@ TEST_SUITE("Publish")
     {
         const PublishApp app;
         const Bestand b;
-        const pb::Fund fund = pb::sammle(b.loopDatei);
+        const pb::FoundItem fund = pb::collect(b.loopDatei);
         REQUIRE(fund.ok);
-        CHECK(pb::paketName(fund) == QStringLiteral("titan.lvloop.lvdata"));
+        CHECK(pb::packageName(fund) == QStringLiteral("titan.lvloop.lvdata"));
 
-        const QString ziel = QDir(b.tmp.path()).filePath(pb::paketName(fund));
-        const pb::PackErgebnis e = pb::packe(fund, ziel, QStringLiteral("1.2.3"));
-        REQUIRE_MESSAGE(e.ok, e.fehler.toStdString());
-        CHECK(e.dateien == 8);  // der Loop und sieben Zugehoerige
+        const QString ziel = QDir(b.tmp.path()).filePath(pb::packageName(fund));
+        const pb::PackResult e = pb::pack(fund, ziel, QStringLiteral("1.2.3"));
+        REQUIRE_MESSAGE(e.ok, e.errorText.toStdString());
+        CHECK(e.files == 8);  // der Loop und sieben Zugehoerige
 
         const auto inhalt = liesPaket(ziel);
         CHECK(namen(inhalt) == QStringList{QStringLiteral("data/contours/herz.lvcontour"),
@@ -76,7 +76,7 @@ TEST_SUITE("Publish")
 
         // --- das Manifest
         const QJsonObject manifest = json(inhalt.at(QStringLiteral("manifest.json")));
-        CHECK(manifest.value(QStringLiteral("format")).toString() == QLatin1String(lumi::core::datensicherung::kFormat));
+        CHECK(manifest.value(QStringLiteral("format")).toString() == QLatin1String(lumi::core::databackup::kFormat));
         CHECK(manifest.value(QStringLiteral("version")).toInt() == 2);
         CHECK(manifest.value(QStringLiteral("appVersion")).toString() == QStringLiteral("1.2.3"));
         const QJsonObject gruppen = manifest.value(QStringLiteral("groups")).toObject();
@@ -132,23 +132,23 @@ TEST_SUITE("Publish")
         CHECK(inhalt.at(QStringLiteral("data/samples/snare_hit.wav")) == "snare");
 
         // --- ein Programm, das nur Fassung 1 kennt, weist das Paket ab und meldet die neuere Fassung
-        const auto alt = lumi::core::datensicherung::oeffne(ziel, QDir(b.tmp.path()).filePath(QStringLiteral("anderer")));
+        const auto alt = lumi::core::databackup::openFile(ziel, QDir(b.tmp.path()).filePath(QStringLiteral("anderer")));
         CHECK_FALSE(alt.ok);
-        CHECK(alt.fehler.contains(QStringLiteral("1.2.3")));
+        CHECK(alt.errorText.contains(QStringLiteral("1.2.3")));
     }
 
     TEST_CASE("Publish Packen: ein Instrument — es liegt selbst unter data/, sein Name im Paketnamen")
     {
         const PublishApp app;
         const Bestand b;
-        const pb::Fund fund = pb::sammle(b.pumpDatei);
+        const pb::FoundItem fund = pb::collect(b.pumpDatei);
         REQUIRE(fund.ok);
-        CHECK(pb::paketName(fund) == QStringLiteral("pump_bass.lvinst.lvdata"));
-        CHECK(pb::hauptPfad(fund) == QStringLiteral("data/instruments/pump_bass.lvinst"));
-        const QString ziel = QDir(b.tmp.path()).filePath(pb::paketName(fund));
-        const pb::PackErgebnis e = pb::packe(fund, ziel, QStringLiteral("1.2.3"));
+        CHECK(pb::packageName(fund) == QStringLiteral("pump_bass.lvinst.lvdata"));
+        CHECK(pb::mainPath(fund) == QStringLiteral("data/instruments/pump_bass.lvinst"));
+        const QString ziel = QDir(b.tmp.path()).filePath(pb::packageName(fund));
+        const pb::PackResult e = pb::pack(fund, ziel, QStringLiteral("1.2.3"));
         REQUIRE(e.ok);
-        CHECK(e.dateien == 2);
+        CHECK(e.files == 2);
         const auto inhalt = liesPaket(ziel);
         CHECK(namen(inhalt) == QStringList{QStringLiteral("data/instruments/pump_bass.lvinst"),
                                            QStringLiteral("data/samples/snare_hit.wav"),
@@ -158,9 +158,9 @@ TEST_SUITE("Publish")
         CHECK(pump.schichten.at(0).sample == QStringLiteral("user:snare_hit"));
 
         // ein Fund, der nicht ok ist, schreibt nichts
-        const pb::Fund kaputt = pb::sammle(QDir(b.frei).filePath(QStringLiteral("gibt_es_nicht.lvinst")));
+        const pb::FoundItem kaputt = pb::collect(QDir(b.frei).filePath(QStringLiteral("gibt_es_nicht.lvinst")));
         const QString nichts = QDir(b.tmp.path()).filePath(QStringLiteral("nichts.lvdata"));
-        CHECK_FALSE(pb::packe(kaputt, nichts, QStringLiteral("1.2.3")).ok);
+        CHECK_FALSE(pb::pack(kaputt, nichts, QStringLiteral("1.2.3")).ok);
         CHECK_FALSE(QFileInfo::exists(nichts));
     }
 }

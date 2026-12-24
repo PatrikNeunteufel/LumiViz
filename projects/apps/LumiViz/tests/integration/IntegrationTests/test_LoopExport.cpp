@@ -154,7 +154,7 @@ TEST_SUITE("Loop Export")
         wunsch.rate = kRate;
         const ExportErgebnis e = fuehreAus(wunsch);
         REQUIRE(e.fehler.isEmpty());
-        CHECK(e.wav.geschrieben);
+        CHECK(e.wav.written);
         CHECK(e.frames > e.clipFrames);  // mit Nachklang
         CHECK(e.bytes == 58 + e.frames * 8);
         CHECK(e.bericht.isEmpty());
@@ -163,7 +163,7 @@ TEST_SUITE("Loop Export")
         const std::optional<Wellenform> welle =
             rechneClip(loop, echo, kRate, klaengeZu(clipFassung(loop, echo, saiten)->klangNamen(saiten)), saiten);
         REQUIRE(welle.has_value());
-        const std::optional<lumi::audio::WavContent> gelesen = lumi::audio::liesWav(wunsch.datei);
+        const std::optional<lumi::audio::WavContent> gelesen = lumi::audio::readWav(wunsch.datei);
         REQUIRE(gelesen.has_value());
         CHECK(gelesen->rate == kRate);
         CHECK(gelesen->stereo == welle->klang.daten);
@@ -173,7 +173,7 @@ TEST_SUITE("Loop Export")
         ExportAuftrag zweiter(wunsch, ohneEngine());
         zweiter.warte();
         CHECK(zweiter.stand().toeneErledigt == zweiter.stand().toeneGesamt);
-        CHECK(lumi::audio::liesWav(wunsch.datei)->stereo == welle->klang.daten);
+        CHECK(lumi::audio::readWav(wunsch.datei)->stereo == welle->klang.daten);
     }
 
     TEST_CASE("Loop Export 30c, WX9 a: der ganze Loop — nahtlos und mit Nachklang, Passes, Limiter")
@@ -197,7 +197,7 @@ TEST_SUITE("Loop Export")
         CHECK_FALSE(nahtlos->nachklangGekappt);
         float spitze = 0.0f;
         for (const float w : nahtlos->klang.daten) spitze = std::max(spitze, std::abs(w));
-        CHECK(spitze <= Begrenzer::kDecke + 1e-6f);
+        CHECK(spitze <= MasterLimiter::kCeiling + 1e-6f);
         double abstand = 0.0;
         for (std::int64_t i = 0; i < 2 * durchlauf; ++i)
             abstand = std::max(abstand, static_cast<double>(std::abs(nahtlos->klang.daten[static_cast<std::size_t>(i)] -
@@ -239,8 +239,8 @@ TEST_SUITE("Loop Export")
         const ExportErgebnis e = fuehreAus(wunsch);
         REQUIRE(e.fehler.isEmpty());
         CHECK(e.frames == 2 * durchlauf);
-        CHECK(e.wav.gekappt == 0);  // der Limiter hielt alles unter der Decke
-        CHECK(lumi::audio::liesWav(wunsch.datei)->depth == lumi::audio::WavDepth::Pcm16);
+        CHECK(e.wav.truncated == 0);  // der Limiter hielt alles unter der Decke
+        CHECK(lumi::audio::readWav(wunsch.datei)->depth == lumi::audio::WavDepth::Pcm16);
     }
 
     TEST_CASE("Loop Export 30c, WX3 a: ein Loop-Clip des Composers — 24 Bit, Versatz und Laenge")
@@ -270,7 +270,7 @@ TEST_SUITE("Loop Export")
         const std::optional<Wellenform> welle =
             rechneAusschnitt(loop, 3000.0, 7500.0, kRate, klaengeZu(loop.klangNamen(saiten)), saiten);
         REQUIRE(welle.has_value());
-        const std::vector<float> gelesen = lumi::audio::liesWav(wunsch.datei)->stereo;
+        const std::vector<float> gelesen = lumi::audio::readWav(wunsch.datei)->stereo;
         REQUIRE(gelesen.size() == welle->klang.daten.size());
         double abweichung = 0.0;
         for (std::size_t i = 0; i < gelesen.size(); ++i)

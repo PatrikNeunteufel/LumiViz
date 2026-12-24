@@ -18,216 +18,216 @@ namespace
 {
 
 /// Naeher als das liegen zwei Punkte aufeinander.
-constexpr double kGleich = 1e-9;
+constexpr double kSame = 1e-9;
 
-bool gleich(QPointF a, QPointF b)
+bool same(QPointF a, QPointF b)
 {
-    return std::abs(a.x() - b.x()) < kGleich && std::abs(a.y() - b.y()) < kGleich;
+    return std::abs(a.x() - b.x()) < kSame && std::abs(a.y() - b.y()) < kSame;
 }
 
 /// Wo ein Ankerpunkt im Pfad steht: das Element seines Orts, und ob er das
 /// Ende einer Kurve ist (dann steht ihr zweiter Griff gleich davor).
-struct Anker
+struct Anchor
 {
     int element = 0;
-    bool kurvenEnde = false;
+    bool curveEnd = false;
 };
 
-std::vector<Anker> alleAnker(const QPainterPath& pfad)
+std::vector<Anchor> allAnchors(const QPainterPath& path)
 {
-    std::vector<Anker> anker;
-    for (int i = 0; i < pfad.elementCount(); ++i)
+    std::vector<Anchor> anchors;
+    for (int i = 0; i < path.elementCount(); ++i)
     {
-        const QPainterPath::Element e = pfad.elementAt(i);
-        if (e.type == QPainterPath::CurveToElement && i + 2 < pfad.elementCount())
+        const QPainterPath::Element e = path.elementAt(i);
+        if (e.type == QPainterPath::CurveToElement && i + 2 < path.elementCount())
         {
-            anker.push_back({i + 2, true});
+            anchors.push_back({i + 2, true});
             i += 2;
             continue;
         }
-        if (e.type == QPainterPath::MoveToElement || e.type == QPainterPath::LineToElement) anker.push_back({i, false});
+        if (e.type == QPainterPath::MoveToElement || e.type == QPainterPath::LineToElement) anchors.push_back({i, false});
     }
-    return anker;
+    return anchors;
 }
 
-QPointF ort(const QPainterPath& pfad, int element)
+QPointF place(const QPainterPath& path, int element)
 {
-    const QPainterPath::Element e = pfad.elementAt(element);
+    const QPainterPath::Element e = path.elementAt(element);
     return {e.x, e.y};
 }
 
 /// Ist der Zug geschlossen — liegt der letzte Ankerpunkt auf dem ersten?
-bool geschlossen(const QPainterPath& pfad, const std::vector<Anker>& anker)
+bool closed(const QPainterPath& path, const std::vector<Anchor>& anchors)
 {
-    return anker.size() > 2 && gleich(ort(pfad, anker.front().element), ort(pfad, anker.back().element));
+    return anchors.size() > 2 && same(place(path, anchors.front().element), place(path, anchors.back().element));
 }
 
 /// Ein Element um `schritt` verschieben.
-void verschiebe(QPainterPath& pfad, int element, QPointF schritt)
+void move(QPainterPath& path, int element, QPointF step)
 {
-    const QPointF alt = ort(pfad, element);
-    pfad.setElementPositionAt(element, alt.x() + schritt.x(), alt.y() + schritt.y());
+    const QPointF old = place(path, element);
+    path.setElementPositionAt(element, old.x() + step.x(), old.y() + step.y());
 }
 
 /// Douglas-Peucker: welche Punkte zwischen `von` und `bis` bleiben muessen.
-void vereinfache(const std::vector<QPointF>& punkte, std::size_t von, std::size_t bis, double toleranz,
-                 std::vector<bool>& bleibt)
+void simplify(const std::vector<QPointF>& points, std::size_t from, std::size_t to, double tolerance,
+                 std::vector<bool>& stays)
 {
-    if (bis <= von + 1) return;
-    const QPointF a = punkte[von];
-    const QPointF b = punkte[bis];
+    if (to <= from + 1) return;
+    const QPointF a = points[from];
+    const QPointF b = points[to];
     const double dx = b.x() - a.x();
     const double dy = b.y() - a.y();
-    const double laenge = std::hypot(dx, dy);
-    double weitest = -1.0;
-    std::size_t wo = von;
-    for (std::size_t i = von + 1; i < bis; ++i)
+    const double length = std::hypot(dx, dy);
+    double farthest = -1.0;
+    std::size_t wo = from;
+    for (std::size_t i = from + 1; i < to; ++i)
     {
-        const QPointF p = punkte[i];
+        const QPointF p = points[i];
         // Abstand zur Geraden durch a und b; liegen a und b aufeinander (ein Zug zurueck zum Anfang), zu a
-        const double abstand = laenge > kGleich ? std::abs(dy * (p.x() - a.x()) - dx * (p.y() - a.y())) / laenge
+        const double distance = length > kSame ? std::abs(dy * (p.x() - a.x()) - dx * (p.y() - a.y())) / length
                                                 : std::hypot(p.x() - a.x(), p.y() - a.y());
-        if (abstand > weitest)
+        if (distance > farthest)
         {
-            weitest = abstand;
+            farthest = distance;
             wo = i;
         }
     }
-    if (weitest <= toleranz) return;
-    bleibt[wo] = true;
-    vereinfache(punkte, von, wo, toleranz, bleibt);
-    vereinfache(punkte, wo, bis, toleranz, bleibt);
+    if (farthest <= tolerance) return;
+    stays[wo] = true;
+    simplify(points, from, wo, tolerance, stays);
+    simplify(points, wo, to, tolerance, stays);
 }
 
 }  // namespace
 
-int haengeFreihandAn(QPainterPath& pfad, const std::vector<QPointF>& zug, double toleranz)
+int appendFreehand(QPainterPath& path, const std::vector<QPointF>& tension, double tolerance)
 {
     // doppelte Punkte (die Maus stand) heraus
-    std::vector<QPointF> punkte;
-    punkte.reserve(zug.size());
-    for (const QPointF& p : zug)
-        if (punkte.empty() || !gleich(punkte.back(), p)) punkte.push_back(p);
-    if (punkte.empty()) return 0;
+    std::vector<QPointF> points;
+    points.reserve(tension.size());
+    for (const QPointF& p : tension)
+        if (points.empty() || !same(points.back(), p)) points.push_back(p);
+    if (points.empty()) return 0;
 
-    int dazu = 0;
-    if (pfad.elementCount() == 0)
+    int added = 0;
+    if (path.elementCount() == 0)
     {
-        pfad.moveTo(punkte.front());
-        ++dazu;
+        path.moveTo(points.front());
+        ++added;
     }
-    else if (!gleich(pfad.currentPosition(), punkte.front()))
+    else if (!same(path.currentPosition(), points.front()))
     {
-        pfad.lineTo(punkte.front());
-        ++dazu;
+        path.lineTo(points.front());
+        ++added;
     }
-    if (punkte.size() < 2) return dazu;
+    if (points.size() < 2) return added;
 
     // glaetten: gleitendes Mittel ueber fuenf Punkte, die Enden bleiben, wo sie sind
-    std::vector<QPointF> glatt = punkte;
-    constexpr std::size_t kBreite = 2;
-    for (std::size_t i = 1; i + 1 < punkte.size(); ++i)
+    std::vector<QPointF> smooth = points;
+    constexpr std::size_t kWidth = 2;
+    for (std::size_t i = 1; i + 1 < points.size(); ++i)
     {
-        const std::size_t von = i >= kBreite ? i - kBreite : 0;
-        const std::size_t bis = std::min(punkte.size() - 1, i + kBreite);
-        QPointF summe;
-        for (std::size_t j = von; j <= bis; ++j) summe += punkte[j];
-        glatt[i] = summe / static_cast<double>(bis - von + 1);
+        const std::size_t from = i >= kWidth ? i - kWidth : 0;
+        const std::size_t to = std::min(points.size() - 1, i + kWidth);
+        QPointF sum;
+        for (std::size_t j = from; j <= to; ++j) sum += points[j];
+        smooth[i] = sum / static_cast<double>(to - from + 1);
     }
 
     // vereinfachen: nur die Punkte, ohne die der Zug weiter als `toleranz` abwiche
-    std::vector<bool> bleibt(glatt.size(), false);
-    bleibt.front() = true;
-    bleibt.back() = true;
-    vereinfache(glatt, 0, glatt.size() - 1, std::max(toleranz, 0.0), bleibt);
-    std::vector<QPointF> anker;
-    for (std::size_t i = 0; i < glatt.size(); ++i)
-        if (bleibt[i]) anker.push_back(glatt[i]);
+    std::vector<bool> stays(smooth.size(), false);
+    stays.front() = true;
+    stays.back() = true;
+    simplify(smooth, 0, smooth.size() - 1, std::max(tolerance, 0.0), stays);
+    std::vector<QPointF> anchors;
+    for (std::size_t i = 0; i < smooth.size(); ++i)
+        if (stays[i]) anchors.push_back(smooth[i]);
 
     // Kurven durch die Ankerpunkte (Catmull-Rom als kubische Bezier-Stuecke);
     // an den Enden zeigt die Tangente zum Nachbarn
-    for (std::size_t i = 0; i + 1 < anker.size(); ++i)
+    for (std::size_t i = 0; i + 1 < anchors.size(); ++i)
     {
-        const QPointF p0 = anker[i == 0 ? 0 : i - 1];
-        const QPointF p1 = anker[i];
-        const QPointF p2 = anker[i + 1];
-        const QPointF p3 = anker[std::min(i + 2, anker.size() - 1)];
-        pfad.cubicTo(p1 + (p2 - p0) / 6.0, p2 - (p3 - p1) / 6.0, p2);
-        ++dazu;
+        const QPointF p0 = anchors[i == 0 ? 0 : i - 1];
+        const QPointF p1 = anchors[i];
+        const QPointF p2 = anchors[i + 1];
+        const QPointF p3 = anchors[std::min(i + 2, anchors.size() - 1)];
+        path.cubicTo(p1 + (p2 - p0) / 6.0, p2 - (p3 - p1) / 6.0, p2);
+        ++added;
     }
-    return dazu;
+    return added;
 }
 
-bool haengeEckeAn(QPainterPath& pfad, QPointF punkt)
+bool appendCorner(QPainterPath& path, QPointF point)
 {
-    if (pfad.elementCount() == 0)
+    if (path.elementCount() == 0)
     {
-        pfad.moveTo(punkt);
+        path.moveTo(point);
         return true;
     }
-    if (gleich(pfad.currentPosition(), punkt)) return false;
-    pfad.lineTo(punkt);
+    if (same(path.currentPosition(), point)) return false;
+    path.lineTo(point);
     return true;
 }
 
-std::vector<QPointF> ankerpunkte(const QPainterPath& pfad)
+std::vector<QPointF> anchorPoints(const QPainterPath& path)
 {
-    std::vector<Anker> anker = alleAnker(pfad);
-    if (geschlossen(pfad, anker)) anker.pop_back();
-    std::vector<QPointF> punkte;
-    punkte.reserve(anker.size());
-    for (const Anker& a : anker) punkte.push_back(ort(pfad, a.element));
-    return punkte;
+    std::vector<Anchor> anchors = allAnchors(path);
+    if (closed(path, anchors)) anchors.pop_back();
+    std::vector<QPointF> points;
+    points.reserve(anchors.size());
+    for (const Anchor& a : anchors) points.push_back(place(path, a.element));
+    return points;
 }
 
-bool laesstSichSchliessen(const QPainterPath& pfad)
+bool canBeClosed(const QPainterPath& path)
 {
-    const std::vector<QPointF> punkte = ankerpunkte(pfad);
-    if (punkte.size() >= 3) return true;
-    if (punkte.size() < 2) return false;
+    const std::vector<QPointF> points = anchorPoints(path);
+    if (points.size() >= 3) return true;
+    if (points.size() < 2) return false;
     // zwei Punkte mit einer Kurve dazwischen umschliessen eine Flaeche; zwei mit einer Strecke nicht
-    for (int i = 0; i < pfad.elementCount(); ++i)
-        if (pfad.elementAt(i).type == QPainterPath::CurveToElement) return true;
+    for (int i = 0; i < path.elementCount(); ++i)
+        if (path.elementAt(i).type == QPainterPath::CurveToElement) return true;
     return false;
 }
 
-int naechsterAnker(const QPainterPath& pfad, QPointF punkt, double radius)
+int nearestAnchor(const QPainterPath& path, QPointF point, double radius)
 {
-    const std::vector<QPointF> punkte = ankerpunkte(pfad);
-    int bester = -1;
-    double naechst = radius;
-    for (std::size_t i = 0; i < punkte.size(); ++i)
+    const std::vector<QPointF> points = anchorPoints(path);
+    int best = -1;
+    double nearest = radius;
+    for (std::size_t i = 0; i < points.size(); ++i)
     {
-        const double abstand = QLineF(punkte[i], punkt).length();
-        if (abstand <= naechst)
+        const double distance = QLineF(points[i], point).length();
+        if (distance <= nearest)
         {
-            naechst = abstand;
-            bester = static_cast<int>(i);
+            nearest = distance;
+            best = static_cast<int>(i);
         }
     }
-    return bester;
+    return best;
 }
 
-bool schiebeAnker(QPainterPath& pfad, int anker, QPointF ziel)
+bool moveAnchor(QPainterPath& path, int anchors, QPointF target)
 {
-    const std::vector<Anker> alle = alleAnker(pfad);
-    const bool zu = geschlossen(pfad, alle);
-    const int zahl = static_cast<int>(alle.size()) - (zu ? 1 : 0);
-    if (anker < 0 || anker >= zahl) return false;
+    const std::vector<Anchor> all = allAnchors(path);
+    const bool zu = closed(path, all);
+    const int number = static_cast<int>(all.size()) - (zu ? 1 : 0);
+    if (anchors < 0 || anchors >= number) return false;
 
-    const auto schiebe = [&pfad](const Anker& a, QPointF schritt) {
-        verschiebe(pfad, a.element, schritt);
+    const auto slide = [&path](const Anchor& a, QPointF step) {
+        move(path, a.element, step);
         // der zweite Griff der Kurve, die hier endet
-        if (a.kurvenEnde) verschiebe(pfad, a.element - 1, schritt);
+        if (a.curveEnd) move(path, a.element - 1, step);
         // der erste Griff der Kurve, die hier beginnt
-        if (a.element + 1 < pfad.elementCount() && pfad.elementAt(a.element + 1).type == QPainterPath::CurveToElement)
-            verschiebe(pfad, a.element + 1, schritt);
+        if (a.element + 1 < path.elementCount() && path.elementAt(a.element + 1).type == QPainterPath::CurveToElement)
+            move(path, a.element + 1, step);
     };
-    const Anker& a = alle[static_cast<std::size_t>(anker)];
-    const QPointF schritt = ziel - ort(pfad, a.element);
-    schiebe(a, schritt);
+    const Anchor& a = all[static_cast<std::size_t>(anchors)];
+    const QPointF step = target - place(path, a.element);
+    slide(a, step);
     // im geschlossenen Zug liegt das Ende auf dem Anfang: es geht mit
-    if (zu && anker == 0) schiebe(alle.back(), schritt);
+    if (zu && anchors == 0) slide(all.back(), step);
     return true;
 }
 

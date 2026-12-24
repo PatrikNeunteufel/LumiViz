@@ -64,7 +64,7 @@ namespace lumi::ui
 {
 
 /// „loop", „instrument", „kit", „shape", „sample" — wie die Art in Titeln steht.
-[[nodiscard]] QString paketArtWort(lumi::paket::Art art);
+[[nodiscard]] QString paketArtWort(lumi::package::Art art);
 
 /// Was Publish und Import fuer eingefrorene Clips brauchen (Stufe 30i): die Ausgaberate,
 /// mit der Abdruecke gerechnet werden, und fuer Publish den Weg zum Dekodieren, wenn eine
@@ -84,11 +84,11 @@ class PublishDialog : public QDialog
 public:
     /// `fund` muss `ok` sein. `einstellungen` = nullptr: die der App. Mit `ton.rate` zeigt
     /// ein Loop seine eingefrorenen Clips und rechnet fehlende Wellenformen (FP1 a, FP2 a).
-    explicit PublishDialog(lumi::paket::Fund fund, QWidget* parent = nullptr, QSettings* einstellungen = nullptr,
+    explicit PublishDialog(lumi::package::FoundItem fund, QWidget* parent = nullptr, QSettings* einstellungen = nullptr,
                            FreezeTon ton = {});
     ~PublishDialog() override;
 
-    [[nodiscard]] const lumi::paket::Fund& fund() const { return m_fund; }
+    [[nodiscard]] const lumi::package::FoundItem& fund() const { return m_fund; }
     [[nodiscard]] QTreeWidget* inhaltsBaum() const { return m_baum; }
     void setzeName(const QString& dateiname);
     void setzeZielOrdner(const QString& ordner);
@@ -102,7 +102,7 @@ public:
     [[nodiscard]] QTreeWidgetItem* frozenGruppe() const { return m_frozenGruppe; }
     /// Der Haken *Include frozen clips*; nullptr = keine eingefrorenen Clips.
     [[nodiscard]] QCheckBox* frozenHaken() const { return m_frozenHaken; }
-    [[nodiscard]] const std::vector<lumi::paket::FrozenTeil>& frozenTeile() const { return m_teile; }
+    [[nodiscard]] const std::vector<lumi::package::FrozenPart>& frozenTeile() const { return m_teile; }
     /// Rechnet noch eine Wellenform (bis die Uhr das Ende sieht)?
     [[nodiscard]] bool rechnet() const { return m_freeze != nullptr; }
     /// Hat **Publish** auf das Rechnen zu warten begonnen?
@@ -113,7 +113,7 @@ public:
     /// Packen, ohne Rueckfrage und ohne Meldung, mit den Wellenformen, die vorliegen.
     /// Der Knopf **Publish** wartet erst auf das Rechnen, fragt, ob eine vorhandene Datei
     /// ersetzt werden soll, und meldet danach (ueber `fuehreDialogAus`).
-    lumi::paket::PackErgebnis fuehreAus();
+    lumi::package::PackResult fuehreAus();
 
 private:
     void baueBaum();
@@ -123,7 +123,7 @@ private:
     [[nodiscard]] bool frozenMitnehmen() const;
     void veroeffentliche();
 
-    lumi::paket::Fund m_fund;
+    lumi::package::FoundItem m_fund;
     QSettings* m_einstellungen = nullptr;
     FreezeTon m_ton;
     QLineEdit* m_name = nullptr;
@@ -135,7 +135,7 @@ private:
 
     // Stufe 30i (FP2 a)
     std::optional<lumi::loop::Loop> m_loop;  ///< der gespeicherte, gerichtet — nur mit eingefrorenen Clips
-    std::vector<lumi::paket::FrozenTeil> m_teile;
+    std::vector<lumi::package::FrozenPart> m_teile;
     std::vector<QString> m_rechenzeit;  ///< je Teil „3.2 s" oder leer
     QTreeWidgetItem* m_frozenGruppe = nullptr;
     QCheckBox* m_frozenHaken = nullptr;
@@ -158,19 +158,19 @@ public:
 
     /// Die Zeile der Meldung nach dem Import zu eingefrorenen Clips („Frozen clips: 2 of 3
     /// ready to play — 1 will be computed here"); leer = der Loop hat keine.
-    [[nodiscard]] static QString frozenMeldung(const lumi::paket::PaketErgebnis& ergebnis);
+    [[nodiscard]] static QString frozenMeldung(const lumi::package::PackageResult& ergebnis);
 
-    [[nodiscard]] const lumi::paket::PaketInhalt& inhalt() const { return m_inhalt; }
+    [[nodiscard]] const lumi::package::PackageContent& inhalt() const { return m_inhalt; }
     [[nodiscard]] QTreeWidget* inhaltsListe() const { return m_inhaltListe; }
     [[nodiscard]] QTreeWidget* gleicheNamen() const { return m_gleiche; }
     /// Die Zeilen unter Notes, als Text.
     [[nodiscard]] QStringList hinweise() const;
 
     /// Die Wahl einer Zeile unter Same names (`pfad` wie in `PaketDatei`).
-    void setzeWahl(const QString& pfad, lumi::core::datensicherung::Wahl wahl);
-    [[nodiscard]] lumi::core::datensicherung::Wahl wahl(const QString& pfad) const;
+    void setzeWahl(const QString& pfad, lumi::core::databackup::Choice wahl);
+    [[nodiscard]] lumi::core::databackup::Choice wahl(const QString& pfad) const;
     /// Das Menue **All:**.
-    void setzeAlle(lumi::core::datensicherung::Wahl wahl);
+    void setzeAlle(lumi::core::databackup::Choice wahl);
     /// Die Zeile unter Same names („Keep both renames 2 files; …").
     [[nodiscard]] QString summe() const;
 
@@ -181,7 +181,7 @@ public:
 
     /// Importieren, ohne Meldung. Der Knopf **Import** ruft das, meldet und
     /// sendet danach `oeffnenVerlangt`, wenn der Haken sitzt.
-    lumi::paket::PaketErgebnis fuehreAus();
+    lumi::package::PackageResult fuehreAus();
 
 signals:
     /// ▶ in Same names: die Datei anspielen — die eigene oder eine Kopie der
@@ -194,13 +194,13 @@ private:
     void baueKopf(QVBoxLayout* aussen, const QString& datei);
     void baueGleiche();
     void aktualisiereSumme();
-    void spieleAn(const lumi::paket::PaketDatei& d, bool eigene);
+    void spieleAn(const lumi::package::PackageFile& d, bool eigene);
     void importiere();
 
     QString m_datei;
     QSettings* m_einstellungen = nullptr;
     int m_rate = 0;
-    lumi::paket::PaketInhalt m_inhalt;
+    lumi::package::PackageContent m_inhalt;
     QTreeWidget* m_inhaltListe = nullptr;
     QTreeWidget* m_gleiche = nullptr;
     std::map<QString, QComboBox*> m_wahl;  ///< je Pfad im Paket
@@ -222,7 +222,7 @@ void zeigePublishDatei(QWidget* parent, const FreezeTon& ton = {});
 /// ohne eigene Datei (mitgeliefert, neu) eine Meldung; mit ungespeicherten
 /// Aenderungen die Frage, ob die gespeicherte Fassung gehen soll — gibt es
 /// `speichere`, bietet sie Speichern an. Dann `zeigePublish`.
-void veroeffentlicheAusFenster(QWidget* parent, lumi::paket::Art art, const QString& datei, bool ungespeichert,
+void veroeffentlicheAusFenster(QWidget* parent, lumi::package::Art art, const QString& datei, bool ungespeichert,
                                const std::function<QString()>& speichere = {}, const FreezeTon& ton = {});
 /// Eine `.lvdata` importieren: ein Paket im Dialog Import package, eine
 /// Datensicherung im Dialog Import data (P2 a, P8 a). `datei` leer = erst fragen.

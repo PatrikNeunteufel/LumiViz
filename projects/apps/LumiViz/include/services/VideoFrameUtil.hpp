@@ -30,32 +30,32 @@ namespace lumi::services {
  * @brief Videoframe nach RGBX8888 wandeln (top-down), ohne toImage()
  * @return Null-Image, wenn der Frame nicht mappbar/abbildbar ist
  */
-inline QImage videoFrameZuBild(const QVideoFrame& frame)
+inline QImage videoFrameToImage(const QVideoFrame& frame)
 {
     if (!frame.isValid()) return {};
-    QVideoFrame kopie = frame;  // map() braucht ein nicht-konstantes Handle
-    if (!kopie.map(QVideoFrame::ReadOnly)) return {};
-    QImage ergebnis;
+    QVideoFrame copy = frame;  // map() braucht ein nicht-konstantes Handle
+    if (!copy.map(QVideoFrame::ReadOnly)) return {};
+    QImage result;
     const QImage::Format qfmt =
-        QVideoFrameFormat::imageFormatFromPixelFormat(kopie.pixelFormat());
-    if (qfmt != QImage::Format_Invalid && kopie.bits(0) != nullptr)
+        QVideoFrameFormat::imageFormatFromPixelFormat(copy.pixelFormat());
+    if (qfmt != QImage::Format_Invalid && copy.bits(0) != nullptr)
     {
-        const QImage huelle(kopie.bits(0), kopie.width(), kopie.height(),
-                            kopie.bytesPerLine(0), qfmt);
+        const QImage envelope(copy.bits(0), copy.width(), copy.height(),
+                            copy.bytesPerLine(0), qfmt);
         // Deep-Copy VOR unmap(): convertToFormat teilt bei gleichem Format
         // den Puffer — der stirbt mit unmap().
-        ergebnis = qfmt == QImage::Format_RGBX8888
-                       ? huelle.copy()
-                       : huelle.convertToFormat(QImage::Format_RGBX8888);
+        result = qfmt == QImage::Format_RGBX8888
+                       ? envelope.copy()
+                       : envelope.convertToFormat(QImage::Format_RGBX8888);
     }
-    kopie.unmap();
-    if (ergebnis.isNull())
+    copy.unmap();
+    if (result.isNull())
     {
         // Ausweich fuer Nicht-RGB-Formate (z. B. YUV-Planar): toImage kann
         // dort weiterhin richtig liegen — besser als gar kein Bild.
-        ergebnis = frame.toImage().convertToFormat(QImage::Format_RGBX8888);
+        result = frame.toImage().convertToFormat(QImage::Format_RGBX8888);
     }
-    return ergebnis;
+    return result;
 }
 
 } // namespace lumi::services

@@ -465,34 +465,34 @@ TEST_SUITE("LoopAkkord")
 
     TEST_CASE("Loop Akkord 26a: Datensicherung und Publish kennen die Akkorde")
     {
-        namespace ds = lumi::core::datensicherung;
-        namespace pk = lumi::paket;
-        const ds::Bereich* bereich = ds::findeBereich(QStringLiteral("chords"));
+        namespace ds = lumi::core::databackup;
+        namespace pk = lumi::package;
+        const ds::Area* bereich = ds::findArea(QStringLiteral("chords"));
         REQUIRE(bereich != nullptr);
-        CHECK(bereich->titel == QStringLiteral("Chords"));
-        CHECK(bereich->ordner == QStringList{QStringLiteral("chords")});
-        CHECK(bereich->anfangsAn);
+        CHECK(bereich->title == QStringLiteral("Chords"));
+        CHECK(bereich->folder == QStringList{QStringLiteral("chords")});
+        CHECK(bereich->initiallyOn);
 
-        CHECK(pk::artVonDatei(QStringLiteral("a/b.LVCHORD")) == pk::Art::Akkord);
-        CHECK(pk::artText(pk::Art::Akkord) == QStringLiteral("lvchord"));
+        CHECK(pk::kindOfFile(QStringLiteral("a/b.LVCHORD")) == pk::Art::Chord);
+        CHECK(pk::artText(pk::Art::Chord) == QStringLiteral("lvchord"));
 
         // ein eigener Akkord als Hauptding: er nennt nichts, heisst beim Empfaenger wie hier
         EigenerOrdner wegwerf;
         const QString datei = eigeneAkkordDatei(QStringLiteral("mein_c"));
         REQUIRE(speichereAkkord(datei, cDur()));
-        const pk::Fund fund = pk::sammle(datei);
+        const pk::FoundItem fund = pk::collect(datei);
         REQUIRE(fund.ok);
-        CHECK(fund.art == pk::Art::Akkord);
-        CHECK(fund.titel == QStringLiteral("C major"));
-        CHECK(fund.hauptName == QStringLiteral("mein_c"));
-        CHECK(fund.zugehoerige.empty());
-        CHECK(fund.mitgeliefert.empty());
-        CHECK(fund.fehlt.empty());
+        CHECK(fund.art == pk::Art::Chord);
+        CHECK(fund.title == QStringLiteral("C major"));
+        CHECK(fund.mainName == QStringLiteral("mein_c"));
+        CHECK(fund.dependencies.empty());
+        CHECK(fund.bundled.empty());
+        CHECK(fund.missing.empty());
         // nicht lesbar: kein Fund
         QFile kaputt(wegwerf.ordner.filePath(QStringLiteral("kaputt.lvchord")));
         REQUIRE(kaputt.open(QIODevice::WriteOnly));
         kaputt.write("{");
         kaputt.close();
-        CHECK_FALSE(pk::sammle(kaputt.fileName()).ok);
+        CHECK_FALSE(pk::collect(kaputt.fileName()).ok);
     }
 }

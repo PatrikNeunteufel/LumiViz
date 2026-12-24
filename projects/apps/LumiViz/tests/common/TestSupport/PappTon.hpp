@@ -220,11 +220,11 @@ public:
     [[nodiscard]] int getDurationMs(AudioStreamHandle h) const override { return m_streams[h - 1].dauer; }
     [[nodiscard]] int probeDurationMs(const QString& filePath) override { return laengen.value(filePath, 0); }
     /// Eine gleichmaessige Huellkurve, halbe Hoehe — genug, um eine Wellenform zu sehen.
-    [[nodiscard]] std::vector<float> probePeaks(const QString& filePath, int msProWert,
+    [[nodiscard]] std::vector<float> probePeaks(const QString& filePath, int msPerValue,
                                                 const std::atomic<bool>* = nullptr) override
     {
         const int dauer = laengen.value(filePath, 0);
-        return std::vector<float>(static_cast<std::size_t>(msProWert > 0 ? dauer / msProWert : 0), 0.5f);
+        return std::vector<float>(static_cast<std::size_t>(msPerValue > 0 ? dauer / msPerValue : 0), 0.5f);
     }
     [[nodiscard]] float getVolume(AudioStreamHandle h) const override { return m_streams[h - 1].lautstaerke; }
     bool setVolume(AudioStreamHandle h, float volume) override

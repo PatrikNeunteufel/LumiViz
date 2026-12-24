@@ -525,7 +525,7 @@ bool ladeBauplan(const QString& pfad, BuildPlan& plan, bool* zuNeu)
 
 QString mitgelieferterKoerperOrdner()
 {
-    const QString loop = lumi::core::mitgeliefert::ordner(QStringLiteral("loop"));
+    const QString loop = lumi::core::bundled::folder(QStringLiteral("loop"));
     if (loop.isEmpty()) return {};
     const QString ordner = loop + QStringLiteral("/instrument_bodies");
     return QFileInfo(ordner).isDir() ? ordner : QString();

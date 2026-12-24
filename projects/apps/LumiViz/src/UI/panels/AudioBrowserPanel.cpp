@@ -46,8 +46,8 @@ AudioBrowserPanel::AudioBrowserPanel(ServiceContainer& services, QWidget* parent
     if (start.isEmpty() || !QDir(start).exists()) start = QDir::homePath();
     m_dir = QDir(start);
 
-    m_coverLader = std::make_unique<lumi::audio::CoverLader>();
-    connect(m_coverLader.get(), &lumi::audio::CoverLader::geladen, this,
+    m_coverLader = std::make_unique<lumi::audio::CoverLoader>();
+    connect(m_coverLader.get(), &lumi::audio::CoverLoader::loaded, this,
             [this](int auftrag, const QString& pfad, const QImage& bild) {
                 if (auftrag != m_coverAuftrag) return;  // alter Ordner
                 if (QListWidgetItem* item = m_eintragNachPfad.value(pfad))
@@ -173,7 +173,7 @@ void AudioBrowserPanel::refresh()
 
     // Cover im Hintergrund nachladen, von oben nach unten; ein neuer Auftrag
     // bricht den alten ab. Doppelte Kante: scharf auf HiDPI-Schirmen.
-    m_coverAuftrag = m_coverLader->lade(coverPfade, kIconKante * 2);
+    m_coverAuftrag = m_coverLader->load(coverPfade, kIconKante * 2);
 
     onSearchChanged(m_pSearchEdit->text());
     // Den laufenden Titel markieren, sooft die Liste neu entsteht (S93).

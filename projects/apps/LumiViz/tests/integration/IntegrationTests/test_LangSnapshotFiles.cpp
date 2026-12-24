@@ -153,8 +153,8 @@ const std::map<QString, RoundTrip>& roundTrips()
         {QStringLiteral("lvcontour"),
          [](const QString& from, const QString& to, QStringList&)
          {
-             lumi::shape::Zeichnung drawing;
-             return lumi::shape::ladeZeichnung(from, drawing) && lumi::shape::speichereZeichnung(drawing, to);
+             lumi::shape::Drawing drawing;
+             return lumi::shape::loadDrawing(from, drawing) && lumi::shape::saveDrawing(drawing, to);
          }},
         {QStringLiteral("lvinstbody"),
          [](const QString& from, const QString& to, QStringList&)
@@ -232,12 +232,12 @@ QStringList listedFiles()
 /// The entries of an archive: names and content, not the packed bytes (they hold the time).
 void writeArchive(Writer& writer, const QString& key, const QString& path)
 {
-    std::vector<lumi::core::ZipEintrag> entries;
+    std::vector<lumi::core::ZipEntry> entries;
     QString error;
-    REQUIRE_MESSAGE(lumi::core::leseZip(path, entries, &error), error.toStdString());
-    for (const lumi::core::ZipEintrag& entry : entries)
+    REQUIRE_MESSAGE(lumi::core::readZip(path, entries, &error), error.toStdString());
+    for (const lumi::core::ZipEntry& entry : entries)
     {
-        QByteArray content = entry.daten;
+        QByteArray content = entry.data;
         if (entry.name.endsWith(QStringLiteral("manifest.json")))
         {
             QJsonObject manifest = QJsonDocument::fromJson(content).object();
@@ -356,14 +356,14 @@ TEST_SUITE("Lang snapshot")
         {
             // One file in each area of the user folder.
             const QString user = temp.filePath(QStringLiteral("user"));
-            lumi::core::datensicherung::ExportWahl choice;
-            for (const auto& area : lumi::core::datensicherung::bereiche())
+            lumi::core::databackup::ExportSelection choice;
+            for (const auto& area : lumi::core::databackup::areas())
             {
-                choice.bereiche << area.id;
+                choice.areas << area.id;
                 writer.line(QStringLiteral("area ") + area.id,
-                            area.titel + QStringLiteral(" | ") + area.ordner.join(QLatin1Char(',')) +
-                                QStringLiteral(" | ") + area.ohne.join(QLatin1Char(',')));
-                for (const QString& folder : area.ordner)
+                            area.title + QStringLiteral(" | ") + area.folder.join(QLatin1Char(',')) +
+                                QStringLiteral(" | ") + area.without.join(QLatin1Char(',')));
+                for (const QString& folder : area.folder)
                 {
                     REQUIRE(QDir().mkpath(user + QLatin1Char('/') + folder));
                     QFile file(user + QLatin1Char('/') + folder + QStringLiteral("/one.txt"));
@@ -371,11 +371,11 @@ TEST_SUITE("Lang snapshot")
                     file.write(area.id.toUtf8());
                 }
             }
-            choice.einstellungen = true;
+            choice.settings = true;
             const QString to = temp.filePath(QStringLiteral("all.lvdata"));
-            const auto result = lumi::core::datensicherung::exportiere(
+            const auto result = lumi::core::databackup::exportData(
                 user, choice, QJsonObject{{QStringLiteral("lyrics/onlineSearch"), true}}, to, QStringLiteral("1.2.3"));
-            REQUIRE_MESSAGE(result.ok, result.fehler.toStdString());
+            REQUIRE_MESSAGE(result.ok, result.errorText.toStdString());
             writeArchive(writer, QStringLiteral("export"), to);
         }
         CHECK(writer.lines() > 20);

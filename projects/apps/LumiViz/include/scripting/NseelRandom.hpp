@@ -34,13 +34,13 @@
 
 namespace lumi::scripting {
 
-class NseelZufall
+class NseelRandom
 {
 public:
     static constexpr std::uint32_t kStart = 0x4141f00du;
 
     /// Naechste 32-bit-Zahl (genrand_int32, nseel-cfunc.c:42)
-    std::uint32_t naechste()
+    std::uint32_t next()
     {
         constexpr int N = 624;
         constexpr int M = 397;
@@ -77,7 +77,7 @@ public:
             m_mt[N - 1] = m_mt[M - 1] ^ (y >> 1) ^ mag01[y & 0x1u];
             m_mti = 0;
         }
-        ++m_zuege;
+        ++m_draws;
         std::uint32_t y = m_mt[m_mti++];
         y ^= (y >> 11);
         y ^= (y << 7) & 0x9d2c5680u;
@@ -89,23 +89,23 @@ public:
     /// EEL `rand(x)` im MilkDrop-Dialekt (nseel_int_rand, ohne COMPAT_MODE)
     double rand(double x)
     {
-        double grenze = std::floor(x);
-        if (grenze < 1.0) grenze = 1.0;
-        return static_cast<double>(naechste()) * (1.0 / static_cast<double>(0xFFFFFFFFu)) *
-               grenze;
+        double limit = std::floor(x);
+        if (limit < 1.0) limit = 1.0;
+        return static_cast<double>(next()) * (1.0 / static_cast<double>(0xFFFFFFFFu)) *
+               limit;
     }
 
     /// Zurueck auf den Prozessstart-Zustand
-    void zuruecksetzen()
+    void reset()
     {
         m_mti = 0;
         m_init = false;
-        m_zuege = 0;
+        m_draws = 0;
     }
 
     /// Zahl der Zuege seit dem Start — Gegenstueck zum Zaehler der
     /// MilkdropRef-Messkopie (`lumi_rand_zaehler`), zum Abgleich des Stroms
-    [[nodiscard]] std::uint64_t zuege() const { return m_zuege; }
+    [[nodiscard]] std::uint64_t draws() const { return m_draws; }
 
 private:
     // Im Original ist `mti` beim Prozessstart 0 und wird beim ersten Aufruf auf
@@ -114,7 +114,7 @@ private:
     std::array<std::uint32_t, 624> m_mt{};
     int m_mti = 0;
     bool m_init = false;
-    std::uint64_t m_zuege = 0;
+    std::uint64_t m_draws = 0;
 };
 
 } // namespace lumi::scripting

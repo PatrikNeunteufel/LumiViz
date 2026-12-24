@@ -19,9 +19,9 @@
 namespace
 {
 
-using lumi::core::ZipEintrag;
+using lumi::core::ZipEntry;
 
-std::vector<ZipEintrag> probe()
+std::vector<ZipEntry> probe()
 {
     QByteArray gross;
     for (int i = 0; i < 20000; ++i) gross += "LumiViz ";  // 160 000 Byte, gut zu packen
@@ -40,7 +40,7 @@ std::vector<ZipEintrag> probe()
 
 TEST_CASE("ZipArchiv: schreiben und lesen ergibt dieselben Eintraege — Namen, Bytes, Zeit")
 {
-    const std::vector<ZipEintrag> hinein = probe();
+    const std::vector<ZipEntry> hinein = probe();
     QString fehler;
     const QByteArray zip = lumi::core::alsZip(hinein, &fehler);
     REQUIRE_MESSAGE(!zip.isEmpty(), fehler.toStdString());
@@ -49,21 +49,21 @@ TEST_CASE("ZipArchiv: schreiben und lesen ergibt dieselben Eintraege — Namen, 
     CHECK(zip.size() < 20000);
     CHECK(zip.startsWith("PK"));
 
-    std::vector<ZipEintrag> heraus;
-    REQUIRE_MESSAGE(lumi::core::ausZip(zip, heraus, &fehler), fehler.toStdString());
+    std::vector<ZipEntry> heraus;
+    REQUIRE_MESSAGE(lumi::core::fromZip(zip, heraus, &fehler), fehler.toStdString());
     REQUIRE(heraus.size() == hinein.size());
     for (std::size_t i = 0; i < hinein.size(); ++i)
     {
         CAPTURE(hinein[i].name.toStdString());
         CHECK(heraus[i].name == hinein[i].name);
-        CHECK(heraus[i].daten == hinein[i].daten);
+        CHECK(heraus[i].data == hinein[i].data);
         // ein Zip haelt die Zeit auf zwei Sekunden genau
-        CHECK(qAbs(heraus[i].geaendert.secsTo(hinein[i].geaendert)) <= 2);
+        CHECK(qAbs(heraus[i].changed.secsTo(hinein[i].changed)) <= 2);
     }
 
     if (const QString ziel = qEnvironmentVariable("LUMIVIZ_ZIP_PROBE"); !ziel.isEmpty())
     {
-        REQUIRE(lumi::core::schreibeZip(ziel, hinein, &fehler));
+        REQUIRE(lumi::core::writeZip(ziel, hinein, &fehler));
         MESSAGE("Archiv abgelegt: " << ziel.toStdString());
     }
 }
@@ -76,11 +76,11 @@ TEST_CASE("ZipArchiv: in eine Datei und zurueck, auch mit Umlauten im Pfad")
     const QString pfad = QDir(tmp.path()).filePath(QStringLiteral("Sicherung äöü/LumiViz ü.lvdata"));
 
     QString fehler;
-    REQUIRE_MESSAGE(lumi::core::schreibeZip(pfad, probe(), &fehler), fehler.toStdString());
+    REQUIRE_MESSAGE(lumi::core::writeZip(pfad, probe(), &fehler), fehler.toStdString());
     REQUIRE(QFile::exists(pfad));
 
-    std::vector<ZipEintrag> heraus;
-    REQUIRE_MESSAGE(lumi::core::leseZip(pfad, heraus, &fehler), fehler.toStdString());
+    std::vector<ZipEntry> heraus;
+    REQUIRE_MESSAGE(lumi::core::readZip(pfad, heraus, &fehler), fehler.toStdString());
     CHECK(heraus == [] {
         // die Zeit kommt auf zwei Sekunden gerundet zurueck: die Probe hat eine gerade Sekunde
         return probe();
@@ -92,31 +92,31 @@ TEST_CASE("ZipArchiv: ein leeres Archiv ist ein Archiv")
     QString fehler;
     const QByteArray zip = lumi::core::alsZip({}, &fehler);
     REQUIRE_MESSAGE(!zip.isEmpty(), fehler.toStdString());
-    std::vector<ZipEintrag> heraus{{QStringLiteral("vorher"), QByteArray("x"), {}}};
-    REQUIRE(lumi::core::ausZip(zip, heraus, &fehler));
+    std::vector<ZipEntry> heraus{{QStringLiteral("vorher"), QByteArray("x"), {}}};
+    REQUIRE(lumi::core::fromZip(zip, heraus, &fehler));
     CHECK(heraus.empty());
 }
 
 TEST_CASE("ZipArchiv: was kein Zip ist, wird abgelehnt und gemeldet — die Liste bleibt")
 {
-    std::vector<ZipEintrag> heraus{{QStringLiteral("vorher"), QByteArray("x"), {}}};
+    std::vector<ZipEntry> heraus{{QStringLiteral("vorher"), QByteArray("x"), {}}};
     QString fehler;
-    CHECK_FALSE(lumi::core::ausZip(QByteArray("das ist kein Archiv"), heraus, &fehler));
+    CHECK_FALSE(lumi::core::fromZip(QByteArray("das ist kein Archiv"), heraus, &fehler));
     CHECK_FALSE(fehler.isEmpty());
     CHECK(heraus.size() == 1);
 
-    CHECK_FALSE(lumi::core::ausZip(QByteArray(), heraus, &fehler));
+    CHECK_FALSE(lumi::core::fromZip(QByteArray(), heraus, &fehler));
     CHECK(heraus.size() == 1);
 
     // ein abgeschnittenes Archiv: das Verzeichnis am Ende fehlt
     const QByteArray ganz = lumi::core::alsZip(probe());
     REQUIRE(ganz.size() > 100);
-    CHECK_FALSE(lumi::core::ausZip(ganz.left(ganz.size() / 2), heraus, &fehler));
+    CHECK_FALSE(lumi::core::fromZip(ganz.left(ganz.size() / 2), heraus, &fehler));
     CHECK(heraus.size() == 1);
 
     QTemporaryDir tmp;
     REQUIRE(tmp.isValid());
-    CHECK_FALSE(lumi::core::leseZip(QDir(tmp.path()).filePath(QStringLiteral("gibt_es_nicht.lvdata")), heraus, &fehler));
+    CHECK_FALSE(lumi::core::readZip(QDir(tmp.path()).filePath(QStringLiteral("gibt_es_nicht.lvdata")), heraus, &fehler));
     CHECK_FALSE(fehler.isEmpty());
 }
 
@@ -127,8 +127,8 @@ TEST_CASE("ZipArchiv: ein beschaedigter Eintrag faellt beim Entpacken auf")
     QByteArray zip = lumi::core::alsZip(probe());
     REQUIRE(zip.size() > 400);
     zip[200] = static_cast<char>(zip[200] ^ 0x5A);
-    std::vector<ZipEintrag> heraus;
+    std::vector<ZipEntry> heraus;
     QString fehler;
-    CHECK_FALSE(lumi::core::ausZip(zip, heraus, &fehler));
+    CHECK_FALSE(lumi::core::fromZip(zip, heraus, &fehler));
     CHECK_FALSE(fehler.isEmpty());
 }

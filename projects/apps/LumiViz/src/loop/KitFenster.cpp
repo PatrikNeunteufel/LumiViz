@@ -257,13 +257,13 @@ void KitFenster::setupUI()
     });
     // Publish (Publish_Konzept.md P2 a): das gewaehlte Kit, wie es gespeichert ist
     connect(m_publish, &QPushButton::clicked, this, [this] {
-        const QString datei = lumi::paket::dateiDerNennung(lumi::paket::Art::Kit, m_kit.name, {});
+        const QString datei = lumi::package::fileOfRef(lumi::package::Art::Kit, m_kit.name, {});
         if (datei.isEmpty())  // ein mitgeliefertes: die Meldung, kein Speichern
         {
-            lumi::ui::veroeffentlicheAusFenster(this, lumi::paket::Art::Kit, datei, false);
+            lumi::ui::veroeffentlicheAusFenster(this, lumi::package::Art::Kit, datei, false);
             return;
         }
-        lumi::ui::veroeffentlicheAusFenster(this, lumi::paket::Art::Kit, datei, geaendert(), [this, datei] {
+        lumi::ui::veroeffentlicheAusFenster(this, lumi::package::Art::Kit, datei, geaendert(), [this, datei] {
             return speichere().isEmpty() ? QString() : datei;
         });
     });

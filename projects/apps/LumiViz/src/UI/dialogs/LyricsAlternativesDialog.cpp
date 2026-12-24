@@ -39,7 +39,7 @@
 
 namespace
 {
-using lumi::audio::SongtextKandidat;
+using lumi::audio::LyricsCandidate;
 namespace ly = lumi::multieffect::lyrics;
 
 enum SpaltenNr { kTitel, kInterpret, kAlbum, kDauer, kTakt, kZeilen, kVermerk, kAnzahl };
@@ -256,7 +256,7 @@ LyricsAlternativesDialog::LyricsAlternativesDialog(const TrackInfo& track, qint6
 
 void LyricsAlternativesDialog::aktualisiere()
 {
-    const TrackInfo laufend = lumi::audio::laufenderTitel();
+    const TrackInfo laufend = lumi::audio::runningTitle();
     const bool dieser = laufend.filePath == m_track.filePath;
     const auto name = [](const TrackInfo& t) {
         return t.artist.isEmpty() ? t.title : QStringLiteral("%1 — %2").arg(t.artist, t.title);
@@ -290,11 +290,11 @@ void LyricsAlternativesDialog::aktualisiere()
 
 void LyricsAlternativesDialog::nimmLaufendenTitel()
 {
-    const TrackInfo laufend = lumi::audio::laufenderTitel();
+    const TrackInfo laufend = lumi::audio::runningTitle();
     if (laufend.filePath.isEmpty() || laufend.filePath == m_track.filePath) return;
     m_track = laufend;
     m_aktuelleId =
-        lumi::audio::lrclibKennung(MultiEffectVisualizer::songtextAngaben().herkunft);
+        lumi::audio::lrclibId(MultiEffectVisualizer::songtextAngaben().herkunft);
     setWindowTitle(tr("Lyrics Alternatives — %1").arg(m_track.title));
     m_titel->setText(m_track.title);
     m_interpret->setText(m_track.artist);
@@ -306,7 +306,7 @@ void LyricsAlternativesDialog::nimmLaufendenTitel()
 
 QString LyricsAlternativesDialog::ordner() const
 {
-    return m_ordner.isEmpty() ? lumi::audio::songtextOrdner() : m_ordner;
+    return m_ordner.isEmpty() ? lumi::audio::lyricsFolder() : m_ordner;
 }
 
 void LyricsAlternativesDialog::suche()
@@ -314,7 +314,7 @@ void LyricsAlternativesDialog::suche()
     m_timer.stop();
     if (QNetworkReply* alt = std::exchange(m_laufend, nullptr)) alt->abort();
     m_versuch = 0;
-    if (lumi::audio::lrclibSuchUrl(m_titel->text(), m_interpret->text()).isEmpty())
+    if (lumi::audio::lrclibSearchUrl(m_titel->text(), m_interpret->text()).isEmpty())
     {
         m_status->setText(tr("Enter a title to search for."));
         return;
@@ -324,7 +324,7 @@ void LyricsAlternativesDialog::suche()
 
 void LyricsAlternativesDialog::sende()
 {
-    const QUrl url = lumi::audio::lrclibSuchUrl(m_titel->text(), m_interpret->text());
+    const QUrl url = lumi::audio::lrclibSearchUrl(m_titel->text(), m_interpret->text());
     if (url.isEmpty()) return;
     if (m_net == nullptr) m_net = new QNetworkAccessManager(this);
     QNetworkRequest req(url);
@@ -351,7 +351,7 @@ void LyricsAlternativesDialog::fertig(QNetworkReply* reply)
     {
         const int retry =
             reply->hasRawHeader("Retry-After") ? reply->rawHeader("Retry-After").toInt() : -1;
-        const int warteMs = lumi::audio::songtextWartezeitMs(++m_versuch, retry);
+        const int warteMs = lumi::audio::lyricsWaitTimeMs(++m_versuch, retry);
         if (warteMs >= 0)
         {
             m_status->setText(tr("…searching… (service busy, trying again)"));
@@ -366,14 +366,14 @@ void LyricsAlternativesDialog::fertig(QNetworkReply* reply)
         m_status->setText(tr("The search failed (HTTP %1).").arg(status));
         return;
     }
-    auto kandidaten = lumi::audio::kandidatenAusLrclib(reply->readAll());
+    auto kandidaten = lumi::audio::candidatesFromLrclib(reply->readAll());
     // Nichts zum vollen Titel (S87, Befund Patrik: „Try (Video Version)"):
     // einmal von selbst ohne die Zusaetze in Klammern und ohne Gaeste suchen.
     // Die Felder zeigen, womit gesucht wurde, und bleiben aenderbar.
     if (kandidaten.empty())
     {
-        const QString titel = lumi::audio::songtextTitelOhneZusatz(m_titel->text());
-        const QString interpret = lumi::audio::songtextInterpretOhneZusatz(m_interpret->text());
+        const QString titel = lumi::audio::lyricsTitleWithoutExtra(m_titel->text());
+        const QString interpret = lumi::audio::lyricsArtistWithoutExtra(m_interpret->text());
         if (titel != m_titel->text().simplified() || interpret != m_interpret->text().simplified())
         {
             m_titel->setText(titel);
@@ -386,7 +386,7 @@ void LyricsAlternativesDialog::fertig(QNetworkReply* reply)
     zeigeKandidaten(std::move(kandidaten));
 }
 
-bool LyricsAlternativesDialog::istAktuell(const SongtextKandidat& k) const
+bool LyricsAlternativesDialog::istAktuell(const LyricsCandidate& k) const
 {
     if (m_aktuelleId > 0) return k.id == m_aktuelleId;
     // ohne Kennung (aeltere Datei ohne Vermerk): am Wortlaut erkennen
@@ -394,30 +394,30 @@ bool LyricsAlternativesDialog::istAktuell(const SongtextKandidat& k) const
     return !jetzt.leer() && jetzt.zeilen == k.text.zeilen;
 }
 
-void LyricsAlternativesDialog::zeigeKandidaten(std::vector<SongtextKandidat> kandidaten)
+void LyricsAlternativesDialog::zeigeKandidaten(std::vector<LyricsCandidate> kandidaten)
 {
     // die Fassung, deren Dauer der Datei am naechsten kommt, zuerst — bei zwei
     // Versionen eines Songs ist das meist die richtige
     const int soll = (m_track.durationMs + 500) / 1000;
     std::stable_sort(kandidaten.begin(), kandidaten.end(),
-                     [soll](const SongtextKandidat& a, const SongtextKandidat& b) {
-                         return std::abs(a.dauerSek - soll) < std::abs(b.dauerSek - soll);
+                     [soll](const LyricsCandidate& a, const LyricsCandidate& b) {
+                         return std::abs(a.durationSec - soll) < std::abs(b.durationSec - soll);
                      });
     m_kandidaten = std::move(kandidaten);
 
     m_tabelle->setRowCount(0);
-    for (const SongtextKandidat& k : m_kandidaten)
+    for (const LyricsCandidate& k : m_kandidaten)
     {
         const int reihe = m_tabelle->rowCount();
         m_tabelle->insertRow(reihe);
-        const int diff = k.dauerSek - soll;
-        QString dauer = dauerText(k.dauerSek);
+        const int diff = k.durationSec - soll;
+        QString dauer = dauerText(k.durationSec);
         if (soll > 0 && diff != 0)
             dauer += QStringLiteral(" (%1%2 s)").arg(diff > 0 ? QStringLiteral("+") : QString()).arg(diff);
         const QString takt = k.text.leer() ? (k.instrumental ? tr("instrumental") : tr("no text"))
                              : k.text.synchron ? tr("synced")
                                                : tr("not synced");
-        const QStringList zellen = {k.titel,
+        const QStringList zellen = {k.title,
                                     k.interpret,
                                     k.album,
                                     dauer,
@@ -446,11 +446,11 @@ void LyricsAlternativesDialog::vermerke()
     const QString pfad = ordner();
     for (int reihe = 0; reihe < m_tabelle->rowCount(); ++reihe)
     {
-        const SongtextKandidat& k = m_kandidaten[static_cast<std::size_t>(reihe)];
+        const LyricsCandidate& k = m_kandidaten[static_cast<std::size_t>(reihe)];
         const bool aktuell = istAktuell(k);
         QStringList vermerk;
         if (aktuell) vermerk << tr("shown now");
-        if (lumi::audio::songtextGesperrt(k.id, pfad)) vermerk << tr("blocked");
+        if (lumi::audio::lyricsBlocked(k.id, pfad)) vermerk << tr("blocked");
         for (int s = 0; s < kAnzahl; ++s)
         {
             QTableWidgetItem* zelle = m_tabelle->item(reihe, s);
@@ -491,9 +491,9 @@ void LyricsAlternativesDialog::auswahlGeaendert()
             sp.nehmen->setEnabled(false);
             continue;
         }
-        const SongtextKandidat& k = m_kandidaten[static_cast<std::size_t>(sp.kandidat)];
+        const LyricsCandidate& k = m_kandidaten[static_cast<std::size_t>(sp.kandidat)];
         sp.kopf->setText(QStringLiteral("%1 · %2 · %3")
-                             .arg(k.album.isEmpty() ? k.titel : k.album, dauerText(k.dauerSek),
+                             .arg(k.album.isEmpty() ? k.title : k.album, dauerText(k.durationSec),
                                   tr("%1 lines").arg(k.text.zeilen.size())));
         sp.text->setPlainText(lrcText(k.text));
         sp.nehmen->setEnabled(!k.text.leer());
@@ -535,20 +535,20 @@ void LyricsAlternativesDialog::uebernehmen(int spalte)
     if (spalte < 0 || spalte >= kSpalten) return;
     const int index = m_spalten[static_cast<std::size_t>(spalte)].kandidat;
     if (index < 0 || index >= static_cast<int>(m_kandidaten.size())) return;
-    const SongtextKandidat& k = m_kandidaten[static_cast<std::size_t>(index)];
+    const LyricsCandidate& k = m_kandidaten[static_cast<std::size_t>(index)];
     if (k.text.leer()) return;
 
     const QString pfad = ordner();
     // wer einen gesperrten Eintrag ausdruecklich waehlt, will ihn wieder haben
-    lumi::audio::entsperreSongtext(k.id, pfad);
-    const auto text = lumi::audio::uebernehmeSongtext(m_track, k.text, pfad);
+    lumi::audio::unblockLyrics(k.id, pfad);
+    const auto text = lumi::audio::applyLyrics(m_track, k.text, pfad);
     BasicLogger::logInfo("Lyrics: alternative chosen (LRCLIB id " + std::to_string(k.id) +
                          ") — " + m_track.title.toStdString());
     // nur anzeigen, wenn der Titel noch laeuft; gespeichert ist der Text so oder so
-    if (lumi::audio::laufenderTitel().filePath == m_track.filePath)
+    if (lumi::audio::runningTitle().filePath == m_track.filePath)
     {
         MultiEffectVisualizer::setSongtext(text);
-        MultiEffectVisualizer::setSongtextAbruf(lumi::audio::SongtextAbruf::Gefunden);
+        MultiEffectVisualizer::setSongtextAbruf(lumi::audio::LyricsFetch::Gefunden);
     }
     // offen bleiben: weiter vergleichen, waehrend der Titel laeuft
     m_aktuelleId = k.id;
@@ -559,7 +559,7 @@ void LyricsAlternativesDialog::uebernehmen(int spalte)
 void zeigeLyricsSperrliste(QWidget* parent, const QString& benutzerOrdner)
 {
     const QString ordner =
-        benutzerOrdner.isEmpty() ? lumi::audio::songtextOrdner() : benutzerOrdner;
+        benutzerOrdner.isEmpty() ? lumi::audio::lyricsFolder() : benutzerOrdner;
     QDialog dlg(parent);
     dlg.setWindowTitle(QObject::tr("Blocked Lyrics"));
     dlg.resize(460, 360);
@@ -575,10 +575,10 @@ void zeigeLyricsSperrliste(QWidget* parent, const QString& benutzerOrdner)
     vl->addWidget(liste, 1);
     const auto fuelle = [liste, ordner]() {
         liste->clear();
-        for (const lumi::audio::SongtextSperre& s : lumi::audio::songtextSperrliste(ordner))
+        for (const lumi::audio::LyricsBlock& s : lumi::audio::lyricsBlockList(ordner))
         {
             auto* item = new QListWidgetItem(
-                QStringLiteral("%1  (LRCLIB id %2)").arg(s.titel).arg(s.id), liste);
+                QStringLiteral("%1  (LRCLIB id %2)").arg(s.title).arg(s.id), liste);
             item->setData(Qt::UserRole, s.id);
         }
     };
@@ -590,7 +590,7 @@ void zeigeLyricsSperrliste(QWidget* parent, const QString& benutzerOrdner)
     QObject::connect(frei, &QPushButton::clicked, &dlg, [liste, ordner, fuelle]() {
         if (const QListWidgetItem* item = liste->currentItem())
         {
-            lumi::audio::entsperreSongtext(item->data(Qt::UserRole).toLongLong(), ordner);
+            lumi::audio::unblockLyrics(item->data(Qt::UserRole).toLongLong(), ordner);
             fuelle();
         }
     });

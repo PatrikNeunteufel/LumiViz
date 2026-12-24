@@ -30,46 +30,46 @@
 
 #include <QString>
 
-namespace lumi::core::mitgeliefert
+namespace lumi::core::bundled
 {
 
 /// Einstellung (bool): true = Projekt zuerst. Gilt nach einem Neustart — die
 /// Bereiche loesen ihren Ordner einmal auf und merken ihn.
-inline constexpr const char* kSchluesselProjektZuerst = "data/bundledFromProjectFirst";
+inline constexpr const char* kKeyProjectFirst = "data/bundledFromProjectFirst";
 
 /// So viele Ordner sieht die Suche aufwaerts an, den Programmordner
 /// mitgezaehlt (wie bis S114).
-inline constexpr int kEbenenAufwaerts = 12;
+inline constexpr int kLevelsUpward = 12;
 
-enum class Herkunft
+enum class Origin
 {
-    Keine,     ///< nirgends gefunden
-    NebenExe,  ///< `<Exe>/asset/<Bereich>`
-    Projekt,   ///< aufwaerts gefunden (Entwicklungsbaum)
+    None,     ///< nirgends gefunden
+    BesideExe,  ///< `<Exe>/asset/<Bereich>`
+    Project,   ///< aufwaerts gefunden (Entwicklungsbaum)
 };
 
-struct Fund
+struct FoundItem
 {
-    QString ordner;  ///< leer = nicht gefunden
-    Herkunft herkunft = Herkunft::Keine;
+    QString folder;  ///< leer = nicht gefunden
+    Origin origin = Origin::None;
 };
 
 /// Die Suche selbst, ohne Einstellungen und ohne Log. `bereich` ist der Pfad
 /// unter `asset` (`loop`, `karaoke/trails`), `anker` eine Datei, die im Repo
 /// in diesem Ordner liegt.
-[[nodiscard]] Fund suche(const QString& exeOrdner, const QString& bereich, const QString& anker, bool projektZuerst);
+[[nodiscard]] FoundItem search(const QString& exeFolder, const QString& area, const QString& anchor, bool projectFirst);
 
 /// Der Ordner eines Bereichs fuer dieses Programm, nach der eingestellten
 /// Reihenfolge. Leer = nicht gefunden. Schreibt je Bereich einmal ins Log,
 /// woher gelesen wird.
-[[nodiscard]] QString ordner(const QString& bereich, const QString& anker = QStringLiteral("README.md"));
+[[nodiscard]] QString folder(const QString& area, const QString& anchor = QStringLiteral("README.md"));
 
 /// Die eingestellte Reihenfolge.
-[[nodiscard]] bool projektZuerst();
-void setzeProjektZuerst(bool an);
+[[nodiscard]] bool projectFirst();
+void setProjectFirst(bool an);
 
 /// Liegt ueber dem Programmordner ein Projekt (ein Ordner `asset` mit den
 /// Format-Icons)? Nur dann hat der Schalter eine Wirkung.
-[[nodiscard]] bool projektVorhanden();
+[[nodiscard]] bool projectPresent();
 
 }  // namespace lumi::core::mitgeliefert

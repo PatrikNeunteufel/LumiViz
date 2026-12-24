@@ -62,7 +62,7 @@ QString assetDir()
 
     // neben der Exe oder im Projektordner (core/Mitgeliefert.hpp, S114);
     // einmal aufgeloest und gemerkt
-    static const QString kDir = lumi::core::mitgeliefert::ordner(QStringLiteral("karaoke/trails"));
+    static const QString kDir = lumi::core::bundled::folder(QStringLiteral("karaoke/trails"));
     return kDir;
 }
 

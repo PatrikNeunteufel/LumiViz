@@ -27,29 +27,29 @@ namespace lumi::core
 /// Groesser wird ein Archiv nicht geschrieben und nicht gelesen.
 inline constexpr qint64 kZipMaxBytes = 512LL * 1024 * 1024;
 
-struct ZipEintrag
+struct ZipEntry
 {
     /// Pfad im Archiv, mit `/` getrennt (`data/presets/visuals/eq/Neon.json`).
     QString name;
-    QByteArray daten;
+    QByteArray data;
     /// Wann die Datei zuletzt geaendert wurde; ungueltig = jetzt. Ein Zip
     /// haelt die Zeit auf zwei Sekunden genau.
-    QDateTime geaendert;
+    QDateTime changed;
 
-    [[nodiscard]] bool operator==(const ZipEintrag&) const = default;
+    [[nodiscard]] bool operator==(const ZipEntry&) const = default;
 };
 
 /// Die Eintraege als Zip, komprimiert. Leer = Fehler, `fehler` sagt welcher.
-[[nodiscard]] QByteArray alsZip(const std::vector<ZipEintrag>& eintraege, QString* fehler = nullptr);
+[[nodiscard]] QByteArray alsZip(const std::vector<ZipEntry>& entries, QString* errorText = nullptr);
 
 /// Ein Zip lesen (auch eines, das ein anderes Programm geschrieben hat).
 /// Ordner-Eintraege fallen weg. false = kein lesbares Zip; `eintraege`
 /// bleibt dann, wie es war.
-bool ausZip(const QByteArray& zip, std::vector<ZipEintrag>& eintraege, QString* fehler = nullptr);
+bool fromZip(const QByteArray& zip, std::vector<ZipEntry>& entries, QString* errorText = nullptr);
 
 /// `alsZip` in eine Datei — ganz oder gar nicht.
-bool schreibeZip(const QString& pfad, const std::vector<ZipEintrag>& eintraege, QString* fehler = nullptr);
+bool writeZip(const QString& filePath, const std::vector<ZipEntry>& entries, QString* errorText = nullptr);
 /// Eine Datei mit `ausZip` lesen.
-bool leseZip(const QString& pfad, std::vector<ZipEintrag>& eintraege, QString* fehler = nullptr);
+bool readZip(const QString& filePath, std::vector<ZipEntry>& entries, QString* errorText = nullptr);
 
 }  // namespace lumi::core

@@ -35,7 +35,7 @@ constexpr int kVorsatzLaenge = 4;  // "kit:" und "lib:"
 /// (core/Mitgeliefert.hpp, S114).
 QString sucheUnterLoop(const QString& unter)
 {
-    const QString loop = lumi::core::mitgeliefert::ordner(QStringLiteral("loop"));
+    const QString loop = lumi::core::bundled::folder(QStringLiteral("loop"));
     return loop.isEmpty() ? QString() : loop + QLatin1Char('/') + unter;
 }
 

@@ -55,7 +55,7 @@ void sammle(const QString& ordner, FormArt art, bool mitgeliefert, std::vector<E
 /// Neben der Exe oder im Projektordner (core/Mitgeliefert.hpp, S114).
 QString sucheAsset(const QString& unter)
 {
-    return lumi::core::mitgeliefert::ordner(unter);
+    return lumi::core::bundled::folder(unter);
 }
 
 }  // namespace

@@ -19,117 +19,117 @@ namespace
 {
 
 /// Die Laenge eines geschlossenen Zugs.
-double laenge(const std::vector<Punkt>& punkte)
+double length(const std::vector<Point>& points)
 {
-    double summe = 0.0;
-    for (std::size_t i = 0; i < punkte.size(); ++i) summe += std::abs(punkte[(i + 1) % punkte.size()] - punkte[i]);
-    return summe;
+    double sum = 0.0;
+    for (std::size_t i = 0; i < points.size(); ++i) sum += std::abs(points[(i + 1) % points.size()] - points[i]);
+    return sum;
 }
 
-Punkt schwerpunkt(const std::vector<Punkt>& punkte)
+Point centroid(const std::vector<Point>& points)
 {
-    Punkt summe{0.0, 0.0};
-    for (const Punkt& p : punkte) summe += p;
-    return punkte.empty() ? summe : summe / static_cast<double>(punkte.size());
+    Point sum{0.0, 0.0};
+    for (const Point& p : points) sum += p;
+    return points.empty() ? sum : sum / static_cast<double>(points.size());
 }
 
 /// Der Punkt von `punkte`, der `ziel` am naechsten liegt.
-std::size_t naechster(const std::vector<Punkt>& punkte, const Punkt& ziel)
+std::size_t next(const std::vector<Point>& points, const Point& target)
 {
-    std::size_t bester = 0;
-    double abstand = std::norm(punkte[0] - ziel);
-    for (std::size_t i = 1; i < punkte.size(); ++i)
-        if (const double d = std::norm(punkte[i] - ziel); d < abstand)
+    std::size_t best = 0;
+    double distance = std::norm(points[0] - target);
+    for (std::size_t i = 1; i < points.size(); ++i)
+        if (const double d = std::norm(points[i] - target); d < distance)
         {
-            abstand = d;
-            bester = i;
+            distance = d;
+            best = i;
         }
-    return bester;
+    return best;
 }
 
 /// Wo sich zwei Zuege am naechsten kommen: erst grob (jeder 16. Punkt gegen
 /// jeden 16.), dann abwechselnd genau — jeder Punkt des einen gegen den
 /// gefundenen des anderen, bis sich nichts mehr bewegt.
-std::pair<std::size_t, std::size_t> naechstesPaar(const std::vector<Punkt>& a, const std::vector<Punkt>& b)
+std::pair<std::size_t, std::size_t> nearestPair(const std::vector<Point>& a, const std::vector<Point>& b)
 {
-    constexpr std::size_t kGrob = 16;
+    constexpr std::size_t kCoarse = 16;
     std::size_t ia = 0;
     std::size_t ib = 0;
-    double abstand = std::norm(a[0] - b[0]);
-    for (std::size_t i = 0; i < a.size(); i += kGrob)
-        for (std::size_t j = 0; j < b.size(); j += kGrob)
-            if (const double d = std::norm(a[i] - b[j]); d < abstand)
+    double distance = std::norm(a[0] - b[0]);
+    for (std::size_t i = 0; i < a.size(); i += kCoarse)
+        for (std::size_t j = 0; j < b.size(); j += kCoarse)
+            if (const double d = std::norm(a[i] - b[j]); d < distance)
             {
-                abstand = d;
+                distance = d;
                 ia = i;
                 ib = j;
             }
-    for (int runde = 0; runde < 8; ++runde)
+    for (int round = 0; round < 8; ++round)
     {
-        const std::size_t neuB = naechster(b, a[ia]);
-        const std::size_t neuA = naechster(a, b[neuB]);
-        if (neuA == ia && neuB == ib) break;
-        ia = neuA;
-        ib = neuB;
+        const std::size_t newB = next(b, a[ia]);
+        const std::size_t newA = next(a, b[newB]);
+        if (newA == ia && newB == ib) break;
+        ia = newA;
+        ib = newB;
     }
     return {ia, ib};
 }
 
-struct Schluessel
+struct Key
 {
-    QString nennung;
-    int kontur = 0;
-    [[nodiscard]] bool operator<(const Schluessel& o) const
+    QString ref;
+    int contour = 0;
+    [[nodiscard]] bool operator<(const Key& o) const
     {
-        return kontur != o.kontur ? kontur < o.kontur : nennung < o.nennung;
+        return contour != o.contour ? contour < o.contour : ref < o.ref;
     }
 };
 
-std::mutex& sperre()
+std::mutex& mutex()
 {
-    static std::mutex eine;
-    return eine;
+    static std::mutex one;
+    return one;
 }
 
-std::map<Schluessel, std::shared_ptr<const Tonform>>& gemerkt()
+std::map<Key, std::shared_ptr<const ToneShape>>& rememberedShapes()
 {
-    static std::map<Schluessel, std::shared_ptr<const Tonform>> eine;
-    return eine;
+    static std::map<Key, std::shared_ptr<const ToneShape>> one;
+    return one;
 }
 
 /// Ein Stueck des Wegs: so viel einer Kontur ab `von` (0 … 1 auf ihrem Zug).
-struct Stueck
+struct Piece
 {
-    std::size_t zug = 0;
-    double von = 0.0;
-    double umfang = 1.0;  ///< 1 = einmal ganz herum
+    std::size_t tension = 0;
+    double from = 0.0;
+    double keyRange = 1.0;  ///< 1 = einmal ganz herum
 };
 
 /// Der Weg des Stifts: die gemeinten Konturen (y nach oben, in den Massen der
 /// Zeichnung) und die Stuecke in der Reihenfolge, in der er sie faehrt;
 /// zwischen zwei Stuecken (und vom letzten zum ersten) springt er.
-struct Weg
+struct Path
 {
-    std::vector<std::vector<Punkt>> zuege;
-    std::vector<int> kennungen;
-    std::vector<Stueck> stuecke;
+    std::vector<std::vector<Point>> polylines;
+    std::vector<int> ids;
+    std::vector<Piece> pieces;
 };
 
-std::size_t platzBei(const std::vector<Punkt>& zug, double stelle)
+std::size_t slotAt(const std::vector<Point>& tension, double position)
 {
-    const double n = static_cast<double>(zug.size());
-    return static_cast<std::size_t>(std::llround((stelle - std::floor(stelle)) * n)) % zug.size();
+    const double n = static_cast<double>(tension.size());
+    return static_cast<std::size_t>(std::llround((position - std::floor(position)) * n)) % tension.size();
 }
 
-double stelleVon(const std::vector<Punkt>& zug, std::size_t platz)
+double positionOf(const std::vector<Point>& tension, std::size_t slot)
 {
-    return static_cast<double>(platz) / static_cast<double>(zug.size());
+    return static_cast<double>(slot) / static_cast<double>(tension.size());
 }
 
 /// So weit von `stelle` vorwaerts bis `ziel`, auf einem Umlauf (0 … 1).
-double vorwaerts(double stelle, double ziel)
+double forward(double position, double target)
 {
-    const double d = ziel - stelle;
+    const double d = target - position;
     return d - std::floor(d);
 }
 
@@ -139,46 +139,46 @@ double vorwaerts(double stelle, double ziel)
 /// Reihenfolge (je Tor der Punkt, der seinen beiden Nachbarn zusammen am
 /// naechsten liegt) und die Reihenfolge zu den Toren (2-opt; die erste Kontur
 /// der Liste bleibt vorn).
-void kuerzeste(const std::vector<std::vector<Punkt>>& zuege, std::vector<std::size_t>& folge, std::vector<std::size_t>& tor)
+void shortest(const std::vector<std::vector<Point>>& polylines, std::vector<std::size_t>& sequence, std::vector<std::size_t>& gate)
 {
-    const std::size_t n = zuege.size();
-    const auto ort = [&](std::size_t platzInFolge) {
-        const std::size_t z = folge[platzInFolge % n];
-        return zuege[z][tor[z]];
+    const std::size_t n = polylines.size();
+    const auto place = [&](std::size_t slotInSequence) {
+        const std::size_t z = sequence[slotInSequence % n];
+        return polylines[z][gate[z]];
     };
-    const auto kosten = [&](std::size_t a, std::size_t b) { return std::abs(ort(a) - ort(b)); };
-    for (int runde = 0; runde < 6; ++runde)
+    const auto cost = [&](std::size_t a, std::size_t b) { return std::abs(place(a) - place(b)); };
+    for (int round = 0; round < 6; ++round)
     {
         // die Tore zur Reihenfolge
         for (std::size_t k = 0; k < n; ++k)
         {
-            const Punkt vorher = ort(k + n - 1);
-            const Punkt danach = ort(k + 1);
-            const std::vector<Punkt>& zug = zuege[folge[k]];
-            std::size_t bester = tor[folge[k]];
-            double kuerzest = std::abs(zug[bester] - vorher) + std::abs(zug[bester] - danach);
-            for (std::size_t i = 0; i < zug.size(); ++i)
-                if (const double d = std::abs(zug[i] - vorher) + std::abs(zug[i] - danach); d < kuerzest)
+            const Point previous = place(k + n - 1);
+            const Point after = place(k + 1);
+            const std::vector<Point>& tension = polylines[sequence[k]];
+            std::size_t best = gate[sequence[k]];
+            double shortestDistance = std::abs(tension[best] - previous) + std::abs(tension[best] - after);
+            for (std::size_t i = 0; i < tension.size(); ++i)
+                if (const double d = std::abs(tension[i] - previous) + std::abs(tension[i] - after); d < shortestDistance)
                 {
-                    kuerzest = d;
-                    bester = i;
+                    shortestDistance = d;
+                    best = i;
                 }
-            tor[folge[k]] = bester;
+            gate[sequence[k]] = best;
         }
         // die Reihenfolge zu den Toren (2-opt), die erste bleibt vorn
-        bool besser = true;
-        for (int schritte = 0; besser && schritte < 64; ++schritte)
+        bool better = true;
+        for (int steps = 0; better && steps < 64; ++steps)
         {
-            besser = false;
+            better = false;
             for (std::size_t a = 1; a + 1 < n; ++a)
                 for (std::size_t b = a + 1; b < n; ++b)
                 {
-                    const double alt = kosten(a - 1, a) + kosten(b, b + 1);
-                    const double neu = std::abs(ort(a - 1) - ort(b)) + std::abs(ort(a) - ort(b + 1));
-                    if (neu + 1e-12 < alt)
+                    const double old = cost(a - 1, a) + cost(b, b + 1);
+                    const double fresh = std::abs(place(a - 1) - place(b)) + std::abs(place(a) - place(b + 1));
+                    if (fresh + 1e-12 < old)
                     {
-                        std::reverse(folge.begin() + static_cast<std::ptrdiff_t>(a), folge.begin() + static_cast<std::ptrdiff_t>(b) + 1);
-                        besser = true;
+                        std::reverse(sequence.begin() + static_cast<std::ptrdiff_t>(a), sequence.begin() + static_cast<std::ptrdiff_t>(b) + 1);
+                        better = true;
                     }
                 }
         }
@@ -186,310 +186,310 @@ void kuerzeste(const std::vector<std::vector<Punkt>>& zuege, std::vector<std::si
 }
 
 /// Der Weg zu einer Zeichnung (s. `tonform`).
-Weg plane(const Zeichnung& zeichnung, int kontur)
+Path plane(const Drawing& drawing, int contour)
 {
-    Weg weg;
-    for (const Kontur& k : zeichnung.konturen)
+    Path path;
+    for (const Contour& k : drawing.contours)
     {
-        if (kontur == 0 ? !k.gewaehlt : k.kennung != kontur) continue;
-        std::vector<Punkt> punkte = abtasten(k.pfad);
-        if (punkte.empty()) continue;
-        weg.zuege.push_back(std::move(punkte));
-        weg.kennungen.push_back(k.kennung);
+        if (contour == 0 ? !k.selected : k.id != contour) continue;
+        std::vector<Point> points = sample(k.path);
+        if (points.empty()) continue;
+        path.polylines.push_back(std::move(points));
+        path.ids.push_back(k.id);
     }
-    const std::size_t zahl = weg.zuege.size();
-    if (zahl == 0) return weg;
-    if (zahl == 1)
+    const std::size_t number = path.polylines.size();
+    if (number == 0) return path;
+    if (number == 1)
     {
-        weg.stuecke.push_back({0, 0.0, 1.0});
-        return weg;
+        path.pieces.push_back({0, 0.0, 1.0});
+        return path;
     }
 
     // In Reihenfolge der Liste (B1 b, die Vorgabe): von der ersten zur zweiten dort, wo sie sich am naechsten
     // kommen; jede weitere am Punkt, der dem letzten Tor am naechsten liegt — auch der Anfang fuer Shortest
-    std::vector<std::size_t> tor(zahl, 0);
+    std::vector<std::size_t> gate(number, 0);
     {
-        const auto [erste, zweite] = naechstesPaar(weg.zuege[0], weg.zuege[1]);
-        tor[0] = erste;
-        tor[1] = zweite;
-        for (std::size_t i = 2; i < zahl; ++i) tor[i] = naechster(weg.zuege[i], weg.zuege[i - 1][tor[i - 1]]);
+        const auto [first, second] = nearestPair(path.polylines[0], path.polylines[1]);
+        gate[0] = first;
+        gate[1] = second;
+        for (std::size_t i = 2; i < number; ++i) gate[i] = next(path.polylines[i], path.polylines[i - 1][gate[i - 1]]);
     }
-    std::vector<std::size_t> folge(zahl);
-    for (std::size_t i = 0; i < zahl; ++i) folge[i] = i;
+    std::vector<std::size_t> sequence(number);
+    for (std::size_t i = 0; i < number; ++i) sequence[i] = i;
 
-    if (zeichnung.spruenge == Spruenge::VonHand)
+    if (drawing.jumps == Jumps::ByHand)
     {
         // Von Hand (B1 d, G2 a): die Bruecken zwischen gemeinten Konturen, ohne Ring (eine, die einen
         // schloesse, bleibt weg). Der Stift faehrt jeden Baum ab: an einer Bruecke verlaesst er die Kontur,
         // faehrt die andere (mit allem, was an ihr haengt) und kommt an derselben Stelle zurueck. Was keine
         // Bruecke erreicht, kommt in Reihenfolge der Liste dazu, betreten am Punkt, der dem letzten am naechsten liegt.
-        struct Kante
+        struct Edge
         {
             std::size_t a = 0;
             std::size_t b = 0;
-            double stelleA = 0.0;
-            double stelleB = 0.0;
+            double positionA = 0.0;
+            double positionB = 0.0;
         };
-        std::vector<Kante> kanten;
-        std::vector<std::size_t> gruppe(zahl);
-        for (std::size_t i = 0; i < zahl; ++i) gruppe[i] = i;
-        const auto wurzel = [&gruppe](std::size_t i) {
-            while (gruppe[i] != i) i = gruppe[i] = gruppe[gruppe[i]];
+        std::vector<Edge> edges;
+        std::vector<std::size_t> group(number);
+        for (std::size_t i = 0; i < number; ++i) group[i] = i;
+        const auto root = [&group](std::size_t i) {
+            while (group[i] != i) i = group[i] = group[group[i]];
             return i;
         };
-        const auto platzVon = [&weg](int kennung) {
-            const auto it = std::find(weg.kennungen.begin(), weg.kennungen.end(), kennung);
-            return it == weg.kennungen.end() ? weg.kennungen.size() : static_cast<std::size_t>(it - weg.kennungen.begin());
+        const auto slotOf = [&path](int id) {
+            const auto it = std::find(path.ids.begin(), path.ids.end(), id);
+            return it == path.ids.end() ? path.ids.size() : static_cast<std::size_t>(it - path.ids.begin());
         };
-        for (const Bruecke& br : zeichnung.bruecken)
+        for (const Bridging& br : drawing.bridgings)
         {
-            const std::size_t a = platzVon(br.von);
-            const std::size_t b = platzVon(br.nach);
-            if (a >= zahl || b >= zahl || a == b || wurzel(a) == wurzel(b)) continue;
-            gruppe[wurzel(a)] = wurzel(b);
-            kanten.push_back({a, b, stelleVon(weg.zuege[a], naechster(weg.zuege[a], Punkt{br.vonPunkt.x(), -br.vonPunkt.y()})),
-                              stelleVon(weg.zuege[b], naechster(weg.zuege[b], Punkt{br.nachPunkt.x(), -br.nachPunkt.y()}))});
+            const std::size_t a = slotOf(br.from);
+            const std::size_t b = slotOf(br.to);
+            if (a >= number || b >= number || a == b || root(a) == root(b)) continue;
+            group[root(a)] = root(b);
+            edges.push_back({a, b, positionOf(path.polylines[a], next(path.polylines[a], Point{br.fromPoint.x(), -br.fromPoint.y()})),
+                              positionOf(path.polylines[b], next(path.polylines[b], Point{br.toPoint.x(), -br.toPoint.y()}))});
         }
-        std::vector<bool> besucht(zahl, false);
-        constexpr double kNichts = 1e-9;
-        const std::function<void(std::size_t, double, std::size_t)> fahre = [&](std::size_t z, double eintritt, std::size_t herKante) {
-            besucht[z] = true;
+        std::vector<bool> visited(number, false);
+        constexpr double kNothing = 1e-9;
+        const std::function<void(std::size_t, double, std::size_t)> traverse = [&](std::size_t z, double entry, std::size_t fromEdge) {
+            visited[z] = true;
             // die Bruecken an dieser Kontur, in Fahrtrichtung ab dem Eintritt
-            std::vector<std::pair<double, std::size_t>> abzweige;
-            for (std::size_t k = 0; k < kanten.size(); ++k)
+            std::vector<std::pair<double, std::size_t>> branches;
+            for (std::size_t k = 0; k < edges.size(); ++k)
             {
-                if (k == herKante) continue;
-                if (kanten[k].a == z && !besucht[kanten[k].b]) abzweige.emplace_back(kanten[k].stelleA, k);
-                if (kanten[k].b == z && !besucht[kanten[k].a]) abzweige.emplace_back(kanten[k].stelleB, k);
+                if (k == fromEdge) continue;
+                if (edges[k].a == z && !visited[edges[k].b]) branches.emplace_back(edges[k].positionA, k);
+                if (edges[k].b == z && !visited[edges[k].a]) branches.emplace_back(edges[k].positionB, k);
             }
-            std::stable_sort(abzweige.begin(), abzweige.end(), [eintritt](const auto& x, const auto& y) {
-                return vorwaerts(eintritt, x.first) < vorwaerts(eintritt, y.first);
+            std::stable_sort(branches.begin(), branches.end(), [entry](const auto& x, const auto& y) {
+                return forward(entry, x.first) < forward(entry, y.first);
             });
-            double jetzt = eintritt;
-            double gefahren = 0.0;
-            for (const auto& [stelle, k] : abzweige)
+            double now = entry;
+            double traveled = 0.0;
+            for (const auto& [position, k] : branches)
             {
-                const std::size_t ander = kanten[k].a == z ? kanten[k].b : kanten[k].a;
-                if (besucht[ander]) continue;
-                const double stueck = vorwaerts(jetzt, stelle);
-                if (stueck > kNichts) weg.stuecke.push_back({z, jetzt, stueck});
-                gefahren += stueck;
-                jetzt = stelle;
-                fahre(ander, kanten[k].a == z ? kanten[k].stelleB : kanten[k].stelleA, k);
+                const std::size_t otherEnd = edges[k].a == z ? edges[k].b : edges[k].a;
+                if (visited[otherEnd]) continue;
+                const double piece = forward(now, position);
+                if (piece > kNothing) path.pieces.push_back({z, now, piece});
+                traveled += piece;
+                now = position;
+                traverse(otherEnd, edges[k].a == z ? edges[k].positionB : edges[k].positionA, k);
             }
-            const double rest = abzweige.empty() ? 1.0 : 1.0 - gefahren;
-            if (rest > kNichts) weg.stuecke.push_back({z, jetzt, rest});
+            const double rest = branches.empty() ? 1.0 : 1.0 - traveled;
+            if (rest > kNothing) path.pieces.push_back({z, now, rest});
         };
-        std::size_t letzter = 0;
-        double letzteStelle = 0.0;
-        for (std::size_t z = 0; z < zahl; ++z)
+        std::size_t last = 0;
+        double lastPosition = 0.0;
+        for (std::size_t z = 0; z < number; ++z)
         {
-            if (besucht[z]) continue;
-            double eintritt = 0.0;
-            if (weg.stuecke.empty())
+            if (visited[z]) continue;
+            double entry = 0.0;
+            if (path.pieces.empty())
             {
                 // der Anfang: an der ersten Bruecke dieser Kontur, sonst an ihrem Anfang
-                for (const Kante& k : kanten)
+                for (const Edge& k : edges)
                     if (k.a == z || k.b == z)
                     {
-                        eintritt = k.a == z ? k.stelleA : k.stelleB;
+                        entry = k.a == z ? k.positionA : k.positionB;
                         break;
                     }
             }
             else
             {
-                eintritt = stelleVon(weg.zuege[z], naechster(weg.zuege[z], weg.zuege[letzter][platzBei(weg.zuege[letzter], letzteStelle)]));
+                entry = positionOf(path.polylines[z], next(path.polylines[z], path.polylines[last][slotAt(path.polylines[last], lastPosition)]));
             }
-            fahre(z, eintritt, kanten.size());
-            letzter = z;
-            letzteStelle = eintritt;
+            traverse(z, entry, edges.size());
+            last = z;
+            lastPosition = entry;
         }
-        return weg;
+        return path;
     }
 
-    if (zeichnung.spruenge == Spruenge::Kuerzeste && zahl > 2) kuerzeste(weg.zuege, folge, tor);
-    for (const std::size_t z : folge) weg.stuecke.push_back({z, stelleVon(weg.zuege[z], tor[z]), 1.0});
-    return weg;
+    if (drawing.jumps == Jumps::Shortest && number > 2) shortest(path.polylines, sequence, gate);
+    for (const std::size_t z : sequence) path.pieces.push_back({z, positionOf(path.polylines[z], gate[z]), 1.0});
+    return path;
 }
 
 /// Wo ein Stueck beginnt und endet, auf seinem Zug.
-Punkt anfangVon(const Weg& weg, const Stueck& s)
+Point startOf(const Path& path, const Piece& s)
 {
-    return weg.zuege[s.zug][platzBei(weg.zuege[s.zug], s.von)];
+    return path.polylines[s.tension][slotAt(path.polylines[s.tension], s.from)];
 }
 
-Punkt endeVon(const Weg& weg, const Stueck& s)
+Point endOf(const Path& path, const Piece& s)
 {
-    return weg.zuege[s.zug][platzBei(weg.zuege[s.zug], s.umfang >= 1.0 ? s.von : s.von + s.umfang)];
+    return path.polylines[s.tension][slotAt(path.polylines[s.tension], s.keyRange >= 1.0 ? s.from : s.from + s.keyRange)];
 }
 
 /// Der Mittelwert der Punkte eines Stuecks.
-Punkt mitteVon(const Weg& weg, const Stueck& s)
+Point centerOf(const Path& path, const Piece& s)
 {
-    const std::vector<Punkt>& zug = weg.zuege[s.zug];
-    if (s.umfang >= 1.0) return schwerpunkt(zug);
-    const std::size_t anfang = platzBei(zug, s.von);
-    const std::size_t zahl = std::max<std::size_t>(1, static_cast<std::size_t>(std::llround(s.umfang * static_cast<double>(zug.size()))));
-    Punkt summe{0.0, 0.0};
-    for (std::size_t i = 0; i < zahl; ++i) summe += zug[(anfang + i) % zug.size()];
-    return summe / static_cast<double>(zahl);
+    const std::vector<Point>& tension = path.polylines[s.tension];
+    if (s.keyRange >= 1.0) return centroid(tension);
+    const std::size_t start = slotAt(tension, s.from);
+    const std::size_t number = std::max<std::size_t>(1, static_cast<std::size_t>(std::llround(s.keyRange * static_cast<double>(tension.size()))));
+    Point sum{0.0, 0.0};
+    for (std::size_t i = 0; i < number; ++i) sum += tension[(start + i) % tension.size()];
+    return sum / static_cast<double>(number);
 }
 
 }  // namespace
 
-Tonform tonform(const Zeichnung& zeichnung, int kontur)
+ToneShape toneShape(const Drawing& drawing, int contour)
 {
-    Weg weg = plane(zeichnung, kontur);
-    Tonform form;
-    if (weg.stuecke.empty()) return form;
+    Path path = plane(drawing, contour);
+    ToneShape form;
+    if (path.pieces.empty()) return form;
 
-    if (weg.zuege.size() == 1)
+    if (path.polylines.size() == 1)
     {
         // eine Kontur: um ihren Schwerpunkt, der fernste Punkt im Abstand 1 (T1 a)
-        std::vector<Punkt>& punkte = weg.zuege.front();
-        const Punkt mitte = schwerpunkt(punkte);
-        double fern = 0.0;
-        for (const Punkt& p : punkte) fern = std::max(fern, std::abs(p - mitte));
-        const double mass = fern > 0.0 ? 1.0 / fern : 1.0;
-        for (Punkt& p : punkte) p = (p - mitte) * mass;
-        TonKontur eine;
-        eine.reihe = reihe(punkte);
-        eine.reihe.mitte = Punkt{0.0, 0.0};  // bis auf Rundung ohnehin null
-        form.konturen.push_back(std::move(eine));
+        std::vector<Point>& points = path.polylines.front();
+        const Point center = centroid(points);
+        double farthest = 0.0;
+        for (const Point& p : points) farthest = std::max(farthest, std::abs(p - center));
+        const double mass = farthest > 0.0 ? 1.0 / farthest : 1.0;
+        for (Point& p : points) p = (p - center) * mass;
+        ToneContour one;
+        one.series = series(points);
+        one.series.center = Point{0.0, 0.0};  // bis auf Rundung ohnehin null
+        form.contours.push_back(std::move(one));
         return form;
     }
 
     // --- der Umlauf: jedes Stueck nach seiner Laenge, dazwischen (und zurueck zum ersten) ein Sprung
-    const std::size_t zahl = weg.stuecke.size();
-    form.sprung = kSprungAnteil;
-    std::vector<double> lang(weg.zuege.size(), 0.0);
-    for (std::size_t z = 0; z < weg.zuege.size(); ++z) lang[z] = laenge(weg.zuege[z]);
-    double gesamt = 0.0;
-    for (const Stueck& s : weg.stuecke) gesamt += lang[s.zug] * s.umfang;
-    const double fuerKonturen = 1.0 - form.sprung * static_cast<double>(zahl);
+    const std::size_t number = path.pieces.size();
+    form.jump = kJumpShare;
+    std::vector<double> segmentLengths(path.polylines.size(), 0.0);
+    for (std::size_t z = 0; z < path.polylines.size(); ++z) segmentLengths[z] = length(path.polylines[z]);
+    double total = 0.0;
+    for (const Piece& s : path.pieces) total += segmentLengths[s.tension] * s.keyRange;
+    const double forContours = 1.0 - form.jump * static_cast<double>(number);
     // --- der Mittelwert des ganzen Wegs in den Nullpunkt, der fernste Punkt auf 1
-    Punkt mittel{0.0, 0.0};
-    std::vector<double> anteil(zahl, 0.0);
-    for (std::size_t i = 0; i < zahl; ++i)
+    Point mean{0.0, 0.0};
+    std::vector<double> share(number, 0.0);
+    for (std::size_t i = 0; i < number; ++i)
     {
-        const Stueck& s = weg.stuecke[i];
-        anteil[i] = gesamt > 0.0 ? fuerKonturen * lang[s.zug] * s.umfang / gesamt : fuerKonturen / static_cast<double>(zahl);
-        mittel += anteil[i] * mitteVon(weg, s);
-        const Punkt von = endeVon(weg, s);
-        const Punkt nach = anfangVon(weg, weg.stuecke[(i + 1) % zahl]);
-        mittel += form.sprung * 0.5 * (von + nach);
+        const Piece& s = path.pieces[i];
+        share[i] = total > 0.0 ? forContours * segmentLengths[s.tension] * s.keyRange / total : forContours / static_cast<double>(number);
+        mean += share[i] * centerOf(path, s);
+        const Point from = endOf(path, s);
+        const Point to = startOf(path, path.pieces[(i + 1) % number]);
+        mean += form.jump * 0.5 * (from + to);
     }
-    double fern = 0.0;
-    for (const std::vector<Punkt>& zug : weg.zuege)
-        for (const Punkt& p : zug) fern = std::max(fern, std::abs(p - mittel));
-    const double mass = fern > 0.0 ? 1.0 / fern : 1.0;
-    std::vector<Reihe> reihen;
-    reihen.reserve(weg.zuege.size());
-    for (std::vector<Punkt>& zug : weg.zuege)
+    double farthest = 0.0;
+    for (const std::vector<Point>& tension : path.polylines)
+        for (const Point& p : tension) farthest = std::max(farthest, std::abs(p - mean));
+    const double mass = farthest > 0.0 ? 1.0 / farthest : 1.0;
+    std::vector<Series> allSeries;
+    allSeries.reserve(path.polylines.size());
+    for (std::vector<Point>& tension : path.polylines)
     {
-        for (Punkt& p : zug) p = (p - mittel) * mass;
-        reihen.push_back(reihe(zug));
+        for (Point& p : tension) p = (p - mean) * mass;
+        allSeries.push_back(series(tension));
     }
-    for (std::size_t i = 0; i < zahl; ++i)
+    for (std::size_t i = 0; i < number; ++i)
     {
-        const Stueck& s = weg.stuecke[i];
-        TonKontur eine;
-        eine.reihe = reihen[s.zug];
-        eine.anteil = anteil[i];
-        eine.start = s.von;
-        eine.umfang = s.umfang;
-        form.konturen.push_back(std::move(eine));
+        const Piece& s = path.pieces[i];
+        ToneContour one;
+        one.series = allSeries[s.tension];
+        one.share = share[i];
+        one.start = s.from;
+        one.keyRange = s.keyRange;
+        form.contours.push_back(std::move(one));
     }
     return form;
 }
 
-std::vector<std::pair<QPointF, QPointF>> sprungLinien(const Zeichnung& zeichnung)
+std::vector<std::pair<QPointF, QPointF>> jumpLines(const Drawing& drawing)
 {
-    std::vector<std::pair<QPointF, QPointF>> linien;
-    const Weg weg = plane(zeichnung, 0);
-    if (weg.stuecke.size() < 2) return linien;
-    for (std::size_t i = 0; i < weg.stuecke.size(); ++i)
+    std::vector<std::pair<QPointF, QPointF>> lines;
+    const Path path = plane(drawing, 0);
+    if (path.pieces.size() < 2) return lines;
+    for (std::size_t i = 0; i < path.pieces.size(); ++i)
     {
-        const Punkt von = endeVon(weg, weg.stuecke[i]);
-        const Punkt nach = anfangVon(weg, weg.stuecke[(i + 1) % weg.stuecke.size()]);
-        linien.emplace_back(QPointF(von.real(), -von.imag()), QPointF(nach.real(), -nach.imag()));  // y wieder nach unten
+        const Point from = endOf(path, path.pieces[i]);
+        const Point to = startOf(path, path.pieces[(i + 1) % path.pieces.size()]);
+        lines.emplace_back(QPointF(from.real(), -from.imag()), QPointF(to.real(), -to.imag()));  // y wieder nach unten
     }
-    return linien;
+    return lines;
 }
 
-bool brueckeErlaubt(const Zeichnung& zeichnung, int von, int nach)
+bool bridgingAllowed(const Drawing& drawing, int from, int to)
 {
-    if (von == nach || zeichnung.finde(von) == nullptr || zeichnung.finde(nach) == nullptr) return false;
+    if (from == to || drawing.find(from) == nullptr || drawing.find(to) == nullptr) return false;
     // verbinden die vorhandenen Bruecken die beiden schon (auch ueber andere)? Dann schloesse diese einen Ring
-    std::map<int, int> gruppe;
-    const std::function<int(int)> wurzel = [&gruppe, &wurzel](int k) {
-        const auto it = gruppe.find(k);
-        if (it == gruppe.end() || it->second == k) return k;
-        return it->second = wurzel(it->second);
+    std::map<int, int> group;
+    const std::function<int(int)> root = [&group, &root](int k) {
+        const auto it = group.find(k);
+        if (it == group.end() || it->second == k) return k;
+        return it->second = root(it->second);
     };
-    for (const Bruecke& br : zeichnung.bruecken)
+    for (const Bridging& br : drawing.bridgings)
     {
-        const int a = wurzel(br.von);
-        const int b = wurzel(br.nach);
-        if (a != b) gruppe[a] = b;
+        const int a = root(br.from);
+        const int b = root(br.to);
+        if (a != b) group[a] = b;
     }
-    return wurzel(von) != wurzel(nach);
+    return root(from) != root(to);
 }
 
-Punkt tonwert(const Tonform& form, double umlauf, double harmonische, double hoechste)
+Point toneValue(const ToneShape& form, double roundTrip, double harmonics, double highest)
 {
-    if (form.konturen.empty()) return Punkt{0.0, 0.0};
-    if (form.konturen.size() == 1) return wert(form.konturen.front().reihe, umlauf, std::min(harmonische, std::max(1.0, hoechste)));
+    if (form.contours.empty()) return Point{0.0, 0.0};
+    if (form.contours.size() == 1) return value(form.contours.front().series, roundTrip, std::min(harmonics, std::max(1.0, highest)));
 
-    double u = umlauf - std::floor(umlauf);
-    const std::size_t zahl = form.konturen.size();
+    double u = roundTrip - std::floor(roundTrip);
+    const std::size_t number = form.contours.size();
     // ein Stueck, dem ein Teil des Umlaufs gehoert, wird entsprechend schneller durchlaufen und traegt anteilig
     // weniger; bei einem Teil der Kontur (umfang < 1) entsprechend mehr
-    const auto teiltoene = [&](const TonKontur& k) { return std::min(harmonische, std::max(1.0, hoechste * k.anteil / k.umfang)); };
-    const auto ende = [](const TonKontur& k) { return k.umfang >= 1.0 ? k.start : k.start + k.umfang; };
-    for (std::size_t i = 0; i < zahl; ++i)
+    const auto partials = [&](const ToneContour& k) { return std::min(harmonics, std::max(1.0, highest * k.share / k.keyRange)); };
+    const auto end = [](const ToneContour& k) { return k.keyRange >= 1.0 ? k.start : k.start + k.keyRange; };
+    for (std::size_t i = 0; i < number; ++i)
     {
-        const TonKontur& k = form.konturen[i];
-        if (u < k.anteil) return wert(k.reihe, k.start + u / k.anteil * k.umfang, teiltoene(k), /*mitMitte=*/true);
-        u -= k.anteil;
-        if (u < form.sprung)
+        const ToneContour& k = form.contours[i];
+        if (u < k.share) return value(k.series, k.start + u / k.share * k.keyRange, partials(k), /*mitMitte=*/true);
+        u -= k.share;
+        if (u < form.jump)
         {
             // der Sprung: gerade von dort, wo dieses Stueck endet, dorthin, wo das naechste beginnt
-            const TonKontur& n = form.konturen[(i + 1) % zahl];
-            const Punkt von = wert(k.reihe, ende(k), teiltoene(k), true);
-            const Punkt nach = wert(n.reihe, n.start, teiltoene(n), true);
-            return von + (nach - von) * (u / form.sprung);
+            const ToneContour& n = form.contours[(i + 1) % number];
+            const Point from = value(k.series, end(k), partials(k), true);
+            const Point to = value(n.series, n.start, partials(n), true);
+            return from + (to - from) * (u / form.jump);
         }
-        u -= form.sprung;
+        u -= form.jump;
     }
     // Rundung am Ende des Umlaufs: der Anfang des ersten
-    const TonKontur& erste = form.konturen.front();
-    return wert(erste.reihe, erste.start, teiltoene(erste), true);
+    const ToneContour& first = form.contours.front();
+    return value(first.series, first.start, partials(first), true);
 }
 
-std::shared_ptr<const Tonform> tonformFuer(const QString& nennung, int kontur)
+std::shared_ptr<const ToneShape> toneShapeFor(const QString& ref, int contour)
 {
-    const Schluessel schluessel{nennung, kontur};
+    const Key key{ref, contour};
     {
-        const std::lock_guard<std::mutex> halt(sperre());
-        if (const auto treffer = gemerkt().find(schluessel); treffer != gemerkt().end()) return treffer->second;
+        const std::lock_guard<std::mutex> support(mutex());
+        if (const auto matches = rememberedShapes().find(key); matches != rememberedShapes().end()) return matches->second;
     }
     // ausserhalb der Sperre rechnen: es dauert, und zwei gleiche Ergebnisse schaden nicht
-    std::shared_ptr<const Tonform> neu;
-    Zeichnung zeichnung;
-    if (!nennung.isEmpty() && holeZeichnung(nennung, zeichnung))
+    std::shared_ptr<const ToneShape> fresh;
+    Drawing drawing;
+    if (!ref.isEmpty() && getDrawing(ref, drawing))
     {
-        Tonform form = tonform(zeichnung, kontur);
-        if (!form.leer()) neu = std::make_shared<const Tonform>(std::move(form));
+        ToneShape form = toneShape(drawing, contour);
+        if (!form.empty()) fresh = std::make_shared<const ToneShape>(std::move(form));
     }
-    const std::lock_guard<std::mutex> halt(sperre());
-    return gemerkt().emplace(schluessel, std::move(neu)).first->second;
+    const std::lock_guard<std::mutex> support(mutex());
+    return rememberedShapes().emplace(key, std::move(fresh)).first->second;
 }
 
-void vergissTonformen()
+void forgetToneShapes()
 {
-    const std::lock_guard<std::mutex> halt(sperre());
-    gemerkt().clear();
+    const std::lock_guard<std::mutex> support(mutex());
+    rememberedShapes().clear();
 }
 
 }  // namespace lumi::shape

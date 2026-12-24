@@ -35,7 +35,7 @@ QString assetRoot()
 {
     if (!testRoot().isEmpty()) return QDir(testRoot()).filePath(QStringLiteral("asset"));
 
-    static const QString kRoot = lumi::core::mitgeliefert::ordner(QStringLiteral("shadertemplates"));
+    static const QString kRoot = lumi::core::bundled::folder(QStringLiteral("shadertemplates"));
     return kRoot;
 }
 

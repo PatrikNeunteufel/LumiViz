@@ -38,16 +38,16 @@ TEST_SUITE("Publish")
 {
     TEST_CASE("Publish Austausch 33e: die Arten — Endung, Text, Bereich")
     {
-        CHECK(pb::artVonDatei(QStringLiteral("a.lvpattern")) == pb::Art::Muster);
-        CHECK(pb::artVonDatei(QStringLiteral("a.LVCLIP")) == pb::Art::Clip);
-        CHECK(pb::artVonDatei(QStringLiteral("a.lvtrack")) == pb::Art::Spur);
-        CHECK(pb::artText(pb::Art::Muster) == QStringLiteral("lvpattern"));
-        CHECK(pb::artAusText(QStringLiteral("lvtrack")) == pb::Art::Spur);
-        CHECK(pb::austauschArt(pb::Art::Clip) == lp::AustauschArt::Clip);
-        CHECK_FALSE(pb::austauschArt(pb::Art::Loop).has_value());
-        CHECK(pb::bereichOrdner(pb::Art::Muster) == QStringLiteral("patterns"));
-        CHECK(pb::bereichOrdner(pb::Art::Clip) == QStringLiteral("tracks"));
-        CHECK(pb::bereichId(pb::Art::Spur) == QStringLiteral("tracks"));
+        CHECK(pb::kindOfFile(QStringLiteral("a.lvpattern")) == pb::Art::Pattern);
+        CHECK(pb::kindOfFile(QStringLiteral("a.LVCLIP")) == pb::Art::Clip);
+        CHECK(pb::kindOfFile(QStringLiteral("a.lvtrack")) == pb::Art::Lane);
+        CHECK(pb::artText(pb::Art::Pattern) == QStringLiteral("lvpattern"));
+        CHECK(pb::kindFromText(QStringLiteral("lvtrack")) == pb::Art::Lane);
+        CHECK(pb::exchangeKind(pb::Art::Clip) == lp::AustauschArt::Clip);
+        CHECK_FALSE(pb::exchangeKind(pb::Art::Loop).has_value());
+        CHECK(pb::areaFolder(pb::Art::Pattern) == QStringLiteral("patterns"));
+        CHECK(pb::areaFolder(pb::Art::Clip) == QStringLiteral("tracks"));
+        CHECK(pb::areaId(pb::Art::Lane) == QStringLiteral("tracks"));
     }
 
     TEST_CASE("Publish Austausch 33e: ein eigenes Muster — gesammelt, gepackt, beim Empfaenger in patterns")
@@ -64,34 +64,34 @@ TEST_SUITE("Publish")
         REQUIRE(QDir().mkpath(QFileInfo(datei).absolutePath()));
         REQUIRE(lp::speichereAustausch(lp::AustauschArt::Muster, *lp::musterDatei(loop, QStringLiteral("D")), datei));
 
-        const pb::Fund fund = pb::sammle(datei);
-        REQUIRE_MESSAGE(fund.ok, fund.fehler.toStdString());
-        CHECK(fund.art == pb::Art::Muster);
-        CHECK(fund.hauptName == QStringLiteral("drums"));
+        const pb::FoundItem fund = pb::collect(datei);
+        REQUIRE_MESSAGE(fund.ok, fund.errorText.toStdString());
+        CHECK(fund.art == pb::Art::Pattern);
+        CHECK(fund.mainName == QStringLiteral("drums"));
         // es nennt, was D nennt: das Kit mein (und darin bass mit kick und herz), pump_bass mit
         // snare_hit, den Kick auf der Platte, den eigenen kick
-        CHECK(fund.finde(pb::Art::Kit, QStringLiteral("mein")) != nullptr);
-        CHECK(fund.finde(pb::Art::Instrument, QStringLiteral("pump_bass")) != nullptr);
-        CHECK(fund.finde(pb::Art::Sample, QStringLiteral("snare_hit")) != nullptr);
-        REQUIRE(fund.fehlt.size() == 1);
-        CHECK(fund.fehlt.front().nennung == QStringLiteral("user:gibt_es_nicht"));
+        CHECK(fund.find(pb::Art::Kit, QStringLiteral("mein")) != nullptr);
+        CHECK(fund.find(pb::Art::Instrument, QStringLiteral("pump_bass")) != nullptr);
+        CHECK(fund.find(pb::Art::Sample, QStringLiteral("snare_hit")) != nullptr);
+        REQUIRE(fund.missing.size() == 1);
+        CHECK(fund.missing.front().ref == QStringLiteral("user:gibt_es_nicht"));
 
-        const QString paket = QDir(b.tmp.path()).filePath(pb::paketName(fund));
+        const QString paket = QDir(b.tmp.path()).filePath(pb::packageName(fund));
         CHECK(QFileInfo(paket).fileName() == QStringLiteral("drums.lvpattern.lvdata"));
-        REQUIRE(pb::packe(fund, paket, QStringLiteral("1.2.3")).ok);
+        REQUIRE(pb::pack(fund, paket, QStringLiteral("1.2.3")).ok);
 
         // der Empfaenger: eigene Ordner, ein eigenes patterns
         const Empfaenger e(b.tmp.path());
         basis.reset();
         const AustauschBasis beimEmpfaenger(QDir(b.tmp.path()).filePath(QStringLiteral("empfaenger")));
-        const pb::PaketInhalt inhalt = pb::oeffnePaket(paket);
-        REQUIRE_MESSAGE(inhalt.ok, inhalt.fehler.toStdString());
-        CHECK(inhalt.art == pb::Art::Muster);
-        CHECK_FALSE(inhalt.brauchtZiel());
-        const pb::PaketErgebnis ergebnis = pb::importierePaket(paket, {});
-        REQUIRE_MESSAGE(ergebnis.ok, ergebnis.fehler.toStdString());
+        const pb::PackageContent inhalt = pb::openPackage(paket);
+        REQUIRE_MESSAGE(inhalt.ok, inhalt.errorText.toStdString());
+        CHECK(inhalt.art == pb::Art::Pattern);
+        CHECK_FALSE(inhalt.needsTarget());
+        const pb::PackageResult ergebnis = pb::importPackage(paket, {});
+        REQUIRE_MESSAGE(ergebnis.ok, ergebnis.errorText.toStdString());
         const QString ziel = QDir(lp::eigenerAustauschOrdner(lp::AustauschArt::Muster)).filePath(QStringLiteral("drums.lvpattern"));
-        CHECK(QFileInfo(ergebnis.hauptDatei) == QFileInfo(ziel));
+        CHECK(QFileInfo(ergebnis.mainFile) == QFileInfo(ziel));
 
         // das Muster nennt nur noch eigene Dinge des Empfaengers
         lp::Loop teil;

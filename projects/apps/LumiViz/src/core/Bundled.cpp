@@ -15,7 +15,7 @@
 #include <mutex>
 #include <set>
 
-namespace lumi::core::mitgeliefert
+namespace lumi::core::bundled
 {
 
 namespace
@@ -23,26 +23,26 @@ namespace
 
 /// Ein leerer Programmordner (kein `QCoreApplication`, etwa in einem Test
 /// ohne App) heisst wie bis S114: der Arbeitsordner.
-QString start(const QString& exeOrdner)
+QString start(const QString& exeFolder)
 {
-    return QDir(exeOrdner).absolutePath();
+    return QDir(exeFolder).absolutePath();
 }
 
-QString kopieNebenExe(const QString& exeOrdner, const QString& bereich)
+QString copyBesideExe(const QString& exeFolder, const QString& area)
 {
-    return QDir(start(exeOrdner)).filePath(QStringLiteral("asset/") + bereich);
+    return QDir(start(exeFolder)).filePath(QStringLiteral("asset/") + area);
 }
 
 /// Ab dem Programmordner selbst, wie bis S114. Die Kopie neben der Exe
 /// (`ausser`) zaehlt hier nicht, auch wenn ihr Anker mitkopiert wurde (die
 /// Icons).
-QString aufwaerts(const QString& exeOrdner, const QString& bereich, const QString& anker, const QString& ausser)
+QString upward(const QString& exeFolder, const QString& area, const QString& anchor, const QString& except)
 {
-    QDir dir(start(exeOrdner));
-    for (int i = 0; i < kEbenenAufwaerts; ++i)
+    QDir dir(start(exeFolder));
+    for (int i = 0; i < kLevelsUpward; ++i)
     {
-        const QString kandidat = dir.filePath(QStringLiteral("asset/") + bereich);
-        if (kandidat != ausser && QFileInfo::exists(kandidat + QLatin1Char('/') + anker)) return kandidat;
+        const QString candidate = dir.filePath(QStringLiteral("asset/") + area);
+        if (candidate != except && QFileInfo::exists(candidate + QLatin1Char('/') + anchor)) return candidate;
         if (!dir.cdUp()) break;
     }
     return {};
@@ -50,59 +50,59 @@ QString aufwaerts(const QString& exeOrdner, const QString& bereich, const QStrin
 
 }  // namespace
 
-Fund suche(const QString& exeOrdner, const QString& bereich, const QString& anker, bool projektZuerst)
+FoundItem search(const QString& exeFolder, const QString& area, const QString& anchor, bool projectFirst)
 {
-    if (bereich.isEmpty()) return {};
-    const QString neben = kopieNebenExe(exeOrdner, bereich);
-    const QString kopie = QFileInfo(neben).isDir() ? neben : QString();
-    const QString projekt = aufwaerts(exeOrdner, bereich, anker, neben);
-    if (projektZuerst && !projekt.isEmpty()) return {projekt, Herkunft::Projekt};
-    if (!kopie.isEmpty()) return {kopie, Herkunft::NebenExe};
-    if (!projekt.isEmpty()) return {projekt, Herkunft::Projekt};
+    if (area.isEmpty()) return {};
+    const QString besideExe = copyBesideExe(exeFolder, area);
+    const QString copy = QFileInfo(besideExe).isDir() ? besideExe : QString();
+    const QString project = upward(exeFolder, area, anchor, besideExe);
+    if (projectFirst && !project.isEmpty()) return {project, Origin::Project};
+    if (!copy.isEmpty()) return {copy, Origin::BesideExe};
+    if (!project.isEmpty()) return {project, Origin::Project};
     return {};
 }
 
-QString ordner(const QString& bereich, const QString& anker)
+QString folder(const QString& area, const QString& anchor)
 {
     const QString exe = QCoreApplication::applicationDirPath();
-    const Fund fund = suche(exe, bereich, anker, projektZuerst());
+    const FoundItem foundItem = search(exe, area, anchor, projectFirst());
 
     // je Bereich einmal sagen, woher gelesen wird
-    static std::mutex sperre;
-    static std::set<QString> gemeldet;
-    bool neu = false;
+    static std::mutex lock;
+    static std::set<QString> reported;
+    bool fresh = false;
     {
-        const std::lock_guard<std::mutex> halter(sperre);
-        neu = gemeldet.insert(bereich).second;
+        const std::lock_guard<std::mutex> holder(lock);
+        fresh = reported.insert(area).second;
     }
-    if (neu)
+    if (fresh)
     {
         // ohne App-Objekt begann die Suche im Arbeitsordner — das ist nicht „neben der Exe“ (ANFUEHRUNG_OK)
-        const char* woher = fund.herkunft == Herkunft::NebenExe  ? (exe.isEmpty() ? "working folder" : "next to the executable")
-                            : fund.herkunft == Herkunft::Projekt ? "project folder"
+        const char* cameFrom = foundItem.origin == Origin::BesideExe  ? (exe.isEmpty() ? "working folder" : "next to the executable")
+                            : foundItem.origin == Origin::Project ? "project folder"
                                                                  : "not found";
-        BasicLogger::logInfo("Bundled data '" + bereich.toStdString() + "': " + woher +
-                             (fund.ordner.isEmpty() ? std::string()
-                                                    : " (" + QDir::toNativeSeparators(fund.ordner).toStdString() + ")"));
+        BasicLogger::logInfo("Bundled data '" + area.toStdString() + "': " + cameFrom +
+                             (foundItem.folder.isEmpty() ? std::string()
+                                                    : " (" + QDir::toNativeSeparators(foundItem.folder).toStdString() + ")"));
     }
-    return fund.ordner;
+    return foundItem.folder;
 }
 
-bool projektZuerst()
+bool projectFirst()
 {
-    return QSettings().value(QLatin1String(kSchluesselProjektZuerst), false).toBool();
+    return QSettings().value(QLatin1String(kKeyProjectFirst), false).toBool();
 }
 
-void setzeProjektZuerst(bool an)
+void setProjectFirst(bool an)
 {
-    QSettings().setValue(QLatin1String(kSchluesselProjektZuerst), an);
+    QSettings().setValue(QLatin1String(kKeyProjectFirst), an);
 }
 
-bool projektVorhanden()
+bool projectPresent()
 {
     const QString exe = QCoreApplication::applicationDirPath();
-    const QString bereich = QStringLiteral("img/logo/icons");
-    return !aufwaerts(exe, bereich, QStringLiteral("lumiviz.ico"), kopieNebenExe(exe, bereich)).isEmpty();
+    const QString area = QStringLiteral("img/logo/icons");
+    return !upward(exe, area, QStringLiteral("lumiviz.ico"), copyBesideExe(exe, area)).isEmpty();
 }
 
 }  // namespace lumi::core::mitgeliefert

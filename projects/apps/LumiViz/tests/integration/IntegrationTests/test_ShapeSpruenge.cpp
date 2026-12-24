@@ -59,12 +59,12 @@ struct EigeneOrdner
     EigeneOrdner()
     {
         REQUIRE(tmp.isValid());
-        shape::setzeEigenenKonturOrdnerFuerTests(QDir(tmp.path()).filePath(QStringLiteral("contours")));
+        shape::setOwnContourFolderForTests(QDir(tmp.path()).filePath(QStringLiteral("contours")));
         setzeEigenenInstrumentOrdnerFuerTests(QDir(tmp.path()).filePath(QStringLiteral("instruments")));
     }
     ~EigeneOrdner()
     {
-        shape::setzeEigenenKonturOrdnerFuerTests(QString());
+        shape::setOwnContourFolderForTests(QString());
         setzeEigenenInstrumentOrdnerFuerTests(QString());
     }
 };
@@ -73,78 +73,78 @@ struct EigeneOrdner
 
 TEST_CASE("Shape Spruenge: in Reihenfolge der Liste, auf den kuerzesten Wegen, von Hand — und keine Ringe")
 {
-    shape::Zeichnung z;
-    z.nutzung = shape::Nutzung::EinPfad;
+    shape::Drawing z;
+    z.usage = shape::Usage::OnePath;
 
     // --- zwei Quadrate in Reihenfolge der Liste: zwei Spruenge, je von Kante zu Kante (30)
-    const int a = z.neueKontur(quadrat(0.0, 0.0));
-    const int b = z.neueKontur(quadrat(50.0, 0.0));
-    auto linien = shape::sprungLinien(z);
+    const int a = z.newContour(quadrat(0.0, 0.0));
+    const int b = z.newContour(quadrat(50.0, 0.0));
+    auto linien = shape::jumpLines(z);
     REQUIRE(linien.size() == 2);
     CHECK(QLineF(linien[0].first, linien[0].second).length() == doctest::Approx(30.0).epsilon(0.02));
     CHECK(QLineF(linien[1].first, linien[1].second).length() == doctest::Approx(30.0).epsilon(0.02));
-    CHECK(shape::tonform(z, 0).konturen.size() == 2);
+    CHECK(shape::toneShape(z, 0).contours.size() == 2);
     // eine Kontur allein: kein Sprung
-    CHECK(shape::sprungLinien(shape::Zeichnung{}).empty());
+    CHECK(shape::jumpLines(shape::Drawing{}).empty());
 
     // --- Shortest: vier Quadrate an den Ecken, die Liste im Zickzack — die kuerzesten Wege sind kuerzer
-    shape::Zeichnung ecken;
-    ecken.nutzung = shape::Nutzung::EinPfad;
-    (void)ecken.neueKontur(quadrat(0.0, 0.0));
-    (void)ecken.neueKontur(quadrat(100.0, 100.0));
-    (void)ecken.neueKontur(quadrat(100.0, 0.0));
-    (void)ecken.neueKontur(quadrat(0.0, 100.0));
-    const double liste = gesamtLaenge(shape::sprungLinien(ecken));
-    ecken.spruenge = shape::Spruenge::Kuerzeste;
-    const double kurz = gesamtLaenge(shape::sprungLinien(ecken));
+    shape::Drawing ecken;
+    ecken.usage = shape::Usage::OnePath;
+    (void)ecken.newContour(quadrat(0.0, 0.0));
+    (void)ecken.newContour(quadrat(100.0, 100.0));
+    (void)ecken.newContour(quadrat(100.0, 0.0));
+    (void)ecken.newContour(quadrat(0.0, 100.0));
+    const double liste = gesamtLaenge(shape::jumpLines(ecken));
+    ecken.jumps = shape::Jumps::Shortest;
+    const double kurz = gesamtLaenge(shape::jumpLines(ecken));
     INFO("Liste " << liste << ", kuerzeste " << kurz);
     CHECK(kurz < liste - 50.0);  // die Liste waehlt schon naechste Punkte: 386 gegen 320
     CHECK(kurz == doctest::Approx(4.0 * 80.0).epsilon(0.03));  // einmal herum, je 80 von Kante zu Kante
-    CHECK(shape::sprungLinien(ecken).size() == 4);
+    CHECK(shape::jumpLines(ecken).size() == 4);
 
     // --- von Hand: A — B — C in einer Reihe, B hat zwei Bruecken
-    shape::Zeichnung reihe;
-    reihe.nutzung = shape::Nutzung::EinPfad;
-    reihe.spruenge = shape::Spruenge::VonHand;
-    const int ra = reihe.neueKontur(quadrat(0.0, 0.0));
-    const int rb = reihe.neueKontur(quadrat(50.0, 0.0));
-    const int rc = reihe.neueKontur(quadrat(100.0, 0.0));
-    CHECK(shape::brueckeErlaubt(reihe, ra, rb));
-    reihe.bruecken.push_back({ra, QPointF(20.0, 10.0), rb, QPointF(50.0, 10.0)});
-    CHECK(shape::brueckeErlaubt(reihe, rb, rc));
-    reihe.bruecken.push_back({rb, QPointF(70.0, 10.0), rc, QPointF(100.0, 10.0)});
-    CHECK_FALSE(shape::brueckeErlaubt(reihe, ra, rc));  // schloesse einen Ring ueber B
-    CHECK_FALSE(shape::brueckeErlaubt(reihe, ra, ra));
-    CHECK_FALSE(shape::brueckeErlaubt(reihe, ra, 99));
-    linien = shape::sprungLinien(reihe);
+    shape::Drawing reihe;
+    reihe.usage = shape::Usage::OnePath;
+    reihe.jumps = shape::Jumps::ByHand;
+    const int ra = reihe.newContour(quadrat(0.0, 0.0));
+    const int rb = reihe.newContour(quadrat(50.0, 0.0));
+    const int rc = reihe.newContour(quadrat(100.0, 0.0));
+    CHECK(shape::bridgingAllowed(reihe, ra, rb));
+    reihe.bridgings.push_back({ra, QPointF(20.0, 10.0), rb, QPointF(50.0, 10.0)});
+    CHECK(shape::bridgingAllowed(reihe, rb, rc));
+    reihe.bridgings.push_back({rb, QPointF(70.0, 10.0), rc, QPointF(100.0, 10.0)});
+    CHECK_FALSE(shape::bridgingAllowed(reihe, ra, rc));  // schloesse einen Ring ueber B
+    CHECK_FALSE(shape::bridgingAllowed(reihe, ra, ra));
+    CHECK_FALSE(shape::bridgingAllowed(reihe, ra, 99));
+    linien = shape::jumpLines(reihe);
     // B wird an der Bruecke zu C verlassen und kommt dort zurueck: vier Spruenge, jeder eine Bruecke (30)
     REQUIRE(linien.size() == 4);
     for (const auto& [von, nach] : linien) CHECK(QLineF(von, nach).length() == doctest::Approx(30.0).epsilon(0.02));
-    const shape::Tonform form = shape::tonform(reihe, 0);
-    REQUIRE(form.konturen.size() == 4);
-    double summe = 4.0 * form.sprung;
+    const shape::ToneShape form = shape::toneShape(reihe, 0);
+    REQUIRE(form.contours.size() == 4);
+    double summe = 4.0 * form.jump;
     double teilVonB = 0.0;
-    for (const shape::TonKontur& k : form.konturen)
+    for (const shape::ToneContour& k : form.contours)
     {
-        summe += k.anteil;
-        if (k.umfang < 1.0) teilVonB += k.umfang;
+        summe += k.share;
+        if (k.keyRange < 1.0) teilVonB += k.keyRange;
     }
     CHECK(summe == doctest::Approx(1.0));
     CHECK(teilVonB == doctest::Approx(1.0).epsilon(0.01));  // die beiden Stuecke von B ergeben B einmal ganz
     // der Ton bleibt im Rahmen und springt nicht ins Leere
     for (int n = 0; n < 2000; ++n)
     {
-        const shape::Punkt p = shape::tonwert(form, n / 2000.0, 48.0);
+        const shape::Point p = shape::toneValue(form, n / 2000.0, 48.0);
         CHECK(std::isfinite(p.real()));
         CHECK(std::abs(p) < 1.3);
     }
 
     // eine Kontur ohne Bruecke kommt in Reihenfolge der Liste dazu
-    (void)reihe.neueKontur(quadrat(0.0, 60.0));
-    CHECK(shape::sprungLinien(reihe).size() == 5);
+    (void)reihe.newContour(quadrat(0.0, 60.0));
+    CHECK(shape::jumpLines(reihe).size() == 5);
     // eine Kontur ohne Haken spielt nicht mit, ihre Bruecken auch nicht
-    reihe.konturen[0].gewaehlt = false;
-    CHECK(shape::sprungLinien(reihe).size() == 3);  // B, C, D: die Bruecke B–C hin und zurueck, D angehaengt
+    reihe.contours[0].selected = false;
+    CHECK(shape::jumpLines(reihe).size() == 3);  // B, C, D: die Bruecke B–C hin und zurueck, D angehaengt
     (void)a;
     (void)b;
 }
@@ -161,7 +161,7 @@ TEST_CASE("Shape Spruenge im Fenster: Bridge mit der Maus, Ring abgewiesen, entf
     const int a = fenster.fuegeKonturHinzu(quadrat(10.0, 10.0));
     const int b = fenster.fuegeKonturHinzu(quadrat(60.0, 10.0));
     const int c = fenster.fuegeKonturHinzu(quadrat(110.0, 10.0));
-    const shape::Zeichnung& z = fenster.zeichnung();
+    const shape::Drawing& z = fenster.zeichnung();
     auto* layers = fenster.findChild<QRadioButton*>(QStringLiteral("shapeUseAsLayers"));
     auto* zahlen = fenster.findChild<QLabel*>(QStringLiteral("shapeUseAsCount"));
     REQUIRE(layers != nullptr);
@@ -170,10 +170,10 @@ TEST_CASE("Shape Spruenge im Fenster: Bridge mit der Maus, Ring abgewiesen, entf
     CHECK(zahlen->text() == QStringLiteral("3 ticked contours · one layer each"));
 
     // --- One path, in Reihenfolge der Liste: drei Spruenge
-    fenster.setzeNutzung(shape::Nutzung::EinPfad);
-    CHECK(z.nutzung == shape::Nutzung::EinPfad);
+    fenster.setzeNutzung(shape::Usage::OnePath);
+    CHECK(z.usage == shape::Usage::OnePath);
     CHECK(fenster.zahlenZeile() == QStringLiteral("3 contours · 3 jumps"));
-    fenster.setzeSpruenge(shape::Spruenge::VonHand);
+    fenster.setzeSpruenge(shape::Jumps::ByHand);
     CHECK(fenster.zahlenZeile().contains(QStringLiteral("No bridges yet")));
 
     // --- Bridge: ein Punkt auf A, einer auf B
@@ -183,10 +183,10 @@ TEST_CASE("Shape Spruenge im Fenster: Bridge mit der Maus, Ring abgewiesen, entf
     fenster.brueckeKlick(QPointF(28.0, 20.0));  // noch einmal A: eine Bruecke verbindet zwei verschiedene
     CHECK(fenster.brueckenMeldung().contains(QStringLiteral("two different contours")));
     fenster.brueckeKlick(QPointF(60.0, 20.0));  // die linke Kante von B
-    REQUIRE(z.bruecken.size() == 1);
-    CHECK(z.bruecken[0].von == a);
-    CHECK(z.bruecken[0].nach == b);
-    CHECK(QLineF(z.bruecken[0].vonPunkt, QPointF(30.0, 20.0)).length() < 1.0);
+    REQUIRE(z.bridgings.size() == 1);
+    CHECK(z.bridgings[0].from == a);
+    CHECK(z.bridgings[0].to == b);
+    CHECK(QLineF(z.bridgings[0].fromPoint, QPointF(30.0, 20.0)).length() < 1.0);
     CHECK(fenster.zahlenZeile() == QStringLiteral("3 contours · 3 jumps\n1 not reached by a bridge — added in list order"));
     // daneben ins Leere
     fenster.brueckeKlick(QPointF(45.0, 150.0));
@@ -195,28 +195,28 @@ TEST_CASE("Shape Spruenge im Fenster: Bridge mit der Maus, Ring abgewiesen, entf
     // --- B — C, dann A — C: ein Ring, nicht genommen
     fenster.brueckeKlick(QPointF(80.0, 20.0));
     fenster.brueckeKlick(QPointF(110.0, 20.0));
-    REQUIRE(z.bruecken.size() == 2);
+    REQUIRE(z.bridgings.size() == 2);
     CHECK(fenster.zahlenZeile() == QStringLiteral("3 contours · 4 jumps"));
     fenster.brueckeKlick(QPointF(20.0, 30.0));   // die untere Kante von A
     fenster.brueckeKlick(QPointF(120.0, 30.0));  // die untere Kante von C
-    CHECK(z.bruecken.size() == 2);
+    CHECK(z.bridgings.size() == 2);
     CHECK(fenster.brueckenMeldung().contains(QStringLiteral("close a ring")));
 
     // --- ein Klick auf die Mitte einer Bruecke entfernt sie; Undo bringt sie wieder
     fenster.brueckeKlick(QPointF(45.0, 20.0));
-    CHECK(z.bruecken.size() == 1);
+    CHECK(z.bridgings.size() == 1);
     CHECK(fenster.brueckenMeldung() == QStringLiteral("Bridge removed"));
     REQUIRE(fenster.rueckgaengig());
-    CHECK(z.bruecken.size() == 2);
+    CHECK(z.bridgings.size() == 2);
 
     // --- per Aufruf: setzt One path und Drawn by hand; Remove einer Kontur nimmt ihre Bruecken mit
-    fenster.setzeNutzung(shape::Nutzung::Schichten);
+    fenster.setzeNutzung(shape::Usage::Layers);
     CHECK_FALSE(fenster.setzeBruecke(a, QPointF(), c, QPointF()));  // Ring
     REQUIRE(fenster.entferne(b));
-    CHECK(z.bruecken.empty());
+    CHECK(z.bridgings.empty());
     REQUIRE(fenster.setzeBruecke(a, QPointF(30.0, 20.0), c, QPointF(110.0, 20.0)));
-    CHECK(z.nutzung == shape::Nutzung::EinPfad);
-    CHECK(z.spruenge == shape::Spruenge::VonHand);
+    CHECK(z.usage == shape::Usage::OnePath);
+    CHECK(z.jumps == shape::Jumps::ByHand);
     CHECK(fenster.findChild<QRadioButton*>(QStringLiteral("shapeUseAsOnePath"))->isChecked());
     CHECK_FALSE(layers->isChecked());
     CHECK_FALSE(fenster.entferneBruecke(5));
@@ -281,12 +281,12 @@ TEST_CASE("Shape Spruenge im Creator: Save mit Layers legt Kopien an, bis acht �
     CHECK(gelesen.schichten[0].farbe.isEmpty());  // keine Farbe: die abgeleitete
 
     // --- eine Form mit drei Konturen in eigenen Farben; Shape-Schichten tragen die Farbe ihrer Kontur
-    shape::Zeichnung drei;
-    drei.titel = QStringLiteral("Drei");
-    const int k1 = drei.neueKontur(quadrat(0.0, 0.0), QStringLiteral("Links"), QStringLiteral("#ff0000"));
-    const int k2 = drei.neueKontur(quadrat(50.0, 0.0), QStringLiteral("Mitte"), QStringLiteral("#00ff00"));
-    const int k3 = drei.neueKontur(quadrat(100.0, 0.0), QString(), QStringLiteral("#0000ff"));
-    REQUIRE(shape::speichereEigeneZeichnung(drei, QStringLiteral("drei")));
+    shape::Drawing drei;
+    drei.title = QStringLiteral("Drei");
+    const int k1 = drei.newContour(quadrat(0.0, 0.0), QStringLiteral("Links"), QStringLiteral("#ff0000"));
+    const int k2 = drei.newContour(quadrat(50.0, 0.0), QStringLiteral("Mitte"), QStringLiteral("#00ff00"));
+    const int k3 = drei.newContour(quadrat(100.0, 0.0), QString(), QStringLiteral("#0000ff"));
+    REQUIRE(shape::saveOwnDrawing(drei, QStringLiteral("drei")));
 
     InstrumentCreator creator;  // nicht gezeigt
     Instrument neu;
@@ -327,16 +327,16 @@ TEST_CASE("Shape Spruenge im Creator: Save mit Layers legt Kopien an, bis acht �
 
     // --- One path: die offene Schicht spielt alle als einen Pfad
     REQUIRE(creator.oeffneFormBearbeiten(false));
-    creator.formFenster()->setzeNutzung(shape::Nutzung::EinPfad);
+    creator.formFenster()->setzeNutzung(shape::Usage::OnePath);
     REQUIRE(creator.formFenster()->speichere() == QStringLiteral("user:drei"));
     CHECK(creator.schicht().formKontur == 0);
     CHECK(creator.instrument().schichten.size() == 3);
 
     // --- bis acht: mehr Konturen, als Platz ist — so viele, wie passen, und die Meldung
-    shape::Zeichnung zehn;
-    zehn.titel = QStringLiteral("Zehn");
-    for (int n = 0; n < 10; ++n) (void)zehn.neueKontur(quadrat(n * 30.0, 0.0));
-    REQUIRE(shape::speichereEigeneZeichnung(zehn, QStringLiteral("zehn")));
+    shape::Drawing zehn;
+    zehn.title = QStringLiteral("Zehn");
+    for (int n = 0; n < 10; ++n) (void)zehn.newContour(quadrat(n * 30.0, 0.0));
+    REQUIRE(shape::saveOwnDrawing(zehn, QStringLiteral("zehn")));
     creator.waehle(0);
     REQUIRE(creator.schicht().schwingung == Schwingung::Form);
     creator.setzeForm(QStringLiteral("user:zehn"));

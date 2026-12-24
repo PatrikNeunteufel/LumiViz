@@ -372,7 +372,7 @@ bool ladeAkkordSammlung(const QString& pfad, AkkordSammlung& sammlung, bool* zuN
 
 QString mitgelieferterAkkordOrdner()
 {
-    const QString loop = lumi::core::mitgeliefert::ordner(QStringLiteral("loop"));
+    const QString loop = lumi::core::bundled::folder(QStringLiteral("loop"));
     if (loop.isEmpty()) return {};
     const QString ordner = loop + QStringLiteral("/chords");
     return QFileInfo(ordner).isDir() ? ordner : QString();

@@ -64,10 +64,10 @@ public:
     void setzeZiel(const QString& pfad);
     [[nodiscard]] QString ziel() const;
     /// Was der Dialog gerade exportieren wuerde.
-    [[nodiscard]] lumi::core::datensicherung::ExportWahl wahl() const;
+    [[nodiscard]] lumi::core::databackup::ExportSelection wahl() const;
 
     /// Exportieren, ohne Meldung. Der Knopf **Export** ruft das und zeigt das Ergebnis.
-    lumi::core::datensicherung::ExportErgebnis fuehreAus();
+    lumi::core::databackup::ExportResult fuehreAus();
 
 private:
     void aktualisiereSumme();
@@ -90,7 +90,7 @@ class DatenJeDateiDialog : public QDialog
 
 public:
     /// `bereiche`: nur Dateien mit `Zustand::NameVergeben` erscheinen.
-    explicit DatenJeDateiDialog(const std::vector<lumi::core::datensicherung::ImportBereich>& bereiche,
+    explicit DatenJeDateiDialog(const std::vector<lumi::core::databackup::ImportArea>& bereiche,
                                 QWidget* parent = nullptr);
 
     /// Die Haken einer Zeile setzen (`rel` wie in `ImportDatei`).
@@ -99,7 +99,7 @@ public:
     void setzeAlle(bool meine, bool importierte);
     [[nodiscard]] int zeilen() const;
     /// Je Datei, was die Haken sagen. Beide aus = die eigene bleibt.
-    [[nodiscard]] std::map<QString, lumi::core::datensicherung::Wahl> wahl() const;
+    [[nodiscard]] std::map<QString, lumi::core::databackup::Choice> wahl() const;
     /// Die Zeile unter der Liste („Keeps 5 of yours, …").
     [[nodiscard]] QString summe() const;
 
@@ -122,20 +122,20 @@ public:
     DatenImportDialog(const QString& datei, const QString& benutzerOrdner, QWidget* parent = nullptr,
                       QSettings* einstellungen = nullptr);
 
-    [[nodiscard]] const lumi::core::datensicherung::Inhalt& inhalt() const { return m_inhalt; }
+    [[nodiscard]] const lumi::core::databackup::Content& inhalt() const { return m_inhalt; }
     void setzeAn(const QString& id, bool an);
     [[nodiscard]] bool istAn(const QString& id) const;
-    void setzeRegel(lumi::core::datensicherung::Regel regel);
-    [[nodiscard]] lumi::core::datensicherung::Regel regel() const;
+    void setzeRegel(lumi::core::databackup::Rule regel);
+    [[nodiscard]] lumi::core::databackup::Rule regel() const;
     /// Nur fuer `Regel::JeDatei`: die Wahl, die sonst die Liste liefert.
-    void setzeJeDatei(std::map<QString, lumi::core::datensicherung::Wahl> wahl) { m_jeDatei = std::move(wahl); }
+    void setzeJeDatei(std::map<QString, lumi::core::databackup::Choice> wahl) { m_jeDatei = std::move(wahl); }
     /// So viele Namen gibt es schon — in den angehakten Bereichen.
     [[nodiscard]] int vergeben() const;
 
     /// Importieren, ohne Liste und ohne Meldung; setzt auch die Einstellungen,
     /// wenn ihr Haken sitzt. Der Knopf **Import** oeffnet bei „Let me decide"
     /// vorher die Liste und zeigt danach das Ergebnis.
-    lumi::core::datensicherung::ImportErgebnis fuehreAus();
+    lumi::core::databackup::ImportResult fuehreAus();
     /// So viele Einstellungen hat der letzte `fuehreAus` gesetzt.
     [[nodiscard]] int einstellungenGesetzt() const { return m_einstellungenGesetzt; }
 
@@ -146,11 +146,11 @@ private:
     QString m_datei;
     QString m_ordner;
     QSettings* m_einstellungen = nullptr;
-    lumi::core::datensicherung::Inhalt m_inhalt;
+    lumi::core::databackup::Content m_inhalt;
     std::map<QString, QCheckBox*> m_haken;
     QCheckBox* m_settings = nullptr;
-    std::map<lumi::core::datensicherung::Regel, QRadioButton*> m_regeln;
-    std::map<QString, lumi::core::datensicherung::Wahl> m_jeDatei;
+    std::map<lumi::core::databackup::Rule, QRadioButton*> m_regeln;
+    std::map<QString, lumi::core::databackup::Choice> m_jeDatei;
     QLabel* m_hinweis = nullptr;
     QPushButton* m_import = nullptr;
     int m_einstellungenGesetzt = 0;

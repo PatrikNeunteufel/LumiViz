@@ -78,12 +78,12 @@ QPainterPath quadrat(double links = 0.0, double oben = 0.0, double kante = 100.0
 /// Zwei Quadrate nebeneinander: links Kennung 1 (blau), rechts Kennung 2 (rot).
 /// Der Rahmen ist 300 breit und 100 hoch — eingepasst liegt das linke um
 /// x = −2/3, das rechte um x = +2/3, beide mit der Kante 2/3.
-Zeichnung zweiQuadrate()
+Drawing zweiQuadrate()
 {
-    Zeichnung z;
-    z.titel = QStringLiteral("Two squares");
-    REQUIRE(z.neueKontur(quadrat(0.0), QStringLiteral("Left"), QStringLiteral("#0000ff")) == 1);
-    REQUIRE(z.neueKontur(quadrat(200.0), QStringLiteral("Right"), QStringLiteral("#ff0000")) == 2);
+    Drawing z;
+    z.title = QStringLiteral("Two squares");
+    REQUIRE(z.newContour(quadrat(0.0), QStringLiteral("Left"), QStringLiteral("#0000ff")) == 1);
+    REQUIRE(z.newContour(quadrat(200.0), QStringLiteral("Right"), QStringLiteral("#ff0000")) == 2);
     return z;
 }
 
@@ -94,9 +94,9 @@ struct EigenerOrdner
     EigenerOrdner()
     {
         REQUIRE(tmp.isValid());
-        setzeEigenenKonturOrdnerFuerTests(QDir(tmp.path()).filePath(QStringLiteral("contours")));
+        setOwnContourFolderForTests(QDir(tmp.path()).filePath(QStringLiteral("contours")));
     }
-    ~EigenerOrdner() { setzeEigenenKonturOrdnerFuerTests(QString()); }
+    ~EigenerOrdner() { setOwnContourFolderForTests(QString()); }
 };
 
 /// Ein GL-Kontext ohne Fenster; `ok` = false, wo es keinen gibt (dann meldet der Fall es).
@@ -208,27 +208,27 @@ TEST_CASE("Shape Knoten Messung: Per point und die Form je Bild")
     CHECK(std::isfinite(halt));
 
     // --- die Form: umriss rechnet je Punkt jede Harmonische
-    const Reihe r = reihe(normiert(abtasten(quadrat())));
-    REQUIRE(r.harmonische() == kHarmonischeMax);
+    const Series r = series(normalized(sample(quadrat())));
+    REQUIRE(r.harmonics() == kHarmonicsMax);
     std::size_t punkteGesamt = 0;
     for (const int punkte : {512, 4096})
         for (const double harmonische : {16.0, 64.0, 512.0})
             messe("umriss, " + std::to_string(punkte) + " Punkte, " + std::to_string(static_cast<int>(harmonische)) +
                       " Harmonics",
-                  [&] { punkteGesamt += umriss(r, harmonische, punkte).size(); });
+                  [&] { punkteGesamt += outline(r, harmonische, punkte).size(); });
     CHECK(punkteGesamt > 0);
 }
 
 TEST_CASE("Shape Zeichenform: gemeinsam eingepasst — welche Kontur gemeint ist — Umriss und Kreise")
 {
-    Zeichnung zeichnung = zweiQuadrate();
-    Zeichenform form = zeichenform(zeichnung);
-    REQUIRE(form.konturen.size() == 2);
+    Drawing zeichnung = zweiQuadrate();
+    DrawShape form = drawShape(zeichnung);
+    REQUIRE(form.contours.size() == 2);
 
     // --- alle Konturen liegen gemeinsam in −1 … 1, jede an ihrer Stelle
-    const auto rahmen = [](const ZeichenKontur& k) {
+    const auto rahmen = [](const DrawContour& k) {
         double l = 9.0, r = -9.0, u = 9.0, o = -9.0;
-        for (const Punkt& p : k.punkte)
+        for (const Point& p : k.points)
         {
             l = std::min(l, p.real());
             r = std::max(r, p.real());
@@ -237,8 +237,8 @@ TEST_CASE("Shape Zeichenform: gemeinsam eingepasst — welche Kontur gemeint ist
         }
         return std::array<double, 4>{l, r, u, o};
     };
-    const auto links = rahmen(form.konturen[0]);
-    const auto rechts = rahmen(form.konturen[1]);
+    const auto links = rahmen(form.contours[0]);
+    const auto rechts = rahmen(form.contours[1]);
     CHECK(links[0] == doctest::Approx(-1.0));
     CHECK(links[1] == doctest::Approx(-1.0 / 3.0));
     CHECK(rechts[0] == doctest::Approx(1.0 / 3.0));
@@ -246,29 +246,29 @@ TEST_CASE("Shape Zeichenform: gemeinsam eingepasst — welche Kontur gemeint ist
     CHECK(links[2] == doctest::Approx(-1.0 / 3.0));
     CHECK(links[3] == doctest::Approx(1.0 / 3.0));
     // die Farbe kommt aus der Datei
-    CHECK(form.konturen[0].blau == doctest::Approx(1.0f));
-    CHECK(form.konturen[0].rot == doctest::Approx(0.0f));
-    CHECK(form.konturen[1].rot == doctest::Approx(1.0f));
+    CHECK(form.contours[0].blue == doctest::Approx(1.0f));
+    CHECK(form.contours[0].red == doctest::Approx(0.0f));
+    CHECK(form.contours[1].red == doctest::Approx(1.0f));
 
     // --- welche Kontur gemeint ist: 0 = jede mit Haken, sonst die eine Kennung
-    CHECK(gemeinteKonturen(form, 0) == std::vector<std::size_t>{0, 1});
-    CHECK(gemeinteKonturen(form, 2) == std::vector<std::size_t>{1});
-    CHECK(gemeinteKonturen(form, 7).empty());
-    zeichnung.konturen[1].gewaehlt = false;
-    Zeichenform ohneHaken = zeichenform(zeichnung);
-    CHECK(gemeinteKonturen(ohneHaken, 0) == std::vector<std::size_t>{0});
-    CHECK(gemeinteKonturen(ohneHaken, 2) == std::vector<std::size_t>{1});  // beim Namen genannt: auch ohne Haken
+    CHECK(addressedContours(form, 0) == std::vector<std::size_t>{0, 1});
+    CHECK(addressedContours(form, 2) == std::vector<std::size_t>{1});
+    CHECK(addressedContours(form, 7).empty());
+    zeichnung.contours[1].selected = false;
+    DrawShape ohneHaken = drawShape(zeichnung);
+    CHECK(addressedContours(ohneHaken, 0) == std::vector<std::size_t>{0});
+    CHECK(addressedContours(ohneHaken, 2) == std::vector<std::size_t>{1});  // beim Namen genannt: auch ohne Haken
     // ohne Haken steht die andere trotzdem, wo sie stand
-    CHECK(rahmen(ohneHaken.konturen[0])[0] == doctest::Approx(-1.0));
+    CHECK(rahmen(ohneHaken.contours[0])[0] == doctest::Approx(-1.0));
     // eine leere Zeichnung ergibt eine leere Form
-    CHECK(zeichenform(Zeichnung{}).leer());
+    CHECK(drawShape(Drawing{}).empty());
 
     // --- der Umriss: mit vielen Teiltoenen das Quadrat an seiner Stelle
-    ZeichenKontur& k = form.konturen[1];
-    const std::vector<Punkt>& fein = umrissVon(k, 512.0, 256);
+    DrawContour& k = form.contours[1];
+    const std::vector<Point>& fein = outlineOf(k, 512.0, 256);
     REQUIRE(fein.size() == 256);
     double l = 9.0, r = -9.0;
-    for (const Punkt& p : fein)
+    for (const Point& p : fein)
     {
         l = std::min(l, p.real());
         r = std::max(r, p.real());
@@ -276,37 +276,37 @@ TEST_CASE("Shape Zeichenform: gemeinsam eingepasst — welche Kontur gemeint ist
     CHECK(l == doctest::Approx(1.0 / 3.0).epsilon(0.02));
     CHECK(r == doctest::Approx(1.0).epsilon(0.02));
     // gemerkt: dieselben Werte, dieselbe Liste; ein anderer Wert rechnet neu
-    const Punkt* davor = fein.data();
-    CHECK(umrissVon(k, 512.0, 256).data() == davor);
-    const Punkt erster = fein.front();
-    CHECK(umrissVon(k, 1.0, 256).front() != erster);
-    CHECK(umrissVon(k, 1.0, 64).size() == 64);
+    const Point* davor = fein.data();
+    CHECK(outlineOf(k, 512.0, 256).data() == davor);
+    const Point erster = fein.front();
+    CHECK(outlineOf(k, 1.0, 256).front() != erster);
+    CHECK(outlineOf(k, 1.0, 64).size() == 64);
     // mit einem Teilton ist das Quadrat ein Kreis um seine Mitte
-    const std::vector<Punkt>& kreis = umrissVon(k, 1.0, 64);
-    const Punkt mitte{2.0 / 3.0, 0.0};
+    const std::vector<Point>& kreis = outlineOf(k, 1.0, 64);
+    const Point mitte{2.0 / 3.0, 0.0};
     const double radius = std::abs(kreis.front() - mitte);
     CHECK(radius > 0.3);
-    for (const Punkt& p : kreis) CHECK(std::abs(p - mitte) == doctest::Approx(radius).epsilon(0.001));
+    for (const Point& p : kreis) CHECK(std::abs(p - mitte) == doctest::Approx(radius).epsilon(0.001));
 
     // --- die Kreise: jeder sitzt auf dem vorigen, die Spitze ist der Punkt des Umrisses
     for (const double umlauf : {0.0, 0.3, 0.77})
     {
-        const Zeigerbild bild = zeigerbild(k, umlauf, 8.0);
-        REQUIRE(bild.kreise.size() == 16);  // +1, −1, … +8, −8
-        REQUIRE(bild.arme.size() == 17);
-        CHECK(std::abs(bild.arme.front() - mitte) < 1.0e-9);
-        for (std::size_t n = 0; n < bild.kreise.size(); ++n)
+        const PhasorImage bild = phasorImage(k, umlauf, 8.0);
+        REQUIRE(bild.circles.size() == 16);  // +1, −1, … +8, −8
+        REQUIRE(bild.arms.size() == 17);
+        CHECK(std::abs(bild.arms.front() - mitte) < 1.0e-9);
+        for (std::size_t n = 0; n < bild.circles.size(); ++n)
         {
-            CHECK(std::abs(bild.kreise[n].mitte - bild.arme[n]) < 1.0e-12);
-            CHECK(bild.kreise[n].radius == doctest::Approx(std::abs(bild.arme[n + 1] - bild.arme[n])));
+            CHECK(std::abs(bild.circles[n].center - bild.arms[n]) < 1.0e-12);
+            CHECK(bild.circles[n].radius == doctest::Approx(std::abs(bild.arms[n + 1] - bild.arms[n])));
         }
-        CHECK(std::abs(bild.arme.back() - wert(k.reihe, umlauf, 8.0, true)) < 1.0e-9);
+        CHECK(std::abs(bild.arms.back() - value(k.series, umlauf, 8.0, true)) < 1.0e-9);
     }
     // Harmonics laeuft weich: bei 2,5 spielt das dritte Paar halb mit
-    const Zeigerbild halb = zeigerbild(k, 0.1, 2.5);
-    const Zeigerbild ganz = zeigerbild(k, 0.1, 3.0);
-    REQUIRE(halb.kreise.size() == 6);
-    CHECK(halb.kreise[4].radius == doctest::Approx(ganz.kreise[4].radius * 0.5));
+    const PhasorImage halb = phasorImage(k, 0.1, 2.5);
+    const PhasorImage ganz = phasorImage(k, 0.1, 3.0);
+    REQUIRE(halb.circles.size() == 6);
+    CHECK(halb.circles[4].radius == doctest::Approx(ganz.circles[4].radius * 0.5));
 }
 
 TEST_CASE("Shape Knoten: die Datei — Vorgaben, Hin und Zurueck, Grenzen, die Feldtabelle")
@@ -421,11 +421,11 @@ TEST_CASE("Shape Knoten im Bild: Lage, Groesse, Drehung, Farbe, Contour, die Skr
     // Zwei eigene Zeichnungen im Wegwerf-Ordner: ein rotes Quadrat, zwei Quadrate nebeneinander
     EigenerOrdner ordner;
     {
-        Zeichnung eins;
-        REQUIRE(eins.neueKontur(quadrat(), QStringLiteral("Square"), QStringLiteral("#ff0000")) == 1);
-        REQUIRE(speichereEigeneZeichnung(eins, QStringLiteral("quadrat")));
-        Zeichnung zwei = zweiQuadrate();
-        REQUIRE(speichereEigeneZeichnung(zwei, QStringLiteral("zwei")));
+        Drawing eins;
+        REQUIRE(eins.newContour(quadrat(), QStringLiteral("Square"), QStringLiteral("#ff0000")) == 1);
+        REQUIRE(saveOwnDrawing(eins, QStringLiteral("quadrat")));
+        Drawing zwei = zweiQuadrate();
+        REQUIRE(saveOwnDrawing(zwei, QStringLiteral("zwei")));
     }
 
     MultiEffectVisualizer vis;
@@ -665,9 +665,9 @@ TEST_CASE("Shape Knoten: die neun mitgelieferten Presets laden, uebersetzen und 
         REQUIRE(nodepresets::load(e.path, QStringLiteral("shape"), params, &bericht));
         const ShapeParams& p = std::get<ShapeParams>(params);
         // die Form gibt es, und die genannte Kontur auch
-        Zeichnung zeichnung;
-        REQUIRE(holeZeichnung(QString::fromStdString(p.shape), zeichnung));
-        if (p.contour != 0) CHECK(zeichnung.finde(p.contour) != nullptr);
+        Drawing zeichnung;
+        REQUIRE(getDrawing(QString::fromStdString(p.shape), zeichnung));
+        if (p.contour != 0) CHECK(zeichnung.find(p.contour) != nullptr);
         // jedes Skriptfeld uebersetzt
         ScriptSlotHost host("shape", {}, ScriptSlotHost::Dialect::Avs);
         host.setSource(Slot::Init, p.initCode);

@@ -39,29 +39,29 @@ namespace lumi::shape
 /// So viele Konturen haben anfangs alle den Haken — so viele Schichten traegt
 /// ein Instrument (`loop::kSchichtenMax`), mehr lassen sich mit As layers
 /// nicht einzeln spielen.
-inline constexpr int kSvgAlleGewaehlt = 8;
+inline constexpr int kSvgAllSelected = 8;
 
 /// Eine Kontur aus dem SVG.
-struct SvgTeil
+struct SvgPart
 {
-    QPainterPath pfad;     ///< geschlossen, in den Koordinaten der viewBox (y nach unten)
-    QString farbe;         ///< `#rrggbb`; leer = alle Konturen der Datei haben dieselbe Farbe (O3 a): die der Reihe nehmen
-    bool offen = false;    ///< war offen und ist mit einer Strecke geschlossen
-    double laenge = 0.0;   ///< Laenge des Umrisses
-    bool gewaehlt = true;  ///< der Haken, wie O2 a ihn anfangs setzt
+    QPainterPath path;     ///< geschlossen, in den Koordinaten der viewBox (y nach unten)
+    QString color;         ///< `#rrggbb`; leer = alle Konturen der Datei haben dieselbe Farbe (O3 a): die der Reihe nehmen
+    bool open = false;    ///< war offen und ist mit einer Strecke geschlossen
+    double length = 0.0;   ///< Laenge des Umrisses
+    bool selected = true;  ///< der Haken, wie O2 a ihn anfangs setzt
 };
 
-struct SvgKonturen
+struct SvgContours
 {
-    bool gelesen = false;          ///< false = keine SVG-Datei oder nicht lesbar
-    std::vector<SvgTeil> teile;    ///< in der Reihenfolge der Datei
-    int weggefallen = 0;           ///< so viele kuerzere sind ueber `kKonturenMax` hinaus weggefallen
-    QRectF rahmen;                 ///< die viewBox
+    bool loaded = false;          ///< false = keine SVG-Datei oder nicht lesbar
+    std::vector<SvgPart> parts;    ///< in der Reihenfolge der Datei
+    int dropped = 0;           ///< so viele kuerzere sind ueber `kKonturenMax` hinaus weggefallen
+    QRectF frame;                 ///< die viewBox
 };
 
 /// Die Konturen eines SVG aus seinem Inhalt.
-[[nodiscard]] SvgKonturen svgKonturen(const QByteArray& inhalt);
+[[nodiscard]] SvgContours svgContours(const QByteArray& content);
 /// Dasselbe aus einer Datei.
-[[nodiscard]] SvgKonturen liesSvgKonturen(const QString& datei);
+[[nodiscard]] SvgContours readSvgContours(const QString& file);
 
 }  // namespace lumi::shape

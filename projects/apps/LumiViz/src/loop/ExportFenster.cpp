@@ -390,8 +390,8 @@ void ExportFenster::zeigeEnde()
     m_status->setText(QStringLiteral("%1 · %2 · %3").arg(dauer, tiefeText(wunsch.tiefe), groesseText(e.bytes)));
 
     QStringList warnungen;
-    if (e.wav.gekappt > 0)
-        warnungen << tr("%1 values above 0 dB were clipped — 32-bit float keeps them").arg(e.wav.gekappt);
+    if (e.wav.truncated > 0)
+        warnungen << tr("%1 values above 0 dB were clipped — 32-bit float keeps them").arg(e.wav.truncated);
     if (e.nachklangGekappt)
         warnungen << tr("The tail was cut after %1 s.").arg(kNachklangHoechstensMs / 1000);
     if (!e.bericht.isEmpty()) warnungen << tr("Not found, silent: %1").arg(e.bericht.join(QStringLiteral("; ")));

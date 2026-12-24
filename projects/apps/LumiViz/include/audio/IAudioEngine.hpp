@@ -85,7 +85,7 @@ constexpr AudioStreamHandle INVALID_STREAM = 0;
 
 /// Groesste Lautstaerke, die `IAudioEngine::setVolume` annimmt: 16 = +24 dB,
 /// das hoechste Gain eines Ton-Clips im Composer (S126, `kGainMaxDb`).
-constexpr float kHoechsteLautstaerke = 16.0f;
+constexpr float kMaxVolume = 16.0f;
 
 // =============================================================================
 // Audio Generator

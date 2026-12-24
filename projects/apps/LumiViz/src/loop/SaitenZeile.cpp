@@ -49,10 +49,10 @@ public:
     [[nodiscard]] Qt::Orientations expandingDirections() const override { return {}; }
     [[nodiscard]] bool hasHeightForWidth() const override { return true; }
     [[nodiscard]] int heightForWidth(int breite) const override { return lege(QRect(0, 0, breite, 0), false); }
-    void setGeometry(const QRect& rahmen) override
+    void setGeometry(const QRect& frame) override
     {
-        QLayout::setGeometry(rahmen);
-        lege(rahmen, true);
+        QLayout::setGeometry(frame);
+        lege(frame, true);
     }
     [[nodiscard]] QSize sizeHint() const override { return minimumSize(); }
     [[nodiscard]] QSize minimumSize() const override

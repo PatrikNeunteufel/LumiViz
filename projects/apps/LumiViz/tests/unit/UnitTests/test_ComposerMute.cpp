@@ -281,8 +281,8 @@ TEST_SUITE("ComposerMute")
         {
             float p = 1.0f;
             int gesetzt = 0;
-            [[nodiscard]] float pegel() const override { return p; }
-            void setPegel(float neu) override
+            [[nodiscard]] float level() const override { return p; }
+            void setLevel(float neu) override
             {
                 p = neu;
                 ++gesetzt;

@@ -32,22 +32,22 @@ namespace lumi::audio
 {
 
 /// Was beim Schreiben geschah.
-struct WavErgebnis
+struct WavResult
 {
-    bool geschrieben = false;
+    bool written = false;
     /// So viele Werte lagen ueber ±1 und wurden gekappt (bei 32-bit float immer 0).
-    std::int64_t gekappt = 0;
+    std::int64_t truncated = 0;
     /// Der groesste Betrag vor dem Schreiben.
-    float spitze = 0.0f;
+    float peak = 0.0f;
 };
 
 /// `stereo` (links und rechts im Wechsel) nach `pfad` schreiben. `dither` gilt nur fuer
 /// 16 Bit. Die Datei entsteht erst, wenn alles geschrieben ist (`QSaveFile`); was ueber
 /// die Grenze von RIFF (4 GB) ginge, wird nicht geschrieben.
-[[nodiscard]] WavErgebnis schreibeWav(const QString& pfad, std::span<const float> stereo, int rate, WavDepth tiefe,
+[[nodiscard]] WavResult writeWav(const QString& filePath, std::span<const float> stereo, int rate, WavDepth depth,
                                       bool dither = false);
 
 /// Lesen, was `schreibeWav` schreibt (auch Mono), ueber `liesWavBytes`. Leer = nicht zu lesen.
-[[nodiscard]] std::optional<WavContent> liesWav(const QString& pfad);
+[[nodiscard]] std::optional<WavContent> readWav(const QString& filePath);
 
 }  // namespace lumi::audio

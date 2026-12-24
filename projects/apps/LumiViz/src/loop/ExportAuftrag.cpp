@@ -185,9 +185,9 @@ void ExportAuftrag::arbeite()
     ergebnis.frames = welle->klang.frames();
     ergebnis.clipFrames = welle->clipFrames;
     ergebnis.nachklangGekappt = welle->nachklangGekappt;
-    ergebnis.wav = audio::schreibeWav(m_wunsch.datei, welle->klang.daten, m_wunsch.rate, m_wunsch.tiefe,
+    ergebnis.wav = audio::writeWav(m_wunsch.datei, welle->klang.daten, m_wunsch.rate, m_wunsch.tiefe,
                                       m_wunsch.tiefe == audio::WavDepth::Pcm16);
-    if (!ergebnis.wav.geschrieben)
+    if (!ergebnis.wav.written)
     {
         ergebnis.fehler = text("The file could not be written.");
         endet(ExportPhase::Fehler, std::move(ergebnis));

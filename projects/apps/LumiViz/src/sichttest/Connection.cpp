@@ -26,214 +26,214 @@ namespace lumi::sichttest
 
 namespace
 {
-const QLatin1String kSchalter("--testing");
-const QLatin1String kProjektDatei(".sichttest/sichttest.projekt.json");
-constexpr int kZustandTaktMs = 250;
+const QLatin1String kSwitch("--testing");
+const QLatin1String kProjectFile(".sichttest/sichttest.projekt.json");
+constexpr int kStateIntervalMs = 250;
 }  // namespace
 
-bool verlangt(const QStringList& argumente)
+bool requested(const QStringList& arguments)
 {
-    return argumente.mid(1).contains(kSchalter);
+    return arguments.mid(1).contains(kSwitch);
 }
 
-bool vorhanden(const QString& exeOrdner)
+bool present(const QString& exeFolder)
 {
 #ifdef SICHTTEST_VORHANDEN
-    const QString ordner = exeOrdner.isEmpty() ? QCoreApplication::applicationDirPath() : exeOrdner;
-    return QFileInfo(QDir(ordner).filePath(QStringLiteral("SichttestSteuerung%1.dll").arg(STS_S_MAJOR)))
+    const QString folder = exeFolder.isEmpty() ? QCoreApplication::applicationDirPath() : exeFolder;
+    return QFileInfo(QDir(folder).filePath(QStringLiteral("SichttestSteuerung%1.dll").arg(STS_S_MAJOR)))
         .isFile();
 #else
-    (void)exeOrdner;
+    (void)exeFolder;
     return false;
 #endif
 }
 
-QString wurzel(const QString& ab)
+QString projectRoot(const QString& ab)
 {
-    QDir ordner(ab);
-    if (ab.isEmpty() || !ordner.exists()) return {};
+    QDir folder(ab);
+    if (ab.isEmpty() || !folder.exists()) return {};
     for (;;)
     {
-        if (QFileInfo(ordner.filePath(kProjektDatei)).isFile()) return ordner.absolutePath();
-        if (!ordner.cdUp()) return {};
+        if (QFileInfo(folder.filePath(kProjectFile)).isFile()) return folder.absolutePath();
+        if (!folder.cdUp()) return {};
     }
 }
 
-QString loeseAuf(const QString& angabe, const QString& root)
+QString resolve(const QString& spec, const QString& root)
 {
-    if (angabe.trimmed().isEmpty()) return {};
-    const QString pfad = QDir::fromNativeSeparators(angabe.trimmed());
-    QFileInfo datei(pfad);
-    if (datei.isRelative())
+    if (spec.trimmed().isEmpty()) return {};
+    const QString filePath = QDir::fromNativeSeparators(spec.trimmed());
+    QFileInfo file(filePath);
+    if (file.isRelative())
     {
         if (root.isEmpty()) return {};
-        datei = QFileInfo(QDir(root).filePath(pfad));
+        file = QFileInfo(QDir(root).filePath(filePath));
     }
-    return datei.isFile() ? datei.absoluteFilePath() : QString();
+    return file.isFile() ? file.absoluteFilePath() : QString();
 }
 
-std::optional<bool> anOderAus(const QJsonObject& argumente, const QString& schluessel)
+std::optional<bool> onOrOff(const QJsonObject& arguments, const QString& key)
 {
-    const QString wert = argumente.value(schluessel).toString().trimmed().toLower();
-    if (wert == QLatin1String("an")) return true;
-    if (wert == QLatin1String("aus")) return false;
+    const QString value = arguments.value(key).toString().trimmed().toLower();
+    if (value == QLatin1String("an")) return true;
+    if (value == QLatin1String("aus")) return false;
     return std::nullopt;
 }
 
-std::optional<qint64> zeitMs(const QString& angabe)
+std::optional<qint64> timeMs(const QString& spec)
 {
-    const QString text = angabe.trimmed();
+    const QString text = spec.trimmed();
     if (text.isEmpty()) return std::nullopt;
-    const qsizetype doppelpunkt = text.indexOf(QLatin1Char(':'));
+    const qsizetype colon = text.indexOf(QLatin1Char(':'));
     bool ok = false;
-    if (doppelpunkt < 0)
+    if (colon < 0)
     {
-        const double sekunden = text.toDouble(&ok);
-        if (!ok || sekunden < 0.0) return std::nullopt;
-        return static_cast<qint64>(sekunden * 1000.0 + 0.5);
+        const double seconds = text.toDouble(&ok);
+        if (!ok || seconds < 0.0) return std::nullopt;
+        return static_cast<qint64>(seconds * 1000.0 + 0.5);
     }
-    const int minuten = text.left(doppelpunkt).toInt(&ok);
-    if (!ok || minuten < 0) return std::nullopt;
-    const double sekunden = text.mid(doppelpunkt + 1).toDouble(&ok);
-    if (!ok || sekunden < 0.0 || sekunden >= 60.0) return std::nullopt;
-    return static_cast<qint64>(minuten) * 60000 + static_cast<qint64>(sekunden * 1000.0 + 0.5);
+    const int minutes = text.left(colon).toInt(&ok);
+    if (!ok || minutes < 0) return std::nullopt;
+    const double seconds = text.mid(colon + 1).toDouble(&ok);
+    if (!ok || seconds < 0.0 || seconds >= 60.0) return std::nullopt;
+    return static_cast<qint64>(minutes) * 60000 + static_cast<qint64>(seconds * 1000.0 + 0.5);
 }
 
-QString argument(const QJsonObject& argumente, const QString& schluessel)
+QString argument(const QJsonObject& arguments, const QString& key)
 {
-    const QString wert = argumente.value(schluessel).toString().trimmed();
-    return !wert.isEmpty() ? wert : argumente.value(QStringLiteral("wert")).toString().trimmed();
+    const QString value = arguments.value(key).toString().trimmed();
+    return !value.isEmpty() ? value : arguments.value(QStringLiteral("wert")).toString().trimmed();
 }
 
-struct Anbindung::Innen
+struct Connector::Inner
 {
     QString root;
-    QStringList namen;
-    QObject kontext;  ///< fuer den Takt, der den Zustand ins Log schreibt
-    int gemeldet = -1;
+    QStringList names;
+    QObject context;  ///< fuer den Takt, der den Zustand ins Log schreibt
+    int reported = -1;
 #ifdef SICHTTEST_VORHANDEN
     std::unique_ptr<::sichttest::Steuerung> steuerung;  // endet zuerst (zuletzt genannt)
 #endif
 };
 
-Anbindung::Anbindung() : m(std::make_unique<Innen>()) {}
-Anbindung::~Anbindung() = default;
+Connector::Connector() : m(std::make_unique<Inner>()) {}
+Connector::~Connector() = default;
 
-std::unique_ptr<Anbindung> Anbindung::lade(const QString& version, QString* grund,
-                                           const QString& ordner)
+std::unique_ptr<Connector> Connector::load(const QString& version, QString* reason,
+                                           const QString& folder)
 {
 #ifdef SICHTTEST_VORHANDEN
-    const QString exeOrdner = ordner.isEmpty() ? QCoreApplication::applicationDirPath() : ordner;
+    const QString exeFolder = folder.isEmpty() ? QCoreApplication::applicationDirPath() : folder;
     // Mit vollem Pfad aus dem Ordner der Exe, nie ueber den Suchpfad; die
     // grosse Fassung der Schnittstelle steht im Namen der DLL.
     const QString dll = QDir::toNativeSeparators(
-        QDir(exeOrdner).filePath(QStringLiteral("SichttestSteuerung%1.dll").arg(STS_S_MAJOR)));
-    QString warum;
+        QDir(exeFolder).filePath(QStringLiteral("SichttestSteuerung%1.dll").arg(STS_S_MAJOR)));
+    QString why;
     std::unique_ptr<::sichttest::Steuerung> steuerung =
-        ::sichttest::Steuerung::lade(QStringLiteral("LumiViz"), version, &warum, dll);
+        ::sichttest::Steuerung::lade(QStringLiteral("LumiViz"), version, &why, dll);
     if (!steuerung)
     {
-        if (grund != nullptr) *grund = warum;
+        if (reason != nullptr) *reason = why;
         return nullptr;
     }
-    std::unique_ptr<Anbindung> fresh(new Anbindung);
+    std::unique_ptr<Connector> fresh(new Connector);
     fresh->m->steuerung = std::move(steuerung);
-    BasicLogger::logInfo("Sichttest: control DLL " + fresh->dllFassung().toStdString() + " loaded from " +
+    BasicLogger::logInfo("Sichttest: control DLL " + fresh->dllVersion().toStdString() + " loaded from " +
                          dll.toStdString());
-    fresh->m->root = wurzel(exeOrdner);
+    fresh->m->root = projectRoot(exeFolder);
     if (fresh->m->root.isEmpty())
     {
         // ohne Projektdatei: relative Dateien gelten ab dem Ordner der Exe
-        fresh->m->root = exeOrdner;
+        fresh->m->root = exeFolder;
         BasicLogger::logWarning("Sichttest: no .sichttest/sichttest.projekt.json above " +
-                                QDir::toNativeSeparators(exeOrdner).toStdString() +
+                                QDir::toNativeSeparators(exeFolder).toStdString() +
                                 " — relative files are looked up next to the exe");
     }
     return fresh;
 #else
     (void)version;
-    (void)ordner;
-    if (grund != nullptr)
-        *grund = QStringLiteral("LumiViz was built without the Sichttest package.");
+    (void)folder;
+    if (reason != nullptr)
+        *reason = QStringLiteral("LumiViz was built without the Sichttest package.");
     return nullptr;
 #endif
 }
 
-bool Anbindung::aktion(const QString& name, const QString& beschreibung, const QString& parameter,
-                       Aktion aktion, unsigned schalter)
+bool Connector::action(const QString& name, const QString& description, const QString& parameter,
+                       Action action, unsigned flags)
 {
 #ifdef SICHTTEST_VORHANDEN
     const bool angemeldet = m->steuerung->aktion(
-        name, beschreibung, parameter,
-        [name, aktion = std::move(aktion)](const QJsonObject& argumente) -> ::sichttest::Ergebnis {
-            const Ergebnis e = aktion(argumente);
+        name, description, parameter,
+        [name, action = std::move(action)](const QJsonObject& arguments) -> ::sichttest::Ergebnis {
+            const Result e = action(arguments);
             const std::string text = e.text.toStdString();
             BasicLogger::logInfo("Sichttest: action " + name.toStdString() +
-                                 (e.status == Ergebnis::Status::Ok ? " done" : " FAILED") +
+                                 (e.status == Result::Status::Ok ? " done" : " FAILED") +
                                  (text.empty() ? std::string() : ": " + text));
             switch (e.status)
             {
-                case Ergebnis::Status::Ok:
+                case Result::Status::Ok:
                     return ::sichttest::ok(text);
-                case Ergebnis::Status::Fehler:
+                case Result::Status::Error:
                     return ::sichttest::fehler(text);
-                case Ergebnis::Status::Ungueltig:
+                case Result::Status::Invalid:
                     break;
             }
             return ::sichttest::ungueltig(text);
         },
-        static_cast<uint32_t>(schalter));
+        static_cast<uint32_t>(flags));
     if (angemeldet)
-        m->namen << name;
+        m->names << name;
     else
         BasicLogger::logWarning("Sichttest: action " + name.toStdString() + " not registered: " +
-                                letzterFehler().toStdString());
+                                lastError().toStdString());
     return angemeldet;
 #else
     (void)name;
-    (void)beschreibung;
+    (void)description;
     (void)parameter;
-    (void)aktion;
-    (void)schalter;
+    (void)action;
+    (void)flags;
     return false;
 #endif
 }
 
-QStringList Anbindung::aktionen() const
+QStringList Connector::actions() const
 {
-    return m->namen;
+    return m->names;
 }
 
-bool Anbindung::verbinde()
+bool Connector::connect()
 {
 #ifdef SICHTTEST_VORHANDEN
     const bool ok = m->steuerung->verbinde();
     if (!ok)
-        BasicLogger::logWarning("Sichttest: cannot connect: " + letzterFehler().toStdString());
+        BasicLogger::logWarning("Sichttest: cannot connect: " + lastError().toStdString());
     // Wie es ausging, steht erst spaeter fest: jeden Wechsel einmal ins Log
-    auto* pollTimer = new QTimer(&m->kontext);
-    pollTimer->setInterval(kZustandTaktMs);
-    QObject::connect(pollTimer, &QTimer::timeout, &m->kontext, [this] {
-        const int now = static_cast<int>(zustand());
-        if (now == m->gemeldet) return;
-        m->gemeldet = now;
-        switch (zustand())
+    auto* pollTimer = new QTimer(&m->context);
+    pollTimer->setInterval(kStateIntervalMs);
+    QObject::connect(pollTimer, &QTimer::timeout, &m->context, [this] {
+        const int now = static_cast<int>(state());
+        if (now == m->reported) return;
+        m->reported = now;
+        switch (state())
         {
-            case Zustand::Verbindet:
+            case State::Connecting:
                 BasicLogger::logInfo("Sichttest: connecting to the tester ...");
                 break;
-            case Zustand::Verbunden:
+            case State::Connected:
                 BasicLogger::logInfo("Sichttest: connected to the tester");
                 break;
-            case Zustand::Abgelehnt:
+            case State::Rejected:
                 BasicLogger::logWarning("Sichttest: the tester refused the connection: " +
-                                        letzterFehler().toStdString());
+                                        lastError().toStdString());
                 break;
-            case Zustand::Getrennt:
+            case State::Disconnected:
                 BasicLogger::logInfo("Sichttest: not connected" +
-                                     (letzterFehler().isEmpty()
+                                     (lastError().isEmpty()
                                           ? std::string()
-                                          : ": " + letzterFehler().toStdString()));
+                                          : ": " + lastError().toStdString()));
                 break;
         }
     });
@@ -244,25 +244,25 @@ bool Anbindung::verbinde()
 #endif
 }
 
-Anbindung::Zustand Anbindung::zustand() const
+Connector::State Connector::state() const
 {
 #ifdef SICHTTEST_VORHANDEN
     switch (m->steuerung->zustand())
     {
         case STS_VERBINDET:
-            return Zustand::Verbindet;
+            return State::Connecting;
         case STS_VERBUNDEN:
-            return Zustand::Verbunden;
+            return State::Connected;
         case STS_ABGELEHNT:
-            return Zustand::Abgelehnt;
+            return State::Rejected;
         default:
             break;
     }
 #endif
-    return Zustand::Getrennt;
+    return State::Disconnected;
 }
 
-QString Anbindung::letzterFehler() const
+QString Connector::lastError() const
 {
 #ifdef SICHTTEST_VORHANDEN
     return m->steuerung->letzterFehler();
@@ -271,7 +271,7 @@ QString Anbindung::letzterFehler() const
 #endif
 }
 
-QString Anbindung::dllFassung() const
+QString Connector::dllVersion() const
 {
 #ifdef SICHTTEST_VORHANDEN
     const ::sichttest::Fassung f = m->steuerung->fassung();
@@ -286,7 +286,7 @@ QString Anbindung::dllFassung() const
 #endif
 }
 
-const QString& Anbindung::root() const
+const QString& Connector::root() const
 {
     return m->root;
 }

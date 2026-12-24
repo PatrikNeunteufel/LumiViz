@@ -108,9 +108,9 @@ TEST_SUITE("Loop nach Import")
         LoopPanel panel(dienste);  // nicht gezeigt
 
         const std::uint64_t toene = instrumentFassung();
-        const std::uint64_t formen = lumi::shape::zeichnungFassung();
+        const std::uint64_t formen = lumi::shape::drawingVersion();
         bus->publish(UserDataImportedEvent{});
         CHECK(instrumentFassung() > toene);              // gerechnete Toene gelten nicht mehr
-        CHECK(lumi::shape::zeichnungFassung() > formen);  // gelesene Formen auch nicht
+        CHECK(lumi::shape::drawingVersion() > formen);  // gelesene Formen auch nicht
     }
 }
