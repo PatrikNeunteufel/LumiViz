@@ -24,12 +24,12 @@
  */
 #pragma once
 
-#include "loop/Auskunft.hpp"  // KernSchalter (34m-8)
-#include "loop/Auswahl.hpp"
-#include "loop/Bearbeiten.hpp"  // ClipOrt
+#include "loop/Info.hpp"  // KernSchalter (34m-8)
+#include "loop/Selection.hpp"
+#include "loop/Editing.hpp"  // ClipOrt
 #include "loop/Loop.hpp"
-#include "loop/Pedalplan.hpp"  // LungenStand (34m-10f-6c)
-#include "loop/Saitenplan.hpp"  // Griff (Stufe 23f)
+#include "loop/PedalPlan.hpp"  // LungenStand (34m-10f-6c)
+#include "loop/StringPlan.hpp"  // Griff (Stufe 23f)
 #include "UI/widgets/Achse.hpp"  // Mitlaufen
 #include "InstrumentCore/ToneCore.hpp"  // SpielbareTaste (34m-9, NT1 a)
 

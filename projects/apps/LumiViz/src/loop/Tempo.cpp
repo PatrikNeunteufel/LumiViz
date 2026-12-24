@@ -4,7 +4,7 @@
  */
 #include "loop/Tempo.hpp"
 
-#include "loop/Zeitspur.hpp"  // kZeitspurPunkteMax
+#include "loop/TimeLane.hpp"  // kZeitspurPunkteMax
 
 #include <QJsonObject>
 

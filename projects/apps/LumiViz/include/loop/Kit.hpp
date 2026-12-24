@@ -12,7 +12,7 @@
 
 #include "audio/IAudioEngine.hpp"
 #include "loop/Loop.hpp"
-#include "loop/Rechenkern.hpp"
+#include "loop/ComputeCore.hpp"
 
 #include <QString>
 #include <QStringList>

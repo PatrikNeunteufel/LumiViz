@@ -18,12 +18,12 @@
 
 #include <doctest.h>
 
-#include "loop/BendKurve.hpp"
+#include "loop/BendCurve.hpp"
 #include "loop/Instrument.hpp"
 #include "loop/InstrumentEditor.hpp"
 #include "loop/Loop.hpp"
-#include "loop/Saiten.hpp"
-#include "loop/Spielweise.hpp"
+#include "loop/StringSets.hpp"
+#include "loop/Articulation.hpp"
 #include "UI/widgets/Bedienhilfe.hpp"
 
 #include <QAction>

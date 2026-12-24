@@ -15,7 +15,7 @@
 
 #include "PappTon.hpp"
 #include "audio/BassEngine.hpp"
-#include "loop/Aufnahme.hpp"
+#include "loop/Recording.hpp"
 #include "loop/Instrument.hpp"
 #include "loop/Sample.hpp"
 

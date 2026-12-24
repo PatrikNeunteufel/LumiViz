@@ -6,7 +6,7 @@
 #include "loop/InstrumentPalette.hpp"
 #include "UI/widgets/Bedienhilfe.hpp"
 #include "loop/Deluxe.hpp"
-#include "loop/Pegel.hpp"
+#include "loop/Level.hpp"
 #include <QColor>
 #include <cmath>
 

@@ -18,7 +18,7 @@
 #include "loop/Instrument.hpp"
 #include "loop/Kit.hpp"
 #include "loop/Loop.hpp"
-#include "loop/Pegel.hpp"
+#include "loop/Level.hpp"
 
 #include <QCoreApplication>
 #include <QDir>

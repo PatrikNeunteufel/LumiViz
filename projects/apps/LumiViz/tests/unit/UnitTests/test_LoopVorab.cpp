@@ -13,10 +13,10 @@
 
 #include <doctest.h>
 
-#include "loop/Klangerzeuger.hpp"
-#include "loop/Tonauftrag.hpp"
-#include "loop/Tonspeicher.hpp"
-#include "loop/Tonstand.hpp"
+#include "loop/SoundGenerator.hpp"
+#include "loop/ToneJob.hpp"
+#include "loop/ToneCache.hpp"
+#include "loop/ToneState.hpp"
 
 #include <QDir>
 #include <QFile>

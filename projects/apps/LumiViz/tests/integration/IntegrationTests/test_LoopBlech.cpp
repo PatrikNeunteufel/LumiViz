@@ -24,18 +24,18 @@
 #include "UI/widgets/Bedienhilfe.hpp"  // setzeDialogBeobachterFuerTests (34m-10f-6b)
 #include "InstrumentModels/brass/BrassCore.hpp"
 #include "InstrumentMeasure/BrassMeasurement.hpp"  // tonhoeheNahe (34m-10f-5 Messfall)
-#include "loop/Auskunft.hpp"
-#include "loop/Bearbeiten.hpp"
+#include "loop/Info.hpp"
+#include "loop/Editing.hpp"
 #include "loop/Instrument.hpp"
 #include "loop/InstrumentCreator.hpp"
 #include "loop/InstrumentEditor.hpp"
-#include "loop/KernAnsicht.hpp"  // 34m-10h-4
+#include "loop/CoreView.hpp"  // 34m-10h-4
 #include "loop/Loop.hpp"
-#include "loop/Pedalplan.hpp"
-#include "loop/Rechenkern.hpp"
-#include "loop/Spielweise.hpp"
-#include "loop/Tastatur.hpp"
-#include "loop/Wellenform.hpp"
+#include "loop/PedalPlan.hpp"
+#include "loop/ComputeCore.hpp"
+#include "loop/Articulation.hpp"
+#include "loop/Keyboard.hpp"
+#include "loop/Waveform.hpp"
 
 #include <QApplication>
 #include <QCheckBox>

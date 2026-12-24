@@ -7,7 +7,7 @@
 
 #include <doctest.h>
 
-#include "loop/Einmal.hpp"
+#include "loop/Once.hpp"
 
 #include <atomic>
 #include <chrono>

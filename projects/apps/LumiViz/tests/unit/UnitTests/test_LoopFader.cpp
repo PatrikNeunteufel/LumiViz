@@ -23,9 +23,9 @@
 
 #include <doctest.h>
 
-#include "loop/Klangerzeuger.hpp"
+#include "loop/SoundGenerator.hpp"
 #include "loop/Loop.hpp"
-#include "loop/Rechenkern.hpp"
+#include "loop/ComputeCore.hpp"
 
 #include <QJsonArray>
 #include <QJsonObject>

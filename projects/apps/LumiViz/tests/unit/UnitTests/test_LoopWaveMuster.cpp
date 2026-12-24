@@ -19,9 +19,9 @@
 
 #include <doctest.h>
 
-#include "loop/Austausch.hpp"
+#include "loop/Exchange.hpp"
 #include "loop/Loop.hpp"
-#include "loop/Rechenkern.hpp"
+#include "loop/ComputeCore.hpp"
 #include "loop/Sample.hpp"
 
 #include <QDir>

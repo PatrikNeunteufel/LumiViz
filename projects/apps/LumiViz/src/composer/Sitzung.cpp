@@ -15,7 +15,7 @@
 #include "loop/Freeze.hpp"      // eingefrorenVon (Stufe 30f)
 #include "loop/Instrument.hpp"  // instrumentAuskunft, instrumentFassung (Stufe 29e)
 #include "loop/Loop.hpp"
-#include "loop/Offen.hpp"
+#include "loop/OpenLoops.hpp"
 #include "services/IEventBus.hpp"
 #include "services/ServiceContainer.hpp"
 #include "services/events/UIEvents.hpp"

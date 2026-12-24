@@ -28,8 +28,8 @@
 #include "loop/Kit.hpp"
 #include "loop/Loop.hpp"
 #include "loop/Sample.hpp"
-#include "loop/Tonauftrag.hpp"
-#include "loop/Tonspeicher.hpp"
+#include "loop/ToneJob.hpp"
+#include "loop/ToneCache.hpp"
 
 #include <QCoreApplication>
 #include <QDir>

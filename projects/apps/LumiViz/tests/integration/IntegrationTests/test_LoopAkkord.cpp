@@ -19,7 +19,7 @@
 #include <doctest.h>
 
 #include "core/DataBackup.hpp"
-#include "loop/Akkord.hpp"
+#include "loop/Chord.hpp"
 #include "loop/Instrument.hpp"  // istEigenerName
 #include "package/Collector.hpp"
 

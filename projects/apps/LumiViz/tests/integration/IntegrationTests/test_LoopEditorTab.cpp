@@ -20,7 +20,7 @@
 #include "loop/Instrument.hpp"
 #include "loop/InstrumentEditor.hpp"
 #include "loop/Loop.hpp"
-#include "loop/Saiten.hpp"
+#include "loop/StringSets.hpp"
 
 #include <QApplication>
 #include <QCheckBox>

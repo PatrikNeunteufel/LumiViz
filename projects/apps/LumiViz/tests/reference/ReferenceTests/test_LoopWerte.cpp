@@ -34,11 +34,11 @@
 
 #include "TestPfade.hpp"
 #include "LoopOhneEngine.hpp"
-#include "loop/Aufnahme.hpp"  // schreibeWav
+#include "loop/Recording.hpp"  // schreibeWav
 #include "loop/Instrument.hpp"
-#include "loop/Klangerzeuger.hpp"
+#include "loop/SoundGenerator.hpp"
 #include "loop/Loop.hpp"
-#include "loop/Rechenkern.hpp"
+#include "loop/ComputeCore.hpp"
 
 #include <QCoreApplication>
 #include <QDir>

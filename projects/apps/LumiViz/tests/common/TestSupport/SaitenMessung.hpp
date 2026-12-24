@@ -12,7 +12,7 @@
 
 #pragma once
 
-#include "loop/Rechenkern.hpp"  // Klang
+#include "loop/ComputeCore.hpp"  // Klang
 
 #include <algorithm>
 #include <cmath>

@@ -5,14 +5,14 @@
 
 #include "loop/Freeze.hpp"
 
-#include "loop/Boden.hpp"
+#include "loop/Soundboard.hpp"
 #include "loop/Instrument.hpp"
 #include "loop/Kit.hpp"
-#include "loop/Mitschwingen.hpp"
+#include "loop/SympatheticResonance.hpp"
 #include "loop/Sample.hpp"
-#include "loop/Tonauftrag.hpp"
-#include "loop/WaveKlang.hpp"
-#include "loop/Wellenform.hpp"
+#include "loop/ToneJob.hpp"
+#include "loop/WaveSound.hpp"
+#include "loop/Waveform.hpp"
 #include "shape/Contour.hpp"
 
 #include "audio/WavFile.hpp"

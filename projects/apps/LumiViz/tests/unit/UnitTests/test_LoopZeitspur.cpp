@@ -25,9 +25,9 @@
 
 #include <doctest.h>
 
-#include "loop/Bearbeiten.hpp"
+#include "loop/Editing.hpp"
 #include "loop/Loop.hpp"
-#include "loop/Zeitspur.hpp"
+#include "loop/TimeLane.hpp"
 
 #include <QJsonArray>
 #include <QJsonObject>

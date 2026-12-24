@@ -37,10 +37,10 @@
 #include "ZupfInstrument.hpp"
 #include "loop/Instrument.hpp"
 #include "loop/Loop.hpp"
-#include "loop/Rechenkern.hpp"
-#include "loop/Saiten.hpp"
-#include "loop/Spielweise.hpp"
-#include "loop/Tastatur.hpp"
+#include "loop/ComputeCore.hpp"
+#include "loop/StringSets.hpp"
+#include "loop/Articulation.hpp"
+#include "loop/Keyboard.hpp"
 
 #include <QDir>
 #include <QFile>

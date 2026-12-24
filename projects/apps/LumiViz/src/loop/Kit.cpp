@@ -6,11 +6,11 @@
 #include "loop/Kit.hpp"
 
 #include "core/Bundled.hpp"
-#include "loop/Geraeusche.hpp"
+#include "loop/Noises.hpp"
 #include "loop/Instrument.hpp"
-#include "loop/Mitschwingen.hpp"
+#include "loop/SympatheticResonance.hpp"
 #include "loop/Sample.hpp"
-#include "loop/Tonauftrag.hpp"
+#include "loop/ToneJob.hpp"
 
 #include <QCoreApplication>
 #include <QDir>

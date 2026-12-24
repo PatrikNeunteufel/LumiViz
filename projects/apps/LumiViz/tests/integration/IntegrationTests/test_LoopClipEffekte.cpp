@@ -17,17 +17,17 @@
 
 #include <doctest.h>
 
-#include "loop/Bearbeiten.hpp"
-#include "loop/ClipEffektFenster.hpp"
+#include "loop/Editing.hpp"
+#include "loop/ClipEffectWindow.hpp"
 #include "loop/Loop.hpp"
 #include "loop/LoopPanel.hpp"
-#include "loop/SignalWeg.hpp"
+#include "loop/SignalPath.hpp"
 
 #include <QPalette>
 
 #include <algorithm>
 #include <cmath>
-#include "loop/Taktachse.hpp"
+#include "loop/BarRuler.hpp"
 #include "services/CommandBus.hpp"
 #include "services/ICommandBus.hpp"
 #include "services/ServiceContainer.hpp"

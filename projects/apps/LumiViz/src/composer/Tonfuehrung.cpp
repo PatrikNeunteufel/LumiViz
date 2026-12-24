@@ -10,10 +10,10 @@
 #include "loop/Freeze.hpp"
 #include "loop/Instrument.hpp"
 #include "loop/Kit.hpp"
-#include "loop/Klangerzeuger.hpp"
+#include "loop/SoundGenerator.hpp"
 #include "loop/Loop.hpp"
-#include "loop/Offen.hpp"
-#include "loop/Tonauftrag.hpp"
+#include "loop/OpenLoops.hpp"
+#include "loop/ToneJob.hpp"
 
 #include <QFileInfo>
 #include <QStringList>

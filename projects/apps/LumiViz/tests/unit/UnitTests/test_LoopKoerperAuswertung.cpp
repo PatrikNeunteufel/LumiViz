@@ -33,7 +33,7 @@
 #include "InstrumentBody/Statistics.hpp"
 #include "InstrumentBody/Conversions.hpp"
 #include "InstrumentBody/StrainEnergy.hpp"
-#include "loop/KoerperBauplan.hpp"
+#include "loop/BodyBuildPlan.hpp"
 
 #include <QtGlobal>
 

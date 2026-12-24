@@ -21,9 +21,9 @@
 
 #include <doctest.h>
 
-#include "loop/Aufnahme.hpp"  // schreibeWav
+#include "loop/Recording.hpp"  // schreibeWav
 #include "loop/Instrument.hpp"
-#include "loop/Saiten.hpp"
+#include "loop/StringSets.hpp"
 
 #include "SaitenMessung.hpp"  // betrag, spitze, db, teilton
 

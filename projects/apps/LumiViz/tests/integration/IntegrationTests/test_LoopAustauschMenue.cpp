@@ -18,9 +18,9 @@
 #include <doctest.h>
 
 #include "UI/widgets/Bedienhilfe.hpp"
-#include "loop/Austausch.hpp"
+#include "loop/Exchange.hpp"
 #include "loop/Loop.hpp"
-#include "loop/Taktachse.hpp"
+#include "loop/BarRuler.hpp"
 
 #include <QAction>
 #include <QApplication>

@@ -40,7 +40,7 @@
 #include "InstrumentModels/reed/ReedCore.hpp"
 #include "loop/Instrument.hpp"
 #include "loop/Loop.hpp"
-#include "loop/Tastatur.hpp"
+#include "loop/Keyboard.hpp"
 
 #include <QDir>
 #include <QFile>

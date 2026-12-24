@@ -35,7 +35,7 @@
 #include "TestPfade.hpp"
 #include "InstrumentBody/Plate.hpp"
 #include "InstrumentBody/Conversions.hpp"
-#include "loop/KoerperBauplan.hpp"
+#include "loop/BodyBuildPlan.hpp"
 
 #include <Eigen/Dense>
 

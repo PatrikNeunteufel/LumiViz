@@ -40,7 +40,7 @@
 #include "UI/panels/SettingsPanel.hpp"
 #include "UI/widgets/Bedienhilfe.hpp"
 #include "audio/WavFile.hpp"
-#include "loop/Aufnahme.hpp"  // schreibeWav
+#include "loop/Recording.hpp"  // schreibeWav
 #include "loop/Freeze.hpp"
 #include "loop/Instrument.hpp"
 #include "loop/Kit.hpp"

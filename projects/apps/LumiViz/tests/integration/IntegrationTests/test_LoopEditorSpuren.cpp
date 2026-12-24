@@ -27,8 +27,8 @@
 #include "loop/Instrument.hpp"
 #include "loop/InstrumentEditor.hpp"
 #include "loop/Loop.hpp"
-#include "loop/Saiten.hpp"
-#include "loop/Zeitspur.hpp"
+#include "loop/StringSets.hpp"
+#include "loop/TimeLane.hpp"
 #include "UI/widgets/Bedienhilfe.hpp"
 
 #include <QAction>

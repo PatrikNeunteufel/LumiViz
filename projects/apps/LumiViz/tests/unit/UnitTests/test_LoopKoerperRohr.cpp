@@ -29,7 +29,7 @@
 #include <doctest.h>
 
 #include "InstrumentBody/AirCavity.hpp"
-#include "loop/KoerperBauplan.hpp"
+#include "loop/BodyBuildPlan.hpp"
 
 #include <QJsonArray>
 #include <QJsonObject>

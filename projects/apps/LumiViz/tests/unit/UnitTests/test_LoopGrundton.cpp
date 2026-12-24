@@ -8,7 +8,7 @@
 
 #include <doctest.h>
 
-#include "loop/Grundton.hpp"
+#include "loop/Fundamental.hpp"
 #include "loop/Instrument.hpp"
 
 #include <cmath>

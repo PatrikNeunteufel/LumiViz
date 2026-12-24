@@ -22,7 +22,7 @@
 #pragma once
 
 #include "loop/PYin.hpp"
-#include "loop/WaveMuster.hpp"
+#include "loop/WavePattern.hpp"
 
 #include <vector>
 

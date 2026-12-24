@@ -19,16 +19,16 @@
 
 #include "PappAufnahme.hpp"
 #include "UI/widgets/Bedienhilfe.hpp"
-#include "loop/AufnahmeFenster.hpp"
-#include "loop/Bearbeiten.hpp"
+#include "loop/RecordingWindow.hpp"
+#include "loop/Editing.hpp"
 #include "loop/Instrument.hpp"
 #include "loop/InstrumentCreator.hpp"
 #include "loop/InstrumentEditor.hpp"
-#include "loop/KernAnsicht.hpp"
+#include "loop/CoreView.hpp"
 #include "loop/Loop.hpp"
 #include "InstrumentModels/Cores.hpp"
 #include "loop/Sample.hpp"
-#include "loop/SignalWeg.hpp"
+#include "loop/SignalPath.hpp"
 
 #include <QApplication>
 #include <QCheckBox>

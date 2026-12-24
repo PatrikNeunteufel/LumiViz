@@ -28,7 +28,7 @@
 #include "InstrumentModels/hammer/HammerCore.hpp"
 #include "loop/Instrument.hpp"
 #include "loop/Loop.hpp"
-#include "loop/Pedalplan.hpp"
+#include "loop/PedalPlan.hpp"
 
 #include "FluegelSchicht.hpp"
 

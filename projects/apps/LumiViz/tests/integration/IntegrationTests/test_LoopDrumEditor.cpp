@@ -13,8 +13,8 @@
 #include <doctest.h>
 
 #include "PappAufnahme.hpp"
-#include "loop/AufnahmeFenster.hpp"
-#include "loop/Bearbeiten.hpp"
+#include "loop/RecordingWindow.hpp"
+#include "loop/Editing.hpp"
 #include "loop/DrumEditor.hpp"
 #include "loop/DrumKit.hpp"
 #include "loop/Instrument.hpp"
@@ -24,8 +24,8 @@
 #include "loop/Loop.hpp"
 #include "loop/LoopPanel.hpp"
 #include "loop/Sample.hpp"
-#include "loop/SignalWeg.hpp"
-#include "loop/Taktachse.hpp"
+#include "loop/SignalPath.hpp"
+#include "loop/BarRuler.hpp"
 #include "services/CommandBus.hpp"
 #include "services/ICommandBus.hpp"
 #include "services/ServiceContainer.hpp"

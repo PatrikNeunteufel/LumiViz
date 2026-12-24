@@ -19,14 +19,14 @@
 
 #include <doctest.h>
 
-#include "loop/Austausch.hpp"
-#include "loop/ClipEffektFenster.hpp"
+#include "loop/Exchange.hpp"
+#include "loop/ClipEffectWindow.hpp"
 #include "loop/Freeze.hpp"
-#include "loop/Klangerzeuger.hpp"
+#include "loop/SoundGenerator.hpp"
 #include "loop/Loop.hpp"
-#include "loop/Rechenkern.hpp"
-#include "loop/SignalWeg.hpp"
-#include "loop/Wellenform.hpp"
+#include "loop/ComputeCore.hpp"
+#include "loop/SignalPath.hpp"
+#include "loop/Waveform.hpp"
 
 #include <QApplication>
 #include <QComboBox>

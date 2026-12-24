@@ -10,7 +10,7 @@
  */
 #pragma once
 
-#include "loop/Tonhoehenspeicher.hpp"
+#include "loop/PitchCache.hpp"
 
 #include <QTemporaryDir>
 

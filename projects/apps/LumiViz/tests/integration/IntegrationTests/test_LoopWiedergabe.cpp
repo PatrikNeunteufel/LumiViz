@@ -25,10 +25,10 @@
 #include "composer/Komposition.hpp"
 #include "composer/Tonfuehrung.hpp"
 #include "loop/Kit.hpp"
-#include "loop/Klangerzeuger.hpp"
+#include "loop/SoundGenerator.hpp"
 #include "loop/Loop.hpp"
-#include "loop/Rechenkern.hpp"
-#include "loop/Tonspeicher.hpp"
+#include "loop/ComputeCore.hpp"
+#include "loop/ToneCache.hpp"
 
 #include <QCoreApplication>
 #include <QDir>

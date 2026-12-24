@@ -17,9 +17,9 @@
  */
 #pragma once
 
-#include "loop/Bearbeiten.hpp"  // ClipOrt
+#include "loop/Editing.hpp"  // ClipOrt
 #include "loop/Loop.hpp"
-#include "loop/Wellenform.hpp"
+#include "loop/Waveform.hpp"
 
 #include <QString>
 

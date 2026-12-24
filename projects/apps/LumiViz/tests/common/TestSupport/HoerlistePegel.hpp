@@ -31,7 +31,7 @@
 
 #include "AudioCore/Loudness.hpp"
 #include "InstrumentCore/Checksum.hpp"
-#include "loop/Aufnahme.hpp"
+#include "loop/Recording.hpp"
 
 #include <QDir>
 #include <QFile>

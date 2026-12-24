@@ -5,13 +5,13 @@
 
 #include "loop/Loop.hpp"
 
-#include "loop/Austausch.hpp"  // die Huelle der Herkunft eines Wave-Musters (Stufe 15b)
-#include "loop/Geraeusche.hpp"  // Loslassen und Pedal (S303)
-#include "loop/Mitschwingen.hpp"  // die Fenster des Mitschwingens (31e-2)
-#include "loop/Pedalplan.hpp"
-#include "loop/Saitenplan.hpp"
+#include "loop/Exchange.hpp"  // die Huelle der Herkunft eines Wave-Musters (Stufe 15b)
+#include "loop/Noises.hpp"  // Loslassen und Pedal (S303)
+#include "loop/SympatheticResonance.hpp"  // die Fenster des Mitschwingens (31e-2)
+#include "loop/PedalPlan.hpp"
+#include "loop/StringPlan.hpp"
 #include "loop/Sample.hpp"
-#include "loop/WaveKlang.hpp"
+#include "loop/WaveSound.hpp"
 
 #include <QDir>
 #include <QFile>

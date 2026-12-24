@@ -27,9 +27,9 @@
 
 #include "loop/Instrument.hpp"
 #include "loop/Loop.hpp"
-#include "loop/Rechenkern.hpp"
-#include "loop/Saiten.hpp"
-#include "loop/Saitenplan.hpp"
+#include "loop/ComputeCore.hpp"
+#include "loop/StringSets.hpp"
+#include "loop/StringPlan.hpp"
 
 #include "SaitenMessung.hpp"  // kSaitenRate
 

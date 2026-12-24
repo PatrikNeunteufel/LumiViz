@@ -42,7 +42,7 @@
 #include "composer/Komposition.hpp"
 #include "composer/SichttestAktionen.hpp"
 #include "composer/Sitzung.hpp"
-#include "loop/SichttestAktionen.hpp"
+#include "loop/SichttestActions.hpp"
 #include "PappTon.hpp"
 #include "audio/IAudioPlayer.hpp"
 #include "audio/IPlaylist.hpp"

@@ -18,7 +18,7 @@
  */
 #pragma once
 
-#include "loop/Rechenkern.hpp"
+#include "loop/ComputeCore.hpp"
 
 #include <QString>
 #include <QStringList>

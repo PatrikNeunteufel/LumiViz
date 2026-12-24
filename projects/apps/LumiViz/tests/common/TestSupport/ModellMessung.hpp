@@ -16,7 +16,7 @@
 #include "InstrumentMeasure/GrandPianoMeasurement.hpp"
 #include "FluegelSchicht.hpp"
 
-#include "loop/Boden.hpp"
+#include "loop/Soundboard.hpp"
 #include "InstrumentCore/Fft.hpp"
 #include "InstrumentModels/hammer/HammerTone.hpp"
 #include "loop/Instrument.hpp"

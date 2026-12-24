@@ -26,7 +26,7 @@
 #include "loop/Instrument.hpp"
 #include "loop/Kit.hpp"
 #include "loop/Loop.hpp"
-#include "loop/Tonspeicher.hpp"
+#include "loop/ToneCache.hpp"
 #include "services/ServiceContainer.hpp"
 #include "UI/panels/SettingsPanel.hpp"
 

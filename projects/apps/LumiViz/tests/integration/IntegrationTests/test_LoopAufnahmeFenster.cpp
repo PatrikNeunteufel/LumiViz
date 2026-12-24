@@ -17,8 +17,8 @@
 #include <doctest.h>
 
 #include "PappAufnahme.hpp"
-#include "loop/Aufnahme.hpp"
-#include "loop/AufnahmeFenster.hpp"
+#include "loop/Recording.hpp"
+#include "loop/RecordingWindow.hpp"
 #include "loop/Instrument.hpp"
 #include "loop/InstrumentCreator.hpp"  // KurvenBild
 #include "loop/Sample.hpp"

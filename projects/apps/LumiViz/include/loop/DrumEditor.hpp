@@ -25,8 +25,8 @@
  */
 #pragma once
 
-#include "loop/Auswahl.hpp"
-#include "loop/Bearbeiten.hpp"  // ClipOrt
+#include "loop/Selection.hpp"
+#include "loop/Editing.hpp"  // ClipOrt
 #include "loop/DrumKit.hpp"  // KitOptionen
 #include "loop/Loop.hpp"
 #include "UI/widgets/Achse.hpp"  // Mitlaufen

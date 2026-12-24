@@ -41,7 +41,7 @@
 #include "TestPfade.hpp"
 #include "InstrumentBody/Body.hpp"
 #include "InstrumentBody/Mobility.hpp"
-#include "loop/Koerper.hpp"
+#include "loop/Body.hpp"
 
 #include <QDir>
 #include <QFile>

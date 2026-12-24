@@ -35,13 +35,13 @@
 
 #include "TestPfade.hpp"
 #include "InstrumentCore/Strike.hpp"
-#include "loop/Aufnahme.hpp"  // schreibeWav
+#include "loop/Recording.hpp"  // schreibeWav
 #include "InstrumentModels/hammer/HammerTone.hpp"
 #include "loop/Instrument.hpp"
-#include "loop/KernDatei.hpp"  // kurveAusJson: die Saite des Bezugs im Format bis Fassung 20
+#include "loop/CoreFile.hpp"  // kurveAusJson: die Saite des Bezugs im Format bis Fassung 20
 #include "loop/Loop.hpp"
-#include "loop/Pedalplan.hpp"
-#include "loop/Rechenkern.hpp"
+#include "loop/PedalPlan.hpp"
+#include "loop/ComputeCore.hpp"
 
 #include "FluegelSchicht.hpp"
 #include "InstrumentMeasure/GrandPianoMeasurement.hpp"  // messeKanal (HU3-1: Helligkeit je Staerke wie an Salamander)

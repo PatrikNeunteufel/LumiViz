@@ -21,12 +21,12 @@
 
 #include "UI/panels/PanelBase.hpp"
 #include "audio/AudioEvents.hpp"  // TrackInfo
-#include "loop/Bearbeiten.hpp"  // ClipOrt
+#include "loop/Editing.hpp"  // ClipOrt
 #include "loop/Freeze.hpp"      // FrozenZustand (Stufe 30g)
-#include "loop/FreezeAuftrag.hpp"
-#include "loop/BounceAuftrag.hpp"  // Stufe 15k-2
+#include "loop/FreezeJob.hpp"
+#include "loop/BounceJob.hpp"  // Stufe 15k-2
 #include "loop/Loop.hpp"
-#include "loop/Spieler.hpp"
+#include "loop/LoopPlayer.hpp"
 #include "services/IEventBus.hpp"
 
 #include <QPointer>

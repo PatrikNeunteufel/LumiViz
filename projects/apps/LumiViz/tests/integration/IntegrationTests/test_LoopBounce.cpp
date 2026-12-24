@@ -22,13 +22,13 @@
 
 #include "UI/widgets/Bedienhilfe.hpp"
 #include "audio/WavFile.hpp"
-#include "loop/Austausch.hpp"  // clipDatei
+#include "loop/Exchange.hpp"  // clipDatei
 #include "loop/Bounce.hpp"
 #include "loop/Loop.hpp"
 #include "loop/LoopPanel.hpp"
 #include "loop/Sample.hpp"
-#include "loop/Taktachse.hpp"
-#include "loop/Tonspeicher.hpp"
+#include "loop/BarRuler.hpp"
+#include "loop/ToneCache.hpp"
 #include "services/CommandBus.hpp"
 #include "services/ICommandBus.hpp"
 #include "services/ServiceContainer.hpp"

@@ -8,17 +8,17 @@
 
 #include "UI/widgets/Bedienhilfe.hpp"  // zeigeMenue, frageText: in Tests abfragbar
 #include "UI/widgets/PresetTypeIcons.hpp"
-#include "loop/AkkordFenster.hpp"
-#include "loop/Bearbeiten.hpp"
-#include "loop/BendKurve.hpp"
+#include "loop/ChordWindow.hpp"
+#include "loop/Editing.hpp"
+#include "loop/BendCurve.hpp"
 #include "loop/Instrument.hpp"
 #include "loop/InstrumentCreator.hpp"
 #include "loop/InstrumentPalette.hpp"
-#include "loop/Pedalplan.hpp"  // atemAusNoten, lungenStaendeImClip (34m-10f-6a)
-#include "loop/Stimmen.hpp"
-#include "loop/StimmenZeile.hpp"
-#include "loop/StrumZeile.hpp"
-#include "loop/RasterZeile.hpp"
+#include "loop/PedalPlan.hpp"  // atemAusNoten, lungenStaendeImClip (34m-10f-6a)
+#include "loop/Voices.hpp"
+#include "loop/VoiceRow.hpp"
+#include "loop/StrumRow.hpp"
+#include "loop/GridRow.hpp"
 
 #include <QActionGroup>
 #include <QCheckBox>

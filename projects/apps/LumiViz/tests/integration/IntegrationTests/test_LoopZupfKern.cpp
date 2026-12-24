@@ -43,21 +43,21 @@
 #include "ZupfInstrument.hpp"
 #include "InstrumentCore/Strike.hpp"
 #include "InstrumentCore/Resampler.hpp"
-#include "loop/Boden.hpp"
+#include "loop/Soundboard.hpp"
 #include "LoopOhneEngine.hpp"  // klaengeOhneEngine
-#include "loop/Akkord.hpp"
-#include "loop/AkkordFenster.hpp"
+#include "loop/Chord.hpp"
+#include "loop/ChordWindow.hpp"
 #include "loop/Instrument.hpp"
 #include "loop/InstrumentCreator.hpp"
 #include "loop/InstrumentEditor.hpp"
-#include "loop/SaitenZeile.hpp"
+#include "loop/StringRow.hpp"
 #include "loop/Loop.hpp"
-#include "loop/Pedalplan.hpp"
-#include "loop/Rechenkern.hpp"
-#include "loop/Saiten.hpp"
-#include "loop/Saitenplan.hpp"
-#include "loop/StegTon.hpp"
-#include "loop/StrumZeile.hpp"
+#include "loop/PedalPlan.hpp"
+#include "loop/ComputeCore.hpp"
+#include "loop/StringSets.hpp"
+#include "loop/StringPlan.hpp"
+#include "loop/BridgeTone.hpp"
+#include "loop/StrumRow.hpp"
 
 #include <QApplication>
 #include <QCheckBox>
@@ -83,8 +83,8 @@
 #include <QTemporaryDir>
 
 #include "AudioCore/Loudness.hpp"
-#include "loop/Spielweise.hpp"
-#include "loop/Zeitspur.hpp"
+#include "loop/Articulation.hpp"
+#include "loop/TimeLane.hpp"
 
 #include <algorithm>
 #include <chrono>

@@ -29,7 +29,7 @@
 
 #include "audio/WavFile.hpp"
 #include "loop/PYin.hpp"
-#include "loop/Tonhoehenspeicher.hpp"
+#include "loop/PitchCache.hpp"
 
 #include <QDir>
 #include <QFile>

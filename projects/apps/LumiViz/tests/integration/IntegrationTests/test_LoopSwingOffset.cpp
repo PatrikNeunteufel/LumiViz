@@ -19,12 +19,12 @@
 
 #include <doctest.h>
 
-#include "loop/Bearbeiten.hpp"
+#include "loop/Editing.hpp"
 #include "loop/InstrumentEditor.hpp"
 #include "loop/Loop.hpp"
 #include "loop/LoopPanel.hpp"
-#include "loop/RasterZeile.hpp"
-#include "loop/Rechenkern.hpp"
+#include "loop/GridRow.hpp"
+#include "loop/ComputeCore.hpp"
 #include "services/CommandBus.hpp"
 #include "services/ICommandBus.hpp"
 #include "services/ServiceContainer.hpp"

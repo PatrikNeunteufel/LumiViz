@@ -14,7 +14,7 @@
 
 #include <doctest.h>
 
-#include "loop/FormFenster.hpp"
+#include "loop/ShapeWindow.hpp"
 #include "loop/Instrument.hpp"
 #include "loop/InstrumentCreator.hpp"
 #include "shape/Contour.hpp"

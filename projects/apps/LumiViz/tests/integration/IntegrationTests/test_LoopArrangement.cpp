@@ -11,11 +11,11 @@
 
 #include <doctest.h>
 
-#include "loop/Bearbeiten.hpp"
+#include "loop/Editing.hpp"
 #include "loop/Loop.hpp"
 #include "loop/LoopPanel.hpp"
-#include "loop/Offen.hpp"
-#include "loop/Taktachse.hpp"
+#include "loop/OpenLoops.hpp"
+#include "loop/BarRuler.hpp"
 #include "UI/widgets/Bedienhilfe.hpp"
 #include "services/CommandBus.hpp"
 #include "services/EventBus.hpp"

@@ -32,7 +32,7 @@
 #include "composer/KurvenEditor.hpp"
 #include "composer/Sitzung.hpp"
 #include "loop/Loop.hpp"
-#include "loop/Tonspeicher.hpp"
+#include "loop/ToneCache.hpp"
 #include "services/CommandBus.hpp"
 #include "services/EventBus.hpp"
 #include "services/ICommandBus.hpp"

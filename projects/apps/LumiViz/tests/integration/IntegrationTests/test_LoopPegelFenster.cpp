@@ -20,8 +20,8 @@
 #include "loop/Instrument.hpp"
 #include "loop/InstrumentCreator.hpp"
 #include "loop/InstrumentPalette.hpp"
-#include "loop/Pedalplan.hpp"
-#include "loop/Pegel.hpp"
+#include "loop/PedalPlan.hpp"
+#include "loop/Level.hpp"
 #include "UI/widgets/Bedienhilfe.hpp"
 
 #include <QApplication>

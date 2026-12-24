@@ -19,7 +19,7 @@
 
 #include <doctest.h>
 
-#include "loop/Effekte.hpp"
+#include "loop/Effects.hpp"
 #include "loop/Instrument.hpp"
 #include "loop/Loop.hpp"
 

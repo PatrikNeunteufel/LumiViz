@@ -5,7 +5,7 @@
 
 #include "loop/Bounce.hpp"
 
-#include "loop/Austausch.hpp"  // clipDatei
+#include "loop/Exchange.hpp"  // clipDatei
 
 #include <algorithm>
 #include <cmath>

@@ -14,7 +14,7 @@
 
 #include <doctest.h>
 
-#include "loop/Auswahl.hpp"
+#include "loop/Selection.hpp"
 #include "loop/Loop.hpp"
 
 #include <vector>

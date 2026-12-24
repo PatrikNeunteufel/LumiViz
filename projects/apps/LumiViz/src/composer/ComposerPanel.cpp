@@ -22,9 +22,9 @@
 #include "composer/Mischer.hpp"
 #include "composer/MuteKnopf.hpp"
 #include "composer/Sitzung.hpp"
-#include "loop/ExportFenster.hpp"  // Export audio... am Loop-Clip (Stufe 30c)
+#include "loop/ExportWindow.hpp"  // Export audio... am Loop-Clip (Stufe 30c)
 #include "loop/Loop.hpp"   // ein Loop als Clip im Audio-Kanal (S109)
-#include "loop/Offen.hpp"
+#include "loop/OpenLoops.hpp"
 #include "services/ICommandBus.hpp"
 #include "services/IEventBus.hpp"
 #include "services/ServiceContainer.hpp"

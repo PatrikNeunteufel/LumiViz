@@ -20,10 +20,10 @@
 
 #include "loop/Instrument.hpp"
 #include "loop/Loop.hpp"
-#include "loop/Mitschwingen.hpp"
-#include "loop/Rechenkern.hpp"
-#include "loop/Tonauftrag.hpp"
-#include "loop/Tonspeicher.hpp"
+#include "loop/SympatheticResonance.hpp"
+#include "loop/ComputeCore.hpp"
+#include "loop/ToneJob.hpp"
+#include "loop/ToneCache.hpp"
 
 #include <QCoreApplication>
 #include <QDir>

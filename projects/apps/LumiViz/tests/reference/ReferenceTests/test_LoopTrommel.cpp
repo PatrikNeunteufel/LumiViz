@@ -28,13 +28,13 @@
 #include "InstrumentCore/Checksum.hpp"
 #include "InstrumentModels/Cores.hpp"
 #include "InstrumentModels/drum/DrumCore.hpp"
-#include "loop/Aufnahme.hpp"
+#include "loop/Recording.hpp"
 #include "loop/DrumKit.hpp"
 #include "loop/Instrument.hpp"
 #include "loop/Loop.hpp"
 #include "HoerlisteAblage.hpp"
 #include "HoerlistePegel.hpp"
-#include "loop/Tastatur.hpp"
+#include "loop/Keyboard.hpp"
 
 #include <QDir>
 #include <QFile>

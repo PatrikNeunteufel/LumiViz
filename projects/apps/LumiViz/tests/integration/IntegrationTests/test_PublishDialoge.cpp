@@ -15,11 +15,11 @@
 
 #include "UI/dialogs/PaketDialoge.hpp"
 #include "UI/widgets/Bedienhilfe.hpp"
-#include "loop/AufnahmeFenster.hpp"
-#include "loop/FormFenster.hpp"
+#include "loop/RecordingWindow.hpp"
+#include "loop/ShapeWindow.hpp"
 #include "loop/InstrumentCreator.hpp"
 #include "loop/InstrumentPalette.hpp"  // KitFenster haelt sie in einem QPointer
-#include "loop/KitFenster.hpp"
+#include "loop/KitWindow.hpp"
 
 #include <QApplication>
 #include <QCheckBox>

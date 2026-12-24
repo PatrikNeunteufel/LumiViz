@@ -11,26 +11,26 @@
 #include "UI/widgets/PresetTypeIcons.hpp"
 #include "audio/IAudioEngine.hpp"
 #include "audio/IAudioPlayer.hpp"
-#include "loop/Bearbeiten.hpp"
-#include "loop/ClipEffektFenster.hpp"
-#include "loop/ComposerAbfragen.hpp"  // der Composer steht ueber dem Loop (S128, N1 b)
+#include "loop/Editing.hpp"
+#include "loop/ClipEffectWindow.hpp"
+#include "loop/ComposerQueries.hpp"  // der Composer steht ueber dem Loop (S128, N1 b)
 #include "loop/DrumEditor.hpp"
 #include "loop/DrumKit.hpp"  // merkeGeoeffnetenLoop
-#include "loop/ExportFenster.hpp"
+#include "loop/ExportWindow.hpp"
 #include "loop/Instrument.hpp"  // zaehleInstrumentFassung
 #include "loop/InstrumentEditor.hpp"
 #include "loop/Kit.hpp"
 #include "loop/MidiExport.hpp"     // Stufe 35f
-#include "loop/MidiFenster.hpp"    // Stufe 35d
-#include "loop/MidiSchreiben.hpp"  // Stufe 35f
-#include "loop/Offen.hpp"
+#include "loop/MidiWindow.hpp"    // Stufe 35d
+#include "loop/MidiWriter.hpp"  // Stufe 35f
+#include "loop/OpenLoops.hpp"
 #include "loop/Sample.hpp"
-#include "loop/Taktachse.hpp"
-#include "loop/AufnahmeFenster.hpp"  // Stufe 15k-1
-#include "loop/Aufnahme.hpp"        // speichereAufnahme (Stufe 15k-2)
-#include "loop/Austausch.hpp"       // clipDatei
+#include "loop/BarRuler.hpp"
+#include "loop/RecordingWindow.hpp"  // Stufe 15k-1
+#include "loop/Recording.hpp"        // speichereAufnahme (Stufe 15k-2)
+#include "loop/Exchange.hpp"       // clipDatei
 #include "loop/Bounce.hpp"
-#include "loop/Tonspeicher.hpp"
+#include "loop/ToneCache.hpp"
 #include "loop/WaveEditor.hpp"
 #include "shape/Contour.hpp"  // zaehleZeichnungFassung
 #include "services/ICommandBus.hpp"

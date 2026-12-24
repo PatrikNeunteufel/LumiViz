@@ -10,13 +10,13 @@
 
 #include <doctest.h>
 
-#include "loop/Bearbeiten.hpp"
-#include "loop/ClipEffektFenster.hpp"
+#include "loop/Editing.hpp"
+#include "loop/ClipEffectWindow.hpp"
 #include "loop/DrumEditor.hpp"
 #include "loop/InstrumentEditor.hpp"
 #include "loop/Loop.hpp"
-#include "loop/Rechenkern.hpp"
-#include "loop/Taktachse.hpp"
+#include "loop/ComputeCore.hpp"
+#include "loop/BarRuler.hpp"
 
 #include <QApplication>
 #include <QJsonArray>

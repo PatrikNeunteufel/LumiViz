@@ -5,13 +5,13 @@
 
 #include "loop/WaveEditor.hpp"
 
-#include "loop/AufnahmeFenster.hpp"
+#include "loop/RecordingWindow.hpp"
 #include "loop/Autotune.hpp"
 #include "loop/Kit.hpp"  // klangDatei
-#include "loop/Tonhoehenspeicher.hpp"
-#include "loop/RasterZeile.hpp"
+#include "loop/PitchCache.hpp"
+#include "loop/GridRow.hpp"
 #include "loop/Sample.hpp"
-#include "loop/SampleFrage.hpp"
+#include "loop/SamplePrompt.hpp"
 #include "UI/widgets/Achse.hpp"
 #include "UI/widgets/Bedienhilfe.hpp"
 #include "UI/widgets/PresetTypeIcons.hpp"

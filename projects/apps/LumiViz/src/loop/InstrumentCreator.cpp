@@ -7,21 +7,21 @@
 
 #include "UI/dialogs/PaketDialoge.hpp"
 #include "audio/IAudioEngine.hpp"
-#include "loop/AufnahmeFenster.hpp"
-#include "loop/FormFenster.hpp"
+#include "loop/RecordingWindow.hpp"
+#include "loop/ShapeWindow.hpp"
 #include "InstrumentCore/Strike.hpp"  // Play at: die Anschlagstufe (31g)
 #include "InstrumentMeasure/Tuning.hpp"  // Retune (31g, IK2-13 a)
 #include "InstrumentModels/Cores.hpp"  // die Auskunft des Kerns: Koerper an der Schicht (34g)
-#include "loop/KernAnsicht.hpp"  // eine Kern-Schicht ansehen (34d, FU3 a)
+#include "loop/CoreView.hpp"  // eine Kern-Schicht ansehen (34d, FU3 a)
 #include "loop/Kit.hpp"  // bibliotheksKlaenge
-#include "loop/Pegel.hpp"  // Match level (27f)
+#include "loop/Level.hpp"  // Match level (27f)
 #include "UI/widgets/Bedienhilfe.hpp"  // fuehreDialogAus: die Rueckfrage in Tests abfragbar
-#include "loop/SampleFrage.hpp"
-#include "loop/SaitenBild.hpp"
-#include "loop/SaitenZeile.hpp"
-#include "loop/StrumZeile.hpp"
-#include "loop/SignalWeg.hpp"
-#include "loop/Tonspeicher.hpp"  // instrumentAbdruck: misst die Messung noch das Instrument (CR1 a)?
+#include "loop/SamplePrompt.hpp"
+#include "loop/StringImage.hpp"
+#include "loop/StringRow.hpp"
+#include "loop/StrumRow.hpp"
+#include "loop/SignalPath.hpp"
+#include "loop/ToneCache.hpp"  // instrumentAbdruck: misst die Messung noch das Instrument (CR1 a)?
 
 #include <QAction>
 #include <QButtonGroup>

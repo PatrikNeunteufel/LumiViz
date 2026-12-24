@@ -26,9 +26,9 @@
 
 #include <doctest.h>
 
-#include "loop/Boden.hpp"
-#include "loop/Koerper.hpp"
-#include "loop/KoerperBauplan.hpp"
+#include "loop/Soundboard.hpp"
+#include "loop/Body.hpp"
+#include "loop/BodyBuildPlan.hpp"
 
 #include <QDir>
 #include <QFile>

@@ -18,8 +18,8 @@
 
 #include "loop/Instrument.hpp"
 #include "loop/InstrumentCreator.hpp"
-#include "loop/Saiten.hpp"
-#include "loop/SaitenZeile.hpp"
+#include "loop/StringSets.hpp"
+#include "loop/StringRow.hpp"
 
 #include <QApplication>
 #include <QComboBox>

@@ -5,23 +5,23 @@
 
 #include "loop/Instrument.hpp"
 
-#include "loop/Einmal.hpp"
+#include "loop/Once.hpp"
 
-#include "loop/Boden.hpp"      // der Resonanzboden im Klang (Stufe 31c-7)
-#include "loop/KernDatei.hpp"  // coreParams einer Kern-Schicht (Stufe 34d)
+#include "loop/Soundboard.hpp"      // der Resonanzboden im Klang (Stufe 31c-7)
+#include "loop/CoreFile.hpp"  // coreParams einer Kern-Schicht (Stufe 34d)
 
 #include "InstrumentModels/Cores.hpp"  // die eingebauten Kerne (BK1 a)
 
 #include "InstrumentCore/Checksum.hpp"  // der Abdruck der Werte eines Kerns (tonkernFuer)
 #include "InstrumentCore/Resampler.hpp"    // die feste Rate eines Kerns (RU1 a)
 #include "loop/Kit.hpp"
-#include "loop/Geraeusche.hpp"
-#include "loop/Mitschwingen.hpp"  // die Kraft fuer das Mitschwingen (31e-2)
-#include "loop/Saitenplan.hpp"  // kAbdaempfenMs (Stufe 23b)
-#include "loop/StegTon.hpp"     // der Koerper am Steg (Stufe 34k-7e)
+#include "loop/Noises.hpp"
+#include "loop/SympatheticResonance.hpp"  // die Kraft fuer das Mitschwingen (31e-2)
+#include "loop/StringPlan.hpp"  // kAbdaempfenMs (Stufe 23b)
+#include "loop/BridgeTone.hpp"     // der Koerper am Steg (Stufe 34k-7e)
 #include "loop/Sample.hpp"
-#include "loop/Stueckweise.hpp"  // die Expression im Ton (Stufe 28c-2b)
-#include "loop/Tonstand.hpp"     // LS1 a: Abbruch mitten im Ton
+#include "loop/Piecewise.hpp"  // die Expression im Ton (Stufe 28c-2b)
+#include "loop/ToneState.hpp"     // LS1 a: Abbruch mitten im Ton
 #include "shape/Contour.hpp"   // die Farbe einer Shape-Schicht (Stufe 20d)
 #include "shape/ToneShape.hpp"  // die Schwingung Form (Stufe 19c)
 

@@ -26,9 +26,9 @@
 #include <doctest.h>
 
 #include "loop/Loop.hpp"
-#include "loop/Pedalplan.hpp"
-#include "loop/Rechenkern.hpp"
-#include "loop/Zeitspur.hpp"
+#include "loop/PedalPlan.hpp"
+#include "loop/ComputeCore.hpp"
+#include "loop/TimeLane.hpp"
 
 #include <QJsonArray>
 #include <QJsonObject>

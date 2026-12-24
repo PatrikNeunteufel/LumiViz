@@ -14,7 +14,7 @@
 
 #include <doctest.h>
 
-#include "loop/Aufnahme.hpp"
+#include "loop/Recording.hpp"
 #include "loop/Instrument.hpp"
 #include "shape/Contour.hpp"
 #include "shape/ToneShape.hpp"

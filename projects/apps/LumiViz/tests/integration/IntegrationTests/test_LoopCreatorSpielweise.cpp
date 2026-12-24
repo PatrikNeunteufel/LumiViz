@@ -18,7 +18,7 @@
 
 #include "loop/Instrument.hpp"
 #include "loop/InstrumentCreator.hpp"
-#include "loop/StrumZeile.hpp"
+#include "loop/StrumRow.hpp"
 
 #include <QApplication>
 #include <QCheckBox>

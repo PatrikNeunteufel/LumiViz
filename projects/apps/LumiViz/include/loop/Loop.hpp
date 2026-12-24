@@ -20,11 +20,11 @@
  */
 #pragma once
 
-#include "loop/Bausteine.hpp"
-#include "loop/Auskunft.hpp"  // InstrumentVon (HT5 a); bringt Saiten.hpp mit
+#include "loop/EffectBlocks.hpp"
+#include "loop/Info.hpp"  // InstrumentVon (HT5 a); bringt Saiten.hpp mit
 #include "loop/Tempo.hpp"
-#include "loop/WaveMuster.hpp"
-#include "loop/Zeitspur.hpp"
+#include "loop/WavePattern.hpp"
+#include "loop/TimeLane.hpp"
 
 #include <QJsonObject>
 #include <QString>

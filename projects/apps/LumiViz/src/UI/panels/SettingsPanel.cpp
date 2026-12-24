@@ -19,7 +19,7 @@
 #include "core/Bundled.hpp"
 #include "core/SearchFolders.hpp"
 #include "loop/Sample.hpp"  // „Chosen Sample Files": kopieren oder am Ort lassen (S115)
-#include "loop/Tonspeicher.hpp"  // „Loop Sound Memory": Grenze, Stand, Clear (29f)
+#include "loop/ToneCache.hpp"  // „Loop Sound Memory": Grenze, Stand, Clear (29f)
 #include "loop/Freeze.hpp"      // „Frozen Clips": Grenze, Stand, Clear frozen clips (30e)
 #include "UI/widgets/Bedienhilfe.hpp"  // die Rueckfrage von Clear frozen clips: in Tests abfragbar
 #include "services/ServiceContainer.hpp"

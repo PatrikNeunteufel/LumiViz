@@ -65,12 +65,12 @@
 #include "InstrumentModels/pluck/Loop.hpp"
 #include "InstrumentModels/pluck/RoundTripTable.hpp"
 #include "InstrumentModels/pluck/PluckCore.hpp"
-#include "loop/Boden.hpp"
+#include "loop/Soundboard.hpp"
 #include "loop/Instrument.hpp"
-#include "loop/KernDatei.hpp"
-#include "loop/Koerper.hpp"
-#include "loop/StegTon.hpp"
-#include "loop/Tonspeicher.hpp"
+#include "loop/CoreFile.hpp"
+#include "loop/Body.hpp"
+#include "loop/BridgeTone.hpp"
+#include "loop/ToneCache.hpp"
 #include "ZupfInstrument.hpp"  // seit 34k-8e: Tafel, Spiel und Instrument der Vorlagen, geteilt mit test_LoopZupfKern
 
 #include <QFile>

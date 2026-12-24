@@ -24,8 +24,8 @@
 #include "UI/widgets/Bedienhilfe.hpp"
 #include "loop/InstrumentEditor.hpp"
 #include "loop/Loop.hpp"
-#include "loop/Stimmen.hpp"
-#include "loop/StimmenZeile.hpp"
+#include "loop/Voices.hpp"
+#include "loop/VoiceRow.hpp"
 
 #include <QAction>
 #include <QApplication>

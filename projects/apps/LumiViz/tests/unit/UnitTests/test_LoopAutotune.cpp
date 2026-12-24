@@ -23,12 +23,12 @@
 #include <doctest.h>
 
 #include "loop/Autotune.hpp"
-#include "loop/Bearbeiten.hpp"  // musterIn
+#include "loop/Editing.hpp"  // musterIn
 #include "loop/Loop.hpp"
 #include "loop/PYin.hpp"
-#include "loop/Tonauftrag.hpp"
-#include "loop/Tonspeicher.hpp"
-#include "loop/WaveKlang.hpp"
+#include "loop/ToneJob.hpp"
+#include "loop/ToneCache.hpp"
+#include "loop/WaveSound.hpp"
 #include "TonhoehenOrdner.hpp"
 
 #include <QDir>

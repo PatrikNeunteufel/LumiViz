@@ -21,10 +21,10 @@
 
 #include <doctest.h>
 
-#include "loop/Aufnahme.hpp"  // schreibeWav
+#include "loop/Recording.hpp"  // schreibeWav
 #include "loop/Instrument.hpp"
 #include "loop/Loop.hpp"
-#include "loop/Saiten.hpp"
+#include "loop/StringSets.hpp"
 #include "loop/Sample.hpp"  // merkeSampleDaten
 
 #include "LoopOhneEngine.hpp"  // repoWurzel

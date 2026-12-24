@@ -21,7 +21,7 @@
 #include <doctest.h>
 
 #include "loop/Loop.hpp"
-#include "loop/Rechenkern.hpp"
+#include "loop/ComputeCore.hpp"
 
 #include <QDir>
 #include <QFile>

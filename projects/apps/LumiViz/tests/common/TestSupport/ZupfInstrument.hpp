@@ -21,7 +21,7 @@
 #include "InstrumentModels/pluck/RoundTripTable.hpp"
 #include "InstrumentModels/pluck/PluckCore.hpp"
 #include "loop/Instrument.hpp"
-#include "loop/KernDatei.hpp"
+#include "loop/CoreFile.hpp"
 
 #include <QFile>
 #include <QJsonDocument>

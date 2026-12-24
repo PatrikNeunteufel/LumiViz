@@ -30,13 +30,13 @@
 #include "InstrumentCore/Checksum.hpp"
 #include "InstrumentModels/Cores.hpp"
 #include "InstrumentModels/tonebar/ToneBarCore.hpp"
-#include "loop/Aufnahme.hpp"
+#include "loop/Recording.hpp"
 #include "loop/Instrument.hpp"
 #include "loop/Loop.hpp"
 #include "HoerlisteAblage.hpp"
 #include "HoerlistePegel.hpp"
 #include "VorlageOhneDatei.hpp"
-#include "loop/Tastatur.hpp"
+#include "loop/Keyboard.hpp"
 
 #include <QDir>
 #include <QFile>

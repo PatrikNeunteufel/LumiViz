@@ -36,15 +36,15 @@
 #include <doctest.h>
 
 #include "InstrumentBody/Response.hpp"
-#include "loop/Boden.hpp"
+#include "loop/Soundboard.hpp"
 #include "InstrumentModels/hammer/HammerTone.hpp"
 #include "InstrumentModels/hammer/BackReaction.hpp"
 #include "loop/Instrument.hpp"
-#include "loop/Aufnahme.hpp"  // schreibeWav
+#include "loop/Recording.hpp"  // schreibeWav
 #include "loop/Kit.hpp"
-#include "loop/Koerper.hpp"
+#include "loop/Body.hpp"
 #include "loop/Loop.hpp"
-#include "loop/Tonspeicher.hpp"
+#include "loop/ToneCache.hpp"
 #include "FluegelSchicht.hpp"
 #include "PappTon.hpp"
 

@@ -27,12 +27,12 @@
 
 #include <doctest.h>
 
-#include "loop/Bearbeiten.hpp"
+#include "loop/Editing.hpp"
 #include "loop/Instrument.hpp"
 #include "loop/Loop.hpp"
-#include "loop/Pedalplan.hpp"
-#include "loop/Rechenkern.hpp"
-#include "loop/Saitenplan.hpp"
+#include "loop/PedalPlan.hpp"
+#include "loop/ComputeCore.hpp"
+#include "loop/StringPlan.hpp"
 
 #include "FluegelSchicht.hpp"
 

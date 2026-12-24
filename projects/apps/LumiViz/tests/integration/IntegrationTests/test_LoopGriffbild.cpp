@@ -17,8 +17,8 @@
 
 #include <doctest.h>
 
-#include "loop/Akkord.hpp"
-#include "loop/GriffbildBild.hpp"
+#include "loop/Chord.hpp"
+#include "loop/ChordDiagramImage.hpp"
 
 #include "LoopOhneEngine.hpp"  // repoWurzel
 

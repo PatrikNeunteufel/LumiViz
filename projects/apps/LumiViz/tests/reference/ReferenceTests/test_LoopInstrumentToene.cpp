@@ -17,13 +17,13 @@
 #include "InstrumentModels/tonebar/ToneBarCore.hpp"
 #include "LoopOhneEngine.hpp"
 #include "PappTon.hpp"
-#include "loop/Bearbeiten.hpp"
-#include "loop/Boden.hpp"
+#include "loop/Editing.hpp"
+#include "loop/Soundboard.hpp"
 #include "loop/Instrument.hpp"
 #include "loop/Kit.hpp"
-#include "loop/Klangerzeuger.hpp"
+#include "loop/SoundGenerator.hpp"
 #include "loop/Loop.hpp"
-#include "loop/Rechenkern.hpp"
+#include "loop/ComputeCore.hpp"
 
 #include <QCoreApplication>
 #include <QDir>

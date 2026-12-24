@@ -15,7 +15,7 @@
 
 #include <doctest.h>
 
-#include "loop/MidiDatei.hpp"
+#include "loop/MidiFile.hpp"
 
 #include <cstdlib>
 #include <filesystem>

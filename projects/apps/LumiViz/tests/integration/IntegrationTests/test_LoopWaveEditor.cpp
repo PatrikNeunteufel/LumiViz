@@ -20,7 +20,7 @@
 #include <doctest.h>
 
 #include "loop/Loop.hpp"
-#include "loop/RasterZeile.hpp"
+#include "loop/GridRow.hpp"
 #include "loop/Sample.hpp"
 #include "loop/WaveEditor.hpp"
 #include "TonhoehenOrdner.hpp"

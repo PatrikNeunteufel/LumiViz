@@ -19,13 +19,13 @@
  */
 #pragma once
 
-#include "loop/Bausteine.hpp"
-#include "loop/Rechenkern.hpp"
-#include "loop/Tastatur.hpp"
+#include "loop/EffectBlocks.hpp"
+#include "loop/ComputeCore.hpp"
+#include "loop/Keyboard.hpp"
 
 #include "InstrumentCore/HandPath.hpp"  // die Grenzen der Slide time (ZG3 b: der Weg der Hand liegt im Core)
 #include "InstrumentCore/ToneCore.hpp"  // Kern-Schicht (34d): Werte, Tonkern
-#include "loop/Auskunft.hpp"  // InstrumentVon (HT5 a); bringt Saiten.hpp mit
+#include "loop/Info.hpp"  // InstrumentVon (HT5 a); bringt Saiten.hpp mit
 
 #include <QColor>
 #include <QJsonObject>

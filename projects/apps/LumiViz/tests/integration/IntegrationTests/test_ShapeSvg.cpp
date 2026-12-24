@@ -12,7 +12,7 @@
 
 #include <doctest.h>
 
-#include "loop/FormFenster.hpp"
+#include "loop/ShapeWindow.hpp"
 #include "shape/Contour.hpp"
 #include "shape/SvgContours.hpp"
 

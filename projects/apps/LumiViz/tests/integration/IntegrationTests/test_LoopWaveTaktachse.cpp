@@ -18,11 +18,11 @@
 #include <doctest.h>
 
 #include "PappTon.hpp"
-#include "loop/Bearbeiten.hpp"
+#include "loop/Editing.hpp"
 #include "loop/Loop.hpp"
 #include "loop/LoopPanel.hpp"
 #include "loop/Sample.hpp"
-#include "loop/Taktachse.hpp"
+#include "loop/BarRuler.hpp"
 #include "loop/WaveEditor.hpp"
 #include "TonhoehenOrdner.hpp"
 #include "package/Import.hpp"

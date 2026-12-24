@@ -8,7 +8,7 @@
 #include "audio/IAudioEngine.hpp"
 #include "composer/Bearbeiten.hpp"
 #include "composer/Sitzung.hpp"
-#include "loop/Klangerzeuger.hpp"
+#include "loop/SoundGenerator.hpp"
 
 #include <QComboBox>
 #include <QDoubleSpinBox>

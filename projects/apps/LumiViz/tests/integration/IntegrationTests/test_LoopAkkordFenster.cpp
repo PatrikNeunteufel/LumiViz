@@ -19,12 +19,12 @@
 
 #include <doctest.h>
 
-#include "loop/AkkordFenster.hpp"
-#include "loop/GriffbildBild.hpp"
+#include "loop/ChordWindow.hpp"
+#include "loop/ChordDiagramImage.hpp"
 #include "loop/Instrument.hpp"
 #include "loop/InstrumentEditor.hpp"
 #include "loop/Loop.hpp"
-#include "loop/Pegel.hpp"
+#include "loop/Level.hpp"
 
 #include <QApplication>
 #include <QCoreApplication>

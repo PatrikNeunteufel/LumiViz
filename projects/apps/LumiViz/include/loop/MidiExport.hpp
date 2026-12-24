@@ -25,7 +25,7 @@
 #pragma once
 
 #include "loop/Loop.hpp"
-#include "loop/MidiDatei.hpp"
+#include "loop/MidiFile.hpp"
 
 #include <QString>
 #include <QStringList>

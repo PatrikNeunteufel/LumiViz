@@ -21,9 +21,9 @@
 
 #include "UI/widgets/Bedienhilfe.hpp"
 #include "loop/Loop.hpp"
-#include "loop/Taktachse.hpp"
+#include "loop/BarRuler.hpp"
 #include "loop/Tempo.hpp"
-#include "loop/TempoZeile.hpp"
+#include "loop/TempoRow.hpp"
 
 #include <QAction>
 #include <QApplication>

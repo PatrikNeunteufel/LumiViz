@@ -16,7 +16,7 @@ dbg(${DBG_OFTEN}
 set(_lumiviz_src "${CMAKE_SOURCE_DIR}/projects/apps/LumiViz/src")
 set(_local_sources
     "${CMAKE_CURRENT_LIST_DIR}/main.cpp"
-    "${_lumiviz_src}/loop/KernDatei.cpp"
+    "${_lumiviz_src}/loop/CoreFile.cpp"
 )
 set(_local_headers
 )

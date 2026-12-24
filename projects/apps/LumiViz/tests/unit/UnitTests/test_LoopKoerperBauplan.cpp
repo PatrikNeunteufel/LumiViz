@@ -37,7 +37,7 @@
 
 #include "InstrumentBody/BuildPlan.hpp"
 #include "InstrumentBody/Plate.hpp"
-#include "loop/KoerperBauplan.hpp"
+#include "loop/BodyBuildPlan.hpp"
 
 #include <QFileInfo>
 #include <QJsonArray>

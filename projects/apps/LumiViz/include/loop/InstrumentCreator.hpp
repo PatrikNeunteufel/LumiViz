@@ -52,7 +52,7 @@
  */
 #pragma once
 
-#include "loop/Grundton.hpp"
+#include "loop/Fundamental.hpp"
 #include "loop/Instrument.hpp"
 #include "loop/Loop.hpp"  // Muster: was die Tasten spielen (Stufe 24d)
 #include "loop/Sample.hpp"

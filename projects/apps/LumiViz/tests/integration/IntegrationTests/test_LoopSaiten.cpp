@@ -21,10 +21,10 @@
 
 #include "loop/Instrument.hpp"
 #include "loop/Loop.hpp"
-#include "loop/Pedalplan.hpp"  // stufeDerNote (TE1 a)
-#include "loop/Rechenkern.hpp"
-#include "loop/Saiten.hpp"
-#include "loop/Saitenplan.hpp"
+#include "loop/PedalPlan.hpp"  // stufeDerNote (TE1 a)
+#include "loop/ComputeCore.hpp"
+#include "loop/StringSets.hpp"
+#include "loop/StringPlan.hpp"
 
 #include "LoopOhneEngine.hpp"  // repoWurzel, mitgelieferteLoops
 

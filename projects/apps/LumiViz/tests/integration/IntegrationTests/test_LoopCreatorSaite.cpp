@@ -19,8 +19,8 @@
 
 #include "loop/Instrument.hpp"
 #include "loop/InstrumentCreator.hpp"
-#include "loop/SaitenBild.hpp"
-#include "loop/SignalWeg.hpp"
+#include "loop/StringImage.hpp"
+#include "loop/SignalPath.hpp"
 
 #include <QApplication>
 #include <QComboBox>

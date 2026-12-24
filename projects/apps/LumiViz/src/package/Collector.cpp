@@ -4,7 +4,7 @@
  */
 #include "package/Collector.hpp"
 
-#include "loop/Akkord.hpp"
+#include "loop/Chord.hpp"
 #include "loop/DrumKit.hpp"
 #include "loop/Instrument.hpp"
 #include "loop/Kit.hpp"

@@ -18,9 +18,9 @@
 #include <doctest.h>
 
 #include "UI/widgets/Bedienhilfe.hpp"
-#include "loop/AkkordDialog.hpp"
-#include "loop/AkkordFenster.hpp"
-#include "loop/GriffbildBild.hpp"
+#include "loop/ChordDialog.hpp"
+#include "loop/ChordWindow.hpp"
+#include "loop/ChordDiagramImage.hpp"
 #include "loop/Instrument.hpp"
 #include "loop/InstrumentEditor.hpp"
 

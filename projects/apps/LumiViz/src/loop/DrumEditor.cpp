@@ -5,20 +5,20 @@
 
 #include "loop/DrumEditor.hpp"
 
-#include "loop/AufnahmeFenster.hpp"
-#include "loop/Bearbeiten.hpp"
+#include "loop/RecordingWindow.hpp"
+#include "loop/Editing.hpp"
 #include "loop/DrumKit.hpp"
 #include "loop/Instrument.hpp"
 #include "loop/InstrumentCreator.hpp"
 #include "loop/InstrumentEditor.hpp"
 #include "loop/InstrumentPalette.hpp"
-#include "loop/KitFenster.hpp"
-#include "loop/KlangAuswahl.hpp"
+#include "loop/KitWindow.hpp"
+#include "loop/SoundSelection.hpp"
 #include "loop/Kit.hpp"  // bibliotheksKlaenge
-#include "loop/RasterZeile.hpp"
+#include "loop/GridRow.hpp"
 #include "loop/Sample.hpp"
-#include "loop/SampleFrage.hpp"
-#include "loop/SignalWeg.hpp"  // abweichFarbe: die Hinweisfarbe
+#include "loop/SamplePrompt.hpp"
+#include "loop/SignalPath.hpp"  // abweichFarbe: die Hinweisfarbe
 #include "UI/widgets/Achse.hpp"  // Zoom wie die Zeitachse (E-Z1 a)
 #include "UI/widgets/Bedienhilfe.hpp"  // zeigeMenue, frageText: in Tests abfragbar
 #include "UI/widgets/PresetTypeIcons.hpp"  // dateiArtIcon

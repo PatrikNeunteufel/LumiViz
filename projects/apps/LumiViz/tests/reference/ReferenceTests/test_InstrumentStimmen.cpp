@@ -25,7 +25,7 @@
 #include "InstrumentMeasure/Tuning.hpp"
 #include "InstrumentModels/Cores.hpp"
 #include "loop/Instrument.hpp"
-#include "loop/KernDatei.hpp"
+#include "loop/CoreFile.hpp"
 
 #include <QDir>
 #include <QFile>

@@ -26,9 +26,9 @@
 #include "LoopOhneEngine.hpp"
 #include "loop/Instrument.hpp"
 #include "loop/Loop.hpp"
-#include "loop/Rechenkern.hpp"
-#include "loop/Spielweise.hpp"
-#include "loop/Zeitspur.hpp"
+#include "loop/ComputeCore.hpp"
+#include "loop/Articulation.hpp"
+#include "loop/TimeLane.hpp"
 
 #include <QFile>
 #include <QFileInfo>

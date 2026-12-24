@@ -29,7 +29,7 @@
 #include "TestPfade.hpp"
 #include "InstrumentBody/Mesh.hpp"
 #include "InstrumentBody/Conversions.hpp"
-#include "loop/KoerperBauplan.hpp"
+#include "loop/BodyBuildPlan.hpp"
 
 #include <QDir>
 #include <QFile>

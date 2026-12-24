@@ -31,10 +31,10 @@
 #include "UI/StartDatei.hpp"                            // `LumiViz.exe <datei>` (S101)
 #include "UI/StartPreset.hpp"                           // laufendes Preset ueber den Neustart (S93)
 #include "composer/AppAnbindung.hpp"                    // Composer-Naht N8
-#include "loop/Offen.hpp"                               // Loop: Rueckfrage vor dem Beenden
-#include "loop/SichttestAktionen.hpp"                   // Loop: Aktionen der Sichttest-Steuerung
-#include "loop/Spieler.hpp"                             // Loop: Ton fuer die Visuals
-#include "loop/Tonspeicher.hpp"                         // Loop: Grenze aus den Settings (29f)
+#include "loop/OpenLoops.hpp"                               // Loop: Rueckfrage vor dem Beenden
+#include "loop/SichttestActions.hpp"                   // Loop: Aktionen der Sichttest-Steuerung
+#include "loop/LoopPlayer.hpp"                             // Loop: Ton fuer die Visuals
+#include "loop/ToneCache.hpp"                         // Loop: Grenze aus den Settings (29f)
 #include "composer/SichttestAktionen.hpp"               // Composer-Naht N21
 #include "sichttest/Connection.hpp"                      // Composer-Naht N20
 #include "sichttest/AppActions.hpp"                    // Composer-Naht N20

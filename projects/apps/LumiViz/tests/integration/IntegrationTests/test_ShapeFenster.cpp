@@ -15,7 +15,7 @@
 #include <doctest.h>
 
 #include "PappAufnahme.hpp"
-#include "loop/FormFenster.hpp"
+#include "loop/ShapeWindow.hpp"
 #include "loop/Instrument.hpp"
 #include "loop/InstrumentCreator.hpp"
 #include "shape/Contour.hpp"

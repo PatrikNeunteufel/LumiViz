@@ -13,13 +13,13 @@
 
 #include <doctest.h>
 
-#include "loop/Geraeusche.hpp"
+#include "loop/Noises.hpp"
 #include "loop/Instrument.hpp"
 #include "loop/InstrumentCreator.hpp"
 #include "loop/Kit.hpp"
 #include "loop/Loop.hpp"
-#include "loop/Rechenkern.hpp"
-#include "loop/Wellenform.hpp"
+#include "loop/ComputeCore.hpp"
+#include "loop/Waveform.hpp"
 
 #include "LoopOhneEngine.hpp"
 

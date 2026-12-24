@@ -10,7 +10,7 @@
 #include "composer/Mute.hpp"
 #include "composer/MuteKnopf.hpp"
 #include "composer/Sitzung.hpp"
-#include "loop/ComposerAbfragen.hpp"
+#include "loop/ComposerQueries.hpp"
 
 #include "UI/PresetSpeichern.hpp"
 #include "composer/ComposerPanel.hpp"

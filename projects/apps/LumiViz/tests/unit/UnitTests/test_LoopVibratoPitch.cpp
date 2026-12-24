@@ -28,8 +28,8 @@
 
 #include "loop/Instrument.hpp"
 #include "loop/Loop.hpp"
-#include "loop/Pedalplan.hpp"
-#include "loop/Rechenkern.hpp"
+#include "loop/PedalPlan.hpp"
+#include "loop/ComputeCore.hpp"
 
 #include <QJsonArray>
 #include <QJsonObject>

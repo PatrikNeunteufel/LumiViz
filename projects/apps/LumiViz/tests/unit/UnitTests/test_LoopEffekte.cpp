@@ -17,9 +17,9 @@
 
 #include <doctest.h>
 
-#include "loop/Effekte.hpp"
-#include "loop/Klangerzeuger.hpp"
-#include "loop/Rechenkern.hpp"
+#include "loop/Effects.hpp"
+#include "loop/SoundGenerator.hpp"
+#include "loop/ComputeCore.hpp"
 
 #include <QByteArray>
 #include <QString>

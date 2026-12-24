@@ -25,11 +25,11 @@
 
 #include "LoopOhneEngine.hpp"
 #include "loop/Instrument.hpp"
-#include "loop/Klangerzeuger.hpp"
+#include "loop/SoundGenerator.hpp"
 #include "loop/Loop.hpp"
-#include "loop/Saitenplan.hpp"
-#include "loop/Spielweise.hpp"
-#include "loop/Wellenform.hpp"
+#include "loop/StringPlan.hpp"
+#include "loop/Articulation.hpp"
+#include "loop/Waveform.hpp"
 
 #include <QCoreApplication>
 #include <QElapsedTimer>

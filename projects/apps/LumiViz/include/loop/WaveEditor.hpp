@@ -25,10 +25,10 @@
  */
 #pragma once
 
-#include "loop/Bearbeiten.hpp"  // ClipOrt
+#include "loop/Editing.hpp"  // ClipOrt
 #include "loop/Loop.hpp"
 #include "loop/PYin.hpp"        // Tonhoehenverlauf
-#include "loop/Tonauftrag.hpp"  // Dekodierer
+#include "loop/ToneJob.hpp"  // Dekodierer
 
 #include <QPointer>
 #include <QRectF>

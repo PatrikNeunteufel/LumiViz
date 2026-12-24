@@ -11,7 +11,7 @@
 #include "loop/DrumKit.hpp"
 #include "loop/Instrument.hpp"
 #include "loop/InstrumentPalette.hpp"  // KitFenster haelt sie in einem QPointer
-#include "loop/KitFenster.hpp"
+#include "loop/KitWindow.hpp"
 #include "loop/LoopPanel.hpp"
 #include "services/EventBus.hpp"
 #include "services/IEventBus.hpp"

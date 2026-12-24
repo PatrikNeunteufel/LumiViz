@@ -19,15 +19,15 @@
 
 #include <doctest.h>
 
-#include "loop/Akkord.hpp"  // 26h: die Beispiele mit Griffbildern und Voicings
-#include "loop/Auswahl.hpp"
-#include "loop/Bearbeiten.hpp"
+#include "loop/Chord.hpp"  // 26h: die Beispiele mit Griffbildern und Voicings
+#include "loop/Selection.hpp"
+#include "loop/Editing.hpp"
 #include "loop/Instrument.hpp"
 #include "loop/InstrumentEditor.hpp"
 #include "loop/Loop.hpp"
-#include "loop/Rechenkern.hpp"
-#include "loop/Saitenplan.hpp"
-#include "loop/Spielweise.hpp"
+#include "loop/ComputeCore.hpp"
+#include "loop/StringPlan.hpp"
+#include "loop/Articulation.hpp"
 
 #include "LoopOhneEngine.hpp"  // repoWurzel
 

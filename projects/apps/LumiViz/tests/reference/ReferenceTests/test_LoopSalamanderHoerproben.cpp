@@ -56,8 +56,8 @@
 #include "HoerlistePegel.hpp"
 #include "LoopOhneEngine.hpp"
 #include "loop/Loop.hpp"
-#include "loop/Rechenkern.hpp"
-#include "loop/Tonspeicher.hpp"
+#include "loop/ComputeCore.hpp"
+#include "loop/ToneCache.hpp"
 
 #include <QDir>
 #include <QFile>

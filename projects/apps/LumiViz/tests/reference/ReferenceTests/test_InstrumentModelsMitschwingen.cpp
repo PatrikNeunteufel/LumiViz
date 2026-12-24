@@ -27,8 +27,8 @@
 #include "InstrumentCore/Resampler.hpp"
 #include "InstrumentModels/hammer/HammerCore.hpp"
 #include "InstrumentModels/hammer/SympatheticResonance.hpp"
-#include "loop/Boden.hpp"
-#include "loop/Mitschwingen.hpp"
+#include "loop/Soundboard.hpp"
+#include "loop/SympatheticResonance.hpp"
 
 #include <algorithm>
 #include <chrono>

@@ -18,8 +18,8 @@
 #include "loop/Instrument.hpp"
 #include "loop/InstrumentPalette.hpp"
 #include "loop/Loop.hpp"
-#include "loop/Rechenkern.hpp"
-#include "loop/Tastatur.hpp"
+#include "loop/ComputeCore.hpp"
+#include "loop/Keyboard.hpp"
 
 #include <QApplication>
 #include <QCoreApplication>

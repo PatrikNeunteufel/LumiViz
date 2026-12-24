@@ -22,8 +22,8 @@
 #include "UI/widgets/Bedienhilfe.hpp"
 #include "loop/Instrument.hpp"
 #include "loop/InstrumentCreator.hpp"
-#include "loop/KernAnsicht.hpp"
-#include "loop/KernKurvenEditor.hpp"
+#include "loop/CoreView.hpp"
+#include "loop/CoreCurveEditor.hpp"
 
 #include <QAction>
 #include <QApplication>

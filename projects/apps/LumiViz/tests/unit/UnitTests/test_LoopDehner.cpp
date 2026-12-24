@@ -30,7 +30,7 @@
 #include <doctest.h>
 
 #include "TestPfade.hpp"
-#include "loop/Dehner.hpp"
+#include "loop/TimeStretcher.hpp"
 #include "loop/PYin.hpp"
 
 #include <QDir>

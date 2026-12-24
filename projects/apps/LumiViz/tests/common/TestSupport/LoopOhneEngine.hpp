@@ -15,14 +15,14 @@
 
 #pragma once
 
-#include "loop/Geraeusche.hpp"
+#include "loop/Noises.hpp"
 #include "loop/Instrument.hpp"
 #include "loop/Loop.hpp"
-#include "loop/Mitschwingen.hpp"  // die Fenster des Mitschwingens (31e-2)
-#include "loop/Rechenkern.hpp"
+#include "loop/SympatheticResonance.hpp"  // die Fenster des Mitschwingens (31e-2)
+#include "loop/ComputeCore.hpp"
 #include "loop/Sample.hpp"
-#include "loop/Tonauftrag.hpp"  // rechenThreads (S259, GS19 a)
-#include "loop/Tonspeicher.hpp"  // instrumentAbdruck (31e-2)
+#include "loop/ToneJob.hpp"  // rechenThreads (S259, GS19 a)
+#include "loop/ToneCache.hpp"  // instrumentAbdruck (31e-2)
 
 #include <QDir>
 #include <QDirIterator>

@@ -35,7 +35,7 @@
 #include "InstrumentModels/Cores.hpp"
 #include "InstrumentModels/pluck/Pedals.hpp"
 #include "InstrumentModels/pluck/PluckCore.hpp"
-#include "loop/KernDatei.hpp"
+#include "loop/CoreFile.hpp"
 
 #include <QFile>
 #include <QJsonDocument>

@@ -12,10 +12,10 @@
 #include "loop/DrumEditor.hpp"
 #include "loop/InstrumentEditor.hpp"
 #include "loop/InstrumentPalette.hpp"  // der Editor haelt sie in einem QPointer
-#include "loop/KitFenster.hpp"
+#include "loop/KitWindow.hpp"
 #include "loop/Loop.hpp"
 #include "loop/LoopPanel.hpp"
-#include "loop/Taktachse.hpp"
+#include "loop/BarRuler.hpp"
 #include "services/EventBus.hpp"
 #include "services/IEventBus.hpp"
 #include "services/ServiceContainer.hpp"

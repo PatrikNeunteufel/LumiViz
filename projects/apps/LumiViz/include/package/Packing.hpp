@@ -21,9 +21,9 @@
  */
 #pragma once
 
-#include "loop/Bearbeiten.hpp"
+#include "loop/Editing.hpp"
 #include "loop/Loop.hpp"
-#include "loop/Auskunft.hpp"  // InstrumentLookup (HT5 a); brings in StringSets.hpp
+#include "loop/Info.hpp"  // InstrumentLookup (HT5 a); brings in StringSets.hpp
 #include "package/Collector.hpp"
 
 #include <QByteArray>

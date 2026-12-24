@@ -6,7 +6,7 @@
 #include "package/Import.hpp"
 
 #include "core/ZipArchive.hpp"
-#include "loop/Akkord.hpp"
+#include "loop/Chord.hpp"
 #include "loop/DrumKit.hpp"
 #include "loop/Freeze.hpp"
 #include "loop/Instrument.hpp"

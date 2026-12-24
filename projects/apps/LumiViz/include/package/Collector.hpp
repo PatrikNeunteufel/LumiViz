@@ -19,7 +19,7 @@
  */
 #pragma once
 
-#include "loop/Austausch.hpp"
+#include "loop/Exchange.hpp"
 
 #include <QString>
 #include <QStringList>

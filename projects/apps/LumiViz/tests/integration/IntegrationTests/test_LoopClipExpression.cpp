@@ -27,10 +27,10 @@
 
 #include <doctest.h>
 
-#include "loop/ClipKurve.hpp"
+#include "loop/ClipCurve.hpp"
 #include "loop/Loop.hpp"
 #include "loop/LoopPanel.hpp"
-#include "loop/Taktachse.hpp"
+#include "loop/BarRuler.hpp"
 #include "UI/widgets/Bedienhilfe.hpp"
 #include "services/CommandBus.hpp"
 #include "services/ICommandBus.hpp"

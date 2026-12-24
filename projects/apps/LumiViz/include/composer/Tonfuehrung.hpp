@@ -43,7 +43,7 @@
 #include "audio/AudioEvents.hpp"
 #include "audio/IAudioEngine.hpp"
 #include "composer/Komposition.hpp"
-#include "loop/Tonauftrag.hpp"
+#include "loop/ToneJob.hpp"
 
 #include <QString>
 

@@ -25,13 +25,13 @@
 #include "audio/WavFile.hpp"
 #include "composer/ComposerPanel.hpp"
 #include "composer/Komposition.hpp"
-#include "loop/ExportAuftrag.hpp"
-#include "loop/ExportFenster.hpp"
+#include "loop/ExportJob.hpp"
+#include "loop/ExportWindow.hpp"
 #include "loop/Instrument.hpp"
 #include "loop/LoopPanel.hpp"
-#include "loop/Taktachse.hpp"
-#include "loop/Tonspeicher.hpp"
-#include "loop/Wellenform.hpp"
+#include "loop/BarRuler.hpp"
+#include "loop/ToneCache.hpp"
+#include "loop/Waveform.hpp"
 #include "services/ServiceContainer.hpp"
 
 #include <QAction>

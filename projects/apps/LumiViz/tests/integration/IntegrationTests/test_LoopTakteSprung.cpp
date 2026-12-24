@@ -10,14 +10,14 @@
 
 #include <doctest.h>
 
-#include "loop/Auswahl.hpp"
-#include "loop/Bearbeiten.hpp"
+#include "loop/Selection.hpp"
+#include "loop/Editing.hpp"
 #include "loop/DrumEditor.hpp"
 #include "loop/InstrumentEditor.hpp"
 #include "loop/Loop.hpp"
 #include "loop/LoopPanel.hpp"
-#include "loop/Spieler.hpp"
-#include "loop/Taktachse.hpp"
+#include "loop/LoopPlayer.hpp"
+#include "loop/BarRuler.hpp"
 #include "services/CommandBus.hpp"
 #include "services/ICommandBus.hpp"
 #include "services/ServiceContainer.hpp"

@@ -4,7 +4,7 @@
  */
 #include "loop/MidiLoop.hpp"
 
-#include "loop/Austausch.hpp"  // setzeEin
+#include "loop/Exchange.hpp"  // setzeEin
 #include "loop/DrumKit.hpp"
 #include "loop/Instrument.hpp"  // hatUnaCorda (ME4 a)
 

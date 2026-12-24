@@ -33,13 +33,13 @@
 #include "Suchkurven.hpp"
 
 #include "audio/WavFile.hpp"
-#include "loop/Boden.hpp"
+#include "loop/Soundboard.hpp"
 #include "InstrumentCore/Fft.hpp"
 #include "FluegelSchicht.hpp"
 #include "InstrumentModels/hammer/HammerTone.hpp"
 #include "loop/Instrument.hpp"
 #include "loop/Loop.hpp"
-#include "loop/Tonspeicher.hpp"
+#include "loop/ToneCache.hpp"
 
 #include <QString>
 #include <QtGlobal>

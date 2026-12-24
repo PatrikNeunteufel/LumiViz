@@ -21,7 +21,7 @@
 #include "UI/widgets/Farbreihen.hpp"
 #include "composer/AppAnbindung.hpp"
 #include "composer/Komposition.hpp"
-#include "loop/ComposerAbfragen.hpp"
+#include "loop/ComposerQueries.hpp"
 
 #include <QDirIterator>
 #include <QFile>

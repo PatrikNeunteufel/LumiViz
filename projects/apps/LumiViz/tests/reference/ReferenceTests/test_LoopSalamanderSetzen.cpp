@@ -43,7 +43,7 @@
 
 #include "FluegelSchicht.hpp"
 #include "loop/Instrument.hpp"
-#include "loop/Tonspeicher.hpp"
+#include "loop/ToneCache.hpp"
 
 #include <QString>
 #include <QtGlobal>

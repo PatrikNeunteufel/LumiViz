@@ -20,10 +20,10 @@
 
 #include <doctest.h>
 
-#include "loop/Bearbeiten.hpp"  // musterIn
+#include "loop/Editing.hpp"  // musterIn
 #include "loop/Loop.hpp"
 #include "loop/PYin.hpp"
-#include "loop/WaveKlang.hpp"
+#include "loop/WaveSound.hpp"
 
 #include <algorithm>
 #include <cmath>

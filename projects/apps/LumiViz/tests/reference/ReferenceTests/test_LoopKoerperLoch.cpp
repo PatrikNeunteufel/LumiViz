@@ -31,8 +31,8 @@
 #include "InstrumentBody/MeshCdt.hpp"
 #include "InstrumentBody/Plate.hpp"
 #include "InstrumentBody/Conversions.hpp"
-#include "loop/Koerper.hpp"
-#include "loop/KoerperBauplan.hpp"
+#include "loop/Body.hpp"
+#include "loop/BodyBuildPlan.hpp"
 
 #include <Eigen/Dense>
 

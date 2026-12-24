@@ -9,9 +9,9 @@
 #include "loop/Freeze.hpp"      // eingefrorenVon, frozenFehlt (Stufe 30f)
 #include "loop/Instrument.hpp"  // instrumentAuskunft (Stufe 23b)
 #include "loop/Kit.hpp"
-#include "loop/Klangerzeuger.hpp"
+#include "loop/SoundGenerator.hpp"
 #include "loop/Loop.hpp"
-#include "loop/Offen.hpp"
+#include "loop/OpenLoops.hpp"
 
 #include <QDateTime>
 #include <QDir>

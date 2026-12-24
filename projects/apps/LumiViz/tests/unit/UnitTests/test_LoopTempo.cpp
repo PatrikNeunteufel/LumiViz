@@ -24,15 +24,15 @@
 
 #include <doctest.h>
 
-#include "loop/Effekte.hpp"
+#include "loop/Effects.hpp"
 #include "loop/Freeze.hpp"
-#include "loop/Klangerzeuger.hpp"
+#include "loop/SoundGenerator.hpp"
 #include "loop/Loop.hpp"
-#include "loop/Offen.hpp"
-#include "loop/Pedalplan.hpp"
-#include "loop/Rechenkern.hpp"
+#include "loop/OpenLoops.hpp"
+#include "loop/PedalPlan.hpp"
+#include "loop/ComputeCore.hpp"
 #include "loop/Tempo.hpp"
-#include "loop/WaveKlang.hpp"
+#include "loop/WaveSound.hpp"
 
 #include <QJsonArray>
 #include <QJsonDocument>

@@ -20,12 +20,12 @@
 #include <doctest.h>
 
 #include "PappAufnahme.hpp"
-#include "loop/AufnahmeFenster.hpp"
-#include "loop/AufnahmeUhr.hpp"
-#include "loop/LatenzFenster.hpp"
+#include "loop/RecordingWindow.hpp"
+#include "loop/RecordingClock.hpp"
+#include "loop/LatencyWindow.hpp"
 #include "loop/LoopPanel.hpp"
 #include "loop/Sample.hpp"
-#include "loop/Taktachse.hpp"
+#include "loop/BarRuler.hpp"
 #include "services/ServiceContainer.hpp"
 
 #include <QApplication>

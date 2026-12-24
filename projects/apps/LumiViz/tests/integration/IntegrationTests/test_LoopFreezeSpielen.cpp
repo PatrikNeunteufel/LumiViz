@@ -27,14 +27,14 @@
 #include <doctest.h>
 
 #include "LoopOhneEngine.hpp"
-#include "loop/Bearbeiten.hpp"
+#include "loop/Editing.hpp"
 #include "loop/Freeze.hpp"
-#include "loop/FreezeAuftrag.hpp"
-#include "loop/Klangerzeuger.hpp"
+#include "loop/FreezeJob.hpp"
+#include "loop/SoundGenerator.hpp"
 #include "loop/Loop.hpp"
-#include "loop/Rechenkern.hpp"
-#include "loop/Tonspeicher.hpp"
-#include "loop/Wellenform.hpp"
+#include "loop/ComputeCore.hpp"
+#include "loop/ToneCache.hpp"
+#include "loop/Waveform.hpp"
 
 #include <QCoreApplication>
 #include <QTemporaryDir>

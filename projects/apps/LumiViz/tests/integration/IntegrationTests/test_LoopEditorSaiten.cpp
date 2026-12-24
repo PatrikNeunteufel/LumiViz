@@ -19,8 +19,8 @@
 #include "loop/Instrument.hpp"
 #include "loop/InstrumentEditor.hpp"
 #include "loop/Loop.hpp"
-#include "loop/Saiten.hpp"
-#include "loop/SaitenZeile.hpp"
+#include "loop/StringSets.hpp"
+#include "loop/StringRow.hpp"
 #include "UI/widgets/Bedienhilfe.hpp"
 
 #include <QAction>
