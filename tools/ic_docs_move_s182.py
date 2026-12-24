@@ -1,6 +1,6 @@
 """Move U3 (S182, Aufloesung_IC_Plan.md): the documentation of InstrumentsCalculation (IC) to `docs/modellierung/…`.
 
-    python tools/ic_docs_move_s182.py --trocken     # only show: targets, links, unresolved links
+    python tools/ic_docs_move_s182.py --dry-run     # only show: targets, links, unresolved links
     python tools/ic_docs_move_s182.py               # copy and fix the links
 
 The source are the Markdown files versioned in IC (revision `4409088`) without `rechnung/`, `hoertest/`,
@@ -167,8 +167,8 @@ def sanitize(text, source, target_rel, missing):
 
 def main():
     a = argparse.ArgumentParser()
-    a.add_argument("--trocken", action="store_true")
-    trocken = a.parse_args().trocken
+    a.add_argument("--dry-run", action="store_true")
+    trocken = a.parse_args().dry_run
     files = ic_files()
     plan, missing, sanitized = [], [], 0
     for d in files_to_take(files):

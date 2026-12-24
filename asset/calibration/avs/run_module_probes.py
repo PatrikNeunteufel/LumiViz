@@ -42,7 +42,7 @@ def drawn(img: np.ndarray) -> tuple[int, float, float]:
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("ordner", nargs="*", help="subfolders of probes/ (default: all)")
+    ap.add_argument("folder", nargs="*", help="subfolders of probes/ (default: all)")
     ap.add_argument("--frames", type=int, default=60)
     ap.add_argument("--size", default="320x240")
     ap.add_argument("--beat-period", type=int, default=30)
@@ -50,7 +50,7 @@ def main() -> int:
     args = ap.parse_args()
 
     presets = []
-    for d in (args.ordner or [""]):
+    for d in (args.folder or [""]):
         presets += sorted((PROBES / d).rglob("*.avs"))
     if not presets:
         print("ERROR: no probes found — run make_module_probes.py first")

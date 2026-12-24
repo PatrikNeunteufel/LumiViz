@@ -180,7 +180,7 @@ bool AudioFileSource::load(const QString& filePath, QString* errorText)
     };
 
     const QFileInfo info(filePath);
-    if (!info.isFile()) return fail(QStringLiteral("Datei nicht gefunden: %1").arg(filePath));
+    if (!info.isFile()) return fail(QStringLiteral("file not found: %1").arg(filePath));
 
     QAudioFormat request;
     request.setSampleRate(kSampleRate);
@@ -224,7 +224,7 @@ bool AudioFileSource::load(const QString& filePath, QString* errorText)
     if (raw.empty())
     {
         return fail(decoderError.isEmpty()
-                             ? QStringLiteral("keine Audiodaten dekodiert: %1").arg(filePath)
+                             ? QStringLiteral("no audio data decoded: %1").arg(filePath)
                              : decoderError);
     }
 
@@ -285,7 +285,7 @@ void AudioFileSource::fillFrame(std::int64_t frameIndex, float* wave, float* spe
 
     if (spec == nullptr) return;
 
-    // Spectrum per channel: Hann-windowed kFftGroesse-point FFT from the same
+    // Spectrum per channel: Hann-windowed kFftSize-point FFT from the same
     // position as the waveform. Normalized to n/4 (Hann coherent gain 0.5),
     // so that a full-scale sine yields about 1.0 — the same order of magnitude
     // as the app's BASS bands.
@@ -333,7 +333,7 @@ bool AudioFileSource::writeProfile(const QString& targetFile, double seconds,
         if (errorText != nullptr) *errorText = text;
         return false;
     };
-    if (m_frames <= 0) return fail(QStringLiteral("keine Audiodaten geladen"));
+    if (m_frames <= 0) return fail(QStringLiteral("no audio data loaded"));
 
     const int frames = static_cast<int>(std::llround(std::max(1.0, seconds) * kFrameRate));
 
@@ -514,7 +514,7 @@ bool AudioFileSource::writeProfile(const QString& targetFile, double seconds,
     // --- Write --------------------------------------------------------------------------
     QFile file(targetFile);
     if (!file.open(QIODevice::WriteOnly | QIODevice::Truncate | QIODevice::Text))
-        return fail(QStringLiteral("nicht schreibbar: %1").arg(targetFile));
+        return fail(QStringLiteral("not writable: %1").arg(targetFile));
 
     const double bpm = (period > 0) ? 60.0 * kFrameRate / period : 0.0;
     int beatCount = 0;
@@ -529,8 +529,8 @@ bool AudioFileSource::writeProfile(const QString& targetFile, double seconds,
         << " *\n"
         << " * @details\n"
         << " * Do not edit by hand. Regenerate with:\n"
-        << " *   AvsStandalone --audio-datei <file> --audio-start <sec>\n"
-        << " *                 --audio-profil-schreiben <target.hpp> --audio-profil-dauer <sec>\n"
+        << " *   AvsStandalone --audio-file <file> --audio-start <sec>\n"
+        << " *                 --audio-profile-write <target.hpp> --audio-profile-duration <sec>\n"
         << " *\n"
         << " * This file contains NO recording — only " << kProfileBands
         << " band envelopes per frame and\n"
@@ -576,7 +576,7 @@ bool AudioFileSource::writeProfile(const QString& targetFile, double seconds,
     out << "    };\n\n"
         << "    static const MusicProfile profile = {" << kProfileBands << ", " << eventLoop
         << ", centers, envelopes, beats,\n"
-        << "                                        \"" << m_source << " ab "
+        << "                                        \"" << m_source << " from "
         << QString::number(m_startFrame / kSampleRate, 'f', 1) << " s\"};\n"
         << "    return profile;\n}\n\n"
         << "}  // namespace synth\n}  // namespace lumi\n\n"

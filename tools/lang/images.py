@@ -184,7 +184,7 @@ def take(base: Path | None, only: str, frames: int, qt: str, gpu: str = "", also
     files = tracked()
     # The variable asks a laptop with two cards for the NVIDIA one, for this process only.
     env = dict(os.environ, **({"SHIM_MCCOMPAT": "0x800000001"} if gpu else software_renderer()))
-    env.setdefault("LUMIVIZ_REF_BILDSCHIRM", "DISPLAY2")
+    env.setdefault("LUMIVIZ_REF_SCREEN", "DISPLAY2")
     env["QT_ENABLE_HIGHDPI_SCALING"] = "0"    # two screens with different scales gave pictures of different sizes
     if qt:
         env["PATH"] = qt + os.pathsep + env["PATH"]
@@ -215,7 +215,7 @@ def take(base: Path | None, only: str, frames: int, qt: str, gpu: str = "", also
                 # A preset from outside may hang for good: the pictures up to it count, the rest is "no picture".
                 done = subprocess.CompletedProcess(command, -1, stopped or b"", b"")
             log = done.stdout.decode("utf-8", "replace")
-            card = re.search(r"GL initialisiert:[^\r\n]*", log)
+            card = re.search(r"GL initiali(?:zed|siert):[^\r\n]*", log)
             if card is None or (gpu or "llvmpipe") not in card.group(0):
                 print(f"{folder}: not drawn by {gpu or 'the software renderer'} (exit {done.returncode})\n{log[-600:]}")
                 raise SystemExit(3)

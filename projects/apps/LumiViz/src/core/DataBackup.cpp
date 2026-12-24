@@ -5,6 +5,8 @@
 
 #include "core/DataBackup.hpp"
 
+#include "core/SettingNames.hpp"
+
 #include "core/ZipArchive.hpp"
 
 #include <QDir>
@@ -264,7 +266,7 @@ bool isSettingIncluded(const QString& key)
         QStringLiteral("karaoke/enabled"),
         QStringLiteral("loop/drumRightClickDeletes"),
         QStringLiteral("loop/notesRightClickDeletes"),
-        QStringLiteral("kamera/aufnahmeDauer"),
+        QStringLiteral("camera/recordingDuration"),
     };
     if (kSingle.contains(key)) return true;
     return std::any_of(kGroups.begin(), kGroups.end(),
@@ -285,8 +287,9 @@ int writeSettings(QSettings& settings, const QJsonObject& values)
     int applied = 0;
     for (auto it = values.begin(); it != values.end(); ++it)
     {
-        if (!isSettingIncluded(it.key())) continue;
-        settings.setValue(it.key(), fromJson(it.value()));
+        const QString key = currentSettingName(it.key());  // a backup may be older than the names of today
+        if (!isSettingIncluded(key)) continue;
+        settings.setValue(key, fromJson(it.value()));
         ++applied;
     }
     return applied;

@@ -830,7 +830,7 @@ QWidget* SettingsPanel::createPanelsTab()
     {
         QSettings settings;
         const QString stored =
-            settings.value(QStringLiteral("milkdrop/pufferWechsel"),
+            settings.value(QStringLiteral("milkdrop/bufferChange"),
                            QStringLiteral("behalten"))
                 .toString();
         const int idx = m_pMilkBufferChangeCombo->findData(stored);
@@ -847,7 +847,7 @@ QWidget* SettingsPanel::createPanelsTab()
     {
         QSettings settings;
         m_pMilkBufferFadingSpinBox->setValue(
-            settings.value(QStringLiteral("milkdrop/pufferFadingProzent"), 50)
+            settings.value(QStringLiteral("milkdrop/bufferFadingPercent"), 50)
                 .toInt());
     }
     m_pMilkBufferFadingSpinBox->setEnabled(
@@ -865,7 +865,7 @@ QWidget* SettingsPanel::createPanelsTab()
     {
         QSettings settings;
         m_pMilkBufferFadeOutSpinBox->setValue(
-            settings.value(QStringLiteral("milkdrop/pufferAusblendSek"), 2.0)
+            settings.value(QStringLiteral("milkdrop/bufferFadeSec"), 2.0)
                 .toDouble());
     }
     m_pMilkBufferFadeOutSpinBox->setEnabled(
@@ -885,7 +885,7 @@ QWidget* SettingsPanel::createPanelsTab()
     {
         QSettings settings;
         m_pMilkViewFadeCheckBox->setChecked(
-            settings.value(QStringLiteral("milkdrop/sichtBlende"), true).toBool());
+            settings.value(QStringLiteral("milkdrop/viewBlend"), true).toBool());
     }
     layout->addRow(tr("MilkDrop Start Fade-in:"), m_pMilkViewFadeCheckBox);
 
@@ -1345,7 +1345,7 @@ QWidget* SettingsPanel::createCameraTab()
     m_pCamDurationSpin->setRange(2, 30);
     m_pCamDurationSpin->setSuffix(tr(" s"));
     m_pCamDurationSpin->setValue(
-        QSettings().value(QStringLiteral("kamera/aufnahmeDauer"), 5).toInt());
+        QSettings().value(QStringLiteral("camera/recordingDuration"), 5).toInt());
     m_pCamDurationSpin->setToolTip(tr("Length of the camera clip in seconds."));
     layout->addRow(tr("Duration:"), m_pCamDurationSpin);
 
@@ -1473,7 +1473,7 @@ void SettingsPanel::startTestRecording()
     feeds.rememberForeignFeed();
 
     const int seconds = m_pCamDurationSpin->value();
-    QSettings().setValue(QStringLiteral("kamera/aufnahmeDauer"), seconds);
+    QSettings().setValue(QStringLiteral("camera/recordingDuration"), seconds);
     // File name in English since S84 (decision 2a); existing `testaufnahme_*`
     // remain valid — the node remembers the file name, and the folder
     // (`testaufnahmen`) stays the same.
@@ -1607,7 +1607,7 @@ void SettingsPanel::setupConnections()
                 const QString key =
                     m_pMilkBufferChangeCombo->itemData(index).toString();
                 QSettings settings;
-                settings.setValue(QStringLiteral("milkdrop/pufferWechsel"), key);
+                settings.setValue(QStringLiteral("milkdrop/bufferChange"), key);
                 m_pMilkBufferFadingSpinBox->setEnabled(
                     key == QLatin1String("fading"));
                 m_pMilkBufferFadeOutSpinBox->setEnabled(
@@ -1617,20 +1617,20 @@ void SettingsPanel::setupConnections()
             QOverload<int>::of(&QSpinBox::valueChanged), this, [](int value) {
                 QSettings settings;
                 settings.setValue(
-                    QStringLiteral("milkdrop/pufferFadingProzent"), value);
+                    QStringLiteral("milkdrop/bufferFadingPercent"), value);
             });
     connect(m_pMilkBufferFadeOutSpinBox,
             QOverload<double>::of(&QDoubleSpinBox::valueChanged), this,
             [](double value) {
                 QSettings settings;
-                settings.setValue(QStringLiteral("milkdrop/pufferAusblendSek"),
+                settings.setValue(QStringLiteral("milkdrop/bufferFadeSec"),
                                   value);
             });
 
     connect(m_pMilkViewFadeCheckBox, &QCheckBox::toggled, this,
             [](bool checked) {
                 QSettings settings;
-                settings.setValue(QStringLiteral("milkdrop/sichtBlende"), checked);
+                settings.setValue(QStringLiteral("milkdrop/viewBlend"), checked);
             });
 
     // Editor tab (Beautify format, S69) — values take effect on the next

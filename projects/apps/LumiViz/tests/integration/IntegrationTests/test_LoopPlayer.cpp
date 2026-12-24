@@ -1507,7 +1507,7 @@ TEST_CASE("S130 W8 a Loop panel: if the Composer plays the same loop several tim
     REQUIRE(editor->grid()->secondaryMarkers().size() == 1);
     CHECK(editor->grid()->secondaryMarkers()[0] == doctest::Approx(perBar + 1));
 
-    const QString image = qEnvironmentVariable("LUMIVIZ_LOOP_W8_BILD");
+    const QString image = qEnvironmentVariable("LUMIVIZ_LOOP_W8_IMAGE");
     if (!image.isEmpty())
     {
         panel.barRuler()->resize(900, 220);

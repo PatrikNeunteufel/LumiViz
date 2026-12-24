@@ -402,9 +402,9 @@ TEST_CASE("Shape contour: every bundled shape loads; is closed and yields a seri
         CHECK(again == drawing);
     }
 
-    // `LUMIVIZ_SHAPE_BILD=<datei.png>` writes an image: one row per contour, the shape with
+    // `LUMIVIZ_SHAPE_IMAGE=<datei.png>` writes an image: one row per contour, the shape with
     // 1, 4, 16 and 64 partials in its color over the drawing in gray
-    if (const QString image = qEnvironmentVariable("LUMIVIZ_SHAPE_BILD"); !image.isEmpty())
+    if (const QString image = qEnvironmentVariable("LUMIVIZ_SHAPE_IMAGE"); !image.isEmpty())
     {
         const int field = 180;
         const double steps[4] = {1.0, 4.0, 16.0, 64.0};

@@ -9,7 +9,7 @@
  * node in the file, and two cases with a GL context without a window: the
  * node in the image — with own drawings in a throwaway folder — and the
  * bundled presets from `asset/nodepresets/shape`.
- * `LUMIVIZ_SHAPE_KNOTEN_BILD=<datei.png>` puts one image per preset on a sheet.
+ * `LUMIVIZ_SHAPE_NODES_IMAGE=<datei.png>` puts one image per preset on a sheet.
  */
 
 #include <doctest.h>
@@ -710,7 +710,7 @@ TEST_CASE("Shape node: the nine bundled presets load and compile and draw")
         ++slot;
     }
     painter.end();
-    const QString target = qEnvironmentVariable("LUMIVIZ_SHAPE_KNOTEN_BILD");
+    const QString target = qEnvironmentVariable("LUMIVIZ_SHAPE_NODES_IMAGE");
     if (!target.isEmpty())
     {
         CHECK(leaf.save(target));

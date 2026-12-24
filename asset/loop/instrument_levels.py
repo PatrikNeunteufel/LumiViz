@@ -16,8 +16,8 @@ carry (the program itself always writes 13).
 Procedure — whoever changes the sound of an instrument measures anew:
 
 1. measure (from the project root, Release clang):
-       LUMIVIZ_PEGEL_DATEI=<file.tsv> LumiViz.ReferenceTests --test-case="Loop level: measurement*"
-2. ``python asset/loop/instrument_levels.py --messung <file.tsv>``
+       LUMIVIZ_LEVEL_FILE=<file.tsv> LumiViz.ReferenceTests --test-case="Loop level: measurement*"
+2. ``python asset/loop/instrument_levels.py --measurement <file.tsv>``
    computes ``new = level today * 10^((BEZUG - measured) / 20)``, writes `LEVELS` in here
    and all instruments anew (through `instrument_catalog.main`).
 3. ``python asset/loop/instrument_levels.py --loops``
@@ -26,12 +26,12 @@ Procedure — whoever changes the sound of an instrument measures anew:
    (`gain` in dB, LL8 a). The loop then sounds as loud as before. A loop script that is run
    again writes a version below 11 — after that run (3) again.
 
-**A new instrument** (S157, `grand_piano`): `--messung` enters it as `(level before the measurement, new)` —
+**A new instrument** (S157, `grand_piano`): `--measurement` enters it as `(level before the measurement, new)` —
 right for loops that are already mixed with the old level. If its loops are written for the reference (the
 rule for every new instrument), set `old = new` by hand afterwards, otherwise (3) makes them quieter by the whole
 difference (S157: 12.4 dB).
 
-Runs that write first in a copy: ``--wurzel <copy of asset/loop>``.
+Runs that write first in a copy: ``--root <copy of asset/loop>``.
 """
 
 import argparse
@@ -46,7 +46,7 @@ HERE = Path(__file__).resolve().parent
 REFERENCE_LUFS = -13.4
 LEVEL_MAX = 10 ** (24 / 20)  # +24 dB, `kInstrumentLoudnessMax`
 
-# --- PEGEL: written by --messung; name: (old, new) ---
+# --- PEGEL: written by --measurement; name: (old, new) ---
 LEVELS = {
     "accordion": (0.8904, 0.8904),  # S192 (34j-8): new, -12.392 LUFS at 1.0 -> 0.8904 (old = new, the loops written for
                                     # the reference)
@@ -320,14 +320,14 @@ def loops(wurzel):
 
 def main():
     parts = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parts.add_argument("--messung", help="TSV from test_LoopPegel (LUMIVIZ_PEGEL_DATEI)")
+    parts.add_argument("--measurement", help="TSV from test_LoopPegel (LUMIVIZ_LEVEL_FILE)")
     parts.add_argument("--loops", action="store_true", help="update the bundled loops")
-    parts.add_argument("--wurzel", default=str(HERE), help="folder asset/loop (or a copy)")
+    parts.add_argument("--root", default=str(HERE), help="folder asset/loop (or a copy)")
     args = parts.parse_args()
-    if args.messung:
-        messung(args.messung)
+    if args.measurement:
+        messung(args.measurement)
     if args.loops:
-        loops(Path(args.wurzel))
+        loops(Path(args.root))
 
 
 if __name__ == "__main__":

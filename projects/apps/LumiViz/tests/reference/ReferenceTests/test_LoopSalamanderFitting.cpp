@@ -9,7 +9,7 @@
  * @date   October 2026
  *
  * @details
- * `LUMIVIZ_31D4_SETZEN=<Ordner>`: the starting value per key is the measurement on Salamander
+ * `LUMIVIZ_31D4_SETTLE=<Ordner>`: the starting value per key is the measurement on Salamander
  * (`werte/salamander_c5.txt`); the model is computed and measured at the 30 keys
  * (`ModelMeasurement.hpp`), every parameter corrected per key (S1 a, with the half step after
  * S3 a: logarithmic ones by √(target / model), linear ones by half the difference), at most eight
@@ -23,7 +23,7 @@
  * Stores per round `runde_<n>.txt` and at the end `stuetzpunkte.txt` (for entering into
  * `buildDefaults()`) in the folder. Without the variable the case reports that and checks nothing.
  *
- * S307 (31i-2, FW1 a): `LUMIVIZ_31I_WINKEL=<ergebnis_*.txt>` fits on the curves of a search only the angle at the keys
+ * S307 (31i-2, FW1 a): `LUMIVIZ_31I_ANGLE=<ergebnis_*.txt>` fits on the curves of a search only the angle at the keys
  * 21–45 anew (phantoms ±3 dB, at most eight rounds, per round only the keys that are off) and writes beside the file
  * `winkel.txt` and `grand_piano_31i.lvinst` — the grand piano with these curves, for the listening list 31i-5.
  *
@@ -231,15 +231,15 @@ TEST_CASE("Loop Salamander 31d-4 the model hits the fitted curves (UF5 a)")
     CHECK(checked == 7 + 4);
 }
 
-TEST_CASE("Loop Salamander 31d-4 fitting (LUMIVIZ_31D4_SETZEN)")
+TEST_CASE("Loop Salamander 31d-4 fitting (LUMIVIZ_31D4_SETTLE)")
 {
     // SZ3 a, SM1 a, SM2 a: stage 1 on the model of the modes (per key Nelder–Mead over decay, highDecay, lateDecay and
     // detune or δ), stage 2 on the computed tone (u soft, u loud, γ by the depth; B and angle as before);
     // both alternate at most three times
-    const QString variable = qEnvironmentVariable("LUMIVIZ_31D4_SETZEN");
+    const QString variable = qEnvironmentVariable("LUMIVIZ_31D4_SETTLE");
     if (variable.isEmpty())
     {
-        MESSAGE("LUMIVIZ_31D4_SETZEN=<folder> fits the quantities without a source through the model (SZ3 a, SM1 a, SM2 a)");
+        MESSAGE("LUMIVIZ_31D4_SETTLE=<folder> fits the quantities without a source through the model (SZ3 a, SM1 a, SM2 a)");
         return;
     }
     const std::filesystem::path target = variable.toStdU16String();
@@ -669,12 +669,12 @@ TEST_CASE("Loop Salamander 31d-4 fitting (LUMIVIZ_31D4_SETZEN)")
     MESSAGE(contour.str() << points.str());
 }
 
-TEST_CASE("Loop Salamander 31i angle after the curves of the search (LUMIVIZ_31I_WINKEL)")
+TEST_CASE("Loop Salamander 31i angle after the curves of the search (LUMIVIZ_31I_ANGLE)")
 {
-    const QString variable = qEnvironmentVariable("LUMIVIZ_31I_WINKEL");
+    const QString variable = qEnvironmentVariable("LUMIVIZ_31I_ANGLE");
     if (variable.isEmpty())
     {
-        MESSAGE("LUMIVIZ_31I_WINKEL=<ergebnis_*.txt> sets the angle at the keys 21-45 after the curves of the search and writes grand_piano_31i.lvinst");
+        MESSAGE("LUMIVIZ_31I_ANGLE=<ergebnis_*.txt> sets the angle at the keys 21-45 after the curves of the search and writes grand_piano_31i.lvinst");
         return;
     }
     const std::filesystem::path filePath = variable.toStdU16String();

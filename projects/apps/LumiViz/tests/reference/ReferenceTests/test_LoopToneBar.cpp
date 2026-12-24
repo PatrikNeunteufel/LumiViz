@@ -10,7 +10,7 @@
  * @details
  * Reads from the working directory — start the test exe from the project root.
  *
- * - **Writing** (pattern `grand_piano`, `test_LoopHammerString.cpp`): `LUMIVIZ_STAB_INSTRUMENTE_SCHREIBEN=1` writes
+ * - **Writing** (pattern `grand_piano`, `test_LoopHammerString.cpp`): `LUMIVIZ_TONE_BAR_INSTRUMENTS_WRITE=1` writes
  *   the nine shipped presets (KS4 a) as `asset/loop/instruments/<name>.lvinst` with the writer of the
  *   program — without tuned values and reference. Then per file `InstrumentTuneTool <file> --all --reference`
  *   (tunes the level of the partner and the windows of the bow, sets the reference) and `python
@@ -135,7 +135,7 @@ IcReference icReference()
 
 TEST_CASE("Loop tone bar 34g the bundled bar instruments carry their preset")
 {
-    if (qEnvironmentVariableIntValue("LUMIVIZ_STAB_INSTRUMENTE_SCHREIBEN") == 1)
+    if (qEnvironmentVariableIntValue("LUMIVIZ_TONE_BAR_INSTRUMENTS_WRITE") == 1)
         for (const tonebar::Preset& v : tonebar::templates())
         {
             if (!v.shipped) continue;
@@ -160,7 +160,7 @@ TEST_CASE("Loop tone bar 34g the bundled bar instruments carry their preset")
             CHECK_FALSE(file.exists());  // KS4 a: the steel drum does not come along
             continue;
         }
-        REQUIRE_MESSAGE(file.open(QIODevice::ReadOnly), "not found — LUMIVIZ_STAB_INSTRUMENTE_SCHREIBEN=1, then InstrumentTuneTool");
+        REQUIRE_MESSAGE(file.open(QIODevice::ReadOnly), "not found — LUMIVIZ_TONE_BAR_INSTRUMENTS_WRITE=1, then InstrumentTuneTool");
         Instrument actual;
         REQUIRE_MESSAGE(fromJson(QJsonDocument::fromJson(file.readAll()).object(), actual),
                         "not readable (not tuned?) — InstrumentTuneTool <file> --all --reference");
@@ -183,7 +183,7 @@ TEST_CASE("Loop tone bar 34g the bundled bar instruments carry their preset")
             CAPTURE(a.name);
             const core_models::Value* w = s.coreValues.find(a.name);
             REQUIRE(w != nullptr);
-            CHECK_MESSAGE(*w == *target.find(a.name), "stale — LUMIVIZ_STAB_INSTRUMENTE_SCHREIBEN=1, InstrumentTuneTool, instrument_catalog.py");
+            CHECK_MESSAGE(*w == *target.find(a.name), "stale — LUMIVIZ_TONE_BAR_INSTRUMENTS_WRITE=1, InstrumentTuneTool, instrument_catalog.py");
         }
 
         // the windows of the bow, tuned by the tool on the model, bit for bit like IC `Tuning.inc` (KS3 a)

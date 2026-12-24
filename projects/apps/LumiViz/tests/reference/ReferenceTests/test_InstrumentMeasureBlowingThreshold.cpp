@@ -20,7 +20,7 @@
  *
  * Removed with 34m-7b (LR28 a): the comparison with the probe S246 (bores and lip of the IC template), the core against the
  * analysis with factor 1.5 and ±10 cents (replaced by the narrower case in `test_InstrumentModelsBrass.cpp`) and the
- * measurement cases `LUMIVIZ_34M4_MESSUNG`, `LUMIVIZ_34M4_SPUR` — they split the question on the alphorn into filter length
+ * measurement cases `LUMIVIZ_34M4_MEASUREMENT`, `LUMIVIZ_34M4_LANE` — they split the question on the alphorn into filter length
  * and the one-tick delay of the coupling of algorithm version 1, which no longer exists (LR2 a, LR23 a).
  ****************************************************************************************
  */

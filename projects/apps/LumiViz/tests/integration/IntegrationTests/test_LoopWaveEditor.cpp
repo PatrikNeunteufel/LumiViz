@@ -10,11 +10,11 @@
  * what is still gray in 15d (Follow tempo). Since 15i the lane Autotune: measuring in the background,
  * *Detect notes* with *Use Voice*, Key and Scale, Strength for default and note, dragging,
  * splitting, joining, drawing and deleting target notes, *Selected section only*;
- * `LUMIVIZ_WAVE_AUTOTUNE_BILD=<datei.png>` stores an image with two target notes.
+ * `LUMIVIZ_WAVE_AUTOTUNE_IMAGE=<datei.png>` stores an image with two target notes.
  *
  * Without sound and without a shown window (`WA_DontShowOnScreen`). The decoder delivers two
  * seconds of steady tone; the file is a small real WAV (for rate and channels).
- * `LUMIVIZ_WAVE_EDITOR_BILD=<datei.png>` stores an image of the editor.
+ * `LUMIVIZ_WAVE_EDITOR_IMAGE=<datei.png>` stores an image of the editor.
  */
 
 #include <doctest.h>
@@ -237,7 +237,7 @@ TEST_SUITE("LoopWaveEditor")
         CHECK_FALSE(e.showState(probe(b.file), QStringLiteral("Beat")));
         CHECK(e.pattern() == QStringLiteral("Voc"));
 
-        const QString target = qEnvironmentVariable("LUMIVIZ_WAVE_EDITOR_BILD");
+        const QString target = qEnvironmentVariable("LUMIVIZ_WAVE_EDITOR_IMAGE");
         if (!target.isEmpty())
         {
             Loop image = probe(b.file);
@@ -644,7 +644,7 @@ TEST_SUITE("LoopWaveEditor")
         CHECK(e.detectNotes());
         CHECK(notes().size() == 1);
 
-        const QString image = qEnvironmentVariable("LUMIVIZ_WAVE_AUTOTUNE_BILD");
+        const QString image = qEnvironmentVariable("LUMIVIZ_WAVE_AUTOTUNE_IMAGE");
         if (!image.isEmpty())
         {
             Loop two = b.mostRecent;

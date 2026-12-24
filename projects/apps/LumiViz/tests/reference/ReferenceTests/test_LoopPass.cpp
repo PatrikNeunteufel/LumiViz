@@ -58,7 +58,7 @@ TEST_SUITE("LoopPass")
         int checked = 0;
         int bitIdentical = 0;
         // only the bundled ones (asset/Asset.cmake), no working files (S129, W2 a); whole pieces only with
-        // `LUMIVIZ_GANZE_STUECKE=1` (GS19-1 a, S259)
+        // `LUMIVIZ_WHOLE_PIECES=1` (GS19-1 a, S259)
         QStringList omitted;
         const QStringList loops = looptest::bundledLoopsToCompute(&omitted);
         if (!omitted.isEmpty())

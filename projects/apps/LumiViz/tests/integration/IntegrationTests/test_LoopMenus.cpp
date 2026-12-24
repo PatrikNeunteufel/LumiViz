@@ -460,7 +460,7 @@ TEST_SUITE("Loop menus")
         CHECK(axis.draggedChannel() == 0);
         mouse(QEvent::MouseMove, QPoint(10, center(2)), Qt::LeftButton);
         CHECK(axis.channelTarget() == 2);
-        if (const QString image = qEnvironmentVariable("LUMIVIZ_LOOP_UMSORTIEREN_BILD"); !image.isEmpty())
+        if (const QString image = qEnvironmentVariable("LUMIVIZ_LOOP_REORDER_IMAGE"); !image.isEmpty())
             CHECK(axis.grab().save(image + QStringLiteral(".kanal.png")));
         mouse(QEvent::MouseButtonRelease, QPoint(10, center(2)), Qt::NoButton);
         CHECK(axis.draggedChannel() == -1);
@@ -547,7 +547,7 @@ TEST_SUITE("Loop menus")
         auto* tick = editor.findChild<QWidget*>(QStringLiteral("drumTrackDropLine"));
         REQUIRE(tick != nullptr);
         CHECK_FALSE(tick->isHidden());
-        if (const QString image = qEnvironmentVariable("LUMIVIZ_LOOP_UMSORTIEREN_BILD"); !image.isEmpty())
+        if (const QString image = qEnvironmentVariable("LUMIVIZ_LOOP_REORDER_IMAGE"); !image.isEmpty())
             CHECK(editor.grab().save(image + QStringLiteral(".spur.png")));
         mouse(0, QEvent::MouseButtonRelease, 2, Qt::NoButton);
         CHECK(what == QStringLiteral("Move track"));

@@ -5,7 +5,7 @@
  *
  * Without sound and without a shown window; own kits in a throwaway folder,
  * the bundled ones from the repo, own settings (`LumiVizTest` /
- * `LoopKitFenster`). `LUMIVIZ_KIT_FENSTER_BILD=<datei.png>` stores two images:
+ * `LoopKitFenster`). `LUMIVIZ_KIT_WINDOW_IMAGE=<datei.png>` stores two images:
  * a bundled kit and (with `_mine`) an own one.
  */
 
@@ -450,8 +450,8 @@ TEST_SUITE("LoopKitWindow")
         CHECK_FALSE(panel.playStrikes({Track{}}));  // plays nothing
         CHECK_FALSE(panel.playStrikes(std::vector<Track>(3, loopWithKit(QString()).pattern[0].lanes[0])));
 
-        // `LUMIVIZ_KIT_FENSTER_BILD=<datei.png>` stores two images: a bundled kit, an own one (`_mine`)
-        if (const QString image = qEnvironmentVariable("LUMIVIZ_KIT_FENSTER_BILD"); !image.isEmpty())
+        // `LUMIVIZ_KIT_WINDOW_IMAGE=<datei.png>` stores two images: a bundled kit, an own one (`_mine`)
+        if (const QString image = qEnvironmentVariable("LUMIVIZ_KIT_WINDOW_IMAGE"); !image.isEmpty())
         {
             REQUIRE(window->select(QStringLiteral("808")));
             window->resize(880, 520);

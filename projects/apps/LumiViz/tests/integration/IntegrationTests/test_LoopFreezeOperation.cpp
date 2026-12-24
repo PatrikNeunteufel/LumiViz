@@ -12,7 +12,7 @@
  * (freezing happens at 44100 Hz; the tones of the piano are computed). The files
  * are in a throwaway folder (`setFrozenFolderForTests`), the settings under
  * `LumiVizTest` / `LoopFreezeBedienung`; menus are caught by `setMenuObserverForTests`.
- * `LUMIVIZ_FREEZE_BILD=<datei.png>` stores an image of the axis with the markers.
+ * `LUMIVIZ_FREEZE_IMAGE=<datei.png>` stores an image of the axis with the markers.
  ****************************************************************************************
  */
 
@@ -179,8 +179,8 @@ TEST_SUITE("Loop Freeze operation")
             right(axis, axis.clipRectangle(0, 0).center());
             CHECK(capture.texts.contains(QStringLiteral("Freeze 2 clips")));  // not all are frozen
 
-            // --- `LUMIVIZ_FREEZE_BILD`: the markers in the image (frozen, right after that changed and computing)
-            const QString image = qEnvironmentVariable("LUMIVIZ_FREEZE_BILD");
+            // --- `LUMIVIZ_FREEZE_IMAGE`: the markers in the image (frozen, right after that changed and computing)
+            const QString image = qEnvironmentVariable("LUMIVIZ_FREEZE_IMAGE");
             if (!image.isEmpty()) CHECK(axis.grab().save(image));
 
             // --- C: edited — changed, plays live; undo — frozen again immediately
@@ -272,7 +272,7 @@ TEST_SUITE("Loop Freeze operation")
         const QRect a = axis.clipRectangle(0, 0);
         const QRect b = axis.clipRectangle(0, 1);
         CHECK(with.copy(a.adjusted(a.width() / 2, 0, 0, 0)) != with.copy(b.adjusted(b.width() / 2, 0, 0, 0)));
-        if (const QString image = qEnvironmentVariable("LUMIVIZ_FREEZE_BILD"); !image.isEmpty())
+        if (const QString image = qEnvironmentVariable("LUMIVIZ_FREEZE_IMAGE"); !image.isEmpty())
         {
             QString brief = image;
             brief.insert(brief.lastIndexOf(QLatin1Char('.')), QStringLiteral("_short"));
@@ -324,7 +324,7 @@ TEST_SUITE("Loop Freeze operation")
         axis.select(0, 0);
         right(axis, axis.clipRectangle(0, 0).center());
         CHECK(capture.texts.contains(QStringLiteral("Freeze clip (3.2 s to compute)")));
-        if (const QString image = qEnvironmentVariable("LUMIVIZ_FREEZE_BILD"); !image.isEmpty())
+        if (const QString image = qEnvironmentVariable("LUMIVIZ_FREEZE_IMAGE"); !image.isEmpty())
         {
             QString hourglass = image;
             hourglass.insert(hourglass.lastIndexOf(QLatin1Char('.')), QStringLiteral("_hourglass"));
@@ -474,12 +474,12 @@ TEST_CASE("Loop Freeze FZ8 a: every clip alone names the sounds of the loop play
 // S259 (reported by Patrik: no hourglass on the Faure, on guitar, lute, oud): computes the sounds of a loop like the player
 // (sanitized, whole loop) into a cache without a limit and then looks up per clip what the hourglass asks
 // (`clipComputeTimeMs` with the loop of the panel, not sanitized) — which names it lacks, and how much memory the loop
-// occupies. `LUMIVIZ_FZ_SANDUHR_MESSUNG=1`, `LUMIVIZ_FZ_LOOPS=<pfad,...>` (below asset/loop/modelled_instruments).
+// occupies. `LUMIVIZ_FZ_HOURGLASS_MEASUREMENT=1`, `LUMIVIZ_FZ_LOOPS=<pfad,...>` (below asset/loop/modelled_instruments).
 TEST_CASE("Loop Freeze S259: hourglass asks for other sounds than the loop player (measurement case)")
 {
-    if (qgetenv("LUMIVIZ_FZ_SANDUHR_MESSUNG").isEmpty())
+    if (qgetenv("LUMIVIZ_FZ_HOURGLASS_MEASUREMENT").isEmpty())
     {
-        MESSAGE("LUMIVIZ_FZ_SANDUHR_MESSUNG=1 measures per clip whether the hourglass finds the sounds of the loop player");
+        MESSAGE("LUMIVIZ_FZ_HOURGLASS_MEASUREMENT=1 measures per clip whether the hourglass finds the sounds of the loop player");
         return;
     }
     int argc = 1;

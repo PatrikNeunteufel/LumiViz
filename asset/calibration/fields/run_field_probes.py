@@ -25,7 +25,7 @@ Both acceleration ideas were measured and neither gains anything. They
 are kept as switches so that nobody goes down the same path again
 without knowing the numbers.
 
-`--verzeichnis` (all probes of one type in ONE process): 31.1 s versus 31.3 s
+`--directory` (all probes of one type in ONE process): 31.1 s versus 31.3 s
 for 97 probes — no difference. The calculation behind it was wrong: a
 SINGLE, cold call takes 960 ms and looks like high fixed costs, but in a
 running sweep the Qt and GL DLLs are cached and a start really costs
@@ -154,21 +154,21 @@ FRAMES_PER_FIELD: dict[str, int] = {
 # standalone fills both spectrum channels equally — intentionally, because the
 # matrix, the module probes and all field probes depend on it. But channel fields
 # fundamentally cannot show anything with it: left, right and center are inevitably
-# identical. `--stereo-spektrum` makes the channels distinguishable, and still
+# identical. `--stereo-spectrum` makes the channels distinguishable, and still
 # deterministically (just a different formula, no real material).
 # Probe AND comparison image run with the same switches, the images are stored
 # in a separate folder (see image_folder()).
 ARGS_PER_FIELD: dict[str, list[str]] = {
-    "timescope.channel": ["--stereo-spektrum"],
-    "timescope.useChannel": ["--stereo-spektrum"],
+    "timescope.channel": ["--stereo-spectrum"],
+    "timescope.useChannel": ["--stereo-spectrum"],
     # The same limit with every other channel field: the standard signal fills
     # both channels equally, left/right/center are then inevitably
     # identical (S56).
-    "superScope3d.audioChannel": ["--stereo-spektrum"],
-    "superScope3d.spectrumSource": ["--stereo-spektrum"],
-    "oscRing.channel": ["--stereo-spektrum"],
-    "oscStar.channel": ["--stereo-spektrum"],
-    "simpleScope.channel": ["--stereo-spektrum"],
+    "superScope3d.audioChannel": ["--stereo-spectrum"],
+    "superScope3d.spectrumSource": ["--stereo-spectrum"],
+    "oscRing.channel": ["--stereo-spectrum"],
+    "oscStar.channel": ["--stereo-spectrum"],
+    "simpleScope.channel": ["--stereo-spectrum"],
 }
 
 
@@ -186,7 +186,7 @@ def main() -> int:
     ap.add_argument("--size", default="320x240")
     ap.add_argument("--beat-period", type=int, default=30)
     ap.add_argument("--out", type=Path, default=HERE / "../../../out/field_probes")
-    ap.add_argument("--verzeichnis", action="store_true",
+    ap.add_argument("--directory", action="store_true",
                     help="all probes of a type in ONE process. Measured: no "
                          "time gained (see the head of the file) — only for cross-checks")
     ap.add_argument("--jobs", type=int, default=1,
@@ -291,14 +291,14 @@ def main() -> int:
             else:
                 error_text[(f, n, ())] = f"no image: {png.name}"
 
-    if args.verzeichnis:
+    if args.directory:
         # One directory = ONE run length. Fields with their own length would
         # silently be measured at the wrong one — better to abort than to judge
         # wrongly.
         affected = sorted(k for k in FRAMES_PER_FIELD
                            if k.split(".", 1)[0] in {t.name for t in types})
         if affected:
-            print("ERROR: --verzeichnis does not support run lengths per field "
+            print("ERROR: --directory does not support run lengths per field "
                   "(FRAMES_PER_FIELD): " + ", ".join(affected))
             return 2
         print(f"Rendering: {len(tasks)} probes in {len(types)} processes "

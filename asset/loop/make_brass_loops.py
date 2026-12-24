@@ -1,8 +1,8 @@
 """The bundled example of the core `lipReed` (S273, stage 34m-10, AL1 a; docs/audio/Instrumente_IC_Konzept.md 34m-10,
 IK2-8 a: "one example <name>_demo per family").
 
-    python asset/loop/make_brass_loops.py [--wurzel <copy of asset/loop>]
-    python asset/loop/instrument_levels.py --loops [--wurzel <copy>]
+    python asset/loop/make_brass_loops.py [--root <copy of asset/loop>]
+    python asset/loop/instrument_levels.py --loops [--root <copy>]
     python asset/loop/instrument_catalog.py
 
 Writes `asset/loop/modelled_instruments/brass_demo.lvloop`: eight bars, 96 bpm, twice Bb – Gm – Eb – F. The trumpet
@@ -122,8 +122,8 @@ def alphorn_demo():
 
 def main():
     parts = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    parts.add_argument("--wurzel", default=str(HERE), help="folder asset/loop (or a copy)")
-    target_path = Path(parts.parse_args().wurzel) / "modelled_instruments"
+    parts.add_argument("--root", default=str(HERE), help="folder asset/loop (or a copy)")
+    target_path = Path(parts.parse_args().root) / "modelled_instruments"
     target_path.mkdir(parents=True, exist_ok=True)
     (target_path / "brass_demo.lvloop").write_text(als_text(brass_demo()), encoding="utf-8", newline="\n")
     (target_path / "alphorn_demo.lvloop").write_text(als_text(alphorn_demo()), encoding="utf-8", newline="\n")

@@ -49,19 +49,19 @@ def centroid(image):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("lauf", type=Path, help="output folder of compare_milkref.py (--out)")
+    ap.add_argument("run", type=Path, help="output folder of compare_milkref.py (--out)")
     ap.add_argument("--size", default="640x480")
     ap.add_argument("--frame", type=int, default=30)
-    ap.add_argument("--saat", default="0")
+    ap.add_argument("--seed", default="0")
     args = ap.parse_args()
     breadth = int(args.size.split("x")[0])
-    montages = sorted((args.lauf / "montage").glob(f"Y_*_s{args.saat}_f{args.frame}.png"))
+    montages = sorted((args.run / "montage").glob(f"Y_*_s{args.seed}_f{args.frame}.png"))
     if not montages:
-        print(f"no montages in {args.lauf / 'montage'} (Frame {args.frame}, seed {args.saat})")
+        print(f"no montages in {args.run / 'montage'} (Frame {args.frame}, seed {args.seed})")
         return 1
     error_text = 0
     for m in montages:
-        name = m.name.split(f"_s{args.saat}_")[0]
+        name = m.name.split(f"_s{args.seed}_")[0]
         ref, lumi = field_list(m, breadth)
         if name in ("Y_dy", "Y_warp_samp", "Y_comp_samp") or name.startswith("Y_shape"):
             r, l = centroid(ref), centroid(lumi)

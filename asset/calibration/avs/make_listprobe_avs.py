@@ -2,7 +2,7 @@
 """Test bench for effect lists: blend in/out, buffers and order (S74).
 
 Usage:
-  python make_listprobe_avs.py <target folder> --raster raster.avs --knoten <preset.avs>#<index>
+  python make_listprobe_avs.py <target folder> --raster raster.avs --node <preset.avs>#<index>
 
 Why a separate one
 ------------------
@@ -118,31 +118,31 @@ def get_node(spec: str) -> bytes:
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("ziel", type=Path)
+    ap.add_argument("target", type=Path)
     ap.add_argument("--raster", type=Path, required=True)
-    ap.add_argument("--knoten", required=True,
+    ap.add_argument("--node", required=True,
                     help="<preset.avs>#<top-level-index> — the node under test")
-    ap.add_argument("--reihenfolge", action="store_true",
+    ap.add_argument("--order", action="store_true",
                     help="additionally create both orders of grid/node")
     args = ap.parse_args()
 
     rdata = args.raster.read_bytes()
     assert rdata.startswith(SIG), "Raster ist kein .avs"
     raster = rdata[len(SIG) + 1:]          # Strip signature + root mode byte
-    knoten = get_node(args.knoten)
-    args.ziel.mkdir(parents=True, exist_ok=True)
+    knoten = get_node(args.node)
+    args.target.mkdir(parents=True, exist_ok=True)
 
     built = []
     # --- Blend in: grid at root level, list with the node above it ----------------
     for bi, name in sorted(BLEND_NAMES.items()):
-        file = args.ziel / f"blendin_{bi:02d}_{name}.avs"
+        file = args.target / f"blendin_{bi:02d}_{name}.avs"
         file.write_bytes(SIG + b"\x00" + raster
                           + list_entry(blendin=bi, child_nodes=knoten))
         built.append(file.name)
 
     # --- Adjustable over the whole scale: same mode, different strength -----------
     for val in (0, 64, 128, 192, 255):
-        file = args.ziel / f"adjustable_{val:03d}.avs"
+        file = args.target / f"adjustable_{val:03d}.avs"
         file.write_bytes(SIG + b"\x00" + raster
                           + list_entry(blendin=10, inblendval=val, child_nodes=knoten))
         built.append(file.name)
@@ -155,23 +155,23 @@ def main() -> int:
     # test bench as soon as this one is green.
     for buf in (0, 1, 2):
         for inv in (0, 1):
-            file = args.ziel / f"buffer_{buf}_inv{inv}.avs"
+            file = args.target / f"buffer_{buf}_inv{inv}.avs"
             file.write_bytes(SIG + b"\x00" + raster
                               + list_entry(blendin=12, bufferin=buf,
                                            ininvert=inv, child_nodes=knoten))
             built.append(file.name)
 
     # --- Order: both arrangements in the SAME list context ------------------------
-    if args.reihenfolge:
+    if args.order:
         for bi in (1, 2, 4):
             for tag, child_nodes in (("raster_dann_knoten", raster + knoten),
                                 ("knoten_dann_raster", knoten + raster)):
-                file = args.ziel / f"reihenfolge_{bi:02d}_{tag}.avs"
+                file = args.target / f"reihenfolge_{bi:02d}_{tag}.avs"
                 file.write_bytes(SIG + b"\x00" + list_entry(blendin=bi,
                                                              child_nodes=child_nodes))
                 built.append(file.name)
 
-    print(f"{len(built)} probes -> {args.ziel}")
+    print(f"{len(built)} probes -> {args.target}")
     print("Expected: EVERY probe must give ~0 against AvsRef. Where it does not, "
           "the difference lies in the blending, not in the effect.")
     return 0

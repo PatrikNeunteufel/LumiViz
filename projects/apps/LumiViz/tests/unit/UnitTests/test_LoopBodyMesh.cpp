@@ -20,7 +20,7 @@
  * - The Steinway D up to 5 kHz (from the working folder): the same checks; acute angles only
  *   where two constraint edges enclose them (a corner of the input). The sizes of the
  *   mesh are in `werte/netz_steinway.txt` — the reference for the comparison old against new;
- *   `LUMIVIZ_NETZ_WERTE_SCHREIBEN=1` writes them anew.
+ *   `LUMIVIZ_MESH_VALUES_WRITE=1` writes them anew.
  ****************************************************************************************
  */
 
@@ -228,21 +228,21 @@ TEST_CASE("Loop body 31c-2 Mesh Steinway D")
 
         // the reference for the comparison old against new (BM4 a): the sizes of the mesh from CDT
         if (provider->name().rfind("CDT", 0) != 0) continue;
-        if (qEnvironmentVariableIntValue("LUMIVIZ_NETZ_WERTE_SCHREIBEN") == 1)
+        if (qEnvironmentVariableIntValue("LUMIVIZ_MESH_VALUES_WRITE") == 1)
         {
             QFile file(valuesFile());
             REQUIRE(file.open(QIODevice::WriteOnly | QIODevice::Truncate | QIODevice::Text));
             QTextStream out(&file);
             out.setRealNumberPrecision(12);  // otherwise only six digits
             out << "# Netz des Steinway D bis 5 kHz (" << QString::fromStdString(provider->name())
-                << ") - geschrieben von test_LoopKoerperNetz.cpp (LUMIVIZ_NETZ_WERTE_SCHREIBEN=1)\n";
+                << ") - geschrieben von test_LoopKoerperNetz.cpp (LUMIVIZ_MESH_VALUES_WRITE=1)\n";
             out << "kante " << a.edge << "\nknoten " << n.nodes.size() << "\ndreiecke " << n.triangles.size()
                 << "\nkleinster_winkel " << b.smallestAngle << "\necken_der_eingabe " << b.inputCorners << "\n";
             MESSAGE("netz_steinway.txt written anew");
             continue;
         }
         QFile file(valuesFile());
-        REQUIRE_MESSAGE(file.open(QIODevice::ReadOnly | QIODevice::Text), "werte/netz_steinway.txt missing — write it with LUMIVIZ_NETZ_WERTE_SCHREIBEN=1");
+        REQUIRE_MESSAGE(file.open(QIODevice::ReadOnly | QIODevice::Text), "werte/netz_steinway.txt missing — write it with LUMIVIZ_MESH_VALUES_WRITE=1");
         std::map<QString, double> reference;
         while (!file.atEnd())
         {

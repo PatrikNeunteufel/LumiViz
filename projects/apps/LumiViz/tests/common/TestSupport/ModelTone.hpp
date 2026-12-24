@@ -12,7 +12,7 @@
  * (`modelQuantities`), compared with `compare` (`TargetSum.hpp`). `valuesFrom` computes many evaluations at once:
  * all tones of all strings on one pool, the longest first — each tone computes on its own, the result is the same
  * as one after the other (`core::parallelJe`, InstrumentCore). At most `core::kPoolMax` threads: the processor is at its
- * thermal limit, more of them make the calculation slower (S156, `LUMIVIZ_75_ZEIT`).
+ * thermal limit, more of them make the calculation slower (S156, `LUMIVIZ_75_TIME`).
  ****************************************************************************************
  */
 

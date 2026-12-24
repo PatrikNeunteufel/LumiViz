@@ -10,7 +10,7 @@
  * @details
  * Without sound and without a shown window; the instrument is a file in a
  * throwaway folder. The menu of the notes is caught by `setMenuObserverForTests`.
- * `LUMIVIZ_EDITOR_SAITEN_BILD=<datei.png>` stores an image of the editor.
+ * `LUMIVIZ_EDITOR_STRINGS_IMAGE=<datei.png>` stores an image of the editor.
  ****************************************************************************************
  */
 
@@ -170,7 +170,7 @@ TEST_CASE("Loop instrument editor strings: String choice; the numbers; pin; out 
     CHECK(grid->setString(-1));
     CHECK(stringOfE2() == -1);
 
-    if (const QString target = qEnvironmentVariable("LUMIVIZ_EDITOR_SAITEN_BILD"); !target.isEmpty())
+    if (const QString target = qEnvironmentVariable("LUMIVIZ_EDITOR_STRINGS_IMAGE"); !target.isEmpty())
     {
         InstrumentEditor shown;
         REQUIRE(shown.showState(probe(file), QStringLiteral("Mel")));

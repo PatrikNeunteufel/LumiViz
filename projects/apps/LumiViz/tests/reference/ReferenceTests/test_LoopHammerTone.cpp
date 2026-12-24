@@ -24,7 +24,7 @@
  * The reference (31d-7, P8 a): some tones, computed with the hammer string from
  * `werte/hammer_bezug_saite.json` (state before 31d-7, independent of the default; format up to version 20,
  * no longer written), against their checksums in `werte/hammer_bezug_<plattform>.txt` (IK2-5 a),
- * every tone bit for bit — anew with `LUMIVIZ_HAMMER_BEZUG_SCHREIBEN=1`.
+ * every tone bit for bit — anew with `LUMIVIZ_HAMMER_REFERENCE_WRITE=1`.
  *
  * 31d-7 B (US5 a): the impulse per string — the modes, shallower dips in the course, unchanged with one string,
  * soft and loud at their velocity levels.
@@ -760,7 +760,7 @@ TEST_CASE("Loop hammer tone 31d-7 reference: the same tones as before the rebuil
     // than 34c)
     const QString stringPath = valuesFile(QStringLiteral("hammer_bezug_saite.json"));
     const QString valuesPath = valuesFile(QStringLiteral("hammer_bezug_%1.txt").arg(QLatin1String(referencePlatform())));
-    const bool write = qEnvironmentVariableIntValue("LUMIVIZ_HAMMER_BEZUG_SCHREIBEN") == 1;
+    const bool write = qEnvironmentVariableIntValue("LUMIVIZ_HAMMER_REFERENCE_WRITE") == 1;
 
     QFile stringFile(stringPath);
     if (!stringFile.open(QIODevice::ReadOnly)) FAIL("werte/hammer_bezug_saite.json missing");
@@ -774,7 +774,7 @@ TEST_CASE("Loop hammer tone 31d-7 reference: the same tones as before the rebuil
         std::ofstream out(valuesPath.toStdString(), std::ios::binary);
         REQUIRE(out.good());
         out << "# Bezug der Hammer-Toene (31d-7, P8 a; je Plattform, IK2-5 a) unter " << std::string(referencePlatform())
-            << " - geschrieben von test_LoopHammerTon.cpp (LUMIVIZ_HAMMER_BEZUG_SCHREIBEN=1)\n"
+            << " - geschrieben von test_LoopHammerTon.cpp (LUMIVIZ_HAMMER_REFERENCE_WRITE=1)\n"
             << "# Ton\tFrames\tPruefsumme\tdB je " << kReferenceWindowS << " s\n";
         out.precision(6);
         out << std::fixed;
@@ -790,7 +790,7 @@ TEST_CASE("Loop hammer tone 31d-7 reference: the same tones as before the rebuil
 
     std::ifstream in(valuesPath.toStdString(), std::ios::binary);
     if (!in.good())
-        FAIL("werte/hammer_bezug_" << std::string(referencePlatform()) << ".txt missing - write it with LUMIVIZ_HAMMER_BEZUG_SCHREIBEN=1");
+        FAIL("werte/hammer_bezug_" << std::string(referencePlatform()) << ".txt missing - write it with LUMIVIZ_HAMMER_REFERENCE_WRITE=1");
     std::map<std::string, ReferenceValue> reference;
     std::string row;
     while (std::getline(in, row))

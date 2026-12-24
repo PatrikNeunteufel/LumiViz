@@ -17,9 +17,9 @@
  * - An instrument without a body (Upright) or without a core plans no windows.
  * - The sum of the window sounds equals one window over everything (MS1 a: exact despite windows), at 48 kHz.
  * - The tempo lane: the windows follow `Loop::timeline()`.
- * - Measurement case `LUMIVIZ_MITSCHWINGEN_MESSUNG=<datei.md>` on `nocturne_demo` (numbers only): compute time per
+ * - Measurement case `LUMIVIZ_SYMPATHETIC_MEASUREMENT=<datei.md>` on `nocturne_demo` (numbers only): compute time per
  *   second of sound, memory, time to the first tone, level, how many windows an edit recomputes.
- *   `LUMIVIZ_MITSCHWINGEN_LOOP` takes another loop, `LUMIVIZ_MITSCHWINGEN_THREADS` (default 4) the threads.
+ *   `LUMIVIZ_SYMPATHETIC_LOOP` takes another loop, `LUMIVIZ_SYMPATHETIC_THREADS` (default 4) the threads.
  ****************************************************************************************
  */
 
@@ -375,12 +375,12 @@ TEST_SUITE("LoopSympatheticResonance")
 
     TEST_CASE("Loop sympathetic resonance S304 measurement case: shorter windows against one per pedal press (numbers only)")
     {
-        // LUMIVIZ_MIT_KURZ=<Loop>: the sum of all windows per length against the one without a limit (sound, compute
+        // LUMIVIZ_WITH_SHORT=<Loop>: the sum of all windows per length against the one without a limit (sound, compute
         // time, memory)
-        const QString filePath = qEnvironmentVariable("LUMIVIZ_MIT_KURZ");
+        const QString filePath = qEnvironmentVariable("LUMIVIZ_WITH_SHORT");
         if (filePath.isEmpty())
         {
-            MESSAGE("LUMIVIZ_MIT_KURZ=<datei.lvloop> measures shorter windows");
+            MESSAGE("LUMIVIZ_WITH_SHORT=<datei.lvloop> measures shorter windows");
             return;
         }
         WithApp app;
@@ -461,20 +461,20 @@ TEST_SUITE("LoopSympatheticResonance")
 
     TEST_CASE("Loop sympathetic resonance 31e-2 measurement case: nocturne_demo (numbers only)")
     {
-        const QByteArray target = qgetenv("LUMIVIZ_MITSCHWINGEN_MESSUNG");
+        const QByteArray target = qgetenv("LUMIVIZ_SYMPATHETIC_MEASUREMENT");
         if (target.isEmpty())
         {
-            MESSAGE("LUMIVIZ_MITSCHWINGEN_MESSUNG=<datei.md> measures the sympathetic resonance on nocturne_demo");
+            MESSAGE("LUMIVIZ_SYMPATHETIC_MEASUREMENT=<datei.md> measures the sympathetic resonance on nocturne_demo");
             return;
         }
         WithApp app;
         toneCache().clear();
         const std::size_t limit = toneCache().limit();
         toneCache().setLimit(std::size_t{4} << 30);  // the whole piece does not fit into the default (1 GB)
-        const QString filePath = qEnvironmentVariableIsSet("LUMIVIZ_MITSCHWINGEN_LOOP")
-                                 ? qEnvironmentVariable("LUMIVIZ_MITSCHWINGEN_LOOP")
+        const QString filePath = qEnvironmentVariableIsSet("LUMIVIZ_SYMPATHETIC_LOOP")
+                                 ? qEnvironmentVariable("LUMIVIZ_SYMPATHETIC_LOOP")
                                  : QStringLiteral("asset/loop/modelled_instruments/full/nocturne_demo.lvloop");
-        const int threads = qEnvironmentVariableIsSet("LUMIVIZ_MITSCHWINGEN_THREADS") ? qEnvironmentVariableIntValue("LUMIVIZ_MITSCHWINGEN_THREADS") : 4;
+        const int threads = qEnvironmentVariableIsSet("LUMIVIZ_SYMPATHETIC_THREADS") ? qEnvironmentVariableIntValue("LUMIVIZ_SYMPATHETIC_THREADS") : 4;
         Loop loop;
         REQUIRE(loadLoop(filePath, loop));
         const InstrumentLookup strings = instrumentInfo();

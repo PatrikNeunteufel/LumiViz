@@ -11,7 +11,7 @@
  * @details
  * The names and the position without a Qt application; the image with one. The bundled
  * templates are read from the working folder — start the test exe from the project
- * root. `LUMIVIZ_GRIFFBILD_BILD=<datei.png>` stores a sheet with chord diagrams.
+ * root. `LUMIVIZ_CHORD_DIAGRAM_IMAGE=<datei.png>` stores a sheet with chord diagrams.
  ****************************************************************************************
  */
 
@@ -321,7 +321,7 @@ TEST_CASE("Loop chord diagram 26e-1: which frets; where the dots are; what a cli
     CHECK(high.hits(high.point(5, 11)) == ChordDiagramPlacement::Match{5, 11});
 }
 
-TEST_CASE("Loop chord diagram 26e-1: the image — dots; barre; × and ○ (LUMIVIZ_GRIFFBILD_BILD)")
+TEST_CASE("Loop chord diagram 26e-1: the image — dots; barre; × and ○ (LUMIVIZ_CHORD_DIAGRAM_IMAGE)")
 {
     Application application;
     QPalette palette;
@@ -380,7 +380,7 @@ TEST_CASE("Loop chord diagram 26e-1: the image — dots; barre; × and ○ (LUMI
         CHECK(image.pixel(30, 30) == qRgb(255, 255, 255));
     }
 
-    if (const QString target = qEnvironmentVariable("LUMIVIZ_GRIFFBILD_BILD"); !target.isEmpty())
+    if (const QString target = qEnvironmentVariable("LUMIVIZ_CHORD_DIAGRAM_IMAGE"); !target.isEmpty())
     {
         // a sheet: the positions of C, Cm, C7, F and Bb of the guitar — small and large
         std::vector<Chord> showWindow;

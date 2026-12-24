@@ -8,7 +8,7 @@
  * @date   October 2026
  *
  * @details
- * Without sound and without a shown window. `LUMIVIZ_CREATOR_TUNING_BILD=<datei.png>` stores
+ * Without sound and without a shown window. `LUMIVIZ_CREATOR_TUNING_IMAGE=<datei.png>` stores
  * two images: the Creator with Guitar standard, and (with `_schmal` in the name) the
  * row at a narrow width, wrapped.
  ****************************************************************************************
@@ -224,7 +224,7 @@ TEST_CASE("Loop Instrument Creator tuning: in the Creator — the strings belong
     MESSAGE("Tuning with twelve strings: height " << wide << " at 2400 px, " << narrow << " at 420 px");
     CHECK(narrow > wide);
 
-    if (const QString target = qEnvironmentVariable("LUMIVIZ_CREATOR_TUNING_BILD"); !target.isEmpty())
+    if (const QString target = qEnvironmentVariable("LUMIVIZ_CREATOR_TUNING_IMAGE"); !target.isEmpty())
     {
         InstrumentCreator shown;
         Instrument guitar;

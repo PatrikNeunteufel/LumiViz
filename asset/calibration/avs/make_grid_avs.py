@@ -2,7 +2,7 @@
 """Creates a calibration GRID as a real .avs (S74, instruction from Patrik).
 
 Usage:
-  python make_grid_avs.py raster.avs [--gitter 32]
+  python make_grid_avs.py raster.avs [--grid 32]
 
 Why this is needed
 ------------------
@@ -145,34 +145,34 @@ def grid_code(gitter: int):
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("ziel", type=Path)
-    ap.add_argument("--muster", default="gitter",
-                    choices=["gitter", "verlauf", "keil", "kreuz"],
+    ap.add_argument("target", type=Path)
+    ap.add_argument("--pattern", default="grid",
+                    choices=["grid", "gradient", "wedge", "cross"],
                     help="gitter = dot grid with color of origin (shift, "
                          "distortion) · verlauf = full-area color gradient "
                          "(color, gamma, blend) · keil = gray wedge (brightness, "
                          "clipping) · kreuz = crosshair + frame (origin, "
                          "axis direction, aspect ratio)")
-    ap.add_argument("--gitter", type=int, default=32,
+    ap.add_argument("--grid", type=int, default=32,
                     help="points per axis or lines/steps (default 32)")
-    ap.add_argument("--punkte", action="store_true",
+    ap.add_argument("--points", action="store_true",
                     help="points instead of lines (drawmode 0) — if the "
                          "line connectors at the end of a row get in the way")
     args = ap.parse_args()
 
-    if args.gitter < 2:
-        print("ERROR: --gitter needs at least 2")
+    if args.grid < 2:
+        print("ERROR: --grid needs at least 2")
         return 2
 
-    if args.muster == "gitter":
-        point, frame, beat, init = grid_code(args.gitter)
-        punkte = args.gitter * args.gitter
-    elif args.muster == "verlauf":
-        point, frame, beat, init = gradient_code(args.gitter)
-        punkte = args.gitter * 2
-    elif args.muster == "keil":
-        point, frame, beat, init = wedge_code(args.gitter)
-        punkte = args.gitter * 2
+    if args.pattern == "grid":
+        point, frame, beat, init = grid_code(args.grid)
+        punkte = args.grid * args.grid
+    elif args.pattern == "gradient":
+        point, frame, beat, init = gradient_code(args.grid)
+        punkte = args.grid * 2
+    elif args.pattern == "wedge":
+        point, frame, beat, init = wedge_code(args.grid)
+        punkte = args.grid * 2
     else:
         point, frame, beat, init = cross_code()
         punkte = 10
@@ -185,11 +185,11 @@ def main() -> int:
               f"original only at 131072. The measuring tool then also measures "
               f"its own cutoff (S74 finding).")
     entry = superscope_entry(point, frame, beat, init,
-                             drawmode=0 if args.punkte else 1)
-    args.ziel.parent.mkdir(parents=True, exist_ok=True)
-    args.ziel.write_bytes(SIG + b"\x00" + entry)
-    print(f"{args.ziel.name}: pattern '{args.muster}', {punkte} points, "
-          f"{'points' if args.punkte else 'lines'}")
+                             drawmode=0 if args.points else 1)
+    args.target.parent.mkdir(parents=True, exist_ok=True)
+    args.target.write_bytes(SIG + b"\x00" + entry)
+    print(f"{args.target.name}: pattern '{args.pattern}', {punkte} points, "
+          f"{'points' if args.points else 'lines'}")
     print("CHECK before measuring with it: the grid ALONE must give ~0 "
           "against AvsRef.")
     return 0

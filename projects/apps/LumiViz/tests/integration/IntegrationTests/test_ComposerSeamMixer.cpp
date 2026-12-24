@@ -278,12 +278,12 @@ TEST_CASE("Measurement: how far a source of the mixer is off the clock after ent
     // Finding in the Hoertest S98 (log): the routing repositioned sources by around 280 ms about one
     // second after an entry. Measured here is where that comes from: how long opening and
     // setting take, and how the position the engine reports then runs against the wall
-    // clock. Checks nothing, reports numbers. With LUMIVIZ_BELEG_SONG=<Datei> on a real
+    // clock. Checks nothing, reports numbers. With LUMIVIZ_EVIDENCE_SONG=<Datei> on a real
     // song, otherwise on a sine of 20 s.
     App app;
     QTemporaryDir folder;
     REQUIRE(folder.isValid());
-    QString file = QString::fromLocal8Bit(qgetenv("LUMIVIZ_BELEG_SONG"));
+    QString file = QString::fromLocal8Bit(qgetenv("LUMIVIZ_EVIDENCE_SONG"));
     int target = 60000;
     if (file.isEmpty() || !QFile::exists(file))
     {

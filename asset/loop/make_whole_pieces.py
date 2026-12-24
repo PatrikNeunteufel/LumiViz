@@ -32,7 +32,7 @@ Usage: python make_whole_pieces.py (writes into the repo).
 
 **Afterwards for the brass pieces** (Arban, Guilmant, Kuehreihen; 6E-1 a, S284): the breath marks are set by the C++ part,
 which knows the flow law of the core — from the project root
-``LUMIVIZ_BLECH_GANZE_ATEM_SCHREIBEN=1 LumiViz.IntegrationTests --test-case="*34m-10f-6e*"`` (*Breathe from notes* with 4 l,
+``LUMIVIZ_BRASS_WHOLE_BREATH_WRITE=1 LumiViz.IntegrationTests --test-case="*34m-10f-6e*"`` (*Breathe from notes* with 4 l,
 *Lungs* on, *Spread* on). Without this step the case fails.
 """
 
@@ -232,7 +232,7 @@ CAPRICHO_BEATS = 8
 CAPRICHO_FINE = 4
 CAPRICHO_TEMPO = 72  # CA2-1 a
 # CA3 a (S262): the distances of the Iowa guitar (GS7-4 a) divided by the factor of the guitar model in D, 0.705 LU
-# per dB (median over eight placements, measurement case `LUMIVIZ_CA3_MESSUNG`); accent and hairpin 4 dB / 0.705
+# per dB (median over eight placements, measurement case `LUMIVIZ_CA3_MEASUREMENT`); accent and hairpin 4 dB / 0.705
 STEPS_GUITAR = {"ppp": -23.8, "pp": -20.0, "p": -14.9, "mp": -11.1, "mf": -7.4, "f": -3.7, "ff": 0}
 CAPRICHO_SET = PieceSet(bar=16, pickup_bar=0, levels=STEPS_GUITAR, default_value="mf", voices={"o": 1, "m": 2, "u": 3},
                      accent_db=5.7, gabel_db=5.7, strings_written=("E5", "B4", "G4", "D4", "A3", "D3"),

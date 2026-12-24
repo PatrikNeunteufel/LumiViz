@@ -15,7 +15,7 @@
  *   previewing without undo, lists A/B, ▶, Ctrl+Z with the dialog open, OK as one
  *   step, right-click with target, remembered songs, Cancel. No audio; the
  *   window of the Composer opens (screen 2 with
- *   `LUMIVIZ_REF_BILDSCHIRM`). `LUMIVIZ_MATCH_LOUDNESS_BILD=<datei.png>` stores
+ *   `LUMIVIZ_REF_SCREEN`). `LUMIVIZ_MATCH_LOUDNESS_IMAGE=<datei.png>` stores
  *   an image of the dialog.
  ****************************************************************************************
  */
@@ -448,7 +448,7 @@ TEST_SUITE("ComposerMatching")
         CHECK(gainOf(2, 0) == doctest::Approx(*a.suggestion(2)));
         CHECK(bus->undoCount() == stepsBefore);
 
-        if (const QString image = qEnvironmentVariable("LUMIVIZ_MATCH_LOUDNESS_BILD"); !image.isEmpty())
+        if (const QString image = qEnvironmentVariable("LUMIVIZ_MATCH_LOUDNESS_IMAGE"); !image.isEmpty())
         {
             QCoreApplication::processEvents();
             CHECK(dialog->grab().save(image));

@@ -12,7 +12,7 @@
  * Without a Qt application, without sound, without engine. Reads from the working directory — start the test exe from
  * the project root.
  *
- * - **Writing** (pattern `test_LoopToneBar.cpp`): `LUMIVIZ_ZUNGE_INSTRUMENTE_SCHREIBEN=1` writes the four presets as
+ * - **Writing** (pattern `test_LoopToneBar.cpp`): `LUMIVIZ_REED_INSTRUMENTS_WRITE=1` writes the four presets as
  *   `asset/loop/instruments/<name>.lvinst` with the writer of the program — without tuned values and reference. Then per
  *   file `InstrumentTuneTool <file> --all --reference` and `python asset/loop/instrument_catalog.py`.
  * - **Guard** (without tuning): every file readable, core `freeReed`, without pedals, its values those of the preset
@@ -120,7 +120,7 @@ Instrument readFile(const reed::Preset& v)
 {
     QFile file(fileOf(v));
     Instrument i;
-    REQUIRE_MESSAGE(file.open(QIODevice::ReadOnly), v.name << " not found — LUMIVIZ_ZUNGE_INSTRUMENTE_SCHREIBEN=1, then InstrumentTuneTool");
+    REQUIRE_MESSAGE(file.open(QIODevice::ReadOnly), v.name << " not found — LUMIVIZ_REED_INSTRUMENTS_WRITE=1, then InstrumentTuneTool");
     REQUIRE_MESSAGE(fromJson(QJsonDocument::fromJson(file.readAll()).object(), i),
                     v.name << " not readable (not tuned?) — InstrumentTuneTool <file> --all --reference");
     i.name = QString::fromStdString(v.name);
@@ -250,7 +250,7 @@ ToneSpec tone(int height, int durationMs)
 
 TEST_CASE("Loop reed 34j-8 the bundled reed instruments carry their preset and their tuning")
 {
-    if (qEnvironmentVariableIntValue("LUMIVIZ_ZUNGE_INSTRUMENTE_SCHREIBEN") == 1)
+    if (qEnvironmentVariableIntValue("LUMIVIZ_REED_INSTRUMENTS_WRITE") == 1)
         for (const reed::Preset& v : reed::templates())
         {
             QFile out(fileOf(v));
@@ -288,7 +288,7 @@ TEST_CASE("Loop reed 34j-8 the bundled reed instruments carry their preset and t
             CAPTURE(a.name);
             const core_models::Value* w = s.coreValues.find(a.name);
             REQUIRE(w != nullptr);
-            CHECK_MESSAGE(*w == *target.find(a.name), "stale — LUMIVIZ_ZUNGE_INSTRUMENTE_SCHREIBEN=1, InstrumentTuneTool, instrument_catalog.py");
+            CHECK_MESSAGE(*w == *target.find(a.name), "stale — LUMIVIZ_REED_INSTRUMENTS_WRITE=1, InstrumentTuneTool, instrument_catalog.py");
         }
         // the tuning of the tool equals that of the tuner in the reference file, point for point; likewise the reference
         for (const std::string& n : reed::tunedNames())

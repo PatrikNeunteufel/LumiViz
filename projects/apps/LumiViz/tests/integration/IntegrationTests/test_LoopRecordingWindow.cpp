@@ -9,8 +9,8 @@
  * Without sound, without an input, without a shown window: the engine is a fake —
  * it "records" what the test gives it, and hands out the source that plays
  * the excerpt. Own samples are in a throwaway folder.
- * `LUMIVIZ_RECORD_SAMPLE_BILD=<datei.png>` stores an image of the window,
- * `LUMIVIZ_EDIT_SAMPLE_BILD=<datei.png>` two of the editing (the second with
+ * `LUMIVIZ_RECORD_SAMPLE_IMAGE=<datei.png>` stores an image of the window,
+ * `LUMIVIZ_EDIT_SAMPLE_IMAGE=<datei.png>` two of the editing (the second with
  * `_kit`: a sound of the kit). The dialogs themselves are not shown.
  */
 
@@ -463,7 +463,7 @@ TEST_SUITE("Loop recording window")
         CHECK(saved.size() == 1);
         window.begin();
 
-        if (const QString target = qEnvironmentVariable("LUMIVIZ_RECORD_SAMPLE_BILD"); !target.isEmpty())
+        if (const QString target = qEnvironmentVariable("LUMIVIZ_RECORD_SAMPLE_IMAGE"); !target.isEmpty())
         {
             // as in the sketch: a recording that fades away, trimmed, with the blue line
             RecordingEngine forImage;
@@ -662,7 +662,7 @@ TEST_SUITE("Loop recording window")
                 QStringLiteral("Used by: Alpha, Knock Bass, Table Kit and 2 more — they will play the new version.")));
         }
 
-        if (const QString target = qEnvironmentVariable("LUMIVIZ_EDIT_SAMPLE_BILD"); !target.isEmpty())
+        if (const QString target = qEnvironmentVariable("LUMIVIZ_EDIT_SAMPLE_IMAGE"); !target.isEmpty())
         {
             // two images: an own sample, trimmed — and (with _kit) a sound of the kit
             for (const bool kit : {false, true})

@@ -24,7 +24,7 @@ The measurement is BS.1770-4 like `lumi::audio::measureLoudness` and HoerTest_He
 400 ms with a step of 100 ms from the first value, gate −70 LUFS absolute and −10 LU relative.
 
 Usage (from the repo root folder):
-    python -I tools/hoertest/ic_readjust.py <listening place>\\IC [--repo hoertest/listen/ic] [--trocken]
+    python -I tools/hoertest/ic_readjust.py <listening place>\\IC [--repo hoertest/listen/ic] [--dry-run]
 With `--repo`, `liste.json` and `sounds.sha256` then also go into the folder of the versioned lists (AU3-1 a).
 Then check: `Hoertest.exe --liste-pruefen <Hoerort>\\IC\\<liste>\\liste.json` (0 errors, 0 outside).
 """
@@ -334,15 +334,15 @@ def edit(folder, trocken):
 
 def main():
     a = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    a.add_argument("hoerort", type=Path, help="folder with the IC lists (…\\cmake\\hoerproben\\IC)")
+    a.add_argument("listening_point", type=Path, help="folder with the IC lists (…\\cmake\\hoerproben\\IC)")
     a.add_argument("--repo", type=Path, help="folder of the versioned IC lists (hoertest/listen/ic)")
-    a.add_argument("--trocken", action="store_true", help="only compute and report, write nothing")
+    a.add_argument("--dry-run", action="store_true", help="only compute and report, write nothing")
     arg = a.parse_args()
-    for folder in sorted(p.parent for p in arg.hoerort.glob("*/liste.json")):
+    for folder in sorted(p.parent for p in arg.listening_point.glob("*/liste.json")):
         if (folder / "abgeloest.txt").exists():  # LG1 a (S186): replaced by a list of LumiViz, not listened to
             print("%s: replaced, skipped" % folder.name)
             continue
-        if edit(folder, arg.trocken) and arg.repo and not arg.trocken:
+        if edit(folder, arg.dry_run) and arg.repo and not arg.dry_run:
             target_path = arg.repo / folder.name
             if not target_path.is_dir():
                 sys.exit("no folder %s in the repo" % target_path)

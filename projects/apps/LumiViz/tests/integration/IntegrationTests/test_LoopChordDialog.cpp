@@ -12,7 +12,7 @@
  * Own chords in a throwaway folder (`setOwnChordFolderForTests`), own
  * settings (`LumiVizTest` / `LoopAkkordDialog`); menus and dialogs intercepted by the
  * operation helper, no window appears. The rules without a Qt application.
- * `LUMIVIZ_CHORD_EDIT_BILD=<datei.png>` stores an image of the dialog.
+ * `LUMIVIZ_CHORD_EDIT_IMAGE=<datei.png>` stores an image of the dialog.
  ****************************************************************************************
  */
 
@@ -161,7 +161,7 @@ TEST_CASE("Loop chord dialog 26e-3: the rules for editing a chord diagram; free 
     CHECK_FALSE(deleteOwnChord(QStringLiteral("user:gibt_es_nicht")));
 }
 
-TEST_CASE("Loop chord dialog 26e-3: the dialog Edit chord — fretboard with the mouse; name; Undo; Save (LUMIVIZ_CHORD_EDIT_BILD)")
+TEST_CASE("Loop chord dialog 26e-3: the dialog Edit chord — fretboard with the mouse; name; Undo; Save (LUMIVIZ_CHORD_EDIT_IMAGE)")
 {
     Application application;
     Throwaway throwaway;
@@ -248,7 +248,7 @@ TEST_CASE("Loop chord dialog 26e-3: the dialog Edit chord — fretboard with the
     CHECK(dialog.chord().frets == now.frets);
     dialog.setFirstFret(1);
 
-    if (const QString target = qEnvironmentVariable("LUMIVIZ_CHORD_EDIT_BILD"); !target.isEmpty())
+    if (const QString target = qEnvironmentVariable("LUMIVIZ_CHORD_EDIT_IMAGE"); !target.isEmpty())
     {
         dialog.setAttribute(Qt::WA_DontShowOnScreen);
         dialog.show();

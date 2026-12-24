@@ -5,9 +5,9 @@
  *        — without a shown window, inventory from `PackageInventory.hpp`, the
  *        settings in an ini file.
  *
- * Images to look at: `LUMIVIZ_PUBLISH_DIALOG_BILD` and
- * `LUMIVIZ_IMPORT_PAKET_BILD=<datei.png>`; since stage 30i
- * `LUMIVIZ_PUBLISH_FROZEN_BILD=<datei.png>` (Publish with frozen clips while
+ * Images to look at: `LUMIVIZ_PUBLISH_DIALOG_IMAGE` and
+ * `LUMIVIZ_IMPORT_PACKAGE_IMAGE=<datei.png>`; since stage 30i
+ * `LUMIVIZ_PUBLISH_FROZEN_IMAGE=<datei.png>` (Publish with frozen clips while
  * Publish is waiting; in addition `_import` for the import dialog).
  */
 
@@ -136,7 +136,7 @@ TEST_SUITE("Publish")
         dialog.setTargetFolder(folder);
         dialog.setPackageName(QStringLiteral("mein_titan"));  // without an extension: it is added
         CHECK(QFileInfo(dialog.packageFile()).fileName() == QStringLiteral("mein_titan.lvdata"));
-        image(dialog, "LUMIVIZ_PUBLISH_DIALOG_BILD");
+        image(dialog, "LUMIVIZ_PUBLISH_DIALOG_IMAGE");
         const pb::PackResult e = dialog.execute();
         REQUIRE_MESSAGE(e.ok, e.errorText.toStdString());
         CHECK(pb::isPackage(dialog.packageFile()));
@@ -209,7 +209,7 @@ TEST_SUITE("Publish")
         // Save to and Open after import
         CHECK(QFileInfo(dialog.target()).fileName() == QStringLiteral("titan.lvloop"));
         CHECK(dialog.openAfterImport());
-        image(dialog, "LUMIVIZ_IMPORT_PAKET_BILD");
+        image(dialog, "LUMIVIZ_IMPORT_PACKAGE_IMAGE");
 
         dialog.setChoice(bassPath, ds::Choice::Mine);
         CHECK(dialog.sum() == QStringLiteral("Keep both renames 1 file; the package's loop will name them. "
@@ -327,7 +327,7 @@ TEST_SUITE("Publish")
         CHECK_FALSE(publish->isEnabled());
         CHECK(dialog.sum().startsWith(QStringLiteral("Freezing clip 1 of 1")));
         CHECK(messages.names.isEmpty());
-        image(dialog, "LUMIVIZ_PUBLISH_FROZEN_BILD");
+        image(dialog, "LUMIVIZ_PUBLISH_FROZEN_IMAGE");
 
         // computing done: Publish continues by itself
         dialog.waitForFreeze();
@@ -379,7 +379,7 @@ TEST_SUITE("Publish")
         CHECK(last->text(0) == QStringLiteral("Frozen clips (2)"));
         CHECK(last->text(1).startsWith(QStringLiteral("→ frozen clips, ")));
         CHECK(dialog.hints().contains(QStringLiteral("Frozen clips: the receiver checks them on import")));
-        image(dialog, "LUMIVIZ_PUBLISH_FROZEN_BILD", QStringLiteral("_import"));
+        image(dialog, "LUMIVIZ_PUBLISH_FROZEN_IMAGE", QStringLiteral("_import"));
 
         dialog.setTarget(QDir(e.loops).filePath(QStringLiteral("titan.lvloop")));
         const pb::PackageResult result = dialog.execute();

@@ -80,10 +80,10 @@ _AVS = "asset/calibration/avs/"
 _PROBE = _AVS + "colormap_probe/01_key0_ident.avs"
 ARGUMENTS: dict[str, list[str]] = {
     _AVS + "bisect_avs.py": [_PROBE, "written/bisect"],
-    _AVS + "make_bufferprobe_avs.py": ["written/buffer", "--raster", _AVS + "colormap_probe/00_rampe.avs", "--zweit", _PROBE],
+    _AVS + "make_bufferprobe_avs.py": ["written/buffer", "--raster", _AVS + "colormap_probe/00_rampe.avs", "--second", _PROBE],
     _AVS + "make_eelprobe_avs.py": ["written/eelprobe.avs"],
     _AVS + "make_listprobe_avs.py": ["written/lists", "--raster", _AVS + "colormap_probe/00_rampe.avs",
-                                       "--knoten", _PROBE + "#0", "--reihenfolge"],
+                                       "--node", _PROBE + "#0", "--order"],
     _AVS + "make_grid_avs.py": ["written/raster.avs"],
     "asset/calibration/milkdrop/make_eelprobe_milk.py": ["written/eelprobe.milk"],
 }

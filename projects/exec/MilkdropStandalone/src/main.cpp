@@ -9,19 +9,19 @@
  *
  * @author Patrik Neunteufel
  * @date   July 2026 (1.1.0: August 2026 — --ab switch run with frame hashes,
- *         --blende (view fade of the core) + --audio-beat (correlated
+ *         --blend (view fade of the core) + --audio-beat (correlated
  *         band envelopes for beat detector presets), S67;
- *         1.2.0: August 2026 — --audio-datei, real music instead of a sine, S74)
+ *         1.2.0: August 2026 — --audio-file, real music instead of a sine, S74)
  * @version 1.2.0
  *
  * @details
  * Usage:
  *   MilkdropStandalone [presetFileOrFolder] [--auto] [--frames N]
  *                      [--out DIR] [--size WxH]
- *   MilkdropStandalone A.milk B.milk --ab [--wechsel loeschen|behalten]
- *                      [--frames M] [--ab-frames N] [--audio-neustart]
- *   MilkdropStandalone preset.milk --audio-datei X.mp3 [--audio-start SEC]
- *                      [--audio-gain F] [--audio-stumm]
+ *   MilkdropStandalone A.milk B.milk --ab [--swap delete|keep]
+ *                      [--frames M] [--ab-frames N] [--audio-restart]
+ *   MilkdropStandalone preset.milk --audio-file X.mp3 [--audio-start SEC]
+ *                      [--audio-gain F] [--audio-mute]
  *
  * - Without an argument the c1 calibration set is searched for
  *   (`asset/calibration/milkdrop/c1`, upward from the exe path).
@@ -32,13 +32,13 @@
  *   exit code 0 only if all presets have reached the custom branch.
  * - `--ab` (S67, preset change guard): render the first preset for --frames M
  *   frames, then switch to the LAST preset (the same visualizer instance
- *   as in the app; `--wechsel loeschen` calls requestInheritedFeedback(0) before —
+ *   as in the app; `--swap delete` calls requestInheritedFeedback(0) before —
  *   exactly the app's clear path) and log an FNV-1a hash + mean RGB of the
  *   readback for each of --ab-frames N frames. Only ONE preset ⇒ cold start reference
  *   (hash immediately). Deterministic: audio is driven purely by m_time,
  *   dt fixed at 1/60 — two runs with the same M are bit-identical up to the switch.
  *
- * - `--audio-datei` (S74): real music instead of the synthetic signal —
+ * - `--audio-file` (S74): real music instead of the synthetic signal —
  *   sampled by frame index, so still deterministic. In interactive mode
  *   the file also plays AUDIBLY (not in the --auto/--ab run).
  *   **For showcase and visual inspection only:** MilkdropRef generates its audio
@@ -47,7 +47,7 @@
  * The visualizer runs in the GUI thread here (paintGL) — the same methods
  * that the render thread calls in the app. Audio is synthetic (sine +
  * beat pulse) so that waves/loudness are alive — or comes from a file
- * (`--audio-datei`).
+ * (`--audio-file`).
  ****************************************************************************************
  */
 
@@ -87,7 +87,7 @@
 namespace
 {
 
-/// Fixed monitor for reference runs (S81, `LUMIVIZ_REF_BILDSCHIRM`,
+/// Fixed monitor for reference runs (S81, `LUMIVIZ_REF_SCREEN`,
 /// RefScreen.hpp — the same value as in MilkdropRef). Mapped to the
 /// QScreen by the top left corner: with QT_ENABLE_HIGHDPI_SCALING=0 (main)
 /// Qt coordinates are physical pixels, like those of Win32.
@@ -187,7 +187,7 @@ public:
         setTitle(QStringLiteral("LumiViz MilkdropStandalone"));
     }
 
-    /// Upper limit of frames/s (S81, --fps-grenze); 0 = vsync only
+    /// Upper limit of frames/s (S81, --fps-limit); 0 = vsync only
     void setFpsLimit(int fps) { m_fpsLimit = std::max(0, fps); }
 
     /// Enable the A/B switch run (S67) — details in the file header
@@ -219,8 +219,8 @@ public:
     /// Also play the file audibly (only useful interactively)
     void setAudioAudible(bool on) { m_audioAudible = on; }
 
-    /// Pattern of the synthetic signal (S74): klassisch = sine + beat pulse as
-    /// before, musik = envelopes derived from a recording. Both are
+    /// Pattern of the synthetic signal (S74): classic = sine + beat pulse as
+    /// before, music = envelopes derived from a recording. Both are
     /// deterministic and can be generated identically by MilkdropRef.
     void setPattern(lumi::synth::Pattern m) { m_pattern = m; }
 
@@ -230,7 +230,7 @@ public:
 protected:
     void initializeGL() override
     {
-        std::printf("[Standalone] GL initialisiert: %s | %s\n",
+        std::printf("[Standalone] GL initialized: %s | %s\n",
                     reinterpret_cast<const char*>(
                         context()->functions()->glGetString(GL_VERSION)),
                     reinterpret_cast<const char*>(
@@ -268,7 +268,7 @@ protected:
         }
         if (m_closing) return;
         // Endless loop, vsync-paced — so up to 240 frames/s on a 240 Hz
-        // screen. --fps-grenze (S81) slows measurement runs down to what is needed: the
+        // screen. --fps-limit (S81) slows measurement runs down to what is needed: the
         // image depends only on the frame number (dt fixed at 1/60), not on the clock —
         // the limit saves load without changing the measurement.
         if (m_fpsLimit > 0)
@@ -435,7 +435,7 @@ private:
     /// existed four times in the tree — here, in AvsStandalone and in both
     /// reference tools, each time as a copy. Now everyone includes the same
     /// `SynthAudio.hpp`; drifting apart is ruled out by construction.
-    /// The defaults yield the old signal bit for bit — --klangfarbe,
+    /// The defaults yield the old signal bit for bit — --tone-color,
     /// --audio-beat and --beat-hz have moved along unchanged, too.
     void feedSyntheticAudio()
     {
@@ -649,58 +649,58 @@ int main(int argc, char* argv[])
 
     QCommandLineParser parser;
     parser.setApplicationDescription(
-        QStringLiteral("Isolierter C1/C2-Renderpfad-Test (Session 41)"));
+        QStringLiteral("Isolated C1/C2 render path test (session 41)"));
     parser.addHelpOption();
     parser.addPositionalArgument(QStringLiteral("preset"),
-                                 QStringLiteral(".milk-Datei oder Preset-Ordner "
-                                                "(Default: c1-Kalibrier-Satz)"));
+                                 QStringLiteral(".milk file or preset folder "
+                                                "(default: c1 calibration set)"));
     const QCommandLineOption optAuto(QStringLiteral("auto"),
-                                     QStringLiteral("Batch: alle Presets rendern, "
-                                                    "Screenshots + Statistik, beenden"));
+                                     QStringLiteral("Batch: render all presets, "
+                                                    "screenshots + statistics, quit"));
     const QCommandLineOption optFrames(QStringLiteral("frames"),
-                                       QStringLiteral("Frames je Preset im --auto-Modus"),
+                                       QStringLiteral("Frames per preset in --auto mode"),
                                        QStringLiteral("N"), QStringLiteral("120"));
     const QCommandLineOption optOut(QStringLiteral("out"),
-                                    QStringLiteral("Screenshot-Verzeichnis"),
+                                    QStringLiteral("Screenshot directory"),
                                     QStringLiteral("DIR"),
                                     QDir::tempPath() + QStringLiteral("/lumiviz_standalone"));
     const QCommandLineOption optSize(QStringLiteral("size"),
-                                     QStringLiteral("Fenstergroesse WxH"),
+                                     QStringLiteral("Window size WxH"),
                                      QStringLiteral("WxH"), QStringLiteral("800x600"));
     const QCommandLineOption optSilence(
         QStringLiteral("silence"),
-        QStringLiteral("Stille statt synthetischem Audio (Hunger-Test)"));
+        QStringLiteral("silence instead of synthetic audio (starvation test)"));
     const QCommandLineOption optDumpShaders(
         QStringLiteral("dump-shaders"),
-        QStringLiteral("uebersetzte GLSL-Quellen nach --out schreiben"));
+        QStringLiteral("write the translated GLSL sources to --out"));
     const QCommandLineOption optSeed(
         QStringLiteral("seed"),
-        QStringLiteral("Kaltstart-Saat aktivieren (App-Verhalten). Default ist "
-                       "SAATLOS wie MilkdropRef mit genulltem WDDM-VRAM "
-                       "(Entscheid Patrik S64)"));
+        QStringLiteral("enable the cold start seed (app behaviour). Default is "
+                       "SEEDLESS like MilkdropRef with zeroed WDDM VRAM "
+                       "(decision Patrik S64)"));
     const QCommandLineOption optAb(
         QStringLiteral("ab"),
-        QStringLiteral("A/B-Wechsellauf (S67): erstes Preset --frames Frames, dann "
-                       "Wechsel aufs letzte Preset, --ab-frames Frames hashen"));
+        QStringLiteral("A/B switch run (S67): first preset for --frames frames, then "
+                       "switch to the last preset, hash --ab-frames frames"));
     const QCommandLineOption optAbFrames(QStringLiteral("ab-frames"),
-                                         QStringLiteral("Mess-Frames nach dem Wechsel"),
+                                         QStringLiteral("Measured frames after the switch"),
                                          QStringLiteral("N"), QStringLiteral("300"));
     const QCommandLineOption optChange(
-        QStringLiteral("wechsel"),
-        QStringLiteral("Wechselmodus im --ab-Lauf: loeschen|behalten"),
-        QStringLiteral("MODUS"), QStringLiteral("loeschen"));
+        QStringLiteral("swap"),
+        QStringLiteral("Switch mode in the --ab run: delete|keep"),
+        QStringLiteral("MODE"), QStringLiteral("delete"));
     const QCommandLineOption optAudioRestart(
-        QStringLiteral("audio-neustart"),
-        QStringLiteral("Audio-Uhr beim --ab-Wechsel auf 0 setzen (Kaltstart-Vergleich)"));
+        QStringLiteral("audio-restart"),
+        QStringLiteral("set the audio clock to 0 at the --ab switch (cold start comparison)"));
     const QCommandLineOption optFade(
-        QStringLiteral("blende"),
-        QStringLiteral("Sicht-Blende aktivieren (~0,5 s Schwarz-Einblendung "
-                       "nach frischer Saat — App-Verhalten)"));
+        QStringLiteral("blend"),
+        QStringLiteral("enable the visual fade (~0.5 s fade-in from black "
+                       "after a fresh seed — app behaviour)"));
     const QCommandLineOption optAudioBeat(
         QStringLiteral("audio-beat"),
-        QStringLiteral("korrelierte Band-Huellkurven mit Jitter (Diagnose: "
-                       "Beat-Detektor-Presets wie pixies feuern nur, wenn "
-                       "alle Baender gemeinsam pulsieren)"));
+        QStringLiteral("correlated band envelopes with jitter (diagnosis: "
+                       "beat detector presets like pixies fire only when "
+                       "all bands pulse together)"));
     parser.addOption(optAuto);
     parser.addOption(optFrames);
     parser.addOption(optOut);
@@ -715,58 +715,58 @@ int main(int argc, char* argv[])
     parser.addOption(optFade);
     const QCommandLineOption optBeatHz(
         QStringLiteral("beat-hz"),
-        QStringLiteral("Schlagfolge des synthetischen Audios in Hz "
-                       "(Vorgabe 2 = 120 BPM; 4 oder 6 fuer dichte Beats)"),
+        QStringLiteral("Beat rate of the synthetic audio in Hz "
+                       "(default 2 = 120 BPM; 4 or 6 for dense beats)"),
         QStringLiteral("HZ"), QStringLiteral("2"));
     const QCommandLineOption optTimbre(
-        QStringLiteral("klangfarbe"),
-        QStringLiteral("wandernde Spektralbalance (Bass<->Hoehen) und "
-                       "Oberwellen in der Wave — sonst klingt jeder Frame "
-                       "gleich gefaerbt und das Bild bleibt eintoenig"));
+        QStringLiteral("tone-color"),
+        QStringLiteral("moving spectral balance (bass<->treble) and "
+                       "harmonics in the wave — otherwise every frame has "
+                       "the same tone color and the image stays monotonous"));
     // --- Real music as audio source (S74, task 6) ---------------------------------------
     const QCommandLineOption optAudioFile(
-        QStringLiteral("audio-datei"),
-        QStringLiteral("Audiodatei (MP3/WAV/FLAC/...) statt des synthetischen "
-                       "Signals. NUR fuer Schaufenster und Augenschein — "
-                       "MilkdropRef erzeugt sein Audio selbst, jeder "
-                       "Referenzvergleich mit echter Musik ist wertlos"),
-        QStringLiteral("PFAD"));
+        QStringLiteral("audio-file"),
+        QStringLiteral("Audio file (MP3/WAV/FLAC/...) instead of the synthetic "
+                       "signal. ONLY for showcase and visual inspection — "
+                       "MilkdropRef generates its audio itself, any "
+                       "reference comparison with real music is worthless"),
+        QStringLiteral("PATH"));
     const QCommandLineOption optAudioStart(
         QStringLiteral("audio-start"),
-        QStringLiteral("Startversatz in der Audiodatei in Sekunden"),
-        QStringLiteral("SEK"), QStringLiteral("0"));
+        QStringLiteral("Start offset in the audio file in seconds"),
+        QStringLiteral("SEC"), QStringLiteral("0"));
     const QCommandLineOption optAudioGain(
         QStringLiteral("audio-gain"),
-        QStringLiteral("Faktor auf Wellenform und Spektrum der Audiodatei "
-                       "(Vorgabe 1). Echte Musik ist deutlich leiser als das "
-                       "synthetische Signal"),
+        QStringLiteral("Factor on waveform and spectrum of the audio file "
+                       "(default 1). Real music is much quieter than the "
+                       "synthetic signal"),
         QStringLiteral("F"), QStringLiteral("1"));
     const QCommandLineOption optAudioMuted(
-        QStringLiteral("audio-stumm"),
-        QStringLiteral("die Audiodatei NICHT hoerbar ausgeben (im --auto- und "
-                       "--ab-Lauf ohnehin die Vorgabe)"));
+        QStringLiteral("audio-mute"),
+        QStringLiteral("do NOT play the audio file audibly (in the --auto and "
+                       "--ab run the default anyway)"));
     parser.addOption(optAudioBeat);
     parser.addOption(optBeatHz);
     parser.addOption(optTimbre);
     const QCommandLineOption optPattern(
-        QStringLiteral("audio-muster"),
-        QStringLiteral("Muster des SYNTHETISCHEN Signals: klassisch|musik. "
-                       "klassisch = 220-Hz-Sinus + Beat-Puls (Vorgabe, "
-                       "bit-identisch seit S41) · musik = aus einer Aufnahme "
-                       "abgeleitete Bandhuellkurven, neu synthetisiert. BEIDE "
-                       "sind deterministisch und von MilkdropRef identisch "
-                       "erzeugbar — anders als --audio-datei"),
-        QStringLiteral("NAME"), QStringLiteral("klassisch"));
+        QStringLiteral("audio-pattern"),
+        QStringLiteral("Pattern of the SYNTHETIC signal: classic|music. "
+                       "classic = 220 Hz sine + beat pulse (default, "
+                       "bit-identical since S41) · music = band envelopes "
+                       "derived from a recording, newly synthesized. BOTH "
+                       "are deterministic and can be generated identically "
+                       "by MilkdropRef — unlike --audio-file"),
+        QStringLiteral("NAME"), QStringLiteral("classic"));
     parser.addOption(optAudioFile);
     parser.addOption(optAudioStart);
     parser.addOption(optAudioGain);
     parser.addOption(optAudioMuted);
     parser.addOption(optPattern);
     const QCommandLineOption optFpsLimit(
-        QStringLiteral("fps-grenze"),
-        QStringLiteral("Bilder/s-Obergrenze (S81), 0 = nur vsync. Messlaeufe: 60 — "
-                       "auf einem 240-Hz-Schirm sonst 4x mehr Last; das Bild "
-                       "aendert sich nicht (dt fix 1/60)"),
+        QStringLiteral("fps-limit"),
+        QStringLiteral("Upper limit of frames/s (S81), 0 = vsync only. Measurement runs: 60 — "
+                       "otherwise 4x the load on a 240 Hz screen; the image "
+                       "does not change (dt fixed at 1/60)"),
         QStringLiteral("N"), QStringLiteral("0"));
     parser.addOption(optFpsLimit);
     parser.process(app);
@@ -774,14 +774,14 @@ int main(int argc, char* argv[])
     lumi::synth::Pattern pattern = lumi::synth::Pattern::Classic;
     if (!lumi::synth::patternFromText(qPrintable(parser.value(optPattern)), pattern))
     {
-        std::fprintf(stderr, "ERROR: --audio-muster expects klassisch|musik\n");
+        std::fprintf(stderr, "ERROR: --audio-pattern expects classic|music\n");
         return 2;
     }
     if (pattern == lumi::synth::Pattern::Music &&
         lumi::synth::builtInProfile().frames <= 0)
     {
         std::fprintf(stderr, "ERROR: no music profile built in — create one first with "
-                             "AvsStandalone --audio-profil-schreiben\n");
+                             "AvsStandalone --audio-profile-write\n");
         return 2;
     }
     // No seed = test bench contract: the same cold start as the reference renderer.
@@ -843,12 +843,12 @@ int main(int argc, char* argv[])
     if (parser.isSet(optAb))
     {
         const QString mode = parser.value(optChange).toLower();
-        if (mode != QStringLiteral("loeschen") && mode != QStringLiteral("behalten"))
+        if (mode != QStringLiteral("delete") && mode != QStringLiteral("keep"))
         {
-            std::fprintf(stderr, "ERROR: --wechsel expects loeschen|behalten\n");
+            std::fprintf(stderr, "ERROR: --swap expects delete|keep\n");
             return 2;
         }
-        window.configureAbRun(mode == QStringLiteral("loeschen"),
+        window.configureAbRun(mode == QStringLiteral("delete"),
                               std::max(1, parser.value(optAbFrames).toInt()),
                               parser.isSet(optAudioRestart));
     }
@@ -861,7 +861,7 @@ int main(int argc, char* argv[])
     if (pattern == lumi::synth::Pattern::Music)
     {
         const lumi::synth::MusicProfile& p = lumi::synth::builtInProfile();
-        std::printf("[Audio] Pattern musik: %s, loop of %d frames (%.2f s)\n", p.origin,
+        std::printf("[Audio] Pattern music: %s, loop of %d frames (%.2f s)\n", p.origin,
                     p.frames, p.frames / lumi::synth::kFrameRate);
     }
 
@@ -892,7 +892,7 @@ int main(int argc, char* argv[])
         const bool audible = !batch && !parser.isSet(optAudioMuted);
         window.setAudioAudible(audible);
         std::printf("[Audio] audible output: %s\n",
-                    audible ? "ja" : (batch ? "no (batch run)" : "no (--audio-stumm)"));
+                    audible ? "yes" : (batch ? "no (batch run)" : "no (--audio-mute)"));
         // Flush: the interactive run usually ends by being aborted, and then
         // the whole audio block would stay in the buffer
         std::fflush(stdout);

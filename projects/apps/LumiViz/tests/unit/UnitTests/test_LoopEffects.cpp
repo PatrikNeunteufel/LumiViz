@@ -11,7 +11,7 @@
  * Without sound and without a window: the building blocks convert blocks, the cases
  * recount the values. The last case measures how long the computing takes
  * — it reports numbers and only checks that the chain computes faster than the
- * audio runs. `LUMIVIZ_EFFEKT_MESSUNG_S=<Sekunden>` measures on more audio.
+ * audio runs. `LUMIVIZ_EFFECT_MEASUREMENT_S=<Sekunden>` measures on more audio.
  ****************************************************************************************
  */
 
@@ -466,7 +466,7 @@ TEST_CASE("Loop effects measurement: the compute time of a chain against the dur
     // Three runs per setting, with the clock probe before and after: if it takes
     // longer than usual, the computer has throttled and the number does not count.
     bool ok = false;
-    int seconds = qEnvironmentVariableIntValue("LUMIVIZ_EFFEKT_MESSUNG_S", &ok);
+    int seconds = qEnvironmentVariableIntValue("LUMIVIZ_EFFECT_MEASUREMENT_S", &ok);
     if (!ok || seconds <= 0) seconds = 5;
     const int frames = seconds * kEffectRate;
     const std::vector<float> tone = whiteNoise(frames);
@@ -515,7 +515,7 @@ TEST_CASE("Loop effects measurement: many clips with effects in the sound genera
     // meaningful under Release-clang (Testing-MSVC computes the chain
     // thirty to forty times slower).
     bool ok = false;
-    int seconds = qEnvironmentVariableIntValue("LUMIVIZ_EFFEKT_MESSUNG_S", &ok);
+    int seconds = qEnvironmentVariableIntValue("LUMIVIZ_EFFECT_MEASUREMENT_S", &ok);
     if (!ok || seconds <= 0) seconds = 5;
     const int frames = seconds * kEffectRate;
     constexpr int kBlock = 441;

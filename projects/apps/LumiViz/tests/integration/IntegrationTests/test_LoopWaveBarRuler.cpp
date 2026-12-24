@@ -12,7 +12,7 @@
  * - Publish packs the file along as a sample, plus what the origin names (WV2 a, WV7 a).
  *
  * Without sound and without a shown window; the decoder delivers three seconds of steady tone.
- * `LUMIVIZ_WAVE_ACHSE_BILD=<datei.png>` stores an image of the bar ruler.
+ * `LUMIVIZ_WAVE_AXIS_IMAGE=<datei.png>` stores an image of the bar ruler.
  */
 
 #include <doctest.h>
@@ -233,7 +233,7 @@ TEST_SUITE("LoopWaveBarRuler")
         }
         BarRuler::setFileChoiceForTests({});
 
-        const QString image = qEnvironmentVariable("LUMIVIZ_WAVE_ACHSE_BILD");
+        const QString image = qEnvironmentVariable("LUMIVIZ_WAVE_AXIS_IMAGE");
         if (!image.isEmpty())
         {
             Loop showWindow = last;

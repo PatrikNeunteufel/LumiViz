@@ -15,7 +15,7 @@
  * - A song via the real BassEngine: a computed WAV with silence and
  *   a sine of −23 dBFS; the excerpt decides what is measured.
  *   Without an output device the case reports that and checks nothing. Plays no audio.
- * - Measurement: with `LUMIVIZ_BELEG_SONG=<Datei>` the last case decodes and measures
+ * - Measurement: with `LUMIVIZ_EVIDENCE_SONG=<Datei>` the last case decodes and measures
  *   a real song and reports the time (checks nothing).
  ****************************************************************************************
  */
@@ -255,12 +255,12 @@ TEST_SUITE("ComposerClipLoudness")
         CHECK_FALSE(measureSong(engine, folder.filePath(QStringLiteral("fehlt.wav")), 0, 0, rate, {}).has_value());
     }
 
-    TEST_CASE("G5 Measurement: decode and measure a real song (LUMIVIZ_BELEG_SONG; reports numbers only)")
+    TEST_CASE("G5 Measurement: decode and measure a real song (LUMIVIZ_EVIDENCE_SONG; reports numbers only)")
     {
-        const QString song = qEnvironmentVariable("LUMIVIZ_BELEG_SONG");
+        const QString song = qEnvironmentVariable("LUMIVIZ_EVIDENCE_SONG");
         if (song.isEmpty())
         {
-            MESSAGE("LUMIVIZ_BELEG_SONG not set — nothing measured");
+            MESSAGE("LUMIVIZ_EVIDENCE_SONG not set — nothing measured");
             return;
         }
         const App app;

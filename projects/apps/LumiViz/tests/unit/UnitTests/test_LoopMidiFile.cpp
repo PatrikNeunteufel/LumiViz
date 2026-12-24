@@ -8,8 +8,8 @@
  *
  * @details
  * Without audio, without a window, without Qt; the test builds the files byte by byte. With
- * `LUMIVIZ_MIDI_ORDNER=<ordner>` one case reads every `.mid` below it and writes numbers per file
- * to `LUMIVIZ_MIDI_BERICHT=<datei.tsv>` — for comparison with a second reader.
+ * `LUMIVIZ_MIDI_FOLDER=<ordner>` one case reads every `.mid` below it and writes numbers per file
+ * to `LUMIVIZ_MIDI_REPORT=<datei.tsv>` — for comparison with a second reader.
  ****************************************************************************************
  */
 
@@ -228,11 +228,11 @@ TEST_CASE("Loop MIDI 35b: every truncation and every changed byte stays without 
 
 TEST_CASE("Loop MIDI 35b Measurement case: real files; per file numbers for comparison")
 {
-    const char* folder = std::getenv("LUMIVIZ_MIDI_ORDNER");
-    const char* report = std::getenv("LUMIVIZ_MIDI_BERICHT");
+    const char* folder = std::getenv("LUMIVIZ_MIDI_FOLDER");
+    const char* report = std::getenv("LUMIVIZ_MIDI_REPORT");
     if (folder == nullptr || report == nullptr)
     {
-        MESSAGE("LUMIVIZ_MIDI_ORDNER and LUMIVIZ_MIDI_BERICHT not set - nothing read");
+        MESSAGE("LUMIVIZ_MIDI_FOLDER and LUMIVIZ_MIDI_REPORT not set - nothing read");
         return;
     }
     std::ofstream out(report, std::ios::binary);

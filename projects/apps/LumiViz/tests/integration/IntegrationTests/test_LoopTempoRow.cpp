@@ -12,7 +12,7 @@
  * the value range according to TP1-3 a, points, jumps and q. Then the row in the bar ruler,
  * operated as in the program by mouse, menu and double click (the test answers menu and
  * dialog through `setMenuObserverForTests` / `setDialogObserverForTests`).
- * `LUMIVIZ_TEMPO_ZEILE_BILD=<datei.png>` stores an image of the ruler with a lane
+ * `LUMIVIZ_TEMPO_ROW_IMAGE=<datei.png>` stores an image of the ruler with a lane
  * (*rit.* with q = 3, a jump as a fermata, *a tempo*).
  ****************************************************************************************
  */
@@ -295,7 +295,7 @@ TEST_CASE("SPT-5 Tempo row in the bar ruler: placement; click; drag; jump; menu;
 
     // the row draws the lane: different from without one
     const QImage with = tempoMap.grab().toImage();
-    if (const QString file = qEnvironmentVariable("LUMIVIZ_TEMPO_ZEILE_BILD"); !file.isEmpty())
+    if (const QString file = qEnvironmentVariable("LUMIVIZ_TEMPO_ROW_IMAGE"); !file.isEmpty())
     {
         // rit. 120 -> 66 over four bars (q = 3), fermata as a jump to 40 and back, a tempo
         Loop image = probe();

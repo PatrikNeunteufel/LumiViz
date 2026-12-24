@@ -12,7 +12,7 @@
  * (Upright G7, CP-70 H6) only a pulse comes, then zero; silent bar instruments in the high range (PN2 a). Here per core
  * (hammer string: grand piano, upright, honky-tonk, CP-70; bar: every preset with a mallet) and per key and velocity level:
  * velocity, contact time, largest force, period, level of the raw tone and **tail** — the energy from the end
- * of the contact plus 1 ms against the whole, in dB. Only with `LUMIVIZ_LV6A_MESSUNG=<datei.md>`; writes the table there.
+ * of the contact plus 1 ms against the whole, in dB. Only with `LUMIVIZ_LV6A_MEASUREMENT=<datei.md>`; writes the table there.
  ****************************************************************************************
  */
 #include <doctest.h>
@@ -91,12 +91,12 @@ std::string row(const std::string& name, int key, int velocityLevel, const Row& 
 
 }  // namespace
 
-TEST_CASE("Loop soft strike LV6 a (LUMIVIZ_LV6A_MESSUNG) — contact and tail per key and velocity level")
+TEST_CASE("Loop soft strike LV6 a (LUMIVIZ_LV6A_MEASUREMENT) — contact and tail per key and velocity level")
 {
-    const QString file = qEnvironmentVariable("LUMIVIZ_LV6A_MESSUNG");
+    const QString file = qEnvironmentVariable("LUMIVIZ_LV6A_MEASUREMENT");
     if (file.isEmpty())
     {
-        MESSAGE("LUMIVIZ_LV6A_MESSUNG=<datei.md> measures contact and tail per key and velocity level");
+        MESSAGE("LUMIVIZ_LV6A_MEASUREMENT=<datei.md> measures contact and tail per key and velocity level");
         return;
     }
     namespace hammer = lumi::core_models::hammer;
@@ -239,12 +239,12 @@ QString valuesFile(const char* name)
 
 }  // namespace
 
-TEST_CASE("Loop soft strike HS-1 sets (LUMIVIZ_HS1_MESSUNG) — hammer values against all target quantities")
+TEST_CASE("Loop soft strike HS-1 sets (LUMIVIZ_HS1_MEASUREMENT) — hammer values against all target quantities")
 {
-    const QString file = qEnvironmentVariable("LUMIVIZ_HS1_MESSUNG");
+    const QString file = qEnvironmentVariable("LUMIVIZ_HS1_MEASUREMENT");
     if (file.isEmpty())
     {
-        MESSAGE("LUMIVIZ_HS1_MESSUNG=<datei.md> computes the sets of hammer values against all target quantities");
+        MESSAGE("LUMIVIZ_HS1_MEASUREMENT=<datei.md> computes the sets of hammer values against all target quantities");
         return;
     }
     // Target quantities (finding modellierung/hammer-saite/2026-11-10_S186_befund_leiser_anschlag_diskant.md §5):
@@ -350,17 +350,17 @@ TEST_CASE("Loop soft strike HS-1 sets (LUMIVIZ_HS1_MESSUNG) — hammer values ag
                               for (auto& p : s.hammerStiffness.points) p.value *= std::pow(0.5, -dp);
                           }});
     }
-    if (const QString only = qEnvironmentVariable("LUMIVIZ_HS1_NUR"); !only.isEmpty())
+    if (const QString only = qEnvironmentVariable("LUMIVIZ_HS1_ONLY"); !only.isEmpty())
         std::erase_if(sentences, [&](const SoundSet& s) { return s.name.find(only.toStdString()) == std::string::npos; });
-    if (qEnvironmentVariableIsSet("LUMIVIZ_HS1_NUR_S2"))
+    if (qEnvironmentVariableIsSet("LUMIVIZ_HS1_ONLY_S2"))
         sentences.erase(sentences.begin(), sentences.begin() + 3);
 
     std::ostringstream o;
     o << std::fixed;
     // the convergence: the contact 8 (as in the program), 32 and 128 times finer (τ0 ≈ 1.7 µs against 2.6 µs at 8);
-    // `LUMIVIZ_HS1_FEIN=<n>` computes only one step (HS-2: 32 times is converged for all quantities)
+    // `LUMIVIZ_HS1_FINE=<n>` computes only one step (HS-2: 32 times is converged for all quantities)
     std::vector<int> stepsFine{8, 32, 128};
-    if (qEnvironmentVariableIsSet("LUMIVIZ_HS1_FEIN")) stepsFine = {qEnvironmentVariableIntValue("LUMIVIZ_HS1_FEIN")};
+    if (qEnvironmentVariableIsSet("LUMIVIZ_HS1_FINE")) stepsFine = {qEnvironmentVariableIntValue("LUMIVIZ_HS1_FINE")};
     for (const SoundSet& set : sentences)
         for (const int oversampling : stepsFine)
     {
@@ -392,9 +392,9 @@ TEST_CASE("Loop soft strike HS-1 sets (LUMIVIZ_HS1_MESSUNG) — hammer values ag
         }
         o << " — RMS " << std::sqrt(error2 / n2) << " dB\n\n";
         // (2) HS-2 a: measured the same way on both sides (`measureChannel`) — whole signal 0.3 s and sum of the
-        // partials, against the measurement `LUMIVIZ_HS2_SAL_UMFANG` on *Salamander* (file `<…>.md.txt`: key, whole,
+        // partials, against the measurement `LUMIVIZ_HS2_SAL_RANGE` on *Salamander* (file `<…>.md.txt`: key, whole,
         // partials, partial 1)
-        if (const QString salFile = qEnvironmentVariable("LUMIVIZ_HS1_SAL_TEILTOENE"); !salFile.isEmpty())
+        if (const QString salFile = qEnvironmentVariable("LUMIVIZ_HS1_SAL_PARTIALS"); !salFile.isEmpty())
         {
             std::map<int, std::pair<double, double>> sal;
             std::ifstream f(salFile.toStdString());
@@ -458,10 +458,10 @@ TEST_CASE("Loop soft strike HS-1 sets (LUMIVIZ_HS1_MESSUNG) — hammer values ag
                 const lumi::measure::ChannelMeasurement m = lumi::measure::measureChannel(d, kRate, hz(key), lumi::core_models::fft(), false);
                 const lumi::measure::PartialBrief* t1 = m.detected ? m.partial(1) : nullptr;
                 if (t1 == nullptr) continue;
-                // HS4-1 a: `LUMIVIZ_HS1_HELL_SUMME=1` measures per dB of the sum of partials 1 … 8 instead of per dB of
+                // HS4-1 a: `LUMIVIZ_HS1_BRIGHT_SUM=1` measures per dB of the sum of partials 1 … 8 instead of per dB of
                 // partial 1
                 double x = t1->startDb;
-                if (qEnvironmentVariableIsSet("LUMIVIZ_HS1_HELL_SUMME"))
+                if (qEnvironmentVariableIsSet("LUMIVIZ_HS1_BRIGHT_SUM"))
                 {
                     double sum = 0.0;
                     for (const lumi::measure::PartialBrief& t : m.partials)
@@ -494,7 +494,7 @@ TEST_CASE("Loop soft strike HS-1 sets (LUMIVIZ_HS1_MESSUNG) — hammer values ag
             o << " — RMS " << std::sqrt(f / 7.0) << "\n\n";
         }
         // (3) over the whole key range (HS-2): RMS per range over all measured partials
-        if (!qEnvironmentVariableIsSet("LUMIVIZ_HS1_OHNE_UMFANG_HELL"))
+        if (!qEnvironmentVariableIsSet("LUMIVIZ_HS1_WITHOUT_RANGE_BRIGHT"))
         {
             struct Area
             {
@@ -588,12 +588,12 @@ double pulseDb(const std::vector<double>& force, double dtFine, double f)
 
 }  // namespace
 
-TEST_CASE("Loop soft strike HS-2 diagnosis (LUMIVIZ_HS2_MESSUNG) — brightness per strength at the tone and at the force pulse")
+TEST_CASE("Loop soft strike HS-2 diagnosis (LUMIVIZ_HS2_MEASUREMENT) — brightness per strength at the tone and at the force pulse")
 {
-    const QString file = qEnvironmentVariable("LUMIVIZ_HS2_MESSUNG");
+    const QString file = qEnvironmentVariable("LUMIVIZ_HS2_MEASUREMENT");
     if (file.isEmpty())
     {
-        MESSAGE("LUMIVIZ_HS2_MESSUNG=<datei.md> splits the brightness per strength at C4/C6 (tone and force pulse per velocity level)");
+        MESSAGE("LUMIVIZ_HS2_MEASUREMENT=<datei.md> splits the brightness per strength at C4/C6 (tone and force pulse per velocity level)");
         return;
     }
     // Finding S186 §5: with the sourced eps the hammer at C6 does not become brighter with the strength. Here per
@@ -622,7 +622,7 @@ TEST_CASE("Loop soft strike HS-2 diagnosis (LUMIVIZ_HS2_MESSUNG) — brightness 
          }},
     };
     std::vector<int> fine{32};
-    if (qEnvironmentVariableIsSet("LUMIVIZ_HS2_FEIN")) fine = {qEnvironmentVariableIntValue("LUMIVIZ_HS2_FEIN")};
+    if (qEnvironmentVariableIsSet("LUMIVIZ_HS2_FINE")) fine = {qEnvironmentVariableIntValue("LUMIVIZ_HS2_FINE")};
     std::ostringstream o;
     o << std::fixed;
     for (const Case& testCase : cases)

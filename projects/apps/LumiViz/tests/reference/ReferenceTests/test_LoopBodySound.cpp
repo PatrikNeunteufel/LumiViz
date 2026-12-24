@@ -27,7 +27,7 @@
  *   family Steinway without soundboard, with soundboard and with the two glass soundboards through the instrument;
  *   family MAESSTRO RP against MP1–MP3 via the building blocks) with a list `liste.txt` — Patrik listens to them
  *   together later.
- * - **Measurement part** only with `LUMIVIZ_31C7_MESSUNG=1` (Release-clang, a few minutes): time and memory per
+ * - **Measurement part** only with `LUMIVIZ_31C7_MEASUREMENT=1` (Release-clang, a few minutes): time and memory per
  *   response, compute time of the convolution per tone, sound pressure at the listening point for all 88 keys at the
  *   highest velocity level → the value of `kSoundPressureReference` (PG1 a). Reports only numbers. Since S151 (31c-8)
  *   for every bundled body, with the loudest tone in dBFS at the fixed reference (tipping point of PG1 a).
@@ -628,9 +628,9 @@ void measureBody(const kp::Body& body)
 
 TEST_CASE("Loop body 31c-7 measuring part (AW1 a; FT1 a; PG1 a)")
 {
-    if (qEnvironmentVariableIntValue("LUMIVIZ_31C7_MESSUNG") != 1)
+    if (qEnvironmentVariableIntValue("LUMIVIZ_31C7_MEASUREMENT") != 1)
     {
-        MESSAGE("LUMIVIZ_31C7_MESSUNG not set — the measuring part does not run");
+        MESSAGE("LUMIVIZ_31C7_MEASUREMENT not set — the measuring part does not run");
         return;
     }
     // every bundled body (S151, 31c-8: PG1 a tips if a variant goes above 0 dBFS at the fixed reference)

@@ -429,13 +429,13 @@ TEST_CASE("InstrumentModels 34i-1: upright — Practice softer and darker; Soft 
     CHECK(soft == without);
 }
 
-TEST_CASE("InstrumentModels 34i-2 MEASUREMENT curves of the CP-70 clamped to 28-100 (LUMIVIZ_34I_KLEMMEN; reports numbers only)")
+TEST_CASE("InstrumentModels 34i-2 MEASUREMENT curves of the CP-70 clamped to 28-100 (LUMIVIZ_34I_CLAMP; reports numbers only)")
 {
     // the finding before KL4-1 a: what clamping the support points to the key range of the instrument changed on the
     // CP-70 (journal J55)
-    if (std::getenv("LUMIVIZ_34I_KLEMMEN") == nullptr)
+    if (std::getenv("LUMIVIZ_34I_CLAMP") == nullptr)
     {
-        MESSAGE("LUMIVIZ_34I_KLEMMEN not set — no measurement");
+        MESSAGE("LUMIVIZ_34I_CLAMP not set — no measurement");
         return;
     }
     const HammerString c = buildDefaultCp70();

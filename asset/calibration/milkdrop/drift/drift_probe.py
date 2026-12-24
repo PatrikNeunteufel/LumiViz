@@ -47,8 +47,8 @@ def main() -> int:
     last = {}
     for f in markers:
         ref_bmp, muted, _ = cm.run_ref(MILK, f, SIZE, OUT / f"ref_f{f}", refroot,
-                                       "klassisch", True, 180)
-        lumi_png = cm.run_lumi(MILK, f, SIZE, OUT / f"lumi_f{f}", "klassisch", True, 180)
+                                       "classic", True, 180)
+        lumi_png = cm.run_lumi(MILK, f, SIZE, OUT / f"lumi_f{f}", "classic", True, 180)
         sides = {"REF ": mass(ref_bmp), "LUMI": mass(lumi_png)}
         cm.montage(cm.load_rgb(ref_bmp), cm.load_rgb(lumi_png),
                    OUT / f"montage_f{f:03d}.png")

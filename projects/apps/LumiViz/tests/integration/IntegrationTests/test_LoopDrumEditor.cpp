@@ -603,7 +603,7 @@ TEST_SUITE("LoopDrumEditor")
             grid.setInsertMarker(24);  // in the visible part: bar 2, third beat
             const QImage image = editor.grab().toImage();
             CHECK_FALSE(image.isNull());
-            if (const QString file = qEnvironmentVariable("LUMIVIZ_DRUM_MARKEN_BILD"); !file.isEmpty())
+            if (const QString file = qEnvironmentVariable("LUMIVIZ_DRUM_MARKS_IMAGE"); !file.isEmpty())
                 CHECK(image.save(file));
         }
     }
@@ -709,8 +709,8 @@ TEST_SUITE("LoopDrumEditor")
         CHECK(reason->lanes[2].muted);
         CHECK(mostRecent == QStringLiteral("Mute track"));
         CHECK_FALSE(editor.grab().isNull());
-        // `LUMIVIZ_DRUM_EDITOR_BILD=<datei.png>` stores an image of the editor
-        if (const QString image = qEnvironmentVariable("LUMIVIZ_DRUM_EDITOR_BILD"); !image.isEmpty())
+        // `LUMIVIZ_DRUM_EDITOR_IMAGE=<datei.png>` stores an image of the editor
+        if (const QString image = qEnvironmentVariable("LUMIVIZ_DRUM_EDITOR_IMAGE"); !image.isEmpty())
         {
             editor.grid()->setMarker(9.5);
             editor.setPeak(0.84);
@@ -763,7 +763,7 @@ TEST_SUITE("LoopDrumEditor")
             }
             else
                 MESSAGE("drumBars or drumAddTrack not found — placement not checked");
-            if (const QString image = qEnvironmentVariable("LUMIVIZ_DRUM_EDITOR_BILD"); !image.isEmpty())
+            if (const QString image = qEnvironmentVariable("LUMIVIZ_DRUM_EDITOR_IMAGE"); !image.isEmpty())
                 CHECK(emptyEditor.grab().save(image + QStringLiteral(".leer.png")));
             emptyEditor.addTrack();
         }
@@ -1048,8 +1048,8 @@ TEST_SUITE("LoopDrumEditor")
         CHECK(played == QStringList{QStringLiteral("Grund 1")});
         CHECK_FALSE(editor.playTrack(0));
         CHECK(played.size() == 1);
-        // `LUMIVIZ_DRUM_KLANG_BILD=<datei.png>` stores an image of the editor and one of the field
-        if (const QString image = qEnvironmentVariable("LUMIVIZ_DRUM_KLANG_BILD"); !image.isEmpty())
+        // `LUMIVIZ_DRUM_SOUND_IMAGE=<datei.png>` stores an image of the editor and one of the field
+        if (const QString image = qEnvironmentVariable("LUMIVIZ_DRUM_SOUND_IMAGE"); !image.isEmpty())
         {
             CHECK(editor.grab().save(image));
             editor.detail()->adjustSize();
@@ -1385,8 +1385,8 @@ TEST_SUITE("LoopDrumEditor")
         CHECK(editor.saveAsKit(QStringLiteral("Mein Beat")).isEmpty());  // taken
         CHECK(editor.saveAsKit(QStringLiteral("Mein Beat"), true) == QStringLiteral("user:mein_beat"));
 
-        // `LUMIVIZ_DRUM_KIT_BILD=<datei.png>` stores an image of the editor with kit and roles
-        if (const QString image = qEnvironmentVariable("LUMIVIZ_DRUM_KIT_BILD"); !image.isEmpty())
+        // `LUMIVIZ_DRUM_KIT_IMAGE=<datei.png>` stores an image of the editor with kit and roles
+        if (const QString image = qEnvironmentVariable("LUMIVIZ_DRUM_KIT_IMAGE"); !image.isEmpty())
         {
             REQUIRE(editor.applyKit(QStringLiteral("808")));
             editor.resize(editor.sizeHint().expandedTo(QSize(944, 330)));
@@ -1480,8 +1480,8 @@ TEST_SUITE("LoopDrumEditor")
         REQUIRE(editor.applyKit(QStringLiteral("electro")));
         CHECK(reason().lanes.size() == previous);
 
-        // `LUMIVIZ_DRUM_K11_BILD=<datei.png>` stores an image with the * and the line
-        if (const QString image = qEnvironmentVariable("LUMIVIZ_DRUM_K11_BILD"); !image.isEmpty())
+        // `LUMIVIZ_DRUM_K11_IMAGE=<datei.png>` stores an image with the * and the line
+        if (const QString image = qEnvironmentVariable("LUMIVIZ_DRUM_K11_IMAGE"); !image.isEmpty())
         {
             DrumEditor::setKitOptions(KitOptions{true, true});
             REQUIRE(editor.applyKit(QStringLiteral("hand_drums")));

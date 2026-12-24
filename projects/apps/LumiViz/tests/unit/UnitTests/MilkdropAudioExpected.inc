@@ -1,6 +1,6 @@
 // Expected values for test_MilkdropAudio.cpp — GENERATED, do not change by hand.
 // Source: MilkdropRef (original core), MILKDROPREF_AUDIO_SEQ=12,
-// --audio-muster musik. PCM per frame (two's complement), in the last frame
+// --audio-pattern musik. PCM per frame (two's complement), in the last frame
 // m_sound.fWaveform after AlignWaves and mysound.imm (DoCustomSoundAnalysis).
 static const int kSeqFrames = 12;
 static const signed char kSeqPcm[12][2][576] = {

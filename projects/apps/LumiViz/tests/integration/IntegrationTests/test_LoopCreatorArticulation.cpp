@@ -9,7 +9,7 @@
  * @date   October 2026
  *
  * @details
- * Without sound and without a shown window. `LUMIVIZ_CREATOR_SPIEL_BILD=<datei.png>` stores an
+ * Without sound and without a shown window. `LUMIVIZ_CREATOR_PLAY_IMAGE=<datei.png>` stores an
  * image of the Creator with Strum and Playing (the groups String and Body collapsed).
  ****************************************************************************************
  */
@@ -353,7 +353,7 @@ TEST_SUITE("LoopCreatorArticulation")
         CHECK_FALSE(list->item(1)->text().section(QLatin1Char('\n'), 0, 0).endsWith(QStringLiteral(" ~")));
 
         // --- Image: the box Source of the canvas with Follow string
-        if (const QString target = qEnvironmentVariable("LUMIVIZ_CREATOR_LEGATO_BILD"); !target.isEmpty())
+        if (const QString target = qEnvironmentVariable("LUMIVIZ_CREATOR_LEGATO_IMAGE"); !target.isEmpty())
         {
             InstrumentCreator shown;
             Instrument with = instrument;
@@ -368,12 +368,12 @@ TEST_SUITE("LoopCreatorArticulation")
         }
     }
 
-    TEST_CASE("Loop Creator articulation: image (LUMIVIZ_CREATOR_SPIEL_BILD)")
+    TEST_CASE("Loop Creator articulation: image (LUMIVIZ_CREATOR_PLAY_IMAGE)")
     {
-        const QString target = qEnvironmentVariable("LUMIVIZ_CREATOR_SPIEL_BILD");
+        const QString target = qEnvironmentVariable("LUMIVIZ_CREATOR_PLAY_IMAGE");
         if (target.isEmpty())
         {
-            MESSAGE("LUMIVIZ_CREATOR_SPIEL_BILD not set — no image");
+            MESSAGE("LUMIVIZ_CREATOR_PLAY_IMAGE not set — no image");
             return;
         }
         Application application;

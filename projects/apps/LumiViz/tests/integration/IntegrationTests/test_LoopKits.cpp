@@ -7,8 +7,8 @@
  * Without sound, without a window. Own kits are in a throwaway folder
  * (`setOwnKitFolderForTests`); the test reads the bundled ones from the
  * working directory: start the test exe from the project root.
- * `LUMIVIZ_KIT_PEGEL_DATEI=<datei.tsv>` stores the level of each sound according to EBU R128
- * (since stage 27d), for `make_kits.py --messung`.
+ * `LUMIVIZ_KIT_LEVEL_FILE=<datei.tsv>` stores the level of each sound according to EBU R128
+ * (since stage 27d), for `make_kits.py --measurement`.
  */
 
 #include <doctest.h>
@@ -432,8 +432,8 @@ TEST_SUITE("Loop Kits")
 
     // Stage 27d (decisions Patrik S139, LL4 a, LL9 a, LL10 a, LL11 a): measured according to EBU R128: the
     // kick with the drum probe (short-term maximum, like the instruments), every role as a single strike
-    // (momentary maximum) against the kick of its kit. `LUMIVIZ_KIT_PEGEL_DATEI=<datei.tsv>` stores the
-    // measurement at volume 1 for `make_kits.py --messung`.
+    // (momentary maximum) against the kick of its kit. `LUMIVIZ_KIT_LEVEL_FILE=<datei.tsv>` stores the
+    // measurement at volume 1 for `make_kits.py --measurement`.
     TEST_CASE("Loop Kits: levels — the kick of every kit at the drum anchor; every role at its distance (R128; stage 27d)")
     {
         const KitApp app;
@@ -489,7 +489,7 @@ TEST_SUITE("Loop Kits")
                                   measureDrumProbe(tone, kRate).shortTermMaxLufs});
             }
         REQUIRE_FALSE(rows.empty());
-        if (const QString file = qEnvironmentVariable("LUMIVIZ_KIT_PEGEL_DATEI"); !file.isEmpty())
+        if (const QString file = qEnvironmentVariable("LUMIVIZ_KIT_LEVEL_FILE"); !file.isEmpty())
         {
             QFile f(file);
             REQUIRE(f.open(QIODevice::WriteOnly | QIODevice::Truncate));

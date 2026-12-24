@@ -15,14 +15,14 @@
  *   chain as one tone `:p1`) and compute core; the links play nothing without a layer with Own note, a note above the
  *   limit gets no string.
  * - 34k-8f-1 (S240): the instrument editor with a lute of the core: eight tab lines, typing frets up to the limit of the
- *   instrument (12, less with a capo); `LUMIVIZ_EDITOR_KERN_BILD=<datei.png>` stores an image.
+ *   instrument (12, less with a capo); `LUMIVIZ_EDITOR_CORE_IMAGE=<datei.png>` stores an image.
  * - 34k-8f-2 (S240, GR1 a): guard: for every instrument of the core with a string set there is a bundled collection
  *   with exactly its tuning; only chord diagrams within the limit (fewer with a capo); the window Chords with a lute of the
- *   core. `LUMIVIZ_CHORD_KERN_BILD=<datei.png>` stores an image.
+ *   core. `LUMIVIZ_CHORD_CORE_IMAGE=<datei.png>` stores an image.
  * - 34k-8f-3 (S240, sketch approved): the creator with a lute of the core: the Tuning row names the core and locks
  *   its set, Capo and String choice stay (saved and loaded again), no Tremolo arm, Frets 12; Play as
- *   Hammer-on plays two notes. `LUMIVIZ_CREATOR_KERN_BILD=<datei.png>` stores an image.
- * - 34k-8g-1 (S241): measurement case `LUMIVIZ_8G_MESSUNG=<datei.md>`: all articulations (down, up, palm mute,
+ *   Hammer-on plays two notes. `LUMIVIZ_CREATOR_CORE_VALUES_IMAGE=<datei.png>` stores an image.
+ * - 34k-8g-1 (S241): measurement case `LUMIVIZ_8G_MEASUREMENT=<datei.md>`: all articulations (down, up, palm mute,
  *   flageolet, tapping, hammer-on, pull-off, slide, bend, vibrato, strum down / up, with capo) on guitar, lute, oud
  *   through planning and compute core: loudness, peak, compute time; without the variable only a message.
  * - GS-5-1 (S258, GS12 a): the switch lanes of a pattern set the lanes of the core at the start of every note: the
@@ -31,10 +31,10 @@
  * - GS-5-5 (S259, GS14 a): *Let ring* on the harp: until the next pluck of the same string under the diagram or until the
  *   change of its pedal, like the string plan across the seam of the pass.
  * - GS-5-3 (S258, GS15 a): the instrument editor with the lane Pedals of the harp: change, suggestion, red notes, the
- *   window through a click into the lane. `LUMIVIZ_HARFE_PEDALE_BILD=<datei.png>` stores an image.
+ *   window through a click into the lane. `LUMIVIZ_HARP_PEDALS_IMAGE=<datei.png>` stores an image.
  * - S304 (31g, RG1 a, RG2 a): the registers of the harpsichord: info, the manual on the note through file, planning and
  *   tone, silent without a register; the instrument editor with the five lanes, the menu Manual and the hint line.
- *   `LUMIVIZ_CEMBALO_REGISTER_BILD=<datei.png>` stores an image.
+ *   `LUMIVIZ_HARPSICHORD_REGISTER_IMAGE=<datei.png>` stores an image.
  *
  * Without a window; the 8e-2 cases compute tones of the core with body (a few seconds).
  ****************************************************************************************
@@ -967,7 +967,7 @@ TEST_CASE("Loop 34k-8f-1 Instrument editor: tabs of a lute of the core up to the
     CHECK_FALSE(withCapo.grid()->setFret(10));
     CHECK(withCapo.grid()->setFret(9));
 
-    if (const QString imagePath = qEnvironmentVariable("LUMIVIZ_EDITOR_KERN_BILD"); !imagePath.isEmpty())
+    if (const QString imagePath = qEnvironmentVariable("LUMIVIZ_EDITOR_CORE_IMAGE"); !imagePath.isEmpty())
     {
         grid->setTabMarker(12, 3);
         key(*grid, Qt::Key_5, QStringLiteral("5"));
@@ -984,7 +984,7 @@ TEST_CASE("Loop GS-5-3 Instrument editor: the lane Pedals of the harp (GS15 a)")
 {
     // The Pedals row appears only with a pedal mechanism; a change writes only the pedals that change; a note
     // that is not playable under the diagram stands out; the window sets and removes a change; a click into the
-    // lane opens it at the step. `LUMIVIZ_HARFE_PEDALE_BILD=<datei.png>` stores an image.
+    // lane opens it at the step. `LUMIVIZ_HARP_PEDALS_IMAGE=<datei.png>` stores an image.
     using namespace lumi::loop;
     Application application;
     QTemporaryDir folder;
@@ -1096,7 +1096,7 @@ TEST_CASE("Loop GS-5-3 Instrument editor: the lane Pedals of the harp (GS15 a)")
     grid->setHarpPedals(harpPedals(harp));
     grid->setLaneVisible(pedals, true);
 
-    if (const QString imagePath = qEnvironmentVariable("LUMIVIZ_HARFE_PEDALE_BILD"); !imagePath.isEmpty())
+    if (const QString imagePath = qEnvironmentVariable("LUMIVIZ_HARP_PEDALS_IMAGE"); !imagePath.isEmpty())
     {
         REQUIRE(grid->setPedalChange(8.0, std::array<int, 7>{1, 0, -1, 1, -1, -1, -1}));  // Do♯ Fa♯: F4 red
         editor.setAttribute(Qt::WA_DontShowOnScreen);
@@ -1281,7 +1281,7 @@ TEST_CASE("Loop S304 Instrument editor: lanes of the stops and menu Manual on th
     QCoreApplication::sendEvent(grid, &oversampling);
     CHECK(hint->text() == grid->manualText(0));
 
-    if (const QString imagePath = qEnvironmentVariable("LUMIVIZ_CEMBALO_REGISTER_BILD"); !imagePath.isEmpty())
+    if (const QString imagePath = qEnvironmentVariable("LUMIVIZ_HARPSICHORD_REGISTER_IMAGE"); !imagePath.isEmpty())
     {
         for (const char* n : {"fourFoot", "coupler"}) grid->setLaneVisible(StripLane{ControlLane::Sustain, QLatin1String(n)}, true);
         grid->mark({NotePlace{8, 64}});
@@ -1376,7 +1376,7 @@ TEST_CASE("Loop 34k-8f-2 Chords: chord diagrams of the instruments of the core (
         CHECK(fitsWith(a, capo));
     }
 
-    if (const QString imagePath = qEnvironmentVariable("LUMIVIZ_CHORD_KERN_BILD"); !imagePath.isEmpty())
+    if (const QString imagePath = qEnvironmentVariable("LUMIVIZ_CHORD_CORE_IMAGE"); !imagePath.isEmpty())
     {
         window.setTarget(QStringLiteral("Mel"), QStringLiteral("Lute"), lute.strings, strum, 4);
         REQUIRE(window.selectFolder(QStringLiteral("root:0")));
@@ -1477,7 +1477,7 @@ TEST_CASE("Loop 34k-8f-3 Creator: the row Tuning of a lute of the core (ZG2 a)")
     CHECK(row->findChild<QSpinBox*>(QStringLiteral("creatorString1"))->isEnabled());
     CHECK(row->findChild<QSpinBox*>(QStringLiteral("creatorFrets"))->parentWidget()->isHidden());
 
-    if (const QString imagePath = qEnvironmentVariable("LUMIVIZ_CREATOR_KERN_BILD"); !imagePath.isEmpty())
+    if (const QString imagePath = qEnvironmentVariable("LUMIVIZ_CREATOR_CORE_VALUES_IMAGE"); !imagePath.isEmpty())
     {
         creator.openInstrument(again);
         creator.setAttribute(Qt::WA_DontShowOnScreen);
@@ -1551,7 +1551,7 @@ TEST_CASE("Loop 34k-8g-1b RA1 a: the core computes only to the end of the tone; 
     }
 }
 
-TEST_CASE("Loop 34k-8g-1 Measurement case: all articulations through the path of the app (LUMIVIZ_8G_MESSUNG)")
+TEST_CASE("Loop 34k-8g-1 Measurement case: all articulations through the path of the app (LUMIVIZ_8G_MEASUREMENT)")
 {
     // 8g-1 (S241): what only the app does: guitar, lute, oud as files of their own, loaded as in the program, one loop
     // per articulation (one bar, 120 BPM) through planning (string choice, strum, chain as one tone) and compute core,
@@ -1563,16 +1563,16 @@ TEST_CASE("Loop 34k-8g-1 Measurement case: all articulations through the path of
     //   `.lvinst` in 34k-9), an absolute limit like LV1 a does not apply here;
     // - Compute time: the tones of the pass (`renderTone`, one thread), the smaller of two runs (the first loads body
     //   and table), against the duration of the computed tones.
-    // Only this is checked: no pass silent, no number infinite. Result as a table to `<datei.md>`; `LUMIVIZ_34K_NUR`
+    // Only this is checked: no pass silent, no number infinite. Result as a table to `<datei.md>`; `LUMIVIZ_34K_ONLY`
     // selects instruments. Without the variable only this message.
     using namespace lumi::loop;
-    const char* imagePath = std::getenv("LUMIVIZ_8G_MESSUNG");
+    const char* imagePath = std::getenv("LUMIVIZ_8G_MEASUREMENT");
     if (imagePath == nullptr || *imagePath == '\0')
     {
-        MESSAGE("LUMIVIZ_8G_MESSUNG=<datei.md> measures all articulations on guitar, lute, oud through planning and loop core (loudness, peak, compute time)");
+        MESSAGE("LUMIVIZ_8G_MEASUREMENT=<datei.md> measures all articulations on guitar, lute, oud through planning and loop core (loudness, peak, compute time)");
         return;
     }
-    const std::string only = std::getenv("LUMIVIZ_34K_NUR") != nullptr ? std::getenv("LUMIVIZ_34K_NUR") : "";
+    const std::string only = std::getenv("LUMIVIZ_34K_ONLY") != nullptr ? std::getenv("LUMIVIZ_34K_ONLY") : "";
     QTemporaryDir folder;
     REQUIRE(folder.isValid());
     setOwnInstrumentFolderForTests(folder.path());
@@ -1586,7 +1586,7 @@ TEST_CASE("Loop 34k-8g-1 Measurement case: all articulations through the path of
     std::ofstream md(imagePath, std::ios::binary);
     REQUIRE(md.good());
     md << "# Gezupfte Saite — Spielweisen über den Weg der App (34k-8g-1)\n\n"
-          "> Geschrieben vom Testfall `Loop 34k-8g-1 Messfall` (`LUMIVIZ_8G_MESSUNG`), nicht von Hand. Gitarre, Laute, Oud als eigene "
+          "> Geschrieben vom Testfall `Loop 34k-8g-1 Messfall` (`LUMIVIZ_8G_MEASUREMENT`), nicht von Hand. Gitarre, Laute, Oud als eigene "
           "Datei, geladen wie im Programm; je Spielweise ein Loop (ein Takt, 120 BPM, 2 s) durch Planung und Rechenkern, mit Körper und "
           "mitschwingenden Saiten. Die Note auf der mittleren Saite am 2. Bund, 1 s; Ketten wechseln nach 250 ms; der Akkord ist der "
           "erste Dur-Akkord der mitgelieferten Sammlung. *gegen* = Momentary-Maximum gegen Down (das Flageolett gegen die leere "
@@ -1780,17 +1780,17 @@ TEST_CASE("Loop 34k-8g-1 Measurement case: all articulations through the path of
     }
 }
 
-TEST_CASE("Loop GS-4 Measurement case: LU per dB of velocity level on the model (CA3; LUMIVIZ_CA3_MESSUNG)")
+TEST_CASE("Loop GS-4 Measurement case: LU per dB of velocity level on the model (CA3; LUMIVIZ_CA3_MEASUREMENT)")
 {
     // CA3 a (S262): the table of the Iowa guitar (GS7-4 a) is widened by the factor of the model (like GS7-4-1 a on the
     // oud). Eight placements per instrument, one tone of 1 s each through planning and compute core (the program
     // chooses the string), with strength 0 dB and −10 dB; LU per dB = difference of the momentary maximum / 10. The oud
     // is the counter-check of the method (S260: median 0.736). Without the variable only this message.
     using namespace lumi::loop;
-    const char* imagePath = std::getenv("LUMIVIZ_CA3_MESSUNG");
+    const char* imagePath = std::getenv("LUMIVIZ_CA3_MEASUREMENT");
     if (imagePath == nullptr || *imagePath == '\0')
     {
-        MESSAGE("LUMIVIZ_CA3_MESSUNG=<datei.md> measures LU per dB of velocity level on classical_guitar_6d and oud (median over eight placements)");
+        MESSAGE("LUMIVIZ_CA3_MEASUREMENT=<datei.md> measures LU per dB of velocity level on classical_guitar_6d and oud (median over eight placements)");
         return;
     }
     int argc = 1;
@@ -1801,7 +1801,7 @@ TEST_CASE("Loop GS-4 Measurement case: LU per dB of velocity level on the model 
     const InstrumentLookup info = instrumentInfo();
     std::ofstream md(imagePath, std::ios::binary);
     REQUIRE(md.good());
-    md << "# LU je dB Stufe am Modell (CA3, S262)\n\n> Geschrieben vom Testfall `Loop GS-4 Messfall` (`LUMIVIZ_CA3_MESSUNG`). "
+    md << "# LU je dB Stufe am Modell (CA3, S262)\n\n> Geschrieben vom Testfall `Loop GS-4 Messfall` (`LUMIVIZ_CA3_MEASUREMENT`). "
           "Je Lage ein Ton von 1 s (120 BPM, 8 Schritte) ueber Planung und Rechenkern, Staerke 0 und −10 dB; Momentary-Maximum "
           "(EBU R128).\n\n| Instrument | Note | 0 dB LUFS | −10 dB LUFS | LU je dB |\n|---|---|---|---|---|\n";
     const std::map<std::string, std::vector<int>> placements = {{"classical_guitar_6d", {40, 45, 50, 55, 60, 65, 70, 76}},
@@ -1853,7 +1853,7 @@ TEST_CASE("Loop GS-4 Capricho: grips of the planning (CA1; S262)")
     // CA1 a (S262): Before building the strings from the hand position of the barre, count how many tones the planning
     // already puts on the string of that position. The case writes the grip of the planning per note (`gripNotes`) and
     // checks that every slurred note (legato, slide) finds its previous one on the same string and that the flageolets
-    // at the 7th fret play the third partial. With `LUMIVIZ_CA1_GRIFFE=<datei.tsv>` it writes the grips as a table.
+    // at the 7th fret play the third partial. With `LUMIVIZ_CA1_GRIPS=<datei.tsv>` it writes the grips as a table.
     using namespace lumi::loop;
     int argc = 1;
     char arg0[10] = "UnitTests";
@@ -1894,10 +1894,10 @@ TEST_CASE("Loop GS-4 Capricho: grips of the planning (CA1; S262)")
     CHECK(flageolets == 3);
     MESSAGE(pattern.notes.size() << " notes, " << connected << " slurred, of these without previous note " << missing);
 
-    const QString imagePath = qEnvironmentVariable("LUMIVIZ_CA1_GRIFFE");
+    const QString imagePath = qEnvironmentVariable("LUMIVIZ_CA1_GRIPS");
     if (imagePath.isEmpty())
     {
-        MESSAGE("LUMIVIZ_CA1_GRIFFE not set: no table written");
+        MESSAGE("LUMIVIZ_CA1_GRIPS not set: no table written");
         return;
     }
     std::ofstream out(imagePath.toStdString());

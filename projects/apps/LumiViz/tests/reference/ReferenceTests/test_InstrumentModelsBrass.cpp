@@ -30,12 +30,12 @@
  * key range speaks"** (WB1 a): every instrument tuned by its tuner (about 2½ min for all three), then every
  * key at pp, mf, ff through the core — the tone is stable, lies within ±10 cents, and pp < mf < ff in level; the known
  * deviations with their value; red with deliberately detuned values. Since 34m-7f **the reference file
- * `werte/blech_ic.txt` of algorithm version 2** (written by the core with `LUMIVIZ_BLECH_BEZUG_SCHREIBEN=1`, journal
+ * `werte/blech_ic.txt` of algorithm version 2** (written by the core with `LUMIVIZ_BRASS_REFERENCE_WRITE=1`, journal
  * J95): 49 fingerprints bit for bit with the tuning of the file, the tuning itself is compared by the guard; and **the
- * measurement case of the target quantities from 34m-6** (`LUMIVIZ_34M_MESSUNG=<datei.md>`). Since S275 (K1) **the
+ * measurement case of the target quantities from 34m-6** (`LUMIVIZ_34M_MEASUREMENT=<datei.md>`). Since S275 (K1) **the
  * guard of periodicity**: every key at pp, mf, ff, the energy beside the partials; whatever lies above −40 dB is listed
  * with its value in `werte/blech_periodisch.txt` (known deviation until K1-1, rewritten with
- * `LUMIVIZ_BLECH_PERIODISCH_SCHREIBEN=1`).
+ * `LUMIVIZ_BRASS_PERIODIC_WRITE=1`).
  ****************************************************************************************
  */
 
@@ -905,21 +905,21 @@ TEST_CASE("InstrumentModels 34m-7c dot product with AVX bit for bit as scalar; o
     }
 }
 
-TEST_CASE("InstrumentModels 34m-7c measurement case compute time (LUMIVIZ_34M7C_ZEIT)")
+TEST_CASE("InstrumentModels 34m-7c measurement case compute time (LUMIVIZ_34M7C_TIME)")
 {
-    const char* target = std::getenv("LUMIVIZ_34M7C_ZEIT");
+    const char* target = std::getenv("LUMIVIZ_34M7C_TIME");
     if (!target || !*target)
     {
-        MESSAGE("LUMIVIZ_34M7C_ZEIT=<datei.md> not set — nothing measured");
+        MESSAGE("LUMIVIZ_34M7C_TIME=<datei.md> not set — nothing measured");
         return;
     }
     const PathReset back;
-    const char* timesText = std::getenv("LUMIVIZ_34M7C_MAL");
+    const char* timesText = std::getenv("LUMIVIZ_34M7C_TIMES");
     const int times = timesText && *timesText ? std::max(1, std::atoi(timesText)) : 3;
     constexpr double durationS = 2.0;
     std::ofstream md(target);
     REQUIRE(md.good());
-    md << "# 34m-7c Rechenzeit der Klasse 7 (Messfall LUMIVIZ_34M7C_ZEIT)\n\n"
+    md << "# 34m-7c Rechenzeit der Klasse 7 (Messfall LUMIVIZ_34M7C_TIME)\n\n"
        << "Je Fall ein Ton von " << durationS << " s auf einem Thread (die Vorbereitung vorher einmal, sie ist gemerkt), "
        << times << " Runden, die Wege abwechselnd; je Weg die kleinste Zeit. AVX moeglich: " << (avxPossible() ? "ja" : "nein") << ".\n\n"
        << "| Fall | skalar s | skalar % Echtzeit | AVX s | AVX % Echtzeit | skalar / AVX |\n|---|---|---|---|---|---|\n";
@@ -1006,19 +1006,19 @@ TEST_CASE("InstrumentModels 34m-7d tuner at two keys each: pp; mf; ff to ±10 ce
     }
 }
 
-TEST_CASE("InstrumentModels 34m-7d measurement case tuner over the key range (LUMIVIZ_34M7D_MESSUNG)")
+TEST_CASE("InstrumentModels 34m-7d measurement case tuner over the key range (LUMIVIZ_34M7D_MEASUREMENT)")
 {
-    const char* target = std::getenv("LUMIVIZ_34M7D_MESSUNG");
+    const char* target = std::getenv("LUMIVIZ_34M7D_MEASUREMENT");
     if (!target || !*target)
     {
-        MESSAGE("LUMIVIZ_34M7D_MESSUNG=<datei.md> not set — nothing measured (LUMIVIZ_34M7D_NUR=trombone,trumpet,alphorn)");
+        MESSAGE("LUMIVIZ_34M7D_MEASUREMENT=<datei.md> not set — nothing measured (LUMIVIZ_34M7D_ONLY=trombone,trumpet,alphorn)");
         return;
     }
-    const char* textOnly = std::getenv("LUMIVIZ_34M7D_NUR");
+    const char* textOnly = std::getenv("LUMIVIZ_34M7D_ONLY");
     const std::string only = textOnly ? textOnly : "";
     std::ofstream md(target);
     REQUIRE(md.good());
-    md << "# 34m-7d Stimmer der Rechenfassung 2 ueber den Umfang (Messfall LUMIVIZ_34M7D_MESSUNG)\n\n"
+    md << "# 34m-7d Stimmer der Rechenfassung 2 ueber den Umfang (Messfall LUMIVIZ_34M7D_MEASUREMENT)\n\n"
        << "Je Taste: Register, Zug bzw. Griff, Schwelle S an der gestimmten mf-Lippe (BS2 a; * = kein Ort auf der Taste, das Kennfeld vom Tal aus), je Staerke "
           "der Ton gegen die Taste (Cent), der Pegel in 1 m (dB(A)), die Zeit bis zum halben Hub ohne Anstoss und die Stellen "
           "des Kennfelds (stehend / davon ±10 Cent); das Ende der Kennlinie in Vielfachen von S.\n";
@@ -1342,7 +1342,7 @@ TEST_CASE("InstrumentModels 34m-7e guard: every key of the range speaks (WB1 a) 
         const auto t0 = std::chrono::steady_clock::now();
         const Values w = tuned(v);
         const double tuningS = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
-        // the tuning bit for bit as in werte/blech_ic.txt (34m-7f; rewrite with LUMIVIZ_BLECH_BEZUG_SCHREIBEN=1)
+        // the tuning bit for bit as in werte/blech_ic.txt (34m-7f; rewrite with LUMIVIZ_BRASS_REFERENCE_WRITE=1)
         for (const std::string& n : tunedNames())
         {
             INFO(v.name << " " << n);
@@ -1383,17 +1383,17 @@ TEST_CASE("InstrumentModels 34m-7e guard: every key of the range speaks (WB1 a) 
 }
 
 
-TEST_CASE("InstrumentModels 34m-7f core lipReed: write the reference file anew (LUMIVIZ_BLECH_BEZUG_SCHREIBEN=1)")
+TEST_CASE("InstrumentModels 34m-7f core lipReed: write the reference file anew (LUMIVIZ_BRASS_REFERENCE_WRITE=1)")
 {
-    const char* on = std::getenv("LUMIVIZ_BLECH_BEZUG_SCHREIBEN");
+    const char* on = std::getenv("LUMIVIZ_BRASS_REFERENCE_WRITE");
     if (!on || std::string(on) != "1")
     {
-        MESSAGE("LUMIVIZ_BLECH_BEZUG_SCHREIBEN=1 tunes all three instruments (about 2½ min) and writes werte/blech_ic.txt anew");
+        MESSAGE("LUMIVIZ_BRASS_REFERENCE_WRITE=1 tunes all three instruments (about 2½ min) and writes werte/blech_ic.txt anew");
         return;
     }
     std::ostringstream o;
     o << "# Bezug des Kerns lipReed, Rechenfassung 4 (34m-10g-3, S293) — gerechnet vom Kern in LumiViz (test_InstrumentModelsBlech,\n"
-         "# LUMIVIZ_BLECH_BEZUG_SCHREIBEN=1, Release-clang; Testing-MSVC gibt dieselben Zeilen) — nicht von Hand aendern\n"
+         "# LUMIVIZ_BRASS_REFERENCE_WRITE=1, Release-clang; Testing-MSVC gibt dieselben Zeilen) — nicht von Hand aendern\n"
          "# Vermerk: bis S269 trug diese Datei den Beleg der IC-Vorlage (34m-1, Journal J91; Stand in Git bis e5b70cee); mit\n"
          "#   Rechenfassung 2 (LR28 a: Mundstueck als Eingangsglied, Lippe mit Quelle, Alphorn modal, Stimmer 34m-7d) sind alle\n"
          "#   Zeilen bewusst neu (Journal J95); mit Rechenfassung 3 (SS1 a: die Laufstrecke im Zylinder als konkave Huelle,\n"
@@ -1468,7 +1468,7 @@ TEST_CASE("InstrumentModels 34m-7f core lipReed: the fingerprints from werte/ble
         CAPTURE(v.name);
         const Values w = valuesFromEvidence(v);
         CHECK(middlePlayableKey(coreType(), w) == center.at(v.name));
-        REQUIRE_MESSAGE(evidence().referenceLv.count(v.name) == 1, "bezugLv missing — LUMIVIZ_BLECH_BEZUG_SCHREIBEN=1");
+        REQUIRE_MESSAGE(evidence().referenceLv.count(v.name) == 1, "bezugLv missing — LUMIVIZ_BRASS_REFERENCE_WRITE=1");
         CHECK(hexOf(normalizeByTable(cores(), kCoreName, w)) == evidence().referenceLv.at(v.name));
     }
     // through the core: the same middle at level 0 as directly (Expression without a lane 1, SK4 a)
@@ -1515,17 +1515,17 @@ struct TargetTone
 
 }  // namespace
 
-TEST_CASE("InstrumentModels 34m-7f measurement case target quantities from 34m-6 on the built core (LUMIVIZ_34M_MESSUNG)")
+TEST_CASE("InstrumentModels 34m-7f measurement case target quantities from 34m-6 on the built core (LUMIVIZ_34M_MEASUREMENT)")
 {
-    const char* target = std::getenv("LUMIVIZ_34M_MESSUNG");
+    const char* target = std::getenv("LUMIVIZ_34M_MEASUREMENT");
     if (!target || !*target)
     {
-        MESSAGE("LUMIVIZ_34M_MESSUNG=<datei.md> not set — nothing measured");
+        MESSAGE("LUMIVIZ_34M_MEASUREMENT=<datei.md> not set — nothing measured");
         return;
     }
     std::ofstream md(target);
     REQUIRE(md.good());
-    md << "# 34m-7f Zielgroessen aus 34m-6 am gebauten Kern (Messfall LUMIVIZ_34M_MESSUNG)\n\n"
+    md << "# 34m-7f Zielgroessen aus 34m-6 am gebauten Kern (Messfall LUMIVIZ_34M_MEASUREMENT)\n\n"
        << "Die Stimmung aus `werte/blech_ic.txt` (34m-7d, BS2 a), Bezug 1. Je spielbare Taste pp / mf / ff ueber `rechneBlechTon` "
           "(Blasdruck nach LR14 a aus den gestimmten Kurven, ohne Anstoss), Lauf 4 s (unter 300 Hz 6 s, Alphorn 12 s), gemessen "
           "mit `BlechMessung::messeLauf` in den letzten 0,6 s; die Tonhoehe zweifach: Grundton des Flusses (FFT, Phase) und "
@@ -2044,12 +2044,12 @@ TEST_CASE("InstrumentModels 34m-8 core lipReed: mutes; wah; fall; doit and growl
     }
 }
 
-TEST_CASE("InstrumentModels 34m-8 measurement case: release tail at the core per key and strength (LUMIVIZ_34M8_NACHKLANG=<datei.md>)")
+TEST_CASE("InstrumentModels 34m-8 measurement case: release tail at the core per key and strength (LUMIVIZ_34M8_DECAY=<datei.md>)")
 {
-    const char* target = std::getenv("LUMIVIZ_34M8_NACHKLANG");
+    const char* target = std::getenv("LUMIVIZ_34M8_DECAY");
     if (!target || !*target)
     {
-        MESSAGE("LUMIVIZ_34M8_NACHKLANG=<datei.md> measures the release tail after the release at the core (every third key, pp / mf / ff)");
+        MESSAGE("LUMIVIZ_34M8_DECAY=<datei.md> measures the release tail after the release at the core (every third key, pp / mf / ff)");
         return;
     }
     std::ofstream md(target);
@@ -2178,12 +2178,12 @@ double strengthOnCurve(const std::vector<double>& rel, double target)
 
 }  // namespace
 
-TEST_CASE("InstrumentModels 34m-8 measurement case: velocity level → strength on the brass (LUMIVIZ_34M8_STUFE=<datei.md>)")
+TEST_CASE("InstrumentModels 34m-8 measurement case: velocity level → strength on the brass (LUMIVIZ_34M8_DYNAMIC_STEP=<datei.md>)")
 {
-    const char* target = std::getenv("LUMIVIZ_34M8_STUFE");
+    const char* target = std::getenv("LUMIVIZ_34M8_DYNAMIC_STEP");
     if (!target || !*target)
     {
-        MESSAGE("LUMIVIZ_34M8_STUFE=<datei.md> measures per key the level over the expression and the mappings velocity level → strength");
+        MESSAGE("LUMIVIZ_34M8_DYNAMIC_STEP=<datei.md> measures per key the level over the expression and the mappings velocity level → strength");
         return;
     }
     constexpr int kGrid = 21;  // Expression 0, 0,05 … 1
@@ -2370,14 +2370,14 @@ TEST_CASE("InstrumentModels 34m-8 core lipReed: the velocity level sets the stre
     }
 }
 
-TEST_CASE("InstrumentModels 34m-8 measurement case: checksums of the tones with running expression (LUMIVIZ_34M8_PRUEFSUMME=<file>)")
+TEST_CASE("InstrumentModels 34m-8 measurement case: checksums of the tones with running expression (LUMIVIZ_34M8_CHECKSUM=<file>)")
 {
     // S272: shows that reading the curves per note instead of per frame does not change the tone — the cases of the
     // compute time on the path of the app (Expression resting and running) for 2 s each, one line per case
-    const char* target = std::getenv("LUMIVIZ_34M8_PRUEFSUMME");
+    const char* target = std::getenv("LUMIVIZ_34M8_CHECKSUM");
     if (!target || !*target)
     {
-        MESSAGE("LUMIVIZ_34M8_PRUEFSUMME=<file> writes the checksums of the tones with running expression");
+        MESSAGE("LUMIVIZ_34M8_CHECKSUM=<file> writes the checksums of the tones with running expression");
         return;
     }
     std::ofstream out(target);
@@ -2390,12 +2390,12 @@ TEST_CASE("InstrumentModels 34m-8 measurement case: checksums of the tones with 
     REQUIRE(out.good());
 }
 
-TEST_CASE("InstrumentModels 34m-8 measurement case: shares per frame of the running expression (LUMIVIZ_34M8_ANTEILE=1)")
+TEST_CASE("InstrumentModels 34m-8 measurement case: shares per frame of the running expression (LUMIVIZ_34M8_SHARES=1)")
 {
-    const char* on = std::getenv("LUMIVIZ_34M8_ANTEILE");
+    const char* on = std::getenv("LUMIVIZ_34M8_SHARES");
     if (!on || std::string(on) != "1")
     {
-        MESSAGE("LUMIVIZ_34M8_ANTEILE=1 measures laneValue, pow and the curves per frame");
+        MESSAGE("LUMIVIZ_34M8_SHARES=1 measures laneValue, pow and the curves per frame");
         return;
     }
     constexpr int kN = 96000;
@@ -2641,7 +2641,7 @@ TEST_CASE("InstrumentModels 34m-K1 guard: the sustained tone is periodic; the kn
     // tones beside every partial (probes `docs/modellierung/lippe-rohr/proben/2026-12-14_S275_k1_ff_periodisch.md`).
     // The remedy in the model is pending (K1-1 a); until then this guard pins the status: every case above −40 dB is
     // listed with its value in the file, none grows by more than 3 dB, no new one is added, and a case that has become
-    // periodic is struck out. Rewrite with LUMIVIZ_BLECH_PERIODISCH_SCHREIBEN=1 (after an intended change, check the diff).
+    // periodic is struck out. Rewrite with LUMIVIZ_BRASS_PERIODIC_WRITE=1 (after an intended change, check the diff).
     const auto t0 = std::chrono::steady_clock::now();
     const std::vector<SecondaryCase> f = secondaryKeyRange();
     const double seconds = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
@@ -2649,12 +2649,12 @@ TEST_CASE("InstrumentModels 34m-K1 guard: the sustained tone is periodic; the kn
     for (const SecondaryCase& x : f)
         if (x.db > kPeriodicDb) ++oversampling;
     MESSAGE(f.size() << " cases in " << seconds << " s, " << oversampling << " over " << kPeriodicDb << " dB beside the partials");
-    const char* write = std::getenv("LUMIVIZ_BLECH_PERIODISCH_SCHREIBEN");
+    const char* write = std::getenv("LUMIVIZ_BRASS_PERIODIC_WRITE");
     if (write != nullptr && std::string(write) == "1")
     {
         std::ofstream out(periodicFile(), std::ios::binary);
         out << "# Blech: Faelle, deren Dauerton nicht periodisch ist (Energie neben den Teiltoenen ueber -40 dB), K1 S275.\n"
-               "# Geschrieben vom Test \"InstrumentModels 34m-K1 Waechter\" mit LUMIVIZ_BLECH_PERIODISCH_SCHREIBEN=1 aus der\n"
+               "# Geschrieben vom Test \"InstrumentModels 34m-K1 Waechter\" mit LUMIVIZ_BRASS_PERIODIC_WRITE=1 aus der\n"
                "# Stimmung in werte/blech_ic.txt — nicht von Hand aendern. Spalten: Instrument, Taste, Staerke (0 pp, 1 mf, 2 ff),\n"
                "# dB neben den Teiltoenen (100 = kein Ton).\n";
         for (const SecondaryCase& x : f)
@@ -2669,7 +2669,7 @@ TEST_CASE("InstrumentModels 34m-K1 guard: the sustained tone is periodic; the kn
         return;
     }
     std::ifstream in(periodicFile());
-    REQUIRE_MESSAGE(in.good(), "werte/blech_periodisch.txt missing — LUMIVIZ_BLECH_PERIODISCH_SCHREIBEN=1");
+    REQUIRE_MESSAGE(in.good(), "werte/blech_periodisch.txt missing — LUMIVIZ_BRASS_PERIODIC_WRITE=1");
     std::vector<SecondaryCase> known;
     std::string row;
     while (std::getline(in, row))
@@ -2895,19 +2895,19 @@ TEST_CASE("InstrumentModels 34m-10d-1 core lipReed: fluctuation and jet noise th
     CHECK(two - one == doctest::Approx(6.0).epsilon(0.4));
 }
 
-TEST_CASE("InstrumentModels 34m-10d-2 measurement case: tones of the built core for the measurement chain S279 (LUMIVIZ_34M10D_TOENE=<folder>)")
+TEST_CASE("InstrumentModels 34m-10d-2 measurement case: tones of the built core for the measurement chain S279 (LUMIVIZ_34M10D_NOTES=<folder>)")
 {
     // Fine tuning on the built core (PL-10d a): per set one folder with raw float32 tones and `directory.tsv` in the format
     // of the probe `2026-12-16_S279_at1_messung.cpp`, which measures core and recordings with the same chain.
-    // LUMIVIZ_34M10D_GITTER = schwankung (lip × blowing pressure × corner, without noise) | rauschen (K × Q factor × ε at medium
+    // LUMIVIZ_34M10D_GRID = schwankung (lip × blowing pressure × corner, without noise) | rauschen (K × Q factor × ε at medium
     // fluctuation) | alphorn (both on the alphorn)
-    const char* target = std::getenv("LUMIVIZ_34M10D_TOENE");
+    const char* target = std::getenv("LUMIVIZ_34M10D_NOTES");
     if (!target)
     {
-        MESSAGE("LUMIVIZ_34M10D_TOENE=<folder> with LUMIVIZ_34M10D_GITTER=schwankung|rauschen|alphorn writes tones for the measurement chain");
+        MESSAGE("LUMIVIZ_34M10D_NOTES=<folder> with LUMIVIZ_34M10D_GRID=schwankung|rauschen|alphorn writes tones for the measurement chain");
         return;
     }
-    const char* latticeText = std::getenv("LUMIVIZ_34M10D_GITTER");
+    const char* latticeText = std::getenv("LUMIVIZ_34M10D_GRID");
     const std::string gridValue = latticeText ? latticeText : "schwankung";
     struct ParameterSet
     {
@@ -2916,7 +2916,7 @@ TEST_CASE("InstrumentModels 34m-10d-2 measurement case: tones of the built core 
     };
     std::vector<ParameterSet> parameterSets;
     char t[96];
-    // the lists of the grid can be overridden (LUMIVIZ_34M10D_ECKE / _LIPPE / _DRUCK, separated by commas; lip and
+    // the lists of the grid can be overridden (LUMIVIZ_34M10D_CORNER / _LIPPE / _DRUCK, separated by commas; lip and
     // pressure in %)
     const auto list = [](const char* name, std::vector<double> defaultValue, double factor) {
         const char* text = std::getenv(name);
@@ -2927,9 +2927,9 @@ TEST_CASE("InstrumentModels 34m-10d-2 measurement case: tones of the built core 
         while (std::getline(ss, part, ',')) v.push_back(std::stod(part) * factor);
         return v;
     };
-    const std::vector<double> corners = list("LUMIVIZ_34M10D_ECKE", {0.75, 1.0, 1.5, 2.0}, 1.0);
-    const std::vector<double> lips = list("LUMIVIZ_34M10D_LIPPE", {0.0015, 0.002, 0.0025, 0.003, 0.0035, 0.004}, 0.01);
-    const std::vector<double> pressures = list("LUMIVIZ_34M10D_DRUCK", {0.01, 0.02, 0.03, 0.04, 0.05, 0.06}, 0.01);
+    const std::vector<double> corners = list("LUMIVIZ_34M10D_CORNER", {0.75, 1.0, 1.5, 2.0}, 1.0);
+    const std::vector<double> lips = list("LUMIVIZ_34M10D_LIP", {0.0015, 0.002, 0.0025, 0.003, 0.0035, 0.004}, 0.01);
+    const std::vector<double> pressures = list("LUMIVIZ_34M10D_PRESSURE", {0.01, 0.02, 0.03, 0.04, 0.05, 0.06}, 0.01);
     const auto fluctuations = [&](const std::string& before, double eps, double q, double k) {
         for (const double corner : corners)
             for (const double l : lips)
@@ -2971,7 +2971,7 @@ TEST_CASE("InstrumentModels 34m-10d-2 measurement case: tones of the built core 
     }
     else
         keys = {{"trumpet", {58, 65, 72, 79}}, {"trombone", {46, 53, 60, 67}}};
-    if (const char* only = std::getenv("LUMIVIZ_34M10D_NUR"))  // only this instrument
+    if (const char* only = std::getenv("LUMIVIZ_34M10D_ONLY"))  // only this instrument
         std::erase_if(keys, [&](const auto& x) { return x.first != only; });
     const std::vector<std::pair<std::string, double>> strengths = {{"pp", 0.0}, {"mf", 0.5}, {"ff", 1.0}};
     std::map<std::string, BrassPerformance> play;
@@ -2982,10 +2982,10 @@ TEST_CASE("InstrumentModels 34m-10d-2 measurement case: tones of the built core 
         std::string inst, st;
         int note;
         double e;
-        int repeat = 0;  ///< LUMIVIZ_34M10D_SAATEN: the same tone with another seed (the randomness of the seed
+        int repeat = 0;  ///< LUMIVIZ_34M10D_SEEDS: the same tone with another seed (the randomness of the seed
                          ///< averages out)
     };
-    const char* seedsText = std::getenv("LUMIVIZ_34M10D_SAATEN");
+    const char* seedsText = std::getenv("LUMIVIZ_34M10D_SEEDS");
     const int seeds = seedsText ? std::max(1, std::atoi(seedsText)) : 1;
     std::vector<Audio> tones;
     for (std::size_t k = 0; k < parameterSets.size(); ++k)
@@ -3095,9 +3095,9 @@ std::vector<BreathCase> breathKeyRange()
     }
     std::map<std::string, BrassPerformance> play;
     for (const auto& [inst, _] : keys) play.emplace(inst, performanceFrom(valuesFromEvidence(templateValue(inst))));
-    // Probe (S293): LUMIVIZ_BLECH_ATEM_PROBE=<instrument>:<lip pp,mf,ff>,<pressure pp,mf,ff>[,<noise pp,mf,ff>];… — the
+    // Probe (S293): LUMIVIZ_BRASS_BREATH_PROBE=<instrument>:<lip pp,mf,ff>,<pressure pp,mf,ff>[,<noise pp,mf,ff>];… — the
     // values do not enter the tuning, the status of the preset stays
-    if (const char* probe = std::getenv("LUMIVIZ_BLECH_ATEM_PROBE"); probe && *probe)
+    if (const char* probe = std::getenv("LUMIVIZ_BRASS_BREATH_PROBE"); probe && *probe)
     {
         std::istringstream parts{std::string(probe)};
         std::string part;
@@ -3193,7 +3193,7 @@ TEST_CASE("InstrumentModels 34m-10d-3 guard: fluctuation and noise per instrumen
     // (1) against the recordings (`kBreathTargets`): fluctuation of pitch and level within factor 2, noise 0.1–2 kHz
     //     within 8 dB;
     // (2) against `werte/blech_atem.txt` (the status after the fine tuning): every number to 5 % or 0.5 dB. Rewrite with
-    //     LUMIVIZ_BLECH_ATEM_SCHREIBEN=1 (after an intended change to core, defaults or measurement chain; check the diff).
+    //     LUMIVIZ_BRASS_BREATH_WRITE=1 (after an intended change to core, defaults or measurement chain; check the diff).
     const auto t0 = std::chrono::steady_clock::now();
     const std::vector<BreathCase> f = breathKeyRange();
     MESSAGE(f.size() << " cases in " << std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count() << " s");
@@ -3221,13 +3221,13 @@ TEST_CASE("InstrumentModels 34m-10d-3 guard: fluctuation and noise per instrumen
         CHECK_MESSAGE(level, "Level " << x.sdDb << " dB not within a factor of 2");
         CHECK_MESSAGE(noise, "Noise " << x.noiseDb << " dB not within 8 dB");
     }
-    const char* write = std::getenv("LUMIVIZ_BLECH_ATEM_SCHREIBEN");
+    const char* write = std::getenv("LUMIVIZ_BRASS_BREATH_WRITE");
     if (write != nullptr && std::string(write) == "1")
     {
         std::ofstream out(breathFile(), std::ios::binary);
         out << "# Blech: Schwankung und Geraeusch der Vorgaben (34m-10d-2) durch die Kette des Messberichts S279, Median ueber\n"
                "# vier Tasten und vier Saaten. Geschrieben vom Test \"InstrumentModels 34m-10d-3 Waechter\" mit\n"
-               "# LUMIVIZ_BLECH_ATEM_SCHREIBEN=1 — nicht von Hand aendern. Spalten: Instrument, Staerke, SD Cent, Cent 0-2 / 2-8 /\n"
+               "# LUMIVIZ_BRASS_BREATH_WRITE=1 — nicht von Hand aendern. Spalten: Instrument, Staerke, SD Cent, Cent 0-2 / 2-8 /\n"
                "# 8-20 Hz, SD dB, Geraeusch 0,1-2 kHz und 2-8 kHz gegen den ganzen Ton (dB).\n";
         for (const BreathCase& x : f)
         {
@@ -3241,7 +3241,7 @@ TEST_CASE("InstrumentModels 34m-10d-3 guard: fluctuation and noise per instrumen
         return;
     }
     std::ifstream in(breathFile());
-    REQUIRE_MESSAGE(in.good(), "werte/blech_atem.txt missing — LUMIVIZ_BLECH_ATEM_SCHREIBEN=1");
+    REQUIRE_MESSAGE(in.good(), "werte/blech_atem.txt missing — LUMIVIZ_BRASS_BREATH_WRITE=1");
     std::size_t loaded = 0;
     std::string row;
     while (std::getline(in, row))
@@ -3698,8 +3698,8 @@ TEST_CASE("InstrumentModels 34m-10g-2a LF1 a: the air of the instrument — 26.8
     CHECK(withoutMouthpiece <= 3.47);
 }
 
-/// Probes 34m-10g-2d (S292) for both measurement cases: LUMIVIZ_34M10G_RUNDUNG=<p>,
-/// LUMIVIZ_34M10G_ZUGREGEL=<share>,<cents>, LUMIVIZ_34M10G_STIMMDECKEL=<Pa>; without them the performance stays as it
+/// Probes 34m-10g-2d (S292) for both measurement cases: LUMIVIZ_34M10G_ROUNDING=<p>,
+/// LUMIVIZ_34M10G_SLIDE_RULE=<share>,<cents>, LUMIVIZ_34M10G_TUNING_CAP=<Pa>; without them the performance stays as it
 /// is. Returns the text for the header of the measurement.
 static std::string tuningProbe(BrassPerformance& s)
 {
@@ -3708,24 +3708,24 @@ static std::string tuningProbe(BrassPerformance& s)
         return std::string(t ? t : "");
     };
     std::string out;
-    if (const std::string t = text("LUMIVIZ_34M10G_RUNDUNG"); !t.empty()) s.lipTransverseRounding = std::atof(t.c_str()), out += ", Rundung p " + t;
-    if (const std::string t = text("LUMIVIZ_34M10G_ZUGREGEL"); t.find(',') != std::string::npos)
+    if (const std::string t = text("LUMIVIZ_34M10G_ROUNDING"); !t.empty()) s.lipTransverseRounding = std::atof(t.c_str()), out += ", Rundung p " + t;
+    if (const std::string t = text("LUMIVIZ_34M10G_SLIDE_RULE"); t.find(',') != std::string::npos)
     {
         s.slideExtra = std::atof(t.c_str());
         s.slidePositionCent = std::atof(t.substr(t.find(',') + 1).c_str());
         out += ", Zugregel " + t;
     }
-    if (const std::string t = text("LUMIVIZ_34M10G_STIMMDECKEL"); !t.empty()) s.pressureMaxPa = std::atof(t.c_str()), out += ", Stimmer mit Deckel " + t + " Pa";
+    if (const std::string t = text("LUMIVIZ_34M10G_TUNING_CAP"); !t.empty()) s.pressureMaxPa = std::atof(t.c_str()), out += ", Stimmer mit Deckel " + t + " Pa";
     return out;
 }
 
-TEST_CASE("InstrumentModels 34m-10g measurement case: the second oscillation tuned against the target quantities (LUMIVIZ_34M10G_MESSUNG=<datei.md>)")
+TEST_CASE("InstrumentModels 34m-10g measurement case: the second oscillation tuned against the target quantities (LUMIVIZ_34M10G_MEASUREMENT=<datei.md>)")
 {
-    const char* target = std::getenv("LUMIVIZ_34M10G_MESSUNG");
+    const char* target = std::getenv("LUMIVIZ_34M10G_MEASUREMENT");
     if (!target || !*target)
     {
-        MESSAGE("LUMIVIZ_34M10G_MESSUNG=<datei.md> not set — nothing measured (LUMIVIZ_34M10G_QUER=<a2>,<f2/f1>,<Q2/Q1>; "
-                "LUMIVIZ_34M10G_NUR=trombone,trumpet,alphorn; LUMIVIZ_34M10G_TASTEN=46,58,…)");
+        MESSAGE("LUMIVIZ_34M10G_MEASUREMENT=<datei.md> not set — nothing measured (LUMIVIZ_34M10G_CROSS=<a2>,<f2/f1>,<Q2/Q1>; "
+                "LUMIVIZ_34M10G_ONLY=trombone,trumpet,alphorn; LUMIVIZ_34M10G_KEYS=46,58,…)");
         return;
     }
     const auto list = [](const char* text) {
@@ -3736,15 +3736,15 @@ TEST_CASE("InstrumentModels 34m-10g measurement case: the second oscillation tun
         while (std::getline(z, t, ',')) r.push_back(std::atof(t.c_str()));
         return r;
     };
-    std::vector<double> transverse = list(std::getenv("LUMIVIZ_34M10G_QUER"));
+    std::vector<double> transverse = list(std::getenv("LUMIVIZ_34M10G_CROSS"));
     if (transverse.size() != 3) transverse = {1.1, 1.18, 1.2};
-    const char* textOnly = std::getenv("LUMIVIZ_34M10G_NUR");
+    const char* textOnly = std::getenv("LUMIVIZ_34M10G_ONLY");
     const std::string only = textOnly ? textOnly : "";
     std::vector<int> keys;
-    for (const double x : list(std::getenv("LUMIVIZ_34M10G_TASTEN"))) keys.push_back(static_cast<int>(x));
+    for (const double x : list(std::getenv("LUMIVIZ_34M10G_KEYS"))) keys.push_back(static_cast<int>(x));
     std::ofstream md(target);
     REQUIRE(md.good());
-    md << "# 34m-10g Messfall: die zweite Schwingung der Lippe gestimmt (LUMIVIZ_34M10G_MESSUNG)\n\n"
+    md << "# 34m-10g Messfall: die zweite Schwingung der Lippe gestimmt (LUMIVIZ_34M10G_MEASUREMENT)\n\n"
        << "Staerke a2 = " << transverse[0] << ", f2/f1 = " << transverse[1] << ", Q2 = " << transverse[2] << " · Q (0 = eine Schwingung wie bisher). "
        << "Gestimmt mit `blechStimmung` aus der Vorlage; danach je Taste ueber `rechneBlechTon`: die Reichweite der Linie *lip* im mf "
           "(statisch je 25 Cent von −400 bis +250, Ton steht; Ende am Abriss oder an einem Sprung ueber 60 Cent), die Steigung um 0 "
@@ -3756,21 +3756,21 @@ TEST_CASE("InstrumentModels 34m-10g measurement case: the second oscillation tun
         BrassPerformance s = templateValue(name).performance;
         s.lipTransverseStrength = transverse[0];
         s.lipTransverseRatio = transverse[1];
-        // Probe: mass and Q factor of the first oscillation (LUMIVIZ_34M10G_LIPPE=<µ kg/m²>,<Q>[,<at Hz>,<exponent>]; 0
+        // Probe: mass and Q factor of the first oscillation (LUMIVIZ_34M10G_LIP=<µ kg/m²>,<Q>[,<at Hz>,<exponent>]; 0
         // = those of the preset; with four values the mass as a law µ · (f_L / at)^exponent, 34m-10g-2b)
-        if (const std::vector<double> lip = list(std::getenv("LUMIVIZ_34M10G_LIPPE")); lip.size() == 2 || lip.size() == 4)
+        if (const std::vector<double> lip = list(std::getenv("LUMIVIZ_34M10G_LIP")); lip.size() == 2 || lip.size() == 4)
         {
             if (lip[0] > 0.0) s.lipMassPerArea = lip[0];
             if (lip[1] > 0.0) s.lipQFactor = lip[1];
             if (lip.size() == 4) s.lipMassAtHz = lip[2], s.lipMassExponent = lip[3];
         }
-        // Probe: the rest gap as a law (LUMIVIZ_34M10G_SPALT=<H m>,<at Hz>,<exponent>; 34m-10g-2b)
-        if (const std::vector<double> gap = list(std::getenv("LUMIVIZ_34M10G_SPALT")); gap.size() == 3)
+        // Probe: the rest gap as a law (LUMIVIZ_34M10G_GAP=<H m>,<at Hz>,<exponent>; 34m-10g-2b)
+        if (const std::vector<double> gap = list(std::getenv("LUMIVIZ_34M10G_GAP")); gap.size() == 3)
             s.lipGapM = gap[0], s.lipGapAtHz = gap[1], s.lipGapExponent = gap[2];
         s.lipTransverseQFactor = transverse[2] * s.lipQFactor;
-        // Probe 34m-10g-2e (S291): a2 as a law over the lip frequency (LUMIVIZ_34M10G_QUERGESETZ=<at Hz>,<exponent>,<at
+        // Probe 34m-10g-2e (S291): a2 as a law over the lip frequency (LUMIVIZ_34M10G_CROSS_LAW=<at Hz>,<exponent>,<at
         // most>)
-        if (const std::vector<double> law = list(std::getenv("LUMIVIZ_34M10G_QUERGESETZ")); law.size() == 3)
+        if (const std::vector<double> law = list(std::getenv("LUMIVIZ_34M10G_CROSS_LAW")); law.size() == 3)
         {
             s.lipTransverseAtHz = law[0], s.lipTransverseExponent = law[1], s.lipTransverseMax = law[2];
             md << "\na2 als Gesetz: a2 · (f_L / " << law[0] << " Hz)^" << law[1] << ", hoechstens " << law[2] << "\n";
@@ -3780,19 +3780,19 @@ TEST_CASE("InstrumentModels 34m-10g measurement case: the second oscillation tun
            << s.lipQFactor << ", Q2 " << s.lipTransverseQFactor << ", Ruhespalt " << s.lipGapM * 1e3 << " mm bei " << s.lipGapAtHz
            << " Hz, Exponent " << s.lipGapExponent << "\n";
         // Probe 34m-10g-2a (S287): the tuning slide and the air in the played bore; without the variables nothing
-        // computes differently. LUMIVIZ_34M10G_STIMMZUG=<m>: on the trumpet the length of the tuning slide (default
+        // computes differently. LUMIVIZ_34M10G_TUNING_SLIDE=<m>: on the trumpet the length of the tuning slide (default
         // 0.0581 m, LR22 a), on the alphorn the length of cone 1 (default kAlphornCone1M, LR11-2 a); the trombone is
-        // tuned by the slide. LUMIVIZ_34M10G_LUFT=<°C>: the air of the instrument (LF1 a: `BrassPerformance::airC`),
-        // the valves with it. With LUMIVIZ_34M10G_LUFT_ALS_LAENGE=1 as in the derivation S287 before the build: warmer
+        // tuned by the slide. LUMIVIZ_34M10G_AIR=<°C>: the air of the instrument (LF1 a: `BrassPerformance::airC`),
+        // the valves with it. With LUMIVIZ_34M10G_AIR_AS_LENGTH=1 as in the derivation S287 before the build: warmer
         // air as an equivalently shorter bore — all lengths times √(293.15 K / T), the radii stay (without ρ·c −1.2 %,
         // wall losses +2 %).
-        const std::vector<double> tuningSlide = list(std::getenv("LUMIVIZ_34M10G_STIMMZUG"));
-        const std::vector<double> airC = list(std::getenv("LUMIVIZ_34M10G_LUFT"));
+        const std::vector<double> tuningSlide = list(std::getenv("LUMIVIZ_34M10G_TUNING_SLIDE"));
+        const std::vector<double> airC = list(std::getenv("LUMIVIZ_34M10G_AIR"));
         if (tuningSlide.size() == 1 || airC.size() == 1)
         {
             if (tuningSlide.size() == 1 && name == "trumpet") s.bore.cylinderLengthM += tuningSlide[0] - kTrumpetTuningSlideM;
             if (tuningSlide.size() == 1 && name == "alphorn") s.bore.input = alphorn(tuningSlide[0]);
-            const char* asLengthText = std::getenv("LUMIVIZ_34M10G_LUFT_ALS_LAENGE");
+            const char* asLengthText = std::getenv("LUMIVIZ_34M10G_AIR_AS_LENGTH");
             const bool asLength = asLengthText && *asLengthText == '1';
             double k = 1.0;
             if (airC.size() == 1 && asLength)
@@ -3817,8 +3817,8 @@ TEST_CASE("InstrumentModels 34m-10g measurement case: the second oscillation tun
                << (asLength ? k : s.air().speedOfSound) << "\n";
         }
         // Probe: only the position of the resonances of the bore relative to the target tone per key
-        // (LUMIVIZ_34M10G_NURSPITZEN=1; without tuning)
-        if (const char* peaksOnly = std::getenv("LUMIVIZ_34M10G_NURSPITZEN"); peaksOnly && *peaksOnly == '1')
+        // (LUMIVIZ_34M10G_PEAKS_ONLY=1; without tuning)
+        if (const char* peaksOnly = std::getenv("LUMIVIZ_34M10G_PEAKS_ONLY"); peaksOnly && *peaksOnly == '1')
         {
             md << "\n## " << name << " — Resonanzen der Bohrung zum Zielton\n\n| Taste | Ziel Hz | Griff / Naturton | Nr. | Spitze Hz | Cent zum Ziel |\n|---|---|---|---|---|---|\n";
             for (const Key& t : s.keys)
@@ -4043,21 +4043,21 @@ TEST_CASE("InstrumentModels 34m-10g measurement case: the second oscillation tun
 
 // --- 34m-10g-2b (S288): lip values of both oscillations against the measured thresholds -----------------------------------
 
-TEST_CASE("InstrumentModels 34m-10g-2b measurement case: lip sets at the threshold of the analysis against the measurement (LUMIVIZ_34M10G2B_SAETZE=<file>)")
+TEST_CASE("InstrumentModels 34m-10g-2b measurement case: lip sets at the threshold of the analysis against the measurement (LUMIVIZ_34M10G2B_SETS=<file>)")
 {
     // One set per line of the file: name instrument mu muExp Q a2 a2Exp r q2 H Hbei Hexp b
     //   mu(f) = mu · (f/Hbei)^muExp kg/m², a2(f) = a2 · (f/Hbei)^a2Exp, H(f) = H · (f/Hbei)^Hexp m, Q2 = q2 · Q, b in m
     // On the bore of the decisions LF1 a / LF2 a (air 26.85 °C, trumpet tuning slide 21 mm); trombone in first position
-    // with LUMIVIZ_34M10G2B_ZUSATZ=<m> (default 0.036: the tuning slide pulled out by 18 mm as in Boutin et al. 2020).
+    // with LUMIVIZ_34M10G2B_ADDITION=<m> (default 0.036: the tuning slide pulled out by 18 mm as in Boutin et al. 2020).
     // Per natural tone of the measurement: the lip frequency at which the tone at the threshold lies on the played
     // tone, there the threshold S against the measurement, the rest gap, the distance of the tone to the resonance, and
     // the range of the tone in which the threshold stays below 2.06 · S (the blowing pressure at mf after LR14 a) — the
     // reach of the lip according to the linear analysis.
-    const char* file = std::getenv("LUMIVIZ_34M10G2B_SAETZE");
-    const char* target = std::getenv("LUMIVIZ_34M10G2B_MESSUNG");
+    const char* file = std::getenv("LUMIVIZ_34M10G2B_SETS");
+    const char* target = std::getenv("LUMIVIZ_34M10G2B_MEASUREMENT");
     if (!file || !*file || !target || !*target)
     {
-        MESSAGE("LUMIVIZ_34M10G2B_SAETZE=<file> and LUMIVIZ_34M10G2B_MESSUNG=<datei.md> not set — nothing measured");
+        MESSAGE("LUMIVIZ_34M10G2B_SETS=<file> and LUMIVIZ_34M10G2B_MEASUREMENT=<datei.md> not set — nothing measured");
         return;
     }
     struct MeasuredPoint
@@ -4072,7 +4072,7 @@ TEST_CASE("InstrumentModels 34m-10g-2b measurement case: lip sets at the thresho
     const std::vector<MeasuredPoint> trumpet = {{2, 233.08, 1047}, {3, 349.23, 1788}, {4, 466.16, 2477}, {5, 587.33, 3158}, {6, 698.46, 4109}};
     // alphorn: nothing measured — the natural tones 2, 4, 6, 8, 12, 16 without a target
     const std::vector<MeasuredPoint> alphornTone = {{2, 92.50, 0}, {4, 185.0, 0}, {6, 277.5, 0}, {8, 370.0, 0}, {12, 555.0, 0}, {16, 740.0, 0}};
-    const char* extraText = std::getenv("LUMIVIZ_34M10G2B_ZUSATZ");
+    const char* extraText = std::getenv("LUMIVIZ_34M10G2B_ADDITION");
     const double extraTrombone = extraText && *extraText ? std::atof(extraText) : 0.036;
     std::map<std::string, BrassPerformance> play;
     std::map<std::string, lumi::measure::AdmittanceGrid> grid;
@@ -4090,7 +4090,7 @@ TEST_CASE("InstrumentModels 34m-10g-2b measurement case: lip sets at the thresho
     REQUIRE(in.good());
     std::ofstream md(target);
     REQUIRE(md.good());
-    md << "# 34m-10g-2b Messfall: Lippensaetze an der Schwelle der Analyse (LUMIVIZ_34M10G2B_SAETZE)\n\n"
+    md << "# 34m-10g-2b Messfall: Lippensaetze an der Schwelle der Analyse (LUMIVIZ_34M10G2B_SETS)\n\n"
        << "Bohrung nach LF1 a / LF2 a (26,85 °C; Trompete Stimmzug 21 mm; Posaune erste Lage mit Zusatz " << extraTrombone
        << " m). Je Naturton: Lippenfrequenz, bei der der Ton an der Schwelle auf dem gespielten Ton liegt; S dort; S zur Messung; "
           "Ruhespalt; Ton zur naechsten Resonanz; Bereich des Tons mit Schwelle ≤ 2,06 · S (Cent zum Ton).\n";
@@ -4216,12 +4216,12 @@ TEST_CASE("InstrumentModels 34m-10g-2b measurement case: lip sets at the thresho
 // --- 34m-10g-2c (S290): blowing pressure for pp and ff with the lip with two oscillations (LR14 a on LW1 a) -------------------
 
 TEST_CASE("InstrumentModels 34m-10g-2c measurement case: blowing pressure pp and ff at the lip after LW1 a — characteristic curve; dynamics; loudness over the key range "
-          "(LUMIVIZ_34M10G2C_MESSUNG=<datei.md>)")
+          "(LUMIVIZ_34M10G2C_MEASUREMENT=<datei.md>)")
 {
-    const char* target = std::getenv("LUMIVIZ_34M10G2C_MESSUNG");
+    const char* target = std::getenv("LUMIVIZ_34M10G2C_MEASUREMENT");
     if (!target || !*target)
     {
-        MESSAGE("LUMIVIZ_34M10G2C_MESSUNG=<datei.md> not set — nothing measured (LUMIVIZ_34M10G2C_NUR=trombone,trumpet,alphorn; "
+        MESSAGE("LUMIVIZ_34M10G2C_MEASUREMENT=<datei.md> not set — nothing measured (LUMIVIZ_34M10G2C_ONLY=trombone,trumpet,alphorn; "
                 "…_FAKTOREN=<pp>,<ff>; …_LIPPE=<µ>,<Q>,<at Hz>,<exponent>; …_SPALT=<H m>,<at Hz>,<exponent>; …_DECKEL=<Pa>; …_QUER=<a2>; "
                 "…_BREITE=<m>; …_VERH=<f2/f1>; …_GUETE2=<Q2/Q1>; …_QUERGESETZ=<at Hz>,<exponent>,<at most>; …_TASTEN=46,58,…)");
         return;
@@ -4234,38 +4234,38 @@ TEST_CASE("InstrumentModels 34m-10g-2c measurement case: blowing pressure pp and
         while (std::getline(z, t, ',')) r.push_back(std::atof(t.c_str()));
         return r;
     };
-    const char* textOnly = std::getenv("LUMIVIZ_34M10G2C_NUR");
+    const char* textOnly = std::getenv("LUMIVIZ_34M10G2C_ONLY");
     const std::string only = textOnly ? textOnly : "";
     std::vector<int> keys;
-    for (const double x : list(std::getenv("LUMIVIZ_34M10G2C_TASTEN"))) keys.push_back(static_cast<int>(x));
-    std::vector<double> factors = list(std::getenv("LUMIVIZ_34M10G2C_FAKTOREN"));
+    for (const double x : list(std::getenv("LUMIVIZ_34M10G2C_KEYS"))) keys.push_back(static_cast<int>(x));
+    std::vector<double> factors = list(std::getenv("LUMIVIZ_34M10G2C_FACTORS"));
     if (factors.size() != 2) factors = {1.25, 3.4};  // LR14 a
-    std::vector<double> lip = list(std::getenv("LUMIVIZ_34M10G2C_LIPPE"));
+    std::vector<double> lip = list(std::getenv("LUMIVIZ_34M10G2C_LIP"));
     if (lip.size() != 4) lip = {16.7, 9.5, 210.0, -0.6};  // LW1 a
-    std::vector<double> gap = list(std::getenv("LUMIVIZ_34M10G2C_SPALT"));
+    std::vector<double> gap = list(std::getenv("LUMIVIZ_34M10G2C_GAP"));
     if (gap.size() != 3) gap = {0.49e-3, 210.0, -0.6};  // LW1 a
-    const std::vector<double> capList = list(std::getenv("LUMIVIZ_34M10G2C_DECKEL"));
+    const std::vector<double> capList = list(std::getenv("LUMIVIZ_34M10G2C_CAP"));
     const double cap = capList.size() == 1 ? capList[0] : 25000.0;  // LW2 a: highest measured blowing pressure
     // probes: the strength of the second oscillation (0 = one oscillation) and the width of the lip
-    const std::vector<double> transverseList = list(std::getenv("LUMIVIZ_34M10G2C_QUER"));
+    const std::vector<double> transverseList = list(std::getenv("LUMIVIZ_34M10G2C_CROSS"));
     const double transverse = transverseList.size() == 1 ? transverseList[0] : 1.1;
-    const std::vector<double> widthList = list(std::getenv("LUMIVIZ_34M10G2C_BREITE"));
+    const std::vector<double> widthList = list(std::getenv("LUMIVIZ_34M10G2C_WIDTH"));
     const double width = widthList.size() == 1 ? widthList[0] : 0.012;
     // 34m-10g-2e (S291): f2/f1, Q2/Q1, a2 as a law over the lip frequency (LQ1 a)
     const auto single = [&](const char* name, double defaultValue) {
         const std::vector<double> l = list(std::getenv(name));
         return l.size() == 1 ? l[0] : defaultValue;
     };
-    const double ratio = single("LUMIVIZ_34M10G2C_VERH", 1.18);
-    const double qFactor2 = single("LUMIVIZ_34M10G2C_GUETE2", 1.2);
-    const std::vector<double> transverseLaw = list(std::getenv("LUMIVIZ_34M10G2C_QUERGESETZ"));  // <at Hz>,<exponent>,<at most>
+    const double ratio = single("LUMIVIZ_34M10G2C_RATIO", 1.18);
+    const double qFactor2 = single("LUMIVIZ_34M10G2C_QUALITY2", 1.2);
+    const std::vector<double> transverseLaw = list(std::getenv("LUMIVIZ_34M10G2C_CROSS_LAW"));  // <at Hz>,<exponent>,<at most>
     constexpr double kMaxPa = 40000.0;                                      // above it no point of the characteristic curve
     // the characteristic curve in multiples of the threshold S of the key (below 1: does the tone hold below the
     // threshold if the lip starts open?)
     const std::vector<double> times = {0.6, 0.7, 0.8, 0.9, 0.96, 1.02, 1.05, 1.1, 1.15, 1.25, 1.5, 2.06, 2.75, 3.4, 4.5, 6.0, 8.0};
     std::ofstream md(target);
     REQUIRE(md.good());
-    md << "# 34m-10g-2c Messfall: Blasdruck pp und ff mit zwei Schwingungen (LUMIVIZ_34M10G2C_MESSUNG)\n\n"
+    md << "# 34m-10g-2c Messfall: Blasdruck pp und ff mit zwei Schwingungen (LUMIVIZ_34M10G2C_MEASUREMENT)\n\n"
        << "Lippe nach LW1 a: µ " << lip[0] << " kg/m² bei " << lip[2] << " Hz, Exponent " << lip[3] << ", Q " << lip[1]
        << ", Ruhespalt " << gap[0] * 1e3 << " mm bei " << gap[1] << " Hz, Exponent " << gap[2]
        << ", Breite " << width * 1e3 << " mm, a2 " << transverse << ", f2/f1 " << ratio << ", Q2 = " << qFactor2 << " · Q"
@@ -4596,17 +4596,17 @@ TEST_CASE("InstrumentModels 34m-10g-2d tuner: a2 runs smoothly into the maximum;
 
 // --- 34m-10g-2d (S292): map strength of the second oscillation × slide position (readjusting LQ1 a) ------------------------------
 
-TEST_CASE("InstrumentModels 34m-10g-2d measurement case: map a2 × slide position on the trombone — threshold and ff (LUMIVIZ_34M10G2D_KARTE=<datei.md>)")
+TEST_CASE("InstrumentModels 34m-10g-2d measurement case: map a2 × slide position on the trombone — threshold and ff (LUMIVIZ_34M10G2D_MAP=<datei.md>)")
 {
     // Per key and fixed strength a2 the slide such that the peak of the register lies d cents beside the key (d < 0:
     // the tone above the peak); there the lip with the smallest threshold S whose tone lies on the key (analysis), then
     // the core at 3.4 · S with the lip readjusted to ±2 cents: S and the level dB(K) at 1 m. Shows whether a threshold
     // and a loudness can be reached together, whichever slide position the tuner selects.
-    const char* target = std::getenv("LUMIVIZ_34M10G2D_KARTE");
+    const char* target = std::getenv("LUMIVIZ_34M10G2D_MAP");
     if (!target || !*target)
     {
-        MESSAGE("LUMIVIZ_34M10G2D_KARTE=<datei.md> not set — nothing measured (LUMIVIZ_34M10G2D_TASTEN=46,55,… with register "
-                "<key>:<register>; LUMIVIZ_34M10G2D_A2=<list>; LUMIVIZ_34M10G2D_MAL=<multiple of S>)");
+        MESSAGE("LUMIVIZ_34M10G2D_MAP=<datei.md> not set — nothing measured (LUMIVIZ_34M10G2D_KEYS=46,55,… with register "
+                "<key>:<register>; LUMIVIZ_34M10G2D_A2=<list>; LUMIVIZ_34M10G2D_TIMES=<multiple of S>)");
         return;
     }
     const auto parts = [](const char* text, const char* defaultValue) {
@@ -4621,12 +4621,12 @@ TEST_CASE("InstrumentModels 34m-10g-2d measurement case: map a2 × slide positio
         int note = 0, register1 = 0;
     };
     std::vector<Place> places;
-    for (const std::string& t : parts(std::getenv("LUMIVIZ_34M10G2D_TASTEN"), "34:1,41:2,46:2,50:3,53:3,54:3,55:3,56:3,56:4,58:4"))
+    for (const std::string& t : parts(std::getenv("LUMIVIZ_34M10G2D_KEYS"), "34:1,41:2,46:2,50:3,53:3,54:3,55:3,56:3,56:4,58:4"))
         places.push_back({std::atoi(t.c_str()), std::atoi(t.substr(t.find(':') + 1).c_str())});
     std::vector<double> a2;
     for (const std::string& t : parts(std::getenv("LUMIVIZ_34M10G2D_A2"), "0.2,0.25,0.3,0.35,0.4,0.45,0.5,0.6,0.7,0.85,1.1")) a2.push_back(std::atof(t.c_str()));
     const std::vector<double> distance = {-250, -200, -160, -130, -100, -75, -50, -30, -15, 0, 20, 45, 80};
-    const double times = std::atof(parts(std::getenv("LUMIVIZ_34M10G2D_MAL"), "3.4").front().c_str());
+    const double times = std::atof(parts(std::getenv("LUMIVIZ_34M10G2D_TIMES"), "3.4").front().c_str());
     BrassPerformance basis = templateValue("trombone").performance;
     basis.lipTransverseStrength = 1.1;
     basis.lipTransverseRatio = 1.18;
@@ -4733,7 +4733,7 @@ TEST_CASE("InstrumentModels 34m-10g-2d measurement case: map a2 × slide positio
     });
     std::ofstream md(target);
     REQUIRE(md.good());
-    md << "# 34m-10g-2d Messfall: Landkarte a2 × Zuglage, Posaune (LUMIVIZ_34M10G2D_KARTE)\n\nLippe nach LW1 a (µ, Ruhespalt ∝ f_L^−0,6, Q 9,5, f2/f1 "
+    md << "# 34m-10g-2d Messfall: Landkarte a2 × Zuglage, Posaune (LUMIVIZ_34M10G2D_MAP)\n\nLippe nach LW1 a (µ, Ruhespalt ∝ f_L^−0,6, Q 9,5, f2/f1 "
           "1,18, Q2 = 1,2 · Q), a2 fest je Zeile; Luft 26,85 °C. Je Zelle: S Pa / dB(K) in 1 m bei "
        << times << " · S / f_L Hz / Fluss l/s (Cent, wenn ueber ±10; – = kein Ort oder kein stehender Ton). Spalten: die Spitze des Registers gegen die Taste in Cent.\n";
     for (std::size_t io = 0; io < places.size(); ++io)
@@ -4766,18 +4766,18 @@ TEST_CASE("InstrumentModels 34m-10g-2d measurement case: map a2 × slide positio
     MESSAGE("written: " << std::string(target));
 }
 
-TEST_CASE("InstrumentModels 34m-10g-2d quick probe: laws for a2 on the trombone — slide choice of the analysis; ff at the core (LUMIVIZ_34M10G2D_GESETZE=<list>)")
+TEST_CASE("InstrumentModels 34m-10g-2d quick probe: laws for a2 on the trombone — slide choice of the analysis; ff at the core (LUMIVIZ_34M10G2D_LAWS=<list>)")
 {
     // Laws "<at Hz>:<exponent>:<rounding>,…": a2 = 1.1 · (1 + (at / f_L)^(n·p))^(−1/p) with p = rounding; p = 0 the
     // hard kink min(1.1; 1.1 · (f_L / at)^n). Per key slide and register like `brassTuning` (the valley of the
     // threshold on the key, the shortest slide, readjusted once), the lip with the smallest threshold S on the key,
     // then the core at 3.4 · S.
-    const char* text = std::getenv("LUMIVIZ_34M10G2D_GESETZE");
-    const char* target = std::getenv("LUMIVIZ_34M10G2D_AUS");
+    const char* text = std::getenv("LUMIVIZ_34M10G2D_LAWS");
+    const char* target = std::getenv("LUMIVIZ_34M10G2D_OUTPUT");
     if (!text || !*text || !target || !*target)
     {
-        MESSAGE("LUMIVIZ_34M10G2D_GESETZE=<at>:<n>:<p>,… and LUMIVIZ_34M10G2D_AUS=<datei.md> not set — nothing measured "
-                "(LUMIVIZ_34M10G2D_TASTEN=46,55,…)");
+        MESSAGE("LUMIVIZ_34M10G2D_LAWS=<at>:<n>:<p>,… and LUMIVIZ_34M10G2D_OUTPUT=<datei.md> not set — nothing measured "
+                "(LUMIVIZ_34M10G2D_KEYS=46,55,…)");
         return;
     }
     struct Law
@@ -4802,7 +4802,7 @@ TEST_CASE("InstrumentModels 34m-10g-2d quick probe: laws for a2 on the trombone 
     }
     std::vector<int> keys;
     {
-        const char* t = std::getenv("LUMIVIZ_34M10G2D_TASTEN");
+        const char* t = std::getenv("LUMIVIZ_34M10G2D_KEYS");
         std::istringstream z(t && *t ? t : "41,43,45,46,47,48,50,52,53,54,55,56,57,58");
         std::string x;
         while (std::getline(z, x, ',')) keys.push_back(std::atoi(x.c_str()));
@@ -4820,9 +4820,9 @@ TEST_CASE("InstrumentModels 34m-10g-2d quick probe: laws for a2 on the trombone 
     basis.lipGapExponent = -0.6;
     basis.airC = 26.85;
     prepare(basis);
-    const char* placementText = std::getenv("LUMIVIZ_34M10G2D_LAGE");
+    const char* placementText = std::getenv("LUMIVIZ_34M10G2D_PLACEMENT");
     const double placement = placementText && *placementText ? std::atof(placementText) : 0.0;
-    const char* surplusText = std::getenv("LUMIVIZ_34M10G2D_ZUGABE");
+    const char* surplusText = std::getenv("LUMIVIZ_34M10G2D_EXTRA");
     const double surplus = surplusText && *surplusText ? std::atof(surplusText) : 0.0;
     constexpr std::size_t kGridSize = 22;
     const double toHz = 1.4 * targetToneHz(basis, keys.back()) + 60.0;
@@ -4997,7 +4997,7 @@ TEST_CASE("InstrumentModels 34m-10g-2d quick probe: laws for a2 on the trombone 
     // loudness at level −3 dB ≈ dB(K) at ff − 94.6 (at the 35 keys of S291 G1 to 0.2 LU); key 74 is at 17.5
     std::ofstream md(target);
     REQUIRE(md.good());
-    md << "# 34m-10g-2d Schnellprobe: Gesetze fuer a2, Posaune (LUMIVIZ_34M10G2D_GESETZE)\n\nLippe nach LW1 a; a2 = 1,1 · (1 + (bei / f_L)^(n·p))^(−1/p), p = 0: "
+    md << "# 34m-10g-2d Schnellprobe: Gesetze fuer a2, Posaune (LUMIVIZ_34M10G2D_LAWS)\n\nLippe nach LW1 a; a2 = 1,1 · (1 + (bei / f_L)^(n·p))^(−1/p), p = 0: "
           "harter Knick. Je Zelle: S Pa (* Ton an der Schwelle nicht auf der Taste), Register, Spitze gegen Taste Cent, Lautheit bei Stufe −3 dB geschaetzt aus "
           "dB(K) im ff (LU; Taste 74 liegt bei 17,5; – = kein stehender Ton; in Klammern Cent, wenn ueber ±10).\n\n| bei : n : p | S / Gilbert B♭2 | leiseste | Spanne bis 74 |";
     for (const int t : keys) md << " " << t << " |";

@@ -8,7 +8,7 @@ feedback image), GetBlur1 and GetBlur2 (the blur pyramid).
 
 The probe replaces the comp shader of a preset by minimal shaders that each
 show exactly ONE source, and compares with the original (MilkdropRef
---zufall-lumiviz: same randomness on both sides; script randomness on our side
+--random-lumiviz: same randomness on both sides; script randomness on our side
 original = default since S80). Everything else in the preset stays.
 
 Usage:  python comp_sources.py [preset.milk] [--frames N]
@@ -55,12 +55,12 @@ def ref(milk: Path, frames: int, size: str) -> np.ndarray:
     out = OUT / f"ref_f{frames}"
     out.mkdir(parents=True, exist_ok=True)
     cm.start_ref([str(duplicate), "--frames", str(frames), "--size", size,
-                    "--out", str(out), "--zufall-lumiviz"], capture_output=True)
+                    "--out", str(out), "--random-lumiviz"], capture_output=True)
     return cm.load_rgb(out / f"{milk.stem}_ref.bmp")
 
 
 def lumi(milk: Path, frames: int, size: str) -> np.ndarray:
-    return cm.load_rgb(cm.run_lumi(milk, frames, size, OUT / f"lumi_f{frames}", "klassisch",
+    return cm.load_rgb(cm.run_lumi(milk, frames, size, OUT / f"lumi_f{frames}", "classic",
                                    False, 300))
 
 

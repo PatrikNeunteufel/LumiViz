@@ -17,10 +17,10 @@
  *   number of partials, Abel-Smith number as in the probe, UL2 a holds (3 cents, decay within the threshold).
  * - The slurred table per string on lute course 1.1 and oud course 5.1
  *   (`…_gebunden_stuetzstellen_*_rand_verlust_halb.txt`): UL2 a at frets, halves, eighths and at the foreign positions.
- * - Measurement case `LUMIVIZ_34K7C_MESSUNG=<datei.md>` (`LUMIVIZ_34K7C_NUR=Harfe,Cembalo` selects instruments): every
+ * - Measurement case `LUMIVIZ_34K7C_MEASUREMENT=<datei.md>` (`LUMIVIZ_34K7C_ONLY=Harfe,Cembalo` selects instruments): every
  *   key of harp and harpsichord, every string of guitar, lute and oud with result and compute time (tipping point ZK1
- *   a). RZ2 a (S221): `LUMIVIZ_34K7C_TASTEN=<T32,Saite 5,…>` selects keys or
- *   strings, `LUMIVIZ_34K7C_RANGVERLUST=norm|scipy|beide` the version (with TK2 a, like scipy, both); the file additionally
+ *   a). RZ2 a (S221): `LUMIVIZ_34K7C_KEYS=<T32,Saite 5,…>` selects keys or
+ *   strings, `LUMIVIZ_34K7C_RANK_LOSS=norm|scipy|beide` the version (with TK2 a, like scipy, both); the file additionally
  *   carries the computing effort per design.
  * - Computing effort and switch for the rank loss (RZ2 a): the counters add up; without a rank loss both versions
  *   compute the same.
@@ -373,25 +373,25 @@ TEST_CASE("InstrumentMeasure 34k-7c table per string tied: lute course 1.1 and o
     }
 }
 
-TEST_CASE("InstrumentMeasure 34k-7c measurement case round-trip filter (LUMIVIZ_34K7C_MESSUNG=<datei.md>)")
+TEST_CASE("InstrumentMeasure 34k-7c measurement case round-trip filter (LUMIVIZ_34K7C_MEASUREMENT=<datei.md>)")
 {
-    const char* target = std::getenv("LUMIVIZ_34K7C_MESSUNG");
+    const char* target = std::getenv("LUMIVIZ_34K7C_MEASUREMENT");
     if (target == nullptr || std::string(target).empty())
     {
-        MESSAGE("LUMIVIZ_34K7C_MESSUNG=<datei.md> designs every key of harp and harpsichord and every string of guitar, lute, oud "
+        MESSAGE("LUMIVIZ_34K7C_MEASUREMENT=<datei.md> designs every key of harp and harpsichord and every string of guitar, lute, oud "
                 "and measures the compute time (ZK1 a)");
         return;
     }
-    // LUMIVIZ_34K7C_NUR=<instrument,…> measures only these (for example "Harfe,Cembalo"); without the variable all five.
-    const char* textOnly = std::getenv("LUMIVIZ_34K7C_NUR");
+    // LUMIVIZ_34K7C_ONLY=<instrument,…> measures only these (for example "Harfe,Cembalo"); without the variable all five.
+    const char* textOnly = std::getenv("LUMIVIZ_34K7C_ONLY");
     const std::string only = textOnly == nullptr ? std::string() : "," + std::string(textOnly) + ",";
     const auto selected = [&only](const char* inst) { return only.empty() || only.find("," + std::string(inst) + ",") != std::string::npos; };
-    // LUMIVIZ_34K7C_TASTEN=<T32,Saite 5,…> only these keys or strings (names as in the tables, keys with "T").
-    const char* keyText = std::getenv("LUMIVIZ_34K7C_TASTEN");
+    // LUMIVIZ_34K7C_KEYS=<T32,Saite 5,…> only these keys or strings (names as in the tables, keys with "T").
+    const char* keyText = std::getenv("LUMIVIZ_34K7C_KEYS");
     const std::string keys = keyText == nullptr ? std::string() : "," + std::string(keyText) + ",";
     const auto keySelected = [&keys](const std::string& name) { return keys.empty() || keys.find("," + name + ",") != std::string::npos; };
-    // LUMIVIZ_34K7C_RANGVERLUST=norm|scipy|beide (RZ2 a): with TK2 a (default), like scipy, or both one after the other per key.
-    const char* rvText = std::getenv("LUMIVIZ_34K7C_RANGVERLUST");
+    // LUMIVIZ_34K7C_RANK_LOSS=norm|scipy|beide (RZ2 a): with TK2 a (default), like scipy, or both one after the other per key.
+    const char* rvText = std::getenv("LUMIVIZ_34K7C_RANK_LOSS");
     const std::string rv = rvText == nullptr || std::string(rvText).empty() ? "norm" : rvText;
     REQUIRE((rv == "norm" || rv == "scipy" || rv == "beide"));
     // LUMIVIZ_34K7C_RATE=<Hz> the rate of the design (SU1 a); without the variable that of the core (96 kHz), 48000 as
@@ -424,7 +424,7 @@ TEST_CASE("InstrumentMeasure 34k-7c measurement case round-trip filter (LUMIVIZ_
     };
     std::ostringstream o;
     o << "# 34k-7c Entwurf des Umlauf-Filters in C++\n\n"
-         "> test_InstrumentMeasureUmlauf, `LUMIVIZ_34K7C_MESSUNG`. Saiten des Pruefstands S199; UL2 a: 3 Cent, Abklingen −30,1 … "
+         "> test_InstrumentMeasureUmlauf, `LUMIVIZ_34K7C_MEASUREMENT`. Saiten des Pruefstands S199; UL2 a: 3 Cent, Abklingen −30,1 … "
          "+26,2 %. Zeit je Taste bzw. Saite auf einem Thread (Taste) bzw. mit dem Pool (Saite). Rangverlust: "
       << rv << (keys.empty() ? std::string() : "; Tasten / Saiten: " + std::string(keyText)) << ".\n";
     char z[512];

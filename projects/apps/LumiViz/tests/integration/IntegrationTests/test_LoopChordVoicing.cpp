@@ -11,7 +11,7 @@
  * @details
  * The rules without a Qt application; the rest without a shown window, own settings
  * (`LumiVizTest` / `LoopAkkordVoicing`), own chords in a throwaway folder.
- * `LUMIVIZ_VOICING_BILD=<datei.png>` stores images of the window and the dialog.
+ * `LUMIVIZ_VOICING_IMAGE=<datei.png>` stores images of the window and the dialog.
  ****************************************************************************************
  */
 
@@ -175,7 +175,7 @@ TEST_CASE("Loop chord voicing 26f: the keyboard — keys; hits; dots")
     CHECK_FALSE(blue(53));
 }
 
-TEST_CASE("Loop chord voicing 26f: the window without strings — gallery; octave; Play; own voicings (LUMIVIZ_VOICING_BILD)")
+TEST_CASE("Loop chord voicing 26f: the window without strings — gallery; octave; Play; own voicings (LUMIVIZ_VOICING_IMAGE)")
 {
     Application application;
     Throwaway throwaway;
@@ -229,7 +229,7 @@ TEST_CASE("Loop chord voicing 26f: the window without strings — gallery; octav
     CHECK_FALSE(window.galleryRows().contains(QStringLiteral("voicings/c_7_root")));
     window.setSearch(QString());
 
-    if (const QString target = qEnvironmentVariable("LUMIVIZ_VOICING_BILD"); !target.isEmpty())
+    if (const QString target = qEnvironmentVariable("LUMIVIZ_VOICING_IMAGE"); !target.isEmpty())
     {
         REQUIRE(window.selectFolder(QStringLiteral("root:0")));
         REQUIRE(window.select(QStringLiteral("voicings/c_major_inv1")));
@@ -264,7 +264,7 @@ TEST_CASE("Loop chord voicing 26f: the window without strings — gallery; octav
         REQUIRE(dialog.undo());  // the last tone
         CHECK(dialog.chord().intervals == std::vector<int>{0, 7});
         REQUIRE(dialog.redo());
-        if (const QString target = qEnvironmentVariable("LUMIVIZ_VOICING_BILD"); !target.isEmpty())
+        if (const QString target = qEnvironmentVariable("LUMIVIZ_VOICING_IMAGE"); !target.isEmpty())
         {
             dialog.setAttribute(Qt::WA_DontShowOnScreen);
             dialog.show();

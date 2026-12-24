@@ -20,6 +20,7 @@ set(_local_headers
     "${CMAKE_CURRENT_LIST_DIR}/SearchFolders.hpp"
     "${CMAKE_CURRENT_LIST_DIR}/ZipArchive.hpp"
     "${CMAKE_CURRENT_LIST_DIR}/DataBackup.hpp"
+    "${CMAKE_CURRENT_LIST_DIR}/SettingNames.hpp"
 )
 set(_local_templates
     # (no templates - *.t; *.tpp)

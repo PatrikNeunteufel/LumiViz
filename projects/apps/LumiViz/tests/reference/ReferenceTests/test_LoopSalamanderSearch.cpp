@@ -9,7 +9,7 @@
  *
  * @details
  * Tools (without the variable the case reports that and checks nothing):
- * - `LUMIVIZ_75_SUCHE=<Ordner>` searches at all 30 keys from both starting points (`LUMIVIZ_75_SUCHE_START=1|2` only
+ * - `LUMIVIZ_75_SEARCH=<Ordner>` searches at all 30 keys from both starting points (`LUMIVIZ_75_SEARCH_START=1|2` only
  *   one); per iteration `iteration_<start>_<n>.txt`, plus `fortschritt.txt`; a new run with the same folder resumes
  *   the last iteration. At the end `ergebnis_<start>.txt` and, when both starting points are done, `vergleich.txt`
  *   and `kurzfassung.txt`. Runs for hours — only after consulting Patrik.
@@ -17,23 +17,23 @@
  *   33, 60, 84 each alone (only the support points of this key free) and stores `nm.txt`.
  * - `LUMIVIZ_75_JACOBI=1` compares in the case "Jacobi je Kurve" the derivatives on the tone at 33 and 60.
  * Probe 7.5.11 (S163):
- * - `LUMIVIZ_75_SCHNITT=<Ordner>` puts one cut with 15 points per parameter through its range (ZF8 a (2)) at the
- *   keys 33, 48, 60, 66, 81, 84 (`LUMIVIZ_75_SCHNITT_TASTEN=33,60`) — at starting point 1 or, with
- *   `LUMIVIZ_75_SCHNITT_VON=<Suchordner>`, at the last iteration of starting point 1 there; writes `schnitt.txt`.
- * - `LUMIVIZ_75_TASTE=<Ordner>` searches with Levenberg–Marquardt per key alone (only its support points free) at the same
- *   keys (`LUMIVIZ_75_TASTE_TASTEN`), from starting point 1 (`LUMIVIZ_75_TASTE_START=2`); writes `taste.txt`.
- * - `LUMIVIZ_75_DELTA_CHOR=1` in these two tools also frees δ in the course (`SearchOptions::deltaInCourse`).
+ * - `LUMIVIZ_75_SECTION=<Ordner>` puts one cut with 15 points per parameter through its range (ZF8 a (2)) at the
+ *   keys 33, 48, 60, 66, 81, 84 (`LUMIVIZ_75_SECTION_KEYS=33,60`) — at starting point 1 or, with
+ *   `LUMIVIZ_75_SECTION_FROM=<Suchordner>`, at the last iteration of starting point 1 there; writes `schnitt.txt`.
+ * - `LUMIVIZ_75_KEY=<Ordner>` searches with Levenberg–Marquardt per key alone (only its support points free) at the same
+ *   keys (`LUMIVIZ_75_KEY_KEYS`), from starting point 1 (`LUMIVIZ_75_KEY_START=2`); writes `taste.txt`.
+ * - `LUMIVIZ_75_DELTA_CHOIR=1` in these two tools also frees δ in the course (`SearchOptions::deltaInCourse`).
  * 7.5.12 (V2 a, build brief `.claude/handover/auftrag_7.5.12.md`):
- * - `LUMIVIZ_75_SUCHE2=<Ordner>` searches per key (A1–A5): per starting point 1, 2, 3 (`LUMIVIZ_75_SUCHE2_START=1|2|3` only one)
+ * - `LUMIVIZ_75_SEARCH2=<Ordner>` searches per key (A1–A5): per starting point 1, 2, 3 (`LUMIVIZ_75_SEARCH2_START=1|2|3` only one)
  *   first A4 (`a4_<start>.txt`), then Levenberg–Marquardt per key (`iteration_<start>_<n>.txt`, `fortschritt.txt`), at the
  *   end `a4_ende_<start>.txt` and `ergebnis_<start>.txt`; after all requested ones `ergebnis_bester.txt`, `vergleich.txt`
- *   (from two starting points on) and `kurzfassung.txt`. `LUMIVIZ_75_SUCHE2_TASTEN=33,60` for subsets. Resumes like the
- *   search 7.5.10. Runs for hours — only after consulting Patrik. `LUMIVIZ_75_SUCHE2_OHNE_A4=1` (cross-check S165):
+ *   (from two starting points on) and `kurzfassung.txt`. `LUMIVIZ_75_SEARCH2_KEYS=33,60` for subsets. Resumes like the
+ *   search 7.5.10. Runs for hours — only after consulting Patrik. `LUMIVIZ_75_SEARCH2_WITHOUT_A4=1` (cross-check S165):
  *   detune free in the search instead of fixed after A4.
  * - `LUMIVIZ_75_A4=1` fits detune on the tone in the case "detune an Taste 60" (about 30 s).
- * - `LUMIVIZ_75_SCHNITT_X=<Datei>` in the cut tool: the point from the line `x` of a result file 7.5.12 with its
+ * - `LUMIVIZ_75_SECTION_X=<Datei>` in the cut tool: the point from the line `x` of a result file 7.5.12 with its
  *   `detune_fest`, search space 7.5.12 (detune is not cut).
- * - `LUMIVIZ_31I_ZWISCHEN=<ergebnis_*.txt>` (S307, FW1 a) checks the keys between the measured ones: every second
+ * - `LUMIVIZ_31I_BETWEEN=<ergebnis_*.txt>` (S307, FW1 a) checks the keys between the measured ones: every second
  *   support key drops out and is interpolated from its neighbors, measured against Salamander — with the values of the
  *   file and with the default; writes `zwischentasten.txt` beside it (about 2 min).
  * - `LUMIVIZ_75_PROBE12=<Suchordner>` judges after HW3 a (with `schnitt.txt` in the same folder) and writes `probe.txt`.
@@ -125,10 +125,10 @@ modeltest::SearchTask task(const std::vector<int>& keys, const modeltest::Search
     return a;
 }
 
-/// `LUMIVIZ_75_DELTA_CHOR=1` (probe 7.5.11): δ free in the course as well.
+/// `LUMIVIZ_75_DELTA_CHOIR=1` (probe 7.5.11): δ free in the course as well.
 bool deltaInCourseRequested()
 {
-    return qEnvironmentVariable("LUMIVIZ_75_DELTA_CHOR") == QStringLiteral("1");
+    return qEnvironmentVariable("LUMIVIZ_75_DELTA_CHOIR") == QStringLiteral("1");
 }
 
 /// The keys of the probe after ZF8 a, or those from `variable` ("33,60,84").
@@ -437,12 +437,12 @@ TEST_CASE("Loop Salamander 7.5.10 search: one iteration on the tone at key 60")
     MESSAGE("Diagonal of J^T J at 60:\n" << d.str());
 }
 
-TEST_CASE("Loop Salamander 7.5.10 search (LUMIVIZ_75_SUCHE)")
+TEST_CASE("Loop Salamander 7.5.10 search (LUMIVIZ_75_SEARCH)")
 {
-    const QString variable = qEnvironmentVariable("LUMIVIZ_75_SUCHE");
+    const QString variable = qEnvironmentVariable("LUMIVIZ_75_SEARCH");
     if (variable.isEmpty())
     {
-        MESSAGE("LUMIVIZ_75_SUCHE=<folder> searches at all 30 keys from start point 1 and 2 (LUMIVIZ_75_SUCHE_START=1|2 only one); "
+        MESSAGE("LUMIVIZ_75_SEARCH=<folder> searches at all 30 keys from start point 1 and 2 (LUMIVIZ_75_SEARCH_START=1|2 only one); "
                 "runs for hours");
         return;
     }
@@ -450,7 +450,7 @@ TEST_CASE("Loop Salamander 7.5.10 search (LUMIVIZ_75_SUCHE)")
     std::filesystem::create_directories(folder);
     const modeltest::SearchTask a = task(modeltest::salamanderMidi());
     std::vector<int> starts{1, 2};
-    if (const QString only = qEnvironmentVariable("LUMIVIZ_75_SUCHE_START"); !only.isEmpty()) starts = {only.toInt()};
+    if (const QString only = qEnvironmentVariable("LUMIVIZ_75_SEARCH_START"); !only.isEmpty()) starts = {only.toInt()};
     const auto progress = [&folder](const std::string& row) {
         std::ofstream out(folder / "fortschritt.txt", std::ios::binary | std::ios::app);
         out << QDateTime::currentDateTime().toString(Qt::ISODate).toStdString() << '\t' << row << '\n';
@@ -587,21 +587,21 @@ TEST_CASE("Loop Salamander 7.5.10 Nelder-Mead against Levenberg-Marquardt (LUMIV
     REQUIRE(static_cast<bool>(out));
 }
 
-TEST_CASE("Loop Salamander 7.5.11 probe: cut per parameter (LUMIVIZ_75_SCHNITT)")
+TEST_CASE("Loop Salamander 7.5.11 probe: cut per parameter (LUMIVIZ_75_SECTION)")
 {
-    const QString variable = qEnvironmentVariable("LUMIVIZ_75_SCHNITT");
+    const QString variable = qEnvironmentVariable("LUMIVIZ_75_SECTION");
     if (variable.isEmpty())
     {
-        MESSAGE("LUMIVIZ_75_SCHNITT=<folder> places one cut with 15 points per parameter at 33, 48, 60, 66, 81, 84 (ZF8 a (2)); "
-                "LUMIVIZ_75_SCHNITT_VON=<search folder> takes the last iteration of start point 1 as the point, LUMIVIZ_75_SCHNITT_X=<file> the line x "
+        MESSAGE("LUMIVIZ_75_SECTION=<folder> places one cut with 15 points per parameter at 33, 48, 60, 66, 81, 84 (ZF8 a (2)); "
+                "LUMIVIZ_75_SECTION_FROM=<search folder> takes the last iteration of start point 1 as the point, LUMIVIZ_75_SECTION_X=<file> the line x "
                 "of a result file of the search 7.5.12 (about 5 min)");
         return;
     }
     const std::filesystem::path folder = variable.toStdU16String();
     std::filesystem::create_directories(folder);
     const bool deltaCourse = deltaInCourseRequested();
-    const QString fromX = qEnvironmentVariable("LUMIVIZ_75_SCHNITT_X");
-    // with LUMIVIZ_75_SCHNITT_X the keys and options from the file (the A4 ways, S165), otherwise those of 7.5.12
+    const QString fromX = qEnvironmentVariable("LUMIVIZ_75_SECTION_X");
+    // with LUMIVIZ_75_SECTION_X the keys and options from the file (the A4 ways, S165), otherwise those of 7.5.12
     std::vector<int> searchKeys = modeltest::salamanderMidi();
     if (!fromX.isEmpty())
     {
@@ -626,11 +626,11 @@ TEST_CASE("Loop Salamander 7.5.11 probe: cut per parameter (LUMIVIZ_75_SCHNITT)"
         std::ostringstream d;
         d << "Zeile x aus " << fromX.toStdString() << "; " << modeltest::optionsLine(modeltest::readSearchOptions(filePath).value_or(modeltest::searchOptions7512()))
           << " (detune fest, wo nicht frei:";
-        for (const int t : probeKeys("LUMIVIZ_75_SCHNITT_TASTEN")) d << ' ' << t << '=' << modeltest::fixedValue(all.space, "detune", t).value_or(0.0);
+        for (const int t : probeKeys("LUMIVIZ_75_SECTION_KEYS")) d << ' ' << t << '=' << modeltest::fixedValue(all.space, "detune", t).value_or(0.0);
         d << " Cent)";
         point = d.str();
     }
-    else if (const QString from = qEnvironmentVariable("LUMIVIZ_75_SCHNITT_VON"); !from.isEmpty())
+    else if (const QString from = qEnvironmentVariable("LUMIVIZ_75_SECTION_FROM"); !from.isEmpty())
     {
         const std::optional<modeltest::LastIteration> l = modeltest::readLastIteration(std::filesystem::path(from.toStdU16String()), 1);
         REQUIRE(l.has_value());
@@ -640,7 +640,7 @@ TEST_CASE("Loop Salamander 7.5.11 probe: cut per parameter (LUMIVIZ_75_SCHNITT)"
     }
 
     constexpr int kPoints = 15;
-    const std::vector<int> keys = probeKeys("LUMIVIZ_75_SCHNITT_TASTEN");
+    const std::vector<int> keys = probeKeys("LUMIVIZ_75_SECTION_KEYS");
     std::ostringstream b;
     b << std::fixed << std::setprecision(3) << "# Probe 7.5.11, ZF8 a (2): Schnitt je Parameter mit " << kPoints
       << " Punkten ueber seinen Bereich (die uebrigen Parameter am Punkt), " << compilerName() << ", "
@@ -745,26 +745,26 @@ TEST_CASE("Loop Salamander 7.5.11 probe: cut per parameter (LUMIVIZ_75_SCHNITT)"
     MESSAGE("Smooth " << smooth << " / " << parameter << ", report " << (folder / "schnitt.txt").string());
 }
 
-TEST_CASE("Loop Salamander 7.5.11 probe: Levenberg-Marquardt per key alone (LUMIVIZ_75_TASTE)")
+TEST_CASE("Loop Salamander 7.5.11 probe: Levenberg-Marquardt per key alone (LUMIVIZ_75_KEY)")
 {
-    const QString variable = qEnvironmentVariable("LUMIVIZ_75_TASTE");
+    const QString variable = qEnvironmentVariable("LUMIVIZ_75_KEY");
     if (variable.isEmpty())
     {
-        MESSAGE("LUMIVIZ_75_TASTE=<folder> searches per key alone at 33, 48, 60, 66, 81, 84 (LUMIVIZ_75_TASTE_TASTEN), from start point 1 "
-                "(LUMIVIZ_75_TASTE_START=2); with LUMIVIZ_75_DELTA_CHOR=1 delta free in the course too (about 10 min)");
+        MESSAGE("LUMIVIZ_75_KEY=<folder> searches per key alone at 33, 48, 60, 66, 81, 84 (LUMIVIZ_75_KEY_KEYS), from start point 1 "
+                "(LUMIVIZ_75_KEY_START=2); with LUMIVIZ_75_DELTA_CHOIR=1 delta free in the course too (about 10 min)");
         return;
     }
     const std::filesystem::path folder = variable.toStdU16String();
     std::filesystem::create_directories(folder);
     const bool deltaCourse = deltaInCourseRequested();
-    const int start = qEnvironmentVariable("LUMIVIZ_75_TASTE_START") == QStringLiteral("2") ? 2 : 1;
+    const int start = qEnvironmentVariable("LUMIVIZ_75_KEY_START") == QStringLiteral("2") ? 2 : 1;
     std::ostringstream b;
     b << std::fixed << std::setprecision(3) << "# Probe 7.5.11: Levenberg-Marquardt je Taste allein (nur ihre Stuetzpunkte frei), " << compilerName() << ", "
       << QDateTime::currentDateTime().toString(Qt::ISODate).toStdString() << "\n# Startpunkt " << start << (deltaCourse ? "; delta auch im Chor frei" : "")
       << "\n# Taste | Parameter | Rest Start | Rest Ende | getroffen / alle | Iterationen | Auswertungen | s | Ende | an der Grenze\n";
     std::ostringstream single;
     single << std::setprecision(4);
-    for (const int key : probeKeys("LUMIVIZ_75_TASTE_TASTEN"))
+    for (const int key : probeKeys("LUMIVIZ_75_KEY_KEYS"))
     {
         const modeltest::SearchTask a = task({key}, modeltest::SearchOptions{deltaCourse});
         const std::vector<double> x0 = modeltest::startPoint(a.space, start);
@@ -1763,33 +1763,33 @@ TEST_CASE("Loop Salamander 7.5.12 search per block: file of the iteration and re
     std::filesystem::remove_all(folder);
 }
 
-TEST_CASE("Loop Salamander 7.5.12 search per key (LUMIVIZ_75_SUCHE2)")
+TEST_CASE("Loop Salamander 7.5.12 search per key (LUMIVIZ_75_SEARCH2)")
 {
-    const QString variable = qEnvironmentVariable("LUMIVIZ_75_SUCHE2");
+    const QString variable = qEnvironmentVariable("LUMIVIZ_75_SEARCH2");
     if (variable.isEmpty())
     {
-        MESSAGE("LUMIVIZ_75_SUCHE2=<folder> searches per key (A1-A5) at all 30 keys (LUMIVIZ_75_SUCHE2_TASTEN=33,60) from start point 1, 2 and 3 "
-                "(LUMIVIZ_75_SUCHE2_START=1|2|3 only one); runs for hours");
+        MESSAGE("LUMIVIZ_75_SEARCH2=<folder> searches per key (A1-A5) at all 30 keys (LUMIVIZ_75_SEARCH2_KEYS=33,60) from start point 1, 2 and 3 "
+                "(LUMIVIZ_75_SEARCH2_START=1|2|3 only one); runs for hours");
         return;
     }
     const std::filesystem::path folder = variable.toStdU16String();
     std::filesystem::create_directories(folder);
-    // the ways of A4 (S165): "fest" as built, "aus" (detune free in the search; also LUMIVIZ_75_SUCHE2_OHNE_A4=1),
+    // the ways of A4 (S165): "fest" as built, "aus" (detune free in the search; also LUMIVIZ_75_SEARCH2_WITHOUT_A4=1),
     // "start" (A4 gives only the start of detune, free in the search), "gemeinsam" (detune and δ fitted together, then
-    // both fixed); LUMIVIZ_75_SUCHE2_DELTA_START=unten lets δ start at the lower limit
-    std::string path = qEnvironmentVariable("LUMIVIZ_75_SUCHE2_A4", QStringLiteral("fest")).toStdString();
-    if (qEnvironmentVariable("LUMIVIZ_75_SUCHE2_OHNE_A4") == QStringLiteral("1")) path = "aus";
+    // both fixed); LUMIVIZ_75_SEARCH2_DELTA_START=unten lets δ start at the lower limit
+    std::string path = qEnvironmentVariable("LUMIVIZ_75_SEARCH2_A4", QStringLiteral("fest")).toStdString();
+    if (qEnvironmentVariable("LUMIVIZ_75_SEARCH2_WITHOUT_A4") == QStringLiteral("1")) path = "aus";
     REQUIRE((path == "fest" || path == "aus" || path == "start" || path == "gemeinsam"));
     modeltest::SearchOptions options = modeltest::searchOptions7512();
     options.detuneFixed = path == "fest" || path == "gemeinsam";
     options.deltaFixed = path == "gemeinsam";
-    options.deltaStartLower = qEnvironmentVariable("LUMIVIZ_75_SUCHE2_DELTA_START") == QStringLiteral("unten");
-    const modeltest::SearchTask basis = task(keysFrom("LUMIVIZ_75_SUCHE2_TASTEN"), options);
+    options.deltaStartLower = qEnvironmentVariable("LUMIVIZ_75_SEARCH2_DELTA_START") == QStringLiteral("unten");
+    const modeltest::SearchTask basis = task(keysFrom("LUMIVIZ_75_SEARCH2_KEYS"), options);
     modeltest::SearchOptions stepOptions = options;
     stepOptions.detuneFixed = true;
     const modeltest::SearchTask stepBase = task(basis.keys, stepOptions);
     std::vector<int> starts{1, 2, 3};
-    if (const QString only = qEnvironmentVariable("LUMIVIZ_75_SUCHE2_START"); !only.isEmpty()) starts = {only.toInt()};
+    if (const QString only = qEnvironmentVariable("LUMIVIZ_75_SEARCH2_START"); !only.isEmpty()) starts = {only.toInt()};
     const LoadedHearingThresholds thresholds = readHearingThresholds(kHearingThresholdsFile);
     INFO(thresholds.errorText);
     REQUIRE(thresholds.values.has_value());
@@ -1798,8 +1798,8 @@ TEST_CASE("Loop Salamander 7.5.12 search per key (LUMIVIZ_75_SUCHE2)")
         out << QDateTime::currentDateTime().toString(Qt::ISODate).toStdString() << '\t' << row << '\n';
     };
     LmSettings settings;
-    // 34e-4: LUMIVIZ_75_SUCHE2_ITERATIONEN=<n> limits the iterations (the probe before/after for the move to `fitting`)
-    if (const QString n = qEnvironmentVariable("LUMIVIZ_75_SUCHE2_ITERATIONEN"); !n.isEmpty()) settings.maxIterations = n.toInt();
+    // 34e-4: LUMIVIZ_75_SEARCH2_ITERATIONS=<n> limits the iterations (the probe before/after for the move to `fitting`)
+    if (const QString n = qEnvironmentVariable("LUMIVIZ_75_SEARCH2_ITERATIONS"); !n.isEmpty()) settings.maxIterations = n.toInt();
 
     // announce the duration: one evaluation of all keys measured; per iteration the groups and about two attempts, at most
     // 20 iterations; A4 about 28 evaluations (grid with start 16, golden section 2 + 8, middle, report)
@@ -2184,12 +2184,12 @@ TEST_CASE("Loop Salamander 7.5.12 beating at the result (LUMIVIZ_75_G_AM)")
     MESSAGE("Sum g " << sumG(at, true));
 }
 
-TEST_CASE("Loop Salamander 31i keys in between (LUMIVIZ_31I_ZWISCHEN)")
+TEST_CASE("Loop Salamander 31i keys in between (LUMIVIZ_31I_BETWEEN)")
 {
-    const QString variable = qEnvironmentVariable("LUMIVIZ_31I_ZWISCHEN");
+    const QString variable = qEnvironmentVariable("LUMIVIZ_31I_BETWEEN");
     if (variable.isEmpty())
     {
-        MESSAGE("LUMIVIZ_31I_ZWISCHEN=<ergebnis_*.txt> measures the keys between the support points (interpolated) against Salamander (about 2 min)");
+        MESSAGE("LUMIVIZ_31I_BETWEEN=<ergebnis_*.txt> measures the keys between the support points (interpolated) against Salamander (about 2 min)");
         return;
     }
     const std::filesystem::path filePath = variable.toStdU16String();
@@ -2315,7 +2315,7 @@ TEST_CASE("Loop Salamander 7.5.12 probe (LUMIVIZ_75_PROBE12)")
     const bool two = smoothChecked == 6 && smoothKeys >= 5;
     b << "(2) Glaette (alle Parameter einer Taste glatt, ohne detune): ";
     if (smooth.empty())
-        b << "nicht geprueft — schnitt.txt fehlt (LUMIVIZ_75_SCHNITT mit LUMIVIZ_75_SCHNITT_X=ergebnis_bester.txt)\n";
+        b << "nicht geprueft — schnitt.txt fehlt (LUMIVIZ_75_SECTION mit LUMIVIZ_75_SECTION_X=ergebnis_bester.txt)\n";
     else
     {
         b << smoothKeys << " / " << smoothChecked << " Probetasten glatt —";

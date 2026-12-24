@@ -10,7 +10,7 @@
  *
  * @details
  * Without sound and without a window: grid and editor are not shown, the mouse
- * arrives as an event. `LUMIVIZ_INSTRUMENT_EDITOR_BILD=<datei.png>` stores an
+ * arrives as an event. `LUMIVIZ_INSTRUMENT_EDITOR_IMAGE=<datei.png>` stores an
  * image of the editor with the example `asset/loop/instrument_demo.lvloop`.
  ****************************************************************************************
  */
@@ -590,9 +590,9 @@ TEST_SUITE("LoopInstrumentEditor")
                 creator.resize(1000, 680);
             }
             creator.changeLayer([](Layer& s) { s.oscillation = Oscillation::WhiteNoise; });
-            // `LUMIVIZ_INSTRUMENT_NOISE_BILD=<datei.png>` stores an image of the Creator with a noise layer,
+            // `LUMIVIZ_INSTRUMENT_NOISE_IMAGE=<datei.png>` stores an image of the Creator with a noise layer,
             // one with collapsed groups and one with Pitch sweep
-            if (const QString image = qEnvironmentVariable("LUMIVIZ_INSTRUMENT_NOISE_BILD"); !image.isEmpty())
+            if (const QString image = qEnvironmentVariable("LUMIVIZ_INSTRUMENT_NOISE_IMAGE"); !image.isEmpty())
             {
                 CHECK(creator.grab().save(image));
                 creator.setGroupClosed(QStringLiteral("envelope"), true);
@@ -1115,7 +1115,7 @@ TEST_SUITE("LoopInstrumentEditor")
     {
         // Stage 11a, step 2 (sketch approved, Patrik S115; decisions S1 a, S2 a). Without an engine:
         // the test hands out the data the creator requests: two seconds of sine.
-        // `LUMIVIZ_INSTRUMENT_SAMPLE_BILD=<datei.png>` stores an image of the creator with a sample layer.
+        // `LUMIVIZ_INSTRUMENT_SAMPLE_IMAGE=<datei.png>` stores an image of the creator with a sample layer.
         int argc = 1;
         char arg0[10] = "UnitTests";
         char* argv[2] = {arg0, nullptr};
@@ -1609,7 +1609,7 @@ TEST_SUITE("LoopInstrumentEditor")
         CHECK(recordButton->isHidden());
         CHECK_FALSE(creator.openRecording(false));  // Record... only exists for a sample layer
 
-        if (const QString target = qEnvironmentVariable("LUMIVIZ_INSTRUMENT_SAMPLE_BILD"); !target.isEmpty())
+        if (const QString target = qEnvironmentVariable("LUMIVIZ_INSTRUMENT_SAMPLE_IMAGE"); !target.isEmpty())
         {
             // as in the sketch: a sample layer with a sustain loop, a sine below it
             forgetSampleData();  // for the image, a recording that dies away
@@ -1654,7 +1654,7 @@ TEST_SUITE("LoopInstrumentEditor")
     TEST_CASE("Instrument Creator: the row Signal path — select boxes; Add; Move; Remove and drag")
     {
         // Stage 16c (S118); sketch approved, decision Patrik S1 a. Without a shown window.
-        // `LUMIVIZ_CREATOR_PATH_BILD=<datei.png>` stores two images: the layer from the sketch with the
+        // `LUMIVIZ_CREATOR_PATH_IMAGE=<datei.png>` stores two images: the layer from the sketch with the
         // filter selected, and (with `_8` in the name) the same one with eight effect blocks.
         int argc = 1;
         char arg0[10] = "UnitTests";
@@ -1887,7 +1887,7 @@ TEST_SUITE("LoopInstrumentEditor")
         click(*path, path->boxRect(1).center());
         CHECK_FALSE(creator.changed());
 
-        if (const QString target = qEnvironmentVariable("LUMIVIZ_CREATOR_PATH_BILD"); !target.isEmpty())
+        if (const QString target = qEnvironmentVariable("LUMIVIZ_CREATOR_PATH_IMAGE"); !target.isEmpty())
         {
             // as in the sketch: a falling sine through high-pass, drive and envelope
             Instrument sketch;
@@ -1915,7 +1915,7 @@ TEST_SUITE("LoopInstrumentEditor")
     TEST_CASE("Instrument Creator 34d: a core layer — Core; Body; Level; the table to look at; Save as bit for bit")
     {
         // FU3 a (Patrik S175), sketch §6a (CK1 a): the bundled grand piano in the creator. Without a shown window.
-        // `LUMIVIZ_CREATOR_CORE_BILD=<datei.png>` stores two images: Core selected and (with `_body`) Body.
+        // `LUMIVIZ_CREATOR_CORE_IMAGE=<datei.png>` stores two images: Core selected and (with `_body`) Body.
         int argc = 1;
         char arg0[10] = "UnitTests";
         char* argv[2] = {arg0, nullptr};
@@ -2030,7 +2030,7 @@ TEST_SUITE("LoopInstrumentEditor")
         CHECK(loaded.loudness == grandPiano.loudness);
         CHECK(renderTone(loaded, 60, 300.0, 48000).data == renderTone(grandPiano, 60, 300.0, 48000).data);
 
-        if (const QString target = qEnvironmentVariable("LUMIVIZ_CREATOR_CORE_BILD"); !target.isEmpty())
+        if (const QString target = qEnvironmentVariable("LUMIVIZ_CREATOR_CORE_IMAGE"); !target.isEmpty())
         {
             InstrumentCreator shown;
             shown.openInstrument(grandPiano);
@@ -2049,7 +2049,7 @@ TEST_SUITE("LoopInstrumentEditor")
     TEST_CASE("Instrument Creator 34g: the vibraphone (core bar) — Core and Level without Body; choice and check marks; key range C3 to F6; Save as")
     {
         // KS1 a (the key range of the instrument), CK1 a (Body only where the body lies outside the core; the tone bar
-        // computes its partner itself, IK2-10 a). `LUMIVIZ_CREATOR_CORE_BILD=<datei.png>` also stores an image with `_bar`.
+        // computes its partner itself, IK2-10 a). `LUMIVIZ_CREATOR_CORE_IMAGE=<datei.png>` also stores an image with `_bar`.
         int argc = 1;
         char arg0[10] = "UnitTests";
         char* argv[2] = {arg0, nullptr};
@@ -2119,7 +2119,7 @@ TEST_SUITE("LoopInstrumentEditor")
         CHECK(loaded.layers == vib.layers);
         CHECK(renderTone(loaded, 69, 300.0, 48000).data == renderTone(vib, 69, 300.0, 48000).data);
 
-        if (const QString target = qEnvironmentVariable("LUMIVIZ_CREATOR_CORE_BILD"); !target.isEmpty())
+        if (const QString target = qEnvironmentVariable("LUMIVIZ_CREATOR_CORE_IMAGE"); !target.isEmpty())
         {
             InstrumentCreator shown;
             shown.openInstrument(vib);
@@ -2135,7 +2135,7 @@ TEST_SUITE("LoopInstrumentEditor")
     TEST_CASE("Instrument Creator 34i-6: Upright and CP-70 (core hammerString) — Core; Body; Level; key range from the table; Save as")
     {
         // KL4 a: the key range in the table (group Keys), the curves of the view over the key range of the instrument;
-        // KL4-1 a: saved bit for bit. `LUMIVIZ_CREATOR_CORE_BILD=<datei.png>` also stores an image with `_upright`.
+        // KL4-1 a: saved bit for bit. `LUMIVIZ_CREATOR_CORE_IMAGE=<datei.png>` also stores an image with `_upright`.
         int argc = 1;
         char arg0[10] = "UnitTests";
         char* argv[2] = {arg0, nullptr};
@@ -2197,7 +2197,7 @@ TEST_SUITE("LoopInstrumentEditor")
             CHECK(loaded.layers == inst.layers);
             CHECK(renderTone(loaded, 60, 300.0, 48000).data == renderTone(inst, 60, 300.0, 48000).data);
 
-            if (const QString target = qEnvironmentVariable("LUMIVIZ_CREATOR_CORE_BILD"); !target.isEmpty() && name == QStringLiteral("upright_piano"))
+            if (const QString target = qEnvironmentVariable("LUMIVIZ_CREATOR_CORE_IMAGE"); !target.isEmpty() && name == QStringLiteral("upright_piano"))
             {
                 InstrumentCreator shown;
                 shown.openInstrument(inst);
@@ -2215,7 +2215,7 @@ TEST_SUITE("LoopInstrumentEditor")
     {
         // The ranks (musette, two entries) and the bass side (8′ + 4′, ZV6 a) appear as lists in the table, the
         // tuned values (tuner, ZV8 a, ZV10 a, ZV13 a) as curves over the key range F1–A6.
-        // `LUMIVIZ_CREATOR_CORE_BILD=<datei.png>` also stores an image with `_accordion` (the groups Ranks and Tunable
+        // `LUMIVIZ_CREATOR_CORE_IMAGE=<datei.png>` also stores an image with `_accordion` (the groups Ranks and Tunable
         // expanded).
         int argc = 1;
         char arg0[10] = "UnitTests";
@@ -2308,7 +2308,7 @@ TEST_SUITE("LoopInstrumentEditor")
         for (const int note : {41, 69})  // bass side and treble
             CHECK(renderTone(loaded, note, 300.0, 48000).data == renderTone(akk, note, 300.0, 48000).data);
 
-        if (const QString target = qEnvironmentVariable("LUMIVIZ_CREATOR_CORE_BILD"); !target.isEmpty())
+        if (const QString target = qEnvironmentVariable("LUMIVIZ_CREATOR_CORE_IMAGE"); !target.isEmpty())
         {
             InstrumentCreator shown;
             shown.openInstrument(akk);
@@ -2325,7 +2325,7 @@ TEST_SUITE("LoopInstrumentEditor")
     {
         // AL1 a (S273): the creator case of family 7 on the trombone (the alphorn follows after LR11-1 a). The playable
         // keys (34 and 41–74, LR17 a) and the three mutes appear as lists in the table, the header names the number of
-        // playable keys (NT1 a), the keyboard is silent in the gap. `LUMIVIZ_CREATOR_CORE_BILD=<datei.png>` stores an
+        // playable keys (NT1 a), the keyboard is silent in the gap. `LUMIVIZ_CREATOR_CORE_IMAGE=<datei.png>` stores an
         // image with `_trombone`.
         int argc = 1;
         char arg0[10] = "UnitTests";
@@ -2415,7 +2415,7 @@ TEST_SUITE("LoopInstrumentEditor")
         CHECK(loaded.layers == pos.layers);
         CHECK(renderTone(loaded, 58, 300.0, 48000).data == renderTone(pos, 58, 300.0, 48000).data);
 
-        if (const QString target = qEnvironmentVariable("LUMIVIZ_CREATOR_CORE_BILD"); !target.isEmpty())
+        if (const QString target = qEnvironmentVariable("LUMIVIZ_CREATOR_CORE_IMAGE"); !target.isEmpty())
         {
             InstrumentCreator shown;
             shown.openInstrument(pos);
@@ -2433,7 +2433,7 @@ TEST_SUITE("LoopInstrumentEditor")
         // The string set (eight courses, seven double: 15 strings) appears as the list `stringSet` in the table, the tuned
         // table of the round-trip filter (UT1 a) as the list `loopFilterTable` with one entry per course and string
         // (the strings of a unison share it: 11). The Tuning row shows the set of the core (8f-3, approved sketch;
-        // checked in test_LoopZupfKern). `LUMIVIZ_CREATOR_CORE_BILD=<datei.png>` also stores an image with `_lute`.
+        // checked in test_LoopZupfKern). `LUMIVIZ_CREATOR_CORE_IMAGE=<datei.png>` also stores an image with `_lute`.
         int argc = 1;
         char arg0[10] = "UnitTests";
         char* argv[2] = {arg0, nullptr};
@@ -2502,7 +2502,7 @@ TEST_SUITE("LoopInstrumentEditor")
         for (const int note : {45, 64})
             CHECK(renderTone(loaded, note, 300.0, 48000).data == renderTone(lute, note, 300.0, 48000).data);
 
-        if (const QString target = qEnvironmentVariable("LUMIVIZ_CREATOR_CORE_BILD"); !target.isEmpty())
+        if (const QString target = qEnvironmentVariable("LUMIVIZ_CREATOR_CORE_IMAGE"); !target.isEmpty())
         {
             InstrumentCreator shown;
             shown.openInstrument(lute);
@@ -2582,8 +2582,8 @@ TEST_SUITE("LoopInstrumentEditor")
         CHECK_FALSE(editor.openCreator(false));
         QFile::remove(InstrumentCreator::previewFile());
 
-        // `LUMIVIZ_INSTRUMENT_CREATOR_BILD=<datei.png>` stores an image of the creator
-        if (const QString image = qEnvironmentVariable("LUMIVIZ_INSTRUMENT_CREATOR_BILD"); !image.isEmpty())
+        // `LUMIVIZ_INSTRUMENT_CREATOR_IMAGE=<datei.png>` stores an image of the creator
+        if (const QString image = qEnvironmentVariable("LUMIVIZ_INSTRUMENT_CREATOR_IMAGE"); !image.isEmpty())
         {
             // three layers, the third muted: this shows list, check box and both curves
             InstrumentCreator shown;
@@ -2616,7 +2616,7 @@ TEST_SUITE("LoopInstrumentEditor")
     {
         // like the case with the vibraphone (34g): a core without curves (one tone for the whole instrument, §6a 5),
         // the body in the core (no Body, IK2-10 a), the membranes as a list ("2 entries", edited with 31g).
-        // `LUMIVIZ_CREATOR_CORE_BILD` also stores an image with `_membrane`.
+        // `LUMIVIZ_CREATOR_CORE_IMAGE` also stores an image with `_membrane`.
         int argc = 1;
         char arg0[10] = "UnitTests";
         char* argv[2] = {arg0, nullptr};
@@ -2666,7 +2666,7 @@ TEST_SUITE("LoopInstrumentEditor")
         CHECK(loaded.layers == snare.layers);
         CHECK(renderTone(loaded, 38, 250.0, 48000).data == renderTone(snare, 38, 250.0, 48000).data);
 
-        if (const QString target = qEnvironmentVariable("LUMIVIZ_CREATOR_CORE_BILD"); !target.isEmpty())
+        if (const QString target = qEnvironmentVariable("LUMIVIZ_CREATOR_CORE_IMAGE"); !target.isEmpty())
         {
             InstrumentCreator shown;
             shown.openInstrument(snare);
@@ -2681,7 +2681,7 @@ TEST_SUITE("LoopInstrumentEditor")
 
     TEST_CASE("Instrument Creator: a Shape layer — Form and Contour; the controls; the image Shape as it plays")
     {
-        // Stage 19e (S121), sketch Shape_Konzept §6. `LUMIVIZ_INSTRUMENT_SHAPE_BILD=<datei.png>` stores an image.
+        // Stage 19e (S121), sketch Shape_Konzept §6. `LUMIVIZ_INSTRUMENT_SHAPE_IMAGE=<datei.png>` stores an image.
         int argc = 1;
         char arg0[10] = "UnitTests";
         char* argv[2] = {arg0, nullptr};
@@ -2837,7 +2837,7 @@ TEST_SUITE("LoopInstrumentEditor")
               static_cast<int>(Oscillation::Shape));
         CHECK(second.findChild<QLabel*>(QStringLiteral("creatorShapeName"))->text() == QStringLiteral("Heart"));
 
-        if (const QString target = qEnvironmentVariable("LUMIVIZ_INSTRUMENT_SHAPE_BILD"); !target.isEmpty())
+        if (const QString target = qEnvironmentVariable("LUMIVIZ_INSTRUMENT_SHAPE_IMAGE"); !target.isEmpty())
         {
             InstrumentCreator shown;
             Instrument shownInstrument;
@@ -3076,7 +3076,7 @@ TEST_SUITE("LoopInstrumentEditor")
             grid.setInsertMarker(16);
             const QImage image = grid.grab().toImage();
             CHECK_FALSE(image.isNull());
-            if (const QString file = qEnvironmentVariable("LUMIVIZ_INSTRUMENT_MARKEN_BILD"); !file.isEmpty())
+            if (const QString file = qEnvironmentVariable("LUMIVIZ_INSTRUMENT_MARKS_IMAGE"); !file.isEmpty())
                 CHECK(image.save(file));
         }
     }
@@ -3298,8 +3298,8 @@ TEST_SUITE("LoopInstrumentEditor")
         editor.setLoop(without);
         CHECK(editor.pattern().isEmpty());
 
-        // `LUMIVIZ_INSTRUMENT_EDITOR_BILD=<datei.png>` stores an image of the editor with the example
-        if (const QString image = qEnvironmentVariable("LUMIVIZ_INSTRUMENT_EDITOR_BILD"); !image.isEmpty())
+        // `LUMIVIZ_INSTRUMENT_EDITOR_IMAGE=<datei.png>` stores an image of the editor with the example
+        if (const QString image = qEnvironmentVariable("LUMIVIZ_INSTRUMENT_EDITOR_IMAGE"); !image.isEmpty())
         {
             QDir root = QFileInfo(QString::fromLocal8Bit(__FILE__)).absoluteDir();
             for (int i = 0; i < 6; ++i) root.cdUp();

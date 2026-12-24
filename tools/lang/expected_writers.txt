@@ -7,7 +7,6 @@ asset/calibration/avs/make_eelprobe_avs.py: another output on the console: f4c51
 asset/calibration/avs/make_listenprobe_avs.py: another output on the console: b486b6bd1a4e -> c032099021a7
 asset/calibration/avs/make_matrix_presets.py: another output on the console: c5cdb1740e70 -> 011021c30986
 asset/calibration/avs/make_module_probes.py: another output on the console: 3e2912bb864f -> 051dedd2bcf8
-asset/calibration/avs/make_raster_avs.py: another output on the console: 3dc0379b2da6 -> 243a438a0128
 asset/calibration/fields/harvest_field_docs.py: another output on the console: 0aed2a5087c6 -> f61b7216151b
 asset/calibration/fields/lint_chain_scripts.py: another output on the console: bb34befc26ba -> 4d1c4ea2acbd
 asset/calibration/fields/make_field_probes.py: another output on the console: 7ae857751830 -> acc9ac397427
@@ -44,3 +43,5 @@ asset/loop/make_zungen_loops.py: another output on the console: 9de3a3f7a8f2 -> 
 asset/loop/make_zupf_loops.py: another output on the console: b04fc581f96b -> d62cc3f3f728
 asset/loop/proben/make_gitarren_proben.py: another output on the console: 7eb6de0811cf -> 4e635307abe0
 asset/shadertoys/make_lvfx.py: another output on the console: 51b4181e7922 -> df8d344eff43
+# B10: it names its options in English, too
+asset/calibration/avs/make_raster_avs.py: another output on the console: 3dc0379b2da6 -> 367aca4aec82

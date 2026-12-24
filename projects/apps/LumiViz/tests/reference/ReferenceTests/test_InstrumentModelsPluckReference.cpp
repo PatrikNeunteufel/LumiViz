@@ -15,7 +15,7 @@
  *   of every string and its vibrating length, to 1e-12 relative.
  * - 34k-7d-3: the table of the round-trip filter as a list (`InstrumentModels/zupf/UmlaufTafel`) there and back,
  *   sanitized as a tuned value and through `coreParams`; the filter from it equal to that of the design.
- * - Writer `LUMIVIZ_ZUPF_UMLAUF_SCHREIBEN=alle` or `<instrument>[:<from>-<to>],…` (`harpsichord`, `concert_harp`:
+ * - Writer `LUMIVIZ_PLUCK_ROUND_TRIP_WRITE=alle` or `<instrument>[:<from>-<to>],…` (`harpsichord`, `concert_harp`:
  *   keys; `classical_guitar`, `lute`, `oud`: courses from 1, counted from the lowest): designs the table and writes
  *   `werte/zupf_umlauf.json` (per instrument the list as in `coreParams`) after every key or course, one line per
  *   position unbuffered to stderr (S222: a crash of the computer in the middle of the run left nothing behind). All
@@ -28,7 +28,7 @@
  *   pluck equal to the lines `stringIndex` and `pluck` of the reference); checked are the weights of the damper, the
  *   partials of the vertical bridge force (measured like `partials` of the candidate S200; position, early level, decay
  *   after UL2 a) and their level in the band 20 Hz – 20 kHz (PK1 a, line `forceBand`); the level over the whole band
- *   only as a message. `LUMIVIZ_34K7D4_TEILTOENE=1` reports per case the partials and the bands 1–3 s. About 3 s.
+ *   only as a message. `LUMIVIZ_34K7D4_PARTIALS=1` reports per case the partials and the bands 1–3 s. About 3 s.
  * - 34k-7d-4 (d): listening point and loudness on all 22 cases — the note through the core with the body in the job
  *   (`PluckCore::computeAtBridge`), convolved with the response of the soundboard (`loop::soundboardResponse`) at all
  *   listening points of the body, the momentary maximum and the level 1–2 s against 0–0.4 s. GH1 a (S225): checked
@@ -38,12 +38,12 @@
  *   `listeningPoint`) only as a message.
  * - VL1 a (S224): the pre-roll of the note — the source with 2 ms (`kPreRoll`) against 20 ms of pre-roll per instrument
  *   low, middle, high at level 0 and −40, before the onset ≤ −80 dB (causal since VL2 a, VL5 a, VL7 a: measured ≤
- *   −101.7 dB); `LUMIVIZ_VL1_MESSUNG=1` additionally measures the precursors against 0.3 s and the force of a note of
+ *   −101.7 dB); `LUMIVIZ_VL1_MEASUREMENT=1` additionally measures the precursors against 0.3 s and the force of a note of
  *   6.5 s per 100 ms.
  * - 34k-7e (S229): block by block bit for bit (NK1 a), linearity of the clip (BZ1 a), capo, the tone at the bridge in
  *   the app (convolution per bridge point, end at the pressure, fixed rate RU1 a, fingerprint of the body).
- * - HM2 a (S229): measurement case `LUMIVIZ_HM2_MESSUNG=<ordner>` — tones of the harp in the bass, tail, compute time.
- * - 34k-7f (S230): measurement case `LUMIVIZ_34K_MESSUNG=<datei.md>` — the target quantities per key on the built core.
+ * - HM2 a (S229): measurement case `LUMIVIZ_HM2_MEASUREMENT=<ordner>` — tones of the harp in the bass, tail, compute time.
+ * - 34k-7f (S230): measurement case `LUMIVIZ_34K_MEASUREMENT=<datei.md>` — the target quantities per key on the built core.
  * - VL3 a (S224): a note longer than the source (12 s) decays without a jump (level in the band per 100 ms from 1 s ≤
  * +3 dB). ****************************************************************************************
  */
@@ -419,12 +419,12 @@ TEST_CASE("InstrumentModels 34k-7d-3 table of the round-trip filter as a list: t
     }
 }
 
-TEST_CASE("InstrumentModels 34k-7d-3 writer of the table (LUMIVIZ_ZUPF_UMLAUF_SCHREIBEN)")
+TEST_CASE("InstrumentModels 34k-7d-3 writer of the table (LUMIVIZ_PLUCK_ROUND_TRIP_WRITE)")
 {
-    const char* what = std::getenv("LUMIVIZ_ZUPF_UMLAUF_SCHREIBEN");
+    const char* what = std::getenv("LUMIVIZ_PLUCK_ROUND_TRIP_WRITE");
     if (what == nullptr || std::string(what).empty())
     {
-        MESSAGE("LUMIVIZ_ZUPF_UMLAUF_SCHREIBEN=<selection> designs the table of the round-trip filter in werte/zupf_umlauf.json: "
+        MESSAGE("LUMIVIZ_PLUCK_ROUND_TRIP_WRITE=<selection> designs the table of the round-trip filter in werte/zupf_umlauf.json: "
                 "alle | <instrument>[:<from>-<to>],... (per key the keys, per string the courses from 1 on starting at the lowest), "
                 "written after every key or every course (all five together about 2 h)");
         return;
@@ -493,7 +493,7 @@ TEST_CASE("InstrumentModels 34k-7d-3 writer of the table (LUMIVIZ_ZUPF_UMLAUF_SC
         inst.insert(key, lumi::loop::valuesToJson(t, w));
         all.insert(QStringLiteral("format"), 2);  // VF1 a (S225): the loss as sections or series
         all.insert(QStringLiteral("written by"),
-                    QStringLiteral("test_InstrumentModelsZupfBezug.cpp, LUMIVIZ_ZUPF_UMLAUF_SCHREIBEN (34k-7d-3) - do not edit by hand"));
+                    QStringLiteral("test_InstrumentModelsZupfBezug.cpp, LUMIVIZ_PLUCK_ROUND_TRIP_WRITE (34k-7d-3) - do not edit by hand"));
         all.insert(QStringLiteral("instruments"), inst);
         // written completely first, then replaced: a crash leaves the old file in place. S225: the replacing failed
         // once after 42 min (another process briefly held the file open) — up to 20 attempts 0.5 s apart
@@ -543,7 +543,7 @@ TEST_CASE("InstrumentModels 34k-7d-3 table from werte/zupf_umlauf.json: every po
     QFile file(QString::fromStdString(roundTripFile().string()));
     if (!file.open(QIODevice::ReadOnly))
     {
-        MESSAGE("werte/zupf_umlauf.json is still missing - LUMIVIZ_ZUPF_UMLAUF_SCHREIBEN=alle writes it");
+        MESSAGE("werte/zupf_umlauf.json is still missing - LUMIVIZ_PLUCK_ROUND_TRIP_WRITE=alle writes it");
         return;
     }
     const QJsonObject inst = QJsonDocument::fromJson(file.readAll()).object().value(QStringLiteral("instruments")).toObject();
@@ -1056,7 +1056,7 @@ TEST_CASE("InstrumentModels 34k-7d-4 loop against the reference: all cases")
                        << forceBand[1] - f.forceBand[1] << " / " << forceBand[2] - f.forceBand[2] << " dB (whole band "
                        << force[0] - f.force[0] << " / " << force[1] - f.force[1] << " / " << force[2] - f.force[2] << ") | above 4 kHz early"
                        << top.str() << " dB | " << seconds << " s");
-        if (std::getenv("LUMIVIZ_34K7D4_TEILTOENE") != nullptr)
+        if (std::getenv("LUMIVIZ_34K7D4_PARTIALS") != nullptr)
         {
             std::ostringstream b;
             for (const auto [lo, hi] : {std::pair{20.0, 100.0}, std::pair{100.0, 300.0}, std::pair{300.0, 1000.0}, std::pair{1000.0, 5000.0}, std::pair{5000.0, 20000.0}})
@@ -1096,7 +1096,7 @@ TEST_CASE("InstrumentModels 34k-7d-4 listening point and loudness against the re
     // soundboard and the convolution) and once with the one smoothed over 1/3 octave (against it the reference: checks
     // the force). At the exact listening point the loudness depends on fractions of a cent — the reference itself
     // changes it on harpsichord 84 by up to 0.95 LU when the string is detuned by 2 cents
-    // (`proben/2026-11-28_S225_empfindlichkeit.txt`). `LUMIVIZ_34K7D4_HOERORT=1` additionally reports the round-trip
+    // (`proben/2026-11-28_S225_empfindlichkeit.txt`). `LUMIVIZ_34K7D4_LISTENING_POINT=1` additionally reports the round-trip
     // filter per band.
     QFile file(QString::fromStdString(roundTripFile().string()));
     REQUIRE(file.open(QIODevice::ReadOnly));
@@ -1165,7 +1165,7 @@ TEST_CASE("InstrumentModels 34k-7d-4 listening point and loudness against the re
             p.resize(kFrames);
             pressure.push_back(std::move(p));
         }
-        if (const char* folder = std::getenv("LUMIVIZ_34K7D4_KRAFT"))
+        if (const char* folder = std::getenv("LUMIVIZ_34K7D4_FORCE"))
         {
             // the bridge force of the core (N, 48 kHz, from the beginning like the reference) as a raw file <fall>.f64
             // for probes in Python
@@ -1222,7 +1222,7 @@ TEST_CASE("InstrumentModels 34k-7d-4 listening point and loudness against the re
                 smooth.push_back(inverse(G));
             }
         }
-        if (std::getenv("LUMIVIZ_34K7D4_HOERORT") != nullptr)
+        if (std::getenv("LUMIVIZ_34K7D4_LISTENING_POINT") != nullptr)
         {
             {
                 // the magnitude of the round-trip filter of the first string against the exact round trip, per band: dB
@@ -1457,7 +1457,7 @@ TEST_CASE("InstrumentModels 34k-7d-5 sympathetic resonance against the reference
                 }
                 for (std::size_t j = 0; j < 2; ++j) largest[j] = std::max(largest[j], std::abs(d[j]));
             }
-            if (std::getenv("LUMIVIZ_34K7D5_PUNKTE") != nullptr)
+            if (std::getenv("LUMIVIZ_34K7D5_POINTS") != nullptr)
                 MESSAGE("    Point " << forces[p].key << ": " << f.points[p].band[0] << " / " << f.points[p].band[1] << " dB, core " << d[0] << " / " << d[1]
                                      << (counts ? "" : " (soft)"));
             for (std::size_t j = 0; p == 0 && j < kTopBands.size(); ++j)
@@ -2309,7 +2309,7 @@ TEST_CASE("InstrumentModels 34k-7d-4 pre-roll of the note (VL1 a)")
                     if (note.errorText.empty()) break;
                 }
                 REQUIRE(note.errorText.empty());
-                if (std::getenv("LUMIVIZ_VL1_MESSUNG") != nullptr)
+                if (std::getenv("LUMIVIZ_VL1_MEASUREMENT") != nullptr)
                 {
                     // how far the source reaches before the release: against 0.3 s of pre-roll, per pre-roll V the peak
                     // and the energy before −V; plus a note of 6 s (longer than 2¹⁸ values): the peak in the last 50 ms
@@ -2753,16 +2753,16 @@ TEST_CASE("Loop 34k-7e an instrument with pluckedString sounds at every rate (RU
     }
 }
 
-TEST_CASE("InstrumentModels HM2 a measurement case harp: decay at the tone; tail; compute time (LUMIVIZ_HM2_MESSUNG)")
+TEST_CASE("InstrumentModels HM2 a measurement case harp: decay at the tone; tail; compute time (LUMIVIZ_HM2_MEASUREMENT)")
 {
     // Writes per key the tone at the first listening point (held for 12 s, all bridge points through the response of
     // the soundboard) as float32 at 48 kHz to <ordner>/harfe_<taste>.f32 — read by
     // `proben/2026-12-01_S229_harfe_metallsaiten/edc.py` like the recordings — and reports per key the tail (NF1 a) and
     // the compute time per second of tone.
-    const char* folder = std::getenv("LUMIVIZ_HM2_MESSUNG");
+    const char* folder = std::getenv("LUMIVIZ_HM2_MEASUREMENT");
     if (folder == nullptr || *folder == '\0')
     {
-        MESSAGE("LUMIVIZ_HM2_MESSUNG=<folder> writes the tones of the harp in the bass and reports tail and compute time");
+        MESSAGE("LUMIVIZ_HM2_MEASUREMENT=<folder> writes the tones of the harp in the bass and reports tail and compute time");
         return;
     }
     if (const char* n = std::getenv("LUMIVIZ_POOL_THREADS"); n != nullptr && *n != '\0')
@@ -2870,7 +2870,7 @@ TEST_CASE("InstrumentModels HM2 a measurement case harp: decay at the tone; tail
     MESSAGE("Tail per key, s (limit 120 s):" << o.str());
 }
 
-TEST_CASE("InstrumentModels 34k-7f measurement case: pitch; loudness; decay; compute time per key (LUMIVIZ_34K_MESSUNG)")
+TEST_CASE("InstrumentModels 34k-7f measurement case: pitch; loudness; decay; compute time per key (LUMIVIZ_34K_MEASUREMENT)")
 {
     // The target quantities of the derivation §11 on the built core, per instrument over the whole key range (string as
     // without a spec, level 0, held for 3.75 s like the test bench, with sympathetic resonance, key impulse and table —
@@ -2884,27 +2884,27 @@ TEST_CASE("InstrumentModels 34k-7f measurement case: pitch; loudness; decay; com
     //   counter-check.
     // - Decay: level 1–2 s against 0–0.4 s from the onset, over the same points.
     // - Compute time: at five keys alone on one thread: held for 3.75 s, and held for 0.5 s until −60 dB at the
-    // pressure (app, NK1 a). `LUMIVIZ_34K_NUR=<koerper,…>`, `LUMIVIZ_34K_KOERPER=<ordner>` (test bodies
+    // pressure (app, NK1 a). `LUMIVIZ_34K_ONLY=<koerper,…>`, `LUMIVIZ_34K_BODY=<ordner>` (test bodies
     // `<name>.lvinstbody`; if one is missing, the bundled one), `LUMIVIZ_POOL_THREADS`. Next to `<datei.md>` per
     // instrument `<file>_<body>.tsv` (key, mean, points …) as `proben/2026-11-19_S207_tu_auswerten.py` reads it (there
     // without the third column, the first point).
-    const char* target = std::getenv("LUMIVIZ_34K_MESSUNG");
+    const char* target = std::getenv("LUMIVIZ_34K_MEASUREMENT");
     if (target == nullptr || *target == '\0')
     {
-        MESSAGE("LUMIVIZ_34K_MESSUNG=<datei.md> measures pitch, loudness, decay and compute time of the five plucked instruments");
+        MESSAGE("LUMIVIZ_34K_MEASUREMENT=<datei.md> measures pitch, loudness, decay and compute time of the five plucked instruments");
         return;
     }
     if (const char* n = std::getenv("LUMIVIZ_POOL_THREADS"); n != nullptr && *n != '\0')
         lumi::core_models::setPoolMax(static_cast<unsigned>(std::stoul(n)));
-    const std::string only = std::getenv("LUMIVIZ_34K_NUR") != nullptr ? std::getenv("LUMIVIZ_34K_NUR") : "";
-    const std::string folder = std::getenv("LUMIVIZ_34K_KOERPER") != nullptr ? std::getenv("LUMIVIZ_34K_KOERPER") : "";
+    const std::string only = std::getenv("LUMIVIZ_34K_ONLY") != nullptr ? std::getenv("LUMIVIZ_34K_ONLY") : "";
+    const std::string folder = std::getenv("LUMIVIZ_34K_BODY") != nullptr ? std::getenv("LUMIVIZ_34K_BODY") : "";
     QFile file(QString::fromStdString(roundTripFile().string()));
     REQUIRE(file.open(QIODevice::ReadOnly));
     const QJsonObject inst = QJsonDocument::fromJson(file.readAll()).object().value(QStringLiteral("instruments")).toObject();
     std::ofstream md(target, std::ios::binary);
     REQUIRE(md.good());
     md << "# Gezupfte Saite — Zielgrößen am gebauten Kern (34k-7f)\n\n"
-          "> Geschrieben vom Testfall `InstrumentModels 34k-7f Messfall` (`LUMIVIZ_34K_MESSUNG`), nicht von Hand.\n\n";
+          "> Geschrieben vom Testfall `InstrumentModels 34k-7f Messfall` (`LUMIVIZ_34K_MEASUREMENT`), nicht von Hand.\n\n";
     const auto cent = [](double a, double b) { return 1200.0 * std::log2(a / b); };
     for (const kz::Preset& v : kz::templates())
     {
@@ -3200,31 +3200,31 @@ TEST_CASE("InstrumentModels RK2 a: the modes scalar and with AVX the same bit fo
     }
 }
 
-TEST_CASE("InstrumentModels RK1 measurement case: compute time per part — setup; loop; body; sympathetic resonance (LUMIVIZ_RK1_MESSUNG)")
+TEST_CASE("InstrumentModels RK1 measurement case: compute time per part — setup; loop; body; sympathetic resonance (LUMIVIZ_RK1_MEASUREMENT)")
 {
     // RK1 (S232): where the compute time of a note lies. Per instrument at three keys (lowest, middle, highest), held
-    // 3.75 s like the measurement case 34k-7f, one thread, per part the smallest of `LUMIVIZ_RK1_MAL` runs (default 3):
+    // 3.75 s like the measurement case 34k-7f, one thread, per part the smallest of `LUMIVIZ_RK1_TIMES` runs (default 3):
     // - setup: `beginAtBridge` (note, sources by FFT, pass-through), loop: `advance` over the whole note;
     // - three versions: as in the program (body, sympathetic resonance), body without sympathetic resonance ("one
     //   string", GZ8 a), rigid bridge;
     // - one source alone (`sourceInTick` of the first plucked string);
     // - counters: plucked and sympathetic strings, bridge points, modes of the file in the bridge.
-    // Result as a table to `<datei.md>`; `LUMIVIZ_34K_NUR` selects instruments as in the measurement case 34k-7f.
-    const char* target = std::getenv("LUMIVIZ_RK1_MESSUNG");
+    // Result as a table to `<datei.md>`; `LUMIVIZ_34K_ONLY` selects instruments as in the measurement case 34k-7f.
+    const char* target = std::getenv("LUMIVIZ_RK1_MEASUREMENT");
     if (target == nullptr || *target == '\0')
     {
-        MESSAGE("LUMIVIZ_RK1_MESSUNG=<datei.md> measures the compute time of the plucked string per part");
+        MESSAGE("LUMIVIZ_RK1_MEASUREMENT=<datei.md> measures the compute time of the plucked string per part");
         return;
     }
-    const int round = std::getenv("LUMIVIZ_RK1_MAL") != nullptr ? std::max(1, std::atoi(std::getenv("LUMIVIZ_RK1_MAL"))) : 3;
-    const std::string only = std::getenv("LUMIVIZ_34K_NUR") != nullptr ? std::getenv("LUMIVIZ_34K_NUR") : "";
+    const int round = std::getenv("LUMIVIZ_RK1_TIMES") != nullptr ? std::max(1, std::atoi(std::getenv("LUMIVIZ_RK1_TIMES"))) : 3;
+    const std::string only = std::getenv("LUMIVIZ_34K_ONLY") != nullptr ? std::getenv("LUMIVIZ_34K_ONLY") : "";
     QFile file(QString::fromStdString(roundTripFile().string()));
     REQUIRE(file.open(QIODevice::ReadOnly));
     const QJsonObject inst = QJsonDocument::fromJson(file.readAll()).object().value(QStringLiteral("instruments")).toObject();
     std::ofstream md(target, std::ios::binary);
     REQUIRE(md.good());
     md << "# Gezupfte Saite — Rechenzeit je Teil (RK1)\n\n"
-          "> Geschrieben vom Testfall `InstrumentModels RK1 Messfall` (`LUMIVIZ_RK1_MESSUNG`), nicht von Hand. 3,75 s gehalten, ein Thread, "
+          "> Geschrieben vom Testfall `InstrumentModels RK1 Messfall` (`LUMIVIZ_RK1_MEASUREMENT`), nicht von Hand. 3,75 s gehalten, ein Thread, "
        << "das Kleinste aus " << round << " Läufen; Sekunden, in Klammern % der Echtzeit.\n\n";
     const auto seconds = [](auto&& f) {
         const auto s = std::chrono::steady_clock::now();
@@ -4024,9 +4024,9 @@ TEST_CASE("InstrumentModels 34k-8d-3 jump after Hammer-on and Pull-off against t
             for (const int velocityLevel : {0, -9}) out.push_back(jumpWith(core, empty, from, fret, velocityLevel));
         return out;
     };
-    // Measurement case (S235): `LUMIVIZ_8D3_ANPASSUNG=1` — the median at the core over the speed of the hammer-on and
+    // Measurement case (S235): `LUMIVIZ_8D3_FIT=1` — the median at the core over the speed of the hammer-on and
     // the depth of the pull-off
-    if (std::getenv("LUMIVIZ_8D3_ANPASSUNG") != nullptr)
+    if (std::getenv("LUMIVIZ_8D3_FIT") != nullptr)
     {
         for (const double v : {2.0, 2.4, 2.5, 2.6, 2.7, 2.8, 3.0, 4.0, 5.0, 6.0, 8.0})
         {
@@ -4592,7 +4592,7 @@ TEST_CASE("InstrumentModels 34k-8d-5 Up at the rigid bridge; harp and harpsichor
     }
 }
 
-TEST_CASE("InstrumentModels 34k-8d-6 measurement case: articulations with body; loudness and compute time (LUMIVIZ_8D6_MESSUNG)")
+TEST_CASE("InstrumentModels 34k-8d-6 measurement case: articulations with body; loudness and compute time (LUMIVIZ_8D6_MEASUREMENT)")
 {
     // 8d-6 (M8d6 a, S238): all articulations along the path of the program — guitar, lute, oud with body, sympathetic
     // strings and table, velocity level 0, 3.75 s. Per instrument three strings (the lowest, a middle one, the
@@ -4603,21 +4603,21 @@ TEST_CASE("InstrumentModels 34k-8d-6 measurement case: articulations with body; 
     // - energy 0–0.5 s against the same comparison note (the quantity of the test bench S234 for flageolet and palm mute);
     // - decay: level 1–2 s against 0–0.4 s; for chains the jump 0–40 ms after the change against 10 ms before it (like
     //   S136);
-    // - compute time: `beginAtBridge` (setup) and `advance` (loop), the smallest of `LUMIVIZ_8D6_MAL` runs (default 3).
-    // Result as a table to `<datei.md>`; `LUMIVIZ_34K_NUR` selects instruments. Without the variable only this message.
-    const char* target = std::getenv("LUMIVIZ_8D6_MESSUNG");
+    // - compute time: `beginAtBridge` (setup) and `advance` (loop), the smallest of `LUMIVIZ_8D6_TIMES` runs (default 3).
+    // Result as a table to `<datei.md>`; `LUMIVIZ_34K_ONLY` selects instruments. Without the variable only this message.
+    const char* target = std::getenv("LUMIVIZ_8D6_MEASUREMENT");
     if (target == nullptr || *target == '\0')
     {
-        MESSAGE("LUMIVIZ_8D6_MESSUNG=<datei.md> measures all articulations on guitar, lute, oud with body (loudness, decay, compute time)");
+        MESSAGE("LUMIVIZ_8D6_MEASUREMENT=<datei.md> measures all articulations on guitar, lute, oud with body (loudness, decay, compute time)");
         return;
     }
-    const int round = std::getenv("LUMIVIZ_8D6_MAL") != nullptr ? std::max(1, std::atoi(std::getenv("LUMIVIZ_8D6_MAL"))) : 3;
-    const std::string only = std::getenv("LUMIVIZ_34K_NUR") != nullptr ? std::getenv("LUMIVIZ_34K_NUR") : "";
+    const int round = std::getenv("LUMIVIZ_8D6_TIMES") != nullptr ? std::max(1, std::atoi(std::getenv("LUMIVIZ_8D6_TIMES"))) : 3;
+    const std::string only = std::getenv("LUMIVIZ_34K_ONLY") != nullptr ? std::getenv("LUMIVIZ_34K_ONLY") : "";
     const QJsonObject inst = roundTripInstruments();
     std::ofstream md(target, std::ios::binary);
     REQUIRE(md.good());
     md << "# Gezupfte Saite — Artikulationen am Kern mit Körper (34k-8d-6)\n\n"
-          "> Geschrieben vom Testfall `InstrumentModels 34k-8d-6 Messfall` (`LUMIVIZ_8D6_MESSUNG`), nicht von Hand. Gitarre, Laute, Oud "
+          "> Geschrieben vom Testfall `InstrumentModels 34k-8d-6 Messfall` (`LUMIVIZ_8D6_MEASUREMENT`), nicht von Hand. Gitarre, Laute, Oud "
           "wie im Programm (Körper, mitschwingende Saiten, Tafel), Stufe 0, 3,75 s; die Note am 2. Bund, Ketten 2 → 4 bzw. 4 → 2 mit dem "
           "Wechsel nach 250 ms. Lautheit als Leistungsmittel über die Hörorte; *gegen* = gegen Down an derselben Note (Flageolett: gegen "
           "die leere Saite); *E 0,5 s* = Energie am Hörort 0–0,5 s gegen dieselbe; *Abfall* = Pegel 1–2 s gegen 0–0,4 s; *Sprung* = "
@@ -4867,10 +4867,10 @@ TEST_CASE("InstrumentModels 34k-8d-6 left hand per instrument against S136 (LUMI
         };
         MESSAGE(name << " as given (tempo " << basis.legatoTempo << " m/s, pluck " << basis.displacement * 1000.0 << " mm): " << measureTone(basis));
         // S242 (LI3 new, report 40): `LUMIVIZ_8D6_HAND_MM=<mm,mm,…>` measures only these displacements on lute and oud,
-        // `LUMIVIZ_8D6_HAND_KRAFT=<N>` adds the pluck with a given force per string (Pluck by force, d = F x (L − x) /
+        // `LUMIVIZ_8D6_HAND_FORCE=<N>` adds the pluck with a given force per string (Pluck by force, d = F x (L − x) /
         // (T L))
         const char* mmOnly = std::getenv("LUMIVIZ_8D6_HAND_MM");
-        const char* forceOnly = std::getenv("LUMIVIZ_8D6_HAND_KRAFT");
+        const char* forceOnly = std::getenv("LUMIVIZ_8D6_HAND_FORCE");
         if (mmOnly != nullptr || forceOnly != nullptr)
         {
             if (name == "classical_guitar") continue;
@@ -4916,7 +4916,7 @@ TEST_CASE("InstrumentModels 34k-8d-6 left hand per instrument against S136 (LUMI
     }
 }
 
-TEST_CASE("InstrumentModels 34k-8d-6 left hand split per string (LUMIVIZ_LI1_MESSUNG; numbers only)")
+TEST_CASE("InstrumentModels 34k-8d-6 left hand split per string (LUMIVIZ_LI1_MEASUREMENT; numbers only)")
 {
     // S239 (LI1 a): the jump of the case `LUMIVIZ_8D6_HAND` split per string, into a file. Per change the height h of
     // the step at the end of the string (hammer-on) or the depth of the pull-off against the displacement d of the
@@ -4924,10 +4924,10 @@ TEST_CASE("InstrumentModels 34k-8d-6 left hand split per string (LUMIVIZ_LI1_MES
     // and against 50 ms before it, the level after the change against the first 40 ms of the same note freshly plucked.
     // Variants: without a source (string action 0, pull-off 0 — what the measure alone shows), on lute and oud the
     // pluck 4 mm, the string action with the height at the bridge of the guitar, both
-    const char* target = std::getenv("LUMIVIZ_LI1_MESSUNG");
+    const char* target = std::getenv("LUMIVIZ_LI1_MEASUREMENT");
     if (target == nullptr)
     {
-        MESSAGE("LUMIVIZ_LI1_MESSUNG=<datei.md> splits the left hand per string");
+        MESSAGE("LUMIVIZ_LI1_MEASUREMENT=<datei.md> splits the left hand per string");
         return;
     }
     std::ofstream md(target);
@@ -4944,7 +4944,7 @@ TEST_CASE("InstrumentModels 34k-8d-6 left hand split per string (LUMIVIZ_LI1_MES
         o << std::fixed << std::setprecision(positions) << x;
         return o.str();
     };
-    md << "# Linke Hand zerlegt (LI1 a)\n\n> Geschrieben vom Testfall `LUMIVIZ_LI1_MESSUNG`. Mit Koerper, ohne Mitschwingen, Wechsel nach 250 ms, am geglaetteten "
+    md << "# Linke Hand zerlegt (LI1 a)\n\n> Geschrieben vom Testfall `LUMIVIZ_LI1_MEASUREMENT`. Mit Koerper, ohne Mitschwingen, Wechsel nach 250 ms, am geglaetteten "
           "Hoerort. *h* = Stufe des Saitenendes (Hammer-on) bzw. Tiefe des Pull-off; *d* = Auslenkung des Zupfs bei Stufe 0; *Abkl.* = 10 ms vor dem Wechsel "
           "gegen die ersten 40 ms der Note; *10/50* = 10 ms gegen 50 ms vor dem Wechsel; *Sprung 10* / *Sprung 50* = 0-40 ms nach dem Wechsel gegen 10 / 50 ms "
           "davor; *gegen frisch* = 0-40 ms nach dem Wechsel gegen die ersten 40 ms derselben Note frisch gezupft.\n\n";
@@ -4994,7 +4994,7 @@ TEST_CASE("InstrumentModels 34k-8d-6 left hand split per string (LUMIVIZ_LI1_MES
             }
             return s;
         };
-        if (const char* part = std::getenv("LUMIVIZ_LI1_TEIL"); part != nullptr && (std::string(part) == "2" || std::string(part) == "3"))
+        if (const char* part = std::getenv("LUMIVIZ_LI1_PART"); part != nullptr && (std::string(part) == "2" || std::string(part) == "3"))
         {
             // Part 2: the jump without the phase of the smoothed radiation — at the bridge force (in the band from 20
             // Hz; S136 measured electric guitars, that is, at the string) and at the exact listening point (causal),
@@ -5205,15 +5205,15 @@ TEST_CASE("InstrumentModels 34k-8d-6 fundamental of the string searched by halvi
     CHECK(checked > 50);
 }
 
-TEST_CASE("InstrumentModels 34k-8d-6 compute time of the slide per part (LUMIVIZ_8D6_ZEIT; numbers only)")
+TEST_CASE("InstrumentModels 34k-8d-6 compute time of the slide per part (LUMIVIZ_8D6_TIME; numbers only)")
 {
     // S238: in the measurement case 8d-6 the smooth slide of the oud 2 → 4 took up to 156 % of real time (oud 60), the
     // setup of a slide up to 1.8 s. Here one part switched off at a time, rigid bridge, without sympathetic resonance,
     // the smallest of three runs: loss per slide (`slideLoss` 0: no gliding window), frets (smooth against stepped),
     // glide duration, height of the string; guitar fretless for comparison
-    if (std::getenv("LUMIVIZ_8D6_ZEIT") == nullptr)
+    if (std::getenv("LUMIVIZ_8D6_TIME") == nullptr)
     {
-        MESSAGE("LUMIVIZ_8D6_ZEIT=1 measures the compute time of the slide per part");
+        MESSAGE("LUMIVIZ_8D6_TIME=1 measures the compute time of the slide per part");
         return;
     }
     const QJsonObject inst = roundTripInstruments();
@@ -5352,7 +5352,7 @@ LS3_AVX2 void backwardFloat(ModesFloat& f, const float* force)
 #endif
 }  // namespace
 
-TEST_CASE("InstrumentModels LS3 measurement case: ways to the compute time of the harp (LUMIVIZ_LS3_MESSUNG)")
+TEST_CASE("InstrumentModels LS3 measurement case: ways to the compute time of the harp (LUMIVIZ_LS3_MEASUREMENT)")
 {
     // LS3 a (S253, Spielweisen_Konzept.md §4.2): at keys with sympathetic strings the harp computes at about 44 % of
     // real time, almost all of it in the coupling of the bridge points to the modes. Per way the tone against today:
@@ -5367,16 +5367,16 @@ TEST_CASE("InstrumentModels LS3 measurement case: ways to the compute time of th
     // Way 4: the mode step alone (D and N as at the key) in double as today against float with FMA, time per tick, and the
     // error of the modes in float oscillating freely (one impulse on all points, 3.75 s) against double. Without the
     // variable only a message.
-    const char* target = std::getenv("LUMIVIZ_LS3_MESSUNG");
+    const char* target = std::getenv("LUMIVIZ_LS3_MEASUREMENT");
     if (target == nullptr || *target == '\0')
     {
-        MESSAGE("LUMIVIZ_LS3_MESSUNG=<datei.md> computes the ways to the compute time of the harp (LS3 a)");
+        MESSAGE("LUMIVIZ_LS3_MEASUREMENT=<datei.md> computes the ways to the compute time of the harp (LS3 a)");
         return;
     }
-    // S254 (LS3-2): plus guitar, lute, oud (there the open strings vibrate along) — `LUMIVIZ_LS3_NUR=<name,…>` selects;
+    // S254 (LS3-2): plus guitar, lute, oud (there the open strings vibrate along) — `LUMIVIZ_LS3_ONLY=<name,…>` selects;
     // way 2 and way 4 only on the harp
     std::vector<std::string> names = {"concert_harp", "classical_guitar", "lute", "oud"};
-    if (const char* only = std::getenv("LUMIVIZ_LS3_NUR"); only != nullptr && *only != '\0')
+    if (const char* only = std::getenv("LUMIVIZ_LS3_ONLY"); only != nullptr && *only != '\0')
     {
         names.clear();
         std::stringstream list(only);
@@ -5392,7 +5392,7 @@ TEST_CASE("InstrumentModels LS3 measurement case: ways to the compute time of th
     std::ofstream md(target, std::ios::binary);
     REQUIRE(md.good());
     md << "# LS3 — Wege zur Rechenzeit der Zupfinstrumente mit Mitschwingen\n\n"
-          "> Geschrieben vom Testfall `InstrumentModels LS3 Messfall` (`LUMIVIZ_LS3_MESSUNG`), nicht von Hand. 3,75 s, Stufe 0, ein Thread. "
+          "> Geschrieben vom Testfall `InstrumentModels LS3 Messfall` (`LUMIVIZ_LS3_MEASUREMENT`), nicht von Hand. 3,75 s, Stufe 0, ein Thread. "
           "*Abstand* = Energie des Unterschieds gegen heute (dB); *Lautheit* = Momentary-Maximum gegen heute (LU); *Nachklang* = letzte Sekunde gegen heute "
           "(dB); *Schleife* = % der Echtzeit, bei Weg 2 und 3 geschätzt aus dem Anteil der Kopplungen.\n";
     for (const std::string& name : names)
@@ -5699,16 +5699,16 @@ TEST_CASE("InstrumentModels LS3 measurement case: ways to the compute time of th
     MESSAGE("LS3: report to " << target);
 }
 
-TEST_CASE("InstrumentModels LS3-2 time: all modes against the limit of the preset — alternating (LUMIVIZ_LS3_ZEIT)")
+TEST_CASE("InstrumentModels LS3-2 time: all modes against the limit of the preset — alternating (LUMIVIZ_LS3_TIME)")
 {
     // S254 (LS3-2 a, tipping point: if the build saves less than 20 % of the loop, c applies): the loop as in the
     // program on one thread, per key "today" (all modes) and "built" (limit of the preset) alternating
-    // `LUMIVIZ_LS3_ZEIT` times (default 7) — so the heat hits both alike; reported are the smallest and the median in %
+    // `LUMIVIZ_LS3_TIME` times (default 7) — so the heat hits both alike; reported are the smallest and the median in %
     // of real time. Without the variable only a message.
-    const char* round = std::getenv("LUMIVIZ_LS3_ZEIT");
+    const char* round = std::getenv("LUMIVIZ_LS3_TIME");
     if (round == nullptr || *round == '\0')
     {
-        MESSAGE("LUMIVIZ_LS3_ZEIT=<runs per way> measures the saving of LS3-2 a (harp, lute, oud)");
+        MESSAGE("LUMIVIZ_LS3_TIME=<runs per way> measures the saving of LS3-2 a (harp, lute, oud)");
         return;
     }
     const int runs = std::max(1, std::atoi(round));

@@ -151,7 +151,7 @@ public:
      *        composite fades in from black for ~0.5 s — purely cosmetic on the target,
      *        the buffer dynamics (amplifier ignition) stay untouched.
      *        Default OFF (test benches/triage unchanged); the app switches
-     *        it on via QSettings `milkdrop/sichtBlende`.
+     *        it on via QSettings `milkdrop/viewBlend`.
      */
     void setViewFade(bool on);
 

@@ -43,7 +43,7 @@ CATALOG = {
     "clavinet": ("keys", "A driven string per key (Waveguide) with two single coils and a short square bark on top."),
     "clavinet_old": ("keys", "The clavinet before stage 23: a driven plucked string with a short square bark on top."),
     "chord_stab": ("keys", "Three detuned saws through a filter that snaps shut."),
-    # S157 (31d-8, SP1 a): written by the program (test_LoopHammerString.cpp, LUMIVIZ_GRAND_PIANO_SCHREIBEN=1)
+    # S157 (31d-8, SP1 a): written by the program (test_LoopHammerString.cpp, LUMIVIZ_GRAND_PIANO_WRITE=1)
     "grand_piano": ("keys", "A modal hammer-string grand piano: three strings per key with two decay stages, through "
                             "the Steinway D soundboard; decay, brightness and detuning measured against the Salamander "
                             "Yamaha C5."),
@@ -169,7 +169,7 @@ CATALOG = {
     "shape_atom_bell": ("percussion", "The core and the three orbits of the atom as four layers, a bell with partials an octave, a twelfth and two octaves up."),
     "shape_cat": ("unusual", "The cat shape sliding up into the note, bright at first, with late vibrato: a meow."),
     # --- S178 (34g, KS4 a): the core `bar` (class 4 from InstrumentsCalculation), written by the program
-    # (test_LoopToneBar.cpp, LUMIVIZ_STAB_INSTRUMENTE_SCHREIBEN=1), tuned by InstrumentTuneTool --all --reference
+    # (test_LoopToneBar.cpp, LUMIVIZ_TONE_BAR_INSTRUMENTS_WRITE=1), tuned by InstrumentTuneTool --all --reference
     "marimba": ("percussion", "A modal bar per key (undercut 1 : 4 : 10, rosewood values after Rucz & Ulveczki 2021) struck by a "
                               "mallet, with a closed tube resonator coupled to the first mode; unmeasured."),
     "xylophone": ("percussion", "A modal bar per key (1 : 3 : 9, the Orff xylophone of Rucz & Ulveczki 2021) struck by a hard "
@@ -189,7 +189,7 @@ CATALOG = {
     "reed_electric_piano": ("keys", "A clamped steel reed per key struck by a felt hammer (Stulov 2009), heard through an "
                                     "electrostatic pickup; unmeasured."),
     # --- S181 (34i, KL2 a): class 1 without the grand piano from InstrumentsCalculation, written by the program
-    # (test_LoopFamily1.cpp, LUMIVIZ_KLASSE1_INSTRUMENTE_SCHREIBEN=1); the clavinet normalized by InstrumentTuneTool
+    # (test_LoopFamily1.cpp, LUMIVIZ_FAMILY1_INSTRUMENTS_WRITE=1); the clavinet normalized by InstrumentTuneTool
     # --reference
     "upright_piano": ("keys", "The hammer-string of the grand piano with the bass strings cut to the length of an upright "
                               "(Yamaha U1, report only), heavier strings at the same tension and a larger inharmonicity; soft "
@@ -202,7 +202,7 @@ CATALOG = {
                                "et al. 2013), heard through two magnetic pickups and the shelves of the amplifier; modal, next "
                                "to the waveguide clavinet until the listening test; unmeasured."),
     # --- S179 (34h, TM4 a): the core `membrane` (class 5 from InstrumentsCalculation), written by the program
-    # (test_LoopDrum.cpp, LUMIVIZ_TROMMEL_INSTRUMENTE_SCHREIBEN=1), normalized by InstrumentTuneTool --reference;
+    # (test_LoopDrum.cpp, LUMIVIZ_DRUM_INSTRUMENTS_WRITE=1), normalized by InstrumentTuneTool --reference;
     # the kit drums are Drums (level through the kits), the others percussion (level here)
     "low_tom": ("drums", "Two 13-inch heads over a shared shell, their modes with air load, struck by a stick; one sound for "
                          "the role (A2); unmeasured."),
@@ -216,7 +216,7 @@ CATALOG = {
     "conga": ("percussion", "A head on an open shell, struck by the hand; unmeasured."),
     "bongo": ("percussion", "A 7-inch head on an open shell, struck by the hand; unmeasured."),
     # --- S192 (34j-8, IK2-8 a): the core `freeReed` (class 10 from InstrumentsCalculation, defaults per key S190),
-    # written by the program (test_LoopReed.cpp, LUMIVIZ_ZUNGE_INSTRUMENTE_SCHREIBEN=1), tuned and normalized by
+    # written by the program (test_LoopReed.cpp, LUMIVIZ_REED_INSTRUMENTS_WRITE=1), tuned and normalized by
     # InstrumentTuneTool --all --reference; kind by structure: with bellows and keyboard keys, blown wind
     "accordion": ("keys", "A free reed per key in its chamber behind a pallet, driven by one bellows for all keys; two "
                           "reeds a musette apart on the treble side (2 Hz at A4, Hergert 2023), the Stradella bass side in "
@@ -228,7 +228,7 @@ CATALOG = {
     "harmonica": ("wind", "A small free reed per hole, blown without pallet, the breath of 0.15 to 1 kPa as the wind; "
                           "unmeasured."),
     # --- S243 (34k-9, UT1 a, QL1 a): the core `pluckedString` (class 2), written by the program
-    # (test_LoopPluckInstruments.cpp, LUMIVIZ_ZUPF_INSTRUMENTE_SCHREIBEN=1), tuned and normalized by
+    # (test_LoopPluckInstruments.cpp, LUMIVIZ_PLUCK_INSTRUMENTS_WRITE=1), tuned and normalized by
     # InstrumentTuneTool --all --reference; kind by the way of playing: with a keyboard keys, plucked by hand plucked
     "harpsichord": ("keys", "Two 8' and one 4' string per key on two manuals after the Taskin of 1769, plucked by a quill at a force (Chadefaux et al. "
                             "2013), with stops, coupler, key knock and a buff stop, through the soundboard of a Dulcken; unmeasured."),
@@ -244,7 +244,7 @@ CATALOG = {
     "oud": ("plucked", "Six fretless courses tuned CFADGC (D'Addario EJ95A), plucked like a finger (no risha yet), through the oud's soundboard "
                        "and air; unmeasured."),
     # --- S273 (34m-9, NT1 a): the core `lipReed` (class 7), written by the program (test_LoopBrass.cpp,
-    # LUMIVIZ_BLECH_INSTRUMENTE_SCHREIBEN=1), tuned and normalized by InstrumentTuneTool --all --reference; the
+    # LUMIVIZ_BRASS_INSTRUMENTS_WRITE=1), tuned and normalized by InstrumentTuneTool --all --reference; the
     # alphorn since S274 (LR11-2 a, RT3 e, BS3 a)
     "trombone": ("wind", "The lips on a Conn 88H tenor trombone (Braden 2006) with mouthpiece and slide, the lip with two "
                          "modes after Cullen et al. 2000, the blowing pressure as the expression; mutes and wah as lanes; unmeasured."),

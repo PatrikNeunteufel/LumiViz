@@ -85,7 +85,7 @@ def main() -> int:
     ap.add_argument("--size", default="640x480")
     ap.add_argument("--timeout", type=int, default=120, help="seconds per preset")
     ap.add_argument("--limit", type=int, default=0, help="only the first N (test run)")
-    ap.add_argument("--nur-schwarz-zweitpass", action="store_true",
+    ap.add_argument("--only-black-second-pass", action="store_true",
                     help="only run the 30-frame second pass for presets that end black")
     args = ap.parse_args()
 
@@ -104,7 +104,7 @@ def main() -> int:
     if args.limit:
         presets = presets[: args.limit]
 
-    if not args.nur_schwarz_zweitpass:
+    if not args.only_black_second_pass:
         todo = [p for p in presets if p.name not in done]
         print(f"[Triage] {len(presets)} Presets, {len(done)} done, {len(todo)} open",
               flush=True)

@@ -20,7 +20,7 @@
  *   convergence with k; a thin test plate (locking, EL1 a: tipping point at about 1 %).
  * - Rotated: the same plate and the same grain rotated by 30° gives the same frequencies.
  * - The Steinway D (coarse, up to 1 kHz): K and M can be built, the mass agrees with the
- *   build plan. `LUMIVIZ_PLATTE_MESSUNG=1` builds it up to 5 kHz with k = 3 and reports size and time.
+ *   build plan. `LUMIVIZ_PLATE_MEASUREMENT=1` builds it up to 5 kHz with k = 3 and reports size and time.
  ****************************************************************************************
  */
 
@@ -644,7 +644,7 @@ TEST_CASE("Loop Koerper 31c-3 Steinway D")
     kp::BuildPlan plan;
     REQUIRE_MESSAGE(loadBuildPlan(QStringLiteral("asset/loop/instrument_bodies/steinway_d") + QLatin1String(kBuildPlanExtension), plan),
                     "start the test exe from the project root");
-    const bool measurement = qEnvironmentVariableIntValue("LUMIVIZ_PLATTE_MESSUNG") == 1;
+    const bool measurement = qEnvironmentVariableIntValue("LUMIVIZ_PLATE_MEASUREMENT") == 1;
     const double fmax = measurement ? 5000.0 : 1000.0;
     const int k = measurement ? 3 : 2;
     const kp::Mesh mesh = kp::MeshProviderCdt().createMesh(kp::meshJob(plan, fmax));

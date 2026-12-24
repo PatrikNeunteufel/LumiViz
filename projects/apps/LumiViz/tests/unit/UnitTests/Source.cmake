@@ -116,6 +116,7 @@ list(APPEND ${TARGET_NAME}_SOURCES
     "${CMAKE_CURRENT_LIST_DIR}/test_SearchFolders.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/test_ZipArchive.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/test_DataBackup.cpp"
+    "${CMAKE_CURRENT_LIST_DIR}/test_SettingNames.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/test_LoopMidiFile.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/test_LoopMidiLoop.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/test_LoopFollowPlayhead.cpp"

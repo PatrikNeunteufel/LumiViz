@@ -11,7 +11,7 @@
  * @details
  * `LUMIVIZ_75_PROBE=<Ordner>` runs the probe after SW1 a at the keys 33, 48, 60, 66, 81, 84 and stores
  * `probe75.txt` in the folder; without the variable the case reports that and checks nothing. With
- * `LUMIVIZ_75_PROBE_TEIL=1` only part (1), the compute time (SW1 a: the duration is announced beforehand).
+ * `LUMIVIZ_75_PROBE_PART=1` only part (1), the compute time (SW1 a: the duration is announced beforehand).
  * Parts (5)–(7) measure *Salamander* itself and need `LUMIVIZ_SALAMANDER=<Ordner>`; without it they are
  * in the report as "nicht gemessen".
  *
@@ -186,7 +186,7 @@ Rating rate(int midi, const std::vector<ToneCurves>& perLayer, const CurveRefere
 /// This many layers v6–v16 one evaluation has.
 constexpr int kEvaluationLayers = kLayers - kCurvesFromLayer + 1;
 
-/// This many threads compute the tones (S156, `LUMIVIZ_75_ZEIT`: fastest, more become slower — the
+/// This many threads compute the tones (S156, `LUMIVIZ_75_TIME`: fastest, more become slower — the
 /// processor is at the thermal limit); one evaluation thus in one pass.
 const unsigned kPoolThreads = std::max(1u, std::min(static_cast<unsigned>(kEvaluationLayers), std::thread::hardware_concurrency()));
 
@@ -327,12 +327,12 @@ std::string curveLines(const lumi::core_models::hammer::HammerString& stringInde
 /// S156, cross-check to (2): at the largest jumps of the cuts, per curve, what changes between two neighboring points
 /// — 48 `decay` 0.61 / 0.71 s and detune 4.71 / 5.14 cents, 60 detune 0 / 0.43 cents (the other quantities at the
 /// start). Only a report, no check.
-TEST_CASE("Loop Salamander 31d-7 B probe jumps (LUMIVIZ_75_SPRUNG)")
+TEST_CASE("Loop Salamander 31d-7 B probe jumps (LUMIVIZ_75_JUMP)")
 {
-    const QString variable = qEnvironmentVariable("LUMIVIZ_75_SPRUNG");
+    const QString variable = qEnvironmentVariable("LUMIVIZ_75_JUMP");
     if (variable.isEmpty())
     {
-        MESSAGE("LUMIVIZ_75_SPRUNG=<folder> writes out the distance per curve at the jumps of the probe");
+        MESSAGE("LUMIVIZ_75_JUMP=<folder> writes out the distance per curve at the jumps of the probe");
         return;
     }
     const std::filesystem::path target = variable.toStdU16String();
@@ -387,12 +387,12 @@ TEST_CASE("Loop Salamander 31d-7 B probe 7.5.4 (LUMIVIZ_75_PROBE)")
     const QString variable = qEnvironmentVariable("LUMIVIZ_75_PROBE");
     if (variable.isEmpty())
     {
-        MESSAGE("LUMIVIZ_75_PROBE=<folder> runs the probe 7.5.4 after SW1 a (LUMIVIZ_75_PROBE_TEIL=1 only the compute time)");
+        MESSAGE("LUMIVIZ_75_PROBE=<folder> runs the probe 7.5.4 after SW1 a (LUMIVIZ_75_PROBE_PART=1 only the compute time)");
         return;
     }
     const std::filesystem::path target = variable.toStdU16String();
     std::filesystem::create_directories(target);
-    const bool timeOnly = qEnvironmentVariable("LUMIVIZ_75_PROBE_TEIL") == QStringLiteral("1");
+    const bool timeOnly = qEnvironmentVariable("LUMIVIZ_75_PROBE_PART") == QStringLiteral("1");
     const std::optional<SalamanderValues> loaded = readValues(kValuesFile);
     REQUIRE_MESSAGE(loaded.has_value(), "werte/salamander_c5.txt not found — start from the project root");
     const std::optional<CurveReference> reference = readCurves(kCurvesFile);
@@ -748,12 +748,12 @@ TEST_CASE("Loop Salamander probe S156 pool as one after the other")
 /// thread: the tone as in the program, in it the hammer string with and without the longitudinal force (bridge angle
 /// 0), the rest (soundboard and frame), the measurement; then the throughput of three evaluations at key 60 per number
 /// of threads. Only times, no check.
-TEST_CASE("Loop Salamander 31d-7 B probe time (LUMIVIZ_75_ZEIT)")
+TEST_CASE("Loop Salamander 31d-7 B probe time (LUMIVIZ_75_TIME)")
 {
-    const QString variable = qEnvironmentVariable("LUMIVIZ_75_ZEIT");
+    const QString variable = qEnvironmentVariable("LUMIVIZ_75_TIME");
     if (variable.isEmpty())
     {
-        MESSAGE("LUMIVIZ_75_ZEIT=<folder> measures the time per phase of an evaluation and the throughput per number of threads");
+        MESSAGE("LUMIVIZ_75_TIME=<folder> measures the time per phase of an evaluation and the throughput per number of threads");
         return;
     }
     const std::filesystem::path target = variable.toStdU16String();

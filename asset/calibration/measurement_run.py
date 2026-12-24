@@ -5,7 +5,7 @@
    without a console of its own (Claude shell, scheduled tasks). Windows then gives
    EVERY console program started (MilkdropRef, AvsRef, the standalones)
    a new, visible console window — at the default place, regardless of
-   `LUMIVIZ_REF_BILDSCHIRM`. The scripts capture the output anyway; the
+   `LUMIVIZ_REF_SCREEN`. The scripts capture the output anyway; the
    windows show nothing. `run()` therefore ALWAYS starts with
    `CREATE_NO_WINDOW`. The render windows (GUI) stay visible.
 
@@ -17,7 +17,7 @@
    not the size; all edges are multiples of 16 (otherwise the MilkDrop core
    rounds its buffer, e.g. 734 → 736). Size is an axis of its OWN:
    `monitor` = the physical resolution of the monitor from
-   `LUMIVIZ_REF_BILDSCHIRM` — that is where errors show up that depend on fixed
+   `LUMIVIZ_REF_SCREEN` — that is where errors show up that depend on fixed
    pixel dimensions (offset, blur radius, point size, rounding of odd
    edges).
 """
@@ -191,7 +191,7 @@ def gpu_log(target_path):
 # at 66–70 °C, and Tctl reports the hotter one. `cores("ccd2")` restricts the
 # harness process — started tools INHERIT the affinity (CreateProcess).
 # The CCDs come from the L3 caches (one per CCD), not from fixed numbers.
-CORES_CHOICE = ("alle", "ccd1", "ccd2")
+CORES_CHOICE = ("all", "ccd1", "ccd2")
 
 
 def ccd_masks() -> list[int]:
@@ -235,13 +235,13 @@ def kerne(name: str):
     of the block; returns the description for log and report."""
     if name not in CORES_CHOICE:
         raise ValueError(f"unknown core choice '{name}' (bekannt: {', '.join(CORES_CHOICE)})")
-    if name == "alle" or os.name != "nt":
+    if name == "all" or os.name != "nt":
         yield "alle (Windows verteilt)"
         return
     masks = ccd_masks()
     number = int(name[-1])
     if len(masks) < number:
-        raise SystemExit(f"ERROR: --kerne {name}, but only {len(masks)} L3 cache(s) found")
+        raise SystemExit(f"ERROR: --cores {name}, but only {len(masks)} L3 cache(s) found")
     import ctypes
     k32 = ctypes.windll.kernel32
     k32.GetCurrentProcess.restype = ctypes.c_void_p
@@ -288,8 +288,8 @@ ASPECT_FORMATS = [
 
 def monitor_size(name: str | None = None) -> str | None:
     """Physical resolution "WxH" of the monitor `name` (default:
-    `LUMIVIZ_REF_BILDSCHIRM`; device name `DISPLAYn` or index)."""
-    name = name or os.environ.get("LUMIVIZ_REF_BILDSCHIRM", "")
+    `LUMIVIZ_REF_SCREEN`; device name `DISPLAYn` or index)."""
+    name = name or os.environ.get("LUMIVIZ_REF_SCREEN", "")
     if os.name != "nt" or not name:
         return None
     import ctypes
@@ -329,11 +329,11 @@ def monitor_size(name: str | None = None) -> str | None:
 
 
 def resolve_formats(text: str) -> list[tuple[str, str]]:
-    """`--formate` value → [(label, "WxH")].
+    """`--formats` value → [(label, "WxH")].
 
     Building blocks (comma-separated, freely combinable):
     - `aspekt`  — the aspect series above
-    - `monitor` — physical size of the monitor from LUMIVIZ_REF_BILDSCHIRM
+    - `monitor` — physical size of the monitor from LUMIVIZ_REF_SCREEN
     - `monitor:DISPLAY1` — physical size of a particular monitor
     - `WxH`     — a fixed format
     """
@@ -346,14 +346,14 @@ def resolve_formats(text: str) -> list[tuple[str, str]]:
             name = part.split(":", 1)[1] if ":" in part else None
             image_size = monitor_size(name)
             if image_size is None:
-                raise ValueError(f"--formate {part}: monitor not found "
-                                 "(LUMIVIZ_REF_BILDSCHIRM set?)")
-            formats.append((f"Monitor {name or os.environ.get('LUMIVIZ_REF_BILDSCHIRM')}",
+                raise ValueError(f"--formats {part}: monitor not found "
+                                 "(LUMIVIZ_REF_SCREEN set?)")
+            formats.append((f"Monitor {name or os.environ.get('LUMIVIZ_REF_SCREEN')}",
                             image_size))
         elif "x" in low:
             formats.append((part, part))
         else:
-            raise ValueError(f"--formate: unknown building block '{part}'")
+            raise ValueError(f"--formats: unknown building block '{part}'")
     # Measure duplicate formats only once
     seen, unique = set(), []
     for label, image_size in formats:

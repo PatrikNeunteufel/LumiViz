@@ -12,7 +12,7 @@
  * Without sound, without engine, without a Qt application; without files from the repo except for one case:
  * the guard over `asset/loop/instruments/grand_piano.lvinst` (31d-8, SP1 a) reads from the
  * working directory — start the test exe from the project root.
- * `LUMIVIZ_GRAND_PIANO_SCHREIBEN=1` writes the file anew from the default (after every new
+ * `LUMIVIZ_GRAND_PIANO_WRITE=1` writes the file anew from the default (after every new
  * default in `buildDefaults()`); then `python asset/loop/instrument_catalog.py`.
  *
  * - Curves across the keyboard (HK1 a): edge value, deviation per key, monotone cubic
@@ -115,7 +115,7 @@ TEST_CASE("Loop hammer string 31d-8 grand_piano carries the default")
     // Tool: write the file anew from the default (title, layer, curves, keyboard); kind, genres,
     // description and level are then set by `instrument_catalog.py` — they do not change curves and keyboard
     const Instrument target = grandPiano();
-    if (qEnvironmentVariableIntValue("LUMIVIZ_GRAND_PIANO_SCHREIBEN") == 1)
+    if (qEnvironmentVariableIntValue("LUMIVIZ_GRAND_PIANO_WRITE") == 1)
     {
         QFile out(kGrandPianoFile);
         REQUIRE_MESSAGE(out.open(QIODevice::WriteOnly | QIODevice::Truncate),
@@ -128,7 +128,7 @@ TEST_CASE("Loop hammer string 31d-8 grand_piano carries the default")
     REQUIRE_MESSAGE(file.open(QIODevice::ReadOnly), "grand_piano.lvinst not found — start from the project root");
     Instrument actual;
     REQUIRE_MESSAGE(fromJson(QJsonDocument::fromJson(file.readAll()).object(), actual),
-                    "grand_piano.lvinst not readable (version 21?) — LUMIVIZ_GRAND_PIANO_SCHREIBEN=1, then instrument_catalog.py");
+                    "grand_piano.lvinst not readable (version 21?) — LUMIVIZ_GRAND_PIANO_WRITE=1, then instrument_catalog.py");
     CHECK(actual.title == target.title);
     CHECK(actual.kind == QStringLiteral("keys"));
     REQUIRE(actual.layers.size() == 1);
@@ -136,7 +136,7 @@ TEST_CASE("Loop hammer string 31d-8 grand_piano carries the default")
     CHECK(actual.layers[0].coreName == QStringLiteral("hammerString"));
     CHECK(actual.layers[0].bodyRef == QStringLiteral("lib:steinway_d"));
     CHECK_MESSAGE(grandpianotest::stringOf(actual.layers[0]) == grandpianotest::stringOf(target.layers[0]),
-                  "grand_piano.lvinst is stale — LUMIVIZ_GRAND_PIANO_SCHREIBEN=1, then instrument_catalog.py");
+                  "grand_piano.lvinst is stale — LUMIVIZ_GRAND_PIANO_WRITE=1, then instrument_catalog.py");
     CHECK(grandpianotest::pedalsOf(actual.layers[0]) == grandpianotest::pedalsOf(target.layers[0]));
     CHECK_MESSAGE(actual.keyboard == target.keyboard, "keyboard missing or different — does instrument_catalog.complete enter `keyboard`?");
 }

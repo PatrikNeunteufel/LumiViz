@@ -8,7 +8,7 @@
  * The node in the file and in the field table, then with a GL context
  * without a window in the image: the test gives the visualizer computed stereo blocks
  * (a circle of sine and cosine, a mono tone, two alternating points).
- * `LUMIVIZ_XY_SCOPE_BILD=<datei.png>` stores a sheet with six settings.
+ * `LUMIVIZ_XY_SCOPE_IMAGE=<datei.png>` stores a sheet with six settings.
  */
 
 #include <doctest.h>
@@ -456,7 +456,7 @@ TEST_CASE("XY Scope node in the image: left against right — Gain; Rotate 45; D
     }
 
     // --- one sheet: six settings, among them the six presets
-    if (const QString target = qEnvironmentVariable("LUMIVIZ_XY_SCOPE_BILD"); !target.isEmpty())
+    if (const QString target = qEnvironmentVariable("LUMIVIZ_XY_SCOPE_IMAGE"); !target.isEmpty())
     {
         // a tone with two frequencies: three oscillations on the left, two on the right
         Block figure(2 * kValueCount);

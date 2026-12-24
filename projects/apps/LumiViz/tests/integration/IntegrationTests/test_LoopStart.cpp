@@ -12,7 +12,7 @@
  *   onset: waiting time = max(0, max_i(Ende_i − Einsatz_i));
  * - the lower limits: work / T and the longest sound (with a sound right at the start every path waits for it).
  *
- * `LUMIVIZ_START_MESSUNG=<datei.md>` writes the report, `LUMIVIZ_START_LOOPS=<pfad,...>` chooses the loops (relative
+ * `LUMIVIZ_START_MEASUREMENT=<datei.md>` writes the report, `LUMIVIZ_START_LOOPS=<pfad,...>` chooses the loops (relative
  * to `asset/loop/modelled_instruments/`, default: the six loops of the plucked strings and `full/nocturne_demo`).
  * Without the variable only a message. Starts from the project root.
  */
@@ -81,10 +81,10 @@ QString number(double value, int positions = 1)
 
 TEST_CASE("Loop start S253: waiting time until the first tone (measurement case)")
 {
-    const QByteArray target = qgetenv("LUMIVIZ_START_MESSUNG");
+    const QByteArray target = qgetenv("LUMIVIZ_START_MEASUREMENT");
     if (target.isEmpty())
     {
-        MESSAGE("LUMIVIZ_START_MESSUNG=<datei.md> measures the waiting time of the example loops (compute time per sound)");
+        MESSAGE("LUMIVIZ_START_MEASUREMENT=<datei.md> measures the waiting time of the example loops (compute time per sound)");
         return;
     }
     int argc = 1;
@@ -146,7 +146,7 @@ TEST_CASE("Loop start S253: waiting time until the first tone (measurement case)
         toneCache().clear();
         toneCache().setLimit(std::size_t{48} << 30);
         const auto start = std::chrono::steady_clock::now();
-        if (!qEnvironmentVariableIsSet("LUMIVIZ_START_NUR_AUFTRAG"))  // only the part "LS2 a on the job" (half the time)
+        if (!qEnvironmentVariableIsSet("LUMIVIZ_START_ONLY_JOB"))  // only the part "LS2 a on the job" (half the time)
         {
             ToneJob job(procedure.soundNames, kRate, [](const QString&, int, double) { return std::vector<float>{}; });
             job.start(measurementThreads);

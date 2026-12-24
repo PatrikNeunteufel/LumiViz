@@ -10,7 +10,7 @@
  * @details
  * Without audio and without a window; the test builds `MidiFile` by hand (reading is checked by
  * test_LoopMidiDatei). It reads the kits and instruments from the working folder. With
- * `LUMIVIZ_MIDI_ORDNER=<ordner>` the last case converts every `.mid` below it and checks the
+ * `LUMIVIZ_MIDI_FOLDER=<ordner>` the last case converts every `.mid` below it and checks the
  * time of every note against the ticks; `LUMIVIZ_MIDI_LOOPS=<ordner>` writes the `.lvloop` files there.
  ****************************************************************************************
  */
@@ -407,10 +407,10 @@ TEST_SUITE("Loop MIDI conversion")
 
     TEST_CASE("Loop MIDI 35c Measurement case: real files; the time of every note")
     {
-        const char* folder = std::getenv("LUMIVIZ_MIDI_ORDNER");
+        const char* folder = std::getenv("LUMIVIZ_MIDI_FOLDER");
         if (folder == nullptr)
         {
-            MESSAGE("LUMIVIZ_MIDI_ORDNER not set - nothing converted");
+            MESSAGE("LUMIVIZ_MIDI_FOLDER not set - nothing converted");
             return;
         }
         const char* store = std::getenv("LUMIVIZ_MIDI_LOOPS");

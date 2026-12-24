@@ -46,7 +46,7 @@ namespace lumi::loop
 
 /// The sound revision of the program (F1 a). Increment it when computed tones
 /// change (then renew `loop_werte.txt` as well) — and write `werte/klangfassung.txt`
-/// anew (`LUMIVIZ_KLANGFASSUNG_SCHREIBEN=1`).
+/// anew (`LUMIVIZ_SOUND_VERSION_WRITE=1`).
 /// 2 (S153, 31d-7, P7 a): the hammer string computes in two planes, the longitudinal force per string.
 /// 3 (S154, 31d-7 B, US4 a): the impulse per string (`impulseSoft`, `impulseLoud`).
 /// 4 (S159, HU3-1 c): the hammer after Stulov (mass, p, Q0, hysteresis ε, τ) instead of RT-0425.

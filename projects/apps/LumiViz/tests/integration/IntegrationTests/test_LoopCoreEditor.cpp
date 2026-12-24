@@ -10,7 +10,7 @@
  *
  * @details
  * Through the creator, as in the program; without sound and without a shown window.
- * `LUMIVIZ_KERN_EDITOR_BILD=<datei.png>` stores two images: the grand piano with a
+ * `LUMIVIZ_CORE_EDITOR_IMAGE=<datei.png>` stores two images: the grand piano with a
  * changed curve and (with `_retune`) the marimba with stale tuned values.
  ****************************************************************************************
  */
@@ -111,7 +111,7 @@ struct OwnFolder
 
 }  // namespace
 
-TEST_CASE("Loop core editor 31g: the grand piano — controls; number field; curve editor with the mouse; Reset; body; Play at; Save as (LUMIVIZ_KERN_EDITOR_BILD)")
+TEST_CASE("Loop core editor 31g: the grand piano — controls; number field; curve editor with the mouse; Reset; body; Play at; Save as (LUMIVIZ_CORE_EDITOR_IMAGE)")
 {
     int argc = 1;
     char arg0[] = "UnitTests";
@@ -218,7 +218,7 @@ TEST_CASE("Loop core editor 31g: the grand piano — controls; number field; cur
     CHECK(view->selectedCurve() == QStringLiteral("decay"));
     CHECK(editor->comparison() == values(creator).curve("hammerStiffness"));
 
-    if (const QString target = qEnvironmentVariable("LUMIVIZ_KERN_EDITOR_BILD"); !target.isEmpty())
+    if (const QString target = qEnvironmentVariable("LUMIVIZ_CORE_EDITOR_IMAGE"); !target.isEmpty())
     {
         creator.resize(1500, 950);
         creator.setAttribute(Qt::WA_DontShowOnScreen);
@@ -412,7 +412,7 @@ TEST_CASE("Loop core editor 31g: the membranes of the snare — Edit...; number;
     CHECK_FALSE(creator.changed());
 }
 
-TEST_CASE("Loop core editor 31g: the marimba — list and check marks; stale tuned values; Retune; the key range (LUMIVIZ_KERN_EDITOR_BILD)")
+TEST_CASE("Loop core editor 31g: the marimba — list and check marks; stale tuned values; Retune; the key range (LUMIVIZ_CORE_EDITOR_IMAGE)")
 {
     int argc = 1;
     char arg0[] = "UnitTests";
@@ -460,7 +460,7 @@ TEST_CASE("Loop core editor 31g: the marimba — list and check marks; stale tun
     auto* to = view->findChild<QPushButton*>(QStringLiteral("creatorCoreRetune"));
     REQUIRE(to != nullptr);
     CHECK(to->isEnabled());
-    if (const QString file = qEnvironmentVariable("LUMIVIZ_KERN_EDITOR_BILD"); !file.isEmpty())
+    if (const QString file = qEnvironmentVariable("LUMIVIZ_CORE_EDITOR_IMAGE"); !file.isEmpty())
     {
         creator.resize(1500, 950);
         creator.setAttribute(Qt::WA_DontShowOnScreen);

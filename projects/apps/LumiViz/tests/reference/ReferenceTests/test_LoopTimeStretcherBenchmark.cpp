@@ -30,7 +30,7 @@
  *
  * The permanent case checks PSOLA on two voices and ±5 semitones, and that the benchmark
  * recognizes Signalsmith without formant preservation as such. **The full benchmark** with
- * `LUMIVIZ_PRUEFSTEIN_15H=<Ordner>`: eight voices, six pitches and one stretch, every
+ * `LUMIVIZ_TOUCHSTONE_15H=<Ordner>`: eight voices, six pitches and one stretch, every
  * conversion, plus Signalsmith with formant preservation (`timeStretcherSignalsmithFormants`); writes `pruefstein.md`
  * and the listening samples there; with `LUMIVIZ_VOCADITO=<Ordner von vocadito>` two real voices as listening samples
  * in addition. ****************************************************************************************
@@ -489,12 +489,12 @@ TEST_SUITE("LoopTimeStretcherBenchmark")
         }
     }
 
-    TEST_CASE("Loop time stretcher 15h benchmark in full (LUMIVIZ_PRUEFSTEIN_15H)")
+    TEST_CASE("Loop time stretcher 15h benchmark in full (LUMIVIZ_TOUCHSTONE_15H)")
     {
-        const QString folder = qEnvironmentVariable("LUMIVIZ_PRUEFSTEIN_15H");
+        const QString folder = qEnvironmentVariable("LUMIVIZ_TOUCHSTONE_15H");
         if (folder.isEmpty())
         {
-            MESSAGE("LUMIVIZ_PRUEFSTEIN_15H not set — the full benchmark does not run");
+            MESSAGE("LUMIVIZ_TOUCHSTONE_15H not set — the full benchmark does not run");
             return;
         }
         REQUIRE(QDir().mkpath(folder));
@@ -505,7 +505,7 @@ TEST_SUITE("LoopTimeStretcherBenchmark")
         QString text;
         QTextStream t(&text);
         t << "# Prüfstein 15h — Dehner an gerechneten Stimmen\n\n"
-          << "Geschrieben von `test_LoopDehnerPruefstein.cpp` (`LUMIVIZ_PRUEFSTEIN_15H`). Je Zeile: Fehler der "
+          << "Geschrieben von `test_LoopDehnerPruefstein.cpp` (`LUMIVIZ_TOUCHSTONE_15H`). Je Zeile: Fehler der "
              "Zieltonhöhe (Median, Cent), Fehler der Hülle bis 4,5 kHz (dB), Lage F1 und F2 gegen den Klang (%), "
              "Pegel gegen den Klang (dB), Pegel gegen die Hülle des Klangs an den neuen Teiltönen (dB; 0 = der "
              "Pegel folgt allein den Formanten), Nebengeräusch des Ergebnisses (dB, in Klammern der Klang).\n\n";

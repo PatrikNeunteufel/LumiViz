@@ -407,7 +407,7 @@ def ui_tests() -> list[Result]:
     if not TESTS.exists():
         return [Result("A/C", "(UI-Tests)", False, f"{TESTS.name} fehlt — bauen")]
     xml = OUT / "ui_tests.xml"
-    env = dict(os.environ, LUMIVIZ_UI_SCHNAPPSCHUSS=str(OUT / "ui"))
+    env = dict(os.environ, LUMIVIZ_UI_SNAPSHOT=str(OUT / "ui"))
     measurement_run.run([str(TESTS), "-tc=PaletteUi*", "-r=junit", f"--out={xml}"],
                    capture_output=True, text=True, encoding="utf-8", errors="replace",
                    timeout=600, env=env)

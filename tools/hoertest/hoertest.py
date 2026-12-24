@@ -3,7 +3,7 @@
 Usage from the project root:
 
     python -X utf8 -I tools/hoertest/hoertest.py <folder> [--port 8765]
-    python -X utf8 -I tools/hoertest/hoertest.py <folder> --auswertung
+    python -X utf8 -I tools/hoertest/hoertest.py <folder> --evaluation
 
 <folder> contains hoertest.json and the sounds it names (written by a tool of the unit tests,
 such as LUMIVIZ_PV1_WAV in test_LoopSalamanderListeningSamples.cpp):
@@ -16,7 +16,7 @@ such as LUMIVIZ_PV1_WAV in test_LoopSalamanderListeningSamples.cpp):
 The server runs only on 127.0.0.1 and serves the page index.html next to this script. The page puts the
 comparisons in random order, assigns A and B at random per comparison and never shows which sound is
 which. Every answer is appended at once as a line to <folder>/antworten.jsonl; answered comparisons do not
-come back at the next start (a later answer to the same comparison counts). --auswertung reads the
+come back at the next start (a later answer to the same comparison counts). --evaluation reads the
 answers, assigns A and B to the versions and writes <folder>/auswertung.txt. Standard library only.
 """
 
@@ -160,14 +160,14 @@ def auswertung(ordner: Path) -> str:
 
 def main():
     p = argparse.ArgumentParser(description="Blind A/B listening comparisons in the browser")
-    p.add_argument("ordner", type=Path, help="folder with hoertest.json and the sounds")
+    p.add_argument("folder", type=Path, help="folder with hoertest.json and the sounds")
     p.add_argument("--port", type=int, default=8765)
-    p.add_argument("--auswertung", action="store_true", help="evaluate the answers instead of starting the server")
+    p.add_argument("--evaluation", action="store_true", help="evaluate the answers instead of starting the server")
     args = p.parse_args()
-    ordner = args.ordner.resolve()
+    ordner = args.folder.resolve()
     if not (ordner / "hoertest.json").is_file():
         sys.exit(f"hoertest.json is missing in {ordner}")
-    if args.auswertung:
+    if args.evaluation:
         text = auswertung(ordner)
         (ordner / "auswertung.txt").write_text(text, encoding="utf-8")
         print(text, end="")

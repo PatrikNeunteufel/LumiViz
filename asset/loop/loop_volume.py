@@ -13,8 +13,8 @@ in the table yet gets the default value of the script.
 Procedure — after a change in sound of an instrument with a core, or for a new loop there:
 
 1. measure (from the project root, Release-clang):
-       LUMIVIZ_LOOP_SPITZEN_DATEI=<file.tsv> LumiViz.ReferenceTests --test-case="Loop Spitze LV1 a*"
-2. ``python asset/loop/loop_volume.py --messung <file.tsv>``
+       LUMIVIZ_LOOP_PEAKS_FILE=<file.tsv> LumiViz.ReferenceTests --test-case="Loop Spitze LV1 a*"
+2. ``python asset/loop/loop_volume.py --measurement <file.tsv>``
    computes per loop of the table ``new = min(1, volume today * 10^((TARGET - peak) / 20))``, rounded down to four digits,
    writes `VOLUMES` in here and the volume into the loop files (only this field).
 3. update ``loop_werte.txt`` only in the lines of the changed loops.
@@ -22,7 +22,7 @@ Procedure — after a change in sound of an instrument with a core, or for a new
 `TARGET` lies 0.05 dB below the limit of the guard: two compilers do not round alike. The peak grows linearly with the
 volume (it acts after the effects of the clips, `Loop::loudness`), so one measurement is enough.
 
-Do runs that write in a copy first: ``--wurzel <copy of asset/loop>``.
+Do runs that write in a copy first: ``--root <copy of asset/loop>``.
 """
 
 import argparse
@@ -37,7 +37,7 @@ HERE = Path(__file__).resolve().parent
 TARGET_DBFS = -1.05
 VOLUME_MAX = 1.0
 
-# --- VOLUME: written by --messung; loop (without .lvloop, relative to asset/loop): volume ---
+# --- VOLUME: written by --measurement; loop (without .lvloop, relative to asset/loop): volume ---
 VOLUMES = {
     "modelled_instruments/accordion": 1.0,
     "modelled_instruments/alphorn": 1.0,  # S274 (34m-10): peak -20.884 dBFS at 0.3
@@ -157,10 +157,10 @@ def messung(tsv, wurzel):
 
 def main():
     parts = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    parts.add_argument("--messung", required=True, metavar="TSV", help="the peaks from `Loop peak LV1 a`")
-    parts.add_argument("--wurzel", default=str(HERE), help="folder asset/loop (or a copy)")
+    parts.add_argument("--measurement", required=True, metavar="TSV", help="the peaks from `Loop peak LV1 a`")
+    parts.add_argument("--root", default=str(HERE), help="folder asset/loop (or a copy)")
     arguments = parts.parse_args()
-    messung(arguments.messung, Path(arguments.wurzel).resolve())
+    messung(arguments.measurement, Path(arguments.root).resolve())
 
 
 if __name__ == "__main__":

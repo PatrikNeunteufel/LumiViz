@@ -8,11 +8,11 @@
  * @date   November 2026
  *
  * @details
- * Console, no window. Per core layer of the file: read the values according to the table (`loop/KernDatei`), recompute
+ * Console, no window. Per core layer of the file: read the values according to the table (`loop/CoreFile`), recompute
  * the stale tuned values with the core's tuner (`measurement::tuners()`) (with `--all` every one), remember their
  * fingerprints, with `--reference` set the reference via `core::normalizeByTable`, and write the file. Without a
  * change nothing is written; `--check` never writes and returns 1 if something is stale (like the
- * guard `*Instrument Stimmen*`). `--threads <n>` limits the pool (`core::setPoolMax`; S243, for long
+ * guard `*Instrument tuning*`). `--threads <n>` limits the pool (`core::setPoolMax`; S243, for long
  * runs such as the table of the round-trip filter of the plucked instruments).
  *
  * Written indented with Qt — for the bundled ones, run `python asset/loop/instrument_catalog.py` afterwards, which
@@ -46,7 +46,7 @@ int main(int argc, char* argv[])
     parser.addHelpOption();
     parser.addPositionalArgument(QStringLiteral("instrument"), QStringLiteral("The instrument (.lvinst)."));
     const QCommandLineOption allOpt(QStringLiteral("all"), QStringLiteral("Tune every tuned value, not only the outdated ones."));
-    const QCommandLineOption referenceOpt(QStringLiteral("reference"), QStringLiteral("Set the output reference anew (normiere)."));
+    const QCommandLineOption referenceOpt(QStringLiteral("reference"), QStringLiteral("Set the output reference anew (normalize)."));
     const QCommandLineOption checkOpt(QStringLiteral("check"), QStringLiteral("Write nothing; exit 1 if anything is outdated."));
     const QCommandLineOption threadsOpt(QStringLiteral("threads"), QStringLiteral("At most this many threads (default: as many as the pool allows)."),
                                         QStringLiteral("n"));

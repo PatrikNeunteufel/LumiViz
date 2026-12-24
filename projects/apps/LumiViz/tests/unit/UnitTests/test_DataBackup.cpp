@@ -516,7 +516,7 @@ TEST_CASE("Data backup: the settings — only what may go along; there and back"
     for (const char* with : {"shortcuts/view.screenshot", "effectPalette/favorites", "effectPalette/recent",
                             "instrumentPalette/favorites", "instrumentPalette/recent",
                             "presets/chain/favorites", "presets/karaoke/favorites", "player/shuffle",
-                            "composer/atEnd", "composer/muteProfile", "milkdrop/pufferWechsel", "editor/indentWidth",
+                            "composer/atEnd", "composer/muteProfile", "milkdrop/bufferChange", "editor/indentWidth",
                             "lyrics/onlineSearch", "karaoke/enabled", "loop/drumRightClickDeletes",
                             "configpanel/preview/equalizer/stage:1"})
     {

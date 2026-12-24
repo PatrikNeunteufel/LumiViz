@@ -2,7 +2,7 @@
 """Test bench for the global buffers: save, restore, blend (S74).
 
 Usage:
-  python make_bufferprobe_avs.py <target folder> --raster gitter.avs --zweit verlauf.avs
+  python make_bufferprobe_avs.py <target folder> --raster gitter.avs --second verlauf.avs
 
 Why a separate one
 ------------------
@@ -67,21 +67,21 @@ def entries_of(file_path: Path) -> bytes:
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("ziel", type=Path)
+    ap.add_argument("target", type=Path)
     ap.add_argument("--raster", type=Path, required=True,
                     help="content that is saved (accepted measuring tool)")
-    ap.add_argument("--zweit", type=Path, required=True,
+    ap.add_argument("--second", type=Path, required=True,
                     help="second image that is drawn in between")
     args = ap.parse_args()
 
     raster = entries_of(args.raster)
-    zweit = entries_of(args.zweit)
-    args.ziel.mkdir(parents=True, exist_ok=True)
+    zweit = entries_of(args.second)
+    args.target.mkdir(parents=True, exist_ok=True)
     built = 0
 
     def write(name: str, body: bytes):
         nonlocal built
-        (args.ziel / f"{name}.avs").write_bytes(SIG + b"\x00" + body)
+        (args.target / f"{name}.avs").write_bytes(SIG + b"\x00" + body)
         built += 1
 
     # --- Full cycle per blend mode ------------------------------------------------
@@ -110,7 +110,7 @@ def main() -> int:
     write("wechselnd", raster + bufsave_entry(2, 0) + zweit
              + bufsave_entry(2, 0))
 
-    print(f"{built} probes -> {args.ziel}")
+    print(f"{built} probes -> {args.target}")
     print("Expected: every probe ~0 against AvsRef. Also check whether the "
           "probes differ from EACH OTHER — otherwise the test bench does not "
           "exercise the buffer path (rule 6).")

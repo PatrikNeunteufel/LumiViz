@@ -20,7 +20,7 @@
  * - The second pitch measurement (`InstrumentMeasure/Grundton`): on computed tones without or with a weak fundamental to
  *   ±1 cent; on the tones of the five with algorithm version 2 numbers only (the check ±10 cents comes with 34k-7f).
  * - ZB1 a: the fingerprints of algorithm version 2 in `werte/zupf_ic.txt`, written by the core
- *   (`LUMIVIZ_ZUPF_ABDRUCK_SCHREIBEN=1`), bit for bit. Until S224 the file carried the fingerprints of the IC template
+ *   (`LUMIVIZ_PLUCK_FINGERPRINT_WRITE=1`), bit for bit. Until S224 the file carried the fingerprints of the IC template
  * (algorithm version 1, evidence of the takeover J77).
  ****************************************************************************************
  */
@@ -572,11 +572,11 @@ TEST_CASE("InstrumentModels 34k-7d-4 core pluckedString: the fingerprints in wer
         const FingerprintCase& f = cases[i];
         actual[i] = fingerprint(tone(*cores_.at(f.templateValue), f.note, f.velocityLevel, 19200));
     });
-    if (const char* s = std::getenv("LUMIVIZ_ZUPF_ABDRUCK_SCHREIBEN"); s != nullptr && std::string(s) == "1")
+    if (const char* s = std::getenv("LUMIVIZ_PLUCK_FINGERPRINT_WRITE"); s != nullptr && std::string(s) == "1")
     {
         std::ofstream o(fingerprintFile(), std::ios::binary);
         o << "# Abdruecke des Kerns pluckedString, Rechenfassung 2 (34k-7d-4, S224; ZB1 a) - vom Kern geschrieben, nicht von Hand\n"
-             "# aendern: LUMIVIZ_ZUPF_ABDRUCK_SCHREIBEN=1 im Fall \"die Abdruecke in werte/zupf_ic.txt\" (test_InstrumentModelsZupf.cpp)\n"
+             "# aendern: LUMIVIZ_PLUCK_FINGERPRINT_WRITE=1 im Fall \"die Abdruecke in werte/zupf_ic.txt\" (test_InstrumentModelsZupf.cpp)\n"
              "# VERMERK: bis S224 trug diese Datei die Abdruecke der IC-Vorlage (Rechenfassung 1, InstrumentsCalculation 4409088,\n"
              "#   docs/modellierung/anbindung-ic/abdruck_zupf.cpp) - Beleg der Uebernahme J77, abgeschlossen; Rechenfassung 2 ersetzt\n"
              "#   sie (ZB1 a, Journal J81)\n"
@@ -598,7 +598,7 @@ TEST_CASE("InstrumentModels 34k-7d-4 core pluckedString: the fingerprints in wer
         std::string kind, name, value;
         if (z >> kind >> name >> value && kind == "abdruck") target[name] = value;
     }
-    REQUIRE_MESSAGE(target.size() == cases.size(), "werte/zupf_ic.txt does not fit - LUMIVIZ_ZUPF_ABDRUCK_SCHREIBEN=1 writes it anew");
+    REQUIRE_MESSAGE(target.size() == cases.size(), "werte/zupf_ic.txt does not fit - LUMIVIZ_PLUCK_FINGERPRINT_WRITE=1 writes it anew");
     for (std::size_t i = 0; i < cases.size(); ++i)
     {
         CAPTURE(cases[i].name);

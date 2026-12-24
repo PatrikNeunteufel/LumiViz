@@ -199,19 +199,19 @@ def probe_text(expression: str, norm: str, arguments) -> str:
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("ziel", type=Path)
+    ap.add_argument("target", type=Path)
     args = ap.parse_args()
-    args.ziel.mkdir(parents=True, exist_ok=True)
+    args.target.mkdir(parents=True, exist_ok=True)
 
     count = 0
     for name, (expression, norm, remark) in sorted(PROBES.items()):
         for suffix, arguments in (("a", ARGUMENTS_A), ("b", ARGUMENTS_B)):
             text = HEADER + probe_text(expression, norm, arguments)
-            (args.ziel / f"eel_{name}_{suffix}.milk").write_text(text, encoding="ascii")
+            (args.target / f"eel_{name}_{suffix}.milk").write_text(text, encoding="ascii")
             count += 1
         if remark:
             print(f"  eel_{name:<10} {remark}")
-    print(f"{count} function probes ({len(PROBES)} functions x 2) -> {args.ziel}")
+    print(f"{count} function probes ({len(PROBES)} functions x 2) -> {args.target}")
     print("IMPORTANT: one process per preset — otherwise MilkDrop presets inherit the "
           "image of the previous one (calibration plan §0.1).")
     return 0

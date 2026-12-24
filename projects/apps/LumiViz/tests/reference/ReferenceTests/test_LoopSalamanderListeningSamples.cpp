@@ -30,10 +30,10 @@
  * quantities of the target against both versions, by length, tail and beating — Patrik sets u, γ, δ by ear.
  *
  * 31i-5 (S307, FW1 a): `LUMIVIZ_31I_WAV=<…\cmake\hoerproben\LumiViz\fluegel_31i>` with
- * `LUMIVIZ_31I_NEU=<grand_piano_31i.lvinst>` and `LUMIVIZ_SALAMANDER` writes the blind list for HoerTest_Helper:
+ * `LUMIVIZ_31I_NEW=<grand_piano_31i.lvinst>` and `LUMIVIZ_SALAMANDER` writes the blind list for HoerTest_Helper:
  * default against the set of the search at measured keys, at keys in between, in scales and in music, plus both against
- * the recording. `LUMIVIZ_31I_SPRUENGE=<datei.tsv>` measures the same versions chromatically (level, length, loudness
- * per key), with `LUMIVIZ_31I_OHNE_BODEN=1` without the soundboard, with `LUMIVIZ_31I_KLAENGE=<ordner>` per key also 3
+ * the recording. `LUMIVIZ_31I_JUMPS=<datei.tsv>` measures the same versions chromatically (level, length, loudness
+ * per key), with `LUMIVIZ_31I_WITHOUT_SOUNDBOARD=1` without the soundboard, with `LUMIVIZ_31I_SOUNDS=<ordner>` per key also 3
  * s as WAV; evaluation `proben/S307_suche30/spruenge.py`.
  ****************************************************************************************
  */
@@ -843,21 +843,21 @@ TEST_CASE("Loop Salamander PV1 listening samples default and search (LUMIVIZ_PV1
     MESSAGE(list.str());
 }
 
-TEST_CASE("Loop Salamander 31i jumps from key to key (LUMIVIZ_31I_SPRUENGE)")
+TEST_CASE("Loop Salamander 31i jumps from key to key (LUMIVIZ_31I_JUMPS)")
 {
-    const QString targetFile = qEnvironmentVariable("LUMIVIZ_31I_SPRUENGE");
-    const QString newFile = qEnvironmentVariable("LUMIVIZ_31I_NEU");
+    const QString targetFile = qEnvironmentVariable("LUMIVIZ_31I_JUMPS");
+    const QString newFile = qEnvironmentVariable("LUMIVIZ_31I_NEW");
     const QString salamanderFolder = qEnvironmentVariable("LUMIVIZ_SALAMANDER");
     if (targetFile.isEmpty() || newFile.isEmpty() || salamanderFolder.isEmpty())
     {
-        MESSAGE("LUMIVIZ_31I_SPRUENGE=<datei.tsv> with LUMIVIZ_31I_NEU and LUMIVIZ_SALAMANDER writes level and length per key, chromatically");
+        MESSAGE("LUMIVIZ_31I_JUMPS=<datei.tsv> with LUMIVIZ_31I_NEW and LUMIVIZ_SALAMANDER writes level and length per key, chromatically");
         return;
     }
     lumi::loop::Instrument versions[2];
     REQUIRE(lumi::loop::loadInstrument(QStringLiteral("asset/loop/instruments/grand_piano.lvinst"), versions[0]));
     REQUIRE(lumi::loop::loadInstrument(newFile, versions[1]));
     // Cross-check: without the soundboard only what string and hammer change from key to key remains
-    if (qEnvironmentVariable("LUMIVIZ_31I_OHNE_BODEN") == QStringLiteral("1"))
+    if (qEnvironmentVariable("LUMIVIZ_31I_WITHOUT_SOUNDBOARD") == QStringLiteral("1"))
         for (lumi::loop::Instrument& f : versions) f.layers[0].bodyRef.clear();
     const auto measure = [](const std::vector<float>& stereo) {
         std::vector<double> mono(stereo.size() / 2);
@@ -873,7 +873,7 @@ TEST_CASE("Loop Salamander 31i jumps from key to key (LUMIVIZ_31I_SPRUENGE)")
     const std::size_t n = kTo - kFrom + 1;
     std::vector<std::array<double, 5>> values(2 * n);
     // the first 3 s per key as WAV (`<version>_<key>.wav`), for calculations outside (31i-8)
-    const QString soundFolder = qEnvironmentVariable("LUMIVIZ_31I_KLAENGE");
+    const QString soundFolder = qEnvironmentVariable("LUMIVIZ_31I_SOUNDS");
     if (!soundFolder.isEmpty()) REQUIRE(QDir().mkpath(soundFolder));
     std::atomic<int> written{0};
     modeltest::parallelPer(2 * n, [&](std::size_t i) {
@@ -899,11 +899,11 @@ TEST_CASE("Loop Salamander 31i listening list (LUMIVIZ_31I_WAV) - default agains
 {
     using namespace lumi::loop;
     const QString folder = qEnvironmentVariable("LUMIVIZ_31I_WAV");
-    const QString newFile = qEnvironmentVariable("LUMIVIZ_31I_NEU");
+    const QString newFile = qEnvironmentVariable("LUMIVIZ_31I_NEW");
     const QString salamanderFolder = qEnvironmentVariable("LUMIVIZ_SALAMANDER");
     if (folder.isEmpty() || newFile.isEmpty() || salamanderFolder.isEmpty())
     {
-        MESSAGE("LUMIVIZ_31I_WAV=<listening point> with LUMIVIZ_31I_NEU=<grand_piano_31i.lvinst> and LUMIVIZ_SALAMANDER=<folder> writes the list 31i-5");
+        MESSAGE("LUMIVIZ_31I_WAV=<listening point> with LUMIVIZ_31I_NEW=<grand_piano_31i.lvinst> and LUMIVIZ_SALAMANDER=<folder> writes the list 31i-5");
         return;
     }
     const std::filesystem::path salamander = salamanderFolder.toStdU16String();
@@ -1076,7 +1076,7 @@ TEST_CASE("Loop Salamander 31i listening list (LUMIVIZ_31I_WAV) - default agains
     out.close();
     QFile checksumFile(dir.filePath(QStringLiteral("klaenge.sha256")));
     REQUIRE(checksumFile.open(QIODevice::WriteOnly | QIODevice::Truncate));
-    QByteArray text = "# Abdruck jedes Klangs (SHA-256 der WAV-Datei). Geschrieben mit: LUMIVIZ_31I_WAV=<dieser Ordner> LUMIVIZ_31I_NEU=<grand_piano_31i.lvinst> "
+    QByteArray text = "# Abdruck jedes Klangs (SHA-256 der WAV-Datei). Geschrieben mit: LUMIVIZ_31I_WAV=<dieser Ordner> LUMIVIZ_31I_NEW=<grand_piano_31i.lvinst> "
                       "LUMIVIZ_SALAMANDER=<Ordner> LumiViz.ReferenceTests --test-case=\"Loop Salamander 31i Hoerliste*\"\n";
     for (const QString& z : sums) text += z.toUtf8() + '\n';
     REQUIRE(checksumFile.write(text) > 0);

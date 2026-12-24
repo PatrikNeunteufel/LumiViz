@@ -4,7 +4,7 @@
  *        the reference clip of the editors, Play pattern with effects, FX, the dimmed
  *        marker, version 7 of the `.lvloop`
  *
- * Without sound and without a shown window. `LUMIVIZ_FX_SCHALTER_BILD=<datei.png>`
+ * Without sound and without a shown window. `LUMIVIZ_FX_SWITCH_IMAGE=<datei.png>`
  * stores an image of the bar ruler: one clip with effects on, one off.
  */
 
@@ -154,8 +154,8 @@ TEST_SUITE("LoopEffectsSwitch")
         CHECK(clipAt(loop, {0, 0}).effectsOn);
         CHECK(window.effectsOnState() == Qt::Checked);
 
-        // `LUMIVIZ_FX_SCHALTER_BILD=<datei.png>`: the bar ruler with one bright and one dimmed marker fx
-        if (const QString image = qEnvironmentVariable("LUMIVIZ_FX_SCHALTER_BILD"); !image.isEmpty())
+        // `LUMIVIZ_FX_SWITCH_IMAGE=<datei.png>`: the bar ruler with one bright and one dimmed marker fx
+        if (const QString image = qEnvironmentVariable("LUMIVIZ_FX_SWITCH_IMAGE"); !image.isEmpty())
         {
             Loop two = probe();
             (void)setEffectsOn(two, {1, 8}, false);

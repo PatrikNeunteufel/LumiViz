@@ -751,14 +751,14 @@ void MilkdropVisualizer::applyState(lumi::milkdrop::PresetState state, QStringLi
                    .arg(QLatin1String(traceShaderClassName(m_state.compInfo.shaderClass)))
                    .arg(m_state.compShaderText.size()));
 
-    // Diagnostic override (test bench, strand R): LUMIVIZ_MILKDROP_REGELWERK=
+    // Diagnostic override (test bench, strand R): LUMIVIZ_MILKDROP_RULESET=
     // modern|legacy forces the operating mode regardless of the document — a pure
     // tool switch like NOSEED/DUMP_WARP, not app state (is not
     // persisted; m_state is a copy of the node state).
-    // Diagnostic override (test bench S80): LUMIVIZ_MILKDROP_HALBTEXEL=1 sets the
+    // Diagnostic override (test bench S80): LUMIVIZ_MILKDROP_HALF_TEXEL=1 sets the
     // styling to "Soft pull ↖" = the state before S80 — for before/after
     // measurements on .milk files that carry no styling field themselves.
-    if (qEnvironmentVariableIsSet("LUMIVIZ_MILKDROP_HALBTEXEL"))
+    if (qEnvironmentVariableIsSet("LUMIVIZ_MILKDROP_HALF_TEXEL"))
     {
         m_state.layoutLinOn = true;
         m_state.layoutLinStrength = 0.7071;
@@ -770,10 +770,10 @@ void MilkdropVisualizer::applyState(lumi::milkdrop::PresetState state, QStringLi
     // values of the custom waves for .milk measurements (field audioOriginal)
     if (qEnvironmentVariableIsSet("LUMIVIZ_MILKDROP_AUDIO"))
         m_state.audioOriginal = qgetenv("LUMIVIZ_MILKDROP_AUDIO") == "original";
-    // Diagnostics (S81): LUMIVIZ_MILKDROP_ASPEKT=original|bisher forces the
+    // Diagnostics (S81): LUMIVIZ_MILKDROP_ASPECT=original|bisher forces the
     // aspect ratio of the custom waves (field aspectOriginal)
-    if (qEnvironmentVariableIsSet("LUMIVIZ_MILKDROP_ASPEKT"))
-        m_state.aspectOriginal = qgetenv("LUMIVIZ_MILKDROP_ASPEKT") == "original";
+    if (qEnvironmentVariableIsSet("LUMIVIZ_MILKDROP_ASPECT"))
+        m_state.aspectOriginal = qgetenv("LUMIVIZ_MILKDROP_ASPECT") == "original";
     // Diagnostics (S130): LUMIVIZ_MILKDROP_WARP_Y / LUMIVIZ_MILKDROP_COMP_Y =
     // original|bisher force the Y direction of the shaders (fields warpYOriginal,
     // compYOriginal) — for before/after comparison runs
@@ -781,9 +781,9 @@ void MilkdropVisualizer::applyState(lumi::milkdrop::PresetState state, QStringLi
         m_state.warpYOriginal = qgetenv("LUMIVIZ_MILKDROP_WARP_Y") == "original";
     if (qEnvironmentVariableIsSet("LUMIVIZ_MILKDROP_COMP_Y"))
         m_state.compYOriginal = qgetenv("LUMIVIZ_MILKDROP_COMP_Y") == "original";
-    if (qEnvironmentVariableIsSet("LUMIVIZ_MILKDROP_REGELWERK"))
+    if (qEnvironmentVariableIsSet("LUMIVIZ_MILKDROP_RULESET"))
     {
-        const QByteArray v = qgetenv("LUMIVIZ_MILKDROP_REGELWERK").toLower();
+        const QByteArray v = qgetenv("LUMIVIZ_MILKDROP_RULESET").toLower();
         if (v == "modern")
             m_state.ruleset = lumi::milkdrop::Ruleset::Modern;
         else if (v == "legacy")
@@ -1649,7 +1649,7 @@ std::vector<unsigned char> MilkdropVisualizer::coldStartBase(int w, int h,
 {
     // Since S75 the formula is in `projects/exec/common/ColdStartSeed.hpp` —
     // MilkdropRef includes the same header, so that in a reference comparison BOTH
-    // sides can begin in the same start state (`--saat`). Before that only
+    // sides can begin in the same start state (`--seed`). Before that only
     // our side had a seed, and presets that need start energy
     // therefore ignited only here.
     //
@@ -1993,7 +1993,7 @@ void MilkdropVisualizer::prepareCustomShaders(QStringList* report)
     m_randSeed = m_randSeed * 1664525u + 1013904223u;
     {
         const auto rp = lumi::randomness::randPreset(m_randSeed);
-        // Matching with MilkdropRef --zufall-lumiviz (S80): the same four numbers
+        // Matching with MilkdropRef --random-lumiviz (S80): the same four numbers
         // must appear in the log there
         trace::log(QStringLiteral("Random: load seed 0x%1, rand_preset %2 %3 %4 %5")
                        .arg(m_randSeed, 8, 16, QLatin1Char('0'))
@@ -2382,7 +2382,7 @@ bool MilkdropVisualizer::ensureNoiseTextures()
 
     // Noise textures (AddNoiseTex/AddNoiseVol port, C2/C3): the bytes come
     // from MilkdropRandom.hpp — SHARED with MilkdropRef, so that its host can
-    // write them into the original core with --zufall-lumiviz (S80).
+    // write them into the original core with --random-lumiviz (S80).
     const auto images = lumi::randomness::noiseImages();
     const auto load2D = [f](unsigned int tex, int n, const unsigned char* rgba) {
         f->glBindTexture(GL_TEXTURE_2D, tex);
@@ -2845,7 +2845,7 @@ void MilkdropVisualizer::onRender(float deltaTime)
         // rebuild: on a cold start it replaces what the previous image
         // provides in the original. For reference comparisons it should be
         // switched off (`LUMIVIZ_MILKDROP_NOSEED`) or set on both sides
-        // (`MilkdropRef --saat`, S75).
+        // (`MilkdropRef --seed`, S75).
         // ...but NOT immediately: the original zeroes the buffer in the first frame
         // (see above) and only then draws into it. Laying the seed before that
         // puts us ONE frame ahead of the reference — in the reference run

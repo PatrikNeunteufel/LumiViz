@@ -12,7 +12,7 @@
  * the whole pattern, with a sidechain) and a channel Kick (0.8 for 100 ms at the start).
  * The cases check the id of the channels and the file (version 17), the cycle, the
  * calculation in the sound generator against an envelope done by hand, freeze and fingerprint, the exchange
- * and the window *Clip effects*. `LUMIVIZ_SIDECHAIN_BILD=<datei.png>` stores an image of the
+ * and the window *Clip effects*. `LUMIVIZ_SIDECHAIN_IMAGE=<datei.png>` stores an image of the
  * window with the effect block Sidechain.
  ****************************************************************************************
  */
@@ -490,7 +490,7 @@ TEST_CASE("Loop control signal 15l: the window Clip effects — Add Sidechain; C
         QCoreApplication::processEvents();
         const QImage image = window.grab().toImage();
         CHECK_FALSE(image.isNull());
-        const QString file = qEnvironmentVariable("LUMIVIZ_SIDECHAIN_BILD");
+        const QString file = qEnvironmentVariable("LUMIVIZ_SIDECHAIN_IMAGE");
         if (!file.isEmpty()) CHECK(image.save(file));
     }
 }

@@ -17,7 +17,7 @@ The mechanism behind it is proven, not assumed:
 So the same field is measured in two ways, with identical run length:
 
   GELADEN   `<feld>.lvfx`                       — the value is in there from the start
-  EDITIERT  `_default.lvfx --edit-nach <feld>`  — the value is set after half
+  EDITIERT  `_default.lvfx --edit-after <feld>`  — the value is set after half
                                                   the run length
 
 If the two differ, that ALONE is not a finding yet: an effect with
@@ -154,7 +154,7 @@ def main() -> int:
                     args.beat_period, extra))
                 edited = ca.load_rgb(ca.run_lumi(
                     start, n, args.size, target_path / f"{field}_editiert",
-                    args.beat_period, extra + ["--edit-nach", str(probe)]))
+                    args.beat_period, extra + ["--edit-after", str(probe)]))
                 mae = ca.compare(loaded, edited)["mae"]
                 if mae == 0.0:
                     verdict = "GLEICH"
@@ -173,7 +173,7 @@ def main() -> int:
                         # the previous history" (see module header).
                         back = ca.load_rgb(ca.run_lumi(
                             probe, n, args.size, target_path / f"{field}_rueck",
-                            args.beat_period, extra + ["--edit-nach", str(start)]))
+                            args.beat_period, extra + ["--edit-after", str(start)]))
                         if ca.compare(loaded, back)["mae"] != 0.0:
                             verdict = "VERDECKT"
                         else:
@@ -205,7 +205,7 @@ def main() -> int:
             "**Ergebnis:** "
             + " · ".join(f"{k} {v}" for k, v in count.items() if v) + "\n\n"
             "`GELADEN` = Wert steht im Preset · `EDITIERT` = Wert wird nach "
-            "der halben Lauflaenge gesetzt (`--edit-nach`, bildet den "
+            "der halben Lauflaenge gesetzt (`--edit-after`, bildet den "
             "Panel-Weg nach: Params tauschen + `recompileChain()`, KEIN "
             "Runtime-Reset).\n\n"
             "`TEILWEISE` = der Edit wirkt, das Bild traegt aber noch die "

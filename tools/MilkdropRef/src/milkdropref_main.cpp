@@ -13,11 +13,11 @@
  * @details
  * Usage:
  *   MilkdropRef <preset.milk|folder> [--frames N] [--out DIR] [--size WxH]
- *               [--silence] [--show] [--audio-muster klassisch|musik]
- *               [--zufall-lumiviz] [--saat N] [--mesh WxH]
+ *               [--silence] [--show] [--audio-pattern classic|music]
+ *               [--random-lumiviz] [--seed N] [--mesh WxH]
  *   (full reference incl. environment variables: README.md)
  *
- * - Window: `LUMIVIZ_REF_BILDSCHIRM=DISPLAYn` puts it on a fixed
+ * - Window: `LUMIVIZ_REF_SCREEN=DISPLAYn` puts it on a fixed
  *   monitor (S81, RefScreen.hpp) — default place without the variable.
  * - Audio: synthetic, same formula as MilkdropStandalone::feedSyntheticAudio
  *   (t = frame/60, 576 samples 8-bit PCM, center 128) — `--silence` delivers
@@ -367,7 +367,7 @@ static bool injectSeed(unsigned int seed, int& outW, int& outH)
 }
 
 // =============================================================================
-// --zufall-lumiviz (S80): the same random data as LumiViz into the core
+// --random-lumiviz (S80): the same random data as LumiViz into the core
 // =============================================================================
 //
 // The original rolls noise textures from the CLOCK and rand_preset/rot_* from
@@ -376,7 +376,7 @@ static bool injectSeed(unsigned int seed, int& outW, int& outH)
 // stratospheric turbulences`). Therefore, after start-up and
 // before every frame respectively, the host writes in exactly the values that
 // LumiViz uses (MilkdropRandom.hpp). The core itself stays untouched — the same way
-// as --saat. Limit: the core rolls rand_frame anew IN THE MIDDLE of the frame.
+// as --seed. Limit: the core rolls rand_frame anew IN THE MIDDLE of the frame.
 
 // Draw counter of the EEL rand() (measurement copy patched/nseel-cfunc.c, S80)
 extern "C" unsigned int lumi_rand_zaehler;
@@ -469,7 +469,7 @@ int main(int argc, char** argv)
     bool randomLumiviz = false;  // S80: random data like LumiViz (see above)
     int meshX = 0;               // S80: 0 = core default (64x64)
     int meshY = 0;
-    // --audio-muster (S74): klassisch = sine + beat pulse as before, musik =
+    // --audio-pattern (S74): classic = sine + beat pulse as before, music =
     // envelopes derived from a recording. Both from SynthAudio.hpp,
     // which MilkdropStandalone includes in the same way.
     lumi::synth::Pattern pattern = lumi::synth::Pattern::Classic;
@@ -481,7 +481,7 @@ int main(int argc, char** argv)
         else if (arg == "--out" && i + 1 < argc) outDir = argv[++i];
         else if (arg == "--silence") silence = true;
         else if (arg == "--show") show = true;
-        else if (arg == "--zufall-lumiviz") randomLumiviz = true;
+        else if (arg == "--random-lumiviz") randomLumiviz = true;
         else if (arg == "--mesh" && i + 1 < argc)
         {
             // Warp mesh (S80): MilkDrop3 hard-codes 64x64
@@ -496,18 +496,18 @@ int main(int argc, char** argv)
                 meshY = std::atoi(wh.substr(x + 1).c_str());
             }
         }
-        else if (arg == "--saat" && i + 1 < argc)
+        else if (arg == "--seed" && i + 1 < argc)
         {
             // Start value of the feedback buffer; 0 = off (existing behaviour).
             // Base 0 => "0x..." is read as hex, as on our side.
             seed = static_cast<unsigned int>(std::strtoul(argv[++i], nullptr, 0));
         }
-        else if (arg == "--audio-muster" && i + 1 < argc)
+        else if (arg == "--audio-pattern" && i + 1 < argc)
         {
             if (!lumi::synth::patternFromText(argv[++i], pattern))
             {
                 std::fprintf(stderr,
-                             "ERROR: --audio-muster expects klassisch|musik\n");
+                             "ERROR: --audio-pattern expects classic|music\n");
                 return 2;
             }
         }
@@ -528,9 +528,9 @@ int main(int argc, char** argv)
         std::fprintf(stderr,
                      "Usage: MilkdropRef <preset.milk|folder> [--frames N] [--out DIR] "
                      "[--size WxH] [--silence] [--show] "
-                     "[--audio-muster klassisch|musik] [--zufall-lumiviz] "
-                     "[--saat N] [--mesh WxH]\n"
-                     "Environment: LUMIVIZ_REF_BILDSCHIRM=DISPLAYn|index (fixed monitor), "
+                     "[--audio-pattern classic|music] [--random-lumiviz] "
+                     "[--seed N] [--mesh WxH]\n"
+                     "Environment: LUMIVIZ_REF_SCREEN=DISPLAYn|index (fixed monitor), "
                      "MILKDROPREF_AUDIO_DUMP=N, MILKDROPREF_AUDIO_SEQ=N\n");
         return 2;
     }
@@ -577,7 +577,7 @@ int main(int argc, char** argv)
     RECT rc;
     SetRect(&rc, 0, 0, width, height);
     AdjustWindowRect(&rc, WS_OVERLAPPEDWINDOW, FALSE);
-    // Fixed monitor (S81): LUMIVIZ_REF_BILDSCHIRM, top left in the
+    // Fixed monitor (S81): LUMIVIZ_REF_SCREEN, top left in the
     // work area; without the variable the default place as before
     int posX = CW_USEDEFAULT;
     int posY = CW_USEDEFAULT;

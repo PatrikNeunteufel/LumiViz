@@ -9,7 +9,7 @@
  * @date   October 2026
  *
  * @details
- * Without sound and without a shown window. `LUMIVIZ_CLIP_EFFEKTE_BILD=<datei.png>`
+ * Without sound and without a shown window. `LUMIVIZ_CLIP_EFFECTS_IMAGE=<datei.png>`
  * stores two images of the window: two clips with the same chain, and (with
  * `_differ` in the name) three clips with different chains.
  ****************************************************************************************
@@ -536,7 +536,7 @@ TEST_CASE("Loop Clip effects: the window shows the chain of the marked clips —
         QCoreApplication::processEvents();
         const QImage image = window.grab().toImage();
         CHECK_FALSE(image.isNull());
-        const QString file = qEnvironmentVariable("LUMIVIZ_CLIP_EFFEKTE_BILD");
+        const QString file = qEnvironmentVariable("LUMIVIZ_CLIP_EFFECTS_IMAGE");
         if (!file.isEmpty()) CHECK(image.save(file));
         // three clips, one with a different chain
         effectsIn(loop, 0, 0).series = {ClipFilter{true, FilterKind::LowPass, 800.0, 0.0}, ClipHall{true, 0.5, 3.0, 0.4, 0.4},

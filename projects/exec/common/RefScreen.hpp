@@ -1,7 +1,7 @@
 /**
  ****************************************************************************************
  * @file   RefScreen.hpp
- * @brief  Fixed screen for reference runs — `LUMIVIZ_REF_BILDSCHIRM`
+ * @brief  Fixed screen for reference runs — `LUMIVIZ_REF_SCREEN`
  *         (MilkdropRef, MilkdropStandalone, AvsStandalone; AvsRef only
  *         reads it — it renders without a window)
  *
@@ -19,11 +19,11 @@
  * it has no effect there — it does NOT include this header (it builds with
  * the MSVC default C++14, and there is a C++17 inline variable here):
  *
- * - `LUMIVIZ_REF_BILDSCHIRM=DISPLAY2` — device name, as shown by Windows as a
+ * - `LUMIVIZ_REF_SCREEN=DISPLAY2` — device name, as shown by Windows as a
  *   digit under Settings → System → Display → "Identify"
  *   (also `\\.\DISPLAY2`, case does not matter). Preferred: stays
  *   the same if the arrangement of the monitors changes.
- * - `LUMIVIZ_REF_BILDSCHIRM=1` — fallback: index (0-based) in the
+ * - `LUMIVIZ_REF_SCREEN=1` — fallback: index (0-based) in the
  *   enumeration order of `EnumDisplayMonitors`.
  *
  * Not set or empty → behaviour as before. Set, but no monitor
@@ -63,7 +63,7 @@ namespace lumi::tool
 
 /// Name of the environment variable (one place for the tools and the docs;
 /// only copy as a literal: tools/AvsRef/src/avsref_main.cpp, C++14)
-inline constexpr const char* kRefScreenVar = "LUMIVIZ_REF_BILDSCHIRM";
+inline constexpr const char* kRefScreenVar = "LUMIVIZ_REF_SCREEN";
 
 /// A monitor as delivered by `EnumDisplayMonitors`
 struct RefMonitor
@@ -112,7 +112,7 @@ inline std::vector<RefMonitor> refMonitors()
 }
 
 /**
- * @brief Look up the monitor according to `LUMIVIZ_REF_BILDSCHIRM`
+ * @brief Look up the monitor according to `LUMIVIZ_REF_SCREEN`
  * @param[out] matchedMonitor the selected monitor
  * @param tool prefix for the console message, e.g. "[MilkdropRef]"
  * @return true if the variable is set AND a monitor matches

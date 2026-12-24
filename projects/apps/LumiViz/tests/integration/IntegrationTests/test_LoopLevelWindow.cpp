@@ -180,7 +180,7 @@ TEST_SUITE("LoopLevelWindow")
             REQUIRE_FALSE(matches.isEmpty());
             CHECK(matches.front()->text(1) == QStringLiteral("+6.0 dB"));
             CHECK(matches.front()->text(0) == QStringLiteral("Loud Organ"));  // the name stays as it is
-            if (const QString image = qEnvironmentVariable("LUMIVIZ_MATCH_LEVEL_BILD"); !image.isEmpty())
+            if (const QString image = qEnvironmentVariable("LUMIVIZ_MATCH_LEVEL_IMAGE"); !image.isEmpty())
             {
                 window.resize(330, 560);
                 (void)window.select(QStringLiteral("user:loud_organ"));
@@ -215,7 +215,7 @@ TEST_SUITE("LoopLevelWindow")
         CHECK_FALSE(creator.askForLevel());  // cancelled
         CHECK(saveAs->isEnabled());
 
-        if (const QString image = qEnvironmentVariable("LUMIVIZ_MATCH_LEVEL_BILD"); !image.isEmpty())
+        if (const QString image = qEnvironmentVariable("LUMIVIZ_MATCH_LEVEL_IMAGE"); !image.isEmpty())
         {
             creator.resize(1500, 1020);
             creator.measureDistance();

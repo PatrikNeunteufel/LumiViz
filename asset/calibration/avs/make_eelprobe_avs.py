@@ -129,19 +129,19 @@ def probe_code(preparation: str, expression: str, norm: str, punkte: int) -> tup
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("ziel", type=Path)
-    ap.add_argument("--punkte", type=int, default=320,
+    ap.add_argument("target", type=Path)
+    ap.add_argument("--points", type=int, default=320,
                     help="sampling points per function (default 320 = one per column)")
     args = ap.parse_args()
 
-    args.ziel.mkdir(parents=True, exist_ok=True)
+    args.target.mkdir(parents=True, exist_ok=True)
     for name, (vorb, expression, norm, remark) in sorted(PROBES.items()):
-        point, frame, beat, init = probe_code(vorb, expression, norm, args.punkte)
+        point, frame, beat, init = probe_code(vorb, expression, norm, args.points)
         entry = superscope_entry(point, frame, beat, init, drawmode=0)  # Points
-        (args.ziel / f"eel_{name}.avs").write_bytes(SIG + b"\x00" + entry)
+        (args.target / f"eel_{name}.avs").write_bytes(SIG + b"\x00" + entry)
         if remark:
             print(f"  eel_{name:<12} {remark}")
-    print(f"{len(PROBES)} function probes -> {args.ziel}")
+    print(f"{len(PROBES)} function probes -> {args.target}")
     print("Expected: all ~0 against AvsRef. Exceptions are named above.")
     return 0
 

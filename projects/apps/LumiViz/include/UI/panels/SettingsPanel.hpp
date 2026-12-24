@@ -159,7 +159,7 @@ private:
     /// (QSettings "import/avsRenderScaleDivisor", 1 = neutral — S47)
     QSpinBox* m_pAvsRenderScaleSpinBox = nullptr;
     /// MilkDrop: app default for the buffer change on a preset swap (S66;
-    /// QSettings "milkdrop/pufferWechsel" + "milkdrop/pufferFadingProzent" —
+    /// QSettings "milkdrop/bufferChange" + "milkdrop/bufferFadingPercent" —
     /// applies to nodes with the setting "App setting")
     QComboBox* m_pMilkBufferChangeCombo = nullptr;
     QSpinBox* m_pMilkBufferFadingSpinBox = nullptr;

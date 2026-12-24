@@ -33,6 +33,7 @@
 #include "sichttest/Connection.hpp"  // Composer seam N20: `--testing` while the app is running
 #include "core/GpuInfo.hpp"
 #include "core/GpuPreference.hpp"
+#include "core/SettingNames.hpp"
 #include "services/LiveVideoFeed.hpp"    // Feed stop after GL teardown (S70)
 #include "services/VideoFrameCache.hpp"  // Decoder thread teardown (S71)
 #include "visualizers/modules/ColorGradientModule.hpp"
@@ -412,6 +413,13 @@ bool Application::init(int argc, char* argv[])
     // window layout, hotkeys, GPU choice, most recently loaded preset — all
     // seemingly gone, although it is just next door.
     migrateOldSettings();
+
+    // Keys that were German take their values along to the English names, once.
+    {
+        QSettings settings;
+        if (const int taken = lumi::core::renameOldSettings(settings); taken > 0)
+            BasicLogger::logInfo("Settings: " + std::to_string(taken) + " values taken over to their new names");
+    }
 
     // -------------------------------------------------------------------------
     // Initialize User Presets Directory

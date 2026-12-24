@@ -25,9 +25,9 @@
  * turbulences` (tunnel and "window" in a different place).
  *
  * LumiViz derives the same quantities deterministically. The formulas are here,
- * Qt-free and C++14, so that `MilkdropRef --zufall-lumiviz` can write them into
+ * Qt-free and C++14, so that `MilkdropRef --random-lumiviz` can write them into
  * the core after loading — the core itself stays untouched (same way as
- * `--saat`). After that both sides roll the same.
+ * `--seed`). After that both sides roll the same.
  *
  * **Limit:** the core sets `rand_frame` anew in the MIDDLE of the frame; the host cannot
  * get at it there. Presets that use `rand_frame` stay incomparable in this

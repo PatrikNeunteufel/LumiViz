@@ -248,10 +248,10 @@ Instrument alphornWithoutTuning()
 
 }  // namespace
 
-TEST_CASE("Loop brass 34m-9: trombone and trumpet and alphorn carry their preset and their tuning (LUMIVIZ_BLECH_INSTRUMENTE_SCHREIBEN)")
+TEST_CASE("Loop brass 34m-9: trombone and trumpet and alphorn carry their preset and their tuning (LUMIVIZ_BRASS_INSTRUMENTS_WRITE)")
 {
-    // LUMIVIZ_BLECH_INSTRUMENTE_SCHREIBEN=1 writes all, =<name>[,<name>…] only these (S274: the alphorn alone)
-    const QString write = qEnvironmentVariable("LUMIVIZ_BLECH_INSTRUMENTE_SCHREIBEN");
+    // LUMIVIZ_BRASS_INSTRUMENTS_WRITE=1 writes all, =<name>[,<name>…] only these (S274: the alphorn alone)
+    const QString write = qEnvironmentVariable("LUMIVIZ_BRASS_INSTRUMENTS_WRITE");
     if (!write.isEmpty())
         for (const std::string& n : bundled())
         {
@@ -263,7 +263,7 @@ TEST_CASE("Loop brass 34m-9: trombone and trumpet and alphorn carry their preset
             MESSAGE(v.name << ".lvinst written — then InstrumentTuneTool <file> --all --reference, then instrument_catalog.py");
         }
     // Interim state for trying out (S273, not bundled, LR11-1 a): the alphorn as a file outside the repo
-    if (const QString demo = qEnvironmentVariable("LUMIVIZ_BLECH_DEMO_ALPHORN"); !demo.isEmpty())
+    if (const QString demo = qEnvironmentVariable("LUMIVIZ_BRASS_DEMO_ALPHORN"); !demo.isEmpty())
     {
         Instrument i = forWriting(templateValue("alphorn"));
         i.title = QStringLiteral("Alphorn (demo)");
@@ -280,7 +280,7 @@ TEST_CASE("Loop brass 34m-9: trombone and trumpet and alphorn carry their preset
         const brass::Preset& v = templateValue(n);
         CAPTURE(v.name);
         QFile file(fileOf(v));
-        REQUIRE_MESSAGE(file.open(QIODevice::ReadOnly), v.name << " not found — LUMIVIZ_BLECH_INSTRUMENTE_SCHREIBEN=1, then InstrumentTuneTool");
+        REQUIRE_MESSAGE(file.open(QIODevice::ReadOnly), v.name << " not found — LUMIVIZ_BRASS_INSTRUMENTS_WRITE=1, then InstrumentTuneTool");
         Instrument actual;
         REQUIRE_MESSAGE(fromJson(QJsonDocument::fromJson(file.readAll()).object(), actual),
                         v.name << " not readable (not tuned?) — InstrumentTuneTool <file> --all --reference");
@@ -302,7 +302,7 @@ TEST_CASE("Loop brass 34m-9: trombone and trumpet and alphorn carry their preset
             CAPTURE(a.name);
             const core_models::Value* w = s.coreValues.find(a.name);
             REQUIRE(w != nullptr);
-            CHECK_MESSAGE(*w == *target.find(a.name), "stale — LUMIVIZ_BLECH_INSTRUMENTE_SCHREIBEN=1, InstrumentTuneTool, instrument_catalog.py");
+            CHECK_MESSAGE(*w == *target.find(a.name), "stale — LUMIVIZ_BRASS_INSTRUMENTS_WRITE=1, InstrumentTuneTool, instrument_catalog.py");
         }
         // the tuning of the tool equals that of the tuner in the reference file, point by point; the reference too
         int tuned = 0;
@@ -315,7 +315,7 @@ TEST_CASE("Loop brass 34m-9: trombone and trumpet and alphorn carry their preset
             ++tuned;
         }
         CHECK(tuned == 22);  // since S282 with the share of the lip (ST1-2 a)
-        REQUIRE_MESSAGE(evidenceBrass().reference.count(v.name) == 1, "bezugLv missing — LUMIVIZ_BLECH_BEZUG_SCHREIBEN=1");
+        REQUIRE_MESSAGE(evidenceBrass().reference.count(v.name) == 1, "bezugLv missing — LUMIVIZ_BRASS_REFERENCE_WRITE=1");
         CHECK(s.coreValues.number(table.referenceValue) == evidenceBrass().reference.at(v.name));
     }
 }
@@ -391,8 +391,8 @@ TEST_CASE("Loop brass 34m-9: keys that cannot be played in info and Creator and 
     grid.setPlayable(p);
     CHECK(grid.mutedHint(37) == QStringLiteral("The core does not play this key — this note stays silent. Nearest: A#1 or F2"));
 
-    // Image for the visual check (like the sketch): LUMIVIZ_EDITOR_BLECH_BILD=<file.png> also stores <file>_stumm.png
-    if (const QString image = qEnvironmentVariable("LUMIVIZ_EDITOR_BLECH_BILD"); !image.isEmpty())
+    // Image for the visual check (like the sketch): LUMIVIZ_EDITOR_BRASS_IMAGE=<file.png> also stores <file>_stumm.png
+    if (const QString image = qEnvironmentVariable("LUMIVIZ_EDITOR_BRASS_IMAGE"); !image.isEmpty())
     {
         Pattern m;
         m.kind = PatternKind::Instrument;
@@ -699,7 +699,7 @@ TEST_CASE("Loop brass 34m-10d-1: seed per occurrence — info; planning; name; v
     CHECK(renderTone(z, t6, kRate).data != k5.data);
 }
 
-TEST_CASE("Loop brass 34m-8: the editor after the sketch — lanes mute and wah; Fall; Doit; Growl (LUMIVIZ_EDITOR_BLECH_BILD)")
+TEST_CASE("Loop brass 34m-8: the editor after the sketch — lanes mute and wah; Fall; Doit; Growl (LUMIVIZ_EDITOR_BRASS_IMAGE)")
 {
     int argc = 1;
     char arg0[] = "UnitTests";
@@ -744,7 +744,7 @@ TEST_CASE("Loop brass 34m-8: the editor after the sketch — lanes mute and wah;
     without.markAll();
     CHECK_FALSE(without.toggleArticulation(kFall));
 
-    if (const char* image = std::getenv("LUMIVIZ_EDITOR_BLECH_BILD"))
+    if (const char* image = std::getenv("LUMIVIZ_EDITOR_BRASS_IMAGE"))
     {
         grid.showLanesWithValues();
         CHECK(grid.grab().save(QString::fromLocal8Bit(image)));
@@ -752,7 +752,7 @@ TEST_CASE("Loop brass 34m-8: the editor after the sketch — lanes mute and wah;
     }
 }
 
-TEST_CASE("Loop brass 34m-10e: breath and lip in the instrument editor after the sketch — through the editor (LUMIVIZ_EDITOR_ATEM_BILD)")
+TEST_CASE("Loop brass 34m-10e: breath and lip in the instrument editor after the sketch — through the editor (LUMIVIZ_EDITOR_AIR_IMAGE)")
 {
     // as in the program: the grid reports, the editor builds the new version of the loop, it comes back with setLoop; the
     // trombone is the bundled one (`trombone.lvinst`)
@@ -857,7 +857,7 @@ TEST_CASE("Loop brass 34m-10e: breath and lip in the instrument editor after the
     CHECK(std::find(visible.begin(), visible.end(), breath) != visible.end());
     CHECK(std::find(visible.begin(), visible.end(), lip) != visible.end());
 
-    if (const char* image = std::getenv("LUMIVIZ_EDITOR_ATEM_BILD"))
+    if (const char* image = std::getenv("LUMIVIZ_EDITOR_AIR_IMAGE"))
     {
         Loop withSlur = loop;
         Pattern& n = withSlur.pattern.front();
@@ -873,7 +873,7 @@ TEST_CASE("Loop brass 34m-10e: breath and lip in the instrument editor after the
 }
 
 TEST_CASE("Loop brass 34m-10f-6a: the row Breath in the instrument editor after the sketch AZ1-S a — through the editor "
-          "(LUMIVIZ_EDITOR_BREATH_BILD)")
+          "(LUMIVIZ_EDITOR_BREATH_IMAGE)")
 {
     int argc = 1;
     char arg0[] = "UnitTests";
@@ -996,7 +996,7 @@ TEST_CASE("Loop brass 34m-10f-6a: the row Breath in the instrument editor after 
     CHECK(withoutBreath.breathRow()->isHidden());
     CHECK_FALSE(withoutBreath.breatheFromNotes());
 
-    if (const char* image = std::getenv("LUMIVIZ_EDITOR_BREATH_BILD"))
+    if (const char* image = std::getenv("LUMIVIZ_EDITOR_BREATH_IMAGE"))
     {
         InstrumentEditor shown;
         REQUIRE(shown.showState(delivered, name));
@@ -1283,16 +1283,16 @@ QString comparisonId(const ComparisonTone& v)
 
 }  // namespace
 
-TEST_CASE("Loop brass 34m-10g-3 comparison: old against new lip on the alphorn (LUMIVIZ_LIPPE_VERGLEICH_KLAENGE; …_LISTE)")
+TEST_CASE("Loop brass 34m-10g-3 comparison: old against new lip on the alphorn (LUMIVIZ_LIP_COMPARE_SOUNDS; …_LISTE)")
 {
     // Tool (S293; reason: an alphorn player called algorithm version 3 "still rather synthetic", Offene_Punkte §7).
-    // LUMIVIZ_LIPPE_VERGLEICH_KLAENGE=<folder> computes tones and loops with the built core and the file in the repo.
-    // LUMIVIZ_LIPPE_VERGLEICH_LISTE=<listening folder> assembles the list of pairs from two such folders (…_ALT, …_NEU).
-    const QString folder = qEnvironmentVariable("LUMIVIZ_LIPPE_VERGLEICH_KLAENGE");
-    const QString list = qEnvironmentVariable("LUMIVIZ_LIPPE_VERGLEICH_LISTE");
+    // LUMIVIZ_LIP_COMPARE_SOUNDS=<folder> computes tones and loops with the built core and the file in the repo.
+    // LUMIVIZ_LIP_COMPARE_LIST=<listening folder> assembles the list of pairs from two such folders (…_ALT, …_NEU).
+    const QString folder = qEnvironmentVariable("LUMIVIZ_LIP_COMPARE_SOUNDS");
+    const QString list = qEnvironmentVariable("LUMIVIZ_LIP_COMPARE_LIST");
     if (folder.isEmpty() && list.isEmpty())
     {
-        MESSAGE("LUMIVIZ_LIPPE_VERGLEICH_KLAENGE / …_LISTE not set — no comparison");
+        MESSAGE("LUMIVIZ_LIP_COMPARE_SOUNDS / …_LISTE not set — no comparison");
         return;
     }
     QStringList ids;
@@ -1334,7 +1334,7 @@ TEST_CASE("Loop brass 34m-10g-3 comparison: old against new lip on the alphorn (
         MESSAGE(computed.size() << " sounds in " << folder.toStdString());
         return;
     }
-    const QDir old(qEnvironmentVariable("LUMIVIZ_LIPPE_VERGLEICH_ALT")), fresh(qEnvironmentVariable("LUMIVIZ_LIPPE_VERGLEICH_NEU"));
+    const QDir old(qEnvironmentVariable("LUMIVIZ_LIP_COMPARE_OLD")), fresh(qEnvironmentVariable("LUMIVIZ_LIP_COMPARE_NEW"));
     const QDir dir(list);
     REQUIRE(QDir().mkpath(dir.filePath(QStringLiteral("klaenge"))));
     std::vector<hoerliste::Sound> all;
@@ -1387,7 +1387,7 @@ TEST_CASE("Loop brass 34m-10g-3 comparison: old against new lip on the alphorn (
     out.close();
     QFile checksumFile(dir.filePath(QStringLiteral("klaenge.sha256")));
     REQUIRE(checksumFile.open(QIODevice::WriteOnly | QIODevice::Truncate));
-    QByteArray text = "# Abdruck jedes Klangs (SHA-256 der WAV-Datei). Geschrieben mit LUMIVIZ_LIPPE_VERGLEICH_LISTE (S293)\n";
+    QByteArray text = "# Abdruck jedes Klangs (SHA-256 der WAV-Datei). Geschrieben mit LUMIVIZ_LIP_COMPARE_LIST (S293)\n";
     for (const QString& z : sums) text += z.toUtf8() + '\n';
     REQUIRE(checksumFile.write(text) > 0);
     checksumFile.close();
@@ -1395,14 +1395,14 @@ TEST_CASE("Loop brass 34m-10g-3 comparison: old against new lip on the alphorn (
     MESSAGE(sounds.size() << " sounds, " << points.size() << " pairs, " << level.target << " LUFS in " << list.toStdString());
 }
 
-TEST_CASE("Loop brass 34m-10h-5 listening samples (LUMIVIZ_BOEGEN_LISTE=<hoerort>): solo voices of the whole pieces slurred against tongued")
+TEST_CASE("Loop brass 34m-10h-5 listening samples (LUMIVIZ_SLURS_LIST=<hoerort>): solo voices of the whole pieces slurred against tongued")
 {
     // Tool (S297): excerpts of the three solo voices from the bundled files, per pair the same notes with the slurs of the
     // score and without any slur; the positions in steps of the loop. Without accompaniment — it masks the change.
-    const QString list = qEnvironmentVariable("LUMIVIZ_BOEGEN_LISTE");
+    const QString list = qEnvironmentVariable("LUMIVIZ_SLURS_LIST");
     if (list.isEmpty())
     {
-        MESSAGE("LUMIVIZ_BOEGEN_LISTE not set — no listening samples");
+        MESSAGE("LUMIVIZ_SLURS_LIST not set — no listening samples");
         return;
     }
     const struct
@@ -1498,7 +1498,7 @@ TEST_CASE("Loop brass 34m-10h-5 listening samples (LUMIVIZ_BOEGEN_LISTE=<hoerort
     out.close();
     QFile checksumFile(dir.filePath(QStringLiteral("klaenge.sha256")));
     REQUIRE(checksumFile.open(QIODevice::WriteOnly | QIODevice::Truncate));
-    QByteArray text = "# Abdruck jedes Klangs (SHA-256 der WAV-Datei). Geschrieben mit LUMIVIZ_BOEGEN_LISTE (S297)\n";
+    QByteArray text = "# Abdruck jedes Klangs (SHA-256 der WAV-Datei). Geschrieben mit LUMIVIZ_SLURS_LIST (S297)\n";
     for (const QString& z : sums) text += z.toUtf8() + '\n';
     REQUIRE(checksumFile.write(text) > 0);
     checksumFile.close();
@@ -1511,7 +1511,7 @@ TEST_CASE("Loop brass 34m compute time: trombone; trumpet and alphorn through th
     // Only reports numbers (like `*34j-9 ComputeTime*`): per tone 2 s held through renderTone (planning of the core,
     // tone, tail), at step 0, with a running crescendo and on the trombone with harmon and wah (four sets per tick, the
     // heaviest case); the best of three runs. The limit of 4.6 % is checked by Claude by hand with the clock probe
-    // (RZ1-1 a); the core alone is measured by `LUMIVIZ_34M7C_ZEIT`.
+    // (RZ1-1 a); the core alone is measured by `LUMIVIZ_34M7C_TIME`.
     double heaviest = 0.0;
     std::string which;
     const auto measureTone = [&](const Instrument& inst, const ToneSpec& t, const std::string& what) {
@@ -1666,12 +1666,12 @@ TEST_CASE("Loop brass 34m-10f-3: the lungs through the info of the brass instrum
     CHECK(beats == 2);
 }
 
-TEST_CASE("Loop brass 34m-10f-3 measurement case: the lungs in the whole pieces against the report S281 (LUMIVIZ_LUNGE_MESSUNG=<datei.md>)")
+TEST_CASE("Loop brass 34m-10f-3 measurement case: the lungs in the whole pieces against the report S281 (LUMIVIZ_LUNG_MEASUREMENT=<datei.md>)")
 {
-    const QString target = qEnvironmentVariable("LUMIVIZ_LUNGE_MESSUNG");
+    const QString target = qEnvironmentVariable("LUMIVIZ_LUNG_MEASUREMENT");
     if (target.isEmpty())
     {
-        MESSAGE("LUMIVIZ_LUNGE_MESSUNG not set — nothing measured");
+        MESSAGE("LUMIVIZ_LUNG_MEASUREMENT not set — nothing measured");
         return;
     }
     const InstrumentLookup from = instrumentInfo();
@@ -1952,17 +1952,17 @@ TEST_CASE("Loop brass 34m-10f-5: Spread — a fixed offset on lip per occurrence
     CHECK(withLip >= 14);
 }
 
-TEST_CASE("Loop brass 34m-10f-5 measurement case: offset on lip against the played pitch; two channels (LUMIVIZ_STREUUNG_MESSUNG=<datei.md>)")
+TEST_CASE("Loop brass 34m-10f-5 measurement case: offset on lip against the played pitch; two channels (LUMIVIZ_SPREAD_MEASUREMENT=<datei.md>)")
 {
     // Measurement case, without the variable only a message. Part A: per instrument and key the core alone (without a
     // seed, 3 s held, mf = step −9 dB and ff = 0), the line lip fixed at 0, +SD, −SD (SD by partial, `spreadCent`);
     // measured is the fundamental at the end (`fundamentalAtEnd`). Part B: two channels with the same pattern of the
     // trumpet (eight notes of 1 s, mf) through planning and tone core, each computed alone, with and without *Spread*;
     // per note the fundamental in 0.56–0.9 s.
-    const QString target = qEnvironmentVariable("LUMIVIZ_STREUUNG_MESSUNG");
+    const QString target = qEnvironmentVariable("LUMIVIZ_SPREAD_MEASUREMENT");
     if (target.isEmpty())
     {
-        MESSAGE("LUMIVIZ_STREUUNG_MESSUNG not set — no measurement");
+        MESSAGE("LUMIVIZ_SPREAD_MEASUREMENT not set — no measurement");
         return;
     }
     const auto cent = [](double a, double b) { return 1200.0 * std::log2(a / b); };
@@ -1975,7 +1975,7 @@ TEST_CASE("Loop brass 34m-10f-5 measurement case: offset on lip against the play
     md << "# Messfall 34m-10f-5: Streuung der Intonation (ST1 a, ST1-1 a, ST1-2 a)\n\n"
           "> **Sitzung:** LumiViz S282, 2026-12-17 (Anlass: der Teilplan 34m-10f-5, dann der Entscheid ST1-2)  \n"
           "> **Rechenweg:** `LumiViz.IntegrationTests` (Release-clang), Fall „Loop Blech 34m-10f-5 Messfall“ mit\n"
-          "> `LUMIVIZ_STREUUNG_MESSUNG=<datei.md>`; die Instrumente aus `asset/loop/instruments`, die Tonhoehe mit `tonhoeheNahe`\n"
+          "> `LUMIVIZ_SPREAD_MEASUREMENT=<datei.md>`; die Instrumente aus `asset/loop/instruments`, die Tonhoehe mit `tonhoeheNahe`\n"
           "> (`InstrumentMeasure/BlechMessung`). Die Datei schreibt der Fall bei jedem Lauf neu.\n\n";
     md << "## A. Versatz auf *lip* gegen die gespielte Tonhoehe (Kern allein, ohne Saat)\n\n";
     md << "| Instrument | Taste | Teilton | SD (Cent) | Staerke | Ton bei 0 (Cent zum Ziel) | +SD | −SD | Anteil (+SD − −SD) / 2 SD "
@@ -2128,20 +2128,20 @@ TEST_CASE("Loop brass 34m-10f-5 measurement case: offset on lip against the play
     CHECK(sdOf(dWith) > 2.0 * sdOf(dWithout));  // two channels with the same pattern measurably different
 }
 
-TEST_CASE("Loop brass 34m-10g-3 measurement case: tones of the pieces that flip off their key (LUMIVIZ_KIPPER_MESSUNG=<datei.md>)")
+TEST_CASE("Loop brass 34m-10g-3 measurement case: tones of the pieces that flip off their key (LUMIVIZ_FLIPS_MEASUREMENT=<datei.md>)")
 {
     // Tool (S293): per brass piece, each planned tone (with spread, fluctuation, lanes) computed alone; it has flipped
     // if its fundamental is more than 60 cents off the key over 40–100 % of the duration. Lane Pitch, bend and notes below
     // 120 ms do not count. Since S297 (34m-10h-5) the slurred ones too: a chain is computed as one tone, each of its notes
-    // measured in its section (not the one before a slide, which is already gliding). LUMIVIZ_KIPPER_NUR=<part of the
+    // measured in its section (not the one before a slide, which is already gliding). LUMIVIZ_FLIPS_ONLY=<part of the
     // name>.
-    const QString target = qEnvironmentVariable("LUMIVIZ_KIPPER_MESSUNG");
+    const QString target = qEnvironmentVariable("LUMIVIZ_FLIPS_MEASUREMENT");
     if (target.isEmpty())
     {
-        MESSAGE("LUMIVIZ_KIPPER_MESSUNG not set — no measurement");
+        MESSAGE("LUMIVIZ_FLIPS_MEASUREMENT not set — no measurement");
         return;
     }
-    const QString only = qEnvironmentVariable("LUMIVIZ_KIPPER_NUR");
+    const QString only = qEnvironmentVariable("LUMIVIZ_FLIPS_ONLY");
     std::ostringstream md;
     md << "# Messfall 34m-10g-3: Toene, die von ihrer Taste kippen\n\n| Stueck | Instrument | Noten | gemessen | davon gebunden | gekippt | welche (Taste: Cent, lip) "
           "|\n|---|---|---|---|---|---|---|\n";
@@ -2336,7 +2336,7 @@ TEST_CASE("Loop brass 34m-10f-8 EA1 a: breath marks with amount; the filling as 
 }
 
 TEST_CASE("Loop brass 34m-10f-6b: the lane Breath marks in the instrument editor after the sketch AZ1-S a — through the editor "
-          "(LUMIVIZ_EDITOR_BREATH_MARKS_BILD)")
+          "(LUMIVIZ_EDITOR_BREATH_MARKS_IMAGE)")
 {
     int argc = 1;
     char arg0[] = "UnitTests";
@@ -2474,7 +2474,7 @@ TEST_CASE("Loop brass 34m-10f-6b: the lane Breath marks in the instrument editor
     CHECK_FALSE(withoutBreath.grid()->breathes());
     CHECK(withoutBreath.grid()->gridTop() == withoutBreath.grid()->breathTop());
 
-    if (const char* image = std::getenv("LUMIVIZ_EDITOR_BREATH_MARKS_BILD"))
+    if (const char* image = std::getenv("LUMIVIZ_EDITOR_BREATH_MARKS_IMAGE"))
     {
         InstrumentEditor shown;
         REQUIRE(shown.showState(loop, name));
@@ -2491,7 +2491,7 @@ TEST_CASE("Loop brass 34m-10f-6b: the lane Breath marks in the instrument editor
 }
 
 TEST_CASE("Loop brass 34m-10f-6c: the lane Lungs in the instrument editor after the sketch AZ1-S a — through the editor "
-          "(LUMIVIZ_EDITOR_LUNGS_BILD)")
+          "(LUMIVIZ_EDITOR_LUNGS_IMAGE)")
 {
     int argc = 1;
     char arg0[] = "UnitTests";
@@ -2558,7 +2558,7 @@ TEST_CASE("Loop brass 34m-10f-6c: the lane Lungs in the instrument editor after 
     CHECK_FALSE(grid->lungsDisplay().on);
     CHECK_FALSE(grid->lungsEmptyAt(0));
 
-    if (const char* image = std::getenv("LUMIVIZ_EDITOR_LUNGS_BILD"))
+    if (const char* image = std::getenv("LUMIVIZ_EDITOR_LUNGS_IMAGE"))
     {
         Loop without;
         REQUIRE(loadLoop(QStringLiteral("asset/loop/modelled_instruments/alphorn_demo.lvloop"), without));
@@ -2636,13 +2636,13 @@ Loop breathDemoFrom(const BreathDemo& d, BreathDemoReport& b)
 }  // namespace
 
 TEST_CASE("Loop brass 34m-10f-6e: the whole pieces of the brass breathe — every file as its writer "
-          "(LUMIVIZ_BLECH_GANZE_ATEM_SCHREIBEN=1)")
+          "(LUMIVIZ_BRASS_WHOLE_BREATH_WRITE=1)")
 {
     // S284 (6E-1 a, 6E-2 a): after `make_whole_pieces.py` this step sets, at each pattern of an instrument that breathes,
     // *Breathe from notes* with 4 l, *Lungs* on and *Spread* on (like A1 a); title and volume stay those of the
     // Python writer. It is a fixed point: applied to the bundled file it changes nothing — if the Python writer
     // runs again, the marks are missing, and this case turns red until the step has run again.
-    const bool write = qEnvironmentVariableIsSet("LUMIVIZ_BLECH_GANZE_ATEM_SCHREIBEN");
+    const bool write = qEnvironmentVariableIsSet("LUMIVIZ_BRASS_WHOLE_BREATH_WRITE");
     constexpr BreathDemo kPieces[] = {
         {"full/arban_fantaisie_brillante_demo", "full/arban_fantaisie_brillante_demo", nullptr, -1.0},
         {"full/guilmant_morceau_op88_demo", "full/guilmant_morceau_op88_demo", nullptr, -1.0},
@@ -2666,7 +2666,7 @@ TEST_CASE("Loop brass 34m-10f-6e: the whole pieces of the brass breathe — ever
             Loop delivered;
             REQUIRE(loadLoop(filePath, delivered));
             CHECK_MESSAGE(asJson(throughText) == asJson(delivered),
-                          "after make_whole_pieces.py write again with LUMIVIZ_BLECH_GANZE_ATEM_SCHREIBEN=1");
+                          "after make_whole_pieces.py write again with LUMIVIZ_BRASS_WHOLE_BREATH_WRITE=1");
             for (const Pattern& m : delivered.pattern)
                 if (m.kind == PatternKind::Instrument && instrumentInfo()(m.instrument).flow)
                 {
@@ -2709,9 +2709,9 @@ TEST_CASE("Loop brass 34m-10f-6e: the whole pieces of the brass breathe — ever
 // The Kuehreihen with breathing as a file of its own is dropped with 6E-1 a (S284): the piece itself breathes.
 
 TEST_CASE("Loop brass S283 breath demos: alphorn_breath_demo as its writer "
-          "(LUMIVIZ_BLECH_ATEM_DEMOS_SCHREIBEN=1)")
+          "(LUMIVIZ_BRASS_BREATH_DEMOS_WRITE=1)")
 {
-    const bool write = qEnvironmentVariableIsSet("LUMIVIZ_BLECH_ATEM_DEMOS_SCHREIBEN");
+    const bool write = qEnvironmentVariableIsSet("LUMIVIZ_BRASS_BREATH_DEMOS_WRITE");
     for (const BreathDemo& d : kBreathDemos)
     {
         const std::string target = d.target;
@@ -2734,7 +2734,7 @@ TEST_CASE("Loop brass S283 breath demos: alphorn_breath_demo as its writer "
         REQUIRE(fromJson(QJsonDocument::fromJson(loopFileText(asJson(fresh))).object(), throughText));
         Loop delivered;
         REQUIRE(loadLoop(filePath, delivered));
-        CHECK_MESSAGE(asJson(throughText) == asJson(delivered), "write again with LUMIVIZ_BLECH_ATEM_DEMOS_SCHREIBEN=1");
+        CHECK_MESSAGE(asJson(throughText) == asJson(delivered), "write again with LUMIVIZ_BRASS_BREATH_DEMOS_WRITE=1");
     }
 }
 
@@ -3043,7 +3043,7 @@ TEST_CASE("Loop brass 34m-10h-3: lungs and breath marks and spread across the ch
 
 // --- S296: 34m-10h-4 (XB2 a) the editor and the Creator, XB1 a the expression in the tone -------------------------------------------
 
-TEST_CASE("Loop brass 34m-10h-4: slurred notes in the instrument editor after the sketch XB2 a — through the editor (LUMIVIZ_EDITOR_BINDUNG_BILD)")
+TEST_CASE("Loop brass 34m-10h-4: slurred notes in the instrument editor after the sketch XB2 a — through the editor (LUMIVIZ_EDITOR_BINDING_IMAGE)")
 {
     int argc = 1;
     char arg0[] = "UnitTests";
@@ -3189,7 +3189,7 @@ TEST_CASE("Loop brass 34m-10h-4: slurred notes in the instrument editor after th
     CHECK_FALSE(other.grid()->toggleArticulation(kLegato));
     CHECK_FALSE(other.grid()->setSlurKind(kSlide));
 
-    if (const QString target = qEnvironmentVariable("LUMIVIZ_EDITOR_BINDUNG_BILD"); !target.isEmpty())
+    if (const QString target = qEnvironmentVariable("LUMIVIZ_EDITOR_BINDING_IMAGE"); !target.isEmpty())
     {
         mark({36});
         (void)grid->toggleArticulation(kFall);
@@ -3205,7 +3205,7 @@ TEST_CASE("Loop brass 34m-10h-4: slurred notes in the instrument editor after th
     }
 }
 
-TEST_CASE("Loop brass 34m-10h-4: the values of slurred notes in the Creator — controls; gray; Defaults; tone (LUMIVIZ_CREATOR_BINDUNG_BILD)")
+TEST_CASE("Loop brass 34m-10h-4: the values of slurred notes in the Creator — controls; gray; Defaults; tone (LUMIVIZ_CREATOR_BINDING_IMAGE)")
 {
     int argc = 1;
     char arg0[] = "UnitTests";
@@ -3257,7 +3257,7 @@ TEST_CASE("Loop brass 34m-10h-4: the values of slurred notes in the Creator — 
         slurred.contour.push_back(ToneChange{250, instrument == std::string("alphorn") ? 61 : 60, false, true});
         CHECK(renderTone(creator.instrument(), single, kRate).data == renderTone(inst, single, kRate).data);
         CHECK(renderTone(creator.instrument(), slurred, kRate).data != renderTone(inst, slurred, kRate).data);
-        if (const QString target = qEnvironmentVariable("LUMIVIZ_CREATOR_BINDUNG_BILD"); !target.isEmpty() && tension)
+        if (const QString target = qEnvironmentVariable("LUMIVIZ_CREATOR_BINDING_IMAGE"); !target.isEmpty() && tension)
         {
             creator.setAttribute(Qt::WA_DontShowOnScreen);
             creator.resize(1500, 800);

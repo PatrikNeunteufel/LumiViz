@@ -1,0 +1,4 @@
+# B10: German keys of the settings take their values along to the English names (EN4 a).
+new: LumiViz.UnitTests | SettingNames | Setting names: the first start takes the old values over and removes the old keys
+new: LumiViz.UnitTests | SettingNames | Setting names: a value under the new name wins
+new: LumiViz.UnitTests | SettingNames | Setting names: a data backup with the old keys arrives under the new ones

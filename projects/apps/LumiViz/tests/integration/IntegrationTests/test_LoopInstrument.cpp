@@ -1698,10 +1698,10 @@ TEST_SUITE("LoopInstrument")
             return static_cast<double>(last) * 1000.0 / kRate;
         };
         const int note = 36;  // C2: what a drum track presets for an instrument of the kind Drums
-        // `LUMIVIZ_DRUM_KANDIDATEN=<Ordner>`: compute each `.lvinst` there like a drum track and store it as
+        // `LUMIVIZ_DRUM_CANDIDATES=<Ordner>`: compute each `.lvinst` there like a drum track and store it as
         // `<name>.wav` beside it — this way series of variants can be measured against the kit
         // before one of them goes to `asset/loop/instruments` (stage 16e)
-        if (const QString folder = qEnvironmentVariable("LUMIVIZ_DRUM_KANDIDATEN"); !folder.isEmpty())
+        if (const QString folder = qEnvironmentVariable("LUMIVIZ_DRUM_CANDIDATES"); !folder.isEmpty())
         {
             int computed = 0;
             for (const QString& file : QDir(folder).entryList({QStringLiteral("*.lvinst")}, QDir::Files))

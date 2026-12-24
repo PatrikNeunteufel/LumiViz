@@ -498,7 +498,7 @@ TEST_SUITE("LoopArrangement")
             CHECK_FALSE(image.isNull());
             axis.mark({});
             CHECK(axis.grab().toImage() != image);  // without marks it looks different
-            if (const QString file = qEnvironmentVariable("LUMIVIZ_LOOP_MARKEN_BILD"); !file.isEmpty())
+            if (const QString file = qEnvironmentVariable("LUMIVIZ_LOOP_MARKS_IMAGE"); !file.isEmpty())
                 CHECK(image.save(file));
         }
     }
@@ -861,8 +861,8 @@ TEST_SUITE("LoopArrangement")
         REQUIRE(again.load(filePath));
         CHECK(getOpenLoop(filePath, open));
 
-        // `LUMIVIZ_LOOP_PANEL_BILD=<datei.png>` stores an image of the panel with the probe loop
-        if (const QString image = qEnvironmentVariable("LUMIVIZ_LOOP_PANEL_BILD"); !image.isEmpty())
+        // `LUMIVIZ_LOOP_PANEL_IMAGE=<datei.png>` stores an image of the panel with the probe loop
+        if (const QString image = qEnvironmentVariable("LUMIVIZ_LOOP_PANEL_IMAGE"); !image.isEmpty())
         {
             Loop shown = probe();
             (void)addChannel(shown);
@@ -1143,8 +1143,8 @@ TEST_SUITE("LoopArrangement")
         panel.setLoop(withoutLimiter);
         CHECK_FALSE(limiter->isChecked());
 
-        // --- `LUMIVIZ_LOOP_FADER_BILD=<datei.png>` stores an image of the panel with faders
-        if (const QString image = qEnvironmentVariable("LUMIVIZ_LOOP_FADER_BILD"); !image.isEmpty())
+        // --- `LUMIVIZ_LOOP_FADER_IMAGE=<datei.png>` stores an image of the panel with faders
+        if (const QString image = qEnvironmentVariable("LUMIVIZ_LOOP_FADER_IMAGE"); !image.isEmpty())
         {
             Loop shown = probe();
             (void)addChannel(shown);

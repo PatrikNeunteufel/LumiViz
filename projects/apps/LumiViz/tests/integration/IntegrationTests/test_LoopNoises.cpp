@@ -276,8 +276,8 @@ TEST_SUITE("LoopNoises")
         CHECK_FALSE(checkBox->isChecked());
         creator.openInstrument(*harp);  // the simple piano has no keyboard
         CHECK(checkBox->isHidden());
-        // `LUMIVIZ_CREATOR_NOISES_BILD=<datei.png>` stores an image
-        if (const QString target = qEnvironmentVariable("LUMIVIZ_CREATOR_NOISES_BILD"); !target.isEmpty())
+        // `LUMIVIZ_CREATOR_NOISES_IMAGE=<datei.png>` stores an image
+        if (const QString target = qEnvironmentVariable("LUMIVIZ_CREATOR_NOISES_IMAGE"); !target.isEmpty())
         {
             creator.openInstrument(*grandPiano);
             creator.resize(1400, 900);

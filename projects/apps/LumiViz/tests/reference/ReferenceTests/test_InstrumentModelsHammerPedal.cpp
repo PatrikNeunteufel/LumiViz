@@ -18,7 +18,7 @@
  * - Half pedal (S306, HP7-2 a, HP7-3 a): level 0 and free bit for bit as without a contour; the decay times at G3 against
  *   Lehtonen, Askenfelt and Välimäki 2009, Fig. 3, measured as there
  *   (`docs/modellierung/hammer-saite/proben/2026-12-23_S305_halbpedal_abklingzeiten.py`).
- * - `LUMIVIZ_UNA_MESSUNG=1` (S307, 31i-4): contact, force and partials with and without una corda in the treble,
+ * - `LUMIVIZ_UNA_MEASUREMENT=1` (S307, 31i-4): contact, force and partials with and without una corda in the treble,
  * numbers only. ****************************************************************************************
  */
 
@@ -158,11 +158,11 @@ TEST_CASE("InstrumentModels 31f Una corda at the tone: softer in the strike and 
     }
 }
 
-TEST_CASE("InstrumentModels S307 Una corda in the treble: measurement (LUMIVIZ_UNA_MESSUNG)")
+TEST_CASE("InstrumentModels S307 Una corda in the treble: measurement (LUMIVIZ_UNA_MEASUREMENT)")
 {
-    if (qEnvironmentVariable("LUMIVIZ_UNA_MESSUNG") != QStringLiteral("1"))
+    if (qEnvironmentVariable("LUMIVIZ_UNA_MEASUREMENT") != QStringLiteral("1"))
     {
-        MESSAGE("LUMIVIZ_UNA_MESSUNG=1 reports per key and velocity level partials and force spectrum with and without una corda");
+        MESSAGE("LUMIVIZ_UNA_MEASUREMENT=1 reports per key and velocity level partials and force spectrum with and without una corda");
         return;
     }
     const HammerString& s = defaultHammerString();

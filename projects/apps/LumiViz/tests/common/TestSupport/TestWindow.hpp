@@ -1,10 +1,10 @@
 /**
  * @file TestWindow.hpp
  * @brief Tests with a real window: puts the window on the screen of the
- *        reference runs (`LUMIVIZ_REF_BILDSCHIRM`, like the standalones —
+ *        reference runs (`LUMIVIZ_REF_SCREEN`, like the standalones —
  *        projects/exec/common/RefScreen.hpp)
  *
- * `LUMIVIZ_REF_BILDSCHIRM=DISPLAY2` (device name, case-insensitive)
+ * `LUMIVIZ_REF_SCREEN=DISPLAY2` (device name, case-insensitive)
  * or a number (index into `QGuiApplication::screens()`). Not set or
  * no matching screen: the window stays where Qt puts it — a test
  * never fails because of the placement.
@@ -25,7 +25,7 @@ namespace testwindow
 /// The requested screen, nullptr = no preference.
 inline QScreen* screen()
 {
-    const QString request = qEnvironmentVariable("LUMIVIZ_REF_BILDSCHIRM").trimmed();
+    const QString request = qEnvironmentVariable("LUMIVIZ_REF_SCREEN").trimmed();
     if (request.isEmpty()) return nullptr;
     const QList<QScreen*> all = QGuiApplication::screens();
     for (QScreen* s : all)

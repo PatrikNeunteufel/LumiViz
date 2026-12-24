@@ -10,7 +10,7 @@
  * @details
  * Reads from the working directory — start the test exe from the project root.
  *
- * - **Writing** (pattern `test_LoopToneBar.cpp`): `LUMIVIZ_TROMMEL_INSTRUMENTE_SCHREIBEN=1` writes the seven presets
+ * - **Writing** (pattern `test_LoopToneBar.cpp`): `LUMIVIZ_DRUM_INSTRUMENTS_WRITE=1` writes the seven presets
  *   (TM4 a) as `asset/loop/instruments/<name>.lvinst` with the writer of the program — without reference. Then per file
  *   `InstrumentTuneTool <file> --reference` (sets the reference, two rounds) and `python asset/loop/instrument_catalog.py`.
  * - **Guard**: every file readable, core `membrane`, its values those of the preset (except for the reference), the
@@ -131,7 +131,7 @@ IcReference icReference()
 
 TEST_CASE("Loop drum 34h the bundled drums carry their preset")
 {
-    if (qEnvironmentVariableIntValue("LUMIVIZ_TROMMEL_INSTRUMENTE_SCHREIBEN") == 1)
+    if (qEnvironmentVariableIntValue("LUMIVIZ_DRUM_INSTRUMENTS_WRITE") == 1)
         for (const drum::Preset& v : drum::templates())
         {
             QFile out(fileOf(v));
@@ -148,7 +148,7 @@ TEST_CASE("Loop drum 34h the bundled drums carry their preset")
     {
         CAPTURE(v.name);
         QFile file(fileOf(v));
-        REQUIRE_MESSAGE(file.open(QIODevice::ReadOnly), "not found — LUMIVIZ_TROMMEL_INSTRUMENTE_SCHREIBEN=1, then InstrumentTuneTool");
+        REQUIRE_MESSAGE(file.open(QIODevice::ReadOnly), "not found — LUMIVIZ_DRUM_INSTRUMENTS_WRITE=1, then InstrumentTuneTool");
         Instrument actual;
         REQUIRE_MESSAGE(fromJson(QJsonDocument::fromJson(file.readAll()).object(), actual), "not readable — InstrumentTuneTool <file> --reference");
         REQUIRE(actual.layers.size() == 1);
@@ -170,7 +170,7 @@ TEST_CASE("Loop drum 34h the bundled drums carry their preset")
             CAPTURE(a.name);
             const core_models::Value* w = s.coreValues.find(a.name);
             REQUIRE(w != nullptr);
-            CHECK_MESSAGE(*w == *target.find(a.name), "stale — LUMIVIZ_TROMMEL_INSTRUMENTE_SCHREIBEN=1, InstrumentTuneTool, instrument_catalog.py");
+            CHECK_MESSAGE(*w == *target.find(a.name), "stale — LUMIVIZ_DRUM_INSTRUMENTS_WRITE=1, InstrumentTuneTool, instrument_catalog.py");
         }
 
         // the reference bit for bit like IC `normalize`, the tone ff at the middle bit for bit like the IC fingerprint

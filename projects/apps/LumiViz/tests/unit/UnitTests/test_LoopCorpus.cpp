@@ -15,7 +15,7 @@
  * coupled peaks where Hess measured them on the guitar (116 and 219 Hz,
  * p. 3) — only the uncoupled values are entered (top plate about 211 Hz, air 130 Hz);
  * the Classical guitar has its seven peaks where Wright gives them (Fig. 7.1).
- * `LUMIVIZ_KORPUS_WAV=<folder>` writes listening samples.
+ * `LUMIVIZ_CORPUS_WAV=<folder>` writes listening samples.
  ****************************************************************************************
  */
 
@@ -253,12 +253,12 @@ TEST_CASE("Loop string body: every tone in the key range stays finite and within
         }
 }
 
-TEST_CASE("Loop string body: listening samples (LUMIVIZ_KORPUS_WAV)")
+TEST_CASE("Loop string body: listening samples (LUMIVIZ_CORPUS_WAV)")
 {
-    const QString folder = qEnvironmentVariable("LUMIVIZ_KORPUS_WAV");
+    const QString folder = qEnvironmentVariable("LUMIVIZ_CORPUS_WAV");
     if (folder.isEmpty())
     {
-        MESSAGE("LUMIVIZ_KORPUS_WAV=<folder> stores listening samples");
+        MESSAGE("LUMIVIZ_CORPUS_WAV=<folder> stores listening samples");
         return;
     }
     REQUIRE(QDir().mkpath(folder));

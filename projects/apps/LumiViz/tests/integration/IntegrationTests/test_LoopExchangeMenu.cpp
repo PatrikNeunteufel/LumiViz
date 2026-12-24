@@ -11,7 +11,7 @@
  * Through the window as in the program: right click, menu (through the menu observer),
  * file choice (replaced, `BarRuler::setFileChoiceForTests`), message (through the
  * dialog observer). The user folder is in a throwaway folder. The bar ruler is
- * not shown. `LUMIVIZ_AUSTAUSCH_BILD=<datei.png>` stores an image after the imports.
+ * not shown. `LUMIVIZ_EXCHANGE_IMAGE=<datei.png>` stores an image after the imports.
  ****************************************************************************************
  */
 
@@ -207,7 +207,7 @@ TEST_CASE("Loop exchange 33d: export and import through the menus of the bar rul
     CHECK(last.channels[3].clips == std::vector<LoopClip>{LoopClip(QStringLiteral("A"), 4, 1)});
     CHECK(capture.messages.size() == 1);
 
-    if (const QString image = qEnvironmentVariable("LUMIVIZ_AUSTAUSCH_BILD"); !image.isEmpty()) CHECK(axis.grab().save(image));
+    if (const QString image = qEnvironmentVariable("LUMIVIZ_EXCHANGE_IMAGE"); !image.isEmpty()) CHECK(axis.grab().save(image));
 
     // --- cancelled: nothing; a file of the wrong kind: a message, nothing
     what.clear();

@@ -10,7 +10,7 @@
  *
  * @details
  * Without sound and without a shown window; the instruments are files in a
- * throwaway folder. `LUMIVIZ_EDITOR_SPUREN_BILD=<datei.png>` stores an image of the editor
+ * throwaway folder. `LUMIVIZ_EDITOR_LANES_IMAGE=<datei.png>` stores an image of the editor
  * (a guitar with a pickup and a layer with Own note: all five lanes).
  *
  * - Which lanes an instrument carries (`carriesLane`, `instrumentPitchRangeHt`).
@@ -468,7 +468,7 @@ TEST_SUITE("LoopEditorLanes")
 
     TEST_CASE("Loop editor lanes 28d: image of the editor with all five lanes")
     {
-        const QString target = qEnvironmentVariable("LUMIVIZ_EDITOR_SPUREN_BILD");
+        const QString target = qEnvironmentVariable("LUMIVIZ_EDITOR_LANES_IMAGE");
         if (target.isEmpty()) return;
         Application application;
         QTemporaryDir folder;

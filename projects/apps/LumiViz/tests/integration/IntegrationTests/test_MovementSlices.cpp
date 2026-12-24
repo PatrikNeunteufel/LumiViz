@@ -108,16 +108,16 @@ TEST_SUITE("MovementSlices")
 {
     // Not a test in the strict sense: runs only with LUMIVIZ_MOVEMENT_PROBE=<preset>
     // and renders the preset once immediately and once in slices,
-    // LUMIVIZ_MOVEMENT_PROBE_BILDER frames each (default 300) at 1280 x 720, without
+    // LUMIVIZ_MOVEMENT_PROBE_IMAGES frames each (default 300) at 1280 x 720, without
     // audio and with a fixed clock. Writes `sofort.png` and `scheiben.png` to
-    // LUMIVIZ_MOVEMENT_PROBE_AUS and states the difference of the final images,
+    // LUMIVIZ_MOVEMENT_PROBE_OUTPUT and states the difference of the final images,
     // for findings like "looks different in the app" (sichttest S94, F7).
     TEST_CASE("Probe: a preset at once against in slices (only with LUMIVIZ_MOVEMENT_PROBE)")
     {
         const QString preset = qEnvironmentVariable("LUMIVIZ_MOVEMENT_PROBE");
         if (preset.isEmpty()) return;
-        const QString out = qEnvironmentVariable("LUMIVIZ_MOVEMENT_PROBE_AUS");
-        int images = qEnvironmentVariableIntValue("LUMIVIZ_MOVEMENT_PROBE_BILDER");
+        const QString out = qEnvironmentVariable("LUMIVIZ_MOVEMENT_PROBE_OUTPUT");
+        int images = qEnvironmentVariableIntValue("LUMIVIZ_MOVEMENT_PROBE_IMAGES");
         if (images <= 0) images = 300;
 
         int argc = 1;

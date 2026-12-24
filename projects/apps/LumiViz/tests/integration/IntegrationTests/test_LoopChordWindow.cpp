@@ -13,7 +13,7 @@
  * Without sound and without a shown window; own settings (`LumiVizTest` /
  * `LoopAkkordFenster`). The test exe does not remember the playing style (line below). The
  * bundled chords from the working folder — start the test exe from the project root.
- * `LUMIVIZ_CHORD_WINDOW_BILD=<datei.png>` stores an image of the window.
+ * `LUMIVIZ_CHORD_WINDOW_IMAGE=<datei.png>` stores an image of the window.
  ****************************************************************************************
  */
 
@@ -93,12 +93,12 @@ std::vector<int> pitches(const Pattern& m)
 }  // namespace
 
 // Measurement (S158, Patrik: Chords and Edit instrument take "forever" with the grand piano): the time for opening
-// the editor, Chords and the Creator per instrument; only reports numbers, runs only with LUMIVIZ_OEFFNEN_MESSUNG=1
-TEST_CASE("Loop chord window S158: time to open per instrument (LUMIVIZ_OEFFNEN_MESSUNG)")
+// the editor, Chords and the Creator per instrument; only reports numbers, runs only with LUMIVIZ_OPEN_MEASUREMENT=1
+TEST_CASE("Loop chord window S158: time to open per instrument (LUMIVIZ_OPEN_MEASUREMENT)")
 {
-    if (qEnvironmentVariableIntValue("LUMIVIZ_OEFFNEN_MESSUNG") != 1)
+    if (qEnvironmentVariableIntValue("LUMIVIZ_OPEN_MEASUREMENT") != 1)
     {
-        MESSAGE("LUMIVIZ_OEFFNEN_MESSUNG not set — no measurement");
+        MESSAGE("LUMIVIZ_OPEN_MEASUREMENT not set — no measurement");
         return;
     }
     Application application;
@@ -194,7 +194,7 @@ TEST_CASE("Loop chord window 26e-2: audition in four playing styles; foreign ton
         }
 }
 
-TEST_CASE("Loop chord window 26e-2: tree; gallery; bar; playing style; favorites (LUMIVIZ_CHORD_WINDOW_BILD)")
+TEST_CASE("Loop chord window 26e-2: tree; gallery; bar; playing style; favorites (LUMIVIZ_CHORD_WINDOW_IMAGE)")
 {
     Application application;
     ChordWindow window;
@@ -312,7 +312,7 @@ TEST_CASE("Loop chord window 26e-2: tree; gallery; bar; playing style; favorites
     window.setTarget(QString(), QString(), dropD, strum, 4);
     CHECK_FALSE(window.useSelected());
 
-    if (const QString target = qEnvironmentVariable("LUMIVIZ_CHORD_WINDOW_BILD"); !target.isEmpty())
+    if (const QString target = qEnvironmentVariable("LUMIVIZ_CHORD_WINDOW_IMAGE"); !target.isEmpty())
     {
         window.setTarget(QStringLiteral("Mel"), QStringLiteral("Steel"), standard(), strum, 4);
         REQUIRE(window.selectFolder(QStringLiteral("root:0")));

@@ -54,8 +54,8 @@ def run_check(check: str, programs: Path, out: Path, jobs: int, cores: int, soun
     exe = max(programs.glob(f"{name}/bin/*/{name}.exe"), key=lambda p: p.stat().st_mtime)
     folder = out / f"{check}-1"
     folder.mkdir(parents=True, exist_ok=True)
-    env = dict(os.environ, LUMIVIZ_GANZE_STUECKE="1", LUMIVIZ_LOOP_WERTE_GENAU=str(sounds))
-    env.setdefault("LUMIVIZ_REF_BILDSCHIRM", "DISPLAY2")
+    env = dict(os.environ, LUMIVIZ_WHOLE_PIECES="1", LUMIVIZ_LOOP_VALUES_EXACT=str(sounds))
+    env.setdefault("LUMIVIZ_REF_SCREEN", "DISPLAY2")
     count = subprocess.run([str(exe), "-c"], cwd=REPO, env=env, capture_output=True, text=True, errors="replace").stdout
     files = windows_ci.test_files(check, 1, 1)
     files.sort(key=lambda f: FIRST.index(f) if f in FIRST else len(FIRST))

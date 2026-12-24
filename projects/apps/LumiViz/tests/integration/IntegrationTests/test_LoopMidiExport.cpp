@@ -10,7 +10,7 @@
  * @details
  * Without sound. The test reads the instruments and kits from the working directory. The last case goes
  * through the panel as in the program (button, right click, file choice replaced); no window appears.
- * `LUMIVIZ_MIDI_EXPORT_BILD=<datei.png>` stores an image of the panel and one of the channel menu
+ * `LUMIVIZ_MIDI_EXPORT_IMAGE=<datei.png>` stores an image of the panel and one of the channel menu
  * (`_menu`).
  ****************************************************************************************
  */
@@ -556,7 +556,7 @@ TEST_CASE("Loop MIDI 35f: Export MIDI... and Export track as MIDI... in the pane
         return static_cast<int>(qobject_cast<MidiWindow*>(&dialog) != nullptr ? QDialog::Accepted : QDialog::Rejected);
     });
     lumi::ui::setMenuObserverForTests([&](QMenu& menu) -> QAction* {
-        QString image = qEnvironmentVariable("LUMIVIZ_MIDI_EXPORT_BILD");
+        QString image = qEnvironmentVariable("LUMIVIZ_MIDI_EXPORT_IMAGE");
         if (!image.isEmpty())
         {
             image.insert(image.lastIndexOf(QLatin1Char('.')), QStringLiteral("_menu"));
@@ -594,7 +594,7 @@ TEST_CASE("Loop MIDI 35f: Export MIDI... and Export track as MIDI... in the pane
         REQUIRE(panel.loop().channels.size() == 3);
         CHECK(panel.loop().findPattern(panel.loop().channels[1].clips[0].pattern)->instrument == QStringLiteral("flute"));
 
-        if (QString image = qEnvironmentVariable("LUMIVIZ_MIDI_EXPORT_BILD"); !image.isEmpty()) CHECK(panel.grab().save(image));
+        if (QString image = qEnvironmentVariable("LUMIVIZ_MIDI_EXPORT_IMAGE"); !image.isEmpty()) CHECK(panel.grab().save(image));
 
         // --- Save As...: the name of the MIDI file in the last folder of the loops
         response.clear();

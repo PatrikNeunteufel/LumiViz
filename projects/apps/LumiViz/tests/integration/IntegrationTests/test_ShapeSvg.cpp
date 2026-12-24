@@ -306,8 +306,8 @@ TEST_CASE("Shape SVG: Patrik's samples under asset/shapes — each one read; at 
                     << " ms (" << slowest.toStdString() << ")");
     CHECK(files > 0);
 
-    // `LUMIVIZ_SHAPE_SVG_BILD=<datei.png>`: three samples in the window, one image each (`_1` to `_3`)
-    if (const QString target = qEnvironmentVariable("LUMIVIZ_SHAPE_SVG_BILD"); !target.isEmpty())
+    // `LUMIVIZ_SHAPE_SVG_IMAGE=<datei.png>`: three samples in the window, one image each (`_1` to `_3`)
+    if (const QString target = qEnvironmentVariable("LUMIVIZ_SHAPE_SVG_IMAGE"); !target.isEmpty())
     {
         const QStringList probes = {QStringLiteral("1/1299642.svg"), QStringLiteral("1/rocketship8.svg"),
                                     QStringLiteral("2/flow-lines-2026-10-13.svg")};

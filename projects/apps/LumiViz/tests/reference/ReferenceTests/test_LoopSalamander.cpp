@@ -29,13 +29,13 @@
  * - 7.5.8 (ZF3 a): `LUMIVIZ_SALAMANDER` also writes `werte/salamander_struktur.txt` (range, kink, beating per
  *   key and partial) and `werte/salamander_ziel.txt` (target and tolerance per quantity, measured on this structure,
  *   `StructureMeasurement.hpp`); the cases for it in `test_LoopSalamanderStructure.cpp`.
- * - Part 2: the soundboard in comparison (UF6 a) on numbers by hand; `LUMIVIZ_31D3_MODELL=<Ordner>` measures the
+ * - Part 2: the soundboard in comparison (UF6 a) on numbers by hand; `LUMIVIZ_31D3_MODEL=<Ordner>` measures the
  *   computed Steinway D as in the program (velocity levels −30 … 0 dB in place of the layers, V1 a) and the
  *   glass soundboard, compares with `werte/salamander_c5.txt` and stores `modell_steinway.txt` and
  *   `vergleich.txt` in the folder.
- * - 31d-7 (P8 a 7): `LUMIVIZ_31D7_BILD=<Ordner>` with `LUMIVIZ_SALAMANDER` stores per key an image of the
+ * - 31d-7 (P8 a 7): `LUMIVIZ_31D7_IMAGE=<Ordner>` with `LUMIVIZ_SALAMANDER` stores per key an image of the
  *   envelopes of partials 1–3 — *Salamander* v12 against the model at velocity level −8 with γ and δ by hand.
- * - 31d-7 (SZ1 a): `LUMIVIZ_31D7_TIEFE=<Ordner>` with `LUMIVIZ_SALAMANDER` changes one quantity each at MIDI 60, 66, 81
+ * - 31d-7 (SZ1 a): `LUMIVIZ_31D7_DEPTH=<Ordner>` with `LUMIVIZ_SALAMANDER` changes one quantity each at MIDI 60, 66, 81
  *   (second plane, detune, impulse of the hammer per string) and stores the depth of the dips
  *   (`tiefe.txt`) and images.
  ****************************************************************************************
@@ -709,16 +709,16 @@ TEST_CASE("Loop Salamander 31d-3 measurement (LUMIVIZ_SALAMANDER)")
     }
 }
 
-TEST_CASE("Loop Salamander 31d-3 model (LUMIVIZ_31D3_MODELL)")
+TEST_CASE("Loop Salamander 31d-3 model (LUMIVIZ_31D3_MODEL)")
 {
     // Part 2: the same measurement on the computed tones (UF3 a) — the Steinway D as in the program
     // (`renderTone`, soundboard lib:steinway_d), the velocity levels −30 … 0 dB in place of the layers (V1 a); plus
     // the glass soundboard of equal thickness at velocity level −8 for the tipping point of UF4 a (do soundboards differ
     // in relation to Salamander?). Writes `modell_steinway.txt` and `vergleich.txt` into the folder.
-    const QString variable = qEnvironmentVariable("LUMIVIZ_31D3_MODELL");
+    const QString variable = qEnvironmentVariable("LUMIVIZ_31D3_MODEL");
     if (variable.isEmpty())
     {
-        MESSAGE("LUMIVIZ_31D3_MODELL=<folder> measures the model and compares it with werte/salamander_c5.txt");
+        MESSAGE("LUMIVIZ_31D3_MODEL=<folder> measures the model and compares it with werte/salamander_c5.txt");
         return;
     }
     const std::filesystem::path target = variable.toStdU16String();
@@ -934,16 +934,16 @@ QImage envelopeImage(int midi, const std::vector<ImageCurve>& curves, double toS
 
 }  // namespace
 
-TEST_CASE("Loop Salamander 31d-7 images of the envelopes (LUMIVIZ_31D7_BILD)")
+TEST_CASE("Loop Salamander 31d-7 images of the envelopes (LUMIVIZ_31D7_IMAGE)")
 {
     // P8 a 7: before fitting, look whether the measurement hits the dips of both sides and how γ and δ
     // shape them — Salamander v12 against the model at velocity level −8 (V1 a), left channel; the model with the
     // default (γ = δ = 0) and two settings by hand
-    const QString variable = qEnvironmentVariable("LUMIVIZ_31D7_BILD");
+    const QString variable = qEnvironmentVariable("LUMIVIZ_31D7_IMAGE");
     const QString salamanderFolder = qEnvironmentVariable("LUMIVIZ_SALAMANDER");
     if (variable.isEmpty() || salamanderFolder.isEmpty())
     {
-        MESSAGE("LUMIVIZ_31D7_BILD=<folder> with LUMIVIZ_SALAMANDER=<folder> stores an image of the envelopes per key");
+        MESSAGE("LUMIVIZ_31D7_IMAGE=<folder> with LUMIVIZ_SALAMANDER=<folder> stores an image of the envelopes per key");
         return;
     }
     std::unique_ptr<QGuiApplication> application;
@@ -995,16 +995,16 @@ TEST_CASE("Loop Salamander 31d-7 images of the envelopes (LUMIVIZ_31D7_BILD)")
     MESSAGE("Images under " << target.string());
 }
 
-TEST_CASE("Loop Salamander KQ32 two stages per layer (LUMIVIZ_KQ32_TASTE)")
+TEST_CASE("Loop Salamander KQ32 two stages per layer (LUMIVIZ_KQ32_KEY)")
 {
     // S203, KQ32 a: at one key per layer partial 1 — the two stages of the measurement and the envelope as text
-    // (time, level) to LUMIVIZ_KQ32_AUS, to check the fit against an image
-    const QString keyText = qEnvironmentVariable("LUMIVIZ_KQ32_TASTE");
+    // (time, level) to LUMIVIZ_KQ32_OUTPUT, to check the fit against an image
+    const QString keyText = qEnvironmentVariable("LUMIVIZ_KQ32_KEY");
     const QString salamanderFolder = qEnvironmentVariable("LUMIVIZ_SALAMANDER");
-    const QString out = qEnvironmentVariable("LUMIVIZ_KQ32_AUS");
+    const QString out = qEnvironmentVariable("LUMIVIZ_KQ32_OUTPUT");
     if (keyText.isEmpty() || salamanderFolder.isEmpty())
     {
-        MESSAGE("LUMIVIZ_KQ32_TASTE=<midi> with LUMIVIZ_SALAMANDER=<folder> (and LUMIVIZ_KQ32_AUS=<folder>) measures per layer");
+        MESSAGE("LUMIVIZ_KQ32_KEY=<midi> with LUMIVIZ_SALAMANDER=<folder> (and LUMIVIZ_KQ32_OUTPUT=<folder>) measures per layer");
         return;
     }
     const int midi = keyText.toInt();
@@ -1032,16 +1032,16 @@ TEST_CASE("Loop Salamander KQ32 two stages per layer (LUMIVIZ_KQ32_TASTE)")
     }
 }
 
-TEST_CASE("Loop Salamander 31d-7 what determines the depth in the course (LUMIVIZ_31D7_TIEFE)")
+TEST_CASE("Loop Salamander 31d-7 what determines the depth in the course (LUMIVIZ_31D7_DEPTH)")
 {
     // SZ1 a: at keys with three strings, with a fixed default, one quantity changed at a time — the second plane, the
     // detune of the strings, an unequal impulse of the hammer (since 7.2 via `impulseSoft`/`impulseLoud`);
     // per case the depth of the dips (partials 1–3, left channel, velocity level −8) and images against Salamander v12
-    const QString variable = qEnvironmentVariable("LUMIVIZ_31D7_TIEFE");
+    const QString variable = qEnvironmentVariable("LUMIVIZ_31D7_DEPTH");
     const QString salamanderFolder = qEnvironmentVariable("LUMIVIZ_SALAMANDER");
     if (variable.isEmpty() || salamanderFolder.isEmpty())
     {
-        MESSAGE("LUMIVIZ_31D7_TIEFE=<folder> with LUMIVIZ_SALAMANDER=<folder> examines the depth of the dips in the course");
+        MESSAGE("LUMIVIZ_31D7_DEPTH=<folder> with LUMIVIZ_SALAMANDER=<folder> examines the depth of the dips in the course");
         return;
     }
     std::unique_ptr<QGuiApplication> application;
@@ -1200,16 +1200,16 @@ TEST_CASE("Loop Salamander 31d-7 grid of impulse and γ (LUMIVIZ_31D7_RASTER)")
     MESSAGE(report.str());
 }
 
-TEST_CASE("Loop Salamander 31d-7 B the second stage in the treble (LUMIVIZ_31D7_DISKANT)")
+TEST_CASE("Loop Salamander 31d-7 B the second stage in the treble (LUMIVIZ_31D7_TREBLE)")
 {
     // 7.4 (US7 a): at 75, 81, 84 the model lacks the second stage (finding S154). Per key from the default one
     // step more each time toward the values of Salamander — impulse, Late decay, Decay, stronger impulse, more detune —
     // against Salamander v12 at velocity level −8; images down to −120 dB and a report per partial
-    const QString variable = qEnvironmentVariable("LUMIVIZ_31D7_DISKANT");
+    const QString variable = qEnvironmentVariable("LUMIVIZ_31D7_TREBLE");
     const QString salamanderFolder = qEnvironmentVariable("LUMIVIZ_SALAMANDER");
     if (variable.isEmpty() || salamanderFolder.isEmpty())
     {
-        MESSAGE("LUMIVIZ_31D7_DISKANT=<folder> with LUMIVIZ_SALAMANDER=<folder> examines the second stage at 75, 81, 84");
+        MESSAGE("LUMIVIZ_31D7_TREBLE=<folder> with LUMIVIZ_SALAMANDER=<folder> examines the second stage at 75, 81, 84");
         return;
     }
     std::unique_ptr<QGuiApplication> application;
@@ -1438,16 +1438,16 @@ TEST_CASE("Loop Salamander 31d-7 B reactive part at the bridge from the body (LU
     CHECK(image.save(QString::fromStdU16String((target / "blindanteil.png").u16string())));
 }
 
-TEST_CASE("Loop Salamander 31d-7 B modes against tone (LUMIVIZ_31D7_MODEN)")
+TEST_CASE("Loop Salamander 31d-7 B modes against tone (LUMIVIZ_31D7_MODES)")
 {
     // SZ3 a, the probe before the key-range questions: does the partial measurement on the sum of the modes
     // (`hammerPartialModes`, per partial Σ Im(g·e^(λt)), weighted to 1/k) measure the same as on the computed tone
     // (hammer contact, longitudinal force, soundboard, left channel, velocity level −8)? At six keys, with the default
     // and with values close to Salamander (u = 0.25; Decay, Late decay and detune like Salamander)
-    const QString variable = qEnvironmentVariable("LUMIVIZ_31D7_MODEN");
+    const QString variable = qEnvironmentVariable("LUMIVIZ_31D7_MODES");
     if (variable.isEmpty())
     {
-        MESSAGE("LUMIVIZ_31D7_MODEN=<folder> compares the measurement on the sum of the modes with the one on the computed tone");
+        MESSAGE("LUMIVIZ_31D7_MODES=<folder> compares the measurement on the sum of the modes with the one on the computed tone");
         return;
     }
     const std::filesystem::path target = variable.toStdU16String();
@@ -1515,18 +1515,18 @@ TEST_CASE("Loop Salamander 31d-7 B modes against tone (LUMIVIZ_31D7_MODEN)")
     MESSAGE(report.str());
 }
 
-TEST_CASE("Loop Salamander HS-2 extent at the partials (LUMIVIZ_HS2_SAL_UMFANG)")
+TEST_CASE("Loop Salamander HS-2 extent at the partials (LUMIVIZ_HS2_SAL_RANGE)")
 {
     // HS-2 a (S187): `levelRange` measures the whole signal of the first 0.3 s (v16 against v1) — at v1 in the high treble
     // strike noise, room and noise count along. Here per key and layer, per channel: the level of the whole signal (like
     // `levelRange`), the sum of the partials 1 … 8 at the beginning (`startDb`, only the string), partial 1 alone, the
-    // number of partials found and the noise before the onset. Writes the table to `LUMIVIZ_HS2_SAL_UMFANG=<datei.md>`
+    // number of partials found and the noise before the onset. Writes the table to `LUMIVIZ_HS2_SAL_RANGE=<datei.md>`
     // and the ranges per key to `<datei>.txt` (key, whole, partials, partial 1 — mean of the channels).
-    const QString variable = qEnvironmentVariable("LUMIVIZ_HS2_SAL_UMFANG");
+    const QString variable = qEnvironmentVariable("LUMIVIZ_HS2_SAL_RANGE");
     const QString folderText = qEnvironmentVariable("LUMIVIZ_SALAMANDER");
     if (variable.isEmpty() || folderText.isEmpty())
     {
-        MESSAGE("LUMIVIZ_HS2_SAL_UMFANG=<datei.md> with LUMIVIZ_SALAMANDER=<folder> measures the extent of the tone at the partials");
+        MESSAGE("LUMIVIZ_HS2_SAL_RANGE=<datei.md> with LUMIVIZ_SALAMANDER=<folder> measures the extent of the tone at the partials");
         return;
     }
     const std::filesystem::path folder = folderText.toStdU16String();
@@ -1644,18 +1644,18 @@ double hs4Slope(const std::vector<double>& x, const std::vector<double>& y)
 
 }  // namespace
 
-TEST_CASE("Loop Salamander HS4-1 brightness rechecked (LUMIVIZ_HS4_SAL_HELL)")
+TEST_CASE("Loop Salamander HS4-1 brightness rechecked (LUMIVIZ_HS4_SAL_BRIGHT)")
 {
     // HS4-1 a (S187): the target quantity `helligkeit_n` (V1 a: per channel the slope of partial n − 1 per dB of
     // partial 1 over the layers in which both are found, median of the channels) in four versions: (A) like V1 a, (B)
     // per dB of the sum of the partials 1 … 8, (C) like A, only partials in all 16 layers of both channels, (D) like A
     // only over v6 … v16. In addition per layer the levels of the partials against partial 1 (mean of the channels) and
     // the number of those found. Writes `<datei.md>` and `<datei>.txt` (key, version, slopes n = 2 … 8).
-    const QString variable = qEnvironmentVariable("LUMIVIZ_HS4_SAL_HELL");
+    const QString variable = qEnvironmentVariable("LUMIVIZ_HS4_SAL_BRIGHT");
     const QString folderText = qEnvironmentVariable("LUMIVIZ_SALAMANDER");
     if (variable.isEmpty() || folderText.isEmpty())
     {
-        MESSAGE("LUMIVIZ_HS4_SAL_HELL=<datei.md> with LUMIVIZ_SALAMANDER=<folder> rechecks the brightness per strength on Salamander");
+        MESSAGE("LUMIVIZ_HS4_SAL_BRIGHT=<datei.md> with LUMIVIZ_SALAMANDER=<folder> rechecks the brightness per strength on Salamander");
         return;
     }
     const std::filesystem::path folder = folderText.toStdU16String();

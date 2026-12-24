@@ -10,15 +10,15 @@
  *
  * @details
  * Not a test in the strict sense: the case only runs if
- * `LUMIVIZ_COMPOSER_MESSUNG=<datei.lvcomp>` is set, otherwise it ends at once
+ * `LUMIVIZ_COMPOSER_MEASUREMENT=<datei.lvcomp>` is set, otherwise it ends at once
  * (without a skip). It runs the composition once from start to end — on the
  * real window, in the real render thread, without a frame limit (Unlimited), with
  * artificial audio data — and prints the measurement of the image source together with the
  * frame rate of the thread.
  *
- *  - `LUMIVIZ_COMPOSER_MESSUNG_GROESSE=1920x1080` (default) — image size in
+ *  - `LUMIVIZ_COMPOSER_MEASUREMENT_SIZE=1920x1080` (default) — image size in
  *    physical pixels
- *  - `LUMIVIZ_COMPOSER_MESSUNG_AUS=<datei.txt>` — the lines additionally into
+ *  - `LUMIVIZ_COMPOSER_MEASUREMENT_OUTPUT=<datei.txt>` — the lines additionally into
  *    a file
  *
  * Which GPU is measured is determined by the Windows entry of the exe
@@ -78,9 +78,9 @@ struct EmptyVisualizer : IVisualizer
 
 }  // namespace
 
-TEST_CASE("C2a Measurement run: a composition in the render thread (only with LUMIVIZ_COMPOSER_MESSUNG)")
+TEST_CASE("C2a Measurement run: a composition in the render thread (only with LUMIVIZ_COMPOSER_MEASUREMENT)")
 {
-    const QString file = qEnvironmentVariable("LUMIVIZ_COMPOSER_MESSUNG");
+    const QString file = qEnvironmentVariable("LUMIVIZ_COMPOSER_MEASUREMENT");
     if (file.isEmpty()) return;
 
     int argc = 1;
@@ -88,7 +88,7 @@ TEST_CASE("C2a Measurement run: a composition in the render thread (only with LU
     char* argv[2] = {arg0, nullptr};
     QGuiApplication app{argc, argv};
 
-    // Movement table: in slices like the app (LUMIVIZ_MOVEMENT_SCHEIBE_MS,
+    // Movement table: in slices like the app (LUMIVIZ_MOVEMENT_SLICE_MS,
     // default here 0 = at once as in all tests); the cache starts empty
     struct Slice
     {
@@ -98,7 +98,7 @@ TEST_CASE("C2a Measurement run: a composition in the render thread (only with LU
             MultiEffectVisualizer::clearMovementCache();
         }
     } sliceRestore;
-    const double sliceMs = qEnvironmentVariable("LUMIVIZ_MOVEMENT_SCHEIBE_MS").toDouble();
+    const double sliceMs = qEnvironmentVariable("LUMIVIZ_MOVEMENT_SLICE_MS").toDouble();
     MultiEffectVisualizer::clearMovementCache();
     MultiEffectVisualizer::setMovementSliceMs(sliceMs);
 
@@ -109,7 +109,7 @@ TEST_CASE("C2a Measurement run: a composition in the render thread (only with LU
 
     QSize size(1920, 1080);
     const QStringList parts =
-        qEnvironmentVariable("LUMIVIZ_COMPOSER_MESSUNG_GROESSE").split(QLatin1Char('x'));
+        qEnvironmentVariable("LUMIVIZ_COMPOSER_MEASUREMENT_SIZE").split(QLatin1Char('x'));
     if (parts.size() == 2 && parts[0].toInt() > 0 && parts[1].toInt() > 0)
         size = QSize(parts[0].toInt(), parts[1].toInt());
 
@@ -200,7 +200,7 @@ TEST_CASE("C2a Measurement run: a composition in the render thread (only with LU
     rows.prepend(QStringLiteral("Composer measurement: %1").arg(file));
     for (const QString& row : rows) MESSAGE(row.toStdString());
 
-    const QString out = qEnvironmentVariable("LUMIVIZ_COMPOSER_MESSUNG_AUS");
+    const QString out = qEnvironmentVariable("LUMIVIZ_COMPOSER_MEASUREMENT_OUTPUT");
     if (!out.isEmpty())
     {
         QFile f(out);

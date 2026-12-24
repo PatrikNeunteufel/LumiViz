@@ -75,13 +75,13 @@ def ref(milk: Path, frames: int, size: str) -> np.ndarray:
     out = OUT / "ref"
     out.mkdir(parents=True, exist_ok=True)
     cm.start_ref([str(root / milk.name), "--frames", str(frames), "--size",
-                    size, "--out", str(out), "--zufall-lumiviz", "--mesh", "32x24"],
+                    size, "--out", str(out), "--random-lumiviz", "--mesh", "32x24"],
                    capture_output=True)
     return cm.load_rgb(out / f"{milk.stem}_ref.bmp")
 
 
 def lumi(milk: Path, frames: int, size: str) -> np.ndarray:
-    return cm.load_rgb(cm.run_lumi(milk, frames, size, OUT / "lumi", "klassisch", False, 300))
+    return cm.load_rgb(cm.run_lumi(milk, frames, size, OUT / "lumi", "classic", False, 300))
 
 
 def profile(img: np.ndarray) -> np.ndarray:

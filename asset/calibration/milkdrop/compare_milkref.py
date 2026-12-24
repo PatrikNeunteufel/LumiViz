@@ -26,7 +26,7 @@ Usage:
   python compare_milkref.py path/preset.milk ...     # individual presets
   python compare_milkref.py --presets DIR            # whole folder
   python compare_milkref.py --frames 10,30,120 --size 640x480 --out DIR
-  python compare_milkref.py --formate aspekt,monitor   # formats side by side (S81)
+  python compare_milkref.py --formats aspekt,monitor   # formats side by side (S81)
 
 Notes:
 - The reference needs the MilkDrop folder structure (`<root_node>/data/include.fx`
@@ -34,8 +34,8 @@ Notes:
   itself in the output directory.
 - The standalones render in the GUI thread — windows flash up and must
   be left open (guide 2.6).
-- `--audio-datei` is blocked: the reference generates its audio itself
-  (guide 2.7). More dynamics are available through `--audio-muster musik`.
+- `--audio-file` is blocked: the reference generates its audio itself
+  (guide 2.7). More dynamics are available through `--audio-pattern musik`.
 - **Pixel equality is not attainable here** (D3D9 against GL, and the
   original core is timed by the WALL CLOCK). The verdict is given on the montage; the
   numbers put it into context.
@@ -72,9 +72,9 @@ DEFAULT_PRESETS = (REPO / "asset/presets/milkdrop").resolve()
 # software rasterizers stand side by side, here D3D9 against OpenGL — texture
 # filtering and rounding alone separate the sides visibly without any
 # porting error.
-# --zufall-lumiviz (S80): set by main(), run_ref passes it on
+# --random-lumiviz (S80): set by main(), run_ref passes it on
 RANDOM_LUMIVIZ = False
-# --fortsetzen (S81): take over existing images with a matching companion file
+# --resume (S81): take over existing images with a matching companion file
 CONTINUE_RUN = False
 
 OK_MAE = 0.08
@@ -131,7 +131,7 @@ def build_ref_root(target_path: Path) -> Path:
 # --- Graphics card and shader levels (S81) -----------------------------------------------
 # Reference and program under test run on the SAME card; every start checks that by
 # its log line. The expected value is the id from messlauf.KARTEN — default
-# 4090 (entry set permanently), `--karte 610m` switches both exes for the
+# 4090 (entry set permanently), `--card 610m` switches both exes for the
 # run. The probes start the reference through start_ref() and are thereby
 # covered as well.
 EXPECTED_CARD = measurement_run.CARDS["4090"][0]
@@ -197,7 +197,7 @@ def read_shaders(stdout: str) -> dict | None:
             problem.append(f"{part}-Shader fehlt")
     if max(warp, comp) >= 4 and any(k in LAST_REF_ADAPTER for k in PS3_WITH_VS11_BLACK):
         problem.append(f"ps_3_0 mit vs_1_1 zeichnet auf '{LAST_REF_ADAPTER}' nicht "
-                       "(--karte 4090)")
+                       "(--card 4090)")
     return {"karte": karte, "max": mx, "warp": warp, "comp": comp,
             "text": f"w{warp}/c{comp} ≤{mx} (Karte {karte})",
             "problem": "; ".join(problem)}
@@ -211,19 +211,19 @@ def run_ref(milk: Path, frames: int, size: str, out: Path, refroot: Path,
     duplicate = target_presets / milk.name
     if not duplicate.exists() or duplicate.stat().st_mtime < milk.stat().st_mtime:
         shutil.copy2(milk, duplicate)
-    extra = ["--audio-muster", pattern] if pattern != "klassisch" else []
+    extra = ["--audio-pattern", pattern] if pattern != "classic" else []
     if silence:
         extra.append("--silence")
-    extra += ["--saat", hex(seed)]
+    extra += ["--seed", hex(seed)]
     # S80: same randomness as LumiViz (noise textures, rand_preset/rot_*,
     # EEL rand stream from process start) — otherwise the comparison measures the dice
     if RANDOM_LUMIVIZ:
-        extra.append("--zufall-lumiviz")
+        extra.append("--random-lumiviz")
     out.mkdir(parents=True, exist_ok=True)
     global LAST_REF_SHADERS
     bmp = out / f"{milk.stem}_ref.bmp"
     companion = out / f"{milk.stem}_ref.json"
-    # --fortsetzen (S81): take over a marker already rendered — but only if
+    # --resume (S81): take over a marker already rendered — but only if
     # its companion file names the same card (otherwise it would be a mix of cards)
     if CONTINUE_RUN and bmp.exists() and companion.exists():
         info = json.loads(companion.read_text(encoding="utf-8"))
@@ -251,7 +251,7 @@ def run_ref(milk: Path, frames: int, size: str, out: Path, refroot: Path,
     m = re.search(r"Feedback-Puffer: (\d+)x(\d+)", proc.stdout or "")
     if m:
         buffer = (int(m.group(1)), int(m.group(2)))
-    # Companion file for --fortsetzen: what otherwise was only in the log
+    # Companion file for --resume: what otherwise was only in the log
     companion.write_text(json.dumps({
         "adapter": LAST_REF_ADAPTER, "shader": LAST_REF_SHADERS,
         "stumm": muted, "puffer": list(buffer) if buffer else None}),
@@ -264,7 +264,7 @@ def run_lumi(milk: Path, frames: int, size: str, out: Path, pattern: str,
     """Render MilkdropStandalone (separate process); returns the PNG path.
 
     `seed` controls the cold-start seed — the SAME value goes to `MilkdropRef
-    --saat`, so that both sides begin in the same start state. 0 = seedless,
+    --seed`, so that both sides begin in the same start state. 0 = seedless,
     i.e. the cold start of the original (which explicitly zeroes the buffer in the
     first frame, `milkdropfs.cpp`).
     """
@@ -282,7 +282,7 @@ def run_lumi(milk: Path, frames: int, size: str, out: Path, pattern: str,
         env.pop("LUMIVIZ_MILKDROP_NOSEED", None)
         env["LUMIVIZ_MILKDROP_SEED"] = hex(seed)
         seed_args = ["--seed"]
-    extra = ["--audio-muster", pattern] if pattern != "klassisch" else []
+    extra = ["--audio-pattern", pattern] if pattern != "classic" else []
     if silence:
         extra.append("--silence")
     out.mkdir(parents=True, exist_ok=True)
@@ -293,17 +293,17 @@ def run_lumi(milk: Path, frames: int, size: str, out: Path, pattern: str,
         if EXPECTED_CARD in info.get("renderer", ""):
             CARDS_SEEN.setdefault("MilkdropStandalone", set()).add(info["renderer"])
             return png
-    # --fps-grenze 60 (S81): otherwise the program under test is coupled to the 240 Hz
+    # --fps-limit 60 (S81): otherwise the program under test is coupled to the 240 Hz
     # screen — four times the load for no benefit; the image depends only on the
     # frame number. The reference runs at 60 anyway (max_fps_w).
     proc = measurement_run.run(
         [str(LUMI_EXE), str(milk), "--auto", "--frames", str(frames),
-         "--size", size, "--out", str(out), "--fps-grenze", "60"]
+         "--size", size, "--out", str(out), "--fps-limit", "60"]
         + extra + seed_args,
         capture_output=True, text=True, encoding="utf-8", errors="replace",
         timeout=timeout, env=env)
-    # Same card as the reference (S81): "GL initialisiert: <Version> | <Renderer>"
-    m = re.search(r"GL initialisiert: .*\| (.*)", proc.stdout or "")
+    # Same card as the reference (S81): "GL initialized: <Version> | <Renderer>"
+    m = re.search(r"GL initiali(?:zed|siert): .*\| (.*)", proc.stdout or "")
     check_card("MilkdropStandalone", m.group(1) if m else None)
     if not png.exists():
         raise RuntimeError(f"MilkdropStandalone rc={proc.returncode}, PNG is missing\n"
@@ -463,15 +463,15 @@ def main() -> int:
                     help="frame marks per preset (comma). Early ones weigh more: "
                          "the phase offset is still small there")
     ap.add_argument("--size", default="640x480")
-    ap.add_argument("--formate", default=None,
+    ap.add_argument("--formats", default=None,
                     help="S81: the same comparison in several formats, plus "
                          "formate.md with a format verdict (FORMATABHAENGIG). "
                          "Building blocks, comma: aspekt (1:1, 4:3, 16:9, 3.4:1, "
                          "3:4 portrait at ~equal pixel count), monitor (physical "
-                         "size of the monitor from LUMIVIZ_REF_BILDSCHIRM), "
+                         "size of the monitor from LUMIVIZ_REF_SCREEN), "
                          "monitor:DISPLAYn, WxH. Replaces --size")
-    ap.add_argument("--audio-muster", default="klassisch",
-                    choices=["klassisch", "musik"],
+    ap.add_argument("--audio-pattern", default="classic",
+                    choices=["classic", "music"],
                     help="synthetic signal; both sides include the same "
                          "SynthAudio.hpp, the comparison stays valid")
     ap.add_argument("--silence", action="store_true",
@@ -483,37 +483,37 @@ def main() -> int:
     # bilinearly — sharp seed noise appears blurred there
     # (seed probe: MAE ~0.2 with an identical buffer). Judge early markers of seeded
     # runs on the montage therefore.
-    ap.add_argument("--saaten", default="0,0x5EED63",
+    ap.add_argument("--seeds", default="0,0x5EED63",
                     help="start values of the feedback buffer (comma), set on BOTH "
                          "sides. 0 = without seed (cold start of the "
                          "original), 0x5EED63 = app default. More values "
                          "show whether a preset has an image at all that is "
                          "independent of the start state")
     ap.add_argument("--timeout", type=int, default=180, help="seconds per run")
-    ap.add_argument("--zufall-lumiviz", action="store_true",
-                    help="reference draws random numbers like LumiViz (MilkdropRef --zufall-lumiviz, "
+    ap.add_argument("--random-lumiviz", action="store_true",
+                    help="reference draws random numbers like LumiViz (MilkdropRef --random-lumiviz, "
                          "S80): noise textures, rand_preset/rot_*, EEL rand from "
                          "process start. Only this makes presets with randomness comparable")
     ap.add_argument("--out", type=Path, default=REPO / "out/milkref_compare")
-    ap.add_argument("--fortsetzen", action="store_true",
+    ap.add_argument("--resume", action="store_true",
                     help="S81: resume a cancelled run with the same --out — "
                          "marks whose images including the companion file (same card) "
                          "already exist are taken over instead of rendered again")
-    ap.add_argument("--karte", default="4090", choices=sorted(measurement_run.CARDS),
+    ap.add_argument("--card", default="4090", choices=sorted(measurement_run.CARDS),
                     help="S81: graphics card for reference AND test subject (both "
                          "the same). 4090 = default; 610m if needed — the run "
                          "switches both exes over and back afterwards. On the 610M "
                          "the core does not draw ps_3_0 presets (REF-SHADER "
                          "or black)")
-    ap.add_argument("--kerne", default="alle", choices=measurement_run.CORES_CHOICE,
+    ap.add_argument("--cores", default="all", choices=measurement_run.CORES_CHOICE,
                     help="S82: restrict reference AND test subject to one CCD "
                          "(affinity, inherited by the tools). ccd2 = use the "
                          "cool CCD — otherwise Windows puts the load on "
                          "the preferred cores of CCD1. Default: alle")
     args = ap.parse_args()
     global RANDOM_LUMIVIZ, CONTINUE_RUN
-    RANDOM_LUMIVIZ = args.zufall_lumiviz
-    CONTINUE_RUN = args.fortsetzen
+    RANDOM_LUMIVIZ = args.random_lumiviz
+    CONTINUE_RUN = args.resume
 
     for exe, name in ((REF_EXE, "MilkdropRef (tools/MilkdropRef, -A Win32)"),
                       (LUMI_EXE, "MilkdropStandalone (build-ninja-release-clang)")):
@@ -534,7 +534,7 @@ def main() -> int:
         return 2
 
     markers = [int(f) for f in str(args.frames).split(",") if f.strip()]
-    saaten = [int(s, 0) for s in str(args.saaten).split(",") if s.strip()]
+    saaten = [int(s, 0) for s in str(args.seeds).split(",") if s.strip()]
     out: Path = args.out.resolve()
 
     # Card (S81): set both exes to the same card for the run, then
@@ -545,14 +545,14 @@ def main() -> int:
     try:
         out.mkdir(parents=True, exist_ok=True)
         # A separate file per start — otherwise nvidia-smi overwrites the history
-        # of an aborted run as soon as --fortsetzen starts
+        # of an aborted run as soon as --resume starts
         log_file = out / f"gpu_protokoll_{time.strftime('%Y%m%d_%H%M%S')}.csv"
-        with measurement_run.karte(args.karte, [REF_EXE, LUMI_EXE]) as id_, \
-                measurement_run.kerne(args.kerne) as cores_text, \
+        with measurement_run.karte(args.card, [REF_EXE, LUMI_EXE]) as id_, \
+                measurement_run.kerne(args.cores) as cores_text, \
                 measurement_run.keep_awake(), \
                 measurement_run.gpu_log(log_file) as log:
             EXPECTED_CARD = id_
-            print(f"Card: {args.karte} (reference and test subject) — cores: {cores_text}"
+            print(f"Card: {args.card} (reference and test subject) — cores: {cores_text}"
                   + (f" — GPU log: {log_file.name}" if log else ""),
                   flush=True)
             return compare(presets, markers, saaten, args, out)
@@ -562,15 +562,15 @@ def main() -> int:
 
 
 def compare(presets: list, markers: list, saaten: list, args, out: Path) -> int:
-    """One format (`--size`) or several (`--formate`) — return value = exit code."""
-    if not args.formate:
+    """One format (`--size`) or several (`--formats`) — return value = exit code."""
+    if not args.formats:
         _, error_text = run_name(presets, args.size, markers, saaten, args, out)
         return 1 if error_text else 0
 
-    # --formate (S81): the same comparison per format, then ONE report that
+    # --formats (S81): the same comparison per format, then ONE report that
     # puts the formats side by side (measurement_run.py explains the series)
     try:
-        formate = measurement_run.resolve_formats(args.formate)
+        formate = measurement_run.resolve_formats(args.formats)
     except ValueError as e:
         print(f"ERROR: {e}")
         return 2
@@ -667,12 +667,12 @@ def run_name(presets: list, size: str, markers: list, saaten: list, args,
                 for n in markers:
                     ref_bmp, ref_muted, ref_buffer = run_ref(
                         milk, n, size, out / f"ref_s{seed:x}_f{n}",
-                        refroot, args.audio_muster, args.silence,
+                        refroot, args.audio_pattern, args.silence,
                         args.timeout, seed)
                     ref_img = load_rgb(ref_bmp)
                     lumi_img = load_rgb(run_lumi(
                         milk, n, size, out / f"lumi_s{seed:x}_f{n}",
-                        args.audio_muster, args.silence, args.timeout, seed))
+                        args.audio_pattern, args.silence, args.timeout, seed))
                     if ref_img.shape != lumi_img.shape:
                         raise RuntimeError(
                             f"Sizes differ: ref{ref_img.shape} vs "
@@ -725,11 +725,11 @@ def run_name(presets: list, size: str, markers: list, saaten: list, args,
     report = out / "report.md"
     with report.open("w", encoding="utf-8") as f:
         f.write(f"# MilkdropRef-Vergleich — Marken {markers}, {size}, "
-                f"Muster {args.audio_muster}\n\n")
+                f"Muster {args.audio_pattern}\n\n")
         f.write("Ein Prozess je Preset, Marke und Startwert (Aufgabe 1 des "
                 "Kalibrier-Plans). Urteil an der Montage, Zahlen ordnen ein.\n\n")
         f.write("Startwerte: " + ", ".join(f"`0x{s:X}`" for s in saaten)
-                + " — auf BEIDEN Seiten gesetzt (`--saat` bzw. "
+                + " — auf BEIDEN Seiten gesetzt (`--seed` bzw. "
                   "`LUMIVIZ_MILKDROP_SEED`). `0x0` ist der Kaltstart des "
                   "Originals: der Kern nullt den Feedback-Puffer im ersten "
                   "Frame ausdruecklich.\n\n")
@@ -737,7 +737,7 @@ def run_name(presets: list, size: str, markers: list, saaten: list, args,
                 "Startzustand als die Renderer voneinander abweichen — dort "
                 "ist kein Treue-Urteil zu holen.\n\n")
         # S81: card of both sides (checked) and shader levels of the reference
-        f.write(f"Karte `{args.karte}` — gesehen: " + "; ".join(
+        f.write(f"Karte `{args.card}` — gesehen: " + "; ".join(
             f"{who}: {', '.join(sorted(a))}" for who, a in sorted(CARDS_SEEN.items()))
             + ". Shader-Spalte: Preset-Stufen warp/comp ≤ vom Kern genutzt "
               "(Karte kann) — 2 = ps_2_0, 3 = ps_2_x, 4 = ps_3_0. "

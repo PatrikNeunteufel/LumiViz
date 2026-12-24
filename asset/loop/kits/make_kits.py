@@ -22,10 +22,10 @@ at most 1; whatever would have to be above that is capped and named at the end (
 `LEVELS` is what the case "Loop Kits: levels" in `test_LoopKits.cpp` measured per sound at
 volume 1. Whoever swaps or changes a sound:
 
-    LUMIVIZ_KIT_PEGEL_DATEI=<file.tsv> LumiViz.IntegrationTests --test-case="Loop Kits: levels*"
-    python asset/loop/kits/make_kits.py --messung <file.tsv>
+    LUMIVIZ_KIT_LEVEL_FILE=<file.tsv> LumiViz.IntegrationTests --test-case="Loop Kits: levels*"
+    python asset/loop/kits/make_kits.py --measurement <file.tsv>
 
-`--messung` enters the values here (on the first run also the anchor: the median of the
+`--measurement` enters the values here (on the first run also the anchor: the median of the
 kicks as they stood before 27d) and writes the kits. Without an argument the script writes the
 kits from the table.
 
@@ -44,7 +44,7 @@ import statistics
 FOLDER = pathlib.Path(__file__).parent
 
 # The anchor (LL10 a): how loud the kick of every kit measures on the drum probe (LUFS S max) — the median
-# of the kicks before stage 27d; `--messung` sets it on the first run and leaves it alone afterwards.
+# of the kicks before stage 27d; `--measurement` sets it on the first run and leaves it alone afterwards.
 DRUM_ANCHOR_LUFS = -21.89
 
 # The distance per kind to the kick of the kit, as a strike (LU, M max; LL9 a): the median over the kits
@@ -54,7 +54,7 @@ DISTANCE_DB = {
     "ride": -1.6, "crash": 6.4, "tom": 3.6, "perc": 0.5, "fx": 2.6,
 }
 
-# --- LEVELS: written by --messung; sound: (strike M max, probe S max), at volume 1 ---
+# --- LEVELS: written by --measurement; sound: (strike M max, probe S max), at volume 1 ---
 LEVELS = {
     "bass_drum": (-13.4, -14.37),
     "bongo": (-16.5, -17.47),
@@ -331,18 +331,18 @@ def write_tables(loudness_level, anchor):
 def main():
     global DRUM_ANCHOR_LUFS
     parts = argparse.ArgumentParser(description="Write the bundled kits")
-    parts.add_argument("--messung", help="TSV from test_LoopKits (LUMIVIZ_KIT_PEGEL_DATEI)")
-    parts.add_argument("--ordner", default=str(FOLDER), help="where the .lvkit files go (for a copy)")
+    parts.add_argument("--measurement", help="TSV from test_LoopKits (LUMIVIZ_KIT_LEVEL_FILE)")
+    parts.add_argument("--folder", default=str(FOLDER), help="where the .lvkit files go (for a copy)")
     args = parts.parse_args()
-    if args.messung:
-        loudness_level, kicks = read_measurement(args.messung)
+    if args.measurement:
+        loudness_level, kicks = read_measurement(args.measurement)
         if DRUM_ANCHOR_LUFS is None:
             DRUM_ANCHOR_LUFS = round(statistics.median(kicks), 2)
         LEVELS.clear()
         LEVELS.update(loudness_level)
         write_tables(LEVELS, DRUM_ANCHOR_LUFS)
     kits = build_kits()
-    ordner = pathlib.Path(args.ordner)
+    ordner = pathlib.Path(args.folder)
     for name, data in kits.items():
         for r in data["roles"]:
             if (name, r["role"]) in NOTES:

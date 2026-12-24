@@ -8,7 +8,7 @@
  *         no panel, no render thread)
  *
  * @author Patrik Neunteufel
- * @date   July 2026 (1.1.0: August 2026 — --audio-datei, real music instead of
+ * @date   July 2026 (1.1.0: August 2026 — --audio-file, real music instead of
  *         a sine, S74)
  * @version 1.1.0
  *
@@ -16,8 +16,8 @@
  * Usage:
  *   AvsStandalone [presetFileOrFolder] [--auto] [--frames N]
  *                 [--out DIR] [--size WxH] [--render-scale N]
- *   AvsStandalone preset.avs --audio-datei X.mp3 [--audio-start SEC]
- *                 [--audio-gain F] [--audio-stumm]
+ *   AvsStandalone preset.avs --audio-file X.mp3 [--audio-start SEC]
+ *                 [--audio-gain F] [--audio-mute]
  *
  * - `--render-scale N` (S73): divisor of the import render scale node, the
  *   counterpart of the app setting `import/avsRenderScaleDivisor`. **Until S73
@@ -34,19 +34,19 @@
  *   pixel statistics, import report on the console (lines WITHOUT the ℹ prefix are
  *   warnings) — exit code 0 only if all presets have loaded.
  *
- * - `--audio-datei` (S74): real music instead of the synthetic signal —
+ * - `--audio-file` (S74): real music instead of the synthetic signal —
  *   sampled by frame index, so still deterministic. In interactive mode
  *   the file also plays AUDIBLY (not in the --auto run).
  *   **For showcase and visual inspection only:** AvsRef generates its audio
  *   itself; against real music you would compare two different inputs.
  *
- * - Window: `LUMIVIZ_REF_BILDSCHIRM=DISPLAYn` puts it on a fixed
+ * - Window: `LUMIVIZ_REF_SCREEN=DISPLAYn` puts it on a fixed
  *   monitor (S81, RefScreen.hpp); arguments and variables: README.md.
  *
  * The host runs in the GUI thread here (paintGL) — the same methods that the
  * render thread calls in the app. Audio is synthetic (sine +
  * beat pulse) so that scopes/beat effects are alive — or comes from a file
- * (`--audio-datei`).
+ * (`--audio-file`).
  ****************************************************************************************
  */
 
@@ -105,7 +105,7 @@ int disableApeNodes(lumi::multieffect::ChainNode& node)
     return count;
 }
 
-/// Fixed monitor for reference runs (S81, `LUMIVIZ_REF_BILDSCHIRM`,
+/// Fixed monitor for reference runs (S81, `LUMIVIZ_REF_SCREEN`,
 /// RefScreen.hpp — the same value as in MilkdropRef/MilkdropStandalone).
 /// Mapped to the QScreen by the top left corner. Unlike MilkdropStandalone,
 /// this tool does NOT switch off high-DPI scaling itself
@@ -214,7 +214,7 @@ public:
     /// feedSyntheticAudio). Off = default, so that existing measurements stay valid.
     void setStereoSpectrum(bool on) { m_stereoSpectrum = on; }
 
-    /// --edit-nach FILE: after HALF of the frames, apply the parameters from FILE
+    /// --edit-after FILE: after HALF of the frames, apply the parameters from FILE
     /// — without a runtime reset, i.e. exactly the way the panel changes a field
     /// (`recompileChain()` == `compileChain(m_root)`; only `loadChainFile`
     /// sets `m_pendingRuntimeReset`). This allows measuring whether a field does
@@ -248,8 +248,8 @@ public:
     /// Also play the file audibly (only useful interactively)
     void setAudioAudible(bool on) { m_audioAudible = on; }
 
-    /// Pattern of the synthetic signal (S74): klassisch = sine + beat pulse as
-    /// before, musik = envelopes derived from a recording. Both are
+    /// Pattern of the synthetic signal (S74): classic = sine + beat pulse as
+    /// before, music = envelopes derived from a recording. Both are
     /// deterministic and can be generated identically on the reference side.
     void setPattern(lumi::synth::Pattern m) { m_pattern = m; }
 
@@ -436,14 +436,14 @@ private:
         QStringList report;
         if (!lumi::multieffect::loadChainFromFile(m_editAfter, fresh, &report))
         {
-            std::fprintf(stderr, "ERROR: --edit-nach not readable: %s\n",
+            std::fprintf(stderr, "ERROR: --edit-after not readable: %s\n",
                          qPrintable(m_editAfter));
             m_allLoaded = false;
             return;
         }
         if (!applyParams(m_viz->chain(), fresh))
         {
-            std::fprintf(stderr, "ERROR: --edit-nach has a different structure "
+            std::fprintf(stderr, "ERROR: --edit-after has a different structure "
                                  "(that would be a preset change, not a field edit)\n");
             m_allLoaded = false;
             return;
@@ -517,7 +517,7 @@ private:
         opt.flavor = lumi::synth::Flavor::Avs;
         // Default: BOTH spectrum channels equal. This is intentional — the
         // matrix, the module probes and all field probes depend on this signal; whoever
-        // changes it has to remeasure everything. `--stereo-spektrum` (S55) makes
+        // changes it has to remeasure everything. `--stereo-spectrum` (S55) makes
         // left/right distinguishable, so that channel fields can show
         // anything at all.
         opt.stereoSpectrum = m_stereoSpectrum;
@@ -600,7 +600,7 @@ private:
     bool m_closing = false;
     bool m_dumpChain = false;
     bool m_stereoSpectrum = false;
-    QString m_editAfter;   // --edit-nach: apply params at runtime
+    QString m_editAfter;   // --edit-after: apply params at runtime
     bool m_editDone = false;
     int m_saveEvery = 0;
     int m_beatPeriod = 0;
@@ -630,42 +630,42 @@ int main(int argc, char* argv[])
 
     QCommandLineParser parser;
     parser.setApplicationDescription(
-        QStringLiteral("Isolierter AVS-Renderpfad-Test (Session 43)"));
+        QStringLiteral("Isolated AVS render path test (session 43)"));
     parser.addHelpOption();
     parser.addPositionalArgument(QStringLiteral("preset"),
-                                 QStringLiteral(".avs-Datei oder Preset-Ordner "
-                                                "(Default: ref/vis_avs-Korpus)"));
+                                 QStringLiteral(".avs file or preset folder "
+                                                "(default: ref/vis_avs corpus)"));
     const QCommandLineOption optAuto(QStringLiteral("auto"),
-                                     QStringLiteral("Batch: alle Presets rendern, "
-                                                    "Screenshots + Statistik, beenden"));
+                                     QStringLiteral("Batch: render all presets, "
+                                                    "screenshots + statistics, quit"));
     const QCommandLineOption optFrames(QStringLiteral("frames"),
-                                       QStringLiteral("Frames je Preset im --auto-Modus"),
+                                       QStringLiteral("Frames per preset in --auto mode"),
                                        QStringLiteral("N"), QStringLiteral("120"));
     const QCommandLineOption optOut(QStringLiteral("out"),
-                                    QStringLiteral("Screenshot-Verzeichnis"),
+                                    QStringLiteral("Screenshot directory"),
                                     QStringLiteral("DIR"),
                                     QDir::tempPath() + QStringLiteral("/lumiviz_avs_standalone"));
     const QCommandLineOption optSize(QStringLiteral("size"),
-                                     QStringLiteral("Fenstergroesse WxH"),
+                                     QStringLiteral("Window size WxH"),
                                      QStringLiteral("WxH"), QStringLiteral("800x600"));
     const QCommandLineOption optDump(QStringLiteral("dump"),
-                                     QStringLiteral("uebersetzte Chain nach dem Laden "
-                                                    "als JSON ausgeben"));
+                                     QStringLiteral("print the translated chain as JSON "
+                                                    "after loading"));
     const QCommandLineOption optSaveEvery(
         QStringLiteral("save-every"),
-        QStringLiteral("im --auto-Lauf jeden M-ten Frame speichern"),
+        QStringLiteral("save every M-th frame in the --auto run"),
         QStringLiteral("M"), QStringLiteral("0"));
     const QCommandLineOption optBeatPeriod(
         QStringLiteral("beat-period"),
-        QStringLiteral("deterministischer Beat alle N Frames (wie AvsRef)"),
+        QStringLiteral("deterministic beat every N frames (as in AvsRef)"),
         QStringLiteral("N"), QStringLiteral("0"));
     const QCommandLineOption optRenderScale(
         QStringLiteral("render-scale"),
-        QStringLiteral("Divisor des Import-Render-Scale-Knotens (1 = neutral). "
-                       "Gegenstueck zur App-Einstellung "
-                       "import/avsRenderScaleDivisor — klassische AVS-Presets "
-                       "brauchen 2 oder 4, sonst zerfaellt das Bild bei "
-                       "grossen Fenstern"),
+        QStringLiteral("Divisor of the import render scale node (1 = neutral). "
+                       "Counterpart of the app setting "
+                       "import/avsRenderScaleDivisor — classic AVS presets "
+                       "need 2 or 4, otherwise the image falls apart in "
+                       "large windows"),
         QStringLiteral("N"), QStringLiteral("1"));
     parser.addOption(optRenderScale);
     parser.addOption(optSaveEvery);
@@ -675,16 +675,16 @@ int main(int argc, char* argv[])
     parser.addOption(optOut);
     parser.addOption(optSize);
     const QCommandLineOption optStereoSpectrum(
-        QStringLiteral("stereo-spektrum"),
-        QStringLiteral("linken/rechten Spektrumkanal unterschiedlich fuellen "
-                       "(fuer Kanalfelder; Vorgabe: beide gleich)"));
+        QStringLiteral("stereo-spectrum"),
+        QStringLiteral("fill the left/right spectrum channel differently "
+                       "(for channel fields; default: both equal)"));
     parser.addOption(optDump);
     parser.addOption(optStereoSpectrum);
     const QCommandLineOption optEditAfter(
-        QStringLiteral("edit-nach"),
-        QStringLiteral("nach der halben Lauflaenge die Parameter aus DATEI "
-                       "uebernehmen (bildet einen Panel-Edit nach)"),
-        QStringLiteral("DATEI"));
+        QStringLiteral("edit-after"),
+        QStringLiteral("after half the run length, take over the parameters "
+                       "from FILE (reproduces a panel edit)"),
+        QStringLiteral("FILE"));
     parser.addOption(optEditAfter);
     // MEASUREMENT SWITCH (S71, teardown investigation): permits the camera for this
     // run. The camera contract (Offene_Punkte §7) requires an
@@ -692,57 +692,57 @@ int main(int argc, char* argv[])
     // that action. Without the flag the standalone stays device-free as before, so
     // that probe/corpus runs never open a camera.
     const QCommandLineOption optCamera(
-        QStringLiteral("kamera-freigeben"),
-        QStringLiteral("Kamera fuer diesen Lauf freigeben (nur Messlaeufe!)"));
+        QStringLiteral("camera-allow"),
+        QStringLiteral("permit the camera for this run (measurement runs only!)"));
     parser.addOption(optCamera);
     // Measure the feed teardown at process end (lifecycle contract 6.1)
     const QCommandLineOption optFeedTime(
-        QStringLiteral("feed-teardown-messen"),
-        QStringLiteral("Dauer von LiveVideoFeed::herunterfahren() ausgeben"));
+        QStringLiteral("feed-teardown-measure"),
+        QStringLiteral("print the duration of LiveVideoFeed::shutDown()"));
     parser.addOption(optFeedTime);
     // --- Real music as audio source (S74, task 6) ---------------------------------------
     const QCommandLineOption optAudioFile(
-        QStringLiteral("audio-datei"),
-        QStringLiteral("Audiodatei (MP3/WAV/FLAC/...) statt des synthetischen "
-                       "Signals. NUR fuer Schaufenster und Augenschein — "
-                       "AvsRef erzeugt sein Audio selbst, jeder "
-                       "Referenzvergleich mit echter Musik ist wertlos"),
-        QStringLiteral("PFAD"));
+        QStringLiteral("audio-file"),
+        QStringLiteral("Audio file (MP3/WAV/FLAC/...) instead of the synthetic "
+                       "signal. ONLY for showcase and visual inspection — "
+                       "AvsRef generates its audio itself, any "
+                       "reference comparison with real music is worthless"),
+        QStringLiteral("PATH"));
     const QCommandLineOption optAudioStart(
         QStringLiteral("audio-start"),
-        QStringLiteral("Startversatz in der Audiodatei in Sekunden"),
-        QStringLiteral("SEK"), QStringLiteral("0"));
+        QStringLiteral("Start offset in the audio file in seconds"),
+        QStringLiteral("SEC"), QStringLiteral("0"));
     const QCommandLineOption optAudioGain(
         QStringLiteral("audio-gain"),
-        QStringLiteral("Faktor auf Wellenform und Spektrum der Audiodatei "
-                       "(Vorgabe 1). Echte Musik ist deutlich leiser als das "
-                       "synthetische Signal"),
+        QStringLiteral("Factor on waveform and spectrum of the audio file "
+                       "(default 1). Real music is much quieter than the "
+                       "synthetic signal"),
         QStringLiteral("F"), QStringLiteral("1"));
     const QCommandLineOption optAudioMuted(
-        QStringLiteral("audio-stumm"),
-        QStringLiteral("die Audiodatei NICHT hoerbar ausgeben (im --auto-Lauf "
-                       "ohnehin die Vorgabe)"));
+        QStringLiteral("audio-mute"),
+        QStringLiteral("do NOT play the audio file audibly (in the --auto run "
+                       "the default anyway)"));
     // --- Pattern of the synthetic signal (S74, job from Patrik) --------------------------
     const QCommandLineOption optPattern(
-        QStringLiteral("audio-muster"),
-        QStringLiteral("Muster des SYNTHETISCHEN Signals: klassisch|musik. "
-                       "klassisch = 220-Hz-Sinus + Beat-Puls (Vorgabe, "
-                       "bit-identisch seit S43) · musik = aus einer Aufnahme "
-                       "abgeleitete Bandhuellkurven samt Beat-Spur, neu "
-                       "synthetisiert. BEIDE sind deterministisch und von "
-                       "AvsRef identisch erzeugbar — anders als --audio-datei"),
-        QStringLiteral("NAME"), QStringLiteral("klassisch"));
+        QStringLiteral("audio-pattern"),
+        QStringLiteral("Pattern of the SYNTHETIC signal: classic|music. "
+                       "classic = 220 Hz sine + beat pulse (default, "
+                       "bit-identical since S43) · music = band envelopes "
+                       "derived from a recording with a beat track, newly "
+                       "synthesized. BOTH are deterministic and can be "
+                       "generated identically by AvsRef — unlike --audio-file"),
+        QStringLiteral("NAME"), QStringLiteral("classic"));
     const QCommandLineOption optWriteProfile(
-        QStringLiteral("audio-profil-schreiben"),
-        QStringLiteral("aus --audio-datei ein Musik-Profil rechnen und als "
-                       "C++-Kopf schreiben (Ziel: "
-                       "projects/exec/common/MusikProfil.hpp), dann beenden"),
-        QStringLiteral("DATEI"));
+        QStringLiteral("audio-profile-write"),
+        QStringLiteral("compute a music profile from --audio-file and write it "
+                       "as a C++ header (target: "
+                       "projects/exec/common/MusicProfile.hpp), then quit"),
+        QStringLiteral("FILE"));
     const QCommandLineOption optProfileDuration(
-        QStringLiteral("audio-profil-dauer"),
-        QStringLiteral("Laenge des Ausschnitts fuer --audio-profil-schreiben "
-                       "in Sekunden (wird auf ganze Schlaege gerundet)"),
-        QStringLiteral("SEK"), QStringLiteral("20"));
+        QStringLiteral("audio-profile-duration"),
+        QStringLiteral("Length of the excerpt for --audio-profile-write "
+                       "in seconds (rounded to whole beats)"),
+        QStringLiteral("SEC"), QStringLiteral("20"));
     parser.addOption(optAudioFile);
     parser.addOption(optAudioStart);
     parser.addOption(optAudioGain);
@@ -758,7 +758,7 @@ int main(int argc, char* argv[])
         if (!parser.isSet(optAudioFile))
         {
             std::fprintf(stderr,
-                         "ERROR: --audio-profil-schreiben needs --audio-datei\n");
+                         "ERROR: --audio-profile-write needs --audio-file\n");
             return 2;
         }
         lumi::tool::AudioFileSource source;
@@ -783,7 +783,7 @@ int main(int argc, char* argv[])
     lumi::synth::Pattern pattern = lumi::synth::Pattern::Classic;
     if (!lumi::synth::patternFromText(qPrintable(parser.value(optPattern)), pattern))
     {
-        std::fprintf(stderr, "ERROR: --audio-muster expects klassisch|musik\n");
+        std::fprintf(stderr, "ERROR: --audio-pattern expects classic|music\n");
         return 2;
     }
 
@@ -850,12 +850,12 @@ int main(int argc, char* argv[])
     if (pattern == lumi::synth::Pattern::Music)
     {
         const lumi::synth::MusicProfile& p = lumi::synth::builtInProfile();
-        std::printf("[Audio] Pattern musik: %s, loop of %d frames (%.2f s)\n", p.origin,
+        std::printf("[Audio] Pattern music: %s, loop of %d frames (%.2f s)\n", p.origin,
                     p.frames, p.frames / lumi::synth::kFrameRate);
         if (p.frames <= 0)
         {
             std::fprintf(stderr, "ERROR: no music profile built in — create one first with "
-                                 "--audio-profil-schreiben\n");
+                                 "--audio-profile-write\n");
             return 2;
         }
     }
@@ -888,7 +888,7 @@ int main(int argc, char* argv[])
         std::printf("[Audio] audible output: %s\n",
                     audible ? "yes"
                             : (parser.isSet(optAuto) ? "no (batch run)"
-                                                     : "no (--audio-stumm)"));
+                                                     : "no (--audio-mute)"));
         // Flush: the interactive run usually ends by being aborted, and then
         // the whole audio block would stay in the buffer
         std::fflush(stdout);

@@ -10,8 +10,8 @@
  * @details
  * Through the panel as in the program: button or right click, file choice (replaced), the window
  * (through the dialog observer), undo through the CommandBus. Without sound, against a fake
- * engine; no window appears. `LUMIVIZ_MIDI_FENSTER_BILD=<datei.png>` stores two images
- * (the second with `_tracks`), `LUMIVIZ_MIDI_FENSTER_DATEI=<datei.mid>` a third one (`_file`)
+ * engine; no window appears. `LUMIVIZ_MIDI_WINDOW_IMAGE=<datei.png>` stores two images
+ * (the second with `_tracks`), `LUMIVIZ_MIDI_WINDOW_FILE=<datei.mid>` a third one (`_file`)
  * with that file.
  ****************************************************************************************
  */
@@ -224,7 +224,7 @@ void select(QComboBox& list, const QString& soundRef)
 
 void writeFile(QWidget& window, const QString& extra)
 {
-    QString image = qEnvironmentVariable("LUMIVIZ_MIDI_FENSTER_BILD");
+    QString image = qEnvironmentVariable("LUMIVIZ_MIDI_WINDOW_IMAGE");
     if (image.isEmpty()) return;
     image.insert(image.lastIndexOf(QLatin1Char('.')), extra);
     CHECK(window.grab().save(image));
@@ -439,7 +439,7 @@ TEST_CASE("Loop MIDI 35d: Load... makes a new loop from a .mid")
     CHECK(panel.loop() == previous);
     CHECK(stage.window == 2);
 
-    if (const QString realFile = qEnvironmentVariable("LUMIVIZ_MIDI_FENSTER_DATEI"); !realFile.isEmpty())
+    if (const QString realFile = qEnvironmentVariable("LUMIVIZ_MIDI_WINDOW_FILE"); !realFile.isEmpty())
     {
         stage.inWindow = [&](MidiWindow& f) {
             writeFile(f, QStringLiteral("_file"));

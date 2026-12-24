@@ -4,7 +4,7 @@
  *        (docs/audio/Loop_Konzept.md §4h, stage 14c), without sound and without
  *        a shown window; own settings, own instruments in a throwaway folder.
  *
- * `LUMIVIZ_INSTRUMENT_PALETTE_BILD=<datei.png>` stores an image of the window.
+ * `LUMIVIZ_INSTRUMENT_PALETTE_IMAGE=<datei.png>` stores an image of the window.
  */
 
 #include <doctest.h>
@@ -266,7 +266,7 @@ TEST_CASE("Loop Instruments window: the tree by kind — select; audition; use; 
     CHECK(window.mostRecent().first() == QStringLiteral("brass"));
     CHECK_FALSE(window.mostRecent().contains(QStringLiteral("piano")));  // the oldest one dropped out
 
-    if (const QString image = qEnvironmentVariable("LUMIVIZ_INSTRUMENT_PALETTE_BILD"); !image.isEmpty())
+    if (const QString image = qEnvironmentVariable("LUMIVIZ_INSTRUMENT_PALETTE_IMAGE"); !image.isEmpty())
     {
         REQUIRE(window.select(QStringLiteral("slap_bass")));
         window.resize(440, 760);

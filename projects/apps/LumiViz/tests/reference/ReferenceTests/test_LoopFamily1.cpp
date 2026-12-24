@@ -11,7 +11,7 @@
  * @details
  * Reads from the working directory — start the test exe from the project root.
  *
- * - **Writing** (pattern `test_LoopToneBar.cpp`): `LUMIVIZ_KLASSE1_INSTRUMENTE_SCHREIBEN=1` writes the four
+ * - **Writing** (pattern `test_LoopToneBar.cpp`): `LUMIVIZ_FAMILY1_INSTRUMENTS_WRITE=1` writes the four
  *   shipped presets as `asset/loop/instruments/<name>.lvinst` with the writer of the program. Then
  *   `InstrumentTuneTool asset/loop/instruments/clavinet_modal.lvinst --reference` (the reference of the clavinet; the core
  *   of the grand piano has none) and `python asset/loop/instrument_catalog.py`.
@@ -146,7 +146,7 @@ Instrument readFile(const std::string& name)
 {
     QFile file(fileOf(name));
     Instrument actual;
-    REQUIRE_MESSAGE(file.open(QIODevice::ReadOnly), name << " not found — LUMIVIZ_KLASSE1_INSTRUMENTE_SCHREIBEN=1, then InstrumentTuneTool");
+    REQUIRE_MESSAGE(file.open(QIODevice::ReadOnly), name << " not found — LUMIVIZ_FAMILY1_INSTRUMENTS_WRITE=1, then InstrumentTuneTool");
     REQUIRE_MESSAGE(fromJson(QJsonDocument::fromJson(file.readAll()).object(), actual),
                     name << " not readable (without a reference?) — InstrumentTuneTool <file> --reference");
     return actual;
@@ -156,7 +156,7 @@ Instrument readFile(const std::string& name)
 
 TEST_CASE("Loop family 1 34i the bundled instruments of family 1 carry their preset and the tone is like IC")
 {
-    if (qEnvironmentVariableIntValue("LUMIVIZ_KLASSE1_INSTRUMENTE_SCHREIBEN") == 1)
+    if (qEnvironmentVariableIntValue("LUMIVIZ_FAMILY1_INSTRUMENTS_WRITE") == 1)
     {
         const auto writeIndex = [](const std::string& name, const Instrument& i) {
             QFile out(fileOf(name));
@@ -196,7 +196,7 @@ TEST_CASE("Loop family 1 34i the bundled instruments of family 1 carry their pre
             CAPTURE(a.name);
             const core_models::Value* w = s.coreValues.find(a.name);
             REQUIRE(w != nullptr);
-            CHECK_MESSAGE(*w == *target.find(a.name), "stale — LUMIVIZ_KLASSE1_INSTRUMENTE_SCHREIBEN=1, instrument_catalog.py");
+            CHECK_MESSAGE(*w == *target.find(a.name), "stale — LUMIVIZ_FAMILY1_INSTRUMENTS_WRITE=1, instrument_catalog.py");
         }
         CHECK(core_models::keyRangeOf(hammerTable, s.coreValues) == v.keyRange);
         hammer::HammerStrike a;
@@ -237,7 +237,7 @@ TEST_CASE("Loop family 1 34i the bundled instruments of family 1 carry their pre
             CAPTURE(a.name);
             const core_models::Value* w = s.coreValues.find(a.name);
             REQUIRE(w != nullptr);
-            CHECK_MESSAGE(*w == *target.find(a.name), "stale — LUMIVIZ_KLASSE1_INSTRUMENTE_SCHREIBEN=1, InstrumentTuneTool, instrument_catalog.py");
+            CHECK_MESSAGE(*w == *target.find(a.name), "stale — LUMIVIZ_FAMILY1_INSTRUMENTS_WRITE=1, InstrumentTuneTool, instrument_catalog.py");
         }
         const struckstring::StringPerformance performance = struckstring::performanceFrom(s.coreValues);
         CHECK(performance.outputReference == icReference(v.performance));

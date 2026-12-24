@@ -8,7 +8,7 @@
  * @date   December 2026
  *
  * @details
- * Without sound and without a shown window. `LUMIVIZ_EDITOR_STIMMEN_BILD=<datei.png>` stores three
+ * Without sound and without a shown window. `LUMIVIZ_EDITOR_VOICES_IMAGE=<datei.png>` stores three
  * images: four voices with one hidden, ten voices (`_viele`), a pattern without
  * voices (`_ohne`).
  *
@@ -359,7 +359,7 @@ TEST_SUITE("LoopEditorVoices")
 
     TEST_CASE("Loop editor voices 31g: images of the editor")
     {
-        const QString target = qEnvironmentVariable("LUMIVIZ_EDITOR_STIMMEN_BILD");
+        const QString target = qEnvironmentVariable("LUMIVIZ_EDITOR_VOICES_IMAGE");
         if (target.isEmpty()) return;
         Application application;
         const auto image = [&](const Loop& loop, const QString& extra, int covered) {

@@ -15,7 +15,7 @@
  * QSettings run under their own organization/program name and are cleared before and
  * after every case: the user's favorites and "Recent" stay untouched.
  *
- * Screenshots: `LUMIVIZ_UI_SCHNAPPSCHUSS=<ordner>` stores PNGs of the widgets there
+ * Screenshots: `LUMIVIZ_UI_SNAPSHOT=<ordner>` stores PNGs of the widgets there
  * (palette filtered, detail row, editor with shape code), for looking at, not
  * for comparing. Without the variable nothing is created.
  ****************************************************************************************
@@ -179,7 +179,7 @@ private:
 /// Folder for screenshots, empty = none.
 QString snapshotFolder()
 {
-    const QString d = qEnvironmentVariable("LUMIVIZ_UI_SCHNAPPSCHUSS");
+    const QString d = qEnvironmentVariable("LUMIVIZ_UI_SNAPSHOT");
     if (!d.isEmpty()) QDir().mkpath(d);
     return d;
 }
@@ -1530,7 +1530,7 @@ TEST_CASE("PaletteUi Panel A14: drop on the empty area appends to the end of the
 
 // S121 (stage 19b): the Shape node in the panel: the Shape row with the
 // bundled shapes, the Contour row with the contours of the file, the
-// controls and the four script fields. `LUMIVIZ_SHAPE_PANEL_BILD=<datei.png>` stores
+// controls and the four script fields. `LUMIVIZ_SHAPE_PANEL_IMAGE=<datei.png>` stores
 // an image of the panel.
 TEST_CASE("PaletteUi Panel S121: the node Shape — shapes; contours; controls; script fields")
 {
@@ -1574,7 +1574,7 @@ TEST_CASE("PaletteUi Panel S121: the node Shape — shapes; contours; controls; 
     CHECK_FALSE(p.panel->findChild<QDoubleSpinBox*>(QStringLiteral("harmonics"))->toolTip().isEmpty());
     CHECK_FALSE(contours->toolTip().isEmpty());
     {
-        const QString target = qEnvironmentVariable("LUMIVIZ_SHAPE_PANEL_BILD");
+        const QString target = qEnvironmentVariable("LUMIVIZ_SHAPE_PANEL_IMAGE");
         if (!target.isEmpty())
         {
             // the page of the fields in full, not only the excerpt the panel shows

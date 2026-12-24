@@ -20,7 +20,7 @@
  * the same fingerprint but different values, the tone core has changed: then
  * `kSoundRevision` must grow. Changed or new bundled files
  * do not require that (the fingerprint of a clip sees that itself).
- * `LUMIVIZ_KLANGFASSUNG_SCHREIBEN=1` writes the file anew.
+ * `LUMIVIZ_SOUND_VERSION_WRITE=1` writes the file anew.
  *
  * Since stage 30e also the files in the folder `frozen` (in a throwaway folder through
  * `setFrozenFolderForTests`, the settings in `LumiVizTest` / `LoopFreeze`) and
@@ -246,13 +246,13 @@ TEST_SUITE("Loop Freeze")
             CHECK(e.inputs != QByteArrayLiteral("-"));
         }
 
-        if (qEnvironmentVariableIntValue("LUMIVIZ_KLANGFASSUNG_SCHREIBEN") == 1)
+        if (qEnvironmentVariableIntValue("LUMIVIZ_SOUND_VERSION_WRITE") == 1)
         {
             QFile file(soundRevisionFile());
             REQUIRE(file.open(QIODevice::WriteOnly | QIODevice::Text | QIODevice::Truncate));
             QTextStream out(&file);
             out << "# Loop: die Klangfassung (Freeze, Stufe 30d) und je Eintrag aus loop_werte.txt der Abdruck\n";
-            out << "# seiner Eingaben mit seinen Werten — geschrieben von test_LoopFreeze.cpp (LUMIVIZ_KLANGFASSUNG_SCHREIBEN=1)\n";
+            out << "# seiner Eingaben mit seinen Werten — geschrieben von test_LoopFreeze.cpp (LUMIVIZ_SOUND_VERSION_WRITE=1)\n";
             out << "klangfassung\t" << kSoundRevision << "\n";
             for (const auto& [name, e] : now) out << name << '\t' << QString::fromLatin1(e.inputs) << '\t' << e.values << '\n';
             MESSAGE("klangfassung.txt written again: revision " << kSoundRevision << ", " << now.size() << " entries");
@@ -261,7 +261,7 @@ TEST_SUITE("Loop Freeze")
 
         QFile file(soundRevisionFile());
         REQUIRE_MESSAGE(file.open(QIODevice::ReadOnly | QIODevice::Text),
-                        "werte/klangfassung.txt missing — write it with LUMIVIZ_KLANGFASSUNG_SCHREIBEN=1");
+                        "werte/klangfassung.txt missing — write it with LUMIVIZ_SOUND_VERSION_WRITE=1");
         QTextStream in(&file);
         int version = -1;
         std::map<QString, Entry> recordedEntries;
@@ -275,7 +275,7 @@ TEST_SUITE("Loop Freeze")
         REQUIRE(version > 0);
         REQUIRE_MESSAGE(version <= kSoundRevision, "klangfassung.txt names a higher revision than the program");
         REQUIRE_MESSAGE(version == kSoundRevision, "kSoundRevision has grown — write klangfassung.txt again with "
-                                                  "LUMIVIZ_KLANGFASSUNG_SCHREIBEN=1");
+                                                  "LUMIVIZ_SOUND_VERSION_WRITE=1");
 
         // same inputs, different values: the tone core has changed
         QStringList changed;
@@ -292,7 +292,7 @@ TEST_SUITE("Loop Freeze")
         CHECK_MESSAGE(changed.isEmpty(), "loop_werte.txt has changed with equal inputs ("
                                                << changed.mid(0, 5).join(QStringLiteral(", ")).toStdString()
                                                << " …) — count up kSoundRevision in loop/Freeze.hpp, then "
-                                                  "LUMIVIZ_KLANGFASSUNG_SCHREIBEN=1");
+                                                  "LUMIVIZ_SOUND_VERSION_WRITE=1");
     }
 
     TEST_CASE("Loop Freeze 30d: the fingerprint of a clip — what sounds changes it and what stays live does not")

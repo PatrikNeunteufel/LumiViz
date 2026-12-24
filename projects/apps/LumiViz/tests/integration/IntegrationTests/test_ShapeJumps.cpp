@@ -7,7 +7,7 @@
  *        B2 d, G1 a, G2 a, S120, and L1 a, F1 a, S122)
  *
  * Without sound and without a shown window; own shapes and instruments in
- * throwaway folders. `LUMIVIZ_SHAPE_SPRUENGE_BILD=<datei.png>` stores an image of the
+ * throwaway folders. `LUMIVIZ_SHAPE_JUMPS_IMAGE=<datei.png>` stores an image of the
  * window with bridges and one of the Creator with colored layers
  * (`_creator`).
  */
@@ -221,7 +221,7 @@ TEST_CASE("Shape jumps in the window: Bridge with the mouse; ring rejected; remo
     CHECK_FALSE(layers->isChecked());
     CHECK_FALSE(window.removeBridging(5));
 
-    if (const QString target = qEnvironmentVariable("LUMIVIZ_SHAPE_SPRUENGE_BILD"); !target.isEmpty())
+    if (const QString target = qEnvironmentVariable("LUMIVIZ_SHAPE_JUMPS_IMAGE"); !target.isEmpty())
     {
         ShapeWindow shown;
         shown.setAttribute(Qt::WA_DontShowOnScreen);
@@ -347,7 +347,7 @@ TEST_CASE("Shape jumps in the Creator: Save with Layers creates copies up to eig
     // did not fit
     CHECK(creator.shapeMessage() == QStringLiteral("4 ticked contours did not fit — an instrument holds 8 layers"));
 
-    if (const QString target = qEnvironmentVariable("LUMIVIZ_SHAPE_SPRUENGE_BILD"); !target.isEmpty())
+    if (const QString target = qEnvironmentVariable("LUMIVIZ_SHAPE_JUMPS_IMAGE"); !target.isEmpty())
     {
         InstrumentCreator shown;
         Instrument colorful;

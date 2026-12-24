@@ -1,7 +1,7 @@
 """Index of the external stores (S182): what lies under `cmake/samples`, `cmake/quellen` and `cmake/hoerproben` — on the
 system drive and in the archive on the removable drive — even when the archive is not plugged in.
 
-    python tools/archive_index.py [--archiv <drive>]     e.g.  --archiv E
+    python tools/archive_index.py [--archive <drive>]     e.g.  --archive E
 
 Two sections per store: **system drive** (`…\\Visuals_Project\\cmake\\<store>`) and **removable drive**
 (since S224 `<drive>:\\archive\\LumiViz\\samples` and `<drive>:\\archive\\LumiViz\\sources`; the earlier places
@@ -213,7 +213,7 @@ def roots(name, drive):
 
 def main():
     a = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    a.add_argument("--archiv", help="drive letter of the removable disk (without: search D to Z)")
+    a.add_argument("--archive", help="drive letter of the removable disk (without: search D to Z)")
     args = a.parse_args()
     TARGET.mkdir(parents=True, exist_ok=True)
     this_day = datetime.date.today().isoformat()
@@ -223,7 +223,7 @@ def main():
         previous = file.read_text(encoding="utf-8") if file.is_file() else ""
         z = HEADER[name] + [""]
         for place, title in PLACES:
-            root_node = roots(name, args.archiv)[place]
+            root_node = roots(name, args.archive)[place]
             z.append(marker(place, "ANFANG"))
             if root_node is not None:
                 z += [f"## {title}: `{root_node}`", "", f"*Stand {this_day}.*", ""] + build(root_node)

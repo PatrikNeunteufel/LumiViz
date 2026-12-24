@@ -13,18 +13,18 @@
  * - Table, factory, presets, values there and back; the curves per key read their law at every key (34j-6).
  * - The fingerprints from `werte/zunge_ic.txt` bit for bit, with the tuning and the reference from the same file,
  *   through the direct call and through the core. **Since algorithm version 2 (S191) the core itself computes the
- *   file** — rewrite with `LUMIVIZ_ZUNGE_BEZUG_SCHREIBEN=1` (tunes all four, a few seconds); until S190 it carried the
+ *   file** — rewrite with `LUMIVIZ_REED_REFERENCE_WRITE=1` (tunes all four, a few seconds); until S190 it carried the
  *   evidence of the IC template (34j-1, journal J66, J70).
  * - The reference: `core::normalizeByTable` equals the lines `referenceLv`.
  * - The cases from IC `test_zunge` (`4409088`), adapted to algorithm version 2 (journal J70).
  * - The guard "every key covers the wind range" (34j-6): all four instruments, every key at `windMin`, in the
  *   middle and at `windMax`, the measurement chain of the test bench S190.
  * - The tuner: the melodica bit for bit equal to the file, guard for stale values; all four only with
- *   `LUMIVIZ_34J_STIMMEN=1`.
- * - Measurement case `LUMIVIZ_34J_MESSUNG=<datei.md>`: per instrument and key the target quantities of 34j-5 like the
+ *   `LUMIVIZ_34J_TUNE=1`.
+ * - Measurement case `LUMIVIZ_34J_MEASUREMENT=<datei.md>`: per instrument and key the target quantities of 34j-5 like the
  *   test bench (`docs/modellierung/zunge/proben/2026-11-11_S190_pruefstand_ergebnisse.txt`), plus the loudness of the
  *   whole tone over the key range (finding S188) and the bend over the valve; without the variable only a message.
- * - Measurement case `LUMIVIZ_ZV12_MESSUNG=<datei.md>` (ZV12 a, ZV14 a, S192): the timbre over the pressure at the
+ * - Measurement case `LUMIVIZ_ZV12_MEASUREMENT=<datei.md>` (ZV12 a, ZV14 a, S192): the timbre over the pressure at the
  *   target frequency and at the measured pitch, per reed and whole tone, plus variants at the lower treble of the
  * accordion. ****************************************************************************************
  */
@@ -277,16 +277,16 @@ std::vector<std::pair<std::string, Curve>> tunedCurves(const lumi::measure::Reed
 
 }  // namespace
 
-TEST_CASE("InstrumentModels 34j-6 core freeReed: write the reference file anew (LUMIVIZ_ZUNGE_BEZUG_SCHREIBEN=1)")
+TEST_CASE("InstrumentModels 34j-6 core freeReed: write the reference file anew (LUMIVIZ_REED_REFERENCE_WRITE=1)")
 {
-    if (!variable("LUMIVIZ_ZUNGE_BEZUG_SCHREIBEN"))
+    if (!variable("LUMIVIZ_REED_REFERENCE_WRITE"))
     {
-        MESSAGE("LUMIVIZ_ZUNGE_BEZUG_SCHREIBEN=1 tunes all four instruments and writes werte/zunge_ic.txt anew");
+        MESSAGE("LUMIVIZ_REED_REFERENCE_WRITE=1 tunes all four instruments and writes werte/zunge_ic.txt anew");
         return;
     }
     std::ostringstream o;
     o << "# Bezug des Kerns freeReed, Rechenfassung 2 (34j-6, S191) — gerechnet vom Kern in LumiViz (test_InstrumentModelsZunge,\n"
-         "# LUMIVIZ_ZUNGE_BEZUG_SCHREIBEN=1, Release-clang; Testing-MSVC gibt dieselben Zeilen) — nicht von Hand aendern\n"
+         "# LUMIVIZ_REED_REFERENCE_WRITE=1, Release-clang; Testing-MSVC gibt dieselben Zeilen) — nicht von Hand aendern\n"
          "# Vermerk: bis S190 trug diese Datei den Beleg der IC-Vorlage (34j-1, Journal J66; Stand in Git bis 4d6ada93); mit\n"
          "#   Rechenfassung 2 (Groessen je Taste, ein Wind, f0 am mittleren Druck) sind alle Zeilen bewusst neu (Journal J70)\n"
          "# abdruck <name> <sha256>: 28800 Frames bei 48 kHz; _e0/_e05/_e1 = Expression; 0,4 s gehalten, ausser _m69_mf (0,8 s);\n"
@@ -955,11 +955,11 @@ TEST_CASE("InstrumentModels 34j-6 tuner freeReed: melodica bit for bit like the 
     CHECK(lumi::measure::referenceStale(cores(), kCoreName, reference));
 }
 
-TEST_CASE("InstrumentModels 34j-6 tuner freeReed: all four bit for bit like the file (LUMIVIZ_34J_STIMMEN=1)")
+TEST_CASE("InstrumentModels 34j-6 tuner freeReed: all four bit for bit like the file (LUMIVIZ_34J_TUNE=1)")
 {
-    if (!variable("LUMIVIZ_34J_STIMMEN"))
+    if (!variable("LUMIVIZ_34J_TUNE"))
     {
-        MESSAGE("LUMIVIZ_34J_STIMMEN=1 tunes all four instruments on the model (melodica always runs, in the case before)");
+        MESSAGE("LUMIVIZ_34J_TUNE=1 tunes all four instruments on the model (melodica always runs, in the case before)");
         return;
     }
     double total = 0.0;
@@ -1064,17 +1064,17 @@ Timbre timbre(const ReedPerformance& s, int note, double e, bool wholeTone)
 
 }  // namespace
 
-TEST_CASE("InstrumentModels ZV12 measurement case freeReed: timbre over the pressure (LUMIVIZ_ZV12_MESSUNG=<datei.md>)")
+TEST_CASE("InstrumentModels ZV12 measurement case freeReed: timbre over the pressure (LUMIVIZ_ZV12_MEASUREMENT=<datei.md>)")
 {
-    const char* target = std::getenv("LUMIVIZ_ZV12_MESSUNG");
+    const char* target = std::getenv("LUMIVIZ_ZV12_MEASUREMENT");
     if (target == nullptr || *target == '\0')
     {
-        MESSAGE("LUMIVIZ_ZV12_MESSUNG=<datei.md> measures the timbre over the pressure at target frequency and measured pitch");
+        MESSAGE("LUMIVIZ_ZV12_MEASUREMENT=<datei.md> measures the timbre over the pressure at target frequency and measured pitch");
         return;
     }
     std::ostringstream o;
     o << "# ZV12 a: Klangfarbe ueber dem Druck am Kern freeReed (S192)\n\n"
-         "> test_InstrumentModelsZunge, `LUMIVIZ_ZV12_MESSUNG`. Schwerpunkt der Teiltoene 1–20 (Hann, 9600 Werte ab 0,6 s, 1 s "
+         "> test_InstrumentModelsZunge, `LUMIVIZ_ZV12_MEASUREMENT`. Schwerpunkt der Teiltoene 1–20 (Hann, 9600 Werte ab 0,6 s, 1 s "
          "gehalten), Staerke 1 gegen 0. **Soll:** an h · Sollfrequenz der Taste (wie S191); **Ist:** an h · gemessener Tonhoehe der "
          "ersten Zunge (Nulldurchgaenge der Auslenkung). Je Zunge = die erste Zunge allein; ganzer Ton = alle Choere und Gehaeuse.\n";
     for (const Preset& v : templates())
@@ -1174,17 +1174,17 @@ TEST_CASE("InstrumentModels ZV12 measurement case freeReed: timbre over the pres
     MESSAGE("written: " << std::string(target));
 }
 
-TEST_CASE("InstrumentModels 34j-6 measurement case freeReed: the target quantities of 34j-5 at the core (LUMIVIZ_34J_MESSUNG=<datei.md>)")
+TEST_CASE("InstrumentModels 34j-6 measurement case freeReed: the target quantities of 34j-5 at the core (LUMIVIZ_34J_MEASUREMENT=<datei.md>)")
 {
-    const char* target = std::getenv("LUMIVIZ_34J_MESSUNG");
+    const char* target = std::getenv("LUMIVIZ_34J_MEASUREMENT");
     if (target == nullptr || std::string(target).empty())
     {
-        MESSAGE("LUMIVIZ_34J_MESSUNG=<datei.md> measures per instrument and key the target quantities of 34j-5 at the tuned core");
+        MESSAGE("LUMIVIZ_34J_MEASUREMENT=<datei.md> measures per instrument and key the target quantities of 34j-5 at the tuned core");
         return;
     }
     std::ostringstream o;
     o << "# 34j-6 Messung am Kern freeReed (Rechenfassung 2)\n\n"
-         "> test_InstrumentModelsZunge, `LUMIVIZ_34J_MESSUNG`. Je Zunge die Messkette des Pruefstands S190 (1 s gehalten, Tonhoehe aus den "
+         "> test_InstrumentModelsZunge, `LUMIVIZ_34J_MEASUREMENT`. Je Zunge die Messkette des Pruefstands S190 (1 s gehalten, Tonhoehe aus den "
          "Nulldurchgaengen der Auslenkung, Lautheit mit AudioCore ueber die letzten 0,4 s, Einschwingen bis −5 dB der Endhuelle); gestimmt "
          "aus `werte/zunge_ic.txt`. Dazu die Lautheit des ganzen Tons (alle Choere, Gehaeuse) ueber den Umfang und der Bend ueber das "
          "Ventil.\n";

@@ -8,7 +8,7 @@
  *
  * Without sound and without a shown window: Play plays into a fake engine,
  * own shapes and instruments lie in throwaway folders, the dialogs themselves
- * are not shown. `LUMIVIZ_SHAPE_FENSTER_BILD=<datei.png>` stores an image
+ * are not shown. `LUMIVIZ_SHAPE_WINDOW_IMAGE=<datei.png>` stores an image
  * of the window (two contours, Move point).
  */
 
@@ -305,7 +305,7 @@ TEST_CASE("Shape window: the list Contours; Move point; Save as... and Save; Use
     CHECK(shape::pathAsText(window.drawing().find(a)->path).endsWith(QStringLiteral("L 40 40 Z")));
     CHECK_FALSE(window.moveAnchor(a, 3, QPointF()));
 
-    if (const QString target = qEnvironmentVariable("LUMIVIZ_SHAPE_FENSTER_BILD"); !target.isEmpty())
+    if (const QString target = qEnvironmentVariable("LUMIVIZ_SHAPE_WINDOW_IMAGE"); !target.isEmpty())
     {
         window.setAttribute(Qt::WA_DontShowOnScreen);
         window.show();  // the layout is only settled after showing; nothing reaches the screen

@@ -691,7 +691,7 @@ BASE_CONFIG: dict[str, dict] = {
        for f in ("audioChannel", "spectrumSource")},
     # With `source = 0` Osc Ring reads the WAVEFORM; our test signal is
     # the same in both channels there. Via the spectrum the channel is measurable
-    # (`--stereo-spektrum`, see runner).
+    # (`--stereo-spectrum`, see runner).
     "oscRing.channel": {"source": 1},
     # Strange Attractor: the fixed color is only read when coloring is NOT done via the
     # gradient (`useGradient`, default on).
@@ -797,7 +797,7 @@ NOT_CHECKABLE: dict[str, str] = {
         "Feld-Test.",
     # (`timescope.channel`/`useChannel` stood here until S55: the standalone
     # filled both spectrum channels equally, so left/right/center were
-    # inevitably identical. Since `--stereo-spektrum` they are measurable —
+    # inevitably identical. Since `--stereo-spectrum` they are measurable —
     # see ARGS_PER_FIELD in the runner. Real material from TestAudio is not
     # needed, on the contrary: synthetic stays deterministic.)
 }

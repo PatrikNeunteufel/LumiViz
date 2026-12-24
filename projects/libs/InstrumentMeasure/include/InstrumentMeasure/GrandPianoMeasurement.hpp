@@ -255,7 +255,7 @@ void writeLine(std::ostream& out, int midi, const char* size, const Value& w);
 inline const char* const kModelHeader =
     "# Measured on the computed Steinway D: hammer string with soundboard (lib:steinway_d, listening points left/right), as in the\n"
     "# program (renderTone, 48 kHz); velocity levels -30 ... 0 dB in steps of 2 in place of the layers\n"
-    "# v1 ... v16 (V1 a). Written by test_LoopSalamander.cpp (LUMIVIZ_31D3_MODELL=<folder>).\n"
+    "# v1 ... v16 (V1 a). Written by test_LoopSalamander.cpp (LUMIVIZ_31D3_MODEL=<folder>).\n"
     "# Line: key <Tab> quantity <Tab> value <Tab> number of measurements (for lists: the values)\n";
 
 bool writeValues(const std::filesystem::path& filePath, const std::vector<KeyValues>& values, const char* header = kSalamanderHeader);

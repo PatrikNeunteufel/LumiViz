@@ -5,8 +5,8 @@
  *        a shown window, in throwaway folders, the settings in an
  *        INI file.
  *
- * Images to look at: `LUMIVIZ_EXPORT_DIALOG_BILD`, `LUMIVIZ_IMPORT_DIALOG_BILD`
- * and `LUMIVIZ_IMPORT_WAHL_BILD=<datei.png>`.
+ * Images to look at: `LUMIVIZ_EXPORT_DIALOG_IMAGE`, `LUMIVIZ_IMPORT_DIALOG_IMAGE`
+ * and `LUMIVIZ_IMPORT_CHOICE_IMAGE=<datei.png>`.
  */
 
 #include <doctest.h>
@@ -132,7 +132,7 @@ TEST_CASE("Data backup dialog Export: areas with number; lyrics and settings off
     dialog.setOn(QStringLiteral("lyrics"), true);
     dialog.setOn(QStringLiteral("settings"), true);
     CHECK(sum->text() == QStringLiteral("10 file(s) in 6 group(s), and settings"));
-    image(dialog, "LUMIVIZ_EXPORT_DIALOG_BILD");
+    image(dialog, "LUMIVIZ_EXPORT_DIALOG_IMAGE");
 
     // Select none: nothing to export, the button is off; Select all gets everything
     dialog.findChild<QPushButton*>(QStringLiteral("dataExportNone"))->click();
@@ -239,7 +239,7 @@ TEST_CASE("Data backup dialog Import: only what is in the file; numbers and equa
         REQUIRE(button != nullptr);
         CHECK(button->isEnabled());
     }
-    image(dialog, "LUMIVIZ_IMPORT_DIALOG_BILD");
+    image(dialog, "LUMIVIZ_IMPORT_DIALOG_IMAGE");
 
     // one area deselected: its names no longer count
     dialog.setOn(QStringLiteral("gradients"), false);
@@ -370,7 +370,7 @@ TEST_CASE("Data backup dialog Per file: one row per equal name; the check marks 
         CHECK(withIcon == 1);
         CHECK(withoutIcon == 3);
     }
-    image(list, "LUMIVIZ_IMPORT_WAHL_BILD");
+    image(list, "LUMIVIZ_IMPORT_CHOICE_IMAGE");
 
     // the choice through the import dialog: exactly that happens
     DataImportDialog dialog(a.file, a.target, nullptr, &a.settings);

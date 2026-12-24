@@ -10,7 +10,7 @@
  *
  * @details
  * Without sound and without a shown window, as in the program: the axis reports, the panel
- * executes through the CommandBus. `LUMIVIZ_LOOP_EXPRESSION_BILD=<datei.png>` stores two
+ * executes through the CommandBus. `LUMIVIZ_LOOP_EXPRESSION_IMAGE=<datei.png>` stores two
  * images of the axis: without the overlay (a silent clip with "silent") and with it
  * (`_overlay`: all curves with points, a clip without a curve with the line at 1).
  *
@@ -361,7 +361,7 @@ TEST_SUITE("LoopClipExpression")
         CHECK(axis.overlay().isEmpty());
         CHECK_FALSE(axis.curveGrabbable(0, 0));
 
-        if (const QString image = qEnvironmentVariable("LUMIVIZ_LOOP_EXPRESSION_BILD"); !image.isEmpty())
+        if (const QString image = qEnvironmentVariable("LUMIVIZ_LOOP_EXPRESSION_IMAGE"); !image.isEmpty())
         {
             // without the overlay: A x 2 with a curve, B without, Perc silent over its whole length ("silent")
             Loop withCurves = a.panel->loop();

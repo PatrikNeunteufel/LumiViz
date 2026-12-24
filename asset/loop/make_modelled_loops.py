@@ -1,7 +1,7 @@
 """The loops of the instruments with a core (S182; decisions Patrik IL1 a, IL2 a, IL3 a).
 
-    python asset/loop/make_modelled_loops.py [--wurzel <copy of asset/loop>]
-    python asset/loop/instrument_levels.py --loops [--wurzel <copy>]
+    python asset/loop/make_modelled_loops.py [--root <copy of asset/loop>]
+    python asset/loop/instrument_levels.py --loops [--root <copy>]
     python asset/loop/instrument_catalog.py
 
 Writes under `asset/loop/modelled_instruments/`:
@@ -528,8 +528,8 @@ def ensemble(kit):
 
 def main():
     parts = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    parts.add_argument("--wurzel", default=str(HERE), help="folder asset/loop (or a copy)")
-    wurzel = Path(parts.parse_args().wurzel)
+    parts.add_argument("--root", default=str(HERE), help="folder asset/loop (or a copy)")
+    wurzel = Path(parts.parse_args().root)
     target_path = wurzel / "modelled_instruments"
     target_path.mkdir(parents=True, exist_ok=True)
     kit = kit_roles()

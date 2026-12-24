@@ -6,8 +6,8 @@
  *        K1 a, K2 a, S120, and R1 a, R2 a, S122)
  *
  * The test paints the images itself. Without sound and without a shown window.
- * `LUMIVIZ_SHAPE_BILD_FENSTER=<datei.png>` stores an image of the window with
- * an image in it; `LUMIVIZ_SHAPE_BILD_PROBE=<bilddatei>` additionally detects
+ * `LUMIVIZ_SHAPE_IMAGE_WINDOW=<datei.png>` stores an image of the window with
+ * an image in it; `LUMIVIZ_SHAPE_IMAGE_PROBE=<bilddatei>` additionally detects
  * an image of your own and stores it next to it as `_probe.png` (the controls at
  * their defaults).
  */
@@ -294,7 +294,7 @@ TEST_CASE("Shape image in the window: Apply live — the controls replace only t
     CHECK_FALSE(fromImage->isEnabled());
     CHECK_FALSE(window.atBorder(1));
 
-    if (const QString target = qEnvironmentVariable("LUMIVIZ_SHAPE_BILD_FENSTER"); !target.isEmpty())
+    if (const QString target = qEnvironmentVariable("LUMIVIZ_SHAPE_IMAGE_WINDOW"); !target.isEmpty())
     {
         ShapeWindow shown;
         shown.setLive(true);
@@ -305,7 +305,7 @@ TEST_CASE("Shape image in the window: Apply live — the controls replace only t
         REQUIRE(shown.takeImage(circleAndSquare(), QStringLiteral("probe.png"), ShapeWindow::InsertMode::Replace) == 4);
         QCoreApplication::processEvents();
         CHECK(shown.grab().save(target));
-        if (const QString probe = qEnvironmentVariable("LUMIVIZ_SHAPE_BILD_PROBE"); !probe.isEmpty())
+        if (const QString probe = qEnvironmentVariable("LUMIVIZ_SHAPE_IMAGE_PROBE"); !probe.isEmpty())
         {
             shown.setImageSettings(shape::ImageSettings{});
             CHECK(shown.takeImage(probe, ShapeWindow::InsertMode::Replace) > 0);

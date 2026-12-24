@@ -11,7 +11,7 @@
  * Without sound and without a shown window; the instruments are files in a
  * throwaway folder. Operated through the editor (note S135): the grid reports, the
  * editor builds the new version of the loop, it comes back with `setLoop`.
- * `LUMIVIZ_EDITOR_TAB_BILD=<datei.png>` stores an image of the editor.
+ * `LUMIVIZ_EDITOR_TAB_IMAGE=<datei.png>` stores an image of the editor.
  ****************************************************************************************
  */
 
@@ -164,7 +164,7 @@ TEST_CASE("Loop editor tab 26c: the tab lines — strings; fret numbers; the che
     CHECK(without.grid()->tabHeight() == 0);
     CHECK(without.findChild<QCheckBox*>(QStringLiteral("editorTab"))->isHidden());
 
-    if (const QString target = qEnvironmentVariable("LUMIVIZ_EDITOR_TAB_BILD"); !target.isEmpty())
+    if (const QString target = qEnvironmentVariable("LUMIVIZ_EDITOR_TAB_IMAGE"); !target.isEmpty())
     {
         // for the image: a few more frets, the tab marker is on step 8, D string
         grid->setTabMarker(8, 2);

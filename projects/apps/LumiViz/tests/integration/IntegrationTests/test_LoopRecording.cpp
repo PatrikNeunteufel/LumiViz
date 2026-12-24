@@ -8,7 +8,7 @@
  * Without a window. The recordings are computed; own samples are in a
  * throwaway folder. **The last case records through the BassEngine from the
  * default input (about one second in total) and therefore only runs
- * with `LUMIVIZ_AUFNAHME_BELEG=1`** — nothing is saved.
+ * with `LUMIVIZ_RECORDING_EVIDENCE=1`** — nothing is saved.
  */
 
 #include <doctest.h>
@@ -294,9 +294,9 @@ TEST_SUITE("Loop recording")
 
     TEST_CASE("Loop recording with input: the BassEngine records — ends by itself and can be cancelled")
     {
-        if (qEnvironmentVariableIntValue("LUMIVIZ_AUFNAHME_BELEG") != 1)
+        if (qEnvironmentVariableIntValue("LUMIVIZ_RECORDING_EVIDENCE") != 1)
         {
-            MESSAGE("records from the default input — runs only with LUMIVIZ_AUFNAHME_BELEG=1; nothing checked");
+            MESSAGE("records from the default input — runs only with LUMIVIZ_RECORDING_EVIDENCE=1; nothing checked");
             return;
         }
         int argc = 1;

@@ -19,11 +19,11 @@
  * - Without an environment variable the case compares with the file: the number of
  *   samples exactly, peak and sum to one thousandth (two compilers
  *   do not round the same).
- * - `LUMIVIZ_LOOP_WERTE_SCHREIBEN=1` writes the file anew — after an
+ * - `LUMIVIZ_LOOP_VALUES_WRITE=1` writes the file anew — after an
  *   intended change to the sound or to the bundled files. Whoever adds an
  *   instrument or a loop sees it reported as "not recorded"
  *   until the file has been written anew.
- * - `LUMIVIZ_LOOP_WERTE_GENAU=<datei>`: if the file does not exist, the case stores
+ * - `LUMIVIZ_LOOP_VALUES_EXACT=<datei>`: if the file does not exist, the case stores
  *   a checksum over every sample there per entry; if it exists,
  *   it compares bit for bit. This proves a rebuild that must not change
  *   anything: store before, compare after — one file per compiler.
@@ -110,7 +110,7 @@ constexpr Probe kProbes[] = {{36, 250}, {60, 500}, {81, 120}};
 /// One pass of a loop through the sound generator (with the effects of the clips); empty = cannot be loaded.
 /// Planned as in the program — with the info about the strings of the instruments (since S134; until then
 /// without, the string planning from stage 23b was missing here). `withoutStrum`: Spread 0 and no deviations of the
-/// chords — for listening samples "before Strum" (`LUMIVIZ_LOOP_WAV_OHNE_STRUM=1`, stage 24b).
+/// chords — for listening samples "before Strum" (`LUMIVIZ_LOOP_WAV_WITHOUT_STRUM=1`, stage 24b).
 /// `passes` > 1 computes the loop that many times in succession, the way the program repeats it (the
 /// tail of one pass lies in the next).
 std::vector<float> computeLoop(const QString& filePath, bool withoutStrum = false, int passes = 1)
@@ -145,16 +145,16 @@ QStringList loopsOfValues()
     QStringList omitted;
     QStringList loops = looptest::bundledLoopsToCompute(&omitted);
     if (!omitted.isEmpty())
-        MESSAGE("whole pieces skipped (GS19-1 a, LUMIVIZ_GANZE_STUECKE=1 computes them): "
+        MESSAGE("whole pieces skipped (GS19-1 a, LUMIVIZ_WHOLE_PIECES=1 computes them): "
                 << omitted.join(QStringLiteral(", ")).toStdString());
     return loops;
 }
 
-/// `LUMIVIZ_LOOP_WERTE_NUR=<teil des namens>,...` (S302): compute, compare and write only these entries — a new
+/// `LUMIVIZ_LOOP_VALUES_ONLY=<teil des namens>,...` (S302): compute, compare and write only these entries — a new
 /// instrument or a whole piece alone; the other lines of the file stay as they are.
 QStringList valuesOnly()
 {
-    return qEnvironmentVariable("LUMIVIZ_LOOP_WERTE_NUR").split(QLatin1Char(','), Qt::SkipEmptyParts);
+    return qEnvironmentVariable("LUMIVIZ_LOOP_VALUES_ONLY").split(QLatin1Char(','), Qt::SkipEmptyParts);
 }
 bool selected(const QString& name)
 {
@@ -197,9 +197,9 @@ QString valuesFile()
 }  // namespace
 
 // Listening samples (S123): `LUMIVIZ_LOOP_WAV=<datei.lvloop oder Ordner>` computes the loop — or every `.lvloop`
-// in the folder — once and stores it as WAV in `LUMIVIZ_LOOP_WAV_ZIEL=<Ordner>`. Instruments as a
+// in the folder — once and stores it as WAV in `LUMIVIZ_LOOP_WAV_TARGET=<Ordner>`. Instruments as a
 // file next to the loop and the user's own (`user:`) are included; without the variable the case checks nothing.
-// `LUMIVIZ_LOOP_WAV_OHNE_STRUM=1` computes without strum (Spread 0, no deviations of the chords).
+// `LUMIVIZ_LOOP_WAV_WITHOUT_STRUM=1` computes without strum (Spread 0, no deviations of the chords).
 TEST_CASE("Loop values: a loop as WAV (LUMIVIZ_LOOP_WAV)")
 {
     const QString source = qEnvironmentVariable("LUMIVIZ_LOOP_WAV");
@@ -209,7 +209,7 @@ TEST_CASE("Loop values: a loop as WAV (LUMIVIZ_LOOP_WAV)")
         return;
     }
     const ValuesApp app;
-    const QString target = qEnvironmentVariable("LUMIVIZ_LOOP_WAV_ZIEL");
+    const QString target = qEnvironmentVariable("LUMIVIZ_LOOP_WAV_TARGET");
     REQUIRE_FALSE(target.isEmpty());
     REQUIRE(QDir().mkpath(target));
     QStringList files;
@@ -219,7 +219,7 @@ TEST_CASE("Loop values: a loop as WAV (LUMIVIZ_LOOP_WAV)")
     else
         files << source;
     REQUIRE_FALSE(files.isEmpty());
-    const bool withoutStrum = qEnvironmentVariableIntValue("LUMIVIZ_LOOP_WAV_OHNE_STRUM") == 1;
+    const bool withoutStrum = qEnvironmentVariableIntValue("LUMIVIZ_LOOP_WAV_WITHOUT_STRUM") == 1;
     for (const QString& filePath : files)
     {
         CAPTURE(filePath.toStdString());
@@ -255,7 +255,7 @@ TEST_CASE("Loop values: every bundled instrument and every example computes what
     };
 
     // --- record anew: only on request; without the switch the lines of the whole pieces stay as they are
-    if (qEnvironmentVariableIntValue("LUMIVIZ_LOOP_WERTE_SCHREIBEN") == 1)
+    if (qEnvironmentVariableIntValue("LUMIVIZ_LOOP_VALUES_WRITE") == 1)
     {
         std::map<QString, Value> write = all;
         if (!computeWholePieces())
@@ -268,7 +268,7 @@ TEST_CASE("Loop values: every bundled instrument and every example computes what
         QFile file(valuesFile());
         REQUIRE(file.open(QIODevice::WriteOnly));
         QTextStream out(&file);
-        out << "# Loop: gerechnete Werte, festgehalten von test_LoopWerte.cpp (LUMIVIZ_LOOP_WERTE_SCHREIBEN=1)\n";
+        out << "# Loop: gerechnete Werte, festgehalten von test_LoopWerte.cpp (LUMIVIZ_LOOP_VALUES_WRITE=1)\n";
         out << "# Eintrag <Tab> Abtastwerte <Tab> groesster Betrag <Tab> Summe der Betraege\n";
         for (const auto& [name, value] : write)
             out << name << '\t' << value.frames << '\t' << QString::number(value.peak, 'g', 9) << '\t'
@@ -309,7 +309,7 @@ TEST_CASE("Loop values: every bundled instrument and every example computes what
     if (valuesOnly().isEmpty()) CHECK(compared > 150);
 
     // --- bit for bit against a separate file: the evidence for a rebuild that must not change anything
-    if (const QString precision = qEnvironmentVariable("LUMIVIZ_LOOP_WERTE_GENAU"); !precision.isEmpty())
+    if (const QString precision = qEnvironmentVariable("LUMIVIZ_LOOP_VALUES_EXACT"); !precision.isEmpty())
     {
         QFile file(precision);
         if (!file.exists())
@@ -349,8 +349,8 @@ TEST_CASE("Loop values: every bundled instrument and every example computes what
 // output (ceiling −0.1 dBFS, LL7 a) acts on none, every one sounds bit for bit as the sound generator computes
 // it. Measured over two passes (the tail of the first lies in the second, as in the program), without
 // limiter. The overall volume of the loops with a core stands as a measured table in
-// `asset/loop/loop_volume.py`: `LUMIVIZ_LOOP_SPITZEN_DATEI=<datei.tsv>` writes the peak per loop, then
-// `python asset/loop/loop_volume.py --messung <file.tsv>`.
+// `asset/loop/loop_volume.py`: `LUMIVIZ_LOOP_PEAKS_FILE=<datei.tsv>` writes the peak per loop, then
+// `python asset/loop/loop_volume.py --measurement <file.tsv>`.
 TEST_CASE("Loop peak LV1 a: no bundled loop above -1 dBFS")
 {
     const ValuesApp app;
@@ -361,9 +361,9 @@ TEST_CASE("Loop peak LV1 a: no bundled loop above -1 dBFS")
     };
     constexpr double kLimitDb = -1.0;
     const QDir root(looptest::repoRoot().filePath(QStringLiteral("asset/loop")));
-    // S259 (GS-7): `LUMIVIZ_LOOP_SPITZEN_NUR=<teil des pfads>,...` measures only these loops (a whole piece alone,
-    // also without `LUMIVIZ_GANZE_STUECKE`); without the list the loops according to GS19-1 a
-    const QStringList only = qEnvironmentVariable("LUMIVIZ_LOOP_SPITZEN_NUR").split(QLatin1Char(','), Qt::SkipEmptyParts);
+    // S259 (GS-7): `LUMIVIZ_LOOP_PEAKS_ONLY=<teil des pfads>,...` measures only these loops (a whole piece alone,
+    // also without `LUMIVIZ_WHOLE_PIECES`); without the list the loops according to GS19-1 a
+    const QStringList only = qEnvironmentVariable("LUMIVIZ_LOOP_PEAKS_ONLY").split(QLatin1Char(','), Qt::SkipEmptyParts);
     QStringList loops = only.isEmpty() ? loopsOfValues() : looptest::bundledLoops();
     REQUIRE(loops.size() >= 20);
     if (!only.isEmpty())
@@ -374,7 +374,7 @@ TEST_CASE("Loop peak LV1 a: no bundled loop above -1 dBFS")
         REQUIRE_FALSE(loops.isEmpty());
     }
 
-    QFile table(qEnvironmentVariable("LUMIVIZ_LOOP_SPITZEN_DATEI"));
+    QFile table(qEnvironmentVariable("LUMIVIZ_LOOP_PEAKS_FILE"));
     const bool write = !table.fileName().isEmpty();
     QTextStream out;
     if (write)

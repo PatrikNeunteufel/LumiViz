@@ -16,7 +16,7 @@
  * a source with `shippable: false`, a value without a key, a mandatory source that is missing in `CREDITS.md` — then
  * `python asset/loop/make_instrument_credits.py` (rewrites the file from the marker on).
  *
- * **Writing** (QM1 a): `LUMIVIZ_KERN_QUELLEN_SCHREIBEN=1` reads every bundled core file, sets the sources of the
+ * **Writing** (QM1 a): `LUMIVIZ_CORE_SOURCES_WRITE=1` reads every bundled core file, sets the sources of the
  * values without a curve from the preset of the same name (`membrane`, `bar`; otherwise those of the table) and writes
  * it with the writer of the program — **without tuning anew** (values, fingerprints and reference stay; the diff is
  * only the version and `coreSources`).
@@ -303,7 +303,7 @@ lumi::core_models::Values expectedOf(const std::string& core, const std::string&
 TEST_CASE("Instrument sources QM1 a: the core files carry the sources of their preset")
 {
     namespace kn = lumi::core_models;
-    const bool write = qEnvironmentVariableIntValue("LUMIVIZ_KERN_QUELLEN_SCHREIBEN") == 1;
+    const bool write = qEnvironmentVariableIntValue("LUMIVIZ_CORE_SOURCES_WRITE") == 1;
     const QStringList files = QDir(kInstruments).entryList({QStringLiteral("*.lvinst")}, QDir::Files, QDir::Name);
     REQUIRE_MESSAGE(!files.isEmpty(), "asset/loop/instruments not found — start from the project root");
     int withCore = 0;
@@ -338,7 +338,7 @@ TEST_CASE("Instrument sources QM1 a: the core files carry the sources of their p
             }
             layers[i] = s;
             CHECK_MESSAGE(s.value(QStringLiteral("coreSources")).toObject() == lumi::loop::sourcesToJson(type->table, target),
-                          "stale — LUMIVIZ_KERN_QUELLEN_SCHREIBEN=1, then instrument_catalog.py and make_instrument_credits.py");
+                          "stale — LUMIVIZ_CORE_SOURCES_WRITE=1, then instrument_catalog.py and make_instrument_credits.py");
         }
         if (!coreFile) continue;
         ++withCore;

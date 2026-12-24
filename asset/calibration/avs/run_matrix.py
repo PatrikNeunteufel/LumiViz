@@ -7,7 +7,7 @@ Usage:
   python run_matrix.py                 # whole matrix
   python run_matrix.py 29 43           # only effect folders starting with these
   python run_matrix.py --frames 120
-  python run_matrix.py --formate aspekt,monitor   # formats instead of the two sizes (S81)
+  python run_matrix.py --formats aspekt,monitor   # formats instead of the two sizes (S81)
 
 Result: out/matrix_compare/report.md — one line per preset with the
 metrics of ALL sizes/formats; verdict = worst format, plus the
@@ -30,7 +30,7 @@ def main() -> int:
                     help="only matrix/ folders with this prefix (e.g. 29)")
     ap.add_argument("--frames", type=int, default=120)
     ap.add_argument("--beat-period", type=int, default=20)
-    ap.add_argument("--formate", default=None,
+    ap.add_argument("--formats", default=None,
                     help="S81: these formats instead of the two default sizes "
                          "(building blocks as in compare_avsref.py: aspekt, monitor, "
                          "monitor:DISPLAYn, WxH; asset/calibration/messlauf.py)")
@@ -47,14 +47,14 @@ def main() -> int:
         return 2
 
     sizes = list(SIZES)
-    if args.formate:
+    if args.formats:
         try:
-            sizes = [g for _label, g in ca.measurement_run.resolve_formats(args.formate)]
+            sizes = [g for _label, g in ca.measurement_run.resolve_formats(args.formats)]
         except ValueError as e:
             print(f"ERROR: {e}")
             return 2
         if len(sizes) < 2:
-            print("ERROR: --formate needs at least two formats "
+            print("ERROR: --formats needs at least two formats "
                   "(rule S46: never only one size)")
             return 2
 

@@ -144,12 +144,12 @@ inline QStringList bundledLoops()
 
 /// GS19-1 a (Patrik S259): the cases that compute every bundled loop in full (*Loop Werte*, LV1 a, evidence L3b)
 /// compute the whole pieces under `modelled_instruments/full/` only with
-/// `LUMIVIZ_GANZE_STUECKE=1`. They are run after a change to a core that a whole piece plays —
+/// `LUMIVIZ_WHOLE_PIECES=1`. They are run after a change to a core that a whole piece plays —
 /// Loop Werte and LV1 a, only the affected pieces, only Release-clang — and before a release; not in the run at the
 /// end of a stage (Patrik S304: the effort was out of all proportion to what it found).
 inline bool computeWholePieces()
 {
-    return qEnvironmentVariableIntValue("LUMIVIZ_GANZE_STUECKE") == 1;
+    return qEnvironmentVariableIntValue("LUMIVIZ_WHOLE_PIECES") == 1;
 }
 
 inline bool isWholePiece(const QString& filePath)

@@ -90,12 +90,12 @@ const IcReference& icReference()
     return b;
 }
 
-/// The full tuning on the model (the windows of the bow compute for about 150 s) only with `LUMIVIZ_34G_STIMMEN=1`;
+/// The full tuning on the model (the windows of the bow compute for about 150 s) only with `LUMIVIZ_34G_TUNE=1`;
 /// otherwise the tuner of the tests takes the windows from IC (`werte/stab_ic.txt`) — equal bit for bit, evidenced by
 /// the full run (S178) and whenever `InstrumentTuneTool` writes the files (guard in `test_LoopToneBar.cpp`).
 bool isFullTuning()
 {
-    const char* e = std::getenv("LUMIVIZ_34G_STIMMEN");
+    const char* e = std::getenv("LUMIVIZ_34G_TUNE");
     return e != nullptr && std::string(e) == "1";
 }
 
@@ -359,9 +359,9 @@ TEST_CASE("InstrumentModels 34g core bar: tuned and normalized bit for bit like 
         CHECK(std::isfinite(rms(tone)));
         CHECK(fingerprint(tone) == ic.fingerprint.at("stab_" + v.performance.name + "_mitte_a-12"));
     }
-    // the windows of the bow, tuned on the model (only with LUMIVIZ_34G_STIMMEN=1, otherwise those from IC), against
+    // the windows of the bow, tuned on the model (only with LUMIVIZ_34G_TUNE=1, otherwise those from IC), against
     // those from IC
-    if (!isFullTuning()) MESSAGE("the windows of the bow from IC — tuned on the model only with LUMIVIZ_34G_STIMMEN=1 (about 150 s)");
+    if (!isFullTuning()) MESSAGE("the windows of the bow from IC — tuned on the model only with LUMIVIZ_34G_TUNE=1 (about 150 s)");
     const Values& vib = doneValues("vibraphone");
     for (const auto& [name, curve] : ic.window)
     {

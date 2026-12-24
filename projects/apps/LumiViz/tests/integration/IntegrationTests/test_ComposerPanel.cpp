@@ -12,7 +12,7 @@
  * buttons operate the session, a click into the ruler jumps, a click on
  * a clip shows it in the clip row.
  *
- * `LUMIVIZ_COMPOSER_PANEL_BILD=<datei.png>` stores an image of the panel.
+ * `LUMIVIZ_COMPOSER_PANEL_IMAGE=<datei.png>` stores an image of the panel.
  *
  * Removal (concept §12): delete this file, take the line out of Source.cmake.
  ****************************************************************************************
@@ -383,7 +383,7 @@ TEST_SUITE("ComposerPanel")
         CHECK(resume->styleSheet().isEmpty());
         CHECK_FALSE(resume->toolTip().contains(QStringLiteral("(ON)")));
 
-        const QString image = qEnvironmentVariable("LUMIVIZ_COMPOSER_PANEL_BILD");
+        const QString image = qEnvironmentVariable("LUMIVIZ_COMPOSER_PANEL_IMAGE");
         if (!image.isEmpty())
         {
             click(*axis, QPoint(axis->xOf(25000), axis->yOfRow(1)));
@@ -626,7 +626,7 @@ TEST_SUITE("ComposerPanel")
         tension(50000, 40000, 0, Qt::NoModifier, -3);  // the clip gets shorter — the fixed end stays
         CHECK(ch1()[1].endMs == 40000);
         CHECK(session->lengthMs() == 70000);
-        if (const QString image = qEnvironmentVariable("LUMIVIZ_COMPOSER_PANEL_BILD"); !image.isEmpty())
+        if (const QString image = qEnvironmentVariable("LUMIVIZ_COMPOSER_PANEL_IMAGE"); !image.isEmpty())
         {
             QCoreApplication::processEvents();
             CHECK(panel.grab().save(image + QStringLiteral(".ende.png")));
@@ -678,7 +678,7 @@ TEST_SUITE("ComposerPanel")
             limiter->click();
             CHECK_FALSE(session->composition().limiter);
             CHECK(bus->undoDescription() == "Turn off limiter");
-            if (const QString image = qEnvironmentVariable("LUMIVIZ_COMPOSER_PANEL_BILD"); !image.isEmpty())
+            if (const QString image = qEnvironmentVariable("LUMIVIZ_COMPOSER_PANEL_IMAGE"); !image.isEmpty())
             {
                 QCoreApplication::processEvents();
                 CHECK(panel.grab().save(image + QStringLiteral(".limiter.png")));
@@ -706,7 +706,7 @@ TEST_SUITE("ComposerPanel")
             CHECK(session->composition().fadeInMs == 6000);
             CHECK(session->composition().fadeOutMs == 9000);
             CHECK(session->composition().fadeAt(3000) == doctest::Approx(0.5));
-            if (const QString image = qEnvironmentVariable("LUMIVIZ_COMPOSER_PANEL_BILD"); !image.isEmpty())
+            if (const QString image = qEnvironmentVariable("LUMIVIZ_COMPOSER_PANEL_IMAGE"); !image.isEmpty())
             {
                 // for the image the second marker by hand: this is how the window looks while running
                 axis->setPosition(4000);
@@ -817,7 +817,7 @@ TEST_SUITE("ComposerPanel")
             CHECK(session->composition().totalSegments.size() == 1);
             CHECK(std::llabs(session->composition().totalSegments[0].centerMs - 40000) <= 400);
             CHECK(ch1()[1].baseLevel == doctest::Approx(1.0));
-            if (const QString image = qEnvironmentVariable("LUMIVIZ_COMPOSER_PANEL_BILD"); !image.isEmpty())
+            if (const QString image = qEnvironmentVariable("LUMIVIZ_COMPOSER_PANEL_IMAGE"); !image.isEmpty())
             {
                 QCoreApplication::processEvents();
                 CHECK(panel.grab().save(image + QStringLiteral(".master.png")));
@@ -895,7 +895,7 @@ TEST_SUITE("ComposerPanel")
             dragPoint(audioEdge, QPoint(axis->xOf(70000), audioEdge.y()));
             CHECK(session->lengthMs() == 60000);
             REQUIRE(bus->undo());  // Fixed end
-            if (const QString image = qEnvironmentVariable("LUMIVIZ_COMPOSER_PANEL_BILD"); !image.isEmpty())
+            if (const QString image = qEnvironmentVariable("LUMIVIZ_COMPOSER_PANEL_IMAGE"); !image.isEmpty())
             {
                 QCoreApplication::processEvents();
                 CHECK(panel.grab().save(image + QStringLiteral(".master3.png")));
@@ -1200,7 +1200,7 @@ TEST_SUITE("ComposerPanel")
             CHECK(b.fadeOutMs == 5000);  // it already had a length: stays
             CHECK(b.fadeOutShape == CurveShape::SCurve);
 
-            if (const QString image = qEnvironmentVariable("LUMIVIZ_COMPOSER_PANEL_BILD"); !image.isEmpty())
+            if (const QString image = qEnvironmentVariable("LUMIVIZ_COMPOSER_PANEL_IMAGE"); !image.isEmpty())
             {
                 QCoreApplication::processEvents();
                 CHECK(panel.grab().save(image + QStringLiteral(".blenden.png")));
@@ -1504,7 +1504,7 @@ TEST_SUITE("ComposerPanel")
                 CHECK(same(theClip().pieces[0].shape, dip()));
             }
 
-            if (const QString image = qEnvironmentVariable("LUMIVIZ_COMPOSER_PANEL_BILD"); !image.isEmpty())
+            if (const QString image = qEnvironmentVariable("LUMIVIZ_COMPOSER_PANEL_IMAGE"); !image.isEmpty())
             {
                 QCoreApplication::processEvents();
                 CHECK(ownerWindow->grab().save(image + QStringLiteral(".kurve.png")));
@@ -1765,7 +1765,7 @@ TEST_SUITE("ComposerPanel")
         gain->setValue(-6.5);
         CHECK(gainOf(1) == doctest::Approx(-6.5));
 
-        if (const QString image = qEnvironmentVariable("LUMIVIZ_COMPOSER_GAIN_BILD"); !image.isEmpty())
+        if (const QString image = qEnvironmentVariable("LUMIVIZ_COMPOSER_GAIN_IMAGE"); !image.isEmpty())
         {
             QCoreApplication::processEvents();
             CHECK(panel.grab().save(image));
@@ -1808,7 +1808,7 @@ TEST_SUITE("ComposerPanel")
         click(10000, 0);  // an image clip likewise, via the path of the menu
         axis->toggleClip(0, 0, false);
         CHECK_FALSE(clipOn(0, 0));
-        if (const QString image = qEnvironmentVariable("LUMIVIZ_COMPOSER_GAIN_BILD"); !image.isEmpty())
+        if (const QString image = qEnvironmentVariable("LUMIVIZ_COMPOSER_GAIN_IMAGE"); !image.isEmpty())
         {
             QCoreApplication::processEvents();
             CHECK(panel.grab().save(image + QStringLiteral(".off.png")));
@@ -1992,7 +1992,7 @@ TEST_SUITE("ComposerPanel")
         testwindow::placeWindow(*panel.curveWindow());
         CHECK(panel.curveWindow()->hasCurve());
 
-        if (const QString image = qEnvironmentVariable("LUMIVIZ_COMPOSER_PANEL_BILD"); !image.isEmpty())
+        if (const QString image = qEnvironmentVariable("LUMIVIZ_COMPOSER_PANEL_IMAGE"); !image.isEmpty())
         {
             QCoreApplication::processEvents();
             CHECK(panel.grab().save(image + QStringLiteral(".ton.png")));
@@ -2498,8 +2498,8 @@ TEST_SUITE("ComposerPanel")
             CHECK(jumpedTo == axis->positionOf(Timeline::kHeaderWidth));
             CHECK(jumpedTo > 5000);
 
-            // `LUMIVIZ_COMPOSER_ZOOM_BILD=<datei.png>` stores an image of the scrolled axis
-            if (const QString image = qEnvironmentVariable("LUMIVIZ_COMPOSER_ZOOM_BILD"); !image.isEmpty())
+            // `LUMIVIZ_COMPOSER_ZOOM_IMAGE=<datei.png>` stores an image of the scrolled axis
+            if (const QString image = qEnvironmentVariable("LUMIVIZ_COMPOSER_ZOOM_IMAGE"); !image.isEmpty())
             {
                 axis->setPosition(8000);
                 CHECK(frame.grab().save(image));
@@ -2600,8 +2600,8 @@ TEST_SUITE("ComposerPanel")
             CHECK(axis->rollYMax() == 0);  // now all eight channels fit into the window
             CHECK(axis->channelAt(axis->yOfRow(7)) == 7);
             CHECK_FALSE(axis->grab().isNull());
-            // `LUMIVIZ_COMPOSER_ZOOM_BILD=<datei.png>` stores `<file>_50.png` and `<file>_300.png` here
-            const QString image = qEnvironmentVariable("LUMIVIZ_COMPOSER_ZOOM_BILD");
+            // `LUMIVIZ_COMPOSER_ZOOM_IMAGE=<datei.png>` stores `<file>_50.png` and `<file>_300.png` here
+            const QString image = qEnvironmentVariable("LUMIVIZ_COMPOSER_ZOOM_IMAGE");
             const auto storeLine = [&](const QString& extra) {
                 if (image.isEmpty()) return;
                 QCoreApplication::processEvents();

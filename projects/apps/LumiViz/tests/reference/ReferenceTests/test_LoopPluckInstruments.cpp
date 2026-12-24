@@ -11,7 +11,7 @@
  * Without a Qt application, without sound, without engine. Reads from the working directory — start the test exe from
  * the project root.
  *
- * - **Writing** (pattern `test_LoopReed.cpp`): `LUMIVIZ_ZUPF_INSTRUMENTE_SCHREIBEN=1` writes the five presets as
+ * - **Writing** (pattern `test_LoopReed.cpp`): `LUMIVIZ_PLUCK_INSTRUMENTS_WRITE=1` writes the five presets as
  *   `asset/loop/instruments/<name>.lvinst` with the writer of the program — core layer with the values of the preset
  *   (with sources, QM1 a), body `lib:<name>`, harpsichord and harp with a keyboard without pedals, guitar, lute, oud
  *   with the string set of the core (only capo, string choice, strum in the file, 34k-8e); without the table of the
@@ -114,7 +114,7 @@ Instrument readFile(const pluck::Preset& v)
 {
     QFile file(fileOf(v));
     Instrument i;
-    REQUIRE_MESSAGE(file.open(QIODevice::ReadOnly), v.name << " not found — LUMIVIZ_ZUPF_INSTRUMENTE_SCHREIBEN=1, then InstrumentTuneTool");
+    REQUIRE_MESSAGE(file.open(QIODevice::ReadOnly), v.name << " not found — LUMIVIZ_PLUCK_INSTRUMENTS_WRITE=1, then InstrumentTuneTool");
     REQUIRE_MESSAGE(fromJson(QJsonDocument::fromJson(file.readAll()).object(), i),
                     v.name << " not readable (not tuned?) — InstrumentTuneTool <file> --all --reference");
     i.name = QString::fromStdString(v.name);
@@ -219,7 +219,7 @@ const std::vector<std::pair<int, int>> kEGuitar = {{40, 0}, {47, 1}, {52, 2}, {5
 
 TEST_CASE("Loop pluck 34k-9 the bundled plucked instruments carry their preset and their tuning (UT1 a)")
 {
-    if (qEnvironmentVariableIntValue("LUMIVIZ_ZUPF_INSTRUMENTE_SCHREIBEN") == 1)
+    if (qEnvironmentVariableIntValue("LUMIVIZ_PLUCK_INSTRUMENTS_WRITE") == 1)
         for (const pluck::Preset& v : pluck::templates())
         {
             if (!v.shipped) continue;
@@ -277,7 +277,7 @@ TEST_CASE("Loop pluck 34k-9 the bundled plucked instruments carry their preset a
             else if (a.name == table.referenceValue)
                 CHECK_MESSAGE(*wi == *ws, "reference stale — InstrumentTuneTool <file> --reference");
             else
-                CHECK_MESSAGE(*wi == *ws, "stale — LUMIVIZ_ZUPF_INSTRUMENTE_SCHREIBEN=1, InstrumentTuneTool, instrument_catalog.py");
+                CHECK_MESSAGE(*wi == *ws, "stale — LUMIVIZ_PLUCK_INSTRUMENTS_WRITE=1, InstrumentTuneTool, instrument_catalog.py");
         }
         // the tone through the core from the values of the file as from those of the tests
         const int center = (v.performance.noteMin + v.performance.noteMax) / 2;

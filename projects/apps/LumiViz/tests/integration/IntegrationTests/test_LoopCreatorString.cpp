@@ -9,7 +9,7 @@
  * @date   October 2026
  *
  * @details
- * Without sound and without a shown window. `LUMIVIZ_CREATOR_SAITE_BILD=<datei.png>` stores
+ * Without sound and without a shown window. `LUMIVIZ_CREATOR_STRING_IMAGE=<datei.png>` stores
  * two images: a Waveguide string with a body, and (with `_classic` in the name)
  * the same one as Classic.
  ****************************************************************************************
@@ -156,7 +156,7 @@ TEST_CASE("Loop Instrument Creator string: Model; the groups String and Body —
     CHECK(stringTitle->isHidden());
     CHECK(creator.layer().body == BodyKind::Classical);
 
-    if (const QString target = qEnvironmentVariable("LUMIVIZ_CREATOR_SAITE_BILD"); !target.isEmpty())
+    if (const QString target = qEnvironmentVariable("LUMIVIZ_CREATOR_STRING_IMAGE"); !target.isEmpty())
     {
         InstrumentCreator shown;
         Instrument wg = stringIndex(StringModel::Waveguide);

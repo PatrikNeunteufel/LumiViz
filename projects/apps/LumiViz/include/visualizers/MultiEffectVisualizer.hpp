@@ -235,7 +235,7 @@ public:
     }
 
     /**
-     * @brief View fade (S67, settings panel `milkdrop/sichtBlende`): on ⇒
+     * @brief View fade (S67, settings panel `milkdrop/viewBlend`): on ⇒
      *        Milkdrop nodes fade in from black over ~0.5 s after a fresh noise
      *        seed (cold start/resize/clear wipe) (purely cosmetic).
      *        Set under renderMutex() like the other Milkdrop defaults.

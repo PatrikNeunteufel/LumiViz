@@ -102,10 +102,10 @@ LiveVideoFeed& LiveVideoFeed::instance()
             // DEFAULT is therefore the main thread: an app that cannot be
             // closed would be worse than the UI lag the
             // thread was introduced against (and which has become considerably smaller since the 720p/30fps
-            // clamp). `LUMIVIZ_MEDIEN_THREAD=1`
+            // clamp). `LUMIVIZ_MEDIA_THREAD=1`
             // switches it on again — for A/B measurements and in case
             // the lag does annoy after all.
-            if (qEnvironmentVariable("LUMIVIZ_MEDIEN_THREAD",
+            if (qEnvironmentVariable("LUMIVIZ_MEDIA_THREAD",
                                      QStringLiteral("0")) == QLatin1String("1"))
             {
                 d->m_mediaThread = new QThread();

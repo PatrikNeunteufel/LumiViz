@@ -11,7 +11,7 @@ Usage:
   python compare_avsref.py --tests             # additionally ../tests/*.avs (P presets)
   python compare_avsref.py path/to/preset.avs  # individual presets
   python compare_avsref.py --frames 120 --size 320x240 --out DIR
-  python compare_avsref.py --formate aspekt,monitor  # formats side by side (S81)
+  python compare_avsref.py --formats aspekt,monitor  # formats side by side (S81)
 
 Notes:
 - AvsStandalone needs a VISIBLE window (rule S44) — windows
@@ -103,16 +103,16 @@ def ascii_safe(avs: Path, stage: Path) -> Path:
 
 
 def run_ref(avs: Path, frames: int, size: str, out: Path, beat_period: int = 0,
-            ape_dir: Path = None, tick_hz: int = 0, pattern: str = "klassisch") -> Path:
+            ape_dir: Path = None, tick_hz: int = 0, pattern: str = "classic") -> Path:
     """Render AvsRef; returns the BMP path of the last frame.
 
     `pattern` selects the synthetic signal (S74). Both renderers include
     the same `SynthAudio.hpp` — so the comparison stays valid in EVERY
-    pattern, unlike with `--audio-datei` (real music, blocked).
+    pattern, unlike with `--audio-file` (real music, blocked).
     """
     extra = ["--beat-period", str(beat_period)] if beat_period > 0 else []
-    if pattern != "klassisch":
-        extra += ["--audio-muster", pattern]
+    if pattern != "classic":
+        extra += ["--audio-pattern", pattern]
     if tick_hz > 0:
         extra += ["--tick-hz", str(tick_hz)]
     if ape_dir and Path(ape_dir).is_dir():
@@ -156,22 +156,22 @@ def run_lumi_dir(folder: Path, frames: int, size: str, out: Path,
 
 
 def run_lumi(avs: Path, frames: int, size: str, out: Path, beat_period: int = 0,
-             extra_args: list[str] | None = None, pattern: str = "klassisch") -> Path:
+             extra_args: list[str] | None = None, pattern: str = "classic") -> Path:
     """Render AvsStandalone --auto; returns the PNG path of the screenshot.
 
     `extra_args` passes further switches through — meant for probes that need a
-    different test signal than the rest (`--stereo-spektrum`, S55). Whoever uses
+    different test signal than the rest (`--stereo-spectrum`, S55). Whoever uses
     this is NO longer measuring against the same basis as the other runs;
     that has to be justified per probe.
 
-    `--audio-datei` is HARD-blocked here (S74): AvsRef generates its audio
+    `--audio-file` is HARD-blocked here (S74): AvsRef generates its audio
     itself, with the same formulas as the synthetic signal of the standalone. If only
     our side hears real music, two different inputs are compared — every
     number from that would be worthless, yet look just as respectable as a real one.
     """
-    if any(str(a).startswith("--audio-datei") for a in (extra_args or [])):
+    if any(str(a).startswith("--audio-file") for a in (extra_args or [])):
         raise RuntimeError(
-            "--audio-datei is blocked in the reference comparison: AvsRef generates "
+            "--audio-file is blocked in the reference comparison: AvsRef generates "
             "its audio itself (synthetic). Real music only for showcases "
             "and visual inspection — see Kalibrier_Plan_Mitgelieferte_Presets.md, "
             "task 6.")
@@ -179,8 +179,8 @@ def run_lumi(avs: Path, frames: int, size: str, out: Path, beat_period: int = 0,
     env = dict(os.environ)
     env["QT_ENABLE_HIGHDPI_SCALING"] = "0"  # logical == physical pixels
     extra = ["--beat-period", str(beat_period)] if beat_period > 0 else []
-    if pattern != "klassisch":
-        extra += ["--audio-muster", pattern]
+    if pattern != "classic":
+        extra += ["--audio-pattern", pattern]
     extra += list(extra_args or [])
     proc = measurement_run.run(
         [str(LUMI_EXE), str(avs), "--auto", "--frames", str(frames),
@@ -230,12 +230,12 @@ def main() -> int:
                     help="also compare ../tests/*.avs (P presets)")
     ap.add_argument("--frames", type=int, default=120)
     ap.add_argument("--size", default="320x240")
-    ap.add_argument("--formate", default=None,
+    ap.add_argument("--formats", default=None,
                     help="S81: the same comparison in several formats, plus "
                          "formate.md with a format verdict (FORMATABHAENGIG). "
                          "Building blocks, comma: aspekt (1:1, 4:3, 16:9, 3.4:1, "
                          "3:4 portrait at ~equal pixel count), monitor (physical "
-                         "size of the monitor from LUMIVIZ_REF_BILDSCHIRM), "
+                         "size of the monitor from LUMIVIZ_REF_SCREEN), "
                          "monitor:DISPLAYn, WxH. Replaces --size")
     ap.add_argument("--ape-dir", default=str(APE_DIR),
                     help="APE directory for AvsRef (empty = no APEs)")
@@ -262,10 +262,10 @@ def main() -> int:
     # band envelopes and a beat track from a real recording and resynthesizes
     # from them — BOTH renderers include the same SynthAudio.hpp for this,
     # so the comparison stays valid. That is something entirely
-    # different from `--audio-datei` (real music, blocked in run_lumi).
-    ap.add_argument("--audio-muster", default="klassisch",
-                    choices=["klassisch", "musik"],
-                    help="synthetic signal: klassisch (sine + beat pulse, "
+    # different from `--audio-file` (real music, blocked in run_lumi).
+    ap.add_argument("--audio-pattern", default="classic",
+                    choices=["classic", "music"],
+                    help="synthetic signal: classic (sine + beat pulse, "
                          "default) or musik (derived from a recording). "
                          "In the pattern musik the beat comes from the beat TRACK of the "
                          "template, --beat-period is not needed then")
@@ -289,14 +289,14 @@ def main() -> int:
         return 2
 
     out: Path = args.out.resolve()
-    if not args.formate:
+    if not args.formats:
         _, failures = run_name(presets, args.size, args, out)
         return 1 if failures else 0
 
-    # --formate (S81): the same comparison per format, then ONE report that
+    # --formats (S81): the same comparison per format, then ONE report that
     # puts the formats side by side (measurement_run.py explains the series)
     try:
-        formate = measurement_run.resolve_formats(args.formate)
+        formate = measurement_run.resolve_formats(args.formats)
     except ValueError as e:
         print(f"ERROR: {e}")
         return 2
@@ -396,10 +396,10 @@ def run_name(presets: list, size: str, args, out: Path) -> tuple[list, int]:
             ref_img = load_rgb(run_ref(src, args.frames, size, out / "ref",
                                        args.beat_period, args.ape_dir,
                                        args.tick_hz,
-                                       pattern=args.audio_muster))
+                                       pattern=args.audio_pattern))
             lumi_img = load_rgb(run_lumi(src, args.frames, size, out / "lumi",
                                          args.beat_period,
-                                         pattern=args.audio_muster))
+                                         pattern=args.audio_pattern))
             check_size(ref_img, size, "AvsRef")
             check_size(lumi_img, size, "AvsStandalone")
             d = compare(ref_img, lumi_img)

@@ -9,7 +9,7 @@
  *
  * @details
  * Without sound and without a shown window; the instruments are files in a
- * throwaway folder. `LUMIVIZ_EDITOR_STRUM_BILD=<datei.png>` stores an image of the editor.
+ * throwaway folder. `LUMIVIZ_EDITOR_STRUM_IMAGE=<datei.png>` stores an image of the editor.
  ****************************************************************************************
  */
 
@@ -176,7 +176,7 @@ TEST_CASE("Loop instrument editor articulation: I and K — offset of the chord 
     grid.setStrings(StringSet{});
     for (const StrokePlan& a : grid.strokes()) CHECK(a.offsetMs == 0.0);
 
-    if (const QString target = qEnvironmentVariable("LUMIVIZ_EDITOR_STRUM_BILD"); !target.isEmpty())
+    if (const QString target = qEnvironmentVariable("LUMIVIZ_EDITOR_STRUM_IMAGE"); !target.isEmpty())
     {
         // an image of the grid alone, large enough for the few pixels of the offset: slow, Spread 30 ms
         NoteGrid large;
@@ -298,7 +298,7 @@ TEST_CASE("Loop instrument editor articulation: J — the lane Strum at the top;
     CHECK(grid.pattern().notes.size() == 7);         // no note set
     CHECK(grid.playhead() == playheadBefore);    // and the playhead not moved
 
-    if (const QString target = qEnvironmentVariable("LUMIVIZ_EDITOR_STRUM_BILD"); !target.isEmpty())
+    if (const QString target = qEnvironmentVariable("LUMIVIZ_EDITOR_STRUM_IMAGE"); !target.isEmpty())
     {
         // for the image: the single E2 tapped — "T" is shown there
         Pattern tapped = grid.pattern();
@@ -593,7 +593,7 @@ TEST_CASE("Loop instrument editor articulation: H — the row Strum of the patte
     editor.setInstrument(nylonFile);
     CHECK(static_cast<int>(reported.size()) == steps + 1);
 
-    if (const QString target = qEnvironmentVariable("LUMIVIZ_EDITOR_STRUM_BILD"); !target.isEmpty())
+    if (const QString target = qEnvironmentVariable("LUMIVIZ_EDITOR_STRUM_IMAGE"); !target.isEmpty())
     {
         Loop image = probe(steelFile);
         applyDefaults(*patternIn(image, QStringLiteral("Mel")), guitar().strings);

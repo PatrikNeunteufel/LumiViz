@@ -20,12 +20,12 @@
  * - A simply supported test plate (k = 3): against the dense solver of Eigen (only in the test)
  *   and against Navier; a window in the middle of the spectrum.
  * - Reference values of the test plate (frequencies, shape at sample points) in
- *   `werte/eigen_pruefplatte.txt` — new with `LUMIVIZ_EIGEN_WERTE_SCHREIBEN=1`.
+ *   `werte/eigen_pruefplatte.txt` — new with `LUMIVIZ_EIGEN_VALUES_WRITE=1`.
  * - Refinement (RS1 a, S151, only the implementation with Spectra): coarse tolerance, wide window, strict
  *   limit of the residual — the modes are refined instead of aborting, double ones too; with the defaults
  *   the test plate refines nothing.
  * - Errors and cancelling.
- * - `LUMIVIZ_EIGEN_MESSUNG=<Hz>`: the Steinway D (mesh up to 5 kHz, k = 3) from 0 to <Hz>; reports
+ * - `LUMIVIZ_EIGEN_MEASUREMENT=<Hz>`: the Steinway D (mesh up to 5 kHz, k = 3) from 0 to <Hz>; reports
  *   number of modes, time, decompositions, residual and peak memory.
  ****************************************************************************************
  */
@@ -387,14 +387,14 @@ TEST_CASE("Loop body 31c-4 Eigen reference values")
         REQUIRE_MESSAGE(result.errorText.empty(), result.errorText);
         REQUIRE(static_cast<int>(shapes.size()) == modes);
 
-        if (qEnvironmentVariableIntValue("LUMIVIZ_EIGEN_WERTE_SCHREIBEN") == 1)
+        if (qEnvironmentVariableIntValue("LUMIVIZ_EIGEN_VALUES_WRITE") == 1)
         {
             QFile file(valuesFile());
             REQUIRE(file.open(QIODevice::WriteOnly | QIODevice::Truncate | QIODevice::Text));
             QTextStream out(&file);
             out.setRealNumberPrecision(14);
             out << "# Pruefplatte 0,3 x 0,2 m, 8 mm Fichte, frei aufliegend, k = 3 (" << QString::fromStdString(l->name())
-                << ") - geschrieben von test_LoopKoerperEigen.cpp (LUMIVIZ_EIGEN_WERTE_SCHREIBEN=1)\n";
+                << ") - geschrieben von test_LoopKoerperEigen.cpp (LUMIVIZ_EIGEN_VALUES_WRITE=1)\n";
             out << "# je Mode: Frequenz in Hz, dann w an fuenf Stuetzpunkten (M-normiert, der groesste positiv)\n";
             for (int i = 0; i < modes; ++i)
             {
@@ -407,7 +407,7 @@ TEST_CASE("Loop body 31c-4 Eigen reference values")
         }
         QFile file(valuesFile());
         REQUIRE_MESSAGE(file.open(QIODevice::ReadOnly | QIODevice::Text),
-                        "werte/eigen_pruefplatte.txt missing — write it with LUMIVIZ_EIGEN_WERTE_SCHREIBEN=1");
+                        "werte/eigen_pruefplatte.txt missing — write it with LUMIVIZ_EIGEN_VALUES_WRITE=1");
         int i = 0;
         while (!file.atEnd() && i < modes)
         {
@@ -522,10 +522,10 @@ TEST_CASE("Loop body 31c-4 Eigen error and cancel")
 
 TEST_CASE("Loop body 31c-4 Eigen measurement Steinway D")
 {
-    const double toHz = qEnvironmentVariable("LUMIVIZ_EIGEN_MESSUNG").toDouble();
+    const double toHz = qEnvironmentVariable("LUMIVIZ_EIGEN_MEASUREMENT").toDouble();
     if (!(toHz > 0.0))
     {
-        MESSAGE("LUMIVIZ_EIGEN_MESSUNG=<Hz> computes the Steinway D (mesh up to 5 kHz, k = 3) up to this frequency");
+        MESSAGE("LUMIVIZ_EIGEN_MEASUREMENT=<Hz> computes the Steinway D (mesh up to 5 kHz, k = 3) up to this frequency");
         return;
     }
     kp::BuildPlan plan;

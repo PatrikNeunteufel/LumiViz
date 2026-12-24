@@ -22,7 +22,7 @@
  * - Computed twice is bit for bit the same; short and empty sounds.
  * - Reference values `werte/dehner_bezug.txt` (the default) and `werte/dehner_bezug_<name>.txt` (every
  *   further implementation, stage 15h) — both compilers check against the same file; anew with
- *   `LUMIVIZ_DEHNER_BEZUG_SCHREIBEN=1` (writes all).
+ *   `LUMIVIZ_TIME_STRETCHER_REFERENCE_WRITE=1` (writes all).
  * - Compute time (reports only numbers).
  ****************************************************************************************
  */
@@ -283,7 +283,7 @@ TEST_SUITE("LoopTimeStretcher")
                 values.push_back(out[i]);
                 values.push_back(out[i + 1]);
             }
-            if (qEnvironmentVariableIntValue("LUMIVIZ_DEHNER_BEZUG_SCHREIBEN") == 1)
+            if (qEnvironmentVariableIntValue("LUMIVIZ_TIME_STRETCHER_REFERENCE_WRITE") == 1)
             {
                 QFile file(filePath);
                 REQUIRE(file.open(QIODevice::WriteOnly | QIODevice::Truncate | QIODevice::Text));
@@ -291,7 +291,7 @@ TEST_SUITE("LoopTimeStretcher")
                 writer.setRealNumberPrecision(12);
                 writer << "# " << QString::fromStdString(u.name())
                         << ": 220 + 330 Hz und Rauschen, 1 s auf 1,25 s, Tonhoehe 0 bis +5 Halbtoene - geschrieben von "
-                           "test_LoopDehner.cpp (LUMIVIZ_DEHNER_BEZUG_SCHREIBEN=1)\n";
+                           "test_LoopDehner.cpp (LUMIVIZ_TIME_STRETCHER_REFERENCE_WRITE=1)\n";
                 writer << "# fuenf Effektivwerte je Viertelsekunde, dann zehnmal links und rechts an 5800 j\n";
                 for (const double w : values) writer << w << '\n';
                 MESSAGE(QFileInfo(filePath).fileName().toStdString() << " written anew");
@@ -299,7 +299,7 @@ TEST_SUITE("LoopTimeStretcher")
             }
             QFile file(filePath);
             REQUIRE_MESSAGE(file.open(QIODevice::ReadOnly | QIODevice::Text),
-                            QFileInfo(filePath).fileName().toStdString() << " missing — write it with LUMIVIZ_DEHNER_BEZUG_SCHREIBEN=1");
+                            QFileInfo(filePath).fileName().toStdString() << " missing — write it with LUMIVIZ_TIME_STRETCHER_REFERENCE_WRITE=1");
             std::vector<double> reference;
             while (!file.atEnd())
             {

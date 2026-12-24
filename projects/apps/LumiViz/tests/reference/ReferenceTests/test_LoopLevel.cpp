@@ -17,7 +17,7 @@
  * - Measurement (reports only numbers, checks nothing except that it was measured): every
  *   bundled instrument with the standard probe (short-term maximum), the drums
  *   with one strike (momentary maximum), plus per bundled kit every role with
- *   Volume and its distance to the kick. `LUMIVIZ_PEGEL_DATEI=<datei.tsv>` stores the values
+ *   Volume and its distance to the kick. `LUMIVIZ_LEVEL_FILE=<datei.tsv>` stores the values
  *   for the scripts of 27c and 27d.
  ****************************************************************************************
  */
@@ -156,7 +156,7 @@ TEST_SUITE("LoopLevel")
     }
 
     // Stage 27c (LL2 a): the bundled instruments are at the reference. Whoever changes the sound
-    // of one measures anew and runs asset/loop/instrument_levels.py --messung.
+    // of one measures anew and runs asset/loop/instrument_levels.py --measurement.
     TEST_CASE("Loop level 27c: every bundled instrument except the drums lies on the reference (±1 LU)")
     {
         const LevelApp app;
@@ -227,10 +227,10 @@ TEST_SUITE("LoopLevel")
                                                        {QStringLiteral("trombone"), Limit{0, 22.0}},
                                                        {QStringLiteral("alphorn"), Limit{0, 22.0}},
                                                        {QStringLiteral("trumpet"), Limit{0, 22.0}}};
-        const bool perKey = qEnvironmentVariableIntValue("LUMIVIZ_LP3_JE_TASTE") == 1;  // the loudness of every measured key
+        const bool perKey = qEnvironmentVariableIntValue("LUMIVIZ_LP3_PER_KEY") == 1;  // the loudness of every measured key
         // Measurement aid (LA1 a, S274): the duration per tone in ms (default 500), about 2000 for slowly speaking
         // instruments
-        const int durationMs = qEnvironmentVariableIsSet("LUMIVIZ_LP3_DAUER_MS") ? qEnvironmentVariableIntValue("LUMIVIZ_LP3_DAUER_MS") : 500;
+        const int durationMs = qEnvironmentVariableIsSet("LUMIVIZ_LP3_DURATION_MS") ? qEnvironmentVariableIntValue("LUMIVIZ_LP3_DURATION_MS") : 500;
         int checked = 0;
         std::set<QString> seen;
         for (const Instrument& instrument : instruments())
@@ -272,7 +272,7 @@ TEST_SUITE("LoopLevel")
                 t.instrument = instrument.name;
                 t.height = h;
                 const auto ownDuration = durationPer.find(instrument.name);
-                t.durationMs = qEnvironmentVariableIsSet("LUMIVIZ_LP3_DAUER_MS") || ownDuration == durationPer.end() ? durationMs : ownDuration->second;
+                t.durationMs = qEnvironmentVariableIsSet("LUMIVIZ_LP3_DURATION_MS") || ownDuration == durationPer.end() ? durationMs : ownDuration->second;
                 note.height = h;
                 t.velocityLevel = velocityLevelOfNote(note, true);
                 const double l = measureStrike(renderTone(instrument, t, kRate), kRate).momentaryMaxLufs;
@@ -374,7 +374,7 @@ TEST_SUITE("LoopLevel")
                                          << distances.size() << " Kits");
         CHECK_FALSE(kitLines.empty());
 
-        if (const QString file = qEnvironmentVariable("LUMIVIZ_PEGEL_DATEI"); !file.isEmpty())
+        if (const QString file = qEnvironmentVariable("LUMIVIZ_LEVEL_FILE"); !file.isEmpty())
         {
             QFile f(file);
             REQUIRE(f.open(QIODevice::WriteOnly | QIODevice::Truncate));

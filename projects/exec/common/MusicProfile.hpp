@@ -5,8 +5,8 @@
  *
  * @details
  * Do not edit by hand. Regenerate with:
- *   AvsStandalone --audio-datei <file> --audio-start <sec>
- *                 --audio-profil-schreiben <target.hpp> --audio-profil-dauer <sec>
+ *   AvsStandalone --audio-file <file> --audio-start <sec>
+ *                 --audio-profile-write <target.hpp> --audio-profile-duration <sec>
  *
  * This file contains NO recording — only 8 band envelopes per frame and
  * a beat track. From these SynthAudio.hpp synthesizes a test signal with the
@@ -1248,7 +1248,7 @@ inline const MusicProfile& builtInProfile()
     };
 
     static const MusicProfile profile = {8, 1189, centers, envelopes, beats,
-                                        "05. One Love (feat. Estelle).mp3 ab 45.0 s"};
+                                        "05. One Love (feat. Estelle).mp3 from 45.0 s"};
     return profile;
 }
 

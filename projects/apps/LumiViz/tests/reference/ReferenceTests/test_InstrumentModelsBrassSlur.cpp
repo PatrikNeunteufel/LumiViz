@@ -12,7 +12,7 @@
  *
  * - **34m-10h-1:** strength and rest per link (`ChainNote::velocityLevel`), a boost and a running Expression over the
  *   chain, a trill; and the thresholds of the derivation at its 87 pairs at three strengths (measurement chain
- *   `InstrumentMeasure/Bindung`), every second note against the same note alone. `LUMIVIZ_34M10H_MESSUNG=<datei.md>`
+ *   `InstrumentMeasure/Bindung`), every second note against the same note alone. `LUMIVIZ_34M10H_MEASUREMENT=<datei.md>`
  *   appends every run to the file.
  * - **34m-10h-2:** the slur per note (BH1 a, BH3 a) — *Soft tongue* against the dips of the derivation, the light
  *   tonguing of the trombone in *Legato*, *Slide* through the slide and through the lip; the break-off of the lip
@@ -227,10 +227,10 @@ std::vector<Run> computePairs(const BrassPerformance& s, const std::vector<std::
     return runs;
 }
 
-/// All runs as a table into the file from `LUMIVIZ_34M10H_MESSUNG` (appended, one heading per set).
+/// All runs as a table into the file from `LUMIVIZ_34M10H_MEASUREMENT` (appended, one heading per set).
 void write(const std::string& preparedSet, const std::string& instrument, const std::vector<Run>& runs)
 {
-    const char* target = std::getenv("LUMIVIZ_34M10H_MESSUNG");
+    const char* target = std::getenv("LUMIVIZ_34M10H_MEASUREMENT");
     if (!target || !*target) return;
     std::ofstream f(target, std::ios::binary | std::ios::app);
     f << "\n### " << preparedSet << ", " << instrument << "\n\n"
@@ -413,7 +413,7 @@ TEST_CASE("InstrumentModels 34m-10h-1 core lipReed: a trill of short slurred not
     }
 }
 
-TEST_CASE("InstrumentModels 34m-10h-1 guard: the 87 pairs of the derivation S294 slur without a wrong tone and without a break (LUMIVIZ_34M10H_MESSUNG=<datei.md>)")
+TEST_CASE("InstrumentModels 34m-10h-1 guard: the 87 pairs of the derivation S294 slur without a wrong tone and without a break (LUMIVIZ_34M10H_MEASUREMENT=<datei.md>)")
 {
     for (const std::string name : {"trombone", "trumpet", "alphorn"})
     {

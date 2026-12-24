@@ -3,7 +3,7 @@
  * @brief Loop: the marker *Deluxe* (docs/audio/Spielweisen_Konzept.md UF16 a, stage 31h-2) and the two imagined
  *        glass grand pianos (UF14 a, 31h-1) — without sound, without a shown window.
  *
- * The first case reads the files from the working folder (project root). `LUMIVIZ_DELUXE_BILD=<datei.png>` stores an image
+ * The first case reads the files from the working folder (project root). `LUMIVIZ_DELUXE_IMAGE=<datei.png>` stores an image
  * of the window *Instruments*.
  *
  * Also the writer of the listening list of stage 31 (UF17 a): `LUMIVIZ_31H_WAV=<…\cmake\hoerproben\LumiViz\stufe_31h>`.
@@ -154,7 +154,7 @@ TEST_CASE("Loop deluxe 31h-2 the marker in the window Instruments")
         REQUIRE(window.select(QStringLiteral("grand_piano_glass")));
         CHECK(title->text().contains(deluxeTitle()));
         CHECK_FALSE(title->toolTip().isEmpty());
-        if (const QString image = qEnvironmentVariable("LUMIVIZ_DELUXE_BILD"); !image.isEmpty())
+        if (const QString image = qEnvironmentVariable("LUMIVIZ_DELUXE_IMAGE"); !image.isEmpty())
         {
             window.resize(420, 620);
             CHECK(window.grab().save(image));

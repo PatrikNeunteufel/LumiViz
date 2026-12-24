@@ -11,7 +11,7 @@
  * @details
  * Without sound and without a shown window; menu and dialog intercepted by the operation helper.
  * Operated through the editor: the change arrives in the loop. The templates and the
- * lettering of the height without a Qt application. `LUMIVIZ_EDITOR_VERBUNDEN_BILD=<datei.png>` stores an
+ * lettering of the height without a Qt application. `LUMIVIZ_EDITOR_CONNECTED_IMAGE=<datei.png>` stores an
  * image of the editor.
  ****************************************************************************************
  */
@@ -271,7 +271,7 @@ TEST_CASE("Loop editor connected 26d: through the editor — Legato and Slide in
     lumi::ui::setMenuObserverForTests({});
     CHECK(mel().notes[static_cast<std::size_t>(slotOf(mel(), 8))].bend == bendTemplate(BendTemplate::Bend, 2.0));
 
-    if (const QString target = qEnvironmentVariable("LUMIVIZ_EDITOR_VERBUNDEN_BILD"); !target.isEmpty())
+    if (const QString target = qEnvironmentVariable("LUMIVIZ_EDITOR_CONNECTED_IMAGE"); !target.isEmpty())
     {
         editor.setAttribute(Qt::WA_DontShowOnScreen);
         editor.resize(1280, 820);

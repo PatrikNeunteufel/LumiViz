@@ -22,7 +22,7 @@
  *   time step equals the sampled form; the output after LR27 a (113 poles up to 6 kHz and FIR 1024) at the
  *   partials up to 12 kHz and from 12–20 kHz to 0.5 dB, in the time step equal to the sampled form.
  * - Radiation filter after LR26 a: the factor of the power, the FIR 512 against its target to 0.5 dB.
- * - Measurement case `LUMIVIZ_34M7A_MESSUNG=<datei.md>`: both terminations on the alphorn, versions of the bank,
+ * - Measurement case `LUMIVIZ_34M7A_MEASUREMENT=<datei.md>`: both terminations on the alphorn, versions of the bank,
  *   monopole against power, bank plus FIR 256 / 512 / 1024 (basis of LR26 a, LR27 a; about 1 min).
  * - For every case the measured values are in the output (MESSAGE).
  ****************************************************************************************
@@ -549,19 +549,19 @@ TEST_CASE("InstrumentModels 34m-7a radiation filter after LR26 a: power over all
     }
 }
 
-TEST_CASE("InstrumentModels 34m-7a measurement case termination; output bank; radiation (LUMIVIZ_34M7A_MESSUNG)")
+TEST_CASE("InstrumentModels 34m-7a measurement case termination; output bank; radiation (LUMIVIZ_34M7A_MEASUREMENT)")
 {
-    const char* target = std::getenv("LUMIVIZ_34M7A_MESSUNG");
+    const char* target = std::getenv("LUMIVIZ_34M7A_MEASUREMENT");
     if (!target || !*target)
     {
-        MESSAGE("LUMIVIZ_34M7A_MESSUNG=<datei.md> not set — nothing measured");
+        MESSAGE("LUMIVIZ_34M7A_MEASUREMENT=<datei.md> not set — nothing measured");
         return;
     }
     std::ofstream md(target);
     REQUIRE(md.good());
     const Air air;
     md << "# 34m-7a Messfall: Abschluss, Ausgangsbank, Abstrahlung\n\n"
-       << "Erzeugt von `test_InstrumentModelsBlechBausteine.cpp` (LUMIVIZ_34M7A_MESSUNG). Alphorn nach `blech::alphorn()`,\n"
+       << "Erzeugt von `test_InstrumentModelsBlechBausteine.cpp` (LUMIVIZ_34M7A_MEASUREMENT). Alphorn nach `blech::alphorn()`,\n"
        << "Lippe D; A = genaue Eingangsimpedanz, B = 32 Pole mit komplexen Residuen, angepasst bis zum letzten Pol.\n";
 
     // --- 1. alphorn with both terminations
@@ -776,12 +776,12 @@ TEST_CASE("InstrumentModels 34m-7a measurement case termination; output bank; ra
     MESSAGE("written: " << target);
 }
 
-TEST_CASE("InstrumentModels 34m-7b measurement case loading time of the alphorn (LUMIVIZ_34M7B_LADEZEIT)")
+TEST_CASE("InstrumentModels 34m-7b measurement case loading time of the alphorn (LUMIVIZ_34M7B_LOAD_TIME)")
 {
-    const char* on = std::getenv("LUMIVIZ_34M7B_LADEZEIT");
+    const char* on = std::getenv("LUMIVIZ_34M7B_LOAD_TIME");
     if (!on || !*on)
     {
-        MESSAGE("LUMIVIZ_34M7B_LADEZEIT=1 not set — nothing measured");
+        MESSAGE("LUMIVIZ_34M7B_LOAD_TIME=1 not set — nothing measured");
         return;
     }
     const Bore b = brass::alphorn();

@@ -100,7 +100,7 @@ void applyMilkdropBufferSwapDefault(MultiEffectVisualizer& host)
     using lumi::multieffect::BufferSwap;
     QSettings settings;
     const QString key =
-        settings.value(QStringLiteral("milkdrop/pufferWechsel"),
+        settings.value(QStringLiteral("milkdrop/bufferChange"),
                        QStringLiteral("behalten"))
             .toString();
     const BufferSwap mode = key == QLatin1String("loeschen")
@@ -111,17 +111,17 @@ void applyMilkdropBufferSwapDefault(MultiEffectVisualizer& host)
                                     ? BufferSwap::FadeOut
                                     : BufferSwap::Keep;
     const double fading =
-        settings.value(QStringLiteral("milkdrop/pufferFadingProzent"), 50)
+        settings.value(QStringLiteral("milkdrop/bufferFadingPercent"), 50)
             .toInt() /
         100.0;
     const double fadeOutSec =
-        settings.value(QStringLiteral("milkdrop/pufferAusblendSek"), 2.0)
+        settings.value(QStringLiteral("milkdrop/bufferFadeSec"), 2.0)
             .toDouble();
     host.setMilkdropBufferChangeDefault(mode, fading, fadeOutSec);
     // View fade (S67): ~0.5 s fade-in from black over the noise seed
     // (cold start/clear wipe) — ON by default, can be switched off in the settings panel
     host.setMilkdropViewFade(
-        settings.value(QStringLiteral("milkdrop/sichtBlende"), true).toBool());
+        settings.value(QStringLiteral("milkdrop/viewBlend"), true).toBool());
 }
 
 } // anonymous namespace
@@ -140,12 +140,12 @@ MainWindow::MainWindow(QWidget* parent)
     // (about 0.5 s standstill per node in Full HD). Standalones and tests
     // leave the default "immediate" in place. Settings → Performance →
     // Movement Table switches to "in one piece" like the AVS original;
-    // LUMIVIZ_MOVEMENT_SCHEIBE_MS changes the slice for a diagnosis
+    // LUMIVIZ_MOVEMENT_SLICE_MS changes the slice for a diagnosis
     // (0 = immediate) and takes precedence over the setting.
     {
         bool isSet = false;
         const double request =
-            qEnvironmentVariable("LUMIVIZ_MOVEMENT_SCHEIBE_MS").toDouble(&isSet);
+            qEnvironmentVariable("LUMIVIZ_MOVEMENT_SLICE_MS").toDouble(&isSet);
         const bool inOnePiece =
             QSettings().value(QLatin1String(MultiEffectVisualizer::kMovementSetting), false).toBool();
         MultiEffectVisualizer::setMovementSliceMs(

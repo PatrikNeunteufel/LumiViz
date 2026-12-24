@@ -14,7 +14,7 @@
  *   callback run, how large are the blocks, does as much arrive as the clock says?
  *
  * **Part 2 records about one second from the default input and therefore
- * runs only with `LUMIVIZ_AUFNAHME_BELEG=1`.** Nothing is saved;
+ * runs only with `LUMIVIZ_RECORDING_EVIDENCE=1`.** Nothing is saved;
  * numbers are reported (amount, blocks, largest magnitude).
  */
 
@@ -99,9 +99,9 @@ TEST_SUITE("Loop evidence recording")
 
     TEST_CASE("Evidence loop recording 2: record beside the running BassEngine — format; blocks; amount")
     {
-        if (qEnvironmentVariableIntValue("LUMIVIZ_AUFNAHME_BELEG") != 1)
+        if (qEnvironmentVariableIntValue("LUMIVIZ_RECORDING_EVIDENCE") != 1)
         {
-            MESSAGE("records from the default input — runs only with LUMIVIZ_AUFNAHME_BELEG=1; nothing checked");
+            MESSAGE("records from the default input — runs only with LUMIVIZ_RECORDING_EVIDENCE=1; nothing checked");
             return;
         }
         int argc = 1;

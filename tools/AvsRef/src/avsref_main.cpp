@@ -264,7 +264,7 @@ int main(int argc, char** argv)
     int tickHz = 0;       // --tick-hz N: gettime() as a frame clock (0 = wall clock)
     bool silence = false; // --silence: silence instead of the calibration signal
     std::string apeDir;   // --ape-dir: real APE collection (empty = no APEs)
-    // --audio-muster (S74): klassisch = sine + beat pulse as before, musik =
+    // --audio-pattern (S74): classic = sine + beat pulse as before, music =
     // envelopes derived from a recording plus a beat track. Both come
     // from SynthAudio.hpp, which LumiViz includes in the same way — therefore the
     // comparisons stay valid in BOTH patterns.
@@ -280,11 +280,11 @@ int main(int argc, char** argv)
         else if (a == "--silence") silence = true;
         else if (a == "--out" && i + 1 < argc) outDir = argv[++i];
         else if (a == "--ape-dir" && i + 1 < argc) apeDir = argv[++i];
-        else if (a == "--audio-muster" && i + 1 < argc)
+        else if (a == "--audio-pattern" && i + 1 < argc)
         {
             if (!lumi::synth::patternFromText(argv[++i], pattern))
             {
-                fprintf(stderr, "ERROR: --audio-muster expects klassisch|musik\n");
+                fprintf(stderr, "ERROR: --audio-pattern expects classic|music\n");
                 return 2;
             }
         }
@@ -348,16 +348,16 @@ int main(int argc, char** argv)
            static_cast<int>(presets.size()), width, height, frames);
 
     // Fixed monitor (S81): MilkdropRef and the two standalones put their
-    // window on a fixed monitor according to LUMIVIZ_REF_BILDSCHIRM. AvsRef
+    // window on a fixed monitor according to LUMIVIZ_REF_SCREEN. AvsRef
     // renders WITHOUT A WINDOW into a memory framebuffer — there is nothing to
     // place. The variable is only read so that a harness run with the
     // variable set says in the log why nothing moves here. The name
     // is a literal: RefScreen.hpp needs C++17 (inline variable),
     // this legacy project builds with the MSVC default.
     {
-        const char* refScreen = getenv("LUMIVIZ_REF_BILDSCHIRM");
+        const char* refScreen = getenv("LUMIVIZ_REF_SCREEN");
         if (refScreen != NULL && *refScreen != '\0')
-            printf("[AvsRef] LUMIVIZ_REF_BILDSCHIRM=%s without effect: AvsRef "
+            printf("[AvsRef] LUMIVIZ_REF_SCREEN=%s without effect: AvsRef "
                    "renders without a window\n", refScreen);
     }
 
